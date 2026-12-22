@@ -22,5 +22,11 @@
   "AUTH_CREDENTIAL_READ_ONLY": "Esta credencial só permite leitura.",
   "AUTH_ACCESS_READ_ONLY": "O seu acesso é só de leitura.",
   "AUTH_INVITE_VALIDITY_RANGE": "A validade é de 1 a {{days}} dias.",
-  "AUTH_PASSWORD_TOO_SHORT": "A palavra-passe tem de ter pelo menos {{min}} caracteres."
+  "AUTH_PASSWORD_TOO_SHORT": "A palavra-passe tem de ter pelo menos {{min}} caracteres.",
+  "AUTH_REGISTRATION_CLOSED": "O registo de novos utilizadores está fechado. Peça ao administrador da instância.",
+  "AUTH_REGISTRATION_DATABASE_LOST": "O registo está bloqueado: esta instalação já tinha dados e a base de dados está vazia. É preciso recuperá-la no servidor.",
+  "AUTH_INVITE_INVALID": "Este convite não é válido. Peça um novo a quem o convidou.",
+  "AUTH_PERSON_ACCESS_REVOKED_RESTORE": "O acesso dessa pessoa foi retirado: restaure-o em vez de a convidar de novo.",
+  "AUTH_RECOVERY_LINK_INVALID": "Ligação de recuperação inválida, já usada ou expirada. Peça uma nova.",
+  "AUTH_RECOVERY_ACCOUNT_SHARED": "Esta conta também pertence a outro agregado. A recuperação tem de ser feita pelo comando no servidor."
 }

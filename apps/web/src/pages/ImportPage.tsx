@@ -53,6 +53,8 @@ import {
   type FileAccounting,
   type NotImported,
 } from "./import-outcome";
+import { reasonText } from "../lib/problem-text";
+import { useTranslation } from "react-i18next";
 
 /**
  * Importação de extratos.
@@ -88,12 +90,13 @@ const VERDICT: Record<
   PreviewRecord["verdict"],
   { label: string; className: string }
 > = {
-  NEW: { label: "Novo", className: "badge--positive" },
-  PROBABLE: { label: "Talvez duplicado", className: "badge--warning" },
-  EXACT: { label: "Duplicado", className: "badge--negative" },
+  NEW: { label: "verdict.new", className: "badge--positive" },
+  PROBABLE: { label: "verdict.probable", className: "badge--warning" },
+  EXACT: { label: "verdict.exact", className: "badge--negative" },
 };
 
 export function ImportPage({ me }: { me: Me }) {
+  const { t } = useTranslation("imports");
   const locale = me.household.locale;
   // Starting an import writes a batch on the server (ADR-0020): read-only members only see the history.
   const writable = canWrite(me);
@@ -257,10 +260,10 @@ export function ImportPage({ me }: { me: Me }) {
   const { data: cards } = cardsQuery;
   // A reference read that failed leaves its options empty: say so, by name.
   const failedReads = [
-    { label: "as contas", query: accountsQuery },
-    { label: "as categorias", query: categoriesQuery },
-    { label: "as importações anteriores", query: batchesQuery },
-    { label: "os cartões", query: cardsQuery },
+    { label: "page.readFailedWhat.accounts", query: accountsQuery },
+    { label: "page.readFailedWhat.categories", query: categoriesQuery },
+    { label: "page.readFailedWhat.batches", query: batchesQuery },
+    { label: "page.readFailedWhat.cards", query: cardsQuery },
   ].filter((r) => r.query.isError);
   const card = cards?.find((c) => c.accountId === accountId);
   const cardLines = (preview?.records ?? []).map((record) =>
@@ -319,7 +322,7 @@ export function ImportPage({ me }: { me: Me }) {
       }
       const refusedNow = (result.errors ?? []).flatMap((e) => {
         const line = preview!.records.find((r) => r.id === e.recordId);
-        const kind = refusalKind(e.message);
+        const kind = refusalKind(e.reason.code);
         return line && kind
           ? [{ key: sameLineKey(accountId, line), kind, message: e.message }]
           : [];
@@ -342,11 +345,11 @@ export function ImportPage({ me }: { me: Me }) {
             whyNotSent(
               r,
               r.cardCredit && card
-                ? "Não importada: não disse o que é esta linha (devolução ou pagamento)."
+                ? t("page.notImported.unknownKind")
                 : r.recordedCardPayment && bankChoices[r.id] !== "SEPARATE"
-                  ? "Não importada: parece um pagamento de cartão já registado e ficou em «Ignorar»."
+                  ? t("page.notImported.recordedCardPayment")
                   : linkOffer(r) && bankChoices[r.id] !== "SEPARATE"
-                    ? "Não importada: parece um movimento já registado e ficou em «Ignorar»."
+                    ? t("page.notImported.linkedMovement")
                     : r.suggestedCategoryId
                     ? undefined
                     : NO_SUGGESTION,
@@ -404,7 +407,7 @@ export function ImportPage({ me }: { me: Me }) {
     };
 
     if (file.size > MAX_STATEMENT_BYTES) {
-      refuse("Ficheiro demasiado grande. O limite é 750 KB.");
+      refuse(t("page.tooLarge"));
       return;
     }
 
@@ -414,7 +417,7 @@ export function ImportPage({ me }: { me: Me }) {
       // readAsArrayBuffer devolve ArrayBuffer; verificar em vez de forçar evita
       // "[object Object]" como conteúdo do extrato.
       if (!(reader.result instanceof ArrayBuffer)) {
-        refuse("Não foi possível ler o ficheiro como texto.");
+        refuse(t("page.readAsText"));
         return;
       }
       const statement = readStatement(reader.result);
@@ -455,7 +458,7 @@ export function ImportPage({ me }: { me: Me }) {
         .filter(Boolean);
 
       if (cols.length < 2) {
-        refuse("Não foi possível reconhecer colunas neste ficheiro.");
+        refuse(t("page.noColumns"));
         return;
       }
 
@@ -496,7 +499,7 @@ export function ImportPage({ me }: { me: Me }) {
     };
     reader.onerror = () => {
       if (startedIn === attempt.current)
-        refuse("Não foi possível ler o ficheiro.");
+        refuse(t("page.readFile"));
     };
     reader.readAsArrayBuffer(file);
   };
@@ -546,9 +549,7 @@ export function ImportPage({ me }: { me: Me }) {
     ? problemMessage(analyse.error)
     : confirm.error
       ? problemMessage(confirm.error) +
-        (confirmOutcomeUnknown
-          ? ' A importação pode já ter sido gravada: confirme no histórico antes de repetir.'
-          : '')
+        (confirmOutcomeUnknown ? " " + t("page.mayHaveRecorded") : "")
       : null;
 
   // Work in progress: any step after the file is read, until the import is recorded.
@@ -559,9 +560,9 @@ export function ImportPage({ me }: { me: Me }) {
       <UnsavedChangesGuard dirty={importInProgress} />
       <div className="page-header">
         <div>
-          <h1>Importar extrato</h1>
+          <h1>{t("page.title")}</h1>
           <p className="muted small" style={{ margin: 0 }}>
-            Nada é gravado antes de confirmar.
+            {t("page.nothingSaved")}
           </p>
         </div>
         {step !== "upload" && (
@@ -570,12 +571,12 @@ export function ImportPage({ me }: { me: Me }) {
             onClick={reset}
             disabled={confirm.isPending}
           >
-            Recomeçar
+            {t("page.restart")}
           </button>
         )}
       </div>
       {failedReads.map((r) => (
-        <Alert key={r.label}>{`Não foi possível carregar ${r.label}. ${problemMessage(r.query.error) ?? ""}`.trim()}</Alert>
+        <Alert key={r.label}>{t("page.readFailed", { what: t(r.label), reason: problemMessage(r.query.error) ?? "" }).trim()}</Alert>
       ))}
 
       {error && (
@@ -585,16 +586,14 @@ export function ImportPage({ me }: { me: Me }) {
       )}
       {outcome && step === "upload" && (
         <Alert tone={outcome.notImported.length ? "warning" : "info"}>
-          Importadas: {outcome.imported}. Não importadas:{" "}
-          {outcome.notImported.length}.
+          {t("page.outcome", { imported: outcome.imported, notImported: outcome.notImported.length })}
           {outcome.notImported.length > 0 && (
             <LineList
-              label="Linhas não importadas"
+              label={t("page.linesNotImported")}
               lines={outcome.notImported}
             />
           )}
-          {outcome.refused &&
-            "Carregue o ficheiro outra vez para tentar de novo; as linhas já importadas aparecem como duplicadas."}
+          {outcome.refused && t("page.reuploadHint")}
         </Alert>
       )}
       {readError && (
@@ -606,7 +605,7 @@ export function ImportPage({ me }: { me: Me }) {
       {/* --- Passo 1: ficheiro --- */}
       {step === "upload" && !writable && (
         <div className="card">
-          <p className="muted">Só pode consultar as importações anteriores.</p>
+          <p className="muted">{t("page.readOnly")}</p>
         </div>
       )}
       {step === "upload" && writable && (
@@ -656,7 +655,7 @@ export function ImportPage({ me }: { me: Me }) {
         <div className="stack">
           <section className="card">
             <h2 ref={stepHeading} tabIndex={-1}>
-              3. Rever antes de gravar
+              {t("page.reviewTitle")}
             </h2>
             <ImportPreviewSummary preview={preview} />
           </section>
@@ -666,13 +665,13 @@ export function ImportPage({ me }: { me: Me }) {
               <table>
                 <thead>
                   <tr>
-                    <th>Importar</th>
-                    <th>Linha</th>
-                    <th>Data</th>
-                    <th>Descrição</th>
-                    <th className="num">Valor</th>
-                    <th>Estado</th>
-                    <th>Categoria</th>
+                    <th>{t("table.import")}</th>
+                    <th>{t("table.line")}</th>
+                    <th>{t("table.date")}</th>
+                    <th>{t("table.description")}</th>
+                    <th className="num">{t("table.amount")}</th>
+                    <th>{t("table.state")}</th>
+                    <th>{t("table.category")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -694,8 +693,8 @@ export function ImportPage({ me }: { me: Me }) {
                             <span className="small muted">
                               {cardChoices[record.id]?.kind ||
                               bankChoices[record.id] === "LINK"
-                                ? "Sim"
-                                : "Não"}
+                                ? t("yes")
+                                : t("no")}
                             </span>
                           ) : (
                             <input
@@ -703,7 +702,7 @@ export function ImportPage({ me }: { me: Me }) {
                               checked={checked}
                               disabled={blocked}
                               style={{ width: "auto" }}
-                              aria-label={`Importar linha ${record.lineNumber}`}
+                              aria-label={t("ariaImportLine", { line: record.lineNumber })}
                               onChange={(e) => {
                                 if (!e.target.checked && checked) {
                                   setHeldCategory((current) => ({
@@ -748,28 +747,24 @@ export function ImportPage({ me }: { me: Me }) {
                           {record.description ?? "—"}
                           {record.duplicateReason && (
                             <div className="small muted">
-                              {record.duplicateReason}
+                              {reasonText(record.duplicateReason)}
                             </div>
                           )}
                           {record.verdict === "PROBABLE" &&
                             !asksCard &&
                             !asksBank && (
                               <div className="small">
-                                Atenção: «Talvez duplicado». Marcar esta linha
-                                exige declarar que é outro movimento, se já
-                                existe um movimento registado desta conta com o
-                                mesmo valor em ±3 dias; sem essa declaração a
-                                confirmação recusa-a.{" "}
+                                {t("page.probable.warning")}{" "}
                                 {!offer && !record.recordedCardPayment && (
-                                  <>Nenhum movimento registado é sugerido para esta linha.{" "}</>
+                                  <>{t("page.probable.noSuggestion")}{" "}</>
                                 )}
-                                Se é o mesmo, deixe-a por marcar.
+                                {t("page.probable.leaveUnmarked")}
                               </div>
                             )}
                           {Object.values(refusalOf(record) ?? {}).map(
                             (message) => (
                               <div key={message} className="small">
-                                A confirmação anterior recusou esta linha:{" "}
+                                {t("page.refusedLine")}{" "}
                                 {message}
                               </div>
                             ),
@@ -809,9 +804,9 @@ export function ImportPage({ me }: { me: Me }) {
                                 }
                               />
                             )}
-                          {record.errors.map((err) => (
-                            <div key={err} className="small negative">
-                              {err}
+                          {record.errors.map((err, i) => (
+                            <div key={i} className="small negative">
+                              {reasonText(err)}
                             </div>
                           ))}
                         </td>
@@ -832,7 +827,7 @@ export function ImportPage({ me }: { me: Me }) {
                         </td>
                         <td>
                           <span className={`badge ${verdict.className}`}>
-                            {verdict.label}
+                            {t(verdict.label)}
                           </span>
                         </td>
                         <td>
@@ -899,7 +894,7 @@ export function ImportPage({ me }: { me: Me }) {
                                 ""
                               }
                               disabled={!checked}
-                              aria-label={`Categoria da linha ${record.lineNumber}`}
+                              aria-label={t("ariaCategoryLine", { line: record.lineNumber })}
                               onChange={(e) => {
                                 if (e.target.value === NEW_CATEGORY) {
                                   setCreatingFor(record.id);
@@ -911,7 +906,7 @@ export function ImportPage({ me }: { me: Me }) {
                                 }));
                               }}
                             >
-                              <option value="">Escolher…</option>
+                              <option value="">{t("choose")}</option>
                               {leafCategories
                                 .filter(
                                   (c) =>
@@ -925,7 +920,7 @@ export function ImportPage({ me }: { me: Me }) {
                                     {c.path}
                                   </option>
                                 ))}
-                              <option value={NEW_CATEGORY}>Criar nova categoria…</option>
+                              <option value={NEW_CATEGORY}>{t("createCategory")}</option>
                             </select>
                             {creatingFor === record.id && (
                               <ImportCategoryForm
@@ -966,12 +961,16 @@ export function ImportPage({ me }: { me: Me }) {
 
           <div className="card spread">
             <span className="small muted" role="status">
-              {selectedCount} de {preview.summary.total} linhas selecionadas.
-              {undeclared.length > 0 &&
-                ` Falta a declaração de outro movimento na linha ${undeclared.map((r) => r.lineNumber).join(", ")}.`}
-              {uncategorised.length > 0 &&
-                ` Falta a categoria na linha ${uncategorised.map((r) => r.lineNumber).join(", ")}.`}
-              {incompleteCardLines && " Há linhas do cartão por completar."}
+              {[
+                t("page.selected", { selected: selectedCount, total: preview.summary.total }),
+                undeclared.length > 0 &&
+                  t("page.undeclared", { lines: undeclared.map((r) => r.lineNumber).join(", ") }),
+                uncategorised.length > 0 &&
+                  t("page.uncategorised", { lines: uncategorised.map((r) => r.lineNumber).join(", ") }),
+                incompleteCardLines && t("page.incompleteCard"),
+              ]
+                .filter(Boolean)
+                .join(" ")}
             </span>
             <button
               onClick={() => confirm.mutate(selections())}
@@ -984,8 +983,8 @@ export function ImportPage({ me }: { me: Me }) {
               }
             >
               {confirm.isPending
-                ? "A importar…"
-                : `Importar ${selectedCount} lançamentos`}
+                ? t("page.importing")
+                : t("page.importButton", { n: selectedCount })}
             </button>
           </div>
         </div>
@@ -993,7 +992,7 @@ export function ImportPage({ me }: { me: Me }) {
 
       {/* --- Histórico --- */}
       {step === "upload" && historyRestarted && (
-        <Alert tone="info">A página pedida já não existe; a mostrar a primeira página.</Alert>
+        <Alert tone="info">{t("page.historyRestarted")}</Alert>
       )}
       {step === "upload" && ((historyCursor !== null && !historyGone) || (batches && batches.length > 0)) && (
         <ImportHistory

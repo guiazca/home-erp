@@ -11,6 +11,7 @@ import {
   lockMovement,
   type FileRule,
 } from "./import-ledger-guards";
+import { reason } from "./reason";
 
 /** What the link needs from the database. */
 export interface LinkPorts {
@@ -35,8 +36,6 @@ export interface LinkInput {
 }
 
 /** Refused by every link that does not fit; the message is the one the person sees. */
-const UNLINKABLE =
-  "Não é possível ligar a linha a esse movimento: não corresponde a esta conta e valor, foi anulado ou já tem uma linha deste extrato.";
 
 /**
  * Links an imported record to an EXISTING ledger transaction instead of
@@ -87,7 +86,7 @@ export async function linkRecord(
       })) > 0
     )
       return false;
-    throw new BadRequestException({ message: UNLINKABLE, messageCode: 'IMPORT_LINK_UNLINKABLE' });
+    throw new BadRequestException({ messageCode: 'IMPORT_LINK_UNLINKABLE' });
   }
   // The same value far away in time is not evidence of the same payment.
   const window = around(record.parsedDate!);
@@ -96,7 +95,7 @@ export async function linkRecord(
     posting.transaction.date > window.lte
   ) {
     throw new BadRequestException(
-      { message: "Não é possível ligar a linha a esse movimento: as datas estão a mais de 5 dias uma da outra.", messageCode: 'IMPORT_LINK_DATES_TOO_FAR' },
+      { messageCode: 'IMPORT_LINK_DATES_TOO_FAR' },
     );
   }
   // The same number in another currency is not the same money.
@@ -108,7 +107,7 @@ export async function linkRecord(
     posting.currency.toUpperCase() !== lineCurrency
   ) {
     throw new BadRequestException(
-      { message: `Não é possível ligar com moedas diferentes: a linha está em ${lineCurrency}, a conta em ${accountCurrency} e o movimento em ${posting.currency}.`, messageCode: 'IMPORT_LINK_CURRENCY_MISMATCH', messageParams: { lineCurrency, accountCurrency, postingCurrency: posting.currency } },
+      { messageCode: 'IMPORT_LINK_CURRENCY_MISMATCH', messageParams: { lineCurrency, accountCurrency, postingCurrency: posting.currency } },
     );
   }
 
@@ -142,7 +141,7 @@ export async function linkRecord(
       select: { importedRecordId: true },
     });
     // Thrown, so the claim is undone.
-    if (!movement) throw new BadRequestException({ message: UNLINKABLE, messageCode: 'IMPORT_LINK_UNLINKABLE' });
+    if (!movement) throw new BadRequestException({ messageCode: 'IMPORT_LINK_UNLINKABLE' });
     if (movement.importedRecordId === null) {
       await tx.transaction.update({
         where: { id: transactionId },
@@ -168,7 +167,7 @@ export async function linkRecord(
         scoreDetail: {
           source: "import-link",
           importedRecordId: record.id,
-          reason: "Ligado manualmente a um lançamento existente.",
+          reason: reason("IMPORT_REASON_MANUAL_LINK"),
         },
         isConfirmed: true,
         confirmedAt: new Date(),

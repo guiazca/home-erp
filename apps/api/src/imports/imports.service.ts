@@ -53,10 +53,6 @@ import {
   ensureTopUpCategory,
 } from "../benefit-cards/benefit-cards.service";
 import {
-  RECORDED_BEFORE_PREVIEW,
-  RECORDED_MOVEMENT,
-  RECORDED_SINCE_PREVIEW,
-
   auditDeclaration,
   countLine,
   lockAccountRow,
@@ -68,6 +64,7 @@ import {
 } from "./import-ledger-guards";
 import { linkRecord } from "./import-linking";
 import { refusalMessage } from "../http/error-catalog";
+import { reason, reasonOfRefusal, reasonText, storeReason, type Reason } from "./reason";
 import { cardPaymentsFrom, importCardPayment } from "./import-card-payments";
 import {
   buildPreview,
@@ -77,9 +74,7 @@ import {
   type PreviewRecord,
 } from "./import-preview";
 import {
-  EMPTY_DESCRIPTION,
   MAX_PHYSICAL_LINES,
-  UNREAD_LINE,
   assertStorableText,
   readStatement,
   ruleContent,
@@ -105,7 +100,10 @@ export type { DuplicateVerdict, PreviewLinkCandidate, PreviewRecord, StatementEn
 
 export interface ImportLineError {
   recordId: string;
+  /** The catalog text of the refusal, as the person reads it. */
   message: string;
+  /** The same refusal as a catalog code and its values. */
+  reason: Reason;
 }
 
 export interface ConfirmResult {
@@ -115,11 +113,9 @@ export interface ConfirmResult {
   /** Refused, with what the person can do about it. The batch stays open. */
   errors: ImportLineError[];
   /** Nothing left to do: the line had already been imported. */
-  skippedLines: Array<{ recordId: string; reason: string }>;
+  skippedLines: Array<{ recordId: string; reason: Reason }>;
 }
 
-const ALREADY_IMPORTED =
-  "Esta linha já foi importada, por este pedido ou por outro desta importação.";
 
 @Injectable()
 export class ImportsService {
@@ -153,7 +149,7 @@ export class ImportsService {
     headers: string[];
     records: PreviewRecord[];
     summary: unknown;
-    warnings: string[];
+    warnings: Reason[];
     /** Recognised bank layout, or null for generic/Millennium files. */
     detectedBank: { code: string; label: string } | null;
     /** Physical lines of the file. Each one is a record or one of `skippedLines`. */
@@ -168,10 +164,10 @@ export class ImportsService {
       where: { id: input.accountId, householdId },
       select: { id: true, currency: true, status: true, type: true },
     });
-    if (!account) throw new NotFoundException({ message: "Conta não encontrada.", messageCode: 'IMPORT_ACCOUNT_NOT_FOUND' });
+    if (!account) throw new NotFoundException({ messageCode: 'IMPORT_ACCOUNT_NOT_FOUND' });
     if (account.status !== "ACTIVE") {
       throw new BadRequestException(
-        { message: "A conta está arquivada e não aceita importações. Reative-a para continuar.", messageCode: 'IMPORT_ACCOUNT_ARCHIVED' },
+        { messageCode: 'IMPORT_ACCOUNT_ARCHIVED' },
       );
     }
 
@@ -182,7 +178,7 @@ export class ImportsService {
       MAX_PHYSICAL_LINES + 1
     ) {
       throw new BadRequestException(
-        { message: `Ficheiro demasiado grande: máximo de ${MAX_PHYSICAL_LINES} linhas.`, messageCode: 'IMPORT_FILE_TOO_MANY_LINES', messageParams: { max: MAX_PHYSICAL_LINES } },
+        { messageCode: 'IMPORT_FILE_TOO_MANY_LINES', messageParams: { max: MAX_PHYSICAL_LINES } },
       );
     }
 
@@ -195,25 +191,26 @@ export class ImportsService {
     const rows = brazil ? brazil.rows : generic!.rows;
     const mapping = brazil ? brazil.mapping : input.mapping;
     if (generic?.header?.error) {
-      throw new BadRequestException(
-        { message: `Cabeçalho ilegível na linha ${generic.header.lineNumber}: ${generic.header.error}`, messageCode: 'IMPORT_HEADER_UNREADABLE', messageParams: { line: generic.header.lineNumber, error: generic.header.error } },
-      );
+      throw new BadRequestException({
+        messageCode: 'IMPORT_HEADER_UNREADABLE',
+        messageParams: { line: generic.header.lineNumber, error: reasonText(generic.header.error) },
+      });
     }
 
     if (rows.length === 0) {
-      throw new BadRequestException({ message: "O ficheiro não contém linhas de dados.", messageCode: 'IMPORT_NO_DATA_ROWS' });
+      throw new BadRequestException({ messageCode: 'IMPORT_NO_DATA_ROWS' });
     }
     if (rows.length > 5000) {
       throw new BadRequestException(
-        { message: "Ficheiro demasiado grande: máximo de 5000 linhas por importação.", messageCode: 'IMPORT_FILE_TOO_MANY_ROWS' },
+        { messageCode: 'IMPORT_FILE_TOO_MANY_ROWS' },
       );
     }
 
     const problem = columnProblem(headers, mapping);
-    if (problem) throw new BadRequestException({ message: problem.message, messageCode: problem.code, messageParams: problem.messageParams });
+    if (problem) throw new BadRequestException({ messageCode: problem.code, messageParams: problem.messageParams });
     if (!mapping.amount && !mapping.debit && !mapping.credit) {
       throw new BadRequestException(
-        { message: "Indique a coluna de montante, ou as colunas de débito e crédito.", messageCode: 'IMPORT_AMOUNT_COLUMN_REQUIRED' },
+        { messageCode: 'IMPORT_AMOUNT_COLUMN_REQUIRED' },
       );
     }
 
@@ -221,7 +218,7 @@ export class ImportsService {
     // a silent conversion at 1:1.
     if (brazil && brazil.currency !== account.currency.toUpperCase()) {
       throw new BadRequestException(
-        { message: `Extrato em ${brazil.currency}, mas a conta está em ${account.currency}. Escolha uma conta em ${brazil.currency}: moedas diferentes nunca se somam.`, messageCode: 'IMPORT_STATEMENT_CURRENCY_MISMATCH', messageParams: { statementCurrency: brazil.currency, accountCurrency: account.currency } },
+        { messageCode: 'IMPORT_STATEMENT_CURRENCY_MISMATCH', messageParams: { statementCurrency: brazil.currency, accountCurrency: account.currency } },
       );
     }
 
@@ -229,12 +226,12 @@ export class ImportsService {
     // Millennium statements MUST have explicit currency metadata to prevent silent 1:1 conversions (IMP-015)
     if (table && !declared) {
       throw new BadRequestException(
-        { message: `Extrato Millennium sem identificação de moeda. Verifique se o ficheiro está completo ou indique a moeda manualmente.`, messageCode: 'IMPORT_STATEMENT_CURRENCY_MISSING' },
+        { messageCode: 'IMPORT_STATEMENT_CURRENCY_MISSING' },
       );
     }
     if (declared && declared !== account.currency.toUpperCase()) {
       throw new BadRequestException(
-        { message: `Extrato em ${declared.slice(0, 20)}, mas a conta está em ${account.currency}. Escolha uma conta na moeda do extrato: moedas diferentes nunca se somam.`, messageCode: 'IMPORT_STATEMENT_DECLARED_CURRENCY_MISMATCH', messageParams: { statementCurrency: declared.slice(0, 20), accountCurrency: account.currency } },
+        { messageCode: 'IMPORT_STATEMENT_DECLARED_CURRENCY_MISMATCH', messageParams: { statementCurrency: declared.slice(0, 20), accountCurrency: account.currency } },
       );
     }
 
@@ -368,7 +365,7 @@ export class ImportsService {
       warnings: [
         ...(previous
           ? [
-              `Este ficheiro já foi carregado para esta conta em ${previous.createdAt.toISOString().slice(0, 10)}. Os movimentos repetidos são marcados como duplicados.`,
+              reason("IMPORT_WARNING_PREVIOUS_LOAD", { date: previous.createdAt.toISOString().slice(0, 10) }),
             ]
           : []),
         ...refusedLinesWarnings(skipped),
@@ -469,24 +466,24 @@ export class ImportsService {
       where: { id: batchId, householdId },
       select: { id: true, accountId: true, status: true, createdAt: true },
     });
-    if (!batch) throw new NotFoundException({ message: "Importação não encontrada.", messageCode: 'IMPORT_NOT_FOUND' });
+    if (!batch) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
     if (!batch.accountId)
-      throw new BadRequestException({ message: "Importação sem conta associada.", messageCode: 'IMPORT_NO_ACCOUNT' });
+      throw new BadRequestException({ messageCode: 'IMPORT_NO_ACCOUNT' });
     // A conta pode ter sido arquivada depois da pré-visualização: recusa antes
     // de importar o que quer que seja, em vez de falhar a meio do lote.
     const target = await this.prisma.financialAccount.findFirst({
       where: { id: batch.accountId, householdId },
       select: { status: true, type: true, currency: true },
     });
-    if (!target) throw new NotFoundException({ message: "Conta não encontrada.", messageCode: 'IMPORT_ACCOUNT_NOT_FOUND' });
+    if (!target) throw new NotFoundException({ messageCode: 'IMPORT_ACCOUNT_NOT_FOUND' });
     const isBenefit = target.type === "MEAL_BENEFIT";
     if (target.status !== "ACTIVE") {
       throw new BadRequestException(
-        { message: "A conta está arquivada e não aceita importações. Reative-a para continuar.", messageCode: 'IMPORT_ACCOUNT_ARCHIVED' },
+        { messageCode: 'IMPORT_ACCOUNT_ARCHIVED' },
       );
     }
     if (batch.status === "CONFIRMED") {
-      throw new BadRequestException({ message: "Esta importação já foi confirmada.", messageCode: 'IMPORT_ALREADY_CONFIRMED' });
+      throw new BadRequestException({ messageCode: 'IMPORT_ALREADY_CONFIRMED' });
     }
 
     let imported = 0;
@@ -528,17 +525,17 @@ export class ImportsService {
           else
             skippedLines.push({
               recordId: selection.recordId,
-              reason: ALREADY_IMPORTED,
+              reason: reason("IMPORT_REASON_ALREADY_IMPORTED"),
             });
         };
         if (!record)
-          throw new NotFoundException({ message: "Linha não encontrada nesta importação.", messageCode: 'IMPORT_LINE_NOT_FOUND' });
+          throw new NotFoundException({ messageCode: 'IMPORT_LINE_NOT_FOUND' });
         if (record.isImported) {
           done(false);
           continue;
         }
         if (!record.parsedAmount || !record.parsedDate) {
-          throw new BadRequestException({ message: UNREAD_LINE, messageCode: 'IMPORT_LINE_UNREAD' });
+          throw new BadRequestException({ messageCode: 'IMPORT_LINE_UNREAD' });
         }
 
         if (selection.linkToTransactionId) {
@@ -560,7 +557,7 @@ export class ImportsService {
         // Besides its currency (refused below), the only error a line keeps date and value with.
         // A link above books nothing and never uses the description.
         if (!record.parsedDescription)
-          throw new BadRequestException({ message: EMPTY_DESCRIPTION, messageCode: 'IMPORT_LINE_EMPTY_DESCRIPTION' });
+          throw new BadRequestException({ messageCode: 'IMPORT_LINE_EMPTY_DESCRIPTION' });
 
         const amount = record.parsedAmount;
         const isExpense = amount.isNegative();
@@ -571,7 +568,7 @@ export class ImportsService {
         const isCardCredit = target.type === "CREDIT_CARD" && !isExpense;
         if (isCardCredit && !selection.cardLine) {
           throw new BadRequestException(
-            { message: "Indique se esta linha é um reembolso ou o pagamento de uma fatura.", messageCode: 'IMPORT_LINE_KIND_REQUIRED' },
+            { messageCode: 'IMPORT_LINE_KIND_REQUIRED' },
           );
         }
         if (isCardCredit && selection.cardLine === "PAYMENT") {
@@ -606,7 +603,7 @@ export class ImportsService {
           isBenefit && !isExpense ? selection.benefitKind : undefined;
         if (isBenefit && !isExpense && !benefitCredit) {
           throw new BadRequestException(
-            { message: "Indique se este valor é um carregamento ou um estorno.", messageCode: 'IMPORT_CREDIT_KIND_REQUIRED' },
+            { messageCode: 'IMPORT_CREDIT_KIND_REQUIRED' },
           );
         }
         if (
@@ -614,12 +611,12 @@ export class ImportsService {
           !selection.reversalOfTransactionId
         ) {
           throw new BadRequestException(
-            { message: "Escolha a compra que este estorno devolve.", messageCode: 'IMPORT_REFUND_PURCHASE_REQUIRED' },
+            { messageCode: 'IMPORT_REFUND_PURCHASE_REQUIRED' },
           );
         }
         if (!benefitCredit && !selection.categoryId) {
           throw new BadRequestException(
-            { message: "Escolha uma categoria para esta linha.", messageCode: 'IMPORT_CATEGORY_REQUIRED' },
+            { messageCode: 'IMPORT_CATEGORY_REQUIRED' },
           );
         }
         const currency = record.parsedCurrency ?? target.currency;
@@ -702,7 +699,7 @@ export class ImportsService {
             if (paid.length > 0) {
               if (!selection.notRecordedMovement) {
                 throw new BadRequestException(
-                  { message: `${RECORDED_MOVEMENT} esta saída parece um pagamento de cartão já registado. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.`, messageCode: 'IMPORT_CARD_PAYMENT_EXPENSE_LIKE_PAYMENT' },
+                  { messageCode: 'IMPORT_CARD_PAYMENT_EXPENSE_LIKE_PAYMENT' },
                 );
               }
               overridden = true;
@@ -725,7 +722,7 @@ export class ImportsService {
           if (near) {
             if (!selection.notRecordedMovement) {
               throw new BadRequestException(
-                { message: near === "SINCE_PREVIEW" ? RECORDED_SINCE_PREVIEW : RECORDED_BEFORE_PREVIEW, messageCode: near === "SINCE_PREVIEW" ? "IMPORT_CARD_PAYMENT_RECORDED_SINCE_PREVIEW" : "IMPORT_MOVEMENT_RECORDED_BEFORE_PREVIEW" },
+                { messageCode: near === "SINCE_PREVIEW" ? "IMPORT_CARD_PAYMENT_RECORDED_SINCE_PREVIEW" : "IMPORT_MOVEMENT_RECORDED_BEFORE_PREVIEW" },
               );
             }
             overridden = true;
@@ -743,7 +740,7 @@ export class ImportsService {
 
           if (currency.toUpperCase() !== target.currency.toUpperCase()) {
             throw new BadRequestException(
-              { message: `A linha está em ${currency.toUpperCase()} e a conta em ${target.currency}.`, messageCode: 'IMPORT_LINE_ACCOUNT_CURRENCY_MISMATCH', messageParams: { lineCurrency: currency.toUpperCase(), accountCurrency: target.currency } },
+              { messageCode: 'IMPORT_LINE_ACCOUNT_CURRENCY_MISMATCH', messageParams: { lineCurrency: currency.toUpperCase(), accountCurrency: target.currency } },
             );
           }
           // Same rule as manual entry: money out takes a category of expense, money
@@ -754,13 +751,13 @@ export class ImportsService {
               select: { type: true },
             });
             if (!category)
-              throw new NotFoundException({ message: "Categoria não encontrada.", messageCode: 'IMPORT_CATEGORY_NOT_FOUND' });
+              throw new NotFoundException({ messageCode: 'IMPORT_CATEGORY_NOT_FOUND' });
             const expected = isExpense ? "EXPENSE" : "INCOME";
             if (category.type !== expected) {
               throw new BadRequestException(
                 isExpense
-                  ? { message: "Uma saída precisa de uma categoria de despesa.", messageCode: "IMPORT_CATEGORY_EXPENSE_REQUIRED" }
-                  : { message: "Uma entrada ou devolução precisa de uma categoria de receita.", messageCode: "IMPORT_CATEGORY_INCOME_REQUIRED" },
+                  ? { messageCode: "IMPORT_CATEGORY_EXPENSE_REQUIRED" }
+                  : { messageCode: "IMPORT_CATEGORY_INCOME_REQUIRED" },
               );
             }
           }
@@ -836,7 +833,7 @@ export class ImportsService {
               scoreDetail: {
                 source: "import",
                 importedRecordId: record.id,
-                reason: "Criado diretamente a partir do extrato bancário.",
+                reason: reason("IMPORT_REASON_CREATED_FROM_STATEMENT"),
               },
               isConfirmed: true,
               confirmedAt: new Date(),
@@ -850,15 +847,15 @@ export class ImportsService {
         done(claimed);
       } catch (error) {
         if (!(error instanceof HttpException)) throw error;
-        errors.push({ recordId: selection.recordId, message: refusalMessage(error) });
+        errors.push({ recordId: selection.recordId, message: refusalMessage(error), reason: reasonOfRefusal(error) });
       }
     }
 
     // Why each selection did not book is kept on the line (TRC-008). A line that
     // booked, or was linked, loses any reason an earlier confirmation stored.
     const failed = new Map<string, { refusal: "REFUSED" | "SKIPPED"; refusalReason: string }>();
-    for (const e of errors) failed.set(e.recordId, { refusal: "REFUSED", refusalReason: e.message });
-    for (const s of skippedLines) failed.set(s.recordId, { refusal: "SKIPPED", refusalReason: s.reason });
+    for (const e of errors) failed.set(e.recordId, { refusal: "REFUSED", refusalReason: storeReason(e.reason) });
+    for (const s of skippedLines) failed.set(s.recordId, { refusal: "SKIPPED", refusalReason: storeReason(s.reason) });
     const booked = ordered.map((s) => s.recordId).filter((id) => !failed.has(id));
     // Annotations only: each line's movement is already settled above, so no transaction is needed.
     if (booked.length > 0)

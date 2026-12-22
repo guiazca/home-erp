@@ -1,0 +1,42 @@
+{
+  "expense": {
+    "title": "Nova despesa",
+    "amount": "Valor",
+    "amountWithCurrency": "Valor ({{currency}})",
+    "description": "Descrição",
+    "category": "Categoria",
+    "paidWith": "Pago com",
+    "cardOption": "{{name}} (cartão)",
+    "date": "Data",
+    "merchant": "Estabelecimento"
+  },
+  "income": {
+    "title": "Nova receita",
+    "amount": "Valor",
+    "description": "Descrição",
+    "category": "Categoria",
+    "account": "Conta",
+    "date": "Data"
+  },
+  "chooseOption": "Escolher…",
+  "optional": "Opcional",
+  "networkError": "Erro de rede",
+  "errorPrefix": "Erro:",
+  "uncertainResult": "O resultado é incerto. Revise os dados e tente novamente, ou cancele para descartar.",
+  "uncertainButton": "Resultado incerto",
+  "statements": {
+    "loading": "A carregar faturas…",
+    "empty": "Sem faturas. Registe uma compra neste cartão.",
+    "columns": {
+      "closing": "Fecho",
+      "dueDate": "Vencimento",
+      "total": "Total",
+      "paid": "Pago",
+      "outstanding": "Em aberto",
+      "status": "Estado"
+    },
+    "creditApplied": "Saldo a favor usado: {{amount}}",
+    "creditCarried": "A favor, a transitar: {{amount}}",
+    "pay": "Pagar"
+  }
+}

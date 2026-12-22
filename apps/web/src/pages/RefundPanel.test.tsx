@@ -38,6 +38,8 @@ describe('RefundPanel for a credit', () => {
     expect(calls.map((c) => c.path)).toEqual(['/transactions/c1/refunds']);
     fireEvent.click(start);
     await screen.findByText('Telemóvel (1/3)');
+    // The intro keeps the unidentified amount in bold, inside the sentence (catalog `distribution.intro`).
+    expect(screen.getByText(/Indique quanto deste dinheiro/).textContent).toMatch(/Há\s+300,00\s*€\s+por identificar/);
     expect([1, 2, 3].map((n) => field(`Telemóvel (${n}/3)`).value)).toEqual(['', '', '']);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Associar' }).disabled).toBe(true);
     expect(calls.every((c) => c.method === 'GET')).toBe(true);

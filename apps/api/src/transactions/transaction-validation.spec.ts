@@ -6,6 +6,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { LedgerService } from '../ledger/ledger.service';
 import type { CardsService } from '../cards/cards.service';
 import type { RefundsService } from '../refunds/refunds.service';
+import { textOrCode } from '../http/error-catalog';
 
 /**
  * Regressões da auditoria de 2026-11-21: o servidor aceitava despesas numa
@@ -103,5 +104,17 @@ describe('transaction validation (audit 2026-11-21)', () => {
   it('rejects a card payment when there is nothing owed', async () => {
     const pay = { cardId: 'card', fromAccountId: 'a', amount: '1.00', date: new Date('2026-10-20') };
     await expect(build({ noStatements: true }).service.payCardStatement('h', pay)).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+/**
+ * ADR-0036: the reason written on a bank expense cancelled by a card payment moved from
+ * transactions.service.ts to packages/i18n. It is stored in the history when it is written,
+ * so the key only changes new records. The expectation is the original text, written by hand.
+ */
+describe('card payment cancellation reason keeps its pt-PT wording', () => {
+  it('names the card in the reason stored with the cancelled bank expense', () => {
+    const card = 'Cartão Exemplo';
+    expect(textOrCode('TRANSACTION_CANCEL_CARD_PAYMENT_REASON', { card })).toBe('Associada ao pagamento da fatura de ' + card);
   });
 });

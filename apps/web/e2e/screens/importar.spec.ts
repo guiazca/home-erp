@@ -76,19 +76,17 @@ test('com conta escolhida, o CSV sintético avança para o passo seguinte', asyn
   await page.getByLabel('Conta', { exact: true }).selectOption({ label: 'Conta corrente sintética (EUR)' });
   await expect(page.getByLabel('Ficheiro CSV')).toBeEnabled();
 
-  // Wait for the upload answer before checking the result: the file is read in the browser first.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/imports') && r.request().method() === 'POST' && r.ok()),
-    page.getByLabel('Ficheiro CSV').setInputFiles({
-      name: 'extrato-sintetico.csv',
-      mimeType: 'text/csv',
-      buffer: Buffer.from(SYNTHETIC_CSV, 'utf8'),
-    }),
-  ]);
+  // The file is read in the browser first; the column step shows before anything is sent.
+  await page.getByLabel('Ficheiro CSV').setInputFiles({
+    name: 'extrato-sintetico.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(SYNTHETIC_CSV, 'utf8'),
+  });
+  await expect(page.getByRole('heading', { level: 2, name: '2. Indicar o que é cada coluna' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: '1. Escolher conta e ficheiro' })).toHaveCount(0);
 });
 
-test('uma falha ao enviar o ficheiro é dita na mesma página', async ({ page }) => {
+test('uma falha ao enviar o ficheiro é dita na mesma página, sem voltar ao primeiro passo', async ({ page }) => {
   await login(page);
   await page.request.post('/api/v1/accounts', {
     data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
@@ -109,21 +107,22 @@ test('uma falha ao enviar o ficheiro é dita na mesma página', async ({ page })
     mimeType: 'text/csv',
     buffer: Buffer.from(SYNTHETIC_CSV, 'utf8'),
   });
+  // The upload is sent only from the column step, by this button.
+  await page.getByRole('button', { name: 'Analisar ficheiro', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Falha fictícia do servidor.' })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: '1. Escolher conta e ficheiro' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: '2. Indicar o que é cada coluna' })).toBeVisible();
 });
 
 async function uploadSyntheticCsv(page: Page) {
   await page.goto('/importar');
   await page.getByLabel('Conta', { exact: true }).selectOption({ label: 'Conta corrente sintética (EUR)' });
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/imports') && r.request().method() === 'POST' && r.ok()).catch(() => null),
-    page.getByLabel('Ficheiro CSV').setInputFiles({
-      name: 'extrato-sintetico.csv',
-      mimeType: 'text/csv',
-      buffer: Buffer.from(SYNTHETIC_CSV, 'utf8'),
-    }),
-  ]);
+  await page.getByLabel('Ficheiro CSV').setInputFiles({
+    name: 'extrato-sintetico.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(SYNTHETIC_CSV, 'utf8'),
+  });
+  // The column step shows before anything is sent: the upload only happens from «Analisar ficheiro».
+  await expect(page.getByRole('heading', { level: 2, name: '2. Indicar o que é cada coluna' })).toBeVisible();
 }
 
 test('um CSV sem layout reconhecido pede o mapeamento das colunas', async ({ page }) => {
@@ -147,6 +146,9 @@ test('o mapeamento leva à pré-visualização e Recomeçar volta ao primeiro pa
   });
   await uploadSyntheticCsv(page);
   await expect(page.getByRole('heading', { level: 2, name: '2. Indicar o que é cada coluna' })).toBeVisible();
+  // The CSV has no debit/credit split: map the amount column in the single-column mode.
+  await page.getByLabel('Uma coluna com sinal', { exact: true }).check();
+  await page.getByLabel('Valor', { exact: true }).selectOption({ label: 'Valor' });
 
   await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/v1/imports') && r.request().method() === 'POST' && r.ok()),

@@ -1,6 +1,7 @@
+import i18next from '../i18n';
+
 /** Shown when a statement file cannot be read as text without guessing. */
-export const UNREADABLE_STATEMENT =
-  'O ficheiro não foi lido: está em UTF-16 ou contém caracteres nulos. Guarde-o como CSV em UTF-8 e escolha-o outra vez.';
+export const UNREADABLE_STATEMENT = i18next.t('unreadableStatement', { ns: 'imports' });
 
 /**
  * Strict UTF-8, falling back to Windows-1252 (Bradesco and Banco do Brasil

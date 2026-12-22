@@ -1574,6 +1574,8 @@ model InstanceSettings {
   id               Int      @id @default(1)
   registrationOpen Boolean  @default(true)
   adminUserId      String?  @db.Uuid
+  /// Idioma da instalação (ADR-0048): escolhido pelo administrador no primeiro acesso.
+  language         String   @default("pt-PT") @db.VarChar(10)
   updatedAt        DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   adminUser User? @relation("InstanceAdmin", fields: [adminUserId], references: [id], onDelete: SetNull)

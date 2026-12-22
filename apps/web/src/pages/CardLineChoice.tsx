@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, type Account, type Category, type PreviewRecord, type Statement } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { SeparateMovementDeclaration, separateMovementFlag, type LineRefusals } from './separate-movement';
 import { NEW_CATEGORY } from './ImportCategoryForm';
 import { StaleDataAlert } from '../ui';
+import { reasonText } from '../lib/problem-text';
 
 /** What the person said about one positive line of a card statement. Empty kind = ignore it. */
 export interface CardChoice {
@@ -68,17 +70,18 @@ export function RecordedCardPayment({
   value: BankPaymentChoice;
   onChange: (next: BankPaymentChoice) => void;
 }) {
+  const { t } = useTranslation('cards');
   return (
     <div className="stack">
-      <span className="small">Possível duplicado: parece um pagamento de cartão já registado.</span>
+      <span className="small">{t('lineChoice.duplicate')}</span>
       <select
-        aria-label={`Pagamento de cartão na linha ${line}`}
+        aria-label={t('lineChoice.recordedAria', { line })}
         value={value}
         onChange={(e) => onChange(e.target.value as BankPaymentChoice)}
       >
-        <option value="">Ignorar (não importar)</option>
-        <option value="LINK">Ligar a esse pagamento</option>
-        <option value="SEPARATE">Não é esse pagamento nem outro movimento já registado: importar como despesa</option>
+        <option value="">{t('lineChoice.ignore')}</option>
+        <option value="LINK">{t('lineChoice.linkPayment')}</option>
+        <option value="SEPARATE">{t('lineChoice.importAsExpense')}</option>
       </select>
     </div>
   );
@@ -110,6 +113,7 @@ export function CardLineChoice({
   /** Opens the «Criar nova categoria» form of this line, when the page offers it. */
   onNewCategory?: () => void;
 }) {
+  const { t } = useTranslation('cards');
   const line = record.lineNumber;
   const existing = record.cardCredit?.existingPayment;
   const statements = useQuery<Statement[]>({
@@ -121,24 +125,24 @@ export function CardLineChoice({
   return (
     <div className="stack">
       <select
-        aria-label={`O que é a linha ${line}`}
+        aria-label={t('lineChoice.kindAria', { line })}
         value={choice.kind}
         disabled={record.errors.length > 0}
         onChange={(e) => onChange({ kind: e.target.value as CardChoice['kind'] })}
       >
-        <option value="">Ignorar (não importar)</option>
-        <option value="REFUND">Devolução</option>
-        <option value="PAYMENT">Pagamento da fatura</option>
+        <option value="">{t('lineChoice.ignore')}</option>
+        <option value="REFUND">{t('lineChoice.refund')}</option>
+        <option value="PAYMENT">{t('lineChoice.payment')}</option>
       </select>
       {record.cardCredit?.suggestion && (
         <span className="small muted">
-          Sugestão: {record.cardCredit.suggestion.kind === 'PAYMENT' ? 'pagamento' : 'devolução'}.{' '}
-          {record.cardCredit.suggestion.reason}
+          {t(record.cardCredit.suggestion.kind === 'PAYMENT' ? 'lineChoice.suggestionPayment' : 'lineChoice.suggestionRefund')}{' '}
+          {reasonText(record.cardCredit.suggestion.reason)}
         </span>
       )}
       {choice.kind === 'REFUND' && (
         <select
-          aria-label={`Categoria da linha ${line}`}
+          aria-label={t('lineChoice.categoryAria', { line })}
           value={choice.categoryId ?? ''}
           onChange={(e) =>
             e.target.value === NEW_CATEGORY && onNewCategory
@@ -146,7 +150,7 @@ export function CardLineChoice({
               : onChange({ ...choice, categoryId: e.target.value })
           }
         >
-          <option value="">Categoria de receita…</option>
+          <option value="">{t('lineChoice.incomeCategory')}</option>
           {categories
             .filter((c) => c.type === 'INCOME')
             .map((c) => (
@@ -154,7 +158,7 @@ export function CardLineChoice({
                 {c.path}
               </option>
             ))}
-          {onNewCategory && <option value={NEW_CATEGORY}>Criar nova categoria…</option>}
+          {onNewCategory && <option value={NEW_CATEGORY}>{t('lineChoice.newCategory')}</option>}
         </select>
       )}
       {(choice.kind === 'REFUND' || (choice.kind === 'PAYMENT' && !existing)) &&
@@ -176,18 +180,18 @@ export function CardLineChoice({
       )}
       {choice.kind === 'PAYMENT' && existing && (
         <span className="small">
-          Liga ao pagamento já registado; não cria outro.
-          {existing.ambiguous && ' Há mais do que um com este valor: confirme depois qual ficou ligado.'}
+          {t('lineChoice.existingPayment')}
+          {existing.ambiguous && t('lineChoice.ambiguous')}
         </span>
       )}
       {choice.kind === 'PAYMENT' && !existing && (
         <>
           <select
-            aria-label={`Conta de origem da linha ${line}`}
+            aria-label={t('lineChoice.fromAccountAria', { line })}
             value={choice.fromAccountId ?? ''}
             onChange={(e) => onChange({ ...choice, fromAccountId: e.target.value })}
           >
-            <option value="">Saiu da conta…</option>
+            <option value="">{t('lineChoice.fromAccount')}</option>
             {accounts
               .filter((a) => a.kind === 'ASSET' && a.type !== 'MEAL_BENEFIT' && a.currency === currency)
               .map((a) => (
@@ -198,30 +202,33 @@ export function CardLineChoice({
           </select>
           {statements.data && statements.isError && <StaleDataAlert />}
           <select
-            aria-label={`Fatura paga pela linha ${line}`}
+            aria-label={t('lineChoice.statementAria', { line })}
             value={choice.statementId ?? ''}
             onChange={(e) => onChange({ ...choice, statementId: e.target.value })}
           >
-            <option value="">Fatura paga…</option>
+            <option value="">{t('lineChoice.statement')}</option>
             {(statements.data ?? [])
               .filter((s) => Number(s.outstanding) > 0)
               .reverse()
               .map((s) => (
                 <option key={s.id} value={s.id}>
-                  Fecho {formatDate(s.closingDate, locale)} · em aberto {formatMoney(s.outstanding, s.currency, locale)}
+                  {t('lineChoice.statementOption', {
+                    closing: formatDate(s.closingDate, locale),
+                    outstanding: formatMoney(s.outstanding, s.currency, locale),
+                  })}
                 </option>
               ))}
-            <option value={ADVANCE}>Antecipado (nenhuma fatura em dívida)</option>
+            <option value={ADVANCE}>{t('lineChoice.advance')}</option>
           </select>
           <label className="row small">
             <input
               type="checkbox"
               style={{ width: 'auto' }}
-              aria-label={`Aceitar excedente na linha ${line}`}
+              aria-label={t('lineChoice.allowExcessAria', { line })}
               checked={choice.allowExcess ?? false}
               onChange={(e) => onChange({ ...choice, allowExcess: e.target.checked })}
             />
-            O excedente fica como saldo a favor
+            {t('lineChoice.allowExcess')}
           </label>
         </>
       )}

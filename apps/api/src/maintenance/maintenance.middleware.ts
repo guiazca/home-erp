@@ -1,6 +1,7 @@
 import { Injectable, NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { MaintenanceService } from './maintenance.service';
+import { textOrCode } from '../http/error-catalog';
 
 /** Caminhos que continuam a responder durante a manutenção (nenhum toca na base de dados). */
 const ALLOWED = [/^\/health\/(live|ready)$/, /^\/api\/v1\/maintenance$/];
@@ -33,9 +34,9 @@ export class MaintenanceMiddleware implements NestMiddleware {
       .type('application/problem+json')
       .send({
         type: 'https://home-erp.local/problems/maintenance',
-        title: 'Em manutenção',
+        title: textOrCode('MAINTENANCE_TITLE'),
         status: 503,
-        detail: 'O sistema está em manutenção (restauro de backup). Tente novamente dentro de alguns minutos.',
+        detail: textOrCode('MAINTENANCE_DETAIL'),
         maintenance: state,
       });
   }

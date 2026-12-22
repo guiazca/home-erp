@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { textOrCode } from '../http/error-catalog';
 import { PrismaService } from '../prisma/prisma.service';
 import { ACTIVE_ADJUSTMENTS, activePayments, billStanding, type Adjustment, type DebitRow } from '../contracts/bill-settlement';
 import { newId } from '../shared/id';
@@ -200,7 +201,7 @@ export class BillsService {
         throw new BadRequestException({ messageCode: 'BILL_CONTRACT_OTHER_PROVIDER' });
       }
       if (contract.currency !== input.currency.toUpperCase()) {
-        throw new BadRequestException({ message: `A moeda da fatura tem de ser a do contrato (${contract.currency}).`, messageCode: 'BILL_CURRENCY_MISMATCH', messageParams: { currency: contract.currency } });
+        throw new BadRequestException({ messageCode: 'BILL_CURRENCY_MISMATCH', messageParams: { currency: contract.currency } });
       }
     }
 
@@ -413,8 +414,8 @@ export class BillsService {
         unexplained: null,
         consumptionDelta: null,
         consumptionDeltaPercent: null,
-        narrative: 'Não há fatura anterior deste fornecedor para comparar.',
-        limitations: ['Sem histórico: esta é a primeira fatura registada.'],
+        narrative: textOrCode('BILL_NARR_NO_PREVIOUS'),
+        limitations: [textOrCode('BILL_LIMIT_NO_PREVIOUS')],
         current: this.presentBill(current),
         previous: null,
       };
@@ -448,9 +449,7 @@ export class BillsService {
       : null;
 
     if (!hasLines) {
-      limitations.push(
-        'Faturas sem linhas detalhadas: não é possível separar a variação em consumo, preço, impostos e taxas.',
-      );
+      limitations.push(textOrCode('BILL_LIMIT_NO_LINES'));
     }
 
     // Consumo e preço unitário.
@@ -496,9 +495,11 @@ export class BillsService {
       unexplained = toFixedNoNegativeZero(subtract(totalDelta.toString(), attributed.toString()), 6);
     } else if (!hasReadings) {
       limitations.push(
-        current.consumption === null || previous.consumption === null
-          ? 'Sem leituras de consumo: só é possível comparar valores, não separar preço de consumo.'
-          : 'Consumo nulo numa das faturas: a decomposição por preço não é calculável.',
+        textOrCode(
+          current.consumption === null || previous.consumption === null
+            ? 'BILL_LIMIT_NO_READINGS'
+            : 'BILL_LIMIT_NULL_CONSUMPTION',
+        ),
       );
     }
 
@@ -558,20 +559,22 @@ export class BillsService {
     const percent = toDecimal(input.totalDeltaPercent);
 
     if (delta.isZero()) {
-      return `A fatura de ${input.providerName} manteve-se igual à anterior.`;
+      return textOrCode('BILL_NARR_SAME', { provider: input.providerName });
     }
 
-    const direction = delta.greaterThan(0) ? 'subiu' : 'desceu';
     const parts = [
-      `A fatura de ${input.providerName} ${direction} ${moneyText(delta.abs(), input.currency)} ` +
-        `(${percentText(percent.abs())}%) face à anterior.`,
+      textOrCode(delta.greaterThan(0) ? 'BILL_NARR_ROSE' : 'BILL_NARR_FELL', {
+        provider: input.providerName,
+        amount: moneyText(delta.abs(), input.currency),
+        percent: percentText(percent.abs()),
+      }),
     ];
 
     if (input.consumptionEffect !== null && input.priceEffect !== null) {
       const base = toDecimal(input.previousTotal);
       const pp = (value: string): string =>
         base.greaterThan(0)
-          ? `${percentText(toDecimal(value).dividedBy(base).times(100))} pontos`
+          ? textOrCode('BILL_NARR_POINTS', { value: percentText(toDecimal(value).dividedBy(base).times(100)) })
           : '—';
 
       const consumption = toDecimal(input.consumptionEffect);
@@ -579,21 +582,32 @@ export class BillsService {
 
       // Só se nomeia um efeito que existe: um zero não tem direção («menor consumo»).
       const clauses = [
-        consumption.isZero() ? null : `${pp(input.consumptionEffect)} vêm de ${consumption.greaterThan(0) ? 'maior' : 'menor'} consumo`,
-        price.isZero() ? null : `${pp(input.priceEffect)} de ${price.greaterThan(0) ? 'tarifa mais alta' : 'tarifa mais baixa'}`,
+        consumption.isZero()
+          ? null
+          : textOrCode(consumption.greaterThan(0) ? 'BILL_NARR_CONSUMPTION_UP' : 'BILL_NARR_CONSUMPTION_DOWN', {
+              points: pp(input.consumptionEffect),
+            }),
+        price.isZero()
+          ? null
+          : textOrCode(price.greaterThan(0) ? 'BILL_NARR_PRICE_UP' : 'BILL_NARR_PRICE_DOWN', {
+              points: pp(input.priceEffect),
+            }),
       ].filter((c): c is string => c !== null);
-      parts.push(clauses.length > 0 ? `Cerca de ${clauses.join(', e ')}.` : 'Nem o consumo nem a tarifa mudaram.');
+      parts.push(
+        clauses.length === 2
+          ? textOrCode('BILL_NARR_EFFECTS_TWO', { first: clauses[0]!, second: clauses[1]! })
+          : clauses.length === 1
+            ? textOrCode('BILL_NARR_EFFECTS_ONE', { first: clauses[0]! })
+            : textOrCode('BILL_NARR_NO_EFFECT'),
+      );
 
       if (input.taxEffect && !toDecimal(input.taxEffect).isZero()) {
-        parts.push(`Impostos e taxas contribuíram com ${pp(input.taxEffect)}.`);
+        parts.push(textOrCode('BILL_NARR_TAX', { points: pp(input.taxEffect) }));
       }
     } else if (!input.hasLines) {
-      parts.push('Sem decomposição: falta o detalhe das linhas em pelo menos uma das faturas.');
+      parts.push(textOrCode('BILL_NARR_NO_DECOMPOSITION'));
     } else {
-      parts.push(
-        'Não é possível dizer se a causa foi o consumo ou a tarifa: a fatura não traz ' +
-          'leituras de contador.',
-      );
+      parts.push(textOrCode('BILL_NARR_NO_METER_READINGS'));
     }
 
     return parts.join(' ');
@@ -678,7 +692,10 @@ export class BillsService {
           billId,
           type: alertType,
           severity: increased ? 'HIGH' : 'LOW',
-          title: `${bill.provider.name} — ${increased ? 'aumento' : 'redução'} de ${percent.abs().toFixed(0)}%`,
+          title: textOrCode(increased ? 'BILL_ALERT_TITLE_UP' : 'BILL_ALERT_TITLE_DOWN', {
+            provider: bill.provider.name,
+            percent: percent.abs().toFixed(0),
+          }),
           explanation: comparison.narrative,
           evidence: {
             billId,
@@ -705,7 +722,10 @@ export class BillsService {
           householdId,
           kind: 'DISCREPANCY',
           severity: increased ? 'HIGH' : 'LOW',
-          title: `${bill.provider.name} ${increased ? 'subiu' : 'desceu'} ${percent.abs().toFixed(0)}%`,
+          title: textOrCode(increased ? 'BILL_ALERT_ROSE' : 'BILL_ALERT_FELL', {
+            provider: bill.provider.name,
+            percent: percent.abs().toFixed(0),
+          }),
           description: comparison.narrative,
           financialImpact: new Prisma.Decimal(comparison.totalDelta).abs(),
           currency: bill.currency,

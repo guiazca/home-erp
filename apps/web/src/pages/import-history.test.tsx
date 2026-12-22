@@ -51,8 +51,8 @@ describe('import history: where each line went (TRC-008)', () => {
           line(2, { imported: true, transaction: { id: 't-1', status: 'CLEARED' } }),
           line(3, { imported: true, transaction: { id: 't-2', status: 'CANCELLED' } }),
           line(4, { imported: false, transaction: null }),
-          line(5, { imported: false, transaction: null, refusal: { kind: 'REFUSED', reason: 'Escolha uma categoria para esta linha.' } }),
-          line(6, { imported: false, transaction: null, refusal: { kind: 'SKIPPED', reason: 'Esta linha já foi importada.' } }),
+          line(5, { imported: false, transaction: null, refusal: { kind: 'REFUSED', reason: { code: 'IMPORT_CATEGORY_REQUIRED' } } }),
+          line(6, { imported: false, transaction: null, refusal: { kind: 'SKIPPED', reason: { code: 'IMPORT_REASON_ALREADY_IMPORTED' } } }),
         ],
       },
     });
@@ -63,7 +63,7 @@ describe('import history: where each line went (TRC-008)', () => {
     expect(second).toContain('lançamento t-2 (anulado)');
     expect(third).toContain('Não importada');
     expect(refused).toContain('Recusada: Escolha uma categoria para esta linha.');
-    expect(skipped).toContain('Ignorada: Esta linha já foi importada.');
+    expect(skipped).toContain('Ignorada: Esta linha já foi importada, por este pedido ou por outro desta importação.');
     expect(screen.getByText(/motivo de uma linha não importada fica guardado/)).toBeTruthy();
   });
 

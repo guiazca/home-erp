@@ -1,8 +1,26 @@
 import type { Prisma } from '@prisma/client';
 import { AUDIT_RULE } from './three-level-audit';
 
-/** Marks alerts the system closed itself, so that it may reopen them. */
-export const AUTO_RESOLUTION = 'Fechado automaticamente: a divergência deixou de se aplicar.';
+/**
+ * Value written in `resolution` when the system closes an alert itself. A stable code
+ * (its interface text is `CONTRACT_AUTO_RESOLUTION` in the catalog), so changing that
+ * text never changes what is stored.
+ */
+export const AUTO_RESOLUTION = 'CONTRACT_AUTO_RESOLUTION';
+
+/**
+ * Stored value, not interface text: the sentence written into `resolution` by the
+ * closings made before `AUTO_RESOLUTION`, already in the database. Never translate or
+ * edit it: reopening compares against it. Remove it only after a data migration.
+ */
+const HISTORICAL_AUTO_RESOLUTION = 'Fechado automaticamente: a divergência deixou de se aplicar.';
+
+const AUTO_RESOLUTIONS: ReadonlySet<string> = new Set([AUTO_RESOLUTION, HISTORICAL_AUTO_RESOLUTION]);
+
+/** True when a resolved alert was closed by the system, so it may be reopened. */
+export function isAutoResolution(resolution: string | null): boolean {
+  return resolution !== null && AUTO_RESOLUTIONS.has(resolution);
+}
 
 /**
  * Closes the "contract × debit without a bill" alerts of one transaction, once it

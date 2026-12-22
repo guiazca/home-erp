@@ -28,5 +28,22 @@
   "TRANSACTION_CATEGORY_LOCKED_REFUND": "Não é possível mudar a categoria de uma compra estornada nem de um estorno.",
   "TRANSACTION_ORIGINAL_AMOUNT_PAIR": "Indique o valor e a moeda originais, ou nenhum dos dois.",
   "TRANSACTION_ORIGINAL_CURRENCY_SAME_AS_CARD": "A moeda original tem de ser diferente da moeda do cartão.",
-  "TRANSACTION_ORIGINAL_AMOUNT_NOT_POSITIVE": "O valor original tem de ser positivo."
+  "TRANSACTION_ORIGINAL_AMOUNT_NOT_POSITIVE": "O valor original tem de ser positivo.",
+  "TRANSACTION_PURCHASE_CURRENCY_NOT_CARD_CURRENCY": "A moeda da compra ({{currency}}) tem de ser a do cartão ({{cardCurrency}}).",
+  "TRANSACTION_REFUND_FORM_ALREADY_RECORDED": "Este formulário já registou uma devolução com dados diferentes. Feche-o, confirme o cartão e registe de novo se for preciso.",
+  "TRANSACTION_TRANSFER_RECEIVED_AMOUNT_REQUIRED": "Numa transferência entre moedas diferentes é obrigatório indicar o valor recebido.",
+  "TRANSACTION_TRANSFER_SAME_CURRENCY_RECEIVED_MISMATCH": "Na mesma moeda, o valor recebido tem de ser igual ao enviado. Uma tarifa indica-se à parte.",
+  "TRANSACTION_TRANSFER_TO_CREDIT_CARD": "O destino é um cartão de crédito: registe um pagamento do cartão, que abate a dívida e a fatura. Se paga a partir de uma conta noutra moeda, transfira primeiro para uma conta na moeda do cartão.",
+  "TRANSACTION_PAYMENT_FORM_ALREADY_RECORDED": "Este formulário já registou um pagamento com dados diferentes. Feche-o, confirme o cartão e registe de novo se for preciso.",
+  "TRANSACTION_PAYMENT_NOTHING_OUTSTANDING": "Este cartão não tem valor em dívida. Para um pagamento antecipado, confirme que o valor fica como saldo a favor.",
+  "TRANSACTION_PAYMENT_EXCEEDS_OUTSTANDING": "O pagamento ({{amount}}) excede o valor em dívida da fatura ({{outstanding}}). Para pagar a mais, confirme que o excedente fica como saldo a favor.",
+  "TRANSACTION_PAYMENT_PREVIOUS_BILL_OUTSTANDING": "Há uma fatura anterior ainda em dívida e o excedente não a pagaria. Pague primeiro essa fatura.",
+  "TRANSACTION_INSTALMENTS_TOO_MANY": "Não é possível dividir este valor em {{count}} parcelas: algumas ficariam a zero.",
+  "TRANSACTION_MOVEMENT_CURRENCY_NOT_ACCOUNT_CURRENCY": "A moeda do movimento ({{currency}}) tem de ser a da conta ({{accountCurrency}}).",
+  "TRANSACTION_CATEGORY_EXPENSE_TYPE_MISMATCH": "Uma despesa só pode ter uma categoria de despesa.",
+  "TRANSACTION_CATEGORY_INCOME_TYPE_MISMATCH": "Uma receita só pode ter uma categoria de receita.",
+  "TRANSACTION_MOVEMENT_FORM_ALREADY_RECORDED": "Este formulário já registou um movimento com dados diferentes. Feche-o, confirme o histórico e registe de novo se for preciso.",
+  "TRANSACTION_PAYMENT_BANK_EXPENSE_DUPLICATE": "Já existe uma despesa nesta conta, em datas próximas ({{description}}). Associe-a a este pagamento ou confirme que é outro movimento.",
+  "TRANSACTION_PAYMENT_SEPARATE_MOVEMENT_AUDIT": "Pagamento declarado como movimento distinto de uma despesa da mesma conta.",
+  "TRANSACTION_CANCEL_CARD_PAYMENT_REASON": "Associada ao pagamento da fatura de {{card}}"
 }

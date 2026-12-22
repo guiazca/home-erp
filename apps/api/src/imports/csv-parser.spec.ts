@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, it, expect } from 'vitest';
+import { refusalMessage } from '../http/error-catalog';
 import {
   detectDelimiter,
   fingerprint,
@@ -11,6 +12,16 @@ import {
   toRows,
   normalizeRows,
 } from './csv-parser';
+import { reasonText } from './reason';
+
+function refusalSync(call: () => unknown): string {
+  try {
+    call();
+  } catch (e) {
+    return refusalMessage(e as { message: string; getResponse?: () => unknown });
+  }
+  throw new Error('expected a refusal');
+}
 
 describe('csv-parser', () => {
   describe('parseCsv', () => {
@@ -289,7 +300,7 @@ describe('swallowed movements and hostile headers (REM-004 review)', () => {
     const text = `${header}\n2026-01-01;"Monitor;-10.00\n2026-01-02;B;-500.00\n2026-01-03;C 27";-3.00`;
     const { rows } = toRows(readCsv(text, ';'));
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.refusal).toMatch(/aspas/i);
+    expect(reasonText(rows[0]!.refusal!)).toMatch(/aspas/i);
   });
 
   it.each([
@@ -297,7 +308,7 @@ describe('swallowed movements and hostile headers (REM-004 review)', () => {
     ['a quoted date and nothing else readable', '"2026-01-02";B'],
   ])('refuses a continuation line with %s', (_name, inner) => {
     const text = `a;b;c;d;e\n1;"open\n${inner.replaceAll('"', '""')}\nend";2`;
-    expect(toRows(readCsv(text, ';')).rows[0]!.refusal).toMatch(/aspas/i);
+    expect(reasonText(toRows(readCsv(text, ';')).rows[0]!.refusal!)).toMatch(/aspas/i);
   });
 
   it.each(['second line', 'paid on 2026-01-02', '2026-01-02\nlast line', 'items: 2; total in shop'])(
@@ -312,7 +323,7 @@ describe('swallowed movements and hostile headers (REM-004 review)', () => {
     const text = (n: number) => `${Array<string>(n).fill('a').join(';')}\n1;2`;
     expect(toRows(readCsv(text(200), ';')).rows).toHaveLength(1);
     expect(() => toRows(readCsv(text(201), ';'))).toThrow(BadRequestException);
-    expect(() => toRows(readCsv(text(201), ';'))).toThrow(/200 colunas/);
+    expect(refusalSync(() => toRows(readCsv(text(201), ';')))).toMatch(/200 colunas/);
   });
 
   it('numbers thousands of repeated names in linear time', () => {

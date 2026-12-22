@@ -171,7 +171,7 @@ describe('strict statement reader (PostgreSQL)', () => {
         '01/10/2026,S A L D O,,0,"940,00",',
       ].join('\n'),
     );
-    expect(batch.warnings).toEqual(['A conferência de saldos não foi feita porque há linhas recusadas.']);
+    expect(batch.warnings).toEqual([{ code: 'IMPORT_WARNING_BALANCE_SKIPPED' }]);
     expect(batch.records.map((r) => [r.lineNumber, r.amount, r.errors.length])).toEqual([
       [3, '-60.000000', 0],
       [4, null, 1],

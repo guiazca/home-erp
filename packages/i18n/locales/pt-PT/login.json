@@ -17,8 +17,10 @@
     "householdName": "Nome da casa (opcional)",
     "householdPlaceholder": "Casa Silva",
     "email": "Email",
-    "passwordLabel": "Palavra-passe"
+    "passwordLabel": "Palavra-passe",
+    "installationLanguage": "Idioma da instalação"
   },
+  "installationLanguageHint": "Vale para toda a instalação e só o administrador o pode mudar, depois, em Configurações → Utilizadores.",
   "passwordHint": "Mínimo de 12 caracteres.",
   "submit": {
     "login": "Entrar",

@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { AuthService } from './auth.service';
+import { refusalMessage } from '../http/error-catalog';
 import { CredentialThrottle } from './credential-throttle';
 import { InstanceService } from '../instance/instance.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -70,7 +71,10 @@ describe('AuthService.register com cadastro controlado', () => {
   it('a mensagem de recusa não revela quem é o administrador', async () => {
     const { service } = build({ users: 1, registrationOpen: false });
     const e = (await service.register(input).catch((x: unknown) => x)) as Error;
-    expect(e.message).not.toMatch(/admin-|@/);
+    // The text the client gets (refusalMessage), not e.message: with a messageCode body, e.message is only "Forbidden Exception".
+    const text = refusalMessage(e);
+    expect(text).toMatch(/fechado/);
+    expect(text).not.toMatch(/admin-|@/);
   });
 
   it('email repetido: 409 dentro da transação', async () => {

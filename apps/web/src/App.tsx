@@ -1,6 +1,7 @@
 import { ResetPasswordPage, resetTokenFromUrl } from './pages/ResetPasswordPage';
 import { setHouseholdTimeZone } from './lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, NavMenu, problemMessage } from './ui';
@@ -37,18 +38,14 @@ import { UtilitiesPage } from './pages/UtilitiesPage';
  * (nem sequer o de login). Consulta um estado público, sem base de dados.
  */
 function MaintenanceScreen({ info }: { info?: MaintenanceInfo }) {
+  const { t } = useTranslation('shell');
   return (
     <div className="auth">
       <div className="card auth__box stack" role="status" aria-live="polite">
-        <h1 style={{ margin: 0 }}>Em manutenção</h1>
-        <p style={{ margin: 0 }}>
-          O Home ERP está a ser restaurado a partir de um backup ({info?.phase ?? 'a verificar'}). Nada é perdido: o estado
-          anterior fica guardado.
-        </p>
+        <h1 style={{ margin: 0 }}>{t('maintenance.title')}</h1>
+        <p style={{ margin: 0 }}>{t('maintenance.body', { phase: info?.phase ?? t('maintenance.phaseUnknown') })}</p>
         <p className="muted small" style={{ margin: 0 }}>
-          Esta página atualiza-se sozinha. Normalmente demora alguns minutos. Se não desaparecer, o restauro falhou e o
-          sistema fica bloqueado de propósito: quem administra o servidor tem de seguir «Recuperação sem a API»
-          (<code>deploy/scripts/recover.sh</code>). Não é possível desbloquear pelo browser.
+          <Trans ns="shell" i18nKey="maintenance.hint" components={{ code: <code /> }} />
         </p>
       </div>
     </div>
@@ -62,10 +59,11 @@ function MaintenanceScreen({ info }: { info?: MaintenanceInfo }) {
  * browser loads, and with a way on if that stalls or is stopped.
  */
 function LeavingScreen({ reason = 'session-ended' }: { reason?: 'session-ended' | 'cache-restored' } = {}) {
-  const message = reason === 'cache-restored' ? 'A carregar de novo…' : 'A sessão terminou. A carregar de novo…';
+  const { t } = useTranslation('shell');
+  const message = reason === 'cache-restored' ? t('leaving.reloading') : t('leaving.ended');
   return (
     <div className="empty" role="status">
-      {message} <a href="/">Recarregar</a>
+      {message} <a href="/">{t('leaving.reload')}</a>
     </div>
   );
 }
@@ -75,11 +73,12 @@ function LeavingScreen({ reason = 'session-ended' }: { reason?: 'session-ended' 
  * form, which offers to create an account (UI-004).
  */
 function ConnectionScreen({ error }: { error: unknown }) {
+  const { t } = useTranslation('shell');
   return (
     <div className="card" style={{ maxWidth: 480, margin: 'var(--space-6) auto' }}>
-      <Alert>{`Não foi possível verificar a sessão. ${problemMessage(error) ?? ''}`.trim()}</Alert>
+      <Alert>{`${t('connection.failed')} ${problemMessage(error) ?? ''}`.trim()}</Alert>
       <button type="button" onClick={() => window.location.reload()}>
-        Tentar novamente
+        {t('connection.retry')}
       </button>
     </div>
   );
@@ -87,6 +86,7 @@ function ConnectionScreen({ error }: { error: unknown }) {
 
 /** Says it is signed out only when the server no longer accepts the session. */
 function SignOut({ onSignedOut }: { onSignedOut: () => void }) {
+  const { t } = useTranslation('shell');
   const logout = useMutation({
     mutationFn: async () => {
       try {
@@ -102,43 +102,43 @@ function SignOut({ onSignedOut }: { onSignedOut: () => void }) {
   return (
     <div>
       <button type="button" className="secondary" disabled={logout.isPending} onClick={() => logout.mutate()}>
-        Terminar sessão
+        {t('signOut.button')}
       </button>
-      {logout.isError && (
-        <Alert>Não foi possível terminar a sessão. A sessão continua aberta: tente de novo.</Alert>
-      )}
+      {logout.isError && <Alert>{t('signOut.failed')}</Alert>}
     </div>
   );
 }
 
-/** Title of each page, shown in the document title (QA-001 UI-011). */
-const PAGE_TITLES: Record<string, string> = {
-  '/': 'Dashboard',
-  '/atencao': 'Precisa de atenção',
-  '/transacoes': 'Transações',
-  '/contas': 'Contas',
-  '/relatorio': 'Relatório mensal',
-  '/relatorio-anual': 'Relatório anual',
-  '/conciliacao': 'Conciliação',
-  '/regras': 'Regras',
-  '/cambio': 'Câmbio',
-  '/orcamento': 'Orçamento',
-  '/cartoes': 'Cartões',
-  '/beneficios': 'Cartões alimentação',
-  '/investimentos': 'Investimentos',
-  '/recorrencias': 'Recorrências',
-  '/familia': 'Família',
-  '/calendario': 'Calendário',
-  '/perfil': 'O meu perfil',
-  '/servicos': 'Serviços',
-  '/contratos': 'Contratos',
-  '/documentos': 'Documentos por rever',
-  '/importar': 'Importar',
-  '/configuracoes/utilizadores': 'Utilizadores',
-  '/configuracoes/backup': 'Backup',
+/** Title of each page (catalog key under `pages`), shown in the document title (QA-001 UI-011). */
+const PAGE_TITLE_KEYS: Record<string, string> = {
+  '/': 'pages.home',
+  '/atencao': 'pages.attention',
+  '/transacoes': 'pages.transactions',
+  '/contas': 'pages.accounts',
+  '/relatorio': 'pages.report',
+  '/relatorio-anual': 'pages.annualReport',
+  '/conciliacao': 'pages.reconcile',
+  '/regras': 'pages.rules',
+  '/cambio': 'pages.rates',
+  '/orcamento': 'pages.budget',
+  '/cartoes': 'pages.cards',
+  '/beneficios': 'pages.benefitCards',
+  '/investimentos': 'pages.investments',
+  '/recorrencias': 'pages.recurring',
+  '/familia': 'pages.family',
+  '/calendario': 'pages.calendar',
+  '/perfil': 'pages.profile',
+  '/servicos': 'pages.utilities',
+  '/contratos': 'pages.contracts',
+  '/documentos': 'pages.documents',
+  '/importar': 'pages.import',
+  '/configuracoes/utilizadores': 'pages.users',
+  '/configuracoes/backup': 'pages.backup',
 };
 
 export function App() {
+  const { t } = useTranslation('shell');
+  const { t: tc } = useTranslation('common');
   const [leavingReason, setLeavingReason] = useState<'session-ended' | 'cache-restored' | null>(null);
   const left = useRef(false);
   // Once: the screen is emptied first, and then the page is loaded again.
@@ -221,9 +221,9 @@ export function App() {
 
   // Each page names itself in the title, so tabs and history tell the pages apart (QA-001 UI-011).
   useEffect(() => {
-    const page = PAGE_TITLES[location.pathname];
-    document.title = page ? `${page} · Home ERP` : 'Home ERP';
-  }, [location.pathname]);
+    const page = PAGE_TITLE_KEYS[location.pathname];
+    document.title = page ? t('documentTitle', { page: t(page) }) : tc('brand');
+  }, [location.pathname, t, tc]);
 
   const queryClient = useQueryClient();
   // The session may have been revoked or have expired: whatever request found
@@ -261,7 +261,7 @@ export function App() {
   }
 
   if (isLoading) {
-    return <div className="empty">A carregar…</div>;
+    return <div className="empty">{tc('loading')}</div>;
   }
 
   // 401 is the answer of a server that has no session for this browser: the login form.
@@ -278,7 +278,7 @@ export function App() {
   return (
     <div className="app">
       <a className="skip-link" href="#conteudo">
-        Saltar para o conteúdo
+        {t('skipLink')}
       </a>
       <aside className="sidebar">
         <div>
@@ -290,63 +290,66 @@ export function App() {
         <NavMenu
           groups={[
             {
-              title: 'Dia a dia',
+              title: t('nav.groups.today'),
               links: [
-                { to: '/', label: 'Dashboard' },
+                { to: '/', label: t('nav.links.dashboard') },
                 {
                   to: '/atencao',
-                  label: 'Precisa de atenção',
+                  label: t('nav.links.attention'),
                   badge:
                     counts && counts.open > 0 ? (
-                      <span className={`badge ${counts.high > 0 ? 'badge--negative' : 'badge--warning'}`} aria-label={`${counts.open} itens por rever`}>
+                      <span
+                        className={`badge ${counts.high > 0 ? 'badge--negative' : 'badge--warning'}`}
+                        aria-label={t('nav.attentionCount', { total: counts.open })}
+                      >
                         {counts.open}
                       </span>
                     ) : countsError ? (
-                      <span className="badge badge--warning" aria-label="Contagem de itens por rever indisponível" title="Não foi possível obter a contagem">
+                      <span className="badge badge--warning" aria-label={t('nav.attentionUnavailable')} title={t('nav.attentionUnavailableHint')}>
                         !
                       </span>
                     ) : undefined,
                 },
-                { to: '/calendario', label: 'Calendário' },
-                { to: '/transacoes', label: 'Transações' },
-                { to: '/importar', label: 'Importar' },
-                { to: '/conciliacao', label: 'Conciliar' },
+                { to: '/calendario', label: t('nav.links.calendar') },
+                { to: '/transacoes', label: t('nav.links.transactions') },
+                { to: '/importar', label: t('nav.links.import') },
+                { to: '/conciliacao', label: t('nav.links.reconcile') },
               ],
             },
             {
-              title: 'Dinheiro',
+              title: t('nav.groups.money'),
               links: [
-                { to: '/contas', label: 'Contas' },
-                { to: '/cartoes', label: 'Cartões de crédito' },
-                { to: '/beneficios', label: 'Cartões alimentação' },
-                { to: '/investimentos', label: 'Investimentos' },
+                { to: '/contas', label: t('nav.links.accounts') },
+                { to: '/cartoes', label: t('nav.links.cards') },
+                { to: '/beneficios', label: t('nav.links.benefitCards') },
+                { to: '/investimentos', label: t('nav.links.investments') },
               ],
             },
             {
-              title: 'Compromissos',
+              title: t('nav.groups.commitments'),
               links: [
-                { to: '/recorrencias', label: 'Recorrências' },
-                { to: '/servicos', label: 'Contas de serviços' },
-                { to: '/contratos', label: 'Contratos' },
-                { to: '/documentos', label: 'Documentos por rever' },
-                { to: '/orcamento', label: 'Orçamento' },
+                { to: '/recorrencias', label: t('nav.links.recurring') },
+                { to: '/servicos', label: t('nav.links.utilities') },
+                { to: '/contratos', label: t('nav.links.contracts') },
+                { to: '/documentos', label: t('nav.links.documents') },
+                { to: '/orcamento', label: t('nav.links.budget') },
               ],
             },
             {
-              title: 'Análise',
+              title: t('nav.groups.analysis'),
               links: [
-                { to: '/relatorio', label: 'Relatório' },
-                { to: '/relatorio-anual', label: 'Relatório anual' },
+                { to: '/relatorio', label: t('nav.links.report') },
+                { to: '/relatorio-anual', label: t('nav.links.annualReport') },
               ],
             },
             {
-              title: 'Casa',
+              title: t('nav.groups.home'),
               links: [
-                { to: '/familia', label: 'Família' },
-                { to: '/perfil', label: 'O meu perfil' },
-                { to: '/regras', label: 'Regras' },
-                { to: '/cambio', label: 'Câmbio' },
-                ...(instance?.isInstanceAdmin ? [{ to: '/configuracoes', label: 'Configurações' }] : []),
+                { to: '/familia', label: t('nav.links.family') },
+                { to: '/perfil', label: t('nav.links.profile') },
+                { to: '/regras', label: t('nav.links.rules') },
+                { to: '/cambio', label: t('nav.links.rates') },
+                ...(instance?.isInstanceAdmin ? [{ to: '/configuracoes', label: t('nav.links.settings') }] : []),
               ],
             },
           ]}
@@ -358,7 +361,7 @@ export function App() {
       <main className="main" id="conteudo" tabIndex={-1}>
         {me.readOnly && (
           <div className="alert alert--info" role="status">
-            O seu acesso é <strong>só de leitura</strong>: pode consultar tudo, mas não alterar os dados do agregado.
+            <Trans ns="shell" i18nKey="readOnly" components={{ strong: <strong /> }} />
           </div>
         )}
         <Routes>

@@ -9,5 +9,9 @@
   "CARD_MOVEMENT_NOT_FOUND": "Movimento não encontrado neste cartão.",
   "CARD_MOVEMENT_NOT_STATEMENT_ELIGIBLE": "Só compras e devoluções ativas se associam a uma fatura.",
   "CARD_MOVEMENT_ALREADY_ON_STATEMENT": "Este movimento já está numa fatura.",
-  "CARD_STATEMENT_NOT_FOUND": "Fatura não encontrada."
+  "CARD_STATEMENT_NOT_FOUND": "Fatura não encontrada.",
+  "CARD_ARCHIVE_ONLY_ACTIVE": "Só um cartão ativo pode ser arquivado.",
+  "CARD_REACTIVATE_ONLY_ARCHIVED": "Só um cartão arquivado pode ser reativado.",
+  "CARD_STATEMENT_MISSING_FOR_CLOSING": "Fatura em falta para o fecho {{closingDate}}.",
+  "CARD_MOVEMENT_STATEMENT_AUDIT": "Associado a uma fatura do cartão"
 }

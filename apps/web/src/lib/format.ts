@@ -1,4 +1,7 @@
+import i18next from '../i18n';
+import { catalogRecord } from './catalog-record';
 import { minorUnits } from './amount';
+import { installationLocale } from './installation';
 
 /**
  * Formatação.
@@ -46,7 +49,7 @@ export function shiftDecimal(decimal: string, places: number): string {
   return `${sign}${integer}${decimals ? `.${decimals}` : ''}`;
 }
 
-export function formatMoney(amount: string, currency: string, locale = 'pt-PT'): string {
+export function formatMoney(amount: string, currency: string, locale = installationLocale()): string {
   const digits = minorUnits(currency);
   // `useGrouping: 'always'`: pt-PT alone leaves 4-digit numbers ungrouped ("9030,51 €"),
   // which read differently from "11 900,00 €" on the same screen.
@@ -60,7 +63,7 @@ export function formatMoney(amount: string, currency: string, locale = 'pt-PT'):
   return normalizeSpaces(formatExactDecimal(formatter, amount));
 }
 
-export function formatDate(iso: string, locale = 'pt-PT'): string {
+export function formatDate(iso: string, locale = installationLocale()): string {
   const [year, month, day] = iso.split('-').map(Number);
   if (!year || !month || !day) return iso;
   return new Intl.DateTimeFormat(locale, {
@@ -70,7 +73,7 @@ export function formatDate(iso: string, locale = 'pt-PT'): string {
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
-export function formatDateShort(iso: string, locale = 'pt-PT'): string {
+export function formatDateShort(iso: string, locale = installationLocale()): string {
   const [year, month, day] = iso.split('-').map(Number);
   if (!year || !month || !day) return iso;
   return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short' }).format(
@@ -83,20 +86,20 @@ export function formatDateShort(iso: string, locale = 'pt-PT'): string {
  * decimal separator of that locale. Text in, text out: nothing becomes `number`.
  * Text that is not a plain decimal is returned as it came.
  */
-export function formatDecimal(decimal: string, locale = 'pt-PT', options: Intl.NumberFormatOptions = {}): string {
+export function formatDecimal(decimal: string, locale = installationLocale(), options: Intl.NumberFormatOptions = {}): string {
   const text = decimal.trim();
   if (!DECIMAL_TEXT.test(text)) return decimal;
   return normalizeSpaces(formatExactDecimal(new Intl.NumberFormat(locale, options), text));
 }
 
 /** A quantity (consumption, units) with up to three decimals; never rounded beyond them. */
-export function formatQuantity(value: string, locale = 'pt-PT'): string {
+export function formatQuantity(value: string, locale = installationLocale()): string {
   // `useGrouping: 'always'`: pt-PT alone leaves 4-digit numbers ungrouped (see formatMoney).
   return formatDecimal(value, locale, { maximumFractionDigits: 3, useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
 }
 
 /** A percentage the API sends as a decimal string («110.00» means 110 %), in the reader's locale. */
-export function formatPercent(percent: string, locale = 'pt-PT'): string {
+export function formatPercent(percent: string, locale = installationLocale()): string {
   const text = percent.trim();
   if (!DECIMAL_TEXT.test(text)) return percent;
   // The percent style multiplies by 100, so the fraction is the percentage moved two places left.
@@ -147,22 +150,15 @@ export function todayIso(now: Date = new Date()): string {
 
 export const currentMonth = (now?: Date): string => todayIso(now).slice(0, 7);
 
-/** Rótulos legíveis para os tipos de transação. */
-export const KIND_LABELS: Record<string, string> = {
-  EXPENSE: 'Despesa',
-  INCOME: 'Receita',
-  TRANSFER: 'Transferência',
-  CARD_PAYMENT: 'Pagamento de fatura',
-  ADJUSTMENT: 'Acerto',
-  OPENING_BALANCE: 'Saldo inicial',
-  BENEFIT_LOAD: 'Carregamento',
-};
+const KIND_KEYS = ['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT', 'ADJUSTMENT', 'OPENING_BALANCE', 'BENEFIT_LOAD'] as const;
+const STATEMENT_STATUS_KEYS = ['OPEN', 'CLOSED', 'PAID', 'PARTIALLY_PAID', 'OVERDUE'] as const;
 
-export const STATEMENT_STATUS_LABELS: Record<string, string> = {
-  OPEN: 'Em aberto',
-  CLOSED: 'Fechada',
-  PAID: 'Paga',
-  PARTIALLY_PAID: 'Parcialmente paga',
-  OVERDUE: 'Vencida',
-};
+/** Rótulos legíveis para os tipos de transação. */
+export const KIND_LABELS: Record<string, string> = catalogRecord(KIND_KEYS, (kind) =>
+  i18next.t(`movements.kind.${kind}`, { ns: 'labels' }),
+);
+
+export const STATEMENT_STATUS_LABELS: Record<string, string> = catalogRecord(STATEMENT_STATUS_KEYS, (status) =>
+  i18next.t(`movements.statement.${status}`, { ns: 'labels' }),
+);
 

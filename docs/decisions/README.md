@@ -61,6 +61,7 @@ um ADR é obrigatório.
 | [0038](ADR-0038-escrita-mcp-por-permissao.md) | Escrita pelo MCP aceite em princípio, uma ferramenta de cada vez, com permissão própria e só para áreas de revisão humana (resolve MCP-2 do ADR-0034) | Aceite (19/12/2026) | Gate 10 (fase 2) |
 | [0044](ADR-0044-gestao-de-estado-no-frontend.md) | Gestão de estado no frontend: manter TanStack Query e estado local, sem Redux Toolkit por agora; proteção de alterações não guardadas com `useBlocker` após migração para router de dados (#155) | Aceite (19/12/2026); migração do router feita | Fora de Gate (arquitetura do frontend) |
 | [0045](ADR-0045-ferramenta-e2e.md) | Ferramenta de testes E2E: Playwright escolhido; a dependência entra só após prova de conceito e nova aprovação | Aceite (19/12/2026) | Fora de Gate (ferramenta de teste) |
+| [0048](ADR-0048-idioma-da-instalacao.md) | Idioma da instalação: uma definição da instância, escolhida pelo administrador no primeiro acesso e trocável nas configurações; só pt-PT com catálogo completo (complementa o ponto 4 do ADR-0036 apenas para este idioma) | Aceite (21/12/2026) | Fora de Gate (internacionalização, #449) |
 
 ## Template
 

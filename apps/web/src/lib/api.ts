@@ -1,3 +1,6 @@
+import i18next from '../i18n';
+import type { Reason } from './problem-text';
+
 /**
  * Cliente da API.
  *
@@ -42,13 +45,12 @@ export class NetworkError extends Error {
 
 const BASE = '/api/v1';
 
-const STATUS_TITLES: Record<number, string> = {
-  504: 'Servidor indisponível',
-  503: 'Serviço em manutenção',
-  502: 'Gateway inválido',
-  500: 'Erro no servidor',
-  408: 'Tempo limite ultrapassado',
-};
+/** Title of a failed answer by status; `HTTP <status>` when the status has none. */
+function statusTitle(status: number): string {
+  return i18next.exists(`api.status.${status}`, { ns: 'labels' })
+    ? i18next.t(`api.status.${status}`, { ns: 'labels' })
+    : `HTTP ${status}`;
+}
 
 /**
  * Only a failure to reach the server or to read its answer is a network error.
@@ -62,7 +64,7 @@ async function reachingServer<R>(step: () => Promise<R>): Promise<R> {
       // The screen shows the same message whatever failed; the cause is kept for
       // the error object and for the console (#179), so a flaky failure can be explained.
       console.warn(`[api] pedido sem resposta: ${String(e)}`);
-      throw new NetworkError('Ligação perdida. Verifique a sua rede e tente novamente.', { cause: e });
+      throw new NetworkError(i18next.t('api.connectionLost', { ns: 'labels' }), { cause: e });
     }
     throw e;
   }
@@ -86,14 +88,14 @@ function problemOf(status: number, data: unknown): ProblemDetails {
   if (typeof data === 'object' && data !== null) return data as ProblemDetails;
   return {
     type: 'https://example.com/errors/network',
-    title: STATUS_TITLES[status] || `HTTP ${status}`,
+    title: statusTitle(status),
     status,
-    detail: 'A rede ou o servidor pode estar indisponível. Tente novamente.',
+    detail: i18next.t('NETWORK_UNAVAILABLE', { ns: 'errors' }),
     messageCode: 'NETWORK_UNAVAILABLE',
   };
 }
 
-async function request<T>(method: string, path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, idempotencyKey?: string, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = body ? { 'Content-Type': 'application/json' } : {};
   if (idempotencyKey) {
     headers['Idempotency-Key'] = idempotencyKey;
@@ -106,6 +108,7 @@ async function request<T>(method: string, path: string, body?: unknown, idempote
       credentials: 'include',
       headers,
       body: body ? JSON.stringify(body) : undefined,
+      signal,
     }),
   );
 
@@ -129,7 +132,7 @@ async function request<T>(method: string, path: string, body?: unknown, idempote
 }
 
 export const api = {
-  get: <T>(path: string) => request<T>('GET', path),
+  get: <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, undefined, signal),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
@@ -413,9 +416,9 @@ export interface PreviewRecord {
   description: string | null;
   externalId: string | null;
   verdict: 'EXACT' | 'PROBABLE' | 'NEW';
-  duplicateReason: string | null;
+  duplicateReason: Reason | null;
   duplicateOfId: string | null;
-  errors: string[];
+  errors: Reason[];
   suggestedCategoryId: string | null;
   suggestedCategoryName: string | null;
   /** A bank line already recorded as a card payment; `linkTo` is the payment it can stand for. */
@@ -429,7 +432,7 @@ export interface PreviewRecord {
   } | null;
   /** Positive lines of a credit card: the person says what each one is. */
   cardCredit?: {
-    suggestion: { kind: 'REFUND' | 'PAYMENT'; reason: string } | null;
+    suggestion: { kind: 'REFUND' | 'PAYMENT'; reason: Reason } | null;
     existingPayment: { transactionId: string; daysApart: number; ambiguous: boolean } | null;
   } | null;
 }
@@ -437,7 +440,7 @@ export interface PreviewRecord {
 export interface ImportPreview {
   batchId: string;
   headers: string[];
-  warnings: string[];
+  warnings: Reason[];
   /** Bank layout recognised by the server (Banco do Brasil, Bradesco), if any. */
   detectedBank?: { code: string; label: string } | null;
   records: PreviewRecord[];
@@ -882,4 +885,7 @@ export interface InstanceInfo {
   registrationOpen: boolean;
   /** Administrador da INSTÂNCIA (distinto dos papéis de household). */
   isInstanceAdmin: boolean;
+  /** Idioma da instalação e os que pode ter (ADR-0048). */
+  language: string;
+  supportedLanguages: readonly string[];
 }

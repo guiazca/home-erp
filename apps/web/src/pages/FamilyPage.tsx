@@ -5,7 +5,7 @@ import { api, type InstanceInfo, type Me } from '../lib/api';
 import { canWrite } from '../lib/permissions';
 import { PersonSelect, usePeople, type Person } from '../lib/people';
 import { Alert, Badge, Button, DataTable, ErrorAlert, FormCard, QueryState, SelectField, TextField, useIsDirty } from '../ui';
-import { AccessSection, ROLE_LABELS } from './AccessSection';
+import { AccessSection, ROLE_LABEL_KEYS } from './AccessSection';
 
 interface Invite {
   id: string;
@@ -234,9 +234,9 @@ function Invites({ writable }: { writable: boolean }) {
             />
             <TextField label={t('invites.onlyEmail')} type="email" value={email} onChange={setEmail} />
             <SelectField label={t('invites.permission')} value={role} onChange={setRole} hint={t('invites.permissionHint')}>
-              {Object.entries(ROLE_LABELS).map(([value, label]) => (
+              {Object.entries(ROLE_LABEL_KEYS).map(([value, key]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(key)}
                 </option>
               ))}
             </SelectField>
@@ -264,7 +264,7 @@ function Invites({ writable }: { writable: boolean }) {
                 rowKey={(i) => i.id}
                 columns={[
                   { header: t('invites.recipient'), cell: (i) => i.person?.displayName ?? i.email ?? t('invites.newPersonCell') },
-                  { header: t('people.access'), cell: (i) => (i.role === 'VIEWER' ? ROLE_LABELS.VIEWER : ROLE_LABELS.MEMBER) },
+                  { header: t('people.access'), cell: (i) => t(i.role === 'VIEWER' ? ROLE_LABEL_KEYS.VIEWER : ROLE_LABEL_KEYS.MEMBER) },
                   { header: t('invites.validUntil'), cell: (i) => i.expiresAt.slice(0, 10) },
                   {
                     header: t('invites.status'),

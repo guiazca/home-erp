@@ -53,5 +53,39 @@
     "statusRevoked": "Anulado",
     "revoke": "Anular",
     "showMore": "Mostrar mais convites"
+  },
+  "accessSection": {
+    "title": "Acessos",
+    "intro": "«Só leitura» vê os dados do agregado e não os altera. Retirar o acesso termina as sessões; a pessoa e tudo o que registou mantêm-se.",
+    "caption": "Pessoas com acesso, atual ou retirado",
+    "person": "Pessoa",
+    "me": "Eu",
+    "permission": "Permissão",
+    "permissionOf": "Permissão de {{name}}",
+    "administrator": "Acesso total (administrador)",
+    "status": "Estado",
+    "active": "Ativo",
+    "revokedBadge": "Acesso retirado",
+    "actions": "Ações",
+    "restore": "Restaurar acesso",
+    "restoreOf": "Restaurar o acesso de {{name}}",
+    "recover": "Recuperar palavra-passe",
+    "recoverOf": "Recuperar a palavra-passe de {{name}}",
+    "revoke": "Retirar acesso",
+    "revokeOf": "Retirar o acesso de {{name}}",
+    "roles": {
+      "MEMBER": "Acesso total",
+      "VIEWER": "Só leitura"
+    },
+    "recoveryCopyNow": "Copie agora:",
+    "recoveryBody": " a ligação de recuperação de {{name}} não volta a ser mostrada. Serve uma vez e expira às {{time}}. Quem a tiver pode definir a palavra-passe dessa conta.",
+    "recoveryLinkLabel": "Ligação de recuperação",
+    "revokeTitle": "Retirar o acesso de {{name}}?",
+    "revokeConfirm": "Retirar acesso",
+    "reason": "Motivo",
+    "revokeBody": "As sessões terminam já. A pessoa e o histórico mantêm-se, e o acesso pode ser restaurado.",
+    "recoverTitle": "Criar uma ligação de recuperação para {{name}}?",
+    "recoverConfirm": "Criar ligação",
+    "recoverBody": "Entregue-a só à própria pessoa. Ao ser usada, define uma palavra-passe nova e termina todas as sessões dela. Fica registado que a criou."
   }
 }

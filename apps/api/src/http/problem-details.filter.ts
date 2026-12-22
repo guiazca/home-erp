@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
-import { errorText } from './error-catalog';
+import { errorText, textOrCode } from './error-catalog';
 import { loggableError } from '../prisma/loggable-error';
 
 /**
@@ -115,7 +115,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           errors = isFieldMap(fields) ? fields : groupValidationMessages(b.message as string[]);
           const codes = (body as { fieldCodes?: unknown }).fieldCodes;
           if (isFieldCodeMap(codes)) fieldCodes = codes;
-          detail = 'Um ou mais campos são inválidos.';
+          detail = textOrCode('VALIDATION_FAILED');
           messageCode = 'VALIDATION_FAILED';
         } else if (typeof b.message === 'string') {
           detail = b.message;
@@ -154,7 +154,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         type: 'https://home-erp.local/problems/bad-request',
         title: titleFor(400),
         status: 400,
-        detail: 'O valor, ou um total que dele resulta, excede o máximo que o sistema guarda.',
+        detail: textOrCode('NUMERIC_OVERFLOW'),
         instance,
         correlationId,
         messageCode: 'NUMERIC_OVERFLOW',
@@ -173,7 +173,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         type: `https://home-erp.local/problems/${slug(HttpStatus[parserStatus] ?? 'bad-request')}`,
         title: titleFor(parserStatus),
         status: parserStatus,
-        detail: parserStatus === 413 ? 'O pedido é demasiado grande.' : 'Pedido inválido.',
+        detail: textOrCode(parserStatus === 413 ? 'PAYLOAD_TOO_LARGE' : 'BAD_REQUEST'),
         instance,
         correlationId,
         messageCode: parserStatus === 413 ? 'PAYLOAD_TOO_LARGE' : 'BAD_REQUEST',
@@ -182,11 +182,11 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 
     return {
       type: 'https://home-erp.local/problems/internal-server-error',
-      title: 'Erro interno',
+      title: textOrCode('PROBLEM_TITLE_INTERNAL_ERROR'),
       status: 500,
       // Mensagem genérica. Nunca a mensagem original em produção.
       detail: this.isProduction
-        ? 'Ocorreu um erro inesperado.'
+        ? textOrCode('INTERNAL_ERROR')
         : exception instanceof Error
           ? exception.message
           : String(exception),
@@ -205,9 +205,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       case 'P2002':
         return {
           type: 'https://home-erp.local/problems/conflict',
-          title: 'Conflito',
+          title: textOrCode('PROBLEM_TITLE_CONFLICT'),
           status: 409,
-          detail: 'Já existe um registo com estes valores.',
+          detail: textOrCode('PRISMA_UNIQUE_CONFLICT'),
           instance,
           correlationId,
           messageCode: 'PRISMA_UNIQUE_CONFLICT',
@@ -215,9 +215,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       case 'P2025':
         return {
           type: 'https://home-erp.local/problems/not-found',
-          title: 'Não encontrado',
+          title: textOrCode('PROBLEM_TITLE_NOT_FOUND'),
           status: 404,
-          detail: 'O registo pedido não existe.',
+          detail: textOrCode('PRISMA_NOT_FOUND'),
           instance,
           correlationId,
           messageCode: 'PRISMA_NOT_FOUND',
@@ -225,9 +225,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       case 'P2003':
         return {
           type: 'https://home-erp.local/problems/conflict',
-          title: 'Conflito',
+          title: textOrCode('PROBLEM_TITLE_CONFLICT'),
           status: 409,
-          detail: 'A operação viola uma referência existente.',
+          detail: textOrCode('PRISMA_REFERENCE_CONFLICT'),
           instance,
           correlationId,
           messageCode: 'PRISMA_REFERENCE_CONFLICT',
@@ -237,10 +237,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       case 'P2028':
         return {
           type: 'https://home-erp.local/problems/transaction-timeout',
-          title: 'Operação demasiado demorada',
+          title: textOrCode('PROBLEM_TITLE_TRANSACTION_TIMEOUT'),
           status: 503,
-          detail:
-            'A operação não foi concluída, porque demorou demasiado tempo. Confirme na lista antes de a repetir, para não a duplicar.',
+          detail: textOrCode('TRANSACTION_TIMEOUT'),
           instance,
           correlationId,
           code: 'TRANSACTION_TIMEOUT',
@@ -249,9 +248,10 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       default:
         return {
           type: 'https://home-erp.local/problems/internal-server-error',
-          title: 'Erro interno',
+          title: textOrCode('PROBLEM_TITLE_INTERNAL_ERROR'),
           status: 500,
-          detail: this.isProduction ? 'Ocorreu um erro inesperado.' : `Prisma ${error.code}`,
+          // The Prisma code is a diagnostic for development only, never a user text.
+          detail: this.isProduction ? textOrCode('INTERNAL_ERROR') : `Prisma ${error.code}`,
           instance,
           correlationId,
           messageCode: 'INTERNAL_ERROR',
@@ -300,15 +300,15 @@ function groupValidationMessages(messages: string[]): Record<string, string[]> {
 
 function titleFor(status: number): string {
   const titles: Record<number, string> = {
-    400: 'Pedido inválido',
-    401: 'Não autenticado',
-    403: 'Sem permissão',
-    404: 'Não encontrado',
-    409: 'Conflito',
-    422: 'Entidade não processável',
-    429: 'Demasiados pedidos',
+    400: 'PROBLEM_TITLE_BAD_REQUEST',
+    401: 'PROBLEM_TITLE_UNAUTHORIZED',
+    403: 'PROBLEM_TITLE_FORBIDDEN',
+    404: 'PROBLEM_TITLE_NOT_FOUND',
+    409: 'PROBLEM_TITLE_CONFLICT',
+    422: 'PROBLEM_TITLE_UNPROCESSABLE',
+    429: 'PROBLEM_TITLE_TOO_MANY_REQUESTS',
   };
-  return titles[status] ?? 'Erro';
+  return textOrCode(titles[status] ?? 'PROBLEM_TITLE_ERROR');
 }
 
 function slug(value: string): string {

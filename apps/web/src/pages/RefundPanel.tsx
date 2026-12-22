@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Trans, useTranslation } from 'react-i18next';
 import { api, type Me } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
@@ -16,6 +17,7 @@ const AFFECTED = ['refunds', 'refund-candidates', 'transactions', 'dashboard', '
  * linked without an explicit action. For an expense: gross, refunds and net.
  */
 export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactionId: string; onClose: () => void }) {
+  const { t } = useTranslation('refunds');
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const [searching, setSearching] = useState(false);
@@ -44,10 +46,10 @@ export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactio
     <section ref={panel} tabIndex={-1} className="card stack" aria-labelledby="refund-panel-title" style={{ marginBottom: 'var(--space-4)' }}>
       <div className="spread">
         <h2 id="refund-panel-title" style={{ margin: 0 }}>
-          Reembolsos
+          {t('title')}
         </h2>
         <Button variant="secondary" onClick={onClose}>
-          Fechar
+          {t('close')}
         </Button>
       </div>
 
@@ -62,16 +64,16 @@ export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactio
               <div className="grid grid--stats">
                 {d.role === 'CREDIT' ? (
                   <>
-                    <StatCard label="Recebido" value={money(d.received)} />
-                    <StatCard label="Identificado como reembolso" value={money(d.linked)} hint="Não conta como receita" />
-                    <StatCard label="Por identificar" value={money(d.unidentified)} hint="Continua a contar como receita" />
+                    <StatCard label={t('stats.received')} value={money(d.received)} />
+                    <StatCard label={t('stats.identified')} value={money(d.linked)} hint={t('stats.identifiedHint')} />
+                    <StatCard label={t('stats.unidentified')} value={money(d.unidentified)} hint={t('stats.unidentifiedHint')} />
                   </>
                 ) : (
                   <>
-                    <StatCard label="Despesa bruta" value={money(d.gross)} />
-                    {hasValue(d.reversed) && <StatCard label="Estornos no cartão" value={money(d.reversed)} />}
-                    <StatCard label="Reembolsos ligados" value={money(d.refunded)} />
-                    <StatCard label="Despesa líquida" value={money(d.net)} />
+                    <StatCard label={t('stats.gross')} value={money(d.gross)} />
+                    {hasValue(d.reversed) && <StatCard label={t('stats.reversed')} value={money(d.reversed)} />}
+                    <StatCard label={t('stats.refunded')} value={money(d.refunded)} />
+                    <StatCard label={t('stats.net')} value={money(d.net)} />
                   </>
                 )}
               </div>
@@ -79,45 +81,45 @@ export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactio
               <ErrorAlert error={unlink.error} />
               {d.links.length === 0 ? (
                 <p className="small muted" style={{ margin: 0 }}>
-                  Ainda não há ligações.
+                  {t('noLinks')}
                 </p>
               ) : (
                 <DataTable<RefundLinkRow>
-                  caption="Ligações de reembolso, incluindo as desfeitas"
+                  caption={t('linksCaption')}
                   rows={d.links}
                   rowKey={(l) => l.id}
                   columns={[
                     {
-                      header: d.role === 'CREDIT' ? 'Despesa' : 'Dinheiro recebido',
+                      header: d.role === 'CREDIT' ? t('columns.expense') : t('columns.receivedMoney'),
                       cell: (l) => (
                         <>
                           {l.other.description}
                           <div className="small muted">{formatDate(l.other.date, locale)}</div>
                           {l.active && l.beforePurchase && (
-                            <div className="small negative">A devolução é anterior à compra: reveja esta ligação.</div>
+                            <div className="small negative">{t('beforePurchase')}</div>
                           )}
                         </>
                       ),
                     },
-                    { header: 'Valor', numeric: true, cell: (l) => money(l.amount) },
+                    { header: t('columns.amount'), numeric: true, cell: (l) => money(l.amount) },
                     {
-                      header: 'Estado',
+                      header: t('columns.state'),
                       cell: (l) =>
                         l.active ? (
-                          <span className="badge badge--positive">Ativa</span>
+                          <span className="badge badge--positive">{t('active')}</span>
                         ) : (
                           <>
-                            <span className="badge badge--neutral">Desfeita</span>
+                            <span className="badge badge--neutral">{t('undone')}</span>
                             <div className="small muted">{l.unlinkReason}</div>
                           </>
                         ),
                     },
                     {
-                      header: 'Ação',
+                      header: t('columns.action'),
                       cell: (l) =>
                         l.active && canWrite(me) ? (
-                          <Button variant="secondary" onClick={() => setUnlinking(l)} aria-label={`Desfazer a ligação com ${l.other.description}`}>
-                            Desfazer
+                          <Button variant="secondary" onClick={() => setUnlinking(l)} aria-label={t('undoAria', { description: l.other.description })}>
+                            {t('undo')}
                           </Button>
                         ) : (
                           '—'
@@ -129,7 +131,7 @@ export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactio
 
               {d.role === 'CREDIT' && d.linkable && !searching && canWrite(me) && (
                 <div>
-                  <Button onClick={() => setSearching(true)}>Identificar como reembolso</Button>
+                  <Button onClick={() => setSearching(true)}>{t('identify')}</Button>
                 </div>
               )}
               {d.role === 'CREDIT' && d.linkable && searching && (
@@ -146,7 +148,7 @@ export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactio
               )}
               {d.role === 'EXPENSE' && (
                 <p className="small muted" style={{ margin: 0 }}>
-                  Para ligar um reembolso, abra a entrada de dinheiro e escolha «Identificar como reembolso».
+                  {t('expenseHint')}
                 </p>
               )}
             </>
@@ -156,10 +158,10 @@ export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactio
 
       {unlinking && (
         <ConfirmDialog
-          title="Desfazer esta ligação?"
-          confirmLabel="Desfazer ligação"
+          title={t('undoDialog.title')}
+          confirmLabel={t('undoDialog.confirm')}
           danger
-          reasonLabel="Motivo"
+          reasonLabel={t('undoDialog.reason')}
           onCancel={() => setUnlinking(null)}
           onConfirm={(reason) => {
             const id = unlinking.id;
@@ -167,10 +169,7 @@ export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactio
             unlink.mutate({ id, reason });
           }}
         >
-          <p>
-            O valor volta a contar como receita e a despesa «{unlinking.other.description}» deixa de o abater. A ligação
-            fica no histórico.
-          </p>
+          <p>{t('undoDialog.body', { description: unlinking.other.description })}</p>
         </ConfirmDialog>
       )}
     </section>
@@ -190,6 +189,7 @@ function Distribution({
   onDone: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('refunds');
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
   const [amounts, setAmounts] = useState<Record<string, string>>({});
@@ -233,21 +233,20 @@ function Distribution({
       <UnsavedChangesGuard dirty={dirty} />
     <form
       className="stack"
-      aria-label="Identificar como reembolso"
+      aria-label={t('distribution.label')}
       onSubmit={(e) => {
         e.preventDefault();
         if (filled.length > 0 && !link.isPending) link.mutate();
       }}
     >
       <p style={{ margin: 0 }}>
-        Indique quanto deste dinheiro reembolsa cada despesa. Pode repartir por várias. Há <strong>{unidentified}</strong>{' '}
-        por identificar; o que não indicar continua a contar como receita.
+        <Trans ns="refunds" i18nKey="distribution.intro" values={{ unidentified }} components={{ strong: <strong /> }} />
       </p>
       <div className="form-row">
-        <TextField label="Procurar despesa pela descrição" value={typed} onChange={setTyped} maxLength={100} />
+        <TextField label={t('distribution.searchLabel')} value={typed} onChange={setTyped} maxLength={100} />
         <div className="field">
           <Button variant="secondary" onClick={() => setSearch(typed.trim())}>
-            Procurar
+            {t('distribution.search')}
           </Button>
         </div>
       </div>
@@ -255,7 +254,7 @@ function Distribution({
       <ErrorAlert error={candidates.error} />
       {candidates.isLoading && <Loading />}
       {candidates.data && rows.length === 0 && (
-        <p className="small muted">Sem despesas candidatas na mesma moeda. Experimente procurar pela descrição.</p>
+        <p className="small muted">{t('distribution.noCandidates')}</p>
       )}
 
       <ul className="stack" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
@@ -267,28 +266,34 @@ function Distribution({
               <div>
                 <strong>{item.description}</strong>
                 <div className="small muted">
-                  {formatDate(item.date, locale)} · bruto {money(item.gross)} · elegível {money(item.eligible)}
+                  {t('distribution.candidateFigures', {
+                    date: formatDate(item.date, locale),
+                    gross: money(item.gross),
+                    eligible: money(item.eligible),
+                  })}
                 </div>
-                {item.reasons.length > 0 && <div className="small muted">Sugerida por: {item.reasons.join(', ')}</div>}
+                {item.reasons.length > 0 && (
+                  <div className="small muted">{t('distribution.suggestedBy', { reasons: item.reasons.join(', ') })}</div>
+                )}
               </div>
               <MoneyField
                 currency={item.currency}
                 prefilled={amountFieldText(item.eligible, item.currency)}
-                label={`Valor a associar a ${item.description}`}
+                label={t('distribution.amountFor', { description: item.description })}
                 value={amounts[item.transactionId] ?? ''}
                 onChange={(v) => setAmount(item, v)}
               />
               <div className="row">
                 <Button
                   variant="secondary"
-                  aria-label={`Preencher o elegível de ${item.description}`}
+                  aria-label={t('distribution.fillEligibleFor', { description: item.description })}
                   onClick={() => setAmount(item, amountFieldText(item.eligible, item.currency))}
                 >
-                  Preencher elegível
+                  {t('distribution.fillEligible')}
                 </Button>
                 {plan.length > 1 && plan[0]!.transactionId === item.transactionId && (
                   <Button variant="secondary" onClick={() => plan.forEach((p) => setAmount(p, amountFieldText(p.eligible, p.currency)))}>
-                    Preencher as {plan.length} prestações
+                    {t('distribution.fillInstallments', { total: plan.length })}
                   </Button>
                 )}
               </div>
@@ -296,16 +301,16 @@ function Distribution({
           );
         })}
       </ul>
-      {candidates.data?.truncated && <p className="small muted">Há mais despesas: procure pela descrição.</p>}
+      {candidates.data?.truncated && <p className="small muted">{t('distribution.moreExpenses')}</p>}
 
-      <TextField label="Nota (opcional)" value={note} onChange={setNote} maxLength={500} />
+      <TextField label={t('distribution.note')} value={note} onChange={setNote} maxLength={500} />
       <ErrorAlert error={link.error} />
       <div className="row">
         <Button type="submit" busy={link.isPending} disabled={filled.length === 0}>
-          Associar {filled.length > 0 ? `(${filled.length})` : ''}
+          {t('distribution.associate')} {filled.length > 0 ? `(${filled.length})` : ''}
         </Button>
         <Button variant="secondary" onClick={onCancel}>
-          Cancelar
+          {t('distribution.cancel')}
         </Button>
       </div>
     </form>

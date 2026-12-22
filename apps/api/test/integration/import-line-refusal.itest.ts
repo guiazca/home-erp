@@ -64,7 +64,7 @@ describe('the reason of a line not imported is stored and shown (TRC-008)', () =
     ]);
     expect(await W.line(b)).toMatchObject({
       refusal: 'REFUSED',
-      refusalReason: 'Escolha uma categoria para esta linha.',
+      refusalReason: JSON.stringify({ code: 'IMPORT_CATEGORY_REQUIRED' }),
       isImported: false,
     });
     expect(await W.line(a)).toMatchObject({ refusal: null, isImported: true });
@@ -81,7 +81,7 @@ describe('the reason of a line not imported is stored and shown (TRC-008)', () =
     expect(byId.get(b)).toMatchObject({
       imported: false,
       transaction: null,
-      refusal: { kind: 'REFUSED', reason: 'Escolha uma categoria para esta linha.' },
+      refusal: { kind: 'REFUSED', reason: { code: 'IMPORT_CATEGORY_REQUIRED' } },
     });
     expect(byId.get(a)).toMatchObject({ imported: true, refusal: null });
     expect(byId.get(c)).toMatchObject({ imported: true, refusal: null });

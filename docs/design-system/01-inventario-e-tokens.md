@@ -153,8 +153,9 @@ decisão explícita.
 
 ### 2.6 Iconografia
 
-**Não existe.** Não há biblioteca de ícones, nem SVG, nem ícones em componentes.
-Os estados (sucesso, aviso, erro) são comunicados por cor e texto. Esta é uma
+**Sem biblioteca de ícones.** Medido a 05/12: nenhum `<svg>` nem ícone em componentes.
+Desde 20/12 há um único `<svg>`, o símbolo da marca em `ui/BrandLogo.tsx`; não é um
+sistema de ícones (ver [08](08-reconciliacao-pos-19-12.md), R6). Os estados (sucesso, aviso, erro) são comunicados por cor e texto. Esta é uma
 restrição a registar: qualquer ícone novo obriga a escolher uma biblioteca, o que
 é uma dependência estrutural e exige aprovação do proprietário.
 

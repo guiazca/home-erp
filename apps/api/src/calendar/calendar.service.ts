@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { statementOutstanding, statementSettled } from '../cards/statement-math';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { textOrCode } from '../http/error-catalog';
 import { assertPerson } from '../people/assert-person';
 import { ACTIVE_ADJUSTMENTS, activePayments, billStanding } from '../contracts/bill-settlement';
 import { newId } from '../shared/id';
@@ -65,7 +66,7 @@ export class CalendarService {
     const { from, to } = query;
     if (to < from) throw new BadRequestException({ messageCode: 'CALENDAR_RANGE_INVERTED' });
     if (to.getTime() - from.getTime() > MAX_RANGE_DAYS * 86_400_000) {
-      throw new BadRequestException({ message: `O calendário mostra no máximo ${MAX_RANGE_DAYS} dias de cada vez.`, messageCode: 'CALENDAR_RANGE_TOO_LONG', messageParams: { days: MAX_RANGE_DAYS } });
+      throw new BadRequestException({ messageCode: 'CALENDAR_RANGE_TOO_LONG', messageParams: { days: MAX_RANGE_DAYS } });
     }
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
@@ -153,7 +154,7 @@ export class CalendarService {
           title: `Fatura — ${s.card.name}`,
           detail:
             [
-              s.closingDate >= today ? 'Ciclo ainda aberto: o valor pode mudar.' : null,
+              s.closingDate >= today ? textOrCode('CALENDAR_STATEMENT_CYCLE_OPEN') : null,
               s.creditApplied.greaterThan(0) ? `Saldo a favor aplicado: ${moneyText(s.creditApplied, s.currency)}.` : null,
             ]
               .filter(Boolean)
@@ -173,7 +174,7 @@ export class CalendarService {
           id: `closing:${s.id}`,
           source: 'CARD_CLOSING',
           date: formatIso(s.closingDate),
-          title: `Fecho do cartão — ${s.card.name}`,
+          title: textOrCode('CALENDAR_CARD_CLOSING_TITLE', { card: s.card.name }),
           detail: null,
           status: 'INFO',
           direction: 'NONE',
@@ -206,7 +207,7 @@ export class CalendarService {
         source: 'INSTALLMENT' as const,
         date: formatIso(i.dueDate),
         title: `${i.plan.description} (${i.sequence}/${i.plan.installmentCount})`,
-        detail: inStatement ? 'Já incluída na fatura do cartão.' : null,
+        detail: inStatement ? textOrCode('CALENDAR_INSTALLMENT_IN_STATEMENT') : null,
         status,
         direction: 'OUT' as const,
         amount: money(i.amount),
@@ -248,7 +249,7 @@ export class CalendarService {
           source: 'BILL' as const,
           date: formatIso(bill.dueDate),
           title: `${bill.provider.name}${bill.contract ? ` — ${bill.contract.name}` : ''}`,
-          detail: 'Crédito do fornecedor: informativo. Não é dinheiro recebido nem uma receita.',
+          detail: textOrCode('CALENDAR_BILL_CREDIT_INFO'),
           status: 'INFO' as const,
           direction: 'NONE' as const,
           amount: money(bill.totalAmount),
@@ -265,11 +266,11 @@ export class CalendarService {
       const amountText = (value: string) => `${moneyText(toDecimal(value), bill.currency)}`;
       const detail = [
         toDecimal(standing.pending).greaterThan(0)
-          ? `Regularização pendente: foram devolvidos ${amountText(standing.pending)}. Indique se a fatura foi reduzida ou se o valor volta a estar em dívida.`
+          ? textOrCode('CALENDAR_BILL_STANDING_PENDING', { amount: amountText(standing.pending) })
           : null,
-        toDecimal(standing.reduced).greaterThan(0) ? `Reduzida pelo fornecedor em ${amountText(standing.reduced)}.` : null,
-        toDecimal(standing.reopened).greaterThan(0) ? `${amountText(standing.reopened)} devolvidos, de novo em dívida.` : null,
-        status === 'OVERDUE' && bill.payments.length === 0 ? 'Sem débito ligado a esta fatura.' : null,
+        toDecimal(standing.reduced).greaterThan(0) ? textOrCode('CALENDAR_BILL_REDUCED', { amount: amountText(standing.reduced) }) : null,
+        toDecimal(standing.reopened).greaterThan(0) ? textOrCode('CALENDAR_BILL_REOPENED', { amount: amountText(standing.reopened) }) : null,
+        status === 'OVERDUE' && bill.payments.length === 0 ? textOrCode('CALENDAR_BILL_NO_DEBIT') : null,
       ]
         .filter(Boolean)
         .join(' ');
@@ -321,14 +322,16 @@ export class CalendarService {
             date,
             title: rule.name,
             detail: charge?.status === 'DISMISSED'
-              ? `Descartada: ${charge.dismissReason ?? 'sem motivo registado'}`
+              ? charge.dismissReason
+                ? textOrCode('CALENDAR_RECURRING_DISMISSED_WITH_REASON', { reason: charge.dismissReason })
+                : textOrCode('CALENDAR_RECURRING_DISMISSED_NO_REASON')
               : viaCard
-              ? 'Paga por cartão: entra na fatura do cartão.'
+              ? textOrCode('CALENDAR_RECURRING_VIA_CARD')
               : viaBenefit
-              ? 'Paga com o cartão alimentação: fora do total a pagar.'
+              ? textOrCode('CALENDAR_RECURRING_VIA_BENEFIT')
               : amount
                 ? null
-                : 'Valor variável: ainda desconhecido.',
+                : textOrCode('CALENDAR_RECURRING_VARIABLE_AMOUNT'),
             status,
             direction: income ? 'IN' : 'OUT',
             amount: amount ? money(amount) : null,
@@ -363,9 +366,9 @@ export class CalendarService {
       };
       const dated = (
         [
-          ['end', c.endDate, 'Fim do contrato'],
-          ['lockin', c.lockInUntil, 'Fim da fidelização'],
-          ['promo', c.promoEndsOn, 'Fim do desconto'],
+          ['end', c.endDate, 'CALENDAR_CONTRACT_END_TITLE'],
+          ['lockin', c.lockInUntil, 'CALENDAR_CONTRACT_LOCKIN_TITLE'],
+          ['promo', c.promoEndsOn, 'CALENDAR_CONTRACT_PROMO_TITLE'],
         ] as const
       )
         .filter(([, date]) => date !== null && date >= from && date <= to)
@@ -373,7 +376,7 @@ export class CalendarService {
           ...base,
           id: `contract:${c.id}:${kind}`,
           date: formatIso(date!),
-          title: `${label} — ${c.name}`,
+          title: textOrCode(label, { name: c.name }),
           detail: c.provider.name,
         }));
       // Notice: derived from the lock-in end or, failing that, the contract end.
@@ -385,10 +388,11 @@ export class CalendarService {
               ...base,
               id: `contract:${c.id}:notice`,
               date: formatIso(notice.date),
-              title: `Prazo de pré-aviso — ${c.name}`,
-              detail: `${c.provider.name} · ${c.noticePeriodDays} dias antes ${
-                notice.basis === 'LOCK_IN' ? 'do fim da fidelização' : 'do fim do contrato'
-              }`,
+              title: textOrCode('CALENDAR_CONTRACT_NOTICE_TITLE', { name: c.name }),
+              detail: textOrCode(
+                notice.basis === 'LOCK_IN' ? 'CALENDAR_CONTRACT_NOTICE_DETAIL_LOCK_IN' : 'CALENDAR_CONTRACT_NOTICE_DETAIL_CONTRACT',
+                { provider: c.provider.name, days: String(c.noticePeriodDays) },
+              ),
             }]
           : [];
       return [...dated, ...noticeEvents];
@@ -452,8 +456,8 @@ export class CalendarService {
             id: `topup:${key}`,
             source: 'BENEFIT_TOPUP' as const,
             date: formatIso(date),
-            title: `Carregamento previsto — ${card.name}`,
-            detail: got ? `Recebido neste mês: ${moneyText(toDecimal(got), card.currency)}.` : null,
+            title: textOrCode('CALENDAR_BENEFIT_TOPUP_TITLE', { card: card.name }),
+            detail: got ? textOrCode('CALENDAR_BENEFIT_TOPUP_RECEIVED', { amount: moneyText(toDecimal(got), card.currency) }) : null,
             status,
             direction: 'IN' as const,
             amount: toMoneyString(card.amount),
@@ -611,9 +615,7 @@ export class CalendarService {
       // Marked occurrences are identified by their nominal date: moving the
       // schedule under them would orphan that history.
       if (scheduleChanged && current.overrides.length > 0) {
-        throw new BadRequestException(
-          'Este evento já tem ocorrências alteradas. Para mudar o calendário, termine-o numa data e crie outro.',
-        );
+        throw new BadRequestException({ messageCode: 'CALENDAR_EVENT_HAS_OVERRIDES' });
       }
       const amount = input.amount === undefined ? (current.amount?.toString() ?? null) : input.amount;
       const currency = input.currency === undefined ? current.currency : input.currency;
@@ -665,9 +667,7 @@ export class CalendarService {
       });
       if (!event) throw new NotFoundException({ messageCode: 'CALENDAR_EVENT_NOT_FOUND' });
       if (event.overrides.some((o) => o.status === 'PAID')) {
-        throw new ConflictException(
-          'Este evento tem ocorrências pagas e não pode ser removido. Pode terminar a série.',
-        );
+        throw new ConflictException({ messageCode: 'CALENDAR_EVENT_HAS_PAID_OCCURRENCES' });
       }
       await tx.calendarEvent.delete({ where: { id } });
       await this.audit(tx, householdId, 'calendar.event_deleted', id, actorId);
@@ -695,7 +695,7 @@ export class CalendarService {
       const endDate = event.endDate && event.endDate < today ? event.endDate : today;
       if (event.endDate?.getTime() === endDate.getTime()) return;
       await tx.calendarEvent.update({ where: { id }, data: { endDate } });
-      await this.audit(tx, householdId, 'calendar.series_ended', id, actorId, `até ${formatIso(endDate)}`);
+      await this.audit(tx, householdId, 'calendar.series_ended', id, actorId, textOrCode('CALENDAR_SERIES_ENDED_UNTIL', { date: formatIso(endDate) }));
     });
   }
 
