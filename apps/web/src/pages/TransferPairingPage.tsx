@@ -18,6 +18,8 @@ export function TransferPairingPage({ me }: { me: Me }) {
   // Confirming a pair writes on the server (ADR-0020): read-only members only see the candidates.
   const writable = canWrite(me);
   const queryClient = useQueryClient();
+  // The confirmed row leaves the list, and with it the focused button: the focus goes to the page heading.
+  const title = useRef<HTMLHeadingElement>(null);
   const {
     data,
     isError,
@@ -43,6 +45,7 @@ export function TransferPairingPage({ me }: { me: Me }) {
       }),
     onSuccess: () => {
       setError(null);
+      title.current?.focus();
       for (const key of [
         'transfer-candidates',
         'transactions',
@@ -74,7 +77,9 @@ export function TransferPairingPage({ me }: { me: Me }) {
   return (
     <>
       <div className="page-header">
-        <h1>{t('title')}</h1>
+        <h1 ref={title} tabIndex={-1}>
+          {t('title')}
+        </h1>
       </div>
       <p className="muted small flush">{t('intro')}</p>
       {data && (

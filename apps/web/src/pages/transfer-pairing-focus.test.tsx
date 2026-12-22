@@ -103,4 +103,24 @@ describe('pairing confirmation takes the focus (UI-013)', () => {
     fireEvent.click(cancel);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Confirmar: é o pagamento da fatura' })));
   });
+
+  it('moves the focus to the page heading after the pairing succeeds, when the row disappears', async () => {
+    // The refetch after the pairing no longer lists the pair: the row and the focused button go away.
+    vi.spyOn(api, 'get')
+      .mockResolvedValueOnce(candidates)
+      .mockResolvedValue({ ...candidates, candidates: [] });
+    vi.spyOn(api, 'post').mockResolvedValue({});
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <TransferPairingPage me={me} />
+      </QueryClientProvider>,
+    );
+    const trigger = await screen.findByRole('button', { name: 'Confirmar: é uma transferência' });
+    fireEvent.click(trigger);
+    const pair = await screen.findByRole('button', { name: 'Emparelhar' });
+    pair.focus();
+    fireEvent.click(pair);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Emparelhar' })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })));
+  });
 });
