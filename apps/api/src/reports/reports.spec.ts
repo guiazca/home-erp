@@ -466,4 +466,15 @@ describe('ReportsService account, category and currency filters (issue #7)', () 
     expect(foreign.byCurrency).toEqual([]);
     expect(Number(foreign.expenses)).toBe(0);
   });
+
+  it('the yearly report takes the same views, and a foreign account matches nothing', async () => {
+    const s = service(prisma());
+    const eur = (r: Awaited<ReturnType<ReportsService['annual']>>) => Number(r.byCurrency.find((c) => c.currency === 'EUR')?.expenses ?? 0);
+    expect(eur(await s.annual('h', 2026, viewer))).toBe(40);
+    expect(eur(await s.annual('h', 2026, viewer, { accountId: 'acc-a' }))).toBe(10);
+    expect(eur(await s.annual('h', 2026, viewer, { categoryId: 'c2' }))).toBe(30);
+    const brl = await s.annual('h', 2026, viewer, { currency: 'BRL' });
+    expect(brl.byCurrency.map((c) => c.currency)).toEqual(['BRL']);
+    expect(eur(await s.annual('h', 2026, viewer, { accountId: 'acc-of-another-household' }))).toBe(0);
+  });
 });
