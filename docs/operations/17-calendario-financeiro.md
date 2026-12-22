@@ -60,6 +60,13 @@ o 9 não se aplica: não há interruptor de módulo), 23 verificações HTTP.
 
 ## Lacunas
 
+- Eventos manuais com titular são visíveis a todos os membros do household. O
+  proprietário decidiu manter esta regra (22/12/2026); a exceção está no
+  [ADR-0046](../decisions/ADR-0046-visibilidade-contas-cartoes-por-titular.md).
+- A identidade estável de um evento manual é o `eventId`. O `id` do item no
+  calendário inclui a data nominal da ocorrência (`manual:<eventId>:<data>`), por
+  isso mudar a data de um evento pontual muda esse `id`, mas não cria um evento
+  novo. Mudar o contrato para um `id` só por evento fica por decidir.
 - Sem notificações push nem email. Os prazos a cumprir aparecem na Inbox
   («Prazos a cumprir»), calculados a cada leitura: não são guardados, por isso
   não se repetem nem ficam obsoletos. Não há adiar nem dispensar: um prazo sai
