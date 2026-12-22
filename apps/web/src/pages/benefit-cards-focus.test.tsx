@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { BenefitCardsPage } from './BenefitCardsPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
-import type { BenefitOverview } from '../lib/benefits';
+import type { BenefitMovement, BenefitOverview } from '../lib/benefits';
 
 // Keyboard users open these forms from a button: focus must move into the form, and back to the
 // button when the form closes (UI-013).
@@ -38,7 +38,7 @@ const overview: BenefitOverview = {
   monthByCategory: [],
 };
 
-function renderPage() {
+function renderPage(movements: BenefitMovement[] = []) {
   mockApi({
     'GET /benefit-cards': { body: overview },
     'GET /people': { body: [] },
@@ -53,7 +53,7 @@ function renderPage() {
         spendingPower: [],
       },
     },
-    'GET /benefit-cards/c1/movements': { body: { movements: [] } },
+    'GET /benefit-cards/c1/movements': { body: { movements } },
     'GET /benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
   });
   return renderWithClient(<BenefitCardsPage me={ME} />);
@@ -126,5 +126,32 @@ describe('benefit card forms take the focus when opened (UI-013)', () => {
     cancel.focus();
     fireEvent.click(cancel);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Registar compra' })));
+  });
+
+  it('moves the focus to the reversal title after «Estornar», and back to it when cancelled', async () => {
+    const purchase: BenefitMovement = {
+      transactionId: 't1',
+      date: '2026-11-10',
+      kind: 'EXPENSE',
+      status: 'CLEARED',
+      description: 'Almoço',
+      category: 'Alimentação',
+      amount: '-20.000000',
+      balanceAfter: '100.000000',
+      reversalOfId: null,
+      reversibleAmount: '20.000000',
+      otherPayments: [],
+    };
+    renderPage([purchase]);
+    await openDetail();
+    const trigger = await screen.findByRole('button', { name: /^Estornar/ });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const heading = await screen.findByRole('heading', { name: 'Estorno de «Almoço»', level: 2 });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    const cancel = screen.getByRole('button', { name: 'Cancelar' });
+    cancel.focus();
+    fireEvent.click(cancel);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Estornar/ })));
   });
 });
