@@ -79,6 +79,9 @@ export interface PurchaseInput extends MovementInput {
 }
 
 /** System counterpart of top-ups; created on first use, once per household. */
+/** The service's client, or the client of an open transaction. */
+type BenefitDb = PrismaService | Prisma.TransactionClient;
+
 export async function ensureTopUpCategory(tx: Prisma.TransactionClient, householdId: string): Promise<string> {
   // A NULL parent does not take part in the unique index, hence the advisory lock.
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`benefit-category:${householdId}`}))`;
@@ -617,13 +620,20 @@ export class BenefitCardsService {
   /**
    * Read-only: for each top-up of this card, the bank movements that could be its
    * source (issue #288). Candidates are bank-side TRANSFER outflows in the same
-   * currency, from accounts that are not benefit cards, within the match window.
-   * Nothing is linked or written here.
+   * currency, from accounts that are not benefit cards and that the viewer can see
+   * (ADR-0046), within the match window. Each suggestion carries the decision a
+   * person already took, if any. Nothing is written here.
    */
-  async topUpMatches(householdId: string, id: string) {
-    const card = await this.assertCard(householdId, id);
+  async topUpMatches(householdId: string, id: string, viewer: Viewer) {
+    return this.matchesWith(this.prisma, householdId, id, viewer);
+  }
 
-    const topUpRows = await this.prisma.transaction.findMany({
+  /** The matches, read through `db`: inside a transaction they see the locked state. */
+  private async matchesWith(db: BenefitDb, householdId: string, id: string, viewer: Viewer) {
+    const card = await this.assertCard(householdId, id, db);
+    const hidden = await hiddenAccountIds(db, householdId, viewer);
+
+    const topUpRows = await db.transaction.findMany({
       where: {
         householdId,
         kind: 'BENEFIT_LOAD',
@@ -648,11 +658,12 @@ export class BenefitCardsService {
     const from = addDays(new Date(Math.min(...days)), -TOP_UP_MATCH_WINDOW_DAYS);
     const to = addDays(new Date(Math.max(...days)), TOP_UP_MATCH_WINDOW_DAYS);
 
-    const outflowRows = await this.prisma.posting.findMany({
+    const outflowRows = await db.posting.findMany({
       where: {
         amount: { lt: 0 },
         currency: card.currency,
         account: { householdId, type: { not: TYPE } },
+        ...(hidden.length ? { accountId: { notIn: hidden } } : {}),
         transaction: {
           householdId,
           kind: 'TRANSFER',
@@ -666,12 +677,19 @@ export class BenefitCardsService {
           select: {
             id: true,
             date: true,
+            description: true,
             postings: { select: { accountId: true } },
           },
         },
       },
     });
 
+    const bankMovements = new Map(
+      outflowRows.map((p) => [
+        p.transaction.id,
+        { date: formatIso(p.transaction.date), description: p.transaction.description },
+      ]),
+    );
     const outflows = outflowRows.map((p) => ({
       transactionId: p.transaction.id,
       date: formatIso(p.transaction.date),
@@ -680,11 +698,96 @@ export class BenefitCardsService {
       alreadyLoadsCard: p.transaction.postings.some((q) => q.accountId === id),
     }));
 
+    const decided = await db.benefitTopUpLink.findMany({
+      where: { householdId, topUpId: { in: topUpRows.map((t) => t.id) } },
+      select: { topUpId: true, bankTransactionId: true, status: true },
+    });
+    const decisionOf = new Map(decided.map((d) => [`${d.topUpId}:${d.bankTransactionId}`, d.status]));
+
     const matches = matchTopUps(topUps, outflows).map((m) => ({
       topUpId: m.topUpId,
-      suggestions: m.suggestions,
+      suggestions: m.suggestions.map((s) => ({
+        ...s,
+        date: bankMovements.get(s.transactionId)?.date ?? null,
+        description: bankMovements.get(s.transactionId)?.description ?? null,
+        decision: decisionOf.get(`${m.topUpId}:${s.transactionId}`) ?? null,
+      })),
     }));
     return { cardId: id, currency: card.currency, matches };
+  }
+
+  /**
+   * Records a person's decision on where a top-up came from (issue #288). Only a pair
+   * that the current suggestions produce can be decided. Writes a link and an audit
+   * event; never changes a transaction or a balance. Repeating the same decision is a
+   * no-op. A top-up, and a bank movement, can have at most one CONFIRMED link.
+   */
+  async decideTopUpLink(
+    householdId: string,
+    id: string,
+    input: { topUpId: string; bankTransactionId: string; decision: 'CONFIRMED' | 'REJECTED' },
+    viewer: Viewer & { userId: string },
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      // Lock both movements first (edits of a transaction also write its row, so they
+      // wait here), then check the suggestions against the locked state.
+      await tx.$queryRaw`
+        SELECT id FROM transactions
+        WHERE id IN (${input.topUpId}::uuid, ${input.bankTransactionId}::uuid)
+          AND "householdId" = ${householdId}::uuid
+        ORDER BY id
+        FOR UPDATE`;
+      const result = await this.matchesWith(tx, householdId, id, viewer);
+      const match = result.matches.find((m) => m.topUpId === input.topUpId);
+      if (!match) throw new NotFoundException({ messageCode: 'BENEFIT_TOP_UP_NOT_FOUND' });
+      const suggestion = match.suggestions.find((s) => s.transactionId === input.bankTransactionId);
+      if (!suggestion) throw new BadRequestException({ messageCode: 'BENEFIT_MATCH_NOT_SUGGESTED' });
+
+      if (input.decision === 'CONFIRMED') {
+        const clash = await tx.benefitTopUpLink.findFirst({
+          where: {
+            householdId,
+            status: 'CONFIRMED',
+            NOT: { topUpId: input.topUpId, bankTransactionId: input.bankTransactionId },
+            OR: [{ topUpId: input.topUpId }, { bankTransactionId: input.bankTransactionId }],
+          },
+          select: { id: true },
+        });
+        if (clash) throw new ConflictException({ messageCode: 'BENEFIT_LINK_ALREADY_CONFIRMED' });
+      }
+
+      const now = new Date();
+      const link = await tx.benefitTopUpLink.upsert({
+        where: {
+          topUpId_bankTransactionId: { topUpId: input.topUpId, bankTransactionId: input.bankTransactionId },
+        },
+        create: {
+          id: newId(),
+          householdId,
+          topUpId: input.topUpId,
+          bankTransactionId: input.bankTransactionId,
+          matchKind: suggestion.kind,
+          status: input.decision,
+          decidedBy: viewer.userId,
+          decidedAt: now,
+        },
+        update: { status: input.decision, matchKind: suggestion.kind, decidedBy: viewer.userId, decidedAt: now },
+        select: { id: true, topUpId: true, bankTransactionId: true, matchKind: true, status: true },
+      });
+
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId: viewer.userId,
+          action: `benefit_top_up_link.${input.decision.toLowerCase()}`,
+          entityType: 'Transaction',
+          entityId: input.topUpId,
+        },
+      });
+      return link;
+    });
   }
 
   /** Confirmed top-up. Neither free income nor expense. */
@@ -873,8 +976,8 @@ export class BenefitCardsService {
   }
 
   /** A benefit card of THIS household (invariant I1); anything else is "not found". */
-  private async assertCard(householdId: string, id: string) {
-    const card = await this.prisma.financialAccount.findFirst({
+  private async assertCard(householdId: string, id: string, db: BenefitDb = this.prisma) {
+    const card = await db.financialAccount.findFirst({
       where: { id, householdId, type: TYPE },
       select: { id: true, name: true, currency: true, openingBalance: true, extraIdentifiers: true },
     });

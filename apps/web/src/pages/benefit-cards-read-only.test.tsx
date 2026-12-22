@@ -37,6 +37,7 @@ const open = (me: Me) => {
       body: { period: { from: '', to: '' }, cards: [], topUps: [], byCategory: [], spendingPower: [] },
     },
     'GET /benefit-cards/c1/movements': { body: { movements: [] } },
+    'GET /benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
   });
   renderWithClient(<BenefitCardsPage me={me} />);
 };
