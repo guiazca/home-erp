@@ -8,9 +8,10 @@ import {
   StaleDataAlert,
   TextField,
   UnsavedChangesGuard,
+  useFocusOnOpen,
   useIsDirty,
 } from '../ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -251,6 +252,8 @@ function PortfolioForm({
   const problem = problemOf(save.error);
 
   const dirty = useIsDirty([name, institutionId, holder]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFocusOnOpen(heading);
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
@@ -262,7 +265,9 @@ function PortfolioForm({
           save.mutate();
         }}
       >
-        <h3 style={{ marginTop: 0 }}>{portfolio ? t('portfolios.form.editTitle') : t('portfolios.form.createTitle')}</h3>
+        <h3 ref={heading} tabIndex={-1} style={{ marginTop: 0 }}>
+          {portfolio ? t('portfolios.form.editTitle') : t('portfolios.form.createTitle')}
+        </h3>
         {problem && <Alert>{problem.detail ?? problem.title}</Alert>}
         <div className="form-row">
           <TextField
@@ -523,6 +528,8 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
   const problem = problemOf(save.error);
 
   const dirty = useIsDirty([assetClass, code, name, issuer, maturityDate, indexer, rateNote]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFocusOnOpen(heading);
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
@@ -534,7 +541,9 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
           save.mutate();
         }}
       >
-        <h3 style={{ marginTop: 0 }}>{asset ? t('assets.form.editTitle') : t('assets.form.createTitle')}</h3>
+        <h3 ref={heading} tabIndex={-1} style={{ marginTop: 0 }}>
+          {asset ? t('assets.form.editTitle') : t('assets.form.createTitle')}
+        </h3>
         {problem && <Alert>{problem.detail ?? problem.title}</Alert>}
         <div className="form-row">
           <SelectField
