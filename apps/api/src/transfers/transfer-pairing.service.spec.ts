@@ -25,6 +25,7 @@ function build(rows: ReturnType<typeof tx>[], householdOfRows = 'h1') {
     transaction: { count: vi.fn(() => Promise.resolve(2)) },
     refundLink: { count: vi.fn(() => Promise.resolve(0)) },
     importedRecord: { findMany: vi.fn(() => Promise.resolve([])) },
+    transferPair: { create: vi.fn(() => Promise.resolve({ id: 'pair-1' })) },
   };
   const prisma = {
     transaction: {
@@ -55,12 +56,13 @@ describe('TransferPairingService.pair', () => {
     expect(dbTx.auditEvent.create).toHaveBeenCalledOnce();
   });
 
-  it('keeps nominal amounts independent for BRL/EUR and passes the implied rate', async () => {
+  it('keeps nominal amounts independent for BRL/EUR and writes no exchange rate', async () => {
     const { service, transactions } = build([tx('d', 'BB', '-1000.00', '2026-10-10', 'BRL'), tx('c', 'MIL', '158.00', '2026-10-12', 'EUR')]);
     await service.pair('h1', 'd', 'c');
     const input = (transactions.createTransferInTx.mock.calls[0] as unknown as [unknown, string, Record<string, string>])[2];
     expect(input).toMatchObject({ currency: 'BRL', receivedCurrency: 'EUR', receivedAmount: '158.000000' });
-    expect(Number(input.exchangeRate)).toBeCloseTo(0.158, 9);
+    // Issue #112, item 3: pairing writes no exchange rate; the implied rate is not stored.
+    expect(input).not.toHaveProperty('exchangeRate');
   });
 
   it('refuses a pair that breaks the rules and changes nothing', async () => {

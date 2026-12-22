@@ -1,6 +1,6 @@
 # Emparelhamento de transferências — análise das evoluções pós-UI-019
 
-**Estado:** análise. **Sem implementação.** Nada deste documento está em produção.
+**Estado:** análise. **Análise.** A fase 1 foi implementada num branch `feat/` (ver secção 9); nada está integrado na `main`.
 **Data:** 22/12/2026.
 **Origem:** issue [#112](https://github.com/guiazca/home-erp/issues/112), seguimento do defeito UI-019 (decisão D11, opção (a), aceite pelo proprietário).
 **Decisão estrutural proposta:** [ADR-0049](../decisions/ADR-0049-desemparelhamento-reversivel-e-proveniencia.md) (Proposto, não aceite).
@@ -228,7 +228,14 @@ As opções 2, 3 e 4 não exigem ADR por si só: a 2 é um snapshot dentro de um
 
 ---
 
-## 7. Perguntas ao proprietário
+## 7. Respostas do proprietário (22/12/2026)
+
+1. Fase 1 restrita a pares bancários simples: **sim**.
+2. Tarifa no `POST /transfers/pair`: **sim**.
+3. Gravação da taxa implícita em `ExchangeRate`: **parar** (recomendação seguida).
+4. ADR-0049: **fica Proposto**; seguir com as melhores decisões.
+
+## 7A. Perguntas originais (mantidas para registo)
 
 1. **Primeira fase da reversão:** aceitar a restrição a pares bancários simples (secção 1.4, ponto 3)?
 2. **Tarifa no emparelhamento (opção 4):** autorizar a mudança do contrato `POST /transfers/pair`?
@@ -243,3 +250,25 @@ As opções 2, 3 e 4 não exigem ADR por si só: a 2 é um snapshot dentro de um
 - **A reimportação criar movimentos novos** (secção 2.1) vem do issue e não foi reproduzida.
 - **Estimativa de 5–8 dias** do comentário no issue (07/12/2026) não foi validada; foi feita sem leitura do código.
 - **Comportamento de `releaseCharge` e `revokeStaleAdjustments`** foi identificado pelo nome e pela posição em `cancelInTx`; não li os corpos destas funções.
+
+---
+
+## 9. Implementação da fase 1 (branch `feat/transfer-unpair-phase1`)
+
+| Evolução | O que mudou | Testes |
+| --- | --- | --- |
+| 2. Snapshot completo | `cancelInTx()` guarda todos os campos do movimento e dos lançamentos na revisão (`transaction-snapshot.ts`). Revisões anteriores mantêm o estado parcial. | `transfer-unpair.itest.ts` §1 (vermelho antes da alteração) |
+| 1. Desemparelhamento | Tabela `transfer_pairs` (migração `20261222171222_transfer_pairs`), registo na criação do par, `POST /transfers/:transferId/unpair`. Cancela a transferência, repõe os originais, devolve as linhas importadas, auditoria `transfer.unpaired`. Não apaga nada. | §2 (regresso, segunda tentativa, concorrência, outro household), §4 (linhas importadas; cartão recusado) |
+| 3. Câmbio | `pair()` deixou de gravar `ExchangeRate` MANUAL. As regras de validação da confirmação ficam como estavam. | §3 (sem linha de taxa); `transfer-pairing.service.spec.ts` |
+| 4. Tarifa | `PairDto` aceita `feeAmount` e `feeCategoryId`. Mesma moeda: débito = capital + tarifa. Câmbio: a tarifa sai do débito e a taxa efetiva fica implícita só no par. | §3 (tarifa como despesa; tarifa ≥ débito recusada) |
+| 5. Proveniência | Tabela de pares guarda os identificadores das linhas importadas por original; ligação original → transferência estruturada. | §4 (linhas devolvidas) |
+
+**Limites conhecidos desta fase**
+
+- Sem ecrã: a desfazer e a tarifa só existem na API. A `TransferPairingPage` não as mostra.
+- Pares criados antes desta alteração não têm registo na tabela e não podem ser desfeitos.
+- Ao desfazer, as **revisões de auditoria** de dívida que o cancelamento fechou (`closeDebitAlerts`) não são reabertas.
+- Não há teste de isolamento para a desfazer de um estorno ligado (refund link): o código recusa com `TRANSFER_REFUND_LINKED`, mas o teste não o exercita.
+- Cruzamento com a pesquisa de transferências (`candidates`) não foi reconferido por UI.
+- ADR-0049 continua **Proposto**; esta implementação segue a proposta, não a substitui.
+
