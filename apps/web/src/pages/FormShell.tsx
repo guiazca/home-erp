@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFocusErrorAlert } from '../lib/focus-error';
 import { translateError } from '../lib/idempotency';
 import { Button, UnsavedChangesGuard } from '../ui';
 
@@ -27,6 +28,7 @@ export function FormShell({
   focusOnMount?: boolean;
 }) {
   const { t } = useTranslation('forms');
+  const formRef = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   // Closing the form removes its focused button: the focus goes back to the trigger that opened it.
   useEffect(() => {
@@ -35,10 +37,13 @@ export function FormShell({
     heading.current?.focus();
     return () => opener?.focus?.();
   }, [focusOnMount]);
+  const message = error ? translateError({ status: error.status, detail: error.detail, title: error.title }) : null;
+  useFocusErrorAlert(formRef, message, pending);
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
       <form
+        ref={formRef}
         className="card formulario-card"
         onSubmit={(e) => {
           e.preventDefault();
