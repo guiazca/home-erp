@@ -34,12 +34,10 @@ export function StaleDataAlert() {
 export function ErrorAlert({
   error,
   inlineFields,
-  'data-testid': testId,
 }: {
   error: unknown;
   inlineFields?: string[];
-  'data-testid'?: string;
 }) {
   const message = problemMessage(error, { inlineFields });
-  return message ? <Alert data-testid={testId}>{message}</Alert> : null;
+  return message ? <Alert>{message}</Alert> : null;
 }

@@ -5,7 +5,7 @@ import { Alert } from '../../index';
 const meta = {
   title: 'Primitivos/Alert',
   component: Alert,
-  args: { children: 'Mensagem de exemplo.', 'data-testid': 'alerta' },
+  args: { children: 'Mensagem de exemplo.' },
   tags: ['autodocs'],
   parameters: {
     docs: {

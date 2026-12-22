@@ -59,7 +59,7 @@ export function AnnualReportPage({ me }: { me: Me }) {
         <div className="stack annual-results">
           {data.byCurrency.length === 0 && <EmptyState title={t('empty')} />}
           {data.byCurrency.map((c) => (
-            <section className="card" key={c.currency} data-testid={`annual-${c.currency}`}>
+            <section className="card" key={c.currency}>
               <h2>{c.currency}</h2>
               <div className="grid grid--stats">
                 <StatCard

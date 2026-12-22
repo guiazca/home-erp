@@ -15,7 +15,7 @@ function MontanteControlado(args: ComponentProps<typeof MoneyField>) {
 const meta = {
   title: 'Campos/MoneyField',
   component: MoneyField,
-  args: { label: 'Montante de exemplo', currency: 'EUR', value: '', onChange: noop, hint: 'Em euros', 'data-testid': 'campo-montante' },
+  args: { label: 'Montante de exemplo', currency: 'EUR', value: '', onChange: noop, hint: 'Em euros' },
   render: (args) => <MontanteControlado {...args} />,
   tags: ['autodocs'],
   parameters: {

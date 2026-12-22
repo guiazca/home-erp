@@ -533,7 +533,7 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
             value={assetClass}
             onChange={(v) => setAssetClass(v as InvestmentAssetClass)}
             disabled={Boolean(asset)}
-            data-testid="asset-class-field"
+
           >
             {ASSET_CLASSES.map((c) => (
               <option key={c} value={c}>

@@ -5,7 +5,7 @@ import { StatCard } from '../../index';
 const meta = {
   title: 'Padrões/StatCard',
   component: StatCard,
-  args: { label: 'Saldo de exemplo', value: '1 234,00 €', 'data-testid': 'cartao-valor' },
+  args: { label: 'Saldo de exemplo', value: '1 234,00 €' },
   tags: ['autodocs'],
   parameters: {
     docs: {

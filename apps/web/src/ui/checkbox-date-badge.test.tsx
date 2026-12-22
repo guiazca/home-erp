@@ -16,9 +16,9 @@ describe('Checkbox', () => {
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
-  it('passes data-testid to the box', () => {
-    render(<Checkbox label="Ativa" checked onChange={() => {}} data-testid="caixa-ativa" />);
-    expect(screen.getByTestId('caixa-ativa')).toBeTruthy();
+  it('shows the checked state on the box', () => {
+    render(<Checkbox label="Ativa" checked onChange={() => {}} />);
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Ativa' }).checked).toBe(true);
   });
 });
 
@@ -38,9 +38,9 @@ describe('Badge', () => {
     expect(badge.className).toContain('badge--negative');
   });
 
-  it('defaults to the neutral tone and passes data-testid', () => {
-    render(<Badge data-testid="etiqueta-estado">Arquivada</Badge>);
-    const badge = screen.getByTestId('etiqueta-estado');
+  it('defaults to the neutral tone', () => {
+    render(<Badge>Arquivada</Badge>);
+    const badge = screen.getByText('Arquivada');
     expect(badge.className).toContain('badge--neutral');
     expect(badge.textContent).toBe('Arquivada');
   });

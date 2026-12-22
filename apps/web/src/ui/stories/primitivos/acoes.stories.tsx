@@ -4,7 +4,7 @@ import { Button } from '../../index';
 const meta = {
   title: 'Primitivos/Button',
   component: Button,
-  args: { children: 'Guardar', 'data-testid': 'acao-principal' },
+  args: { children: 'Guardar' },
   tags: ['autodocs'],
   parameters: {
     docs: {

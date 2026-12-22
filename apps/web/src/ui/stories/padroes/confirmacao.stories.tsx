@@ -38,7 +38,6 @@ const meta = {
     onConfirm: noop,
     onCancel: noop,
     children: 'Esta ação altera um registo de exemplo.',
-    'data-testid': 'dialogo-confirmacao',
   },
   tags: ['autodocs'],
   parameters: {

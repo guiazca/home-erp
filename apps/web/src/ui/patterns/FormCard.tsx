@@ -16,7 +16,6 @@ export function FormCard({
   actions,
   dirty = false,
   children,
-  'data-testid': testId,
 }: {
   title: string;
   hint?: ReactNode;
@@ -32,7 +31,6 @@ export function FormCard({
   dirty?: boolean;
   /** Extra actions after the submit and cancel buttons, for example a secondary action of the form. */
   actions?: ReactNode;
-  'data-testid'?: string;
 }) {
   const { t } = useTranslation('common');
   const titleId = useId();
@@ -41,7 +39,7 @@ export function FormCard({
     <UnsavedChangesGuard dirty={dirty} />
     <form
       className="card form-card"
-      data-testid={testId}
+
       aria-labelledby={titleId}
       onSubmit={(e) => {
         e.preventDefault();

@@ -14,7 +14,7 @@ function DataControlada(args: ComponentProps<typeof DateField>) {
 const meta = {
   title: 'Campos/DateField',
   component: DateField,
-  args: { label: 'Data de vencimento', value: '2026-01-15', onChange: noop, 'data-testid': 'campo-data' },
+  args: { label: 'Data de vencimento', value: '2026-01-15', onChange: noop },
   render: (args) => <DataControlada {...args} />,
   tags: ['autodocs'],
   parameters: {

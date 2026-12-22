@@ -11,7 +11,7 @@ const meta = {
   },
   // QueryState renders no element of its own: the story wraps it in one, for the test id.
   render: (args) => (
-    <div data-testid="consulta-estado">
+    <div>
       <QueryState {...args} />
     </div>
   ),
