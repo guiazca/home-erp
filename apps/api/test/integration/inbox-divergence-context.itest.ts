@@ -59,6 +59,13 @@ async function openItems(householdId: string) {
   return page.items;
 }
 
+/** Item de uma lista, com falha explícita se não existir (o TypeScript não garante índices). */
+function at<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`no item at index ${index}`);
+  return item;
+}
+
 describe('context of a divergence alert', () => {
   it('shows supplier, contract, amounts, period and the attached document, read from stored records', async () => {
     const S = await setup('CTX-READ', [{ amount: '49.90', date: '2026-10-20' }]);
@@ -67,7 +74,7 @@ describe('context of a divergence alert', () => {
     });
     await prisma.attachment.create({ data: { id: newId(), fileId: file.id, transactionId: S.debits[0], label: 'Fatura de outubro' } });
 
-    const [item] = await openItems(S.householdId);
+    const item = at(await openItems(S.householdId), 0);
 
     expect(item.context).toMatchObject({
       provider: { id: S.providerId, name: 'Telecom Ficticia' },
@@ -112,7 +119,7 @@ describe('context of a divergence alert', () => {
     });
     await prisma.attachment.create({ data: { id: newId(), fileId: file.id, billId } });
 
-    const [item] = await openItems(H.householdId);
+    const item = at(await openItems(H.householdId), 0);
 
     expect(item.context).toMatchObject({
       provider: { name: 'Água Ficticia' },
@@ -147,7 +154,7 @@ describe('groups of divergence alerts', () => {
     const items = await openItems(S.householdId);
 
     expect(items).toHaveLength(2);
-    expect(items[0].group!.key).toBe(items[1].group!.key);
+    expect(at(items, 0).group!.key).toBe(at(items, 1).group!.key);
     expect(items.map((i) => i.group!.size)).toEqual([2, 2]);
   });
 
@@ -157,7 +164,7 @@ describe('groups of divergence alerts', () => {
       { amount: '44.90', date: '2026-11-20' },
     ]);
     const before = await originals(S.householdId);
-    const [first] = await openItems(S.householdId);
+    const first = at(await openItems(S.householdId), 0);
     const actor = newId();
 
     const result = await inbox.answer(S.householdId, first.id, 'UNDUE_CHARGE', undefined, actor, { viewer: OWNER, applyToGroup: true });
@@ -178,7 +185,7 @@ describe('groups of divergence alerts', () => {
       { amount: '49.90', date: '2026-10-20' },
       { amount: '44.90', date: '2026-11-20' },
     ]);
-    const [first] = await openItems(S.householdId);
+    const first = at(await openItems(S.householdId), 0);
 
     const result = await inbox.answer(S.householdId, first.id, 'DONT_KNOW', undefined, newId(), { viewer: OWNER, applyToGroup: true });
 
@@ -193,7 +200,7 @@ describe('groups of divergence alerts', () => {
       { amount: '49.90', date: '2026-10-20' },
       { amount: '44.90', date: '2026-11-20' },
     ]);
-    const [first] = await openItems(S.householdId);
+    const first = at(await openItems(S.householdId), 0);
 
     await expect(
       inbox.answer(S.householdId, first.id, 'OTHER', '   ', newId(), { viewer: OWNER, applyToGroup: true }),
@@ -206,7 +213,9 @@ describe('groups of divergence alerts', () => {
       { amount: '49.90', date: '2026-10-20' },
       { amount: '44.90', date: '2026-11-20' },
     ]);
-    const [first, second] = await openItems(S.householdId);
+    const items = await openItems(S.householdId);
+    const first = at(items, 0);
+    const second = at(items, 1);
     await inbox.resolve(S.householdId, second.id, 'DISMISSED', undefined, newId());
 
     const result = await inbox.answer(S.householdId, first.id, 'UNDUE_CHARGE', undefined, newId(), { viewer: OWNER, applyToGroup: true });
@@ -220,8 +229,8 @@ describe('groups of divergence alerts', () => {
   it('does not put a contract of another household in the group, nor answer it', async () => {
     const owner = await setup('GRP-OWNER', [{ amount: '49.90', date: '2026-10-20' }]);
     const other = await setup('GRP-OTHER-HH', [{ amount: '49.90', date: '2026-10-20' }], 'Telecom Ficticia');
-    const [ownerItem] = await openItems(owner.householdId);
-    const [otherItem] = await openItems(other.householdId);
+    const ownerItem = at(await openItems(owner.householdId), 0);
+    const otherItem = at(await openItems(other.householdId), 0);
     // Same supplier and contract name, but another household's contract: another group.
     expect(ownerItem.group!.key).not.toBe(otherItem.group!.key);
     expect(ownerItem.group!.size).toBe(1);
@@ -239,7 +248,7 @@ describe('groups of divergence alerts', () => {
 
   it('refuses a group answer without knowing who the viewer is', async () => {
     const S = await setup('GRP-NOVIEWER', [{ amount: '49.90', date: '2026-10-20' }]);
-    const [item] = await openItems(S.householdId);
+    const item = at(await openItems(S.householdId), 0);
 
     await expect(inbox.answer(S.householdId, item.id, 'UNDUE_CHARGE', undefined, newId(), { applyToGroup: true })).rejects.toThrow(
       /viewer/,
