@@ -106,26 +106,41 @@ export async function revokeApiTokens(prisma: Db, email: string): Promise<number
   return active.length;
 }
 
-async function main(): Promise<void> {
-  const args = process.argv.slice(2);
+/** Runs one command line and returns the process exit code. Writes only to the given streams. */
+export async function runApiTokenCommand(
+  prisma: Db,
+  args: string[],
+  io: { out: (text: string) => void; err: (text: string) => void } = {
+    out: (text) => process.stdout.write(text),
+    err: (text) => process.stderr.write(text),
+  },
+): Promise<number> {
   const inbox = args.includes('--inbox');
   const [command, email, days] = args.filter((a) => a !== '--inbox');
-  const prisma = new PrismaClient();
   try {
     if (command === 'issue' && email) {
       const token = await issueApiToken(prisma, email, days === undefined ? 30 : Number(days), { inbox });
-      process.stdout.write(`${token}\n`);
-      process.stderr.write('Guarde este token agora: não volta a ser mostrado.\n');
-    } else if (command === 'revoke' && email) {
-      const count = await revokeApiTokens(prisma, email);
-      process.stdout.write(`Credenciais revogadas: ${count}.\n`);
-    } else {
-      process.stderr.write('Uso: api-token.js issue <email> [dias] [--inbox] | revoke <email>\n');
-      process.exitCode = 2;
+      io.out(`${token}\n`);
+      io.err('Guarde este token agora: não volta a ser mostrado.\n');
+      return 0;
     }
+    if (command === 'revoke' && email) {
+      const count = await revokeApiTokens(prisma, email);
+      io.out(`Credenciais revogadas: ${count}.\n`);
+      return 0;
+    }
+    io.err('Uso: api-token.js issue <email> [dias] [--inbox] | revoke <email>\n');
+    return 2;
   } catch (error) {
-    process.stderr.write(`${(error as Error).message}\n`);
-    process.exitCode = 1;
+    io.err(`${(error as Error).message}\n`);
+    return 1;
+  }
+}
+
+async function main(): Promise<void> {
+  const prisma = new PrismaClient();
+  try {
+    process.exitCode = await runApiTokenCommand(prisma, process.argv.slice(2));
   } finally {
     await prisma.$disconnect();
   }
