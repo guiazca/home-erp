@@ -50,6 +50,10 @@ Parte da decisão. Dá proveniência estruturada, mas não resolve a recuperaç�
 
 Recusada para a primeira fase. Exige desenho próprio para pagamentos de fatura (reverter dívida em fatura específica), reembolsos (ligações não são repostas) e parcelas. Risco alto para uma só pessoa a manter.
 
+### E. Ligação sem cancelamento (modelo Firefly III)
+
+Manter as duas originais ativas e registar apenas uma ligação que as trata como transferência; desemparelhar remove a ligação. Vantagens: reversão trivial, I8 por construção, sem efeitos colaterais de cancelamento. Recusada **para a primeira fase**: exige que todos os pontos que somam movimentos (dashboard, relatórios, orçamentos, exportações, MCP) excluam as originais ligadas. Um só esquecimento duplica despesas ou receitas. Fica como alternativa a reavaliar depois de medir o número de pontos de soma.
+
 ## Consequências
 
 ### Positivas

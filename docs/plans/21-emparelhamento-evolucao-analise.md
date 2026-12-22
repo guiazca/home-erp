@@ -196,9 +196,33 @@ Se a reversão repuser os originais sem desfazer a transferência no mesmo passo
 
 ---
 
+## 5A. Estudo de mercado (22/12/2026)
+
+Pesquisa rápida sobre como outras ferramentas tratam o mesmo problema. É orientação, não norma: a maioria das fontes é documentação de fornecedor, e as pesquisas não encontraram documentação de desemparelhamento em apps de finanças pessoais.
+
+| Ferramenta | O que faz | Relevância para o Home ERP |
+| --- | --- | --- |
+| Firefly III (API) | Liga transações com um registo de **ligação** próprio; apagar a ligação remove só a ligação, e as transações ficam. Não há fusão numa transferência ([docs da API](https://docs.firefly-iii.org/api/deletetransactionlink/); [discussão #8303](https://github.com/orgs/firefly-iii/discussions/8303); [issue #5675](https://github.com/firefly-iii/firefly-iii/issues/5675)). | **Precedente mais próximo** da tabela de pares, mas com uma diferença: o Firefly não cancela as originais. Ver opção E abaixo. |
+| QuickBooks Online | Desfazer uma correspondência de extrato («Undo», «Unmatch») devolve a transação ao estado pendente ([ajuda](https://quickbooks.intuit.com/learn-support/en-us/bank-feeds/undo-matched-transactions-in-mobile-app/01/186131)). | Reversão existe no mercado como **desfazer da correspondência**, não como cancelamento das duas partes. |
+| NetSuite | «Undo Match» só enquanto as transações não estão submetidas nem reconciliadas ([ajuda](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4843344637.html)). | Mostra que a reversão tem **condições**: só antes de submeter ou reconciliar. Para o Home ERP, o equivalente é recusar o desemparelhamento depois de fechada a fatura de cartão ou o período associado (a validar com a regra de fecho existente). |
+| NetSuite e Intacct (lançamentos) | Corrigir um lançamento contabilizado = lançamento de reversão ligado ao original, seguido de um novo lançamento ([NetSuite](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/bridgehead_N1469193.html); [Intacct](https://www.intacct.com/ia/docs/en_US/help_action/Intacct_basics/Data_entry/reverse-a-transaction.htm)). | Sustenta o **evento compensatório** do ADR-0049 e a ligação explícita ao original. |
+| Martin Fowler, *Reversal Adjustment* | Antes de um certo ponto, o movimento pode mudar; depois, só se corrige por ajuste de reversão e substituição ([artigo](https://martinfowler.com/eaaDev/ReversalAdjustment.html)). | Justifica a **regra de janela**: o desemparelhamento só para pares ainda não fechados. |
+| Modern Treasury | Movimentos pendentes são mutáveis; contabilizados, imutáveis ([artigo](https://www.moderntreasury.com/journal/enforcing-immutability-in-your-double-entry-ledger)). | Compatível com I8. Não se aplica tal qual, porque no Home ERP tudo é contabilizado. |
+| YNAB | Na correspondência, mantém o valor do banco e a data e o beneficiário introduzidos pelo utilizador ([guia](https://support.ynab.com/en_us/approving-and-matching-transactions-a-guide-ByYNZaQ1i.md)). Em moeda estrangeira, sugere uma categoria de transferência cambial e estimar a taxa e as comissões, ajustando depois ([guia](https://support.ynab.com/en_us/using-multiple-currencies-in-ynab-a-guide-SyBF6PHno)). | Apoia a **opção 4**: a comissão é tratada como linha própria, não escondida numa taxa. |
+| Actual Budget | Não encontrei documentação sobre tolerância de comissão ou de câmbio na deteção de transferências ([docs](https://actualbudget.org/docs/transactions/transfers)). | Sem referência de mercado para a **opção 3**. A regra atual do Home ERP é, neste aspeto, mais rigorosa do que a documentada noutras ferramentas. |
+
+**Conclusões do estudo:**
+
+1. **Nenhuma ferramenta consultada cancela as duas partes para criar uma transferência irreversível.** O padrão é uma ligação que se pode remover. Isto reforça a opção de desemparelhar, e a limitação atual do Home ERP é mais rígida do que o mercado.
+2. **O Firefly III mostra uma alternativa à tabela de pares** (opção E, abaixo).
+3. **A comissão como linha própria** é o tratamento comum (YNAB, e a prática em QuickBooks descrita em fóruns). Confirma a opção 4 e contraria a comissão escondida na taxa de câmbio.
+4. **Reversão com ligação ao original** é o padrão contabilístico (NetSuite, Intacct, Fowler). Confirma o evento compensatório.
+
+**Opção E (nova): ligação sem cancelamento.** Manter as duas originais ativas e criar só um registo de ligação que as trata como uma transferência. Desemparelhar = remover a ligação, sem efeitos colaterais de cancelamento. Vantagens: reversão trivial, I8 cumprido por construção, proveniência nativa. Custo: os relatórios, saldos e totais têm de excluir as duas originais quando ligadas, em **todos** os pontos que somam movimentos (dashboard, relatórios, orçamentos, exportações, MCP). Hoje isso não existe, e um esquecimento duplica despesas e receitas. **Não recomendo para a primeira fase**: o risco de totais errados é alto e a superfície de alteração é grande, o que é difícil de manter para uma pessoa. Fica como alternativa a avaliar se o número de pontos de soma for pequeno, depois de medido.
+
 ## 6. Decisão estrutural e ADR proposto
 
-As opções 1 e 5 mudam o modelo de dados e o significado de "anulado" para pares. Isto é uma decisão estrutural (AGENTS.md: "decisões que exigem ADR"). Por isso, propõe-se o **[ADR-0049](../decisions/ADR-0049-desemparelhamento-reversivel-e-proveniencia.md)** com estado **Proposto**. Não é aceite. Não cria migração nem código.
+As opções 1 e 5 mudam o modelo de dados e o significado de "anulado" para pares. Isto é uma decisão estrutural (AGENTS.md: "decisões que exigem ADR"). Por isso, propõe-se o **[ADR-0049](../decisions/ADR-0049-desemparelhamento-reversivel-e-proveniencia.md)** com estado **Proposto**. Não é aceite. Não cria migração nem código. A opção E (secção 5A) fica registada no ADR como alternativa.
 
 As opções 2, 3 e 4 não exigem ADR por si só: a 2 é um snapshot dentro de um campo `Json` existente; a 3 é uma decisão de comportamento; a 4 é um contrato da API que precisa de aprovação, não de ADR.
 
