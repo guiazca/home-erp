@@ -60,7 +60,7 @@ describe('answers to a divergence alert', () => {
 
     const result = await inbox.answer(S.householdId, S.itemId, 'CONTRACT_CHANGE', '  Mudança de tarifa em setembro  ', actor);
 
-    expect(result).toEqual({ id: S.itemId, answer: 'CONTRACT_CHANGE', status: 'RESOLVED' });
+    expect(result).toEqual({ id: S.itemId, answer: 'CONTRACT_CHANGE', status: 'RESOLVED', applied: 1 });
     const row = await prisma.reviewItem.findUniqueOrThrow({ where: { id: S.itemId } });
     expect(row).toMatchObject({ status: 'RESOLVED', answer: 'CONTRACT_CHANGE', resolution: 'Mudança de tarifa em setembro', resolvedBy: actor });
     expect(row.answeredAt).toBeInstanceOf(Date);
@@ -75,7 +75,7 @@ describe('answers to a divergence alert', () => {
 
     const result = await inbox.answer(S.householdId, S.itemId, 'DONT_KNOW', undefined, newId());
 
-    expect(result).toEqual({ id: S.itemId, answer: 'DONT_KNOW', status: 'OPEN' });
+    expect(result).toEqual({ id: S.itemId, answer: 'DONT_KNOW', status: 'OPEN', applied: 1 });
     const open = await inbox.list(S.householdId, { role: 'OWNER', personId: null });
     expect(open.items.map((i) => i.id)).toContain(S.itemId);
     expect(open.items.find((i) => i.id === S.itemId)).toMatchObject({ status: 'OPEN', answer: 'DONT_KNOW' });
