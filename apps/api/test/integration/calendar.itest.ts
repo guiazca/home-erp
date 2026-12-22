@@ -207,6 +207,30 @@ describe('derived events follow their source', () => {
     ]);
   });
 
+  it('filters by the account or card an event belongs to; manual events have none', async () => {
+    const S = await setup('CAL-ACCOUNT');
+    const card = await cards.create(S.householdId, { name: 'Crédito', currency: 'EUR', closingDay: 20, dueDay: 28 });
+    await transactions.createInstallmentPurchase(S.householdId, {
+      cardId: card.id,
+      categoryId: S.expenseCategoryId,
+      totalAmount: '300',
+      installmentCount: 3,
+      currency: 'EUR',
+      purchaseDate: day('2026-11-10'),
+      description: 'Compra',
+    });
+    await calendar.createManual(S.householdId, { title: 'meu', startDate: day('2026-11-05'), amount: '5', currency: 'EUR' });
+
+    const onCard = await read(S.householdId, '2026-11-01', '2026-11-30', { accountId: card.accountId });
+
+    expect(onCard.events.length).toBeGreaterThan(0);
+    expect(onCard.events.every((e) => e.accountId === card.accountId)).toBe(true);
+    expect(onCard.events.map((e) => e.source)).toContain('INSTALLMENT');
+    expect(onCard.events.some((e) => e.source === 'MANUAL')).toBe(false);
+    // Another account has nothing of this card, and the bank has no event here at all.
+    expect((await read(S.householdId, '2026-11-01', '2026-11-30', { accountId: S.bank })).events).toEqual([]);
+  });
+
   it('planned benefit top-ups appear only with a day, and become received only by a confirmed top-up', async () => {
     const S = await setup('CAL-TOPUP');
     const planned = (

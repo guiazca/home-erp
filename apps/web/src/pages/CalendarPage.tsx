@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ApiError, api, type Me, type Transaction } from '../lib/api';
+import { ApiError, api, type Account, type Me, type Transaction } from '../lib/api';
 import {
   SOURCE_LABELS,
   STATUS_LABELS,
@@ -35,11 +35,12 @@ export function CalendarPage({ me }: { me: Me }) {
   const { t } = useTranslation('calendar');
   const locale = me.household.locale;
   const [month, setMonth] = useState(todayIso().slice(0, 7));
-  const [filters, setFilters] = useState({ personId: '', source: '', status: '', currency: '' });
+  const [filters, setFilters] = useState({ personId: '', accountId: '', source: '', status: '', currency: '' });
   const [selected, setSelected] = useState<CalendarEvent | null>(null);
   /** An event id, or 'new'. */
   const [editing, setEditing] = useState<string | null>(null);
   const people = usePeople();
+  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts') });
 
   const query = (from: string, to: string) => {
     const params = new URLSearchParams({ from, to });
@@ -111,6 +112,14 @@ export function CalendarPage({ me }: { me: Me }) {
 
       <div className="card form-row" role="group" aria-label={t('filters.label')}>
         <PersonSelect label={t('filters.person')} value={filters.personId} onChange={set('personId')} emptyLabel={t('filters.allPeople')} />
+        <SelectField label={t('filters.account')} value={filters.accountId} onChange={set('accountId')}>
+          <option value="">{t('filters.allAccounts')}</option>
+          {(accounts.data ?? []).map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+        </SelectField>
         <SelectField label={t('filters.type')} value={filters.source} onChange={set('source')}>
           <option value="">{t('filters.all')}</option>
           {Object.entries(SOURCE_LABELS).map(([value, label]) => (
