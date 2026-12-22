@@ -43,6 +43,7 @@ export function BenefitImportFileStep({
       error={error}
       onSubmit={onSubmit}
       onCancel={onCancel}
+      focusOnMount
     >
       <div className="field">
         <label htmlFor="bi-file">{t('import.csvFile')}</label>

@@ -105,6 +105,16 @@ describe('benefit card forms take the focus when opened (UI-013)', () => {
     await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
+  it('moves the focus to the import form title after «Importar extrato»', async () => {
+    renderPage();
+    await openDetail();
+    const trigger = screen.getByRole('button', { name: 'Importar extrato' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const heading = await screen.findByRole('heading', { name: 'Importar extrato para «Refeição A»', level: 2 });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
   it('moves the focus back to «Registar compra» when the purchase is cancelled', async () => {
     renderPage();
     await openDetail();
