@@ -174,3 +174,33 @@ test.describe('cartão existente', () => {
     await expect(region.getByRole('button', { name: 'Registar carregamento', exact: true })).toHaveCount(0);
   });
 });
+
+// Regression: confirming «Registar mesmo assim» must register the purchase. The confirmation
+// dialog used to sit inside the purchase form, so the purchase was never sent.
+test('confirmar a compra acima do saldo regista-a e o saldo fica negativo', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  const created = await page.request.post('/api/v1/benefit-cards', {
+    data: { name: 'Cartão a ficar negativo', currency: 'EUR', country: 'PT', openingBalance: '10.00', openingBalanceDate: new Date().toISOString().slice(0, 10) },
+  });
+  expect(created.ok()).toBeTruthy();
+  const categories = (await (await page.request.get('/api/v1/categories/flat')).json()) as { id: string; name: string }[];
+  const categoryId = categories.find((c) => c.name === 'Supermercado')?.id;
+  expect(categoryId).toBeTruthy();
+
+  await goToScreen(page, 'Cartões alimentação');
+  await page.getByRole('button', { name: /Cartão a ficar negativo/ }).first().click();
+  await expect(page.getByRole('region', { name: 'Detalhe de Cartão a ficar negativo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Registar compra', exact: true }).click();
+  await page.getByLabel('Total da compra (EUR)', { exact: true }).fill('25,00');
+  await page.getByLabel('Descrição', { exact: true }).fill('Compra confirmada');
+  await page.getByLabel('Categoria', { exact: true }).selectOption(categoryId!);
+  await page.getByRole('button', { name: 'Registar compra', exact: true }).last().click();
+  await expect(page.getByRole('dialog').getByText('Esta compra deixa o saldo negativo', { exact: true })).toBeVisible();
+
+  await Promise.all([
+    page.waitForResponse((r) => /\/api\/v1\/benefit-cards\/[^/]+\/purchases$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('dialog').getByRole('button', { name: 'Registar mesmo assim', exact: true }).click(),
+  ]);
+  await expect(page.getByRole('row').filter({ hasText: 'Compra confirmada' }).first()).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'Cartão a ficar negativo' }).first()).toContainText(/-15,00/);
+});
