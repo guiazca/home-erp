@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { RefundPanel } from './RefundPanel';
@@ -156,5 +157,30 @@ describe('amount text helpers', () => {
     const filled = ['100.000000', '0.500000', '12.345000'].map((v) => amountFieldText(v, 'EUR'));
     expect(filled).toEqual(['100,00', '0,50', '12,345']);
     expect([hasValue('0.000000'), hasValue('0.000001'), hasValue(undefined)]).toEqual([false, true, false]);
+  });
+});
+
+// The panel opens from a trigger that stays on the page, as in the transactions list.
+function PanelHost() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Ver reembolsos de teste
+      </button>
+      {open && <RefundPanel me={ME} transactionId="c1" onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+describe('RefundPanel focus (UI-013)', () => {
+  it('returns the focus to the trigger when the panel is closed', async () => {
+    mockApi(routes);
+    renderWithClient(<PanelHost />);
+    const trigger = screen.getByRole('button', { name: 'Ver reembolsos de teste' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 });

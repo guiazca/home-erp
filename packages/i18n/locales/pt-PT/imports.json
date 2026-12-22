@@ -90,6 +90,7 @@
     "reviewTitle": "3. Rever antes de gravar",
     "importButton": "Importar {{n}} lançamentos",
     "importing": "A importar…",
+    "importingProgress": "A importar… {{done}} de {{total}}",
     "selected": "{{selected}} de {{total}} linhas selecionadas.",
     "undeclared": "Falta a declaração de outro movimento na linha {{lines}}.",
     "uncategorised": "Falta a categoria na linha {{lines}}.",

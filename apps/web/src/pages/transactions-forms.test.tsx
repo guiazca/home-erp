@@ -416,3 +416,16 @@ describe('compra parcelada', () => {
     expect(body.firstStatementMonth).toBeUndefined();
   });
 });
+
+describe('movement form takes the focus when opened (UI-013)', () => {
+  it('moves the focus to the form title after «Despesa»', async () => {
+    mockApi(base);
+    renderPage();
+    await screen.findByText('Sem transações.');
+    const trigger = screen.getByRole('button', { name: 'Despesa' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const heading = await screen.findByRole('heading', { name: 'Nova despesa' });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+});

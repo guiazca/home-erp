@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type BillHistoryItem, type BillVariance, type Me, type Provider } from '../lib/api';
@@ -8,7 +8,7 @@ import type { ContractItem } from '../lib/contracts';
 import { BillPayments } from './ContractsPage';
 import { BillSettlement } from './BillSettlement';
 import { ConsumptionPanel } from './ConsumptionPanel';
-import { Alert, Button, DecimalInput, ErrorAlert, QueryState, UnsavedChangesGuard, useIsDirty } from '../ui';
+import { Alert, Button, DecimalInput, ErrorAlert, QueryState, UnsavedChangesGuard, useFocusOnOpen, useIsDirty } from '../ui';
 import { canWrite } from '../lib/permissions';
 
 /** Tipos de serviço que a API aceita. Os rótulos vêm do catálogo `utilities`. */
@@ -140,6 +140,8 @@ function ProviderForm({ onDone }: { onDone: (id: string) => void }) {
   });
   const error = create.error instanceof ApiError ? create.error.problem : null;
   const dirty = useIsDirty([name, serviceType, country]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFocusOnOpen(heading);
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
@@ -151,7 +153,9 @@ function ProviderForm({ onDone }: { onDone: (id: string) => void }) {
           if (!create.isPending) create.mutate();
         }}
       >
-        <h2 style={{ margin: 0 }}>{t('providerForm.title')}</h2>
+        <h2 ref={heading} tabIndex={-1} style={{ margin: 0 }}>
+          {t('providerForm.title')}
+        </h2>
         {error && <Alert>{error.detail ?? error.title}</Alert>}
         <div className="form-row">
           <div className="field">
@@ -558,6 +562,8 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
     previousReading,
     currentReading,
   ]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFocusOnOpen(heading);
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
@@ -569,7 +575,9 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
           if (!create.isPending) create.mutate();
         }}
       >
-        <h2 style={{ margin: 0 }}>{t('billForm.title', { provider: provider.name })}</h2>
+        <h2 ref={heading} tabIndex={-1} style={{ margin: 0 }}>
+          {t('billForm.title', { provider: provider.name })}
+        </h2>
         <ErrorAlert error={contracts.error} />
         {error && <Alert>{error.detail ?? error.title}</Alert>}
         <div className="form-row">

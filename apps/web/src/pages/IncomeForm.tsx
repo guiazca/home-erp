@@ -59,6 +59,7 @@ export function IncomeForm({
     <FormShell
       title={t('income.title')}
       dirty={dirty}
+      focusOnMount
       onSubmit={() => {
         setErrorStatus('pending');
         mutation.mutate();

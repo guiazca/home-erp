@@ -37,9 +37,12 @@ export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactio
 
   // The panel opens above the list: bring it, and the keyboard, to it.
   const panel = useRef<HTMLElement>(null);
+  // Closing the panel removes its focused button: the focus goes back to the element that opened it.
   useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
     panel.current?.scrollIntoView?.({ block: 'start' });
     panel.current?.focus({ preventScroll: true });
+    return () => opener?.focus?.();
   }, []);
 
   const detail = useQuery<RefundDetail>({

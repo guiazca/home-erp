@@ -592,6 +592,7 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
       hint={t('form.hint')}
       pending={save.isPending}
       error={save.error}
+      focusOnMount
       onSubmit={() => save.mutate(false)}
       onCancel={onDone}
     >

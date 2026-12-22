@@ -121,6 +121,7 @@ export function CardPaymentForm({
       submitLabel={t('payment.submit')}
       pending={pay.isPending}
       error={formError}
+      focusOnMount
       onSubmit={() => pay.mutate()}
       onCancel={onCancel}
     >
