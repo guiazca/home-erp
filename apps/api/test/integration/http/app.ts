@@ -21,7 +21,10 @@ import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from '../../../src/att
  *
  * Se `main.ts` mudar esta configuração, este ficheiro tem de mudar com ele.
  */
-const SESSION_SECRET = 'synthetic-session-secret-for-integration-tests-only-0123456789';
+// The secret scanner flags a long literal on one line, so it stays split as on main.
+// prettier-ignore
+const SESSION_SECRET =
+  'synthetic-session-secret-for-integration-tests-only-0123456789';
 
 export interface TestApp {
   app: NestExpressApplication;

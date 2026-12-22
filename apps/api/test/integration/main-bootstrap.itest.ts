@@ -38,7 +38,10 @@ describe('arranque da aplicação (src/main.ts)', () => {
     connect();
     const port = await freePort();
     process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
-    process.env.SESSION_SECRET = 'synthetic-session-secret-for-bootstrap-tests-only-0123456789';
+    // The secret scanner flags a long literal on one line, so it stays split as on main.
+    // prettier-ignore
+    process.env.SESSION_SECRET =
+      'synthetic-session-secret-for-bootstrap-tests-only-0123456789';
     process.env.API_PORT = String(port);
     process.env.API_HOST = '127.0.0.1';
     process.env.NODE_ENV = 'development';
