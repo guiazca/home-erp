@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
+import { loginAs } from './auth.helper';
 
 // Screen test: Documentos por rever (DocumentInboxPage).
 // Starts from an empty development database. The first user is created through
@@ -31,16 +32,6 @@ test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
 
-async function login(page: Page) {
-  await page.goto('/');
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
-    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
-  ]);
-}
-
 test('sem documentos, a caixa diz que não há nada por rever', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Criar', exact: true }).click();
@@ -61,7 +52,7 @@ test('sem documentos, a caixa diz que não há nada por rever', async ({ page })
 });
 
 test('um documento por rever mostra os dados e só se importa com conta, categoria e moeda', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   await page.route('**/api/v1/documents/inbox**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [SYNTHETIC_DOCUMENT], nextCursor: null }) }),
   );
@@ -73,7 +64,7 @@ test('um documento por rever mostra os dados e só se importa com conta, categor
 });
 
 test('rejeitar retira o documento da caixa', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   let rejected = false;
   await page.route('**/api/v1/documents/inbox**', (route) =>
     route.fulfill({
@@ -96,7 +87,7 @@ test('rejeitar retira o documento da caixa', async ({ page }) => {
 });
 
 test('uma falha ao carregar a caixa é dita, não mostra um ecrã vazio', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   await page.route('**/api/v1/documents/inbox**', (route) =>
     route.fulfill({
       status: 500,

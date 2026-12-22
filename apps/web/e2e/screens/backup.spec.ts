@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
+import { loginAs } from './auth.helper';
 
 // Screen test: Backup e restauração (BackupPage).
 // Presentation and states only. The restore itself is NOT exercised here: it is
@@ -21,16 +22,6 @@ test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
 
-async function login(page: Page) {
-  await page.goto('/');
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
-    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
-  ]);
-}
-
 test('o administrador vê o ecrã de backup com o aviso e a ação de backup', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Criar', exact: true }).click();
@@ -51,7 +42,7 @@ test('o administrador vê o ecrã de backup com o aviso e a ação de backup', a
 });
 
 test('uma falha do serviço de backup é dita, não mostra um ecrã vazio', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   await page.route('**/api/v1/backup/status', (route) =>
     route.fulfill({
       status: 500,
@@ -65,7 +56,7 @@ test('uma falha do serviço de backup é dita, não mostra um ecrã vazio', asyn
 });
 
 test('quem não é administrador da instância vê a mensagem de acesso', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   await page.route('**/api/v1/backup/status', (route) =>
     route.fulfill({
       status: 403,

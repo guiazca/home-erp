@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
+import { loginAs } from './auth.helper';
 
 // Screen test: Relatório mensal (ReportPage, /relatorio).
 // Starts from an empty development database. The first user is created through
@@ -18,16 +19,6 @@ const ACCOUNT = {
 test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
-
-async function login(page: Page) {
-  await page.goto('/');
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
-    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
-  ]);
-}
 
 test('o relatório mensal sem movimentos diz isso e tem o filtro de pessoa', async ({ page }) => {
   await page.goto('/');
@@ -51,7 +42,7 @@ test('o relatório mensal sem movimentos diz isso e tem o filtro de pessoa', asy
 });
 
 test('uma falha ao carregar o relatório é dita, não mostra um ecrã vazio', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   await page.route('**/api/v1/reports/monthly*', (route) =>
     route.fulfill({
       status: 500,
@@ -65,7 +56,7 @@ test('uma falha ao carregar o relatório é dita, não mostra um ecrã vazio', a
 });
 
 test('com uma despesa registada, o relatório mostra as categorias e o total', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
 
   // Seed one account and one expense through the API the pages use; the session cookie is shared.
   const account = await page.request.post('/api/v1/accounts', {
