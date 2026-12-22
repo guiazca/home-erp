@@ -5,7 +5,7 @@ import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from '@tansta
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type InboxItem, type Me } from '../lib/api';
 import { formatDate, formatMoney, formatPercent, todayIso } from '../lib/format';
-import { Alert, Badge, Button, EmptyState, QueryState, SelectField, TextField } from '../ui';
+import { Alert, Badge, Button, Checkbox, EmptyState, QueryState, SelectField, TextField } from '../ui';
 
 /**
  * Financial Inbox.
@@ -42,8 +42,16 @@ function AnswerForm({ item, onSaved }: { item: InboxItem; onSaved: () => void })
   const { t } = useTranslation('inbox');
   const [answer, setAnswer] = useState(item.answer ?? '');
   const [note, setNote] = useState('');
+  const [applyToGroup, setApplyToGroup] = useState(false);
+  const groupSize = item.group?.size ?? 1;
   const save = useMutation({
-    mutationFn: () => api.patch(`/inbox/${item.id}/answer`, { answer, note: note.trim() || undefined }),
+    mutationFn: () =>
+      api.patch(`/inbox/${item.id}/answer`, {
+        answer,
+        note: note.trim() || undefined,
+        // Sent only when the person chose it; the server decides which alerts form the group.
+        ...(applyToGroup && groupSize > 1 ? { applyToGroup: true } : {}),
+      }),
     onSuccess: onSaved,
   });
   const error = save.error ? (save.error instanceof ApiError ? save.error.message : t('answerForm.saveError')) : null;
@@ -67,6 +75,14 @@ function AnswerForm({ item, onSaved }: { item: InboxItem; onSaved: () => void })
         ))}
       </SelectField>
       <TextField label={t('answerForm.note')} maxLength={500} value={note} onChange={setNote} />
+      {groupSize > 1 && (
+        <Checkbox
+          label={t('answerForm.applyToGroup', { count: groupSize })}
+          hint={t('answerForm.applyToGroupHint')}
+          checked={applyToGroup}
+          onChange={setApplyToGroup}
+        />
+      )}
       <div className="row">
         <Button type="submit" disabled={!answer} busy={save.isPending} busyLabel={t('answerForm.saving')}>
           {t('answerForm.save')}
@@ -256,6 +272,46 @@ export function InboxPage({ me }: { me: Me }) {
                                     {formatMoney(item.evidence.deltaAmount, item.currency, locale)}
                                     {item.evidence.deltaPercent && ` (${formatPercent(item.evidence.deltaPercent, locale)})`}
                                   </td>
+                                </tr>
+                              )}
+                              {item.context?.provider && (
+                                <tr>
+                                  <td className="muted">{t('evidence.provider')}</td>
+                                  <td>{item.context.provider.name}</td>
+                                </tr>
+                              )}
+                              {item.context?.contract && (
+                                <tr>
+                                  <td className="muted">{t('evidence.contract')}</td>
+                                  <td>{item.context.contract.name}</td>
+                                </tr>
+                              )}
+                              {item.context?.period && (
+                                <tr>
+                                  <td className="muted">{t('evidence.period')}</td>
+                                  <td>
+                                    {formatDate(item.context.period.start, locale)}
+                                    {item.context.period.end !== item.context.period.start &&
+                                      ` – ${formatDate(item.context.period.end, locale)}`}
+                                  </td>
+                                </tr>
+                              )}
+                              {item.context?.amounts.billed && item.context.amounts.currency && (
+                                <tr>
+                                  <td className="muted">{t('evidence.billed')}</td>
+                                  <td className="num">{formatMoney(item.context.amounts.billed, item.context.amounts.currency, locale)}</td>
+                                </tr>
+                              )}
+                              {item.context?.amounts.debited && item.context.amounts.currency && (
+                                <tr>
+                                  <td className="muted">{t('evidence.debited')}</td>
+                                  <td className="num">{formatMoney(item.context.amounts.debited, item.context.amounts.currency, locale)}</td>
+                                </tr>
+                              )}
+                              {item.context && item.context.documents.length > 0 && (
+                                <tr>
+                                  <td className="muted">{t('evidence.documents')}</td>
+                                  <td>{item.context.documents.map((d) => d.label).join(', ')}</td>
                                 </tr>
                               )}
                               <tr>

@@ -1,6 +1,6 @@
 import { householdToday } from '../shared/household-today';
 import { Body, Controller, Get, Injectable, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { IsEnum, IsIn, IsOptional, IsString, Length } from 'class-validator';
+import { IsBoolean, IsEnum, IsIn, IsOptional, IsString, Length } from 'class-validator';
 import type { Prisma } from '@prisma/client';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -16,6 +16,7 @@ import { formatIso } from '../shared/dates';
 import { UUID_RE, newId } from '../shared/id';
 import { toMoneyString } from '../shared/money';
 import { IsCivilDate } from '../shared/validation';
+import { divergenceReadModels, type DivergenceSource } from './divergence-context';
 
 /**
  * Financial Inbox.
@@ -112,7 +113,15 @@ export class InboxService {
     const hasMore = rows.length > limit;
     const page = hasMore ? rows.slice(0, limit) : rows;
 
+    // Context and group are read from the stored records. The group size counts the open
+    // alerts the viewer can see, across pages, so the question is asked once per group.
+    const { models, sizes } = await this.divergenceReads(householdId, viewer, today, page);
+
     const items = page.map((item) => ({
+      context: models.get(item.id)?.context ?? null,
+      group: models.has(item.id)
+        ? { key: models.get(item.id)!.groupKey, size: sizes.get(models.get(item.id)!.groupKey) ?? 1 }
+        : null,
       id: item.id,
       kind: item.kind,
       severity: item.severity,
@@ -205,11 +214,26 @@ export class InboxService {
    * não toca no débito, na fatura, no contrato nem nos montantes. «Não sei» deixa o
    * alerta aberto: a investigação continua.
    */
-  async answer(householdId: string, id: string, answer: ReviewAnswer, note: string | undefined, actorId: string) {
+  async answer(
+    householdId: string,
+    id: string,
+    answer: ReviewAnswer,
+    note: string | undefined,
+    actorId: string,
+    options: { viewer?: Viewer; applyToGroup?: boolean } = {},
+  ) {
     const why = note?.trim() || null;
     if (answer === 'OTHER' && !why) {
       throw new BadRequestException({ messageCode: 'INBOX_REASON_REQUIRED' });
     }
+    if (options.applyToGroup && !options.viewer) {
+      throw new Error('applyToGroup needs the viewer: group members are filtered by visibility');
+    }
+    // Members are chosen before the transaction; each one is still checked by its conditional update.
+    const memberIds = options.applyToGroup
+      ? await this.groupMembers(householdId, id, options.viewer!)
+      : [id];
+
     return this.prisma.$transaction(async (tx) => {
       const item = await tx.reviewItem.findFirst({
         where: { id, householdId },
@@ -225,29 +249,80 @@ export class InboxService {
 
       const keepsOpen = answer === 'DONT_KNOW';
       const now = new Date();
-      // Conditional on the status read above: a concurrent resolve is not overwritten.
-      const { count } = await tx.reviewItem.updateMany({
-        where: { id, householdId, status: { in: ['OPEN', 'SNOOZED'] } },
-        data: keepsOpen
-          ? { answer, answeredAt: now, resolution: why }
-          : { answer, answeredAt: now, status: 'RESOLVED', resolvedAt: now, resolvedBy: actorId, resolution: why },
-      });
-      if (count === 0) throw new ConflictException({ messageCode: 'INBOX_ALERT_CHANGED' });
-
-      await tx.auditEvent.create({
-        data: {
-          id: newId(),
-          householdId,
-          actorType: 'HUMAN',
-          actorId,
-          action: 'inbox.answered',
-          entityType: 'ReviewItem',
-          entityId: id,
-          reason: why ? `${answer}: ${why}` : answer,
-        },
-      });
-      return { id, answer, status: keepsOpen ? item.status : 'RESOLVED' };
+      const applied: string[] = [];
+      for (const targetId of memberIds) {
+        // Conditional on the status: a member resolved meanwhile by someone else is left as it is.
+        const { count } = await tx.reviewItem.updateMany({
+          where: { id: targetId, householdId, status: { in: ['OPEN', 'SNOOZED'] } },
+          data: keepsOpen
+            ? { answer, answeredAt: now, resolution: why }
+            : { answer, answeredAt: now, status: 'RESOLVED', resolvedAt: now, resolvedBy: actorId, resolution: why },
+        });
+        if (count === 0) {
+          if (targetId === id) throw new ConflictException({ messageCode: 'INBOX_ALERT_CHANGED' });
+          continue;
+        }
+        applied.push(targetId);
+        await tx.auditEvent.create({
+          data: {
+            id: newId(),
+            householdId,
+            actorType: 'HUMAN',
+            actorId,
+            action: 'inbox.answered',
+            entityType: 'ReviewItem',
+            entityId: targetId,
+            reason: why ? `${answer}: ${why}` : answer,
+          },
+        });
+      }
+      return { id, answer, status: keepsOpen ? item.status : 'RESOLVED', applied: applied.length };
     });
+  }
+
+  /**
+   * The open divergence alerts the viewer can see, with their context and group. Used for
+   * the page (context, group) and for the group sizes, which count across pages.
+   */
+  private async divergenceReads(
+    householdId: string,
+    viewer: Viewer,
+    today: Date,
+    page: Array<{ id: string; currency: string | null; subjectType: string | null; subjectId: string | null; discrepancy: DivergenceSource['discrepancy'] | null }>,
+  ) {
+    const vis = await this.visibilityWhere(householdId, viewer);
+    const open = await this.prisma.reviewItem.findMany({
+      where: {
+        householdId,
+        kind: 'DISCREPANCY',
+        AND: [vis],
+        OR: [{ status: 'OPEN' }, { status: 'SNOOZED', snoozedUntil: { lte: today } }],
+      },
+      include: { discrepancy: true },
+    });
+    const isSource = (r: { discrepancy: DivergenceSource['discrepancy'] | null }): r is { discrepancy: DivergenceSource['discrepancy'] } =>
+      r.discrepancy !== null;
+    const sources = [...open, ...page].filter(isSource);
+    const models = await divergenceReadModels(this.prisma, householdId, sources as DivergenceSource[]);
+
+    const sizes = new Map<string, number>();
+    for (const o of open) {
+      const key = models.get(o.id)?.groupKey;
+      if (key) sizes.set(key, (sizes.get(key) ?? 0) + 1);
+    }
+    return { models, sizes };
+  }
+
+  /** The open alerts of the target's group that the viewer can see; the target is always first. */
+  private async groupMembers(householdId: string, id: string, viewer: Viewer): Promise<string[]> {
+    const today = await householdToday(this.prisma, householdId);
+    const { models } = await this.divergenceReads(householdId, viewer, today, []);
+    const target = models.get(id);
+    if (!target) return [id];
+    const members = [...models.entries()]
+      .filter(([memberId, m]) => memberId !== id && m.groupKey === target.groupKey)
+      .map(([memberId]) => memberId);
+    return [id, ...members];
   }
 
   async snooze(householdId: string, id: string, until: Date) {
@@ -419,6 +494,8 @@ export type ReviewAnswer = (typeof REVIEW_ANSWERS)[number];
 export class AnswerDto {
   @IsIn(REVIEW_ANSWERS) answer!: ReviewAnswer;
   @IsOptional() @IsString() @Length(0, 500) note?: string;
+  /** Also answers the other open alerts of the same group (same contract and kind). */
+  @IsOptional() @IsBoolean() applyToGroup?: boolean;
 }
 
 @Controller('inbox')
@@ -466,13 +543,18 @@ export class InboxController {
   }
 
   @Patch(':id/answer')
-  answer(
+  async answer(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AnswerDto,
   ) {
-    return this.inbox.answer(householdId, id, dto.answer, dto.note, auth.userId);
+    // An alert about a hidden account is not answerable from here (ADR-0046): 404, as for resolve.
+    await this.inbox.assertItemVisible(householdId, id, auth);
+    return this.inbox.answer(householdId, id, dto.answer, dto.note, auth.userId, {
+      viewer: auth,
+      applyToGroup: dto.applyToGroup === true,
+    });
   }
 
   @Patch(':id/snooze')

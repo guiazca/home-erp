@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import type { Viewer } from '../../src/visibility/holder-visibility';
 import { connect, makeHousehold } from './helpers';
 import { BenefitCardsService, TOP_UP_CATEGORY } from '../../src/benefit-cards/benefit-cards.service';
 import { DashboardService } from '../../src/dashboard/dashboard.controller';
@@ -426,13 +427,16 @@ describe('card registry, forecast and atomicity', () => {
   });
 });
 
+const OWNER: Viewer = { role: 'OWNER', personId: null };
+const decider = { ...OWNER, userId: '00000000-0000-4000-8000-0000000000a1' };
+
 describe('issue #288: top-up matches with bank movements (read-only)', () => {
   it('returns no suggestion for an employer-funded load with no bank movement', async () => {
     const H = await makeHousehold(prisma, 'BEN-MATCH-0');
     const id = await card(H.householdId);
     await benefits.topUp(H.householdId, id, { amount: '180', date: day('2026-12-10') });
 
-    const result = await benefits.topUpMatches(H.householdId, id);
+    const result = await benefits.topUpMatches(H.householdId, id, OWNER);
     expect(result.matches).toHaveLength(1);
     expect(result.matches[0]!.suggestions).toEqual([]);
   });
@@ -452,7 +456,7 @@ describe('issue #288: top-up matches with bank movements (read-only)', () => {
     const { id: topUpId } = await benefits.topUp(H.householdId, id, { amount: '180', date: day('2026-12-11') });
 
     const before = await prisma.transaction.count({ where: { householdId: H.householdId } });
-    const result = await benefits.topUpMatches(H.householdId, id);
+    const result = await benefits.topUpMatches(H.householdId, id, OWNER);
     const after = await prisma.transaction.count({ where: { householdId: H.householdId } });
 
     expect(after).toBe(before);
@@ -474,7 +478,7 @@ describe('issue #288: top-up matches with bank movements (read-only)', () => {
     });
     await benefits.topUp(H.householdId, id, { amount: '180', date: day('2026-12-10') });
 
-    const result = await benefits.topUpMatches(H.householdId, id);
+    const result = await benefits.topUpMatches(H.householdId, id, OWNER);
     expect(result.matches[0]!.suggestions).toEqual([]);
   });
 
@@ -489,8 +493,162 @@ describe('issue #288: top-up matches with bank movements (read-only)', () => {
     });
     await benefits.topUp(A.householdId, idA, { amount: '180', date: day('2026-12-10') });
 
-    const result = await benefits.topUpMatches(A.householdId, idA);
+    const result = await benefits.topUpMatches(A.householdId, idA, OWNER);
     expect(result.matches[0]!.suggestions).toEqual([]);
-    await expect(benefits.topUpMatches(A.householdId, cardB)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(benefits.topUpMatches(A.householdId, cardB, OWNER)).rejects.toBeInstanceOf(NotFoundException);
   });
 });
+
+describe('issue #288: confirming or rejecting a bank source (ADR-0017)', () => {
+  /** A self-funded transfer and the top-up it produced, both 180 EUR, one day apart. */
+  async function selfFunded(h: string, cardId: string, bankId: string, date = '2026-12-10') {
+    await transactions.createTransfer(h, {
+      fromAccountId: bankId, toAccountId: cardId, amount: '180', currency: 'EUR', date: day(date), description: 'Carregamento próprio',
+    });
+    const { id: topUpId } = await benefits.topUp(h, cardId, { amount: '180', date: day('2026-12-11') });
+    const bankTx = await prisma.posting.findFirstOrThrow({
+      where: { accountId: bankId, transaction: { householdId: h, kind: 'TRANSFER' } },
+      select: { transactionId: true },
+    });
+    return { topUpId, bankTransactionId: bankTx.transactionId };
+  }
+
+  it('records a confirmed link without changing any transaction or balance, and audits it', async () => {
+    const H = await makeHousehold(prisma, 'BEN-LINK-0');
+    const id = await card(H.householdId);
+    const bankId = await bank(H.householdId);
+    const { topUpId, bankTransactionId } = await selfFunded(H.householdId, id, bankId);
+
+    const txBefore = await prisma.transaction.count({ where: { householdId: H.householdId } });
+    const cardBefore = await balanceOf(H.householdId, id);
+    const bankBefore = await balanceOf(H.householdId, bankId);
+
+    const link = await benefits.decideTopUpLink(H.householdId, id, { topUpId, bankTransactionId, decision: 'CONFIRMED' }, decider);
+    expect(link).toEqual(expect.objectContaining({ topUpId, bankTransactionId, status: 'CONFIRMED', matchKind: 'SAME_LOAD_AS_TRANSFER' }));
+
+    expect(await prisma.transaction.count({ where: { householdId: H.householdId } })).toBe(txBefore);
+    expect(await balanceOf(H.householdId, id)).toBe(cardBefore);
+    expect(await balanceOf(H.householdId, bankId)).toBe(bankBefore);
+
+    const audit = await prisma.auditEvent.findMany({ where: { householdId: H.householdId, action: 'benefit_top_up_link.confirmed' } });
+    expect(audit).toHaveLength(1);
+    expect(audit[0]!.actorId).toBe(decider.userId);
+
+    const shown = await benefits.topUpMatches(H.householdId, id, OWNER);
+    expect(shown.matches[0]!.suggestions[0]).toEqual(expect.objectContaining({ transactionId: bankTransactionId, decision: 'CONFIRMED' }));
+  });
+
+  it('repeating the same decision is a no-op, and a rejection replaces a confirmation', async () => {
+    const H = await makeHousehold(prisma, 'BEN-LINK-1');
+    const id = await card(H.householdId);
+    const bankId = await bank(H.householdId);
+    const { topUpId, bankTransactionId } = await selfFunded(H.householdId, id, bankId);
+    const input = { topUpId, bankTransactionId, decision: 'CONFIRMED' as const };
+
+    await benefits.decideTopUpLink(H.householdId, id, input, decider);
+    await benefits.decideTopUpLink(H.householdId, id, input, decider);
+    expect(await prisma.benefitTopUpLink.count({ where: { householdId: H.householdId } })).toBe(1);
+
+    await benefits.decideTopUpLink(H.householdId, id, { ...input, decision: 'REJECTED' }, decider);
+    const rows = await prisma.benefitTopUpLink.findMany({ where: { householdId: H.householdId } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.status).toBe('REJECTED');
+  });
+
+  it('refuses a pair that the suggestions do not produce', async () => {
+    const H = await makeHousehold(prisma, 'BEN-LINK-2');
+    const id = await card(H.householdId);
+    const bankId = await bank(H.householdId);
+    const { topUpId, bankTransactionId } = await selfFunded(H.householdId, id, bankId, '2026-11-01');
+
+    await expect(
+      benefits.decideTopUpLink(H.householdId, id, { topUpId, bankTransactionId, decision: 'CONFIRMED' }, decider),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(await prisma.benefitTopUpLink.count({ where: { householdId: H.householdId } })).toBe(0);
+  });
+
+  it('keeps one confirmed source per top-up and per bank movement', async () => {
+    const H = await makeHousehold(prisma, 'BEN-LINK-3');
+    const id = await card(H.householdId);
+    const bankId = await bank(H.householdId);
+    const { topUpId, bankTransactionId } = await selfFunded(H.householdId, id, bankId);
+    const { id: secondTopUp } = await benefits.topUp(H.householdId, id, { amount: '180', date: day('2026-12-12') });
+
+    await benefits.decideTopUpLink(H.householdId, id, { topUpId, bankTransactionId, decision: 'CONFIRMED' }, decider);
+    // The same bank movement cannot fund a second top-up while the first link is confirmed.
+    await expect(
+      benefits.decideTopUpLink(H.householdId, id, { topUpId: secondTopUp, bankTransactionId, decision: 'CONFIRMED' }, decider),
+    ).rejects.toBeInstanceOf(ConflictException);
+    // Rejecting the first link frees the movement.
+    await benefits.decideTopUpLink(H.householdId, id, { topUpId, bankTransactionId, decision: 'REJECTED' }, decider);
+    await expect(
+      benefits.decideTopUpLink(H.householdId, id, { topUpId: secondTopUp, bankTransactionId, decision: 'CONFIRMED' }, decider),
+    ).resolves.toEqual(expect.objectContaining({ status: 'CONFIRMED' }));
+  });
+
+  it('re-checks the suggestion under lock: a movement edited meanwhile cannot be confirmed', async () => {
+    const H = await makeHousehold(prisma, 'BEN-LINK-5');
+    const id = await card(H.householdId);
+    const bankId = await bank(H.householdId);
+    const { topUpId, bankTransactionId } = await selfFunded(H.householdId, id, bankId);
+
+    // An edit changes the bank outflow to 170 (no longer the top-up's amount) and holds the lock until released.
+    let started!: () => void;
+    let release!: () => void;
+    const startedP = new Promise<void>((r) => (started = r));
+    const releaseP = new Promise<void>((r) => (release = r));
+    const outflow = await prisma.posting.findFirstOrThrow({
+      where: { transactionId: bankTransactionId, amount: { lt: 0 } },
+      select: { id: true },
+    });
+    const edit = prisma.$transaction(async (tx) => {
+      await tx.transaction.update({ where: { id: bankTransactionId }, data: { description: 'Editada' } });
+      await tx.posting.update({ where: { id: outflow.id }, data: { amount: '-170' } });
+      started();
+      await releaseP;
+    });
+    await startedP;
+
+    // The decision starts while the edit is open. It must wait for the lock, then see the cancellation.
+    const decision = benefits.decideTopUpLink(H.householdId, id, { topUpId, bankTransactionId, decision: 'CONFIRMED' }, decider);
+    await new Promise((r) => setTimeout(r, 200));
+    release();
+    await edit;
+
+    await expect(decision).rejects.toBeInstanceOf(BadRequestException);
+    expect(await prisma.benefitTopUpLink.count({ where: { householdId: H.householdId } })).toBe(0);
+  });
+
+  it('never links across households, and hides bank movements the viewer cannot see (ADR-0046)', async () => {
+    const A = await makeHousehold(prisma, 'BEN-LINK-4A');
+    const B = await makeHousehold(prisma, 'BEN-LINK-4B');
+    const cardA = await card(A.householdId);
+    const cardB = await card(B.householdId);
+    const bankA = await bank(A.householdId);
+    const { topUpId, bankTransactionId } = await selfFunded(A.householdId, cardA, bankA);
+
+    // Household B cannot see or decide A's top-up through any of its cards.
+    await expect(benefits.topUpMatches(B.householdId, cardB, OWNER)).resolves.toEqual({ cardId: cardB, currency: 'EUR', matches: [] });
+    await expect(
+      benefits.decideTopUpLink(B.householdId, cardB, { topUpId, bankTransactionId, decision: 'CONFIRMED' }, { ...OWNER, userId: decider.userId }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      benefits.decideTopUpLink(A.householdId, cardB, { topUpId, bankTransactionId, decision: 'CONFIRMED' }, decider),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(await prisma.benefitTopUpLink.count({ where: { householdId: { in: [A.householdId, B.householdId] } } })).toBe(0);
+
+    // A member who is not the holder of the bank account gets no suggestion from it.
+    const holder = await member(A.householdId, 'Titular');
+    const other = await member(A.householdId, 'Outra pessoa');
+    const heldBank = await bank(A.householdId, holder);
+    const held = await selfFunded(A.householdId, cardA, heldBank, '2026-12-05');
+    const hiddenViewer: Viewer = { role: 'MEMBER', personId: other };
+    const seen = await benefits.topUpMatches(A.householdId, cardA, hiddenViewer);
+    const seenIds = seen.matches.flatMap((m) => m.suggestions.map((s) => s.transactionId));
+    expect(seenIds).not.toContain(held.bankTransactionId);
+    await expect(
+      benefits.decideTopUpLink(A.householdId, cardA, { topUpId: held.topUpId, bankTransactionId: held.bankTransactionId, decision: 'CONFIRMED' }, { ...hiddenViewer, userId: decider.userId }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+

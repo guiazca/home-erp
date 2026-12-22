@@ -35,7 +35,9 @@
     "save": "Guardar motivo",
     "saving": "A guardar…",
     "saved": "Motivo guardado: {{reason}}",
-    "saveError": "Não foi possível guardar o motivo. Tente de novo."
+    "saveError": "Não foi possível guardar o motivo. Tente de novo.",
+    "applyToGroup": "Aplicar também aos outros {{count}} alertas semelhantes",
+    "applyToGroupHint": "Mesmo contrato e mesmo tipo de divergência. Cada alerta fica com a sua entrada de auditoria."
   },
   "deadlines": {
     "title": "Prazos a cumprir",
@@ -57,7 +59,13 @@
     "actual": "Real",
     "delta": "Diferença",
     "detectedBy": "Detetado por",
-    "rule": "Regra determinística e versionada. O resultado é reproduzível — não vem de um modelo."
+    "rule": "Regra determinística e versionada. O resultado é reproduzível — não vem de um modelo.",
+    "provider": "Fornecedor",
+    "contract": "Contrato",
+    "period": "Período",
+    "billed": "Faturado",
+    "debited": "Debitado",
+    "documents": "Documentos de origem"
   },
   "resolved": "Resolvido",
   "snooze": "Adiar 7 dias",
