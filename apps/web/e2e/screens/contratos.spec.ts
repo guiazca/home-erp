@@ -103,7 +103,11 @@ test.describe('fornecedores', () => {
     await seedProvider(page, 'Fornecedor sem alteração');
     await goToScreen(page, 'Contratos');
     await openProviders(page);
-    await page.getByRole('row').filter({ hasText: 'Fornecedor sem alteração' }).getByRole('button', { name: 'Editar', exact: true }).click();
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'Fornecedor sem alteração' })
+      .getByRole('button', { name: 'Editar', exact: true })
+      .click();
     await page.getByLabel('Nome (a editar)').fill('Nome que não deve ficar');
     await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
     await expect(page.getByLabel('Nome do novo fornecedor')).toBeVisible();

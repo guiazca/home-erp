@@ -113,9 +113,7 @@ async function seedAccountAndCategory(page: Page) {
   expect(account.ok()).toBeTruthy();
   const accountId = (await account.json()).id as string;
   const categories = await page.request.get('/api/v1/categories/flat');
-  const expense = (await categories.json()).find(
-    (c: { type: string; parentId: string | null }) => c.type === 'EXPENSE' && c.parentId,
-  );
+  const expense = (await categories.json()).find((c: { type: string; parentId: string | null }) => c.type === 'EXPENSE' && c.parentId);
   expect(expense).toBeTruthy();
   return { accountId, categoryId: expense.id as string };
 }
@@ -164,10 +162,7 @@ test('a lista pagina quando há mais de cem movimentos', async ({ page }) => {
     await seedExpense(page, ids, `Movimento sintético ${i}`, `paginar-${Date.now()}-${i}`);
   }
 
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/transactions?') && r.ok()),
-    page.goto('/transacoes'),
-  ]);
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/transactions?') && r.ok()), page.goto('/transacoes')]);
   await Promise.all([
     page.waitForResponse((r) => r.url().includes('cursor=') && r.ok()),
     page.getByRole('button', { name: 'Próxima página →' }).click(),

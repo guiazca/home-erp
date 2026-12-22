@@ -59,7 +59,9 @@ test('com movimentos, mostra saldo, receitas, despesas, resultado e maiores cate
   await expect(cardWithTitle(page, 'Resultado do mês')).toContainText(/1[\s\u00a0\u202f]300,00\s*€/);
   await expect(cardWithTitle(page, 'Despesas do mês')).toContainText('Transferências não contam');
 
-  const topCategories = page.locator('section.card').filter({ has: page.getByRole('heading', { level: 2, name: 'Maiores categorias do mês' }) });
+  const topCategories = page
+    .locator('section.card')
+    .filter({ has: page.getByRole('heading', { level: 2, name: 'Maiores categorias do mês' }) });
   await expect(topCategories.getByRole('row').filter({ hasText: 'Supermercado' })).toContainText(/200,00\s*€/);
 
   // Nothing is committed for the next 30 days, so the list says so.

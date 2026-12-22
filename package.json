@@ -32,7 +32,9 @@
     "check:quick": "pnpm db:generate && pnpm secret-scan && pnpm lint && pnpm typecheck && pnpm test && pnpm test:release && pnpm release:check",
     "check:full": "pnpm check:quick && pnpm build && pnpm smoke",
     "setup": "pnpm install && pnpm db:up && pnpm db:migrate && pnpm db:seed",
-    "lint:fix": "eslint apps --fix"
+    "lint:fix": "eslint apps --fix",
+    "format": "prettier --write \"apps/web/e2e/**/*.ts\" \"apps/web/e2e/*.mjs\"",
+    "format:check": "prettier --check \"apps/web/e2e/**/*.ts\" \"apps/web/e2e/*.mjs\""
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -40,6 +42,7 @@
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^17.15.0",
+    "prettier": "^3.10.3",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0"
   },
