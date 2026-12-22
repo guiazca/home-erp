@@ -15,7 +15,14 @@ import { countActiveLinks } from '../refunds/refund-guards';
 import { carryImportedLines, importedRecordIdsOf } from '../imports/imported-lines';
 import { snapshotOf } from '../transactions/transaction-snapshot';
 import type { TransactionStatus } from '@prisma/client';
-import { CROSS_CURRENCY_WINDOW_DAYS, findTransferCandidates, isPairable, type PairCandidate, type PairItem } from './transfer-pairing';
+import {
+  CROSS_CURRENCY_TOLERANCE,
+  CROSS_CURRENCY_WINDOW_DAYS,
+  findTransferCandidates,
+  isPairable,
+  type PairCandidate,
+  type PairItem,
+} from './transfer-pairing';
 
 const DAY_MS = 86_400_000;
 /**
@@ -286,8 +293,9 @@ export class TransferPairingService {
     const d = await toItem(debit);
     const c = await toItem(credit);
 
-    // Em câmbio o humano confirma o par; a taxa de relatório não é exigida
-    // aqui (só para propor), mas as restantes regras mantêm-se.
+    // Em câmbio o humano confirma o par. Se existir taxa de relatório para esse dia,
+    // a taxa implícita tem de estar dentro da tolerância usada para propor pares
+    // (issue #112, item 3). Sem taxa registada, a confirmação continua permitida.
     // With a fee, the debit is capital plus fee (the fee leaves the same account, in the debit currency).
     // The capital is what pairs with the credit; the fee becomes an expense of its own category.
     const feeValue = fee ? toDecimal(fee.amount) : null;
@@ -306,6 +314,17 @@ export class TransferPairingService {
       : isPairable(capitalDebit, c);
     if (!pairable) {
       throw new BadRequestException({ messageCode: 'TRANSFER_NOT_PAIRABLE_RULES' });
+    }
+    if (cross) {
+      const rates = await this.rates.forPeriod(householdId, addDays(d.date, -EDGE_DAYS), addDays(c.date, EDGE_DAYS));
+      const reference = pickRate(rates, d.currency, c.currency, d.date)?.rate ?? null;
+      if (reference !== null && toDecimal(reference).isPositive()) {
+        const implied = toDecimal(c.amount).div(toDecimal(capitalDebit.amount).abs());
+        const ref = toDecimal(reference);
+        if (implied.minus(ref).abs().div(ref).gt(CROSS_CURRENCY_TOLERANCE)) {
+          throw new BadRequestException({ messageCode: 'TRANSFER_CROSS_CURRENCY_RATE_OFF' });
+        }
+      }
     }
 
     if (d.isCardAccount) {

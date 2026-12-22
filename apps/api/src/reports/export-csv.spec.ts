@@ -122,7 +122,8 @@ describe('ReportsService.exportAnnualCsv', () => {
       .spyOn(svc, 'annual')
       .mockResolvedValue({ ...({} as object), year: 2026, baseCurrency: 'EUR', months: [], expensesByCategory: [] } as never);
     const csv = await svc.exportAnnualCsv('h1', 2026, { role: 'OWNER', personId: null });
-    expect(spy).toHaveBeenCalledWith('h1', 2026, { role: 'OWNER', personId: null });
+    // Without views the export is the whole year, as before.
+    expect(spy).toHaveBeenCalledWith('h1', 2026, { role: 'OWNER', personId: null }, {});
     expect(csv).toBe('section,period,currency,income,expenses,net,cumulative_net,gross_expenses,refunds\r\n');
   });
 });
