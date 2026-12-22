@@ -73,4 +73,13 @@ describe('inline card forms take the focus when opened (UI-013)', () => {
     const heading = await screen.findByRole('heading', { name: 'Registar devolução' });
     await waitFor(() => expect(document.activeElement).toBe(heading));
   });
+
+  it('moves the focus to the first field when «Editar» opens the card form', async () => {
+    renderWithCard();
+    const trigger = await screen.findByRole('button', { name: 'Editar' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const name = await screen.findByLabelText('Nome');
+    await waitFor(() => expect(document.activeElement).toBe(name));
+  });
 });
