@@ -2,14 +2,14 @@
 
 | Campo | Valor |
 | --- | --- |
-| **Estado** | Proposto |
+| **Estado** | **Fase 1 aceite e implementada** (22/12/2026, proprietário; implementação em [#503](https://github.com/guiazca/home-erp/pull/503)). Fase 2 (reversão para pares com cartão, reembolsos ou parcelas) **não aceite** |
 | **Data** | 2026-12-22 |
 | **Gate** | Fora de Gate (integridade financeira; decisão de modelo) |
-| **Aprovador** | Pendente (proprietário) |
+| **Aprovador** | Proprietário (Fase 1, 22/12/2026) |
 | **Substitui** | — |
 | **Substituído por** | — |
 
-Análise que origina este ADR: [21-emparelhamento-evolucao-analise.md](../plans/21-emparelhamento-evolucao-analise.md), issue [#112](https://github.com/guiazca/home-erp/issues/112). Esta proposta **não está aceite** e não altera o comportamento atual. Até aceitação, a regra de D11 mantém-se: emparelhar é irreversível dentro da aplicação, e a confirmação apenas avisa.
+Análise que origina este ADR: [21-emparelhamento-evolucao-analise.md](../plans/21-emparelhamento-evolucao-analise.md), issue [#112](https://github.com/guiazca/home-erp/issues/112). Estado (22/12/2026): a Fase 1 está implementada. Emparelhar grava uma linha em `transfer_pairs`, e desemparelhar é possível para transferências entre contas bancárias sem fatura, parcela, cobrança prevista, reembolso ligado ou fatura de cartão, com snapshot completo dos movimentos (PR #503). Os casos fora dessa restrição são recusados com mensagem explícita. A reversão para os restantes tipos de par fica para a Fase 2, que não está aceite.
 
 ## Contexto
 
@@ -50,9 +50,9 @@ Parte da decisão. Dá proveniência estruturada, mas não resolve a recuperaç�
 
 Recusada para a primeira fase. Exige desenho próprio para pagamentos de fatura (reverter dívida em fatura específica), reembolsos (ligações não são repostas) e parcelas. Risco alto para uma só pessoa a manter.
 
-### E. Ligação sem cancelamento (modelo Firefly III)
+### E. Ligação sem cancelamento (usada por algumas ferramentas de finanças pessoais)
 
-Manter as duas originais ativas e registar apenas uma ligação que as trata como transferência; desemparelhar remove a ligação. Vantagens: reversão trivial, I8 por construção, sem efeitos colaterais de cancelamento. Recusada **para a primeira fase**: exige que todos os pontos que somam movimentos (dashboard, relatórios, orçamentos, exportações, MCP) excluam as originais ligadas. Um só esquecimento duplica despesas ou receitas. Fica como alternativa a reavaliar depois de medir o número de pontos de soma.
+Manter as duas originais ativas e registar apenas uma ligação que as trata como transferência; desemparelhar remove a ligação. Vantagens: reversão trivial, I8 por construção, sem efeitos colaterais de cancelamento. (Não foi verificado que o Firefly III a use para transferências.) Recusada **para a primeira fase**: exige que todos os pontos que somam movimentos (dashboard, relatórios, orçamentos, exportações, MCP) excluam as originais ligadas. Um só esquecimento duplica despesas ou receitas. Fica como alternativa a reavaliar depois de medir o número de pontos de soma.
 
 ## Consequências
 
