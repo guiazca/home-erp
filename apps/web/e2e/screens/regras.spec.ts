@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
-import { loginAs } from './auth.helper';
+import { loginAs, registerAccount } from './auth.helper';
+import { goToScreen } from './navigation.helper';
 
 // Screen test: Regras de categorização (RulesPage).
 // Starts from an empty development database. The first user is created through
@@ -21,20 +22,8 @@ test.beforeAll(() => {
 });
 
 test('o utilizador cria, desativa e apaga uma regra', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
-  await page.getByLabel('O seu nome').fill(ACCOUNT.name);
-  await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
-    page.getByRole('button', { name: 'Criar conta' }).click(),
-  ]);
-
-  await page.goto('/regras');
+  await registerAccount(page, ACCOUNT);
+  await goToScreen(page, 'Regras');
   await expect(page.getByRole('heading', { level: 1, name: 'Regras de categorização' })).toBeVisible();
   await expect(page.getByText('Ainda não há regras.', { exact: true })).toBeVisible();
 
@@ -58,11 +47,26 @@ test('o utilizador cria, desativa e apaga uma regra', async ({ page }) => {
 
 test('uma regra com menos de três caracteres não é aceite pelo formulário', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.goto('/regras');
+  await goToScreen(page, 'Regras');
   await page.getByLabel('Texto').fill('ab');
   await page.getByRole('button', { name: 'Criar regra', exact: true }).click();
   const texto = page.getByLabel('Texto');
   await expect(texto).toHaveJSProperty('validity.valid', false);
+});
+
+test('quem só pode ler não vê o botão de criar regra', async ({ page }) => {
+  // UI-only check: the server still refuses writes (ADR-0020). Only the readOnly flag of the real /auth/me answer changes.
+  await loginAs(page, ACCOUNT);
+  await page.route('**/api/v1/auth/me', async (route) => {
+    const response = await route.fetch();
+    const me = await response.json();
+    await route.fulfill({ response, json: { ...me, readOnly: true } });
+  });
+  // A full load asks for /auth/me again; the app would otherwise keep the answer it already has.
+  await page.goto('/');
+  await goToScreen(page, 'Regras');
+  await expect(page.getByRole('heading', { level: 1, name: 'Regras de categorização' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Criar regra', exact: true })).toHaveCount(0);
 });
 
 test('uma falha ao carregar as regras é dita, não mostra um ecrã vazio', async ({ page }) => {
@@ -74,7 +78,7 @@ test('uma falha ao carregar as regras é dita, não mostra um ecrã vazio', asyn
       body: JSON.stringify({ title: 'Erro', status: 500, detail: 'Falha fictícia do servidor.' }),
     }),
   );
-  await page.goto('/regras');
+  await goToScreen(page, 'Regras');
   await expect(page.getByText('Falha fictícia do servidor.', { exact: true })).toBeVisible();
   await expect(page.getByText('Ainda não há regras.', { exact: true })).toHaveCount(0);
 });
