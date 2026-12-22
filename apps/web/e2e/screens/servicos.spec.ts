@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
-import { loginAs } from './auth.helper';
+import { loginAs, registerAccount } from './auth.helper';
+import { goToScreen } from './navigation.helper';
 
 // Screen test: Contas de serviços (UtilitiesPage).
 // Starts from an empty development database. The first user is created through
@@ -22,20 +23,40 @@ test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
 
-test('o utilizador cria um fornecedor e vê as suas faturas vazias', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await page.getByLabel('O seu nome').fill(ACCOUNT.name);
-  await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
-    page.getByRole('button', { name: 'Criar conta' }).click(),
-  ]);
+/** Creates an electricity provider through the API the screen uses; the starting state only. */
+async function seedProvider(page: Page, name: string): Promise<string> {
+  const response = await page.request.post('/api/v1/providers', {
+    data: { name, serviceType: 'electricity', country: 'PT' },
+  });
+  expect(response.ok()).toBeTruthy();
+  return ((await response.json()) as { id: string }).id;
+}
 
-  await page.goto('/servicos');
+/** The screen shows one provider at a time: picks the seeded one from the selector. */
+async function selectProvider(page: Page, providerId: string): Promise<void> {
+  await page.locator('#provider').selectOption(providerId);
+}
+
+/** Records a bill of a provider through the API; the starting state only. */
+async function seedBill(page: Page, providerId: string, totalAmount: string): Promise<void> {
+  const response = await page.request.post('/api/v1/bills', {
+    data: {
+      providerId,
+      periodStart: '2024-01-01',
+      periodEnd: '2024-01-31',
+      issueDate: '2024-02-05',
+      dueDate: '2024-02-20',
+      totalAmount,
+      currency: 'EUR',
+    },
+  });
+  expect(response.ok()).toBeTruthy();
+}
+
+test('o utilizador cria um fornecedor e vê as suas faturas vazias', async ({ page }) => {
+  await registerAccount(page, ACCOUNT);
+
+  await goToScreen(page, 'Contas de serviços');
   await expect(page.getByRole('heading', { level: 1, name: 'Contas de serviços' })).toBeVisible();
   await expect(page.getByText('Ainda não há fornecedores.', { exact: true })).toBeVisible();
 
@@ -61,4 +82,129 @@ test('uma falha ao carregar os fornecedores é dita, não mostra um ecrã vazio'
   await page.goto('/servicos');
   await expect(page.getByText('Falha fictícia do servidor.', { exact: true })).toBeVisible();
   await expect(page.getByText('Ainda não há fornecedores.', { exact: true })).toHaveCount(0);
+});
+
+test.describe('fornecedor', () => {
+  test('sem nome, o fornecedor não é criado', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await goToScreen(page, 'Contas de serviços');
+    await page.getByRole('button', { name: 'Novo fornecedor', exact: true }).click();
+    await page.getByRole('button', { name: 'Criar fornecedor', exact: true }).click();
+    // The browser refuses the empty required name: the form stays open and nothing is created.
+    await expect(page.getByLabel('Nome', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Novo fornecedor' })).toBeVisible();
+  });
+
+  test('«Cancelar» fecha o formulário de fornecedor sem o criar', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await goToScreen(page, 'Contas de serviços');
+    await page.getByRole('button', { name: 'Novo fornecedor', exact: true }).click();
+    await page.getByLabel('Nome', { exact: true }).fill('Fornecedor cancelado');
+    await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect(page.getByLabel('Nome', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('option', { name: /Fornecedor cancelado/ })).toHaveCount(0);
+  });
+
+  test('sair com o formulário preenchido pede confirmação; «Descartar» sai', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await goToScreen(page, 'Contas de serviços');
+    await page.getByRole('button', { name: 'Novo fornecedor', exact: true }).click();
+    await page.getByLabel('Nome', { exact: true }).fill('Rascunho de fornecedor');
+
+    await goToScreen(page, 'Dashboard');
+    const dialog = page.getByRole('dialog', { name: 'Sair sem guardar?' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Descartar alterações' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+  });
+});
+
+test.describe('faturas', () => {
+  test('o utilizador regista uma fatura e vê-a na lista do fornecedor', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    const providerId = await seedProvider(page, 'Fornecedor com fatura');
+    await goToScreen(page, 'Contas de serviços');
+    await selectProvider(page, providerId);
+    await expect(page.getByRole('heading', { level: 2, name: 'Fornecedor com fatura' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Registar fatura', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 2, name: /Registar fatura — Fornecedor com fatura/ })).toBeVisible();
+    await page.getByLabel('Início do período', { exact: true }).fill('2024-03-01');
+    await page.getByLabel('Fim do período', { exact: true }).fill('2024-03-31');
+    await page.getByLabel('Data de emissão', { exact: true }).fill('2024-04-05');
+    await page.getByLabel('Vencimento', { exact: true }).fill('2024-04-20');
+    await page.getByLabel('Total', { exact: true }).fill('87,40');
+    await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith('/api/v1/bills') && r.request().method() === 'POST' && r.ok()),
+      page.getByRole('button', { name: 'Registar fatura', exact: true }).last().click(),
+    ]);
+    await expect(page.getByText('Ainda não há faturas deste fornecedor.', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('row').filter({ hasText: /87,40/ }).first()).toBeVisible();
+  });
+
+  test('sem total, a fatura não é enviada', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await goToScreen(page, 'Contas de serviços');
+    await page.getByRole('button', { name: 'Registar fatura', exact: true }).click();
+    await page.getByLabel('Início do período', { exact: true }).fill('2024-05-01');
+    await page.getByLabel('Fim do período', { exact: true }).fill('2024-05-31');
+    await page.getByLabel('Data de emissão', { exact: true }).fill('2024-06-05');
+    await page.getByLabel('Vencimento', { exact: true }).fill('2024-06-20');
+    await page.getByRole('button', { name: 'Registar fatura', exact: true }).last().click();
+    await expect(page.getByRole('heading', { level: 2, name: /Registar fatura —/ })).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: /2024-05|01\/05\/2024|maio/ })).toHaveCount(0);
+  });
+
+  test('a lista de faturas mostra o total de cada fatura', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    const providerId = await seedProvider(page, 'Fornecedor com lista');
+    await seedBill(page, providerId, '64.20');
+    await goToScreen(page, 'Contas de serviços');
+    await selectProvider(page, providerId);
+    await expect(page.getByRole('row').filter({ hasText: /64,20/ }).first()).toBeVisible();
+  });
+
+  test('uma falha ao carregar a lista de faturas é dita e pode tentar-se de novo', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    const providerId = await seedProvider(page, 'Fornecedor com falha de lista');
+    await seedBill(page, providerId, '40.00');
+    let fail = true;
+    await page.route('**/api/v1/bills/list/**', (route) => {
+      if (!fail) return route.continue();
+      return route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ title: 'Erro', status: 500, detail: 'Falha fictícia das faturas.' }),
+      });
+    });
+    await goToScreen(page, 'Contas de serviços');
+    await selectProvider(page, providerId);
+    await expect(page.getByText('Não foi possível carregar as faturas.', { exact: false })).toBeVisible();
+    fail = false;
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/v1/bills/list/') && r.ok()),
+      page.getByRole('button', { name: 'Tentar novamente', exact: true }).click(),
+    ]);
+    await expect(page.getByRole('row').filter({ hasText: /40,00/ }).first()).toBeVisible();
+  });
+
+  test('quem só pode ler não vê «Novo fornecedor» nem «Registar fatura»', async ({ page }) => {
+    // UI-only check: the server still refuses writes (ADR-0020). Only the readOnly flag of the real /auth/me answer changes.
+    await loginAs(page, ACCOUNT);
+    const providerId = await seedProvider(page, 'Fornecedor só de leitura');
+    await seedBill(page, providerId, '55.00');
+    await page.route('**/api/v1/auth/me', async (route) => {
+      const response = await route.fetch();
+      const me = await response.json();
+      await route.fulfill({ response, json: { ...me, readOnly: true } });
+    });
+    // A full load asks for /auth/me again; the app would otherwise keep the answer it already has.
+    await page.goto('/');
+    await goToScreen(page, 'Contas de serviços');
+    await selectProvider(page, providerId);
+    await expect(page.getByRole('heading', { level: 2, name: 'Fornecedor só de leitura' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Novo fornecedor', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Registar fatura', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('row').filter({ hasText: /55,00/ }).first()).toBeVisible();
+  });
 });
