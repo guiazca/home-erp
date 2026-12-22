@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import type { ComponentTarget } from './storybook-component';
+import type { Locator, Page } from '@playwright/test';
 import { DecimalInputHelper } from './decimal-input.helper';
 
 /**
@@ -7,7 +6,7 @@ import { DecimalInputHelper } from './decimal-input.helper';
  * it has the same API; the class exists so tests name the field they drive.
  */
 export class MoneyFieldHelper extends DecimalInputHelper {
-  constructor(page: Page, target: ComponentTarget) {
+  constructor(page: Page, target: Locator) {
     super(page, target);
   }
 }

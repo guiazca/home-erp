@@ -1,9 +1,9 @@
-import type { Page } from '@playwright/test';
-import { StorybookComponent, type ComponentTarget } from './storybook-component';
+import type { Locator, Page } from '@playwright/test';
+import { StorybookComponent } from './storybook-component';
 
 /** Helper for `ConfirmDialog`. The test id is set on the native `<dialog>`. */
 export class ConfirmDialogHelper extends StorybookComponent {
-  constructor(page: Page, target: ComponentTarget) {
+  constructor(page: Page, target: Locator) {
     super(page, target);
   }
 

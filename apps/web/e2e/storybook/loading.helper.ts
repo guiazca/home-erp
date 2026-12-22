@@ -1,9 +1,9 @@
-import type { Page } from '@playwright/test';
-import { StorybookComponent, type ComponentTarget } from './storybook-component';
+import type { Locator, Page } from '@playwright/test';
+import { StorybookComponent } from './storybook-component';
 
 /** Helper for `Loading`. The test id is set on the status `<div>`. */
 export class LoadingHelper extends StorybookComponent {
-  constructor(page: Page, target: ComponentTarget) {
+  constructor(page: Page, target: Locator) {
     super(page, target);
   }
 

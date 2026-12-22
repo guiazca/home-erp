@@ -8,7 +8,7 @@ import { TextFieldHelper } from './text-field.helper';
 test.describe('TextFieldHelper', () => {
   test('encontra o campo pelo test id que a story renderiza', async ({ page }) => {
     await page.goto(storyUrl('campos-textfield--vazio'));
-    const nome = new TextFieldHelper(page, 'campo-nome');
+    const nome = new TextFieldHelper(page, page.getByTestId('campo-nome'));
     await nome.waitUntilLoaded();
     expect(await nome.isLoaded()).toBe(true);
     await nome.fill('Conta sintética');
@@ -27,7 +27,7 @@ test.describe('TextFieldHelper', () => {
 
   test('um campo desativado é lido como desativado', async ({ page }) => {
     await page.goto(storyUrl('campos-textfield--desativado'));
-    const nome = new TextFieldHelper(page, 'campo-nome');
+    const nome = new TextFieldHelper(page, page.getByTestId('campo-nome'));
     await nome.waitUntilLoaded();
     expect(await nome.isDisabled()).toBe(true);
   });

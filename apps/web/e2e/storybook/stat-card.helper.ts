@@ -1,11 +1,11 @@
-import type { Page } from '@playwright/test';
-import { StorybookComponent, type ComponentTarget } from './storybook-component';
+import type { Locator, Page } from '@playwright/test';
+import { StorybookComponent } from './storybook-component';
 
 export type StatTone = 'positive' | 'negative';
 
 /** Helper for `StatCard`. The test id is set on the card. */
 export class StatCardHelper extends StorybookComponent {
-  constructor(page: Page, target: ComponentTarget) {
+  constructor(page: Page, target: Locator) {
     super(page, target);
   }
 

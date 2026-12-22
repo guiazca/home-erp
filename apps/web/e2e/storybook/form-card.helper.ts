@@ -1,9 +1,9 @@
-import type { Page } from '@playwright/test';
-import { StorybookComponent, type ComponentTarget } from './storybook-component';
+import type { Locator, Page } from '@playwright/test';
+import { StorybookComponent } from './storybook-component';
 
 /** Helper for `FormCard`. The test id is set on the `<form>`. */
 export class FormCardHelper extends StorybookComponent {
-  constructor(page: Page, target: ComponentTarget) {
+  constructor(page: Page, target: Locator) {
     super(page, target);
   }
 

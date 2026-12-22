@@ -1,11 +1,11 @@
-import type { Page } from '@playwright/test';
-import { StorybookComponent, type ComponentTarget } from './storybook-component';
+import type { Locator, Page } from '@playwright/test';
+import { StorybookComponent } from './storybook-component';
 
 export type BadgeTone = 'neutral' | 'positive' | 'negative' | 'warning' | 'info';
 
 /** Helper for `Badge`. The test id is set on the status `<span>`. */
 export class BadgeHelper extends StorybookComponent {
-  constructor(page: Page, target: ComponentTarget) {
+  constructor(page: Page, target: Locator) {
     super(page, target);
   }
 
