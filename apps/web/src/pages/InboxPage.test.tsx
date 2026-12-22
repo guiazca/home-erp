@@ -60,6 +60,45 @@ describe('motivo de uma divergência (issue #286)', () => {
     );
   });
 
+  it('mostra fornecedor, contrato, faturado e documentos de origem na evidência', async () => {
+    const context = {
+      provider: { id: 'p1', name: 'Telecom Ficticia' },
+      contract: { id: 'c1', name: 'Internet' },
+      period: { start: '2026-10-20', end: '2026-10-20' },
+      amounts: { currency: 'EUR', expected: '39.900000', billed: '49.900000', debited: '49.900000', difference: '10.000000' },
+      documents: [{ id: 'a1', label: 'Fatura de outubro', source: 'BILL' as const, sourceId: 'b1' }],
+      bill: { id: 'b1' },
+      transaction: null,
+    };
+    mockApi({ 'GET /inbox': { body: { items: [{ ...divergence, context, group: { key: 'k', size: 1 } }], nextCursor: null } } });
+    renderWithClient(<InboxPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver evidência' }));
+
+    expect(await screen.findByText('Telecom Ficticia')).toBeTruthy();
+    expect(screen.getByText('Internet')).toBeTruthy();
+    expect(screen.getByText('Fatura de outubro')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('oferece aplicar a resposta ao grupo e só envia applyToGroup quando marcado', async () => {
+    const calls = mockApi({
+      'GET /inbox': { body: { items: [{ ...divergence, group: { key: 'k', size: 3 } }], nextCursor: null } },
+      'PATCH /inbox/d1/answer': { body: { id: 'd1', answer: 'UNDUE_CHARGE', status: 'RESOLVED', applied: 3 } },
+    });
+    renderWithClient(<InboxPage me={ME} />);
+
+    fireEvent.change(await screen.findByLabelText(/Qual é o motivo/), { target: { value: 'UNDUE_CHARGE' } });
+    fireEvent.click(screen.getByLabelText(/Aplicar também aos outros 3 alertas semelhantes/));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar motivo' }));
+
+    await vi.waitFor(() =>
+      expect(calls).toContainEqual(
+        expect.objectContaining({ method: 'PATCH', path: '/inbox/d1/answer', body: { answer: 'UNDUE_CHARGE', applyToGroup: true } }),
+      ),
+    );
+  });
+
   it('mostra a razão devolvida pela API quando o motivo é recusado', async () => {
     mockApi({
       'GET /inbox': { body: { items: [divergence], nextCursor: null } },

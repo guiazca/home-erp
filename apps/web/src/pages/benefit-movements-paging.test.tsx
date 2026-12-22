@@ -55,6 +55,7 @@ describe('Cartão alimentação — histórico paginado no ecrã', () => {
       'GET /benefit-cards': { body: overview },
       'GET /people': { body: [] },
       'GET /benefit-cards/c1/movements': { body: { cardId: 'c1', currency: 'EUR', movements } },
+      'GET /benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
     });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
