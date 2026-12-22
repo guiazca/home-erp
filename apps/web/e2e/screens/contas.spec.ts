@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
-import { loginAs } from './auth.helper';
+import { loginAs, registerAccount } from './auth.helper';
+import { goToScreen } from './navigation.helper';
 
 // Screen test: Contas (AccountsPage).
 // Starts from an empty development database. The first user is created through
@@ -17,38 +18,60 @@ const ACCOUNT = {
 };
 
 const NEW_ACCOUNT = 'Conta sintética';
+const RENAMED_ACCOUNT = 'Conta sintética renomeada';
+const INSTITUTION = 'Banco sintético';
 
 test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
 
-test('o utilizador cria uma conta e vê-a na lista de ativos', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await page.getByLabel('O seu nome').fill(ACCOUNT.name);
-  await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
-    page.getByRole('button', { name: 'Criar conta' }).click(),
-  ]);
-
-  await page.goto('/contas');
+test('o utilizador cria, edita e arquiva uma conta', async ({ page }) => {
+  await registerAccount(page, ACCOUNT);
+  await goToScreen(page, 'Contas');
   await expect(page.getByRole('heading', { level: 1, name: 'Contas' })).toBeVisible();
   await expect(page.getByText('Ainda não há contas.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Crie a primeira para começar a registar movimentos.', { exact: true })).toBeVisible();
 
+  // Create.
   await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
   await page.getByLabel('Nome', { exact: true }).fill(NEW_ACCOUNT);
-  await page.getByLabel('Instituição').fill('Banco sintético');
+  await page.getByLabel('Instituição', { exact: true }).fill(INSTITUTION);
   await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/v1/accounts') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar conta', exact: true }).click(),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: 'Ativos' })).toBeVisible();
-  await expect(page.getByRole('cell', { name: new RegExp(NEW_ACCOUNT) }).first()).toBeVisible();
-  await expect(page.getByText('Banco sintético', { exact: true })).toBeVisible();
+  await expect(page.getByText('Ainda não há contas.', { exact: true })).toHaveCount(0);
+  const created = page.getByRole('row').filter({ hasText: NEW_ACCOUNT });
+  await expect(created).toBeVisible();
+  await expect(created).toContainText(INSTITUTION);
+  await expect(created.getByRole('button', { name: 'Editar', exact: true })).toBeVisible();
+  await expect(created.getByRole('button', { name: 'Arquivar', exact: true })).toBeVisible();
+
+  // Edit: rename and add a note.
+  await created.getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Editar conta' })).toBeVisible();
+  await page.getByLabel('Nome', { exact: true }).fill(RENAMED_ACCOUNT);
+  await page.getByLabel('Notas', { exact: true }).fill('Nota sintética');
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/accounts/') && r.request().method() === 'PATCH' && r.ok()),
+    page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+  ]);
+  await expect(page.getByRole('heading', { level: 2, name: 'Editar conta' })).toHaveCount(0);
+  const renamed = page.getByRole('row').filter({ hasText: RENAMED_ACCOUNT });
+  await expect(renamed).toBeVisible();
+
+  // Archive: the confirmation names the account and explains what changes.
+  await renamed.getByRole('button', { name: 'Arquivar', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: `Arquivar a conta "${RENAMED_ACCOUNT}"?` });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Deixa de aceitar novos movimentos.');
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/archive') && r.request().method() === 'POST' && r.ok()),
+    dialog.getByRole('button', { name: 'Arquivar', exact: true }).click(),
+  ]);
+  await expect(dialog).toHaveCount(0);
+  await expect(renamed.getByRole('button', { name: 'Reativar', exact: true })).toBeVisible();
 });
 
 test('uma falha ao carregar as contas é dita, não mostra um ecrã vazio', async ({ page }) => {
@@ -60,7 +83,7 @@ test('uma falha ao carregar as contas é dita, não mostra um ecrã vazio', asyn
       body: JSON.stringify({ title: 'Erro', status: 500, detail: 'Falha fictícia do servidor.' }),
     }),
   );
-  await page.goto('/contas');
+  await goToScreen(page, 'Contas');
   await expect(page.getByText('Falha fictícia do servidor.', { exact: true })).toBeVisible();
   await expect(page.getByText('Ainda não há contas.', { exact: true })).toHaveCount(0);
 });
