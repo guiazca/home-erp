@@ -11,7 +11,22 @@ import { loadRefundEffects } from '../refunds/refund-reads';
 import { hiddenAccountIds, noHiddenPostings, visibleAccountsWhere, type Viewer } from '../visibility/holder-visibility';
 import { buildAnnualReport } from './annual-report';
 import { buildAnnualCsv, buildSimpleTransactionsCsv, buildTransactionsCsv, toSimpleRow } from './export-csv';
-import { buildConsolidatedReport, restrictToOwner, type ReportTransaction } from './consolidated-report';
+import {
+  buildConsolidatedReport,
+  restrictToAccount,
+  restrictToCategory,
+  restrictToCurrency,
+  restrictToOwner,
+  type ReportTransaction,
+} from './consolidated-report';
+
+/** Optional views of the monthly report. Each one only narrows the movements; none adds any. */
+export interface MonthlyReportFilters {
+  accountId?: string;
+  categoryId?: string;
+  /** Original currency of the reported amount; other currencies are left out, never converted into it. */
+  currency?: string;
+}
 
 interface ExportOptions {
   mode?: 'ledger' | 'simple';
@@ -160,14 +175,17 @@ export class ReportsService {
     };
   }
 
-  async monthly(householdId: string, month: Date, viewer: Viewer, holderPersonId?: string) {
+  async monthly(householdId: string, month: Date, viewer: Viewer, holderPersonId?: string, filters: MonthlyReportFilters = {}) {
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
       select: { baseCurrency: true },
     });
     const all = await this.loadTransactions(householdId, startOfMonth(month), endOfMonth(month), viewer);
-    // Person view: transactions paid from accounts owned by that membership.
-    const transactions = holderPersonId ? restrictToOwner(all, holderPersonId) : all;
+    // Views narrow the same movements; the ids come from the household's own rows, so a foreign id matches nothing.
+    let transactions = holderPersonId ? restrictToOwner(all, holderPersonId) : all;
+    if (filters.accountId) transactions = restrictToAccount(transactions, filters.accountId);
+    if (filters.categoryId) transactions = restrictToCategory(transactions, filters.categoryId);
+    if (filters.currency) transactions = restrictToCurrency(transactions, filters.currency);
     // Optional EUR consolidation: only where a valid manual rate exists.
     const rates = await this.rates.forPeriod(householdId, startOfMonth(month), endOfMonth(month));
     const converted = applyReportingRates(transactions, rates, household.baseCurrency);
