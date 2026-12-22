@@ -21,7 +21,7 @@ const ACCOUNT = {
 
 const VIEWER = {
   email: 'leitor.contas.teste@example.com',
-  password: 'palavra-passe-leitor-123',
+  password: 'palavra-passe-fake-leitor-123',
   displayName: 'Leitor sintético',
 };
 
