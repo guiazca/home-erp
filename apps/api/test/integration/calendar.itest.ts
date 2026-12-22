@@ -12,6 +12,7 @@ import { BillsService } from '../../src/bills/bills.service';
 import { BenefitCardsService } from '../../src/benefit-cards/benefit-cards.service';
 import { PeopleService } from '../../src/people/people.service';
 import { newId } from '../../src/shared/id';
+import { add, toMoneyString } from '../../src/shared/money';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const calendar = new CalendarService(prisma);
@@ -205,6 +206,64 @@ describe('derived events follow their source', () => {
       { currency: 'BRL', toPay: '500.000000', withoutAmount: 0 },
       { currency: 'EUR', toPay: '100.000000', withoutAmount: 0 },
     ]);
+  });
+
+  it('filters by the account or card an event belongs to; manual events have none', async () => {
+    const S = await setup('CAL-ACCOUNT');
+    const card = await cards.create(S.householdId, { name: 'Crédito', currency: 'EUR', closingDay: 20, dueDay: 28 });
+    await transactions.createInstallmentPurchase(S.householdId, {
+      cardId: card.id,
+      categoryId: S.expenseCategoryId,
+      totalAmount: '300',
+      installmentCount: 3,
+      currency: 'EUR',
+      purchaseDate: day('2026-11-10'),
+      description: 'Compra',
+    });
+    await calendar.createManual(S.householdId, { title: 'meu', startDate: day('2026-11-05'), amount: '5', currency: 'EUR' });
+
+    const onCard = await read(S.householdId, '2026-11-01', '2026-11-30', { accountId: card.accountId });
+
+    expect(onCard.events.length).toBeGreaterThan(0);
+    expect(onCard.events.every((e) => e.accountId === card.accountId)).toBe(true);
+    expect(onCard.events.map((e) => e.source)).toContain('INSTALLMENT');
+    expect(onCard.events.some((e) => e.source === 'MANUAL')).toBe(false);
+    // Another account has nothing of this card, and the bank has no event here at all.
+    expect((await read(S.householdId, '2026-11-01', '2026-11-30', { accountId: S.bank })).events).toEqual([]);
+  });
+
+  it('projects commitments by month, currency and account, and agrees with the calendar totals (issue #2)', async () => {
+    const S = await setup('CAL-PROJ');
+    const card = await cards.create(S.householdId, { name: 'Crédito', currency: 'EUR', closingDay: 20, dueDay: 28 });
+    await transactions.createInstallmentPurchase(S.householdId, {
+      cardId: card.id,
+      categoryId: S.expenseCategoryId,
+      totalAmount: '300',
+      installmentCount: 3,
+      currency: 'EUR',
+      purchaseDate: day('2026-11-10'),
+      description: 'Compra',
+    });
+    await S.bill('40', '2026-11-15');
+    await calendar.createManual(S.householdId, { title: 'IRS', startDate: day('2026-12-30'), amount: '500', currency: 'BRL' });
+
+    const projection = await calendar.projection(S.householdId, { from: day('2026-11-01'), to: day('2026-12-31') }, NOW, {
+      role: 'OWNER',
+      personId: null,
+    });
+    const eur = projection.rows.filter((r) => r.currency === 'EUR');
+    const brl = projection.rows.filter((r) => r.currency === 'BRL');
+
+    // Reais stay on their own line, never added to euros.
+    expect(brl).toEqual([
+      expect.objectContaining({ month: '2026-12', accountId: null, planned: '500.000000', committed: '500.000000', realized: '0.000000' }),
+    ]);
+    // The card's installments show under the card, by month.
+    expect(eur.some((r) => r.accountId === card.accountId && r.month === '2026-11')).toBe(true);
+    // Euros still to pay across the months are exactly what the calendar reports as still to pay: nothing counted twice.
+    const calendarRead = await read(S.householdId, '2026-11-01', '2026-12-31');
+    const calendarEur = calendarRead.totalsByCurrency.find((t) => t.currency === 'EUR');
+    expect(toMoneyString(add(...eur.map((r) => r.committed)))).toBe(calendarEur!.toPay);
   });
 
   it('planned benefit top-ups appear only with a day, and become received only by a confirmed top-up', async () => {

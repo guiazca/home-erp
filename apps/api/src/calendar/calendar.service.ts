@@ -13,6 +13,7 @@ import { todayIn } from '../shared/today';
 import { hiddenAccountIds, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
 import { occurrences, type Repeat } from './occurrences';
 import {
+  projectionRows,
   deadlineAlerts,
   noticeDeadline,
   paymentStatus,
@@ -32,6 +33,7 @@ export interface CalendarQuery {
   from: Date;
   to: Date;
   personId?: string;
+  accountId?: string;
   source?: Source;
   status?: Status;
   currency?: string;
@@ -93,6 +95,7 @@ export class CalendarService {
     const events = all
       .map(withTerminalStatusFlags)
       .filter((e) => !query.personId || e.personId === query.personId)
+      .filter((e) => !query.accountId || e.accountId === query.accountId)
       .filter((e) => !query.source || e.source === query.source)
       .filter((e) => !query.status || e.status === query.status)
       .filter((e) => !query.currency || e.currency === query.currency.toUpperCase())
@@ -106,6 +109,15 @@ export class CalendarService {
       events,
       totalsByCurrency: totalsByCurrency(events),
     };
+  }
+
+  /**
+   * Twelve-month projection of commitments (issue #2): the same events as the
+   * calendar, grouped by month, currency, person and account. Reads only.
+   */
+  async projection(householdId: string, query: CalendarQuery, now: Date, viewer: Viewer) {
+    const result = await this.events(householdId, query, now, viewer);
+    return { from: result.from, to: result.to, today: result.today, rows: projectionRows(result.events) };
   }
 
   /**
@@ -132,7 +144,7 @@ export class CalendarService {
         card: { householdId, ...visibleCardsWhere(hidden) },
         OR: [{ dueDate: { gte: from, lte: to } }, { closingDate: { gte: from, lte: to } }],
       },
-      include: { card: { select: { name: true, account: { select: { holderPersonId: true } } } } },
+      include: { card: { select: { name: true, accountId: true, account: { select: { holderPersonId: true } } } } },
     });
     return statements.flatMap((s) => {
       const personId = s.card.account.holderPersonId;
@@ -166,6 +178,7 @@ export class CalendarService {
           currency: s.currency,
           countsInTotal: true,
           personId,
+          accountId: s.card.accountId,
           link: '/cartoes',
         });
       }
@@ -183,6 +196,7 @@ export class CalendarService {
           currency: s.currency,
           countsInTotal: false,
           personId,
+          accountId: s.card.accountId,
           link: '/cartoes',
         });
       }
@@ -203,7 +217,11 @@ export class CalendarService {
       },
       include: {
         plan: {
-          select: { description: true, installmentCount: true, card: { select: { account: { select: { holderPersonId: true } } } } },
+          select: {
+            description: true,
+            installmentCount: true,
+            card: { select: { accountId: true, account: { select: { holderPersonId: true } } } },
+          },
         },
         cardStatement: { select: { totalAmount: true, paidAmount: true, creditApplied: true } },
       },
@@ -226,6 +244,7 @@ export class CalendarService {
         // The statement already carries it: never a second cash outflow.
         countsInTotal: !inStatement,
         personId: i.plan.card?.account.holderPersonId ?? null,
+        accountId: i.plan.card?.accountId ?? null,
         link: '/cartoes',
       };
     });
@@ -271,6 +290,7 @@ export class CalendarService {
           currency: bill.currency,
           countsInTotal: false,
           personId: bill.contract?.responsiblePersonId ?? bill.contract?.holderPersonId ?? null,
+          contractId: bill.contractId ?? null,
           link: bill.contract ? '/contratos' : '/servicos',
         };
       }
@@ -303,6 +323,7 @@ export class CalendarService {
         currency: bill.currency,
         countsInTotal: true,
         personId: bill.contract?.responsiblePersonId ?? bill.contract?.holderPersonId ?? null,
+        contractId: bill.contractId ?? null,
         link: bill.contract ? '/contratos' : '/servicos',
       };
     });
@@ -357,6 +378,9 @@ export class CalendarService {
             countsInTotal: !viaCard && !viaBenefit,
             paidWithBenefit: viaBenefit || undefined,
             personId: rule.responsiblePersonId ?? rule.account?.holderPersonId ?? null,
+            categoryId: rule.categoryId ?? null,
+            contractId: rule.contractId ?? null,
+            accountId: rule.accountId ?? null,
             link: '/recorrencias',
             expectedChargeId: charge && !paid && status !== 'CANCELLED' ? charge.id : undefined,
           };
@@ -379,6 +403,7 @@ export class CalendarService {
         currency: c.currency,
         countsInTotal: false,
         personId: c.responsiblePersonId ?? c.holderPersonId,
+        contractId: c.id,
         link: '/contratos',
       };
       const dated = (
@@ -477,6 +502,7 @@ export class CalendarService {
             currency: card.currency,
             countsInTotal: false,
             personId: card.holderPersonId,
+            accountId: card.id,
             link: '/beneficios',
           },
         ];

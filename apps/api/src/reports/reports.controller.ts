@@ -5,13 +5,19 @@ import { ReportsService } from './reports.service';
 import { endOfMonth, startOfMonth } from '../shared/dates';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
-import { IsCivilDate, IsCivilMonthOrDate } from '../shared/validation';
+import { IsCivilDate, IsCivilMonthOrDate, IsCurrencyCode } from '../shared/validation';
 
 export class MonthlyReportQuery {
   /** Any day of the wanted month. Defaults to the current month. */
   @IsOptional() @IsCivilMonthOrDate() month?: string;
   /** View filter: only movements of accounts owned by this membership. Never restricts access. */
   @IsOptional() @IsUUID() holderPersonId?: string;
+  /** View filter: only movements paid from this account or card. */
+  @IsOptional() @IsUUID() accountId?: string;
+  /** View filter: only movements reported under this category. */
+  @IsOptional() @IsUUID() categoryId?: string;
+  /** View filter: only movements in this original currency (never converted into it). */
+  @IsOptional() @IsCurrencyCode() currency?: string;
 }
 
 export class ExportQuery {
@@ -31,7 +37,14 @@ export class ExportQuery {
 export class AnnualReportQuery {
   /** Wanted year. Defaults to the current year. */
   @IsOptional() @Type(() => Number) @IsInt() @Min(2000) @Max(2100) year?: number;
+  /** View filters, as in the monthly report (issue #7). */
+  @IsOptional() @IsUUID() accountId?: string;
+  @IsOptional() @IsUUID() categoryId?: string;
+  @IsOptional() @IsCurrencyCode() currency?: string;
 }
+
+/** The view filters of an annual request, passed on as they are. */
+const annualViews = (query: AnnualReportQuery) => ({ accountId: query.accountId, categoryId: query.categoryId, currency: query.currency });
 
 function parseExportQuery(query: ExportQuery, today: Date) {
   let from: Date;
@@ -67,7 +80,11 @@ export class ReportsController {
 
   @Get('monthly')
   async monthly(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: MonthlyReportQuery) {
-    return this.reports.monthly(householdId, await this.monthOf(householdId, query.month), auth, query.holderPersonId);
+    return this.reports.monthly(householdId, await this.monthOf(householdId, query.month), auth, query.holderPersonId, {
+      accountId: query.accountId,
+      categoryId: query.categoryId,
+      currency: query.currency,
+    });
   }
 
   @Get('balances')
@@ -77,7 +94,7 @@ export class ReportsController {
 
   @Get('annual')
   async annual(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: AnnualReportQuery) {
-    return this.reports.annual(householdId, await this.yearOf(householdId, query.year), auth);
+    return this.reports.annual(householdId, await this.yearOf(householdId, query.year), auth, annualViews(query));
   }
 
   @Get('export/transactions')
@@ -99,7 +116,7 @@ export class ReportsController {
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="annual-report.csv"')
   async exportAnnual(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: AnnualReportQuery) {
-    return this.reports.exportAnnualCsv(householdId, await this.yearOf(householdId, query.year), auth);
+    return this.reports.exportAnnualCsv(householdId, await this.yearOf(householdId, query.year), auth, annualViews(query));
   }
 
   /** Only reads the household when the request leaves the date out. */
