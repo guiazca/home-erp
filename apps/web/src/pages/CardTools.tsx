@@ -113,6 +113,7 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
       submitLabel={t('tools.refund.submit')}
       pending={save.isPending}
       error={save.error}
+      focusOnMount
       onSubmit={() => save.mutate()}
       onCancel={onClose}
     >

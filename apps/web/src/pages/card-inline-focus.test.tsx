@@ -64,4 +64,13 @@ describe('inline card forms take the focus when opened (UI-013)', () => {
     const heading = await screen.findByRole('heading', { name: 'Pagar o cartão Visa Fictício' });
     await waitFor(() => expect(document.activeElement).toBe(heading));
   });
+
+  it('moves the focus to the refund form when «Registar devolução» opens it', async () => {
+    renderWithCard();
+    const trigger = await screen.findByRole('button', { name: 'Registar devolução' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const heading = await screen.findByRole('heading', { name: 'Registar devolução' });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
 });
