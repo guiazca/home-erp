@@ -91,6 +91,10 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Lint
         run: bash scripts/ci-run.sh lint fe
+      # Fails on any Portuguese text literal outside packages/i18n (ADR-0036). No
+      # exceptions are added for it: a finding is a migration bug to fix, not a reason to exclude.
+      - name: Hardcoded text guard
+        run: node scripts/i18n/check-hardcoded-text.mjs web
       - name: Typecheck
         run: bash scripts/ci-run.sh typecheck fe
       - name: Unit tests
@@ -143,6 +147,10 @@ jobs:
       # The pre* hooks of lint, typecheck and test regenerate the Prisma client.
       - name: Lint
         run: bash scripts/ci-run.sh lint be
+      # Fails on any Portuguese text literal outside packages/i18n (ADR-0036). No
+      # exceptions are added for it: a finding is a migration bug to fix, not a reason to exclude.
+      - name: Hardcoded text guard
+        run: node scripts/i18n/check-hardcoded-text.mjs api
       - name: Typecheck
         run: bash scripts/ci-run.sh typecheck be
       - name: Unit tests
