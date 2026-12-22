@@ -21,6 +21,7 @@ import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits
 import { hiddenAccountIds, noHiddenPostings, type Viewer } from '../visibility/holder-visibility';
 import { assertCurrencyPrecision } from '../shared/money-input';
 import { transferLegs } from '../shared/transfer-legs';
+import { splitFutureInstallments } from './installment-plan-cancellation';
 
 /** Same window the import uses to match a bank line with a recorded movement (five days each side). */
 const BANK_MATCH_WINDOW_MS = 5 * 86_400_000;
@@ -972,6 +973,103 @@ export class TransactionsService {
       });
 
       return { planId, installments: input.installmentCount };
+    });
+  }
+
+  /**
+   * Cancela as parcelas futuras de um parcelamento (issue #2, B). Só entram parcelas
+   * ainda faturadas numa fatura OPEN (regra em installment-plan-cancellation.ts); as
+   * outras mantêm-se. Cada cancelamento segue o caminho normal (revisão, auditoria,
+   * recálculo do extrato) e tudo acontece numa só transação: uma falha, como um estorno
+   * ativo, não deixa parcelas canceladas a meio.
+   */
+  async cancelFutureInstallments(
+    householdId: string,
+    planId: string,
+    reason: string,
+    viewer: Viewer,
+    actorId?: string,
+  ): Promise<{ cancelledTransactionIds: string[]; cancelledCount: number; keptSequences: number[]; planCancelled: boolean }> {
+    // Uma parcela numa conta oculta para este visualizador não se cancela, nem se revela.
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
+    if (hidden.length > 0) {
+      const touched = await this.prisma.posting.count({
+        where: { accountId: { in: hidden }, transaction: { householdId, installment: { planId } } },
+      });
+      if (touched > 0) throw new NotFoundException({ messageCode: 'INSTALLMENT_PLAN_NOT_FOUND' });
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const plan = await tx.installmentPlan.findFirst({
+        where: { id: planId, householdId },
+        select: { id: true, cardId: true, isCancelled: true },
+      });
+      if (!plan) throw new NotFoundException({ messageCode: 'INSTALLMENT_PLAN_NOT_FOUND' });
+      if (plan.isCancelled) throw new BadRequestException({ messageCode: 'INSTALLMENT_PLAN_ALREADY_CANCELLED' });
+      // Mesma ordem que a compra: o cartão primeiro, para não bloquear com outras escritas no cartão.
+      if (plan.cardId) await this.cards.lockCard(plan.cardId, tx);
+
+      const rows = await tx.installment.findMany({
+        where: { planId },
+        orderBy: { sequence: 'asc' },
+        select: {
+          id: true,
+          sequence: true,
+          status: true,
+          cardStatement: { select: { status: true } },
+          transaction: { include: { postings: true } },
+        },
+      });
+
+      // Sem movimento ligado não há como cancelar pelo livro: a parcela fica como está.
+      const split = splitFutureInstallments(
+        rows.map((row) => ({
+          id: row.id,
+          sequence: row.sequence,
+          status: row.status,
+          statementStatus: row.transaction && row.transaction.status !== 'CANCELLED' ? (row.cardStatement?.status ?? null) : null,
+        })),
+      );
+      if (split.cancellableIds.length === 0) {
+        throw new BadRequestException({ messageCode: 'INSTALLMENT_PLAN_NOTHING_TO_CANCEL' });
+      }
+
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      const cancelledTransactionIds: string[] = [];
+      for (const installmentId of split.cancellableIds) {
+        const row = byId.get(installmentId)!;
+        // Garantido pela regra acima: a parcela tem movimento ativo.
+        const existing = row.transaction!;
+        await this.cancelInTx(tx, householdId, existing, reason, actorId);
+        cancelledTransactionIds.push(existing.id);
+      }
+
+      const planCancelled = split.keptSequences.length === 0;
+      if (planCancelled) {
+        await tx.installmentPlan.update({ where: { id: planId }, data: { isCancelled: true } });
+      }
+      if (plan.cardId) await this.cards.recalculateCard(plan.cardId, tx);
+
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'installment_plan.future_cancelled',
+          entityType: 'InstallmentPlan',
+          entityId: planId,
+          reason,
+          changedFields: ['status'],
+        },
+      });
+
+      return {
+        cancelledTransactionIds,
+        cancelledCount: cancelledTransactionIds.length,
+        keptSequences: split.keptSequences,
+        planCancelled,
+      };
     });
   }
 

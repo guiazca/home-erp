@@ -249,6 +249,21 @@ export class TransactionsController {
     );
   }
 
+  /** Cancela as parcelas futuras de um parcelamento (issue #2). Não apaga: cada parcela fica com revisão e auditoria. */
+  @Post('installment-plans/:planId/cancel-future')
+  async cancelFutureInstallments(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('planId', ParseUUIDPipe) planId: string,
+    @Body() dto: CancelDto,
+  ) {
+    const result = await this.transactions.cancelFutureInstallments(householdId, planId, dto.reason, auth, auth.userId);
+    await this.audit
+      .reauditAfterRefundChange(householdId, result.cancelledTransactionIds)
+      .catch(logFailure(this.logger, 're-audit after installment cancellation failed'));
+    return result;
+  }
+
   @Delete(':id')
   async cancel(
     @HouseholdId() householdId: string,
