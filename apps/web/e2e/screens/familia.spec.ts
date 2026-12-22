@@ -48,7 +48,8 @@ test('o administrador vê as pessoas, cria uma nova e vê os convites vazios', a
   await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/people') && r.ok()), page.goto('/familia')]);
   await expect(page.getByRole('heading', { level: 1, name: 'Família' })).toBeVisible();
   const people = page.getByRole('table', { name: 'Pessoas do agregado' });
-  await expect(people.getByRole('cell', { name: ACCOUNT.name })).toBeVisible();
+  // The name cell also holds the «Eu» badge; the actions cell starts with «Editar», so anchor the start.
+  await expect(people.getByRole('cell', { name: new RegExp(`^${ACCOUNT.name}`) })).toBeVisible();
   await expect(people.getByText('Eu', { exact: true })).toBeVisible();
   await expect(people.getByText('Com acesso', { exact: true })).toBeVisible();
 
@@ -59,7 +60,7 @@ test('o administrador vê as pessoas, cria uma nova e vê os convites vazios', a
     page.waitForResponse((r) => r.url().endsWith('/api/v1/people') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
-  await expect(people.getByRole('cell', { name: new RegExp(NEW_PERSON) })).toBeVisible();
+  await expect(people.getByRole('cell', { name: new RegExp(`^${NEW_PERSON}`) })).toBeVisible();
   await expect(people.getByText('Sem acesso', { exact: true })).toBeVisible();
 
   await expect(page.getByRole('heading', { level: 2, name: 'Convites' })).toBeVisible();
