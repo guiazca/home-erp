@@ -47,5 +47,11 @@
   "IMPORT_TOO_MANY_COLUMNS": "O cabeçalho tem {{columns}} colunas e o máximo são {{max}} colunas. Confirme o separador e o ficheiro.",
   "IMPORT_COLUMN_MISSING": "A coluna indicada para \"{{role}}\" não existe no ficheiro. {{available}}",
   "IMPORT_COLUMN_DUPLICATED": "A coluna \"{{column}}\" aparece mais do que uma vez no cabeçalho: não se sabe qual ler. {{available}}",
-  "IMPORT_COLUMNS_AVAILABLE": "Colunas disponíveis: {{columns}}."
+  "IMPORT_COLUMNS_AVAILABLE": "Colunas disponíveis: {{columns}}.",
+  "IMPORT_PDF_UNREADABLE": "Não foi possível ler este PDF. Pode estar danificado ou protegido por palavra-passe. Exporte o extrato em OFX ou CSV.",
+  "IMPORT_PDF_NO_TEXT": "Este PDF não tem texto legível, por exemplo por ser uma digitalização. Nada foi importado. Exporte o extrato em OFX ou CSV.",
+  "IMPORT_PDF_LAYOUT_UNSUPPORTED": "A linha {{line}} do PDF não é um movimento com data, descrição e valor. Nada foi importado: exporte o extrato em OFX ou CSV.",
+  "IMPORT_OFX_NO_TRANSACTIONS": "O ficheiro OFX não tem movimentos.",
+  "IMPORT_FORMAT_MISMATCH": "O nome do ficheiro indica {{declared}}, mas o conteúdo é {{detected}}. Corrija o nome ou o ficheiro.",
+  "IMPORT_FORMAT_UNRECOGNISED": "O tipo deste ficheiro não é reconhecido. Use CSV, OFX ou PDF com texto."
 }

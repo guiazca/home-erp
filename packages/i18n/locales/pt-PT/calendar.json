@@ -10,7 +10,9 @@
     "status": "Estado",
     "currency": "Moeda",
     "allCurrencies": "Todas",
-    "all": "Todos"
+    "all": "Todos",
+    "account": "Conta ou cartão",
+    "allAccounts": "Todas"
   },
   "totals": {
     "label": "Por pagar no mês {{currency}}",
@@ -110,5 +112,22 @@
     "confirm": "Descartar cobrança",
     "reasonLabel": "Motivo (pelo menos 3 caracteres)",
     "body": "Deixa de ser esperada ou de aparecer em falta. O motivo fica no histórico e nenhum movimento é registado. Não se pode desfazer."
+  },
+  "projection": {
+    "title": "Compromissos dos próximos 12 meses",
+    "hint": "Previsto, por pagar e pago por mês, moeda, titular, conta, categoria e contrato. Valores de moedas diferentes nunca são somados.",
+    "loading": "A calcular a projeção…",
+    "empty": "Sem compromissos nos próximos 12 meses para estes filtros.",
+    "household": "Casa",
+    "withoutAmount": "{{count}} sem valor",
+    "month": "Mês",
+    "currency": "Moeda",
+    "person": "Titular",
+    "account": "Conta ou cartão",
+    "category": "Categoria",
+    "contract": "Contrato",
+    "planned": "Previsto",
+    "committed": "Por pagar",
+    "realized": "Pago"
   }
 }

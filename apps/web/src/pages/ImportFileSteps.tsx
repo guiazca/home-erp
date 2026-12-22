@@ -39,7 +39,7 @@ export function ImportUploadStep({ headingRef, accountId, onAccountChange, accou
           <input
             id="imp-file"
             type="file"
-            accept=".csv,text/csv,text/plain"
+            accept=".csv,.ofx,.qfx,.pdf,text/csv,text/plain,application/pdf"
             ref={fileInput}
             disabled={!accountId}
             onChange={(e) => {
@@ -68,6 +68,8 @@ type DetectedStepProps = {
   encoding: StatementEncoding | undefined;
   pending: boolean;
   onSubmit: () => void;
+  /** Brazilian bank layouts state BRL; OFX and PDF do not, and the server checks their currency. */
+  brazilian?: boolean;
 };
 
 export function ImportDetectedStep({
@@ -80,6 +82,7 @@ export function ImportDetectedStep({
   encoding,
   pending,
   onSubmit,
+  brazilian = true,
 }: DetectedStepProps) {
   const { t } = useTranslation('imports');
   return (
@@ -106,7 +109,7 @@ export function ImportDetectedStep({
           ))}
         </select>
       </div>
-      {accounts?.find((a) => a.id === accountId)?.currency !== 'BRL' && (
+      {brazilian && accounts?.find((a) => a.id === accountId)?.currency !== 'BRL' && (
         <div className="alert alert--warning" role="alert">
           {t('detected.brlMismatch')}
         </div>
