@@ -813,93 +813,96 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
   };
 
   return (
-    <Form
-      dirty={dirty}
-      title={t('purchase.title')}
-      hint={t('purchase.hint')}
-      submit={t('purchase.submit')}
-      pending={save.isPending}
-      error={save.error}
-      onSubmit={submit}
-      onCancel={onDone}
-    >
-      <Field id="pu-amount" label={t('purchase.total', { currency: card.currency })}>
-        <MoneyInput id="pu-amount" value={amount} onChange={setAmount} currency={card.currency} />
-      </Field>
-      <Field id="pu-desc" label={t('purchase.description')}>
-        <input id="pu-desc" value={description} onChange={(e) => setDescription(e.target.value)} required maxLength={200} />
-      </Field>
-      {categories.data && categories.isError && <StaleDataAlert />}
-      <Field id="pu-cat" label={t('purchase.category')}>
-        <select
-          id="pu-cat"
-          value={categoryId}
-          onChange={(e) => {
-            setCategoryId(e.target.value);
-            setCategoryMissing(false);
-          }}
-          aria-invalid={categoryMissing || undefined}
-        >
-          <option value="">{t('purchase.choose')}</option>
-          {expenseCategories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.path}
-            </option>
-          ))}
-        </select>
-        {categoryMissing && (
-          <p className="small negative" role="alert">
-            {t('purchase.categoryMissing')}
-          </p>
+    <>
+      <Form
+        dirty={dirty}
+        title={t('purchase.title')}
+        hint={t('purchase.hint')}
+        submit={t('purchase.submit')}
+        pending={save.isPending}
+        error={save.error}
+        onSubmit={submit}
+        onCancel={onDone}
+      >
+        <Field id="pu-amount" label={t('purchase.total', { currency: card.currency })}>
+          <MoneyInput id="pu-amount" value={amount} onChange={setAmount} currency={card.currency} />
+        </Field>
+        <Field id="pu-desc" label={t('purchase.description')}>
+          <input id="pu-desc" value={description} onChange={(e) => setDescription(e.target.value)} required maxLength={200} />
+        </Field>
+        {categories.data && categories.isError && <StaleDataAlert />}
+        <Field id="pu-cat" label={t('purchase.category')}>
+          <select
+            id="pu-cat"
+            value={categoryId}
+            onChange={(e) => {
+              setCategoryId(e.target.value);
+              setCategoryMissing(false);
+            }}
+            aria-invalid={categoryMissing || undefined}
+          >
+            <option value="">{t('purchase.choose')}</option>
+            {expenseCategories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.path}
+              </option>
+            ))}
+          </select>
+          {categoryMissing && (
+            <p className="small negative" role="alert">
+              {t('purchase.categoryMissing')}
+            </p>
+          )}
+        </Field>
+        <Field id="pu-date" label={t('purchase.date')}>
+          <input id="pu-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        </Field>
+        <Field id="pu-mixed" label={t('purchase.mixed')}>
+          <label className="row">
+            <input id="pu-mixed" type="checkbox" style={{ width: 'auto' }} checked={mixed} onChange={(e) => setMixed(e.target.checked)} />
+            {t('purchase.mixedLabel')}
+          </label>
+        </Field>
+        {mixed && (
+          <>
+            {accounts.data && accounts.isError && <StaleDataAlert />}
+            <Field id="pu-other-acc" label={t('purchase.otherAccount')}>
+              <select id="pu-other-acc" value={otherAccountId} onChange={(e) => setOtherAccount(e.target.value)} required>
+                <option value="">{t('purchase.choose')}</option>
+                {otherAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field id="pu-other-amount" label={t('purchase.otherAmount')}>
+              <MoneyInput id="pu-other-amount" value={otherAmount} onChange={setOtherAmount} currency={card.currency} />
+            </Field>
+          </>
         )}
-      </Field>
-      <Field id="pu-date" label={t('purchase.date')}>
-        <input id="pu-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-      </Field>
-      <Field id="pu-mixed" label={t('purchase.mixed')}>
-        <label className="row">
-          <input id="pu-mixed" type="checkbox" style={{ width: 'auto' }} checked={mixed} onChange={(e) => setMixed(e.target.checked)} />
-          {t('purchase.mixedLabel')}
-        </label>
-      </Field>
-      {mixed && (
-        <>
-          {accounts.data && accounts.isError && <StaleDataAlert />}
-          <Field id="pu-other-acc" label={t('purchase.otherAccount')}>
-            <select id="pu-other-acc" value={otherAccountId} onChange={(e) => setOtherAccount(e.target.value)} required>
-              <option value="">{t('purchase.choose')}</option>
-              {otherAccounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field id="pu-other-amount" label={t('purchase.otherAmount')}>
-            <MoneyInput id="pu-other-amount" value={otherAmount} onChange={setOtherAmount} currency={card.currency} />
-          </Field>
-        </>
-      )}
+      </Form>
+      {/* Outside the purchase form: a dialog's own <form> must not be nested in it. */}
       {confirmOverdraw && (
         <ConfirmDialog
-          title={t('purchase.overdrawTitle')}
-          confirmLabel={t('purchase.overdrawConfirm')}
-          danger
-          onCancel={() => setConfirmOverdraw(false)}
-          onConfirm={() => {
-            setConfirmOverdraw(false);
-            save.mutate();
-          }}
-        >
-          <p>
-            {t('purchase.overdrawBody', {
-              balance: formatMoney(card.balance, card.currency),
-              after: formatMoney(overdrawnBalance(card, amount, mixed ? otherAmount : ''), card.currency),
-            })}
-          </p>
-        </ConfirmDialog>
-      )}
-    </Form>
+            title={t('purchase.overdrawTitle')}
+            confirmLabel={t('purchase.overdrawConfirm')}
+            danger
+            onCancel={() => setConfirmOverdraw(false)}
+            onConfirm={() => {
+              setConfirmOverdraw(false);
+              save.mutate();
+            }}
+          >
+            <p>
+              {t('purchase.overdrawBody', {
+                balance: formatMoney(card.balance, card.currency),
+                after: formatMoney(overdrawnBalance(card, amount, mixed ? otherAmount : ''), card.currency),
+              })}
+            </p>
+          </ConfirmDialog>
+        )}
+    </>
   );
 }
 
