@@ -367,43 +367,43 @@
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 175,
+    "line": 176,
     "text": "Descrição",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 388,
+    "line": 401,
     "text": "Data lançamento",
-    "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
-  },
-  {
-    "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 415,
-    "text": "Data lançamento",
-    "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
-  },
-  {
-    "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 416,
-    "text": "Descrição",
-    "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
-  },
-  {
-    "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 427,
-    "text": "débito",
-    "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
-  },
-  {
-    "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 427,
-    "text": "saída",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
     "line": 428,
+    "text": "Data lançamento",
+    "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
+  },
+  {
+    "file": "apps/web/src/pages/ImportPage.tsx",
+    "line": 429,
+    "text": "Descrição",
+    "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
+  },
+  {
+    "file": "apps/web/src/pages/ImportPage.tsx",
+    "line": 440,
+    "text": "débito",
+    "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
+  },
+  {
+    "file": "apps/web/src/pages/ImportPage.tsx",
+    "line": 440,
+    "text": "saída",
+    "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
+  },
+  {
+    "file": "apps/web/src/pages/ImportPage.tsx",
+    "line": 441,
     "text": "crédito",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
