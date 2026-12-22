@@ -13,7 +13,8 @@ export const JOB_STATUS_BADGE: Record<BackupJobStatus, string> = {
 /** Chaves de `backup:weekdays.*`, pela ordem de `Date.getDay()`. */
 export const WEEKDAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 
-export function formatBytes(n: number | null): string {
+/** Tamanho de ficheiro com o separador decimal do agregado (`locale`). Não é montante. */
+export function formatBytes(n: number | null, locale = 'pt-PT'): string {
   if (n === null || n === undefined) return '—';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let v = n;
@@ -22,7 +23,7 @@ export function formatBytes(n: number | null): string {
     v /= 1024;
     i += 1;
   }
-  return `${v.toFixed(i === 0 ? 0 : 1).replace('.', ',')} ${units[i]}`;
+  return `${new Intl.NumberFormat(locale, { minimumFractionDigits: i === 0 ? 0 : 1, maximumFractionDigits: i === 0 ? 0 : 1 }).format(v)} ${units[i]}`;
 }
 
 export function formatDateTime(iso: string | null, locale: string): string {

@@ -50,13 +50,39 @@ export function toMoneyString(value: MoneyInput): string {
   return toDecimal(value).toFixed(MONEY_SCALE);
 }
 
+// Thousands groups of digits, counted from the right. Matches the web's grouping.
+const THOUSANDS = /\B(?=(\d{3})+(?!\d))/g;
+
 /**
- * Montante para mensagens ao utilizador: vírgula decimal e duas casas, como no
- * resto da interface pt-PT (ex.: "42,30 EUR"). Nunca usar para persistir ou para a API.
+ * Montante para mensagens ao utilizador, como o web o mostra: vírgula decimal,
+ * as casas decimais da moeda (ISO 4217) e espaço não separável nos milhares
+ * (ex.: "1 500,00 EUR", "1,500 BHD"). Nunca usar para persistir ou para a API:
+ * a API e a persistência ficam em ponto (`toMoneyString`).
  */
+/**
+ * The digits of an amount for a person: decimal comma, the currency's decimals
+ * (ISO 4217), no-break space between thousands. No currency code: a catalog text
+ * places the code itself.
+ */
+export function moneyDigits(value: MoneyInput, currency?: string): string {
+  const fixed = toDecimal(value).toFixed(currency ? minorUnits(currency) : 2);
+  const negative = fixed.startsWith('-');
+  const [whole = '', fraction] = fixed.replace(/^-/, '').split('.');
+  return `${negative ? '-' : ''}${whole.replace(THOUSANDS, '\u00a0')}${fraction === undefined ? '' : `,${fraction}`}`;
+}
+
+/** An amount for a message, with its currency code: «1 500,00 EUR». */
 export function moneyText(value: MoneyInput, currency?: string): string {
-  const text = toDecimal(value).toFixed(2).replace('.', ',');
-  return currency ? `${text} ${currency}` : text;
+  const digits = moneyDigits(value, currency);
+  return currency ? `${digits} ${currency}` : digits;
+}
+
+/**
+ * Percentagem para mensagens: o número com a vírgula decimal, sem o símbolo
+ * (quem escreve põe o «%»). Texto em tudo, sem `number`.
+ */
+export function percentText(value: MoneyInput, decimals = 1): string {
+  return toDecimal(value).toFixed(decimals).replace('.', ',');
 }
 
 export function toRateString(value: MoneyInput): string {
@@ -134,7 +160,7 @@ export function splitIntoInstallments(
 
   if (totalMinor.lessThan(count)) {
     throw new Error(
-      textOrCode('INSTALLMENT_SPLIT_TOO_SMALL', { total: totalDec.toFixed(scale), currency, count }),
+      textOrCode('INSTALLMENT_SPLIT_TOO_SMALL', { total: moneyDigits(totalDec, currency), currency, count }),
     );
   }
 

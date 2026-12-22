@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Me, type PairSide, type TransferCandidates } from '../lib/api';
-import { formatDate, formatMoney } from '../lib/format';
+import { formatDate, formatMoney, signOf } from '../lib/format';
 import { Badge, Button, Checkbox, ErrorAlert, Alert, Loading, SelectField } from '../ui';
 
 /**
@@ -66,7 +66,7 @@ export function TransferPairingPage({ me }: { me: Me }) {
       <div className="small muted">
         {formatDate(s.date, locale)} · {s.accountName}
       </div>
-      <div className={Number(s.amount) < 0 ? 'negative' : 'positive'}>{formatMoney(s.amount, s.currency, locale)}</div>
+      <div className={signOf(s.amount) < 0 ? 'negative' : 'positive'}>{formatMoney(s.amount, s.currency, locale)}</div>
     </>
   );
 

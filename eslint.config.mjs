@@ -186,6 +186,22 @@ export default tseslint.config(
       'jsx-a11y/role-supports-aria-props': 'error',
       'jsx-a11y/tabindex-no-positive': 'error',
 
+      // Montantes e percentagens na interface são texto decimal (lib/format.ts). Number() e
+      // toFixed() não entram aqui; cada exceção fica numa linha com eslint-disable-next-line e motivo.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.name='Number']",
+          message:
+            'Number() não entra na interface: use signOf, formatQuantity ou formatPercent de lib/format.ts. Exceção explícita só com eslint-disable-next-line e motivo.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='toFixed']",
+          message:
+            'toFixed() não formata na interface: use formatMoney, formatQuantity, formatPercent ou toFieldText. Ver lib/format.ts.',
+        },
+      ],
+
       // Regras de negócio vivem no servidor. Ver invariante I2.
       'no-restricted-imports': [
         'error',
@@ -199,6 +215,14 @@ export default tseslint.config(
           ],
         },
       ],
+    },
+  },
+
+  // Testes da interface podem ler valores do DOM com Number(); a regra é para o código que se mostra.
+  {
+    files: ['apps/web/src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': 'off',
     },
   },
 

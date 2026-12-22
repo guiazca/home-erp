@@ -277,6 +277,7 @@ function RuleForm({
   const [storedAmount] = useState(() => (rule ? amountFieldText(rule.expectedAmount, rule.currency) : ''));
   const [amount, setAmount] = useState(storedAmount);
   const [frequency, setFrequency] = useState<RecurringFrequency>(rule?.frequency ?? 'MONTHLY');
+  // eslint-disable-next-line no-restricted-syntax -- dia do mês, não é montante
   const [day, setDay] = useState(String(rule?.dayOfMonth ?? Number(todayIso().slice(8))));
   const [startDate, setStart] = useState(rule?.startDate ?? todayIso());
   const [categoryId, setCategory] = useState(rule?.categoryId ?? '');
@@ -297,7 +298,9 @@ function RuleForm({
       const common = {
         name,
         frequency,
+        // eslint-disable-next-line no-restricted-syntax -- dia do mês, não é montante
         dayOfMonth: weekly ? undefined : Number(day),
+        // eslint-disable-next-line no-restricted-syntax -- dias de tolerância, não é montante
         toleranceDays: Number(tolerance),
         variancePercent: toApiDecimal(variance, PERCENT, storedVariance),
       };

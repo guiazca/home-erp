@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma, type TransactionKind, type TransactionStatus, type Provenance } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
-import { add, toDecimal, toMoneyString } from '../shared/money';
+import { add, moneyDigits, toDecimal, toMoneyString } from '../shared/money';
 
 /**
  * O primitivo contabilístico.
@@ -251,7 +251,7 @@ export class LedgerService {
       if (!total.isZero()) {
         throw new BadRequestException({
           messageCode: 'LEDGER_CURRENCY_NOT_BALANCED',
-          messageParams: { currency, difference: toMoneyString(total) },
+          messageParams: { currency, difference: moneyDigits(total, currency) },
         });
       }
     }

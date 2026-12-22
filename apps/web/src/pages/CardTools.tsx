@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type CardSummary, type Category, type Transaction, type UnassignedMovement } from '../lib/api';
 import { Alert, Button, ConfirmDialog, ErrorAlert, FormCard, MoneyField, SelectField, StaleDataAlert, TextField, useIsDirty } from '../ui';
-import { formatDate, formatMoney, todayIso } from '../lib/format';
+import { formatDate, formatMoney, signOf, todayIso } from '../lib/format';
 import { amountRule, toApiDecimal } from '../lib/amount';
 import { useCursorPaging } from '../lib/use-cursor-paging';
 
@@ -93,8 +93,8 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
       <div className="card" style={{ marginTop: 'var(--space-3)' }}>
         <Alert tone="info">
           {t('tools.refund.done')}
-          {Number(done.linked) > 0 && t('tools.refund.linked', { amount: formatMoney(done.linked, card.currency, locale) })}
-          {Number(done.unidentified) > 0 &&
+          {signOf(done.linked) > 0 && t('tools.refund.linked', { amount: formatMoney(done.linked, card.currency, locale) })}
+          {signOf(done.unidentified) > 0 &&
             t('tools.refund.unidentified', { amount: formatMoney(done.unidentified, card.currency, locale) })}
         </Alert>
         <Button variant="secondary" onClick={onClose}>

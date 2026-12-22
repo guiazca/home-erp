@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { textOrCode } from '../http/error-catalog';
 import { newId } from '../shared/id';
-import { add, toDecimal, toMoneyString } from '../shared/money';
+import { add, moneyText, toDecimal, toMoneyString } from '../shared/money';
 import { settleDebit } from './allocations';
 
 /**
@@ -155,7 +155,7 @@ export async function revokeStaleAdjustments(
           action: 'bill.adjustment_revoked',
           entityType: 'Bill',
           entityId: billId,
-          reason: `${reason} ${adjustment.kind} ${toMoneyString(adjustment.amount.toString())}`,
+          reason: `${reason} ${adjustment.kind} ${moneyText(adjustment.amount.toString(), bill.currency)}`,
         },
       });
     }

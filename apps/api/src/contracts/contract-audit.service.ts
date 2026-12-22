@@ -5,7 +5,7 @@ import { newId } from '../shared/id';
 import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { formatIso } from '../shared/dates';
 import { textOrCode } from '../http/error-catalog';
-import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
+import { add, moneyDigits, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { ACTIVE_ADJUSTMENTS, DEBIT_INCLUDE, activePayments, billStanding, grossAmount, returnedAmount, revokeStaleAdjustments, settlementOf, type DebitRow } from './bill-settlement';
 import { PRICE_VERSIONS, toTerms } from './contract-terms';
 import { todayIn } from '../shared/today';
@@ -67,7 +67,6 @@ const presentDebit = (t: DebitRow, currency: string) => ({
  * warning asks: lowered by the provider, or owed again (C7-C).
  */
 function addPendingSettlement(result: AuditResult, pending: string, billed: string, currency: string): void {
-  const amount = toDecimal(pending).toFixed(2);
   result.findings.push({
     type: 'SETTLEMENT_PENDING',
     severity: 'LOW',
@@ -75,7 +74,7 @@ function addPendingSettlement(result: AuditResult, pending: string, billed: stri
     actual: toMoneyString(toDecimal(billed).minus(pending)),
     delta: toMoneyString(toDecimal(pending).negated()),
     title: textOrCode('CONTRACT_AUDIT_TITLE_SETTLEMENT_PENDING'),
-    explanation: textOrCode('CONTRACT_AUDIT_SETTLEMENT_PENDING', { amount, currency }),
+    explanation: textOrCode('CONTRACT_AUDIT_SETTLEMENT_PENDING', { amount: moneyDigits(pending, currency), currency }),
   });
   if (result.status !== 'DIVERGENT') result.status = 'SETTLEMENT_PENDING';
 }
@@ -275,8 +274,8 @@ export class ContractAuditService {
       if (toDecimal(standing.reduced).greaterThan(0)) {
         result.notes.push(
           textOrCode('CONTRACT_AUDIT_REDUCED', {
-            amount: moneyText(toDecimal(standing.reduced), bill.currency),
-            billed: toDecimal(standing.billTotal).toFixed(2),
+            amount: moneyDigits(standing.reduced, bill.currency),
+            billed: moneyDigits(standing.billTotal, bill.currency),
           }),
         );
       }

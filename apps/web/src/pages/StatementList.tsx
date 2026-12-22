@@ -2,7 +2,7 @@ import { ErrorAlert, Button } from '../ui';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type CardSummary, type Statement } from '../lib/api';
-import { STATEMENT_STATUS_LABELS, formatDate, formatMoney } from '../lib/format';
+import { STATEMENT_STATUS_LABELS, formatDate, formatMoney, signOf } from '../lib/format';
 
 export function StatementList({
   card,
@@ -45,19 +45,19 @@ export function StatementList({
           </thead>
           <tbody>
             {statements.map((s) => {
-              const outstanding = Number(s.outstanding);
+              const outstanding = signOf(s.outstanding);
               return (
                 <tr key={s.id}>
                   <td className="muted">{formatDate(s.closingDate, locale)}</td>
                   <td className="muted">{formatDate(s.dueDate, locale)}</td>
                   <td className="num">
                     {formatMoney(s.totalAmount, s.currency, locale)}
-                    {Number(s.creditApplied) > 0 && (
+                    {signOf(s.creditApplied) > 0 && (
                       <div className="small muted">
                         {t('statements.creditApplied', { amount: formatMoney(s.creditApplied, s.currency, locale) })}
                       </div>
                     )}
-                    {Number(s.creditCarriedForward) > 0 && (
+                    {signOf(s.creditCarriedForward) > 0 && (
                       <div className="small positive">
                         {t('statements.creditCarried', { amount: formatMoney(s.creditCarriedForward, s.currency, locale) })}
                       </div>

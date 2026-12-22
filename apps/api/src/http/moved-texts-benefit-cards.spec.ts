@@ -45,7 +45,7 @@ describe('the modules throw the same sentences as before the move', () => {
 
   it('negative bucket amount in the validity summary', () => {
     expect(() => summarizeValidity([{ amount: '-5', validUntil: null }], '2026-01-01', 30)).toThrow(
-      new Error('Valor inválido: -5 não pode ser negativo'),
+      new Error('Valor inválido: -5,00 não pode ser negativo'),
     );
   });
 

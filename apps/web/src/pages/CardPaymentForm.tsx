@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Account, type CardSummary, type Statement } from '../lib/api';
 import { FormCard, MoneyField, SelectField, StaleDataAlert, TextField, useIsDirty } from '../ui';
-import { formatDate, formatMoney, todayIso } from '../lib/format';
+import { formatDate, formatMoney, signOf, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 
 /** A bank expense that may already hold this debit: the person decides, the server never guesses. */
@@ -62,7 +62,7 @@ export function CardPaymentForm({
     queryFn: () => api.get<Statement[]>(`/cards/${card.id}/statements`),
   });
   // Oldest first. The list is only offered; the amounts come from the server.
-  const owing = (statements.data ?? []).filter((s) => Number(s.outstanding) > 0).reverse();
+  const owing = (statements.data ?? []).filter((s) => signOf(s.outstanding) > 0).reverse();
   const statementId = statementChoice ?? owing[0]?.id ?? '';
   const selected = owing.find((s) => s.id === statementId);
   const prefilled = selected ? amountFieldText(selected.outstanding, card.currency) : undefined;

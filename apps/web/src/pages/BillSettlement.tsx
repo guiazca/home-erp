@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type BillSettlementDetail } from '../lib/api';
 import { Alert, Button, ConfirmDialog, ErrorAlert, MoneyField } from '../ui';
-import { formatDate, formatMoney } from '../lib/format';
+import { formatDate, formatMoney, signOf } from '../lib/format';
 import { amountFieldText, amountRule, readField } from '../lib/amount';
 
 type Kind = 'REDUCTION' | 'REOPENED';
@@ -43,7 +43,7 @@ export function BillSettlement({ billId, locale, writable }: { billId: string; l
 
   const s = query.data;
   if (!s) return <ErrorAlert error={query.error} />;
-  const pending = Number(s.pending) > 0;
+  const pending = signOf(s.pending) > 0;
   if (!pending && s.adjustments.length === 0) return null;
   const money = (v: string) => formatMoney(v, s.currency, locale);
   const kindLabel = (k: Kind) => (k === 'REDUCTION' ? t('settlement.kindReduction') : t('settlement.kindReopened'));

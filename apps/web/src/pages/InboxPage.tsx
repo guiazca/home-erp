@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type InboxItem, type Me } from '../lib/api';
-import { formatDate, formatMoney, todayIso } from '../lib/format';
+import { formatDate, formatMoney, formatPercent, todayIso } from '../lib/format';
 import { Alert, Badge, Button, EmptyState, QueryState, SelectField, TextField } from '../ui';
 
 /**
@@ -254,7 +254,7 @@ export function InboxPage({ me }: { me: Me }) {
                                   <td className="muted">{t('evidence.delta')}</td>
                                   <td className="num">
                                     {formatMoney(item.evidence.deltaAmount, item.currency, locale)}
-                                    {item.evidence.deltaPercent && ` (${Number(item.evidence.deltaPercent).toFixed(1).replace('.', ',')}%)`}
+                                    {item.evidence.deltaPercent && ` (${formatPercent(item.evidence.deltaPercent, locale)})`}
                                   </td>
                                 </tr>
                               )}

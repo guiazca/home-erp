@@ -73,3 +73,13 @@ describe('bill comparison without a breakdown (DOM-008)', () => {
     expect(screen.getByText(/não traz leituras de contador/)).toBeTruthy();
   });
 });
+
+describe('variance percentages read with the decimal comma (regression)', () => {
+  it('shows the total and consumption percentages as text, not with a decimal point', async () => {
+    await compare(comparison({ totalDeltaPercent: '150.00', consumptionDeltaPercent: '12.50', consumptionDelta: '12.500000' }));
+    const text = document.body.textContent ?? '';
+    expect(text).toMatch(/150,0\s?%/);
+    expect(text).toMatch(/12,5\s?%/);
+    expect(text).not.toMatch(/\d\.\d\d%/);
+  });
+});

@@ -80,6 +80,7 @@ export function BackupScheduleForm({
         {kind === 'weekly' && (
           <div className="field">
             <label htmlFor="bk-weekday">{t('schedule.weekday')}</label>
+            {/* eslint-disable-next-line no-restricted-syntax -- índice do dia da semana, não é montante */}
             <select id="bk-weekday" value={weekday} onChange={(e) => setWeekday(Number(e.target.value))}>
               {WEEKDAY_KEYS.map((key, i) => (
                 <option key={key} value={i}>

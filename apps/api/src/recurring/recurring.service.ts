@@ -10,7 +10,7 @@ import { addDays, formatIso, toCivil } from '../shared/dates';
 import { isCurrentPeriod, nextDueDates, samePeriod } from './due-dates';
 import { closeMissingAlert } from './charge-alerts';
 import { chargeKey, loadSchedules } from './bill-substitution';
-import { toMoneyString } from '../shared/money';
+import { moneyDigits, percentText, toMoneyString } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
 import { textOrCode } from '../http/error-catalog';
 
@@ -756,11 +756,11 @@ export class RecurringService {
                 { name: charge.rule.name },
               ),
               explanation: textOrCode('RECURRING_DISCREPANCY_VARIANCE_EXPLANATION', {
-                expected: toMoneyString(charge.expectedAmount.toString()),
-                actual: toMoneyString(actual.toString()),
+                expected: moneyDigits(charge.expectedAmount, charge.currency),
+                actual: moneyDigits(actual, charge.currency),
                 currency: charge.currency,
-                delta: toMoneyString(delta.toString()),
-                percent: percent.toFixed(1),
+                delta: moneyDigits(delta, charge.currency),
+                percent: percentText(percent),
               }),
               evidence: {
                 expectedChargeId: chargeId,
@@ -785,8 +785,12 @@ export class RecurringService {
               householdId,
               kind: 'DISCREPANCY',
               severity: increased ? 'HIGH' : 'LOW',
-              title: `${charge.rule.name} ${increased ? 'subiu' : 'desceu'} ${percent.abs().toFixed(0)}%`,
-              description: `Esperado ${charge.expectedAmount.toFixed(2)}, cobrado ${actual.toFixed(2)}.`,
+              title: `${charge.rule.name} ${increased ? 'subiu' : 'desceu'} ${percentText(percent.abs(), 0)}%`,
+              description: textOrCode('RECURRING_DISCREPANCY_VARIANCE_DESCRIPTION', {
+                expected: moneyDigits(charge.expectedAmount, charge.currency),
+                actual: moneyDigits(actual, charge.currency),
+                currency: charge.currency,
+              }),
               financialImpact: delta.abs(),
               currency: charge.currency,
               subjectType: 'Transaction',

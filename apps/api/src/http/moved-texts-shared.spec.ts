@@ -28,8 +28,8 @@ describe('shared texts moved to the catalog keep their pt-PT wording', () => {
   });
 
   it('split that would leave an installment at zero, as one sentence', () => {
-    expect(t('INSTALLMENT_SPLIT_TOO_SMALL', { total: '0.02', currency: 'EUR', count: 3 })).toBe(
-      'Não é possível dividir 0.02 EUR em 3 parcelas: algumas ficariam a zero.',
+    expect(t('INSTALLMENT_SPLIT_TOO_SMALL', { total: '0,02', currency: 'EUR', count: 3 })).toBe(
+      'Não é possível dividir 0,02 EUR em 3 parcelas: algumas ficariam a zero.',
     );
   });
 
@@ -59,7 +59,7 @@ describe('the modules throw the same sentences as before the move', () => {
 
   it('splitIntoInstallments when a part would be zero', () => {
     expect(() => splitIntoInstallments('0.02', 3, 'EUR')).toThrow(
-      new Error('Não é possível dividir 0.02 EUR em 3 parcelas: algumas ficariam a zero.'),
+      new Error('Não é possível dividir 0,02 EUR em 3 parcelas: algumas ficariam a zero.'),
     );
   });
 });

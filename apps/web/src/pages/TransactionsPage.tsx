@@ -21,7 +21,7 @@ type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
  */
 /** The account the money left first, then where it went; postings keep the order they were written in. */
 function accountsByFlow(accounts: Transaction['accounts']): Transaction['accounts'] {
-  return [...accounts].sort((a, b) => Number(isNegative(b.amount)) - Number(isNegative(a.amount)));
+  return [...accounts].sort((a, b) => (isNegative(b.amount) ? 1 : 0) - (isNegative(a.amount) ? 1 : 0));
 }
 
 export function TransactionsPage({ me }: { me: Me }) {

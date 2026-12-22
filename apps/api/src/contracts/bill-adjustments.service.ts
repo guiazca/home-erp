@@ -62,7 +62,7 @@ export class BillAdjustmentsService {
         data: {
           id: newId(), householdId, actorType: 'HUMAN', actorId,
           action: 'bill.adjustment_recorded', entityType: 'Bill', entityId: billId,
-          reason: `${input.kind} ${toMoneyString(amount.toString())} ${found.bill.currency}`,
+          reason: `${input.kind} ${moneyText(amount.toString(), found.bill.currency)}`,
         },
       });
       return { id };
@@ -86,7 +86,7 @@ export class BillAdjustmentsService {
         data: {
           id: newId(), householdId, actorType: 'HUMAN', actorId,
           action: 'bill.adjustment_revoked', entityType: 'Bill', entityId: billId,
-          reason: `${why} (${adjustment.kind} ${toMoneyString(adjustment.amount.toString())})`,
+          reason: `${why} (${adjustment.kind} ${moneyText(adjustment.amount.toString(), found.bill.currency)})`,
         },
       });
       return { id: adjustmentId, revoked: true };

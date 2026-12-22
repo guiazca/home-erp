@@ -1,5 +1,5 @@
 import { textOrCode } from '../http/error-catalog';
-import { add, toDecimal, toMoneyString } from '../shared/money';
+import { add, moneyText, toDecimal, toMoneyString, type MoneyInput } from '../shared/money';
 
 /**
  * Contract × bill × bank (study §14). Pure and deterministic: no AI, every
@@ -88,8 +88,8 @@ export interface AuditResult {
   notes: string[];
 }
 
-const money = (value: string, currency: string) =>
-  `${toDecimal(value).toDecimalPlaces(2).toFixed(2)} ${currency}`;
+/** Montante para a nota ao utilizador: vírgula e casas da moeda (ver moneyText). */
+const money = (value: MoneyInput, currency: string) => moneyText(value, currency);
 
 export function auditThreeLevels(input: {
   terms: ContractTerms | null;

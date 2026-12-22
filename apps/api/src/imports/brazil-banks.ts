@@ -1,6 +1,7 @@
 import { assertColumnLimit, isBlankRecord, parseDate, readAmount, rowProblem, toParsedRow, type ColumnMapping, type CsvRecord, type ParsedRow } from './csv-parser';
 import type { LineNote } from './line-accounting';
 import { reason, type Reason } from './reason';
+import { moneyDigits } from '../shared/money';
 
 /**
  * Statement layouts of Banco do Brasil and Bradesco (CSV exports).
@@ -95,10 +96,11 @@ export function brlToCents(value: string | undefined): bigint | null {
   return readBrl(value)?.cents ?? null;
 }
 
+/** BRL amount for the person: decimal comma, grouped thousands, BRL decimals (see moneyDigits). */
 function formatCents(value: bigint): string {
   const abs = value < 0n ? -value : value;
-  const units = (abs / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${value < 0n ? '-' : ''}${units},${(abs % 100n).toString().padStart(2, '0')}`;
+  const decimal = `${value < 0n ? '-' : ''}${abs / 100n}.${(abs % 100n).toString().padStart(2, '0')}`;
+  return moneyDigits(decimal, 'BRL');
 }
 
 export type BalanceEvent =

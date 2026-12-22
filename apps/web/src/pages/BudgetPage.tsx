@@ -24,7 +24,7 @@ import {
   type Category,
   type Me,
 } from '../lib/api';
-import { currentMonth, formatMoney, formatPercent } from '../lib/format';
+import { currentMonth, formatMoney, formatPercent, signOf } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 import { hasValue } from '../lib/refunds';
 
@@ -152,6 +152,7 @@ export function BudgetPage({ me }: { me: Me }) {
 }
 
 function Bar({ percent, level, label }: { percent: string; level: BudgetLevel; label: string }) {
+  // eslint-disable-next-line no-restricted-syntax -- largura da barra (CSS), não é montante
   const width = Math.max(0, Math.min(Number(percent), 100));
   return (
     <div role="img" aria-label={label} className="budget-bar">
@@ -195,7 +196,7 @@ function CurrencySection({
         </div>
         <div>
           <div className="stat__label">{t('currency.available')}</div>
-          <div className={`stat__value ${Number(totals.available) < 0 ? 'negative' : 'positive'}`}>{fmt(totals.available)}</div>
+          <div className={`stat__value ${signOf(totals.available) < 0 ? 'negative' : 'positive'}`}>{fmt(totals.available)}</div>
         </div>
       </div>
 
@@ -219,7 +220,7 @@ function CurrencySection({
         </p>
       )}
 
-      {Number(totals.unbudgetedSpend) !== 0 && (
+      {signOf(totals.unbudgetedSpend) !== 0 && (
         <p className="small flush">
           {t('currency.unbudgeted')} <strong className="negative">{fmt(totals.unbudgetedSpend)}</strong>
           {hasLimits && <> · {t('currency.totalOfMonth', { total: fmt(totals.totalSpent) })}</>}
@@ -264,7 +265,7 @@ function LineCard({
   const [storedLimit] = useState(() => amountFieldText(line.planned, currency));
   const [value, setValue] = useState(storedLimit);
   const fmt = (v: string) => formatMoney(v, currency, locale);
-  const over = Number(line.available) < 0;
+  const over = signOf(line.available) < 0;
 
   const save = useMutation({
     mutationFn: () =>
@@ -306,7 +307,7 @@ function LineCard({
       {hasValue(line.refunded) && (
         <div className="small muted budget-note">{t('line.gross', { gross: fmt(line.grossSpent), refunded: fmt(line.refunded) })}</div>
       )}
-      {Number(line.committed) > 0 && <div className="small muted budget-note">{t('line.committed', { amount: fmt(line.committed) })}</div>}
+      {signOf(line.committed) > 0 && <div className="small muted budget-note">{t('line.committed', { amount: fmt(line.committed) })}</div>}
 
       {problem && <Alert>{problem.detail ?? problem.title}</Alert>}
 

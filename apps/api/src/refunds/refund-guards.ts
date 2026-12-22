@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { newId } from '../shared/id';
-import { toMoneyString } from '../shared/money';
+import { moneyDigits } from '../shared/money';
 import { textOrCode } from '../http/error-catalog';
 
 /**
@@ -46,7 +46,7 @@ export async function releaseLinksForCancellation(
           reason,
           creditId: transactionId,
           expenseId: link.expenseTransactionId,
-          amount: toMoneyString(link.amount.toString()),
+          amount: moneyDigits(link.amount.toString(), link.currency),
           currency: link.currency,
         }),
         changedFields: ['unlinkedAt'],

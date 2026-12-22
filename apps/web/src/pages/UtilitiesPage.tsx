@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type BillHistoryItem, type BillVariance, type Me, type Provider } from '../lib/api';
-import { formatDate, formatMoney, todayIso } from '../lib/format';
+import { formatDate, formatMoney, formatPercent, formatQuantity, signOf, todayIso } from '../lib/format';
 import { amountRule, quantityRule, toApiDecimal } from '../lib/amount';
 import type { ContractItem } from '../lib/contracts';
 import { BillPayments } from './ContractsPage';
@@ -219,6 +219,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
   // o valor é só comparado e a largura da barra é uma percentagem aproximada. Nenhum total
   // nem saldo sai daqui; os montantes mostrados são formatados a partir da string original
   // (formatMoney). Inclui as linhas da lista, para que uma fatura antiga fora da janela não saia da barra.
+  // eslint-disable-next-line no-restricted-syntax -- escala de barras, não é montante mostrado
   const maxTotal = Math.max(...bills.map((b) => Number(b.totalAmount)), ...rows.map((b) => Number(b.totalAmount)), 0);
 
   return (
@@ -298,11 +299,11 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
                                 onClick={() => setSettlementId(settlementId === b.id ? '' : b.id)}
                                 aria-label={t('bills.settlementLabel', {
                                   status:
-                                    Number(b.pendingSettlement) > 0 ? t('bills.pendingSettlement') : t('bills.returnedAmounts'),
+                                    signOf(b.pendingSettlement) > 0 ? t('bills.pendingSettlement') : t('bills.returnedAmounts'),
                                   date: formatDate(b.periodStart, locale),
                                 })}
                               >
-                                {Number(b.pendingSettlement) > 0 ? t('bills.pendingSettlement') : t('bills.returnedAmounts')}
+                                {signOf(b.pendingSettlement) > 0 ? t('bills.pendingSettlement') : t('bills.returnedAmounts')}
                               </Button>
                             </div>
                           )}
@@ -317,7 +318,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
                             </Button>
                           </div>
                         </td>
-                        <td className="num">{b.consumption ? `${Number(b.consumption)} ${b.consumptionUnit ?? ''}` : '—'}</td>
+                        <td className="num">{b.consumption ? `${formatQuantity(b.consumption, locale)} ${b.consumptionUnit ?? ''}` : '—'}</td>
                         <td className="num">
                           {b.averageUnitPrice ? formatMoney(b.averageUnitPrice, b.currency, locale) : '—'}
                         </td>
@@ -325,6 +326,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
                           <div style={{ background: 'var(--color-surface-sunken)', borderRadius: 4, height: 8 }}>
                             <div
                               style={{
+                                // eslint-disable-next-line no-restricted-syntax -- largura da barra (CSS), não é montante
                                 width: `${maxTotal > 0 ? (Number(b.totalAmount) / maxTotal) * 100 : 0}%`,
                                 background: 'var(--color-accent)',
                                 borderRadius: 4,
@@ -455,16 +457,16 @@ function VarianceView({ v, locale }: { v: BillVariance; locale: string }) {
                 <td>{formatMoney(v.previous.totalAmount, cur, locale)}</td>
                 <td>{formatMoney(v.current.totalAmount, cur, locale)}</td>
                 <td className={`num ${sign(v.totalDelta)}`}>
-                  {formatMoney(v.totalDelta, cur, locale)} ({v.totalDeltaPercent}%)
+                  {formatMoney(v.totalDelta, cur, locale)} ({formatPercent(v.totalDeltaPercent, locale)})
                 </td>
               </tr>
               <tr>
                 <td>{t('compare.consumption')}</td>
-                <td>{v.previous.consumption ? `${Number(v.previous.consumption)} ${unit}` : '—'}</td>
-                <td>{v.current.consumption ? `${Number(v.current.consumption)} ${unit}` : '—'}</td>
+                <td>{v.previous.consumption ? `${formatQuantity(v.previous.consumption, locale)} ${unit}` : '—'}</td>
+                <td>{v.current.consumption ? `${formatQuantity(v.current.consumption, locale)} ${unit}` : '—'}</td>
                 <td className={`num ${v.consumptionDelta ? sign(v.consumptionDelta) : ''}`}>
-                  {v.consumptionDelta ? `${Number(v.consumptionDelta)} ${unit}` : '—'}
-                  {v.consumptionDeltaPercent ? ` (${v.consumptionDeltaPercent}%)` : ''}
+                  {v.consumptionDelta ? `${formatQuantity(v.consumptionDelta, locale)} ${unit}` : '—'}
+                  {v.consumptionDeltaPercent ? ` (${formatPercent(v.consumptionDeltaPercent, locale)})` : ''}
                 </td>
               </tr>
             </tbody>

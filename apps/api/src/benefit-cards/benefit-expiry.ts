@@ -70,7 +70,7 @@ function assertDay(value: string): void {
 
 function assertAmount(value: MoneyInput): void {
   const d = toDecimal(value);
-  if (d.isNegative()) throw new Error(textOrCode('BENEFIT_AMOUNT_NEGATIVE', { value: d.toString() }));
+  if (d.isNegative()) throw new Error(textOrCode('BENEFIT_AMOUNT_NEGATIVE', { value: moneyText(d) }));
 }
 
 export function summarizeValidity(

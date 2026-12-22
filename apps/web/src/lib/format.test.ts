@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatMoney, formatQuantity, formatRate, isNegative, formatPercent } from './format';
+import { formatDate, formatMoney, formatQuantity, formatRate, isNegative, formatPercent, signOf } from './format';
 
 // O Intl usa espaços não separáveis; normalizam-se para comparar texto legível.
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
@@ -109,3 +109,20 @@ describe('formatRate (UI-030)', () => {
     expect(formatRate('0.000123456789')).toBe('0,000123456789');
   });
 });
+
+describe('signOf (sign of a decimal text, never a number)', () => {
+  it('reads the sign of an exact decimal, including values beyond the safe range', () => {
+    expect(signOf('12345678901234567.000001')).toBe(1);
+    expect(signOf('-0.000001')).toBe(-1);
+    expect(signOf('-12')).toBe(-1);
+  });
+
+  it('treats zero, minus zero, missing and unreadable values as zero', () => {
+    expect(signOf('0')).toBe(0);
+    expect(signOf('-0.00')).toBe(0);
+    expect(signOf(null)).toBe(0);
+    expect(signOf(undefined)).toBe(0);
+    expect(signOf('abc')).toBe(0);
+  });
+});
+

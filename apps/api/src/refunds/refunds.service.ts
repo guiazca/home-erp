@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { revokeStaleAdjustments } from '../contracts/bill-settlement';
 import { newId } from '../shared/id';
-import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
+import { add, moneyDigits, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { assertTransactionsVisible, hiddenAccountIds, noHiddenPostings, type Viewer } from '../visibility/holder-visibility';
 import { formatIso } from '../shared/dates';
 import { textOrCode } from '../http/error-catalog';
@@ -134,7 +134,7 @@ export class RefundsService {
         textOrCode('REFUND_AUDIT_LINKED', {
           creditId: credit.id,
           expenseId: expense.id,
-          amount: toMoneyString(allocation.amount),
+          amount: moneyDigits(allocation.amount, amounts.currency),
           currency: amounts.currency,
         }), ['amount']);
       created.push(id);
@@ -183,7 +183,7 @@ export class RefundsService {
           reason: why,
           creditId: link.creditTransactionId,
           expenseId: link.expenseTransactionId,
-          amount: toMoneyString(link.amount.toString()),
+          amount: moneyDigits(link.amount.toString(), link.currency),
           currency: link.currency,
         }), ['unlinkedAt']);
       return { id: linkId, unlinked: true, creditTransactionId: link.creditTransactionId };
