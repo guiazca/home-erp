@@ -26,15 +26,8 @@ import { SeparateMovementDeclaration, refusalKind, type LineRefusals, sameLineKe
 import { LinkedMovementChoice } from './LinkedMovementChoice';
 import { MAX_STATEMENT_BYTES, UNREADABLE_STATEMENT, readStatement, toBase64, type StatementEncoding } from './decode-statement';
 import { canWrite } from '../lib/permissions';
-import {
-  LineList,
-  NO_SUGGESTION,
-  notImportedLines,
-  whyNotSent,
-  type ConfirmResponse,
-  type FileAccounting,
-  type NotImported,
-} from './import-outcome';
+import { LineList, NO_SUGGESTION, notImportedLines, whyNotSent, type FileAccounting, type NotImported } from './import-outcome';
+import { finishConfirmation, type ConfirmStart, type ConfirmationStatus } from './import-confirmation';
 import { reasonText } from '../lib/problem-text';
 import { useTranslation } from 'react-i18next';
 
@@ -258,11 +251,17 @@ export function ImportPage({ me }: { me: Me }) {
     ...linkedBankLines,
   ];
 
+  // Progress of a long confirmation (#157): the request answers at once, then the page follows the batch.
+  const [confirmProgress, setConfirmProgress] = useState<{ done: number; total: number } | null>(null);
   const confirm = useMutation({
-    mutationFn: (sent: Selection[]) =>
-      api.post<ConfirmResponse>(`/imports/${preview!.batchId}/confirm`, {
-        selections: sent,
-      }),
+    mutationFn: async (sent: Selection[]) => {
+      const batchId = preview!.batchId;
+      const start = await api.post<ConfirmStart>(`/imports/${batchId}/confirm`, { selections: sent });
+      return finishConfirmation(start, batchId, (path) => api.get<ConfirmationStatus>(path), {
+        onProgress: (status) => setConfirmProgress({ done: status.done, total: status.total }),
+      });
+    },
+    onSettled: () => setConfirmProgress(null),
     onSuccess: (result, sent) => {
       for (const key of ['cards', 'statements', 'calendar']) {
         void queryClient.invalidateQueries({ queryKey: [key] });
@@ -841,7 +840,11 @@ export function ImportPage({ me }: { me: Me }) {
                 Object.values(selected).some((v) => !v)
               }
             >
-              {confirm.isPending ? t('page.importing') : t('page.importButton', { n: selectedCount })}
+              {confirm.isPending
+                ? confirmProgress
+                  ? t('page.importingProgress', { done: confirmProgress.done, total: confirmProgress.total })
+                  : t('page.importing')
+                : t('page.importButton', { n: selectedCount })}
             </button>
           </div>
         </div>
