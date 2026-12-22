@@ -4,6 +4,7 @@ import { TransferPairingService } from './transfer-pairing.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { TransactionsService } from '../transactions/transactions.service';
 import type { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
+import type { RateRow } from '../exchange-rates/rate-policy';
 
 const tx = (id: string, account: string, amount: string, date = '2026-10-10', currency = 'EUR') => ({
   id,
@@ -18,7 +19,7 @@ const tx = (id: string, account: string, amount: string, date = '2026-10-10', cu
   ],
 });
 
-function build(rows: ReturnType<typeof tx>[], householdOfRows = 'h1') {
+function build(rows: ReturnType<typeof tx>[], householdOfRows = 'h1', rates: RateRow[] = []) {
   const dbTx = {
     auditEvent: { create: vi.fn() },
     $queryRaw: vi.fn(() => Promise.resolve([])),
@@ -42,10 +43,11 @@ function build(rows: ReturnType<typeof tx>[], householdOfRows = 'h1') {
     cancelInTx: vi.fn(() => Promise.resolve()),
     payCardStatementInTx: vi.fn(() => Promise.resolve({ id: 'payment-1' })),
   };
+  const exchangeRates = { forPeriod: vi.fn(() => Promise.resolve(rates)) };
   const service = new TransferPairingService(
     prisma as unknown as PrismaService,
     transactions as unknown as TransactionsService,
-    {} as ExchangeRatesService,
+    exchangeRates as unknown as ExchangeRatesService,
   );
   return { service, transactions, prisma, dbTx };
 }
@@ -98,5 +100,39 @@ describe('TransferPairingService.pair', () => {
     expect(transactions.payCardStatementInTx).toHaveBeenCalledOnce();
     const options = (transactions.payCardStatementInTx.mock.calls[0] as unknown as unknown[])[4];
     expect(options).toEqual({ description: 'COMPRA PAG CARTAO 4471' });
+  });
+});
+
+describe('TransferPairingService.pair: cross-currency rate (issue #112, item 3)', () => {
+  // 200 EUR out, 1000 BRL in: an implied rate of 5.
+  const crossRows = () => [tx('d', 'A', '-200.00', '2026-10-10', 'EUR'), tx('c', 'B', '1000.00', '2026-10-10', 'BRL')];
+  const rate = (value: string): RateRow => ({
+    id: `r-${value}`,
+    fromCurrency: 'EUR',
+    toCurrency: 'BRL',
+    rate: value,
+    referenceDate: new Date('2026-10-01T00:00:00Z'),
+    source: 'MANUAL',
+    createdAt: new Date('2026-10-01T00:00:00Z'),
+  });
+
+  it('refuses a pair whose implied rate is more than the tolerance away from the reporting rate, writing nothing', async () => {
+    const { service, transactions, dbTx } = build(crossRows(), 'h1', [rate('6.00')]);
+    await expect(service.pair('h1', 'd', 'c', 'u1')).rejects.toBeInstanceOf(BadRequestException);
+    expect(transactions.createTransferInTx).not.toHaveBeenCalled();
+    expect(transactions.cancelInTx).not.toHaveBeenCalled();
+    expect(dbTx.transferPair.create).not.toHaveBeenCalled();
+  });
+
+  it('accepts a pair within the tolerance of the reporting rate', async () => {
+    const { service, transactions } = build(crossRows(), 'h1', [rate('5.20')]);
+    await expect(service.pair('h1', 'd', 'c', 'u1')).resolves.toEqual({ transferId: 'transfer-1' });
+    expect(transactions.createTransferInTx).toHaveBeenCalledOnce();
+  });
+
+  it('keeps accepting a confirmed cross-currency pair when no reporting rate is registered', async () => {
+    const { service, transactions } = build(crossRows(), 'h1', []);
+    await expect(service.pair('h1', 'd', 'c', 'u1')).resolves.toEqual({ transferId: 'transfer-1' });
+    expect(transactions.createTransferInTx).toHaveBeenCalledOnce();
   });
 });
