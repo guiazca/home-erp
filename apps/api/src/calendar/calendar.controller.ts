@@ -87,8 +87,10 @@ export class CalendarController {
     return this.calendar.events(householdId, { ...q, from: parseIso(q.from), to: parseIso(q.to) }, new Date(), auth);
   }
 
-  /** Twelve-month commitments by month, currency, person and account (issue #2). Reads only. */
-  @ApiReadOnlyAllowed()
+  /**
+   * Twelve-month commitments by month, currency, person and account (issue #2). Not on the
+   * read-only MCP allow-list: adding it is a security decision (ADR-0034), not part of this change.
+   */
   @Get('projection')
   projection(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() q: CalendarQueryDto) {
     return this.calendar.projection(householdId, { ...q, from: parseIso(q.from), to: parseIso(q.to) }, new Date(), auth);
