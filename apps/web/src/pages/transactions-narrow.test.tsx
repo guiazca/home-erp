@@ -40,4 +40,33 @@ describe('the transaction list on narrow screens (UI-010)', () => {
     const labels = [...table.querySelectorAll('tbody td')].map((td) => td.getAttribute('data-label'));
     expect(labels).toEqual(['Data', 'Descrição', 'Categoria', 'Conta', 'Tipo', 'Valor', null]);
   });
+  it('keeps the column headers and the named action column for screen readers', async () => {
+    const row = {
+      id: 't2',
+      kind: 'INCOME',
+      status: 'CLEARED',
+      description: 'Salário fictício',
+      date: '2026-11-11',
+      merchant: null,
+      category: null,
+      accounts: [{ id: 'a', name: 'Banco', kind: 'ASSET', amount: '1.000000' }],
+      amount: '1.000000',
+      currency: 'EUR',
+      refundLinked: '0.000000',
+      installment: null,
+    };
+    mockApi({
+      'GET /accounts': { body: [] },
+      'GET /categories/flat': { body: [] },
+      'GET /cards': { body: [] },
+      'GET /transactions?limit=100': { body: { items: [row], nextCursor: null } },
+    });
+    renderWithClient(<TransactionsPage me={ME} />);
+    const table = (await screen.findByText('Salário fictício')).closest('table')!;
+    // The reflow hides the header row visually only: it must stay in the accessibility tree.
+    const headers = [...table.querySelectorAll('thead th')].map((th) => th.textContent?.trim() || th.getAttribute('aria-label'));
+    expect(headers).toEqual(['Data', 'Descrição', 'Categoria', 'Conta', 'Tipo', 'Valor', 'Ações']);
+    const amountCell = table.querySelector('tbody td.num')!;
+    expect(amountCell.getAttribute('data-label')).toBe('Valor');
+  });
 });
