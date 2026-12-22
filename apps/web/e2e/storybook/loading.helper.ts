@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
-import { StorybookComponent } from './storybook-component';
+import { StorybookComponent, type ComponentTarget } from './storybook-component';
 
 /** Helper for `Loading`. The test id is set on the status `<div>`. */
 export class LoadingHelper extends StorybookComponent {
-  constructor(page: Page, testId: string) {
-    super(page, testId);
+  constructor(page: Page, target: ComponentTarget) {
+    super(page, target);
   }
 
   async text(): Promise<string> {

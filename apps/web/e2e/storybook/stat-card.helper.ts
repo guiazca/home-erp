@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
-import { StorybookComponent } from './storybook-component';
+import { StorybookComponent, type ComponentTarget } from './storybook-component';
 
 export type StatTone = 'positive' | 'negative';
 
 /** Helper for `StatCard`. The test id is set on the card. */
 export class StatCardHelper extends StorybookComponent {
-  constructor(page: Page, testId: string) {
-    super(page, testId);
+  constructor(page: Page, target: ComponentTarget) {
+    super(page, target);
   }
 
   async label(): Promise<string> {

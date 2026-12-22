@@ -1,13 +1,13 @@
 import type { Page } from '@playwright/test';
-import { StorybookComponent } from './storybook-component';
+import { StorybookComponent, type ComponentTarget } from './storybook-component';
 
 /**
  * Helper for `QueryState`: loading, error and data for one query. The story
  * wraps it in an element with the test id, because the component renders none.
  */
 export class QueryStateHelper extends StorybookComponent {
-  constructor(page: Page, testId: string) {
-    super(page, testId);
+  constructor(page: Page, target: ComponentTarget) {
+    super(page, target);
   }
 
   /** Everything the state shows, as text. */

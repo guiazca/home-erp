@@ -1,24 +1,31 @@
 import type { Locator, Page } from '@playwright/test';
 
 /**
- * Base for the helpers of the Storybook components. A helper is built with the
- * `data-testid` of the component it drives, so a test reads as:
+ * How a helper finds its component: by the `data-testid` the story renders, or by a
+ * locator the caller already has (for example `page.getByLabel(...)` in a screen test).
+ */
+export type ComponentTarget = string | Locator;
+
+/**
+ * Base for the helpers of the UI components. A helper drives one component, and a test
+ * reads the same whether the component is a story or a screen of the app:
  *
- *   await page.goto(storyUrl('forms-textfield--vazio'));
- *   const nome = new TextFieldHelper(page, 'campo-nome');
+ *   await page.goto(storyUrl('campos-textfield--vazio'));
+ *   const nome = new TextFieldHelper(page, 'campo-nome');            // by test id
+ *   const nome = new TextFieldHelper(page, page.getByLabel('Nome'));  // by label
  *   await nome.fill('Conta');
  *
- * The story renders the component with that test id (see `stories/`).
+ * The story renders the component with that test id (see `ui/stories/`).
  */
 export class StorybookComponent {
   constructor(
     protected readonly page: Page,
-    protected readonly testId: string,
+    protected readonly target: ComponentTarget,
   ) {}
 
-  /** The component itself, found by its test id. */
+  /** The component itself: found by its test id, or the locator it was given. */
   protected get root(): Locator {
-    return this.page.getByTestId(this.testId);
+    return typeof this.target === 'string' ? this.page.getByTestId(this.target) : this.target;
   }
 
   /** Waits until the component is rendered and visible. */

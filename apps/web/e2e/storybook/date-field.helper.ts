@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
-import { StorybookComponent } from './storybook-component';
+import { StorybookComponent, type ComponentTarget } from './storybook-component';
 
 /** Helper for `DateField`. The value is the ISO day (YYYY-MM-DD), or '' when empty. */
 export class DateFieldHelper extends StorybookComponent {
-  constructor(page: Page, testId: string) {
-    super(page, testId);
+  constructor(page: Page, target: ComponentTarget) {
+    super(page, target);
   }
 
   /** Fills the day with an ISO date, for example `2026-01-15`. */

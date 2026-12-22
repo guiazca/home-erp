@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
-import { StorybookComponent } from './storybook-component';
+import { StorybookComponent, type ComponentTarget } from './storybook-component';
 
 export type AlertTone = 'error' | 'warning' | 'info';
 
 /** Helper for `Alert`, and for `ErrorAlert` (which renders an `Alert`). */
 export class AlertHelper extends StorybookComponent {
-  constructor(page: Page, testId: string) {
-    super(page, testId);
+  constructor(page: Page, target: ComponentTarget) {
+    super(page, target);
   }
 
   async text(): Promise<string> {
