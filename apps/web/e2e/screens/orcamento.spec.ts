@@ -1,10 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
-import { loginAs } from './auth.helper';
+import { loginAs, registerAccount } from './auth.helper';
+import { goToScreen } from './navigation.helper';
+import { CURRENT_BUDGET_MONTH, createAccount, findCategoryId, recordExpense, setBudgetLimit, TODAY } from './seed.helper';
 
-// Screen test: Orçamentos (BudgetPage, /orcamento).
+// Screen test: Orçamentos (BudgetPage).
 // Starts from an empty development database. The first user is created through
-// the app's own registration. Synthetic data only.
+// the app's own registration. Synthetic data only: the names and amounts below are test values.
 
 test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
 test.describe.configure({ mode: 'serial' });
@@ -20,48 +22,139 @@ test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
 
-function previousMonth(): string {
-  const now = new Date();
-  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
-  return d.toISOString().slice(0, 7);
+/** The line of one category inside the EUR section; the line shows the path, «Grupo / Categoria». */
+function lineOf(page: Page, category: string) {
+  return page.locator('.budget-line').filter({ hasText: ' / ' + category });
 }
 
-test('sem limites, o orçamento diz isso e abre o formulário de novo limite', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
-  await page.getByLabel('O seu nome').fill(ACCOUNT.name);
-  await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
-    page.getByRole('button', { name: 'Criar conta' }).click(),
-  ]);
+/** The previous month as the month input shows it (YYYY-MM). */
+function previousMonth(): string {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+}
 
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/budgets/status') && r.ok()), page.goto('/orcamento')]);
+test('sem limites, o orçamento diz isso; «Novo limite» abre o formulário e «Cancelar» fecha-o', async ({ page }) => {
+  await registerAccount(page, ACCOUNT);
+  await goToScreen(page, 'Orçamento');
   await expect(page.getByRole('heading', { level: 1, name: 'Orçamentos' })).toBeVisible();
+  await expect(page.getByText('Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto.', { exact: true })).toBeVisible();
   await expect(page.getByText('Sem limites nem despesas neste mês.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Use «Novo limite» para definir quanto quer gastar por categoria.', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Novo limite', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Novo limite mensal' })).toBeVisible();
-  await expect(page.getByLabel('Limite')).toBeVisible();
   await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Novo limite mensal' })).toHaveCount(0);
 });
 
-test('mudar de mês pede ao servidor o mês anterior', async ({ page }) => {
+test('o utilizador define um limite pelo formulário e vê-o com o gasto e o disponível', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.goto('/orcamento');
-  await expect(page.getByText('Sem limites nem despesas neste mês.', { exact: true })).toBeVisible();
+  const accountId = await createAccount(page, 'Conta corrente sintética');
+  const groceries = await findCategoryId(page, 'Supermercado');
+  await recordExpense(page, { accountId, categoryId: groceries, amount: '120.00', description: 'Compras sintéticas' });
+
+  await goToScreen(page, 'Orçamento');
+  // The 120 spent has no limit yet, so the month shows it as spending without a limit.
+  await expect(page.getByText('Gasto em categorias sem limite:', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Novo limite', exact: true }).click();
+
+  await page.getByLabel('Categoria de despesa', { exact: true }).selectOption(groceries);
+  await page.getByLabel('Limite', { exact: true }).fill('300,00');
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/budgets/limits') && r.request().method() === 'PUT' && r.ok()),
+    page.getByRole('button', { name: 'Guardar limite', exact: true }).click(),
+  ]);
+
+  await expect(page.getByRole('heading', { level: 2, name: 'Novo limite mensal' })).toHaveCount(0);
+  const line = lineOf(page, 'Supermercado');
+  await expect(line).toContainText('Dentro do limite');
+  await expect(line).toContainText(/120,00\s*€\s*de\s*300,00\s*€/);
+  await expect(line).toContainText(/disponível\s+180,00\s*€/);
+  await expect(line).toContainText('40,0%');
+  await expect(line.getByRole('img', { name: '40,0% usado' })).toBeVisible();
+  // The month total shows the spend that has no limit: nothing here.
+  await expect(page.getByText('Gasto em categorias sem limite:', { exact: false })).toHaveCount(0);
+});
+
+test('os três estados do limite aparecem com rótulo: dentro, perto e excedido', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  const accountId = await createAccount(page, 'Conta de limites sintética');
+  const restaurants = await findCategoryId(page, 'Restaurantes');
+  const coffee = await findCategoryId(page, 'Café');
+  const groceries = await findCategoryId(page, 'Supermercado');
+
+  await setBudgetLimit(page, restaurants, '100.00');
+  await recordExpense(page, { accountId, categoryId: restaurants, amount: '85.00', description: 'Jantar sintético' });
+  await setBudgetLimit(page, coffee, '20.00');
+  await recordExpense(page, { accountId, categoryId: coffee, amount: '26.00', description: 'Café sintético' });
+  await setBudgetLimit(page, groceries, '300.00');
+
+  await goToScreen(page, 'Orçamento');
+  await expect(lineOf(page, 'Restaurantes')).toContainText('Perto do limite (80%)');
+  await expect(lineOf(page, 'Café')).toContainText('Excedido');
+  await expect(lineOf(page, 'Café')).toContainText(/[-−]6,00\s*€/);
+  await expect(lineOf(page, 'Supermercado')).toContainText('Dentro do limite');
+});
+
+test('o utilizador altera um limite e depois elimina-o, com confirmação', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await goToScreen(page, 'Orçamento');
+  const line = lineOf(page, 'Café');
+  await expect(line).toBeVisible();
+
+  await line.getByRole('button', { name: 'Editar limite', exact: true }).click();
+  await page.getByLabel('Novo limite (EUR)').fill('200,00');
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/budgets/limits') && r.request().method() === 'PUT' && r.ok()),
+    line.getByRole('button', { name: 'Guardar', exact: true }).click(),
+  ]);
+  await expect(line).toContainText(/de\s+200,00\s*€/);
+  await expect(line).toContainText('Dentro do limite');
+
+  await line.getByRole('button', { name: 'Eliminar limite', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: /Eliminar o limite de ".*Café" \(EUR\)\?/ });
+  await expect(dialog).toContainText('As despesas registadas não são alteradas');
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/budgets/limits') && r.request().method() === 'DELETE' && r.ok()),
+    dialog.getByRole('button', { name: 'Eliminar', exact: true }).click(),
+  ]);
+  await expect(lineOf(page, 'Café')).toHaveCount(0);
+  // The spend stays in the month; only the limit goes.
+  await expect(page.getByText('Gasto em categorias sem limite:', { exact: false })).toBeVisible();
+});
+
+test('mudar de mês pede ao servidor esse mês e «Mês atual» volta ao presente', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await goToScreen(page, 'Orçamento');
+  await expect(page.getByLabel('Escolher mês')).toHaveValue(TODAY.slice(0, 7));
 
   const month = previousMonth();
   await Promise.all([
     page.waitForResponse((r) => r.url().includes(`/api/v1/budgets/status?month=${month}-15`) && r.ok()),
     page.getByRole('button', { name: 'Mês anterior', exact: true }).click(),
   ]);
-  await expect(page.getByRole('button', { name: 'Mês atual', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Escolher mês')).toHaveValue(month);
+  await expect(page.getByText('Sem limites nem despesas neste mês.', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Mês atual', exact: true }).click();
+  await expect(page.getByLabel('Escolher mês')).toHaveValue(CURRENT_BUDGET_MONTH.slice(0, 7));
+  await expect(page.getByRole('button', { name: 'Mês atual', exact: true })).toHaveCount(0);
+});
+
+test('quem só pode ler não vê «Novo limite», «Editar limite» nem «Eliminar limite»', async ({ page }) => {
+  // UI-only check: the server still refuses writes (ADR-0020). Only the readOnly flag of the real /auth/me answer changes.
+  await loginAs(page, ACCOUNT);
+  await page.route('**/api/v1/auth/me', async (route) => {
+    const response = await route.fetch();
+    const me = await response.json();
+    await route.fulfill({ response, json: { ...me, readOnly: true } });
+  });
+  await page.goto('/');
+  await goToScreen(page, 'Orçamento');
+  await expect(lineOf(page, 'Supermercado')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Novo limite', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Editar limite', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Eliminar limite', exact: true })).toHaveCount(0);
 });
 
 test('uma falha ao carregar o orçamento é dita, não mostra um ecrã vazio', async ({ page }) => {
