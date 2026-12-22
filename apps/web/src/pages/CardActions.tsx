@@ -90,7 +90,7 @@ export function CardActions({ card, accounts, writable }: { card: CardSummary; a
             <div className="form-row">
               <div className="field">
                 <label htmlFor={`cn-${card.id}`}>{t('form.name')}</label>
-                <input id={`cn-${card.id}`} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
+                <input id={`cn-${card.id}`} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} autoFocus />
               </div>
               <div className="field">
                 <label htmlFor={`cl-${card.id}`}>{t('form.limit')}</label>

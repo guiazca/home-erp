@@ -26,3 +26,4 @@ export { StatCard } from './patterns/StatCard';
 export { FormCard } from './patterns/FormCard';
 export { ConfirmDialog } from './patterns/ConfirmDialog';
 export { UnsavedChangesGuard, useIsDirty } from './patterns/UnsavedChangesGuard';
+export { useFocusOnOpen } from './patterns/useFocusOnOpen';

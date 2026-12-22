@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFocusErrorAlert } from '../lib/focus-error';
 import { translateError } from '../lib/idempotency';
@@ -13,6 +13,7 @@ export function FormShell({
   error,
   status,
   dirty = false,
+  focusOnMount = false,
 }: {
   title: string;
   hint?: string;
@@ -23,9 +24,19 @@ export function FormShell({
   status?: 'idle' | 'pending' | 'error' | 'uncertain';
   /** Unsaved input: asks before the user leaves the page (UI-022). */
   dirty?: boolean;
+  /** Opened by the person from a trigger: the focus moves to the title, and back to the trigger when the form closes. */
+  focusOnMount?: boolean;
 }) {
   const { t } = useTranslation('forms');
   const formRef = useRef<HTMLFormElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Closing the form removes its focused button: the focus goes back to the trigger that opened it.
+  useEffect(() => {
+    if (!focusOnMount) return;
+    const opener = document.activeElement as HTMLElement | null;
+    heading.current?.focus();
+    return () => opener?.focus?.();
+  }, [focusOnMount]);
   const message = error ? translateError({ status: error.status, detail: error.detail, title: error.title }) : null;
   useFocusErrorAlert(formRef, message, pending);
   return (
@@ -39,7 +50,9 @@ export function FormShell({
           onSubmit();
         }}
       >
-        <h2>{title}</h2>
+        <h2 ref={heading} tabIndex={focusOnMount ? -1 : undefined}>
+          {title}
+        </h2>
         {hint && <p className="small muted formulario-dica">{hint}</p>}
         {error && (
           <div className="alert alert--error" role="alert">

@@ -68,6 +68,7 @@ export function ExpenseForm({
     <FormShell
       title={t('expense.title')}
       dirty={dirty}
+      focusOnMount
       onSubmit={() => {
         setErrorStatus('pending');
         mutation.mutate();

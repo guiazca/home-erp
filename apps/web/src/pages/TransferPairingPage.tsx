@@ -1,10 +1,10 @@
 import { canWrite } from '../lib/permissions';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Me, type PairSide, type TransferCandidates } from '../lib/api';
 import { formatDate, formatMoney, signOf } from '../lib/format';
-import { Badge, Button, Checkbox, ErrorAlert, Alert, Loading, SelectField } from '../ui';
+import { Badge, Button, Checkbox, ErrorAlert, Alert, Loading, SelectField, useFocusOnOpen } from '../ui';
 
 /**
  * Emparelhar transferências entre contas. O sistema só propõe; nada é ligado
@@ -18,6 +18,8 @@ export function TransferPairingPage({ me }: { me: Me }) {
   // Confirming a pair writes on the server (ADR-0020): read-only members only see the candidates.
   const writable = canWrite(me);
   const queryClient = useQueryClient();
+  // The confirmed row leaves the list, and with it the focused button: the focus goes to the page heading.
+  const title = useRef<HTMLHeadingElement>(null);
   const {
     data,
     isError,
@@ -43,6 +45,7 @@ export function TransferPairingPage({ me }: { me: Me }) {
       }),
     onSuccess: () => {
       setError(null);
+      title.current?.focus();
       for (const key of [
         'transfer-candidates',
         'transactions',
@@ -74,7 +77,9 @@ export function TransferPairingPage({ me }: { me: Me }) {
   return (
     <>
       <div className="page-header">
-        <h1>{t('title')}</h1>
+        <h1 ref={title} tabIndex={-1}>
+          {t('title')}
+        </h1>
       </div>
       <p className="muted small flush">{t('intro')}</p>
       {data && (
@@ -137,16 +142,16 @@ export function TransferPairingPage({ me }: { me: Me }) {
                   />
                 ) : (
                   <div className="pairing-action">
-                    {confirming === pairKey(c) ? (
+                    {/* The button stays: the warning takes the focus when it opens, and the focus returns here when it closes. */}
+                    <Button disabled={pair.isPending} onClick={() => setConfirming(pairKey(c))}>
+                      {t('confirmTransfer')}
+                    </Button>
+                    {confirming === pairKey(c) && (
                       <PairingConfirm
                         pending={pair.isPending}
                         onCancel={() => setConfirming(null)}
                         onConfirm={() => pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId })}
                       />
-                    ) : (
-                      <Button disabled={pair.isPending} onClick={() => setConfirming(pairKey(c))}>
-                        {t('confirmTransfer')}
-                      </Button>
                     )}
                   </div>
                 ))}
@@ -168,8 +173,11 @@ const pairKey = (c: TransferCandidates['candidates'][number]) => `${c.debit.tran
  */
 function PairingConfirm({ pending, onConfirm, onCancel }: { pending: boolean; onConfirm: () => void; onCancel: () => void }) {
   const { t } = useTranslation('transfers');
+  // The focus goes to the warning, not to the pairing button: pairing cancels two transactions and is not undone.
+  const warning = useRef<HTMLDivElement>(null);
+  useFocusOnOpen(warning);
   return (
-    <div className="alert alert--warning" role="alert">
+    <div ref={warning} tabIndex={-1} className="alert alert--warning" role="alert">
       <p>{t('pairingWarning')}</p>
       <p>{t('noUndo')}</p>
       <div className="row">
@@ -223,16 +231,16 @@ function CardPaymentConfirm({
         <p className="small muted">{t('cardPayment.noStatements', { card: option.cardName })}</p>
       )}
       <Checkbox label={t('cardPayment.allowExcess')} checked={allowExcess} onChange={setAllowExcess} />
-      {asking ? (
+      {/* The button stays, as in the transfer pairing: the warning takes the focus and the focus returns here. */}
+      <Button disabled={pending || (owes ? !selected : !allowExcess)} onClick={() => setAsking(true)}>
+        {t('cardPayment.confirm')}
+      </Button>
+      {asking && (
         <PairingConfirm
           pending={pending}
           onCancel={() => setAsking(false)}
           onConfirm={() => onConfirm(owes ? selected : undefined, allowExcess || undefined)}
         />
-      ) : (
-        <Button disabled={pending || (owes ? !selected : !allowExcess)} onClick={() => setAsking(true)}>
-          {t('cardPayment.confirm')}
-        </Button>
       )}
     </div>
   );

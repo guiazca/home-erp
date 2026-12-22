@@ -52,6 +52,7 @@ export function InstallmentForm({
     <FormShell
       title={t('installment.title')}
       dirty={dirty}
+      focusOnMount
       hint={t('installment.hint')}
       onSubmit={() => mutation.mutate()}
       pending={mutation.isPending}

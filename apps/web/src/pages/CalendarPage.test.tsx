@@ -234,6 +234,24 @@ describe('an expected charge offers matching only to people who may write (#152)
   });
 });
 
+describe('calendar event form takes the focus when opened (UI-013)', () => {
+  it('moves the focus to the form title after «Novo evento»', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
+    mockApi({
+      'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
+      'GET /calendar?from=2025-12-21&to=2027-01-25': { body: response },
+      'GET /people': { body: [] },
+    });
+    renderWithClient(<CalendarPage me={ME} />);
+    const trigger = await screen.findByRole('button', { name: 'Novo evento' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const heading = await screen.findByRole('heading', { name: 'Novo evento' });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+});
+
 describe('the twelve-month projection (issue #2)', () => {
   it('shows the commitments per month and currency, without adding currencies together', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });

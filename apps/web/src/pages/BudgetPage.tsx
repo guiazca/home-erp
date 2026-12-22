@@ -8,10 +8,11 @@ import {
   QueryState,
   SelectField,
   UnsavedChangesGuard,
+  useFocusOnOpen,
   useIsDirty,
 } from '../ui';
 import { canWrite } from '../lib/permissions';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -287,8 +288,20 @@ function LineCard({
   const problem = (save.error ?? remove.error) instanceof ApiError ? ((save.error ?? remove.error) as ApiError).problem : null;
 
   const dirty = useIsDirty([value]);
+  // The edit form replaces the «Editar limite» button, which leaves the page with the focus. The focus goes
+  // into the amount field when the form opens, and back to the button when the form closes.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (editing) rootRef.current?.querySelector<HTMLInputElement>('form input')?.focus();
+    else if (wasEditing.current) {
+      const edit = [...(rootRef.current?.querySelectorAll('button') ?? [])].find((b) => b.textContent === t('line.edit'));
+      edit?.focus();
+    }
+    wasEditing.current = editing;
+  }, [editing, t]);
   return (
-    <div className="budget-line">
+    <div className="budget-line" ref={rootRef}>
       <div className="spread budget-line-head">
         <strong>{line.categoryName}</strong>
         <Badge tone={over ? 'negative' : LEVEL_TONE[line.status]}>{over ? t('exceeded') : t(`level.${line.status}`)}</Badge>
@@ -402,6 +415,8 @@ function LimitForm({
   const error = save.error instanceof ApiError ? save.error.problem : null;
 
   const dirty = useIsDirty([categoryId, currency, amount]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFocusOnOpen(heading);
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
@@ -412,7 +427,9 @@ function LimitForm({
           save.mutate();
         }}
       >
-        <h2 className="flush">{t('form.title')}</h2>
+        <h2 ref={heading} tabIndex={-1} className="flush">
+          {t('form.title')}
+        </h2>
         {error && <Alert>{error.detail ?? error.title}</Alert>}
         <div className="form-row">
           <SelectField label={t('form.category')} value={categoryId} onChange={setCategoryId} required>

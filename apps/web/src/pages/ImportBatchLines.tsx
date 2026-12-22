@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import i18next from '../i18n';
 import { api, type PreviewRecord } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { useCursorPaging } from '../lib/use-cursor-paging';
-import { Alert } from '../ui';
+import { Alert, useFocusOnOpen } from '../ui';
 import { reasonText, type Reason } from '../lib/problem-text';
 
 type PastLine = PreviewRecord & {
@@ -58,9 +58,14 @@ export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string
     resetLines();
     setRestarted(true);
   }, [lineCursorGone, resetLines]);
+  // Opened from «Ver linhas» in the history: the focus goes to the title, and back to the button when closed.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFocusOnOpen(heading);
   return (
     <div className="stack">
-      <h3>{t('lines.title')}</h3>
+      <h3 ref={heading} tabIndex={-1}>
+        {t('lines.title')}
+      </h3>
       <p className="small muted">{t('lines.explanation')}</p>
       {restarted && <Alert tone="info">{t('lines.restarted')}</Alert>}
       {batch.isPending && <p role="status">{t('lines.loading')}</p>}

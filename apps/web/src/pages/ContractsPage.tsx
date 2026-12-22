@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type Category, type Me, type Transaction } from '../lib/api';
@@ -15,7 +15,7 @@ import {
 } from '../lib/contracts';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, readDecimal, toApiDecimal } from '../lib/amount';
-import { Alert, Button, ErrorAlert, MoneyField, UnsavedChangesGuard, useIsDirty } from '../ui';
+import { Alert, Button, ErrorAlert, MoneyField, UnsavedChangesGuard, useFocusOnOpen, useIsDirty } from '../ui';
 import { BillSettlement } from './BillSettlement';
 import { canWrite } from '../lib/permissions';
 import { ContractPartiesAndPrice } from './ContractPartiesAndPrice';
@@ -177,10 +177,13 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
   const [editing, setEditing] = useState<ProviderFull | null>(null);
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
+  const nameField = useRef<HTMLInputElement>(null);
   const reset = () => {
     setEditing(null);
     setName('');
     setNotes('');
+    // The cancel button leaves the page with the focus: the name field is where the next step is.
+    nameField.current?.focus();
   };
   const save = useMutation({
     mutationFn: () =>
@@ -215,7 +218,7 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
           >
             <div className="field">
               <label htmlFor="sup-name">{editing ? t('providers.nameEdit') : t('providers.nameNew')}</label>
-              <input id="sup-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
+              <input id="sup-name" ref={nameField} value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
             </div>
             <div className="field">
               <label htmlFor="sup-notes">{t('providers.notes')}</label>
@@ -256,6 +259,7 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
                             setEditing(p);
                             setName(p.name);
                             setNotes(p.notes ?? '');
+                            nameField.current?.focus();
                           }}
                         >
                           {t('row.edit')}
@@ -396,6 +400,8 @@ function ContractForm({
   });
 
   const dirty = useIsDirty([JSON.stringify(f), priceFrom, confirmPast]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFocusOnOpen(heading);
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
@@ -407,7 +413,9 @@ function ContractForm({
           save.mutate();
         }}
       >
-        <h2>{contract ? t('form.editTitle') : t('form.createTitle')}</h2>
+        <h2 ref={heading} tabIndex={-1}>
+          {contract ? t('form.editTitle') : t('form.createTitle')}
+        </h2>
         <ErrorAlert error={save.error} />
         <ErrorAlert error={categories.error} />
         <div className="form-row">

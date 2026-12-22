@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type Category } from '../lib/api';
-import { ErrorAlert, UnsavedChangesGuard, useIsDirty } from '../ui';
+import { ErrorAlert, UnsavedChangesGuard, useFocusOnOpen, useIsDirty } from '../ui';
 
 const NEW_MAIN = '__nova_principal__';
 
@@ -59,6 +59,9 @@ export function ImportCategoryForm({
   });
 
   const dirty = useIsDirty([name, parentId, mainName]);
+  // Opened from a line's selector: the focus goes to the first field, and back to the selector when the form closes.
+  const parentField = useRef<HTMLSelectElement>(null);
+  useFocusOnOpen(parentField);
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
@@ -70,7 +73,7 @@ export function ImportCategoryForm({
         }}
       >
         <label htmlFor="import-category-parent">{t('category.parent')}</label>
-        <select id="import-category-parent" value={parentId} onChange={(e) => setParentId(e.target.value)}>
+        <select id="import-category-parent" ref={parentField} value={parentId} onChange={(e) => setParentId(e.target.value)}>
           <option value="">{t('choose')}</option>
           {mains.map((c) => (
             <option key={c.id} value={c.id}>
