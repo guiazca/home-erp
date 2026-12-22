@@ -247,6 +247,7 @@ model Household {
   reviewItems          ReviewItem[]
   files                FileObject[]
   auditEvents          AuditEvent[]
+  benefitTopUpLinks    BenefitTopUpLink[]
   contractPriceVersions ContractPriceVersion[]
   importedRecordLinks   ImportedRecordLink[]
 
@@ -669,6 +670,10 @@ model Transaction {
   attachments     Attachment[]
   matches         ReconciliationMatch[]
   importedLinks ImportedRecordLink[]
+  /// Carregamento de cartão alimentação ligado a uma transferência (issue #288).
+  topUpLinks    BenefitTopUpLink[] @relation("TopUpLink")
+  /// Transferência bancária ligada a um carregamento (issue #288).
+  bankLinks     BenefitTopUpLink[] @relation("BankLink")
 
   @@index([householdId, date(sort: Desc)])
   @@index([householdId, kind])
@@ -1291,6 +1296,42 @@ model ReconciliationMatch {
 
   @@index([transactionId])
   @@map("reconciliation_matches")
+}
+
+enum BenefitTopUpLinkStatus {
+  CONFIRMED
+  REJECTED
+}
+
+/// Decisão de uma pessoa sobre a origem de um carregamento de cartão alimentação (issue #288).
+/// Não move dinheiro nem altera transações. As sugestões são calculadas, não guardadas.
+model BenefitTopUpLink {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+
+  /// Carregamento (BENEFIT_LOAD) do cartão.
+  topUpId           String @db.Uuid
+  /// Transferência bancária apontada como origem.
+  bankTransactionId String @db.Uuid
+
+  /// Tipo de sugestão no momento da decisão (ver TopUpMatchKind).
+  matchKind String @db.VarChar(40)
+  status    BenefitTopUpLinkStatus
+
+  decidedBy String?  @db.Uuid
+  decidedAt DateTime @db.Timestamptz(6)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household       Household   @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  topUp           Transaction @relation("TopUpLink", fields: [topUpId], references: [id], onDelete: Cascade)
+  bankTransaction Transaction @relation("BankLink", fields: [bankTransactionId], references: [id], onDelete: Cascade)
+
+  @@unique([topUpId, bankTransactionId])
+  @@index([householdId])
+  @@index([bankTransactionId])
+  @@map("benefit_top_up_links")
 }
 
 model CategorizationRule {

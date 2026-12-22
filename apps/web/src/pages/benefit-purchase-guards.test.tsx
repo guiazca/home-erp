@@ -36,6 +36,7 @@ function openPurchase(balance: string) {
       body: [{ id: 'cat1', name: 'Restaurantes', type: 'EXPENSE', parentId: 'p1', path: 'Alimentação / Restaurantes' }],
     },
     'GET /benefit-cards/c1/movements': { body: { movements: [] } },
+    'GET /benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
     'POST /benefit-cards/c1/purchases': { status: 201, body: {} },
   });
   renderWithClient(<BenefitCardsPage me={ME} />);
