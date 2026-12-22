@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
+import { loginAs } from './auth.helper';
 
 // Screen test: Transações (TransactionsPage), list section only.
 // Starts from an empty development database. The first user is created through
@@ -104,16 +105,6 @@ test('uma falha ao carregar a lista é dita, não mostra «sem transações»', 
   await expect(page.getByText('Sem transações.', { exact: true })).toHaveCount(0);
 });
 
-async function login(page: Page) {
-  await page.goto('/');
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
-    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
-  ]);
-}
-
 // Seeds one account and one expense category id through the API the pages use.
 async function seedAccountAndCategory(page: Page) {
   const account = await page.request.post('/api/v1/accounts', {
@@ -145,7 +136,7 @@ async function seedExpense(page: Page, ids: { accountId: string; categoryId: str
 }
 
 test('o utilizador anula um movimento com motivo', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   const ids = await seedAccountAndCategory(page);
   await seedExpense(page, ids, 'Despesa sintética a anular', `anular-${Date.now()}`);
 
@@ -166,7 +157,7 @@ test('o utilizador anula um movimento com motivo', async ({ page }) => {
 });
 
 test('a lista pagina quando há mais de cem movimentos', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   const ids = await seedAccountAndCategory(page);
   // The list asks for 100 rows per page; 101 movements produce a second page.
   for (let i = 0; i < 101; i += 1) {

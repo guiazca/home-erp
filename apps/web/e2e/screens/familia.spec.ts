@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
+import { loginAs } from './auth.helper';
 
 // Screen test: Família (FamilyPage, /familia).
 // Starts from an empty development database. The first user is created through
@@ -20,16 +21,6 @@ const NEW_PERSON = 'Pessoa sintética';
 test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
-
-async function login(page: Page) {
-  await page.goto('/');
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
-    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
-  ]);
-}
 
 test('o administrador vê as pessoas, cria uma nova e vê os convites vazios', async ({ page }) => {
   await page.goto('/');
@@ -68,7 +59,7 @@ test('o administrador vê as pessoas, cria uma nova e vê os convites vazios', a
 });
 
 test('uma falha ao carregar as pessoas é dita, não mostra uma tabela vazia', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   await page.route('**/api/v1/people*', (route) =>
     route.fulfill({
       status: 500,

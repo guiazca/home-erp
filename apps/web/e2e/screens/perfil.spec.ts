@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
+import { loginAs } from './auth.helper';
 
 // Screen test: Perfil (ProfilePage, with the password change).
 // Starts from an empty development database. The first user is created through
@@ -18,16 +19,6 @@ const ACCOUNT = {
 test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
-
-async function login(page: import('@playwright/test').Page) {
-  await page.goto('/');
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
-    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
-  ]);
-}
 
 test('o utilizador vê e guarda as preferências do perfil', async ({ page }) => {
   await page.goto('/');
@@ -63,7 +54,7 @@ test('o utilizador vê e guarda as preferências do perfil', async ({ page }) =>
 });
 
 test('a palavra-passe nova e a repetição têm de ser iguais', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   await page.goto('/perfil');
   await page.getByLabel('Palavra-passe atual').fill(ACCOUNT.password);
   await page.getByLabel('Nova palavra-passe').fill('nova-sintetica-456');
@@ -73,7 +64,7 @@ test('a palavra-passe nova e a repetição têm de ser iguais', async ({ page })
 });
 
 test('uma falha ao carregar o perfil é dita, não mostra um ecrã vazio', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   await page.route('**/api/v1/profile', (route) =>
     route.fulfill({
       status: 500,

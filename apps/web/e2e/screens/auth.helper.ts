@@ -1,0 +1,48 @@
+import { expect, type Page } from '@playwright/test';
+
+// Shared entry flows for the screen tests: create the first account and log in,
+// both through the app's own screens. Synthetic data only. Each spec keeps its own
+// account constant and decides what to assert after the flow.
+
+export type Credentials = {
+  email: string;
+  password: string;
+};
+
+export type Account = Credentials & {
+  name: string;
+  household?: string;
+};
+
+/**
+ * Creates the first user and household through the registration screen.
+ * Resolves once the API has answered: navigating earlier cancels the request.
+ */
+export async function registerAccount(page: Page, account: Account): Promise<void> {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Criar', exact: true }).click();
+  await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
+  await page.getByLabel('O seu nome').fill(account.name);
+  if (account.household !== undefined) {
+    await page.getByLabel('Nome da casa (opcional)').fill(account.household);
+  }
+  await page.getByLabel('Email').fill(account.email);
+  await page.getByLabel('Palavra-passe').fill(account.password);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
+    page.getByRole('button', { name: 'Criar conta', exact: true }).click(),
+  ]);
+}
+
+/**
+ * Logs in through the entry screen. Resolves once the API has accepted the credentials.
+ */
+export async function loginAs(page: Page, credentials: Credentials): Promise<void> {
+  await page.goto('/');
+  await page.getByLabel('Email').fill(credentials.email);
+  await page.getByLabel('Palavra-passe').fill(credentials.password);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
+    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
+  ]);
+}

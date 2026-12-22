@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
+import { loginAs, registerAccount } from './auth.helper';
 
 // Screen test: Importar extrato (ImportPage), first step only: choose account and file.
 // Starts from an empty development database. The first user is created through
@@ -26,33 +27,8 @@ test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
 
-async function login(page: Page) {
-  await page.goto('/');
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
-    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
-  ]);
-}
-
-async function registerAccount(page: Page) {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
-  await page.getByLabel('O seu nome').fill(ACCOUNT.name);
-  await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
-    page.getByRole('button', { name: 'Criar conta' }).click(),
-  ]);
-}
-
 test('sem conta escolhida, o ficheiro fica desativado', async ({ page }) => {
-  await registerAccount(page);
+  await registerAccount(page, ACCOUNT);
 
   await page.goto('/importar');
   await expect(page.getByRole('heading', { level: 1, name: 'Importar extrato' })).toBeVisible();
@@ -63,7 +39,7 @@ test('sem conta escolhida, o ficheiro fica desativado', async ({ page }) => {
 });
 
 test('com conta escolhida, o CSV sintético avança para o passo seguinte', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
 
   // Create a current account through the API the page itself uses; the session cookie is shared.
   const created = await page.request.post('/api/v1/accounts', {
@@ -87,7 +63,7 @@ test('com conta escolhida, o CSV sintético avança para o passo seguinte', asyn
 });
 
 test('uma falha ao enviar o ficheiro é dita na mesma página, sem voltar ao primeiro passo', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   await page.request.post('/api/v1/accounts', {
     data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
@@ -126,7 +102,7 @@ async function uploadSyntheticCsv(page: Page) {
 }
 
 test('um CSV sem layout reconhecido pede o mapeamento das colunas', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   await page.request.post('/api/v1/accounts', {
     data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
@@ -140,7 +116,7 @@ test('um CSV sem layout reconhecido pede o mapeamento das colunas', async ({ pag
 });
 
 test('o mapeamento leva à pré-visualização e Recomeçar volta ao primeiro passo', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   await page.request.post('/api/v1/accounts', {
     data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });

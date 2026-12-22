@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
+import { loginAs, registerAccount } from './auth.helper';
 
 // Screen test: Dashboard (DashboardPage, /).
 // Starts from an empty development database. The first user is created through
@@ -19,29 +20,8 @@ test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
 
-async function login(page: Page) {
-  await page.goto('/');
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
-    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
-  ]);
-}
-
 test('sem contas, o dashboard diz como começar', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
-  await page.getByLabel('O seu nome').fill(ACCOUNT.name);
-  await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
-    page.getByRole('button', { name: 'Criar conta' }).click(),
-  ]);
+  await registerAccount(page, ACCOUNT);
 
   await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/dashboard/summary') && r.ok()), page.goto('/')]);
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
@@ -50,7 +30,7 @@ test('sem contas, o dashboard diz como começar', async ({ page }) => {
 });
 
 test('uma falha ao carregar o resumo é dita, não mostra um ecrã vazio', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   await page.route('**/api/v1/dashboard/summary*', (route) =>
     route.fulfill({
       status: 500,
@@ -64,7 +44,7 @@ test('uma falha ao carregar o resumo é dita, não mostra um ecrã vazio', async
 });
 
 test('com uma conta, o dashboard deixa de pedir para criar conta', async ({ page }) => {
-  await login(page);
+  await loginAs(page, ACCOUNT);
   // Create a current account through the API the page itself uses; the session cookie is shared.
   const created = await page.request.post('/api/v1/accounts', {
     data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
