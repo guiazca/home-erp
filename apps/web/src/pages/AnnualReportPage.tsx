@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, type AnnualReport, type Me } from '../lib/api';
+import { api, type Account, type AnnualReport, type Category, type Me } from '../lib/api';
 import { formatDate, formatMoney, formatRate, todayIso } from '../lib/format';
-import { Alert, EmptyState, Loading, StatCard, TextField } from '../ui';
+import { Alert, EmptyState, Loading, SelectField, StatCard, TextField } from '../ui';
 
 /**
  * Relatório anual. Totais por moeda original (sempre completos) e, à parte, o
@@ -18,10 +18,22 @@ export function AnnualReportPage({ me }: { me: Me }) {
   // Free-text draft so intermediate values ("", "2", "202") can be typed; the report year
   // only changes once the draft is a valid year.
   const [draft, setDraft] = useState(String(year));
+  const [account, setAccount] = useState('');
+  const [category, setCategory] = useState('');
+  const [currency, setCurrency] = useState('');
+  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts') });
+  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
+  // Same views as the monthly report; without them it is the whole year.
+  const views = new URLSearchParams({ year: String(year) });
+  if (account) views.set('accountId', account);
+  if (category) views.set('categoryId', category);
+  if (currency) views.set('currency', currency);
   const { data, isLoading, isError } = useQuery<AnnualReport>({
-    queryKey: ['report-annual', year],
-    queryFn: () => api.get<AnnualReport>(`/reports/annual?year=${year}`),
+    queryKey: ['report-annual', year, account, category, currency],
+    queryFn: () => api.get<AnnualReport>(`/reports/annual?${views.toString()}`),
   });
+  // Currencies offered: the household's own, the base currency included.
+  const currencies = [...new Set([me.household.baseCurrency, ...(accounts.data ?? []).map((a) => a.currency)])].sort();
   const base = (v: string) => formatMoney(v, data?.baseCurrency ?? me.household.baseCurrency, locale);
 
   return (
@@ -31,6 +43,30 @@ export function AnnualReportPage({ me }: { me: Me }) {
       </div>
       <div className="card">
         <div className="annual-year">
+          <SelectField label={t('account')} value={account} onChange={setAccount}>
+            <option value="">{t('allAccounts')}</option>
+            {(accounts.data ?? []).map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField label={t('category')} value={category} onChange={setCategory}>
+            <option value="">{t('allCategories')}</option>
+            {(categories.data ?? []).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.path}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField label={t('currency')} value={currency} onChange={setCurrency}>
+            <option value="">{t('allCurrencies')}</option>
+            {currencies.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </SelectField>
           <TextField
             label={t('year')}
             type="number"
@@ -46,7 +82,7 @@ export function AnnualReportPage({ me }: { me: Me }) {
           />
         </div>
         <div className="row annual-actions">
-          <a className="button" href={`/api/v1/reports/export/annual?year=${year}`} download>
+          <a className="button" href={`/api/v1/reports/export/annual?${views.toString()}`} download>
             {t('downloadCsv')}
           </a>
         </div>

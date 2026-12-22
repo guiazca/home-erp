@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ApiError, api, type Me, type Transaction } from '../lib/api';
+import { ApiError, api, type Account, type Category, type Me, type Transaction } from '../lib/api';
+import type { ContractItem } from '../lib/contracts';
 import {
   SOURCE_LABELS,
   STATUS_LABELS,
@@ -35,11 +36,12 @@ export function CalendarPage({ me }: { me: Me }) {
   const { t } = useTranslation('calendar');
   const locale = me.household.locale;
   const [month, setMonth] = useState(todayIso().slice(0, 7));
-  const [filters, setFilters] = useState({ personId: '', source: '', status: '', currency: '' });
+  const [filters, setFilters] = useState({ personId: '', accountId: '', source: '', status: '', currency: '' });
   const [selected, setSelected] = useState<CalendarEvent | null>(null);
   /** An event id, or 'new'. */
   const [editing, setEditing] = useState<string | null>(null);
   const people = usePeople();
+  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts') });
 
   const query = (from: string, to: string) => {
     const params = new URLSearchParams({ from, to });
@@ -111,6 +113,14 @@ export function CalendarPage({ me }: { me: Me }) {
 
       <div className="card form-row" role="group" aria-label={t('filters.label')}>
         <PersonSelect label={t('filters.person')} value={filters.personId} onChange={set('personId')} emptyLabel={t('filters.allPeople')} />
+        <SelectField label={t('filters.account')} value={filters.accountId} onChange={set('accountId')}>
+          <option value="">{t('filters.allAccounts')}</option>
+          {(accounts.data ?? []).map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+        </SelectField>
         <SelectField label={t('filters.type')} value={filters.source} onChange={set('source')}>
           <option value="">{t('filters.all')}</option>
           {Object.entries(SOURCE_LABELS).map(([value, label]) => (
@@ -135,6 +145,8 @@ export function CalendarPage({ me }: { me: Me }) {
           placeholder={t('filters.allCurrencies')}
         />
       </div>
+
+      <ProjectionSection locale={locale} month={month} personId={filters.personId} accountId={filters.accountId} />
 
       {selected && (
         <EventDetail
@@ -632,5 +644,89 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
         </p>
       )}
     </FormCard>
+  );
+}
+
+interface ProjectionRowView {
+  month: string;
+  currency: string;
+  personId: string | null;
+  accountId: string | null;
+  categoryId: string | null;
+  contractId: string | null;
+  planned: string;
+  committed: string;
+  realized: string;
+  withoutAmount: number;
+  forecastCount: number;
+}
+
+/**
+ * Commitments of the next twelve months (issue #2), read from the server's projection.
+ * Each currency is its own row group; amounts are never added across currencies.
+ */
+function ProjectionSection({ locale, month, personId, accountId }: { locale: string; month: string; personId: string; accountId: string }) {
+  const { t } = useTranslation('calendar');
+  const people = usePeople();
+  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts') });
+  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
+  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/contracts') });
+  const from = monthRange(month).from;
+  const to = monthRange(shiftMonth(month, 11)).to;
+  const params = new URLSearchParams({ from, to });
+  if (personId) params.set('personId', personId);
+  if (accountId) params.set('accountId', accountId);
+  const projection = useQuery<{ rows: ProjectionRowView[] }>({
+    queryKey: ['calendar', 'projection', from, to, personId, accountId],
+    queryFn: () => api.get<{ rows: ProjectionRowView[] }>(`/calendar/projection?${params.toString()}`),
+  });
+  const name = (list: { id: string; name: string }[] | undefined, id: string | null) =>
+    id === null ? '—' : (list?.find((x) => x.id === id)?.name ?? '…');
+
+  return (
+    <section className="card" aria-label={t('projection.title')}>
+      <h2 style={{ marginTop: 0 }}>{t('projection.title')}</h2>
+      <p className="small muted">{t('projection.hint')}</p>
+      {projection.isLoading && <p className="empty small">{t('projection.loading')}</p>}
+      {projection.isError && <ErrorAlert error={projection.error} />}
+      {projection.data?.rows?.length === 0 && <p className="empty small">{t('projection.empty')}</p>}
+      {projection.data?.rows && projection.data.rows.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>{t('projection.month')}</th>
+              <th>{t('projection.currency')}</th>
+              <th>{t('projection.person')}</th>
+              <th>{t('projection.account')}</th>
+              <th>{t('projection.category')}</th>
+              <th>{t('projection.contract')}</th>
+              <th>{t('projection.planned')}</th>
+              <th>{t('projection.committed')}</th>
+              <th>{t('projection.realized')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {projection.data.rows.map((r, i) => (
+              <tr key={`${r.month}-${r.currency}-${i}`}>
+                <td>{r.month}</td>
+                <td>{r.currency}</td>
+                <td>{r.personId === null ? t('projection.household') : personName(people.data, r.personId)}</td>
+                <td>{name(accounts.data, r.accountId)}</td>
+                <td>{name(categories.data, r.categoryId)}</td>
+                <td>{name(contracts.data, r.contractId)}</td>
+                <td>{formatMoney(r.planned, r.currency, locale)}</td>
+                <td>
+                  {formatMoney(r.committed, r.currency, locale)}
+                  {r.withoutAmount > 0 && (
+                    <span className="small muted"> · {t('projection.withoutAmount', { count: r.withoutAmount })}</span>
+                  )}
+                </td>
+                <td>{formatMoney(r.realized, r.currency, locale)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }

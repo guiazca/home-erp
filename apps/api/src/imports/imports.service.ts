@@ -32,6 +32,8 @@ import { linkRecord } from './import-linking';
 import { refusalMessage } from '../http/error-catalog';
 import { reason, reasonOfRefusal, reasonText, storeReason, type Reason } from './reason';
 import { cardPaymentsFrom, importCardPayment } from './import-card-payments';
+import { checkStatementFile, type DetectedFormat } from './statement-format';
+import { CONVERTED_MAPPING, extractPdfText, ofxToCsv, pdfTextToCsv, readOfxStatement } from './statement-rows';
 import { buildPreview, getPreview, type DuplicateVerdict, type PreviewLinkCandidate, type PreviewRecord } from './import-preview';
 import {
   MAX_PHYSICAL_LINES,
@@ -73,6 +75,31 @@ export interface ConfirmResult {
   errors: ImportLineError[];
   /** Nothing left to do: the line had already been imported. */
   skippedLines: Array<{ recordId: string; reason: Reason }>;
+}
+
+/**
+ * The CSV an OFX or PDF statement turns into, or null for text that is already CSV.
+ * OFX must declare the account's currency; a PDF has none of its own, so its amounts
+ * take the account's currency and the review shows them before anything is posted.
+ */
+async function convertStatement(
+  format: DetectedFormat,
+  statement: { bytes: Buffer; content: string },
+  accountCurrency: string,
+): Promise<{ content: string } | null> {
+  if (format === 'text' || format === 'binary') return null;
+  if (format === 'ofx') {
+    const ofx = readOfxStatement(statement.content);
+    if (ofx.currency === null) throw new BadRequestException({ messageCode: 'IMPORT_STATEMENT_CURRENCY_MISSING' });
+    if (ofx.currency !== accountCurrency.toUpperCase()) {
+      throw new BadRequestException({
+        messageCode: 'IMPORT_STATEMENT_CURRENCY_MISMATCH',
+        messageParams: { statementCurrency: ofx.currency, accountCurrency },
+      });
+    }
+    return { content: ofxToCsv(ofx) };
+  }
+  return { content: pdfTextToCsv(await extractPdfText(statement.bytes)) };
 }
 
 @Injectable()
@@ -117,15 +144,23 @@ export class ImportsService {
   }> {
     // The bytes are the original file (IMP-021); the text is what they decode to.
     const statement = statementBytes(raw);
-    const input = { ...raw, content: statement.content };
+    const format = checkStatementFile(raw.filename, statement.bytes);
+    // Unrecognised bytes keep the CSV reader's line-by-line refusals (IMP-016); only a known type that disagrees is refused here.
+    if (!format.ok && format.code !== 'IMPORT_FORMAT_UNRECOGNISED') {
+      throw new BadRequestException({ messageCode: format.code, messageParams: format.params });
+    }
+    const detected: DetectedFormat = format.ok ? format.format : 'text';
     const account = await this.prisma.financialAccount.findFirst({
-      where: { id: input.accountId, householdId },
+      where: { id: raw.accountId, householdId },
       select: { id: true, currency: true, status: true, type: true },
     });
     if (!account) throw new NotFoundException({ messageCode: 'IMPORT_ACCOUNT_NOT_FOUND' });
     if (account.status !== 'ACTIVE') {
       throw new BadRequestException({ messageCode: 'IMPORT_ACCOUNT_ARCHIVED' });
     }
+    // OFX and PDF become the CSV the importer reads, with the same review before anything is posted (issue #282).
+    const converted = await convertStatement(detected, statement, account.currency);
+    const input = converted ? { ...raw, content: converted.content, mapping: CONVERTED_MAPPING } : { ...raw, content: statement.content };
 
     assertStorableText(input);
     // Every line is reported back, so their number is bounded too.

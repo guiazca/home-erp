@@ -64,6 +64,28 @@ describe('CalendarPage', () => {
   });
 });
 
+describe('filtering by account or card', () => {
+  it('asks the server for the events of the chosen account or card', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
+    const accounts = [{ id: 'a1', name: 'Cartão Ficticio', currency: 'EUR', status: 'ACTIVE', kind: 'LIABILITY', type: 'CREDIT_CARD' }];
+    const calls = mockApi({
+      'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
+      'GET /calendar?from=2025-12-21&to=2027-01-25': { body: response },
+      'GET /calendar?from=2026-11-01&to=2026-11-30&accountId=a1': { body: { ...response, events: [] } },
+      'GET /calendar?from=2025-12-21&to=2027-01-25&accountId=a1': { body: { ...response, events: [] } },
+      'GET /people': { body: [] },
+      'GET /accounts': { body: accounts },
+    });
+    renderWithClient(<CalendarPage me={ME} />);
+
+    await screen.findByRole('option', { name: 'Cartão Ficticio' });
+    fireEvent.change(screen.getByLabelText('Conta ou cartão'), { target: { value: 'a1' } });
+
+    await waitFor(() => expect(calls.some((c) => c.path.includes('accountId=a1'))).toBe(true));
+  });
+});
+
 describe('removing a manual event (#281)', () => {
   const routesFor = (extra: Record<string, unknown>) => ({
     'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
@@ -209,5 +231,46 @@ describe('an expected charge offers matching only to people who may write (#152)
     await screen.findByText('Ir para a origem');
     expect(screen.queryByLabelText('Já foi pago? Escolha o movimento')).toBeNull();
     expect(screen.queryByText(/writable &&/)).toBeNull();
+  });
+});
+
+describe('the twelve-month projection (issue #2)', () => {
+  it('shows the commitments per month and currency, without adding currencies together', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
+    const projection = {
+      rows: [
+        {
+          month: '2026-11',
+          currency: 'EUR',
+          personId: null,
+          accountId: 'a1',
+          categoryId: null,
+          contractId: null,
+          planned: '120.000000',
+          committed: '120.000000',
+          realized: '0.000000',
+          withoutAmount: 1,
+          forecastCount: 2,
+        },
+      ],
+    };
+    mockApi({
+      'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
+      'GET /calendar?from=2025-12-21&to=2027-01-25': { body: response },
+      'GET /calendar/projection?from=2026-11-01&to=2027-10-31': { body: projection },
+      'GET /people': { body: [] },
+      'GET /accounts': {
+        body: [{ id: 'a1', name: 'Cartão Ficticio', currency: 'EUR', status: 'ACTIVE', kind: 'LIABILITY', type: 'CREDIT_CARD' }],
+      },
+      'GET /categories/flat': { body: [] },
+      'GET /contracts': { body: [] },
+    });
+    renderWithClient(<CalendarPage me={ME} />);
+
+    const section = await screen.findByRole('region', { name: 'Compromissos dos próximos 12 meses' });
+    expect(await within(section).findByRole('cell', { name: 'Cartão Ficticio' })).toBeTruthy();
+    expect(within(section).getByRole('cell', { name: '2026-11' })).toBeTruthy();
+    expect(within(section).getByText(/1 sem valor/)).toBeTruthy();
   });
 });
