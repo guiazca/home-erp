@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildConsolidatedReport, restrictToOwner, type ReportTransaction } from './consolidated-report';
+import {
+  buildConsolidatedReport,
+  restrictToAccount,
+  restrictToCategory,
+  restrictToCurrency,
+  restrictToOwner,
+  type ReportTransaction,
+} from './consolidated-report';
 import { ReportsService } from './reports.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -369,5 +376,105 @@ describe('person view of a transfer fee between two holders (FIN-002)', () => {
     expect(buildConsolidatedReport([transfer], 'EUR').expensesByPerson).toEqual(expected);
     expect(buildConsolidatedReport(restrictToOwner([transfer], ALICE), 'EUR').expensesByPerson).toEqual(expected);
     expect(restrictToOwner([transfer], BOB)).toEqual([]);
+  });
+});
+
+describe('monthly report views: account, category and currency (issue #7)', () => {
+  const pay = (accountId: string, amount: string, currency = 'EUR') => ({
+    accountId,
+    accountOwnerId: null,
+    categoryId: null,
+    categoryName: null,
+    amount,
+    currency,
+    baseAmount: null,
+  });
+  const reported = (categoryId: string, amount: string, currency = 'EUR') => ({
+    accountId: null,
+    accountOwnerId: null,
+    categoryId,
+    categoryName: categoryId,
+    amount,
+    currency,
+    baseAmount: null,
+  });
+
+  it('a mixed payment keeps only the share paid from the chosen account', () => {
+    const mixed: ReportTransaction = {
+      kind: 'EXPENSE',
+      status: 'CLEARED',
+      postings: [pay('acc-a', '-10'), pay('acc-b', '-20'), reported('c1', '30')],
+    };
+    const share = buildConsolidatedReport(restrictToAccount([mixed], 'acc-a'), 'EUR');
+    expect(Number(share.expenses)).toBe(10);
+    expect(restrictToAccount([mixed], 'acc-z')).toEqual([]);
+  });
+
+  it('keeps the category and currency views apart and never converts them', () => {
+    const txs: ReportTransaction[] = [
+      { kind: 'EXPENSE', status: 'CLEARED', postings: [pay('acc-a', '-10'), reported('c1', '10')] },
+      { kind: 'EXPENSE', status: 'CLEARED', postings: [pay('acc-b', '-30'), reported('c2', '30')] },
+      { kind: 'EXPENSE', status: 'CLEARED', postings: [pay('acc-a', '-50', 'BRL'), reported('c1', '50', 'BRL')] },
+    ];
+    expect(Number(buildConsolidatedReport(restrictToCategory(txs, 'c2'), 'EUR').expenses)).toBe(30);
+    const brl = buildConsolidatedReport(restrictToCurrency(txs, 'BRL'), 'EUR');
+    expect(brl.byCurrency.map((c) => c.currency)).toEqual(['BRL']);
+    expect(Number(brl.expenses)).toBe(0);
+  });
+});
+
+describe('ReportsService account, category and currency filters (issue #7)', () => {
+  const posting = (accountId: string | null, owner: string | null, categoryId: string | null, amount: string, currency = 'EUR') => ({
+    accountId,
+    categoryId,
+    amount,
+    currency,
+    baseAmount: null,
+    account: accountId ? { holderPersonId: owner } : null,
+    category: categoryId ? { name: categoryId } : null,
+  });
+  const row = (account: string, category: string, amount: string, currency = 'EUR') => ({
+    id: `t-${account}-${category}-${amount}`,
+    kind: 'EXPENSE',
+    status: 'CLEARED',
+    date: new Date('2026-11-10T00:00:00Z'),
+    postings: [posting(account, null, null, `-${amount}`, currency), posting(null, null, category, amount, currency)],
+  });
+  const prisma = () => ({
+    household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ baseCurrency: 'EUR' })) },
+    refundLink: { findMany: vi.fn(() => Promise.resolve([])) },
+    transaction: {
+      findMany: vi.fn(() => Promise.resolve([row('acc-a', 'c1', '10'), row('acc-b', 'c2', '30'), row('acc-a', 'c1', '50', 'BRL')])),
+    },
+  });
+  const service = (p: unknown) => new ReportsService(p as PrismaService, { forPeriod: () => Promise.resolve([]) } as never);
+  const viewer = { role: 'OWNER', personId: null } as const;
+  const march = new Date('2026-11-15');
+
+  it('narrows the same movements by account, category and currency', async () => {
+    const s = service(prisma());
+    expect(Number((await s.monthly('h', march, viewer)).expenses)).toBe(40);
+    expect(Number((await s.monthly('h', march, viewer, undefined, { accountId: 'acc-a' })).expenses)).toBe(10);
+    expect(Number((await s.monthly('h', march, viewer, undefined, { categoryId: 'c2' })).expenses)).toBe(30);
+    const brl = await s.monthly('h', march, viewer, undefined, { currency: 'BRL' });
+    expect(brl.byCurrency.map((c) => c.currency)).toEqual(['BRL']);
+  });
+
+  it('matches nothing for an account or category that is not in the movements (foreign id)', async () => {
+    const s = service(prisma());
+    const foreign = await s.monthly('h', march, viewer, undefined, { accountId: 'acc-of-another-household' });
+    expect(foreign.byCurrency).toEqual([]);
+    expect(Number(foreign.expenses)).toBe(0);
+  });
+
+  it('the yearly report takes the same views, and a foreign account matches nothing', async () => {
+    const s = service(prisma());
+    const eur = (r: Awaited<ReturnType<ReportsService['annual']>>) => Number(r.byCurrency.find((c) => c.currency === 'EUR')?.expenses ?? 0);
+    expect(eur(await s.annual('h', 2026, viewer))).toBe(40);
+    expect(eur(await s.annual('h', 2026, viewer, { accountId: 'acc-a' }))).toBe(10);
+    expect(eur(await s.annual('h', 2026, viewer, { categoryId: 'c2' }))).toBe(30);
+    const brl = await s.annual('h', 2026, viewer, { currency: 'BRL' });
+    expect(brl.byCurrency.map((c) => c.currency)).toEqual(['BRL']);
+    expect(eur(await s.annual('h', 2026, viewer, { accountId: 'acc-of-another-household' }))).toBe(0);
   });
 });

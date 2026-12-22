@@ -182,3 +182,26 @@ describe('relatório mensal: pessoas', () => {
     expect(screen.queryByRole('heading', { level: 3, name: 'BRL' })).toBeNull();
   });
 });
+
+describe('relatório mensal: vistas por conta, categoria e moeda (issue #7)', () => {
+  it('asks the server for the report of the chosen account, category and currency', async () => {
+    const path = `/reports/monthly?month=${MONTH}&accountId=a1&categoryId=c1&currency=BRL`;
+    const calls = mockApi(
+      routes({
+        [`GET ${path}`]: { body: report({ byCurrency: [brl] }) },
+        'GET /accounts': {
+          body: [{ id: 'a1', name: 'Conta Ficticia', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', status: 'ACTIVE' }],
+        },
+        'GET /categories/flat': { body: [{ id: 'c1', name: 'Lazer', path: 'Lazer', type: 'EXPENSE', parentId: null }] },
+      }),
+    );
+    renderWithClient(<ReportPage me={ME} />);
+
+    await screen.findByRole('option', { name: 'Conta Ficticia' });
+    fireEvent.change(screen.getByLabelText('Conta ou cartão'), { target: { value: 'a1' } });
+    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'c1' } });
+    fireEvent.change(screen.getByLabelText('Moeda'), { target: { value: 'BRL' } });
+
+    await waitFor(() => expect(calls.some((c) => c.path === path)).toBe(true));
+  });
+});
