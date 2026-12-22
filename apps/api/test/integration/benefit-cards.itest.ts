@@ -586,6 +586,39 @@ describe('issue #288: confirming or rejecting a bank source (ADR-0017)', () => {
     ).resolves.toEqual(expect.objectContaining({ status: 'CONFIRMED' }));
   });
 
+  it('re-checks the suggestion under lock: a movement edited meanwhile cannot be confirmed', async () => {
+    const H = await makeHousehold(prisma, 'BEN-LINK-5');
+    const id = await card(H.householdId);
+    const bankId = await bank(H.householdId);
+    const { topUpId, bankTransactionId } = await selfFunded(H.householdId, id, bankId);
+
+    // An edit changes the bank outflow to 170 (no longer the top-up's amount) and holds the lock until released.
+    let started!: () => void;
+    let release!: () => void;
+    const startedP = new Promise<void>((r) => (started = r));
+    const releaseP = new Promise<void>((r) => (release = r));
+    const outflow = await prisma.posting.findFirstOrThrow({
+      where: { transactionId: bankTransactionId, amount: { lt: 0 } },
+      select: { id: true },
+    });
+    const edit = prisma.$transaction(async (tx) => {
+      await tx.transaction.update({ where: { id: bankTransactionId }, data: { description: 'Editada' } });
+      await tx.posting.update({ where: { id: outflow.id }, data: { amount: '-170' } });
+      started();
+      await releaseP;
+    });
+    await startedP;
+
+    // The decision starts while the edit is open. It must wait for the lock, then see the cancellation.
+    const decision = benefits.decideTopUpLink(H.householdId, id, { topUpId, bankTransactionId, decision: 'CONFIRMED' }, decider);
+    await new Promise((r) => setTimeout(r, 200));
+    release();
+    await edit;
+
+    await expect(decision).rejects.toBeInstanceOf(BadRequestException);
+    expect(await prisma.benefitTopUpLink.count({ where: { householdId: H.householdId } })).toBe(0);
+  });
+
   it('never links across households, and hides bank movements the viewer cannot see (ADR-0046)', async () => {
     const A = await makeHousehold(prisma, 'BEN-LINK-4A');
     const B = await makeHousehold(prisma, 'BEN-LINK-4B');

@@ -37,9 +37,9 @@ exato e até 3 dias de diferença (`TOP_UP_MATCH_WINDOW_DAYS`). Duas situações
 das contas que o utilizador pode ver ([ADR-0046](../decisions/ADR-0046-visibilidade-contas-cartoes-por-titular.md)).
 Um carregamento do empregador sem movimento bancário devolve lista vazia, o caso normal.
 
-**Decisão de uma pessoa.** `POST /:id/top-up-links` com `{ topUpId, bankTransactionId,
+**Decisão de uma pessoa.** No ecrã `/beneficios`, a secção «Origem dos carregamentos» de cada cartão mostra as sugestões e permite confirmar ou rejeitar. Por baixo, `POST /:id/top-up-links` com `{ topUpId, bankTransactionId,
 decision: CONFIRMED | REJECTED }` regista a origem escolhida na tabela
-`benefit_top_up_links`. Só aceita um par que as sugestões atuais produzam. Não cria,
+`benefit_top_up_links`. Só aceita um par que as sugestões produzam no momento da gravação, com as linhas bloqueadas, para que uma edição concorrente não deixe passar uma sugestão que já não existe. Não cria,
 altera nem apaga transações e não muda saldos. Repetir a mesma decisão não duplica.
 Um carregamento e uma transferência têm no máximo uma ligação confirmada; para
 mudar, rejeite primeiro. Cada decisão gera um evento de auditoria
