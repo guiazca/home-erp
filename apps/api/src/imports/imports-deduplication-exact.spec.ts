@@ -98,9 +98,13 @@ describe('TRC-013 (D9): Exact duplicate handling', () => {
 
   describe('confirmation behavior (integration level)', () => {
     it('automatically discards exact duplicates without throwing exceptions', () => {
-      // IMPLEMENTED: exact duplicates now silently discard (return false from transaction)
-      // instead of throwing AlreadyOnAccount exception
-      expect(true).toBe(true);
+      // Exact duplicates are discarded without asking for a declaration: the line is not
+      // accepted, and no doubt (the D9 declaration request) is raised for it.
+      const judge = duplicateRule([line('a', 1)], [copy('x')]);
+      const result = judge('a');
+
+      expect(result.accepted).toBe(false);
+      expect(result.doubt).toBeNull();
     });
 
     it.todo('should still require declaration when line is similar (D9) but not exact duplicate');
