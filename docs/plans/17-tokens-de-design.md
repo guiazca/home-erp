@@ -25,7 +25,7 @@ Fonte única: `apps/web/src/styles.css`.
 | Sombra | `--shadow-sm`, `--shadow-md` | **0 usos** | Declaradas e não usadas |
 | Foco | Sem token. `:focus-visible` com contorno de 2px em `--color-accent` e desfasamento de 2px | 1 regra | Valores fixos na regra |
 | Breakpoints | Nenhum token | 5 valores distintos: 380, 600, 700, 820 e 1200 px | Sem nomes; 600 e 700 quase iguais |
-| Iconografia | Nenhum | Sem biblioteca de ícones, sem `<svg>` e sem emoji em `apps/web/src` | Ver P10 |
+| Iconografia | Nenhum | Sem biblioteca de ícones. Um único `<svg>`, o símbolo da marca em `BrandLogo` (desde 20/12) | Ver P10 |
 
 **Tema.** O tema escuro é automático: `@media (prefers-color-scheme: dark)` com
 `:root:not([data-theme='light'])`. Não existe seletor `[data-theme='dark']`,
@@ -60,7 +60,7 @@ texto sobre `surface-raised` nem componentes não textuais (critério 1.4.11, 3:
 | P7 | Contraste testado só para texto | Bordas, foco e estados podem falhar sem aviso |
 | P8 | Tema escuro só automático | Sem forma de forçar o escuro ou o claro |
 | P9 | Sem tokens para altura de linha, anel de foco, sobreposição, largura máxima de conteúdo, espessura de borda | Valores repetidos ou fixos |
-| P10 | Iconografia inexistente | Sem decisão; qualquer ícone novo traria dependência |
+| P10 | Sem biblioteca de ícones (um `<svg>` de marca, desde 20/12) | Sem decisão; qualquer ícone novo traria dependência |
 
 ## 3. Organização dos tokens
 
