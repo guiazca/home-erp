@@ -3,6 +3,7 @@ import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
+import { findCategoryId } from './seed.helper';
 
 // Screen test: Cartões alimentação (BenefitCardsPage).
 // Starts from an empty development database. The first user is created through
@@ -25,11 +26,12 @@ test.beforeAll(() => {
 });
 
 /** Creates a benefit card through the API the screen uses; the starting state only. */
-async function seedCard(page: Page, name: string, openingBalance = '0.00'): Promise<void> {
+async function seedCard(page: Page, name: string, openingBalance = '0.00'): Promise<string> {
   const response = await page.request.post('/api/v1/benefit-cards', {
     data: { name, currency: 'EUR', country: 'PT', openingBalance, openingBalanceDate: new Date().toISOString().slice(0, 10) },
   });
   expect(response.ok()).toBeTruthy();
+  return ((await response.json()) as { id: string }).id;
 }
 
 /** The card row of the list, found by the name shown on its button. */
@@ -204,4 +206,135 @@ test('confirmar a compra acima do saldo regista-a e o saldo fica negativo', asyn
   ]);
   await expect(page.getByRole('row').filter({ hasText: 'Compra confirmada' }).first()).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'Cartão a ficar negativo' }).first()).toContainText(/-15,00/);
+});
+
+test.describe('movimentos de um cartão', () => {
+  /** Opens a card from the list, through the screen, and returns its detail region. */
+  async function openCard(page: Page, name: string) {
+    await cardButton(page, name).click();
+    const detail = page.getByRole('region', { name: `Detalhe de ${name}` });
+    await expect(detail).toBeVisible();
+    return detail;
+  }
+
+  test('uma compra desconta o saldo do cartão', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await seedCard(page, 'Cartão para compras', '100.00');
+    const categoryId = await findCategoryId(page, 'Supermercado');
+    await goToScreen(page, 'Cartões alimentação');
+    await openCard(page, 'Cartão para compras');
+
+    await page.getByRole('button', { name: 'Registar compra', exact: true }).click();
+    await page.getByLabel('Total da compra (EUR)', { exact: true }).fill('30,00');
+    await page.getByLabel('Descrição', { exact: true }).fill('Compra sintética');
+    await page.getByLabel('Categoria', { exact: true }).selectOption(categoryId);
+    await Promise.all([
+      page.waitForResponse((r) => /\/api\/v1\/benefit-cards\/[^/]+\/purchases$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+      page.getByRole('button', { name: 'Registar compra', exact: true }).last().click(),
+    ]);
+    await expect(page.getByRole('row').filter({ hasText: 'Compra sintética' }).first()).toContainText(/30,00/);
+    await expect(page.getByRole('row').filter({ hasText: 'Cartão para compras' }).first()).toContainText(/70,00/);
+  });
+
+  test('uma compra acima do saldo pede confirmação, e «Voltar» não a regista', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await seedCard(page, 'Cartão sem saldo', '10.00');
+    const categoryId = await findCategoryId(page, 'Supermercado');
+    await goToScreen(page, 'Cartões alimentação');
+    await openCard(page, 'Cartão sem saldo');
+
+    await page.getByRole('button', { name: 'Registar compra', exact: true }).click();
+    await page.getByLabel('Total da compra (EUR)', { exact: true }).fill('25,00');
+    await page.getByLabel('Descrição', { exact: true }).fill('Compra que deixa negativo');
+    await page.getByLabel('Categoria', { exact: true }).selectOption(categoryId);
+    await page.getByRole('button', { name: 'Registar compra', exact: true }).last().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Esta compra deixa o saldo negativo', { exact: true })).toBeVisible();
+    await expect(dialog.getByText(/-15,00/)).toBeVisible();
+    await dialog.getByRole('button', { name: 'Voltar', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('row').filter({ hasText: 'Compra que deixa negativo' })).toHaveCount(0);
+    await expect(page.getByRole('row').filter({ hasText: 'Cartão sem saldo' }).first()).toContainText(/10,00/);
+  });
+
+  // Known defect, found while writing this test: after «Registar mesmo assim» the purchase is not sent
+  // (no POST reaches the API), the dialog closes and the form disappears. The nested <form> of the
+  // confirmation dialog inside the purchase form is the likely cause (React reports the nesting).
+  // Kept as a fixme so the suite reports it without hiding it; remove the fixme when it is fixed.
+  test.fixme('confirmar a compra acima do saldo regista-a e o saldo fica negativo', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await seedCard(page, 'Cartão a ficar negativo', '10.00');
+    const categoryId = await findCategoryId(page, 'Supermercado');
+    await goToScreen(page, 'Cartões alimentação');
+    await openCard(page, 'Cartão a ficar negativo');
+    await page.getByRole('button', { name: 'Registar compra', exact: true }).click();
+    await page.getByLabel('Total da compra (EUR)', { exact: true }).fill('25,00');
+    await page.getByLabel('Descrição', { exact: true }).fill('Compra confirmada');
+    await page.getByLabel('Categoria', { exact: true }).selectOption(categoryId);
+    await page.getByRole('button', { name: 'Registar compra', exact: true }).last().click();
+    await Promise.all([
+      page.waitForResponse((r) => /\/api\/v1\/benefit-cards\/[^/]+\/purchases$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+      page.getByRole('dialog').getByRole('button', { name: 'Registar mesmo assim', exact: true }).click(),
+    ]);
+    await expect(page.getByRole('row').filter({ hasText: 'Cartão a ficar negativo' }).first()).toContainText(/-15,00/);
+  });
+
+  test('uma compra pode ser estornada; o estorno devolve o saldo ao cartão', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    const cardId = await seedCard(page, 'Cartão para estorno', '50.00');
+    const categoryId = await findCategoryId(page, 'Supermercado');
+    const created = await page.request.post(`/api/v1/benefit-cards/${cardId}/purchases`, {
+      data: { amount: '20.00', date: new Date().toISOString().slice(0, 10), description: 'Compra a estornar', categoryId, idempotencyKey: `estorno-${Date.now()}` },
+    });
+    expect(created.ok(), `purchase seed: ${created.status()} ${await created.text()}`).toBeTruthy();
+
+    await goToScreen(page, 'Cartões alimentação');
+    await openCard(page, 'Cartão para estorno');
+    await page.getByRole('button', { name: 'Estornar', exact: true }).first().click();
+    await expect(page.getByRole('heading', { name: 'Estorno de «Compra a estornar»', exact: true })).toBeVisible();
+    await page.getByLabel('Valor (EUR)', { exact: true }).fill('20,00');
+    await Promise.all([
+      page.waitForResponse((r) => /\/purchases\/[^/]+\/reversals$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+      page.getByRole('button', { name: 'Registar estorno', exact: true }).click(),
+    ]);
+    await expect(page.getByText('Estorno', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: 'Cartão para estorno' }).first()).toContainText(/50,00/);
+  });
+
+  test('anular um movimento pede um motivo e deixa-o como anulado no histórico', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    const cardId = await seedCard(page, 'Cartão para anular', '40.00');
+    const categoryId = await findCategoryId(page, 'Supermercado');
+    const created = await page.request.post(`/api/v1/benefit-cards/${cardId}/purchases`, {
+      data: { amount: '10.00', date: new Date().toISOString().slice(0, 10), description: 'Compra por engano', categoryId, idempotencyKey: `anular-${Date.now()}` },
+    });
+    expect(created.ok(), `purchase seed: ${created.status()} ${await created.text()}`).toBeTruthy();
+
+    await goToScreen(page, 'Cartões alimentação');
+    await openCard(page, 'Cartão para anular');
+    await page.getByRole('button', { name: 'Anular', exact: true }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Anular este movimento?', { exact: true })).toBeVisible();
+    await dialog.getByLabel('Motivo', { exact: true }).fill('Registo feito por engano');
+    await Promise.all([
+      page.waitForResponse((r) => /\/api\/v1\/transactions\/[^/]+$/.test(r.url()) && r.request().method() === 'DELETE' && r.ok()),
+      dialog.getByRole('button', { name: 'Anular movimento', exact: true }).click(),
+    ]);
+    await expect(page.getByText('Anulado', { exact: true })).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: 'Cartão para anular' }).first()).toContainText(/40,00/);
+  });
+
+  test('o nome de um cartão muda pelo formulário de edição', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await seedCard(page, 'Cartão a renomear', '5.00');
+    await goToScreen(page, 'Cartões alimentação');
+    await openCard(page, 'Cartão a renomear');
+    await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
+    await page.getByLabel('Nome', { exact: true }).fill('Cartão renomeado');
+    await Promise.all([
+      page.waitForResponse((r) => /\/api\/v1\/benefit-cards\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+      page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+    ]);
+    await expect(page.getByRole('button', { name: /Cartão renomeado/ }).first()).toBeVisible();
+  });
 });
