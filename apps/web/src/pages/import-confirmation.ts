@@ -36,6 +36,11 @@ export async function finishConfirmation(
     status = await fetchStatus(`/imports/${batchId}/confirmation`);
   }
   if (status.state === 'DONE' && status.result) return status.result;
-  const problem = { type: 'about:blank', title: 'Confirmação', status: 504, messageCode: status.error ?? 'IMPORT_CONFIRMATION_FAILED' };
+  const problem = {
+    type: 'about:blank',
+    title: 'Import confirmation',
+    status: 504,
+    messageCode: status.error ?? 'IMPORT_CONFIRMATION_FAILED',
+  };
   throw new ApiError(problem, 504);
 }
