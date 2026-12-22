@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
+import { loginAs } from './auth.helper';
 
 // Screen test: Transações → formulários de despesa e de receita (ExpenseForm, IncomeForm, FormShell).
 // Starts from an empty development database. The first user is created through
@@ -25,20 +26,10 @@ test.beforeAll(() => {
   accountCreated = false;
 });
 
-async function login(page: Page) {
-  await page.goto('/');
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
-    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
-  ]);
-}
-
 async function registerAndOpenTransactions(page: Page) {
   // The account is created once per file: registering the same email again gets 409.
   if (accountCreated) {
-    await login(page);
+    await loginAs(page, ACCOUNT);
   } else {
     await page.goto('/');
     await page.getByRole('button', { name: 'Criar', exact: true }).click();

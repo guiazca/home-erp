@@ -26,7 +26,7 @@ test.beforeAll(() => {
 
 async function registerAndLogin(page: Page) {
   // The account is created once per file: registering the same email again gets 409.
-  if (accountCreated) return login(page);
+  if (accountCreated) return loginAs(page, ACCOUNT);
   await page.goto('/');
   await page.getByRole('button', { name: 'Criar', exact: true }).click();
   await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
