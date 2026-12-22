@@ -45,9 +45,27 @@ describe('concurrent changes of category (CON-012)', () => {
       await prisma.category.create({ data: { id, householdId: h, name, type: 'EXPENSE' } });
       others.push(id);
     }
-    const accountId = (await accounts.create(h, { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000', openingBalanceDate: day('2026-01-01') })).id;
+    const accountId = (
+      await accounts.create(h, {
+        name: 'Banco',
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency: 'EUR',
+        openingBalance: '1000',
+        openingBalanceDate: day('2026-01-01'),
+      })
+    ).id;
     const movement = async () =>
-      (await transactions.createExpense(h, { accountId, categoryId: H.expenseCategoryId, amount: '1.00', currency: 'EUR', date: day('2026-11-20'), description: 'x' })).id;
+      (
+        await transactions.createExpense(h, {
+          accountId,
+          categoryId: H.expenseCategoryId,
+          amount: '1.00',
+          currency: 'EUR',
+          date: day('2026-11-20'),
+          description: 'x',
+        })
+      ).id;
     return { h, others, movement };
   }
 
@@ -89,10 +107,7 @@ describe('concurrent changes of category (CON-012)', () => {
     const w = await world();
     for (let round = 0; round < ROUNDS; round++) {
       const id = await w.movement();
-      const results = await Promise.allSettled([
-        transactions.recategorize(w.h, id, w.others[0]!),
-        transactions.cancel(w.h, id, 'engano'),
-      ]);
+      const results = await Promise.allSettled([transactions.recategorize(w.h, id, w.others[0]!), transactions.cancel(w.h, id, 'engano')]);
       expect(results.map((r) => r.status)).toEqual(['fulfilled', 'fulfilled']);
     }
   });
@@ -133,33 +148,61 @@ describe('every write records an event with its author (CON-013)', () => {
 
     async function expectEvent<T>(action: string, entityType: string, write: () => Promise<T>) {
       const { result, events } = await added(h, write);
-      expect(events.map((e) => [e.action, e.entityType, e.actorId]), action).toEqual([[action, entityType, auth.userId]]);
+      expect(
+        events.map((e) => [e.action, e.entityType, e.actorId]),
+        action,
+      ).toEqual([[action, entityType, auth.userId]]);
       return { result, event: events[0]! };
     }
 
-    const category = (await expectEvent('category.created', 'Category', () => categories.create(h, auth, { name: 'Nova', type: 'EXPENSE' }))).result;
+    const category = (
+      await expectEvent('category.created', 'Category', () => categories.create(h, auth, { name: 'Nova', type: 'EXPENSE' }))
+    ).result;
     await expectEvent('category.updated', 'Category', () => categories.update(h, auth, category.id, { name: 'Outra' }));
     await expectEvent('category.archived', 'Category', () => categories.update(h, auth, category.id, { isArchived: true }));
     await expectEvent('category.reactivated', 'Category', () => categories.update(h, auth, category.id, { isArchived: false }));
 
     await expectEvent('recurring.created', 'RecurringRule', () =>
-      recurring.create(h, auth, { name: 'Renda', currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-12-01', expectedAmount: '10.00' }));
+      recurring.create(h, auth, { name: 'Renda', currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-12-01', expectedAmount: '10.00' }),
+    );
 
     await expectEvent('exchange_rate.created', 'ReportingRate', () =>
-      rates.create(h, auth, { fromCurrency: 'EUR', toCurrency: 'BRL', rate: '6.0', referenceDate: '2026-02-02', source: 'fonte sintetica' }));
+      rates.create(h, auth, {
+        fromCurrency: 'EUR',
+        toCurrency: 'BRL',
+        rate: '6.0',
+        referenceDate: '2026-02-02',
+        source: 'fonte sintetica',
+      }),
+    );
 
     const provider = (await expectEvent('provider.created', 'Provider', () => providers.create(h, auth, { name: 'Fornecedor' }))).result;
     await expectEvent('provider.updated', 'Provider', () => providers.update(h, auth, provider.id, { notes: 'nota' }));
 
-    const contract = (await expectEvent('contract.created', 'Contract', () =>
-      contracts.create(h, auth, { providerId: provider.id, name: 'Contrato', currency: 'EUR', startDate: '2026-01-01' }))).result;
+    const contract = (
+      await expectEvent('contract.created', 'Contract', () =>
+        contracts.create(h, auth, { providerId: provider.id, name: 'Contrato', currency: 'EUR', startDate: '2026-01-01' }),
+      )
+    ).result;
     expect(contract.id).toBeDefined();
 
     await expectEvent('bill.created', 'Bill', () =>
-      bills.create(h, auth, { providerId: provider.id, currency: 'EUR', totalAmount: '40.00', periodStart: '2026-10-01', periodEnd: '2026-10-31', issueDate: '2026-11-01', dueDate: '2026-11-10' }));
+      bills.create(h, auth, {
+        providerId: provider.id,
+        currency: 'EUR',
+        totalAmount: '40.00',
+        periodStart: '2026-10-01',
+        periodEnd: '2026-10-31',
+        issueDate: '2026-11-01',
+        dueDate: '2026-11-10',
+      }),
+    );
 
-    const rule = (await expectEvent('categorization_rule.created', 'CategorizationRule', () =>
-      rules.create(h, auth, { pattern: 'padaria', categoryId: H.expenseCategoryId }))).result;
+    const rule = (
+      await expectEvent('categorization_rule.created', 'CategorizationRule', () =>
+        rules.create(h, auth, { pattern: 'padaria', categoryId: H.expenseCategoryId }),
+      )
+    ).result;
     await expectEvent('categorization_rule.updated', 'CategorizationRule', () => rules.update(h, auth, rule.id, { priority: 5 }));
     await expectEvent('categorization_rule.deleted', 'CategorizationRule', () => rules.remove(h, auth, rule.id));
 
@@ -185,7 +228,9 @@ describe('every write records an event with its author (CON-013)', () => {
     for (let round = 0; round < ROUNDS; round++) {
       const { id } = await categories.create(H.householdId, auth, { name: `c${round}`, type: 'EXPENSE' });
       await Promise.all([0, 1].map(() => categories.update(H.householdId, auth, id, { isArchived: true })));
-      const actions = (await prisma.auditEvent.findMany({ where: { entityId: id, action: { not: 'category.created' } } })).map((e) => e.action);
+      const actions = (await prisma.auditEvent.findMany({ where: { entityId: id, action: { not: 'category.created' } } })).map(
+        (e) => e.action,
+      );
       expect(actions.sort()).toEqual(['category.archived', 'category.updated']);
     }
   });
@@ -197,14 +242,18 @@ describe('accounts and cards record author (CON-013 coverage)', () => {
     const auth = { userId: newId(), householdId: H.householdId } as AuthenticatedContext;
 
     // Create account with author
-    const account = await accounts.create(H.householdId, {
-      name: 'Test Account',
-      kind: 'ASSET',
-      type: 'CHECKING',
-      currency: 'EUR',
-      openingBalance: '1000',
-      openingBalanceDate: new Date(),
-    }, auth.userId);
+    const account = await accounts.create(
+      H.householdId,
+      {
+        name: 'Test Account',
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency: 'EUR',
+        openingBalance: '1000',
+        openingBalanceDate: new Date(),
+      },
+      auth.userId,
+    );
 
     // Verify created event has author
     let events = await prisma.auditEvent.findMany({

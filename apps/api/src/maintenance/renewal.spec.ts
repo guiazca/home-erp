@@ -28,7 +28,10 @@ describe('the end of a restore', () => {
   // BKP-018: disconnecting a serving client is what broke it.
   it('renews the connections and never disconnects the client', async () => {
     const prisma = { renewConnections: vi.fn().mockResolvedValue(undefined), $disconnect: vi.fn(), $connect: vi.fn() };
-    const providers = Reflect.getMetadata('providers', MaintenanceModule) as Array<{ provide?: unknown; useFactory?: (p: unknown) => MaintenanceService }>;
+    const providers = Reflect.getMetadata('providers', MaintenanceModule) as Array<{
+      provide?: unknown;
+      useFactory?: (p: unknown) => MaintenanceService;
+    }>;
     const factory = providers.find((p) => p.provide === MaintenanceService)!.useFactory!;
     const file = flag();
     const previous = process.env.MAINTENANCE_FILE;

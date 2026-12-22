@@ -106,29 +106,18 @@ export interface StatementCycle {
  * Esta lógica vive no domínio e NUNCA no frontend. Ver secção 11 do estudo
  * financeiro.
  */
-export function resolveStatementCycle(
-  purchaseDate: Date,
-  closingDay: number,
-  dueDay: number,
-): StatementCycle {
+export function resolveStatementCycle(purchaseDate: Date, closingDay: number, dueDay: number): StatementCycle {
   const c = toCivil(purchaseDate);
   const closingThisMonth = resolveDayInMonth(c.year, c.month, closingDay);
 
   // Mês em que a fatura fecha.
-  const closingDate = isSameOrBefore(purchaseDate, closingThisMonth)
-    ? closingThisMonth
-    : addMonths(closingThisMonth, 1);
+  const closingDate = isSameOrBefore(purchaseDate, closingThisMonth) ? closingThisMonth : addMonths(closingThisMonth, 1);
 
   return cycleClosingIn(toCivil(closingDate).year, toCivil(closingDate).month, closingDay, dueDay);
 }
 
 /** Ciclo cuja fatura FECHA no mês indicado (ano e mês civis). */
-export function cycleClosingIn(
-  year: number,
-  month: number,
-  closingDay: number,
-  dueDay: number,
-): StatementCycle {
+export function cycleClosingIn(year: number, month: number, closingDay: number, dueDay: number): StatementCycle {
   const closingDate = resolveDayInMonth(year, month, closingDay);
 
   // O período começa no dia seguinte ao fecho anterior.

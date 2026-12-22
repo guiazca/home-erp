@@ -5,7 +5,12 @@ import type { PrismaService } from '../prisma/prisma.service';
 // UI-029: the seed's sortOrder interleaves subcategories of different parents
 // (every parent has a first child), so the flat list read as random.
 const row = (id: string, name: string, parent: string | null, sortOrder: number) => ({
-  id, name, type: 'EXPENSE', parentId: parent ? `p-${parent}` : null, parent: parent ? { name: parent } : null, sortOrder,
+  id,
+  name,
+  type: 'EXPENSE',
+  parentId: parent ? `p-${parent}` : null,
+  parent: parent ? { name: parent } : null,
+  sortOrder,
 });
 
 describe('CategoriesService.flat order (UI-029)', () => {

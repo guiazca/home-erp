@@ -92,27 +92,33 @@ describe('the original bytes of a statement are kept (IMP-021)', () => {
     const H = await household('BYTES-REFUSED');
     const base = { accountId: H.accountId, filename: 'synthetic.csv', mapping: MAPPING };
     const bytes = Buffer.from('date,description,amount\n2026-11-02,Loja,-5.00\n', 'utf8');
-    await expect(await refusalOf(
-      imports.createBatch(H.householdId, {
-        ...base,
-        content: 'date,description,amount\n2026-11-02,Outra loja,-5.00\n',
-        contentBase64: bytes.toString('base64'),
-        encoding: 'utf-8',
-      }),
-    )).toContain('O texto enviado não corresponde ao ficheiro original.');
-    await expect(await refusalOf(
-      imports.createBatch(H.householdId, {
-        ...base,
-        contentBase64: Buffer.from('2026-11-02,Café,-5\n', 'latin1').toString('base64'),
-        encoding: 'utf-8',
-      }),
-    )).toContain('não é UTF-8 válido');
-    await expect(await refusalOf(
-      imports.createBatch(H.householdId, {
-        ...base,
-        contentBase64: Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('date', 'utf16le')]).toString('base64'),
-        encoding: 'utf-8',
-      }),
-    )).toContain('UTF-16');
+    await expect(
+      await refusalOf(
+        imports.createBatch(H.householdId, {
+          ...base,
+          content: 'date,description,amount\n2026-11-02,Outra loja,-5.00\n',
+          contentBase64: bytes.toString('base64'),
+          encoding: 'utf-8',
+        }),
+      ),
+    ).toContain('O texto enviado não corresponde ao ficheiro original.');
+    await expect(
+      await refusalOf(
+        imports.createBatch(H.householdId, {
+          ...base,
+          contentBase64: Buffer.from('2026-11-02,Café,-5\n', 'latin1').toString('base64'),
+          encoding: 'utf-8',
+        }),
+      ),
+    ).toContain('não é UTF-8 válido');
+    await expect(
+      await refusalOf(
+        imports.createBatch(H.householdId, {
+          ...base,
+          contentBase64: Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('date', 'utf16le')]).toString('base64'),
+          encoding: 'utf-8',
+        }),
+      ),
+    ).toContain('UTF-16');
   });
 });

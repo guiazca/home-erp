@@ -76,13 +76,7 @@ export function IncomeForm({
       <div className="form-row">
         <div className="field">
           <label htmlFor="i-amount">{t('income.amount')}</label>
-          <DecimalInput
-            id="i-amount"
-            value={amount}
-            onChange={setAmount}
-            rule={amountRule(accountCurrency ?? defaultCurrency)}
-            required
-          />
+          <DecimalInput id="i-amount" value={amount} onChange={setAmount} rule={amountRule(accountCurrency ?? defaultCurrency)} required />
         </div>
         <div className="field">
           <label htmlFor="i-desc">{t('income.description')}</label>

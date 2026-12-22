@@ -14,9 +14,18 @@ afterEach(() => {
 describe('the transaction list on narrow screens (UI-010)', () => {
   it('reflows into labelled rows instead of hiding the amount behind a scroll', async () => {
     const row = {
-      id: 't1', kind: 'EXPENSE', status: 'CLEARED', description: 'Café fictício', date: '2026-11-10', merchant: null,
-      category: null, accounts: [{ id: 'a', name: 'Banco', kind: 'ASSET', amount: '-1.000000' }], amount: '1.000000',
-      currency: 'EUR', refundLinked: '0.000000', installment: null,
+      id: 't1',
+      kind: 'EXPENSE',
+      status: 'CLEARED',
+      description: 'Café fictício',
+      date: '2026-11-10',
+      merchant: null,
+      category: null,
+      accounts: [{ id: 'a', name: 'Banco', kind: 'ASSET', amount: '-1.000000' }],
+      amount: '1.000000',
+      currency: 'EUR',
+      refundLinked: '0.000000',
+      installment: null,
     };
     mockApi({
       'GET /accounts': { body: [] },
@@ -24,9 +33,7 @@ describe('the transaction list on narrow screens (UI-010)', () => {
       'GET /cards': { body: [] },
       'GET /transactions?limit=100': { body: { items: [row], nextCursor: null } },
     });
-    renderWithClient(
-      <TransactionsPage me={ME} />,
-    );
+    renderWithClient(<TransactionsPage me={ME} />);
     const table = (await screen.findByText('Café fictício')).closest('table')!;
     expect(table.classList.contains('table--reflow')).toBe(true);
     expect(table.parentElement!.classList.contains('table-wrap--reflow')).toBe(true);

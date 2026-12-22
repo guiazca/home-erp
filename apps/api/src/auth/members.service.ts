@@ -137,8 +137,15 @@ export class MembersService {
   ) {
     return tx.auditEvent.create({
       data: {
-        id: newId(), householdId: actor.householdId, actorType: 'HUMAN', actorId: actor.userId,
-        action, entityType: 'HouseholdMembership', entityId, reason, changedFields,
+        id: newId(),
+        householdId: actor.householdId,
+        actorType: 'HUMAN',
+        actorId: actor.userId,
+        action,
+        entityType: 'HouseholdMembership',
+        entityId,
+        reason,
+        changedFields,
       },
     });
   }

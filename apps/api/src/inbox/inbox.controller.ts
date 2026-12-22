@@ -51,11 +51,13 @@ export class InboxService {
     if (seesEveryHolder(viewer)) return {};
     const hiddenAccounts = await hiddenAccountIds(this.prisma, householdId, viewer);
     const hiddenTx = hiddenAccounts.length
-      ? (await this.prisma.posting.findMany({
-          where: { accountId: { in: hiddenAccounts }, transaction: { householdId } },
-          select: { transactionId: true },
-          distinct: ['transactionId'],
-        })).map((p) => p.transactionId)
+      ? (
+          await this.prisma.posting.findMany({
+            where: { accountId: { in: hiddenAccounts }, transaction: { householdId } },
+            select: { transactionId: true },
+            distinct: ['transactionId'],
+          })
+        ).map((p) => p.transactionId)
       : [];
     return {
       AND: [
@@ -119,17 +121,13 @@ export class InboxService {
 
     const items = page.map((item) => ({
       context: models.get(item.id)?.context ?? null,
-      group: models.has(item.id)
-        ? { key: models.get(item.id)!.groupKey, size: sizes.get(models.get(item.id)!.groupKey) ?? 1 }
-        : null,
+      group: models.has(item.id) ? { key: models.get(item.id)!.groupKey, size: sizes.get(models.get(item.id)!.groupKey) ?? 1 } : null,
       id: item.id,
       kind: item.kind,
       severity: item.severity,
       title: item.title,
       description: item.description,
-      financialImpact: item.financialImpact
-        ? toMoneyString(item.financialImpact.toString())
-        : null,
+      financialImpact: item.financialImpact ? toMoneyString(item.financialImpact.toString()) : null,
       currency: item.currency,
       status: item.status,
       answer: item.answer,
@@ -173,13 +171,7 @@ export class InboxService {
     return { open, high };
   }
 
-  async resolve(
-    householdId: string,
-    id: string,
-    action: 'RESOLVED' | 'DISMISSED',
-    resolution: string | undefined,
-    actorId: string,
-  ) {
+  async resolve(householdId: string, id: string, action: 'RESOLVED' | 'DISMISSED', resolution: string | undefined, actorId: string) {
     const item = await this.prisma.reviewItem.findFirst({ where: { id, householdId } });
     if (!item) throw new NotFoundException({ messageCode: 'INBOX_ITEM_NOT_FOUND' });
 
@@ -230,9 +222,7 @@ export class InboxService {
       throw new Error('applyToGroup needs the viewer: group members are filtered by visibility');
     }
     // Members are chosen before the transaction; each one is still checked by its conditional update.
-    const memberIds = options.applyToGroup
-      ? await this.groupMembers(householdId, id, options.viewer!)
-      : [id];
+    const memberIds = options.applyToGroup ? await this.groupMembers(householdId, id, options.viewer!) : [id];
 
     return this.prisma.$transaction(async (tx) => {
       const item = await tx.reviewItem.findFirst({
@@ -288,7 +278,13 @@ export class InboxService {
     householdId: string,
     viewer: Viewer,
     today: Date,
-    page: Array<{ id: string; currency: string | null; subjectType: string | null; subjectId: string | null; discrepancy: DivergenceSource['discrepancy'] | null }>,
+    page: Array<{
+      id: string;
+      currency: string | null;
+      subjectType: string | null;
+      subjectId: string | null;
+      discrepancy: DivergenceSource['discrepancy'] | null;
+    }>,
   ) {
     const vis = await this.visibilityWhere(householdId, viewer);
     const open = await this.prisma.reviewItem.findMany({

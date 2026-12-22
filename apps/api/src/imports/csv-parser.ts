@@ -131,7 +131,7 @@ export function readCsv(content: string, delimiter?: string, limit = Number.POSI
   if (lines[lines.length - 1] === '') lines.pop();
 
   const records: CsvRecord[] = [];
-  for (let start = 0; start < lines.length && records.length < limit; ) {
+  for (let start = 0; start < lines.length && records.length < limit;) {
     const read = readRecord(lines, start, sep);
     const end = 'error' in read ? start : read.end;
     records.push({
@@ -171,7 +171,10 @@ export function detectDelimiter(text: string, expectedColumns: string[] = []): s
     if (found) return found;
   }
   // Several lines, because exports may start with a metadata block.
-  const firstLine = text.split(/\r\n|\r|\n/).slice(0, 15).join('\n');
+  const firstLine = text
+    .split(/\r\n|\r|\n/)
+    .slice(0, 15)
+    .join('\n');
   let best = ',';
   let bestCount = 0;
   for (const candidate of DELIMITERS) {
@@ -208,10 +211,7 @@ export function rowProblem(record: CsvRecord, columns: number): Reason | undefin
   }
   const swallowed = record.lines
     .slice(1)
-    .some(
-      (line) =>
-        line.split(record.delimiter).length >= Math.max(columns, 2) || looksLikeMovement(line, record.delimiter),
-    );
+    .some((line) => line.split(record.delimiter).length >= Math.max(columns, 2) || looksLikeMovement(line, record.delimiter));
   if (swallowed) {
     return reason('IMPORT_REASON_QUOTE_SPANS_MOVEMENTS');
   }
@@ -220,9 +220,7 @@ export function rowProblem(record: CsvRecord, columns: number): Reason | undefin
 
 export function assertColumnLimit(headers: string[]): void {
   if (headers.length > MAX_COLUMNS) {
-    throw new BadRequestException(
-      { messageCode: 'IMPORT_TOO_MANY_COLUMNS', messageParams: { columns: headers.length, max: MAX_COLUMNS } },
-    );
+    throw new BadRequestException({ messageCode: 'IMPORT_TOO_MANY_COLUMNS', messageParams: { columns: headers.length, max: MAX_COLUMNS } });
   }
 }
 
@@ -253,12 +251,8 @@ export function toRows(records: CsvRecord[]): { headers: string[]; rows: ParsedR
 }
 
 /** Why the mapping cannot be applied to this header, or null: a catalog key and its values. */
-export function columnProblem(
-  headers: string[],
-  mapping: ColumnMapping,
-): { code: string; messageParams: Record<string, string> } | null {
-  const available =
-    errorText('IMPORT_COLUMNS_AVAILABLE', { columns: headers.join(', ') }) ?? 'IMPORT_COLUMNS_AVAILABLE';
+export function columnProblem(headers: string[], mapping: ColumnMapping): { code: string; messageParams: Record<string, string> } | null {
+  const available = errorText('IMPORT_COLUMNS_AVAILABLE', { columns: headers.join(', ') }) ?? 'IMPORT_COLUMNS_AVAILABLE';
   const roles = ['date', 'description', 'amount', 'debit', 'credit', 'currency', 'externalId', 'reference'] as const;
   for (const role of roles) {
     const column = mapping[role];
@@ -370,7 +364,7 @@ const LEADING_CURRENCY = new RegExp(`^(?:${CURRENCY})`);
 const TRAILING_CURRENCY = new RegExp(`(?:${CURRENCY})$`);
 const DOLLARS = ['USD', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'MXN', 'ARS', 'CLP', 'COP'];
 const SYMBOLS: Record<string, string[]> = {
-  'R$': ['BRL'],
+  R$: ['BRL'],
   US$: ['USD'],
   '€': ['EUR'],
   '£': ['GBP'],
@@ -392,11 +386,14 @@ const MAX_DECIMALS = 6;
 export function readAmount(value: string, decimalSeparator: ',' | '.' = '.'): ReadAmount | null {
   if (value.length > MAX_AMOUNT_CELL) return null;
   // Non-breaking spaces and the typographic minus sign have one meaning only.
-  let text = value.replace(/[\u00A0\u202F]/g, ' ').replace(/\u2212/g, '-').trim();
+  let text = value
+    .replace(/[\u00A0\u202F]/g, ' ')
+    .replace(/\u2212/g, '-')
+    .trim();
   const signs: Array<'+' | '-'> = [];
   const currencies: string[] = [];
 
-  for (let previous = ''; previous !== text; ) {
+  for (let previous = ''; previous !== text;) {
     previous = text;
     const parentheses = /^\((.*)\)$/.exec(text);
     if (parentheses) {
@@ -422,9 +419,7 @@ export function readAmount(value: string, decimalSeparator: ',' | '.' = '.'): Re
   if (signs.length > 1 || currencies.length > 1) return null;
 
   const thousands = decimalSeparator === ',' ? '\\.' : ',';
-  const number = new RegExp(
-    `^([1-9]\\d{0,2}(?:(${thousands}| )\\d{3})(?:\\2\\d{3})*|\\d+)(?:\\${decimalSeparator}(\\d+))?$`,
-  ).exec(text);
+  const number = new RegExp(`^([1-9]\\d{0,2}(?:(${thousands}| )\\d{3})(?:\\2\\d{3})*|\\d+)(?:\\${decimalSeparator}(\\d+))?$`).exec(text);
   if (!number) return null;
 
   const integer = number[1]!.replace(/\D/g, '');
@@ -534,12 +529,7 @@ export function normalizeDescription(value: string): string {
  * insensível a maiúsculas e pontuação, porque os bancos alteram a formatação da
  * descrição entre exportações do mesmo movimento.
  */
-export function fingerprint(input: {
-  accountId: string;
-  date: Date | null;
-  amount: string | null;
-  description: string | null;
-}): string {
+export function fingerprint(input: { accountId: string; date: Date | null; amount: string | null; description: string | null }): string {
   const parts = [
     input.accountId,
     input.date ? input.date.toISOString().slice(0, 10) : '',
@@ -550,12 +540,7 @@ export function fingerprint(input: {
 }
 
 /** Aplica o mapeamento de colunas e normaliza cada linha. */
-export function normalizeRows(
-  rows: ParsedRow[],
-  mapping: ColumnMapping,
-  accountId: string,
-  defaultCurrency: string,
-): NormalizedRecord[] {
+export function normalizeRows(rows: ParsedRow[], mapping: ColumnMapping, accountId: string, defaultCurrency: string): NormalizedRecord[] {
   return rows.map((row): NormalizedRecord => {
     if (row.refusal) {
       // Nothing read from a line that does not line up can be trusted or confirmed.
@@ -584,9 +569,7 @@ export function normalizeRows(
     const otherCurrency = stated !== '' && stated !== own;
     const currency = !otherCurrency ? defaultCurrency : isCurrencyCode(stated) ? stated : null;
     if (otherCurrency) {
-      errors.push(
-        reason('IMPORT_REASON_OTHER_CURRENCY_LINE', { currency: stated.slice(0, 20), accountCurrency: defaultCurrency }),
-      );
+      errors.push(reason('IMPORT_REASON_OTHER_CURRENCY_LINE', { currency: stated.slice(0, 20), accountCurrency: defaultCurrency }));
     }
 
     let amount: string | null = null;

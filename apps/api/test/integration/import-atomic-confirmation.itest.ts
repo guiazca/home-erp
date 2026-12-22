@@ -48,16 +48,14 @@ async function world(label: string) {
     imports.createBatch(H.householdId, { accountId, filename: 'synthetic.csv', content: csv(...lines), mapping: MAPPING });
 
   /** Count transactions created. */
-  const transactionCount = () =>
-    prisma.transaction.count({ where: { householdId: H.householdId, status: { not: 'CANCELLED' } } });
+  const transactionCount = () => prisma.transaction.count({ where: { householdId: H.householdId, status: { not: 'CANCELLED' } } });
 
   /** Count how many lines have been marked as imported in this batch. */
   const batchImportedCount = (batchId: string) =>
-    prisma.importBatch.findUniqueOrThrow({ where: { id: batchId } }).then(b => b.importedRecords);
+    prisma.importBatch.findUniqueOrThrow({ where: { id: batchId } }).then((b) => b.importedRecords);
 
   /** Get batch status. */
-  const batchStatus = (batchId: string) =>
-    prisma.importBatch.findUniqueOrThrow({ where: { id: batchId } }).then(b => b.status);
+  const batchStatus = (batchId: string) => prisma.importBatch.findUniqueOrThrow({ where: { id: batchId } }).then((b) => b.status);
 
   return { ...H, bank, load, transactionCount, batchImportedCount, batchStatus };
 }
@@ -67,21 +65,16 @@ describe('confirmation atomicity (IMP-014)', () => {
     const W = await world('IMP-014-RED-01');
 
     // Load 3 lines
-    const batch = await W.load(
-      W.bank,
-      '2026-11-24,Expense 1,-100.00',
-      '2026-11-24,Expense 2,-200.00',
-      '2026-11-24,Expense 3,-300.00',
-    );
+    const batch = await W.load(W.bank, '2026-11-24,Expense 1,-100.00', '2026-11-24,Expense 2,-200.00', '2026-11-24,Expense 3,-300.00');
 
     // Confirm all 3 lines
     const result = await imports.confirm(
       W.householdId,
       batch.batchId,
-      batch.records.map(r => ({
+      batch.records.map((r) => ({
         recordId: r.id,
         categoryId: W.expenseCategoryId,
-      }))
+      })),
     );
 
     // After successful confirmation:
@@ -108,12 +101,7 @@ describe('confirmation atomicity (IMP-014)', () => {
     const W = await world('IMP-014-RED-02');
 
     // Load 3 lines
-    const batch = await W.load(
-      W.bank,
-      '2026-11-24,Expense 1,-100.00',
-      '2026-11-24,Expense 2,-200.00',
-      '2026-11-24,Expense 3,-300.00',
-    );
+    const batch = await W.load(W.bank, '2026-11-24,Expense 1,-100.00', '2026-11-24,Expense 2,-200.00', '2026-11-24,Expense 3,-300.00');
 
     const txBefore = await W.transactionCount();
 
@@ -121,10 +109,10 @@ describe('confirmation atomicity (IMP-014)', () => {
     const result = await imports.confirm(
       W.householdId,
       batch.batchId,
-      batch.records.map(r => ({
+      batch.records.map((r) => ({
         recordId: r.id,
         categoryId: W.expenseCategoryId,
-      }))
+      })),
     );
 
     // All should succeed
@@ -146,15 +134,10 @@ describe('confirmation atomicity (IMP-014)', () => {
     const W = await world('IMP-014-IDEMPOTENT-01');
 
     // Load 3 lines
-    const batch = await W.load(
-      W.bank,
-      '2026-11-24,Expense 1,-100.00',
-      '2026-11-24,Expense 2,-200.00',
-      '2026-11-24,Expense 3,-300.00',
-    );
+    const batch = await W.load(W.bank, '2026-11-24,Expense 1,-100.00', '2026-11-24,Expense 2,-200.00', '2026-11-24,Expense 3,-300.00');
 
     const txBefore = await W.transactionCount();
-    const allSelections = batch.records.map(r => ({
+    const allSelections = batch.records.map((r) => ({
       recordId: r.id,
       categoryId: W.expenseCategoryId,
     }));
@@ -217,7 +200,7 @@ describe('confirmation atomicity (IMP-014)', () => {
     );
 
     const txBefore = await W.transactionCount();
-    const allSelections = batch.records.map(r => ({
+    const allSelections = batch.records.map((r) => ({
       recordId: r.id,
       categoryId: W.expenseCategoryId,
     }));

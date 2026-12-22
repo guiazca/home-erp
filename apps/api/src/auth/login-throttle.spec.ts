@@ -24,7 +24,9 @@ describe('LoginThrottle', () => {
     t.recordFailure('a', 1);
     t.clear('a');
     expect(t.blockedFor('a', 2)).toBe(0);
-    t.recordFailure('x', 1); t.recordFailure('y', 1); t.recordFailure('z', 1);
+    t.recordFailure('x', 1);
+    t.recordFailure('y', 1);
+    t.recordFailure('z', 1);
     expect(t.blockedFor('x', 2)).toBe(0);
   });
 });

@@ -95,24 +95,8 @@ export function CardsPage({ me }: { me: Me }) {
             {error && <Alert>{error.detail ?? error.title}</Alert>}
             <div className="form-row">
               <TextField label={t('form.name')} value={name} onChange={setName} required />
-              <TextField
-                label={t('form.closingDay')}
-                type="number"
-                min={1}
-                max={31}
-                value={closingDay}
-                onChange={setClosingDay}
-                required
-              />
-              <TextField
-                label={t('form.dueDay')}
-                type="number"
-                min={1}
-                max={31}
-                value={dueDay}
-                onChange={setDueDay}
-                required
-              />
+              <TextField label={t('form.closingDay')} type="number" min={1} max={31} value={closingDay} onChange={setClosingDay} required />
+              <TextField label={t('form.dueDay')} type="number" min={1} max={31} value={dueDay} onChange={setDueDay} required />
               <TextField
                 label={t('form.currency')}
                 value={currency}
@@ -218,9 +202,7 @@ export function CardsPage({ me }: { me: Me }) {
                   onCancel={() => setPaying(null)}
                 />
               )}
-              {refundCardId === card.id && (
-                <CardRefundForm card={card} locale={locale} onClose={() => setRefundCardId(null)} />
-              )}
+              {refundCardId === card.id && <CardRefundForm card={card} locale={locale} onClose={() => setRefundCardId(null)} />}
 
               <div className="grid grid--stats" style={{ marginTop: 'var(--space-4)' }}>
                 <div>
@@ -243,9 +225,7 @@ export function CardsPage({ me }: { me: Me }) {
                     </div>
                     <div>
                       <div className="stat__label">{t('stats.available')}</div>
-                      <div className="stat__value positive">
-                        {formatMoney(card.availableLimit ?? '0', card.currency, locale)}
-                      </div>
+                      <div className="stat__value positive">{formatMoney(card.availableLimit ?? '0', card.currency, locale)}</div>
                     </div>
                   </>
                 )}

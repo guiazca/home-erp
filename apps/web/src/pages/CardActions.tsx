@@ -77,56 +77,55 @@ export function CardActions({ card, accounts, writable }: { card: CardSummary; a
       <button className="secondary" onClick={onToggle} disabled={toggle.isPending}>
         {archived ? t('actions.reactivate') : t('actions.archive')}
       </button>
-
       {editing && (
         <>
           <UnsavedChangesGuard dirty={dirty} />
-        <form
-          style={{ marginTop: 'var(--space-3)' }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            save.mutate();
-          }}
-        >
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor={`cn-${card.id}`}>{t('form.name')}</label>
-              <input id={`cn-${card.id}`} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
+          <form
+            style={{ marginTop: 'var(--space-3)' }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              save.mutate();
+            }}
+          >
+            <div className="form-row">
+              <div className="field">
+                <label htmlFor={`cn-${card.id}`}>{t('form.name')}</label>
+                <input id={`cn-${card.id}`} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
+              </div>
+              <div className="field">
+                <label htmlFor={`cl-${card.id}`}>{t('form.limit')}</label>
+                <DecimalInput
+                  id={`cl-${card.id}`}
+                  value={limit}
+                  onChange={setLimit}
+                  rule={amountRule(card.currency)}
+                  prefilled={storedLimit}
+                  placeholder={t('actions.noLimit')}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor={`cp-${card.id}`}>{t('form.paymentAccount')}</label>
+                <select id={`cp-${card.id}`} value={paymentAccountId} onChange={(e) => setPaymentAccountId(e.target.value)}>
+                  <option value="">{t('form.noPaymentAccount')}</option>
+                  {card.paymentAccount && !accounts.some((a) => a.id === card.paymentAccount?.id) && (
+                    <option value={card.paymentAccount.id}>{t('actions.archivedAccount', { name: card.paymentAccount.name })}</option>
+                  )}
+                  {accounts
+                    .filter((a) => a.kind === 'ASSET' && a.type !== 'MEAL_BENEFIT')
+                    .map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <PersonSelect label={t('form.holder')} value={holder} onChange={setHolder} />
             </div>
-            <div className="field">
-              <label htmlFor={`cl-${card.id}`}>{t('form.limit')}</label>
-              <DecimalInput
-                id={`cl-${card.id}`}
-                value={limit}
-                onChange={setLimit}
-                rule={amountRule(card.currency)}
-                prefilled={storedLimit}
-                placeholder={t('actions.noLimit')}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor={`cp-${card.id}`}>{t('form.paymentAccount')}</label>
-              <select id={`cp-${card.id}`} value={paymentAccountId} onChange={(e) => setPaymentAccountId(e.target.value)}>
-                <option value="">{t('form.noPaymentAccount')}</option>
-                {card.paymentAccount && !accounts.some((a) => a.id === card.paymentAccount?.id) && (
-                  <option value={card.paymentAccount.id}>{t('actions.archivedAccount', { name: card.paymentAccount.name })}</option>
-                )}
-                {accounts
-                  .filter((a) => a.kind === 'ASSET' && a.type !== 'MEAL_BENEFIT')
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-              </select>
-            </div>
-            <PersonSelect label={t('form.holder')} value={holder} onChange={setHolder} />
-          </div>
-          <p className="small muted">{t('actions.fieldsNote')}</p>
-          <button type="submit" disabled={save.isPending || !name.trim()}>
-            {save.isPending ? t('actions.saving') : t('actions.save')}
-          </button>
-        </form>
+            <p className="small muted">{t('actions.fieldsNote')}</p>
+            <button type="submit" disabled={save.isPending || !name.trim()}>
+              {save.isPending ? t('actions.saving') : t('actions.save')}
+            </button>
+          </form>
         </>
       )}
     </div>

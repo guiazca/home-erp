@@ -15,12 +15,34 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const provider = { id: 'p1', name: 'Telecom Ficticia', serviceType: null, country: null, notes: null, isActive: true, contractCount: 1, billCount: 1 };
+const provider = {
+  id: 'p1',
+  name: 'Telecom Ficticia',
+  serviceType: null,
+  country: null,
+  notes: null,
+  isActive: true,
+  contractCount: 1,
+  billCount: 1,
+};
 const contract = {
-  id: 'c1', name: 'Internet', provider: { id: 'p1', name: 'Telecom Ficticia', serviceType: null }, category: null,
-  priceType: 'FIXED', customerRef: null, contractedAmount: '39.900000', discountAmount: null, toleranceAmount: '0.000000',
-  expectedToday: '39.900000', currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-01-01', endDate: null, promoEndsOn: null,
-  isActive: true, billCount: 37,
+  id: 'c1',
+  name: 'Internet',
+  provider: { id: 'p1', name: 'Telecom Ficticia', serviceType: null },
+  category: null,
+  priceType: 'FIXED',
+  customerRef: null,
+  contractedAmount: '39.900000',
+  discountAmount: null,
+  toleranceAmount: '0.000000',
+  expectedToday: '39.900000',
+  currency: 'EUR',
+  frequency: 'MONTHLY',
+  startDate: '2026-01-01',
+  endDate: null,
+  promoEndsOn: null,
+  isActive: true,
+  billCount: 37,
 };
 const bill = (i: number, periodEnd: string) => ({ id: `b${i}`, periodEnd, totalAmount: '39.900000', currency: 'EUR' });
 const calls = (list: FetchCall[], path: string) => list.filter((c) => c.method === 'GET' && c.path === path);
@@ -59,7 +81,11 @@ describe('DE-12: contract bills beyond the first page', () => {
 });
 
 describe('DE-12: contract history beyond the first page', () => {
-  const event = (i: number, changes: string) => ({ action: 'contract.updated', occurredAt: new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString(), changes });
+  const event = (i: number, changes: string) => ({
+    action: 'contract.updated',
+    occurredAt: new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString(),
+    changes,
+  });
   const recent = Array.from({ length: 50 }, (_, i) => event(i + 10, `alteração recente ${i}`));
   const old = event(0, 'preço inicial de 2025');
   const base = {
@@ -92,7 +118,11 @@ describe('DE-12: contract history beyond the first page', () => {
 
   it('keeps the more button when the first page has no tracked change', async () => {
     // The first page holds only untracked events (no `changes`): the price change is on the next page.
-    const untracked = Array.from({ length: 50 }, (_, i) => ({ action: 'contract.viewed', occurredAt: new Date(Date.UTC(2026, 1, 1) + i * 86_400_000).toISOString(), changes: null }));
+    const untracked = Array.from({ length: 50 }, (_, i) => ({
+      action: 'contract.viewed',
+      occurredAt: new Date(Date.UTC(2026, 1, 1) + i * 86_400_000).toISOString(),
+      changes: null,
+    }));
     const list = mockApi({
       'GET /contracts': { body: [contract] },
       'GET /providers': { body: [provider] },
@@ -115,7 +145,14 @@ describe('DE-12: contract history beyond the first page', () => {
 });
 
 describe('DE-12: household invitations beyond the first page', () => {
-  const invite = (id: string, email: string) => ({ id, email, person: null, expiresAt: '2099-01-01T00:00:00.000Z', role: 'MEMBER', status: 'PENDING' });
+  const invite = (id: string, email: string) => ({
+    id,
+    email,
+    person: null,
+    expiresAt: '2099-01-01T00:00:00.000Z',
+    role: 'MEMBER',
+    status: 'PENDING',
+  });
   const first = Array.from({ length: 50 }, (_, i) => invite(`i${i}`, `recente${i}@exemplo.local`));
 
   it('lists the invitations of the next page, one request per page', async () => {

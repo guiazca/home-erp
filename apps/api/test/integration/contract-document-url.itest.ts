@@ -20,9 +20,15 @@ describe('contract document link', () => {
     const A = await makeHousehold(prisma, 'DOC-URL-A');
     const B = await makeHousehold(prisma, 'DOC-URL-B');
     const providerId = (await providers.create(A.householdId, { name: 'Fornecedor Ficticio' })).id;
-    const id = (await contracts.create(A.householdId, {
-      providerId, name: 'Seguro', currency: 'EUR', startDate: '2026-01-01', documentUrl: 'https://paperless.example.test/documents/7',
-    })).id;
+    const id = (
+      await contracts.create(A.householdId, {
+        providerId,
+        name: 'Seguro',
+        currency: 'EUR',
+        startDate: '2026-01-01',
+        documentUrl: 'https://paperless.example.test/documents/7',
+      })
+    ).id;
 
     const listed = async (householdId: string) => (await contracts.list(householdId)).find((c) => c.id === id);
     expect((await listed(A.householdId))?.documentUrl).toBe('https://paperless.example.test/documents/7');

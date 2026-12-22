@@ -24,12 +24,20 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('./config', () => ({ loadConfig: vi.fn(() => h.cfg) }));
-vi.mock('./jobs', () => ({ JobManager: vi.fn(function () { return h.jobs; }) }));
+vi.mock('./jobs', () => ({
+  JobManager: vi.fn(function () {
+    return h.jobs;
+  }),
+}));
 vi.mock('./runner', () => ({ makeRunner: vi.fn(() => 'RUNNER') }));
 vi.mock('./sanitize', () => ({ makeSanitizer: vi.fn(() => 'SANITIZE') }));
 vi.mock('./server', () => ({ createServer: vi.fn(() => h.server) }));
 vi.mock('./scheduler', () => ({ schedulerTick: vi.fn() }));
-vi.mock('./state', () => ({ Store: vi.fn(function () { return h.storeObj; }) }));
+vi.mock('./state', () => ({
+  Store: vi.fn(function () {
+    return h.storeObj;
+  }),
+}));
 
 async function loadMain() {
   vi.resetModules();

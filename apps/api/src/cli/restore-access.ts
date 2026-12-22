@@ -22,7 +22,9 @@ async function main(): Promise<void> {
       });
       for (const user of blocked) {
         const homes = user.memberships.filter((m) => m.revokedAt).map((m) => m.household.name);
-        process.stdout.write(`${user.email}${user.isActive ? '' : ' (conta desativada)'}${homes.length ? ` — sem acesso a: ${homes.join(', ')}` : ''}\n`);
+        process.stdout.write(
+          `${user.email}${user.isActive ? '' : ' (conta desativada)'}${homes.length ? ` — sem acesso a: ${homes.join(', ')}` : ''}\n`,
+        );
       }
       if (blocked.length === 0) process.stdout.write('Não há acessos bloqueados.\n');
       return;

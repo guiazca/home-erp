@@ -20,7 +20,10 @@ interface Call {
 }
 type Outcome = { code: number; result?: Record<string, string> };
 
-function setup(handler: (c: Call) => Outcome | Promise<Outcome> = () => ({ code: 0 }), waitForApi: () => Promise<void> = () => Promise.resolve()) {
+function setup(
+  handler: (c: Call) => Outcome | Promise<Outcome> = () => ({ code: 0 }),
+  waitForApi: () => Promise<void> = () => Promise.resolve(),
+) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-'));
   const dest = path.join(root, 'dest');
   fs.mkdirSync(dest);
@@ -208,7 +211,10 @@ describe('JobManager', () => {
     const foreign = JSON.stringify({ since: 'x', phase: 'Restauro', jobId: 'cli' });
     const start = (handler: (c: Call, file: string) => Outcome, wait: (file: string) => Promise<void> = () => Promise.resolve()) => {
       let file = '';
-      const context = setup((c) => handler(c, file), () => wait(file));
+      const context = setup(
+        (c) => handler(c, file),
+        () => wait(file),
+      );
       file = context.cfg.maintenanceFile;
       const job = context.jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
       return { ...context, job, file };
@@ -264,7 +270,11 @@ describe('JobManager', () => {
       const { jobs, calls } = setup(okBackup);
       jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`, ['legacy', 'newer-version', 'legacy']);
       await jobs.idle();
-      expect(calls.filter((c) => ['restore-isolated.sh', 'restore-live.sh'].includes(c.script)).every((c) => c.env.COMPAT_ACK === 'legacy,newer-version')).toBe(true);
+      expect(
+        calls
+          .filter((c) => ['restore-isolated.sh', 'restore-live.sh'].includes(c.script))
+          .every((c) => c.env.COMPAT_ACK === 'legacy,newer-version'),
+      ).toBe(true);
     });
 
     it('older-schema e empty-target NÃO são aceites pelo serviço (só pelo recover.sh)', () => {
@@ -276,7 +286,9 @@ describe('JobManager', () => {
     });
 
     it('backup incompatível: recusa no ensaio, sem manutenção, sem backup de segurança e com a razão no erro', async () => {
-      const { jobs, calls, cfg } = setup((c) => (c.script === 'restore-isolated.sh' ? { code: 1, result: { compat: 'blocked', codes: 'newer-schema' } } : okBackup(c)));
+      const { jobs, calls, cfg } = setup((c) =>
+        c.script === 'restore-isolated.sh' ? { code: 1, result: { compat: 'blocked', codes: 'newer-schema' } } : okBackup(c),
+      );
       const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
       await jobs.idle();
       expect(job.status).toBe('failed');
@@ -287,7 +299,9 @@ describe('JobManager', () => {
     });
 
     it('backup antigo sem reconhecimento: a razão pede o reconhecimento «legacy»', async () => {
-      const { jobs } = setup((c) => (c.script === 'restore-isolated.sh' ? { code: 1, result: { compat: 'blocked', codes: 'legacy' } } : okBackup(c)));
+      const { jobs } = setup((c) =>
+        c.script === 'restore-isolated.sh' ? { code: 1, result: { compat: 'blocked', codes: 'legacy' } } : okBackup(c),
+      );
       const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
       await jobs.idle();
       expect(job.error).toMatch(/anterior à 0\.2\.0/);
@@ -482,7 +496,9 @@ describe('servidor HTTP', () => {
   it('destino não autorizado e reconhecimento inválido devolvem 400 e não executam nada', async () => {
     expect((await call('POST', `/v1/backups/${NAME}/verify`, { destinationId: '/etc' })).status).toBe(400);
     expect((await call('POST', `/v1/backups/${NAME}/rehearse`, { acknowledge: ['older-schema'] })).status).toBe(400);
-    expect((await call('POST', `/v1/backups/${NAME}/restore`, { confirm: `RESTAURAR ${NAME}`, acknowledge: ['empty-target'] })).status).toBe(400);
+    expect(
+      (await call('POST', `/v1/backups/${NAME}/restore`, { confirm: `RESTAURAR ${NAME}`, acknowledge: ['empty-target'] })).status,
+    ).toBe(400);
     expect(ctx.calls).toHaveLength(0);
   });
 
@@ -507,7 +523,8 @@ describe('servidor HTTP', () => {
     const srv = createServer(busy.cfg, busy.store, busy.jobs);
     await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
     const url = `http://127.0.0.1:${(srv.address() as { port: number }).port}/v1/backups`;
-    const post = () => fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' }, body: '{}' });
+    const post = () =>
+      fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' }, body: '{}' });
     try {
       expect((await post()).status).toBe(202);
       const second = await post();
@@ -558,7 +575,9 @@ describe('falhas e casos-limite das operações', () => {
   });
 
   it('ensaio falhado sem motivo de compatibilidade: mensagem genérica', async () => {
-    const { jobs } = setup((c) => (c.script === 'restore-isolated.sh' ? { code: 1, result: { compat: 'blocked', codes: '-' } } : { code: 0 }));
+    const { jobs } = setup((c) =>
+      c.script === 'restore-isolated.sh' ? { code: 1, result: { compat: 'blocked', codes: '-' } } : { code: 0 },
+    );
     const job = jobs.startRehearse('default', NAME);
     await jobs.idle();
     expect(job.status).toBe('failed');
@@ -566,7 +585,9 @@ describe('falhas e casos-limite das operações', () => {
   });
 
   it('um código de compatibilidade sem texto conhecido aparece pelo próprio código', async () => {
-    const { jobs } = setup((c) => (c.script === 'restore-isolated.sh' ? { code: 1, result: { compat: 'blocked', codes: 'codigo-novo,legacy' } } : { code: 0 }));
+    const { jobs } = setup((c) =>
+      c.script === 'restore-isolated.sh' ? { code: 1, result: { compat: 'blocked', codes: 'codigo-novo,legacy' } } : { code: 0 },
+    );
     const job = jobs.startRehearse('default', NAME);
     await jobs.idle();
     expect(job.error).toMatch(/codigo-novo/);
@@ -604,7 +625,11 @@ describe('falhas e casos-limite das operações', () => {
   it('um erro que não é uma exceção também fica como texto', async () => {
     // Um valor que não é Error (o caminho String(e) do executor), guardado numa variável sem tipo estático de Error.
     const raw: unknown = 'falha bruta';
-    const { jobs } = setup(() => Promise.resolve().then(() => { throw raw; }));
+    const { jobs } = setup(() =>
+      Promise.resolve().then(() => {
+        throw raw;
+      }),
+    );
     const job = jobs.startBackup('manual');
     await jobs.idle();
     expect(job.error).toBe('falha bruta');
@@ -624,7 +649,10 @@ describe('falhas e casos-limite das operações', () => {
     const raw: unknown = 'sem resposta da API';
     const { jobs, calls, cfg } = setup(
       () => ({ code: 0 }),
-      () => Promise.resolve().then(() => { throw raw; }),
+      () =>
+        Promise.resolve().then(() => {
+          throw raw;
+        }),
     );
     const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
     await jobs.idle();
@@ -679,7 +707,8 @@ describe('falhas e casos-limite das operações', () => {
 describe('a safety backup marked as incomplete', () => {
   const writeSet = (dest: string, name: string, damaged: number) => {
     fs.mkdirSync(path.join(dest, name), { recursive: true });
-    for (const f of ['db.dump', 'files.tar.gz', 'counts.txt', 'SHA256SUMS', 'migrations.txt']) fs.writeFileSync(path.join(dest, name, f), 'x');
+    for (const f of ['db.dump', 'files.tar.gz', 'counts.txt', 'SHA256SUMS', 'migrations.txt'])
+      fs.writeFileSync(path.join(dest, name, f), 'x');
     fs.writeFileSync(path.join(dest, name, 'INFO.txt'), `created_utc=x meta=2 originals_damaged=${damaged}`);
   };
 

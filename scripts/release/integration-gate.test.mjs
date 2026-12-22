@@ -9,7 +9,10 @@ import { join } from 'node:path';
 import { ROOT } from './packages.mjs';
 
 const SCRIPT = join(ROOT, 'scripts/ci-integration.sh');
-const lines = (file) => readFileSync(join(ROOT, file), 'utf8').split('\n').filter((l) => !l.trim().startsWith('#'));
+const lines = (file) =>
+  readFileSync(join(ROOT, file), 'utf8')
+    .split('\n')
+    .filter((l) => !l.trim().startsWith('#'));
 
 /** The text of one job of a workflow: from its key to the next job. */
 function job(file, name) {
@@ -43,8 +46,13 @@ test('CI runs the same gate, so the two cannot drift apart', () => {
 test('the gate applies the migrations, checks the drift and runs the integration tests, stopping at the first failure', () => {
   const body = lines('scripts/ci-integration.sh').join('\n');
   assert.match(body, /^set -euo pipefail$/m);
-  const order = ['prisma migrate deploy', 'prisma migrate diff', '--exit-code', 'TEST_DATABASE_URL="$URL" pnpm test:integration'].map((s) => body.indexOf(s));
-  assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), JSON.stringify(order));
+  const order = ['prisma migrate deploy', 'prisma migrate diff', '--exit-code', 'TEST_DATABASE_URL="$URL" pnpm test:integration'].map((s) =>
+    body.indexOf(s),
+  );
+  assert.ok(
+    order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])),
+    JSON.stringify(order),
+  );
   assert.doesNotMatch(body, /\|\| true/);
 });
 
@@ -85,7 +93,10 @@ function runGate(fail = '') {
   try {
     const calls = join(dir, 'calls');
     for (const name of ['docker', 'pnpm']) {
-      writeFileSync(join(dir, name), `#!/usr/bin/env bash\necho "${name} $*" >> ${JSON.stringify(calls)}\n[[ -n "$FAIL" && "${name} $*" == *"$FAIL"* ]] && exit 1\nexit 0\n`);
+      writeFileSync(
+        join(dir, name),
+        `#!/usr/bin/env bash\necho "${name} $*" >> ${JSON.stringify(calls)}\n[[ -n "$FAIL" && "${name} $*" == *"$FAIL"* ]] && exit 1\nexit 0\n`,
+      );
       chmodSync(join(dir, name), 0o755);
     }
     const env = { ...process.env, PATH: `${dir}:/usr/bin:/bin`, GITHUB_ACTIONS: 'true', FAIL: fail };

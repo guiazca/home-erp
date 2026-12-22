@@ -1,7 +1,7 @@
-import { Logger } from "@nestjs/common";
-import { selectOrphans, type StoredBlob } from "./orphan-files";
-import type { StoragePort } from "./storage.port";
-import { newId } from "../shared/id";
+import { Logger } from '@nestjs/common';
+import { selectOrphans, type StoredBlob } from './orphan-files';
+import type { StoragePort } from './storage.port';
+import { newId } from '../shared/id';
 
 export interface CollectionReport {
   scanned: number;
@@ -13,10 +13,7 @@ export interface CollectionReport {
 interface CollectorPrisma {
   household: { findMany(args: { select: { id: true } }): Promise<Array<{ id: string }>> };
   fileObject: {
-    findMany(args: {
-      where: { householdId: string };
-      select: { storageKey: true };
-    }): Promise<Array<{ storageKey: string }>>;
+    findMany(args: { where: { householdId: string }; select: { storageKey: true } }): Promise<Array<{ storageKey: string }>>;
   };
   auditEvent: {
     create(args: { data: OrphanAuditRow }): Promise<unknown>;
@@ -27,9 +24,9 @@ interface CollectorPrisma {
 interface OrphanAuditRow {
   id: string;
   householdId: string;
-  actorType: "SYSTEM";
-  action: "storage.orphan_removed";
-  entityType: "StoredBlob";
+  actorType: 'SYSTEM';
+  action: 'storage.orphan_removed';
+  entityType: 'StoredBlob';
   entityId: string;
   reason: string;
 }
@@ -59,7 +56,7 @@ const NO_MAINTENANCE: CollectorMaintenance = { current: () => null, beginWork: (
  * household counts as work in flight, which a restore waits for (BKP-008).
  */
 export class OrphanCollector {
-  private readonly logger = new Logger("OrphanCollector");
+  private readonly logger = new Logger('OrphanCollector');
 
   constructor(
     private readonly prisma: CollectorPrisma,
@@ -103,11 +100,11 @@ export class OrphanCollector {
           data: {
             id: newId(),
             householdId,
-            actorType: "SYSTEM",
-            action: "storage.orphan_removed",
-            entityType: "StoredBlob",
+            actorType: 'SYSTEM',
+            action: 'storage.orphan_removed',
+            entityType: 'StoredBlob',
             entityId: orphan.key,
-            reason: "blob without a file object",
+            reason: 'blob without a file object',
           },
         });
         await this.storage.delete(householdId, orphan.key);
@@ -115,9 +112,7 @@ export class OrphanCollector {
         this.logger.log(`orphan blob removed household=${householdId} key=${orphan.key}`);
       } catch (error) {
         report.failed += 1;
-        this.logger.warn(
-          `orphan blob not removed household=${householdId} key=${orphan.key}: ${(error as Error).message}`,
-        );
+        this.logger.warn(`orphan blob not removed household=${householdId} key=${orphan.key}: ${(error as Error).message}`);
       }
     }
   }

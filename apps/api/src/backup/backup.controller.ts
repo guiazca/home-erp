@@ -105,12 +105,7 @@ export class BackupController {
 
   @HttpCode(202)
   @Post('backups/:name/restore')
-  async restore(
-    @Auth() ctx: AuthenticatedContext,
-    @Req() req: Request,
-    @Param('name') name: string,
-    @Body() dto: RestoreDto,
-  ) {
+  async restore(@Auth() ctx: AuthenticatedContext, @Req() req: Request, @Param('name') name: string, @Body() dto: RestoreDto) {
     await this.backup.assertAdmin(ctx);
     this.name(name);
     if (!(await this.auth.confirmPassword(ctx.userId, dto.password, req.ip))) {
@@ -118,7 +113,11 @@ export class BackupController {
     }
     // Registo ANTES: o restauro substitui a base de dados, e com ela este registo.
     await this.backup.audit(ctx.householdId, ctx.userId, 'backup.restore_requested', ctx.householdId);
-    return this.backup.call('POST', `/v1/backups/${name}/restore`, { destinationId: dto.destinationId, confirm: dto.confirm, acknowledge: dto.acknowledge });
+    return this.backup.call('POST', `/v1/backups/${name}/restore`, {
+      destinationId: dto.destinationId,
+      confirm: dto.confirm,
+      acknowledge: dto.acknowledge,
+    });
   }
 
   @Get('jobs')

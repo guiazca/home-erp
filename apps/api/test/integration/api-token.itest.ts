@@ -34,7 +34,6 @@ afterAll(async () => {
 });
 
 describe('API read-only credential (ADR-0034)', () => {
-
   it('issues a token that validates to its own household, flagged read-only, and stores only its hash', async () => {
     const a = await makeHousehold(prisma, 'TokA');
     const user = await makeUser(a.householdId, 'a');
@@ -102,7 +101,10 @@ describe('API read-only credential (ADR-0034)', () => {
     expect((await auth.validateSession(token))?.householdId).toBe(first.householdId);
 
     // Only the membership changes; the sessions are not ended here.
-    await prisma.householdMembership.updateMany({ where: { userId: user.userId, householdId: first.householdId }, data: { revokedAt: new Date() } });
+    await prisma.householdMembership.updateMany({
+      where: { userId: user.userId, householdId: first.householdId },
+      data: { revokedAt: new Date() },
+    });
     expect(await auth.validateSession(token)).toBeNull();
   });
 
@@ -160,7 +162,13 @@ describe('linha de comandos da credencial (ADR-0034)', () => {
     const h = await makeHousehold(prisma, 'CliViewer');
     const user = newId();
     await prisma.user.create({
-      data: { id: user, email: `api-token-viewer-${user.slice(-8)}@example.test`, passwordHash: 'x', displayName: 'Sintético leitor', isActive: true },
+      data: {
+        id: user,
+        email: `api-token-viewer-${user.slice(-8)}@example.test`,
+        passwordHash: 'x',
+        displayName: 'Sintético leitor',
+        isActive: true,
+      },
     });
     await prisma.householdMembership.create({ data: { id: newId(), householdId: h.householdId, userId: user, role: 'VIEWER' } });
     const email = (await prisma.user.findUniqueOrThrow({ where: { id: user } })).email;

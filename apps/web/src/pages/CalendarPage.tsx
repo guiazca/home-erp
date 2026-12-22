@@ -70,7 +70,8 @@ export function CalendarPage({ me }: { me: Me }) {
   for (const e of monthView.data?.events ?? []) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
 
   const pending = (upcoming.data?.events ?? []).filter(
-    (e) => !['PAID', 'CANCELLED', 'INFO'].includes(e.status) && (e.date >= today || e.status === 'OVERDUE' || e.status === 'PARTIALLY_PAID'),
+    (e) =>
+      !['PAID', 'CANCELLED', 'INFO'].includes(e.status) && (e.date >= today || e.status === 'OVERDUE' || e.status === 'PARTIALLY_PAID'),
   );
 
   const openEvent = (e: CalendarEvent) => {
@@ -129,9 +130,7 @@ export function CalendarPage({ me }: { me: Me }) {
         <TextField
           label={t('filters.currency')}
           value={filters.currency}
-          onChange={(v) =>
-            v.length === 0 || v.length === 3 ? set('currency')(v.toUpperCase()) : setFilters({ ...filters, currency: v })
-          }
+          onChange={(v) => (v.length === 0 || v.length === 3 ? set('currency')(v.toUpperCase()) : setFilters({ ...filters, currency: v }))}
           maxLength={3}
           placeholder={t('filters.allCurrencies')}
         />
@@ -174,11 +173,7 @@ export function CalendarPage({ me }: { me: Me }) {
                     key={total.currency}
                     label={t('totals.label', { currency: total.currency })}
                     value={money(total.toPay, total.currency)}
-                    hint={
-                      total.withoutAmount > 0
-                        ? t('totals.hintWithout', { count: total.withoutAmount })
-                        : t('totals.hint')
-                    }
+                    hint={total.withoutAmount > 0 ? t('totals.hintWithout', { count: total.withoutAmount }) : t('totals.hint')}
                   />
                 ))}
               </div>
@@ -353,15 +348,13 @@ function EventDetail({
         </Button>
       </div>
       <p>
-        <span className={`badge ${STATUS_LABELS[event.status]?.badge ?? ''}`}>{statusLabel(event)}</span>{' '}
-        {formatDate(event.date, locale)} · {SOURCE_LABELS[event.source]} · {holder}
+        <span className={`badge ${STATUS_LABELS[event.status]?.badge ?? ''}`}>{statusLabel(event)}</span> {formatDate(event.date, locale)} ·{' '}
+        {SOURCE_LABELS[event.source]} · {holder}
       </p>
       {event.direction !== 'NONE' && (
         <p>
           {t('event.amount', { amount: money(event.amount) })}
-          {event.outstanding && event.outstanding !== event.amount
-            ? t('event.outstanding', { amount: money(event.outstanding) })
-            : ''}
+          {event.outstanding && event.outstanding !== event.amount ? t('event.outstanding', { amount: money(event.outstanding) }) : ''}
         </p>
       )}
       {event.detail && <p className="small muted">{event.detail}</p>}
@@ -618,7 +611,11 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
           placeholder={t('form.unknownAmount')}
         />
         <TextField label={t('form.currency')} value={f.currency} onChange={set('currency')} maxLength={3} pattern="[A-Za-z]{3}" />
-        <SelectField label={t('form.amountIs')} value={f.amountIsEstimate ? '1' : '0'} onChange={(v) => setF({ ...f, amountIsEstimate: v === '1' })}>
+        <SelectField
+          label={t('form.amountIs')}
+          value={f.amountIsEstimate ? '1' : '0'}
+          onChange={(v) => setF({ ...f, amountIsEstimate: v === '1' })}
+        >
           <option value="1">{t('form.estimate')}</option>
           <option value="0">{t('form.confirmed')}</option>
         </SelectField>

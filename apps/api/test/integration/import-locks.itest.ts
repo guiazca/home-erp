@@ -91,8 +91,7 @@ describe('the bank line and the card line of one payment, together (IMP-009)', (
       const bank = await W.load(W.bank, '2026-11-24,Debito cartao sintetico,-100.00');
       const card = await W.load(W.cardAccount, '2026-11-24,Pagamento sintetico,100.00');
       const calls = [
-        () =>
-          imports.confirm(W.householdId, bank.batchId, [{ recordId: bank.records[0]!.id, categoryId: W.expenseCategoryId }]),
+        () => imports.confirm(W.householdId, bank.batchId, [{ recordId: bank.records[0]!.id, categoryId: W.expenseCategoryId }]),
         () => imports.confirm(W.householdId, card.batchId, [W.payLine(card.records[0]!)]),
       ];
       if (round % 2) calls.reverse();
@@ -113,9 +112,7 @@ describe('the same card payment line from two previews (IMP-008)', () => {
       const line = '2026-11-24,Pagamento sintetico,100.00';
       const batches = [await W.load(W.cardAccount, line), await W.load(W.cardAccount, line)];
 
-      const results = await Promise.all(
-        batches.map((b) => imports.confirm(W.householdId, b.batchId, [W.payLine(b.records[0]!)])),
-      );
+      const results = await Promise.all(batches.map((b) => imports.confirm(W.householdId, b.batchId, [W.payLine(b.records[0]!)])));
 
       expect(await W.moved(W.cardAccount, '100')).toBe(1);
       expect(await W.moved(W.bank, '-100')).toBe(1);
@@ -144,12 +141,7 @@ describe('a confirmation against manual writes', () => {
   it('against manual card purchases and a payment while importing card charges: no deadlock', async () => {
     for (let round = 0; round < ROUNDS; round++) {
       const W = await world(`LOCK-CARD-${round}`);
-      const batch = await W.load(
-        W.cardAccount,
-        '2026-11-05,Loja A,-11.00',
-        '2026-11-06,Loja B,-12.00',
-        '2026-11-07,Loja C,-13.00',
-      );
+      const batch = await W.load(W.cardAccount, '2026-11-05,Loja A,-11.00', '2026-11-06,Loja B,-12.00', '2026-11-07,Loja C,-13.00');
 
       const [result] = await Promise.all([
         imports.confirm(
@@ -197,7 +189,9 @@ describe('a confirmation against manual writes', () => {
       ]);
 
       expect(result).toMatchObject({ imported: 2, errors: [] });
-      expect(await prisma.posting.count({ where: { accountId: W.bank, transaction: { kind: { in: ['EXPENSE', 'CARD_PAYMENT'] } } } })).toBe(4);
+      expect(await prisma.posting.count({ where: { accountId: W.bank, transaction: { kind: { in: ['EXPENSE', 'CARD_PAYMENT'] } } } })).toBe(
+        4,
+      );
     }
   });
 
@@ -260,9 +254,7 @@ describe('a benefit card statement against manual top-ups and refunds', () => {
           { recordId: topUp!.id, benefitKind: 'TOP_UP' },
           { recordId: refund!.id, benefitKind: 'REVERSAL', reversalOfTransactionId: purchase.id },
         ]),
-        later(round % 4, () =>
-          benefits.reverse(H.householdId, cardId, purchase.id, { amount: '15', date: day('2026-11-04') }),
-        ),
+        later(round % 4, () => benefits.reverse(H.householdId, cardId, purchase.id, { amount: '15', date: day('2026-11-04') })),
         later((round + 1) % 4, () => benefits.topUp(H.householdId, cardId, { amount: '30', date: day('2026-11-05') })),
       ]);
 

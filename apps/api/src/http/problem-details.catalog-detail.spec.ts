@@ -22,9 +22,10 @@ describe('a coded refusal takes its detail from the catalog (ADR-0036, opção B
   });
 
   it('interpolates the catalog placeholders from messageParams', () => {
-    const problem = render(
-      new BadRequestException({ messageCode: 'AUTH_PASSWORD_TOO_SHORT', messageParams: { min: 12 } }),
-    );
-    expect(problem).toMatchObject({ messageCode: 'AUTH_PASSWORD_TOO_SHORT', detail: 'A palavra-passe tem de ter pelo menos 12 caracteres.' });
+    const problem = render(new BadRequestException({ messageCode: 'AUTH_PASSWORD_TOO_SHORT', messageParams: { min: 12 } }));
+    expect(problem).toMatchObject({
+      messageCode: 'AUTH_PASSWORD_TOO_SHORT',
+      detail: 'A palavra-passe tem de ter pelo menos 12 caracteres.',
+    });
   });
 });

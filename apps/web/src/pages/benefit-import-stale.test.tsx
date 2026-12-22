@@ -22,8 +22,15 @@ const preview = {
   warnings: [],
   records: [
     {
-      id: 'r1', lineNumber: 2, date: '2026-12-01', amount: '-25.00', description: 'Compra Fictícia',
-      verdict: 'NEW', duplicateReason: null, errors: [], suggestedCategoryId: null,
+      id: 'r1',
+      lineNumber: 2,
+      date: '2026-12-01',
+      amount: '-25.00',
+      description: 'Compra Fictícia',
+      verdict: 'NEW',
+      duplicateReason: null,
+      errors: [],
+      suggestedCategoryId: null,
     },
   ],
 };
@@ -37,11 +44,13 @@ describe('cached categories in the benefit import (#135)', () => {
       'POST /imports': { body: preview },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(withDataRouter(
-      <QueryClientProvider client={client}>
-        <BenefitImport me={ME} card={card} movements={[]} onClose={() => {}} />
-      </QueryClientProvider>,
-    ));
+    render(
+      withDataRouter(
+        <QueryClientProvider client={client}>
+          <BenefitImport me={ME} card={card} movements={[]} onClose={() => {}} />
+        </QueryClientProvider>,
+      ),
+    );
 
     fireEvent.change(document.querySelector<HTMLInputElement>('#bi-file')!, {
       target: { files: [new File([csv], 'extrato.csv', { type: 'text/csv' })] },

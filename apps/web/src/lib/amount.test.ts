@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { formatMoney } from './format';
-import { amountFieldText, compareDecimal, amountRule, installmentPreview, minorUnits, quantityRule, readDecimal, readField, sameDecimal, toApiDecimal, toFieldText } from './amount';
+import {
+  amountFieldText,
+  compareDecimal,
+  amountRule,
+  installmentPreview,
+  minorUnits,
+  quantityRule,
+  readDecimal,
+  readField,
+  sameDecimal,
+  toApiDecimal,
+  toFieldText,
+} from './amount';
 
 const read = (text: string, currency = 'EUR', signed = false) => {
   const r = readDecimal(text, amountRule(currency, signed));

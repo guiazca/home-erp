@@ -46,8 +46,7 @@ async function world(label: string, ...lines: string[]) {
   const selections = batch.records.map((r) => ({ recordId: r.id, categoryId: H.expenseCategoryId }));
   const stored = () => prisma.importBatch.findUniqueOrThrow({ where: { id: batch.batchId } });
   const audited = (action: string) => prisma.auditEvent.count({ where: { householdId: H.householdId, action } });
-  const movements = () =>
-    prisma.transaction.count({ where: { householdId: H.householdId, importedRecord: { batchId: batch.batchId } } });
+  const movements = () => prisma.transaction.count({ where: { householdId: H.householdId, importedRecord: { batchId: batch.batchId } } });
   return { ...H, bank, batch, selections, stored, audited, movements };
 }
 

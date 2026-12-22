@@ -12,13 +12,28 @@ afterEach(() => {
 });
 
 const credit: RefundDetail = {
-  role: 'CREDIT', transactionId: 'c1', date: '2026-11-20', description: 'Devolução da loja', currency: 'EUR',
-  linkable: true, received: '300.000000', linked: '0.000000', unidentified: '300.000000', links: [],
+  role: 'CREDIT',
+  transactionId: 'c1',
+  date: '2026-11-20',
+  description: 'Devolução da loja',
+  currency: 'EUR',
+  linkable: true,
+  received: '300.000000',
+  linked: '0.000000',
+  unidentified: '300.000000',
+  links: [],
 };
 
 const installment = (n: number): RefundCandidate => ({
-  transactionId: `e${n}`, date: `2026-1${n}-05`, description: `Telemóvel (${n}/3)`, merchant: null, currency: 'EUR',
-  gross: '100.000000', eligible: '100.000000', reasons: ['data próxima'], installment: { planId: 'p', sequence: n, total: 3 },
+  transactionId: `e${n}`,
+  date: `2026-1${n}-05`,
+  description: `Telemóvel (${n}/3)`,
+  merchant: null,
+  currency: 'EUR',
+  gross: '100.000000',
+  eligible: '100.000000',
+  reasons: ['data próxima'],
+  installment: { planId: 'p', sequence: n, total: 3 },
 });
 
 const routes = {
@@ -64,7 +79,13 @@ describe('RefundPanel for a credit', () => {
   });
 
   it('shows the refusal of the server and keeps what was typed', async () => {
-    mockApi({ ...routes, 'POST /refunds/links': { status: 400, body: { title: 'Pedido inválido', status: 400, detail: 'O total a associar excede o que falta identificar.' } } });
+    mockApi({
+      ...routes,
+      'POST /refunds/links': {
+        status: 400,
+        body: { title: 'Pedido inválido', status: 400, detail: 'O total a associar excede o que falta identificar.' },
+      },
+    });
     open();
     fireEvent.click(await screen.findByRole('button', { name: 'Identificar como reembolso' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Preencher o elegível de Telemóvel (1/3)' }));
@@ -76,11 +97,38 @@ describe('RefundPanel for a credit', () => {
 
 describe('RefundPanel for an expense', () => {
   const expense: RefundDetail = {
-    role: 'EXPENSE', transactionId: 'c1', date: '2026-10-05', description: 'Casaco', currency: 'EUR',
-    gross: '100.000000', reversed: '0.000000', refunded: '60.000000', net: '40.000000',
+    role: 'EXPENSE',
+    transactionId: 'c1',
+    date: '2026-10-05',
+    description: 'Casaco',
+    currency: 'EUR',
+    gross: '100.000000',
+    reversed: '0.000000',
+    refunded: '60.000000',
+    net: '40.000000',
     links: [
-      { id: 'l0', amount: '10.000000', currency: 'EUR', active: false, note: null, createdAt: '', unlinkedAt: '', unlinkReason: 'engano', other: { id: 'x', date: '2026-11-01', description: 'Entrada antiga' } },
-      { id: 'l1', amount: '60.000000', currency: 'EUR', active: true, note: null, createdAt: '', unlinkedAt: null, unlinkReason: null, other: { id: 'y', date: '2026-11-10', description: 'Devolução' } },
+      {
+        id: 'l0',
+        amount: '10.000000',
+        currency: 'EUR',
+        active: false,
+        note: null,
+        createdAt: '',
+        unlinkedAt: '',
+        unlinkReason: 'engano',
+        other: { id: 'x', date: '2026-11-01', description: 'Entrada antiga' },
+      },
+      {
+        id: 'l1',
+        amount: '60.000000',
+        currency: 'EUR',
+        active: true,
+        note: null,
+        createdAt: '',
+        unlinkedAt: null,
+        unlinkReason: null,
+        other: { id: 'y', date: '2026-11-10', description: 'Devolução' },
+      },
     ],
   };
 

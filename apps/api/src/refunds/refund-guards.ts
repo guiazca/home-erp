@@ -56,11 +56,7 @@ export async function releaseLinksForCancellation(
 }
 
 /** Active links in which any of these transactions takes part, on either side. */
-export function countActiveLinks(
-  db: Prisma.TransactionClient,
-  householdId: string,
-  transactionIds: string[],
-): Promise<number> {
+export function countActiveLinks(db: Prisma.TransactionClient, householdId: string, transactionIds: string[]): Promise<number> {
   return db.refundLink.count({
     where: {
       householdId,

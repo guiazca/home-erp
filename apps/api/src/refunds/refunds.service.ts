@@ -85,9 +85,10 @@ export class RefundsService {
 
     const total = add(...input.allocations.map((a) => a.amount));
     if (total.greaterThan(money.remaining)) {
-      throw new BadRequestException(
-        { messageCode: 'REFUND_TOTAL_EXCEEDS_CREDIT_REMAINING', messageParams: { total: moneyText(total, money.currency), remaining: moneyText(money.remaining, money.currency) } },
-      );
+      throw new BadRequestException({
+        messageCode: 'REFUND_TOTAL_EXCEEDS_CREDIT_REMAINING',
+        messageParams: { total: moneyText(total, money.currency), remaining: moneyText(money.remaining, money.currency) },
+      });
     }
 
     const created: string[] = [];
@@ -97,25 +98,31 @@ export class RefundsService {
       assertValid(chronologyProblem(credit, expense));
       const amounts = expenseAmounts(expense);
       if (amounts.currency !== money.currency) {
-        throw new BadRequestException(
-          { messageCode: 'REFUND_CURRENCY_MISMATCH', messageParams: { creditCurrency: money.currency, expenseCurrency: amounts.currency } },
-        );
+        throw new BadRequestException({
+          messageCode: 'REFUND_CURRENCY_MISMATCH',
+          messageParams: { creditCurrency: money.currency, expenseCurrency: amounts.currency },
+        });
       }
       const already = await tx.refundLink.count({
         where: { householdId, creditTransactionId: credit.id, expenseTransactionId: expense.id, unlinkedAt: null },
       });
       if (already > 0) {
-        throw new ConflictException(
-          { messageCode: 'REFUND_CREDIT_ALREADY_LINKED', messageParams: { description: expense.description } },
-        );
+        throw new ConflictException({ messageCode: 'REFUND_CREDIT_ALREADY_LINKED', messageParams: { description: expense.description } });
       }
       if (typed) {
-        assertCurrencyPrecision(allocation.amount, amounts.currency, 'allocations.amount', amounts.eligible.toString(), money.remaining.toString());
+        assertCurrencyPrecision(
+          allocation.amount,
+          amounts.currency,
+          'allocations.amount',
+          amounts.eligible.toString(),
+          money.remaining.toString(),
+        );
       }
       if (toDecimal(allocation.amount).greaterThan(amounts.eligible)) {
-        throw new BadRequestException(
-          { messageCode: 'REFUND_AMOUNT_EXCEEDS_ELIGIBLE', messageParams: { description: expense.description, eligible: moneyText(amounts.eligible, amounts.currency) } },
-        );
+        throw new BadRequestException({
+          messageCode: 'REFUND_AMOUNT_EXCEEDS_ELIGIBLE',
+          messageParams: { description: expense.description, eligible: moneyText(amounts.eligible, amounts.currency) },
+        });
       }
       const id = newId();
       await tx.refundLink.create({
@@ -130,13 +137,20 @@ export class RefundsService {
           createdByUserId: actorId,
         },
       });
-      await this.audit(tx, householdId, 'refund.linked', id, actorId,
+      await this.audit(
+        tx,
+        householdId,
+        'refund.linked',
+        id,
+        actorId,
         textOrCode('REFUND_AUDIT_LINKED', {
           creditId: credit.id,
           expenseId: expense.id,
           amount: moneyDigits(allocation.amount, amounts.currency),
           currency: amounts.currency,
-        }), ['amount']);
+        }),
+        ['amount'],
+      );
       created.push(id);
     }
     return {
@@ -178,14 +192,21 @@ export class RefundsService {
       });
       if (updated.count !== 1) throw new BadRequestException({ messageCode: 'REFUND_LINK_ALREADY_UNDONE' });
       await revokeStaleAdjustments(tx, householdId, { transactionIds: [link.expenseTransactionId] }, actorId);
-      await this.audit(tx, householdId, 'refund.unlinked', linkId, actorId,
+      await this.audit(
+        tx,
+        householdId,
+        'refund.unlinked',
+        linkId,
+        actorId,
         textOrCode('REFUND_AUDIT_UNLINKED', {
           reason: why,
           creditId: link.creditTransactionId,
           expenseId: link.expenseTransactionId,
           amount: moneyDigits(link.amount.toString(), link.currency),
           currency: link.currency,
-        }), ['unlinkedAt']);
+        }),
+        ['unlinkedAt'],
+      );
       return { id: linkId, unlinked: true, creditTransactionId: link.creditTransactionId };
     });
   }
@@ -280,10 +301,7 @@ export class RefundsService {
         postings: { some: { categoryId: { not: null }, currency: money.currency } },
         // The refund cannot be older than the purchase. Installments are dated on
         // their due dates, so what counts for them is the purchase date.
-        OR: [
-          { installmentId: null, date: { lte: credit.date } },
-          { installment: { plan: { purchaseDate: { lte: credit.date } } } },
-        ],
+        OR: [{ installmentId: null, date: { lte: credit.date } }, { installment: { plan: { purchaseDate: { lte: credit.date } } } }],
         ...(term
           ? { description: { contains: term.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const } }
           : { date: { gte: new Date(credit.date.getTime() - CANDIDATE_DAYS * DAY_MS) } }),
@@ -366,11 +384,7 @@ export class RefundsService {
   }
 
   /** Locks the rows in id order, then reads them. Anything foreign is "not found". */
-  private async lock(
-    tx: Prisma.TransactionClient,
-    householdId: string,
-    ids: string[],
-  ): Promise<Map<string, AmountsRow>> {
+  private async lock(tx: Prisma.TransactionClient, householdId: string, ids: string[]): Promise<Map<string, AmountsRow>> {
     const ordered = [...new Set(ids)].sort();
     for (const id of ordered) {
       await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;

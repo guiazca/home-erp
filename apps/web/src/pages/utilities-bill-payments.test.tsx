@@ -13,16 +13,48 @@ afterEach(() => {
 describe('service bill without a contract (FIN-018)', () => {
   it('offers the payment panel on the bill and sends the link to the bill, not to a contract', async () => {
     const bill = {
-      id: 'b1', periodStart: '2026-10-15', periodEnd: '2026-11-14', totalAmount: '42.300000', currency: 'EUR',
-      consumption: null, consumptionUnit: null, averageUnitPrice: null, lineCount: 0, pendingSettlement: '0.000000', hasSettlement: false,
+      id: 'b1',
+      periodStart: '2026-10-15',
+      periodEnd: '2026-11-14',
+      totalAmount: '42.300000',
+      currency: 'EUR',
+      consumption: null,
+      consumptionUnit: null,
+      averageUnitPrice: null,
+      lineCount: 0,
+      pendingSettlement: '0.000000',
+      hasSettlement: false,
     };
     const calls = mockApi({
-      'GET /providers': { body: [{ id: 'p1', name: 'EDP Comercial', serviceType: 'electricity', country: null, notes: null, isActive: true, contractCount: 0, billCount: 1 }] },
+      'GET /providers': {
+        body: [
+          {
+            id: 'p1',
+            name: 'EDP Comercial',
+            serviceType: 'electricity',
+            country: null,
+            notes: null,
+            isActive: true,
+            contractCount: 0,
+            billCount: 1,
+          },
+        ],
+      },
       'GET /bills/history/p1': { body: [bill] },
       'GET /bills/list/p1?limit=20': { body: { items: [bill], nextCursor: null } },
       'GET /transactions?kind=EXPENSE&limit=200': { body: { items: [], nextCursor: null } },
       'GET /bills/b1/audit': {
-        body: { currency: 'EUR', contracted: null, billed: '42.300000', debited: '0.000000', status: 'PAYMENT_NOT_FOUND', findings: [], notes: [], payments: [], alerts: null },
+        body: {
+          currency: 'EUR',
+          contracted: null,
+          billed: '42.300000',
+          debited: '0.000000',
+          status: 'PAYMENT_NOT_FOUND',
+          findings: [],
+          notes: [],
+          payments: [],
+          alerts: null,
+        },
       },
       'GET /bills/b1/settlement': { body: { currency: 'EUR', pending: '0.000000', adjustments: [] } },
     });

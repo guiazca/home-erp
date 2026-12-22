@@ -23,14 +23,38 @@ async function world() {
   const H = await makeHousehold(prisma, 'FIN003');
   const h = H.householdId;
   const account = async (currency: string) =>
-    (await accounts.create(h, { name: 'Poupança', kind: 'ASSET', type: 'CHECKING', currency, openingBalance: '5000', openingBalanceDate: day('2026-01-01') })).id;
+    (
+      await accounts.create(h, {
+        name: 'Poupança',
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency,
+        openingBalance: '5000',
+        openingBalanceDate: day('2026-01-01'),
+      })
+    ).id;
   const [from, to, brl] = [await account('EUR'), await account('EUR'), await account('BRL')];
   const send = (description: string, over: Partial<Parameters<typeof transactions.createTransfer>[1]>) =>
-    transactions.createTransfer(h, { fromAccountId: from, toAccountId: to, amount: '500', currency: 'EUR', date: day('2026-11-10'), description, ...over });
+    transactions.createTransfer(h, {
+      fromAccountId: from,
+      toAccountId: to,
+      amount: '500',
+      currency: 'EUR',
+      date: day('2026-11-10'),
+      description,
+      ...over,
+    });
   await send('plain', {});
   await send('with fee', { feeAmount: '2.50', feeCategoryId: H.expenseCategoryId });
   await send('between currencies', { toAccountId: brl, amount: '100', receivedAmount: '620', receivedCurrency: 'BRL' });
-  await send('between currencies with fee', { toAccountId: brl, amount: '100', receivedAmount: '620', receivedCurrency: 'BRL', feeAmount: '4', feeCategoryId: H.expenseCategoryId });
+  await send('between currencies with fee', {
+    toAccountId: brl,
+    amount: '100',
+    receivedAmount: '620',
+    receivedCurrency: 'BRL',
+    feeAmount: '4',
+    feeCategoryId: H.expenseCategoryId,
+  });
   return { ...H, h, from, to, brl };
 }
 
@@ -38,9 +62,17 @@ describe('the transaction list shows what was sent (FIN-001)', () => {
   it('amount and currency are the capital sent, never the fee or a counterpart leg', async () => {
     const w = await world();
     const { items } = await transactions.list(w.h, { role: 'OWNER', personId: null }, {});
-    const got = Object.fromEntries(items.map((t) => [t.description, [t.amount, t.currency, t.category, t.accounts.map((a) => [a.id, a.amount])]]));
-    const eur = [[w.from, '-500.000000'], [w.to, '500.000000']];
-    const fx = [[w.from, '-100.000000'], [w.brl, '620.000000']];
+    const got = Object.fromEntries(
+      items.map((t) => [t.description, [t.amount, t.currency, t.category, t.accounts.map((a) => [a.id, a.amount])]]),
+    );
+    const eur = [
+      [w.from, '-500.000000'],
+      [w.to, '500.000000'],
+    ];
+    const fx = [
+      [w.from, '-100.000000'],
+      [w.brl, '620.000000'],
+    ];
     expect(got).toEqual({
       plain: ['500.000000', 'EUR', null, eur],
       'with fee': ['500.000000', 'EUR', null, eur],
@@ -63,7 +95,10 @@ describe('the simple export between accounts with the same name (FIN-003)', () =
     const got = Object.fromEntries(
       rows.map((r) => {
         const s = r as Record<string, string>;
-        return [s.description, [s.account, s.amount, s.currency, s.to_account, s.to_amount, s.to_currency, s.category, s.fee_amount, s.fee_category]];
+        return [
+          s.description,
+          [s.account, s.amount, s.currency, s.to_account, s.to_amount, s.to_currency, s.category, s.fee_amount, s.fee_category],
+        ];
       }),
     );
     const eur = ['Poupança', '-500', 'EUR', 'Poupança', '500', 'EUR', ''];
@@ -79,7 +114,13 @@ describe('the simple export between accounts with the same name (FIN-003)', () =
   it('another household exports only the header, not even by account id', async () => {
     const w = await world();
     const other = await makeHousehold(prisma, 'FIN003-B');
-    const csv = await reports.exportTransactionsCsv(other.householdId, FROM, TO, { mode: 'simple', accountId: w.from }, { role: 'OWNER', personId: null });
+    const csv = await reports.exportTransactionsCsv(
+      other.householdId,
+      FROM,
+      TO,
+      { mode: 'simple', accountId: w.from },
+      { role: 'OWNER', personId: null },
+    );
     expect(csv.split('\r\n').filter(Boolean)).toHaveLength(1);
   });
 });

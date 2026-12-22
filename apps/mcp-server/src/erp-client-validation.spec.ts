@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createErpClient, ErpBadRequestError, ErpRejectedError } from './erp-client';
 
-const reply = (status: number) => () => Promise.resolve(new Response('{"message":"interno"}', { status, headers: { 'content-type': 'application/json' } }));
+const reply = (status: number) => () =>
+  Promise.resolve(new Response('{"message":"interno"}', { status, headers: { 'content-type': 'application/json' } }));
 
 describe('erp-client: um 400 não se confunde com «API indisponível»', () => {
   it('num GET, um 400 é um pedido inválido (sem mensagem da API)', async () => {

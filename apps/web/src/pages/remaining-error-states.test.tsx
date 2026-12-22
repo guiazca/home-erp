@@ -25,7 +25,11 @@ const empty = { body: [] };
 const emptyPage = { body: { items: [], nextCursor: null } };
 
 const render = (page: ReactElement) => renderWithClient(page);
-const alertsText = () => screen.getAllByRole('alert').map((a) => a.textContent).join(' ');
+const alertsText = () =>
+  screen
+    .getAllByRole('alert')
+    .map((a) => a.textContent)
+    .join(' ');
 
 const MONTHLY = {
   baseCurrency: 'EUR',
@@ -58,7 +62,9 @@ describe('report screen (UI-004)', () => {
   it('a failed people list is said next to the holder selector', async () => {
     mockApi({
       [`GET /reports/monthly?month=${MONTH}-15`]: { body: MONTHLY },
-      [`GET /reports/balances?month=${MONTH}-15`]: { body: { baseCurrency: 'EUR', byCurrency: [], accounts: [], unconvertedCount: 0, transferCandidateCount: 0 } },
+      [`GET /reports/balances?month=${MONTH}-15`]: {
+        body: { baseCurrency: 'EUR', byCurrency: [], accounts: [], unconvertedCount: 0, transferCandidateCount: 0 },
+      },
       'GET /people': FAILED,
     });
     render(<ReportPage me={ME} />);
@@ -101,7 +107,10 @@ describe('calendar: marking a charge as paid (UI-004)', () => {
 
   it('the calendar itself still says when its month fails', async () => {
     // Every calendar request fails; the month's read is one of them.
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(FAILED.body), { status: 500 }))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify(FAILED.body), { status: 500 }))),
+    );
     render(<CalendarPage me={ME} />);
     await waitFor(() => expect(alertsText()).toContain('Falha fictícia do servidor.'));
   });

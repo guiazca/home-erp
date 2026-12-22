@@ -90,9 +90,7 @@ describe('linking a line to the manual movement (#123)', () => {
     const line = W.batch.records[0]!;
     const before = { movements: await W.movements(), balance: await W.balance() };
 
-    const result = await imports.confirm(W.householdId, W.batch.batchId, [
-      { recordId: line.id, linkToTransactionId: W.manual.id },
-    ]);
+    const result = await imports.confirm(W.householdId, W.batch.batchId, [{ recordId: line.id, linkToTransactionId: W.manual.id }]);
 
     expect(result.errors).toEqual([]);
     expect(await W.movements()).toBe(before.movements);
@@ -110,16 +108,12 @@ describe('linking a line to the manual movement (#123)', () => {
 
   it('does not import the same line twice when the statement is loaded again', async () => {
     const W = await world('LINK-REIMPORT', '2026-11-02', '2026-11-03,Loja sintetica,-5.00');
-    await imports.confirm(W.householdId, W.batch.batchId, [
-      { recordId: W.batch.records[0]!.id, linkToTransactionId: W.manual.id },
-    ]);
+    await imports.confirm(W.householdId, W.batch.batchId, [{ recordId: W.batch.records[0]!.id, linkToTransactionId: W.manual.id }]);
     const movements = await W.movements();
 
     const again = await W.load('2026-11-03,Loja sintetica,-5.00');
     const repeated = again.records[0]!;
-    const result = await imports.confirm(W.householdId, again.batchId, [
-      { recordId: repeated.id, linkToTransactionId: W.manual.id },
-    ]);
+    const result = await imports.confirm(W.householdId, again.batchId, [{ recordId: repeated.id, linkToTransactionId: W.manual.id }]);
 
     expect(result.imported).toBe(0);
     expect(result.errors.length + result.skippedLines.length).toBeGreaterThan(0);
@@ -151,7 +145,7 @@ describe('linking a line to the manual movement (#123)', () => {
     expect(result.errors[0]!.message).toMatch(/mais de 5 dias/);
   });
 
-  it('refuses a link from another household to this household\'s movement, and writes nothing', async () => {
+  it("refuses a link from another household to this household's movement, and writes nothing", async () => {
     const W = await world('LINK-OWNER', '2026-11-02', '2026-11-03,Loja sintetica,-5.00');
     // The other household has its own account, statement and line; it aims at W's movement.
     const S = await world('LINK-STRANGER', '2026-11-02', '2026-11-03,Loja sintetica,-5.00');
@@ -196,7 +190,10 @@ describe('a link keeps the movement as it was, and never takes a line already im
   it('leaves the movement, its postings and its category unchanged after a link', async () => {
     const W = await world('LINK-KEEP', '2026-11-02', '2026-11-03,Loja sintetica,-5.00');
     const snapshot = async () => ({
-      tx: await prisma.transaction.findUniqueOrThrow({ where: { id: W.manual.id }, select: { description: true, date: true, status: true } }),
+      tx: await prisma.transaction.findUniqueOrThrow({
+        where: { id: W.manual.id },
+        select: { description: true, date: true, status: true },
+      }),
       postings: await prisma.posting.findMany({
         where: { transactionId: W.manual.id },
         select: { accountId: true, categoryId: true, amount: true, currency: true },
@@ -231,9 +228,7 @@ describe('a link keeps the movement as it was, and never takes a line already im
     ]);
     const movements = await W.movements();
     const balance = await W.balance();
-    const copy = await imports.confirm(W.householdId, again.batchId, [
-      { recordId: again.records[0]!.id, linkToTransactionId: second.id },
-    ]);
+    const copy = await imports.confirm(W.householdId, again.batchId, [{ recordId: again.records[0]!.id, linkToTransactionId: second.id }]);
 
     expect(first.imported).toBe(1);
     expect(copy.imported).toBe(0);

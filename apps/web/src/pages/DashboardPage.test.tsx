@@ -15,7 +15,19 @@ const summary: DashboardSummary = {
   locale: 'pt-PT',
   period: { from: '2026-11-01', to: '2026-11-30' },
   balancesByCurrency: { EUR: '1000.000000' },
-  accounts: [{ id: 'a', name: 'Conta', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', country: null, institutionName: null, balance: '1000.000000', status: 'ACTIVE' }],
+  accounts: [
+    {
+      id: 'a',
+      name: 'Conta',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      country: null,
+      institutionName: null,
+      balance: '1000.000000',
+      status: 'ACTIVE',
+    },
+  ],
   month: {
     income: '0.000000',
     expense: '40.000000',
@@ -23,12 +35,28 @@ const summary: DashboardSummary = {
     refunds: '0.000000',
     net: '-40.000000',
     byCurrency: [
-      { currency: 'BRL', income: '1000.000000', expense: '300.000000', grossExpense: '360.000000', refunds: '60.000000', net: '700.000000' },
+      {
+        currency: 'BRL',
+        income: '1000.000000',
+        expense: '300.000000',
+        grossExpense: '360.000000',
+        refunds: '60.000000',
+        net: '700.000000',
+      },
       { currency: 'EUR', income: '0.000000', expense: '40.000000', grossExpense: '40.000000', refunds: '0.000000', net: '-40.000000' },
     ],
   },
   upcoming: {
-    items: [{ kind: 'INSTALLMENT', label: 'Compra (1/3)', dueDate: '2026-11-28', amount: '100.000000', currency: 'EUR', includedInStatement: true }],
+    items: [
+      {
+        kind: 'INSTALLMENT',
+        label: 'Compra (1/3)',
+        dueDate: '2026-11-28',
+        amount: '100.000000',
+        currency: 'EUR',
+        includedInStatement: true,
+      },
+    ],
     totalByCurrency: { EUR: '100.000000' },
   },
   cards: [],

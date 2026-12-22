@@ -105,7 +105,10 @@ test('um contrato criado no ecrã aparece na lista com o desconto e o link do do
   await expect(page.getByRole('heading', { level: 2, name: 'Novo contrato', exact: true })).toHaveCount(0);
   const row = page.getByRole('row').filter({ hasText: 'Internet sintética' });
   await expect(row).toContainText(/desconto\s*5,00\s*€/);
-  await expect(row.getByRole('link', { name: 'Abrir contrato', exact: true })).toHaveAttribute('href', 'https://example.com/contrato-sintetico.pdf');
+  await expect(row.getByRole('link', { name: 'Abrir contrato', exact: true })).toHaveAttribute(
+    'href',
+    'https://example.com/contrato-sintetico.pdf',
+  );
 });
 
 test('editar o preço de um contrato pede a data em que passa a valer; o histórico de preços regista-a', async ({ page }) => {
@@ -133,14 +136,22 @@ test('editar o preço de um contrato pede a data em que passa a valer; o histór
   await expect(page.getByRole('heading', { level: 2, name: 'Editar contrato', exact: true })).toHaveCount(0);
 });
 
-test('«Conferir cobranças» abre a secção do contrato, com o aviso de que as faturas se registam em Contas de serviços', async ({ page }) => {
+test('«Conferir cobranças» abre a secção do contrato, com o aviso de que as faturas se registam em Contas de serviços', async ({
+  page,
+}) => {
   await loginAs(page, ACCOUNT);
   await goToScreen(page, 'Contratos');
-  await page.getByRole('row').filter({ hasText: 'Internet sintética' }).getByRole('button', { name: 'Conferir cobranças', exact: true }).click();
+  await page
+    .getByRole('row')
+    .filter({ hasText: 'Internet sintética' })
+    .getByRole('button', { name: 'Conferir cobranças', exact: true })
+    .click();
 
   const section = page.getByRole('region', { name: 'Cobranças de Internet sintética', exact: true });
   await expect(section).toBeVisible();
-  await expect(section.getByText('As faturas registam-se em «Contas de serviços», escolhendo este contrato.', { exact: false })).toBeVisible();
+  await expect(
+    section.getByText('As faturas registam-se em «Contas de serviços», escolhendo este contrato.', { exact: false }),
+  ).toBeVisible();
   await expect(section.getByLabel('Com fatura', { exact: false })).toBeVisible();
 });
 

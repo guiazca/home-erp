@@ -22,9 +22,7 @@ type NarrativeInput = {
 
 // buildNarrative is private and pure: it needs no database.
 const narrative = (input: NarrativeInput): string =>
-  (
-    Object.create(BillsService.prototype) as unknown as { buildNarrative(i: NarrativeInput): string }
-  ).buildNarrative(input);
+  (Object.create(BillsService.prototype) as unknown as { buildNarrative(i: NarrativeInput): string }).buildNarrative(input);
 
 const base: NarrativeInput = {
   providerName: 'Fornecedor X',
@@ -56,9 +54,7 @@ describe('bill variance narrative texts', () => {
   });
 
   it('says when the total did not change', () => {
-    expect(narrative({ ...base, totalDelta: '0', totalDeltaPercent: '0' })).toBe(
-      'A fatura de Fornecedor X manteve-se igual à anterior.',
-    );
+    expect(narrative({ ...base, totalDelta: '0', totalDeltaPercent: '0' })).toBe('A fatura de Fornecedor X manteve-se igual à anterior.');
   });
 
   it('says when neither consumption nor price moved', () => {
@@ -69,8 +65,7 @@ describe('bill variance narrative texts', () => {
 
   it('gives no points when the previous total is zero', () => {
     expect(narrative({ ...base, previousTotal: '0' })).toBe(
-      'A fatura de Fornecedor X subiu 10,00 EUR (20,0%) face à anterior. ' +
-        'Cerca de — vêm de maior consumo, e — de tarifa mais alta.',
+      'A fatura de Fornecedor X subiu 10,00 EUR (20,0%) face à anterior. ' + 'Cerca de — vêm de maior consumo, e — de tarifa mais alta.',
     );
   });
 
@@ -91,14 +86,11 @@ describe('consumption comparison reasons', () => {
     ({ id: 'b', unit: 'm3', currency: 'EUR', dailyConsumption: '1', readingKind: 'ACTUAL', ...over }) as NormalizedBill;
 
   it('gives the reason each comparison is not concluded', () => {
-    const reason = (from: Partial<NormalizedBill>, to: Partial<NormalizedBill> = {}) =>
-      compareDaily(bill(from), bill(to)).reason;
+    const reason = (from: Partial<NormalizedBill>, to: Partial<NormalizedBill> = {}) => compareDaily(bill(from), bill(to)).reason;
 
     expect(reason({}, { unit: 'kWh' })).toBe('Unidades ou moedas diferentes: não se comparam.');
     expect(reason({ dailyConsumption: null })).toBe('Sem consumo registado numa das faturas.');
     expect(reason({ readingKind: null })).toBe('Tipo de leitura desconhecido: não é possível concluir.');
-    expect(reason({ readingKind: 'ESTIMATED' })).toBe(
-      'Leitura estimada: não é possível concluir a variação de consumo.',
-    );
+    expect(reason({ readingKind: 'ESTIMATED' })).toBe('Leitura estimada: não é possível concluir a variação de consumo.');
   });
 });

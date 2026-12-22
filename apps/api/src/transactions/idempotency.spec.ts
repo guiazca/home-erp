@@ -14,7 +14,15 @@ import type { RefundsService } from '../refunds/refunds.service';
  * - Request without key creates new transaction (no idempotency)
  */
 
-function buildService(txData: { id: string; kind: 'EXPENSE' | 'INCOME' | 'TRANSFER'; status: string; date: Date; postings: Array<{ accountId?: string; amount: Prisma.Decimal; categoryId?: string }> } | null) {
+function buildService(
+  txData: {
+    id: string;
+    kind: 'EXPENSE' | 'INCOME' | 'TRANSFER';
+    status: string;
+    date: Date;
+    postings: Array<{ accountId?: string; amount: Prisma.Decimal; categoryId?: string }>;
+  } | null,
+) {
   const ledgerCreateTransaction = vi.fn((_input: unknown) => Promise.resolve('new-tx-id'));
   const tx = {
     financialAccount: { findFirst: vi.fn(() => Promise.resolve({ currency: 'EUR' })) },
@@ -36,7 +44,12 @@ function buildService(txData: { id: string; kind: 'EXPENSE' | 'INCOME' | 'TRANSF
     statementForAccount: vi.fn(() => Promise.resolve(undefined)),
     recalculateStatement: vi.fn(),
   };
-  const service = new TransactionsService(prisma as unknown as PrismaService, { createTransaction: ledgerCreateTransaction } as unknown as LedgerService, cards as unknown as CardsService, {} as RefundsService);
+  const service = new TransactionsService(
+    prisma as unknown as PrismaService,
+    { createTransaction: ledgerCreateTransaction } as unknown as LedgerService,
+    cards as unknown as CardsService,
+    {} as RefundsService,
+  );
   return { service, ledgerCreateTransaction, tx };
 }
 
@@ -128,7 +141,12 @@ describe('transaction idempotency (CON-008)', () => {
       statementForAccount: vi.fn(() => Promise.resolve(undefined)),
       recalculateStatement: vi.fn(),
     };
-    const service = new TransactionsService(prisma as unknown as PrismaService, { createTransaction: ledgerCreateTransaction } as unknown as LedgerService, cards as unknown as CardsService, {} as RefundsService);
+    const service = new TransactionsService(
+      prisma as unknown as PrismaService,
+      { createTransaction: ledgerCreateTransaction } as unknown as LedgerService,
+      cards as unknown as CardsService,
+      {} as RefundsService,
+    );
 
     const result = await service.createIncome('household-id', {
       accountId: 'account-id',
@@ -203,5 +221,4 @@ describe('transaction idempotency (CON-008)', () => {
     expect(result.id).toBe('existing-fx-transfer-id');
     expect(ledgerCreateTransaction).not.toHaveBeenCalled();
   });
-
 });

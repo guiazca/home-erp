@@ -99,8 +99,9 @@ describe('assertTransactionsVisible', () => {
       financialAccount: { findMany: vi.fn().mockResolvedValue([{ id: 'acc-other' }]) },
       posting: { count: vi.fn().mockResolvedValue(1) },
     };
-    const error = await assertTransactionsVisible(prisma as never, HOUSEHOLD, ['tx-1', null], { role: 'MEMBER', personId: ME })
-      .catch((e: unknown) => e);
+    const error = await assertTransactionsVisible(prisma as never, HOUSEHOLD, ['tx-1', null], { role: 'MEMBER', personId: ME }).catch(
+      (e: unknown) => e,
+    );
     expect(error).toBeInstanceOf(NotFoundException);
     expect(error).toMatchObject({ response: { messageCode: 'VISIBILITY_MOVEMENT_NOT_FOUND' } });
     expect(prisma.posting.count).toHaveBeenCalledWith({
@@ -131,17 +132,18 @@ describe('assertTransactionsVisible', () => {
       financialAccount: { findMany: vi.fn().mockResolvedValue([{ id: 'acc-held' }]) },
       posting: { count: vi.fn().mockResolvedValue(1) },
     };
-    await expect(
-      assertTransactionsVisible(prisma as never, HOUSEHOLD, ['tx-1'], SHARED_ONLY_VIEW),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(assertTransactionsVisible(prisma as never, HOUSEHOLD, ['tx-1'], SHARED_ONLY_VIEW)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });
 
 describe('assertAccountIdsVisible', () => {
   it('refuses with 404 when a referenced account is hidden', async () => {
     const prisma = { financialAccount: { findMany: vi.fn().mockResolvedValue([{ id: 'acc-other' }]) } };
-    const error = await assertAccountIdsVisible(prisma as never, HOUSEHOLD, ['acc-other'], { role: 'MEMBER', personId: ME })
-      .catch((e: unknown) => e);
+    const error = await assertAccountIdsVisible(prisma as never, HOUSEHOLD, ['acc-other'], { role: 'MEMBER', personId: ME }).catch(
+      (e: unknown) => e,
+    );
     expect(error).toMatchObject({ response: { messageCode: 'VISIBILITY_ACCOUNT_NOT_FOUND' } });
   });
 
@@ -150,7 +152,9 @@ describe('assertAccountIdsVisible', () => {
     await expect(
       assertAccountIdsVisible(prisma as never, HOUSEHOLD, ['acc-shared', null], { role: 'MEMBER', personId: ME }),
     ).resolves.toBeUndefined();
-    await expect(assertAccountIdsVisible(prisma as never, HOUSEHOLD, [undefined], { role: 'MEMBER', personId: ME })).resolves.toBeUndefined();
+    await expect(
+      assertAccountIdsVisible(prisma as never, HOUSEHOLD, [undefined], { role: 'MEMBER', personId: ME }),
+    ).resolves.toBeUndefined();
     expect(prisma.financialAccount.findMany).toHaveBeenCalledTimes(1);
   });
 });

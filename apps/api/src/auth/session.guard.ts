@@ -61,10 +61,7 @@ export class SessionGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [context.getHandler(), context.getClass()]);
     if (isPublic) return true;
 
     const request = context.switchToHttp().getRequest<RequestWithAuth>();
@@ -79,10 +76,7 @@ export class SessionGuard implements CanActivate {
     if (auth.apiReadOnly) {
       if (credential.source !== 'bearer') throw new UnauthorizedException({ messageCode: 'AUTH_SESSION_EXPIRED' });
       if (SAFE_METHODS.has(request.method)) {
-        const allowed = this.reflector.getAllAndOverride<boolean>(API_READONLY_ALLOWED_KEY, [
-          context.getHandler(),
-          context.getClass(),
-        ]);
+        const allowed = this.reflector.getAllAndOverride<boolean>(API_READONLY_ALLOWED_KEY, [context.getHandler(), context.getClass()]);
         if (!allowed) throw new ForbiddenException({ messageCode: 'AUTH_CREDENTIAL_ROUTE_DENIED' });
       } else {
         // Only the inbox submission, and only for a credential issued with it by a role that may write.
@@ -103,10 +97,7 @@ export class SessionGuard implements CanActivate {
     // Read-only access is enforced here, for every route: anything that is not a
     // read is refused unless the route says otherwise. A new route is closed.
     if (!canWrite(auth.role) && !SAFE_METHODS.has(request.method)) {
-      const allowed = this.reflector.getAllAndOverride<boolean>(READ_ONLY_ALLOWED_KEY, [
-        context.getHandler(),
-        context.getClass(),
-      ]);
+      const allowed = this.reflector.getAllAndOverride<boolean>(READ_ONLY_ALLOWED_KEY, [context.getHandler(), context.getClass()]);
       if (!allowed) throw new ForbiddenException({ messageCode: 'AUTH_ACCESS_READ_ONLY' });
     }
     return true;
@@ -127,23 +118,19 @@ function extractCredential(request: Request): Credential | undefined {
     const match = /^bearer (\S+)$/i.exec(header);
     return match?.[1] ? { token: match[1], source: 'bearer' } : undefined;
   }
-  const cookies: Record<string, unknown> | undefined = (
-    request as Request & { cookies?: Record<string, unknown> }
-  ).cookies;
+  const cookies: Record<string, unknown> | undefined = (request as Request & { cookies?: Record<string, unknown> }).cookies;
   const token = cookies?.[SESSION_COOKIE];
   return typeof token === 'string' ? { token, source: 'cookie' } : undefined;
 }
 
 /** Contexto autenticado do pedido. */
-export const Auth = createParamDecorator(
-  (_data: unknown, ctx: ExecutionContext): AuthenticatedContext => {
-    const request = ctx.switchToHttp().getRequest<RequestWithAuth>();
-    if (!request.auth) {
-      throw new UnauthorizedException({ messageCode: 'AUTH_SESSION_REQUIRED' });
-    }
-    return request.auth;
-  },
-);
+export const Auth = createParamDecorator((_data: unknown, ctx: ExecutionContext): AuthenticatedContext => {
+  const request = ctx.switchToHttp().getRequest<RequestWithAuth>();
+  if (!request.auth) {
+    throw new UnauthorizedException({ messageCode: 'AUTH_SESSION_REQUIRED' });
+  }
+  return request.auth;
+});
 
 /**
  * O household do pedido. Toda a consulta a dados privados filtra por este

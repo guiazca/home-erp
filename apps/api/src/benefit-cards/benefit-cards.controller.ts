@@ -32,7 +32,9 @@ export class UpdateBenefitCardDto {
   /** null removes the issuer. */
   @IsOptional() @ValidateIf(notNull) @IsString() @Length(1, 100) issuerName?: string | null;
   /** Only the last four digits: never a full number, PIN or credential. */
-  @IsOptional() @ValidateIf(notNull) @Matches(/^\d{4}$/, { message: 'VALIDATION_LAST_FOUR_DIGITS' })
+  @IsOptional()
+  @ValidateIf(notNull)
+  @Matches(/^\d{4}$/, { message: 'VALIDATION_LAST_FOUR_DIGITS' })
   lastFour?: string | null;
   /** null = shared by the household. */
   @IsOptional() @ValidateIf(notNull) @IsUUID() holderPersonId?: string | null;
@@ -118,10 +120,14 @@ export class BenefitCardsController {
 
   @Post()
   create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateBenefitCardDto) {
-    return this.cards.create(householdId, {
-      ...dto,
-      openingBalanceDate: dto.openingBalanceDate ? new Date(dto.openingBalanceDate) : undefined,
-    }, auth.userId);
+    return this.cards.create(
+      householdId,
+      {
+        ...dto,
+        openingBalanceDate: dto.openingBalanceDate ? new Date(dto.openingBalanceDate) : undefined,
+      },
+      auth.userId,
+    );
   }
 
   @Patch(':id')
@@ -154,11 +160,7 @@ export class BenefitCardsController {
 
   /** Read-only suggestions linking top-ups to bank movements (issue #288). Never writes. */
   @Get(':id/top-up-matches')
-  async topUpMatches(
-    @HouseholdId() householdId: string,
-    @Auth() auth: AuthenticatedContext,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
+  async topUpMatches(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
     await this.cards.assertVisibleCard(householdId, id, auth);
     return this.cards.topUpMatches(householdId, id, auth);
   }

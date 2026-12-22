@@ -40,25 +40,71 @@ const setToday = (s: string) => {
 async function world(label: string) {
   const H = await makeHousehold(prisma, label);
   const h = H.householdId;
-  const bank = (await accounts.create(h, { name: `Banco ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '5000', openingBalanceDate: day('2026-01-01') })).id;
+  const bank = (
+    await accounts.create(h, {
+      name: `Banco ${newId().slice(-6)}`,
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      openingBalance: '5000',
+      openingBalanceDate: day('2026-01-01'),
+    })
+  ).id;
   const providerId = newId();
   await prisma.provider.create({ data: { id: providerId, householdId: h, name: 'ISP' } });
-  const contractId = (await contracts.create(h, { providerId, name: 'Fibra', currency: 'EUR', startDate: '2025-01-01', contractedAmount: '100.00' })).id;
+  const contractId = (
+    await contracts.create(h, { providerId, name: 'Fibra', currency: 'EUR', startDate: '2025-01-01', contractedAmount: '100.00' })
+  ).id;
   await budgets.setLimit(h, { month: day('2026-11-01'), categoryId: H.expenseCategoryId, currency: 'EUR', plannedAmount: '500.00' });
 
   const rule = async (name: string, dayOfMonth: number, amount: string | undefined = '100.00', startDate = '2026-11-01') =>
-    (await recurring.create(h, { name, contractId, accountId: bank, categoryId: H.expenseCategoryId, expectedAmount: amount, currency: 'EUR', frequency: 'MONTHLY', dayOfMonth, startDate: day(startDate), toleranceDays: 0 })).id;
+    (
+      await recurring.create(h, {
+        name,
+        contractId,
+        accountId: bank,
+        categoryId: H.expenseCategoryId,
+        expectedAmount: amount,
+        currency: 'EUR',
+        frequency: 'MONTHLY',
+        dayOfMonth,
+        startDate: day(startDate),
+        toleranceDays: 0,
+      })
+    ).id;
   const bill = async (dueDate: string, totalAmount = '100.00') =>
-    (await bills.create(h, { providerId, contractId, periodStart: day('2026-10-01'), periodEnd: day('2026-10-31'), issueDate: day('2026-11-01'), dueDate: day(dueDate), totalAmount, currency: 'EUR' })).id;
+    (
+      await bills.create(h, {
+        providerId,
+        contractId,
+        periodStart: day('2026-10-01'),
+        periodEnd: day('2026-10-31'),
+        issueDate: day('2026-11-01'),
+        dueDate: day(dueDate),
+        totalAmount,
+        currency: 'EUR',
+      })
+    ).id;
   const pay = async (billId: string, amount: string) => {
-    const t = await transactions.createExpense(h, { accountId: bank, categoryId: H.expenseCategoryId, amount, currency: 'EUR', date: day('2026-11-02'), description: 'Débito direto' });
+    const t = await transactions.createExpense(h, {
+      accountId: bank,
+      categoryId: H.expenseCategoryId,
+      amount,
+      currency: 'EUR',
+      date: day('2026-11-02'),
+      description: 'Débito direto',
+    });
     await audit.linkPayment(h, billId, t.id);
     return t;
   };
   const line = async () => {
     const status = await budgets.status(h, day('2026-11-01'), { role: 'OWNER', personId: null });
     const l = status.byCurrency[0]!.lines[0]!;
-    return { spent: Number(l.spent).toFixed(2), committed: Number(l.committed).toFixed(2), available: Number(l.availableAfterCommitted).toFixed(2) };
+    return {
+      spent: Number(l.spent).toFixed(2),
+      committed: Number(l.committed).toFixed(2),
+      available: Number(l.availableAfterCommitted).toFixed(2),
+    };
   };
   const events = async (from: string, to: string) =>
     (await calendar.events(h, { from: day(from), to: day(to) }, new Date(), { role: 'OWNER', personId: null })).events

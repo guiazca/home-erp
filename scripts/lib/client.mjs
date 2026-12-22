@@ -12,7 +12,11 @@ export function createClient(base) {
     if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; ');
     const text = await res.text();
     let json = null;
-    try { json = text ? JSON.parse(text) : null; } catch { /* não JSON (ex.: CSV) */ }
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      /* não JSON (ex.: CSV) */
+    }
     return { status: res.status, json, text, headers: res.headers, setCookie: set };
   }
   return {
@@ -22,20 +26,29 @@ export function createClient(base) {
     patch: (p, b) => raw('PATCH', p, b ?? {}),
     put: (p, b) => raw('PUT', p, b ?? {}),
     del: (p, b) => raw('DELETE', p, b),
-    clear: () => { cookie = ''; },
+    clear: () => {
+      cookie = '';
+    },
   };
 }
 
 export function createChecker(title) {
   let pass = 0;
   const failures = [];
-  const G = '\x1b[0;32m', R = '\x1b[0;31m', N = '\x1b[0m';
+  const G = '\x1b[0;32m',
+    R = '\x1b[0;31m',
+    N = '\x1b[0m';
   return {
     section: (s) => console.log(`\n${s}`),
     check(label, expected, actual) {
       const ok = JSON.stringify(expected) === JSON.stringify(actual);
-      if (ok) { pass++; console.log(`${G}  ok  ${N}${label} (${JSON.stringify(actual)})`); }
-      else { failures.push(label); console.log(`${R} FAIL ${N}${label}\n      esperado: ${JSON.stringify(expected)}\n      obtido:   ${JSON.stringify(actual)}`); }
+      if (ok) {
+        pass++;
+        console.log(`${G}  ok  ${N}${label} (${JSON.stringify(actual)})`);
+      } else {
+        failures.push(label);
+        console.log(`${R} FAIL ${N}${label}\n      esperado: ${JSON.stringify(expected)}\n      obtido:   ${JSON.stringify(actual)}`);
+      }
     },
     done() {
       console.log(`\n${failures.length ? R : G}${pass} verificações passaram, ${failures.length} falhas${N} — ${title}`);

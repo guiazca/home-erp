@@ -2,7 +2,19 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type CategorizationRule, type Category, type Me } from '../lib/api';
-import { Alert, Badge, Button, ConfirmDialog, EmptyState, ErrorAlert, QueryState, SelectField, TextField, UnsavedChangesGuard, useIsDirty } from '../ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ErrorAlert,
+  QueryState,
+  SelectField,
+  TextField,
+  UnsavedChangesGuard,
+  useIsDirty,
+} from '../ui';
 import { canWrite } from '../lib/permissions';
 
 const MATCH_KEYS: Record<CategorizationRule['matchType'], string> = {
@@ -77,7 +89,11 @@ export function RulesPage({ me }: { me: Me }) {
             }}
           >
             <div className="form-row">
-              <SelectField label={t('form.whenDescription')} value={matchType} onChange={(v) => setMatchType(v as CategorizationRule['matchType'])}>
+              <SelectField
+                label={t('form.whenDescription')}
+                value={matchType}
+                onChange={(v) => setMatchType(v as CategorizationRule['matchType'])}
+              >
                 {(Object.keys(MATCH_KEYS) as CategorizationRule['matchType'][]).map((v) => (
                   <option key={v} value={v}>
                     {t(MATCH_KEYS[v])}
@@ -132,7 +148,11 @@ export function RulesPage({ me }: { me: Me }) {
                         <Button variant="secondary" onClick={() => toggle.mutate(r)}>
                           {r.isActive ? t('table.disable') : t('table.enable')}
                         </Button>{' '}
-                        <Button variant="secondary" aria-label={t('table.deleteLabel', { pattern: r.pattern })} onClick={() => setDeleting(r)}>
+                        <Button
+                          variant="secondary"
+                          aria-label={t('table.deleteLabel', { pattern: r.pattern })}
+                          onClick={() => setDeleting(r)}
+                        >
                           {t('table.delete')}
                         </Button>
                       </>

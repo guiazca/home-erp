@@ -36,7 +36,15 @@ export class ExchangeRatesService {
         },
       });
       await tx.auditEvent.create({
-        data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action: 'exchange_rate.created', entityType: 'ReportingRate', entityId: id },
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'exchange_rate.created',
+          entityType: 'ReportingRate',
+          entityId: id,
+        },
       });
       return created;
     });

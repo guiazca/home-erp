@@ -30,16 +30,7 @@ export interface CalendarResponse {
   totalsByCurrency: Array<{ currency: string; toPay: string; withoutAmount: number }>;
 }
 
-const SOURCE_KEYS = [
-  'CARD_STATEMENT',
-  'CARD_CLOSING',
-  'INSTALLMENT',
-  'BILL',
-  'RECURRING',
-  'CONTRACT',
-  'BENEFIT_TOPUP',
-  'MANUAL',
-] as const;
+const SOURCE_KEYS = ['CARD_STATEMENT', 'CARD_CLOSING', 'INSTALLMENT', 'BILL', 'RECURRING', 'CONTRACT', 'BENEFIT_TOPUP', 'MANUAL'] as const;
 
 export const SOURCE_LABELS: Record<string, string> = catalogRecord(SOURCE_KEYS, (source) =>
   i18next.t(`calendar.source.${source}`, { ns: 'labels' }),
@@ -55,10 +46,10 @@ const STATUS_BADGES: Record<string, string> = {
   INFO: 'badge--neutral',
 };
 
-export const STATUS_LABELS: Record<string, { label: string; badge: string }> = catalogRecord(
-  Object.keys(STATUS_BADGES),
-  (status) => ({ label: i18next.t(`calendar.status.${status}`, { ns: 'labels' }), badge: STATUS_BADGES[status]! }),
-);
+export const STATUS_LABELS: Record<string, { label: string; badge: string }> = catalogRecord(Object.keys(STATUS_BADGES), (status) => ({
+  label: i18next.t(`calendar.status.${status}`, { ns: 'labels' }),
+  badge: STATUS_BADGES[status]!,
+}));
 
 /** A received top-up is not "paid": the words follow the direction of the money. */
 export function statusLabel(event: Pick<CalendarEvent, 'status' | 'direction' | 'source'>): string {
@@ -71,8 +62,7 @@ export function statusLabel(event: Pick<CalendarEvent, 'status' | 'direction' | 
   return STATUS_LABELS[event.status]?.label ?? event.status;
 }
 
-const iso = (year: number, month: number, day: number) =>
-  new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+const iso = (year: number, month: number, day: number) => new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
 
 /** `yyyy-mm` → its first and last civil dates. */
 export function monthRange(month: string): { from: string; to: string } {

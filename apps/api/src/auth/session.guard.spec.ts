@@ -11,7 +11,14 @@ import { ForbiddenException, RequestMethod, UnauthorizedException, type Executio
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { SetMetadata } from '@nestjs/common';
-import { API_READONLY_ALLOWED_KEY, API_SUBMIT_INBOX_ALLOWED_KEY, IS_PUBLIC_KEY, SESSION_COOKIE, SessionGuard, type RequestWithAuth } from './session.guard';
+import {
+  API_READONLY_ALLOWED_KEY,
+  API_SUBMIT_INBOX_ALLOWED_KEY,
+  IS_PUBLIC_KEY,
+  SESSION_COOKIE,
+  SessionGuard,
+  type RequestWithAuth,
+} from './session.guard';
 import type { AuthService, AuthenticatedContext } from './auth.service';
 
 vi.stubEnv('SESSION_SECRET', 'x'.repeat(40));
@@ -161,7 +168,10 @@ describe('SessionGuard: read-only access (ADR-0020)', () => {
 
 describe('SessionGuard: what is open without a session', () => {
   it('is exactly this list of routes', () => {
-    const open = allRoutes().filter(isPublic).map((r) => `${r.method} ${r.name}`).sort();
+    const open = allRoutes()
+      .filter(isPublic)
+      .map((r) => `${r.method} ${r.name}`)
+      .sort();
     expect(open).toEqual([
       'GET HealthController.live',
       'GET HealthController.ready',
@@ -193,14 +203,24 @@ describe('SessionGuard: what is open without a session', () => {
 const ALLOWED_HANDLER = (): void => {};
 SetMetadata(API_READONLY_ALLOWED_KEY, true)(ALLOWED_HANDLER);
 class AllowedController {}
-const allowedRoute = (method: string): Route => ({ name: 'AllowedController.handler', method, controller: AllowedController, handler: ALLOWED_HANDLER });
+const allowedRoute = (method: string): Route => ({
+  name: 'AllowedController.handler',
+  method,
+  controller: AllowedController,
+  handler: ALLOWED_HANDLER,
+});
 
 describe('SessionGuard: API read-only credential (ADR-0034)', () => {
   const BEARER = `Bearer ${TOKEN}`;
 
   it('accepts the bearer token and lets a read-only credential read an allowed route', async () => {
     for (const method of READ_METHODS) {
-      const { result, validateSession, request } = run(allowedRoute(method), { cookie: undefined, authorization: BEARER, role: 'OWNER', apiReadOnly: true });
+      const { result, validateSession, request } = run(allowedRoute(method), {
+        cookie: undefined,
+        authorization: BEARER,
+        role: 'OWNER',
+        apiReadOnly: true,
+      });
       await expect(result).resolves.toBe(true);
       expect(validateSession).toHaveBeenCalledWith(TOKEN);
       expect(request.auth).toMatchObject({ apiReadOnly: true });
@@ -209,8 +229,10 @@ describe('SessionGuard: API read-only credential (ADR-0034)', () => {
 
   it('refuses every writing method with a read-only credential, even for an OWNER', async () => {
     for (const method of WRITE_METHODS) {
-      await expect(run(allowedRoute(method), { cookie: undefined, authorization: BEARER, role: 'OWNER', apiReadOnly: true }).result, method)
-        .rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        run(allowedRoute(method), { cookie: undefined, authorization: BEARER, role: 'OWNER', apiReadOnly: true }).result,
+        method,
+      ).rejects.toBeInstanceOf(ForbiddenException);
     }
   });
 
@@ -281,7 +303,9 @@ describe('SessionGuard: the read-only credential is limited to the routes the MC
   });
 
   it('none of the allowed routes writes: every one of them is a GET', () => {
-    const allowed = allRoutes().filter((r) => new Reflector().getAllAndOverride<boolean>(API_READONLY_ALLOWED_KEY, [r.handler, r.controller]) === true);
+    const allowed = allRoutes().filter(
+      (r) => new Reflector().getAllAndOverride<boolean>(API_READONLY_ALLOWED_KEY, [r.handler, r.controller]) === true,
+    );
     expect(allowed.every((r) => r.method === 'GET')).toBe(true);
   });
 
@@ -295,7 +319,12 @@ describe('SessionGuard: the read-only credential is limited to the routes the MC
 const SUBMIT_HANDLER = (): void => {};
 SetMetadata(API_SUBMIT_INBOX_ALLOWED_KEY, true)(SUBMIT_HANDLER);
 class SubmitController {}
-const submitRoute = (method: string): Route => ({ name: 'SubmitController.handler', method, controller: SubmitController, handler: SUBMIT_HANDLER });
+const submitRoute = (method: string): Route => ({
+  name: 'SubmitController.handler',
+  method,
+  controller: SubmitController,
+  handler: SUBMIT_HANDLER,
+});
 
 describe('SessionGuard: read-only credential with inbox submission (ADR-0037)', () => {
   const BEARER = `Bearer ${TOKEN}`;
@@ -339,7 +368,9 @@ describe('SessionGuard: read-only credential with inbox submission (ADR-0037)', 
   });
 
   it('is exactly one route: the inbox submission, a POST and nothing else', () => {
-    const submit = allRoutes().filter((r) => new Reflector().getAllAndOverride<boolean>(API_SUBMIT_INBOX_ALLOWED_KEY, [r.handler, r.controller]) === true);
+    const submit = allRoutes().filter(
+      (r) => new Reflector().getAllAndOverride<boolean>(API_SUBMIT_INBOX_ALLOWED_KEY, [r.handler, r.controller]) === true,
+    );
     expect(submit.map((r) => `${r.method} ${r.name}`)).toEqual(['POST DocumentInboxController.submitQr']);
   });
 });

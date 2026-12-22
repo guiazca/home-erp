@@ -63,18 +63,18 @@ describe('PasswordService.change', () => {
   });
 
   it('refuses a new password below the minimum before any check or throttle', async () => {
-    await expect(
-      t.service.change(ACTOR, { currentPassword: 'current-password', newPassword: 'short' }),
-    ).rejects.toMatchObject({ response: { messageCode: 'AUTH_PASSWORD_TOO_SHORT', messageParams: { min: 12 } } });
+    await expect(t.service.change(ACTOR, { currentPassword: 'current-password', newPassword: 'short' })).rejects.toMatchObject({
+      response: { messageCode: 'AUTH_PASSWORD_TOO_SHORT', messageParams: { min: 12 } },
+    });
     expect(t.throttle.begin).not.toHaveBeenCalled();
   });
 
   it('refuses a wrong current password, counts it against the throttle, and changes nothing', async () => {
     const failed = { succeeded: vi.fn() };
     t.throttle.begin.mockResolvedValueOnce(failed);
-    await expect(
-      t.service.change(ACTOR, { currentPassword: 'fake-wrong-password', newPassword: LONG }, '10.0.0.1'),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(t.service.change(ACTOR, { currentPassword: 'fake-wrong-password', newPassword: LONG }, '10.0.0.1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(t.throttle.begin).toHaveBeenCalledWith('10.0.0.1', 'password|user-1');
     expect(failed.succeeded).not.toHaveBeenCalled();
     expect(t.prisma.$transaction).not.toHaveBeenCalled();
@@ -98,9 +98,9 @@ describe('PasswordService.change', () => {
 
   it('refuses when another change or reset won the race, leaving the session untouched', async () => {
     t.tx.user.updateMany.mockResolvedValueOnce({ count: 0 });
-    await expect(
-      t.service.change(ACTOR, { currentPassword: 'current-password', newPassword: LONG }),
-    ).rejects.toMatchObject({ response: { messageCode: 'AUTH_PASSWORD_CHANGED_CONCURRENTLY' } });
+    await expect(t.service.change(ACTOR, { currentPassword: 'current-password', newPassword: LONG })).rejects.toMatchObject({
+      response: { messageCode: 'AUTH_PASSWORD_CHANGED_CONCURRENTLY' },
+    });
     expect(t.tx.session.update).not.toHaveBeenCalled();
   });
 });
@@ -136,7 +136,10 @@ describe('PasswordService.issue', () => {
 
   it('refuses a withdrawn membership', async () => {
     t.tx.householdMembership.findFirst.mockResolvedValueOnce({
-      householdId: 'household-1', userId: 'target-user', id: 'm', revokedAt: new Date(),
+      householdId: 'household-1',
+      userId: 'target-user',
+      id: 'm',
+      revokedAt: new Date(),
     });
     await expect(t.service.issue(admin, 'm')).rejects.toMatchObject({ response: { messageCode: 'AUTH_ACCESS_REVOKED' } });
   });
@@ -155,7 +158,9 @@ describe('PasswordService.issue', () => {
     const result = await t.service.issue(admin, 'membership-1');
     expect(t.tx.$queryRaw).toHaveBeenCalled();
     expect(issueResetToken).toHaveBeenCalledWith(expect.anything(), {
-      userId: 'target-user', householdId: 'household-1', createdById: 'admin-1',
+      userId: 'target-user',
+      householdId: 'household-1',
+      createdById: 'admin-1',
     });
     expect(result).toEqual({ token: 'link-token', expiresAt: '2026-12-22T12:00:00.000Z' });
   });
@@ -194,7 +199,12 @@ describe('PasswordService.reset', () => {
   it('sets the password, consumes the link once, ends every session and audits', async () => {
     const now = Date.now();
     t.prisma.passwordResetToken.findUnique.mockResolvedValueOnce({
-      id: 'link-1', userId: 'user-1', householdId: 'household-1', usedAt: null, revokedAt: null, expiresAt: new Date(now + 60_000),
+      id: 'link-1',
+      userId: 'user-1',
+      householdId: 'household-1',
+      usedAt: null,
+      revokedAt: null,
+      expiresAt: new Date(now + 60_000),
     });
     await expect(t.service.reset('token', LONG, '10.0.0.2')).resolves.toEqual({ reset: true });
 
@@ -211,13 +221,20 @@ describe('PasswordService.reset', () => {
       data: { revokedAt: expect.any(Date) },
     });
     expect(t.tx.auditEvent.create.mock.calls[0]![0].data).toMatchObject({
-      householdId: 'household-1', action: 'password.reset', actorId: 'user-1',
+      householdId: 'household-1',
+      action: 'password.reset',
+      actorId: 'user-1',
     });
   });
 
   it('refuses when a concurrent request already consumed the link', async () => {
     t.prisma.passwordResetToken.findUnique.mockResolvedValueOnce({
-      id: 'link-1', userId: 'user-1', householdId: 'household-1', usedAt: null, revokedAt: null, expiresAt: new Date(Date.now() + 60_000),
+      id: 'link-1',
+      userId: 'user-1',
+      householdId: 'household-1',
+      usedAt: null,
+      revokedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
     });
     t.tx.passwordResetToken.updateMany.mockResolvedValueOnce({ count: 0 });
     await expect(t.service.reset('token', LONG)).rejects.toMatchObject({

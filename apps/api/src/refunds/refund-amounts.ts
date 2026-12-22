@@ -37,7 +37,10 @@ export interface Refusal {
 }
 
 /** Money cannot refund a purchase made after it arrived (C10). Same day is fine. */
-export function chronologyProblem(credit: { date: Date }, expense: Pick<AmountsRow, 'date' | 'installment' | 'description'>): Refusal | null {
+export function chronologyProblem(
+  credit: { date: Date },
+  expense: Pick<AmountsRow, 'date' | 'installment' | 'description'>,
+): Refusal | null {
   const bought = purchaseDateOf(expense);
   if (credit.date >= bought) return null;
   const iso = (d: Date) => d.toISOString().slice(0, 10);

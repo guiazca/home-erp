@@ -64,9 +64,7 @@ const preview = async (account: { id: string; name: string }) => {
 
 const confirmButton = () => screen.getByRole<HTMLButtonElement>('button', { name: /^Importar \d+ lan/ });
 const bodies = (calls: FetchCall[]) =>
-  calls
-    .filter((c) => c.path === '/imports/b-1/confirm')
-    .map((c) => (c.body as { selections: Array<Record<string, unknown>> }).selections);
+  calls.filter((c) => c.path === '/imports/b-1/confirm').map((c) => (c.body as { selections: Array<Record<string, unknown>> }).selections);
 const send = async (calls: FetchCall[], times: number) => {
   await waitFor(() => expect(confirmButton().disabled).toBe(false));
   fireEvent.click(confirmButton());
@@ -102,11 +100,23 @@ describe('a line refused as a possible duplicate can be declared (review F3)', (
   const REFUSED = {
     imported: 0,
     skipped: 1,
-    errors: [{ recordId: 'r2', message: 'Possível duplicado de movimento registado: parece um pagamento de cartão.', reason: { code: 'IMPORT_CARD_PAYMENT_RECORDED' } }],
+    errors: [
+      {
+        recordId: 'r2',
+        message: 'Possível duplicado de movimento registado: parece um pagamento de cartão.',
+        reason: { code: 'IMPORT_CARD_PAYMENT_RECORDED' },
+      },
+    ],
   };
   const IMPORTED = {
     ...REFUSED,
-    errors: [{ recordId: 'r2', message: 'Possível duplicado de linha importada: o movimento já está na conta.', reason: { code: 'IMPORT_CARD_PAYMENT_LINE_IMPORTED' } }],
+    errors: [
+      {
+        recordId: 'r2',
+        message: 'Possível duplicado de linha importada: o movimento já está na conta.',
+        reason: { code: 'IMPORT_CARD_PAYMENT_LINE_IMPORTED' },
+      },
+    ],
   };
 
   it('offers the declaration, unticked, when the file is loaded again', async () => {
@@ -163,9 +173,7 @@ describe('a line refused as a possible duplicate can be declared (review F3)', (
     expect(confirmButton().disabled).toBe(true);
     expect(screen.getByText(/Falta a declaração de outro movimento na linha 2/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText(RECORDED));
-    expect(await send(calls, 2)).toEqual([
-      { recordId: 'r2', cardLine: 'REFUND', categoryId: 'in', notRecordedMovement: true },
-    ]);
+    expect(await send(calls, 2)).toEqual([{ recordId: 'r2', cardLine: 'REFUND', categoryId: 'in', notRecordedMovement: true }]);
   });
 
   it('answers a refusal about an imported line with that declaration alone', async () => {
@@ -200,7 +208,15 @@ describe('a line refused as a possible duplicate can be declared (review F3)', (
   });
 
   it('offers no declaration after a refusal of another kind', async () => {
-    const calls = open(BANK, {}, { imported: 0, skipped: 1, errors: [{ recordId: 'r2', message: 'Categoria não encontrada.', reason: { code: 'IMPORT_REFUSAL_UNKNOWN' } }] });
+    const calls = open(
+      BANK,
+      {},
+      {
+        imported: 0,
+        skipped: 1,
+        errors: [{ recordId: 'r2', message: 'Categoria não encontrada.', reason: { code: 'IMPORT_REFUSAL_UNKNOWN' } }],
+      },
+    );
     await preview(BANK);
     await send(calls, 1);
     await screen.findByRole('list', { name: 'Linhas não importadas' });

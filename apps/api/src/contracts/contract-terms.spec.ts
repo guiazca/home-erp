@@ -71,10 +71,7 @@ describe('toTerms', () => {
   });
 
   it('defaults the price type to FIXED and keeps the end date when present', () => {
-    const terms = toTerms(
-      { ...contract, priceType: null, endDate: new Date('2027-01-01T00:00:00.000Z') } as never,
-      '2026-02-01',
-    );
+    const terms = toTerms({ ...contract, priceType: null, endDate: new Date('2027-01-01T00:00:00.000Z') } as never, '2026-02-01');
     expect(terms.priceType).toBe('FIXED');
     expect(terms.endDate).toBe('2027-01-01');
   });

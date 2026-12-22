@@ -8,7 +8,15 @@ import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { formatIso } from '../shared/dates';
 import { add, moneyText, percentText, subtract, toDecimal, toFixedNoNegativeZero, toMoneyString } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
-import { compareDaily, normalizeBill, yearTotals, type DailyComparison, type NormalizedBill, type ReadingKind, type SeriesBill } from './consumption-series';
+import {
+  compareDaily,
+  normalizeBill,
+  yearTotals,
+  type DailyComparison,
+  type NormalizedBill,
+  type ReadingKind,
+  type SeriesBill,
+} from './consumption-series';
 
 /** Faturas lidas para o histórico de consumo de um fornecedor. Mais do que isto mostra-se como truncado. */
 export const CONSUMPTION_BILL_LIMIT = 500;
@@ -58,7 +66,12 @@ type HistoryBill = Parameters<typeof settlementSummary>[0] & {
 };
 
 /** A bill as the consumption normalisation reads it, with money as strings. */
-function toSeriesBill(bill: Pick<HistoryBill, 'id' | 'periodStart' | 'periodEnd' | 'totalAmount' | 'currency' | 'consumption' | 'consumptionUnit' | 'readingKind' | 'lines'>): SeriesBill {
+function toSeriesBill(
+  bill: Pick<
+    HistoryBill,
+    'id' | 'periodStart' | 'periodEnd' | 'totalAmount' | 'currency' | 'consumption' | 'consumptionUnit' | 'readingKind' | 'lines'
+  >,
+): SeriesBill {
   return {
     id: bill.id,
     periodStart: bill.periodStart,
@@ -74,8 +87,7 @@ function toSeriesBill(bill: Pick<HistoryBill, 'id' | 'periodStart' | 'periodEnd'
 
 /** Uma linha do histórico de faturas, igual na janela de comparação e na lista. */
 function presentHistoryRow(bill: HistoryBill) {
-  const unitPrice =
-    bill.consumption && bill.consumption.greaterThan(0) ? bill.totalAmount.dividedBy(bill.consumption) : null;
+  const unitPrice = bill.consumption && bill.consumption.greaterThan(0) ? bill.totalAmount.dividedBy(bill.consumption) : null;
 
   return {
     id: bill.id,
@@ -107,8 +119,14 @@ function consumptionFields(bill: HistoryBill) {
   };
 }
 
-function settlementSummary(bill: Parameters<typeof billStanding>[0] & { payments: Array<{ transaction: DebitRow }>; adjustments: Adjustment[] }) {
-  const standing = billStanding(bill, bill.payments.map((p) => p.transaction), bill.adjustments);
+function settlementSummary(
+  bill: Parameters<typeof billStanding>[0] & { payments: Array<{ transaction: DebitRow }>; adjustments: Adjustment[] },
+) {
+  const standing = billStanding(
+    bill,
+    bill.payments.map((p) => p.transaction),
+    bill.adjustments,
+  );
   return {
     pendingSettlement: standing.pending,
     hasSettlement: [standing.pending, standing.reduced, standing.reopened].some((v) => toDecimal(v).greaterThan(0)),
@@ -205,9 +223,7 @@ export class BillsService {
     // O consumo deriva das leituras quando ambas existem.
     const consumption =
       input.consumption ??
-      (input.previousReading && input.currentReading
-        ? subtract(input.currentReading, input.previousReading).toString()
-        : undefined);
+      (input.previousReading && input.currentReading ? subtract(input.currentReading, input.previousReading).toString() : undefined);
 
     return this.prisma.$transaction(async (tx) => {
       // FOR SHARE: the contract cannot change currency or provider until this
@@ -329,9 +345,7 @@ export class BillsService {
       take: CONSUMPTION_BILL_LIMIT + 1,
     });
     const truncated = rows.length > CONSUMPTION_BILL_LIMIT;
-    const bills: NormalizedBill[] = (truncated ? rows.slice(0, CONSUMPTION_BILL_LIMIT) : rows).map((b) =>
-      normalizeBill(toSeriesBill(b)),
-    );
+    const bills: NormalizedBill[] = (truncated ? rows.slice(0, CONSUMPTION_BILL_LIMIT) : rows).map((b) => normalizeBill(toSeriesBill(b)));
 
     // Só faturas seguidas da mesma unidade se comparam: m³ não se compara com kWh.
     const previousByUnit = new Map<string, NormalizedBill>();
@@ -423,11 +437,7 @@ export class BillsService {
 
     // Impostos e taxas: somatório das linhas desses tipos.
     const taxOf = (lines: Array<{ lineType: string; amount: Prisma.Decimal }>): string =>
-      add(
-        ...lines
-          .filter((l) => l.lineType === 'TAX' || l.lineType === 'FIXED_FEE')
-          .map((l) => l.amount.toString()),
-      ).toString();
+      add(...lines.filter((l) => l.lineType === 'TAX' || l.lineType === 'FIXED_FEE').map((l) => l.amount.toString())).toString();
 
     const hasLines = current.lines.length > 0 && previous.lines.length > 0;
     // Outros encargos (linhas OTHER, p.ex. uma cobrança pontual) não são tarifa nem consumo:
@@ -439,9 +449,7 @@ export class BillsService {
     const taxPrevious = hasLines ? taxOf(previous.lines) : null;
     const otherCurrent = hasLines ? otherOf(current.lines) : null;
     const otherPrevious = hasLines ? otherOf(previous.lines) : null;
-    const taxEffect = taxCurrent !== null && taxPrevious !== null
-      ? subtract(taxCurrent, taxPrevious)
-      : null;
+    const taxEffect = taxCurrent !== null && taxPrevious !== null ? subtract(taxCurrent, taxPrevious) : null;
 
     if (!hasLines) {
       limitations.push(textOrCode('BILL_LIMIT_NO_LINES'));
@@ -462,14 +470,8 @@ export class BillsService {
     // blamed on the unit price (DOM-008).
     if (hasLines && hasReadings) {
       // Base energética: total menos impostos e taxas, quando conhecidos.
-      const energyCurrent = subtract(
-        subtract(current.totalAmount.toString(), taxCurrent!),
-        otherCurrent!,
-      );
-      const energyPrevious = subtract(
-        subtract(previous.totalAmount.toString(), taxPrevious!),
-        otherPrevious!,
-      );
+      const energyCurrent = subtract(subtract(current.totalAmount.toString(), taxCurrent!), otherCurrent!);
+      const energyPrevious = subtract(subtract(previous.totalAmount.toString(), taxPrevious!), otherPrevious!);
 
       const q1 = toDecimal(current.consumption!.toString());
       const q0 = toDecimal(previous.consumption!.toString());
@@ -482,18 +484,12 @@ export class BillsService {
       consumptionEffect = toFixedNoNegativeZero(consumptionDelta, 6);
       priceEffect = toFixedNoNegativeZero(priceDelta, 6);
 
-      const attributed = add(
-        consumptionDelta.toString(),
-        priceDelta.toString(),
-        (taxEffect ?? toDecimal('0')).toString(),
-      );
+      const attributed = add(consumptionDelta.toString(), priceDelta.toString(), (taxEffect ?? toDecimal('0')).toString());
       unexplained = toFixedNoNegativeZero(subtract(totalDelta.toString(), attributed.toString()), 6);
     } else if (!hasReadings) {
       limitations.push(
         textOrCode(
-          current.consumption === null || previous.consumption === null
-            ? 'BILL_LIMIT_NO_READINGS'
-            : 'BILL_LIMIT_NULL_CONSUMPTION',
+          current.consumption === null || previous.consumption === null ? 'BILL_LIMIT_NO_READINGS' : 'BILL_LIMIT_NULL_CONSUMPTION',
         ),
       );
     }
@@ -568,9 +564,7 @@ export class BillsService {
     if (input.consumptionEffect !== null && input.priceEffect !== null) {
       const base = toDecimal(input.previousTotal);
       const pp = (value: string): string =>
-        base.greaterThan(0)
-          ? textOrCode('BILL_NARR_POINTS', { value: percentText(toDecimal(value).dividedBy(base).times(100)) })
-          : '—';
+        base.greaterThan(0) ? textOrCode('BILL_NARR_POINTS', { value: percentText(toDecimal(value).dividedBy(base).times(100)) }) : '—';
 
       const consumption = toDecimal(input.consumptionEffect);
       const price = toDecimal(input.priceEffect);

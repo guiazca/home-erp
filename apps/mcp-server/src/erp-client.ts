@@ -75,8 +75,8 @@ export function createErpClient(baseUrl: string, fetchImpl: typeof fetch = fetch
 
     if (response.status === 401 || response.status === 403) throw new ErpAccessError();
     if (response.status === 400) {
-      if (method === "POST") throw new ErpRejectedError();
-      throw new ErpBadRequestError("a API não aceitou os parâmetros");
+      if (method === 'POST') throw new ErpRejectedError();
+      throw new ErpBadRequestError('a API não aceitou os parâmetros');
     }
     if (!response.ok) throw new ErpUnavailableError(`estado ${response.status}`);
 

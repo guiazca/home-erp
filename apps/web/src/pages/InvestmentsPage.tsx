@@ -1,4 +1,15 @@
-import { Alert, Button, ConfirmDialog, ErrorAlert, QueryState, SelectField, StaleDataAlert, TextField, UnsavedChangesGuard, useIsDirty } from '../ui';
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  ErrorAlert,
+  QueryState,
+  SelectField,
+  StaleDataAlert,
+  TextField,
+  UnsavedChangesGuard,
+  useIsDirty,
+} from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -304,9 +315,7 @@ function AssetsSection({ locale, writable }: { locale: string; writable: boolean
   const assets = assetList.data;
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['investments', 'assets'] });
 
-  const visible = (assets ?? []).filter(
-    (a) => (showArchived || a.status === 'ACTIVE') && (!classFilter || a.assetClass === classFilter),
-  );
+  const visible = (assets ?? []).filter((a) => (showArchived || a.status === 'ACTIVE') && (!classFilter || a.assetClass === classFilter));
   const hasArchived = (assets ?? []).some((a) => a.status === 'ARCHIVED');
 
   return (
@@ -533,7 +542,6 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
             value={assetClass}
             onChange={(v) => setAssetClass(v as InvestmentAssetClass)}
             disabled={Boolean(asset)}
-
           >
             {ASSET_CLASSES.map((c) => (
               <option key={c} value={c}>
@@ -550,28 +558,12 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
             maxLength={40}
             placeholder={requiresCode(assetClass) ? t('assets.form.codePlaceholder') : ''}
           />
-          <TextField
-            label={t('assets.form.name')}
-            value={name}
-            onChange={setName}
-            required
-            maxLength={120}
-          />
+          <TextField label={t('assets.form.name')} value={name} onChange={setName} required maxLength={120} />
         </div>
         {fixedIncome && (
           <div className="form-row">
-            <TextField
-              label={t('assets.form.issuer')}
-              value={issuer}
-              onChange={setIssuer}
-              maxLength={120}
-            />
-            <TextField
-              label={t('assets.form.maturity')}
-              type="date"
-              value={maturityDate}
-              onChange={setMaturityDate}
-            />
+            <TextField label={t('assets.form.issuer')} value={issuer} onChange={setIssuer} maxLength={120} />
+            <TextField label={t('assets.form.maturity')} type="date" value={maturityDate} onChange={setMaturityDate} />
             <TextField
               label={t('assets.form.indexer')}
               value={indexer}

@@ -39,12 +39,34 @@ const only = async (h: string, source: string, from?: string, to?: string) =>
 
 async function setup(label: string) {
   const H = await makeHousehold(prisma, label);
-  const bank = (await accounts.create(H.householdId, { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '5000' })).id;
+  const bank = (
+    await accounts.create(H.householdId, { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '5000' })
+  ).id;
   const providerId = (await providers.create(H.householdId, { name: 'Fornecedor Ficticio' })).id;
   const bill = async (total: string, dueDate: string, contractId?: string) =>
-    (await bills.create(H.householdId, { providerId, contractId, currency: 'EUR', totalAmount: total, periodStart: day('2026-11-01'), periodEnd: day('2026-11-30'), issueDate: day('2026-11-20'), dueDate: day(dueDate) })).id;
+    (
+      await bills.create(H.householdId, {
+        providerId,
+        contractId,
+        currency: 'EUR',
+        totalAmount: total,
+        periodStart: day('2026-11-01'),
+        periodEnd: day('2026-11-30'),
+        issueDate: day('2026-11-20'),
+        dueDate: day(dueDate),
+      })
+    ).id;
   const debit = async (amount: string) =>
-    (await transactions.createExpense(H.householdId, { accountId: bank, categoryId: H.expenseCategoryId, amount, currency: 'EUR', date: day('2026-11-25'), description: 'Débito' })).id;
+    (
+      await transactions.createExpense(H.householdId, {
+        accountId: bank,
+        categoryId: H.expenseCategoryId,
+        amount,
+        currency: 'EUR',
+        date: day('2026-11-25'),
+        description: 'Débito',
+      })
+    ).id;
   return { ...H, bank, providerId, bill, debit };
 }
 
@@ -60,7 +82,9 @@ describe('derived events follow their source', () => {
   it('1–3. a bill appears by itself, moves without duplicating, and is paid only by linked debits', async () => {
     const S = await setup('CAL-BILL');
     const id = await S.bill('100', '2026-12-10');
-    expect(await only(S.householdId, 'BILL')).toEqual([expect.objectContaining({ id: `bill:${id}`, date: '2026-12-10', status: 'CONFIRMED', outstanding: '100.000000' })]);
+    expect(await only(S.householdId, 'BILL')).toEqual([
+      expect.objectContaining({ id: `bill:${id}`, date: '2026-12-10', status: 'CONFIRMED', outstanding: '100.000000' }),
+    ]);
 
     await prisma.bill.update({ where: { id }, data: { dueDate: day('2026-12-15') } });
     expect((await only(S.householdId, 'BILL')).map((e) => [e.id, e.date])).toEqual([[`bill:${id}`, '2026-12-15']]);
@@ -92,12 +116,23 @@ describe('derived events follow their source', () => {
 
   it('4. recurring: future dates are computed without writing; pausing stops them', async () => {
     const S = await setup('CAL-REC');
-    const rule = await recurring.create(S.householdId, { name: 'Ginásio', currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-01-31'), expectedAmount: '30', accountId: S.bank });
+    const rule = await recurring.create(S.householdId, {
+      name: 'Ginásio',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: day('2026-01-31'),
+      expectedAmount: '30',
+      accountId: S.bank,
+    });
     const before = await snapshot(S.householdId);
 
     const far = await read(S.householdId, '2027-02-01', '2027-04-30');
 
-    expect(far.events.map((e) => [e.date, e.status])).toEqual([['2027-02-28', 'FORECAST'], ['2027-03-31', 'FORECAST'], ['2027-04-30', 'FORECAST']]);
+    expect(far.events.map((e) => [e.date, e.status])).toEqual([
+      ['2027-02-28', 'FORECAST'],
+      ['2027-03-31', 'FORECAST'],
+      ['2027-04-30', 'FORECAST'],
+    ]);
     expect(new Set(far.events.map((e) => e.id)).size).toBe(3);
     expect(await snapshot(S.householdId)).toEqual(before);
     await recurring.update(S.householdId, rule.id, { isActive: false });
@@ -106,7 +141,13 @@ describe('derived events follow their source', () => {
 
   it('a variable amount stays unknown instead of being invented', async () => {
     const S = await setup('CAL-VAR');
-    await recurring.create(S.householdId, { name: 'Luz', currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-12-05'), isVariable: true });
+    await recurring.create(S.householdId, {
+      name: 'Luz',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: day('2026-12-05'),
+      isVariable: true,
+    });
     const result = await read(S.householdId, '2026-12-01', '2026-12-31');
     expect(result.events[0]).toMatchObject({ amount: null, outstanding: null });
     expect(result.totalsByCurrency).toEqual([{ currency: 'EUR', toPay: '0.000000', withoutAmount: 1 }]);
@@ -114,20 +155,46 @@ describe('derived events follow their source', () => {
 
   it('the bill of a contract replaces the expected charge of the same contract', async () => {
     const S = await setup('CAL-SUP');
-    const contractId = (await contracts.create(S.householdId, { providerId: S.providerId, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '40' })).id;
-    await recurring.create(S.householdId, { name: 'Internet', currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-12-08'), expectedAmount: '40', contractId });
+    const contractId = (
+      await contracts.create(S.householdId, {
+        providerId: S.providerId,
+        name: 'Internet',
+        currency: 'EUR',
+        startDate: '2026-01-01',
+        contractedAmount: '40',
+      })
+    ).id;
+    await recurring.create(S.householdId, {
+      name: 'Internet',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: day('2026-12-08'),
+      expectedAmount: '40',
+      contractId,
+    });
     await S.bill('41', '2026-12-10', contractId);
 
     const result = await read(S.householdId, '2026-12-01', '2027-01-31');
 
-    expect(result.events.filter((e) => e.source !== 'CONTRACT').map((e) => [e.source, e.date])).toEqual([['BILL', '2026-12-10'], ['RECURRING', '2027-01-08']]);
+    expect(result.events.filter((e) => e.source !== 'CONTRACT').map((e) => [e.source, e.date])).toEqual([
+      ['BILL', '2026-12-10'],
+      ['RECURRING', '2027-01-08'],
+    ]);
     expect(result.totalsByCurrency).toEqual([{ currency: 'EUR', toPay: '81.000000', withoutAmount: 0 }]);
   });
 
   it('5. a card statement and its installments are one outflow; currencies stay apart', async () => {
     const S = await setup('CAL-CARD');
     const card = await cards.create(S.householdId, { name: 'Crédito', currency: 'EUR', closingDay: 20, dueDay: 28 });
-    await transactions.createInstallmentPurchase(S.householdId, { cardId: card.id, categoryId: S.expenseCategoryId, totalAmount: '300', installmentCount: 3, currency: 'EUR', purchaseDate: day('2026-11-10'), description: 'Compra' });
+    await transactions.createInstallmentPurchase(S.householdId, {
+      cardId: card.id,
+      categoryId: S.expenseCategoryId,
+      totalAmount: '300',
+      installmentCount: 3,
+      currency: 'EUR',
+      purchaseDate: day('2026-11-10'),
+      description: 'Compra',
+    });
     await calendar.createManual(S.householdId, { title: 'IPTU', startDate: day('2026-11-30'), amount: '500', currency: 'BRL' });
 
     const result = await read(S.householdId, '2026-11-01', '2026-11-30');
@@ -142,13 +209,19 @@ describe('derived events follow their source', () => {
 
   it('planned benefit top-ups appear only with a day, and become received only by a confirmed top-up', async () => {
     const S = await setup('CAL-TOPUP');
-    const planned = (await benefits.create(S.householdId, { name: 'Com dia', currency: 'EUR', expectedTopUpAmount: '180', expectedTopUpDay: 28 })).id;
+    const planned = (
+      await benefits.create(S.householdId, { name: 'Com dia', currency: 'EUR', expectedTopUpAmount: '180', expectedTopUpDay: 28 })
+    ).id;
     await benefits.create(S.householdId, { name: 'Sem dia', currency: 'EUR', expectedTopUpAmount: '100' });
     // The forecast starts at the card's registration month; pin it before NOW so the test does not depend on the wall clock.
     await prisma.financialAccount.update({ where: { id: planned }, data: { createdAt: day('2026-10-01') } });
 
     let events = await only(S.householdId, 'BENEFIT_TOPUP', '2026-11-01', '2027-01-31');
-    expect(events.map((e) => [e.date, e.status, e.direction])).toEqual([['2026-11-28', 'FORECAST', 'IN'], ['2026-12-28', 'FORECAST', 'IN'], ['2027-01-28', 'FORECAST', 'IN']]);
+    expect(events.map((e) => [e.date, e.status, e.direction])).toEqual([
+      ['2026-11-28', 'FORECAST', 'IN'],
+      ['2026-12-28', 'FORECAST', 'IN'],
+      ['2027-01-28', 'FORECAST', 'IN'],
+    ]);
 
     await benefits.topUp(S.householdId, planned, { amount: '180', date: day('2026-11-27') });
     events = await only(S.householdId, 'BENEFIT_TOPUP', '2026-11-01', '2026-11-30');
@@ -161,20 +234,34 @@ describe('manual events', () => {
   it('7. a yearly tax obligation is editable, markable per year, and creates no expense', async () => {
     const S = await setup('CAL-IRS');
     const person = (await people.create(S.householdId, { displayName: 'Pessoa A' })).id;
-    const { id } = await calendar.createManual(S.householdId, { title: 'Entrega do IRS', kind: 'TAX', startDate: day('2027-06-30'), frequency: 'ANNUAL', personId: person });
+    const { id } = await calendar.createManual(S.householdId, {
+      title: 'Entrega do IRS',
+      kind: 'TAX',
+      startDate: day('2027-06-30'),
+      frequency: 'ANNUAL',
+      personId: person,
+    });
     const years = () => read(S.householdId, '2027-06-01', '2028-06-30').then((r) => r.events.map((e) => [e.date, e.status]));
-    expect(await years()).toEqual([['2027-06-30', 'FORECAST'], ['2028-06-30', 'FORECAST']]);
+    expect(await years()).toEqual([
+      ['2027-06-30', 'FORECAST'],
+      ['2028-06-30', 'FORECAST'],
+    ]);
 
     const mark = () => calendar.setOccurrence(S.householdId, id, day('2027-06-30'), { status: 'PAID' });
     await Promise.all([mark(), mark(), mark()]);
     await calendar.setOccurrence(S.householdId, id, day('2028-06-30'), { movedTo: day('2028-06-28') });
     await calendar.updateManual(S.householdId, id, { title: 'IRS' });
 
-    expect(await years()).toEqual([['2027-06-30', 'PAID'], ['2028-06-28', 'FORECAST']]);
+    expect(await years()).toEqual([
+      ['2027-06-30', 'PAID'],
+      ['2028-06-28', 'FORECAST'],
+    ]);
     expect(await prisma.transaction.count({ where: { householdId: S.householdId } })).toBe(0);
     expect(await prisma.auditEvent.count({ where: { householdId: S.householdId, action: 'calendar.occurrence_changed' } })).toBe(2);
     await expect(calendar.updateManual(S.householdId, id, { frequency: 'MONTHLY' })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(calendar.setOccurrence(S.householdId, id, day('2027-07-01'), { status: 'PAID' })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(calendar.setOccurrence(S.householdId, id, day('2027-07-01'), { status: 'PAID' })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
 
     await calendar.updateManual(S.householdId, id, { isCancelled: true });
     expect(await years()).toEqual([['2027-06-30', 'PAID']]);
@@ -182,9 +269,14 @@ describe('manual events', () => {
 
   it('editing the date of a one-off event moves it without duplicating it, across the year end and into a short month', async () => {
     const S = await setup('CAL-EDIT');
-    const { id } = await calendar.createManual(S.householdId, { title: 'IRS', kind: 'TAX', startDate: day('2026-12-31'), amount: '250.00', currency: 'EUR' });
-    const mine = (from: string, to: string) =>
-      read(S.householdId, from, to).then((r) => r.events.filter((e) => e.manual?.eventId === id));
+    const { id } = await calendar.createManual(S.householdId, {
+      title: 'IRS',
+      kind: 'TAX',
+      startDate: day('2026-12-31'),
+      amount: '250.00',
+      currency: 'EUR',
+    });
+    const mine = (from: string, to: string) => read(S.householdId, from, to).then((r) => r.events.filter((e) => e.manual?.eventId === id));
 
     await calendar.updateManual(S.householdId, id, { startDate: day('2027-01-01') });
     expect(await mine('2026-12-01', '2026-12-31')).toEqual([]);
@@ -208,20 +300,51 @@ describe('manual events', () => {
 
   it('a cancelled occurrence owes nothing and leaves the totals; distinct occurrences may share a date (ADR-0033)', async () => {
     const S = await setup('CAL-CANC');
-    const cancelled = await calendar.createManual(S.householdId, { title: 'Seguro', kind: 'INSURANCE', startDate: day('2026-12-28'), amount: '120.00', currency: 'EUR' });
-    const other = await calendar.createManual(S.householdId, { title: 'Imposto', kind: 'TAX', startDate: day('2026-12-28'), amount: '60.00', currency: 'EUR' });
+    const cancelled = await calendar.createManual(S.householdId, {
+      title: 'Seguro',
+      kind: 'INSURANCE',
+      startDate: day('2026-12-28'),
+      amount: '120.00',
+      currency: 'EUR',
+    });
+    const other = await calendar.createManual(S.householdId, {
+      title: 'Imposto',
+      kind: 'TAX',
+      startDate: day('2026-12-28'),
+      amount: '60.00',
+      currency: 'EUR',
+    });
     await calendar.setOccurrence(S.householdId, cancelled.id, day('2026-12-28'), { status: 'CANCELLED' });
 
     const r = await read(S.householdId, '2026-12-01', '2026-12-31');
-    expect(r.events.find((e) => e.manual?.eventId === cancelled.id)).toMatchObject({ status: 'CANCELLED', countsInTotal: false, outstanding: '0.000000' });
-    expect(r.events.find((e) => e.manual?.eventId === other.id)).toMatchObject({ status: 'FORECAST', countsInTotal: true, outstanding: '60.000000' });
-    expect(r.events.filter((e) => e.date === '2026-12-28').map((e) => e.title).sort()).toEqual(['Imposto', 'Seguro']);
+    expect(r.events.find((e) => e.manual?.eventId === cancelled.id)).toMatchObject({
+      status: 'CANCELLED',
+      countsInTotal: false,
+      outstanding: '0.000000',
+    });
+    expect(r.events.find((e) => e.manual?.eventId === other.id)).toMatchObject({
+      status: 'FORECAST',
+      countsInTotal: true,
+      outstanding: '60.000000',
+    });
+    expect(
+      r.events
+        .filter((e) => e.date === '2026-12-28')
+        .map((e) => e.title)
+        .sort(),
+    ).toEqual(['Imposto', 'Seguro']);
     expect(r.totalsByCurrency).toEqual([{ currency: 'EUR', toPay: '60.000000', withoutAmount: 0 }]);
   });
 
   it('an unpaid past occurrence stays overdue until it is settled or cancelled', async () => {
     const S = await setup('CAL-OVERDUE');
-    const { id } = await calendar.createManual(S.householdId, { title: 'Renda', kind: 'OTHER', startDate: day('2026-10-01'), amount: '500.00', currency: 'EUR' });
+    const { id } = await calendar.createManual(S.householdId, {
+      title: 'Renda',
+      kind: 'OTHER',
+      startDate: day('2026-10-01'),
+      amount: '500.00',
+      currency: 'EUR',
+    });
     const status = async (now: Date) =>
       (await read(S.householdId, '2026-10-01', '2026-10-31', {}, now)).events.find((e) => e.manual?.eventId === id)?.status;
     expect(await status(NOW)).toBe('OVERDUE');
@@ -236,7 +359,9 @@ describe('manual events', () => {
     const results = await Promise.all([1, 2, 3, 4].map(() => calendar.createManual(S.householdId, input)));
     expect(new Set(results.map((r) => r.id)).size).toBe(1);
     await expect(calendar.createManual(S.householdId, { ...input, title: 'Outro' })).rejects.toBeInstanceOf(ConflictException);
-    await expect(calendar.createManual(S.householdId, { title: 'x', startDate: day('2026-12-01'), amount: '5' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(calendar.createManual(S.householdId, { title: 'x', startDate: day('2026-12-01'), amount: '5' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     await expect(read(S.householdId, '2026-01-01', '2027-12-31')).rejects.toBeInstanceOf(BadRequestException);
   });
 });
@@ -247,11 +372,31 @@ describe('8. isolation and filters', () => {
     const B = await setup('CAL-ISO-B');
     const personA = (await people.create(A.householdId, { displayName: 'A' })).id;
     await A.bill('10', '2026-12-01');
-    await recurring.create(A.householdId, { name: 'r', currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-12-01'), expectedAmount: '1' });
+    await recurring.create(A.householdId, {
+      name: 'r',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: day('2026-12-01'),
+      expectedAmount: '1',
+    });
     await benefits.create(A.householdId, { name: 'b', currency: 'EUR', expectedTopUpAmount: '1', expectedTopUpDay: 1 });
-    await contracts.create(A.householdId, { providerId: A.providerId, name: 'c', currency: 'EUR', startDate: '2026-01-01', endDate: '2026-12-31' });
+    await contracts.create(A.householdId, {
+      providerId: A.providerId,
+      name: 'c',
+      currency: 'EUR',
+      startDate: '2026-01-01',
+      endDate: '2026-12-31',
+    });
     const card = await cards.create(A.householdId, { name: 'cr', currency: 'EUR', closingDay: 20, dueDay: 28 });
-    await transactions.createInstallmentPurchase(A.householdId, { cardId: card.id, categoryId: A.expenseCategoryId, totalAmount: '30', installmentCount: 3, currency: 'EUR', purchaseDate: day('2026-11-10'), description: 'p' });
+    await transactions.createInstallmentPurchase(A.householdId, {
+      cardId: card.id,
+      categoryId: A.expenseCategoryId,
+      totalAmount: '30',
+      installmentCount: 3,
+      currency: 'EUR',
+      purchaseDate: day('2026-11-10'),
+      description: 'p',
+    });
     const { id } = await calendar.createManual(A.householdId, { title: 'privado', startDate: day('2026-12-01') });
 
     expect((await read(B.householdId)).events).toEqual([]);
@@ -269,11 +414,19 @@ describe('8. isolation and filters', () => {
   it('filters by person, source, status and currency, and totals follow the filter', async () => {
     const S = await setup('CAL-FILTER');
     const person = (await people.create(S.householdId, { displayName: 'P' })).id;
-    await calendar.createManual(S.householdId, { title: 'meu', startDate: day('2026-12-01'), amount: '5', currency: 'EUR', personId: person });
+    await calendar.createManual(S.householdId, {
+      title: 'meu',
+      startDate: day('2026-12-01'),
+      amount: '5',
+      currency: 'EUR',
+      personId: person,
+    });
     await calendar.createManual(S.householdId, { title: 'de todos', startDate: day('2026-12-02'), amount: '7', currency: 'BRL' });
     await S.bill('10', '2026-11-01');
 
-    expect((await read(S.householdId, '2026-11-01', '2026-12-31', { personId: person })).totalsByCurrency).toEqual([{ currency: 'EUR', toPay: '5.000000', withoutAmount: 0 }]);
+    expect((await read(S.householdId, '2026-11-01', '2026-12-31', { personId: person })).totalsByCurrency).toEqual([
+      { currency: 'EUR', toPay: '5.000000', withoutAmount: 0 },
+    ]);
     expect((await read(S.householdId, '2026-11-01', '2026-12-31', { currency: 'brl' })).events.map((e) => e.title)).toEqual(['de todos']);
     expect((await read(S.householdId, '2026-11-01', '2026-12-31', { status: 'OVERDUE' })).events.map((e) => e.source)).toEqual(['BILL']);
     expect((await read(S.householdId, '2026-11-01', '2026-12-31', { source: 'MANUAL' })).events).toHaveLength(2);
@@ -287,7 +440,11 @@ describe('remove a manual event, with audit (#281)', () => {
 
   it('removes a manual event with no paid occurrence, with its audit row, and touches no money', async () => {
     const S = await setup('CAL-DEL-OK');
-    const { id } = await calendar.createManual(S.householdId, { title: 'Declaração de IRS', kind: 'TAX', startDate: day('2026-05-31'), frequency: 'ANNUAL' }, ACTOR_1);
+    const { id } = await calendar.createManual(
+      S.householdId,
+      { title: 'Declaração de IRS', kind: 'TAX', startDate: day('2026-05-31'), frequency: 'ANNUAL' },
+      ACTOR_1,
+    );
     // A cancelled occurrence is an override too: removing the event removes it with the event.
     await calendar.setOccurrence(S.householdId, id, day('2026-05-31'), { status: 'CANCELLED' }, ACTOR_1);
     const before = await snapshot(S.householdId);
@@ -297,7 +454,9 @@ describe('remove a manual event, with audit (#281)', () => {
     expect(await prisma.calendarEvent.count({ where: { id } })).toBe(0);
     expect(await prisma.calendarEventOverride.count({ where: { eventId: id } })).toBe(0);
     expect(await only(S.householdId, 'MANUAL')).toEqual([]);
-    const removed = await prisma.auditEvent.findFirstOrThrow({ where: { householdId: S.householdId, action: 'calendar.event_deleted', entityId: id } });
+    const removed = await prisma.auditEvent.findFirstOrThrow({
+      where: { householdId: S.householdId, action: 'calendar.event_deleted', entityId: id },
+    });
     expect(removed.actorId).toBe(ACTOR_2);
     expect(removed.occurredAt).toBeInstanceOf(Date);
     // Only the event and its audit row changed: no transaction, charge or balance.
@@ -306,7 +465,12 @@ describe('remove a manual event, with audit (#281)', () => {
 
   it('refuses to remove an event with a paid occurrence, and says how to end the series instead', async () => {
     const S = await setup('CAL-DEL-PAID');
-    const { id } = await calendar.createManual(S.householdId, { title: 'Seguro', kind: 'INSURANCE', startDate: day('2026-01-15'), frequency: 'ANNUAL' });
+    const { id } = await calendar.createManual(S.householdId, {
+      title: 'Seguro',
+      kind: 'INSURANCE',
+      startDate: day('2026-01-15'),
+      frequency: 'ANNUAL',
+    });
     await calendar.setOccurrence(S.householdId, id, day('2026-01-15'), { status: 'PAID' });
 
     const attempt = calendar.deleteManual(S.householdId, id);
@@ -328,7 +492,12 @@ describe('remove a manual event, with audit (#281)', () => {
 
   it('ends a series with paid occurrences: nothing after today is left, the past stays, and it is audited', async () => {
     const S = await setup('CAL-END');
-    const { id } = await calendar.createManual(S.householdId, { title: 'Imposto anual', kind: 'TAX', startDate: day('2026-01-15'), frequency: 'ANNUAL' });
+    const { id } = await calendar.createManual(S.householdId, {
+      title: 'Imposto anual',
+      kind: 'TAX',
+      startDate: day('2026-01-15'),
+      frequency: 'ANNUAL',
+    });
     await calendar.setOccurrence(S.householdId, id, day('2026-01-15'), { status: 'PAID' });
     expect((await only(S.householdId, 'MANUAL', '2026-01-01', '2027-01-31')).length).toBe(2);
 
@@ -338,7 +507,9 @@ describe('remove a manual event, with audit (#281)', () => {
     expect(left.map((e) => e.date)).toEqual(['2026-01-15']);
     const ended = await prisma.calendarEvent.findUniqueOrThrow({ where: { id } });
     expect(ended.endDate?.toISOString().slice(0, 10)).toBe('2026-11-26');
-    const audit = await prisma.auditEvent.findFirstOrThrow({ where: { householdId: S.householdId, action: 'calendar.series_ended', entityId: id } });
+    const audit = await prisma.auditEvent.findFirstOrThrow({
+      where: { householdId: S.householdId, action: 'calendar.series_ended', entityId: id },
+    });
     expect(audit.actorId).toBe(ACTOR_3);
   });
 
@@ -350,35 +521,69 @@ describe('remove a manual event, with audit (#281)', () => {
   });
 });
 
-
 describe('contract notice deadline (issue #276)', () => {
   it('derives the notice from the lock-in end, names it, moves with edits and disappears when the notice is removed', async () => {
     const N = await setup('CAL-NOTICE');
-    const id = (await contracts.create(N.householdId, {
-      providerId: N.providerId, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', lockInUntil: '2027-03-31', noticePeriodDays: 30,
-    })).id;
-    const notices = async () => (await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31')).filter((e) => e.id === `contract:${id}:notice`);
+    const id = (
+      await contracts.create(N.householdId, {
+        providerId: N.providerId,
+        name: 'Internet',
+        currency: 'EUR',
+        startDate: '2026-01-01',
+        lockInUntil: '2027-03-31',
+        noticePeriodDays: 30,
+      })
+    ).id;
+    const notices = async () =>
+      (await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31')).filter((e) => e.id === `contract:${id}:notice`);
 
     const [first] = await notices();
     expect(first).toMatchObject({ date: '2027-03-01', status: 'INFO', countsInTotal: false, outstanding: null });
     expect(first?.detail).toContain('30 dias antes do fim da fidelização');
 
-    await contracts.update(N.householdId, id, { providerId: N.providerId, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', lockInUntil: '2027-04-30', noticePeriodDays: 30 });
+    await contracts.update(N.householdId, id, {
+      providerId: N.providerId,
+      name: 'Internet',
+      currency: 'EUR',
+      startDate: '2026-01-01',
+      lockInUntil: '2027-04-30',
+      noticePeriodDays: 30,
+    });
     expect((await notices()).map((e) => e.date)).toEqual(['2027-03-31']);
 
-    await contracts.update(N.householdId, id, { providerId: N.providerId, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', lockInUntil: '2027-04-30', noticePeriodDays: null });
+    await contracts.update(N.householdId, id, {
+      providerId: N.providerId,
+      name: 'Internet',
+      currency: 'EUR',
+      startDate: '2026-01-01',
+      lockInUntil: '2027-04-30',
+      noticePeriodDays: null,
+    });
     expect(await notices()).toEqual([]);
     expect((await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31')).some((e) => e.id === `contract:${id}:lockin`)).toBe(true);
   });
 
   it('falls back to the contract end without a lock-in, and invents nothing without a notice period', async () => {
     const N = await setup('CAL-NOTICE-2');
-    const withEnd = (await contracts.create(N.householdId, {
-      providerId: N.providerId, name: 'Seguro', currency: 'EUR', startDate: '2026-01-01', endDate: '2027-06-30', noticePeriodDays: 60,
-    })).id;
-    await contracts.create(N.householdId, { providerId: N.providerId, name: 'Sem prazo', currency: 'EUR', startDate: '2026-01-01', endDate: '2027-06-30' });
+    const withEnd = (
+      await contracts.create(N.householdId, {
+        providerId: N.providerId,
+        name: 'Seguro',
+        currency: 'EUR',
+        startDate: '2026-01-01',
+        endDate: '2027-06-30',
+        noticePeriodDays: 60,
+      })
+    ).id;
+    await contracts.create(N.householdId, {
+      providerId: N.providerId,
+      name: 'Sem prazo',
+      currency: 'EUR',
+      startDate: '2026-01-01',
+      endDate: '2027-06-30',
+    });
 
-    const events = (await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31'));
+    const events = await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31');
     const notice = events.filter((e) => e.id.endsWith(':notice'));
     expect(notice.map((e) => [e.id, e.date])).toEqual([[`contract:${withEnd}:notice`, '2027-05-01']]);
     expect(notice[0]?.detail).toContain('o fim do contrato');
@@ -386,10 +591,25 @@ describe('contract notice deadline (issue #276)', () => {
 
   it('a deactivated contract stops showing its notice', async () => {
     const N = await setup('CAL-NOTICE-3');
-    const id = (await contracts.create(N.householdId, {
-      providerId: N.providerId, name: 'Ginásio', currency: 'EUR', startDate: '2026-01-01', endDate: '2027-06-30', noticePeriodDays: 30,
-    })).id;
-    await contracts.update(N.householdId, id, { providerId: N.providerId, name: 'Ginásio', currency: 'EUR', startDate: '2026-01-01', endDate: '2027-06-30', noticePeriodDays: 30, isActive: false });
+    const id = (
+      await contracts.create(N.householdId, {
+        providerId: N.providerId,
+        name: 'Ginásio',
+        currency: 'EUR',
+        startDate: '2026-01-01',
+        endDate: '2027-06-30',
+        noticePeriodDays: 30,
+      })
+    ).id;
+    await contracts.update(N.householdId, id, {
+      providerId: N.providerId,
+      name: 'Ginásio',
+      currency: 'EUR',
+      startDate: '2026-01-01',
+      endDate: '2027-06-30',
+      noticePeriodDays: 30,
+      isActive: false,
+    });
     expect((await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31')).filter((e) => e.id.endsWith(':notice'))).toEqual([]);
   });
 });
@@ -411,7 +631,9 @@ describe('deadline alerts (issue #28, C5)', () => {
     expect(items[0]).toMatchObject({ status: 'OVERDUE' });
     expect(await snapshot(S.householdId)).toEqual(before);
 
-    expect((await calendar.deadlineAlerts(S.householdId, 0, { role: 'OWNER', personId: null }, NOW)).items.map((i) => i.daysLeft)).toEqual([-6]);
+    expect((await calendar.deadlineAlerts(S.householdId, 0, { role: 'OWNER', personId: null }, NOW)).items.map((i) => i.daysLeft)).toEqual([
+      -6,
+    ]);
     expect((await calendar.deadlineAlerts(S.householdId, 7, { role: 'OWNER', personId: null }, NOW)).items.length).toBe(2);
   });
 

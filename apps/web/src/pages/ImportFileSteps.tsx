@@ -1,9 +1,9 @@
-import type { RefObject } from "react";
-import { useTranslation } from "react-i18next";
-import type { Account } from "../lib/api";
-import { Alert } from "../ui";
-import type { StatementEncoding } from "./decode-statement";
-import { isImportTarget } from "./import-detection";
+import type { RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { Account } from '../lib/api';
+import { Alert } from '../ui';
+import type { StatementEncoding } from './decode-statement';
+import { isImportTarget } from './import-detection';
 
 /** Step 1: the destination account and the statement file. */
 type UploadStepProps = {
@@ -15,30 +15,18 @@ type UploadStepProps = {
   onFile: (file: File) => void;
 };
 
-export function ImportUploadStep({
-  headingRef,
-  accountId,
-  onAccountChange,
-  accounts,
-  fileInput,
-  onFile,
-}: UploadStepProps) {
-  const { t } = useTranslation("imports");
+export function ImportUploadStep({ headingRef, accountId, onAccountChange, accounts, fileInput, onFile }: UploadStepProps) {
+  const { t } = useTranslation('imports');
   return (
     <div className="card">
       <h2 ref={headingRef} tabIndex={-1}>
-        {t("upload.title")}
+        {t('upload.title')}
       </h2>
       <div className="form-row">
         <div className="field">
-          <label htmlFor="imp-account">{t("upload.account")}</label>
-          <select
-            id="imp-account"
-            value={accountId}
-            onChange={(e) => onAccountChange(e.target.value)}
-            required
-          >
-            <option value="">{t("choose")}</option>
+          <label htmlFor="imp-account">{t('upload.account')}</label>
+          <select id="imp-account" value={accountId} onChange={(e) => onAccountChange(e.target.value)} required>
+            <option value="">{t('choose')}</option>
             {accounts?.filter(isImportTarget).map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name} ({a.currency})
@@ -47,7 +35,7 @@ export function ImportUploadStep({
           </select>
         </div>
         <div className="field">
-          <label htmlFor="imp-file">{t("upload.file")}</label>
+          <label htmlFor="imp-file">{t('upload.file')}</label>
           <input
             id="imp-file"
             type="file"
@@ -61,7 +49,7 @@ export function ImportUploadStep({
             aria-describedby="imp-file-hint"
           />
           <span id="imp-file-hint" className="small muted">
-            {t("upload.fileHint")}
+            {t('upload.fileHint')}
           </span>
         </div>
       </div>
@@ -93,7 +81,7 @@ export function ImportDetectedStep({
   pending,
   onSubmit,
 }: DetectedStepProps) {
-  const { t } = useTranslation("imports");
+  const { t } = useTranslation('imports');
   return (
     <form
       className="card"
@@ -103,19 +91,14 @@ export function ImportDetectedStep({
       }}
     >
       <h2 ref={headingRef} tabIndex={-1}>
-        {t("detected.title", { bank })}
+        {t('detected.title', { bank })}
       </h2>
       <p className="small muted" style={{ marginTop: 0 }}>
-        <strong>{filename}</strong> · {t("detected.summary")}
+        <strong>{filename}</strong> · {t('detected.summary')}
       </p>
       <div className="field">
-        <label htmlFor="det-account">{t("detected.account")}</label>
-        <select
-          id="det-account"
-          value={accountId}
-          onChange={(e) => onAccountChange(e.target.value)}
-          required
-        >
+        <label htmlFor="det-account">{t('detected.account')}</label>
+        <select id="det-account" value={accountId} onChange={(e) => onAccountChange(e.target.value)} required>
           {accounts?.filter(isImportTarget).map((a) => (
             <option key={a.id} value={a.id}>
               {a.name} ({a.currency})
@@ -123,18 +106,14 @@ export function ImportDetectedStep({
           ))}
         </select>
       </div>
-      {accounts?.find((a) => a.id === accountId)?.currency !== "BRL" && (
+      {accounts?.find((a) => a.id === accountId)?.currency !== 'BRL' && (
         <div className="alert alert--warning" role="alert">
-          {t("detected.brlMismatch")}
+          {t('detected.brlMismatch')}
         </div>
       )}
-      {encoding === "windows-1252" && (
-        <Alert tone="warning">
-          {t("encodingWarning")}
-        </Alert>
-      )}
+      {encoding === 'windows-1252' && <Alert tone="warning">{t('encodingWarning')}</Alert>}
       <button type="submit" disabled={pending || !accountId}>
-        {pending ? t("analysing") : t("analyse")}
+        {pending ? t('analysing') : t('analyse')}
       </button>
     </form>
   );

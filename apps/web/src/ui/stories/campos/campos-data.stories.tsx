@@ -20,7 +20,8 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Data no selector nativo do navegador. O valor é o dia em ISO (AAAA-MM-DD), ou vazio quando está vazio ou incompleto.\n\n**Quando usar.** Uma data de calendário: vencimento, início, fim.\n\n**Quando não usar.** Datas com hora: a aplicação guarda só o dia.\n\n**Exemplo.**\n\n```tsx\n<DateField label=\"Data de vencimento\" value={data} onChange={setData} />\n```",
+        component:
+          'Data no selector nativo do navegador. O valor é o dia em ISO (AAAA-MM-DD), ou vazio quando está vazio ou incompleto.\n\n**Quando usar.** Uma data de calendário: vencimento, início, fim.\n\n**Quando não usar.** Datas com hora: a aplicação guarda só o dia.\n\n**Exemplo.**\n\n```tsx\n<DateField label="Data de vencimento" value={data} onChange={setData} />\n```',
       },
     },
   },

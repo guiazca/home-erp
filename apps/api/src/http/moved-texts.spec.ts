@@ -81,9 +81,7 @@ describe('texts moved to the catalog keep their pt-PT wording', () => {
     try {
       baseEnv();
       delete process.env.SESSION_SECRET;
-      expect(loadError()).toBe(
-        'Variável de ambiente obrigatória em falta: SESSION_SECRET. Copiar .env.example para .env.',
-      );
+      expect(loadError()).toBe('Variável de ambiente obrigatória em falta: SESSION_SECRET. Copiar .env.example para .env.');
 
       process.env.SESSION_SECRET = 'x'.repeat(31);
       expect(loadError()).toBe('SESSION_SECRET tem de ter pelo menos 32 caracteres.');
@@ -95,9 +93,7 @@ describe('texts moved to the catalog keep their pt-PT wording', () => {
 
       baseEnv();
       process.env.SYSTEM_INFO_TOKEN = 'y'.repeat(10);
-      expect(loadError()).toBe(
-        'SYSTEM_INFO_TOKEN tem de ter pelo menos 32 caracteres (ou ficar por definir para desativar o endpoint).',
-      );
+      expect(loadError()).toBe('SYSTEM_INFO_TOKEN tem de ter pelo menos 32 caracteres (ou ficar por definir para desativar o endpoint).');
     } finally {
       restoreEnv();
     }
@@ -110,9 +106,7 @@ describe('texts moved to the catalog keep their pt-PT wording', () => {
       @IsString() @IsCurrencyCode() currency!: string;
     }
     const dto = Object.assign(new Dto(), { when: '2026-02-30', month: 'x', currency: 'ZZZ' });
-    const messages = Object.fromEntries(
-      validateSync(dto).map((e) => [e.property, Object.values(e.constraints ?? {})]),
-    );
+    const messages = Object.fromEntries(validateSync(dto).map((e) => [e.property, Object.values(e.constraints ?? {})]));
     expect(messages.when).toEqual(['when tem de ser uma data que exista, no formato AAAA-MM-DD, sem hora']);
     expect(messages.month).toEqual(['month tem de ser um mês (AAAA-MM) ou um dia que exista (AAAA-MM-DD)']);
     expect(messages.currency).toEqual(['currency tem de ser um código de moeda ISO 4217 que exista']);

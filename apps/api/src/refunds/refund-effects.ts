@@ -58,10 +58,7 @@ function asNegativeExpense(effect: RefundEffect, credit: ReportTransaction): Rep
  * a credit stops being income and reduces the expense it refunds. What is left
  * of the credit stays unidentified income. Nothing is persisted.
  */
-export function applyRefundLinks(
-  transactions: (ReportTransaction & { id?: string })[],
-  effects: RefundEffect[],
-): ReportTransaction[] {
+export function applyRefundLinks(transactions: (ReportTransaction & { id?: string })[], effects: RefundEffect[]): ReportTransaction[] {
   const byCredit = new Map<string, RefundEffect[]>();
   for (const e of effects) byCredit.set(e.creditTransactionId, [...(byCredit.get(e.creditTransactionId) ?? []), e]);
 

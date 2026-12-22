@@ -130,10 +130,17 @@ test('editar altera o nome e o valor, e a edição explica o que se regenera', a
   await loginAs(page, ACCOUNT);
   await seedRule(page, 'Seguro sintético', '30.00');
   await goToScreen(page, 'Recorrências');
-  await page.getByRole('row').filter({ hasText: 'Seguro sintético' }).filter({ hasText: 'Mensal' }).getByRole('button', { name: 'Editar', exact: true }).click();
+  await page
+    .getByRole('row')
+    .filter({ hasText: 'Seguro sintético' })
+    .filter({ hasText: 'Mensal' })
+    .getByRole('button', { name: 'Editar', exact: true })
+    .click();
 
   await expect(page.getByRole('heading', { level: 2, name: 'Editar «Seguro sintético»' })).toBeVisible();
-  await expect(page.getByText('Mudar a frequência, o dia ou o valor regenera as próximas cobranças esperadas', { exact: false })).toBeVisible();
+  await expect(
+    page.getByText('Mudar a frequência, o dia ou o valor regenera as próximas cobranças esperadas', { exact: false }),
+  ).toBeVisible();
   await page.getByLabel('Nome', { exact: true }).fill('Seguro sintético renovado');
   await page.getByLabel('Valor esperado (EUR)', { exact: true }).fill('60,00');
   await Promise.all([

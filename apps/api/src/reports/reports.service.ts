@@ -95,7 +95,12 @@ export class ReportsService {
   /** JSON twin of the CSV export: same filters, same rows, amounts as exact strings. */
   async exportTransactionsJson(householdId: string, from: Date, to: Date, options: ExportOptions, viewer: Viewer) {
     const { simple, ledger } = await this.loadExportRows(householdId, from, to, options, viewer);
-    return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10), mode: options.mode ?? 'ledger', rows: options.mode === 'simple' ? simple : ledger };
+    return {
+      from: from.toISOString().slice(0, 10),
+      to: to.toISOString().slice(0, 10),
+      mode: options.mode ?? 'ledger',
+      rows: options.mode === 'simple' ? simple : ledger,
+    };
   }
 
   private async loadExportRows(householdId: string, from: Date, to: Date, options: ExportOptions, viewer: Viewer) {
@@ -251,16 +256,19 @@ export class ReportsService {
       })),
     ];
     // Net worth and bank balances exclude benefit cards, which are listed apart.
-    const summary = buildBalanceSummary(lines.filter((l) => !l.isBenefit), household.baseCurrency);
-    const benefits = buildBalanceSummary(lines.filter((l) => l.isBenefit), household.baseCurrency);
+    const summary = buildBalanceSummary(
+      lines.filter((l) => !l.isBenefit),
+      household.baseCurrency,
+    );
+    const benefits = buildBalanceSummary(
+      lines.filter((l) => l.isBenefit),
+      household.baseCurrency,
+    );
     const from = startOfMonth(month);
     const transferCandidateCount = countTransferCandidates(
       rows
         .filter(
-          (p) =>
-            p.account?.type !== 'MEAL_BENEFIT' &&
-            ['EXPENSE', 'INCOME'].includes(p.transaction.kind) &&
-            p.transaction.date >= from,
+          (p) => p.account?.type !== 'MEAL_BENEFIT' && ['EXPENSE', 'INCOME'].includes(p.transaction.kind) && p.transaction.date >= from,
         )
         .map((p) => ({
           id: p.id,

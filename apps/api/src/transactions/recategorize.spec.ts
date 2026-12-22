@@ -26,7 +26,10 @@ function build(opts: { kind?: string; categoryType?: string; householdOk?: boole
                 id: 't1',
                 kind: opts.kind ?? 'EXPENSE',
                 description: 'PIX ENVIADO LOJA 111',
-                postings: [{ id: 'p-acc', categoryId: null }, { id: 'p-cat', categoryId: 'old' }],
+                postings: [
+                  { id: 'p-acc', categoryId: null },
+                  { id: 'p-cat', categoryId: 'old' },
+                ],
                 _h: where.householdId,
               },
         ),
@@ -41,7 +44,12 @@ function build(opts: { kind?: string; categoryType?: string; householdOk?: boole
     categorizationRule: { findMany: vi.fn(() => Promise.resolve([])) },
     $transaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
   };
-  const service = new TransactionsService(prisma as unknown as PrismaService, {} as LedgerService, {} as CardsService, {} as RefundsService);
+  const service = new TransactionsService(
+    prisma as unknown as PrismaService,
+    {} as LedgerService,
+    {} as CardsService,
+    {} as RefundsService,
+  );
   return { service, tx, prisma };
 }
 

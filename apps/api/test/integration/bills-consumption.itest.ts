@@ -20,18 +20,42 @@ const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 async function setup(label: string) {
   const H = await makeHousehold(prisma, label);
   const provider = await providers.create(H.householdId, { name: 'Águas Ficticias', serviceType: 'water' });
-  const water = (periodStart: string, periodEnd: string, consumption: string | null, totalAmount: string, extra: Record<string, unknown> = {}) =>
+  const water = (
+    periodStart: string,
+    periodEnd: string,
+    consumption: string | null,
+    totalAmount: string,
+    extra: Record<string, unknown> = {},
+  ) =>
     bills.create(H.householdId, {
-      providerId: provider.id, currency: 'EUR', totalAmount,
-      periodStart: day(periodStart), periodEnd: day(periodEnd), issueDate: day(periodEnd), dueDate: day(periodEnd),
-      consumption: consumption ?? undefined, consumptionUnit: consumption ? 'm3' : undefined,
+      providerId: provider.id,
+      currency: 'EUR',
+      totalAmount,
+      periodStart: day(periodStart),
+      periodEnd: day(periodEnd),
+      issueDate: day(periodEnd),
+      dueDate: day(periodEnd),
+      consumption: consumption ?? undefined,
+      consumptionUnit: consumption ? 'm3' : undefined,
       ...extra,
     } as Parameters<BillsService['create']>[1]);
   return { ...H, providerId: provider.id, water };
 }
 
-const oct = { lines: [{ description: 'Água', lineType: 'ENERGY', amount: '65.00' }, { description: 'IVA', lineType: 'TAX', amount: '10.00' }, { description: 'Taxa de saneamento', lineType: 'OTHER', amount: '5.00' }] };
-const nov = { lines: [{ description: 'Água', lineType: 'ENERGY', amount: '80.00' }, { description: 'IVA', lineType: 'TAX', amount: '12.00' }, { description: 'Taxa de saneamento', lineType: 'OTHER', amount: '4.00' }] };
+const oct = {
+  lines: [
+    { description: 'Água', lineType: 'ENERGY', amount: '65.00' },
+    { description: 'IVA', lineType: 'TAX', amount: '10.00' },
+    { description: 'Taxa de saneamento', lineType: 'OTHER', amount: '5.00' },
+  ],
+};
+const nov = {
+  lines: [
+    { description: 'Água', lineType: 'ENERGY', amount: '80.00' },
+    { description: 'IVA', lineType: 'TAX', amount: '12.00' },
+    { description: 'Taxa de saneamento', lineType: 'OTHER', amount: '4.00' },
+  ],
+};
 
 describe('normalised consumption history', () => {
   it('normalises per day, separates taxes from consumption, and concludes only from two actual readings', async () => {
@@ -43,7 +67,13 @@ describe('normalised consumption history', () => {
 
     expect(series.truncated).toBe(false);
     expect(series.bills).toHaveLength(2);
-    expect(series.bills[0]).toMatchObject({ periodDays: 31, unit: 'm3', readingKind: 'ACTUAL', taxAmount: '10.000000', consumptionCharge: '65.000000' });
+    expect(series.bills[0]).toMatchObject({
+      periodDays: 31,
+      unit: 'm3',
+      readingKind: 'ACTUAL',
+      taxAmount: '10.000000',
+      consumptionCharge: '65.000000',
+    });
     expect(series.bills[0]!.dailyConsumption).toBe((62 / 31).toFixed(6));
     expect(series.comparisons).toHaveLength(1);
     // 93/30 − 62/31 over 62/31: +55% per day, although November is 50% more m³ in total.
@@ -87,7 +117,15 @@ describe('normalised consumption history', () => {
     const water2026 = series.years.find((y) => y.year === 2026 && y.unit === 'm3')!;
 
     expect(series.bills).toHaveLength(2);
-    expect(water2026).toMatchObject({ bills: 2, coveredDays: 61, consumption: '155.000000', amount: '176.000000', actualBills: 1, estimatedBills: 1, unknownBills: 0 });
+    expect(water2026).toMatchObject({
+      bills: 2,
+      coveredDays: 61,
+      consumption: '155.000000',
+      amount: '176.000000',
+      actualBills: 1,
+      estimatedBills: 1,
+      unknownBills: 0,
+    });
   });
 
   it('also carries the normalised fields in the history rows', async () => {

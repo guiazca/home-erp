@@ -1,10 +1,10 @@
-import { Inject, Module, type OnModuleDestroy } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
-import { MaintenanceService } from "../maintenance/maintenance.service";
-import { OrphanCollectionScheduler } from "./orphan-collection-scheduler";
-import { OrphanCollector } from "./orphan-collector";
-import { STORAGE_PORT, type StoragePort } from "./storage.port";
-import { StorageModule } from "./storage.module";
+import { Inject, Module, type OnModuleDestroy } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { MaintenanceService } from '../maintenance/maintenance.service';
+import { OrphanCollectionScheduler } from './orphan-collection-scheduler';
+import { OrphanCollector } from './orphan-collector';
+import { STORAGE_PORT, type StoragePort } from './storage.port';
+import { StorageModule } from './storage.module';
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 /** Blobs younger than this are never collected: an import may still be committing them. */

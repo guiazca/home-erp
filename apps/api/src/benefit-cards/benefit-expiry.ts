@@ -43,12 +43,10 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
  * Título e descrição do alerta «Precisa de atenção» para um saldo que expira.
  * Texto para o utilizador: data em dia/mês/ano e montante com vírgula decimal.
  */
-export function expiringBalanceCopy(input: {
-  cardName: string;
-  amount: MoneyInput;
-  currency: string;
-  validUntil: string;
-}): { title: string; description: string } {
+export function expiringBalanceCopy(input: { cardName: string; amount: MoneyInput; currency: string; validUntil: string }): {
+  title: string;
+  description: string;
+} {
   assertDay(input.validUntil);
   const [year, month, day] = input.validUntil.split('-');
   const date = `${day}/${month}/${year}`;
@@ -73,11 +71,7 @@ function assertAmount(value: MoneyInput): void {
   if (d.isNegative()) throw new Error(textOrCode('BENEFIT_AMOUNT_NEGATIVE', { value: moneyText(d) }));
 }
 
-export function summarizeValidity(
-  buckets: ValidityBucket[],
-  todayIso: string,
-  alertDays: number,
-): ValiditySummary {
+export function summarizeValidity(buckets: ValidityBucket[], todayIso: string, alertDays: number): ValiditySummary {
   assertDay(todayIso);
   if (!Number.isInteger(alertDays) || alertDays < 0) {
     throw new Error(textOrCode('BENEFIT_ALERT_WINDOW_INVALID'));
@@ -126,10 +120,7 @@ export function summarizeValidity(
  * os alertas vejam o que realmente sobra. Devolve as parcelas por ordem de
  * validade (sem validade no fim).
  */
-export function remainingByValidity(
-  buckets: ValidityBucket[],
-  consumed: MoneyInput,
-): { amount: string; validUntil: string | null }[] {
+export function remainingByValidity(buckets: ValidityBucket[], consumed: MoneyInput): { amount: string; validUntil: string | null }[] {
   assertAmount(consumed);
   for (const bucket of buckets) {
     assertAmount(bucket.amount);
@@ -159,12 +150,7 @@ export function remainingByValidity(
  * validade registada (ou null). O saldo que não vem de carregamentos conta como
  * sem validade; o consumo é o que falta ao saldo face aos carregamentos.
  */
-export function validityOfBalance(
-  loads: ValidityBucket[],
-  balance: MoneyInput,
-  todayIso: string,
-  alertDays: number,
-): ValiditySummary {
+export function validityOfBalance(loads: ValidityBucket[], balance: MoneyInput, todayIso: string, alertDays: number): ValiditySummary {
   const loadTotal = add(...loads.map((b) => b.amount));
   const current = toDecimal(balance);
   const buckets: ValidityBucket[] = [...loads];

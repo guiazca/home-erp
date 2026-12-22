@@ -48,7 +48,12 @@ async function seedExpiringBalance(page: Page, cardName: string, daysUntilExpiry
   expect(created.ok()).toBeTruthy();
   const { id } = (await created.json()) as { id: string };
   const topUp = await page.request.post(`/api/v1/benefit-cards/${id}/top-ups`, {
-    data: { amount: '20.00', date: daysFromToday(-1), validUntil: daysFromToday(daysUntilExpiry), idempotencyKey: `atencao-${daysUntilExpiry}-${Date.now()}` },
+    data: {
+      amount: '20.00',
+      date: daysFromToday(-1),
+      validUntil: daysFromToday(daysUntilExpiry),
+      idempotencyKey: `atencao-${daysUntilExpiry}-${Date.now()}`,
+    },
   });
   expect(topUp.ok()).toBeTruthy();
 }
@@ -179,7 +184,9 @@ test('«Verificar agora» cria um item de saldo a expirar, com o seu tipo e a su
   await runChecks(page);
   await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toHaveCount(0);
   const item = itemFor(page, 'Cartão validade A');
-  await expect(item.getByRole('heading', { level: 2, name: `Saldo alimentação a expirar em ${brDate(daysFromToday(5))}: Cartão validade A` })).toBeVisible();
+  await expect(
+    item.getByRole('heading', { level: 2, name: `Saldo alimentação a expirar em ${brDate(daysFromToday(5))}: Cartão validade A` }),
+  ).toBeVisible();
   await expect(item.locator('.badge', { hasText: 'A rever' })).toBeVisible();
   await expect(item.locator('.badge', { hasText: 'Saldo alimentação a expirar' })).toBeVisible();
   await expect(item.getByText('Saldo de 20,00 EUR com validade até', { exact: false })).toBeVisible();
@@ -285,7 +292,15 @@ async function seedDivergence(page: Page, ruleName: string): Promise<void> {
   const groceries = await findCategoryId(page, 'Supermercado');
   const description = `Cobrança de ${ruleName}`;
   const expense = await page.request.post('/api/v1/transactions/expense', {
-    data: { accountId, categoryId: groceries, amount: '60.00', currency: 'EUR', date: TODAY, description, idempotencyKey: `div-${Date.now()}` },
+    data: {
+      accountId,
+      categoryId: groceries,
+      amount: '60.00',
+      currency: 'EUR',
+      date: TODAY,
+      description,
+      idempotencyKey: `div-${Date.now()}`,
+    },
   });
   expect(expense.ok(), `expense: ${expense.status()} ${await expense.text()}`).toBeTruthy();
   const transactions = (await (await page.request.get('/api/v1/transactions?limit=100')).json()) as {
@@ -379,10 +394,7 @@ test('«Carregar mais» traz a página seguinte quando a fila tem mais de 50 ite
   const button = page.getByRole('button', { name: 'Carregar mais', exact: true });
   await expect(button).toBeVisible();
   await expect(page.locator('article.card')).toHaveCount(50);
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/inbox?cursor=') && r.ok()),
-    button.click(),
-  ]);
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/inbox?cursor=') && r.ok()), button.click()]);
   await expect(page.locator('article.card')).toHaveCount(total);
   await expect(button).toHaveCount(0);
 });

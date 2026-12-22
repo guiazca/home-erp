@@ -15,7 +15,8 @@ function answer(error: unknown, production: boolean) {
 // PRF-003 (issue #156): a transaction that ran past Prisma's limit is rolled back.
 // It was answered as a generic 500 «Erro interno». It must say so, with its own code.
 describe('interactive transaction timeout (PRF-003)', () => {
-  const timeout = () => new Prisma.PrismaClientKnownRequestError('Transaction API error: Transaction already closed', { code: 'P2028', clientVersion: '6' });
+  const timeout = () =>
+    new Prisma.PrismaClientKnownRequestError('Transaction API error: Transaction already closed', { code: 'P2028', clientVersion: '6' });
 
   it('is a 503 with the machine-readable code TRANSACTION_TIMEOUT', () => {
     const { status, body } = answer(timeout(), true);

@@ -37,12 +37,38 @@ async function world(label: string) {
   const anaViewer: Viewer = { role: 'MEMBER', personId: ana };
 
   const shared = (await accounts.create(h.householdId, { name: 'Conta partilhada', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' })).id;
-  const brunoAccount = (await accounts.create(h.householdId, { name: 'Conta do Bruno', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: bruno })).id;
+  const brunoAccount = (
+    await accounts.create(h.householdId, {
+      name: 'Conta do Bruno',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      holderPersonId: bruno,
+    })
+  ).id;
 
   const expense = async (accountId: string, amount: string, description: string) =>
-    (await transactions.createExpense(h.householdId, { accountId, categoryId: h.expenseCategoryId, amount, currency: 'EUR', date: ON('2026-11-10'), description })).id;
+    (
+      await transactions.createExpense(h.householdId, {
+        accountId,
+        categoryId: h.expenseCategoryId,
+        amount,
+        currency: 'EUR',
+        date: ON('2026-11-10'),
+        description,
+      })
+    ).id;
   const income = async (accountId: string, amount: string, description: string, day: string) =>
-    (await transactions.createIncome(h.householdId, { accountId, categoryId: h.incomeCategoryId, amount, currency: 'EUR', date: ON(day), description })).id;
+    (
+      await transactions.createIncome(h.householdId, {
+        accountId,
+        categoryId: h.incomeCategoryId,
+        amount,
+        currency: 'EUR',
+        date: ON(day),
+        description,
+      })
+    ).id;
 
   const sharedCredit = await income(shared, '30.00', 'Reembolso partilhado', '2026-11-12');
   const sharedExpense = await expense(shared, '5.00', 'Mercado partilhado');
@@ -99,12 +125,10 @@ describe('reembolsos por titular', () => {
   it('o controlo de visibilidade bloqueia uma ligação com uma despesa oculta', async () => {
     const w = await world('VIS-REF-LINK');
     // O controlador chama assertVisibleIn antes de criar a ligação.
-    await expect(
-      refunds.assertVisibleIn(w.h.householdId, [w.sharedCredit, w.brunoExpense], w.anaViewer),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    await expect(
-      refunds.assertVisibleIn(w.h.householdId, [w.sharedCredit, w.sharedExpense], w.anaViewer),
-    ).resolves.toBeUndefined();
+    await expect(refunds.assertVisibleIn(w.h.householdId, [w.sharedCredit, w.brunoExpense], w.anaViewer)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(refunds.assertVisibleIn(w.h.householdId, [w.sharedCredit, w.sharedExpense], w.anaViewer)).resolves.toBeUndefined();
   });
 
   it('um membro não consulta nem desfaz uma ligação com despesa oculta', async () => {
@@ -139,11 +163,9 @@ describe('transferências por titular', () => {
   it('um par com uma perna oculta não pode ser registado por um membro', async () => {
     const w = await world('VIS-PAIR-ASSERT');
     // O controlador chama assertPairVisible antes de emparelhar.
-    await expect(
-      pairing.assertPairVisible(w.h.householdId, [w.brunoDebit, w.sharedPairCredit], w.anaViewer),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    await expect(
-      pairing.assertPairVisible(w.h.householdId, [w.sharedExpense, w.sharedPairCredit], w.anaViewer),
-    ).resolves.toBeUndefined();
+    await expect(pairing.assertPairVisible(w.h.householdId, [w.brunoDebit, w.sharedPairCredit], w.anaViewer)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(pairing.assertPairVisible(w.h.householdId, [w.sharedExpense, w.sharedPairCredit], w.anaViewer)).resolves.toBeUndefined();
   });
 });

@@ -58,7 +58,10 @@ describe('texto em português', () => {
 describe('literais no código', () => {
   test('apanha uma string sintética em português', () => {
     const found = literalsOf('a.ts', 'export const msg = "Conta não encontrada";\n');
-    assert.deepEqual(found.map((f) => f.text), ['Conta não encontrada']);
+    assert.deepEqual(
+      found.map((f) => f.text),
+      ['Conta não encontrada'],
+    );
     assert.equal(found[0].line, 1);
   });
 
@@ -78,7 +81,10 @@ describe('literais no código', () => {
 
   test('ignora nomes de módulo em import, export e require', () => {
     const src = "import x from './não-existe';\nexport * from './pagina-inválida';\nconst y = require('ação');\n";
-    assert.deepEqual(literalsOf('d.ts', src).filter((f) => looksPortuguese(f.text)), []);
+    assert.deepEqual(
+      literalsOf('d.ts', src).filter((f) => looksPortuguese(f.text)),
+      [],
+    );
   });
 });
 

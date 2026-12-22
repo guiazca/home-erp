@@ -54,7 +54,12 @@ function makeSet(): string {
   // INFO.txt is written first and listed: a set with meta=2 has to cover it (RV-04).
   fs.writeFileSync(path.join(set, 'INFO.txt'), 'created_utc=x meta=2\n');
   const manifest = [...files, 'INFO.txt']
-    .map((f) => `${createHash('sha256').update(fs.readFileSync(path.join(set, f))).digest('hex')}  ${f}\n`)
+    .map(
+      (f) =>
+        `${createHash('sha256')
+          .update(fs.readFileSync(path.join(set, f)))
+          .digest('hex')}  ${f}\n`,
+    )
     .join('');
   fs.writeFileSync(path.join(set, 'SHA256SUMS'), manifest);
   fs.writeFileSync(path.join(set, 'REHEARSED'), 'rehearsed_utc=2026-11-01T04:00:00Z\n');
@@ -154,7 +159,11 @@ describe('BKP-013: pastas de preparação de restauros que nunca terminou', () =
     const stage = path.join(s.files, `.restore-staging-${OLD}`);
     fs.mkdirSync(stage);
     fs.writeFileSync(path.join(stage, 'documento.pdf'), 'x');
-    const r = spawnSync('bash', ['-c', `source "${path.join(SCRIPTS, 'lib.sh')}"; remove_stale_restore_leftovers "${DB}" "${s.files}" "${CURRENT}"`], { encoding: 'utf8', env: s.env });
+    const r = spawnSync(
+      'bash',
+      ['-c', `source "${path.join(SCRIPTS, 'lib.sh')}"; remove_stale_restore_leftovers "${DB}" "${s.files}" "${CURRENT}"`],
+      { encoding: 'utf8', env: s.env },
+    );
     expect(r.status).toBe(0);
     expect(fs.existsSync(stage)).toBe(false);
   });
@@ -168,7 +177,11 @@ describe('BKP-013: pastas de preparação de restauros que nunca terminou', () =
       fs.mkdirSync(d);
       fs.writeFileSync(path.join(d, 'f.txt'), 'x');
     }
-    const r = spawnSync('bash', ['-c', `source "${path.join(SCRIPTS, 'lib.sh')}"; remove_stale_restore_leftovers "${DB}" "${s.files}" "${CURRENT}"`], { encoding: 'utf8', env: s.env });
+    const r = spawnSync(
+      'bash',
+      ['-c', `source "${path.join(SCRIPTS, 'lib.sh')}"; remove_stale_restore_leftovers "${DB}" "${s.files}" "${CURRENT}"`],
+      { encoding: 'utf8', env: s.env },
+    );
     expect(r.status).toBe(0);
     expect(fs.existsSync(current)).toBe(true);
     expect(fs.existsSync(preRestore)).toBe(true);
@@ -180,7 +193,11 @@ describe('BKP-013: pastas de preparação de restauros que nunca terminou', () =
     const outside = tmp('leftovers-outside-');
     fs.writeFileSync(path.join(outside, 'precioso.txt'), 'x');
     fs.symlinkSync(outside, path.join(s.files, `.restore-staging-${OLD}`));
-    const r = spawnSync('bash', ['-c', `source "${path.join(SCRIPTS, 'lib.sh')}"; remove_stale_restore_leftovers "${DB}" "${s.files}" "${CURRENT}"`], { encoding: 'utf8', env: s.env });
+    const r = spawnSync(
+      'bash',
+      ['-c', `source "${path.join(SCRIPTS, 'lib.sh')}"; remove_stale_restore_leftovers "${DB}" "${s.files}" "${CURRENT}"`],
+      { encoding: 'utf8', env: s.env },
+    );
     expect(r.status).toBe(0);
     expect(fs.existsSync(path.join(outside, 'precioso.txt'))).toBe(true);
   });

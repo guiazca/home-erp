@@ -11,7 +11,13 @@ const defined = primitivesDefined(styles);
 const required = new Set<string>();
 
 const DIRS = ['../../../../deploy/themes-examples', '../../../../deploy/themes'].map((d) => fileURLToPath(new URL(d, import.meta.url)));
-const FILES = DIRS.flatMap((dir) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.css')).map((f) => join(dir, f)) : []));
+const FILES = DIRS.flatMap((dir) =>
+  existsSync(dir)
+    ? readdirSync(dir)
+        .filter((f) => f.endsWith('.css'))
+        .map((f) => join(dir, f))
+    : [],
+);
 
 describe('contrato dos temas instalados', () => {
   it.each(FILES)('%s cumpre o contrato', (file) => {
@@ -28,7 +34,9 @@ describe('o próprio contrato apanha defeitos (fixtures)', () => {
     expect(checkTheme('exemplo', wrap(full), required, defined)).toEqual([]);
   });
   it('o contrato exige completude quando recebe a lista (lógica reutilizável)', () => {
-    expect(checkTheme('exemplo', wrap('--brand-ice: #ffffff;'), new Set(['--brand-ice', '--brand-navy']), defined).join(' ')).toMatch(/faltam primitivos.*--brand-navy/);
+    expect(checkTheme('exemplo', wrap('--brand-ice: #ffffff;'), new Set(['--brand-ice', '--brand-navy']), defined).join(' ')).toMatch(
+      /faltam primitivos.*--brand-navy/,
+    );
   });
   it('aceita um tema parcial (o resto herda do central)', () => {
     expect(checkTheme('exemplo', wrap('--brand-ice: #ffffff;'), required, defined)).toEqual([]);

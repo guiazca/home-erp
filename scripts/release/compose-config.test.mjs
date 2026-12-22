@@ -14,7 +14,9 @@ const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), '
  */
 for (const file of ['compose.yaml', 'deploy/compose.prod.yaml']) {
   test(`${file}: PostgreSQL is reported ready only when it accepts TCP connections`, () => {
-    const checks = read(file).split('\n').filter((line) => /pg_isready/.test(line) && /test:/.test(line));
+    const checks = read(file)
+      .split('\n')
+      .filter((line) => /pg_isready/.test(line) && /test:/.test(line));
     assert.equal(checks.length, 1);
     assert.match(checks[0], /pg_isready -h 127\.0\.0\.1 /);
   });
@@ -30,9 +32,7 @@ test('deploy/compose.prod.yaml: every service has a memory and a process limit',
   const names = services.map((block) => block.trim().split(':')[0]);
   assert.deepEqual(names, ['postgres', 'api', 'backup-agent', 'web']);
   const missing = services.flatMap((block, index) =>
-    ['mem_limit', 'pids_limit']
-      .filter((key) => !new RegExp(`^    ${key}: \\S`, 'm').test(block))
-      .map((key) => `${names[index]}: ${key}`),
+    ['mem_limit', 'pids_limit'].filter((key) => !new RegExp(`^    ${key}: \\S`, 'm').test(block)).map((key) => `${names[index]}: ${key}`),
   );
   assert.deepEqual(missing, []);
 });

@@ -19,7 +19,7 @@ uma ferramenta não chega necessariamente à seguinte.
 **Sem alvo externo** (não precisam de base, API nem Docker; correm só sobre o
 código): `pnpm build`, `pnpm lint`, `pnpm lint:fix`, `pnpm typecheck`,
 `pnpm test`, `pnpm test:release`, `pnpm release:check`, `pnpm secret-scan`,
-`pnpm db:generate` e `pnpm check:quick`. **Tudo o que não esteja nesta lista não é
+`pnpm db:generate`, `pnpm check:quick`, `pnpm format`, `pnpm format:check` e `pnpm hooks:install` (este último só define o caminho dos hooks do git local). **Tudo o que não esteja nesta lista não é
 seguro por omissão**, incluindo o que não aparece no mapa: voltar ao passo 1.
 
 **Mapa deste repositório** (verificado a 27/11/2026: linhas do Compose com

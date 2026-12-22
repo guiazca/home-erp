@@ -2,13 +2,18 @@ import { addDays, formatIso, parseIso } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 
 export const SOURCES = [
-  'CARD_STATEMENT', 'CARD_CLOSING', 'INSTALLMENT', 'BILL', 'RECURRING', 'CONTRACT', 'BENEFIT_TOPUP', 'MANUAL',
+  'CARD_STATEMENT',
+  'CARD_CLOSING',
+  'INSTALLMENT',
+  'BILL',
+  'RECURRING',
+  'CONTRACT',
+  'BENEFIT_TOPUP',
+  'MANUAL',
 ] as const;
 export type Source = (typeof SOURCES)[number];
 
-export const STATUSES = [
-  'FORECAST', 'CONFIRMED', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'CANCELLED', 'INFO',
-] as const;
+export const STATUSES = ['FORECAST', 'CONFIRMED', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'CANCELLED', 'INFO'] as const;
 export type Status = (typeof STATUSES)[number];
 
 export interface CalendarEvent {
@@ -135,7 +140,11 @@ export function deadlineAlerts(events: CalendarEvent[], today: string, days: num
   const horizon = formatIso(addDays(todayDate, days));
   return events
     .filter((e) => e.direction === 'OUT' && e.countsInTotal && !e.paidWithBenefit)
-    .filter((e) => (e.status === 'OVERDUE' || e.status === 'CONFIRMED' || e.status === 'FORECAST' || e.status === 'PARTIALLY_PAID') && e.date <= horizon)
+    .filter(
+      (e) =>
+        (e.status === 'OVERDUE' || e.status === 'CONFIRMED' || e.status === 'FORECAST' || e.status === 'PARTIALLY_PAID') &&
+        e.date <= horizon,
+    )
     .map((e) => ({
       id: e.id,
       source: e.source,

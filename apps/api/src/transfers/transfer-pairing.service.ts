@@ -79,7 +79,12 @@ export class TransferPairingService {
     // One more than analysed, only to know whether anything was left out. The period is read
     // most recent first (as before); each margin is read starting from the nearest movement to the period.
     const [period, before, after] = await Promise.all([
-      this.prisma.transaction.findMany({ where: { ...base, date: { gte: from, lte: to } }, orderBy: newestFirst, take: ANALYSIS_LIMIT + 1, select }),
+      this.prisma.transaction.findMany({
+        where: { ...base, date: { gte: from, lte: to } },
+        orderBy: newestFirst,
+        take: ANALYSIS_LIMIT + 1,
+        select,
+      }),
       this.prisma.transaction.findMany({
         where: { ...base, date: { gte: addDays(from, -EDGE_DAYS), lt: from } },
         orderBy: newestFirst,
@@ -94,24 +99,26 @@ export class TransferPairingService {
       }),
     ]);
     const inside = new Set(period.slice(0, ANALYSIS_LIMIT).map((t) => t.id));
-    const items = [...period.slice(0, ANALYSIS_LIMIT), ...before.slice(0, ANALYSIS_LIMIT), ...after.slice(0, ANALYSIS_LIMIT)].flatMap((t): LoadedItem[] => {
-      const p = t.postings[0];
-      if (t.postings.length !== 1 || !p?.account) return [];
-      return [
-        {
-          transactionId: t.id,
-          accountId: p.account.id,
-          accountName: p.account.name,
-          date: t.date,
-          amount: toMoneyString(p.amount.toString()),
-          currency: p.currency,
-          description: t.description,
-          isCardAccount: p.account.type === 'CREDIT_CARD',
-          cardStatementId: t.cardStatementId,
-          inPeriod: inside.has(t.id),
-        },
-      ];
-    });
+    const items = [...period.slice(0, ANALYSIS_LIMIT), ...before.slice(0, ANALYSIS_LIMIT), ...after.slice(0, ANALYSIS_LIMIT)].flatMap(
+      (t): LoadedItem[] => {
+        const p = t.postings[0];
+        if (t.postings.length !== 1 || !p?.account) return [];
+        return [
+          {
+            transactionId: t.id,
+            accountId: p.account.id,
+            accountName: p.account.name,
+            date: t.date,
+            amount: toMoneyString(p.amount.toString()),
+            currency: p.currency,
+            description: t.description,
+            isCardAccount: p.account.type === 'CREDIT_CARD',
+            cardStatementId: t.cardStatementId,
+            inPeriod: inside.has(t.id),
+          },
+        ];
+      },
+    );
     const periodCut = period.length > ANALYSIS_LIMIT;
     const edgeCut = before.length > ANALYSIS_LIMIT || after.length > ANALYSIS_LIMIT;
     return {
@@ -164,9 +171,7 @@ export class TransferPairingService {
     const mayHideCompetitor = (date: Date) =>
       (edgeCut && (date <= addDays(start, EDGE_DAYS) || date >= addDays(end, -EDGE_DAYS))) ||
       (periodCutAt !== null && date <= addDays(periodCutAt, EDGE_DAYS));
-    const marked = inside.map((c) =>
-      mayHideCompetitor(c.debit.date) || mayHideCompetitor(c.credit.date) ? { ...c, ambiguous: true } : c,
-    );
+    const marked = inside.map((c) => (mayHideCompetitor(c.debit.date) || mayHideCompetitor(c.credit.date) ? { ...c, ambiguous: true } : c));
     // Pairs with one leg in the period and one outside it. Not counted when the analysis is partial.
     const boundaryPairs = truncated ? null : all.filter((c) => legsInside(c) === 1).length;
     const candidates = await Promise.all(
@@ -183,9 +188,7 @@ export class TransferPairingService {
       // True when movements of the period, or of its edges, were not all analysed (IMP-020).
       truncated,
       // Set only when the result is partial: says so to the person and to any client.
-      analysisNote: truncated
-        ? textOrCode('TRANSFER_ANALYSIS_PARTIAL_NOTE', { limit: ANALYSIS_LIMIT })
-        : null,
+      analysisNote: truncated ? textOrCode('TRANSFER_ANALYSIS_PARTIAL_NOTE', { limit: ANALYSIS_LIMIT }) : null,
       boundaryPairs,
       candidates,
       // Câmbio só é proposto com taxa de relatório registada (nunca inventada).
@@ -206,8 +209,8 @@ export class TransferPairingService {
     });
     if (!card) return null;
     const statements = await this.prisma.cardStatement.findMany({ where: { cardId: card.id }, orderBy: { closingDate: 'asc' } });
-    const owing = outstandingAfterChange(statements, credit.cardStatementId, new Prisma.Decimal(credit.amount)).filter(
-      (s) => s.outstandingAfter.greaterThan(0),
+    const owing = outstandingAfterChange(statements, credit.cardStatementId, new Prisma.Decimal(credit.amount)).filter((s) =>
+      s.outstandingAfter.greaterThan(0),
     );
     return {
       cardId: card.id,
@@ -354,34 +357,42 @@ export class TransferPairingService {
         ? await this.transactions.payCardStatementInTx(
             tx,
             householdId,
-            { cardId: card.id, fromAccountId: d.accountId, amount: toMoneyString(amount), date: d.date, statementId, notes: reason, allowExcess },
+            {
+              cardId: card.id,
+              fromAccountId: d.accountId,
+              amount: toMoneyString(amount),
+              date: d.date,
+              statementId,
+              notes: reason,
+              allowExcess,
+            },
             actorId,
             // Keeps the bank text instead of the generic «Pagamento de fatura» (TRC-021).
             { description: d.description },
           )
         : await this.transactions.createTransferInTx(
-          tx,
-          householdId,
-          {
-            fromAccountId: d.accountId,
-            toAccountId: c.accountId,
-            amount: toMoneyString(amount),
-            currency: d.currency,
-            ...(cross
-              ? {
-                  receivedAmount: c.amount,
-                  receivedCurrency: c.currency,
-                  // No exchange rate is written here: the implied rate is not a reporting rate (issue #112, item 3).
-                }
-              : {}),
-            ...(fee && feeValue !== null ? { feeAmount: fee.amount, feeCategoryId: fee.categoryId } : {}),
-            date: d.date,
-            description: textOrCode('TRANSFER_DESCRIPTION', { description: d.description }),
-            notes: reason,
-          },
-          actorId,
-          cross,
-        );
+            tx,
+            householdId,
+            {
+              fromAccountId: d.accountId,
+              toAccountId: c.accountId,
+              amount: toMoneyString(amount),
+              currency: d.currency,
+              ...(cross
+                ? {
+                    receivedAmount: c.amount,
+                    receivedCurrency: c.currency,
+                    // No exchange rate is written here: the implied rate is not a reporting rate (issue #112, item 3).
+                  }
+                : {}),
+              ...(fee && feeValue !== null ? { feeAmount: fee.amount, feeCategoryId: fee.categoryId } : {}),
+              date: d.date,
+              description: textOrCode('TRANSFER_DESCRIPTION', { description: d.description }),
+              notes: reason,
+            },
+            actorId,
+            cross,
+          );
       // Both statements keep standing for the movement they became (D16).
       await carryImportedLines(tx, householdId, [debitId, creditId], created.id);
       await tx.transferPair.create({

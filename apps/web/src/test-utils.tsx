@@ -35,7 +35,8 @@ export function mockApi(routes: Record<string, Answer | ((call: FetchCall) => An
       const call: FetchCall = { method, path, body: init?.body ? JSON.parse(init.body) : undefined };
       calls.push(call);
       const route = routes[`${method} ${path}`];
-      if (!route) return Promise.resolve(new Response(JSON.stringify({ title: `sem rota ${method} ${path}`, status: 404 }), { status: 404 }));
+      if (!route)
+        return Promise.resolve(new Response(JSON.stringify({ title: `sem rota ${method} ${path}`, status: 404 }), { status: 404 }));
       // A route may answer later (a promise), for a test that must act while a request is pending.
       return Promise.resolve(typeof route === 'function' ? route(call) : route).then(({ status = 200, body = null }) => {
         const text = body === null ? '' : JSON.stringify(body);

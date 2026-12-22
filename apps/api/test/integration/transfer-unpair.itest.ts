@@ -20,14 +20,33 @@ afterAll(async () => {
 
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const bankAccount = async (h: string, currency = 'EUR') =>
-  (await accounts.create(h, { name: `Banco ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency, openingBalance: '1000', openingBalanceDate: day('2026-01-01') })).id;
-const balance = async (h: string, id: string) => (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).find((a) => a.id === id)!.balance;
+  (
+    await accounts.create(h, {
+      name: `Banco ${newId().slice(-6)}`,
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency,
+      openingBalance: '1000',
+      openingBalanceDate: day('2026-01-01'),
+    })
+  ).id;
+const balance = async (h: string, id: string) =>
+  (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).find((a) => a.id === id)!.balance;
 
 describe('1. cancellation keeps the full state of the movement (issue #112, item 2)', () => {
   it('the revision written on cancellation holds the fields that describe the movement, not only status and postings', async () => {
     const H = await makeHousehold(prisma, 'SNAP');
     const bank = await bankAccount(H.householdId);
-    const id = (await transactions.createExpense(H.householdId, { accountId: bank, categoryId: H.expenseCategoryId, amount: '12.50', currency: 'EUR', date: day('2026-11-10'), description: 'Mercearia' })).id;
+    const id = (
+      await transactions.createExpense(H.householdId, {
+        accountId: bank,
+        categoryId: H.expenseCategoryId,
+        amount: '12.50',
+        currency: 'EUR',
+        date: day('2026-11-10'),
+        description: 'Mercearia',
+      })
+    ).id;
     await prisma.transaction.update({
       where: { id },
       data: { notes: 'nota de teste', tags: ['casa'], bookedDate: day('2026-11-11') },
@@ -50,10 +69,40 @@ describe('1. cancellation keeps the full state of the movement (issue #112, item
   });
 });
 
-const spend = (h: { householdId: string; expenseCategoryId: string }, accountId: string, amount: string, date = '2026-11-10', currency = 'EUR') =>
-  transactions.createExpense(h.householdId, { accountId, categoryId: h.expenseCategoryId, amount, currency, date: day(date), description: `Saída ${amount}` }).then((t) => t.id);
-const receive = (h: { householdId: string; incomeCategoryId: string }, accountId: string, amount: string, date = '2026-11-11', currency = 'EUR') =>
-  transactions.createIncome(h.householdId, { accountId, categoryId: h.incomeCategoryId, amount, currency, date: day(date), description: `Entrada ${amount}` }).then((t) => t.id);
+const spend = (
+  h: { householdId: string; expenseCategoryId: string },
+  accountId: string,
+  amount: string,
+  date = '2026-11-10',
+  currency = 'EUR',
+) =>
+  transactions
+    .createExpense(h.householdId, {
+      accountId,
+      categoryId: h.expenseCategoryId,
+      amount,
+      currency,
+      date: day(date),
+      description: `Saída ${amount}`,
+    })
+    .then((t) => t.id);
+const receive = (
+  h: { householdId: string; incomeCategoryId: string },
+  accountId: string,
+  amount: string,
+  date = '2026-11-11',
+  currency = 'EUR',
+) =>
+  transactions
+    .createIncome(h.householdId, {
+      accountId,
+      categoryId: h.incomeCategoryId,
+      amount,
+      currency,
+      date: day(date),
+      description: `Entrada ${amount}`,
+    })
+    .then((t) => t.id);
 const statusOf = async (id: string) => (await prisma.transaction.findUniqueOrThrow({ where: { id } })).status;
 
 describe('2. pairing and unpairing a plain transfer between bank accounts (issue #112, item 1)', () => {
@@ -68,7 +117,9 @@ describe('2. pairing and unpairing a plain transfer between bank accounts (issue
     const { transferId } = await pairing.pair(H.householdId, debit, credit, ACTOR);
     expect(await statusOf(debit)).toBe('CANCELLED');
     expect(await statusOf(credit)).toBe('CANCELLED');
-    expect(await prisma.transferPair.count({ where: { householdId: H.householdId, transferTransactionId: transferId, reversedAt: null } })).toBe(1);
+    expect(
+      await prisma.transferPair.count({ where: { householdId: H.householdId, transferTransactionId: transferId, reversedAt: null } }),
+    ).toBe(1);
 
     await pairing.unpair(H.householdId, transferId, 'Par errado, a teste', ACTOR);
 
@@ -81,7 +132,9 @@ describe('2. pairing and unpairing a plain transfer between bank accounts (issue
     expect(pair.reversalReason).toBe('Par errado, a teste');
     // Nothing deleted: the transfer and both originals are still there, with their revisions.
     expect(await prisma.transactionRevision.count({ where: { transactionId: debit } })).toBe(2);
-    expect(await prisma.auditEvent.count({ where: { householdId: H.householdId, action: 'transfer.unpaired', entityId: transferId } })).toBe(1);
+    expect(
+      await prisma.auditEvent.count({ where: { householdId: H.householdId, action: 'transfer.unpaired', entityId: transferId } }),
+    ).toBe(1);
   });
 
   it('a second unpairing of the same transfer is refused and writes nothing', async () => {
@@ -92,7 +145,9 @@ describe('2. pairing and unpairing a plain transfer between bank accounts (issue
     await pairing.unpair(H.householdId, transferId, 'primeira vez', ACTOR);
 
     await expect(pairing.unpair(H.householdId, transferId, 'segunda vez', ACTOR)).rejects.toBeInstanceOf(ConflictException);
-    expect(await prisma.auditEvent.count({ where: { householdId: H.householdId, action: 'transfer.unpaired', entityId: transferId } })).toBe(1);
+    expect(
+      await prisma.auditEvent.count({ where: { householdId: H.householdId, action: 'transfer.unpaired', entityId: transferId } }),
+    ).toBe(1);
   });
 
   it('two unpairings at the same time: exactly one succeeds', async () => {
@@ -106,7 +161,9 @@ describe('2. pairing and unpairing a plain transfer between bank accounts (issue
       pairing.unpair(H.householdId, transferId, 'dois', ACTOR),
     ]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-    expect(await prisma.auditEvent.count({ where: { householdId: H.householdId, action: 'transfer.unpaired', entityId: transferId } })).toBe(1);
+    expect(
+      await prisma.auditEvent.count({ where: { householdId: H.householdId, action: 'transfer.unpaired', entityId: transferId } }),
+    ).toBe(1);
   });
 
   it('another household cannot unpair it, and nothing changes', async () => {
@@ -131,15 +188,22 @@ describe('3. the fee of a transfer is an expense, and pairing writes no exchange
     const debit = await spend(H, a, '100');
     const credit = await receive(H, b, '95');
 
-    const { transferId } = await pairing.pair(H.householdId, debit, credit, ACTOR, undefined, undefined, { amount: '5', categoryId: H.expenseCategoryId });
+    const { transferId } = await pairing.pair(H.householdId, debit, credit, ACTOR, undefined, undefined, {
+      amount: '5',
+      categoryId: H.expenseCategoryId,
+    });
 
     expect(await balance(H.householdId, a)).toBe('900.000000');
-    const feePostings = await prisma.posting.findMany({ where: { categoryId: H.expenseCategoryId, transaction: { id: transferId, status: 'CLEARED' } } });
+    const feePostings = await prisma.posting.findMany({
+      where: { categoryId: H.expenseCategoryId, transaction: { id: transferId, status: 'CLEARED' } },
+    });
     expect(feePostings.map((p) => p.amount.toFixed(6))).toEqual(['5.000000']);
     expect(await balance(H.householdId, b)).toBe('1095.000000');
 
     await pairing.unpair(H.householdId, transferId, 'sem tarifa', ACTOR);
-    expect(await prisma.posting.count({ where: { categoryId: H.expenseCategoryId, transaction: { id: transferId, status: 'CLEARED' } } })).toBe(0);
+    expect(
+      await prisma.posting.count({ where: { categoryId: H.expenseCategoryId, transaction: { id: transferId, status: 'CLEARED' } } }),
+    ).toBe(0);
   });
 
   it('refuses a fee that is not smaller than the debit, writing nothing', async () => {
@@ -149,7 +213,9 @@ describe('3. the fee of a transfer is an expense, and pairing writes no exchange
     const debit = await spend(H, a, '100');
     const credit = await receive(H, b, '100');
 
-    await expect(pairing.pair(H.householdId, debit, credit, ACTOR, undefined, undefined, { amount: '100', categoryId: H.expenseCategoryId })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      pairing.pair(H.householdId, debit, credit, ACTOR, undefined, undefined, { amount: '100', categoryId: H.expenseCategoryId }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(await statusOf(debit)).toBe('CLEARED');
   });
 
@@ -188,7 +254,9 @@ describe('4. what cannot be unpaired in this phase is refused (issue #112, item 
     const a = await bankAccount(H.householdId);
     const b = await bankAccount(H.householdId);
     const batch = newId();
-    await prisma.importBatch.create({ data: { id: batch, householdId: H.householdId, format: 'csv', adapter: 'generic-csv', status: 'CONFIRMED' } });
+    await prisma.importBatch.create({
+      data: { id: batch, householdId: H.householdId, format: 'csv', adapter: 'generic-csv', status: 'CONFIRMED' },
+    });
     const debit = await spend(H, a, '80');
     const credit = await receive(H, b, '80');
     const recordDebit = newId();
@@ -203,7 +271,9 @@ describe('4. what cannot be unpaired in this phase is refused (issue #112, item 
     await prisma.transaction.update({ where: { id: credit }, data: { importedRecordId: recordCredit } });
 
     const { transferId } = await pairing.pair(H.householdId, debit, credit, ACTOR);
-    expect((await prisma.importedRecordLink.findUniqueOrThrow({ where: { importedRecordId: recordDebit } })).transactionId).toBe(transferId);
+    expect((await prisma.importedRecordLink.findUniqueOrThrow({ where: { importedRecordId: recordDebit } })).transactionId).toBe(
+      transferId,
+    );
 
     await pairing.unpair(H.householdId, transferId, 'linhas de volta', ACTOR);
     expect((await prisma.importedRecordLink.findUniqueOrThrow({ where: { importedRecordId: recordDebit } })).transactionId).toBe(debit);

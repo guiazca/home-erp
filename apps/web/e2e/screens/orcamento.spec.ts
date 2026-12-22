@@ -38,7 +38,9 @@ test('sem limites, o orçamento diz isso; «Novo limite» abre o formulário e �
   await registerAccount(page, ACCOUNT);
   await goToScreen(page, 'Orçamento');
   await expect(page.getByRole('heading', { level: 1, name: 'Orçamentos' })).toBeVisible();
-  await expect(page.getByText('Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto.', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto.', { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText('Sem limites nem despesas neste mês.', { exact: true })).toBeVisible();
   await expect(page.getByText('Use «Novo limite» para definir quanto quer gastar por categoria.', { exact: true })).toBeVisible();
 

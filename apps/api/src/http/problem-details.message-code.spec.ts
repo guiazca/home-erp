@@ -58,7 +58,11 @@ describe('problems carry a catalog code next to the text (ADR-0036, ponto 3)', (
 
   it('passes a domain refusal its messageCode and the values for its catalog text', () => {
     const problem = render(
-      new ConflictException({ message: 'Já existe uma conta chamada Caixa.', messageCode: 'ACCOUNT_NAME_TAKEN', messageParams: { name: 'Caixa' } }),
+      new ConflictException({
+        message: 'Já existe uma conta chamada Caixa.',
+        messageCode: 'ACCOUNT_NAME_TAKEN',
+        messageParams: { name: 'Caixa' },
+      }),
     );
     expect(problem).toMatchObject({
       status: 409,

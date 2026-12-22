@@ -41,20 +41,35 @@ const must = (script) => {
 };
 
 const sql = (query, db = 'postgres') => {
-  const r = spawnSync('docker', ['exec', '-i', AGENT, 'psql', '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-d', db], { input: query, encoding: 'utf8' });
+  const r = spawnSync('docker', ['exec', '-i', AGENT, 'psql', '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-d', db], {
+    input: query,
+    encoding: 'utf8',
+  });
   if (r.status !== 0) throw new Error(`sql failed: ${query}\n${r.stderr}`);
   return r.stdout.trim();
 };
 
 const databases = () => sql("select datname from pg_database where datname like 'homeerp%' order by 1").split('\n').filter(Boolean);
-const preRestoreDbs = () => databases().filter(d => d.includes('_pre_restore_') || d.includes('_restore_'));
+const preRestoreDbs = () => databases().filter((d) => d.includes('_pre_restore_') || d.includes('_restore_'));
 
 section('Setup: prepare Docker environment');
 
 try {
   // Network and PostgreSQL container
   docker('network', 'create', NET);
-  docker('run', '-d', '--name', PG, '--network', NET, '-e', `POSTGRES_PASSWORD=${PASSWORD}`, '-e', 'POSTGRES_DB=homeerp', 'postgres:17-bookworm');
+  docker(
+    'run',
+    '-d',
+    '--name',
+    PG,
+    '--network',
+    NET,
+    '-e',
+    `POSTGRES_PASSWORD=${PASSWORD}`,
+    '-e',
+    'POSTGRES_DB=homeerp',
+    'postgres:17-bookworm',
+  );
 
   // Wait for PostgreSQL
   for (let i = 0; i < 30; i++) {
@@ -66,7 +81,9 @@ try {
   // Create a minimal backup set for testing
   const backupDir = `/tmp/test-backup-${process.pid}`;
   must(`mkdir -p ${backupDir}`);
-  must(`psql -h ${PG} -U postgres -d homeerp -c "create table test_data (id int primary key, value text); insert into test_data values (1, 'test')"`);
+  must(
+    `psql -h ${PG} -U postgres -d homeerp -c "create table test_data (id int primary key, value text); insert into test_data values (1, 'test')"`,
+  );
   must(`pg_dump -h ${PG} -U postgres -d homeerp -Fc > ${backupDir}/db.dump`);
   must(`echo "test_data 1" > ${backupDir}/counts.txt`);
 
@@ -77,11 +94,32 @@ try {
   must(`tar czf ${backupDir}/files.tar.gz -C /tmp -s '/^$//g' /dev/null 2>/dev/null || true`);
 
   // Agent container with both mode and lock support
-  docker('run', '-d', '--name', AGENT, '--network', NET,
-         '-e', `POSTGRES_HOST=${PG}`, '-e', `POSTGRES_USER=postgres`, `-e`, `POSTGRES_PASSWORD=${PASSWORD}`,
-         '-e', 'POSTGRES_DB=homeerp', '-e', 'HOME_ERP_MODE=direct',
-         '-v', `${backupDir}:/backup:ro`, '-v', `${SCRIPTS_SRC}:${SCRIPTS}:ro`,
-         IMAGE, 'tail', '-f', '/dev/null');
+  docker(
+    'run',
+    '-d',
+    '--name',
+    AGENT,
+    '--network',
+    NET,
+    '-e',
+    `POSTGRES_HOST=${PG}`,
+    '-e',
+    `POSTGRES_USER=postgres`,
+    `-e`,
+    `POSTGRES_PASSWORD=${PASSWORD}`,
+    '-e',
+    'POSTGRES_DB=homeerp',
+    '-e',
+    'HOME_ERP_MODE=direct',
+    '-v',
+    `${backupDir}:/backup:ro`,
+    '-v',
+    `${SCRIPTS_SRC}:${SCRIPTS}:ro`,
+    IMAGE,
+    'tail',
+    '-f',
+    '/dev/null',
+  );
 
   // Wait for agent container to be ready
   for (let i = 0; i < 20; i++) {
@@ -188,7 +226,6 @@ try {
   // Remove test containers
   spawnSync('docker', ['rm', '-fv', AGENT, PG], { encoding: 'utf8' });
   spawnSync('docker', ['network', 'rm', NET], { encoding: 'utf8' });
-
 } catch (e) {
   t.fail(e.message);
   process.exit(1);

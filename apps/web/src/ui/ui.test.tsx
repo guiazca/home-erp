@@ -188,11 +188,26 @@ describe('ui components', () => {
 
   it('FormCard is named by its title, shows field errors and ignores a double submit', () => {
     const onSubmit = vi.fn();
-    const error = new ApiError({ type: 'x', title: 'Pedido inválido', status: 400, detail: 'Campos inválidos.', errors: { name: ['name é obrigatório'] } }, 400);
-    const { rerender } = render(withDataRouter(<FormCard title="Criar" onSubmit={onSubmit} error={error}><span /></FormCard>));
+    const error = new ApiError(
+      { type: 'x', title: 'Pedido inválido', status: 400, detail: 'Campos inválidos.', errors: { name: ['name é obrigatório'] } },
+      400,
+    );
+    const { rerender } = render(
+      withDataRouter(
+        <FormCard title="Criar" onSubmit={onSubmit} error={error}>
+          <span />
+        </FormCard>,
+      ),
+    );
     expect(screen.getByRole('alert').textContent).toContain('name é obrigatório');
     fireEvent.submit(screen.getByRole('form', { name: 'Criar' }));
-    rerender(withDataRouter(<FormCard title="Criar" onSubmit={onSubmit} pending><span /></FormCard>));
+    rerender(
+      withDataRouter(
+        <FormCard title="Criar" onSubmit={onSubmit} pending>
+          <span />
+        </FormCard>,
+      ),
+    );
     fireEvent.submit(screen.getByRole('form', { name: 'Criar' }));
     expect(onSubmit).toHaveBeenCalledOnce();
   });
@@ -215,7 +230,9 @@ describe('ui components', () => {
   });
 
   it('QueryState keeps cached data visible but warns when the refresh failed (#135)', () => {
-    const { rerender } = render(<QueryState<string> query={{ data: 'saldo 10,00', isError: false, error: null }}>{(d) => <p>{d}</p>}</QueryState>);
+    const { rerender } = render(
+      <QueryState<string> query={{ data: 'saldo 10,00', isError: false, error: null }}>{(d) => <p>{d}</p>}</QueryState>,
+    );
     expect(screen.queryByText(/não foi possível atualizar/i)).toBeNull();
     rerender(<QueryState<string> query={{ data: 'saldo 10,00', isError: true, error: new Error('x') }}>{(d) => <p>{d}</p>}</QueryState>);
     expect(screen.getByText('saldo 10,00')).toBeTruthy();
@@ -223,7 +240,9 @@ describe('ui components', () => {
   });
 
   it('DataTable names the table and labels every cell for the narrow layout', () => {
-    render(<DataTable caption="Pessoas" rows={[{ id: '1', n: 'A' }]} rowKey={(r) => r.id} columns={[{ header: 'Nome', cell: (r) => r.n }]} />);
+    render(
+      <DataTable caption="Pessoas" rows={[{ id: '1', n: 'A' }]} rowKey={(r) => r.id} columns={[{ header: 'Nome', cell: (r) => r.n }]} />,
+    );
     expect(screen.getByRole('table', { name: 'Pessoas' })).toBeTruthy();
     expect(screen.getByRole('cell').getAttribute('data-label')).toBe('Nome');
   });

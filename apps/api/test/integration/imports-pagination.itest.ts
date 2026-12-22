@@ -78,7 +78,10 @@ describe('the import history pages with a cursor (DE-12)', () => {
   it('answers an unknown cursor with an empty page', async () => {
     const H = await makeHousehold(prisma, 'DE12-UNKNOWN');
     await batchesOf(H.householdId, 5);
-    expect(await imports.list(H.householdId, { role: 'OWNER', personId: null }, { limit: 2, cursor: newId() })).toEqual({ items: [], nextCursor: null });
+    expect(await imports.list(H.householdId, { role: 'OWNER', personId: null }, { limit: 2, cursor: newId() })).toEqual({
+      items: [],
+      nextCursor: null,
+    });
   });
 
   it('a cursor of another household reveals nothing, even with its rows around it', async () => {
@@ -121,7 +124,15 @@ async function batchWithLines(householdId: string, count: number) {
     accountId: account.id,
     filename: 'synthetic.csv',
     content: csvOf(count),
-    mapping: { date: 'date', description: 'description', amount: 'amount', currency: 'currency', externalId: 'id', dateFormat: 'DMY', decimalSeparator: ',' },
+    mapping: {
+      date: 'date',
+      description: 'description',
+      amount: 'amount',
+      currency: 'currency',
+      externalId: 'id',
+      dateFormat: 'DMY',
+      decimalSeparator: ',',
+    },
   });
   return batch.batchId;
 }
@@ -154,7 +165,12 @@ describe('the lines of an import batch page with a cursor (DE-12)', () => {
     const H = await makeHousehold(prisma, 'DE12-HEADER');
     const batchId = await batchWithLines(H.householdId, 120);
     const first = await imports.getPreview(H.householdId, batchId, { role: 'OWNER', personId: null }, { limit: 50 });
-    const second = await imports.getPreview(H.householdId, batchId, { role: 'OWNER', personId: null }, { limit: 50, cursor: first.nextCursor! });
+    const second = await imports.getPreview(
+      H.householdId,
+      batchId,
+      { role: 'OWNER', personId: null },
+      { limit: 50, cursor: first.nextCursor! },
+    );
     expect(first.records).toHaveLength(50);
     expect(second.batchId).toBe(batchId);
     expect(second.account?.currency).toBe('EUR');
@@ -169,12 +185,23 @@ describe('the lines of an import batch page with a cursor (DE-12)', () => {
     const foreignBatch = await batchWithLines(theirs.householdId, 60);
     const foreignPage = await imports.getPreview(theirs.householdId, foreignBatch, { role: 'OWNER', personId: null }, { limit: 10 });
 
-    const otherBatchCursor = (await imports.getPreview(mine.householdId, otherBatch, { role: 'OWNER', personId: null }, { limit: 10 })).nextCursor!;
-    const crossBatch = await imports.getPreview(mine.householdId, batchId, { role: 'OWNER', personId: null }, { limit: 10, cursor: otherBatchCursor });
+    const otherBatchCursor = (await imports.getPreview(mine.householdId, otherBatch, { role: 'OWNER', personId: null }, { limit: 10 }))
+      .nextCursor!;
+    const crossBatch = await imports.getPreview(
+      mine.householdId,
+      batchId,
+      { role: 'OWNER', personId: null },
+      { limit: 10, cursor: otherBatchCursor },
+    );
     expect(crossBatch.records).toEqual([]);
     expect(crossBatch.nextCursor).toBeNull();
 
-    const crossHousehold = await imports.getPreview(mine.householdId, batchId, { role: 'OWNER', personId: null }, { limit: 10, cursor: foreignPage.nextCursor! });
+    const crossHousehold = await imports.getPreview(
+      mine.householdId,
+      batchId,
+      { role: 'OWNER', personId: null },
+      { limit: 10, cursor: foreignPage.nextCursor! },
+    );
     expect(crossHousehold.records).toEqual([]);
   });
 

@@ -26,10 +26,11 @@ const MARK = 'SEGREDOA';
 const NIL = '00000000-0000-4000-8000-000000000000';
 
 // --- Route inventory, from the controllers themselves ------------------------
-const files = (dir) => readdirSync(dir).flatMap((n) => {
-  const p = join(dir, n);
-  return statSync(p).isDirectory() ? files(p) : p.endsWith('.controller.ts') ? [p] : [];
-});
+const files = (dir) =>
+  readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? files(p) : p.endsWith('.controller.ts') ? [p] : [];
+  });
 const routes = files(SRC).flatMap((file) => {
   const src = readFileSync(file, 'utf8');
   return [...src.matchAll(/@Controller\(\s*(?:'([^']*)')?[^)]*\)/g)].flatMap((c, i, all) => {
@@ -37,7 +38,9 @@ const routes = files(SRC).flatMap((file) => {
     return [...block.matchAll(/@(Get|Post|Patch|Put|Delete)\(\s*(?:'([^']*)')?[^)]*\)/g)].map((m) => ({
       method: m[1].toUpperCase(),
       path: '/' + [c[1], m[2]].filter(Boolean).join('/'),
-      isPublic: /@Public\(\)\s*(?:\/\*\*[\s\S]*?\*\/\s*)?$/.test(block.slice(0, m.index)) || /^\s*(@\w+\([^)]*\)\s*)*@Public\(\)/.test(block.slice(m.index + m[0].length)),
+      isPublic:
+        /@Public\(\)\s*(?:\/\*\*[\s\S]*?\*\/\s*)?$/.test(block.slice(0, m.index)) ||
+        /^\s*(@\w+\([^)]*\)\s*)*@Public\(\)/.test(block.slice(m.index + m[0].length)),
     }));
   });
 });
@@ -60,58 +63,196 @@ async function household(label, secret) {
   w.parent = (await ok(c.post('/categories', { name: tag('grupo'), type: 'EXPENSE' }), 'grupo')).id;
   w.category = (await ok(c.post('/categories', { name: tag('categoria'), type: 'EXPENSE', parentId: w.parent }), 'categoria')).id;
   w.person = (await ok(c.post('/people', { displayName: tag('pessoa') }), 'pessoa')).id;
-  const account = async () => (await ok(c.post('/accounts', { name: tag('conta'), kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000.00', institutionName: tag('banco') }), 'conta')).id;
+  const account = async () =>
+    (
+      await ok(
+        c.post('/accounts', {
+          name: tag('conta'),
+          kind: 'ASSET',
+          type: 'CHECKING',
+          currency: 'EUR',
+          openingBalance: '1000.00',
+          institutionName: tag('banco'),
+        }),
+        'conta',
+      )
+    ).id;
   w.account = await account();
   w.account2 = await account();
   w.institution = (await ok(c.get(`/accounts/${w.account}`), 'conta detalhe')).institutionId ?? null;
   w.card = (await ok(c.post('/cards', { name: tag('cartao'), currency: 'EUR', closingDay: 20, dueDay: 28 }), 'cartão')).id;
   const spend = async (amount = '10.00', date = '2026-11-02') =>
-    (await ok(c.post('/transactions/expense', { accountId: w.account, categoryId: w.expense, amount, currency: 'EUR', date, description: tag('despesa') }), 'despesa')).id;
+    (
+      await ok(
+        c.post('/transactions/expense', {
+          accountId: w.account,
+          categoryId: w.expense,
+          amount,
+          currency: 'EUR',
+          date,
+          description: tag('despesa'),
+        }),
+        'despesa',
+      )
+    ).id;
   const receive = async (amount = '10.00', date = '2026-11-10', accountId = w.account) =>
-    (await ok(c.post('/transactions/income', { accountId, categoryId: w.income, amount, currency: 'EUR', date, description: tag('entrada') }), 'entrada')).id;
+    (
+      await ok(
+        c.post('/transactions/income', { accountId, categoryId: w.income, amount, currency: 'EUR', date, description: tag('entrada') }),
+        'entrada',
+      )
+    ).id;
   Object.assign(w, { spend, receive });
   w.tx = await spend();
   w.credit = await receive();
-  w.cardPurchase = (await ok(c.post('/transactions/expense', { cardId: w.card, categoryId: w.expense, amount: '30.00', currency: 'EUR', date: '2026-11-04', description: tag('no cartao') }), 'compra cartão')).id;
+  w.cardPurchase = (
+    await ok(
+      c.post('/transactions/expense', {
+        cardId: w.card,
+        categoryId: w.expense,
+        amount: '30.00',
+        currency: 'EUR',
+        date: '2026-11-04',
+        description: tag('no cartao'),
+      }),
+      'compra cartão',
+    )
+  ).id;
   w.cardAccount = (await ok(c.get('/cards'), 'cartões')).find((x) => x.id === w.card).accountId;
   w.statement = (await ok(c.get(`/cards/${w.card}/statements`), 'faturas'))[0].id;
   const linked = await spend('5.00');
   w.refundCredit = await receive('5.00');
   w.refundExpense = linked;
-  w.refundLink = (await ok(c.post('/refunds/links', { creditTransactionId: w.refundCredit, allocations: [{ expenseTransactionId: linked, amount: '5.00' }] }), 'ligação')).linkIds[0];
+  w.refundLink = (
+    await ok(
+      c.post('/refunds/links', { creditTransactionId: w.refundCredit, allocations: [{ expenseTransactionId: linked, amount: '5.00' }] }),
+      'ligação',
+    )
+  ).linkIds[0];
   w.rule = (await ok(c.post('/categorization/rules', { pattern: tag('padrao'), categoryId: w.expense }), 'regra')).id;
   w.provider = (await ok(c.post('/providers', { name: tag('fornecedor') }), 'fornecedor')).id;
-  w.contract = (await ok(c.post('/contracts', { providerId: w.provider, name: tag('contrato'), currency: 'EUR', startDate: '2026-01-01', contractedAmount: '10.00' }), 'contrato')).id;
-  const bill = async () => (await ok(c.post('/bills', { providerId: w.provider, contractId: w.contract, billNumber: tag('n'), periodStart: '2026-10-01', periodEnd: '2026-10-31', issueDate: '2026-11-01', dueDate: '2026-11-10', totalAmount: '10.00', currency: 'EUR' }), 'fatura')).id;
+  w.contract = (
+    await ok(
+      c.post('/contracts', {
+        providerId: w.provider,
+        name: tag('contrato'),
+        currency: 'EUR',
+        startDate: '2026-01-01',
+        contractedAmount: '10.00',
+      }),
+      'contrato',
+    )
+  ).id;
+  const bill = async () =>
+    (
+      await ok(
+        c.post('/bills', {
+          providerId: w.provider,
+          contractId: w.contract,
+          billNumber: tag('n'),
+          periodStart: '2026-10-01',
+          periodEnd: '2026-10-31',
+          issueDate: '2026-11-01',
+          dueDate: '2026-11-10',
+          totalAmount: '10.00',
+          currency: 'EUR',
+        }),
+        'fatura',
+      )
+    ).id;
   w.newBill = bill;
   w.bill = await bill();
   w.paidTx = await spend();
   await ok(c.post(`/bills/${w.bill}/payments`, { transactionId: w.paidTx }), 'pagamento de fatura');
-  w.recurring = (await ok(c.post('/recurring', { name: tag('recorrencia'), accountId: w.account, categoryId: w.expense, currency: 'EUR', frequency: 'MONTHLY', dayOfMonth: 5, startDate: '2026-01-01', expectedAmount: '10.00' }), 'recorrência')).id;
+  w.recurring = (
+    await ok(
+      c.post('/recurring', {
+        name: tag('recorrencia'),
+        accountId: w.account,
+        categoryId: w.expense,
+        currency: 'EUR',
+        frequency: 'MONTHLY',
+        dayOfMonth: 5,
+        startDate: '2026-01-01',
+        expectedAmount: '10.00',
+      }),
+      'recorrência',
+    )
+  ).id;
   const recurringList = await ok(c.get('/recurring'), 'recorrências');
-  w.charge = (recurringList.find((r) => r.id === w.recurring)?.charges ?? recurringList.find((r) => r.id === w.recurring)?.upcoming ?? [])[0]?.id ?? null;
+  w.charge =
+    (recurringList.find((r) => r.id === w.recurring)?.charges ?? recurringList.find((r) => r.id === w.recurring)?.upcoming ?? [])[0]?.id ??
+    null;
   if (!w.charge) {
     const events = (await ok(c.get('/calendar?from=2026-11-01&to=2027-06-30'), 'calendário')).events;
     w.charge = events.find((e) => e.expectedChargeId)?.expectedChargeId ?? null;
   }
   // A cobrança descartada de verdade: sem ela o teste de cobranças descartadas
   // passaria só por não haver dados. Criada e descartada nesta casa.
-  w.dismissedRule = (await ok(c.post('/recurring', { name: tag('recorrencia descartada'), accountId: w.account, categoryId: w.expense, currency: 'EUR', frequency: 'MONTHLY', dayOfMonth: 6, startDate: '2026-01-01', expectedAmount: '10.00' }), 'recorrência descartada')).id;
+  w.dismissedRule = (
+    await ok(
+      c.post('/recurring', {
+        name: tag('recorrencia descartada'),
+        accountId: w.account,
+        categoryId: w.expense,
+        currency: 'EUR',
+        frequency: 'MONTHLY',
+        dayOfMonth: 6,
+        startDate: '2026-01-01',
+        expectedAmount: '10.00',
+      }),
+      'recorrência descartada',
+    )
+  ).id;
   const dismissable = (await ok(c.get('/recurring'), 'recorrências')).find((r) => r.id === w.dismissedRule);
   // The rule list carries its next charges as `nextCharges`.
   w.dismissedCharge = (dismissable?.nextCharges ?? [])[0]?.id ?? null;
   if (w.dismissedCharge) await ok(c.post(`/recurring/charges/${w.dismissedCharge}/dismiss`, { reason: 'tomado' }), 'descartar cobrança');
-  w.benefit = (await ok(c.post('/benefit-cards', { name: tag('refeicao'), currency: 'EUR', openingBalance: '500.00' }), 'cartão alimentação')).id;
-  w.purchase = (await ok(c.post(`/benefit-cards/${w.benefit}/purchases`, { amount: '20.00', date: '2026-11-05', description: tag('mercado'), categoryId: w.expense }), 'compra benefício')).id;
+  w.benefit = (
+    await ok(c.post('/benefit-cards', { name: tag('refeicao'), currency: 'EUR', openingBalance: '500.00' }), 'cartão alimentação')
+  ).id;
+  w.purchase = (
+    await ok(
+      c.post(`/benefit-cards/${w.benefit}/purchases`, {
+        amount: '20.00',
+        date: '2026-11-05',
+        description: tag('mercado'),
+        categoryId: w.expense,
+      }),
+      'compra benefício',
+    )
+  ).id;
   w.event = (await ok(c.post('/calendar/events', { title: tag('evento'), startDate: '2026-11-15' }), 'evento')).id;
   w.portfolio = (await ok(c.post('/investments/portfolios', { name: tag('carteira') }), 'carteira')).id;
   w.asset = (await ok(c.post('/investments/assets', { assetClass: 'OUTRO', name: tag('ativo') }), 'ativo')).id;
-  const batch = await ok(c.post('/imports', { accountId: w.account, filename: 'x.csv', content: `Data;Descricao;Montante\n0${1 + (serial % 8)}-11-2026;${tag('linha')};-1,${10 + (serial % 80)}`, mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' } }), 'importação');
+  const batch = await ok(
+    c.post('/imports', {
+      accountId: w.account,
+      filename: 'x.csv',
+      content: `Data;Descricao;Montante\n0${1 + (serial % 8)}-11-2026;${tag('linha')};-1,${10 + (serial % 80)}`,
+      mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' },
+    }),
+    'importação',
+  );
   w.batch = batch.batchId;
   w.record = batch.records[0].id;
   w.review = null;
   // A bill above the contract, so that there is an alert to attack.
-  const dear = (await ok(c.post('/bills', { providerId: w.provider, contractId: w.contract, periodStart: '2026-08-01', periodEnd: '2026-08-31', issueDate: '2026-09-01', dueDate: '2026-09-10', totalAmount: '99.00', currency: 'EUR' }), 'fatura cara')).id;
+  const dear = (
+    await ok(
+      c.post('/bills', {
+        providerId: w.provider,
+        contractId: w.contract,
+        periodStart: '2026-08-01',
+        periodEnd: '2026-08-31',
+        issueDate: '2026-09-01',
+        dueDate: '2026-09-10',
+        totalAmount: '99.00',
+        currency: 'EUR',
+      }),
+      'fatura cara',
+    )
+  ).id;
   await ok(c.post(`/bills/${dear}/audit`, {}), 'auditoria');
   await c.post('/inbox/run-checks', {});
   const alerts = await ok(c.get('/inbox'), 'inbox');
@@ -122,7 +263,28 @@ async function household(label, secret) {
 const A = await household('a', MARK);
 const B = await household('b', 'PROPRIOB');
 
-const SNAPSHOT = ['/accounts', '/cards', '/categories/flat', '/transactions?limit=200', '/contracts', '/providers', '/recurring', '/people', '/benefit-cards?month=2026-11-15', '/calendar?from=2026-11-01&to=2026-11-30', '/investments/portfolios', '/investments/assets', '/categorization/rules', `/transactions/${A.refundExpense}/refunds`, `/bills/${A.bill}/audit`, `/imports/${A.batch}/preview`, '/inbox', `/cards/${A.card}/statements`, '/budgets/status?month=2026-11-15', '/exchange-rates'];
+const SNAPSHOT = [
+  '/accounts',
+  '/cards',
+  '/categories/flat',
+  '/transactions?limit=200',
+  '/contracts',
+  '/providers',
+  '/recurring',
+  '/people',
+  '/benefit-cards?month=2026-11-15',
+  '/calendar?from=2026-11-01&to=2026-11-30',
+  '/investments/portfolios',
+  '/investments/assets',
+  '/categorization/rules',
+  `/transactions/${A.refundExpense}/refunds`,
+  `/bills/${A.bill}/audit`,
+  `/imports/${A.batch}/preview`,
+  '/inbox',
+  `/cards/${A.card}/statements`,
+  '/budgets/status?month=2026-11-15',
+  '/exchange-rates',
+];
 const snapshot = async () => Promise.all(SNAPSHOT.map(async (p) => (await A.c.get(p)).text));
 const before = await snapshot();
 
@@ -135,10 +297,24 @@ for (const r of routes.filter((x) => !x.isPublic)) {
   if (res.status !== 401) open.push(`${r.method} ${r.path} → ${res.status}`);
 }
 check(`as ${routes.filter((x) => !x.isPublic).length} rotas não públicas respondem 401`, [], open);
-check('rotas públicas são só as conhecidas', [
-  'GET /health/live', 'GET /health/ready', 'GET /instance/public', 'GET /maintenance', 'GET /system/version',
-  'POST /auth/invites/preview', 'POST /auth/login', 'POST /auth/password-reset', 'POST /auth/register',
-], routes.filter((x) => x.isPublic).map((x) => `${x.method} ${x.path}`).sort());
+check(
+  'rotas públicas são só as conhecidas',
+  [
+    'GET /health/live',
+    'GET /health/ready',
+    'GET /instance/public',
+    'GET /maintenance',
+    'GET /system/version',
+    'POST /auth/invites/preview',
+    'POST /auth/login',
+    'POST /auth/password-reset',
+    'POST /auth/register',
+  ],
+  routes
+    .filter((x) => x.isPublic)
+    .map((x) => `${x.method} ${x.path}`)
+    .sort(),
+);
 
 // ---------------------------------------------------------------------------
 section('2. Identificadores de outro household no caminho');
@@ -219,10 +395,22 @@ const BY_PATH = {
 /** Instance-administrator routes: the name in the path is a backup file, not household data. */
 const ADMIN_ONLY = /^\w+ \/backup\//;
 const withIds = routes.filter((r) => r.path.includes(':')).map((r) => `${r.method} ${r.path}`);
-check('todas as rotas com identificador estão cobertas', [], withIds.filter((r) => !BY_PATH[r] && !ADMIN_ONLY.test(r)));
+check(
+  'todas as rotas com identificador estão cobertas',
+  [],
+  withIds.filter((r) => !BY_PATH[r] && !ADMIN_ONLY.test(r)),
+);
 // QA-SMK-01: a rota dos orçamentos é PUT /budgets/limits (a referência acima usa-a).
-check('a rota dos orçamentos existe com o caminho usado', [], routes.some((r) => r.method === 'PUT' && r.path === '/budgets/limits') ? [] : ['PUT /budgets/limits em falta']);
-check('sem entradas para rotas que já não existem', [], Object.keys(BY_PATH).filter((k) => !withIds.includes(k)));
+check(
+  'a rota dos orçamentos existe com o caminho usado',
+  [],
+  routes.some((r) => r.method === 'PUT' && r.path === '/budgets/limits') ? [] : ['PUT /budgets/limits em falta'],
+);
+check(
+  'sem entradas para rotas que já não existem',
+  [],
+  Object.keys(BY_PATH).filter((k) => !withIds.includes(k)),
+);
 check('há cobrança esperada e alerta para atacar', [true, true], [A.charge !== null, A.review !== null]);
 
 // Cobrança descartada real: A tem de a ver, para que a recusa de B signifique algo.
@@ -230,8 +418,16 @@ check('há cobrança esperada e alerta para atacar', [true, true], [A.charge !==
   const path = `/recurring/${A.dismissedRule}/dismissed-charges`;
   const own = await A.c.get(path);
   const foreign = await B.c.get(path);
-  check('a cobrança descartada existe e A consegue consultá-la', [], A.dismissedCharge && own.status === 200 && own.text.includes(A.dismissedCharge) ? [] : [`A → ${own.status}, id ${A.dismissedCharge}`]);
-  check('B não consulta a cobrança descartada de A', [], foreign.status === 404 && !foreign.text.includes(A.dismissedCharge) ? [] : [`B → ${foreign.status}`]);
+  check(
+    'a cobrança descartada existe e A consegue consultá-la',
+    [],
+    A.dismissedCharge && own.status === 200 && own.text.includes(A.dismissedCharge) ? [] : [`A → ${own.status}, id ${A.dismissedCharge}`],
+  );
+  check(
+    'B não consulta a cobrança descartada de A',
+    [],
+    foreign.status === 404 && !foreign.text.includes(A.dismissedCharge) ? [] : [`B → ${foreign.status}`],
+  );
 }
 
 const leaks = [];
@@ -241,7 +437,9 @@ for (const [route, [path, body]] of Object.entries(BY_PATH)) {
   const res = await B.c.raw(method, path, method === 'GET' ? undefined : body);
   // An empty list for a foreign id is as good as "not found"; any content is not.
   // Paged lists answer { items, nextCursor }: an empty items list counts too.
-  const empty = res.status === 200 && ((Array.isArray(res.json) && res.json.length === 0) || (Array.isArray(res.json?.items) && res.json.items.length === 0));
+  const empty =
+    res.status === 200 &&
+    ((Array.isArray(res.json) && res.json.length === 0) || (Array.isArray(res.json?.items) && res.json.items.length === 0));
   if (![400, 403, 404, 409].includes(res.status) && !empty) accepted.push(`${route} → ${res.status}`);
   if (res.status >= 500) accepted.push(`${route} → ${res.status}`);
   if (res.text.includes(MARK)) leaks.push(route);
@@ -261,55 +459,227 @@ async function reference(label, keys, build, prepare = async () => ({})) {
     const own = { ...B, ...(await prepare()) };
     const [method, path, body] = build({ ...own, [key]: A[key] });
     const attack = await B.c.raw(method, path, body);
-    if (![400, 403, 404, 409].includes(attack.status)) refFailures.push(`${label} [${key}] → ${attack.status} ${attack.text.slice(0, 120)}`);
+    if (![400, 403, 404, 409].includes(attack.status))
+      refFailures.push(`${label} [${key}] → ${attack.status} ${attack.text.slice(0, 120)}`);
     if (attack.text.includes(MARK)) refFailures.push(`${label} [${key}] devolve dados alheios`);
   }
   const own = { ...B, ...(await prepare()) };
   const [method, path, body] = build(own);
   const control = await B.c.raw(method, path, body);
-  if (control.status >= 300) controlFailures.push(`${label} → ${control.status} ${JSON.stringify(control.json?.errors ?? control.json?.detail)}`);
+  if (control.status >= 300)
+    controlFailures.push(`${label} → ${control.status} ${JSON.stringify(control.json?.errors ?? control.json?.detail)}`);
 }
 const name = () => B.tag('controlo');
-await reference('despesa', ['account', 'expense'], (i) => ['POST', '/transactions/expense', { accountId: i.account, categoryId: i.expense, amount: '1.00', currency: 'EUR', date: '2026-11-06', description: 'x' }]);
-await reference('despesa no cartão', ['card'], (i) => ['POST', '/transactions/expense', { cardId: i.card, categoryId: i.expense, amount: '1.00', currency: 'EUR', date: '2026-11-06', description: 'x' }]);
-await reference('receita', ['account', 'income'], (i) => ['POST', '/transactions/income', { accountId: i.account, categoryId: i.income, amount: '1.00', currency: 'EUR', date: '2026-11-06', description: 'x' }]);
-await reference('transferência', ['account', 'account2'], (i) => ['POST', '/transactions/transfer', { fromAccountId: i.account, toAccountId: i.account2, amount: '1.00', currency: 'EUR', date: '2026-11-06', description: 'x' }]);
-await reference('pagamento de cartão', ['card', 'account', 'statement'], (i) => ['POST', '/transactions/card-payment', { cardId: i.card, fromAccountId: i.account, statementId: i.statement, amount: '1.00', date: '2026-11-25' }]);
-await reference('compra parcelada', ['card', 'expense'], (i) => ['POST', '/transactions/installment-purchase', { cardId: i.card, categoryId: i.expense, totalAmount: '9.00', installmentCount: 3, currency: 'EUR', purchaseDate: '2026-11-06', description: 'x' }]);
+await reference('despesa', ['account', 'expense'], (i) => [
+  'POST',
+  '/transactions/expense',
+  { accountId: i.account, categoryId: i.expense, amount: '1.00', currency: 'EUR', date: '2026-11-06', description: 'x' },
+]);
+await reference('despesa no cartão', ['card'], (i) => [
+  'POST',
+  '/transactions/expense',
+  { cardId: i.card, categoryId: i.expense, amount: '1.00', currency: 'EUR', date: '2026-11-06', description: 'x' },
+]);
+await reference('receita', ['account', 'income'], (i) => [
+  'POST',
+  '/transactions/income',
+  { accountId: i.account, categoryId: i.income, amount: '1.00', currency: 'EUR', date: '2026-11-06', description: 'x' },
+]);
+await reference('transferência', ['account', 'account2'], (i) => [
+  'POST',
+  '/transactions/transfer',
+  { fromAccountId: i.account, toAccountId: i.account2, amount: '1.00', currency: 'EUR', date: '2026-11-06', description: 'x' },
+]);
+await reference('pagamento de cartão', ['card', 'account', 'statement'], (i) => [
+  'POST',
+  '/transactions/card-payment',
+  { cardId: i.card, fromAccountId: i.account, statementId: i.statement, amount: '1.00', date: '2026-11-25' },
+]);
+await reference('compra parcelada', ['card', 'expense'], (i) => [
+  'POST',
+  '/transactions/installment-purchase',
+  {
+    cardId: i.card,
+    categoryId: i.expense,
+    totalAmount: '9.00',
+    installmentCount: 3,
+    currency: 'EUR',
+    purchaseDate: '2026-11-06',
+    description: 'x',
+  },
+]);
 await reference('mudar categoria', ['expense'], (i) => ['PATCH', `/transactions/${B.tx}/category`, { categoryId: i.expense }]);
 await reference('responsável', ['person'], (i) => ['PATCH', `/transactions/${B.tx}/responsible`, { personId: i.person }]);
-await reference('conta com titular', ['person'], (i) => ['POST', '/accounts', { name: name(), kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: i.person }]);
+await reference('conta com titular', ['person'], (i) => [
+  'POST',
+  '/accounts',
+  { name: name(), kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: i.person },
+]);
 await reference('alterar titular', ['person'], (i) => ['PATCH', `/accounts/${B.account}`, { holderPersonId: i.person }]);
-if (A.institution && B.institution) await reference('conta com instituição', ['institution'], (i) => ['POST', '/accounts', { name: name(), kind: 'ASSET', type: 'CHECKING', currency: 'EUR', institutionId: i.institution }]);
-await reference('cartão', ['person', 'account'], (i) => ['POST', '/cards', { name: name(), currency: 'EUR', closingDay: 10, dueDay: 20, holderPersonId: i.person, paymentAccountId: i.account }]);
-await reference('alterar cartão', ['person', 'account'], (i) => ['PATCH', `/cards/${B.card}`, { holderPersonId: i.person, paymentAccountId: i.account }]);
+if (A.institution && B.institution)
+  await reference('conta com instituição', ['institution'], (i) => [
+    'POST',
+    '/accounts',
+    { name: name(), kind: 'ASSET', type: 'CHECKING', currency: 'EUR', institutionId: i.institution },
+  ]);
+await reference('cartão', ['person', 'account'], (i) => [
+  'POST',
+  '/cards',
+  { name: name(), currency: 'EUR', closingDay: 10, dueDay: 20, holderPersonId: i.person, paymentAccountId: i.account },
+]);
+await reference('alterar cartão', ['person', 'account'], (i) => [
+  'PATCH',
+  `/cards/${B.card}`,
+  { holderPersonId: i.person, paymentAccountId: i.account },
+]);
 await reference('subcategoria', ['parent'], (i) => ['POST', '/categories', { name: name(), type: 'EXPENSE', parentId: i.parent }]);
 await reference('regra', ['expense'], (i) => ['POST', '/categorization/rules', { pattern: name(), categoryId: i.expense }]);
 await reference('alterar regra', ['expense'], (i) => ['PATCH', `/categorization/rules/${B.rule}`, { categoryId: i.expense }]);
-await reference('recorrência', ['account', 'expense', 'contract', 'person'], (i) => ['POST', '/recurring', { name: name(), accountId: i.account, categoryId: i.expense, contractId: i.contract, responsiblePersonId: i.person, currency: 'EUR', frequency: 'MONTHLY', dayOfMonth: 7, startDate: '2026-01-01' }]);
-await reference('alterar recorrência', ['account', 'expense', 'contract', 'person'], (i) => ['PATCH', `/recurring/${B.recurring}`, { accountId: i.account, categoryId: i.expense, contractId: i.contract, responsiblePersonId: i.person }]);
-await reference('cobrança com movimento alheio', ['tx'], (i) => ['POST', `/recurring/charges/${B.charge}/match`, { transactionId: i.tx }], async () => ({ tx: await B.spend('10.00', '2026-11-05') }));
-await reference('fatura', ['provider', 'contract'], (i) => ['POST', '/bills', { providerId: i.provider, contractId: i.contract, periodStart: '2026-09-01', periodEnd: '2026-09-30', issueDate: '2026-10-01', dueDate: '2026-10-10', totalAmount: '10.00', currency: 'EUR' }]);
-await reference('pagar fatura com débito alheio', ['tx'], (i) => ['POST', `/bills/${i.freshBill}/payments`, { transactionId: i.tx }], async () => ({ freshBill: await B.newBill(), tx: await B.spend() }));
-await reference('contrato', ['provider', 'expense', 'person'], (i) => ['POST', '/contracts', { providerId: i.provider, name: name(), currency: 'EUR', startDate: '2026-01-01', categoryId: i.expense, holderPersonId: i.person, responsiblePersonId: i.person }]);
-await reference('alterar contrato', ['expense', 'person'], (i) => ['PATCH', `/contracts/${B.contract}`, { categoryId: i.expense, holderPersonId: i.person, responsiblePersonId: i.person }]);
-await reference('cartão alimentação com titular', ['person'], (i) => ['POST', '/benefit-cards', { name: name(), currency: 'EUR', holderPersonId: i.person }]);
-await reference('compra com benefício', ['expense', 'account'], (i) => ['POST', `/benefit-cards/${B.benefit}/purchases`, { amount: '3.00', date: '2026-11-06', description: 'x', categoryId: i.expense, otherPayment: { accountId: i.account, amount: '1.00' } }]);
-await reference('orçamento', ['expense'], (i) => ['PUT', '/budgets/limits', { month: '2026-11-15', categoryId: i.expense, currency: 'EUR', plannedAmount: '10.00' }]);
-await reference('evento com pessoa', ['person'], (i) => ['POST', '/calendar/events', { title: name(), startDate: '2026-11-20', personId: i.person }]);
+await reference('recorrência', ['account', 'expense', 'contract', 'person'], (i) => [
+  'POST',
+  '/recurring',
+  {
+    name: name(),
+    accountId: i.account,
+    categoryId: i.expense,
+    contractId: i.contract,
+    responsiblePersonId: i.person,
+    currency: 'EUR',
+    frequency: 'MONTHLY',
+    dayOfMonth: 7,
+    startDate: '2026-01-01',
+  },
+]);
+await reference('alterar recorrência', ['account', 'expense', 'contract', 'person'], (i) => [
+  'PATCH',
+  `/recurring/${B.recurring}`,
+  { accountId: i.account, categoryId: i.expense, contractId: i.contract, responsiblePersonId: i.person },
+]);
+await reference(
+  'cobrança com movimento alheio',
+  ['tx'],
+  (i) => ['POST', `/recurring/charges/${B.charge}/match`, { transactionId: i.tx }],
+  async () => ({ tx: await B.spend('10.00', '2026-11-05') }),
+);
+await reference('fatura', ['provider', 'contract'], (i) => [
+  'POST',
+  '/bills',
+  {
+    providerId: i.provider,
+    contractId: i.contract,
+    periodStart: '2026-09-01',
+    periodEnd: '2026-09-30',
+    issueDate: '2026-10-01',
+    dueDate: '2026-10-10',
+    totalAmount: '10.00',
+    currency: 'EUR',
+  },
+]);
+await reference(
+  'pagar fatura com débito alheio',
+  ['tx'],
+  (i) => ['POST', `/bills/${i.freshBill}/payments`, { transactionId: i.tx }],
+  async () => ({ freshBill: await B.newBill(), tx: await B.spend() }),
+);
+await reference('contrato', ['provider', 'expense', 'person'], (i) => [
+  'POST',
+  '/contracts',
+  {
+    providerId: i.provider,
+    name: name(),
+    currency: 'EUR',
+    startDate: '2026-01-01',
+    categoryId: i.expense,
+    holderPersonId: i.person,
+    responsiblePersonId: i.person,
+  },
+]);
+await reference('alterar contrato', ['expense', 'person'], (i) => [
+  'PATCH',
+  `/contracts/${B.contract}`,
+  { categoryId: i.expense, holderPersonId: i.person, responsiblePersonId: i.person },
+]);
+await reference('cartão alimentação com titular', ['person'], (i) => [
+  'POST',
+  '/benefit-cards',
+  { name: name(), currency: 'EUR', holderPersonId: i.person },
+]);
+await reference('compra com benefício', ['expense', 'account'], (i) => [
+  'POST',
+  `/benefit-cards/${B.benefit}/purchases`,
+  { amount: '3.00', date: '2026-11-06', description: 'x', categoryId: i.expense, otherPayment: { accountId: i.account, amount: '1.00' } },
+]);
+await reference('orçamento', ['expense'], (i) => [
+  'PUT',
+  '/budgets/limits',
+  { month: '2026-11-15', categoryId: i.expense, currency: 'EUR', plannedAmount: '10.00' },
+]);
+await reference('evento com pessoa', ['person'], (i) => [
+  'POST',
+  '/calendar/events',
+  { title: name(), startDate: '2026-11-20', personId: i.person },
+]);
 await reference('carteira', ['person'], (i) => ['POST', '/investments/portfolios', { name: name(), holderPersonId: i.person }]);
-await reference('importação', ['account'], (i) => ['POST', '/imports', { accountId: i.account, filename: 'y.csv', content: `Data;Descricao;Montante\n09-11-2026;${name()};-2,00`, mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' } }]);
-await reference('ligar reembolso', ['refundCredit', 'tx'], (i) => ['POST', '/refunds/links', { creditTransactionId: i.refundCredit, allocations: [{ expenseTransactionId: i.tx, amount: '1.00' }] }], async () => ({ refundCredit: await B.receive('1.00'), tx: await B.spend('1.00') }));
-await reference('devolução no cartão', ['card', 'income', 'cardPurchase'], (i) => ['POST', '/transactions/card-refund', { cardId: i.card, categoryId: i.income, amount: '1.00', date: '2026-11-25', description: 'x', purchaseTransactionId: i.cardPurchase, idempotencyKey: B.tag('chave').replace(/[^A-Za-z0-9]/g, '') }]);
-await reference('emparelhar com cartão', ['statement'], (i) => ['POST', '/transfers/pair', { debitTransactionId: i.tx, creditTransactionId: i.credit, statementId: i.statement }], async () => ({ tx: await B.spend('2.00', '2026-11-21'), credit: await B.receive('2.00', '2026-11-21', B.cardAccount) }));
-await reference('emparelhar', ['tx', 'credit'], (i) => ['POST', '/transfers/pair', { debitTransactionId: i.tx, creditTransactionId: i.credit }], async () => ({ tx: await B.spend('77.00', '2026-11-12'), credit: await B.receive('77.00', '2026-11-12', B.account2) }));
+await reference('importação', ['account'], (i) => [
+  'POST',
+  '/imports',
+  {
+    accountId: i.account,
+    filename: 'y.csv',
+    content: `Data;Descricao;Montante\n09-11-2026;${name()};-2,00`,
+    mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' },
+  },
+]);
+await reference(
+  'ligar reembolso',
+  ['refundCredit', 'tx'],
+  (i) => ['POST', '/refunds/links', { creditTransactionId: i.refundCredit, allocations: [{ expenseTransactionId: i.tx, amount: '1.00' }] }],
+  async () => ({ refundCredit: await B.receive('1.00'), tx: await B.spend('1.00') }),
+);
+await reference('devolução no cartão', ['card', 'income', 'cardPurchase'], (i) => [
+  'POST',
+  '/transactions/card-refund',
+  {
+    cardId: i.card,
+    categoryId: i.income,
+    amount: '1.00',
+    date: '2026-11-25',
+    description: 'x',
+    purchaseTransactionId: i.cardPurchase,
+    idempotencyKey: B.tag('chave').replace(/[^A-Za-z0-9]/g, ''),
+  },
+]);
+await reference(
+  'emparelhar com cartão',
+  ['statement'],
+  (i) => ['POST', '/transfers/pair', { debitTransactionId: i.tx, creditTransactionId: i.credit, statementId: i.statement }],
+  async () => ({ tx: await B.spend('2.00', '2026-11-21'), credit: await B.receive('2.00', '2026-11-21', B.cardAccount) }),
+);
+await reference(
+  'emparelhar',
+  ['tx', 'credit'],
+  (i) => ['POST', '/transfers/pair', { debitTransactionId: i.tx, creditTransactionId: i.credit }],
+  async () => ({ tx: await B.spend('77.00', '2026-11-12'), credit: await B.receive('77.00', '2026-11-12', B.account2) }),
+);
 // A confirmação de importação: a categoria e o movimento a ligar.
 {
   const preview = async () => {
-    const batch = await ok(B.c.post('/imports', { accountId: B.account, filename: 'z.csv', content: `Data;Descricao;Montante\n19-11-2026;${name()};-4,00`, mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' } }), 'lote');
+    const batch = await ok(
+      B.c.post('/imports', {
+        accountId: B.account,
+        filename: 'z.csv',
+        content: `Data;Descricao;Montante\n19-11-2026;${name()};-4,00`,
+        mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' },
+      }),
+      'lote',
+    );
     return { batch: batch.batchId, record: batch.records[0].id };
   };
-  for (const [label, selection] of [['categoria', (r) => ({ recordId: r, categoryId: A.expense })], ['movimento a ligar', (r) => ({ recordId: r, linkToTransactionId: A.tx })], ['linha alheia', () => ({ recordId: A.record, categoryId: B.expense })]]) {
+  for (const [label, selection] of [
+    ['categoria', (r) => ({ recordId: r, categoryId: A.expense })],
+    ['movimento a ligar', (r) => ({ recordId: r, linkToTransactionId: A.tx })],
+    ['linha alheia', () => ({ recordId: A.record, categoryId: B.expense })],
+  ]) {
     probes++;
     const p = await preview();
     const res = await B.c.post(`/imports/${p.batch}/confirm`, { selections: [selection(p.record)] });
@@ -323,11 +693,24 @@ await reference('emparelhar', ['tx', 'credit'], (i) => ['POST', '/transfers/pair
   let day = 0;
   const preview = async () => {
     day += 1;
-    const batch = await ok(B.c.post('/imports', { accountId: B.cardAccount, filename: 'c.csv', content: `Data;Descricao;Montante\n${10 + day}-11-2026;${name()};1,0${day}`, mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' } }), 'lote do cartão');
+    const batch = await ok(
+      B.c.post('/imports', {
+        accountId: B.cardAccount,
+        filename: 'c.csv',
+        content: `Data;Descricao;Montante\n${10 + day}-11-2026;${name()};1,0${day}`,
+        mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' },
+      }),
+      'lote do cartão',
+    );
     return { batch: batch.batchId, record: batch.records[0].id };
   };
   const base = (r) => ({ recordId: r, cardLine: 'PAYMENT', paymentFromAccountId: B.account, statementId: B.statement });
-  for (const [label, selection] of [['conta de origem', (r) => ({ ...base(r), paymentFromAccountId: A.account })], ['fatura', (r) => ({ ...base(r), statementId: A.statement })], ['pagamento a ligar', (r) => ({ recordId: r, cardLine: 'PAYMENT', linkToTransactionId: A.cardPurchase })], ['categoria da devolução', (r) => ({ recordId: r, cardLine: 'REFUND', categoryId: A.income })]]) {
+  for (const [label, selection] of [
+    ['conta de origem', (r) => ({ ...base(r), paymentFromAccountId: A.account })],
+    ['fatura', (r) => ({ ...base(r), statementId: A.statement })],
+    ['pagamento a ligar', (r) => ({ recordId: r, cardLine: 'PAYMENT', linkToTransactionId: A.cardPurchase })],
+    ['categoria da devolução', (r) => ({ recordId: r, cardLine: 'REFUND', categoryId: A.income })],
+  ]) {
     probes++;
     const p = await preview();
     const res = await B.c.post(`/imports/${p.batch}/confirm`, { selections: [selection(p.record)] });
@@ -345,14 +728,52 @@ check('todos os controlos com identificadores próprios têm sucesso', [], contr
 section('4. Filtros e pesquisas com identificadores alheios');
 const filterLeaks = [];
 for (const path of [
-  `/transactions?accountId=${A.account}`, `/transactions?categoryId=${A.expense}`, `/transactions?holderPersonId=${A.person}`, `/transactions?responsiblePersonId=${A.person}`, `/transactions?search=${MARK}`, `/transactions?cursor=${A.tx}`,
-  `/reports/monthly?holderPersonId=${A.person}`, `/reports/balances?holderPersonId=${A.person}`,
-  `/reports/export/transactions?month=2026-11-15&accountId=${A.account}`, `/reports/export/transactions.json?month=2026-11-15&categoryId=${A.expense}`,
-  '/reports/export/transactions?from=2026-01-01&to=2026-12-31', '/reports/export/annual?year=2026',
-  `/calendar?from=2026-11-01&to=2026-11-30&personId=${A.person}`, `/benefit-cards?holderPersonId=${A.person}`, `/benefit-cards/report?holderPersonId=${A.person}`,
-  `/refunds/candidates?creditId=${B.credit}&search=${MARK}`, `/refunds/candidates?creditId=${A.credit}`,
-  '/accounts', '/accounts/totals', '/cards', '/categories', '/categories/flat', '/categorization/rules', '/contracts', '/providers', '/recurring', '/people', '/auth/members', '/invites', '/profile', '/auth/me',
-  '/benefit-cards', '/investments/portfolios', '/investments/assets', '/investments/institutions', '/imports', '/inbox', '/inbox/counts', '/dashboard/summary', '/budgets', '/budgets/status', '/exchange-rates', '/transfers/candidates', '/reports/monthly', '/reports/balances', '/reports/annual',
+  `/transactions?accountId=${A.account}`,
+  `/transactions?categoryId=${A.expense}`,
+  `/transactions?holderPersonId=${A.person}`,
+  `/transactions?responsiblePersonId=${A.person}`,
+  `/transactions?search=${MARK}`,
+  `/transactions?cursor=${A.tx}`,
+  `/reports/monthly?holderPersonId=${A.person}`,
+  `/reports/balances?holderPersonId=${A.person}`,
+  `/reports/export/transactions?month=2026-11-15&accountId=${A.account}`,
+  `/reports/export/transactions.json?month=2026-11-15&categoryId=${A.expense}`,
+  '/reports/export/transactions?from=2026-01-01&to=2026-12-31',
+  '/reports/export/annual?year=2026',
+  `/calendar?from=2026-11-01&to=2026-11-30&personId=${A.person}`,
+  `/benefit-cards?holderPersonId=${A.person}`,
+  `/benefit-cards/report?holderPersonId=${A.person}`,
+  `/refunds/candidates?creditId=${B.credit}&search=${MARK}`,
+  `/refunds/candidates?creditId=${A.credit}`,
+  '/accounts',
+  '/accounts/totals',
+  '/cards',
+  '/categories',
+  '/categories/flat',
+  '/categorization/rules',
+  '/contracts',
+  '/providers',
+  '/recurring',
+  '/people',
+  '/auth/members',
+  '/invites',
+  '/profile',
+  '/auth/me',
+  '/benefit-cards',
+  '/investments/portfolios',
+  '/investments/assets',
+  '/investments/institutions',
+  '/imports',
+  '/inbox',
+  '/inbox/counts',
+  '/dashboard/summary',
+  '/budgets',
+  '/budgets/status',
+  '/exchange-rates',
+  '/transfers/candidates',
+  '/reports/monthly',
+  '/reports/balances',
+  '/reports/annual',
 ]) {
   const res = await B.c.get(path);
   if (res.status >= 500) filterLeaks.push(`${path} → ${res.status}`);
@@ -364,7 +785,11 @@ check('nenhum filtro ou lista mostra dados do outro household', [], filterLeaks)
 // ---------------------------------------------------------------------------
 section('5. O household atacado não mudou');
 const after = await snapshot();
-check('listas e detalhes de A iguais', [], SNAPSHOT.filter((_, i) => before[i] !== after[i]));
+check(
+  'listas e detalhes de A iguais',
+  [],
+  SNAPSHOT.filter((_, i) => before[i] !== after[i]),
+);
 
 // ---------------------------------------------------------------------------
 section('6. Administrador da instância');
@@ -372,19 +797,55 @@ if (!(await A.c.get('/instance')).json.isInstanceAdmin) {
   console.log('  saltado: a base não estava vazia, por isso A não é o administrador da instância');
 } else {
   const aMembership = (await ok(A.c.get('/members'), 'membros')).find((m) => m.isMe).membershipId;
-  const adminOnly = [['GET', '/members'], ['PATCH', `/members/${aMembership}`, { role: 'VIEWER' }], ['POST', `/members/${aMembership}/revoke`, {}], ['POST', `/members/${aMembership}/restore`, {}], ['POST', `/members/${aMembership}/password-reset`, {}], ['GET', '/backup/status'], ['GET', '/backup/backups'], ['POST', '/backup/backups'], ['PUT', '/backup/config'], ['GET', '/backup/jobs'], ['PATCH', '/instance/registration', { open: false }], ['GET', '/invites'], ['POST', '/invites', {}]];
+  const adminOnly = [
+    ['GET', '/members'],
+    ['PATCH', `/members/${aMembership}`, { role: 'VIEWER' }],
+    ['POST', `/members/${aMembership}/revoke`, {}],
+    ['POST', `/members/${aMembership}/restore`, {}],
+    ['POST', `/members/${aMembership}/password-reset`, {}],
+    ['GET', '/backup/status'],
+    ['GET', '/backup/backups'],
+    ['POST', '/backup/backups'],
+    ['PUT', '/backup/config'],
+    ['GET', '/backup/jobs'],
+    ['PATCH', '/instance/registration', { open: false }],
+    ['GET', '/invites'],
+    ['POST', '/invites', {}],
+  ];
   const asOther = [];
-  for (const [method, path, body] of adminOnly) asOther.push((await B.c.raw(method, path, method === 'GET' ? undefined : (body ?? {}))).status);
-  check('outro dono de household: 403 em tudo o que é do administrador', adminOnly.map(() => 403), asOther);
+  for (const [method, path, body] of adminOnly)
+    asOther.push((await B.c.raw(method, path, method === 'GET' ? undefined : (body ?? {}))).status);
+  check(
+    'outro dono de household: 403 em tudo o que é do administrador',
+    adminOnly.map(() => 403),
+    asOther,
+  );
   const foreignInvite = await A.c.post('/invites', { personId: B.person });
-  check('o administrador não convida para uma pessoa de outra casa', [404, false], [foreignInvite.status, foreignInvite.text.includes('PROPRIOB')]);
+  check(
+    'o administrador não convida para uma pessoa de outra casa',
+    [404, false],
+    [foreignInvite.status, foreignInvite.text.includes('PROPRIOB')],
+  );
   const person = (await ok(A.c.post('/people', { displayName: 'Membro Ficticio' }), 'pessoa')).id;
   const invite = await ok(A.c.post('/invites', { personId: person }), 'convite');
   const member = createClient(BASE);
-  await ok(member.post('/auth/register', { email: uniqueEmail('iso-membro'), password: PASSWORD, displayName: 'Membro Ficticio', inviteToken: invite.token }), 'registo por convite');
+  await ok(
+    member.post('/auth/register', {
+      email: uniqueEmail('iso-membro'),
+      password: PASSWORD,
+      displayName: 'Membro Ficticio',
+      inviteToken: invite.token,
+    }),
+    'registo por convite',
+  );
   const asMember = [];
-  for (const [method, path, body] of adminOnly) asMember.push((await member.raw(method, path, method === 'GET' ? undefined : (body ?? {}))).status);
-  check('membro convidado: 403 em tudo o que é do administrador', adminOnly.map(() => 403), asMember);
+  for (const [method, path, body] of adminOnly)
+    asMember.push((await member.raw(method, path, method === 'GET' ? undefined : (body ?? {}))).status);
+  check(
+    'membro convidado: 403 em tudo o que é do administrador',
+    adminOnly.map(() => 403),
+    asMember,
+  );
   check('membro convidado vê a casa (política de visibilidade familiar)', 200, (await member.get(`/accounts/${A.account}`)).status);
   check('membro convidado não vê a outra casa', 404, (await member.get(`/accounts/${B.account}`)).status);
 
@@ -394,7 +855,15 @@ if (!(await A.c.get('/instance')).json.isInstanceAdmin) {
   const readerInvite = await ok(A.c.post('/invites', { personId: readerPerson, role: 'VIEWER' }), 'convite de leitura');
   const reader = createClient(BASE);
   const readerEmail = uniqueEmail('iso-leitor');
-  await ok(reader.post('/auth/register', { email: readerEmail, password: PASSWORD, displayName: 'Leitor Ficticio', inviteToken: readerInvite.token }), 'registo de leitor');
+  await ok(
+    reader.post('/auth/register', {
+      email: readerEmail,
+      password: PASSWORD,
+      displayName: 'Leitor Ficticio',
+      inviteToken: readerInvite.token,
+    }),
+    'registo de leitor',
+  );
   check('a API diz que é só de leitura', [true, 'VIEWER'], await reader.get('/auth/me').then((r) => [r.json.readOnly, r.json.role]));
 
   const state = async () => Promise.all(SNAPSHOT.map(async (p) => (await A.c.get(p)).text));
@@ -418,22 +887,40 @@ if (!(await A.c.get('/instance')).json.isInstanceAdmin) {
   const broken = [];
   for (const r of reads) {
     const key = `GET ${r.path}`;
-    const path = BY_PATH[key]?.[0] ?? (r.path.startsWith('/refunds/candidates') ? `/refunds/candidates?creditId=${A.credit}` : r.path.replace(/:[A-Za-z]+/g, NIL));
+    const path =
+      BY_PATH[key]?.[0] ??
+      (r.path.startsWith('/refunds/candidates') ? `/refunds/candidates?creditId=${A.credit}` : r.path.replace(/:[A-Za-z]+/g, NIL));
     const res = await reader.get(path);
     if (res.status >= 500) broken.push(`${key} → ${res.status}`);
   }
   check(`as ${reads.length} rotas de leitura não falham`, [], broken);
   check('a leitora vê as contas da casa', 200, (await reader.get(`/accounts/${A.account}`)).status);
   const unchanged = await state();
-  check('os dados da casa são os mesmos', [], SNAPSHOT.filter((_, i) => untouched[i] !== unchanged[i]));
+  check(
+    'os dados da casa são os mesmos',
+    [],
+    SNAPSHOT.filter((_, i) => untouched[i] !== unchanged[i]),
+  );
 
   const profile = (await reader.get('/profile')).json;
-  check('muda a sua página inicial', 200, (await reader.patch('/profile', { displayName: profile.user.displayName, preferences: { startPage: '/relatorio' } })).status);
+  check(
+    'muda a sua página inicial',
+    200,
+    (await reader.patch('/profile', { displayName: profile.user.displayName, preferences: { startPage: '/relatorio' } })).status,
+  );
   check('não muda o seu nome nos registos', 403, (await reader.patch('/profile', { displayName: 'Outro Nome' })).status);
   const second = createClient(BASE);
   await second.post('/auth/login', { email: readerEmail, password: PASSWORD });
-  check('muda a sua palavra-passe', 200, (await reader.post('/auth/password', { currentPassword: PASSWORD, newPassword: 'dummy-nova-palavra-passe' })).status);
-  check('a outra sessão termina, esta continua', [401, 200], [(await second.get('/auth/me')).status, (await reader.get('/auth/me')).status]);
+  check(
+    'muda a sua palavra-passe',
+    200,
+    (await reader.post('/auth/password', { currentPassword: PASSWORD, newPassword: 'dummy-nova-palavra-passe' })).status,
+  );
+  check(
+    'a outra sessão termina, esta continua',
+    [401, 200],
+    [(await second.get('/auth/me')).status, (await reader.get('/auth/me')).status],
+  );
 
   section('8. Alterar permissões e retirar o acesso');
   const readerMember = (await ok(A.c.get('/members'), 'membros')).find((m) => m.email === readerEmail).membershipId;
@@ -443,27 +930,62 @@ if (!(await A.c.get('/instance')).json.isInstanceAdmin) {
   check('de volta a só leitura', 403, (await reader.post('/people', { displayName: 'Nao Cria' })).status);
   await ok(A.c.post(`/members/${readerMember}/revoke`, { reason: 'ensaio' }), 'retirar acesso');
   check('sessão recusada no pedido seguinte', 401, (await reader.get('/auth/me')).status);
-  check('novo login recusado', 401, (await createClient(BASE).post('/auth/login', { email: readerEmail, password: 'dummy-nova-palavra-passe' })).status);
+  check(
+    'novo login recusado',
+    401,
+    (await createClient(BASE).post('/auth/login', { email: readerEmail, password: 'dummy-nova-palavra-passe' })).status,
+  );
   await ok(A.c.post(`/members/${readerMember}/restore`, {}), 'restaurar');
-  check('restaurado: a sessão antiga não renasce, um login novo entra', [401, 200], [(await reader.get('/auth/me')).status, (await createClient(BASE).post('/auth/login', { email: readerEmail, password: 'dummy-nova-palavra-passe' })).status]);
+  check(
+    'restaurado: a sessão antiga não renasce, um login novo entra',
+    [401, 200],
+    [
+      (await reader.get('/auth/me')).status,
+      (await createClient(BASE).post('/auth/login', { email: readerEmail, password: 'dummy-nova-palavra-passe' })).status,
+    ],
+  );
 
   section('9. Recuperação de palavra-passe');
   const link = await ok(A.c.post(`/members/${readerMember}/password-reset`, {}), 'ligação');
   const public_ = createClient(BASE);
-  check('ligação errada = 404', 404, (await public_.post('/auth/password-reset', { token: 'x'.repeat(43), newPassword: 'dummy-palavra-passe-recuperada' })).status);
+  check(
+    'ligação errada = 404',
+    404,
+    (await public_.post('/auth/password-reset', { token: 'x'.repeat(43), newPassword: 'dummy-palavra-passe-recuperada' })).status,
+  );
   check('palavra-passe curta = 400', 400, (await public_.post('/auth/password-reset', { token: link.token, newPassword: 'curta' })).status);
-  const uses = await Promise.all([1, 2, 3, 4, 5].map(() => createClient(BASE).post('/auth/password-reset', { token: link.token, newPassword: 'dummy-palavra-passe-recuperada' })));
+  const uses = await Promise.all(
+    [1, 2, 3, 4, 5].map(() =>
+      createClient(BASE).post('/auth/password-reset', { token: link.token, newPassword: 'dummy-palavra-passe-recuperada' }),
+    ),
+  );
   check('cinco usos em simultâneo: um só vale', 1, uses.filter((r) => r.status === 200).length);
-  check('entra com a nova', 200, (await createClient(BASE).post('/auth/login', { email: readerEmail, password: 'dummy-palavra-passe-recuperada' })).status);
+  check(
+    'entra com a nova',
+    200,
+    (await createClient(BASE).post('/auth/login', { email: readerEmail, password: 'dummy-palavra-passe-recuperada' })).status,
+  );
 
   // Last: it blocks this machine's address for ten minutes.
   section('10. Limite de 30 falhas por endereço, em rajada (a falsificação de cabeçalhos testa-se através do nginx)');
-  const burst = (await Promise.all(Array.from({ length: 80 }, (_, i) =>
-    createClient(BASE).post('/auth/login', { email: `alvo-${i}@exemplo.local`, password: 'dummy-errada-errada' }),
-  ))).map((r) => r.status);
+  const burst = (
+    await Promise.all(
+      Array.from({ length: 80 }, (_, i) =>
+        createClient(BASE).post('/auth/login', { email: `alvo-${i}@exemplo.local`, password: 'dummy-errada-errada' }),
+      ),
+    )
+  ).map((r) => r.status);
   const evaluated = burst.filter((x) => x === 401).length;
-  check('80 emails em simultâneo: no máximo 30 avaliados, o resto 429', [true, 80], [evaluated <= 30 && evaluated > 0, burst.filter((x) => x === 401 || x === 429).length]);
-  check('o endereço fica bloqueado mesmo para a conta certa', 429, (await createClient(BASE).post('/auth/login', { email: readerEmail, password: 'dummy-palavra-passe-recuperada' })).status);
+  check(
+    '80 emails em simultâneo: no máximo 30 avaliados, o resto 429',
+    [true, 80],
+    [evaluated <= 30 && evaluated > 0, burst.filter((x) => x === 401 || x === 429).length],
+  );
+  check(
+    'o endereço fica bloqueado mesmo para a conta certa',
+    429,
+    (await createClient(BASE).post('/auth/login', { email: readerEmail, password: 'dummy-palavra-passe-recuperada' })).status,
+  );
   check('quem já tem sessão continua a trabalhar', 200, (await A.c.get('/accounts')).status);
 }
 

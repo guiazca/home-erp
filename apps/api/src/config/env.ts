@@ -70,9 +70,7 @@ export function loadConfig(): AppConfig {
     appLocale,
     port: Number(process.env.API_PORT ?? 3333),
     host: process.env.API_HOST?.trim() || '127.0.0.1',
-    cookieSecure: process.env.COOKIE_SECURE
-      ? process.env.COOKIE_SECURE.trim().toLowerCase() === 'true'
-      : isProduction,
+    cookieSecure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE.trim().toLowerCase() === 'true' : isProduction,
     trustProxy: process.env.TRUST_PROXY?.trim() || 'loopback',
     databaseUrl: required('DATABASE_URL', appLocale),
     sessionSecret,

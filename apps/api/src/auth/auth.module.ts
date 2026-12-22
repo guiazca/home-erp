@@ -13,7 +13,12 @@ import { AccessController } from './access.controller';
 
 @Module({
   providers: [
-    AuthService, InvitesService, ProfileService, CredentialThrottle, MembersService, PasswordService,
+    AuthService,
+    InvitesService,
+    ProfileService,
+    CredentialThrottle,
+    MembersService,
+    PasswordService,
     { provide: FAILURE_STORE, useClass: PrismaFailureStore },
   ],
   controllers: [AuthController, InvitesController, AccessController],

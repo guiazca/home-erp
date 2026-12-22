@@ -54,7 +54,11 @@ test('sem documentos, a caixa diz que não há nada por rever', async ({ page })
 test('um documento por rever mostra os dados e só se importa com conta, categoria e moeda', async ({ page }) => {
   await loginAs(page, ACCOUNT);
   await page.route('**/api/v1/documents/inbox**', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [SYNTHETIC_DOCUMENT], nextCursor: null }) }),
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [SYNTHETIC_DOCUMENT], nextCursor: null }),
+    }),
   );
   await page.goto('/documentos');
   await expect(page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-1' })).toBeVisible();

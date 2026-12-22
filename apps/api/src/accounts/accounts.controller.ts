@@ -6,17 +6,7 @@ import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
 const ACCOUNT_KINDS = ['ASSET', 'LIABILITY'] as const;
-const ACCOUNT_TYPES = [
-  'CHECKING',
-  'SAVINGS',
-  'CASH',
-  'WALLET',
-  'DIGITAL',
-  'CREDIT_CARD',
-  'LOAN',
-  'MORTGAGE',
-  'OTHER',
-] as const;
+const ACCOUNT_TYPES = ['CHECKING', 'SAVINGS', 'CASH', 'WALLET', 'DIGITAL', 'CREDIT_CARD', 'LOAN', 'MORTGAGE', 'OTHER'] as const;
 
 export class CreateAccountDto {
   @IsString() @Length(1, 100) name!: string;
@@ -33,7 +23,8 @@ export class CreateAccountDto {
   @IsOptional() @IsUUID() holderPersonId?: string;
 
   /** String, nunca number — a precisão não sobrevive a JSON como número. */
-  @IsOptional() @Matches(/^-?\d{1,14}(\.\d{1,6})?$/, { message: 'VALIDATION_OPENING_BALANCE_INVALID' })
+  @IsOptional()
+  @Matches(/^-?\d{1,14}(\.\d{1,6})?$/, { message: 'VALIDATION_OPENING_BALANCE_INVALID' })
   openingBalance?: string;
 
   @IsOptional() @IsCivilDate() openingBalanceDate?: string;
@@ -51,7 +42,8 @@ export class UpdateAccountDto {
   /** null = sem instituição. */
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 100) institutionName?: string | null;
   /** Só aceite enquanto a conta não tem movimentos. */
-  @IsOptionalNotNull() @Matches(/^-?\d{1,14}(\.\d{1,6})?$/, { message: 'VALIDATION_OPENING_BALANCE_INVALID' })
+  @IsOptionalNotNull()
+  @Matches(/^-?\d{1,14}(\.\d{1,6})?$/, { message: 'VALIDATION_OPENING_BALANCE_INVALID' })
   openingBalance?: string;
   /** Version for optimistic concurrency control (ISO 8601 timestamp). Prevents lost updates. */
   @IsOptional() @IsString() expectedUpdatedAt?: string;
@@ -80,10 +72,14 @@ export class AccountsController {
 
   @Post()
   create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateAccountDto) {
-    return this.accounts.create(householdId, {
-      ...dto,
-      openingBalanceDate: dto.openingBalanceDate ? new Date(dto.openingBalanceDate) : undefined,
-    }, auth.userId);
+    return this.accounts.create(
+      householdId,
+      {
+        ...dto,
+        openingBalanceDate: dto.openingBalanceDate ? new Date(dto.openingBalanceDate) : undefined,
+      },
+      auth.userId,
+    );
   }
 
   @Patch(':id')
@@ -94,16 +90,21 @@ export class AccountsController {
     @Body() dto: UpdateAccountDto,
   ) {
     await this.accounts.assertVisible(householdId, id, auth);
-    return this.accounts.update(householdId, id, {
-      name: dto.name,
-      notes: dto.notes,
-      iban: dto.iban,
-      institutionId: dto.institutionId,
-      institutionName: dto.institutionName,
-      openingBalance: dto.openingBalance,
-      holderPersonId: dto.holderPersonId,
-      expectedUpdatedAt: dto.expectedUpdatedAt,
-    }, auth.userId);
+    return this.accounts.update(
+      householdId,
+      id,
+      {
+        name: dto.name,
+        notes: dto.notes,
+        iban: dto.iban,
+        institutionId: dto.institutionId,
+        institutionName: dto.institutionName,
+        openingBalance: dto.openingBalance,
+        holderPersonId: dto.holderPersonId,
+        expectedUpdatedAt: dto.expectedUpdatedAt,
+      },
+      auth.userId,
+    );
   }
 
   @Post(':id/archive')

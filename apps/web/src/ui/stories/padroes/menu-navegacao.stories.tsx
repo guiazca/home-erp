@@ -17,7 +17,8 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Navegação agrupada por temas. Em ecrãs estreitos fica recolhida atrás do botão «Menu», que anuncia se está aberto (`aria-expanded`). Escape fecha-o e mudar de página também. A ligação da página atual é marcada pelo router.\n\n**Quando usar.** A navegação principal da aplicação.\n\n**Quando não usar.** Navegação dentro de uma página: use links locais.\n\n**Exemplo.**\n\n```tsx\n<NavMenu groups={[{ title: 'Dia a dia', links: [{ to: '/', label: 'Resumo' }] }]} />\n```",
+        component:
+          "Navegação agrupada por temas. Em ecrãs estreitos fica recolhida atrás do botão «Menu», que anuncia se está aberto (`aria-expanded`). Escape fecha-o e mudar de página também. A ligação da página atual é marcada pelo router.\n\n**Quando usar.** A navegação principal da aplicação.\n\n**Quando não usar.** Navegação dentro de uma página: use links locais.\n\n**Exemplo.**\n\n```tsx\n<NavMenu groups={[{ title: 'Dia a dia', links: [{ to: '/', label: 'Resumo' }] }]} />\n```",
       },
     },
   },
@@ -37,7 +38,7 @@ const meta = {
     ],
   },
   argTypes: {
-    groups: { description: "Grupos de ligações, cada um com título e lista de ligações." },
+    groups: { description: 'Grupos de ligações, cada um com título e lista de ligações.' },
   },
 } satisfies Meta<typeof NavMenu>;
 

@@ -16,9 +16,7 @@ describe('recurring and transfer texts moved to the catalog keep their pt-PT wor
   });
 
   it('bill already registered closes the missing-charge alert', () => {
-    expect(textOrCode('RECURRING_ALERT_BILL_REGISTERED')).toBe(
-      'A fatura do contrato para este período está registada.',
-    );
+    expect(textOrCode('RECURRING_ALERT_BILL_REGISTERED')).toBe('A fatura do contrato para este período está registada.');
   });
 
   it('missing expected charge: discrepancy and review item', () => {
@@ -41,12 +39,8 @@ describe('recurring and transfer texts moved to the catalog keep their pt-PT wor
     const currency = 'EUR';
     const delta = '20.50';
     const percent = (20.5).toFixed(1);
-    expect(
-      textOrCode('RECURRING_DISCREPANCY_VARIANCE_EXPLANATION', { expected, actual, currency, delta, percent }),
-    ).toBe(
-      `Esperado ${expected} ${currency}, ` +
-        `cobrado ${actual} ${currency}. ` +
-        `Diferença de ${delta} (${percent}%).`,
+    expect(textOrCode('RECURRING_DISCREPANCY_VARIANCE_EXPLANATION', { expected, actual, currency, delta, percent })).toBe(
+      `Esperado ${expected} ${currency}, ` + `cobrado ${actual} ${currency}. ` + `Diferença de ${delta} (${percent}%).`,
     );
   });
 
@@ -70,15 +64,11 @@ describe('recurring and transfer texts moved to the catalog keep their pt-PT wor
     const debitId = 'debit-1';
     const creditId = 'credit-2';
     const description = 'Para poupança';
-    expect(textOrCode('TRANSFER_PAIR_REASON', { debitId, creditId })).toBe(
-      `Emparelhadas como transferência (${debitId} / ${creditId})`,
-    );
+    expect(textOrCode('TRANSFER_PAIR_REASON', { debitId, creditId })).toBe(`Emparelhadas como transferência (${debitId} / ${creditId})`);
     expect(textOrCode('TRANSFER_DESCRIPTION', { description })).toBe(`Transferência: ${description}`);
   });
 
   it('a user-typed value is inserted as written, never expanded as a placeholder', () => {
-    expect(textOrCode('RECURRING_ALERT_CHARGE_DISMISSED', { reason: '{{dueDate}}' })).toBe(
-      'Cobrança descartada: {{dueDate}}',
-    );
+    expect(textOrCode('RECURRING_ALERT_CHARGE_DISMISSED', { reason: '{{dueDate}}' })).toBe('Cobrança descartada: {{dueDate}}');
   });
 });

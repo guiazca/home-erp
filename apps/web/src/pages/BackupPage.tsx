@@ -2,15 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  api,
-  ApiError,
-  type BackupJob,
-  type BackupSchedule,
-  type BackupSet,
-  type BackupStatus,
-  type Me,
-} from '../lib/api';
+import { api, ApiError, type BackupJob, type BackupSchedule, type BackupSet, type BackupStatus, type Me } from '../lib/api';
 import { Alert, Button, UnsavedChangesGuard } from '../ui';
 import { canWrite } from '../lib/permissions';
 import { BackupJobsHistory } from './BackupJobsHistory';
@@ -128,7 +120,10 @@ export function BackupPage({ me }: { me: Me }) {
     mutationFn: (name: string) => {
       // O estado do sistema atualiza-se em segundo plano: só se envia a confirmação que o backup
       // selecionado mostra agora. Uma caixa escondida não confirma nada.
-      const shown = acksShownFor((sets.data ?? []).find((b) => b.name === name), st.appVersion);
+      const shown = acksShownFor(
+        (sets.data ?? []).find((b) => b.name === name),
+        st.appVersion,
+      );
       return api.post(`/backup/backups/${name}/restore`, {
         confirm,
         password,
@@ -212,9 +207,8 @@ export function BackupPage({ me }: { me: Me }) {
           <strong>{t('maintenance.title', { phase: st.maintenance.phase })}</strong>
           {needsAttention ? (
             <p style={{ margin: 'var(--space-2) 0' }}>
-              {needsAttention.error}{' '}
-              {t('maintenance.recoveryStart', { doc: 'docs/operations/09-backup-e-restauracao.md' })}{' '}
-              (<code>deploy/scripts/recover.sh</code>){t('maintenance.recoveryEnd')}
+              {needsAttention.error} {t('maintenance.recoveryStart', { doc: 'docs/operations/09-backup-e-restauracao.md' })} (
+              <code>deploy/scripts/recover.sh</code>){t('maintenance.recoveryEnd')}
             </p>
           ) : (
             <span>{t('maintenance.inProgress')}</span>
@@ -283,7 +277,9 @@ export function BackupPage({ me }: { me: Me }) {
         rehearse={rehearse}
         onRestore={toggleRestore}
       />
-      {(problem(verify.error, t('unexpected')) || problem(rehearse.error, t('unexpected'))) && <Alert>{problem(verify.error, t('unexpected')) ?? problem(rehearse.error, t('unexpected'))}</Alert>}
+      {(problem(verify.error, t('unexpected')) || problem(rehearse.error, t('unexpected'))) && (
+        <Alert>{problem(verify.error, t('unexpected')) ?? problem(rehearse.error, t('unexpected'))}</Alert>
+      )}
 
       {restoring && writable && (
         <BackupRestoreForm

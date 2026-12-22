@@ -45,16 +45,30 @@ export function ratio(a: string, b: string): number {
 }
 
 const TEXT_PAIRS: Array<[foreground: string, background: string]> = [
-  ['text', 'bg'], ['text', 'surface'], ['text', 'surface-sunken'],
-  ['text-muted', 'bg'], ['text-muted', 'surface'], ['text-muted', 'surface-sunken'],
-  ['accent', 'surface'], ['accent', 'bg'], ['accent', 'accent-subtle'],
-  ['text-inverse', 'accent'], ['text-inverse', 'accent-hover'], ['text-inverse', 'negative'],
-  ['positive', 'surface'], ['positive', 'positive-subtle'],
-  ['negative', 'surface'], ['negative', 'negative-subtle'],
-  ['warning', 'warning-subtle'], ['info', 'info-subtle'],
+  ['text', 'bg'],
+  ['text', 'surface'],
+  ['text', 'surface-sunken'],
+  ['text-muted', 'bg'],
+  ['text-muted', 'surface'],
+  ['text-muted', 'surface-sunken'],
+  ['accent', 'surface'],
+  ['accent', 'bg'],
+  ['accent', 'accent-subtle'],
+  ['text-inverse', 'accent'],
+  ['text-inverse', 'accent-hover'],
+  ['text-inverse', 'negative'],
+  ['positive', 'surface'],
+  ['positive', 'positive-subtle'],
+  ['negative', 'surface'],
+  ['negative', 'negative-subtle'],
+  ['warning', 'warning-subtle'],
+  ['info', 'info-subtle'],
 ];
 
-describe.each([['claro', light], ['escuro', dark]] as const)('contrast, tema %s', (_theme, tokens) => {
+describe.each([
+  ['claro', light],
+  ['escuro', dark],
+] as const)('contrast, tema %s', (_theme, tokens) => {
   it.each(TEXT_PAIRS)('%s sobre %s ≥ 4.5:1', (fg, bg) => {
     const value = ratio(resolve(tokens, `--color-${fg}`), resolve(tokens, `--color-${bg}`));
     expect(value).toBeGreaterThanOrEqual(4.5);
@@ -68,7 +82,10 @@ const BOUNDARY_PAIRS: Array<[foreground: string, background: string]> = [
   ['accent', 'surface'],
   ['accent', 'bg'],
 ];
-describe.each([['claro', light], ['escuro', dark]] as const)('contorno dos campos, tema %s', (_theme, tokens) => {
+describe.each([
+  ['claro', light],
+  ['escuro', dark],
+] as const)('contorno dos campos, tema %s', (_theme, tokens) => {
   it.each(BOUNDARY_PAIRS)('%s sobre %s ≥ 3:1', (fg, bg) => {
     const value = ratio(resolve(tokens, `--color-${fg}`), resolve(tokens, `--color-${bg}`));
     expect(value).toBeGreaterThanOrEqual(3);
@@ -77,7 +94,9 @@ describe.each([['claro', light], ['escuro', dark]] as const)('contorno dos campo
 
 /** ADR-0042: every named theme must pass the same pairs in both modes. Themes override primitives only. */
 // Temas da instalação (ADR-0042): exemplos no repositório e, se existirem, os da instalação.
-const THEME_DIRS = ['../../../../deploy/themes-examples', '../../../../deploy/themes'].map((d) => fileURLToPath(new URL(d, import.meta.url)));
+const THEME_DIRS = ['../../../../deploy/themes-examples', '../../../../deploy/themes'].map((d) =>
+  fileURLToPath(new URL(d, import.meta.url)),
+);
 const THEME_BLOCKS = THEME_DIRS.flatMap((dir) =>
   existsSync(dir)
     ? readdirSync(dir)
@@ -102,7 +121,10 @@ function splitModes(raw: Record<string, string>) {
 }
 describe.each(THEME_BLOCKS.map(([id, body]) => [id, declarations(body)] as const))('tema %s', (_id, overrides) => {
   const { light: tl, dark: td } = splitModes({ ...rootTokens, ...overrides });
-  describe.each([['claro', tl], ['escuro', td]] as const)('modo %s', (_mode, tokens) => {
+  describe.each([
+    ['claro', tl],
+    ['escuro', td],
+  ] as const)('modo %s', (_mode, tokens) => {
     it.each(TEXT_PAIRS)('%s sobre %s ≥ 4.5:1', (fg, bg) => {
       expect(ratio(resolve(tokens, `--color-${fg}`), resolve(tokens, `--color-${bg}`))).toBeGreaterThanOrEqual(4.5);
     });

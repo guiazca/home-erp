@@ -10,9 +10,18 @@ afterEach(() => {
 });
 
 const row = (id: string, kind: string, description: string, accounts: Array<{ name: string; kind: string; amount: string }>) => ({
-  id, kind, status: 'CLEARED', description, date: '2026-12-07', merchant: null, category: null,
-  accounts: accounts.map((a, i) => ({ id: `${id}-${i}`, ...a })), amount: '70.000000',
-  currency: 'EUR', refundLinked: '0.000000', installment: null,
+  id,
+  kind,
+  status: 'CLEARED',
+  description,
+  date: '2026-12-07',
+  merchant: null,
+  category: null,
+  accounts: accounts.map((a, i) => ({ id: `${id}-${i}`, ...a })),
+  amount: '70.000000',
+  currency: 'EUR',
+  refundLinked: '0.000000',
+  installment: null,
 });
 
 // UI-032: the arrow shows where the money went, whatever order the postings were written in.
@@ -38,9 +47,7 @@ describe('account arrow in the transactions list', () => {
         },
       },
     });
-    renderWithClient(
-      <TransactionsPage me={ME} />,
-    );
+    renderWithClient(<TransactionsPage me={ME} />);
     expect(await screen.findByText('Banco fictício → Visa fictício')).toBeTruthy();
     expect(screen.queryByText('Visa fictício → Banco fictício')).toBeNull();
     expect(screen.getByText('Banco fictício → Poupança fictícia')).toBeTruthy();

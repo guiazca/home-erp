@@ -11,12 +11,13 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Mostra a mensagem de um pedido falhado (`problemMessage`). Sem erro, não mostra nada: `null` quer dizer «sem erro», não «erro desconhecido».\n\n**Quando usar.** Mostrar o erro de um pedido falhado, qualquer que seja o objeto de erro.\n\n**Quando não usar.** Erros de validação de campos: use o `error` de `FormCard`.\n\n**Exemplo.**\n\n```tsx\n<ErrorAlert error={mutation.error} />\n```",
+        component:
+          'Mostra a mensagem de um pedido falhado (`problemMessage`). Sem erro, não mostra nada: `null` quer dizer «sem erro», não «erro desconhecido».\n\n**Quando usar.** Mostrar o erro de um pedido falhado, qualquer que seja o objeto de erro.\n\n**Quando não usar.** Erros de validação de campos: use o `error` de `FormCard`.\n\n**Exemplo.**\n\n```tsx\n<ErrorAlert error={mutation.error} />\n```',
       },
     },
   },
   argTypes: {
-    error: { description: "Objeto de erro do pedido. `null` quer dizer «sem erro» e então não mostra nada." },
+    error: { description: 'Objeto de erro do pedido. `null` quer dizer «sem erro» e então não mostra nada.' },
   },
 } satisfies Meta<typeof ErrorAlert>;
 

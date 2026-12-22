@@ -56,7 +56,9 @@ describe('motivo de uma divergência (issue #286)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar motivo' }));
 
     await vi.waitFor(() =>
-      expect(calls).toContainEqual(expect.objectContaining({ method: 'PATCH', path: '/inbox/d1/answer', body: { answer: 'UNDUE_CHARGE' } })),
+      expect(calls).toContainEqual(
+        expect.objectContaining({ method: 'PATCH', path: '/inbox/d1/answer', body: { answer: 'UNDUE_CHARGE' } }),
+      ),
     );
   });
 
@@ -102,7 +104,10 @@ describe('motivo de uma divergência (issue #286)', () => {
   it('mostra a razão devolvida pela API quando o motivo é recusado', async () => {
     mockApi({
       'GET /inbox': { body: { items: [divergence], nextCursor: null } },
-      'PATCH /inbox/d1/answer': { status: 400, body: { title: 'Pedido inválido', detail: 'Indique o motivo em texto livre.', status: 400 } },
+      'PATCH /inbox/d1/answer': {
+        status: 400,
+        body: { title: 'Pedido inválido', detail: 'Indique o motivo em texto livre.', status: 400 },
+      },
     });
     renderWithClient(<InboxPage me={ME} />);
 
@@ -121,7 +126,15 @@ describe('prazos a cumprir (C5, issue #28)', () => {
         body: {
           days: 7,
           items: [
-            { id: 'a', title: 'Fatura de internet', date: '2026-11-20', outstanding: '30.000000', currency: 'EUR', daysLeft: -6, link: '/contratos' },
+            {
+              id: 'a',
+              title: 'Fatura de internet',
+              date: '2026-11-20',
+              outstanding: '30.000000',
+              currency: 'EUR',
+              daysLeft: -6,
+              link: '/contratos',
+            },
             { id: 'b', title: 'Seguro', date: '2026-11-28', outstanding: null, currency: null, daysLeft: 2, link: '/contratos' },
           ],
         },

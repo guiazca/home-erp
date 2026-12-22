@@ -1,17 +1,17 @@
-import "reflect-metadata";
-import { ValidationPipe, type INestApplication } from "@nestjs/common";
-import { Test } from "@nestjs/testing";
-import type { NestExpressApplication } from "@nestjs/platform-express";
-import cookieParser from "cookie-parser";
-import request from "supertest";
-import { AppModule } from "../../../src/app.module";
-import { validationExceptionFactory } from "../../../src/http/validation-errors";
-import { ProblemDetailsFilter } from "../../../src/http/problem-details.filter";
-import { sameOriginGuard } from "../../../src/http/same-origin.middleware";
-import { rejectNulBytes } from "../../../src/http/nul-byte.middleware";
-import { PrismaService } from "../../../src/prisma/prisma.service";
-import { connect } from "../helpers";
-import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from "../../../src/attachments/attachment-types";
+import 'reflect-metadata';
+import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import request from 'supertest';
+import { AppModule } from '../../../src/app.module';
+import { validationExceptionFactory } from '../../../src/http/validation-errors';
+import { ProblemDetailsFilter } from '../../../src/http/problem-details.filter';
+import { sameOriginGuard } from '../../../src/http/same-origin.middleware';
+import { rejectNulBytes } from '../../../src/http/nul-byte.middleware';
+import { PrismaService } from '../../../src/prisma/prisma.service';
+import { connect } from '../helpers';
+import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from '../../../src/attachments/attachment-types';
 
 /**
  * Arranca a aplicação completa (AppModule) com a mesma configuração de `src/main.ts`:
@@ -21,8 +21,10 @@ import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from "../../../src/att
  *
  * Se `main.ts` mudar esta configuração, este ficheiro tem de mudar com ele.
  */
+// The secret scanner flags a long literal on one line, so it stays split as on main.
+// prettier-ignore
 const SESSION_SECRET =
-  "synthetic-session-secret-for-integration-tests-only-0123456789";
+  'synthetic-session-secret-for-integration-tests-only-0123456789';
 
 export interface TestApp {
   app: NestExpressApplication;
@@ -35,7 +37,7 @@ export async function startApp(): Promise<TestApp> {
   // Válida a base antes de tudo: só aceita uma base terminada em _it.
   const { prisma } = connect();
   process.env.SESSION_SECRET = SESSION_SECRET;
-  process.env.NODE_ENV = "test";
+  process.env.NODE_ENV = 'test';
   process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 
   const moduleRef = await Test.createTestingModule({
@@ -45,15 +47,15 @@ export async function startApp(): Promise<TestApp> {
     logger: false,
   });
 
-  app.useBodyParser("json", { limit: "1mb" });
-  app.useBodyParser("urlencoded", { limit: "1mb", extended: true });
-  app.useBodyParser("raw", { type: [...ALLOWED_ATTACHMENT_TYPES], limit: MAX_ATTACHMENT_BYTES });
-  app.setGlobalPrefix("api/v1", { exclude: ["health/live", "health/ready"] });
-  app.disable("x-powered-by");
+  app.useBodyParser('json', { limit: '1mb' });
+  app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
+  app.useBodyParser('raw', { type: [...ALLOWED_ATTACHMENT_TYPES], limit: MAX_ATTACHMENT_BYTES });
+  app.setGlobalPrefix('api/v1', { exclude: ['health/live', 'health/ready'] });
+  app.disable('x-powered-by');
   app.use(cookieParser());
-  app.use(sameOriginGuard(["http://localhost:5173"]));
+  app.use(sameOriginGuard(['http://localhost:5173']));
   app.use(rejectNulBytes);
-  app.enableCors({ origin: ["http://localhost:5173"], credentials: true });
+  app.enableCors({ origin: ['http://localhost:5173'], credentials: true });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -68,7 +70,7 @@ export async function startApp(): Promise<TestApp> {
   await app.init();
   // Porta explícita, em loopback: cada ficheiro tem o seu próprio servidor, sem depender
   // do servidor efémero que o supertest criaria por pedido.
-  await app.listen(0, "127.0.0.1");
+  await app.listen(0, '127.0.0.1');
   const base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}`;
   return {
     app,
@@ -92,22 +94,20 @@ export interface Session {
  * (domínio `.test`); a palavra-passe cumpre o mínimo de 12 caracteres.
  */
 export async function signUp(t: TestApp, label: string): Promise<Session> {
-  const email = `${label.toLowerCase().replace(/[^a-z0-9]/g, "")}.${Math.random().toString(36).slice(2, 10)}@example.test`;
+  const email = `${label.toLowerCase().replace(/[^a-z0-9]/g, '')}.${Math.random().toString(36).slice(2, 10)}@example.test`;
   const res = await t
     .http()
-    .post("/api/v1/auth/register")
+    .post('/api/v1/auth/register')
     .send({
       email,
-      password: "senha-fake-123",
+      password: 'senha-fake-123',
       displayName: `Pessoa ${label}`,
       householdName: `Casa ${label}`,
     })
     .expect(201);
-  const cookie = (res.headers["set-cookie"] as unknown as string[]).find((c) =>
-    c.startsWith("home_erp_session="),
-  )!;
+  const cookie = (res.headers['set-cookie'] as unknown as string[]).find((c) => c.startsWith('home_erp_session='))!;
   return {
-    cookie: cookie.split(";")[0] ?? "",
+    cookie: cookie.split(';')[0] ?? '',
     userId: res.body.user.id,
     householdId: res.body.household.id,
     email,

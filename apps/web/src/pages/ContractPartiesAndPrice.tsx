@@ -8,7 +8,6 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ContractDraft } from './contract-draft';
 
-
 type ContractPartiesAndPriceProps = {
   f: ContractDraft;
   set: (key: keyof ContractDraft) => (e: { target: { value: string } }) => void;
@@ -53,8 +52,18 @@ export function ContractPartiesAndPrice({ f, set, setF, providers, categories, f
             ))}
         </select>
       </div>
-      <PersonSelect label={t('partiesAndPrice.holder')} value={f.holderPersonId} onChange={(v) => setF({ ...f, holderPersonId: v })} emptyLabel={t('partiesAndPrice.notIndicated')} />
-      <PersonSelect label={t('partiesAndPrice.responsible')} value={f.responsiblePersonId} onChange={(v) => setF({ ...f, responsiblePersonId: v })} emptyLabel={t('partiesAndPrice.sharedExpense')} />
+      <PersonSelect
+        label={t('partiesAndPrice.holder')}
+        value={f.holderPersonId}
+        onChange={(v) => setF({ ...f, holderPersonId: v })}
+        emptyLabel={t('partiesAndPrice.notIndicated')}
+      />
+      <PersonSelect
+        label={t('partiesAndPrice.responsible')}
+        value={f.responsiblePersonId}
+        onChange={(v) => setF({ ...f, responsiblePersonId: v })}
+        emptyLabel={t('partiesAndPrice.sharedExpense')}
+      />
       <div className="field">
         <label htmlFor="ct-pricetype">{t('partiesAndPrice.priceType')}</label>
         <select id="ct-pricetype" value={f.priceType} onChange={set('priceType')}>
@@ -80,11 +89,24 @@ export function ContractPartiesAndPrice({ f, set, setF, providers, categories, f
         <>
           <div className="field">
             <label htmlFor="ct-amount">{t('partiesAndPrice.amount')}</label>
-            <DecimalInput id="ct-amount" value={f.contractedAmount} onChange={(v) => setF({ ...f, contractedAmount: v })} rule={amountRule(f.currency)} prefilled={stored.contractedAmount} />
+            <DecimalInput
+              id="ct-amount"
+              value={f.contractedAmount}
+              onChange={(v) => setF({ ...f, contractedAmount: v })}
+              rule={amountRule(f.currency)}
+              prefilled={stored.contractedAmount}
+            />
           </div>
           <div className="field">
             <label htmlFor="ct-discount">{t('partiesAndPrice.discount')}</label>
-            <DecimalInput id="ct-discount" value={f.discountAmount} onChange={(v) => setF({ ...f, discountAmount: v })} rule={amountRule(f.currency)} prefilled={stored.discountAmount} placeholder={t('partiesAndPrice.optional')} />
+            <DecimalInput
+              id="ct-discount"
+              value={f.discountAmount}
+              onChange={(v) => setF({ ...f, discountAmount: v })}
+              rule={amountRule(f.currency)}
+              prefilled={stored.discountAmount}
+              placeholder={t('partiesAndPrice.optional')}
+            />
           </div>
           <div className="field">
             <label htmlFor="ct-promo">{t('partiesAndPrice.promoUntil')}</label>

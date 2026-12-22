@@ -81,9 +81,7 @@ export class AccountsService {
     const currencyOf = new Map(accounts.map((a) => [a.id, a.currency]));
     const ownCurrencySums = (rows: typeof sums) =>
       new Map(
-        rows
-          .filter((s) => s.currency === currencyOf.get(s.accountId!))
-          .map((s) => [s.accountId!, s._sum.amount ?? new Prisma.Decimal(0)]),
+        rows.filter((s) => s.currency === currencyOf.get(s.accountId!)).map((s) => [s.accountId!, s._sum.amount ?? new Prisma.Decimal(0)]),
       );
     const sumByAccount = ownCurrencySums(sums);
     const currentSumByAccount = ownCurrencySums(currentSums);
@@ -99,12 +97,8 @@ export class AccountsService {
       openingBalance: toMoneyString(a.openingBalance.toString()),
       hasMovements: withMovements.has(a.id),
       holderPersonId: a.holderPersonId,
-      balance: toMoneyString(
-        add(a.openingBalance.toString(), (sumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString()),
-      ),
-      currentBalance: toMoneyString(
-        add(a.openingBalance.toString(), (currentSumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString()),
-      ),
+      balance: toMoneyString(add(a.openingBalance.toString(), (sumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString())),
+      currentBalance: toMoneyString(add(a.openingBalance.toString(), (currentSumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString())),
       status: a.status,
       notes: a.notes,
       sortOrder: a.sortOrder,
@@ -290,9 +284,7 @@ export class AccountsService {
       // Compare timestamps, allowing for small clock drift (< 1 second).
       const timeDiff = Math.abs(existing.updatedAt.getTime() - expectedDate.getTime());
       if (timeDiff > 1000) {
-        throw new ConflictException(
-          { messageCode: 'ACCOUNT_CHANGED_IN_OTHER_TAB' },
-        );
+        throw new ConflictException({ messageCode: 'ACCOUNT_CHANGED_IN_OTHER_TAB' });
       }
     }
     // O cartão é editado pelo seu próprio módulo: o nome da conta acompanha-o.
@@ -326,10 +318,7 @@ export class AccountsService {
       institutionId: input.institutionId,
       holderPersonId: input.holderPersonId,
       extraIdentifiers: input.extraIdentifiers,
-      openingBalance:
-        input.openingBalance === undefined
-          ? undefined
-          : new Prisma.Decimal(toDecimal(input.openingBalance).toString()),
+      openingBalance: input.openingBalance === undefined ? undefined : new Prisma.Decimal(toDecimal(input.openingBalance).toString()),
     };
 
     return this.prisma.$transaction(async (tx) => {

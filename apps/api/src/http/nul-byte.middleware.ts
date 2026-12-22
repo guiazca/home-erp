@@ -32,10 +32,13 @@ export function rejectNulBytes(req: Request, res: Response, next: NextFunction):
   const [path = ''] = req.originalUrl.split('?');
   if (EXEMPT.test(path)) return next();
   if (!/%00/.test(req.originalUrl) && !hasNulByte(req.body) && !hasNulByte(req.query)) return next();
-  res.status(400).type('application/problem+json').json({
-    type: 'https://home-erp.local/problems/bad-request',
-    title: textOrCode('PROBLEM_TITLE_BAD_REQUEST'),
-    status: 400,
-    detail: textOrCode('NUL_BYTE_REFUSED'),
-  });
+  res
+    .status(400)
+    .type('application/problem+json')
+    .json({
+      type: 'https://home-erp.local/problems/bad-request',
+      title: textOrCode('PROBLEM_TITLE_BAD_REQUEST'),
+      status: 400,
+      detail: textOrCode('NUL_BYTE_REFUSED'),
+    });
 }

@@ -25,15 +25,23 @@ import { canWrite } from '../lib/permissions';
  * no banco. Todos os valores vêm calculados pela API; este ecrã só apresenta.
  */
 
-type Action =
-  | { type: 'topUp' | 'purchase' | 'edit' | 'import' }
-  | { type: 'reverse'; movement: BenefitMovement }
-  | null;
+type Action = { type: 'topUp' | 'purchase' | 'edit' | 'import' } | { type: 'reverse'; movement: BenefitMovement } | null;
 
 function useRefresh() {
   const queryClient = useQueryClient();
   return () => {
-    for (const key of ['benefit-cards', 'benefit-movements', 'benefit-top-up-matches', 'benefit-report', 'accounts', 'dashboard', 'transactions', 'categories', 'calendar', 'budget']) {
+    for (const key of [
+      'benefit-cards',
+      'benefit-movements',
+      'benefit-top-up-matches',
+      'benefit-report',
+      'accounts',
+      'dashboard',
+      'transactions',
+      'categories',
+      'calendar',
+      'budget',
+    ]) {
       void queryClient.invalidateQueries({ queryKey: [key] });
     }
   };
@@ -121,7 +129,15 @@ function MoneyInput({
   required?: boolean;
 }) {
   return (
-    <DecimalInput id={id} value={value} onChange={onChange} rule={amountRule(currency, signed)} prefilled={prefilled} placeholder="0,00" required={required} />
+    <DecimalInput
+      id={id}
+      value={value}
+      onChange={onChange}
+      rule={amountRule(currency, signed)}
+      prefilled={prefilled}
+      placeholder="0,00"
+      required={required}
+    />
   );
 }
 
@@ -253,9 +269,7 @@ export function BenefitCardsPage({ me }: { me: Me }) {
             </table>
           </section>
 
-          {selected && (
-            <CardDetail key={selected.id} me={me} card={selected} action={action} setAction={setAction} writable={writable} />
-          )}
+          {selected && <CardDetail key={selected.id} me={me} card={selected} action={action} setAction={setAction} writable={writable} />}
 
           <BenefitReport me={me} personId={personId} />
 
@@ -284,11 +298,7 @@ export function BenefitCardsPage({ me }: { me: Me }) {
  * Carregamento previsto para a API. Zero significa «sem carregamento previsto»:
  * a API recusa 0, por isso não se envia.
  */
-function positiveOrNull(
-  text: string,
-  rule: Parameters<typeof toApiDecimal>[1],
-  prefilled?: string,
-): string | null {
+function positiveOrNull(text: string, rule: Parameters<typeof toApiDecimal>[1], prefilled?: string): string | null {
   if (!text) return null;
   const value = toApiDecimal(text, rule, prefilled);
   return /[1-9]/.test(value) ? value : null;
@@ -384,7 +394,14 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
       {!card && (
         <>
           <Field id="bc-currency" label={t('cardForm.currency')}>
-            <input id="bc-currency" value={currency} onChange={(e) => setCurrency(e.target.value)} required pattern="[A-Za-z]{3}" maxLength={3} />
+            <input
+              id="bc-currency"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              required
+              pattern="[A-Za-z]{3}"
+              maxLength={3}
+            />
           </Field>
           <Field id="bc-country" label={t('cardForm.country')}>
             <input id="bc-country" value={country} onChange={(e) => setCountry(e.target.value)} pattern="[A-Za-z]{2}" maxLength={2} />
@@ -526,7 +543,9 @@ function CardDetail({
       <div style={{ marginTop: 'var(--space-3)' }}>
         {writable && action?.type === 'edit' && <CardForm me={me} card={card} onDone={close} />}
         {writable && action?.type === 'topUp' && <TopUpForm card={card} onDone={close} />}
-        {writable && action?.type === 'import' && <BenefitImport me={me} card={card} movements={history.data?.movements ?? []} onClose={close} />}
+        {writable && action?.type === 'import' && (
+          <BenefitImport me={me} card={card} movements={history.data?.movements ?? []} onClose={close} />
+        )}
         {writable && action?.type === 'purchase' && <PurchaseForm card={card} onDone={close} />}
         {writable && action?.type === 'reverse' && (
           <ReversalForm key={action.movement.transactionId} card={card} purchase={action.movement} onDone={close} />
@@ -558,7 +577,9 @@ function CardDetail({
                   <tr key={m.transactionId} className={cancelled ? 'row--archived' : undefined}>
                     <td>
                       {m.description}{' '}
-                      <span className="badge badge--neutral">{m.reversalOfId ? t('detail.reversal') : (KIND_LABELS[m.kind] ?? m.kind)}</span>{' '}
+                      <span className="badge badge--neutral">
+                        {m.reversalOfId ? t('detail.reversal') : (KIND_LABELS[m.kind] ?? m.kind)}
+                      </span>{' '}
                       {cancelled && <span className="badge badge--warning">{t('detail.cancelled')}</span>}
                       <div className="small muted">
                         {formatDate(m.date, locale)}
@@ -572,7 +593,11 @@ function CardDetail({
                               {t('detail.reverse')}
                             </Button>
                           )}
-                          <Button variant="secondary" disabled={cancel.isPending} onClick={() => setConfirming({ type: 'cancel', movement: m })}>
+                          <Button
+                            variant="secondary"
+                            disabled={cancel.isPending}
+                            onClick={() => setConfirming({ type: 'cancel', movement: m })}
+                          >
                             {t('detail.cancel')}
                           </Button>
                         </div>
@@ -581,7 +606,9 @@ function CardDetail({
                     <td className={`num ${isNegative(m.amount) ? 'negative' : 'positive'}`}>
                       {formatMoney(m.amount, card.currency, locale)}
                       {m.balanceAfter && (
-                        <div className="small muted">{t('detail.balanceAfter', { balance: formatMoney(m.balanceAfter, card.currency, locale) })}</div>
+                        <div className="small muted">
+                          {t('detail.balanceAfter', { balance: formatMoney(m.balanceAfter, card.currency, locale) })}
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -652,7 +679,10 @@ function TopUpSources({
           <div key={m.topUpId} style={{ marginTop: 'var(--space-2)' }}>
             <strong>
               {topUp
-                ? t('topUpSources.topUp', { amount: formatMoney(topUp.amount, card.currency, locale), date: formatDate(topUp.date, locale) })
+                ? t('topUpSources.topUp', {
+                    amount: formatMoney(topUp.amount, card.currency, locale),
+                    date: formatDate(topUp.date, locale),
+                  })
                 : t('topUpSources.title')}
             </strong>
             {m.suggestions.map((s) => {
@@ -885,23 +915,23 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
       {/* Outside the purchase form: a dialog's own <form> must not be nested in it. */}
       {confirmOverdraw && (
         <ConfirmDialog
-            title={t('purchase.overdrawTitle')}
-            confirmLabel={t('purchase.overdrawConfirm')}
-            danger
-            onCancel={() => setConfirmOverdraw(false)}
-            onConfirm={() => {
-              setConfirmOverdraw(false);
-              save.mutate();
-            }}
-          >
-            <p>
-              {t('purchase.overdrawBody', {
-                balance: formatMoney(card.balance, card.currency),
-                after: formatMoney(overdrawnBalance(card, amount, mixed ? otherAmount : ''), card.currency),
-              })}
-            </p>
-          </ConfirmDialog>
-        )}
+          title={t('purchase.overdrawTitle')}
+          confirmLabel={t('purchase.overdrawConfirm')}
+          danger
+          onCancel={() => setConfirmOverdraw(false)}
+          onConfirm={() => {
+            setConfirmOverdraw(false);
+            save.mutate();
+          }}
+        >
+          <p>
+            {t('purchase.overdrawBody', {
+              balance: formatMoney(card.balance, card.currency),
+              after: formatMoney(overdrawnBalance(card, amount, mixed ? otherAmount : ''), card.currency),
+            })}
+          </p>
+        </ConfirmDialog>
+      )}
     </>
   );
 }

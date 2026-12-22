@@ -62,8 +62,7 @@ export function expectedPrice(terms: ContractTerms, date: string): ExpectedPrice
 }
 
 export type FindingType = 'CONTRACT_MISMATCH' | 'DISCOUNT_DISAPPEARED' | 'PAYMENT_MISMATCH' | 'SETTLEMENT_PENDING';
-export type AuditStatus =
-  | 'CONFORMANT' | 'DIVERGENT' | 'PARTIALLY_PAID' | 'PAYMENT_NOT_FOUND' | 'NOT_COMPARABLE' | 'SETTLEMENT_PENDING';
+export type AuditStatus = 'CONFORMANT' | 'DIVERGENT' | 'PARTIALLY_PAID' | 'PAYMENT_NOT_FOUND' | 'NOT_COMPARABLE' | 'SETTLEMENT_PENDING';
 
 export interface Finding {
   type: FindingType;
@@ -126,8 +125,7 @@ export function auditThreeLevels(input: {
     if (delta) {
       const verb = textOrCode(billTotal !== null ? 'CONTRACT_AUDIT_VERB_BILLED' : 'CONTRACT_AUDIT_VERB_DEBITED');
       const up = delta.greaterThan(0);
-      const lostDiscount =
-        price.discountApplied !== null && up && delta.minus(price.discountApplied).abs().lessThanOrEqualTo(tolerance);
+      const lostDiscount = price.discountApplied !== null && up && delta.minus(price.discountApplied).abs().lessThanOrEqualTo(tolerance);
       findings.push({
         type: lostDiscount ? 'DISCOUNT_DISAPPEARED' : 'CONTRACT_MISMATCH',
         severity: up ? 'HIGH' : 'LOW',
@@ -176,9 +174,7 @@ export function auditThreeLevels(input: {
           expected: toMoneyString(billTotal),
           actual: debited,
           delta: toMoneyString(delta),
-          title: delta.greaterThan(0)
-            ? textOrCode('CONTRACT_AUDIT_TITLE_PAYMENT_ABOVE')
-            : textOrCode('CONTRACT_AUDIT_TITLE_PAID_PARTLY'),
+          title: delta.greaterThan(0) ? textOrCode('CONTRACT_AUDIT_TITLE_PAYMENT_ABOVE') : textOrCode('CONTRACT_AUDIT_TITLE_PAID_PARTLY'),
           explanation: textOrCode('CONTRACT_AUDIT_EXPLAIN_PAYMENT', {
             billed: money(billTotal, currency),
             debited: money(debited, currency),

@@ -11,7 +11,6 @@ import { createAccount, findCategoryId, recordExpense } from './seed.helper';
 // income and transfer forms (with their save, conflict and network-failure paths), the category change
 // with its rule proposal, cancellation and pagination. The installment form is covered by the cards screen.
 
-
 test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
 test.describe.configure({ mode: 'serial' });
 
@@ -214,7 +213,9 @@ test('uma resposta 409 ao guardar diz que o resultado é incerto e bloqueia o en
   await page.getByLabel('Pago com', { exact: true }).selectOption(accountId);
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 
-  await expect(page.getByText('O resultado é incerto. Revise os dados e tente novamente, ou cancele para descartar.', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('O resultado é incerto. Revise os dados e tente novamente, ou cancele para descartar.', { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Resultado incerto', exact: true })).toBeDisabled();
   // The form stays open with the data: nothing was lost.
   await expect(page.getByLabel('Descrição', { exact: true })).toHaveValue('Despesa sintética em conflito');
@@ -280,9 +281,7 @@ async function seedAccountAndCategory(page: Page) {
   expect(account.ok()).toBeTruthy();
   const accountId = (await account.json()).id as string;
   const categories = await page.request.get('/api/v1/categories/flat');
-  const expense = (await categories.json()).find(
-    (c: { type: string; parentId: string | null }) => c.type === 'EXPENSE' && c.parentId,
-  );
+  const expense = (await categories.json()).find((c: { type: string; parentId: string | null }) => c.type === 'EXPENSE' && c.parentId);
   expect(expense).toBeTruthy();
   return { accountId, categoryId: expense.id as string };
 }
@@ -331,10 +330,7 @@ test('a lista pagina quando há mais de cem movimentos', async ({ page }) => {
     await seedExpense(page, ids, `Movimento sintético ${i}`, `paginar-${Date.now()}-${i}`);
   }
 
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/transactions?') && r.ok()),
-    page.goto('/transacoes'),
-  ]);
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/transactions?') && r.ok()), page.goto('/transacoes')]);
   await Promise.all([
     page.waitForResponse((r) => r.url().includes('cursor=') && r.ok()),
     page.getByRole('button', { name: 'Próxima página →' }).click(),

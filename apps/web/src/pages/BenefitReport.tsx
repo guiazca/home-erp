@@ -47,7 +47,9 @@ export function BenefitReport({ me, personId }: { me: Me; personId: string }) {
               <div>
                 <h3>{t('report.spendingPowerTitle')}</h3>
                 <p className="small muted">
-                  {t('report.spendingPowerNote')}<strong>{t('report.notNetWorth')}</strong>{t('report.spendingPowerNoteEnd')}
+                  {t('report.spendingPowerNote')}
+                  <strong>{t('report.notNetWorth')}</strong>
+                  {t('report.spendingPowerNoteEnd')}
                   {personId ? t('report.personFilterNote') : ''}
                 </p>
                 <DataTable

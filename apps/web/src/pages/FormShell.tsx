@@ -25,27 +25,27 @@ export function FormShell({
   const { t } = useTranslation('forms');
   return (
     <>
-    <UnsavedChangesGuard dirty={dirty} />
-    <form
-      className="card formulario-card"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit();
-      }}
-    >
-      <h2>{title}</h2>
-      {hint && <p className="small muted formulario-dica">{hint}</p>}
-      {error && (
-        <div className="alert alert--error" role="alert">
-          <strong>{t('errorPrefix')}</strong> {translateError({ status: error.status, detail: error.detail, title: error.title })}
-          {status === 'uncertain' && <p className="small formulario-incerto">{t('uncertainResult')}</p>}
-        </div>
-      )}
-      {children}
-      <Button type="submit" disabled={status === 'uncertain'} busy={pending}>
-        {status === 'uncertain' ? t('uncertainButton') : t('save', { ns: 'common' })}
-      </Button>
-    </form>
+      <UnsavedChangesGuard dirty={dirty} />
+      <form
+        className="card formulario-card"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit();
+        }}
+      >
+        <h2>{title}</h2>
+        {hint && <p className="small muted formulario-dica">{hint}</p>}
+        {error && (
+          <div className="alert alert--error" role="alert">
+            <strong>{t('errorPrefix')}</strong> {translateError({ status: error.status, detail: error.detail, title: error.title })}
+            {status === 'uncertain' && <p className="small formulario-incerto">{t('uncertainResult')}</p>}
+          </div>
+        )}
+        {children}
+        <Button type="submit" disabled={status === 'uncertain'} busy={pending}>
+          {status === 'uncertain' ? t('uncertainButton') : t('save', { ns: 'common' })}
+        </Button>
+      </form>
     </>
   );
 }

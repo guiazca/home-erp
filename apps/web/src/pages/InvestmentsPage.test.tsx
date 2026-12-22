@@ -12,29 +12,60 @@ afterEach(() => {
 });
 
 const institutions = [{ id: 'i1', name: 'Corretora Fictícia', country: 'BR' }];
-const people = [
-  { id: 'p1', displayName: 'Pessoa Fictícia', relationship: null, isActive: true, hasLogin: false, isMe: true, role: null },
-];
+const people = [{ id: 'p1', displayName: 'Pessoa Fictícia', relationship: null, isActive: true, hasLogin: false, isMe: true, role: null }];
 
 const portfolioActive: InvestmentPortfolio = {
-  id: 'pf1', name: 'Carteira Principal', currency: 'BRL', status: 'ACTIVE', holderPersonId: null,
+  id: 'pf1',
+  name: 'Carteira Principal',
+  currency: 'BRL',
+  status: 'ACTIVE',
+  holderPersonId: null,
   institution: { id: 'i1', name: 'Corretora Fictícia' },
 };
 const portfolioArchived: InvestmentPortfolio = {
-  id: 'pf2', name: 'Carteira Antiga', currency: 'BRL', status: 'ARCHIVED', holderPersonId: null, institution: null,
+  id: 'pf2',
+  name: 'Carteira Antiga',
+  currency: 'BRL',
+  status: 'ARCHIVED',
+  holderPersonId: null,
+  institution: null,
 };
 
 const assetAcao: InvestmentAsset = {
-  id: 'a1', assetClass: 'ACAO', code: 'PETR4', name: 'Petrobras Fictícia', currency: 'BRL', issuer: null,
-  maturityDate: null, indexer: null, rateNote: null, status: 'ACTIVE',
+  id: 'a1',
+  assetClass: 'ACAO',
+  code: 'PETR4',
+  name: 'Petrobras Fictícia',
+  currency: 'BRL',
+  issuer: null,
+  maturityDate: null,
+  indexer: null,
+  rateNote: null,
+  status: 'ACTIVE',
 };
 const assetCdb: InvestmentAsset = {
-  id: 'a2', assetClass: 'CDB', code: null, name: 'CDB Fictício', currency: 'BRL', issuer: 'Banco Fictício',
-  maturityDate: '2030-01-15T00:00:00.000Z', indexer: 'CDI', rateNote: '102% do CDI', status: 'ACTIVE',
+  id: 'a2',
+  assetClass: 'CDB',
+  code: null,
+  name: 'CDB Fictício',
+  currency: 'BRL',
+  issuer: 'Banco Fictício',
+  maturityDate: '2030-01-15T00:00:00.000Z',
+  indexer: 'CDI',
+  rateNote: '102% do CDI',
+  status: 'ACTIVE',
 };
 const assetFundoArquivado: InvestmentAsset = {
-  id: 'a3', assetClass: 'FUNDO', code: null, name: 'Fundo Antigo', currency: 'BRL', issuer: null,
-  maturityDate: null, indexer: null, rateNote: null, status: 'ARCHIVED',
+  id: 'a3',
+  assetClass: 'FUNDO',
+  code: null,
+  name: 'Fundo Antigo',
+  currency: 'BRL',
+  issuer: null,
+  maturityDate: null,
+  indexer: null,
+  rateNote: null,
+  status: 'ARCHIVED',
 };
 
 function routes(over: Record<string, unknown> = {}) {
@@ -198,7 +229,10 @@ describe('carteiras', () => {
   it('a recusa da API ao criar aparece no formulário', async () => {
     mockApi({
       ...routes(),
-      'POST /investments/portfolios': { status: 409, body: { type: 'x', title: 'Duplicada', status: 409, detail: 'Já existe uma carteira com este nome' } },
+      'POST /investments/portfolios': {
+        status: 409,
+        body: { type: 'x', title: 'Duplicada', status: 409, detail: 'Já existe uma carteira com este nome' },
+      },
     });
     renderPage();
 

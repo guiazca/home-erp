@@ -42,7 +42,9 @@ function build(sets: Fixture[]): string {
 
 const shellPlan = (dir: string, keep: number) =>
   execFileSync('bash', ['-c', 'source "$1"; plan_retention "$2" "$3" "$4"', 'bash', LIB, dir, String(keep), STAMP], { encoding: 'utf8' })
-    .split('\n').filter(Boolean).sort();
+    .split('\n')
+    .filter(Boolean)
+    .sort();
 
 const serviceplan = (dir: string, keep: number) => planRetention(listBackups({ id: 'd', path: dir }), keep, NOW).sort();
 
@@ -51,13 +53,24 @@ const day = (d: number) => `home-erp-202611${String(d).padStart(2, '0')}T030000Z
 const CASES: Record<string, Fixture[]> = {
   plain: [1, 2, 3, 4, 5].map((d) => ({ name: day(d) })),
   'future, incomplete, damaged, legacy and safety sets': [
-    { name: day(1), rehearsed: true }, { name: day(2) }, { name: day(3), legacy: true }, { name: day(4) },
-    { name: day(5), missing: 'db.dump' }, { name: day(6), missing: 'migrations.txt' }, { name: day(7), damaged: true, rehearsed: true },
-    { name: day(8) }, { name: 'home-erp-20990101T030000Z' }, { name: 'home-erp-prerestore-20261001T030000Z' },
+    { name: day(1), rehearsed: true },
+    { name: day(2) },
+    { name: day(3), legacy: true },
+    { name: day(4) },
+    { name: day(5), missing: 'db.dump' },
+    { name: day(6), missing: 'migrations.txt' },
+    { name: day(7), damaged: true, rehearsed: true },
+    { name: day(8) },
+    { name: 'home-erp-20990101T030000Z' },
+    { name: 'home-erp-prerestore-20261001T030000Z' },
   ],
   empty: [],
   'sets of a database that had lost every user, the newest one rehearsed': [
-    { name: day(1) }, { name: day(2) }, { name: day(3), users: 0 }, { name: day(4), users: 0 }, { name: day(5), users: 0, rehearsed: true },
+    { name: day(1) },
+    { name: day(2) },
+    { name: day(3), users: 0 },
+    { name: day(4), users: 0 },
+    { name: day(5), users: 0, rehearsed: true },
   ],
   'a set made only of empty files': [{ name: day(1) }, { name: day(2) }, { name: day(3), empty: true }, { name: day(4), empty: true }],
 };
@@ -84,11 +97,14 @@ describe('retention: the script and the service agree', () => {
     expect([shellPlan(dir, 2), serviceplan(dir, 2)]).toEqual([[], []]);
   });
 
-  it.each(['', 'x', 'users abc\n', 'households 1\n', 'users 00\n'])('counts that do not show a user (%j) protect the set in both', (counts) => {
-    const dir = build([1, 2, 3].map((d) => ({ name: day(d) })));
-    fs.writeFileSync(path.join(dir, day(1), 'counts.txt'), counts);
-    expect([shellPlan(dir, 2), serviceplan(dir, 2)]).toEqual([[], []]);
-  });
+  it.each(['', 'x', 'users abc\n', 'households 1\n', 'users 00\n'])(
+    'counts that do not show a user (%j) protect the set in both',
+    (counts) => {
+      const dir = build([1, 2, 3].map((d) => ({ name: day(d) })));
+      fs.writeFileSync(path.join(dir, day(1), 'counts.txt'), counts);
+      expect([shellPlan(dir, 2), serviceplan(dir, 2)]).toEqual([[], []]);
+    },
+  );
 
   it('sets made only of empty files never push a good one out', () => {
     expect(shellPlan(build(CASES['a set made only of empty files']!), 2)).toEqual([]);

@@ -11,7 +11,15 @@ function expense(owner: string, cat: string, amount: string, kind = 'EXPENSE'): 
     kind,
     status: 'CLEARED',
     postings: [
-      { accountId: `acc-${owner}`, accountOwnerId: owner, categoryId: null, categoryName: null, amount: `-${amount}`, currency: 'EUR', baseAmount: null },
+      {
+        accountId: `acc-${owner}`,
+        accountOwnerId: owner,
+        categoryId: null,
+        categoryName: null,
+        amount: `-${amount}`,
+        currency: 'EUR',
+        baseAmount: null,
+      },
       { accountId: null, accountOwnerId: null, categoryId: cat, categoryName: cat, amount, currency: 'EUR', baseAmount: null },
     ],
   };
@@ -19,8 +27,21 @@ function expense(owner: string, cat: string, amount: string, kind = 'EXPENSE'): 
 
 /** A transfer without a fee: money between accounts, no category line. */
 function plainTransfer(amount: string, date?: string): ReportTransaction {
-  const line = (accountId: string, value: string) => ({ accountId, accountOwnerId: null, categoryId: null, categoryName: null, amount: value, currency: 'EUR', baseAmount: null });
-  return { ...(date ? { date: new Date(`${date}T10:00:00Z`) } : {}), kind: 'TRANSFER', status: 'CLEARED', postings: [line('a', `-${amount}`), line('b', amount)] };
+  const line = (accountId: string, value: string) => ({
+    accountId,
+    accountOwnerId: null,
+    categoryId: null,
+    categoryName: null,
+    amount: value,
+    currency: 'EUR',
+    baseAmount: null,
+  });
+  return {
+    ...(date ? { date: new Date(`${date}T10:00:00Z`) } : {}),
+    kind: 'TRANSFER',
+    status: 'CLEARED',
+    postings: [line('a', `-${amount}`), line('b', amount)],
+  };
 }
 
 describe('buildConsolidatedReport', () => {
@@ -40,10 +61,7 @@ describe('buildConsolidatedReport', () => {
 
   it('ignores transfers, card payments and cancelled movements', () => {
     const cancelled = { ...expense(ALICE, 'a', '9'), status: 'CANCELLED' };
-    const r = buildConsolidatedReport(
-      [plainTransfer('100'), expense(ALICE, 'a', '50', 'CARD_PAYMENT'), cancelled],
-      'EUR',
-    );
+    const r = buildConsolidatedReport([plainTransfer('100'), expense(ALICE, 'a', '50', 'CARD_PAYMENT'), cancelled], 'EUR');
     expect(r.expenses).toBe('0.000000');
     expect(r.income).toBe('0.000000');
   });
@@ -54,7 +72,15 @@ describe('buildConsolidatedReport', () => {
       status: 'CLEARED',
       postings: [
         { accountId: 'x', accountOwnerId: ALICE, categoryId: null, categoryName: null, amount: '1000', currency: 'EUR', baseAmount: null },
-        { accountId: null, accountOwnerId: null, categoryId: 'pay', categoryName: 'pay', amount: '-1000', currency: 'EUR', baseAmount: null },
+        {
+          accountId: null,
+          accountOwnerId: null,
+          categoryId: 'pay',
+          categoryName: 'pay',
+          amount: '-1000',
+          currency: 'EUR',
+          baseAmount: null,
+        },
       ],
     };
     const r = buildConsolidatedReport([income, expense(BOB, 'a', '200')], 'EUR');
@@ -93,14 +119,22 @@ describe('ReportsService household isolation', () => {
       transaction: { findMany },
       refundLink: { findMany: vi.fn(() => []) },
     };
-    await new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never).monthly('hh-1', new Date('2026-11-10'), { role: 'OWNER', personId: null });
+    await new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never).monthly(
+      'hh-1',
+      new Date('2026-11-10'),
+      { role: 'OWNER', personId: null },
+    );
     const args = findMany.mock.calls[0] as unknown as [{ where: { householdId: string } }];
     expect(args[0].where.householdId).toBe('hh-1');
-    const links = prisma.refundLink.findMany.mock.calls[0] as unknown as [{ where: { householdId: string; credit: { householdId: string }; expense: { householdId: string } } }];
-    expect([links[0].where.householdId, links[0].where.credit.householdId, links[0].where.expense.householdId]).toEqual(['hh-1', 'hh-1', 'hh-1']);
-    expect(prisma.household.findUniqueOrThrow.mock.calls[0]).toEqual([
-      { where: { id: 'hh-1' }, select: { baseCurrency: true } },
+    const links = prisma.refundLink.findMany.mock.calls[0] as unknown as [
+      { where: { householdId: string; credit: { householdId: string }; expense: { householdId: string } } },
+    ];
+    expect([links[0].where.householdId, links[0].where.credit.householdId, links[0].where.expense.householdId]).toEqual([
+      'hh-1',
+      'hh-1',
+      'hh-1',
     ]);
+    expect(prisma.household.findUniqueOrThrow.mock.calls[0]).toEqual([{ where: { id: 'hh-1' }, select: { baseCurrency: true } }]);
   });
 });
 
@@ -109,8 +143,24 @@ describe('buildConsolidatedReport per currency', () => {
     kind,
     status: 'POSTED',
     postings: [
-      { accountId: 'a', accountOwnerId: null, categoryId: null, categoryName: null, amount: kind === 'INCOME' ? amount : `-${amount}`, currency, baseAmount: null },
-      { accountId: null, accountOwnerId: null, categoryId: cat, categoryName: cat, amount: kind === 'INCOME' ? `-${amount}` : amount, currency, baseAmount },
+      {
+        accountId: 'a',
+        accountOwnerId: null,
+        categoryId: null,
+        categoryName: null,
+        amount: kind === 'INCOME' ? amount : `-${amount}`,
+        currency,
+        baseAmount: null,
+      },
+      {
+        accountId: null,
+        accountOwnerId: null,
+        categoryId: cat,
+        categoryName: cat,
+        amount: kind === 'INCOME' ? `-${amount}` : amount,
+        currency,
+        baseAmount,
+      },
     ],
   });
 
@@ -209,7 +259,15 @@ describe('ReportsService with reporting rates', () => {
       {
         forPeriod: () =>
           Promise.resolve([
-            { id: 'r1', fromCurrency: 'BRL', toCurrency: 'EUR', rate: '0.16', referenceDate: new Date('2026-11-05'), source: 'test', createdAt: new Date() },
+            {
+              id: 'r1',
+              fromCurrency: 'BRL',
+              toCurrency: 'EUR',
+              rate: '0.16',
+              referenceDate: new Date('2026-11-05'),
+              source: 'test',
+              createdAt: new Date(),
+            },
           ]),
       } as never,
     );
@@ -241,18 +299,39 @@ describe('ReportsService JSON export', () => {
   it('scopes by household and keeps amounts as exact strings', async () => {
     const findMany = vi.fn(() => rows);
     const service = new ReportsService({ transaction: { findMany } } as unknown as PrismaService, {} as never);
-    const out = await service.exportTransactionsJson('hh-9', new Date('2026-11-01'), new Date('2026-11-30'), {}, { role: 'OWNER', personId: null });
+    const out = await service.exportTransactionsJson(
+      'hh-9',
+      new Date('2026-11-01'),
+      new Date('2026-11-30'),
+      {},
+      { role: 'OWNER', personId: null },
+    );
     const args = findMany.mock.calls[0] as unknown as [{ where: { householdId: string } }];
     expect(args[0].where.householdId).toBe('hh-9');
     expect(out.mode).toBe('ledger');
     expect(out.rows).toEqual([
-      { date: '2026-11-05', kind: 'EXPENSE', status: 'POSTED', description: 'Synthetic groceries', account: 'Main', category: 'Food', amount: '-12.340000', currency: 'EUR' },
+      {
+        date: '2026-11-05',
+        kind: 'EXPENSE',
+        status: 'POSTED',
+        description: 'Synthetic groceries',
+        account: 'Main',
+        category: 'Food',
+        amount: '-12.340000',
+        currency: 'EUR',
+      },
     ]);
   });
 
   it('returns one row per transaction in simple mode', async () => {
     const service = new ReportsService({ transaction: { findMany: vi.fn(() => rows) } } as unknown as PrismaService, {} as never);
-    const out = await service.exportTransactionsJson('hh-9', new Date('2026-11-01'), new Date('2026-11-30'), { mode: 'simple' }, { role: 'OWNER', personId: null });
+    const out = await service.exportTransactionsJson(
+      'hh-9',
+      new Date('2026-11-01'),
+      new Date('2026-11-30'),
+      { mode: 'simple' },
+      { role: 'OWNER', personId: null },
+    );
     expect(out.mode).toBe('simple');
     expect(out.rows).toHaveLength(1);
     expect(out.rows[0]).toMatchObject({ amount: '-12.340000', to_account: '' });
@@ -260,12 +339,25 @@ describe('ReportsService JSON export', () => {
 });
 
 describe('person view of a transfer fee between two holders (FIN-002)', () => {
-  const line = (accountId: string | null, owner: string | null, amount: string, currency = 'EUR', categoryId: string | null = null) =>
-    ({ accountId, accountOwnerId: owner, categoryId, categoryName: categoryId, amount, currency, baseAmount: null });
+  const line = (accountId: string | null, owner: string | null, amount: string, currency = 'EUR', categoryId: string | null = null) => ({
+    accountId,
+    accountOwnerId: owner,
+    categoryId,
+    categoryName: categoryId,
+    amount,
+    currency,
+    baseAmount: null,
+  });
   const fee = [line('a', ALICE, '-5'), line(null, null, '5', 'EUR', 'fees')];
   const sameCurrency = [line('a', ALICE, '-500'), line('b', BOB, '500'), ...fee];
   // Between currencies each one closes on its own through counterpart legs.
-  const crossCurrency = [line('a', ALICE, '-500'), line('b', BOB, '3100', 'BRL'), line('b', BOB, '500'), line('a', ALICE, '-3100', 'BRL'), ...fee];
+  const crossCurrency = [
+    line('a', ALICE, '-500'),
+    line('b', BOB, '3100', 'BRL'),
+    line('b', BOB, '500'),
+    line('a', ALICE, '-3100', 'BRL'),
+    ...fee,
+  ];
 
   it.each([
     ['same currency', sameCurrency],

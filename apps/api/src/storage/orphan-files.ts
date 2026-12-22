@@ -14,16 +14,8 @@ export interface StoredBlob {
 
 const SERVER_KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function selectOrphans(
-  blobs: readonly StoredBlob[],
-  referencedKeys: ReadonlySet<string>,
-  now: Date,
-  graceMs: number,
-): StoredBlob[] {
+export function selectOrphans(blobs: readonly StoredBlob[], referencedKeys: ReadonlySet<string>, now: Date, graceMs: number): StoredBlob[] {
   return blobs.filter(
-    (blob) =>
-      SERVER_KEY.test(blob.key) &&
-      !referencedKeys.has(blob.key) &&
-      now.getTime() - blob.modifiedAt.getTime() >= graceMs,
+    (blob) => SERVER_KEY.test(blob.key) && !referencedKeys.has(blob.key) && now.getTime() - blob.modifiedAt.getTime() >= graceMs,
   );
 }

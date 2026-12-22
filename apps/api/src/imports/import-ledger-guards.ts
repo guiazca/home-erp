@@ -1,8 +1,8 @@
-import { Prisma } from "@prisma/client";
-import { newId } from "../shared/id";
-import type { fileDuplicateRule, StandingCopy } from "./duplicate-rule";
-import { holdsLineOf, standingLines } from "./imported-lines";
-import { ruleContent } from "./import-reading";
+import { Prisma } from '@prisma/client';
+import { newId } from '../shared/id';
+import type { fileDuplicateRule, StandingCopy } from './duplicate-rule';
+import { holdsLineOf, standingLines } from './imported-lines';
+import { ruleContent } from './import-reading';
 
 export type FileRule = ReturnType<typeof fileDuplicateRule>;
 
@@ -33,10 +33,10 @@ export async function countLine(
     data: {
       id: newId(),
       householdId,
-      actorType: "HUMAN",
+      actorType: 'HUMAN',
       actorId,
-      action: "import.line_confirmed",
-      entityType: "ImportBatch",
+      action: 'import.line_confirmed',
+      entityType: 'ImportBatch',
       entityId: batchId,
       reason: `importedRecord=${recordId}`,
     },
@@ -62,7 +62,7 @@ export async function recordedSince(
       amount,
       transaction: {
         householdId,
-        status: { not: "CANCELLED" },
+        status: { not: 'CANCELLED' },
         date: {
           gte: new Date(date.getTime() - 3 * 86_400_000),
           lte: new Date(date.getTime() + 3 * 86_400_000),
@@ -76,21 +76,14 @@ export async function recordedSince(
 }
 
 /** Step 1: one queue per account for what imports write, always taken sorted by id. */
-export async function lockImportQueues(
-  tx: Prisma.TransactionClient,
-  ...accountIds: string[]
-): Promise<void> {
+export async function lockImportQueues(tx: Prisma.TransactionClient, ...accountIds: string[]): Promise<void> {
   for (const accountId of [...new Set(accountIds)].sort()) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`import:${accountId}`}))`;
   }
 }
 
 /** Step 2: the row cancelling a movement takes. */
-export async function lockMovement(
-  tx: Prisma.TransactionClient,
-  householdId: string,
-  transactionId: string,
-): Promise<void> {
+export async function lockMovement(tx: Prisma.TransactionClient, householdId: string, transactionId: string): Promise<void> {
   await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
 }
 
@@ -98,11 +91,7 @@ export async function lockMovement(
  * Step 5, one account only: conflicts with the FOR SHARE the ledger takes for
  * every new movement, and not with the key locks of foreign keys.
  */
-export async function lockAccountRow(
-  tx: Prisma.TransactionClient,
-  householdId: string,
-  accountId: string,
-): Promise<void> {
+export async function lockAccountRow(tx: Prisma.TransactionClient, householdId: string, accountId: string): Promise<void> {
   await tx.$queryRaw`SELECT id FROM financial_accounts WHERE id = ${accountId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
 }
 
@@ -119,22 +108,15 @@ export async function auditDeclaration(
   declarations: { separateMovement?: boolean; notRecordedMovement?: boolean },
   actorId?: string,
 ): Promise<void> {
-  if (
-    !overridden &&
-    !declarations.separateMovement &&
-    !declarations.notRecordedMovement
-  )
-    return;
+  if (!overridden && !declarations.separateMovement && !declarations.notRecordedMovement) return;
   await tx.auditEvent.create({
     data: {
       id: newId(),
       householdId,
-      actorType: "HUMAN",
+      actorType: 'HUMAN',
       actorId,
-      action: overridden
-        ? "import.duplicate_overridden"
-        : "import.duplicate_declared",
-      entityType: "ImportBatch",
+      action: overridden ? 'import.duplicate_overridden' : 'import.duplicate_declared',
+      entityType: 'ImportBatch',
       entityId: batchId,
       reason: `importedRecord=${recordId}`,
     },
@@ -154,23 +136,14 @@ export async function standingCopies(
   accountCurrency: string,
   lines: Array<{ parsedDate: Date | null; externalId: string | null }>,
 ): Promise<StandingCopy[]> {
-  const dates = [
-    ...new Set(
-      lines.flatMap((l) => (l.parsedDate ? [l.parsedDate.getTime()] : [])),
-    ),
-  ].map((t) => new Date(t));
-  const ids = [
-    ...new Set(lines.flatMap((l) => (l.externalId ? [l.externalId] : []))),
-  ];
+  const dates = [...new Set(lines.flatMap((l) => (l.parsedDate ? [l.parsedDate.getTime()] : [])))].map((t) => new Date(t));
+  const ids = [...new Set(lines.flatMap((l) => (l.externalId ? [l.externalId] : [])))];
   const rows = await client.importedRecord.findMany({
     where: {
       batch: { householdId, accountId },
-      AND: [
-        standingLines,
-        { OR: [{ parsedDate: { in: dates } }, { externalId: { in: ids } }] },
-      ],
+      AND: [standingLines, { OR: [{ parsedDate: { in: dates } }, { externalId: { in: ids } }] }],
     },
-    orderBy: [{ batchId: "asc" }, { lineNumber: "asc" }],
+    orderBy: [{ batchId: 'asc' }, { lineNumber: 'asc' }],
   });
   return rows.map((r) => ({
     ...ruleContent(r, accountCurrency),
@@ -190,14 +163,14 @@ export async function recordedNear(
   amount: Prisma.Decimal,
   date: Date,
   since: Date,
-): Promise<"SINCE_PREVIEW" | "BEFORE_PREVIEW" | null> {
+): Promise<'SINCE_PREVIEW' | 'BEFORE_PREVIEW' | null> {
   const rows = await tx.posting.findMany({
     where: {
       accountId,
       amount,
       transaction: {
         householdId,
-        status: { not: "CANCELLED" },
+        status: { not: 'CANCELLED' },
         date: {
           gte: new Date(date.getTime() - 3 * 86_400_000),
           lte: new Date(date.getTime() + 3 * 86_400_000),
@@ -208,9 +181,7 @@ export async function recordedNear(
     select: { transaction: { select: { createdAt: true } } },
   });
   if (rows.length === 0) return null;
-  return rows.some((r) => r.transaction.createdAt > since)
-    ? "SINCE_PREVIEW"
-    : "BEFORE_PREVIEW";
+  return rows.some((r) => r.transaction.createdAt > since) ? 'SINCE_PREVIEW' : 'BEFORE_PREVIEW';
 }
 
 /** The preview's rule, read again under the account lock. */

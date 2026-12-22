@@ -108,8 +108,7 @@ export class PortfoliosService {
     const portfolio = await this.findOne(householdId, id);
     if (portfolio.status !== from) {
       throw new BadRequestException({
-        messageCode:
-          to === 'ARCHIVED' ? 'INVESTMENT_PORTFOLIO_NOT_ACTIVE_FOR_ARCHIVE' : 'INVESTMENT_PORTFOLIO_NOT_ARCHIVED_FOR_REACTIVATE',
+        messageCode: to === 'ARCHIVED' ? 'INVESTMENT_PORTFOLIO_NOT_ACTIVE_FOR_ARCHIVE' : 'INVESTMENT_PORTFOLIO_NOT_ARCHIVED_FOR_REACTIVATE',
       });
     }
     return this.prisma.$transaction(async (tx) => {
@@ -148,7 +147,14 @@ export class PortfoliosService {
     return e;
   }
 
-  private audit(tx: Prisma.TransactionClient, householdId: string, action: string, entityId: string, changedFields: string[], actorId?: string) {
+  private audit(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    action: string,
+    entityId: string,
+    changedFields: string[],
+    actorId?: string,
+  ) {
     return tx.auditEvent.create({
       data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'InvestmentPortfolio', entityId, changedFields },
     });

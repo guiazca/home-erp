@@ -41,9 +41,7 @@ export function RatesPage({ me }: { me: Me }) {
     queryKey: ['exchange-rates'],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      api.get<{ items: ReportingRate[]; nextCursor: string | null }>(
-        pageParam ? `/exchange-rates?cursor=${pageParam}` : '/exchange-rates',
-      ),
+      api.get<{ items: ReportingRate[]; nextCursor: string | null }>(pageParam ? `/exchange-rates?cursor=${pageParam}` : '/exchange-rates'),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const isLoading = ratesQuery.isLoading;
@@ -106,7 +104,14 @@ export function RatesPage({ me }: { me: Me }) {
                 error={rateReading && !rateReading.ok ? rateReading.error : undefined}
               />
               <DateField label={t('form.date')} value={referenceDate} onChange={setDate} required />
-              <TextField label={t('form.source')} value={source} placeholder={t('form.sourcePlaceholder')} onChange={setSource} required minLength={3} />
+              <TextField
+                label={t('form.source')}
+                value={source}
+                placeholder={t('form.sourcePlaceholder')}
+                onChange={setSource}
+                required
+                minLength={3}
+              />
             </div>
             <Button
               type="submit"

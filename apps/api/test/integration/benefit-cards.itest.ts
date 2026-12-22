@@ -112,7 +112,9 @@ describe('issue #24 acceptance cases', () => {
     expect(report.byCurrency).toEqual([]);
     const summary = await dashboard.summary(H.householdId, { role: 'OWNER', personId: null }, NOV);
     expect(summary.month).toMatchObject({ income: '0.000000', expense: '0.000000', byCurrency: [] });
-    expect((await reports.annual(H.householdId, 2026, { role: 'OWNER', personId: null })).months.every((m) => m.income === '0.000000')).toBe(true);
+    expect(
+      (await reports.annual(H.householdId, 2026, { role: 'OWNER', personId: null })).months.every((m) => m.income === '0.000000'),
+    ).toBe(true);
   });
 
   it('3. a mixed purchase of 65 (40 card + 25 bank) counts 65 once', async () => {
@@ -126,9 +128,7 @@ describe('issue #24 acceptance cases', () => {
     expect(await balanceOf(H.householdId, bankId)).toBe('975.000000');
     const report = await monthly(H.householdId);
     expect(report.expenses).toBe('65.000000');
-    expect(report.expensesByCategory).toEqual([
-      expect.objectContaining({ categoryId: H.expenseCategoryId, total: '65.000000' }),
-    ]);
+    expect(report.expensesByCategory).toEqual([expect.objectContaining({ categoryId: H.expenseCategoryId, total: '65.000000' })]);
     expect((await dashboard.summary(H.householdId, { role: 'OWNER', personId: null }, NOV)).month.expense).toBe('65.000000');
     await budgets.setLimit(H.householdId, { month: NOV, categoryId: H.expenseCategoryId, currency: 'EUR', plannedAmount: '200' });
     const status = await budgets.status(H.householdId, NOV, { role: 'OWNER', personId: null });
@@ -231,7 +231,14 @@ describe('what may move a benefit card (enforced by the ledger)', () => {
     const bankId = await bank(H.householdId);
     const otherCard = await card(H.householdId, '50');
     const credit = await cards.create(H.householdId, { name: 'Crédito', currency: 'EUR', closingDay: 20, dueDay: 28 });
-    await transactions.createExpense(H.householdId, { cardId: credit.id, categoryId: H.expenseCategoryId, amount: '10', currency: 'EUR', date: day('2026-11-10'), description: 'x' });
+    await transactions.createExpense(H.householdId, {
+      cardId: credit.id,
+      categoryId: H.expenseCategoryId,
+      amount: '10',
+      currency: 'EUR',
+      date: day('2026-11-10'),
+      description: 'x',
+    });
     const count = () => prisma.transaction.count({ where: { householdId: H.householdId } });
     const before = await count();
     const base = { currency: 'EUR', amount: '10', date: day('2026-11-10'), description: 'x' };
@@ -253,7 +260,14 @@ describe('what may move a benefit card (enforced by the ledger)', () => {
     const id = await card(H.householdId);
     const bankId = await bank(H.householdId);
 
-    await transactions.createTransfer(H.householdId, { fromAccountId: bankId, toAccountId: id, amount: '30', currency: 'EUR', date: day('2026-11-10'), description: 'Carregamento próprio' });
+    await transactions.createTransfer(H.householdId, {
+      fromAccountId: bankId,
+      toAccountId: id,
+      amount: '30',
+      currency: 'EUR',
+      date: day('2026-11-10'),
+      description: 'Carregamento próprio',
+    });
 
     expect(await balanceOf(H.householdId, id)).toBe('30.000000');
     expect((await monthly(H.householdId)).expenses).toBe('0.000000');
@@ -263,7 +277,9 @@ describe('what may move a benefit card (enforced by the ledger)', () => {
     const H = await makeHousehold(prisma, 'BEN-PAYACC');
     const id = await card(H.householdId);
 
-    await expect(cards.create(H.householdId, { name: 'C', currency: 'EUR', closingDay: 20, dueDay: 28, paymentAccountId: id })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      cards.create(H.householdId, { name: 'C', currency: 'EUR', closingDay: 20, dueDay: 28, paymentAccountId: id }),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('is never proposed as one half of a bank transfer', async () => {
@@ -271,7 +287,14 @@ describe('what may move a benefit card (enforced by the ledger)', () => {
     const id = await card(H.householdId, '100');
     const bankId = await bank(H.householdId);
     await buy(H.householdId, id, H.expenseCategoryId, '20');
-    await transactions.createIncome(H.householdId, { accountId: bankId, categoryId: H.incomeCategoryId, amount: '20', currency: 'EUR', date: day('2026-11-10'), description: 'x' });
+    await transactions.createIncome(H.householdId, {
+      accountId: bankId,
+      categoryId: H.incomeCategoryId,
+      amount: '20',
+      currency: 'EUR',
+      date: day('2026-11-10'),
+      description: 'x',
+    });
 
     const found = await pairing.candidates(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-01'), day('2026-11-30'));
 
@@ -311,7 +334,9 @@ describe('reversals', () => {
     const bankId = await bank(H.householdId);
     const p = await buy(H.householdId, id, H.expenseCategoryId, '65', { otherPayment: { accountId: bankId, amount: '25' } });
 
-    await expect(benefits.reverse(H.householdId, id, p.id, { amount: '40.01', date: day('2026-11-12') })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(benefits.reverse(H.householdId, id, p.id, { amount: '40.01', date: day('2026-11-12') })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     await benefits.reverse(H.householdId, id, p.id, { amount: '40', date: day('2026-11-12') });
     expect(await balanceOf(H.householdId, id)).toBe('100.000000');
   });
@@ -360,12 +385,21 @@ describe('reversals', () => {
 describe('card registry, forecast and atomicity', () => {
   it('creates, edits, archives and reactivates with audit; archived cards refuse movements', async () => {
     const H = await makeHousehold(prisma, 'BEN-REG');
-    const id = await card(H.householdId, '10', { issuerName: 'Emissor Fictício', lastFour: '1234', country: 'PT', expectedTopUpAmount: '180', expectedTopUpDay: 5 });
+    const id = await card(H.householdId, '10', {
+      issuerName: 'Emissor Fictício',
+      lastFour: '1234',
+      country: 'PT',
+      expectedTopUpAmount: '180',
+      expectedTopUpDay: 5,
+    });
 
     await benefits.update(H.householdId, id, { name: 'Refeição nova', lastFour: null });
     let [view] = (await benefits.overview(H.householdId, { role: 'OWNER', personId: null }, NOV)).cards;
     expect(view).toMatchObject({
-      name: 'Refeição nova', issuerName: 'Emissor Fictício', lastFour: null, country: 'PT',
+      name: 'Refeição nova',
+      issuerName: 'Emissor Fictício',
+      lastFour: null,
+      country: 'PT',
       expectedTopUp: { amount: '180.000000', day: 5 },
       month: { topUps: '0.000000', topUpDifference: '-180.000000' },
     });
@@ -398,8 +432,12 @@ describe('card registry, forecast and atomicity', () => {
     const brl = await bank(H.householdId, undefined, 'BRL');
     const eur = await bank(H.householdId);
     await expect(benefits.topUp(H.householdId, id, { amount: '0', date: day('2026-11-05') })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(buy(H.householdId, id, H.expenseCategoryId, '10', { otherPayment: { accountId: eur, amount: '10' } })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(buy(H.householdId, id, H.expenseCategoryId, '10', { otherPayment: { accountId: brl, amount: '5' } })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      buy(H.householdId, id, H.expenseCategoryId, '10', { otherPayment: { accountId: eur, amount: '10' } }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      buy(H.householdId, id, H.expenseCategoryId, '10', { otherPayment: { accountId: brl, amount: '5' } }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     await expect(buy(H.householdId, id, H.incomeCategoryId, '10')).rejects.toBeInstanceOf(BadRequestException);
     expect(await balanceOf(H.householdId, id)).toBe('100.000000');
   });
@@ -407,15 +445,21 @@ describe('card registry, forecast and atomicity', () => {
   it('concurrent first top-ups create a single system category', async () => {
     const H = await makeHousehold(prisma, 'BEN-CAT');
     const ids = await Promise.all([card(H.householdId), card(H.householdId)]);
-    await Promise.all(ids.flatMap((id) => [1, 2, 3].map(() => benefits.topUp(H.householdId, id, { amount: '1', date: day('2026-11-05') }))));
+    await Promise.all(
+      ids.flatMap((id) => [1, 2, 3].map(() => benefits.topUp(H.householdId, id, { amount: '1', date: day('2026-11-05') }))),
+    );
     expect(await prisma.category.count({ where: { householdId: H.householdId, name: TOP_UP_CATEGORY } })).toBe(1);
   });
 
   it('is atomic: a forced failure while auditing leaves no transaction or posting', async () => {
     const H = await makeHousehold(prisma, 'BEN-ATOMIC');
     const id = await card(H.householdId, '10');
-    await prisma.$executeRawUnsafe(`CREATE OR REPLACE FUNCTION it_fail_audit() RETURNS trigger AS $$ BEGIN IF NEW."householdId" = '${H.householdId}' THEN RAISE EXCEPTION 'forced failure'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`);
-    await prisma.$executeRawUnsafe(`CREATE TRIGGER it_fail_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION it_fail_audit()`);
+    await prisma.$executeRawUnsafe(
+      `CREATE OR REPLACE FUNCTION it_fail_audit() RETURNS trigger AS $$ BEGIN IF NEW."householdId" = '${H.householdId}' THEN RAISE EXCEPTION 'forced failure'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`,
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE TRIGGER it_fail_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION it_fail_audit()`,
+    );
     try {
       await expect(buy(H.householdId, id, H.expenseCategoryId, '5')).rejects.toThrow();
     } finally {
@@ -461,9 +505,7 @@ describe('issue #288: top-up matches with bank movements (read-only)', () => {
 
     expect(after).toBe(before);
     expect(result.matches[0]!.topUpId).toBe(topUpId);
-    expect(result.matches[0]!.suggestions).toEqual([
-      expect.objectContaining({ kind: 'SAME_LOAD_AS_TRANSFER', daysApart: 1 }),
-    ]);
+    expect(result.matches[0]!.suggestions).toEqual([expect.objectContaining({ kind: 'SAME_LOAD_AS_TRANSFER', daysApart: 1 })]);
   });
 
   it('ignores outflows with a different amount or outside the window', async () => {
@@ -471,10 +513,20 @@ describe('issue #288: top-up matches with bank movements (read-only)', () => {
     const id = await card(H.householdId);
     const bankId = await bank(H.householdId);
     await transactions.createTransfer(H.householdId, {
-      fromAccountId: bankId, toAccountId: id, amount: '170', currency: 'EUR', date: day('2026-12-10'), description: 'Outro valor',
+      fromAccountId: bankId,
+      toAccountId: id,
+      amount: '170',
+      currency: 'EUR',
+      date: day('2026-12-10'),
+      description: 'Outro valor',
     });
     await transactions.createTransfer(H.householdId, {
-      fromAccountId: bankId, toAccountId: id, amount: '180', currency: 'EUR', date: day('2026-11-01'), description: 'Fora da janela',
+      fromAccountId: bankId,
+      toAccountId: id,
+      amount: '180',
+      currency: 'EUR',
+      date: day('2026-11-01'),
+      description: 'Fora da janela',
     });
     await benefits.topUp(H.householdId, id, { amount: '180', date: day('2026-12-10') });
 
@@ -489,7 +541,12 @@ describe('issue #288: top-up matches with bank movements (read-only)', () => {
     const bankB = await bank(B.householdId);
     const cardB = await card(B.householdId);
     await transactions.createTransfer(B.householdId, {
-      fromAccountId: bankB, toAccountId: cardB, amount: '180', currency: 'EUR', date: day('2026-12-10'), description: 'Outra família',
+      fromAccountId: bankB,
+      toAccountId: cardB,
+      amount: '180',
+      currency: 'EUR',
+      date: day('2026-12-10'),
+      description: 'Outra família',
     });
     await benefits.topUp(A.householdId, idA, { amount: '180', date: day('2026-12-10') });
 
@@ -503,7 +560,12 @@ describe('issue #288: confirming or rejecting a bank source (ADR-0017)', () => {
   /** A self-funded transfer and the top-up it produced, both 180 EUR, one day apart. */
   async function selfFunded(h: string, cardId: string, bankId: string, date = '2026-12-10') {
     await transactions.createTransfer(h, {
-      fromAccountId: bankId, toAccountId: cardId, amount: '180', currency: 'EUR', date: day(date), description: 'Carregamento próprio',
+      fromAccountId: bankId,
+      toAccountId: cardId,
+      amount: '180',
+      currency: 'EUR',
+      date: day(date),
+      description: 'Carregamento próprio',
     });
     const { id: topUpId } = await benefits.topUp(h, cardId, { amount: '180', date: day('2026-12-11') });
     const bankTx = await prisma.posting.findFirstOrThrow({
@@ -630,7 +692,12 @@ describe('issue #288: confirming or rejecting a bank source (ADR-0017)', () => {
     // Household B cannot see or decide A's top-up through any of its cards.
     await expect(benefits.topUpMatches(B.householdId, cardB, OWNER)).resolves.toEqual({ cardId: cardB, currency: 'EUR', matches: [] });
     await expect(
-      benefits.decideTopUpLink(B.householdId, cardB, { topUpId, bankTransactionId, decision: 'CONFIRMED' }, { ...OWNER, userId: decider.userId }),
+      benefits.decideTopUpLink(
+        B.householdId,
+        cardB,
+        { topUpId, bankTransactionId, decision: 'CONFIRMED' },
+        { ...OWNER, userId: decider.userId },
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
       benefits.decideTopUpLink(A.householdId, cardB, { topUpId, bankTransactionId, decision: 'CONFIRMED' }, decider),
@@ -647,8 +714,12 @@ describe('issue #288: confirming or rejecting a bank source (ADR-0017)', () => {
     const seenIds = seen.matches.flatMap((m) => m.suggestions.map((s) => s.transactionId));
     expect(seenIds).not.toContain(held.bankTransactionId);
     await expect(
-      benefits.decideTopUpLink(A.householdId, cardA, { topUpId: held.topUpId, bankTransactionId: held.bankTransactionId, decision: 'CONFIRMED' }, { ...hiddenViewer, userId: decider.userId }),
+      benefits.decideTopUpLink(
+        A.householdId,
+        cardA,
+        { topUpId: held.topUpId, bankTransactionId: held.bankTransactionId, decision: 'CONFIRMED' },
+        { ...hiddenViewer, userId: decider.userId },
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
-

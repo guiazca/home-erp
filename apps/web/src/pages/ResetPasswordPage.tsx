@@ -43,8 +43,26 @@ export function ResetPasswordPage({ token }: { token: string }) {
             }}
           >
             {mismatch && <Alert>{t('mismatch')}</Alert>}
-            <TextField label={t('newPassword')} type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={setNew} required hint={t('hint')} error={fieldErrorsOf(reset.error).newPassword} />
-            <TextField label={t('repeat')} type="password" autoComplete="new-password" minLength={12} value={repeat} onChange={setRepeat} required />
+            <TextField
+              label={t('newPassword')}
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              value={newPassword}
+              onChange={setNew}
+              required
+              hint={t('hint')}
+              error={fieldErrorsOf(reset.error).newPassword}
+            />
+            <TextField
+              label={t('repeat')}
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              value={repeat}
+              onChange={setRepeat}
+              required
+            />
           </FormCard>
         )}
       </div>

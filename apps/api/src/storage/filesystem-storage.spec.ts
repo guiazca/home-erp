@@ -1,101 +1,93 @@
-import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createHash, randomUUID } from "node:crypto";
-import { FilesystemStorage } from "./filesystem-storage";
+import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createHash, randomUUID } from 'node:crypto';
+import { FilesystemStorage } from './filesystem-storage';
 
-describe("FilesystemStorage", () => {
+describe('FilesystemStorage', () => {
   let dir: string;
   let storage: FilesystemStorage;
   const household = randomUUID();
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "home-erp-storage-"));
+    dir = await mkdtemp(join(tmpdir(), 'home-erp-storage-'));
     storage = new FilesystemStorage(dir);
   });
   afterEach(() => rm(dir, { recursive: true, force: true }));
 
-  it("stores, reads, checksums and deletes a blob", async () => {
+  it('stores, reads, checksums and deletes a blob', async () => {
     const key = randomUUID();
-    const data = Buffer.from("synthetic;statement");
+    const data = Buffer.from('synthetic;statement');
     await storage.put(household, key, data);
     expect(await storage.exists(household, key)).toBe(true);
     expect((await storage.get(household, key)).equals(data)).toBe(true);
-    expect(await storage.checksum(household, key)).toBe(
-      createHash("sha256").update(data).digest("hex"),
-    );
+    expect(await storage.checksum(household, key)).toBe(createHash('sha256').update(data).digest('hex'));
     await storage.delete(household, key);
     expect(await storage.exists(household, key)).toBe(false);
   });
 
-  it("never overwrites a stored original", async () => {
+  it('never overwrites a stored original', async () => {
     const key = randomUUID();
-    await storage.put(household, key, Buffer.from("a"));
-    await expect(
-      storage.put(household, key, Buffer.from("b")),
-    ).rejects.toThrow();
-    expect((await storage.get(household, key)).toString()).toBe("a");
+    await storage.put(household, key, Buffer.from('a'));
+    await expect(storage.put(household, key, Buffer.from('b'))).rejects.toThrow();
+    expect((await storage.get(household, key)).toString()).toBe('a');
   });
 
-  it("leaves no file behind when the write fails part way", async () => {
+  it('leaves no file behind when the write fails part way', async () => {
     const key = randomUUID();
-    const failure = Object.assign(new Error("no space left on device"), {
-      code: "ENOSPC",
+    const failure = Object.assign(new Error('no space left on device'), {
+      code: 'ENOSPC',
     });
     // A real write that stops after its first chunk, as on a full disk.
     async function* interrupted() {
-      yield Buffer.from("synthetic;statement");
+      yield Buffer.from('synthetic;statement');
       await Promise.reject(failure);
     }
 
-    await expect(
-      storage.put(household, key, interrupted() as unknown as Buffer),
-    ).rejects.toBe(failure);
+    await expect(storage.put(household, key, interrupted() as unknown as Buffer)).rejects.toBe(failure);
     expect(await storage.exists(household, key)).toBe(false);
   });
 
-  it("isolates households: same key under another household is not found", async () => {
+  it('isolates households: same key under another household is not found', async () => {
     const key = randomUUID();
-    await storage.put(household, key, Buffer.from("a"));
+    await storage.put(household, key, Buffer.from('a'));
     expect(await storage.exists(randomUUID(), key)).toBe(false);
   });
 
-  it("rejects keys that are not UUIDs (path traversal)", async () => {
-    await expect(
-      storage.put(household, "../evil", Buffer.from("x")),
-    ).rejects.toThrow();
-    await expect(storage.get("..", randomUUID())).rejects.toThrow();
+  it('rejects keys that are not UUIDs (path traversal)', async () => {
+    await expect(storage.put(household, '../evil', Buffer.from('x'))).rejects.toThrow();
+    await expect(storage.get('..', randomUUID())).rejects.toThrow();
   });
 
-  it("lists the blobs of one household with their modification time", async () => {
+  it('lists the blobs of one household with their modification time', async () => {
     const key = randomUUID();
-    await storage.put(household, key, Buffer.from("x"));
-    await storage.put(randomUUID(), randomUUID(), Buffer.from("other household"));
+    await storage.put(household, key, Buffer.from('x'));
+    await storage.put(randomUUID(), randomUUID(), Buffer.from('other household'));
     const listed = await storage.list(household);
     expect(listed.map((b) => b.key)).toEqual([key]);
     expect(listed[0]!.modifiedAt).toBeInstanceOf(Date);
   });
 
-  it("lists nothing for a household without files", async () => {
+  it('lists nothing for a household without files', async () => {
     expect(await storage.list(randomUUID())).toEqual([]);
   });
 
-  it("lists only keys the system generated, never a file it did not write", async () => {
+  it('lists only keys the system generated, never a file it did not write', async () => {
     // Finder or another tool can leave files in the folder (e.g. .DS_Store on macOS).
     // The collector deletes what the listing returns, so a stray file must not be listed.
     const key = randomUUID();
-    await storage.put(household, key, Buffer.from("x"));
-    await writeFile(join(dir, household, ".DS_Store"), "stray");
+    await storage.put(household, key, Buffer.from('x'));
+    await writeFile(join(dir, household, '.DS_Store'), 'stray');
     expect((await storage.list(household)).map((b) => b.key)).toEqual([key]);
   });
 
-  it("still lists the other blobs when one disappears during the listing", async () => {
+  it('still lists the other blobs when one disappears during the listing', async () => {
     // A dangling link is listed by readdir but cannot be stat'ed: the same failure as a
     // file removed between the two calls. One such file must not abort the whole listing.
     const key = randomUUID();
-    await storage.put(household, key, Buffer.from("x"));
-    await symlink(join(dir, "does-not-exist"), join(dir, household, randomUUID()));
+    await storage.put(household, key, Buffer.from('x'));
+    await symlink(join(dir, 'does-not-exist'), join(dir, household, randomUUID()));
     expect((await storage.list(household)).map((b) => b.key)).toEqual([key]);
   });
 });

@@ -150,5 +150,6 @@ describe('the cursor limits the rows read from the database (PRF-007)', () => {
     queries.length = 0;
     await service.list(h, { role: 'OWNER', personId: null }, { limit: 2, cursor: first.nextCursor! });
     const listQuery = queries.find((q) => /FROM "public"\."transactions"/.test(q) && /ORDER BY/.test(q));
-    expect(listQuery).toMatch(/\bLIMIT\b/);  });
+    expect(listQuery).toMatch(/\bLIMIT\b/);
+  });
 });

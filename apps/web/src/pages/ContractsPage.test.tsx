@@ -9,12 +9,38 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const provider = { id: 'p1', name: 'Telecom Ficticia', serviceType: null, country: null, notes: null, isActive: true, contractCount: 1, billCount: 0 };
+const provider = {
+  id: 'p1',
+  name: 'Telecom Ficticia',
+  serviceType: null,
+  country: null,
+  notes: null,
+  isActive: true,
+  contractCount: 1,
+  billCount: 0,
+};
 const contract = {
-  id: 'c1', name: 'Internet', provider: { id: 'p1', name: 'Telecom Ficticia', serviceType: null }, category: null,
-  priceType: 'FIXED', customerRef: '****9876', contractedAmount: '39.900000', discountAmount: null, toleranceAmount: '0.000000',
-  expectedToday: '39.900000', currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-01-01', endDate: null, lockInUntil: null, noticePeriodDays: null, autoRenew: false, documentUrl: null, promoEndsOn: null,
-  isActive: true, billCount: 0,
+  id: 'c1',
+  name: 'Internet',
+  provider: { id: 'p1', name: 'Telecom Ficticia', serviceType: null },
+  category: null,
+  priceType: 'FIXED',
+  customerRef: '****9876',
+  contractedAmount: '39.900000',
+  discountAmount: null,
+  toleranceAmount: '0.000000',
+  expectedToday: '39.900000',
+  currency: 'EUR',
+  frequency: 'MONTHLY',
+  startDate: '2026-01-01',
+  endDate: null,
+  lockInUntil: null,
+  noticePeriodDays: null,
+  autoRenew: false,
+  documentUrl: null,
+  promoEndsOn: null,
+  isActive: true,
+  billCount: 0,
 };
 const routes = {
   'GET /contracts': { body: [contract] },
@@ -29,11 +55,27 @@ describe('ContractsPage', () => {
     mockApi({
       ...routes,
       'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
-      'GET /transactions?kind=EXPENSE&limit=200': { body: { items: [{ id: 't1', date: '2026-10-20', description: 'Débito', amount: '49.900000', currency: 'EUR' }] } },
+      'GET /transactions?kind=EXPENSE&limit=200': {
+        body: { items: [{ id: 't1', date: '2026-10-20', description: 'Débito', amount: '49.900000', currency: 'EUR' }] },
+      },
       'GET /contracts/c1/debits/t1/audit': {
         body: {
-          currency: 'EUR', contracted: '39.900000', billed: null, debited: '49.900000', status: 'DIVERGENT', notes: [], payments: [], alerts: null,
-          findings: [{ type: 'CONTRACT_MISMATCH', title: 'Valor debitado acima do contratado', explanation: 'Contratado 39.90 EUR, debitado 49.90 EUR: diferença de 10.00 EUR.', delta: '10.000000' }],
+          currency: 'EUR',
+          contracted: '39.900000',
+          billed: null,
+          debited: '49.900000',
+          status: 'DIVERGENT',
+          notes: [],
+          payments: [],
+          alerts: null,
+          findings: [
+            {
+              type: 'CONTRACT_MISMATCH',
+              title: 'Valor debitado acima do contratado',
+              explanation: 'Contratado 39.90 EUR, debitado 49.90 EUR: diferença de 10.00 EUR.',
+              delta: '10.000000',
+            },
+          ],
         },
       },
     });
@@ -92,7 +134,11 @@ describe('ContractsPage', () => {
     fireEvent.click(screen.getByLabelText('Renovação automática'));
     fireEvent.submit(screen.getByLabelText('Nome do contrato').closest('form')!);
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
-    expect(calls.find((c) => c.method === 'PATCH')!.body).toMatchObject({ lockInUntil: '2027-03-31', noticePeriodDays: 30, autoRenew: true });
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toMatchObject({
+      lockInUntil: '2027-03-31',
+      noticePeriodDays: 30,
+      autoRenew: true,
+    });
   });
 
   it('sends a fixed lock-in duration as months, not as a computed date, and the document link', async () => {
@@ -120,7 +166,10 @@ describe('ContractsPage', () => {
   });
 
   it('does not show the stored end of a fixed duration once the start date changes', async () => {
-    mockApi({ ...routes, 'GET /contracts': { body: [{ ...contract, startDate: '2026-01-01', lockInUntil: '2026-12-31', lockInMonths: 12 }] } });
+    mockApi({
+      ...routes,
+      'GET /contracts': { body: [{ ...contract, startDate: '2026-01-01', lockInUntil: '2026-12-31', lockInMonths: 12 }] },
+    });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));

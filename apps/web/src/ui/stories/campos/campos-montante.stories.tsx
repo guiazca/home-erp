@@ -21,19 +21,20 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Campo de montante com rótulo. Lê o texto segundo a regra da moeda (separadores, sinal, casas decimais) e mostra o valor entendido quando há separadores de milhares. O valor fica como o utilizador o escreveu.\n\n**Quando usar.** Qualquer montante num formulário. O texto é lido segundo a moeda e o utilizador vê como o valor foi entendido.\n\n**Quando não usar.** Quantidades que não são dinheiro: use `TextField`.\n\n**Exemplo.**\n\n```tsx\n<MoneyField label=\"Valor\" currency=\"EUR\" value={valor} onChange={setValor} />\n```",
+        component:
+          'Campo de montante com rótulo. Lê o texto segundo a regra da moeda (separadores, sinal, casas decimais) e mostra o valor entendido quando há separadores de milhares. O valor fica como o utilizador o escreveu.\n\n**Quando usar.** Qualquer montante num formulário. O texto é lido segundo a moeda e o utilizador vê como o valor foi entendido.\n\n**Quando não usar.** Quantidades que não são dinheiro: use `TextField`.\n\n**Exemplo.**\n\n```tsx\n<MoneyField label="Valor" currency="EUR" value={valor} onChange={setValor} />\n```',
       },
     },
   },
   argTypes: {
-    label: { description: "Rótulo visível, ligado ao campo." },
-    hint: { description: "Texto de ajuda por baixo do campo." },
-    value: { description: "Texto tal como foi escrito." },
-    onChange: { description: "Recebe o novo texto." },
-    currency: { description: "Código da moeda (ex.: `EUR`), que define a regra de leitura." },
-    signed: { description: "Permite sinal negativo (movimentos)." },
-    prefilled: { description: "Valor guardado de onde veio o texto (ver `readField`)." },
-    placeholder: { description: "Texto de exemplo (omissão: `0,00`)." },
+    label: { description: 'Rótulo visível, ligado ao campo.' },
+    hint: { description: 'Texto de ajuda por baixo do campo.' },
+    value: { description: 'Texto tal como foi escrito.' },
+    onChange: { description: 'Recebe o novo texto.' },
+    currency: { description: 'Código da moeda (ex.: `EUR`), que define a regra de leitura.' },
+    signed: { description: 'Permite sinal negativo (movimentos).' },
+    prefilled: { description: 'Valor guardado de onde veio o texto (ver `readField`).' },
+    placeholder: { description: 'Texto de exemplo (omissão: `0,00`).' },
   },
 } satisfies Meta<typeof MoneyField>;
 

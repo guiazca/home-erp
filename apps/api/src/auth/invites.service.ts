@@ -32,7 +32,6 @@ export interface ClaimedInvite {
  */
 @Injectable()
 export class InvitesService {
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly instance: InstanceService,

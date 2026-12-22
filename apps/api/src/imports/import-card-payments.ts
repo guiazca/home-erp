@@ -1,10 +1,10 @@
-import { BadRequestException } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
-import { newId } from "../shared/id";
-import { CardsService } from "../cards/cards.service";
-import { TransactionsService } from "../transactions/transactions.service";
-import { PrismaService } from "../prisma/prisma.service";
-import { holdsLineOf } from "./imported-lines";
+import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { newId } from '../shared/id';
+import { CardsService } from '../cards/cards.service';
+import { TransactionsService } from '../transactions/transactions.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { holdsLineOf } from './imported-lines';
 import {
   around,
   auditDeclaration,
@@ -13,8 +13,8 @@ import {
   lockImportQueues,
   recordedSince,
   type FileRule,
-} from "./import-ledger-guards";
-import { reason } from "./reason";
+} from './import-ledger-guards';
+import { reason } from './reason';
 
 /** What the card-payment import needs from the rest of the application. */
 export interface CardPaymentPorts {
@@ -41,8 +41,8 @@ export async function cardPaymentsFrom(
       amount,
       transaction: {
         householdId,
-        kind: "CARD_PAYMENT",
-        status: { not: "CANCELLED" },
+        kind: 'CARD_PAYMENT',
+        status: { not: 'CANCELLED' },
         date: around(date),
         NOT: holdsLineOf(accountId),
       },
@@ -86,28 +86,17 @@ export async function importCardPayment(
   acceptsLine: (tx: Prisma.TransactionClient) => Promise<boolean>,
   actorId?: string,
 ): Promise<boolean> {
-  if (
-    !selection.paymentFromAccountId ||
-    (!selection.statementId && !selection.allowExcess)
-  ) {
-    throw new BadRequestException(
-      { messageCode: 'IMPORT_CARD_PAYMENT_SOURCE_REQUIRED' },
-    );
+  if (!selection.paymentFromAccountId || (!selection.statementId && !selection.allowExcess)) {
+    throw new BadRequestException({ messageCode: 'IMPORT_CARD_PAYMENT_SOURCE_REQUIRED' });
   }
-  if (
-    record.parsedCurrency &&
-    record.parsedCurrency.toUpperCase() !== currency.toUpperCase()
-  ) {
+  if (record.parsedCurrency && record.parsedCurrency.toUpperCase() !== currency.toUpperCase()) {
     throw new BadRequestException({ messageCode: 'IMPORT_CARD_LINE_CURRENCY_MISMATCH' });
   }
   const card = await ports.prisma.card.findFirst({
     where: { householdId, accountId },
     select: { id: true },
   });
-  if (!card)
-    throw new BadRequestException(
-      { messageCode: 'IMPORT_CARD_ACCOUNT_WITHOUT_STATEMENTS' },
-    );
+  if (!card) throw new BadRequestException({ messageCode: 'IMPORT_CARD_ACCOUNT_WITHOUT_STATEMENTS' });
 
   // Lower case, as stored: another spelling of the same id would queue elsewhere.
   const fromAccountId = selection.paymentFromAccountId.toLowerCase();
@@ -126,30 +115,13 @@ export async function importCardPayment(
     // The same rule as any other line, before any money moves.
     const repeats = !(await acceptsLine(tx));
     if (repeats && !selection.separateMovement) {
-      throw new BadRequestException(
-        { messageCode: 'IMPORT_CARD_PAYMENT_LINE_IMPORTED' },
-      );
+      throw new BadRequestException({ messageCode: 'IMPORT_CARD_PAYMENT_LINE_IMPORTED' });
     }
-    const existing = await cardPaymentsFrom(
-      tx,
-      householdId,
-      accountId,
-      record.parsedAmount!,
-      record.parsedDate!,
-    );
+    const existing = await cardPaymentsFrom(tx, householdId, accountId, record.parsedAmount!, record.parsedDate!);
     if (existing.length > 0 && !selection.notRecordedMovement) {
-      throw new BadRequestException(
-        { messageCode: 'IMPORT_CARD_PAYMENT_RECORDED' },
-      );
+      throw new BadRequestException({ messageCode: 'IMPORT_CARD_PAYMENT_RECORDED' });
     }
-    const since = await recordedSince(
-      tx,
-      householdId,
-      accountId,
-      record.parsedAmount!,
-      record.parsedDate!,
-      previewedAt,
-    );
+    const since = await recordedSince(tx, householdId, accountId, record.parsedAmount!, record.parsedDate!, previewedAt);
     if (since && !selection.notRecordedMovement)
       throw new BadRequestException({ messageCode: 'IMPORT_CARD_PAYMENT_RECORDED_SINCE_PREVIEW' });
     // The same money may already be in the ledger as an expense of the bank
@@ -160,28 +132,17 @@ export async function importCardPayment(
         amount: record.parsedAmount!.negated(),
         transaction: {
           householdId,
-          kind: "EXPENSE",
-          status: { not: "CANCELLED" },
+          kind: 'EXPENSE',
+          status: { not: 'CANCELLED' },
           date: around(record.parsedDate!),
         },
       },
     });
     if (asExpense > 0 && !selection.notRecordedMovement) {
-      throw new BadRequestException(
-        { messageCode: 'IMPORT_CARD_PAYMENT_EXPENSE_RECORDED' },
-      );
+      throw new BadRequestException({ messageCode: 'IMPORT_CARD_PAYMENT_EXPENSE_RECORDED' });
     }
-    const overridden =
-      repeats || existing.length > 0 || since || asExpense > 0;
-    await auditDeclaration(
-      tx,
-      householdId,
-      batchId,
-      record.id,
-      overridden,
-      selection,
-      actorId,
-    );
+    const overridden = repeats || existing.length > 0 || since || asExpense > 0;
+    await auditDeclaration(tx, householdId, batchId, record.id, overridden, selection, actorId);
     const payment = await ports.transactions.payCardStatementInTx(
       tx,
       householdId,
@@ -195,13 +156,11 @@ export async function importCardPayment(
       },
       actorId,
       {
-        provenance: "NORMALIZED",
+        provenance: 'NORMALIZED',
         importedRecordId: record.id,
         idempotencyKey: `import:${record.id}`,
         // What the person saw in the preview is what gets recorded (TRC-021).
-        ...(record.parsedDescription
-          ? { description: record.parsedDescription }
-          : {}),
+        ...(record.parsedDescription ? { description: record.parsedDescription } : {}),
       },
     );
     await tx.reconciliationMatch.create({
@@ -209,11 +168,11 @@ export async function importCardPayment(
         id: newId(),
         transactionId: payment.id,
         score: 100,
-        state: "MATCHED",
+        state: 'MATCHED',
         scoreDetail: {
-          source: "import",
+          source: 'import',
           importedRecordId: record.id,
-          reason: reason("IMPORT_REASON_CARD_PAYMENT_CONFIRMED"),
+          reason: reason('IMPORT_REASON_CARD_PAYMENT_CONFIRMED'),
         },
         isConfirmed: true,
         confirmedAt: new Date(),

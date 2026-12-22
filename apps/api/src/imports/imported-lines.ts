@@ -15,10 +15,7 @@ export const standingLines = {
 /** Movements that already hold a line of this account's statements. */
 export const holdsLineOf = (accountId: string) =>
   ({
-    OR: [
-      { importedRecord: { is: { batch: { accountId } } } },
-      { importedLinks: { some: { importedRecord: { batch: { accountId } } } } },
-    ],
+    OR: [{ importedRecord: { is: { batch: { accountId } } } }, { importedLinks: { some: { importedRecord: { batch: { accountId } } } } }],
   }) satisfies Prisma.TransactionWhereInput;
 
 /**

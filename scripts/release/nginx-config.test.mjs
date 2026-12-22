@@ -33,15 +33,20 @@ for (const file of ['deploy/mitigations/xff-0.3.0/nginx.conf', 'deploy/mitigatio
       .filter((line) => line && !line.startsWith('#'));
     const text = lines.join('\n');
     assert.match(text, /map \$request_method \$erp_write_client \{\ndefault \$binary_remote_addr;\nGET +"";\nHEAD +"";\nOPTIONS +"";\n\}/);
-    assert.deepEqual(lines.filter((l) => l.startsWith('limit_conn')), [
-      'limit_conn_zone $erp_write_client zone=erp_write:1m;',
-      'limit_conn erp_write 1;',
-      'limit_conn_status 429;',
-    ]);
+    assert.deepEqual(
+      lines.filter((l) => l.startsWith('limit_conn')),
+      ['limit_conn_zone $erp_write_client zone=erp_write:1m;', 'limit_conn erp_write 1;', 'limit_conn_status 429;'],
+    );
     // Said once, and never switched off again further in.
-    assert.deepEqual(lines.filter((l) => l.startsWith('proxy_ignore_client_abort')), ['proxy_ignore_client_abort on;']);
+    assert.deepEqual(
+      lines.filter((l) => l.startsWith('proxy_ignore_client_abort')),
+      ['proxy_ignore_client_abort on;'],
+    );
     // The place is freed after this long without an answer, whatever the API is still doing.
-    assert.deepEqual(lines.filter((l) => l.startsWith('proxy_read_timeout')), ['proxy_read_timeout 300s;']);
+    assert.deepEqual(
+      lines.filter((l) => l.startsWith('proxy_read_timeout')),
+      ['proxy_read_timeout 300s;'],
+    );
     // The 0.3.0 web app reads every answer as JSON.
     assert.ok(lines.includes('error_page 429 = @erp_busy;'));
     assert.ok(!lines.some((l) => l.startsWith('proxy_intercept_errors')));
@@ -52,7 +57,10 @@ for (const file of ['deploy/mitigations/xff-0.3.0/nginx.conf', 'deploy/mitigatio
       depth += (line.match(/\{/g)?.length ?? 0) - (line.match(/\}/g)?.length ?? 0);
     }
     // No location is chosen by anything that looks like the login.
-    assert.deepEqual(lines.filter((l) => l.startsWith('location') && /login|auth|~/.test(l)), []);
+    assert.deepEqual(
+      lines.filter((l) => l.startsWith('location') && /login|auth|~/.test(l)),
+      [],
+    );
   });
 }
 
@@ -84,7 +92,10 @@ for (const file of ['deploy/nginx.conf', 'deploy/mitigations/sec-001-0.3.0/nginx
 test('the 0.3.0 containment is the login mitigation plus that one rule, nothing else', () => {
   const base = directivesOf('deploy/mitigations/xff-0.3.0/nginx.conf');
   const contained = directivesOf('deploy/mitigations/sec-001-0.3.0/nginx.conf');
-  assert.deepEqual(contained.filter((line) => line !== RULE), base);
+  assert.deepEqual(
+    contained.filter((line) => line !== RULE),
+    base,
+  );
 });
 
 // XCR-001: nginx reads its configuration when the container starts, and Compose
@@ -113,7 +124,10 @@ for (const file of ['deploy/mitigations/xff-0.3.0/nginx.conf', 'deploy/mitigatio
     ].join('\n');
     assert.equal(createHash('sha256').update(rule).digest('hex').slice(0, 16), WRITE_RULE.digest, 'the rule changed: raise the version');
     assert.ok(lines.includes(`return 200 "erp-write-rule ${WRITE_RULE.version}\\n";`));
-    assert.match(readFileSync(join(ROOT, 'deploy/mitigations/xff-0.3.0/verify.sh'), 'utf8'), new RegExp(`erp-write-rule ${WRITE_RULE.version}`));
+    assert.match(
+      readFileSync(join(ROOT, 'deploy/mitigations/xff-0.3.0/verify.sh'), 'utf8'),
+      new RegExp(`erp-write-rule ${WRITE_RULE.version}`),
+    );
   });
 }
 

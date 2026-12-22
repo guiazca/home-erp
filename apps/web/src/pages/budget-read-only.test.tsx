@@ -19,22 +19,41 @@ const categories: Category[] = [
 ];
 
 const line: BudgetLineStatus = {
-  categoryId: 'c-groceries', categoryName: 'Supermercado', planned: '200.000000', spent: '150.000000',
-  grossSpent: '150.000000', refunded: '0.000000', available: '50.000000', committed: '0.000000',
-  availableAfterCommitted: '50.000000', usedPercent: '75.00', status: 'OK',
+  categoryId: 'c-groceries',
+  categoryName: 'Supermercado',
+  planned: '200.000000',
+  spent: '150.000000',
+  grossSpent: '150.000000',
+  refunded: '0.000000',
+  available: '50.000000',
+  committed: '0.000000',
+  availableAfterCommitted: '50.000000',
+  usedPercent: '75.00',
+  status: 'OK',
 };
 
 const currency: BudgetCurrencyStatus = {
   currency: 'EUR',
   lines: [line],
   totals: {
-    planned: '200.000000', spent: '150.000000', available: '50.000000', committed: '0.000000', usedPercent: '75.00',
-    status: 'OK', unbudgetedSpend: '0.000000', totalSpent: '150.000000', totalGross: '150.000000', totalRefunded: '0.000000',
+    planned: '200.000000',
+    spent: '150.000000',
+    available: '50.000000',
+    committed: '0.000000',
+    usedPercent: '75.00',
+    status: 'OK',
+    unbudgetedSpend: '0.000000',
+    totalSpent: '150.000000',
+    totalGross: '150.000000',
+    totalRefunded: '0.000000',
   },
 };
 
 const body: BudgetStatus = {
-  exists: true, period: { from: `${MONTH}-01`, to: `${MONTH}-30` }, currencies: ['EUR'], byCurrency: [currency],
+  exists: true,
+  period: { from: `${MONTH}-01`, to: `${MONTH}-30` },
+  currencies: ['EUR'],
+  byCurrency: [currency],
 };
 
 const open = (me: Me) => {

@@ -19,11 +19,24 @@ const card = await make('/cards', { name: 'Cartao', currency: 'EUR', closingDay:
 const benefit = await make('/benefit-cards', { name: 'Refeicao', currency: 'EUR' });
 const provider = await make('/providers', { name: 'Fornecedor' });
 const contract = await make('/contracts', { providerId: provider, name: 'Contrato', currency: 'EUR', startDate: '2026-01-01' });
-const recurring = await make('/recurring', { name: 'Renda', currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-01-01', expectedAmount: '10.00' });
+const recurring = await make('/recurring', {
+  name: 'Renda',
+  currency: 'EUR',
+  frequency: 'MONTHLY',
+  startDate: '2026-01-01',
+  expectedAmount: '10.00',
+});
 const rule = await make('/categorization/rules', { matchType: 'CONTAINS', pattern: 'abc', categoryId: expense });
 const portfolio = await make('/investments/portfolios', { name: 'Carteira' });
 const asset = await make('/investments/assets', { assetClass: 'CDB', name: 'CDB ficticio' });
-const expenseTx = await make('/transactions/expense', { accountId: account, categoryId: expense, amount: '1.00', currency: 'EUR', date: '2026-11-01', description: 'x' });
+const expenseTx = await make('/transactions/expense', {
+  accountId: account,
+  categoryId: expense,
+  amount: '1.00',
+  currency: 'EUR',
+  date: '2026-11-01',
+  description: 'x',
+});
 
 const event = await make('/calendar/events', { title: 'Evento', startDate: '2026-12-01' });
 const person = await make('/people', { displayName: 'Pessoa' });
@@ -31,13 +44,67 @@ const person = await make('/people', { displayName: 'Pessoa' });
 const routes = [
   [`/people/${person}`, ['displayName', 'relationship', 'isActive']],
   ['/profile', ['displayName', 'preferences']],
-  [`/calendar/events/${event}`, ['title', 'startDate', 'kind', 'description', 'frequency', 'endDate', 'amount', 'currency', 'amountIsEstimate', 'personId', 'isCancelled']],
+  [
+    `/calendar/events/${event}`,
+    [
+      'title',
+      'startDate',
+      'kind',
+      'description',
+      'frequency',
+      'endDate',
+      'amount',
+      'currency',
+      'amountIsEstimate',
+      'personId',
+      'isCancelled',
+    ],
+  ],
   [`/accounts/${account}`, ['name', 'notes', 'openingBalance', 'holderPersonId', 'iban', 'institutionId', 'institutionName']],
   [`/cards/${card}`, ['name', 'lastFour', 'creditLimit', 'issuerCountry', 'paymentAccountId', 'institutionId']],
-  [`/benefit-cards/${benefit}`, ['name', 'notes', 'openingBalance', 'issuerName', 'lastFour', 'holderPersonId', 'expectedTopUpAmount', 'expectedTopUpDay']],
-  [`/contracts/${contract}`, ['providerId', 'name', 'customerRef', 'contractedAmount', 'currency', 'frequency', 'startDate', 'priceType', 'categoryId', 'discountAmount', 'toleranceAmount', 'endDate', 'lockInUntil', 'promoEndsOn', 'autoRenew', 'noticePeriodDays', 'isActive', 'notes']],
+  [
+    `/benefit-cards/${benefit}`,
+    ['name', 'notes', 'openingBalance', 'issuerName', 'lastFour', 'holderPersonId', 'expectedTopUpAmount', 'expectedTopUpDay'],
+  ],
+  [
+    `/contracts/${contract}`,
+    [
+      'providerId',
+      'name',
+      'customerRef',
+      'contractedAmount',
+      'currency',
+      'frequency',
+      'startDate',
+      'priceType',
+      'categoryId',
+      'discountAmount',
+      'toleranceAmount',
+      'endDate',
+      'lockInUntil',
+      'promoEndsOn',
+      'autoRenew',
+      'noticePeriodDays',
+      'isActive',
+      'notes',
+    ],
+  ],
   [`/providers/${provider}`, ['name', 'serviceType', 'country', 'notes', 'isActive']],
-  [`/recurring/${recurring}`, ['name', 'categoryId', 'accountId', 'expectedAmount', 'isVariable', 'frequency', 'dayOfMonth', 'toleranceDays', 'variancePercent', 'isActive']],
+  [
+    `/recurring/${recurring}`,
+    [
+      'name',
+      'categoryId',
+      'accountId',
+      'expectedAmount',
+      'isVariable',
+      'frequency',
+      'dayOfMonth',
+      'toleranceDays',
+      'variancePercent',
+      'isActive',
+    ],
+  ],
   [`/categorization/rules/${rule}`, ['name', 'matchType', 'pattern', 'categoryId', 'priority', 'isActive']],
   [`/categories/${expense}`, ['name', 'isArchived']],
   [`/investments/portfolios/${portfolio}`, ['name', 'institutionId']],

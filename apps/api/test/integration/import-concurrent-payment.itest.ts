@@ -48,9 +48,7 @@ async function world(label: string) {
       openingBalanceDate: day('2026-01-01'),
     })
   ).id;
-  const cardId = (
-    await cards.create(H.householdId, { name: 'Cartao', currency: 'EUR', closingDay: 20, dueDay: 28 })
-  ).id;
+  const cardId = (await cards.create(H.householdId, { name: 'Cartao', currency: 'EUR', closingDay: 20, dueDay: 28 })).id;
   const cardAccount = (await prisma.card.findUniqueOrThrow({ where: { id: cardId } })).accountId;
 
   const buy = (amount: string, description: string) =>
@@ -106,9 +104,7 @@ describe('concurrent bank line and card payment (IMP-009)', () => {
 
       // Confirm both simultaneously
       const [bankResult, cardResult] = await Promise.all([
-        imports.confirm(W.householdId, bankBatch.batchId, [
-          { recordId: bankBatch.records[0]!.id, categoryId: W.expenseCategoryId },
-        ]),
+        imports.confirm(W.householdId, bankBatch.batchId, [{ recordId: bankBatch.records[0]!.id, categoryId: W.expenseCategoryId }]),
         imports.confirm(W.householdId, cardBatch.batchId, [W.payLine(cardBatch.records[0]!)]),
       ]);
 

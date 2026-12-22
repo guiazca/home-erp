@@ -2,7 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateExpenseDto, CreateIncomeDto, CreateInstallmentDto, CreateTransferDto, ListTransactionsQuery, PayCardDto } from '../transactions/transactions.controller';
+import {
+  CreateExpenseDto,
+  CreateIncomeDto,
+  CreateInstallmentDto,
+  CreateTransferDto,
+  ListTransactionsQuery,
+  PayCardDto,
+} from '../transactions/transactions.controller';
 import { CreateBillDto } from '../bills/bills.controller';
 import { LinkRefundDto } from '../refunds/refunds.controller';
 import { CreateRecurringDto } from '../recurring/recurring.controller';
@@ -73,7 +80,8 @@ describe('civil dates', () => {
 
 describe('values that failed further in, with a 500', () => {
   it('a first statement month far beyond any date is refused', async () => {
-    for (const value of ['9999-12', '3000-01', '2026-13']) expect([value, await invalid(CreateInstallmentDto, 'firstStatementMonth', value)]).toEqual([value, true]);
+    for (const value of ['9999-12', '3000-01', '2026-13'])
+      expect([value, await invalid(CreateInstallmentDto, 'firstStatementMonth', value)]).toEqual([value, true]);
     expect(await invalid(CreateInstallmentDto, 'firstStatementMonth', '2999-12')).toBe(false);
   });
 
@@ -83,7 +91,8 @@ describe('values that failed further in, with a 500', () => {
   });
 
   it('every refund allocation has to be an object', async () => {
-    for (const value of [[[]], [null], ['x'], [1]]) expect([value, await invalid(LinkRefundDto, 'allocations', value)]).toEqual([value, true]);
+    for (const value of [[[]], [null], ['x'], [1]])
+      expect([value, await invalid(LinkRefundDto, 'allocations', value)]).toEqual([value, true]);
   });
 });
 

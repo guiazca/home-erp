@@ -3,17 +3,7 @@ import { catalogRecord } from './catalog-record';
 import type { InvestmentAssetClass } from './api';
 
 /** Rótulos e quais campos cada classe usa. Só apresentação: a API valida tudo. */
-const ASSET_CLASS_KEYS: InvestmentAssetClass[] = [
-  'TESOURO_DIRETO',
-  'CDB',
-  'LCI',
-  'LCA',
-  'ACAO',
-  'FII',
-  'ETF',
-  'FUNDO',
-  'OUTRO',
-];
+const ASSET_CLASS_KEYS: InvestmentAssetClass[] = ['TESOURO_DIRETO', 'CDB', 'LCI', 'LCA', 'ACAO', 'FII', 'ETF', 'FUNDO', 'OUTRO'];
 
 export const ASSET_CLASS_LABELS: Record<InvestmentAssetClass, string> = catalogRecord(ASSET_CLASS_KEYS, (assetClass) =>
   i18next.t(`classes.${assetClass}`, { ns: 'investments' }),

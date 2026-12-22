@@ -1,19 +1,19 @@
 import { Type } from 'class-transformer';
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, BadRequestException } from '@nestjs/common';
 import {
-  IsBoolean,
-  IsEnum,
-  IsIn,
-  IsInt,
-  IsOptional,
-  Max,
-  Min,
-  IsString,
-  IsUUID,
-  Length,
-  Matches,
-  ValidateIf,
-} from 'class-validator';
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  BadRequestException,
+} from '@nestjs/common';
+import { IsBoolean, IsEnum, IsIn, IsInt, IsOptional, Max, Min, IsString, IsUUID, Length, Matches, ValidateIf } from 'class-validator';
 import { CalendarService, type ManualEventInput } from './calendar.service';
 import { DEFAULT_ALERT_DAYS, SOURCES, STATUSES, type Source, type Status } from './events';
 import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
@@ -74,8 +74,7 @@ export class OccurrenceDto {
   @IsOptional() @ValidateIf(notNull) @IsCivilDate() movedTo?: string | null;
 }
 
-const optionalDate = (value: string | null | undefined) =>
-  value === undefined ? undefined : value === null ? null : parseIso(value);
+const optionalDate = (value: string | null | undefined) => (value === undefined ? undefined : value === null ? null : parseIso(value));
 
 @Controller('calendar')
 export class CalendarController {

@@ -13,10 +13,28 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const card = { id: 'c1', accountId: 'a1', name: 'Visa Fictício', currency: 'EUR', status: 'ACTIVE', creditBalance: '0.000000' } as CardSummary;
+const card = {
+  id: 'c1',
+  accountId: 'a1',
+  name: 'Visa Fictício',
+  currency: 'EUR',
+  status: 'ACTIVE',
+  creditBalance: '0.000000',
+} as CardSummary;
 const line = (over: Partial<PreviewRecord> = {}): PreviewRecord => ({
-  id: 'r1', lineNumber: 2, date: '2026-11-10', amount: '20.000000', currency: 'EUR', description: 'PAGAMENTO', externalId: null,
-  verdict: 'NEW', duplicateReason: null, duplicateOfId: null, errors: [], suggestedCategoryId: null, suggestedCategoryName: null,
+  id: 'r1',
+  lineNumber: 2,
+  date: '2026-11-10',
+  amount: '20.000000',
+  currency: 'EUR',
+  description: 'PAGAMENTO',
+  externalId: null,
+  verdict: 'NEW',
+  duplicateReason: null,
+  duplicateOfId: null,
+  errors: [],
+  suggestedCategoryId: null,
+  suggestedCategoryName: null,
   cardCredit: { suggestion: { kind: 'PAYMENT', reason: { code: 'IMPORT_REASON_CARD_DESCRIPTION_PAYMENT' } }, existingPayment: null },
   ...over,
 });
@@ -30,7 +48,12 @@ describe('positive card lines (C4-A)', () => {
   it('holds the import while a choice is incomplete', () => {
     expect(cardSelection(line(), { kind: 'REFUND' })).toBe('incomplete');
     expect(cardSelection(line(), { kind: 'PAYMENT', fromAccountId: 'b' })).toBe('incomplete');
-    expect(cardSelection(line(), { kind: 'PAYMENT', fromAccountId: 'b', statementId: 's' })).toEqual({ recordId: 'r1', cardLine: 'PAYMENT', paymentFromAccountId: 'b', statementId: 's' });
+    expect(cardSelection(line(), { kind: 'PAYMENT', fromAccountId: 'b', statementId: 's' })).toEqual({
+      recordId: 'r1',
+      cardLine: 'PAYMENT',
+      paymentFromAccountId: 'b',
+      statementId: 's',
+    });
   });
 
   it('links a recorded payment instead of creating another', () => {
@@ -41,7 +64,18 @@ describe('positive card lines (C4-A)', () => {
   it('starts on «ignore» and shows the suggestion only as text', () => {
     mockApi({});
     const onChange = vi.fn<(next: CardChoice) => void>();
-    renderWithClient(<CardLineChoice record={line()} choice={{ kind: '' }} onChange={onChange} cardId="c1" currency="EUR" categories={[]} accounts={[]} locale="pt-PT" />);
+    renderWithClient(
+      <CardLineChoice
+        record={line()}
+        choice={{ kind: '' }}
+        onChange={onChange}
+        cardId="c1"
+        currency="EUR"
+        categories={[]}
+        accounts={[]}
+        locale="pt-PT"
+      />,
+    );
     expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'O que é a linha 2' }).value).toBe('');
     expect(screen.getByText(/Sugestão: pagamento/)).toBeTruthy();
     expect(onChange).not.toHaveBeenCalled();
@@ -50,12 +84,30 @@ describe('positive card lines (C4-A)', () => {
 
 describe('older movements without a statement (C3-B)', () => {
   const movement = {
-    id: 'm1', kind: 'INCOME', date: '2026-10-02', description: 'Crédito antigo', amount: '30.000000', currency: 'EUR',
-    preview: { statementClosingDate: '2026-10-20', createsStatement: true, changes: [{ closingDate: '2026-10-20', before: { total: '0.000000', outstanding: '0.000000', creditCarriedForward: '0.000000' }, after: { total: '-30.000000', outstanding: '0.000000', creditCarriedForward: '30.000000' } }] },
+    id: 'm1',
+    kind: 'INCOME',
+    date: '2026-10-02',
+    description: 'Crédito antigo',
+    amount: '30.000000',
+    currency: 'EUR',
+    preview: {
+      statementClosingDate: '2026-10-20',
+      createsStatement: true,
+      changes: [
+        {
+          closingDate: '2026-10-20',
+          before: { total: '0.000000', outstanding: '0.000000', creditCarriedForward: '0.000000' },
+          after: { total: '-30.000000', outstanding: '0.000000', creditCarriedForward: '30.000000' },
+        },
+      ],
+    },
   };
 
   it('shows before and after, and writes only after confirmation', async () => {
-    const calls = mockApi({ 'GET /cards/c1/unassigned-movements': { body: { items: [movement], nextCursor: null } }, 'POST /cards/c1/unassigned-movements/m1/assign': { status: 201, body: {} } });
+    const calls = mockApi({
+      'GET /cards/c1/unassigned-movements': { body: { items: [movement], nextCursor: null } },
+      'POST /cards/c1/unassigned-movements/m1/assign': { status: 201, body: {} },
+    });
     renderWithClient(<UnassignedMovements card={card} locale="pt-PT" writable />);
     fireEvent.click(await screen.findByRole('button', { name: 'Rever e associar' }));
     const dialog = screen.getByRole('dialog');
@@ -69,7 +121,12 @@ describe('older movements without a statement (C3-B)', () => {
 
 describe('older movements: every page is reachable (DE-12)', () => {
   const one = (id: string, description: string) => ({
-    id, kind: 'EXPENSE', date: '2026-10-02', description, amount: '5.000000', currency: 'EUR',
+    id,
+    kind: 'EXPENSE',
+    date: '2026-10-02',
+    description,
+    amount: '5.000000',
+    currency: 'EUR',
     preview: { statementClosingDate: '2026-10-20', createsStatement: false, changes: [] },
   });
 
@@ -114,8 +171,7 @@ describe('paying a card (C9)', () => {
   const bank = { id: 'b1', name: 'Banco Fictício', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' } as Account;
   const statement = (id: string, closingDate: string, outstanding: string) => ({ id, closingDate, outstanding, currency: 'EUR' });
   const submit = () => fireEvent.submit(screen.getByRole('form', { name: 'Pagar o cartão Visa Fictício' }));
-  const render = () =>
-    renderWithClient(<CardPaymentForm card={card} accounts={[bank]} locale="pt-PT" onDone={() => undefined} />);
+  const render = () => renderWithClient(<CardPaymentForm card={card} accounts={[bank]} locale="pt-PT" onDone={() => undefined} />);
 
   it('proposes the oldest statement owing, accepts a part, and never ticks the excess box', async () => {
     const calls = mockApi({
@@ -138,7 +194,10 @@ describe('paying a card (C9)', () => {
   });
 
   it('with nothing owed, pays in advance without a statement once confirmed', async () => {
-    const calls = mockApi({ 'GET /cards/c1/statements': { body: [] }, 'POST /transactions/card-payment': { status: 201, body: { id: 'p' } } });
+    const calls = mockApi({
+      'GET /cards/c1/statements': { body: [] },
+      'POST /transactions/card-payment': { status: 201, body: { id: 'p' } },
+    });
     render();
     expect(await screen.findByText('Nada em dívida: pagamento antecipado')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Pagar a partir de'), { target: { value: 'b1' } });
@@ -188,7 +247,10 @@ describe('paying a card (C9)', () => {
 
   /** Lets the pending request settle before the screen is read. */
   const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
-  const conflict = { status: 409, body: { title: 'Conflito', detail: 'Já existe uma despesa de 100,00 € nesta conta.', code: 'CARD_PAYMENT_BANK_EXPENSE' } };
+  const conflict = {
+    status: 409,
+    body: { title: 'Conflito', detail: 'Já existe uma despesa de 100,00 € nesta conta.', code: 'CARD_PAYMENT_BANK_EXPENSE' },
+  };
 
   it('a refused bank conflict is presented once, with the amount in the card currency and locale', async () => {
     const calls = mockApi({
@@ -268,7 +330,10 @@ describe('paying a card (C9)', () => {
   it('an imported advance needs the box, and a recorded bank payment is left out by default', () => {
     expect(cardSelection(line(), { kind: 'PAYMENT', fromAccountId: 'b', statementId: ADVANCE })).toBe('incomplete');
     expect(cardSelection(line(), { kind: 'PAYMENT', fromAccountId: 'b', statementId: ADVANCE, allowExcess: true })).toEqual({
-      recordId: 'r1', cardLine: 'PAYMENT', paymentFromAccountId: 'b', allowExcess: true,
+      recordId: 'r1',
+      cardLine: 'PAYMENT',
+      paymentFromAccountId: 'b',
+      allowExcess: true,
     });
     const onChange = vi.fn();
     renderWithClient(<RecordedCardPayment line={3} value="" onChange={onChange} />);
@@ -356,7 +421,9 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
     fireEvent.change(screen.getByLabelText('Compra devolvida (opcional)'), { target: { value: 'p1' } });
     fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-10-01' } });
     // A refund dated 2026-10-01 cannot refer to a purchase dated 2026-10-02: the server answers without it.
-    await waitFor(() => expect(calls.map((c) => c.path)).toContain('/transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01'));
+    await waitFor(() =>
+      expect(calls.map((c) => c.path)).toContain('/transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01'),
+    );
     await waitFor(() => expect(screen.queryByRole('option', { name: /Compra recente/ })).toBeNull());
     expect(screen.getByLabelText<HTMLSelectElement>('Compra devolvida (opcional)').value).toBe('');
     fireEvent.change(screen.getByLabelText('Valor devolvido (EUR)'), { target: { value: '3,00' } });
@@ -374,7 +441,9 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
       'GET /categories/flat': { body: [] },
       [`GET ${base}`]: { body: { items: [purchase('p1', 'Compra recente')], nextCursor: 'p1' } },
       [`GET ${base}&cursor=p1`]: { body: { items: [purchase('p2', 'Compra antiga')], nextCursor: null } },
-      'GET /transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01': { body: { items: [purchase('p9', 'Compra de outubro')], nextCursor: null } },
+      'GET /transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01': {
+        body: { items: [purchase('p9', 'Compra de outubro')], nextCursor: null },
+      },
     });
     renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
     await screen.findByRole('option', { name: /Compra recente/ });
@@ -393,7 +462,9 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
     mockApi({
       'GET /categories/flat': { body: [] },
       [`GET ${base}`]: { body: { items: [], nextCursor: null } },
-      'GET /transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01': { body: { items: [purchase('p9', 'Compra do servidor')], nextCursor: null } },
+      'GET /transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01': {
+        body: { items: [purchase('p9', 'Compra do servidor')], nextCursor: null },
+      },
     });
     renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
     fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-10-01' } });

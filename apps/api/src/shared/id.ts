@@ -13,10 +13,7 @@ export function newId(): string {
 
 /** A posse de um identificador NUNCA é autorização. Ver invariante I2. */
 export function isUuid(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
-  );
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
 /** Shape of a UUID (any version). A cursor without it never reaches Prisma (uuid column). */

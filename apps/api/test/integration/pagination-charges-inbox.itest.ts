@@ -44,9 +44,7 @@ async function dismissedCharges(ruleId: string, count: number) {
 }
 
 /** Percorre todas as páginas e devolve os ids pela ordem recebida. */
-async function walk<T extends { id: string }>(
-  page: (cursor?: string) => Promise<{ items: T[]; nextCursor: string | null }>,
-) {
+async function walk<T extends { id: string }>(page: (cursor?: string) => Promise<{ items: T[]; nextCursor: string | null }>) {
   const seen: string[] = [];
   let cursor: string | undefined;
   for (let guard = 0; guard < 100; guard++) {
@@ -64,7 +62,9 @@ describe('cobranças descartadas de uma regra', () => {
     const rule = await makeRule(H.householdId, 'Internet');
     await dismissedCharges(rule, 130);
 
-    const seen = await walk((cursor) => recurring.listDismissed(H.householdId, rule, { role: 'OWNER', personId: null }, { limit: 50, cursor }));
+    const seen = await walk((cursor) =>
+      recurring.listDismissed(H.householdId, rule, { role: 'OWNER', personId: null }, { limit: 50, cursor }),
+    );
 
     expect(seen).toHaveLength(130);
     expect(new Set(seen).size).toBe(130);
@@ -104,7 +104,12 @@ describe('cobranças descartadas de uma regra', () => {
     expect(aFirst.nextCursor).not.toBeNull();
 
     // B pede a regra dela com um cursor de A: nada, nem posição.
-    const result = await recurring.listDismissed(B.householdId, ruleB, { role: 'OWNER', personId: null }, { limit: 1, cursor: aFirst.nextCursor! });
+    const result = await recurring.listDismissed(
+      B.householdId,
+      ruleB,
+      { role: 'OWNER', personId: null },
+      { limit: 1, cursor: aFirst.nextCursor! },
+    );
     expect(result).toEqual({ items: [], nextCursor: null });
   });
 
@@ -114,7 +119,9 @@ describe('cobranças descartadas de uma regra', () => {
     const ruleA = await makeRule(A.householdId, 'Regra de A');
     await dismissedCharges(ruleA, 2);
 
-    await expect(recurring.listDismissed(B.householdId, ruleA, { role: 'OWNER', personId: null }, { limit: 10 })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(recurring.listDismissed(B.householdId, ruleA, { role: 'OWNER', personId: null }, { limit: 10 })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('um cursor de outra regra da mesma casa não serve', async () => {
@@ -125,7 +132,12 @@ describe('cobranças descartadas de uma regra', () => {
     await dismissedCharges(two, 3);
     const onePage = await recurring.listDismissed(H.householdId, one, { role: 'OWNER', personId: null }, { limit: 1 });
 
-    const result = await recurring.listDismissed(H.householdId, two, { role: 'OWNER', personId: null }, { limit: 10, cursor: onePage.nextCursor! });
+    const result = await recurring.listDismissed(
+      H.householdId,
+      two,
+      { role: 'OWNER', personId: null },
+      { limit: 10, cursor: onePage.nextCursor! },
+    );
     expect(result).toEqual({ items: [], nextCursor: null });
   });
 
@@ -174,7 +186,9 @@ describe('cobranças descartadas de uma regra', () => {
     await dismissedCharges(a, 120);
     await dismissedCharges(b, 120);
 
-    const seen = await walk((cursor) => recurring.listDismissed(H.householdId, a, { role: 'OWNER', personId: null }, { limit: 50, cursor }));
+    const seen = await walk((cursor) =>
+      recurring.listDismissed(H.householdId, a, { role: 'OWNER', personId: null }, { limit: 50, cursor }),
+    );
 
     // Oráculo: ordem por data. A data é única por regra, por isso a ordem por data basta aqui;
     // este teste não exercita o desempate por id.
@@ -210,7 +224,12 @@ describe('cobranças descartadas de uma regra', () => {
     await prisma.expectedCharge.update({ where: { id: cursorId }, data: { status: 'MATCHED' } });
 
     const second = await recurring.listDismissed(H.householdId, rule, { role: 'OWNER', personId: null }, { limit: 5, cursor: cursorId });
-    const third = await recurring.listDismissed(H.householdId, rule, { role: 'OWNER', personId: null }, { limit: 5, cursor: second.nextCursor! });
+    const third = await recurring.listDismissed(
+      H.householdId,
+      rule,
+      { role: 'OWNER', personId: null },
+      { limit: 5, cursor: second.nextCursor! },
+    );
 
     const seen = [...first.items, ...second.items, ...third.items].map((c) => c.id);
     const expected = (
@@ -291,9 +310,7 @@ describe('fila de pendências (inbox)', () => {
     const H = await makeHousehold(prisma, 'DE12STA');
     await openItems(H.householdId, 2, 'RESOLVED');
     await openItems(H.householdId, 2, 'OPEN');
-    const resolved = (
-      await prisma.reviewItem.findMany({ where: { householdId: H.householdId, status: 'RESOLVED' }, select: { id: true } })
-    )
+    const resolved = (await prisma.reviewItem.findMany({ where: { householdId: H.householdId, status: 'RESOLVED' }, select: { id: true } }))
       .map((r) => r.id)
       .sort();
 

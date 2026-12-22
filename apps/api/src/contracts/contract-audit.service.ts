@@ -6,7 +6,17 @@ import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { formatIso } from '../shared/dates';
 import { textOrCode } from '../http/error-catalog';
 import { add, moneyDigits, toDecimal, toMoneyString, moneyText } from '../shared/money';
-import { ACTIVE_ADJUSTMENTS, DEBIT_INCLUDE, activePayments, billStanding, grossAmount, returnedAmount, revokeStaleAdjustments, settlementOf, type DebitRow } from './bill-settlement';
+import {
+  ACTIVE_ADJUSTMENTS,
+  DEBIT_INCLUDE,
+  activePayments,
+  billStanding,
+  grossAmount,
+  returnedAmount,
+  revokeStaleAdjustments,
+  settlementOf,
+  type DebitRow,
+} from './bill-settlement';
 import { PRICE_VERSIONS, toTerms } from './contract-terms';
 import { todayIn } from '../shared/today';
 import { AUTO_RESOLUTION, closeDebitAlerts, isAutoResolution } from './debit-alerts';
@@ -146,7 +156,10 @@ export class ContractAuditService {
         throw new BadRequestException({ messageCode: 'CONTRACT_DEBIT_FULLY_ASSIGNED' });
       }
       if (!toDecimal(value).greaterThan(0) || toDecimal(value).greaterThan(left)) {
-        throw new BadRequestException({ messageCode: 'CONTRACT_AUDIT_AMOUNT_ABOVE_REMAINING', messageParams: { remaining: moneyText(toDecimal(left), bill.currency) } });
+        throw new BadRequestException({
+          messageCode: 'CONTRACT_AUDIT_AMOUNT_ABOVE_REMAINING',
+          messageParams: { remaining: moneyText(toDecimal(left), bill.currency) },
+        });
       }
       await tx.billPayment.create({
         data: { id: newId(), householdId, billId, transactionId, amount: value, createdById: actorId },
@@ -254,11 +267,22 @@ export class ContractAuditService {
           notes: [textOrCode('CONTRACT_AUDIT_CREDIT_NOTE')],
         };
         const closed = record
-          ? await this.record(tx, householdId, credit, { key: `Bill:${billId}`, type: 'Bill', id: billId, billId, label: bill.provider.name, evidence: { billId } })
+          ? await this.record(tx, householdId, credit, {
+              key: `Bill:${billId}`,
+              type: 'Bill',
+              id: billId,
+              billId,
+              label: bill.provider.name,
+              evidence: { billId },
+            })
           : null;
         return { ...credit, billId, contractId: bill.contractId, payments: [], settlement: billStanding(bill, [], []), alerts: closed };
       }
-      const standing = billStanding(bill, bill.payments.map((p) => p.transaction), bill.adjustments);
+      const standing = billStanding(
+        bill,
+        bill.payments.map((p) => p.transaction),
+        bill.adjustments,
+      );
       const decided = toDecimal(standing.reduced).plus(standing.reopened).greaterThan(0);
       const result = auditThreeLevels({
         terms: bill.contract ? toTerms(bill.contract, formatIso(bill.periodEnd)) : null,
@@ -473,7 +497,11 @@ export class ContractAuditService {
     }
 
     const stale = existing.filter(
-      (d) => !current.has((d.evidence as { signature: string }).signature) && d.reviewItem && d.reviewItem.status !== 'RESOLVED' && d.reviewItem.status !== 'DISMISSED',
+      (d) =>
+        !current.has((d.evidence as { signature: string }).signature) &&
+        d.reviewItem &&
+        d.reviewItem.status !== 'RESOLVED' &&
+        d.reviewItem.status !== 'DISMISSED',
     );
     for (const d of stale) {
       // Conditional: never overwrites a decision the user takes at the same moment.

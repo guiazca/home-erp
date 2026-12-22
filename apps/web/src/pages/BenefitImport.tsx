@@ -10,7 +10,16 @@ import { NO_SUGGESTION, notImportedLines, whyNotSent, type ConfirmResponse } fro
 import { BenefitImportConfirmation } from './BenefitImportConfirmation';
 import { BenefitImportDone } from './BenefitImportDone';
 import { BenefitImportFileStep } from './BenefitImportFileStep';
-import { type PreviewRecord, type Preview, type Selection, type Choice, NO_DECLARATION, DEFAULT_MAPPING, guess, headerColumns } from './benefit-import-model';
+import {
+  type PreviewRecord,
+  type Preview,
+  type Selection,
+  type Choice,
+  NO_DECLARATION,
+  DEFAULT_MAPPING,
+  guess,
+  headerColumns,
+} from './benefit-import-model';
 
 /**
  * Importação manual de um extrato CSV para um cartão. O servidor guarda o texto
@@ -18,7 +27,17 @@ import { type PreviewRecord, type Preview, type Selection, type Choice, NO_DECLA
  */
 export { headerColumns } from './benefit-import-model';
 
-export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: BenefitCard; movements: BenefitMovement[]; onClose: () => void }) {
+export function BenefitImport({
+  me,
+  card,
+  movements,
+  onClose,
+}: {
+  me: Me;
+  card: BenefitCard;
+  movements: BenefitMovement[];
+  onClose: () => void;
+}) {
   const { t } = useTranslation('benefits');
   const locale = me.household.locale;
   const queryClient = useQueryClient();
@@ -87,7 +106,12 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
             r.id,
             {
               // Only lines that look new start selected; positive lines wait for a decision.
-              include: !refusalOf(r) && r.verdict === 'NEW' && r.errors.length === 0 && Boolean(r.amount?.startsWith('-')) && Boolean(r.suggestedCategoryId),
+              include:
+                !refusalOf(r) &&
+                r.verdict === 'NEW' &&
+                r.errors.length === 0 &&
+                Boolean(r.amount?.startsWith('-')) &&
+                Boolean(r.suggestedCategoryId),
               categoryId: r.suggestedCategoryId ?? '',
               benefitKind: '',
               reversalOfTransactionId: '',
@@ -129,7 +153,16 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
         }
         return next;
       });
-      for (const key of ['benefit-cards', 'benefit-movements', 'benefit-report', 'dashboard', 'transactions', 'accounts', 'calendar', 'budget']) {
+      for (const key of [
+        'benefit-cards',
+        'benefit-movements',
+        'benefit-report',
+        'dashboard',
+        'transactions',
+        'accounts',
+        'calendar',
+        'budget',
+      ]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
     },
@@ -148,9 +181,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
   const selected = (preview?.records ?? []).filter((r) => choices[r.id]?.include);
   // A ticked line a previous confirmation refused waits for the declaration that answers it.
   const undeclared = selected.filter(
-    (r) =>
-      (refusalOf(r)?.imported && !choices[r.id]!.separateMovement) ||
-      (refusalOf(r)?.recorded && !choices[r.id]!.notRecordedMovement),
+    (r) => (refusalOf(r)?.imported && !choices[r.id]!.separateMovement) || (refusalOf(r)?.recorded && !choices[r.id]!.notRecordedMovement),
   );
 
   const dirty = useIsDirty([file, mapping, preview, choices, refusals, readError]);
@@ -160,15 +191,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
       preview!.records,
       sent,
       confirm.data,
-      (r) =>
-        whyNotSent(
-          r,
-          !r.amount?.startsWith('-')
-            ? t('import.notSentNoKind')
-            : r.suggestedCategoryId
-              ? undefined
-              : NO_SUGGESTION,
-        ),
+      (r) => whyNotSent(r, !r.amount?.startsWith('-') ? t('import.notSentNoKind') : r.suggestedCategoryId ? undefined : NO_SUGGESTION),
       preview!.skippedLines,
     );
     return (

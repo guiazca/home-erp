@@ -25,10 +25,7 @@ export interface DestinationStatus {
  * omissão — um ponto de montagem. Sem isto, um volume em falta faria os
  * backups cair no sistema de ficheiros do contentor, onde se perdem.
  */
-export function checkDestination(
-  dest: Destination,
-  opts: { requireMount: boolean; mountinfo?: string },
-): DestinationStatus {
+export function checkDestination(dest: Destination, opts: { requireMount: boolean; mountinfo?: string }): DestinationStatus {
   const bad = (problem: string): DestinationStatus => ({ id: dest.id, ok: false, problem, freeBytes: null, totalBytes: null });
   let st: fs.Stats;
   try {

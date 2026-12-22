@@ -31,9 +31,7 @@ async function main(): Promise<void> {
     const { token, expiresAt } = await prisma.$transaction((tx) =>
       issueResetToken(tx, { userId: user.id, householdId: user.memberships[0]!.householdId, createdById: null }),
     );
-    process.stdout.write(
-      `Abra, no endereço do Home ERP:\n  /#recuperar=${token}\nVálida até ${expiresAt.toISOString()}, uma única vez.\n`,
-    );
+    process.stdout.write(`Abra, no endereço do Home ERP:\n  /#recuperar=${token}\nVálida até ${expiresAt.toISOString()}, uma única vez.\n`);
   } finally {
     await prisma.$disconnect();
   }

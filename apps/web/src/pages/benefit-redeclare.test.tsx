@@ -33,7 +33,17 @@ const open = () => {
       },
     },
     'POST /imports/b-1/confirm': {
-      body: { imported: 0, skipped: 1, errors: [{ recordId: 'r2', message: 'Possível duplicado de movimento registado: movimento sintético.', reason: { code: 'IMPORT_CARD_PAYMENT_RECORDED' } }] },
+      body: {
+        imported: 0,
+        skipped: 1,
+        errors: [
+          {
+            recordId: 'r2',
+            message: 'Possível duplicado de movimento registado: movimento sintético.',
+            reason: { code: 'IMPORT_CARD_PAYMENT_RECORDED' },
+          },
+        ],
+      },
     },
   });
   const card = { id: 'b1', name: 'Refeição Teste', currency: 'EUR' } as BenefitCard;
@@ -50,9 +60,7 @@ const preview = async () => {
   await screen.findByRole('heading', { name: 'Confirmar importação' });
 };
 const bodies = (calls: FetchCall[]) =>
-  calls
-    .filter((c) => c.path === '/imports/b-1/confirm')
-    .map((c) => (c.body as { selections: Array<Record<string, unknown>> }).selections);
+  calls.filter((c) => c.path === '/imports/b-1/confirm').map((c) => (c.body as { selections: Array<Record<string, unknown>> }).selections);
 const send = async (calls: FetchCall[], times: number) => {
   const button = () => screen.getByRole<HTMLButtonElement>('button', { name: /^Importar 1 linha/ });
   await waitFor(() => expect(button().disabled).toBe(false));

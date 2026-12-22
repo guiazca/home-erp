@@ -1,18 +1,6 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Logger } from '@nestjs/common';
 import { ContractAuditService } from '../contracts/contract-audit.service';
-import {
-  IsBoolean,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-  Matches,
-  Max,
-  Min,
-  ValidateIf,
-} from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, ValidateIf } from 'class-validator';
 import { Type } from 'class-transformer';
 import { TransactionsService } from './transactions.service';
 import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
@@ -94,7 +82,9 @@ export class CardPaymentCandidatesQuery {
 export class CardRefundDto {
   @IsUUID() cardId!: string;
   @IsUUID() categoryId!: string;
-  @Matches(MONEY, { message: 'VALIDATION_AMOUNT_NOT_DECIMAL' }) @Matches(/[1-9]/, { message: 'VALIDATION_AMOUNT_NOT_POSITIVE' }) amount!: string;
+  @Matches(MONEY, { message: 'VALIDATION_AMOUNT_NOT_DECIMAL' })
+  @Matches(/[1-9]/, { message: 'VALIDATION_AMOUNT_NOT_POSITIVE' })
+  amount!: string;
   @IsCivilDate() date!: string;
   @IsString() @Length(1, 200) description!: string;
   @IsOptionalNotNull() @IsUUID() purchaseTransactionId?: string;
@@ -197,64 +187,36 @@ export class TransactionsController {
   }
 
   @Post('expense')
-  async createExpense(
-    @HouseholdId() householdId: string,
-    @Auth() auth: AuthenticatedContext,
-    @Body() dto: CreateExpenseDto,
-  ) {
+  async createExpense(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateExpenseDto) {
     await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
-    return this.transactions.createExpense(
-      householdId,
-      { ...dto, date: new Date(dto.date) },
-      auth.userId,
-    );
+    return this.transactions.createExpense(householdId, { ...dto, date: new Date(dto.date) }, auth.userId);
   }
 
   @Post('income')
-  async createIncome(
-    @HouseholdId() householdId: string,
-    @Auth() auth: AuthenticatedContext,
-    @Body() dto: CreateIncomeDto,
-  ) {
+  async createIncome(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateIncomeDto) {
     await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
-    return this.transactions.createIncome(
-      householdId,
-      { ...dto, date: new Date(dto.date) },
-      auth.userId,
-    );
+    return this.transactions.createIncome(householdId, { ...dto, date: new Date(dto.date) }, auth.userId);
   }
 
   @Post('transfer')
-  async createTransfer(
-    @HouseholdId() householdId: string,
-    @Auth() auth: AuthenticatedContext,
-    @Body() dto: CreateTransferDto,
-  ) {
+  async createTransfer(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateTransferDto) {
     await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
-    return this.transactions.createTransfer(
-      householdId,
-      { ...dto, date: new Date(dto.date) },
-      auth.userId,
-    );
+    return this.transactions.createTransfer(householdId, { ...dto, date: new Date(dto.date) }, auth.userId);
   }
 
   @Post('card-payment')
-  async payCard(
-    @HouseholdId() householdId: string,
-    @Auth() auth: AuthenticatedContext,
-    @Body() dto: PayCardDto,
-  ) {
+  async payCard(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: PayCardDto) {
     await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
-    return this.transactions.payCardStatement(
-      householdId,
-      { ...dto, date: new Date(dto.date) },
-      auth.userId,
-    );
+    return this.transactions.payCardStatement(householdId, { ...dto, date: new Date(dto.date) }, auth.userId);
   }
 
   /** Bank expenses that may already hold a statement payment's debit (shown before paying). */
   @Get('card-payment-candidates')
-  cardPaymentCandidates(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: CardPaymentCandidatesQuery) {
+  cardPaymentCandidates(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Query() query: CardPaymentCandidatesQuery,
+  ) {
     return this.transactions.cardPaymentCandidates(householdId, auth, {
       fromAccountId: query.fromAccountId,
       amount: query.amount,
@@ -267,17 +229,15 @@ export class TransactionsController {
     await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
     const result = await this.transactions.recordCardRefund(householdId, { ...dto, date: new Date(dto.date) }, auth.userId);
     if (dto.purchaseTransactionId) {
-      await this.audit.reauditAfterRefundChange(householdId, [dto.purchaseTransactionId]).catch(logFailure(this.logger, 're-audit after card refund failed'));
+      await this.audit
+        .reauditAfterRefundChange(householdId, [dto.purchaseTransactionId])
+        .catch(logFailure(this.logger, 're-audit after card refund failed'));
     }
     return result;
   }
 
   @Post('installment-purchase')
-  async createInstallment(
-    @HouseholdId() householdId: string,
-    @Auth() auth: AuthenticatedContext,
-    @Body() dto: CreateInstallmentDto,
-  ) {
+  async createInstallment(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateInstallmentDto) {
     await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
     return this.transactions.createInstallmentPurchase(
       householdId,

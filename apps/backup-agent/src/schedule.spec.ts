@@ -28,16 +28,26 @@ describe('nextRun', () => {
 
 describe('validateSchedule', () => {
   it('aceita um agendamento válido', () => {
-    expect(validateSchedule({ kind: 'weekly', hour: 4, minute: 15, weekday: 6 })).toEqual({ kind: 'weekly', hour: 4, minute: 15, weekday: 6 });
+    expect(validateSchedule({ kind: 'weekly', hour: 4, minute: 15, weekday: 6 })).toEqual({
+      kind: 'weekly',
+      hour: 4,
+      minute: 15,
+      weekday: 6,
+    });
   });
   it('completa a hora, o minuto e o dia da semana por omissão', () => {
     expect(validateSchedule({ kind: 'daily', hour: 5 })).toEqual({ kind: 'daily', hour: 5, minute: 0, weekday: 0 });
     expect(validateSchedule({ kind: 'daily' })).toEqual({ kind: 'daily', hour: 3, minute: 0, weekday: 0 });
   });
-  it.each([null, 'x', { kind: 'hourly', hour: 1, minute: 0 }, { kind: 'daily', hour: 24, minute: 0 }, { kind: 'daily', hour: 1, minute: 60 }, { kind: 'daily', hour: 1.5, minute: 0 }, { kind: 'weekly', hour: 1, minute: 0, weekday: 7 }])(
-    'recusa %j',
-    (v) => {
-      expect(() => validateSchedule(v)).toThrow();
-    },
-  );
+  it.each([
+    null,
+    'x',
+    { kind: 'hourly', hour: 1, minute: 0 },
+    { kind: 'daily', hour: 24, minute: 0 },
+    { kind: 'daily', hour: 1, minute: 60 },
+    { kind: 'daily', hour: 1.5, minute: 0 },
+    { kind: 'weekly', hour: 1, minute: 0, weekday: 7 },
+  ])('recusa %j', (v) => {
+    expect(() => validateSchedule(v)).toThrow();
+  });
 });

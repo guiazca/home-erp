@@ -91,6 +91,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Lint
         run: bash scripts/ci-run.sh lint fe
+      - name: Format check
+        run: pnpm format:check
       # Fails on any Portuguese text literal outside packages/i18n (ADR-0036). No
       # exceptions are added for it: a finding is a migration bug to fix, not a reason to exclude.
       - name: Hardcoded text guard

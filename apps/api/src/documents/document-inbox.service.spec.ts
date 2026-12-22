@@ -10,9 +10,12 @@ const H_A = '00000000-0000-4000-8000-00000000000a';
 const H_B = '00000000-0000-4000-8000-00000000000b';
 const USER = '00000000-0000-4000-8000-0000000000u1'.replace('u1', '11');
 const FOREIGN = '00000000-0000-4000-8000-0000000000f0';
-const RAW = 'A:123456789*B:999999990*C:PT*D:FT*E:N*F:20261201*G:FT SINT/1*H:ATSINT-1*I1:PT*I7:100.00*I8:23.00*N:23.00*O:123.00*Q:abcd*R:1234';
+const RAW =
+  'A:123456789*B:999999990*C:PT*D:FT*E:N*F:20261201*G:FT SINT/1*H:ATSINT-1*I1:PT*I7:100.00*I8:23.00*N:23.00*O:123.00*Q:abcd*R:1234';
 
-function fakePrisma(opts: { existing?: { id: string; status: string } | null; ownedCursor?: boolean; raceWinner?: { id: string; status: string } } = {}) {
+function fakePrisma(
+  opts: { existing?: { id: string; status: string } | null; ownedCursor?: boolean; raceWinner?: { id: string; status: string } } = {},
+) {
   const create = vi.fn((_args: unknown) => Promise.resolve({}));
   const audit = vi.fn((_args: unknown) => Promise.resolve({}));
   const findUnique = vi.fn((_args: unknown) => {
@@ -30,7 +33,8 @@ function fakePrisma(opts: { existing?: { id: string; status: string } | null; ow
   return { prisma, create, audit, findUnique, findFirst, findMany };
 }
 
-const service = (prisma: ReturnType<typeof fakePrisma>['prisma']) => new DocumentInboxService(prisma as unknown as PrismaService, {} as unknown as TransactionsService);
+const service = (prisma: ReturnType<typeof fakePrisma>['prisma']) =>
+  new DocumentInboxService(prisma as unknown as PrismaService, {} as unknown as TransactionsService);
 const actor = { userId: USER, actor: 'AI' as const };
 
 describe('DocumentInboxService.submitQr (#231, ADR-0037)', () => {

@@ -9,7 +9,9 @@ const topUp = (overrides: Partial<{ id: string; date: string; amount: string; cu
   ...overrides,
 });
 
-const outflow = (overrides: Partial<{ transactionId: string; date: string; amount: string; currency: string; alreadyLoadsCard: boolean }> = {}) => ({
+const outflow = (
+  overrides: Partial<{ transactionId: string; date: string; amount: string; currency: string; alreadyLoadsCard: boolean }> = {},
+) => ({
   transactionId: 'bank-1',
   date: '2026-12-10',
   amount: '180.00',
@@ -26,9 +28,7 @@ describe('matchTopUps', () => {
 
   it('flags a bank transfer that already loaded the card as a duplicate risk', () => {
     const [result] = matchTopUps([topUp()], [outflow({ alreadyLoadsCard: true })]);
-    expect(result!.suggestions).toEqual([
-      { transactionId: 'bank-1', kind: 'SAME_LOAD_AS_TRANSFER', daysApart: 0 },
-    ]);
+    expect(result!.suggestions).toEqual([{ transactionId: 'bank-1', kind: 'SAME_LOAD_AS_TRANSFER', daysApart: 0 }]);
   });
 
   it('suggests a bank outflow without card link as possible source, never as a link', () => {
@@ -60,10 +60,7 @@ describe('matchTopUps', () => {
   });
 
   it('works across a year boundary', () => {
-    const [result] = matchTopUps(
-      [topUp({ date: '2026-12-31' })],
-      [outflow({ date: '2027-01-02' })],
-    );
+    const [result] = matchTopUps([topUp({ date: '2026-12-31' })], [outflow({ date: '2027-01-02' })]);
     expect(result!.suggestions[0]!.daysApart).toBe(2);
   });
 

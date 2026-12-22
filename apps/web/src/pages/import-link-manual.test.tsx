@@ -65,12 +65,10 @@ const confirmButton = () => screen.getByRole<HTMLButtonElement>('button', { name
 const sent = async (calls: FetchCall[]) => {
   fireEvent.click(confirmButton());
   await waitFor(() => expect(calls.some((c) => c.path === '/imports/b-1/confirm')).toBe(true));
-  return (calls.find((c) => c.path === '/imports/b-1/confirm')!.body as { selections: Array<Record<string, unknown>> })
-    .selections;
+  return (calls.find((c) => c.path === '/imports/b-1/confirm')!.body as { selections: Array<Record<string, unknown>> }).selections;
 };
 
-const pick = (value: string) =>
-  fireEvent.change(screen.getByLabelText('Movimento registado na linha 3'), { target: { value } });
+const pick = (value: string) => fireEvent.change(screen.getByLabelText('Movimento registado na linha 3'), { target: { value } });
 
 describe('statement import: a line can be linked to a manual movement already recorded (#123, DE-11)', () => {
   it('shows the candidate movement with its date, description and amount', async () => {

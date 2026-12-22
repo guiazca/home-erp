@@ -28,7 +28,11 @@ const rows = () => document.querySelectorAll('tbody tr').length;
 
 function providerRoutes(extra: Parameters<typeof mockApi>[0]) {
   return {
-    'GET /providers': { body: [{ id: 'p1', name: 'Luz', serviceType: 'electricity', country: null, notes: null, isActive: true, contractCount: 0, billCount: 25 }] },
+    'GET /providers': {
+      body: [
+        { id: 'p1', name: 'Luz', serviceType: 'electricity', country: null, notes: null, isActive: true, contractCount: 0, billCount: 25 },
+      ],
+    },
     // The 36-bill window, kept for comparison and chart.
     'GET /bills/history/p1': { body: Array.from({ length: 25 }, (_, i) => bill(i + 1)) },
     ...extra,
@@ -83,7 +87,11 @@ describe('bill list paged by cursor (DE-12)', () => {
 
   it('says there are no bills when the provider has none', async () => {
     mockApi({
-      'GET /providers': { body: [{ id: 'p1', name: 'Luz', serviceType: 'electricity', country: null, notes: null, isActive: true, contractCount: 0, billCount: 0 }] },
+      'GET /providers': {
+        body: [
+          { id: 'p1', name: 'Luz', serviceType: 'electricity', country: null, notes: null, isActive: true, contractCount: 0, billCount: 0 },
+        ],
+      },
       'GET /bills/history/p1': { body: [] },
       'GET /bills/list/p1?limit=20': { body: { items: [], nextCursor: null } },
     });
@@ -102,10 +110,27 @@ describe('settlement state in the bill list (review of DE-12)', () => {
       hasSettlement: true,
     });
     const settlement = () => ({
-      billId: 'b001', currency: 'EUR', billTotal: '1.000000', reduced: settled ? '20.000000' : '0.000000', reopened: '0.000000',
-      pending: settled ? '0.000000' : '20.000000', billed: '1.000000', paid: '1.000000', outstanding: '0.000000',
+      billId: 'b001',
+      currency: 'EUR',
+      billTotal: '1.000000',
+      reduced: settled ? '20.000000' : '0.000000',
+      reopened: '0.000000',
+      pending: settled ? '0.000000' : '20.000000',
+      billed: '1.000000',
+      paid: '1.000000',
+      outstanding: '0.000000',
       adjustments: settled
-        ? [{ id: 'a1', kind: 'REDUCTION', amount: '20.000000', note: null, createdAt: '2026-12-01T10:00:00Z', revokedAt: null, revokeReason: null }]
+        ? [
+            {
+              id: 'a1',
+              kind: 'REDUCTION',
+              amount: '20.000000',
+              note: null,
+              createdAt: '2026-12-01T10:00:00Z',
+              revokedAt: null,
+              revokeReason: null,
+            },
+          ]
         : [],
     });
     const calls = mockApi(

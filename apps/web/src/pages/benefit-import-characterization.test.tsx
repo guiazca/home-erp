@@ -37,7 +37,14 @@ const RECORDS = [
     verdict: 'EXACT',
     duplicateReason: { code: 'IMPORT_REASON_IDENTICAL_IMPORTED' },
   }),
-  record({ id: 'r4', lineNumber: 4, amount: '7.000000', description: 'Parecida sintética', verdict: 'PROBABLE', duplicateReason: { code: 'IMPORT_REASON_SAME_AMOUNT_NEARBY' } }),
+  record({
+    id: 'r4',
+    lineNumber: 4,
+    amount: '7.000000',
+    description: 'Parecida sintética',
+    verdict: 'PROBABLE',
+    duplicateReason: { code: 'IMPORT_REASON_SAME_AMOUNT_NEARBY' },
+  }),
 ];
 
 const open = (routes: Record<string, unknown> = {}) => {
@@ -63,9 +70,7 @@ const preview = async () => {
 
 const confirmButton = () => screen.getByRole<HTMLButtonElement>('button', { name: /^Importar \d+ linha/ });
 const confirmBodies = (calls: FetchCall[]) =>
-  calls
-    .filter((c) => c.path === '/imports/b-1/confirm')
-    .map((c) => (c.body as { selections: Array<Record<string, unknown>> }).selections);
+  calls.filter((c) => c.path === '/imports/b-1/confirm').map((c) => (c.body as { selections: Array<Record<string, unknown>> }).selections);
 
 describe('benefit import: the file step', () => {
   it('shows the title, the hint and the mapping fields after a file is chosen', async () => {
@@ -149,7 +154,9 @@ describe('benefit import: a positive line needs its kind, and a reversal its pur
     fireEvent.click(confirmButton());
 
     await waitFor(() => expect(confirmBodies(calls)).toHaveLength(1));
-    expect(confirmBodies(calls)[0]).toContainEqual(expect.objectContaining({ recordId: 'r1', benefitKind: 'REVERSAL', reversalOfTransactionId: 't9' }));
+    expect(confirmBodies(calls)[0]).toContainEqual(
+      expect.objectContaining({ recordId: 'r1', benefitKind: 'REVERSAL', reversalOfTransactionId: 't9' }),
+    );
   });
 });
 

@@ -1,17 +1,6 @@
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import {
-  IsBoolean,
-  IsEnum,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-  Matches,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurringService } from './recurring.service';
 import { UUID_RE } from '../shared/id';
@@ -19,15 +8,7 @@ import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
 // DAILY não é suportado pelo cálculo de vencimentos (cairia num calendário mensal): recusado.
-const FREQUENCIES = [
-  'WEEKLY',
-  'BIWEEKLY',
-  'MONTHLY',
-  'BIMONTHLY',
-  'QUARTERLY',
-  'SEMIANNUAL',
-  'ANNUAL',
-] as const;
+const FREQUENCIES = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'] as const;
 
 export class CreateRecurringDto {
   @IsString() @Length(1, 120) name!: string;
@@ -118,9 +99,7 @@ export class RecurringController {
   @Post(':id/generate')
   async generate(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
     await this.recurring.assertRuleVisible(householdId, id, auth);
-    return this.recurring
-      .generateCharges(householdId, id, 6)
-      .then((created) => ({ created }));
+    return this.recurring.generateCharges(householdId, id, 6).then((created) => ({ created }));
   }
 
   @Post('charges/:chargeId/match')

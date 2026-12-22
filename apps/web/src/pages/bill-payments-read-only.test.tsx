@@ -11,17 +11,39 @@ afterEach(() => {
 });
 
 const settlement = {
-  billId: 'b1', currency: 'EUR', billTotal: '100.000000', reduced: '0.000000', reopened: '0.000000',
-  pending: '50.000000', billed: '100.000000', paid: '100.000000', outstanding: '0.000000',
+  billId: 'b1',
+  currency: 'EUR',
+  billTotal: '100.000000',
+  reduced: '0.000000',
+  reopened: '0.000000',
+  pending: '50.000000',
+  billed: '100.000000',
+  paid: '100.000000',
+  outstanding: '0.000000',
   adjustments: [
-    { id: 'adj1', kind: 'REDUCTION', amount: '10.000000', note: null, createdAt: '2026-11-25T10:00:00.000Z', revokedAt: null, revokeReason: null },
+    {
+      id: 'adj1',
+      kind: 'REDUCTION',
+      amount: '10.000000',
+      note: null,
+      createdAt: '2026-11-25T10:00:00.000Z',
+      revokedAt: null,
+      revokeReason: null,
+    },
   ],
 };
 
 const audit = {
-  currency: 'EUR', contracted: '100.000000', billed: '100.000000', debited: '100.000000', status: 'PARTIALLY_PAID',
-  findings: [], notes: [],
-  payments: [{ transactionId: 't1', date: '2026-11-20', description: 'Débito fictício', amount: '100.000000', accounts: ['Conta Ficticia'] }],
+  currency: 'EUR',
+  contracted: '100.000000',
+  billed: '100.000000',
+  debited: '100.000000',
+  status: 'PARTIALLY_PAID',
+  findings: [],
+  notes: [],
+  payments: [
+    { transactionId: 't1', date: '2026-11-20', description: 'Débito fictício', amount: '100.000000', accounts: ['Conta Ficticia'] },
+  ],
 };
 
 describe('bill settlement for a read-only member (UI-RO-01, #152)', () => {

@@ -78,17 +78,20 @@ export class AuthService {
    * Regista um utilizador e cria o seu household com as categorias por omissão.
    * Tudo numa única transação — ou existe um household utilizável, ou nada.
    */
-  async register(input: {
-    email: string;
-    password: string;
-    displayName: string;
-    householdName?: string;
-    baseCurrency?: string;
-    /** Join the inviting household instead of creating one; works with registration closed. */
-    inviteToken?: string;
-    /** Idioma da instalação (ADR-0048): só no primeiro acesso, quando quem se cadastra é o administrador. */
-    language?: string;
-  }, ipAddress?: string): Promise<{ userId: string; householdId: string }> {
+  async register(
+    input: {
+      email: string;
+      password: string;
+      displayName: string;
+      householdName?: string;
+      baseCurrency?: string;
+      /** Join the inviting household instead of creating one; works with registration closed. */
+      inviteToken?: string;
+      /** Idioma da instalação (ADR-0048): só no primeiro acesso, quando quem se cadastra é o administrador. */
+      language?: string;
+    },
+    ipAddress?: string,
+  ): Promise<{ userId: string; householdId: string }> {
     const email = input.email.trim().toLowerCase();
 
     if (input.password.length < MIN_PASSWORD_LENGTH) {
@@ -113,104 +116,106 @@ export class AuthService {
     const userId = newId();
     let householdId = newId();
 
-    const register = () => this.prisma.$transaction(async (tx) => {
-      // Serializa TODOS os registos: sem isto, dois pedidos simultâneos numa
-      // instância vazia veriam ambos «0 utilizadores» e o administrador da
-      // instância seria decidido por sorte. O lock cai no fim da transação.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('home-erp:register'))`;
+    const register = () =>
+      this.prisma.$transaction(async (tx) => {
+        // Serializa TODOS os registos: sem isto, dois pedidos simultâneos numa
+        // instância vazia veriam ambos «0 utilizadores» e o administrador da
+        // instância seria decidido por sorte. O lock cai no fim da transação.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('home-erp:register'))`;
 
-      const settings = await this.instance.settings(tx);
-      const userCount = await tx.user.count();
-      const firstUser = userCount === 0;
-      if (input.language !== undefined && !firstUser) {
-        throw new BadRequestException({ messageCode: 'INSTANCE_LANGUAGE_ONLY_FIRST_ACCESS' });
-      }
-      // Before the invitation too: one left over in an emptied database would let
-      // its holder in, and registration would then read as open again.
-      if (firstUser && (await this.instance.lostDatabase())) throw new ForbiddenException({ messageCode: 'AUTH_REGISTRATION_DATABASE_LOST' });
-      if (input.inviteToken) {
-        householdId = await this.joinByInvite(tx, { ...input, inviteToken: input.inviteToken }, email, userId, passwordHash);
-        return;
-      }
-      if (!firstUser && !settings.registrationOpen) {
-        throw new ForbiddenException({ messageCode: 'AUTH_REGISTRATION_CLOSED' });
-      }
+        const settings = await this.instance.settings(tx);
+        const userCount = await tx.user.count();
+        const firstUser = userCount === 0;
+        if (input.language !== undefined && !firstUser) {
+          throw new BadRequestException({ messageCode: 'INSTANCE_LANGUAGE_ONLY_FIRST_ACCESS' });
+        }
+        // Before the invitation too: one left over in an emptied database would let
+        // its holder in, and registration would then read as open again.
+        if (firstUser && (await this.instance.lostDatabase()))
+          throw new ForbiddenException({ messageCode: 'AUTH_REGISTRATION_DATABASE_LOST' });
+        if (input.inviteToken) {
+          householdId = await this.joinByInvite(tx, { ...input, inviteToken: input.inviteToken }, email, userId, passwordHash);
+          return;
+        }
+        if (!firstUser && !settings.registrationOpen) {
+          throw new ForbiddenException({ messageCode: 'AUTH_REGISTRATION_CLOSED' });
+        }
 
-      // Numa aplicação familiar o registo é fechado; aqui é seguro ser
-      // explícito. O login continua a não revelar existência de conta.
-      if (await tx.user.findUnique({ where: { email }, select: { id: true } })) {
-        throw new ConflictException({ messageCode: 'AUTH_EMAIL_TAKEN' });
-      }
+        // Numa aplicação familiar o registo é fechado; aqui é seguro ser
+        // explícito. O login continua a não revelar existência de conta.
+        if (await tx.user.findUnique({ where: { email }, select: { id: true } })) {
+          throw new ConflictException({ messageCode: 'AUTH_EMAIL_TAKEN' });
+        }
 
-      await tx.user.create({
-        data: {
-          id: userId,
-          email,
-          passwordHash,
-          displayName: input.displayName,
-          hashVersion: CURRENT_HASH_VERSION,
-        },
-      });
-      // O primeiro utilizador é o administrador da instância (atribuído sob o lock).
-      if (firstUser) {
-        const language = input.language ?? settings.language;
-        await tx.instanceSettings.update({ where: { id: 1 }, data: { adminUserId: userId, language } });
-        chosenLanguage = language;
-      }
-
-      await tx.household.create({
-        data: {
-          id: householdId,
-          name: input.householdName ?? `Casa de ${input.displayName}`,
-          baseCurrency: (input.baseCurrency ?? 'EUR').toUpperCase(),
-        },
-      });
-
-      const personId = newId();
-      await tx.person.create({ data: { id: personId, householdId, displayName: input.displayName } });
-      await tx.householdMembership.create({
-        data: { id: newId(), householdId, userId, role: 'OWNER', personId },
-      });
-
-      // Categorias por omissão, com subcategorias.
-      for (const group of DEFAULT_CATEGORIES) {
-        const parentId = newId();
-        await tx.category.create({
+        await tx.user.create({
           data: {
-            id: parentId,
-            householdId,
-            name: group.name,
-            type: group.type,
-            icon: group.icon,
-            sortOrder: group.sortOrder,
+            id: userId,
+            email,
+            passwordHash,
+            displayName: input.displayName,
+            hashVersion: CURRENT_HASH_VERSION,
           },
         });
-        for (const [index, child] of group.children.entries()) {
+        // O primeiro utilizador é o administrador da instância (atribuído sob o lock).
+        if (firstUser) {
+          const language = input.language ?? settings.language;
+          await tx.instanceSettings.update({ where: { id: 1 }, data: { adminUserId: userId, language } });
+          chosenLanguage = language;
+        }
+
+        await tx.household.create({
+          data: {
+            id: householdId,
+            name: input.householdName ?? `Casa de ${input.displayName}`,
+            baseCurrency: (input.baseCurrency ?? 'EUR').toUpperCase(),
+          },
+        });
+
+        const personId = newId();
+        await tx.person.create({ data: { id: personId, householdId, displayName: input.displayName } });
+        await tx.householdMembership.create({
+          data: { id: newId(), householdId, userId, role: 'OWNER', personId },
+        });
+
+        // Categorias por omissão, com subcategorias.
+        for (const group of DEFAULT_CATEGORIES) {
+          const parentId = newId();
           await tx.category.create({
             data: {
-              id: newId(),
+              id: parentId,
               householdId,
-              parentId,
-              name: child,
+              name: group.name,
               type: group.type,
-              sortOrder: index,
+              icon: group.icon,
+              sortOrder: group.sortOrder,
             },
           });
+          for (const [index, child] of group.children.entries()) {
+            await tx.category.create({
+              data: {
+                id: newId(),
+                householdId,
+                parentId,
+                name: child,
+                type: group.type,
+                sortOrder: index,
+              },
+            });
+          }
         }
-      }
 
-      await tx.auditEvent.create({
-        data: {
-          id: newId(),
-          householdId,
-          actorType: 'HUMAN',
-          actorId: userId,
-          action: 'household.created',
-          entityType: 'Household',
-          entityId: householdId,
-        },
+        await tx.auditEvent.create({
+          data: {
+            id: newId(),
+            householdId,
+            actorType: 'HUMAN',
+            actorId: userId,
+            action: 'household.created',
+            entityType: 'Household',
+            entityId: householdId,
+          },
+        });
       });
-    });
     try {
       await register();
     } catch (error) {
@@ -283,8 +288,7 @@ export class AuthService {
     // Verificação em tempo constante mesmo quando o utilizador não existe,
     // para não revelar existência por diferença de tempo de resposta.
     const hashToVerify =
-      user?.passwordHash ??
-      '$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHRzb21lc2FsdA$0000000000000000000000000000000000000000000';
+      user?.passwordHash ?? '$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHRzb21lc2FsdA$0000000000000000000000000000000000000000000';
 
     const valid = await verifyPassword(hashToVerify, password);
 
@@ -300,8 +304,7 @@ export class AuthService {
     await attempt.succeeded();
 
     // Rehash transparente se os parâmetros mudaram.
-    const rehashed =
-      user.hashVersion !== CURRENT_HASH_VERSION ? await hashPassword(password) : null;
+    const rehashed = user.hashVersion !== CURRENT_HASH_VERSION ? await hashPassword(password) : null;
 
     const { token, tokenHash } = generateSessionToken();
     const sessionId = newId();
@@ -403,9 +406,7 @@ export class AuthService {
   }
 
   /** Membros do household (só nome e papel; nunca emails). Usado para rotular titulares. */
-  async listMembers(
-    householdId: string,
-  ): Promise<{ membershipId: string; personId: string | null; displayName: string; role: string }[]> {
+  async listMembers(householdId: string): Promise<{ membershipId: string; personId: string | null; displayName: string; role: string }[]> {
     const rows = await this.prisma.householdMembership.findMany({
       where: { householdId },
       orderBy: { createdAt: 'asc' },

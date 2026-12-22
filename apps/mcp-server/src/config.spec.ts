@@ -24,7 +24,11 @@ describe('loadConfig', () => {
       MCP_ALLOWED_ORIGINS: 'https://a.example, https://b.example ',
       MCP_PORT: '4444',
     });
-    expect(config).toMatchObject({ apiUrl: 'http://127.0.0.1:4000/api/v1', port: 4444, allowedOrigins: ['https://a.example', 'https://b.example'] });
+    expect(config).toMatchObject({
+      apiUrl: 'http://127.0.0.1:4000/api/v1',
+      port: 4444,
+      allowedOrigins: ['https://a.example', 'https://b.example'],
+    });
   });
 
   it('refuses a port that is not a number between 1 and 65535', () => {

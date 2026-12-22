@@ -11,9 +11,18 @@ afterEach(cleanup);
 describe('installment label on the transactions list', () => {
   it('shows the installment number once, in the description', async () => {
     const row = {
-      id: 'i1', kind: 'EXPENSE', status: 'CLEARED', description: 'Cadeira ficticia (3/3)', date: '2026-12-10', merchant: null,
-      category: null, accounts: [{ id: 'a', name: 'Banco', kind: 'ASSET', amount: '-1.000000' }], amount: '200.000000',
-      currency: 'EUR', refundLinked: '0.000000', reversalOfId: null,
+      id: 'i1',
+      kind: 'EXPENSE',
+      status: 'CLEARED',
+      description: 'Cadeira ficticia (3/3)',
+      date: '2026-12-10',
+      merchant: null,
+      category: null,
+      accounts: [{ id: 'a', name: 'Banco', kind: 'ASSET', amount: '-1.000000' }],
+      amount: '200.000000',
+      currency: 'EUR',
+      refundLinked: '0.000000',
+      reversalOfId: null,
       installment: { sequence: 3, total: 3, planDescription: 'Cadeira ficticia' },
     };
     mockApi({

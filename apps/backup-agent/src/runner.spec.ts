@@ -16,7 +16,9 @@ const env = (extra: Record<string, string> = {}): NodeJS.ProcessEnv => ({ PATH: 
 
 describe('runner: execução de scripts', () => {
   it('devolve o código, as linhas por ordem e a última linha RESULT', async () => {
-    const dir = scriptsDir({ 'backup.sh': 'echo primeira\necho "RESULT name=antigo bytes=1"\necho segunda\necho "RESULT name=home-erp-20261122T030000Z bytes=99"' });
+    const dir = scriptsDir({
+      'backup.sh': 'echo primeira\necho "RESULT name=antigo bytes=1"\necho segunda\necho "RESULT name=home-erp-20261122T030000Z bytes=99"',
+    });
     const lines: string[] = [];
     const r = await makeRunner(dir)('backup.sh', ['--prune'], env(), (l) => lines.push(l), 5_000);
     expect(r.code).toBe(0);
@@ -46,10 +48,10 @@ describe('runner: execução de scripts', () => {
     expect(lines).toEqual(['antes', 'ERRO final sem quebra']);
   });
 
-  it("RESULT aceita valores com \"=\" (só o primeiro separa a chave)", async () => {
-    const dir = scriptsDir({ "backup.sh": "echo \"RESULT name=a note=x=y\"" });
-    const r = await makeRunner(dir)("backup.sh", [], env(), () => {}, 5_000);
-    expect(r.result).toEqual({ name: "a", note: "x=y" });
+  it('RESULT aceita valores com "=" (só o primeiro separa a chave)', async () => {
+    const dir = scriptsDir({ 'backup.sh': 'echo "RESULT name=a note=x=y"' });
+    const r = await makeRunner(dir)('backup.sh', [], env(), () => {}, 5_000);
+    expect(r.result).toEqual({ name: 'a', note: 'x=y' });
   });
 
   it('a saída de erro também chega ao registo, e um RESULT malformado não parte o resto', async () => {
@@ -109,7 +111,14 @@ describe('ambiente dos scripts', () => {
 
   it('leva a ligação à base, o diretório de estado e as extras, e nunca o token do serviço', () => {
     const e = scriptEnv(cfg, { BACKUP_DIR: '/destino', KEEP_LAST: '14' });
-    expect(e).toMatchObject({ PGHOST: 'db', PGUSER: 'u', FILES_DIR: '/ficheiros', OPERATION_LOCK: '/estado/operation.lock', BACKUP_DIR: '/destino', KEEP_LAST: '14' });
+    expect(e).toMatchObject({
+      PGHOST: 'db',
+      PGUSER: 'u',
+      FILES_DIR: '/ficheiros',
+      OPERATION_LOCK: '/estado/operation.lock',
+      BACKUP_DIR: '/destino',
+      KEEP_LAST: '14',
+    });
     expect(JSON.stringify(e)).not.toContain(cfg.token);
   });
 });

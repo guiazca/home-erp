@@ -115,9 +115,30 @@ function buildServer(erp: ErpClient, token: string, audit: HandlerOptions['audit
           audit({ ts: now(), event: 'mcp.tool', outcome: 'ok', tool: tool.name, argumentNames, rows, durationMs: Date.now() - started });
           return { content: [{ type: 'text' as const, text: JSON.stringify(data) }] };
         } catch (error) {
-          const reason = error instanceof ErpAccessError ? 'access' : error instanceof ErpRejectedError ? 'rejected' : error instanceof ErpBadRequestError ? 'bad-request' : error instanceof ErpUnavailableError ? 'unavailable' : 'internal';
-          audit({ ts: now(), event: 'mcp.tool', outcome: 'error', tool: tool.name, reason, argumentNames, durationMs: Date.now() - started });
-          const known = error instanceof ErpAccessError || error instanceof ErpRejectedError || error instanceof ErpBadRequestError || error instanceof ErpUnavailableError;
+          const reason =
+            error instanceof ErpAccessError
+              ? 'access'
+              : error instanceof ErpRejectedError
+                ? 'rejected'
+                : error instanceof ErpBadRequestError
+                  ? 'bad-request'
+                  : error instanceof ErpUnavailableError
+                    ? 'unavailable'
+                    : 'internal';
+          audit({
+            ts: now(),
+            event: 'mcp.tool',
+            outcome: 'error',
+            tool: tool.name,
+            reason,
+            argumentNames,
+            durationMs: Date.now() - started,
+          });
+          const known =
+            error instanceof ErpAccessError ||
+            error instanceof ErpRejectedError ||
+            error instanceof ErpBadRequestError ||
+            error instanceof ErpUnavailableError;
           const message = known ? error.message : GENERIC_FAILURE;
           return { isError: true, content: [{ type: 'text' as const, text: message }] };
         }

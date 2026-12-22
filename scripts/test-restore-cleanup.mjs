@@ -47,7 +47,9 @@ let anonymousSentinel = null;
 const foreignNames = [];
 
 const fromLib = (name) =>
-  execFileSync('bash', ['-c', `source "$1"; printf '%s' "$${name}"`, 'bash', path.join(ROOT, 'deploy/scripts/lib.sh')], { encoding: 'utf8' });
+  execFileSync('bash', ['-c', `source "$1"; printf '%s' "$${name}"`, 'bash', path.join(ROOT, 'deploy/scripts/lib.sh')], {
+    encoding: 'utf8',
+  });
 
 function waitForTcp() {
   for (let i = 0; i < 300; i++) {
@@ -58,27 +60,52 @@ function waitForTcp() {
 }
 
 function buildSet() {
-  docker('run', '-d', '--name', PG, '--tmpfs', '/var/lib/postgresql/data', '-p', '127.0.0.1::5432',
-    '-e', `POSTGRES_PASSWORD=${PASSWORD}`, '-e', 'POSTGRES_DB=homeerp', IMAGE);
+  docker(
+    'run',
+    '-d',
+    '--name',
+    PG,
+    '--tmpfs',
+    '/var/lib/postgresql/data',
+    '-p',
+    '127.0.0.1::5432',
+    '-e',
+    `POSTGRES_PASSWORD=${PASSWORD}`,
+    '-e',
+    'POSTGRES_DB=homeerp',
+    IMAGE,
+  );
   waitForTcp();
   const port = docker('port', PG, '5432/tcp').split('\n')[0].split(':').pop();
   execFileSync('pnpm', ['--filter', '@home-erp/api', 'exec', 'prisma', 'migrate', 'deploy'], {
-    cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'],
+    cwd: ROOT,
+    stdio: ['ignore', 'ignore', 'inherit'],
     env: { ...process.env, DATABASE_URL: `postgresql://postgres:${PASSWORD}@127.0.0.1:${port}/homeerp?schema=public` },
   });
-  const psql = (query) => docker('exec', PG, 'psql', '-X', '-U', 'postgres', '-d', 'homeerp', '-At', '-F', ' ', '-v', 'ON_ERROR_STOP=1', '-c', query);
+  const psql = (query) =>
+    docker('exec', PG, 'psql', '-X', '-U', 'postgres', '-d', 'homeerp', '-At', '-F', ' ', '-v', 'ON_ERROR_STOP=1', '-c', query);
   fs.mkdirSync(set);
-  fs.writeFileSync(path.join(set, 'db.dump'),
-    execFileSync('docker', ['exec', PG, 'pg_dump', '-U', 'postgres', '-d', 'homeerp', '-Fc', '--no-owner'], { maxBuffer: 64 * 1024 * 1024 }));
+  fs.writeFileSync(
+    path.join(set, 'db.dump'),
+    execFileSync('docker', ['exec', PG, 'pg_dump', '-U', 'postgres', '-d', 'homeerp', '-Fc', '--no-owner'], {
+      maxBuffer: 64 * 1024 * 1024,
+    }),
+  );
   fs.writeFileSync(path.join(set, 'counts.txt'), `${psql(fromLib('COUNT_SQL'))}\n`);
   fs.writeFileSync(path.join(set, 'migrations.txt'), `${psql(fromLib('MIG_SQL'))}\n`);
   // An empty files archive, written by the same GNU tar the product uses.
-  fs.writeFileSync(path.join(set, 'files.tar.gz'),
-    execFileSync('docker', ['exec', PG, 'bash', '-c', 'mkdir -p /tmp/empty && tar czf - -C /tmp/empty .']));
+  fs.writeFileSync(
+    path.join(set, 'files.tar.gz'),
+    execFileSync('docker', ['exec', PG, 'bash', '-c', 'mkdir -p /tmp/empty && tar czf - -C /tmp/empty .']),
+  );
   // INFO.txt first: the manifest has to cover it (meta=2 sets, RV-04).
   fs.writeFileSync(path.join(set, 'INFO.txt'), 'created_utc=20260101T000000Z app_version=0.4.0 kind=regular meta=2\n');
-  const sums = ['db.dump', 'files.tar.gz', 'counts.txt', 'migrations.txt', 'INFO.txt']
-    .map((f) => `${createHash('sha256').update(fs.readFileSync(path.join(set, f))).digest('hex')}  ${f}`);
+  const sums = ['db.dump', 'files.tar.gz', 'counts.txt', 'migrations.txt', 'INFO.txt'].map(
+    (f) =>
+      `${createHash('sha256')
+        .update(fs.readFileSync(path.join(set, f)))
+        .digest('hex')}  ${f}`,
+  );
   fs.writeFileSync(path.join(set, 'SHA256SUMS'), `${sums.join('\n')}\n`);
   docker('rm', '-f', '-v', PG);
 }
@@ -113,7 +140,11 @@ function rehearse({ terminate = false, onStart } = {}) {
         if (mounts.status !== 0) continue;
         own.containers.add(name);
         // Anonymous volumes only: a named volume is never something to remove.
-        for (const v of mounts.stdout.trim().split(/\s+/).filter((m) => /^[0-9a-f]{64}$/.test(m))) own.volumes.add(v);
+        for (const v of mounts.stdout
+          .trim()
+          .split(/\s+/)
+          .filter((m) => /^[0-9a-f]{64}$/.test(m)))
+          own.volumes.add(v);
         if (terminate && !own.terminated) {
           own.terminated = true;
           process.kill(-child.pid, 'SIGTERM');
@@ -167,7 +198,10 @@ async function scenarios() {
   const sumsFile = path.join(set, 'SHA256SUMS');
   const originalSums = fs.readFileSync(sumsFile);
   fs.writeFileSync(counts, 'users 999\n');
-  fs.writeFileSync(sumsFile, originalSums.toString().replace(/^\S+(  counts\.txt)$/m, `${createHash('sha256').update('users 999\n').digest('hex')}$1`));
+  fs.writeFileSync(
+    sumsFile,
+    originalSums.toString().replace(/^\S+(  counts\.txt)$/m, `${createHash('sha256').update('users 999\n').digest('hex')}$1`),
+  );
   before = snapshot();
   const bad = await rehearse();
   check('the rehearsal fails on different counts', true, bad.code !== 0 && /contagens diferentes/.test(bad.output));
@@ -197,7 +231,7 @@ async function scenarios() {
       foreignNames.push(foreign);
     },
   });
-  check("the other container survives", true, containers().includes(foreign));
+  check('the other container survives', true, containers().includes(foreign));
   check("the other container's data volume survives", true, volumes().includes(foreignVolume));
   check('the rehearsal still succeeds', 0, clash.code);
   if (foreign) quiet('rm', '-f', '-v', foreign);
@@ -210,7 +244,10 @@ async function scenarios() {
     onStart: () => {
       foreignNames.push(other);
       docker('volume', 'create', otherVolume);
-      setTimeout(() => docker('create', '--name', other, '--network', 'none', '-v', `${otherVolume}:/keep`, '-e', 'POSTGRES_PASSWORD=x', IMAGE), 300);
+      setTimeout(
+        () => docker('create', '--name', other, '--network', 'none', '-v', `${otherVolume}:/keep`, '-e', 'POSTGRES_PASSWORD=x', IMAGE),
+        300,
+      );
     },
   });
   removeOwned(concurrent);

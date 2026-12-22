@@ -119,7 +119,9 @@ test('uma carteira edita-se, arquiva-se com confirmação e volta a ativar-se a 
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('Arquivar a carteira "Carteira renomeada"?', { exact: true })).toBeVisible();
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/investments\/portfolios\/[^/]+\/archive$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse(
+      (r) => /\/api\/v1\/investments\/portfolios\/[^/]+\/archive$/.test(r.url()) && r.request().method() === 'POST' && r.ok(),
+    ),
     dialog.getByRole('button', { name: 'Arquivar', exact: true }).click(),
   ]);
   await expect(page.getByRole('row').filter({ hasText: 'Carteira renomeada' })).toHaveCount(0);
@@ -130,11 +132,15 @@ test('uma carteira edita-se, arquiva-se com confirmação e volta a ativar-se a 
   await archived.getByRole('button', { name: 'Reativar', exact: true }).click();
   await expect(page.getByRole('dialog').getByText('Reativar a carteira "Carteira renomeada"?', { exact: true })).toBeVisible();
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/investments\/portfolios\/[^/]+\/reactivate$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse(
+      (r) => /\/api\/v1\/investments\/portfolios\/[^/]+\/reactivate$/.test(r.url()) && r.request().method() === 'POST' && r.ok(),
+    ),
     page.getByRole('dialog').getByRole('button', { name: 'Reativar', exact: true }).click(),
   ]);
   // Reactivated: the row now offers «Arquivar» again instead of «Reativar».
-  await expect(page.getByRole('row').filter({ hasText: 'Carteira renomeada' }).getByRole('button', { name: 'Arquivar', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('row').filter({ hasText: 'Carteira renomeada' }).getByRole('button', { name: 'Arquivar', exact: true }),
+  ).toBeVisible();
 });
 
 test('«Cancelar» no formulário de ativo fecha-o sem criar nada', async ({ page }) => {

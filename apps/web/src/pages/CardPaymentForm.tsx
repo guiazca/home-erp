@@ -75,9 +75,7 @@ export function CardPaymentForm({
     queryKey: ['card-payment-candidates', fromAccountId, apiAmount, date],
     enabled: Boolean(fromAccountId && apiAmount && date),
     queryFn: () =>
-      api.get<BankCandidate[]>(
-        `/transactions/card-payment-candidates?fromAccountId=${fromAccountId}&amount=${apiAmount}&date=${date}`,
-      ),
+      api.get<BankCandidate[]>(`/transactions/card-payment-candidates?fromAccountId=${fromAccountId}&amount=${apiAmount}&date=${date}`),
   });
   const pay = useMutation({
     mutationFn: () =>
@@ -116,7 +114,8 @@ export function CardPaymentForm({
 
   const dirty = useIsDirty([fromAccountId, statementChoice, typed, allowExcess, date, bankChoice]);
   return (
-    <FormCard dirty={dirty}
+    <FormCard
+      dirty={dirty}
       title={t('payment.title', { name: card.name })}
       hint={t('payment.hint')}
       submitLabel={t('payment.submit')}
@@ -161,7 +160,15 @@ export function CardPaymentForm({
             </option>
           )}
         </SelectField>
-        <MoneyField label={t('payment.amount', { currency: card.currency })} hint={t('payment.amountHint')} currency={card.currency} prefilled={prefilled} value={amount} onChange={setTyped} required />
+        <MoneyField
+          label={t('payment.amount', { currency: card.currency })}
+          hint={t('payment.amountHint')}
+          currency={card.currency}
+          prefilled={prefilled}
+          value={amount}
+          onChange={setTyped}
+          required
+        />
         <TextField label={t('payment.date')} type="date" value={date} onChange={setDate} required />
       </div>
       <label className="row small">
@@ -172,9 +179,7 @@ export function CardPaymentForm({
         <div className="alert alert--warning" role="alert">
           <p>
             {t('payment.bankWarning', { amount: formatMoney(apiAmount, card.currency, locale) })}
-            {(candidates.data ?? []).length > 0
-              ? t('payment.bankCandidatesHint')
-              : t('payment.bankNoCandidatesHint')}
+            {(candidates.data ?? []).length > 0 ? t('payment.bankCandidatesHint') : t('payment.bankNoCandidatesHint')}
           </p>
           {candidates.data && candidates.isError && <StaleDataAlert />}
           {(candidates.data ?? []).map((c) => (
@@ -194,9 +199,7 @@ export function CardPaymentForm({
       )}
       {bankChoice !== null && (
         <p className="small" role="status">
-          {bankChoice.kind === 'link'
-            ? t('payment.linkedChoice')
-            : t('payment.separateChoice')}{' '}
+          {bankChoice.kind === 'link' ? t('payment.linkedChoice') : t('payment.separateChoice')}{' '}
           <button type="button" onClick={() => setBankChoice(null)}>
             {t('payment.change')}
           </button>

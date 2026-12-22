@@ -6,10 +6,7 @@ import { add, toDecimal, toMoneyString } from '../shared/money';
  * then reduce the allocations, in proportion. The last one takes the rounding
  * remainder so the parts never add up to more than the money that left.
  */
-export function effectiveAllocations(
-  netDebit: string,
-  allocations: Array<{ billId: string; amount: string }>,
-): Map<string, string> {
+export function effectiveAllocations(netDebit: string, allocations: Array<{ billId: string; amount: string }>): Map<string, string> {
   const total = add(...allocations.map((a) => a.amount));
   const net = toDecimal(netDebit).isNegative() ? toDecimal('0') : toDecimal(netDebit);
   if (net.greaterThanOrEqualTo(total)) {
@@ -18,8 +15,7 @@ export function effectiveAllocations(
   let remaining = net;
   return new Map(
     allocations.map((a, index) => {
-      const share =
-        index === allocations.length - 1 ? remaining : net.times(a.amount).dividedBy(total).toDecimalPlaces(6);
+      const share = index === allocations.length - 1 ? remaining : net.times(a.amount).dividedBy(total).toDecimalPlaces(6);
       remaining = remaining.minus(share);
       return [a.billId, toMoneyString(share)];
     }),
@@ -82,8 +78,7 @@ export function settleDebit(
   let unshared = beyond;
   const pending = new Map<string, string>(
     owners.map(([billId, value], index) => {
-      const share =
-        index === owners.length - 1 ? unshared : beyond.times(value).dividedBy(totalPaid).toDecimalPlaces(6);
+      const share = index === owners.length - 1 ? unshared : beyond.times(value).dividedBy(totalPaid).toDecimalPlaces(6);
       unshared = unshared.minus(share);
       return [billId, toMoneyString(share)];
     }),

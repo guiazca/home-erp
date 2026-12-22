@@ -40,8 +40,10 @@ async function load(content: string, mapping: Partial<ColumnMapping> = {}, curre
   };
   const service = new ImportsService(prisma as never, {} as never, { put, delete: vi.fn() } as never, {} as never, {} as never);
   // The preview is not under test: every stored record is echoed with its errors.
-  vi.spyOn(service as unknown as { buildPreview: (...args: unknown[]) => Promise<unknown> }, 'buildPreview').mockImplementation(((...args: unknown[]) =>
-    Promise.resolve((args[3] as Array<{ lineNumber: number; errors: Reason[] }>).map((r) => ({ ...r, verdict: 'NEW' })))));
+  vi.spyOn(service as unknown as { buildPreview: (...args: unknown[]) => Promise<unknown> }, 'buildPreview').mockImplementation(
+    (...args: unknown[]) =>
+      Promise.resolve((args[3] as Array<{ lineNumber: number; errors: Reason[] }>).map((r) => ({ ...r, verdict: 'NEW' }))),
+  );
   const result = (await service.createBatch('h1', {
     accountId: 'acc1',
     filename: 'x.csv',
@@ -102,15 +104,25 @@ async function refusalOf(call: Promise<unknown>): Promise<string> {
 
 describe('CSV structure (IMP-003, TRC-002, TRC-003, TRC-010, TRC-018, IMP-016, IMP-017, TRC-020)', () => {
   it('IMP-003/TRC-002: quotes inside an unquoted field are text, and no line is swallowed', async () => {
-    const r = await load(`${H}\n2026-10-01;TV 55" EXEMPLO;-10.00\n2026-10-02;BB;-20.00\n2026-10-03;MONITOR 27" EXEMPLO;-30.00\n2026-10-04;DD;-40.00\n`);
-    expect(good(r)).toEqual([[2, '2026-10-01', '-10'], [3, '2026-10-02', '-20'], [4, '2026-10-03', '-30'], [5, '2026-10-04', '-40']]);
+    const r = await load(
+      `${H}\n2026-10-01;TV 55" EXEMPLO;-10.00\n2026-10-02;BB;-20.00\n2026-10-03;MONITOR 27" EXEMPLO;-30.00\n2026-10-04;DD;-40.00\n`,
+    );
+    expect(good(r)).toEqual([
+      [2, '2026-10-01', '-10'],
+      [3, '2026-10-02', '-20'],
+      [4, '2026-10-03', '-30'],
+      [5, '2026-10-04', '-40'],
+    ]);
     expect(r.rows[0]!.description).toBe('TV 55" EXEMPLO');
     expectClosed(r, 5);
   });
 
   it('IMP-003: an unterminated quoted field refuses its own line only', async () => {
     const r = await load(`${H}\n2026-10-01;A;-1.00\n2026-10-02;"sem fecho;-500.00\n2026-10-03;C;-3.00\n`);
-    expect(good(r)).toEqual([[2, '2026-10-01', '-1'], [4, '2026-10-03', '-3']]);
+    expect(good(r)).toEqual([
+      [2, '2026-10-01', '-1'],
+      [4, '2026-10-03', '-3'],
+    ]);
     expect(r.errorsOf(3).join()).toMatch(/aspas/i);
     expect(confirmable(r).map((x) => x.line)).toEqual([2, 4]);
     expectClosed(r, 4);
@@ -125,8 +137,14 @@ describe('CSV structure (IMP-003, TRC-002, TRC-003, TRC-010, TRC-018, IMP-016, I
 
   it('accepts a legitimate quoted field with a line break and accounts for both lines', async () => {
     const r = await load(`${H}\n2026-10-01;"Linha um\nlinha dois";-1.00\n2026-10-02;B;-2.00`);
-    expect(good(r)).toEqual([[2, '2026-10-01', '-1'], [4, '2026-10-02', '-2']]);
-    expect(r.result.skippedLines.map((s) => [s.lineNumber, s.outcome])).toEqual([[1, 'HEADER'], [3, 'CONTINUATION']]);
+    expect(good(r)).toEqual([
+      [2, '2026-10-01', '-1'],
+      [4, '2026-10-02', '-2'],
+    ]);
+    expect(r.result.skippedLines.map((s) => [s.lineNumber, s.outcome])).toEqual([
+      [1, 'HEADER'],
+      [3, 'CONTINUATION'],
+    ]);
     expectClosed(r, 4);
   });
 
@@ -141,7 +159,12 @@ describe('CSV structure (IMP-003, TRC-002, TRC-003, TRC-010, TRC-018, IMP-016, I
   it('TRC-010: line numbers are the physical lines of the file, with blanks and preamble listed', async () => {
     const r = await load(`\n${H}\n\n2026-10-01;A;-1.00\n2026-10-02;B;-2.00\n\n2026-10-03;C;-3.00\n`);
     expect(r.rows.map((x) => x.line)).toEqual([4, 5, 7]);
-    expect(r.result.skippedLines.map((s) => [s.lineNumber, s.outcome])).toEqual([[1, 'IGNORED'], [2, 'HEADER'], [3, 'IGNORED'], [6, 'IGNORED']]);
+    expect(r.result.skippedLines.map((s) => [s.lineNumber, s.outcome])).toEqual([
+      [1, 'IGNORED'],
+      [2, 'HEADER'],
+      [3, 'IGNORED'],
+      [6, 'IGNORED'],
+    ]);
     expectClosed(r, 7);
   });
 
@@ -176,7 +199,10 @@ describe('CSV structure (IMP-003, TRC-002, TRC-003, TRC-010, TRC-018, IMP-016, I
   });
 
   it('IMP-016: a huge amount or bank identifier refuses the line, not the request', async () => {
-    const r = await load(`${H};id\n2026-10-01;A;-999999999999999999999.00;1\n2026-10-02;B;-1.00;${'x'.repeat(5000)}\n2026-10-03;C;-1.00;3`, { externalId: 'id' });
+    const r = await load(
+      `${H};id\n2026-10-01;A;-999999999999999999999.00;1\n2026-10-02;B;-1.00;${'x'.repeat(5000)}\n2026-10-03;C;-1.00;3`,
+      { externalId: 'id' },
+    );
     expect(good(r).map((x) => x[0])).toEqual([4]);
     expect(confirmable(r).map((x) => x.line)).toEqual([4]);
   });
@@ -203,9 +229,26 @@ describe('values and dates (IMP-005, IMP-006, TRC-016, IMP-019, IMP-015)', () =>
     load(`${H}\n2026-10-01;X;"${value}"`, { decimalSeparator: sep, ...mapping });
 
   it.each([
-    ['-12.50', ','], ['-20.40', ','], ['-3,20', '.'], ['-1,234560', '.'], ['1.5e3', '.'], ['1e3', '.'], ['12abc50', '.'],
-    ['12,50 D', ','], ['12,50 (2x)', ','], ['REF 123', ','], ['02/10/2026', ','], ['–12,50', ','], ['1.23,45', ','],
-    ['0.500', ','], ['--5', '.'], ['(-5)', '.'], ['-5-', '.'], ['5 USD', '.'], ['R$ 5,00', ','], ['1 234.567,00', ','],
+    ['-12.50', ','],
+    ['-20.40', ','],
+    ['-3,20', '.'],
+    ['-1,234560', '.'],
+    ['1.5e3', '.'],
+    ['1e3', '.'],
+    ['12abc50', '.'],
+    ['12,50 D', ','],
+    ['12,50 (2x)', ','],
+    ['REF 123', ','],
+    ['02/10/2026', ','],
+    ['–12,50', ','],
+    ['1.23,45', ','],
+    ['0.500', ','],
+    ['--5', '.'],
+    ['(-5)', '.'],
+    ['-5-', '.'],
+    ['5 USD', '.'],
+    ['R$ 5,00', ','],
+    ['1 234.567,00', ','],
   ] as const)('refuses "%s" with decimal "%s"', async (value, sep) => {
     const r = await one(value, sep);
     expect(good(r)).toEqual([]);
@@ -213,23 +256,49 @@ describe('values and dates (IMP-005, IMP-006, TRC-016, IMP-019, IMP-015)', () =>
   });
 
   it.each([
-    ['-12,50', ',', '-12.5'], ['−12,50', ',', '-12.5'], ['-1.234,56', ',', '-1234.56'], ['€ 1.234,56', ',', '1234.56'], ['-1,234.56', '.', '-1234.56'],
-    ['(45.20)', '.', '-45.2'], ['1.234', '.', '1.234'], ['45.20-', '.', '-45.2'], ['+7.00', '.', '7'], ['EUR -1.234,50', ',', '-1234.5'], ['1 234,56', ',', '1234.56'], ['5', '.', '5'],
+    ['-12,50', ',', '-12.5'],
+    ['−12,50', ',', '-12.5'],
+    ['-1.234,56', ',', '-1234.56'],
+    ['€ 1.234,56', ',', '1234.56'],
+    ['-1,234.56', '.', '-1234.56'],
+    ['(45.20)', '.', '-45.2'],
+    ['1.234', '.', '1.234'],
+    ['45.20-', '.', '-45.2'],
+    ['+7.00', '.', '7'],
+    ['EUR -1.234,50', ',', '-1234.5'],
+    ['1 234,56', ',', '1234.56'],
+    ['5', '.', '5'],
   ] as const)('reads "%s" with decimal "%s"', async (value, sep, amount) => {
     expect(good(await one(value, sep))).toEqual([[2, '2026-10-01', amount]]);
   });
 
   it('TRC-016: debit and credit both filled, a negative credit or an unreadable cell are refused', async () => {
-    const r = await load('date;description;debit;credit\n2026-10-01;a;100.00;5.00\n2026-10-02;b;;-5.00\n2026-10-03;c;abc;5.00\n2026-10-04;d;0.00;5.00\n2026-10-05;e;-4.00;\n2026-10-06;f;-;3.00', {
-      amount: undefined, debit: 'debit', credit: 'credit',
-    });
-    expect(good(r).map((x) => [x[0], x[2]])).toEqual([[5, '5'], [6, '-4'], [7, '3']]);
+    const r = await load(
+      'date;description;debit;credit\n2026-10-01;a;100.00;5.00\n2026-10-02;b;;-5.00\n2026-10-03;c;abc;5.00\n2026-10-04;d;0.00;5.00\n2026-10-05;e;-4.00;\n2026-10-06;f;-;3.00',
+      {
+        amount: undefined,
+        debit: 'debit',
+        credit: 'credit',
+      },
+    );
+    expect(good(r).map((x) => [x[0], x[2]])).toEqual([
+      [5, '5'],
+      [6, '-4'],
+      [7, '3'],
+    ]);
     expect(confirmable(r).map((x) => x.line)).toEqual([5, 6, 7]);
   });
 
   it.each([
-    ['01/01/202', 'DMY'], ['01/10/20261', 'DMY'], ['01-10-2026 lixo', 'DMY'], ['01/10/0026', 'DMY'], ['01/10-2026', 'DMY'],
-    ['0000-10-01', 'ISO'], ['2026-10-011', 'ISO'], ['2026-10/01', 'ISO'], ['03/04/2026', 'ISO'],
+    ['01/01/202', 'DMY'],
+    ['01/10/20261', 'DMY'],
+    ['01-10-2026 lixo', 'DMY'],
+    ['01/10/0026', 'DMY'],
+    ['01/10-2026', 'DMY'],
+    ['0000-10-01', 'ISO'],
+    ['2026-10-011', 'ISO'],
+    ['2026-10/01', 'ISO'],
+    ['03/04/2026', 'ISO'],
   ] as const)('IMP-019: refuses the date "%s" (%s)', async (value, dateFormat) => {
     const r = await load(`${H}\n${value};A;-1.00`, { dateFormat });
     expect(r.rows[0]!.date).toBeNull();
@@ -237,17 +306,30 @@ describe('values and dates (IMP-005, IMP-006, TRC-016, IMP-019, IMP-015)', () =>
   });
 
   it.each([
-    ['01/10/2026', 'DMY'], ['1.10.26', 'DMY'], ['10/01/2026', 'MDY'], ['2026-10-01', 'DMY'], ['2026/10/01', 'ISO'],
-    ['2026-10-01 13:45', 'ISO'], ['2026-10-01T13:45:10.000Z', 'ISO'], ['01/10/2026 08:00:00', 'DMY'],
+    ['01/10/2026', 'DMY'],
+    ['1.10.26', 'DMY'],
+    ['10/01/2026', 'MDY'],
+    ['2026-10-01', 'DMY'],
+    ['2026/10/01', 'ISO'],
+    ['2026-10-01 13:45', 'ISO'],
+    ['2026-10-01T13:45:10.000Z', 'ISO'],
+    ['01/10/2026 08:00:00', 'DMY'],
   ] as const)('still reads the date "%s" (%s)', async (value, dateFormat) => {
     expect(good(await load(`${H}\n${value};A;-1.00`, { dateFormat }))).toEqual([[2, '2026-10-01', '-1']]);
   });
 
   it('IMP-015/TRC-020: a line in another currency is refused', async () => {
-    const r = await load(`${H};cur\n2026-10-01;a;-1.00;BRL\n2026-10-02;b;-2.00;eur\n2026-10-03;c;-3.00;€\n2026-10-04;d;-4.00;euros e tal`, { currency: 'cur' });
+    const r = await load(`${H};cur\n2026-10-01;a;-1.00;BRL\n2026-10-02;b;-2.00;eur\n2026-10-03;c;-3.00;€\n2026-10-04;d;-4.00;euros e tal`, {
+      currency: 'cur',
+    });
     expect(good(r).map((x) => x[0])).toEqual([3, 4]);
     // A real code is stored as stated, so the confirmation refuses it too; an unknown one has no amount.
-    expect(r.stored.map((s) => [s.parsedCurrency, s.parsedAmount === null])).toEqual([['BRL', false], ['EUR', false], ['EUR', false], [null, true]]);
+    expect(r.stored.map((s) => [s.parsedCurrency, s.parsedAmount === null])).toEqual([
+      ['BRL', false],
+      ['EUR', false],
+      ['EUR', false],
+      [null, true],
+    ]);
     expect(r.errorsOf(2).join()).toMatch(/BRL.*EUR/);
   });
 

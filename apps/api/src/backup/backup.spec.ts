@@ -11,7 +11,13 @@ import type { InstanceService } from '../instance/instance.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { AuthService, AuthenticatedContext } from '../auth/auth.service';
 
-const ctx = (over: Partial<AuthenticatedContext> = {}): AuthenticatedContext => ({ userId: 'u1', householdId: 'h1', role: 'OWNER', sessionId: 's', ...over });
+const ctx = (over: Partial<AuthenticatedContext> = {}): AuthenticatedContext => ({
+  userId: 'u1',
+  householdId: 'h1',
+  role: 'OWNER',
+  sessionId: 's',
+  ...over,
+});
 const prismaWith = (_adminId = 'u1') => ({ auditEvent: { create: vi.fn(() => Promise.resolve({})) } }) as unknown as PrismaService;
 const svc = (adminId = 'u1') =>
   new BackupService(prismaWith(), { isAdmin: (id: string) => Promise.resolve(id === adminId) } as unknown as InstanceService);
@@ -91,14 +97,24 @@ describe('BackupController', () => {
 
   it('restauro: palavra-passe errada → 403 e nada é enviado ao serviço', async () => {
     const { controller, call } = make(false);
-    await expect(controller.restore(ctx(), req, NAME, { confirm: `RESTAURAR ${NAME}`, password: 'errada' })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(controller.restore(ctx(), req, NAME, { confirm: `RESTAURAR ${NAME}`, password: 'errada' })).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(call).not.toHaveBeenCalled();
   });
 
   it('restauro: com palavra-passe certa reencaminha só destino e confirmação (nunca a palavra-passe)', async () => {
     const { controller, call } = make(true);
-    await controller.restore(ctx(), req, NAME, { destinationId: 'default', confirm: `RESTAURAR ${NAME}`, password: 'dummy-segredo-do-utilizador' });
-    expect(call).toHaveBeenCalledWith('POST', `/v1/backups/${NAME}/restore`, { destinationId: 'default', confirm: `RESTAURAR ${NAME}`, acknowledge: undefined });
+    await controller.restore(ctx(), req, NAME, {
+      destinationId: 'default',
+      confirm: `RESTAURAR ${NAME}`,
+      password: 'dummy-segredo-do-utilizador',
+    });
+    expect(call).toHaveBeenCalledWith('POST', `/v1/backups/${NAME}/restore`, {
+      destinationId: 'default',
+      confirm: `RESTAURAR ${NAME}`,
+      acknowledge: undefined,
+    });
     expect(JSON.stringify(call.mock.calls)).not.toContain('dummy-segredo-do-utilizador');
   });
 
@@ -116,7 +132,21 @@ describe('BackupController', () => {
 describe('manutenção', () => {
   const flag = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'maint-')), 'maintenance.json');
   const res = () => {
-    const r = { code: 0, body: undefined as unknown, status: vi.fn((c: number) => { r.code = c; return r; }), set: vi.fn(() => r), type: vi.fn(() => r), send: vi.fn((b: unknown) => { r.body = b; return r; }), end: vi.fn(() => r) };
+    const r = {
+      code: 0,
+      body: undefined as unknown,
+      status: vi.fn((c: number) => {
+        r.code = c;
+        return r;
+      }),
+      set: vi.fn(() => r),
+      type: vi.fn(() => r),
+      send: vi.fn((b: unknown) => {
+        r.body = b;
+        return r;
+      }),
+      end: vi.fn(() => r),
+    };
     return r;
   };
 
@@ -128,7 +158,8 @@ describe('manutenção', () => {
     fs.writeFileSync(flag, JSON.stringify({ since: '2026-11-22T03:00:00Z', phase: 'Restauro' }));
     const mw = new MaintenanceMiddleware(new MaintenanceService(flag));
     for (const p of ['/api/v1/accounts', '/api/v1/auth/login', '/api/v1/backup/status', '/api/v1/transactions']) {
-      const r = res(); const next = vi.fn();
+      const r = res();
+      const next = vi.fn();
       mw.use({ originalUrl: p } as never, r as never, next);
       expect(r.code).toBe(503);
       expect(next).not.toHaveBeenCalled();

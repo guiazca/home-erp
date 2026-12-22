@@ -58,9 +58,30 @@ describe('FIN-017: saldo de hoje e saldo previsto', () => {
     const H = await world('FIN17-FUTURO');
     const h = H.householdId;
     const conta = await eurAccount(h, '1000', '2026-01-01');
-    await transactions.createExpense(h, { accountId: conta, categoryId: H.expenseCategoryId, amount: '100', currency: 'EUR', date: day('2026-12-10'), description: 'Passado' });
-    await transactions.createExpense(h, { accountId: conta, categoryId: H.expenseCategoryId, amount: '200', currency: 'EUR', date: day('2026-12-13'), description: 'Hoje' });
-    await transactions.createExpense(h, { accountId: conta, categoryId: H.expenseCategoryId, amount: '300', currency: 'EUR', date: day('2026-12-14'), description: 'Futuro' });
+    await transactions.createExpense(h, {
+      accountId: conta,
+      categoryId: H.expenseCategoryId,
+      amount: '100',
+      currency: 'EUR',
+      date: day('2026-12-10'),
+      description: 'Passado',
+    });
+    await transactions.createExpense(h, {
+      accountId: conta,
+      categoryId: H.expenseCategoryId,
+      amount: '200',
+      currency: 'EUR',
+      date: day('2026-12-13'),
+      description: 'Hoje',
+    });
+    await transactions.createExpense(h, {
+      accountId: conta,
+      categoryId: H.expenseCategoryId,
+      amount: '300',
+      currency: 'EUR',
+      date: day('2026-12-14'),
+      description: 'Futuro',
+    });
 
     freezeAt(TODAY_NOON_SP);
     expect(await balanceOf(h, conta)).toEqual({ currentBalance: '700.000000', balance: '400.000000' });
@@ -72,7 +93,14 @@ describe('FIN-017: saldo de hoje e saldo previsto', () => {
     const h = H.householdId;
     const conta = await eurAccount(h, '500', '2026-01-01');
     // 23:30 on 13/12 in São Paulo is already 14/12 in UTC: the household's today is still 13/12.
-    await transactions.createExpense(h, { accountId: conta, categoryId: H.expenseCategoryId, amount: '50', currency: 'EUR', date: day('2026-12-14'), description: 'Amanhã' });
+    await transactions.createExpense(h, {
+      accountId: conta,
+      categoryId: H.expenseCategoryId,
+      amount: '50',
+      currency: 'EUR',
+      date: day('2026-12-14'),
+      description: 'Amanhã',
+    });
     freezeAt('2026-12-14T02:30:00Z');
     expect(await balanceOf(h, conta)).toEqual({ currentBalance: '500.000000', balance: '450.000000' });
   });
@@ -81,8 +109,22 @@ describe('FIN-017: saldo de hoje e saldo previsto', () => {
     const H = await world('FIN17-CANCELADO');
     const h = H.householdId;
     const conta = await eurAccount(h, '1000', '2026-01-01');
-    const cancelada = await transactions.createExpense(h, { accountId: conta, categoryId: H.expenseCategoryId, amount: '80', currency: 'EUR', date: day('2026-12-12'), description: 'Anulada' });
-    const futuraCancelada = await transactions.createExpense(h, { accountId: conta, categoryId: H.expenseCategoryId, amount: '40', currency: 'EUR', date: day('2026-12-20'), description: 'Futura anulada' });
+    const cancelada = await transactions.createExpense(h, {
+      accountId: conta,
+      categoryId: H.expenseCategoryId,
+      amount: '80',
+      currency: 'EUR',
+      date: day('2026-12-12'),
+      description: 'Anulada',
+    });
+    const futuraCancelada = await transactions.createExpense(h, {
+      accountId: conta,
+      categoryId: H.expenseCategoryId,
+      amount: '40',
+      currency: 'EUR',
+      date: day('2026-12-20'),
+      description: 'Futura anulada',
+    });
     await transactions.cancel(h, cancelada.id, 'Teste FIN-017');
     await transactions.cancel(h, futuraCancelada.id, 'Teste FIN-017');
 
@@ -95,7 +137,14 @@ describe('FIN-017: saldo de hoje e saldo previsto', () => {
     const h = H.householdId;
     const eur = await eurAccount(h, '1000', '2026-01-01');
     const usd = (
-      await accounts.create(h, { name: `Conta USD ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'USD', openingBalance: '300', openingBalanceDate: day('2026-01-01') })
+      await accounts.create(h, {
+        name: `Conta USD ${newId().slice(-6)}`,
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency: 'USD',
+        openingBalance: '300',
+        openingBalanceDate: day('2026-01-01'),
+      })
     ).id;
     await transactions.createTransfer(h, {
       fromAccountId: eur,
@@ -107,7 +156,14 @@ describe('FIN-017: saldo de hoje e saldo previsto', () => {
       date: day('2026-12-20'),
       description: 'Transferência futura',
     });
-    await transactions.createExpense(h, { accountId: usd, categoryId: H.expenseCategoryId, amount: '25', currency: 'USD', date: day('2026-12-01'), description: 'Compra USD' });
+    await transactions.createExpense(h, {
+      accountId: usd,
+      categoryId: H.expenseCategoryId,
+      amount: '25',
+      currency: 'USD',
+      date: day('2026-12-01'),
+      description: 'Compra USD',
+    });
 
     freezeAt(TODAY_NOON_SP);
     expect(await balanceOf(h, eur)).toEqual({ currentBalance: '1000.000000', balance: '900.000000' });
@@ -122,7 +178,14 @@ describe('FIN-017: saldo de hoje e saldo previsto', () => {
     const h = H.householdId;
     // Opening balance dated today: included, and a movement dated today is included once.
     const hoje = await eurAccount(h, '1000', '2026-12-13');
-    await transactions.createExpense(h, { accountId: hoje, categoryId: H.expenseCategoryId, amount: '100', currency: 'EUR', date: day('2026-12-13'), description: 'Hoje' });
+    await transactions.createExpense(h, {
+      accountId: hoje,
+      categoryId: H.expenseCategoryId,
+      amount: '100',
+      currency: 'EUR',
+      date: day('2026-12-13'),
+      description: 'Hoje',
+    });
     // Opening balance dated in the future: kept as entered (current behaviour; the date is not yet decided as a rule).
     const futuro = await eurAccount(h, '1000', '2027-01-01');
 

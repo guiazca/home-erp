@@ -120,10 +120,19 @@ describe('contract history is paged with a cursor (DE-12)', () => {
   it('answers an event of another contract, even of the same household, with an empty page', async () => {
     const C = await contractFixture('PAG-HIST-OTHER');
     const other = await providers.create(C.householdId, { name: 'Outro fornecedor' });
-    const sibling = await contracts.create(C.householdId, { providerId: other.id, name: 'Seguro', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '10.00' });
+    const sibling = await contracts.create(C.householdId, {
+      providerId: other.id,
+      name: 'Seguro',
+      currency: 'EUR',
+      startDate: '2026-01-01',
+      contractedAmount: '10.00',
+    });
     await contractEvents(C.householdId, C.contractId, 5);
     const [siblingEvent] = await contractEvents(C.householdId, sibling.id, 3);
-    expect(await contracts.history(C.householdId, C.contractId, { limit: 2, cursor: siblingEvent!.id })).toEqual({ items: [], nextCursor: null });
+    expect(await contracts.history(C.householdId, C.contractId, { limit: 2, cursor: siblingEvent!.id })).toEqual({
+      items: [],
+      nextCursor: null,
+    });
   });
 
   it('another household gets nothing, even with the cursor of a row of this contract', async () => {
@@ -132,7 +141,10 @@ describe('contract history is paged with a cursor (DE-12)', () => {
     const other = await makeHousehold(prisma, 'PAG-HIST-ISO-B');
     const foreign = await contractFixture('PAG-HIST-ISO-C');
     await expect(await refusalOf(contracts.history(other.householdId, C.contractId, { limit: 2 }))).toContain('Contrato não encontrado.');
-    await expect(contracts.history(foreign.householdId, foreign.contractId, { limit: 2, cursor: event!.id })).resolves.toEqual({ items: [], nextCursor: null });
+    await expect(contracts.history(foreign.householdId, foreign.contractId, { limit: 2, cursor: event!.id })).resolves.toEqual({
+      items: [],
+      nextCursor: null,
+    });
   });
 });
 
@@ -171,16 +183,24 @@ describe('contract bills are paged with a cursor (DE-12)', () => {
   it('answers an unknown cursor with an empty page and refuses a contract of another household', async () => {
     const C = await contractFixture('PAG-BILL-UNK');
     await manyBills(C, 5);
-    expect(await audit.billsOfContract(C.householdId, C.contractId, { limit: 2, cursor: newId() })).toEqual({ items: [], nextCursor: null });
+    expect(await audit.billsOfContract(C.householdId, C.contractId, { limit: 2, cursor: newId() })).toEqual({
+      items: [],
+      nextCursor: null,
+    });
     const other = await contractFixture('PAG-BILL-B');
-    await expect(await refusalOf(audit.billsOfContract(other.householdId, C.contractId, { limit: 2 }))).toContain('Contrato não encontrado.');
+    await expect(await refusalOf(audit.billsOfContract(other.householdId, C.contractId, { limit: 2 }))).toContain(
+      'Contrato não encontrado.',
+    );
   });
 
   it('a bill of another household used as cursor reveals nothing', async () => {
     const C = await contractFixture('PAG-BILL-ISO');
     const [foreignBill] = await manyBills(await contractFixture('PAG-BILL-ISO-B'), 3);
     await manyBills(C, 5);
-    expect(await audit.billsOfContract(C.householdId, C.contractId, { limit: 2, cursor: foreignBill!.id })).toEqual({ items: [], nextCursor: null });
+    expect(await audit.billsOfContract(C.householdId, C.contractId, { limit: 2, cursor: foreignBill!.id })).toEqual({
+      items: [],
+      nextCursor: null,
+    });
   });
 });
 

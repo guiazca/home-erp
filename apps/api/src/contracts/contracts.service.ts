@@ -53,7 +53,11 @@ const priceOfContract = (c: Pick<Contract, 'priceType' | 'contractedAmount' | 'd
 });
 
 const samePrice = (a: ReturnType<typeof priceOfContract>, b: ReturnType<typeof priceOfContract>) =>
-  (Object.keys(a) as Array<keyof typeof a>).every((key) => String(a[key] instanceof Date ? a[key].toISOString() : a[key]) === String(b[key] instanceof Date ? (b[key] as Date).toISOString() : b[key]));
+  (Object.keys(a) as Array<keyof typeof a>).every(
+    (key) =>
+      String(a[key] instanceof Date ? a[key].toISOString() : a[key]) ===
+      String(b[key] instanceof Date ? (b[key] as Date).toISOString() : b[key]),
+  );
 
 const DATE_FIELDS = ['startDate', 'endDate', 'lockInUntil', 'promoEndsOn'] as const;
 
@@ -97,8 +101,24 @@ function assertCoherent(current: Contract, input: ContractInput): void {
 
 /** Fields whose previous and new values are kept in the audit trail (never customerRef or notes). */
 const TRACKED = [
-  'name', 'providerId', 'categoryId', 'holderPersonId', 'responsiblePersonId', 'priceType', 'contractedAmount', 'discountAmount', 'toleranceAmount',
-  'currency', 'frequency', 'startDate', 'endDate', 'lockInUntil', 'promoEndsOn', 'autoRenew', 'noticePeriodDays', 'isActive',
+  'name',
+  'providerId',
+  'categoryId',
+  'holderPersonId',
+  'responsiblePersonId',
+  'priceType',
+  'contractedAmount',
+  'discountAmount',
+  'toleranceAmount',
+  'currency',
+  'frequency',
+  'startDate',
+  'endDate',
+  'lockInUntil',
+  'promoEndsOn',
+  'autoRenew',
+  'noticePeriodDays',
+  'isActive',
 ] as const;
 
 export function display(value: unknown): string {
@@ -174,7 +194,11 @@ export class ContractsService {
     }));
   }
 
-  async create(householdId: string, input: ContractInput & { providerId: string; name: string; startDate: string; currency: string }, actorId?: string) {
+  async create(
+    householdId: string,
+    input: ContractInput & { providerId: string; name: string; startDate: string; currency: string },
+    actorId?: string,
+  ) {
     assertDateOrder(input.startDate, input.endDate);
     assertDiscount(input.contractedAmount || null, input.discountAmount || null);
     const lockInUntil = resolveLockInUntil(input, input.startDate);
@@ -303,12 +327,13 @@ export class ContractsService {
           entityId: id,
           changedFields: Object.keys(data),
           // Previous → new, so a later price dispute can be reconstructed.
-          reason: TRACKED.filter((f) => f in data)
-            .map((f) => [f, display((before as Record<string, unknown>)[f]), display(data[f])] as const)
-            .filter(([, before, after]) => before !== after)
-            .map(([f, before, after]) => `${f}: ${before} → ${after}`)
-            .concat(priceFrom ? [textOrCode('CONTRACT_PRICE_VALID_FROM', { date: priceFrom })] : [])
-            .join('; ') || undefined,
+          reason:
+            TRACKED.filter((f) => f in data)
+              .map((f) => [f, display((before as Record<string, unknown>)[f]), display(data[f])] as const)
+              .filter(([, before, after]) => before !== after)
+              .map(([f, before, after]) => `${f}: ${before} → ${after}`)
+              .concat(priceFrom ? [textOrCode('CONTRACT_PRICE_VALID_FROM', { date: priceFrom })] : [])
+              .join('; ') || undefined,
         },
       });
       return priceFrom;

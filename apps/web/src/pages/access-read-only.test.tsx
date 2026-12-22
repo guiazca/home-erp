@@ -9,7 +9,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const member: Member = { membershipId: 'm2', displayName: 'Par Ficticio', email: 'par@exemplo.local', role: 'MEMBER', readOnly: false, revokedAt: null, isMe: false };
+const member: Member = {
+  membershipId: 'm2',
+  displayName: 'Par Ficticio',
+  email: 'par@exemplo.local',
+  role: 'MEMBER',
+  readOnly: false,
+  revokedAt: null,
+  isMe: false,
+};
 
 describe('AccessSection for a read-only viewer (UI-RO-01, #152)', () => {
   it('shows the permission as text, without the change or withdraw actions', async () => {

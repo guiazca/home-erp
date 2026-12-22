@@ -51,8 +51,7 @@ const toMapping = async () => {
   });
   await screen.findByRole('button', { name: 'Analisar ficheiro' });
 };
-const focused = (name: string) =>
-  waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name })));
+const focused = (name: string) => waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name })));
 
 describe('statement import: focus and feedback (UI-025)', () => {
   it('does not take the focus when the page opens', async () => {

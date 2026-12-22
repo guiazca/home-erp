@@ -66,10 +66,7 @@ export class LedgerService {
    * Cria uma transação com as suas linhas, numa única transação de base de
    * dados. Ou existe o evento completo, ou não existe nada.
    */
-  async createTransaction(
-    input: CreateTransactionInput,
-    tx?: Prisma.TransactionClient,
-  ): Promise<string> {
+  async createTransaction(input: CreateTransactionInput, tx?: Prisma.TransactionClient): Promise<string> {
     this.assertBalanced(input.postings);
 
     const run = async (client: Prisma.TransactionClient): Promise<string> => {
@@ -107,10 +104,7 @@ export class LedgerService {
               categoryId: p.categoryId,
               amount: new Prisma.Decimal(toDecimal(p.amount).toString()),
               currency: p.currency.toUpperCase(),
-              baseAmount:
-                p.baseAmount !== undefined
-                  ? new Prisma.Decimal(toDecimal(p.baseAmount).toString())
-                  : undefined,
+              baseAmount: p.baseAmount !== undefined ? new Prisma.Decimal(toDecimal(p.baseAmount).toString()) : undefined,
               baseCurrency: p.baseCurrency?.toUpperCase(),
               exchangeRateId: p.exchangeRateId,
               memo: p.memo,
@@ -265,10 +259,7 @@ export class LedgerService {
    * conta do próprio cartão — arquivar não pode impedir que se pague o que se deve.
    * A conta de onde sai o dinheiro continua a ter de estar ativa.
    */
-  private async assertAccountsOpen(
-    client: Prisma.TransactionClient,
-    input: CreateTransactionInput,
-  ): Promise<void> {
+  private async assertAccountsOpen(client: Prisma.TransactionClient, input: CreateTransactionInput): Promise<void> {
     const accountIds = [...new Set(input.postings.map((p) => p.accountId).filter(Boolean))] as string[];
     if (accountIds.length === 0) return;
 
@@ -337,11 +328,7 @@ export class LedgerService {
    * Sem isto, bastaria conhecer o id de uma conta de outra família para lhe
    * escrever movimentos. A posse de um identificador nunca é autorização.
    */
-  private async assertOwnership(
-    client: Prisma.TransactionClient,
-    householdId: string,
-    postings: PostingInput[],
-  ): Promise<void> {
+  private async assertOwnership(client: Prisma.TransactionClient, householdId: string, postings: PostingInput[]): Promise<void> {
     const accountIds = [...new Set(postings.map((p) => p.accountId).filter(Boolean))] as string[];
     const categoryIds = [...new Set(postings.map((p) => p.categoryId).filter(Boolean))] as string[];
 
@@ -378,8 +365,6 @@ export class LedgerService {
       _sum: { amount: true },
     });
 
-    return toMoneyString(
-      add(account.openingBalance.toString(), (sum._sum.amount ?? new Prisma.Decimal(0)).toString()),
-    );
+    return toMoneyString(add(account.openingBalance.toString(), (sum._sum.amount ?? new Prisma.Decimal(0)).toString()));
   }
 }

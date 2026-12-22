@@ -41,7 +41,10 @@ const must = (script) => {
 const sql = (query) => must(`psql -X -q -At -v ON_ERROR_STOP=1 -c ${JSON.stringify(query).replace(/\$/g, '\\$')}`);
 
 const writeInAgent = (file, content, mode = '644') => {
-  const r = spawnSync('docker', ['exec', '-i', AGENT, 'bash', '-c', `cat > ${file} && chmod ${mode} ${file}`], { input: content, encoding: 'utf8' });
+  const r = spawnSync('docker', ['exec', '-i', AGENT, 'bash', '-c', `cat > ${file} && chmod ${mode} ${file}`], {
+    input: content,
+    encoding: 'utf8',
+  });
   if (r.status !== 0) throw new Error(`could not write ${file}: ${r.stderr}`);
 };
 
@@ -66,7 +69,10 @@ const rehearse = (name) => {
 /** A successful backup must also pass the rehearsal. */
 const checkRestorable = (label, result) => {
   check(`${label}: backup succeeds`, 0, result.status);
-  if (result.status !== 0) { console.log(result.log.split('\n').slice(-12).join('\n')); return; }
+  if (result.status !== 0) {
+    console.log(result.log.split('\n').slice(-12).join('\n'));
+    return;
+  }
   const rehearsal = rehearse(result.name);
   check(`${label}: the successful backup restores in the rehearsal`, true, rehearsal.ok);
   if (!rehearsal.ok) console.log(rehearsal.log.split('\n').slice(-12).join('\n'));
@@ -79,16 +85,38 @@ const checkRefused = (label, before, result) => {
 };
 
 const leftoverSessions = () =>
-  Number(sql("select count(*) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid() and backend_type = 'client backend'"));
+  Number(
+    sql(
+      "select count(*) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid() and backend_type = 'client backend'",
+    ),
+  );
 
 function setUp() {
   if (!process.env.AGENT_IMAGE) {
     console.log(`building ${IMAGE}`);
-    execFileSync('docker', ['build', '-q', '-f', 'deploy/Dockerfile.backup-agent', '-t', IMAGE, '.'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+    execFileSync('docker', ['build', '-q', '-f', 'deploy/Dockerfile.backup-agent', '-t', IMAGE, '.'], {
+      cwd: ROOT,
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
   }
   docker('network', 'create', NET);
-  docker('run', '-d', '--name', PG, '--network', NET, '--tmpfs', '/var/lib/postgresql/data', '-p', '127.0.0.1::5432',
-    '-e', `POSTGRES_PASSWORD=${PASSWORD}`, '-e', 'POSTGRES_DB=homeerp', 'postgres:17-bookworm');
+  docker(
+    'run',
+    '-d',
+    '--name',
+    PG,
+    '--network',
+    NET,
+    '--tmpfs',
+    '/var/lib/postgresql/data',
+    '-p',
+    '127.0.0.1::5432',
+    '-e',
+    `POSTGRES_PASSWORD=${PASSWORD}`,
+    '-e',
+    'POSTGRES_DB=homeerp',
+    'postgres:17-bookworm',
+  );
   for (let i = 0; ; i++) {
     if (quiet('exec', PG, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'homeerp', '-q').status === 0) break;
     if (i > 300) throw new Error('PostgreSQL did not become ready');
@@ -96,16 +124,48 @@ function setUp() {
   }
   const port = docker('port', PG, '5432/tcp').split('\n')[0].split(':').pop();
   const url = `postgresql://postgres:${PASSWORD}@127.0.0.1:${port}/homeerp?schema=public`;
-  execFileSync('pnpm', ['--filter', '@home-erp/api', 'exec', 'prisma', 'migrate', 'deploy'], { cwd: ROOT, env: { ...process.env, DATABASE_URL: url }, stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync('pnpm', ['--filter', '@home-erp/api', 'exec', 'prisma', 'migrate', 'deploy'], {
+    cwd: ROOT,
+    env: { ...process.env, DATABASE_URL: url },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
 
   // The scripts under test are mounted from this working tree.
   const owned = (dir) => ['--tmpfs', `${dir}:uid=1000,gid=1000,exec`];
-  docker('run', '-d', '--name', AGENT, '--network', NET, '--entrypoint', 'sleep',
-    '-v', `${path.join(ROOT, 'deploy/scripts')}:${SCRIPTS}:ro`,
-    ...owned('/data/files'), ...owned('/data/agent'), ...owned('/backups'), ...owned('/inject'),
-    '-e', 'HOME_ERP_MODE=direct', '-e', `PGHOST=${PG}`, '-e', 'PGUSER=postgres', '-e', `PGPASSWORD=${PASSWORD}`, '-e', 'PGDATABASE=homeerp',
-    '-e', 'FILES_DIR=/data/files', '-e', 'OPERATION_LOCK=/data/agent/operation.lock', '-e', 'HOME_ERP_VERSION=0.4.0',
-    IMAGE, 'infinity');
+  docker(
+    'run',
+    '-d',
+    '--name',
+    AGENT,
+    '--network',
+    NET,
+    '--entrypoint',
+    'sleep',
+    '-v',
+    `${path.join(ROOT, 'deploy/scripts')}:${SCRIPTS}:ro`,
+    ...owned('/data/files'),
+    ...owned('/data/agent'),
+    ...owned('/backups'),
+    ...owned('/inject'),
+    '-e',
+    'HOME_ERP_MODE=direct',
+    '-e',
+    `PGHOST=${PG}`,
+    '-e',
+    'PGUSER=postgres',
+    '-e',
+    `PGPASSWORD=${PASSWORD}`,
+    '-e',
+    'PGDATABASE=homeerp',
+    '-e',
+    'FILES_DIR=/data/files',
+    '-e',
+    'OPERATION_LOCK=/data/agent/operation.lock',
+    '-e',
+    'HOME_ERP_VERSION=0.4.0',
+    IMAGE,
+    'infinity',
+  );
 
   must('mkdir -p /inject/bin /inject/flags');
   const realPgDump = must('command -v pg_dump');
@@ -113,7 +173,9 @@ function setUp() {
 
   // One synthetic import: the stored original, its file_objects row, and one more
   // household so that the reference counts change as well.
-  writeInAgent('/inject/add-import.sh', `#!/usr/bin/env bash
+  writeInAgent(
+    '/inject/add-import.sh',
+    `#!/usr/bin/env bash
 set -euo pipefail
 key="$(cat /proc/sys/kernel/random/uuid)"
 mkdir -p "$FILES_DIR/${HOUSEHOLD}"
@@ -127,17 +189,25 @@ insert into file_objects (id, "householdId", "storageKey", "originalName", "mime
 insert into households (id, name, "updatedAt") values (gen_random_uuid(), 'synthetic-$key', now());
 commit;
 SQL
-`, '755');
+`,
+    '755',
+  );
 
-  writeInAgent('/inject/bin/pg_dump', `#!/usr/bin/env bash
+  writeInAgent(
+    '/inject/bin/pg_dump',
+    `#!/usr/bin/env bash
 if [[ -f /inject/flags/fail-dump ]]; then echo 'injected pg_dump failure' >&2; exit 1; fi
 if [[ -f /inject/flags/before-dump ]]; then /inject/add-import.sh >&2; fi
 ${realPgDump} "$@"; status=$?
 if [[ -f /inject/flags/after-dump ]]; then /inject/add-import.sh >&2; fi
 exit $status
-`, '755');
+`,
+    '755',
+  );
 
-  writeInAgent('/inject/bin/tar', `#!/usr/bin/env bash
+  writeInAgent(
+    '/inject/bin/tar',
+    `#!/usr/bin/env bash
 if [[ "$1" == czf && -f /inject/flags/during-pack ]]; then
   # One import while tar is reading the directory it will land in.
   rm -f /inject/imported-during-pack
@@ -147,7 +217,9 @@ fi
 ${realTar} "$@"; status=$?
 if [[ "$1" == czf && -f /inject/flags/after-pack ]]; then /inject/add-import.sh >&2; fi
 exit $status
-`, '755');
+`,
+    '755',
+  );
 
   sql(`insert into households (id, name, "updatedAt") values ('${HOUSEHOLD}', 'synthetic', now())`);
   for (let i = 0; i < 3; i++) must('/inject/add-import.sh');
@@ -180,7 +252,9 @@ function scenarios() {
   checkRestorable('import during archive', during);
 
   section('D4. A row the originals check cannot parse is never skipped');
-  sql(`insert into file_objects (id, "householdId", "storageKey", "originalName", "mimeDeclared", "sizeBytes", sha256) values (gen_random_uuid(), '${HOUSEHOLD}', 'has space', 'synthetic.csv', 'text/csv', 1, 'abc')`);
+  sql(
+    `insert into file_objects (id, "householdId", "storageKey", "originalName", "mimeDeclared", "sizeBytes", sha256) values (gen_random_uuid(), '${HOUSEHOLD}', 'has space', 'synthetic.csv', 'text/csv', 1, 'abc')`,
+  );
   const beforeOdd = sets();
   checkRefused('unreadable row without a file', beforeOdd, backup());
   sql(`delete from file_objects where "storageKey" = 'has space'`);
@@ -200,13 +274,21 @@ function scenarios() {
   const safety = backup([], '--label prerestore');
   check('safety backup with a missing original: succeeds', 0, safety.status);
   check('safety backup: the log says it is incomplete', true, /INCOMPLETO/.test(safety.log));
-  check('safety backup: the set is marked', '1', safety.name ? /originals_damaged=(\d+)/.exec(must(`cat /backups/${safety.name}/INFO.txt`))?.[1] : null);
+  check(
+    'safety backup: the set is marked',
+    '1',
+    safety.name ? /originals_damaged=(\d+)/.exec(must(`cat /backups/${safety.name}/INFO.txt`))?.[1] : null,
+  );
   check('safety backup: the rehearsal still refuses it', false, safety.name ? rehearse(safety.name).ok : null);
 
   must(`cp /inject/original /data/files/${victim}`);
   const restored = backup();
   checkRestorable('after putting the original back', restored);
-  check('a complete set carries no damage mark', false, /originals_damaged/.test(restored.name ? must(`cat /backups/${restored.name}/INFO.txt`) : 'originals_damaged'));
+  check(
+    'a complete set carries no damage mark',
+    false,
+    /originals_damaged/.test(restored.name ? must(`cat /backups/${restored.name}/INFO.txt`) : 'originals_damaged'),
+  );
 
   section('G. A file on disk without a database row is harmless');
   must(`printf 'orphan' > /data/files/${HOUSEHOLD}/orphan-without-row`);
@@ -218,7 +300,11 @@ function scenarios() {
   check('no database session left behind', 0, leftoverSessions());
 
   section('I. Continuous writes and imports, each backup rehearsed');
-  writeInAgent('/inject/loop.sh', '#!/usr/bin/env bash\nwhile [[ -f /inject/loop-on ]]; do /inject/add-import.sh; sleep 0.02; done\ntouch /inject/loop-done\n', '755');
+  writeInAgent(
+    '/inject/loop.sh',
+    '#!/usr/bin/env bash\nwhile [[ -f /inject/loop-on ]]; do /inject/add-import.sh; sleep 0.02; done\ntouch /inject/loop-done\n',
+    '755',
+  );
   must('rm -f /inject/loop-done && touch /inject/loop-on');
   docker('exec', '-d', AGENT, '/inject/loop.sh');
   const rows = [fileCount()];
@@ -230,9 +316,15 @@ function scenarios() {
       rows.push(fileCount());
     }
   } finally {
-    must('rm -f /inject/loop-on; for _ in $(seq 1 100); do [[ -f /inject/loop-done ]] && break; sleep 0.1; done; test -f /inject/loop-done');
+    must(
+      'rm -f /inject/loop-on; for _ in $(seq 1 100); do [[ -f /inject/loop-done ]] && break; sleep 0.1; done; test -f /inject/loop-done',
+    );
   }
-  check('imports really happened during every round', true, rows.every((n, i) => i === 0 || n > rows[i - 1]));
+  check(
+    'imports really happened during every round',
+    true,
+    rows.every((n, i) => i === 0 || n > rows[i - 1]),
+  );
   check('no database session left behind', 0, leftoverSessions());
 }
 

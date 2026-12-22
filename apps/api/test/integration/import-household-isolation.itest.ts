@@ -110,14 +110,16 @@ describe('a second household cannot reach the imports of the first (isolation)',
     const A = await world('ISO-ACCOUNT-A');
     const B = await makeHousehold(prisma, 'ISO-ACCOUNT-B');
 
-    await expect(await refusalOf(
-      imports.createBatch(B.householdId, {
-        accountId: A.bank,
-        filename: 'synthetic.csv',
-        content: 'date,description,amount\n2026-11-03,Loja sintetica,-7.00\n',
-        mapping: MAPPING,
-      }),
-    )).toContain('Conta não encontrada.');
+    await expect(
+      await refusalOf(
+        imports.createBatch(B.householdId, {
+          accountId: A.bank,
+          filename: 'synthetic.csv',
+          content: 'date,description,amount\n2026-11-03,Loja sintetica,-7.00\n',
+          mapping: MAPPING,
+        }),
+      ),
+    ).toContain('Conta não encontrada.');
   });
 
   it('a line cannot be linked to another household’s manual movement', async () => {

@@ -26,11 +26,7 @@ export function isAutoResolution(resolution: string | null): boolean {
  * Closes the "contract × debit without a bill" alerts of one transaction, once it
  * is cancelled or gets a bill. Without this they could never be audited again.
  */
-export async function closeDebitAlerts(
-  tx: Prisma.TransactionClient,
-  householdId: string,
-  transactionId: string,
-): Promise<void> {
+export async function closeDebitAlerts(tx: Prisma.TransactionClient, householdId: string, transactionId: string): Promise<void> {
   const open = await tx.reviewItem.findMany({
     where: {
       householdId,

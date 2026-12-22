@@ -51,18 +51,12 @@ export function comparableText(value: string | null): string {
   return text.replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim() || text.trim();
 }
 
-const sameMoney = (a: LineContent, b: LineContent) =>
-  a.amount === b.amount && a.currency.toUpperCase() === b.currency.toUpperCase();
+const sameMoney = (a: LineContent, b: LineContent) => a.amount === b.amount && a.currency.toUpperCase() === b.currency.toUpperCase();
 
 /** Date, value, currency and text; null for a line that was not fully read. */
 export function lineKey(line: LineContent): string | null {
   if (!line.date || line.amount === null) return null;
-  return JSON.stringify([
-    line.date.toISOString().slice(0, 10),
-    line.amount,
-    line.currency.toUpperCase(),
-    comparableText(line.description),
-  ]);
+  return JSON.stringify([line.date.toISOString().slice(0, 10), line.amount, line.currency.toUpperCase(), comparableText(line.description)]);
 }
 
 const NOTHING: LineJudgement = { duplicate: null, accepted: true, doubt: null, identifierWarning: null };
@@ -125,14 +119,10 @@ export function fileDuplicateRule(file: FileLine[]) {
       if (!line || key === null) return NOTHING;
       const trusted = line.externalId !== null && !isRepeated(line.externalId) ? line.externalId : null;
       const identifierWarning =
-        line.externalId !== null && trusted === null
-          ? reason('IMPORT_REASON_IDENTIFIER_UNTRUSTED', { identifier: line.externalId })
-          : null;
+        line.externalId !== null && trusted === null ? reason('IMPORT_REASON_IDENTIFIER_UNTRUSTED', { identifier: line.externalId }) : null;
 
       // With an identifier of its own, a line can only repeat copies imported without any.
-      const sameContent = (copiesByKey.get(key) ?? []).filter(
-        (c) => trusted === null || c.externalId === null || c.externalId === trusted,
-      );
+      const sameContent = (copiesByKey.get(key) ?? []).filter((c) => trusted === null || c.externalId === null || c.externalId === trusted);
       const byKey = count(positions.get(line.id)!, fileByKey.get(key)!.length, sameContent);
 
       let byId = { duplicateOf: null as string | null, accepted: true };

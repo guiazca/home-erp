@@ -54,7 +54,11 @@ export function BenefitImportConfirmation({
       <h2>{t('import.confirmTitle')}</h2>
       <p className="small muted">{t('import.confirmHint')}</p>
       {categoriesStale && <StaleDataAlert />}
-      {preview.warnings.map((w, i) => <Alert tone="warning" key={i}>{reasonText(w)}</Alert>)}
+      {preview.warnings.map((w, i) => (
+        <Alert tone="warning" key={i}>
+          {reasonText(w)}
+        </Alert>
+      ))}
       <FileLines physicalLines={preview.physicalLines} skippedLines={preview.skippedLines} />
       <ErrorAlert error={confirmError} />
       <DataTable
@@ -77,7 +81,11 @@ export function BenefitImportConfirmation({
                   />
                   <span>
                     {r.date ? formatDate(r.date, locale) : '—'} · {r.description}
-                    {r.verdict !== 'NEW' && <span className="badge badge--warning" title={r.duplicateReason ? reasonText(r.duplicateReason) : ''}>{r.verdict === 'EXACT' ? t('import.alreadyImported') : t('import.similar')}</span>}
+                    {r.verdict !== 'NEW' && (
+                      <span className="badge badge--warning" title={r.duplicateReason ? reasonText(r.duplicateReason) : ''}>
+                        {r.verdict === 'EXACT' ? t('import.alreadyImported') : t('import.similar')}
+                      </span>
+                    )}
                     {r.errors.length > 0 && <span className="badge badge--negative">{r.errors.map(reasonText).join(', ')}</span>}
                     {r.duplicateReason && <span className="small muted"> {reasonText(r.duplicateReason)}</span>}
                   </span>
@@ -134,21 +142,41 @@ export function BenefitImportConfirmation({
             header: t('import.colWhat'),
             cell: (r) =>
               r.amount?.startsWith('-') ? (
-                <select aria-label={t('import.categoryAria', { line: r.lineNumber })} value={choices[r.id]?.categoryId ?? ''} onChange={(e) => decide(r, { categoryId: e.target.value }, Boolean(e.target.value))}>
+                <select
+                  aria-label={t('import.categoryAria', { line: r.lineNumber })}
+                  value={choices[r.id]?.categoryId ?? ''}
+                  onChange={(e) => decide(r, { categoryId: e.target.value }, Boolean(e.target.value))}
+                >
                   <option value="">{t('import.category')}</option>
-                  {expenseCategories.map((c) => <option key={c.id} value={c.id}>{c.path}</option>)}
+                  {expenseCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.path}
+                    </option>
+                  ))}
                 </select>
               ) : (
                 <>
-                  <select aria-label={t('import.kindAria', { line: r.lineNumber })} value={choices[r.id]?.benefitKind ?? ''} onChange={(e) => decide(r, { benefitKind: e.target.value as Choice['benefitKind'] }, e.target.value !== '')}>
+                  <select
+                    aria-label={t('import.kindAria', { line: r.lineNumber })}
+                    value={choices[r.id]?.benefitKind ?? ''}
+                    onChange={(e) => decide(r, { benefitKind: e.target.value as Choice['benefitKind'] }, e.target.value !== '')}
+                  >
                     <option value="">{t('import.kindChoose')}</option>
                     <option value="TOP_UP">{t('import.topUp')}</option>
                     <option value="REVERSAL">{t('import.reversal')}</option>
                   </select>
                   {choices[r.id]?.benefitKind === 'REVERSAL' && (
-                    <select aria-label={t('import.reversedAria', { line: r.lineNumber })} value={choices[r.id]?.reversalOfTransactionId ?? ''} onChange={(e) => update(r.id, { reversalOfTransactionId: e.target.value })}>
+                    <select
+                      aria-label={t('import.reversedAria', { line: r.lineNumber })}
+                      value={choices[r.id]?.reversalOfTransactionId ?? ''}
+                      onChange={(e) => update(r.id, { reversalOfTransactionId: e.target.value })}
+                    >
                       <option value="">{t('import.whichPurchase')}</option>
-                      {reversible.map((m) => <option key={m.transactionId} value={m.transactionId}>{formatDate(m.date, locale)} · {m.description}</option>)}
+                      {reversible.map((m) => (
+                        <option key={m.transactionId} value={m.transactionId}>
+                          {formatDate(m.date, locale)} · {m.description}
+                        </option>
+                      ))}
                     </select>
                   )}
                 </>
@@ -162,10 +190,16 @@ export function BenefitImportConfirmation({
             {t('import.missingDeclaration', { lines: undeclared.map((r) => r.lineNumber).join(', ') })}
           </span>
         )}
-        <Button busy={confirmPending} disabled={selected.length === 0 || !selected.every(ready) || undeclared.length > 0} onClick={onConfirm}>
+        <Button
+          busy={confirmPending}
+          disabled={selected.length === 0 || !selected.every(ready) || undeclared.length > 0}
+          onClick={onConfirm}
+        >
           {t('import.importCount', { count: selected.length })}
         </Button>
-        <Button variant="secondary" onClick={onClose}>{t('cancel')}</Button>
+        <Button variant="secondary" onClick={onClose}>
+          {t('cancel')}
+        </Button>
       </div>
     </div>
   );

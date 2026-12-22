@@ -37,21 +37,49 @@ async function world(label: string) {
   const H = await makeHousehold(prisma, label);
   const h = H.householdId;
   const account = async (currency = 'EUR', openingBalance = '1000') =>
-    (await accounts.create(h, { name: `Conta ${newId().slice(-8)}`, kind: 'ASSET', type: 'CHECKING', currency, openingBalance, openingBalanceDate: day('2020-01-01') })).id;
+    (
+      await accounts.create(h, {
+        name: `Conta ${newId().slice(-8)}`,
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency,
+        openingBalance,
+        openingBalanceDate: day('2020-01-01'),
+      })
+    ).id;
   const bank = await account();
   const card = (await cards.create(h, { name: 'Cartão', currency: 'EUR', closingDay: 20, dueDay: 28 })).id;
   const provider = (await providers.create(h, { name: `Fornecedor ${newId().slice(-8)}` })).id;
   const expense = (amount: string) =>
-    transactions.createExpense(h, { accountId: bank, categoryId: H.expenseCategoryId, amount, currency: 'EUR', date: day('2026-03-10'), description: `Despesa ${amount}` });
+    transactions.createExpense(h, {
+      accountId: bank,
+      categoryId: H.expenseCategoryId,
+      amount,
+      currency: 'EUR',
+      date: day('2026-03-10'),
+      description: `Despesa ${amount}`,
+    });
   const plan = (extra: Partial<Parameters<typeof transactions.createInstallmentPurchase>[1]>) =>
     transactions.createInstallmentPurchase(h, {
-      cardId: card, categoryId: H.expenseCategoryId, totalAmount: '100.00', installmentCount: 3, currency: 'EUR',
-      purchaseDate: day('2026-03-10'), description: `Plano ${newId().slice(-8)}`, ...extra,
+      cardId: card,
+      categoryId: H.expenseCategoryId,
+      totalAmount: '100.00',
+      installmentCount: 3,
+      currency: 'EUR',
+      purchaseDate: day('2026-03-10'),
+      description: `Plano ${newId().slice(-8)}`,
+      ...extra,
     });
   const bill = (totalAmount: string, extra: object = {}) =>
     bills.create(h, {
-      providerId: provider, periodStart: day('2026-02-01'), periodEnd: day('2026-02-28'), issueDate: day('2026-03-01'),
-      dueDate: day('2026-03-20'), totalAmount, currency: 'EUR', ...extra,
+      providerId: provider,
+      periodStart: day('2026-02-01'),
+      periodEnd: day('2026-02-28'),
+      issueDate: day('2026-03-01'),
+      dueDate: day('2026-03-20'),
+      totalAmount,
+      currency: 'EUR',
+      ...extra,
     });
   return { ...H, h, account, bank, card, provider, expense, plan, bill };
 }
@@ -83,14 +111,53 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
   it('on movements', async () => {
     const w = await world('D8-MOV');
     await refused(w.h, () => w.expense('10.005'), /casas decimais/);
-    await refused(w.h, () => transactions.createIncome(w.h, { accountId: w.bank, categoryId: w.incomeCategoryId, amount: '0.000001', currency: 'EUR', date: day('2026-03-10'), description: 'r' }), /casas decimais/);
+    await refused(
+      w.h,
+      () =>
+        transactions.createIncome(w.h, {
+          accountId: w.bank,
+          categoryId: w.incomeCategoryId,
+          amount: '0.000001',
+          currency: 'EUR',
+          date: day('2026-03-10'),
+          description: 'r',
+        }),
+      /casas decimais/,
+    );
     const other = await w.account();
-    const transfer = { fromAccountId: w.bank, toAccountId: other, amount: '10', currency: 'EUR', date: day('2026-03-10'), description: 't' };
+    const transfer = {
+      fromAccountId: w.bank,
+      toAccountId: other,
+      amount: '10',
+      currency: 'EUR',
+      date: day('2026-03-10'),
+      description: 't',
+    };
     await refused(w.h, () => transactions.createTransfer(w.h, { ...transfer, amount: '10.001' }), /casas decimais/);
-    await refused(w.h, () => transactions.createTransfer(w.h, { ...transfer, feeAmount: '0.001', feeCategoryId: w.expenseCategoryId }), /casas decimais/);
+    await refused(
+      w.h,
+      () => transactions.createTransfer(w.h, { ...transfer, feeAmount: '0.001', feeCategoryId: w.expenseCategoryId }),
+      /casas decimais/,
+    );
     const real = await w.account('BRL');
-    await refused(w.h, () => transactions.createTransfer(w.h, { ...transfer, toAccountId: real, receivedAmount: '60.001', receivedCurrency: 'BRL' }), /casas decimais/);
-    await refused(w.h, () => transactions.recordCardRefund(w.h, { cardId: w.card, categoryId: w.incomeCategoryId, amount: '1.001', date: day('2026-03-10'), description: 'd', idempotencyKey: newId() }), /casas decimais/);
+    await refused(
+      w.h,
+      () => transactions.createTransfer(w.h, { ...transfer, toAccountId: real, receivedAmount: '60.001', receivedCurrency: 'BRL' }),
+      /casas decimais/,
+    );
+    await refused(
+      w.h,
+      () =>
+        transactions.recordCardRefund(w.h, {
+          cardId: w.card,
+          categoryId: w.incomeCategoryId,
+          amount: '1.001',
+          date: day('2026-03-10'),
+          description: 'd',
+          idempotencyKey: newId(),
+        }),
+      /casas decimais/,
+    );
     // Trailing zeros are not extra precision.
     await expect(w.expense('10.500000')).resolves.toBeTruthy();
   });
@@ -99,14 +166,32 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
     const w = await world('D8-RATE');
     const real = await w.account('BRL');
     await expect(
-      transactions.createTransfer(w.h, { fromAccountId: w.bank, toAccountId: real, amount: '10.00', currency: 'EUR', receivedAmount: '61.23', receivedCurrency: 'BRL', exchangeRate: '6.123456', date: day('2026-03-10'), description: 'cambio' }),
+      transactions.createTransfer(w.h, {
+        fromAccountId: w.bank,
+        toAccountId: real,
+        amount: '10.00',
+        currency: 'EUR',
+        receivedAmount: '61.23',
+        receivedCurrency: 'BRL',
+        exchangeRate: '6.123456',
+        date: day('2026-03-10'),
+        description: 'cambio',
+      }),
     ).resolves.toBeTruthy();
   });
 
   it('on a card payment, except to clear exactly what is already owed', async () => {
     const w = await world('D8-PAY');
-    await transactions.createExpense(w.h, { cardId: w.card, categoryId: w.expenseCategoryId, amount: '99.00', currency: 'EUR', date: day('2026-03-10'), description: 'x' });
-    const pay = (amount: string) => transactions.payCardStatement(w.h, { cardId: w.card, fromAccountId: w.bank, amount, date: day('2026-03-11') });
+    await transactions.createExpense(w.h, {
+      cardId: w.card,
+      categoryId: w.expenseCategoryId,
+      amount: '99.00',
+      currency: 'EUR',
+      date: day('2026-03-10'),
+      description: 'x',
+    });
+    const pay = (amount: string) =>
+      transactions.payCardStatement(w.h, { cardId: w.card, fromAccountId: w.bank, amount, date: day('2026-03-11') });
     await refused(w.h, () => pay('0.000001'), /casas decimais/);
     // A historical sub-cent residue: it must stay payable, to the last unit.
     await prisma.cardStatement.updateMany({ where: { cardId: w.card }, data: { totalAmount: '98.999999' } });
@@ -119,7 +204,10 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
     await refused(w.h, () => w.bill('10.001'), /casas decimais/);
     await refused(w.h, () => w.bill('10.00', { lines: [{ description: 'l', amount: '10.001' }] }), /casas decimais/);
     // Quantities and unit prices keep their precision.
-    const ok = await w.bill('10.00', { consumption: '12.345678', lines: [{ description: 'energia', quantity: '12.345678', unitPrice: '0.123456', amount: '10.00' }] });
+    const ok = await w.bill('10.00', {
+      consumption: '12.345678',
+      lines: [{ description: 'energia', quantity: '12.345678', unitPrice: '0.123456', amount: '10.00' }],
+    });
     const debit = await w.expense('10.00');
     await refused(w.h, () => audit.linkPayment(w.h, ok.id, debit.id, undefined, '1.001'), /casas decimais/);
     await refused(w.h, () => adjustments.create(w.h, ok.id, { kind: 'REDUCTION', amount: '0.001' }), /casas decimais/);
@@ -131,7 +219,11 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
     await refused(w.h, () => recurring.create(w.h, { ...rule, expectedAmount: '1.234' }), /casas decimais/);
     const created = await recurring.create(w.h, { ...rule, expectedAmount: '100.00' });
     await refused(w.h, () => recurring.update(w.h, created.id, { expectedAmount: '100.001' }), /casas decimais/);
-    await refused(w.h, () => calendar.createManual(w.h, { title: 'IRS', startDate: day('2026-04-01'), amount: '1.001', currency: 'EUR' }), /casas decimais/);
+    await refused(
+      w.h,
+      () => calendar.createManual(w.h, { title: 'IRS', startDate: day('2026-04-01'), amount: '1.001', currency: 'EUR' }),
+      /casas decimais/,
+    );
     const entry = await calendar.createManual(w.h, { title: 'IUC', startDate: day('2026-04-01'), amount: '1.00', currency: 'EUR' });
     await refused(w.h, () => calendar.updateManual(w.h, entry.id, { amount: '1.001' }), /casas decimais/);
     await refused(w.h, () => w.account('EUR', '1.001'), /casas decimais/);
@@ -141,7 +233,14 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
 
   it('never rewrites a stored sub-cent value, and accepts it back unchanged', async () => {
     const w = await world('D8-HIST');
-    const rule = await recurring.create(w.h, { name: 'Antiga', currency: 'EUR', frequency: 'MONTHLY', dayOfMonth: 5, startDate: day('2026-03-05'), expectedAmount: '100.00' });
+    const rule = await recurring.create(w.h, {
+      name: 'Antiga',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      dayOfMonth: 5,
+      startDate: day('2026-03-05'),
+      expectedAmount: '100.00',
+    });
     await prisma.recurringRule.update({ where: { id: rule.id }, data: { expectedAmount: '100.005' } });
     await recurring.update(w.h, rule.id, { name: 'Antiga renomeada', expectedAmount: '100.005000' });
     expect((await prisma.recurringRule.findUniqueOrThrow({ where: { id: rule.id } })).expectedAmount!.toString()).toBe('100.005');
@@ -153,22 +252,59 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
 
   it('on meal card movements', async () => {
     const w = await world('D8-MEAL');
-    const card = await benefits.create(w.h, { name: 'Refeição', currency: 'EUR', openingBalance: '50.00', openingBalanceDate: day('2026-01-01') });
+    const card = await benefits.create(w.h, {
+      name: 'Refeição',
+      currency: 'EUR',
+      openingBalance: '50.00',
+      openingBalanceDate: day('2026-01-01'),
+    });
     const id = (card as { id: string }).id;
     await refused(w.h, () => benefits.topUp(w.h, id, { amount: '1.001', date: day('2026-03-10') }), /casas decimais/);
-    await refused(w.h, () => benefits.purchase(w.h, id, { amount: '1.001', date: day('2026-03-10'), description: 'c', categoryId: w.expenseCategoryId }), /casas decimais/);
+    await refused(
+      w.h,
+      () => benefits.purchase(w.h, id, { amount: '1.001', date: day('2026-03-10'), description: 'c', categoryId: w.expenseCategoryId }),
+      /casas decimais/,
+    );
     const bank = w.bank;
     // The part paid by other means is an amount too, even when the total is whole.
-    await refused(w.h, () => benefits.purchase(w.h, id, { amount: '10.00', date: day('2026-03-10'), description: 'c', categoryId: w.expenseCategoryId, otherPayment: { accountId: bank, amount: '1.001' } }), /otherPayment.*casas decimais/);
-    const bought = await benefits.purchase(w.h, id, { amount: '10.00', date: day('2026-03-10'), description: 'c', categoryId: w.expenseCategoryId });
-    await refused(w.h, () => benefits.reverse(w.h, id, (bought as { id: string }).id, { amount: '0.001', date: day('2026-03-11') }), /casas decimais/);
+    await refused(
+      w.h,
+      () =>
+        benefits.purchase(w.h, id, {
+          amount: '10.00',
+          date: day('2026-03-10'),
+          description: 'c',
+          categoryId: w.expenseCategoryId,
+          otherPayment: { accountId: bank, amount: '1.001' },
+        }),
+      /otherPayment.*casas decimais/,
+    );
+    const bought = await benefits.purchase(w.h, id, {
+      amount: '10.00',
+      date: day('2026-03-10'),
+      description: 'c',
+      categoryId: w.expenseCategoryId,
+    });
+    await refused(
+      w.h,
+      () => benefits.reverse(w.h, id, (bought as { id: string }).id, { amount: '0.001', date: day('2026-03-11') }),
+      /casas decimais/,
+    );
   });
 
   it('on refund links, except to take exactly what is still eligible', async () => {
     const w = await world('D8-REFUND');
     const spent = await w.expense('10.00');
-    const received = await transactions.createIncome(w.h, { accountId: w.bank, categoryId: w.incomeCategoryId, amount: '10.00', currency: 'EUR', date: day('2026-03-11'), description: 'devolução' });
-    const link = (amount: string) => refunds.link(w.h, { creditTransactionId: received.id, allocations: [{ expenseTransactionId: spent.id, amount }] });
+    const received = await transactions.createIncome(w.h, {
+      accountId: w.bank,
+      categoryId: w.incomeCategoryId,
+      amount: '10.00',
+      currency: 'EUR',
+      date: day('2026-03-11'),
+      description: 'devolução',
+    });
+    const link = (amount: string) =>
+      refunds.link(w.h, { creditTransactionId: received.id, allocations: [{ expenseTransactionId: spent.id, amount }] });
     await refused(w.h, () => link('1.001'), /casas decimais/);
     await expect(link('10.00')).resolves.toBeTruthy();
   });
@@ -198,7 +334,12 @@ describe('DOM-011 / FIN-007: installments that cannot be made are refused clearl
     const w = await world('PLAN-SUM');
     // Oracle in whole cents, independent of the code under test.
     const cents = (v: string) => BigInt(v.replace('.', '').padEnd(v.replace('.', '').length + 2 - (v.split('.')[1]?.length ?? 0), '0'));
-    for (const [total, count, first] of [['100.00', 3, '2026-03'], ['1000.01', 7, '2026-05'], ['0.12', 12, undefined], ['99999.99', 24, undefined]] as const) {
+    for (const [total, count, first] of [
+      ['100.00', 3, '2026-03'],
+      ['1000.01', 7, '2026-05'],
+      ['0.12', 12, undefined],
+      ['99999.99', 24, undefined],
+    ] as const) {
       const { planId } = await w.plan({ totalAmount: total, installmentCount: count, firstStatementMonth: first });
       const rows = await prisma.installment.findMany({ where: { planId } });
       expect(rows).toHaveLength(count);
@@ -232,7 +373,17 @@ describe('FIN-007: a zero exchange rate', () => {
     const w = await world('RATE0');
     const real = await w.account('BRL');
     await refused(w.h, () =>
-      transactions.createTransfer(w.h, { fromAccountId: w.bank, toAccountId: real, amount: '10', currency: 'EUR', receivedAmount: '60', receivedCurrency: 'BRL', exchangeRate: '0', date: day('2026-03-10'), description: 't' }),
+      transactions.createTransfer(w.h, {
+        fromAccountId: w.bank,
+        toAccountId: real,
+        amount: '10',
+        currency: 'EUR',
+        receivedAmount: '60',
+        receivedCurrency: 'BRL',
+        exchangeRate: '0',
+        date: day('2026-03-10'),
+        description: 't',
+      }),
     );
   });
 });
@@ -249,7 +400,17 @@ describe('an optional field sent as null is the same as leaving it out', () => {
     await expect(w.plan({ financedAmount: none, firstStatementMonth: none })).resolves.toBeTruthy();
     const other = await w.account();
     await expect(
-      transactions.createTransfer(w.h, { fromAccountId: w.bank, toAccountId: other, amount: '1.00', currency: 'EUR', receivedAmount: none, exchangeRate: none, feeAmount: none, date: day('2026-03-10'), description: 't' }),
+      transactions.createTransfer(w.h, {
+        fromAccountId: w.bank,
+        toAccountId: other,
+        amount: '1.00',
+        currency: 'EUR',
+        receivedAmount: none,
+        exchangeRate: none,
+        feeAmount: none,
+        date: day('2026-03-10'),
+        description: 't',
+      }),
     ).resolves.toBeTruthy();
   });
 });
@@ -261,9 +422,19 @@ describe('a repeated request is recognised before the amount is judged', () => {
     const w = await world('REPLAY');
     const id = (await benefits.create(w.h, { name: 'Refeição', currency: 'EUR', openingBalance: '50.00' })).id;
     const topUp = { amount: '5.00', date: day('2026-03-11'), idempotencyKey: 'replay-topup-0001' };
-    const buy = { amount: '1.00', date: day('2026-03-11'), description: 'c', categoryId: w.expenseCategoryId, idempotencyKey: 'replay-buy-00001' };
+    const buy = {
+      amount: '1.00',
+      date: day('2026-03-11'),
+      description: 'c',
+      categoryId: w.expenseCategoryId,
+      idempotencyKey: 'replay-buy-00001',
+    };
     const event = { title: 'IRS', startDate: day('2026-04-01'), amount: '7.00', currency: 'EUR', idempotencyKey: 'replay-event-0001' };
-    const first = { topUp: await benefits.topUp(w.h, id, topUp), buy: await benefits.purchase(w.h, id, buy), event: await calendar.createManual(w.h, event) };
+    const first = {
+      topUp: await benefits.topUp(w.h, id, topUp),
+      buy: await benefits.purchase(w.h, id, buy),
+      event: await calendar.createManual(w.h, event),
+    };
 
     // What the version before D8 would have stored for these keys.
     await prisma.$executeRaw`UPDATE postings SET amount = amount + 0.005 * sign(amount) WHERE "transactionId" IN (${first.topUp.id}::uuid, ${first.buy.id}::uuid)`;
@@ -274,6 +445,10 @@ describe('a repeated request is recognised before the amount is judged', () => {
     await expect(calendar.createManual(w.h, { ...event, amount: '7.005' })).resolves.toMatchObject({ id: first.event.id, replayed: true });
     // A new request with those decimals is still refused.
     await refused(w.h, () => benefits.topUp(w.h, id, { ...topUp, amount: '5.005', idempotencyKey: 'replay-topup-0002' }), /casas decimais/);
-    await refused(w.h, () => calendar.createManual(w.h, { ...event, amount: '7.005', idempotencyKey: 'replay-event-0002' }), /casas decimais/);
+    await refused(
+      w.h,
+      () => calendar.createManual(w.h, { ...event, amount: '7.005', idempotencyKey: 'replay-event-0002' }),
+      /casas decimais/,
+    );
   });
 });

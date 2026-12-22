@@ -31,7 +31,16 @@ import type { ContractDraft, LockPreset } from './contract-draft';
 function useRefresh() {
   const queryClient = useQueryClient();
   return () => {
-    for (const key of ['contracts', 'providers', 'contract-bills', 'contract-audit', 'contract-history', 'inbox', 'inbox-counts', 'budget']) {
+    for (const key of [
+      'contracts',
+      'providers',
+      'contract-bills',
+      'contract-audit',
+      'contract-history',
+      'inbox',
+      'inbox-counts',
+      'budget',
+    ]) {
       void queryClient.invalidateQueries({ queryKey: [key] });
     }
   };
@@ -111,7 +120,11 @@ export function ContractsPage({ me }: { me: Me }) {
                       {c.category ? ` · ${c.category.name}` : ''}
                     </div>
                     <div className="row" style={{ marginTop: 'var(--space-1)' }}>
-                      <Button variant="secondary" aria-pressed={c.id === selectedId} onClick={() => setSelectedId(c.id === selectedId ? null : c.id)}>
+                      <Button
+                        variant="secondary"
+                        aria-pressed={c.id === selectedId}
+                        onClick={() => setSelectedId(c.id === selectedId ? null : c.id)}
+                      >
                         {t('row.checkBills')}
                       </Button>
                       {writable && (
@@ -127,7 +140,11 @@ export function ContractsPage({ me }: { me: Me }) {
                     </div>
                   </td>
                   <td className="num">
-                    {c.priceType === 'VARIABLE' ? t('row.variable') : c.expectedToday ? formatMoney(c.expectedToday, c.currency, locale) : '—'}
+                    {c.priceType === 'VARIABLE'
+                      ? t('row.variable')
+                      : c.expectedToday
+                        ? formatMoney(c.expectedToday, c.currency, locale)
+                        : '—'}
                     {c.discountAmount && (
                       <div className="small muted">
                         {t('row.discount', { amount: formatMoney(c.discountAmount, c.currency, locale) })}
@@ -329,7 +346,8 @@ function ContractForm({
   const fixed = f.priceType === 'FIXED';
   // A change of price starts on a date (D13): earlier periods keep their price.
   const [initialPrice] = useState(() => [f.priceType, f.contractedAmount, f.discountAmount, f.promoEndsOn, f.toleranceAmount].join('|'));
-  const priceChanged = Boolean(contract) && [f.priceType, f.contractedAmount, f.discountAmount, f.promoEndsOn, f.toleranceAmount].join('|') !== initialPrice;
+  const priceChanged =
+    Boolean(contract) && [f.priceType, f.contractedAmount, f.discountAmount, f.promoEndsOn, f.toleranceAmount].join('|') !== initialPrice;
   const [priceFrom, setPriceFrom] = useState(todayIso());
   const [confirmPast, setConfirmPast] = useState(false);
   const lastPrice = contract?.priceHistory?.filter((v) => !v.superseded).at(-1)?.effectiveFrom;
@@ -345,7 +363,8 @@ function ContractForm({
         holderPersonId: f.holderPersonId || empty,
         responsiblePersonId: f.responsiblePersonId || empty,
         priceType: f.priceType,
-        contractedAmount: fixed && f.contractedAmount ? toApiDecimal(f.contractedAmount, amountRule(f.currency), stored.contractedAmount) : empty,
+        contractedAmount:
+          fixed && f.contractedAmount ? toApiDecimal(f.contractedAmount, amountRule(f.currency), stored.contractedAmount) : empty,
         discountAmount: fixed && f.discountAmount ? toApiDecimal(f.discountAmount, amountRule(f.currency), stored.discountAmount) : empty,
         promoEndsOn: f.promoEndsOn || empty,
         toleranceAmount: toApiDecimal(f.toleranceAmount || '0', amountRule(f.currency), stored.toleranceAmount),
@@ -542,7 +561,15 @@ interface DebitPaging {
   loading: boolean;
 }
 
-function DebitSelect({ id, label, value, onChange, options, locale, paging }: {
+function DebitSelect({
+  id,
+  label,
+  value,
+  onChange,
+  options,
+  locale,
+  paging,
+}: {
   id: string;
   label: string;
   value: string;
@@ -712,7 +739,17 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
 }
 
 /** Payments of a bill, with or without a contract: the bill is audited on its own (FIN-018). */
-export function BillPayments({ billId, currency, locale, writable }: { billId: string; currency: string; locale: string; writable: boolean }) {
+export function BillPayments({
+  billId,
+  currency,
+  locale,
+  writable,
+}: {
+  billId: string;
+  currency: string;
+  locale: string;
+  writable: boolean;
+}) {
   const { options, error, paging } = useDebitOptions(currency);
   return (
     <div className="stack">
@@ -722,7 +759,14 @@ export function BillPayments({ billId, currency, locale, writable }: { billId: s
   );
 }
 
-function AuditPanel({ path, locale, billId, options, paging, writable }: {
+function AuditPanel({
+  path,
+  locale,
+  billId,
+  options,
+  paging,
+  writable,
+}: {
   path: string;
   locale: string;
   billId?: string;
@@ -739,7 +783,10 @@ function AuditPanel({ path, locale, billId, options, paging, writable }: {
   const link = useMutation({
     mutationFn: (transactionId: string) =>
       // `r` exists whenever this can be pressed: the panel renders nothing without it.
-      api.post(`/bills/${billId}/payments`, { transactionId, amount: share ? toApiDecimal(share, amountRule(audit.data!.currency)) : undefined }),
+      api.post(`/bills/${billId}/payments`, {
+        transactionId,
+        amount: share ? toApiDecimal(share, amountRule(audit.data!.currency)) : undefined,
+      }),
     onSuccess: () => {
       setToLink('');
       setShare('');

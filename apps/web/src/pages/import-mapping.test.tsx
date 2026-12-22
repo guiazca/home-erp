@@ -61,7 +61,14 @@ describe('statement import: the column mapping belongs to one file', () => {
     expect(value('Separador decimal')).toBe(',');
     expect(screen.getByLabelText<HTMLInputElement>('Colunas separadas de débito e crédito').checked).toBe(true);
     const mapping = await sentMapping(calls);
-    expect(mapping).toEqual({ date: 'data', description: 'descricao', debit: 'debito', credit: 'credito', dateFormat: 'DMY', decimalSeparator: ',' });
+    expect(mapping).toEqual({
+      date: 'data',
+      description: 'descricao',
+      debit: 'debito',
+      credit: 'credito',
+      dateFormat: 'DMY',
+      decimalSeparator: ',',
+    });
   });
 
   it('does not carry a chosen date format or decimal separator', async () => {

@@ -20,16 +20,17 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Campo de texto com rótulo e ajuda. A descrição do chamador é somada à ajuda, nunca a substitui.\n\n**Quando usar.** Texto livre com rótulo: nome, descrição, código.\n\n**Quando não usar.** Montantes: use `MoneyField`. Escolha entre opções: use `SelectField`.\n\n**Exemplo.**\n\n```tsx\n<TextField label=\"Nome da conta\" hint=\"Como aparece nas listas\" value={nome} onChange={setNome} />\n```",
+        component:
+          'Campo de texto com rótulo e ajuda. A descrição do chamador é somada à ajuda, nunca a substitui.\n\n**Quando usar.** Texto livre com rótulo: nome, descrição, código.\n\n**Quando não usar.** Montantes: use `MoneyField`. Escolha entre opções: use `SelectField`.\n\n**Exemplo.**\n\n```tsx\n<TextField label="Nome da conta" hint="Como aparece nas listas" value={nome} onChange={setNome} />\n```',
       },
     },
   },
   argTypes: {
-    label: { description: "Rótulo visível, ligado ao campo." },
-    hint: { description: "Texto de ajuda por baixo do campo." },
-    value: { description: "Texto atual do campo." },
-    onChange: { description: "Recebe o novo texto." },
-    invalid: { description: "Marca o valor como não utilizável tal como foi escrito." },
+    label: { description: 'Rótulo visível, ligado ao campo.' },
+    hint: { description: 'Texto de ajuda por baixo do campo.' },
+    value: { description: 'Texto atual do campo.' },
+    onChange: { description: 'Recebe o novo texto.' },
+    invalid: { description: 'Marca o valor como não utilizável tal como foi escrito.' },
   },
 } satisfies Meta<typeof TextField>;
 

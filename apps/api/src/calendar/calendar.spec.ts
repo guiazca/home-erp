@@ -10,28 +10,38 @@ const dates = (input: Omit<Parameters<typeof occurrences>[0], 'from' | 'to'> & {
 describe('occurrences', () => {
   it('clamps day 31 to short months and returns to the nominal day', () => {
     expect(dates({ start: d('2026-01-31'), repeat: 'MONTHLY', from: '2026-01-01', to: '2026-04-30' })).toEqual([
-      '2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30',
+      '2026-01-31',
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
     ]);
   });
 
   it('handles leap years for monthly and yearly series', () => {
     expect(dates({ start: d('2028-01-30'), repeat: 'MONTHLY', from: '2028-02-01', to: '2028-02-29' })).toEqual(['2028-02-29']);
     expect(dates({ start: d('2028-02-29'), repeat: 'ANNUAL', from: '2028-01-01', to: '2032-12-31' })).toEqual([
-      '2028-02-29', '2029-02-28', '2030-02-28', '2031-02-28', '2032-02-29',
+      '2028-02-29',
+      '2029-02-28',
+      '2030-02-28',
+      '2031-02-28',
+      '2032-02-29',
     ]);
   });
 
   it('crosses the year, respects start, end and window, also far from the start', () => {
     expect(dates({ start: d('2026-11-15'), repeat: 'MONTHLY', from: '2026-12-01', to: '2027-02-28' })).toEqual([
-      '2026-12-15', '2027-01-15', '2027-02-15',
+      '2026-12-15',
+      '2027-01-15',
+      '2027-02-15',
     ]);
-    expect(dates({ start: d('2000-01-03'), repeat: 'WEEKLY', from: '2026-11-23', to: '2026-12-06' })).toEqual([
-      '2026-11-23', '2026-11-30',
-    ]);
+    expect(dates({ start: d('2000-01-03'), repeat: 'WEEKLY', from: '2026-11-23', to: '2026-12-06' })).toEqual(['2026-11-23', '2026-11-30']);
     expect(dates({ start: d('2000-03-10'), repeat: 'QUARTERLY', from: '2026-11-01', to: '2027-03-31' })).toEqual([
-      '2026-12-10', '2027-03-10',
+      '2026-12-10',
+      '2027-03-10',
     ]);
-    expect(dates({ start: d('2026-01-10'), repeat: 'MONTHLY', until: d('2026-02-10'), from: '2026-01-01', to: '2026-12-31' })).toHaveLength(2);
+    expect(dates({ start: d('2026-01-10'), repeat: 'MONTHLY', until: d('2026-02-10'), from: '2026-01-01', to: '2026-12-31' })).toHaveLength(
+      2,
+    );
     expect(dates({ start: d('2027-06-30'), repeat: null, from: '2027-01-01', to: '2027-12-31' })).toEqual(['2027-06-30']);
     expect(dates({ start: d('2027-06-30'), repeat: 'MONTHLY', from: '2027-01-01', to: '2027-05-31' })).toEqual([]);
   });
@@ -53,8 +63,20 @@ describe('paymentStatus', () => {
 
 describe('totals', () => {
   const event = (extra: Partial<CalendarEvent>): CalendarEvent => ({
-    id: 'x', source: 'BILL', date: '2026-12-01', title: 't', detail: null, status: 'CONFIRMED', direction: 'OUT',
-    amount: '10', outstanding: '10', currency: 'EUR', countsInTotal: true, personId: null, link: '/', ...extra,
+    id: 'x',
+    source: 'BILL',
+    date: '2026-12-01',
+    title: 't',
+    detail: null,
+    status: 'CONFIRMED',
+    direction: 'OUT',
+    amount: '10',
+    outstanding: '10',
+    currency: 'EUR',
+    countsInTotal: true,
+    personId: null,
+    link: '/',
+    ...extra,
   });
 
   it('never mixes currencies, double counts or counts what is settled', () => {
@@ -73,13 +95,24 @@ describe('totals', () => {
       { currency: 'EUR', toPay: '10.000000', withoutAmount: 1 },
     ]);
   });
-
 });
 
 describe('terminal statuses (ADR-0033)', () => {
   const event = (extra: Partial<CalendarEvent>): CalendarEvent => ({
-    id: 'x', source: 'MANUAL', date: '2026-12-28', title: 't', detail: null, status: 'FORECAST', direction: 'OUT',
-    amount: '120', outstanding: '120', currency: 'EUR', countsInTotal: true, personId: null, link: '/', ...extra,
+    id: 'x',
+    source: 'MANUAL',
+    date: '2026-12-28',
+    title: 't',
+    detail: null,
+    status: 'FORECAST',
+    direction: 'OUT',
+    amount: '120',
+    outstanding: '120',
+    currency: 'EUR',
+    countsInTotal: true,
+    personId: null,
+    link: '/',
+    ...extra,
   });
 
   it('a cancelled occurrence owes nothing and does not count in the total', () => {
@@ -115,13 +148,17 @@ describe('terminal statuses (ADR-0033)', () => {
 describe('noticeDeadline', () => {
   it('counts the notice back from the lock-in end, and names that reference', () => {
     expect(noticeDeadline({ lockInUntil: d('2027-03-31'), endDate: d('2028-01-01'), noticePeriodDays: 30 })).toEqual({
-      reference: d('2027-03-31'), basis: 'LOCK_IN', date: d('2027-03-01'),
+      reference: d('2027-03-31'),
+      basis: 'LOCK_IN',
+      date: d('2027-03-01'),
     });
   });
 
   it('falls back to the contract end when there is no lock-in', () => {
     expect(noticeDeadline({ lockInUntil: null, endDate: d('2027-12-31'), noticePeriodDays: 60 })).toEqual({
-      reference: d('2027-12-31'), basis: 'END', date: d('2027-11-01'),
+      reference: d('2027-12-31'),
+      basis: 'END',
+      date: d('2027-11-01'),
     });
   });
 
@@ -138,28 +175,52 @@ describe('noticeDeadline', () => {
 
 describe('deadlineAlerts', () => {
   const base = (extra: Partial<CalendarEvent>): CalendarEvent => ({
-    id: 'x', source: 'BILL', date: '2026-11-28', title: 't', detail: null, status: 'CONFIRMED', direction: 'OUT',
-    amount: '10', outstanding: '10', currency: 'EUR', countsInTotal: true, personId: null, link: '/', ...extra,
+    id: 'x',
+    source: 'BILL',
+    date: '2026-11-28',
+    title: 't',
+    detail: null,
+    status: 'CONFIRMED',
+    direction: 'OUT',
+    amount: '10',
+    outstanding: '10',
+    currency: 'EUR',
+    countsInTotal: true,
+    personId: null,
+    link: '/',
+    ...extra,
   });
 
   it('alerts overdue and due-soon money, with days left, and nothing else', () => {
-    const alerts = deadlineAlerts([
-      base({ id: 'overdue', date: '2026-11-20', status: 'OVERDUE' }),
-      base({ id: 'soon', date: '2026-11-28' }),
-      base({ id: 'far', date: '2026-12-20' }),
-      base({ id: 'paid', date: '2026-11-27', status: 'PAID', countsInTotal: false, outstanding: '0' }),
-      base({ id: 'info', date: '2026-11-27', direction: 'NONE', status: 'INFO', countsInTotal: false, outstanding: null }),
-      base({ id: 'income', date: '2026-11-27', direction: 'IN' }),
-      base({ id: 'benefit', date: '2026-11-27', paidWithBenefit: true }),
-      base({ id: 'partial', date: '2026-11-30', status: 'PARTIALLY_PAID', outstanding: '4' }),
-      base({ id: 'inside-card', date: '2026-11-27', countsInTotal: false }),
-    ], '2026-11-26', 7);
-    expect(alerts.map((a) => [a.id, a.daysLeft])).toEqual([['overdue', -6], ['soon', 2], ['partial', 4]]);
+    const alerts = deadlineAlerts(
+      [
+        base({ id: 'overdue', date: '2026-11-20', status: 'OVERDUE' }),
+        base({ id: 'soon', date: '2026-11-28' }),
+        base({ id: 'far', date: '2026-12-20' }),
+        base({ id: 'paid', date: '2026-11-27', status: 'PAID', countsInTotal: false, outstanding: '0' }),
+        base({ id: 'info', date: '2026-11-27', direction: 'NONE', status: 'INFO', countsInTotal: false, outstanding: null }),
+        base({ id: 'income', date: '2026-11-27', direction: 'IN' }),
+        base({ id: 'benefit', date: '2026-11-27', paidWithBenefit: true }),
+        base({ id: 'partial', date: '2026-11-30', status: 'PARTIALLY_PAID', outstanding: '4' }),
+        base({ id: 'inside-card', date: '2026-11-27', countsInTotal: false }),
+      ],
+      '2026-11-26',
+      7,
+    );
+    expect(alerts.map((a) => [a.id, a.daysLeft])).toEqual([
+      ['overdue', -6],
+      ['soon', 2],
+      ['partial', 4],
+    ]);
     expect(alerts[0]).toMatchObject({ status: 'OVERDUE', outstanding: '10', currency: 'EUR' });
   });
 
   it('keeps money with no known figure visible: a deadline is still a deadline', () => {
-    const [alert] = deadlineAlerts([base({ id: 'no-amount', amount: null, outstanding: null, currency: null, date: '2026-11-27' })], '2026-11-26', 7);
+    const [alert] = deadlineAlerts(
+      [base({ id: 'no-amount', amount: null, outstanding: null, currency: null, date: '2026-11-27' })],
+      '2026-11-26',
+      7,
+    );
     expect(alert).toMatchObject({ id: 'no-amount', outstanding: null, currency: null, daysLeft: 1 });
   });
 

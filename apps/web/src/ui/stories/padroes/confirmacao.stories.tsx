@@ -43,19 +43,20 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Confirmação modal no `<dialog>` nativo: o foco fica preso e Escape cancela. Com `reasonLabel`, o utilizador tem de escrever o motivo antes de confirmar. Com `busy`, a confirmação fica bloqueada.\n\n**Quando usar.** Uma ação irreversível ou com consequências: anular, apagar, confirmar um pagamento.\n\n**Quando não usar.** Um formulário: use `FormCard`.\n\n**Exemplo.**\n\n```tsx\n<ConfirmDialog title=\"Anular conta?\" confirmLabel=\"Anular\" danger reasonLabel=\"Motivo\" onConfirm={(motivo) => anular(motivo)} onCancel={fechar} />\n```\n\nNas histórias, o botão «Abrir diálogo» mostra o componente.",
+        component:
+          'Confirmação modal no `<dialog>` nativo: o foco fica preso e Escape cancela. Com `reasonLabel`, o utilizador tem de escrever o motivo antes de confirmar. Com `busy`, a confirmação fica bloqueada.\n\n**Quando usar.** Uma ação irreversível ou com consequências: anular, apagar, confirmar um pagamento.\n\n**Quando não usar.** Um formulário: use `FormCard`.\n\n**Exemplo.**\n\n```tsx\n<ConfirmDialog title="Anular conta?" confirmLabel="Anular" danger reasonLabel="Motivo" onConfirm={(motivo) => anular(motivo)} onCancel={fechar} />\n```\n\nNas histórias, o botão «Abrir diálogo» mostra o componente.',
       },
     },
   },
   argTypes: {
-    title: { description: "Título da pergunta." },
-    children: { description: "Texto explicativo, opcional." },
-    confirmLabel: { description: "Texto do botão de confirmar." },
-    danger: { description: "Botão vermelho, para ações destrutivas." },
-    busy: { description: "Enquanto `true`, bloqueia a confirmação e Escape." },
-    reasonLabel: { description: "Se definido, exige um motivo com pelo menos 3 caracteres." },
-    onConfirm: { description: "Recebe o motivo já sem espaços nas pontas." },
-    onCancel: { description: "Chamada ao cancelar, com Escape ou «Voltar»." },
+    title: { description: 'Título da pergunta.' },
+    children: { description: 'Texto explicativo, opcional.' },
+    confirmLabel: { description: 'Texto do botão de confirmar.' },
+    danger: { description: 'Botão vermelho, para ações destrutivas.' },
+    busy: { description: 'Enquanto `true`, bloqueia a confirmação e Escape.' },
+    reasonLabel: { description: 'Se definido, exige um motivo com pelo menos 3 caracteres.' },
+    onConfirm: { description: 'Recebe o motivo já sem espaços nas pontas.' },
+    onCancel: { description: 'Chamada ao cancelar, com Escape ou «Voltar».' },
   },
 } satisfies Meta<typeof ConfirmDialog>;
 

@@ -31,9 +31,7 @@ class FakeStore implements FailureStore {
     return Promise.resolve();
   }
   since(date: Date) {
-    return Promise.resolve(
-      this.rows.filter((row) => row.failedAt >= date).sort((a, b) => a.failedAt.getTime() - b.failedAt.getTime()),
-    );
+    return Promise.resolve(this.rows.filter((row) => row.failedAt >= date).sort((a, b) => a.failedAt.getTime() - b.failedAt.getTime()));
   }
 }
 

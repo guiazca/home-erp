@@ -3,8 +3,13 @@ import { compareVersions, evaluateCompat, unusedAcks, type CompatInput } from '.
 
 const M = ['20261101_a', '20261102_b', '20261103_c'];
 const base = (over: Partial<CompatInput> = {}): CompatInput => ({
-  backupMigrations: M, backupUnfinished: 0, liveMigrations: M,
-  metadata: { migrations: M, appVersion: '0.2.0' }, currentVersion: '0.2.0', ack: new Set(), ...over,
+  backupMigrations: M,
+  backupUnfinished: 0,
+  liveMigrations: M,
+  metadata: { migrations: M, appVersion: '0.2.0' },
+  currentVersion: '0.2.0',
+  ack: new Set(),
+  ...over,
 });
 const codes = (i: CompatInput) => evaluateCompat(i).reasons.map((r) => r.code);
 
@@ -18,14 +23,25 @@ describe('evaluateCompat', () => {
   });
 
   it('backup de uma versão MAIS RECENTE com esquema mais recente: bloqueado, não reconhecível', () => {
-    const r = evaluateCompat(base({ backupMigrations: [...M, '20261104_d'], metadata: { migrations: [...M, '20261104_d'], appVersion: '0.3.0' }, ack: new Set(['newer-version', 'legacy', 'older-schema']) }));
+    const r = evaluateCompat(
+      base({
+        backupMigrations: [...M, '20261104_d'],
+        metadata: { migrations: [...M, '20261104_d'], appVersion: '0.3.0' },
+        ack: new Set(['newer-version', 'legacy', 'older-schema']),
+      }),
+    );
     expect(r.status).toBe('blocked');
-    expect(codes(base({ backupMigrations: [...M, 'x'], metadata: { migrations: [...M, 'x'], appVersion: '0.3.0' } }))).toEqual(['newer-schema']);
+    expect(codes(base({ backupMigrations: [...M, 'x'], metadata: { migrations: [...M, 'x'], appVersion: '0.3.0' } }))).toEqual([
+      'newer-schema',
+    ]);
   });
 
   it('versão mais recente com o mesmo esquema exige reconhecimento explícito', () => {
     const i = base({ metadata: { migrations: M, appVersion: '0.3.0' } });
-    expect(evaluateCompat(i)).toMatchObject({ status: 'blocked', reasons: [{ code: 'newer-version', ackCode: 'newer-version', acknowledged: false }] });
+    expect(evaluateCompat(i)).toMatchObject({
+      status: 'blocked',
+      reasons: [{ code: 'newer-version', ackCode: 'newer-version', acknowledged: false }],
+    });
     expect(evaluateCompat({ ...i, ack: new Set(['newer-version']) }).status).toBe('compatible');
   });
 
@@ -44,7 +60,11 @@ describe('evaluateCompat', () => {
   });
 
   it('históricos divergentes: bloqueado, nenhum reconhecimento ajuda', () => {
-    const i = base({ backupMigrations: ['20261101_a', '20261102_x'], metadata: null, ack: new Set(['legacy', 'older-schema', 'newer-version', 'empty-target']) });
+    const i = base({
+      backupMigrations: ['20261101_a', '20261102_x'],
+      metadata: null,
+      ack: new Set(['legacy', 'older-schema', 'newer-version', 'empty-target']),
+    });
     expect(evaluateCompat(i).status).toBe('blocked');
     expect(codes(i)).toContain('diverged');
   });
@@ -70,7 +90,16 @@ describe('evaluateCompat', () => {
 describe('compareVersions', () => {
   // Ordem de precedência do semver.org (§11), como lista de referência independente do código.
   it('ordena os pré-lançamentos como o semver.org define, incluindo identificadores numéricos', () => {
-    const ordered = ['1.0.0-alpha', '1.0.0-alpha.1', '1.0.0-alpha.beta', '1.0.0-beta', '1.0.0-beta.2', '1.0.0-beta.11', '1.0.0-rc.1', '1.0.0'];
+    const ordered = [
+      '1.0.0-alpha',
+      '1.0.0-alpha.1',
+      '1.0.0-alpha.beta',
+      '1.0.0-beta',
+      '1.0.0-beta.2',
+      '1.0.0-beta.11',
+      '1.0.0-rc.1',
+      '1.0.0',
+    ];
     for (let i = 0; i < ordered.length - 1; i++) {
       expect(compareVersions(ordered[i]!, ordered[i + 1]!)).toBeLessThan(0);
       expect(compareVersions(ordered[i + 1]!, ordered[i]!)).toBeGreaterThan(0);
@@ -132,9 +161,17 @@ describe('compareVersions', () => {
     const ack = new Set(['unverified-version']);
     const v = { appVersion: 'stable' };
     expect(evaluateCompat(base({ metadata: { migrations: M.slice(0, 2), ...v }, currentVersion: '0.4.0', ack })).status).toBe('blocked');
-    expect(evaluateCompat(base({ backupMigrations: [...M, 'x'], metadata: { migrations: [...M, 'x'], ...v }, currentVersion: '0.4.0', ack })).status).toBe('blocked');
-    expect(evaluateCompat(base({ backupUnfinished: 1, metadata: { migrations: M, ...v }, currentVersion: '0.4.0', ack })).status).toBe('blocked');
-    expect(evaluateCompat(base({ backupMigrations: M.slice(0, 2), metadata: { migrations: M.slice(0, 2), ...v }, currentVersion: '0.4.0', ack })).status).toBe('blocked');
+    expect(
+      evaluateCompat(base({ backupMigrations: [...M, 'x'], metadata: { migrations: [...M, 'x'], ...v }, currentVersion: '0.4.0', ack }))
+        .status,
+    ).toBe('blocked');
+    expect(evaluateCompat(base({ backupUnfinished: 1, metadata: { migrations: M, ...v }, currentVersion: '0.4.0', ack })).status).toBe(
+      'blocked',
+    );
+    expect(
+      evaluateCompat(base({ backupMigrations: M.slice(0, 2), metadata: { migrations: M.slice(0, 2), ...v }, currentVersion: '0.4.0', ack }))
+        .status,
+    ).toBe('blocked');
   });
 
   it('versão SemVer válida mantém o comportamento: sem reconhecimento de versão quando não é mais recente', () => {
@@ -150,7 +187,9 @@ describe('evaluateCompat e pré-lançamentos (BKP-017)', () => {
   });
 
   it('backup de um pré-lançamento anterior não exige reconhecimento', () => {
-    expect(evaluateCompat(base({ metadata: { migrations: M, appVersion: '0.4.0-alpha.0' }, currentVersion: '0.4.0' })).status).toBe('compatible');
+    expect(evaluateCompat(base({ metadata: { migrations: M, appVersion: '0.4.0-alpha.0' }, currentVersion: '0.4.0' })).status).toBe(
+      'compatible',
+    );
   });
 
   it('o reconhecimento não contorna metadados que discordam do dump', () => {

@@ -29,9 +29,7 @@ describe('entry and recovery texts moved to the catalog keep their pt-PT wording
   });
 
   it('recovery: invalid link and an account that belongs to another household', () => {
-    expect(textOrCode('AUTH_RECOVERY_LINK_INVALID')).toBe(
-      'Ligação de recuperação inválida, já usada ou expirada. Peça uma nova.',
-    );
+    expect(textOrCode('AUTH_RECOVERY_LINK_INVALID')).toBe('Ligação de recuperação inválida, já usada ou expirada. Peça uma nova.');
     expect(textOrCode('AUTH_RECOVERY_ACCOUNT_SHARED')).toBe(
       'Esta conta também pertence a outro agregado. A recuperação tem de ser feita pelo comando no servidor.',
     );
@@ -55,23 +53,55 @@ function render(exception: unknown): Record<string, unknown> {
  */
 describe('entry and recovery refusals answer over HTTP as before', () => {
   it.each([
-    ['registration closed', () => new ForbiddenException({ messageCode: 'AUTH_REGISTRATION_CLOSED' }), 403, 'AUTH_REGISTRATION_CLOSED',
-      'O registo de novos utilizadores está fechado. Peça ao administrador da instância.'],
-    ['registration with an emptied database', () => new ForbiddenException({ messageCode: 'AUTH_REGISTRATION_DATABASE_LOST' }), 403,
+    [
+      'registration closed',
+      () => new ForbiddenException({ messageCode: 'AUTH_REGISTRATION_CLOSED' }),
+      403,
+      'AUTH_REGISTRATION_CLOSED',
+      'O registo de novos utilizadores está fechado. Peça ao administrador da instância.',
+    ],
+    [
+      'registration with an emptied database',
+      () => new ForbiddenException({ messageCode: 'AUTH_REGISTRATION_DATABASE_LOST' }),
+      403,
       'AUTH_REGISTRATION_DATABASE_LOST',
-      'O registo está bloqueado: esta instalação já tinha dados e a base de dados está vazia. É preciso recuperá-la no servidor.'],
-    ['invalid invitation', () => new NotFoundException({ messageCode: 'AUTH_INVITE_INVALID' }), 404, 'AUTH_INVITE_INVALID',
-      'Este convite não é válido. Peça um novo a quem o convidou.'],
-    ['person already has access', () => new BadRequestException({ messageCode: 'AUTH_PERSON_ALREADY_HAS_ACCESS' }), 400,
-      'AUTH_PERSON_ALREADY_HAS_ACCESS', 'Essa pessoa já tem acesso à aplicação.'],
-    ['person with withdrawn access', () => new BadRequestException({ messageCode: 'AUTH_PERSON_ACCESS_REVOKED_RESTORE' }), 400,
+      'O registo está bloqueado: esta instalação já tinha dados e a base de dados está vazia. É preciso recuperá-la no servidor.',
+    ],
+    [
+      'invalid invitation',
+      () => new NotFoundException({ messageCode: 'AUTH_INVITE_INVALID' }),
+      404,
+      'AUTH_INVITE_INVALID',
+      'Este convite não é válido. Peça um novo a quem o convidou.',
+    ],
+    [
+      'person already has access',
+      () => new BadRequestException({ messageCode: 'AUTH_PERSON_ALREADY_HAS_ACCESS' }),
+      400,
+      'AUTH_PERSON_ALREADY_HAS_ACCESS',
+      'Essa pessoa já tem acesso à aplicação.',
+    ],
+    [
+      'person with withdrawn access',
+      () => new BadRequestException({ messageCode: 'AUTH_PERSON_ACCESS_REVOKED_RESTORE' }),
+      400,
       'AUTH_PERSON_ACCESS_REVOKED_RESTORE',
-      'O acesso dessa pessoa foi retirado: restaure-o em vez de a convidar de novo.'],
-    ['invalid recovery link', () => new NotFoundException({ messageCode: 'AUTH_RECOVERY_LINK_INVALID' }), 404,
-      'AUTH_RECOVERY_LINK_INVALID', 'Ligação de recuperação inválida, já usada ou expirada. Peça uma nova.'],
-    ['account shared with another household', () => new BadRequestException({ messageCode: 'AUTH_RECOVERY_ACCOUNT_SHARED' }), 400,
+      'O acesso dessa pessoa foi retirado: restaure-o em vez de a convidar de novo.',
+    ],
+    [
+      'invalid recovery link',
+      () => new NotFoundException({ messageCode: 'AUTH_RECOVERY_LINK_INVALID' }),
+      404,
+      'AUTH_RECOVERY_LINK_INVALID',
+      'Ligação de recuperação inválida, já usada ou expirada. Peça uma nova.',
+    ],
+    [
+      'account shared with another household',
+      () => new BadRequestException({ messageCode: 'AUTH_RECOVERY_ACCOUNT_SHARED' }),
+      400,
       'AUTH_RECOVERY_ACCOUNT_SHARED',
-      'Esta conta também pertence a outro agregado. A recuperação tem de ser feita pelo comando no servidor.'],
+      'Esta conta também pertence a outro agregado. A recuperação tem de ser feita pelo comando no servidor.',
+    ],
   ])('%s: same status and detail, with its messageCode', (_name, make, status, messageCode, original) => {
     const problem = render(make());
     expect(problem).toMatchObject({ status, detail: original, messageCode });

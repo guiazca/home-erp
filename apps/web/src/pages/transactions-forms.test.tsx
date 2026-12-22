@@ -41,14 +41,38 @@ const categories: Category[] = [
 
 const cards: CardSummary[] = [
   {
-    id: 'card1', name: 'Visa Fictícia', lastFour: '4242', currency: 'EUR', holderPersonId: null, institutionName: null,
-    paymentAccount: null, creditLimit: null, currentDebt: '0.000000', creditBalance: '0.000000', accountId: 'card-acc1',
-    availableLimit: null, closingDay: 5, dueDay: 15, status: 'ACTIVE',
+    id: 'card1',
+    name: 'Visa Fictícia',
+    lastFour: '4242',
+    currency: 'EUR',
+    holderPersonId: null,
+    institutionName: null,
+    paymentAccount: null,
+    creditLimit: null,
+    currentDebt: '0.000000',
+    creditBalance: '0.000000',
+    accountId: 'card-acc1',
+    availableLimit: null,
+    closingDay: 5,
+    dueDay: 15,
+    status: 'ACTIVE',
   },
   {
-    id: 'card-old', name: 'Visa Antiga', lastFour: '0000', currency: 'EUR', holderPersonId: null, institutionName: null,
-    paymentAccount: null, creditLimit: null, currentDebt: '50.000000', creditBalance: '0.000000', accountId: 'card-acc2',
-    availableLimit: null, closingDay: 5, dueDay: 15, status: 'ARCHIVED',
+    id: 'card-old',
+    name: 'Visa Antiga',
+    lastFour: '0000',
+    currency: 'EUR',
+    holderPersonId: null,
+    institutionName: null,
+    paymentAccount: null,
+    creditLimit: null,
+    currentDebt: '50.000000',
+    creditBalance: '0.000000',
+    accountId: 'card-acc2',
+    availableLimit: null,
+    closingDay: 5,
+    dueDay: 15,
+    status: 'ARCHIVED',
   },
 ];
 
@@ -61,9 +85,7 @@ const base = {
 };
 
 function renderPage() {
-  return renderWithClient(
-    <TransactionsPage me={ME} />,
-  );
+  return renderWithClient(<TransactionsPage me={ME} />);
 }
 
 async function openForm(label: 'Despesa' | 'Receita' | 'Transferência' | 'Parcelado') {
@@ -78,7 +100,9 @@ describe('despesa', () => {
     await openForm('Despesa');
 
     const source = screen.getByLabelText('Pago com');
-    const names = within(source).getAllByRole('option').map((o) => o.textContent);
+    const names = within(source)
+      .getAllByRole('option')
+      .map((o) => o.textContent);
     expect(names).toEqual(['Escolher…', 'Conta Corrente', 'Conta BR', 'Cartão Refeição', 'Visa Fictícia (cartão)']);
   });
 
@@ -197,11 +221,15 @@ describe('receita', () => {
     renderPage();
     await openForm('Receita');
 
-    const account = within(screen.getByLabelText('Conta')).getAllByRole('option').map((o) => o.textContent);
+    const account = within(screen.getByLabelText('Conta'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
     expect(account).not.toContain('Cartão Refeição');
     expect(account).toContain('Conta Corrente');
 
-    const category = within(screen.getByLabelText('Categoria')).getAllByRole('option').map((o) => o.textContent);
+    const category = within(screen.getByLabelText('Categoria'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
     expect(category).toEqual(['Escolher…', 'Rendimentos › Salário']);
   });
 
@@ -233,11 +261,15 @@ describe('transferência', () => {
     renderPage();
     await openForm('Transferência');
 
-    const from = within(screen.getByLabelText('De')).getAllByRole('option').map((o) => o.textContent);
+    const from = within(screen.getByLabelText('De'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
     expect(from).not.toContain('Cartão Refeição (EUR)');
     expect(from).toContain('Conta Corrente (EUR)');
 
-    const to = within(screen.getByLabelText('Para')).getAllByRole('option').map((o) => o.textContent);
+    const to = within(screen.getByLabelText('Para'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
     // Cartões arquivados continuam como destino: a dívida ainda se paga.
     expect(to).toContain('Cartão Visa Antiga (EUR)');
   });

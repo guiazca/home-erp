@@ -9,9 +9,7 @@ function setup(options: { contractId: string | null; auditFails?: boolean }) {
   const bill = { id: BILL_ID, contractId: options.contractId };
   const bills = { create: vi.fn().mockResolvedValue(bill) };
   const audit = {
-    auditBill: vi.fn().mockImplementation(() =>
-      options.auditFails ? Promise.reject(new Error('db down')) : Promise.resolve({}),
-    ),
+    auditBill: vi.fn().mockImplementation(() => (options.auditFails ? Promise.reject(new Error('db down')) : Promise.resolve({}))),
   };
   const adjustments = {};
   const controller = new BillsController(bills as never, audit as never, adjustments as never);

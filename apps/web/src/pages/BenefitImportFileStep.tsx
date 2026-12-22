@@ -46,7 +46,13 @@ export function BenefitImportFileStep({
     >
       <div className="field">
         <label htmlFor="bi-file">{t('import.csvFile')}</label>
-        <input id="bi-file" type="file" accept=".csv,text/csv" required onChange={(e) => e.target.files?.[0] && void onRead(e.target, e.target.files[0])} />
+        <input
+          id="bi-file"
+          type="file"
+          accept=".csv,text/csv"
+          required
+          onChange={(e) => e.target.files?.[0] && void onRead(e.target, e.target.files[0])}
+        />
       </div>
       {readError && <Alert>{readError}</Alert>}
       {file && (
@@ -60,15 +66,27 @@ export function BenefitImportFileStep({
               required
             >
               <option value="">{t('import.choose')}</option>
-              {file.columns.map((c) => <option key={c} value={c}>{c}</option>)}
+              {file.columns.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
             </SelectField>
           ))}
-          <SelectField label={t('import.dateFormat')} value={mapping.dateFormat} onChange={(v) => setMapping({ ...mapping, dateFormat: v })}>
+          <SelectField
+            label={t('import.dateFormat')}
+            value={mapping.dateFormat}
+            onChange={(v) => setMapping({ ...mapping, dateFormat: v })}
+          >
             <option value="DMY">{t('import.dayMonthYear')}</option>
             <option value="ISO">{t('import.yearMonthDay')}</option>
             <option value="MDY">{t('import.monthDayYear')}</option>
           </SelectField>
-          <SelectField label={t('import.decimalSeparator')} value={mapping.decimalSeparator} onChange={(v) => setMapping({ ...mapping, decimalSeparator: v })}>
+          <SelectField
+            label={t('import.decimalSeparator')}
+            value={mapping.decimalSeparator}
+            onChange={(v) => setMapping({ ...mapping, decimalSeparator: v })}
+          >
             <option value=",">{t('import.comma')}</option>
             <option value=".">{t('import.dot')}</option>
           </SelectField>

@@ -21,10 +21,7 @@ const EXPECTED_BY_EXTENSION: Record<string, Exclude<DetectedFormat, 'binary'>> =
 
 export type FormatRefusal = {
   ok: false;
-  code:
-    | 'IMPORT_FORMAT_UNRECOGNISED'
-    | 'IMPORT_FORMAT_MISMATCH'
-    | 'IMPORT_PDF_NOT_SUPPORTED';
+  code: 'IMPORT_FORMAT_UNRECOGNISED' | 'IMPORT_FORMAT_MISMATCH' | 'IMPORT_PDF_NOT_SUPPORTED';
   params?: Record<string, string>;
 };
 

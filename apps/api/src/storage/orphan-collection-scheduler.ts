@@ -1,5 +1,5 @@
-import { Logger } from "@nestjs/common";
-import type { CollectionReport, OrphanCollector } from "./orphan-collector";
+import { Logger } from '@nestjs/common';
+import type { CollectionReport, OrphanCollector } from './orphan-collector';
 
 /**
  * Runs the orphan collector on a timer (#132, option A). A run that overlaps
@@ -7,11 +7,11 @@ import type { CollectionReport, OrphanCollector } from "./orphan-collector";
  * the timer. The timer is unref'd so it never keeps the process alive.
  */
 export class OrphanCollectionScheduler {
-  private readonly logger = new Logger("OrphanCollectionScheduler");
+  private readonly logger = new Logger('OrphanCollectionScheduler');
   private running = false;
   private timer: NodeJS.Timeout | null = null;
 
-  constructor(private readonly collector: Pick<OrphanCollector, "run">) {}
+  constructor(private readonly collector: Pick<OrphanCollector, 'run'>) {}
 
   async runOnce(): Promise<CollectionReport | null> {
     if (this.running) return null;

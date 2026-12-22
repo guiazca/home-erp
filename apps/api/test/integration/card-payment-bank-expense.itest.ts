@@ -58,9 +58,7 @@ async function world(label: string) {
   /** The bank debit imported as an ordinary expense, the way a person confirms it. */
   const importBankExpense = async (line: string) => {
     const batch = await importLine(line);
-    await imports.confirm(H.householdId, batch.batchId, [
-      { recordId: batch.records[0]!.id, categoryId: H.expenseCategoryId },
-    ]);
+    await imports.confirm(H.householdId, batch.batchId, [{ recordId: batch.records[0]!.id, categoryId: H.expenseCategoryId }]);
     return batch.records[0]!.id;
   };
   const pay = (extra: Record<string, unknown> = {}) =>
@@ -138,7 +136,9 @@ describe('card payment over an imported bank expense (IMP-008 reverse order)', (
     // Traceability: the imported line still points to the movement that replaced it, and to the payment.
     const link = await prisma.importedRecordLink.findUnique({ where: { importedRecordId: batch } });
     expect(link?.transactionId).toBe(payment.id);
-    const audit = await prisma.auditEvent.count({ where: { householdId: W.householdId, action: 'transaction.cancelled', entityId: expense.id } });
+    const audit = await prisma.auditEvent.count({
+      where: { householdId: W.householdId, action: 'transaction.cancelled', entityId: expense.id },
+    });
     expect(audit).toBe(1);
   });
 

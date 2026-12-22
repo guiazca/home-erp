@@ -19,13 +19,7 @@ export function BenefitImportDone({ imported, notImported, canRetry, onRetry, on
         {t('import.done', { imported, notImported: notImported.length })}
         {notImported.length > 0 && <LineList label={t('import.notImportedLines')} lines={notImported} />}
       </Alert>
-      {canRetry && (
-        <Button
-          onClick={onRetry}
-        >
-          {t('import.retry')}
-        </Button>
-      )}
+      {canRetry && <Button onClick={onRetry}>{t('import.retry')}</Button>}
       <Button onClick={onClose}>{t('import.close')}</Button>
     </div>
   );

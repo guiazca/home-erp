@@ -13,8 +13,14 @@ afterEach(() => {
 const READER: Me = { ...ME, role: 'VIEWER', readOnly: true };
 
 const rate = {
-  id: 'rate-1', fromCurrency: 'BRL', toCurrency: 'EUR', rate: '0.1650', referenceDate: '2026-12-01',
-  source: 'Fonte ficticia', note: null, createdAt: '2026-12-01T10:00:00.000Z',
+  id: 'rate-1',
+  fromCurrency: 'BRL',
+  toCurrency: 'EUR',
+  rate: '0.1650',
+  referenceDate: '2026-12-01',
+  source: 'Fonte ficticia',
+  note: null,
+  createdAt: '2026-12-01T10:00:00.000Z',
 };
 
 const open = (me: Me) => {

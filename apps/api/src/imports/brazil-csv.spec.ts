@@ -4,17 +4,11 @@ import { detectDelimiter, normalizeRows, readCsv, toRows, type ColumnMapping } f
 // Synthetic fixtures only: invented descriptions and values, no real bank layout is assumed.
 // They exercise the generic options Brazilian exports are likely to need (decimal comma,
 // thousands dot, dd/mm/yyyy, accents, BRL), until real layouts are confirmed (BR1).
-const SIGNED = [
-  'Data;Histórico;Valor',
-  '02/01/2027;Padaria Pão Quente;-1.234,56',
-  '03/01/2027;Salário Fictício;R$ 5.000,00',
-].join('\n');
+const SIGNED = ['Data;Histórico;Valor', '02/01/2027;Padaria Pão Quente;-1.234,56', '03/01/2027;Salário Fictício;R$ 5.000,00'].join('\n');
 
-const SPLIT = [
-  'Data;Descrição;Débito;Crédito',
-  '04/01/2027;Farmácia Exemplo;45,90;',
-  '05/01/2027;Transferência Recebida;;1.200,00',
-].join('\n');
+const SPLIT = ['Data;Descrição;Débito;Crédito', '04/01/2027;Farmácia Exemplo;45,90;', '05/01/2027;Transferência Recebida;;1.200,00'].join(
+  '\n',
+);
 
 function run(text: string, mapping: ColumnMapping) {
   const { rows } = toRows(readCsv(text, detectDelimiter(text)));
@@ -50,7 +44,7 @@ describe('brazilian-style CSV (synthetic)', () => {
   });
 
   it('keeps BRL and EUR fingerprints distinct only through the account, never mixing amounts', () => {
-    const { rows } = toRows(readCsv(SIGNED, ";"));
+    const { rows } = toRows(readCsv(SIGNED, ';'));
     const mapping: ColumnMapping = {
       date: 'Data',
       description: 'Histórico',

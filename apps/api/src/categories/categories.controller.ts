@@ -25,9 +25,7 @@ export class CategoriesService {
       name: root.name,
       type: root.type,
       icon: root.icon,
-      children: all
-        .filter((c) => c.parentId === root.id)
-        .map((c) => ({ id: c.id, name: c.name, type: c.type })),
+      children: all.filter((c) => c.parentId === root.id).map((c) => ({ id: c.id, name: c.name, type: c.type })),
     }));
   }
 
@@ -52,11 +50,7 @@ export class CategoriesService {
       }));
   }
 
-  async create(
-    householdId: string,
-    input: { name: string; type: 'INCOME' | 'EXPENSE'; parentId?: string },
-    actorId?: string,
-  ) {
+  async create(householdId: string, input: { name: string; type: 'INCOME' | 'EXPENSE'; parentId?: string }, actorId?: string) {
     if (input.parentId) {
       const parent = await this.prisma.category.findFirst({
         where: { id: input.parentId, householdId },
@@ -92,7 +86,9 @@ export class CategoriesService {
         householdId,
         toggled ? (input.isArchived ? 'category.archived' : 'category.reactivated') : 'category.updated',
         id,
-        Object.entries(input).filter(([, v]) => v !== undefined).map(([k]) => k),
+        Object.entries(input)
+          .filter(([, v]) => v !== undefined)
+          .map(([k]) => k),
         actorId,
       );
       return updated;

@@ -85,7 +85,12 @@ describe('DE-12: cobranças descartadas além da primeira página', () => {
   });
 
   it('diz quando a lista de próximos vencimentos mostra só uma parte', async () => {
-    const charge = (i: number) => ({ id: `c${i}`, dueDate: `2026-12-${String(i + 1).padStart(2, '0')}`, expectedAmount: '10.000000', status: 'EXPECTED' });
+    const charge = (i: number) => ({
+      id: `c${i}`,
+      dueDate: `2026-12-${String(i + 1).padStart(2, '0')}`,
+      expectedAmount: '10.000000',
+      status: 'EXPECTED',
+    });
     const rules = Array.from({ length: 4 }, (_, r) =>
       rule({ id: `r${r}`, name: `Recorrência ${r}`, nextCharges: [charge(r * 3), charge(r * 3 + 1), charge(r * 3 + 2)] }),
     );
@@ -161,7 +166,9 @@ describe('DE-12: seletor de movimento para ligar a uma cobrança', () => {
     const recent = Array.from({ length: 200 }, (_, i) => ({ ...movimento(`t${i}`, `Compra ${i}`, '2026-11-20'), currency: 'USD' }));
     const calls = mockApi({
       'GET /transactions?limit=200': { body: { items: recent, nextCursor: 't199' } },
-      'GET /transactions?limit=200&cursor=t199': { body: { items: [movimento('antigo', 'Internet de janeiro', '2026-01-05')], nextCursor: null } },
+      'GET /transactions?limit=200&cursor=t199': {
+        body: { items: [movimento('antigo', 'Internet de janeiro', '2026-01-05')], nextCursor: null },
+      },
     });
     renderWithClient(<MatchCharge me={ME} event={event} onDone={() => {}} />);
 

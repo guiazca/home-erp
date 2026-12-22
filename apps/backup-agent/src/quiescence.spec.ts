@@ -88,19 +88,34 @@ function restoreContext(apiUrl: string, drainTimeoutMs = 400) {
   const dest = path.join(root, 'dest');
   fs.mkdirSync(dest);
   const cfg: AgentConfig = {
-    host: '127.0.0.1', port: 0, token: 't'.repeat(40),
+    host: '127.0.0.1',
+    port: 0,
+    token: 't'.repeat(40),
     destinations: [{ id: 'default', path: dest }],
-    stateDir: path.join(root, 'state'), scriptsDir: '/x', filesDir: path.join(root, 'files'),
+    stateDir: path.join(root, 'state'),
+    scriptsDir: '/x',
+    filesDir: path.join(root, 'files'),
     maintenanceFile: path.join(root, 'maintenance.json'),
     pg: { host: 'h', port: '5432', user: 'u', password: 'dummy-super-secret-pw', database: 'd' },
-    requireMount: false, appVersion: 't', maintenanceSettleMs: 0,
-    apiUrl, drainTimeoutMs,
+    requireMount: false,
+    appVersion: 't',
+    maintenanceSettleMs: 0,
+    apiUrl,
+    drainTimeoutMs,
   };
-  const store = new Store(cfg.stateDir, { destinationId: 'default', schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 }, retention: { keepLast: 14 }, lastScheduledSlot: null });
+  const store = new Store(cfg.stateDir, {
+    destinationId: 'default',
+    schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 },
+    retention: { keepLast: 14 },
+    lastScheduledSlot: null,
+  });
   const scripts: string[] = [];
   const run: Runner = (script, args) => {
     scripts.push(script);
-    return Promise.resolve({ code: 0, result: script === 'backup.sh' ? { name: args.includes('--label') ? SAFETY : NAME, bytes: '1' } : null });
+    return Promise.resolve({
+      code: 0,
+      result: script === 'backup.sh' ? { name: args.includes('--label') ? SAFETY : NAME, bytes: '1' } : null,
+    });
   };
   const jobs = new JobManager(cfg, store, run, (s) => s);
   return { cfg, store, jobs, scripts };

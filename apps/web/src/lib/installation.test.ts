@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { applyInstallation, installationLocale, loadInstallation, STARTUP_TIMEOUT_MS, supportedLanguages, type PublicInstance } from './installation';
+import {
+  applyInstallation,
+  installationLocale,
+  loadInstallation,
+  STARTUP_TIMEOUT_MS,
+  supportedLanguages,
+  type PublicInstance,
+} from './installation';
 import { formatDate } from './format';
 
 afterEach(() => {

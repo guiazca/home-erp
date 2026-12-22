@@ -22,11 +22,7 @@ export function closeMissingAlert(tx: Prisma.TransactionClient, householdId: str
  * under that lock: a caller may hold a copy of the movement read before it, and
  * a match made in between would be missed (CON-015).
  */
-export async function releaseCharge(
-  tx: Prisma.TransactionClient,
-  householdId: string,
-  transactionId: string,
-): Promise<void> {
+export async function releaseCharge(tx: Prisma.TransactionClient, householdId: string, transactionId: string): Promise<void> {
   const current = await tx.transaction.findFirst({
     where: { id: transactionId, householdId },
     select: { expectedChargeId: true },

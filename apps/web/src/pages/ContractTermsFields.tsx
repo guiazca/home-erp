@@ -23,7 +23,13 @@ export function ContractTermsFields({ f, set, setF, stored, contract, lockPreset
     <>
       <div className="field">
         <label htmlFor="ct-tolerance">{t('toleranceLabel')}</label>
-        <DecimalInput id="ct-tolerance" value={f.toleranceAmount} onChange={(v) => setF({ ...f, toleranceAmount: v })} rule={amountRule(f.currency)} prefilled={stored.toleranceAmount} />
+        <DecimalInput
+          id="ct-tolerance"
+          value={f.toleranceAmount}
+          onChange={(v) => setF({ ...f, toleranceAmount: v })}
+          rule={amountRule(f.currency)}
+          prefilled={stored.toleranceAmount}
+        />
       </div>
       <div className="field">
         <label htmlFor="ct-start">{t('startLabel')}</label>
@@ -70,21 +76,45 @@ export function ContractTermsFields({ f, set, setF, stored, contract, lockPreset
       </div>
       <div className="field">
         <label htmlFor="ct-notice">{t('noticeLabel')}</label>
-        <input id="ct-notice" type="number" inputMode="numeric" min={0} max={730} step={1} value={f.noticePeriodDays} onChange={set('noticePeriodDays')} placeholder={t('noticePlaceholder')} />
+        <input
+          id="ct-notice"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={730}
+          step={1}
+          value={f.noticePeriodDays}
+          onChange={set('noticePeriodDays')}
+          placeholder={t('noticePlaceholder')}
+        />
       </div>
       <div className="field">
         <label htmlFor="ct-autorenew">
-          <input id="ct-autorenew" type="checkbox" checked={f.autoRenew} onChange={(e) => setF({ ...f, autoRenew: e.target.checked })} /> {t('autoRenewLabel')}
+          <input id="ct-autorenew" type="checkbox" checked={f.autoRenew} onChange={(e) => setF({ ...f, autoRenew: e.target.checked })} />{' '}
+          {t('autoRenewLabel')}
         </label>
       </div>
       <div className="field">
         <label htmlFor="ct-doc">{t('documentLabel')}</label>
-        <input id="ct-doc" type="url" value={f.documentUrl} onChange={set('documentUrl')} maxLength={2048} placeholder={t('documentPlaceholder')} />
+        <input
+          id="ct-doc"
+          type="url"
+          value={f.documentUrl}
+          onChange={set('documentUrl')}
+          maxLength={2048}
+          placeholder={t('documentPlaceholder')}
+        />
         <p className="small muted">{t('documentHint')}</p>
       </div>
       <div className="field">
         <label htmlFor="ct-ref">{t('customerRefLabel')}</label>
-        <input id="ct-ref" value={f.customerRef} onChange={set('customerRef')} maxLength={80} placeholder={contract?.customerRef ?? t('customerRefPlaceholder')} />
+        <input
+          id="ct-ref"
+          value={f.customerRef}
+          onChange={set('customerRef')}
+          maxLength={80}
+          placeholder={contract?.customerRef ?? t('customerRefPlaceholder')}
+        />
       </div>
       {contract && (
         <div className="field">

@@ -23,11 +23,7 @@ export class ExchangeRatesController {
   constructor(private readonly rates: ExchangeRatesService) {}
 
   @Get()
-  list(
-    @HouseholdId() householdId: string,
-    @Query('cursor') cursor?: string,
-    @Query('limit') limit?: string,
-  ) {
+  list(@HouseholdId() householdId: string, @Query('cursor') cursor?: string, @Query('limit') limit?: string) {
     // A malformed cursor yields an empty page, as in the inbox; it never reaches the database.
     if (cursor && !UUID_RE.test(cursor)) return { items: [], nextCursor: null };
     const parsedLimit = Number(limit);

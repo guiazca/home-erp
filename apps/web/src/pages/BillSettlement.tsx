@@ -36,8 +36,7 @@ export function BillSettlement({ billId, locale, writable }: { billId: string; l
     onSuccess: refresh,
   });
   const revoke = useMutation({
-    mutationFn: (v: { id: string; reason: string }) =>
-      api.post(`/bills/${billId}/adjustments/${v.id}/revoke`, { reason: v.reason }),
+    mutationFn: (v: { id: string; reason: string }) => api.post(`/bills/${billId}/adjustments/${v.id}/revoke`, { reason: v.reason }),
     onSuccess: refresh,
   });
 

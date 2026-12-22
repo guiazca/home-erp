@@ -108,7 +108,14 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
               </option>
             ))}
           </SelectField>
-          <TextField label={t('country.label')} value={f.country} onChange={set('country')} maxLength={2} pattern="[A-Za-z]{2}" placeholder="PT" />
+          <TextField
+            label={t('country.label')}
+            value={f.country}
+            onChange={set('country')}
+            maxLength={2}
+            pattern="[A-Za-z]{2}"
+            placeholder="PT"
+          />
         </div>
         <div className="form-row">
           <TextField

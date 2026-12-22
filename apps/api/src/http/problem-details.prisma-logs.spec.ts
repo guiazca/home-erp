@@ -32,10 +32,10 @@ describe('ProblemDetailsFilter keeps Prisma error text out of the server log', (
     const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const problem = render(
-      new Prisma.PrismaClientKnownRequestError(
-        `Invalid \`prisma.user.create()\` invocation: data: { passwordHash: "${SECRET_VALUE}" }`,
-        { code: 'P2000', clientVersion: '6.19.3' },
-      ),
+      new Prisma.PrismaClientKnownRequestError(`Invalid \`prisma.user.create()\` invocation: data: { passwordHash: "${SECRET_VALUE}" }`, {
+        code: 'P2000',
+        clientVersion: '6.19.3',
+      }),
     );
 
     expect(problem).toMatchObject({ status: 500 });

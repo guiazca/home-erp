@@ -90,10 +90,15 @@ test('marcar como concluído tira o evento da lista por resolver; os meses mudam
   await page.getByRole('button', { name: 'Mês anterior', exact: true }).click();
   await expect(monthTitle).toHaveText(first ?? '');
 
-  await page.getByRole('button', { name: new RegExp(EVENT) }).first().click();
+  await page
+    .getByRole('button', { name: new RegExp(EVENT) })
+    .first()
+    .click();
   await expect(detailOf(page, EVENT)).toBeVisible();
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/calendar\/events\/[^/]+\/occurrences\//.test(r.url()) && r.request().method() === 'PUT' && r.ok()),
+    page.waitForResponse(
+      (r) => /\/api\/v1\/calendar\/events\/[^/]+\/occurrences\//.test(r.url()) && r.request().method() === 'PUT' && r.ok(),
+    ),
     detailOf(page, EVENT).getByRole('button', { name: 'Marcar como concluído', exact: true }).click(),
   ]);
   await expect(detailOf(page, EVENT)).toHaveCount(0);
@@ -106,7 +111,10 @@ test('mudar só uma data move a ocorrência para outro dia, e cancelar a data ti
   await createEvent(page, 'Evento para mover');
 
   const moved = neighbourDay();
-  await page.getByRole('button', { name: /Evento para mover/ }).first().click();
+  await page
+    .getByRole('button', { name: /Evento para mover/ })
+    .first()
+    .click();
   await expect(detailOf(page, 'Evento para mover')).toBeVisible();
   await detailOf(page, 'Evento para mover').getByLabel('Mudar só esta data para', { exact: true }).fill(moved);
   await Promise.all([
@@ -116,7 +124,10 @@ test('mudar só uma data move a ocorrência para outro dia, e cancelar a data ti
   // The event now sits on the new day of the month.
   await expect(page.locator(`td:has(time[datetime="${moved}"])`).getByRole('button', { name: /Evento para mover/ })).toBeVisible();
 
-  await page.locator(`td:has(time[datetime="${moved}"])`).getByRole('button', { name: /Evento para mover/ }).click();
+  await page
+    .locator(`td:has(time[datetime="${moved}"])`)
+    .getByRole('button', { name: /Evento para mover/ })
+    .click();
   await Promise.all([
     page.waitForResponse((r) => /\/occurrences\//.test(r.url()) && r.request().method() === 'PUT' && r.ok()),
     detailOf(page, 'Evento para mover').getByRole('button', { name: 'Cancelar esta data', exact: true }).click(),
@@ -129,9 +140,14 @@ test('remover um evento pede confirmação; «Não remover» mantém-no e a remo
   await goToScreen(page, 'Calendário');
   await createEvent(page, 'Evento para remover');
 
-  await page.getByRole('button', { name: /Evento para remover/ }).first().click();
+  await page
+    .getByRole('button', { name: /Evento para remover/ })
+    .first()
+    .click();
   await detailOf(page, 'Evento para remover').getByRole('button', { name: 'Remover evento', exact: true }).click();
-  await expect(detailOf(page, 'Evento para remover').getByText('Remover «Evento para remover»? Não se pode desfazer.', { exact: true })).toBeVisible();
+  await expect(
+    detailOf(page, 'Evento para remover').getByText('Remover «Evento para remover»? Não se pode desfazer.', { exact: true }),
+  ).toBeVisible();
   await detailOf(page, 'Evento para remover').getByRole('button', { name: 'Não remover', exact: true }).click();
   await expect(detailOf(page, 'Evento para remover').getByRole('button', { name: 'Remover evento', exact: true })).toBeVisible();
 
@@ -149,7 +165,10 @@ test('uma série mensal abre a edição da série com a repetição, e termina a
   await goToScreen(page, 'Calendário');
   await createEvent(page, 'Série sintética', { repeat: 'MONTHLY' });
 
-  await page.getByRole('button', { name: /Série sintética/ }).first().click();
+  await page
+    .getByRole('button', { name: /Série sintética/ })
+    .first()
+    .click();
   await detailOf(page, 'Série sintética').getByRole('button', { name: 'Editar a série', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Editar evento', exact: true })).toBeVisible();
   await expect(page.getByLabel('Repetição', { exact: true })).toHaveValue('MONTHLY');
@@ -175,7 +194,10 @@ test('quem só pode ler vê o calendário sem «Novo evento» nem ações sobre 
   await goToScreen(page, 'Calendário');
   await expect(page.getByRole('heading', { level: 1, name: 'Calendário' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Novo evento', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: /Série de leitura/ }).first().click();
+  await page
+    .getByRole('button', { name: /Série de leitura/ })
+    .first()
+    .click();
   await expect(detailOf(page, 'Série de leitura')).toBeVisible();
   await expect(detailOf(page, 'Série de leitura').getByRole('button', { name: 'Marcar como concluído', exact: true })).toHaveCount(0);
   await expect(detailOf(page, 'Série de leitura').getByRole('button', { name: 'Remover evento', exact: true })).toHaveCount(0);

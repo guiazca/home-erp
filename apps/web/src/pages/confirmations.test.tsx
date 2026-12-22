@@ -17,7 +17,14 @@ const NATIVE_DIALOG = /(?<![\w$.])(?:(?:window|globalThis|self)\.)?(?:confirm|al
 
 describe('confirmations', () => {
   it('the guard detects bare and qualified native dialog calls', () => {
-    for (const code of ['confirm("x")', 'if (confirm ("x")) {}', 'window.confirm("x")', 'globalThis.alert("x")', 'self.prompt("x")', 'const ok = !confirm("x");']) {
+    for (const code of [
+      'confirm("x")',
+      'if (confirm ("x")) {}',
+      'window.confirm("x")',
+      'globalThis.alert("x")',
+      'self.prompt("x")',
+      'const ok = !confirm("x");',
+    ]) {
       expect(NATIVE_DIALOG.test(code), code).toBe(true);
     }
     for (const code of ['dialog.confirm("x")', 'onConfirm("x")', 'const confirmed = true', 'await askConfirm("x")']) {
@@ -27,11 +34,22 @@ describe('confirmations', () => {
 
   it('no screen opens a native browser dialog', () => {
     expect(Object.keys(sources).length).toBeGreaterThan(20);
-    const offenders = Object.entries(sources).filter(([, code]) => NATIVE_DIALOG.test(code)).map(([file]) => file);
+    const offenders = Object.entries(sources)
+      .filter(([, code]) => NATIVE_DIALOG.test(code))
+      .map(([file]) => file);
     expect(offenders).toEqual([]);
   });
 
-  const rule = { id: 'r1', name: 'Luz', matchType: 'CONTAINS', pattern: 'luz', priority: 100, isActive: true, version: 1, category: { id: 'c', path: 'Casa / Luz' } };
+  const rule = {
+    id: 'r1',
+    name: 'Luz',
+    matchType: 'CONTAINS',
+    pattern: 'luz',
+    priority: 100,
+    isActive: true,
+    version: 1,
+    category: { id: 'c', path: 'Casa / Luz' },
+  };
   const open = () => {
     const calls = mockApi({
       'GET /categorization/rules': { body: [rule] },

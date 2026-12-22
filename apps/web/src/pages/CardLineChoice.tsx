@@ -145,9 +145,7 @@ export function CardLineChoice({
           aria-label={t('lineChoice.categoryAria', { line })}
           value={choice.categoryId ?? ''}
           onChange={(e) =>
-            e.target.value === NEW_CATEGORY && onNewCategory
-              ? onNewCategory()
-              : onChange({ ...choice, categoryId: e.target.value })
+            e.target.value === NEW_CATEGORY && onNewCategory ? onNewCategory() : onChange({ ...choice, categoryId: e.target.value })
           }
         >
           <option value="">{t('lineChoice.incomeCategory')}</option>
@@ -161,15 +159,14 @@ export function CardLineChoice({
           {onNewCategory && <option value={NEW_CATEGORY}>{t('lineChoice.newCategory')}</option>}
         </select>
       )}
-      {(choice.kind === 'REFUND' || (choice.kind === 'PAYMENT' && !existing)) &&
-        (record.verdict === 'EXACT' || refusals?.imported) && (
-          <SeparateMovementDeclaration
-            kind="imported"
-            line={line}
-            checked={choice.separateMovement ?? false}
-            onChange={(separateMovement) => onChange({ ...choice, separateMovement })}
-          />
-        )}
+      {(choice.kind === 'REFUND' || (choice.kind === 'PAYMENT' && !existing)) && (record.verdict === 'EXACT' || refusals?.imported) && (
+        <SeparateMovementDeclaration
+          kind="imported"
+          line={line}
+          checked={choice.separateMovement ?? false}
+          onChange={(separateMovement) => onChange({ ...choice, separateMovement })}
+        />
+      )}
       {((choice.kind === 'REFUND' && refusals?.recorded) || (choice.kind === 'PAYMENT' && !existing)) && (
         <SeparateMovementDeclaration
           kind="recorded"

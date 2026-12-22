@@ -72,7 +72,9 @@ export class PasswordService {
         throw new BadRequestException({ messageCode: 'AUTH_RECOVERY_ACCOUNT_SHARED' });
       }
       const { token, expiresAt } = await issueResetToken(tx, {
-        userId: member.userId, householdId: actor.householdId, createdById: actor.userId,
+        userId: member.userId,
+        householdId: actor.householdId,
+        createdById: actor.userId,
       });
       return { token, expiresAt: expiresAt.toISOString() };
     });

@@ -31,7 +31,10 @@ export const NO_DECLARATION = { separateMovement: false, notRecordedMovement: fa
 export function headerColumns(content: string): string[] {
   const line = content.replace(/^\uFEFF/, '').split(/\r?\n/)[0] ?? '';
   const delimiter = [';', ',', '\t'].sort((a, b) => line.split(b).length - line.split(a).length)[0]!;
-  return line.split(delimiter).map((c) => c.trim().replace(/^"|"$/g, '')).filter(Boolean);
+  return line
+    .split(delimiter)
+    .map((c) => c.trim().replace(/^"|"$/g, ''))
+    .filter(Boolean);
 }
 /** Each file starts from this: nothing chosen for one file applies to the next. */
 export const DEFAULT_MAPPING = { date: '', description: '', amount: '', dateFormat: 'DMY', decimalSeparator: ',' };

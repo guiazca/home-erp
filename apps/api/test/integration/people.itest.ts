@@ -59,11 +59,19 @@ describe('registration creates the person behind the login', () => {
 describe('invitations', () => {
   it('lets someone join with registration closed, reusing the person without login and their history', async () => {
     const child = (await people.create(admin.householdId, { displayName: `Par ${newId().slice(-6)}` })).id;
-    const account = await accounts.create(admin.householdId, { name: 'Conta do par', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: child });
+    const account = await accounts.create(admin.householdId, {
+      name: 'Conta do par',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      holderPersonId: child,
+    });
     const invite = await invites.create(admin, { personId: child });
     const address = email('par');
 
-    await expect(auth.register({ email: address, password: PASSWORD, displayName: 'Sem convite' })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(auth.register({ email: address, password: PASSWORD, displayName: 'Sem convite' })).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     const joined = await auth.register({ email: address, password: PASSWORD, displayName: 'Nome do login', inviteToken: invite.token });
 
     expect(joined.householdId).toBe(admin.householdId);
@@ -72,7 +80,9 @@ describe('invitations', () => {
     expect(me.role).toBe('MEMBER');
     expect((await prisma.financialAccount.findUniqueOrThrow({ where: { id: account.id } })).holderPersonId).toBe(child);
     // Visibility policy unchanged: the new member sees the whole household.
-    expect((await accounts.listWithBalances(joined.householdId, { role: 'OWNER', personId: null })).some((a) => a.id === account.id)).toBe(true);
+    expect((await accounts.listWithBalances(joined.householdId, { role: 'OWNER', personId: null })).some((a) => a.id === account.id)).toBe(
+      true,
+    );
     // No second household was created for them.
     expect(await prisma.householdMembership.count({ where: { userId: joined.userId } })).toBe(1);
   });
@@ -85,7 +95,9 @@ describe('invitations', () => {
     const before = await users(admin.householdId);
 
     const results = await Promise.allSettled(
-      [1, 2, 3, 4].map((i) => auth.register({ email: email(`race${i}`), password: PASSWORD, displayName: `Corrida ${i}`, inviteToken: invite.token })),
+      [1, 2, 3, 4].map((i) =>
+        auth.register({ email: email(`race${i}`), password: PASSWORD, displayName: `Corrida ${i}`, inviteToken: invite.token }),
+      ),
     );
 
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
@@ -103,7 +115,9 @@ describe('invitations', () => {
 
     const messages = new Set<string>();
     for (const token of [expired.token, revoked.token, bound.token, 'x'.repeat(43)]) {
-      const error = await auth.register({ email: email('recusado'), password: PASSWORD, displayName: 'X', inviteToken: token }, `ip-${newId()}`).catch((e: Error) => e);
+      const error = await auth
+        .register({ email: email('recusado'), password: PASSWORD, displayName: 'X', inviteToken: token }, `ip-${newId()}`)
+        .catch((e: Error) => e);
       expect(error).toBeInstanceOf(NotFoundException);
       messages.add((error as Error).message);
     }
@@ -133,7 +147,9 @@ describe('invitations', () => {
     }
     const foreignPerson = (await people.create(other.householdId, { displayName: 'Alheia' })).id;
     await expect(invites.create(admin, { personId: foreignPerson })).rejects.toBeInstanceOf(NotFoundException);
-    await expect(invites.create(admin, { personId: (await people.list(admin.householdId, admin.userId)).find((p) => p.isMe)!.id })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      invites.create(admin, { personId: (await people.list(admin.householdId, admin.userId)).find((p) => p.isMe)!.id }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     await expect(invites.create(admin, { expiresInDays: 365 })).rejects.toBeInstanceOf(BadRequestException);
   });
 });
@@ -146,12 +162,33 @@ describe('people, holders and responsibility', () => {
     return { ...H, a, b };
   }
 
-  it('example of #29: contract of A, paid from B\'s account, counted once, filterable by role', async () => {
+  it("example of #29: contract of A, paid from B's account, counted once, filterable by role", async () => {
     const S = await setup('PPL-EX');
-    const bank = await accounts.create(S.householdId, { name: 'Banco de B', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', openingBalance: '1000', holderPersonId: S.b });
+    const bank = await accounts.create(S.householdId, {
+      name: 'Banco de B',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'BRL',
+      openingBalance: '1000',
+      holderPersonId: S.b,
+    });
     const providerId = (await providers.create(S.householdId, { name: 'Luz Ficticia' })).id;
-    await contracts.create(S.householdId, { providerId, name: 'Luz', currency: 'BRL', startDate: '2026-01-01', holderPersonId: S.a, responsiblePersonId: S.a });
-    const tx = await transactions.createExpense(S.householdId, { accountId: bank.id, categoryId: S.expenseCategoryId, amount: '200', currency: 'BRL', date: new Date('2026-11-10'), description: 'Luz' });
+    await contracts.create(S.householdId, {
+      providerId,
+      name: 'Luz',
+      currency: 'BRL',
+      startDate: '2026-01-01',
+      holderPersonId: S.a,
+      responsiblePersonId: S.a,
+    });
+    const tx = await transactions.createExpense(S.householdId, {
+      accountId: bank.id,
+      categoryId: S.expenseCategoryId,
+      amount: '200',
+      currency: 'BRL',
+      date: new Date('2026-11-10'),
+      description: 'Luz',
+    });
     const before = await prisma.posting.findMany({ where: { transactionId: tx.id }, orderBy: { id: 'asc' } });
 
     await transactions.setResponsible(S.householdId, tx.id, S.a);
@@ -168,25 +205,43 @@ describe('people, holders and responsibility', () => {
 
   it('keeps the previous and new holder in the audit trail, and renaming changes no link', async () => {
     const S = await setup('PPL-AUDIT');
-    const account = await accounts.create(S.householdId, { name: 'C', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: S.a });
+    const account = await accounts.create(S.householdId, {
+      name: 'C',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      holderPersonId: S.a,
+    });
     const card = await cards.create(S.householdId, { name: 'Crédito', currency: 'EUR', closingDay: 20, dueDay: 28, holderPersonId: S.a });
     await accounts.update(S.householdId, account.id, { holderPersonId: S.b });
     await cards.update(S.householdId, card.id, { holderPersonId: S.b });
 
     await people.update(S.householdId, S.b, { displayName: 'Pessoa B renomeada' }, newId());
 
-    expect((await accounts.listWithBalances(S.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === account.id)!.holderPersonId).toBe(S.b);
+    expect(
+      (await accounts.listWithBalances(S.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === account.id)!.holderPersonId,
+    ).toBe(S.b);
     expect((await cards.list(S.householdId, { role: 'OWNER', personId: null }))[0]!.holderPersonId).toBe(S.b);
-    const reasons = (await prisma.auditEvent.findMany({ where: { householdId: S.householdId, reason: { startsWith: 'holderPersonId' } } })).map((e) => e.reason);
+    const reasons = (
+      await prisma.auditEvent.findMany({ where: { householdId: S.householdId, reason: { startsWith: 'holderPersonId' } } })
+    ).map((e) => e.reason);
     expect(reasons).toEqual([`holderPersonId: ${S.a} → ${S.b}`, `holderPersonId: ${S.a} → ${S.b}`]);
   });
 
   it('an archived person keeps old links but takes no new ones', async () => {
     const S = await setup('PPL-ARCH');
-    const account = await accounts.create(S.householdId, { name: 'C', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: S.a });
+    const account = await accounts.create(S.householdId, {
+      name: 'C',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      holderPersonId: S.a,
+    });
     await people.update(S.householdId, S.a, { isActive: false }, newId());
     await expect(accounts.update(S.householdId, account.id, { name: 'Renomeada', holderPersonId: S.a })).resolves.toBeTruthy();
-    await expect(accounts.create(S.householdId, { name: 'N', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: S.a })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      accounts.create(S.householdId, { name: 'N', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: S.a }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     await expect(people.create(S.householdId, { displayName: 'pessoa b' })).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -200,7 +255,14 @@ describe('people, holders and responsibility', () => {
     const contractId = (await contracts.create(h, { providerId, name: 'C', currency: 'EUR', startDate: '2026-01-01' })).id;
     const rule = await recurring.create(h, { name: 'R', currency: 'EUR', frequency: 'MONTHLY', startDate: new Date('2026-01-01') });
     const portfolio = await portfolios.create(h, { name: 'P' });
-    const tx = await transactions.createExpense(h, { accountId: account.id, categoryId: B.expenseCategoryId, amount: '1', currency: 'EUR', date: new Date('2026-11-10'), description: 'x' });
+    const tx = await transactions.createExpense(h, {
+      accountId: account.id,
+      categoryId: B.expenseCategoryId,
+      amount: '1',
+      currency: 'EUR',
+      date: new Date('2026-11-10'),
+      description: 'x',
+    });
     const foreign = A.a;
 
     const attempts = [
@@ -210,7 +272,14 @@ describe('people, holders and responsibility', () => {
       () => cards.update(h, credit.id, { holderPersonId: foreign }),
       () => contracts.create(h, { providerId, name: 'N', currency: 'EUR', startDate: '2026-01-01', holderPersonId: foreign }),
       () => contracts.update(h, contractId, { responsiblePersonId: foreign }),
-      () => recurring.create(h, { name: 'N', currency: 'EUR', frequency: 'MONTHLY', startDate: new Date('2026-01-01'), responsiblePersonId: foreign }),
+      () =>
+        recurring.create(h, {
+          name: 'N',
+          currency: 'EUR',
+          frequency: 'MONTHLY',
+          startDate: new Date('2026-01-01'),
+          responsiblePersonId: foreign,
+        }),
       () => recurring.update(h, rule.id, { responsiblePersonId: foreign }),
       () => portfolios.create(h, { name: 'N', holderPersonId: foreign }),
       () => portfolios.update(h, portfolio.id, { holderPersonId: foreign }),
@@ -227,22 +296,42 @@ describe('people, holders and responsibility', () => {
 describe('profile and preferences', () => {
   it('belong to each user alone; renaming follows the person; preferences change no money', async () => {
     const invite = await invites.create(admin, {});
-    const joined = await auth.register({ email: email('perfil'), password: PASSWORD, displayName: `Perfil ${newId().slice(-6)}`, inviteToken: invite.token });
+    const joined = await auth.register({
+      email: email('perfil'),
+      password: PASSWORD,
+      displayName: `Perfil ${newId().slice(-6)}`,
+      inviteToken: invite.token,
+    });
     const household = await prisma.household.findUniqueOrThrow({ where: { id: admin.householdId } });
 
-    await profile.update(joined.userId, joined.householdId, { displayName: `Novo ${newId().slice(-6)}`, preferences: { language: 'pt-BR', currency: 'brl', timezone: 'America/Sao_Paulo', country: 'br', startPage: '/calendario' } });
+    await profile.update(joined.userId, joined.householdId, {
+      displayName: `Novo ${newId().slice(-6)}`,
+      preferences: { language: 'pt-BR', currency: 'brl', timezone: 'America/Sao_Paulo', country: 'br', startPage: '/calendario' },
+    });
     const mine = await profile.get(joined.userId, joined.householdId);
     const theirs = await profile.get(admin.userId, admin.householdId);
 
-    expect(mine.preferences).toEqual({ language: 'pt-BR', currency: 'BRL', timezone: 'America/Sao_Paulo', country: 'BR', startPage: '/calendario' });
+    expect(mine.preferences).toEqual({
+      language: 'pt-BR',
+      currency: 'BRL',
+      timezone: 'America/Sao_Paulo',
+      country: 'BR',
+      startPage: '/calendario',
+    });
     expect(mine.person!.displayName).toBe(mine.user.displayName);
     expect(theirs.preferences.startPage).toBeNull();
     expect(await prisma.household.findUniqueOrThrow({ where: { id: admin.householdId } })).toEqual(household);
-    await expect(profile.update(joined.userId, joined.householdId, { preferences: { timezone: 'Marte/Olympus' } })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(profile.update(joined.userId, joined.householdId, { preferences: { timezone: 'Marte/Olympus' } })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     await profile.update(joined.userId, joined.householdId, { preferences: { startPage: null } });
     expect((await profile.get(joined.userId, joined.householdId)).preferences).toMatchObject({ startPage: null, language: 'pt-BR' });
     // Another member cannot rename someone who has a login.
-    await expect(people.update(admin.householdId, mine.person!.id, { displayName: 'Outro nome' }, admin.userId)).rejects.toBeInstanceOf(BadRequestException);
-    await expect(people.update(admin.householdId, mine.person!.id, { isActive: false }, admin.userId)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(people.update(admin.householdId, mine.person!.id, { displayName: 'Outro nome' }, admin.userId)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await expect(people.update(admin.householdId, mine.person!.id, { isActive: false }, admin.userId)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 });

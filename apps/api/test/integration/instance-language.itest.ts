@@ -41,7 +41,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await prisma.instanceSettings.update({ where: { id: 1 }, data: { registrationOpen: true, adminUserId: null, language: previousLanguage } });
+  await prisma.instanceSettings.update({
+    where: { id: 1 },
+    data: { registrationOpen: true, adminUserId: null, language: previousLanguage },
+  });
   setActiveLocale(previousLanguage);
   await prisma.$disconnect();
 });

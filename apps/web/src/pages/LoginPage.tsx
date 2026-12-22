@@ -111,13 +111,7 @@ export function LoginPage() {
             <>
               <div className="field">
                 <label htmlFor="displayName">{t('fields.name')}</label>
-                <input
-                  id="displayName"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  required
-                  autoComplete="name"
-                />
+                <input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} required autoComplete="name" />
               </div>
               {pub?.firstAccess && (
                 <SelectField
@@ -170,7 +164,9 @@ export function LoginPage() {
               minLength={mode === 'register' ? 12 : undefined}
               autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
               aria-invalid={error ? true : undefined}
-              aria-describedby={[mode === 'register' ? 'password-hint' : null, error ? 'login-error' : null].filter(Boolean).join(' ') || undefined}
+              aria-describedby={
+                [mode === 'register' ? 'password-hint' : null, error ? 'login-error' : null].filter(Boolean).join(' ') || undefined
+              }
             />
             {mode === 'register' && (
               <span id="password-hint" className="small muted">

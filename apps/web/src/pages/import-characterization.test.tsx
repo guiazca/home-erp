@@ -263,7 +263,12 @@ describe('import screen: preview step', () => {
   });
 
   it('pre-selects a new line with a suggested category and confirms it with that category', async () => {
-    const calls = await openPreviewWith(preview({ records: [record(2, 'NEW', { duplicateReason: null })], summary: { total: 1, exactDuplicates: 0, probableDuplicates: 0, withErrors: 0, importable: 1 } }));
+    const calls = await openPreviewWith(
+      preview({
+        records: [record(2, 'NEW', { duplicateReason: null })],
+        summary: { total: 1, exactDuplicates: 0, probableDuplicates: 0, withErrors: 0, importable: 1 },
+      }),
+    );
 
     expect(screen.getByRole('status').textContent).toContain('1 de 1 linhas selecionadas.');
     const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Importar 1 lançamentos' });
@@ -277,7 +282,12 @@ describe('import screen: preview step', () => {
 
   it('lists the record errors next to the line', async () => {
     await openPreviewWith(
-      preview({ records: [record(2, 'NEW', { errors: [{ code: 'IMPORT_REASON_DATE_INVALID_COLUMN', params: { column: 'data' } }], duplicateReason: null })], summary: { total: 1, exactDuplicates: 0, probableDuplicates: 0, withErrors: 1, importable: 0 } }),
+      preview({
+        records: [
+          record(2, 'NEW', { errors: [{ code: 'IMPORT_REASON_DATE_INVALID_COLUMN', params: { column: 'data' } }], duplicateReason: null }),
+        ],
+        summary: { total: 1, exactDuplicates: 0, probableDuplicates: 0, withErrors: 1, importable: 0 },
+      }),
     );
     expect(screen.getByText('Data inválida na coluna "data".')).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>('Importar linha 2').disabled).toBe(true);

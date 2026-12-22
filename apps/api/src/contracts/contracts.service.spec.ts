@@ -8,19 +8,26 @@ const H_B = '00000000-0000-4000-8000-00000000000b';
 const PROVIDER = '00000000-0000-4000-8000-0000000000d1';
 
 function build() {
-  const stored = { startDate: new Date('2026-01-01'), priceType: 'FIXED', contractedAmount: null, discountAmount: null, promoEndsOn: null, toleranceAmount: 0 };
+  const stored = {
+    startDate: new Date('2026-01-01'),
+    priceType: 'FIXED',
+    contractedAmount: null,
+    discountAmount: null,
+    promoEndsOn: null,
+    toleranceAmount: 0,
+  };
   const tx = {
-    contract: { create: vi.fn((_a: { data: Record<string, unknown> }) => Promise.resolve(stored)), update: vi.fn((_a: { data: Record<string, unknown> }) => Promise.resolve(stored)), findFirstOrThrow: vi.fn(() => Promise.resolve(stored)) },
+    contract: {
+      create: vi.fn((_a: { data: Record<string, unknown> }) => Promise.resolve(stored)),
+      update: vi.fn((_a: { data: Record<string, unknown> }) => Promise.resolve(stored)),
+      findFirstOrThrow: vi.fn(() => Promise.resolve(stored)),
+    },
     contractPriceVersion: { create: vi.fn() },
     $queryRaw: vi.fn(() => Promise.resolve([])),
     auditEvent: { create: vi.fn() },
   };
   const contractFind = vi.fn(({ where }: { where: { id: string; householdId: string } }) =>
-    Promise.resolve(
-      where.householdId === H_A
-        ? { id: where.id, startDate: new Date('2026-01-01'), endDate: null }
-        : null,
-    ),
+    Promise.resolve(where.householdId === H_A ? { id: where.id, startDate: new Date('2026-01-01'), endDate: null } : null),
   );
   const prisma = {
     household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ timezone: 'Europe/Lisbon' })) },

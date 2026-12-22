@@ -17,7 +17,9 @@ describe('validateAssetFields', () => {
 
   it('allows fixed-income fields only on fixed income and Tesouro Direto', () => {
     for (const assetClass of ['CDB', 'LCI', 'LCA', 'TESOURO_DIRETO'] as const) {
-      expect(validateAssetFields({ assetClass, issuer: 'Banco Ficticio', maturityDate: '2030-01-01', indexer: 'CDI', rateNote: '100% do CDI' })).toEqual([]);
+      expect(
+        validateAssetFields({ assetClass, issuer: 'Banco Ficticio', maturityDate: '2030-01-01', indexer: 'CDI', rateNote: '100% do CDI' }),
+      ).toEqual([]);
     }
     for (const assetClass of ['ACAO', 'FII', 'ETF', 'FUNDO', 'OUTRO'] as const) {
       const base = { assetClass, code: 'ABCD4' };

@@ -13,10 +13,25 @@ afterEach(() => {
 const READER: Me = { ...ME, role: 'VIEWER', readOnly: true };
 
 const rule = {
-  id: 'r1', name: 'Internet Ficticia', expectedAmount: '39.900000', isVariable: false, currency: 'EUR',
-  frequency: 'MONTHLY', dayOfMonth: 5, categoryId: null, accountId: null, contractId: null,
-  responsiblePersonId: null, startDate: '2026-01-05', toleranceDays: 5, variancePercent: '10',
-  isActive: true, category: null, account: null, nextCharges: [], dismissedCount: 0,
+  id: 'r1',
+  name: 'Internet Ficticia',
+  expectedAmount: '39.900000',
+  isVariable: false,
+  currency: 'EUR',
+  frequency: 'MONTHLY',
+  dayOfMonth: 5,
+  categoryId: null,
+  accountId: null,
+  contractId: null,
+  responsiblePersonId: null,
+  startDate: '2026-01-05',
+  toleranceDays: 5,
+  variancePercent: '10',
+  isActive: true,
+  category: null,
+  account: null,
+  nextCharges: [],
+  dismissedCount: 0,
 };
 
 const open = (me: Me) => {

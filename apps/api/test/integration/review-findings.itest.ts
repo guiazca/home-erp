@@ -31,22 +31,62 @@ afterAll(async () => {
 
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const bankAccount = async (h: string, currency = 'EUR') =>
-  (await accounts.create(h, { name: `Banco ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency, openingBalance: '1000', openingBalanceDate: day('2026-01-01') })).id;
+  (
+    await accounts.create(h, {
+      name: `Banco ${newId().slice(-6)}`,
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency,
+      openingBalance: '1000',
+      openingBalanceDate: day('2026-01-01'),
+    })
+  ).id;
 const benefitCard = async (h: string) =>
-  (await benefits.create(h, { name: `Refeição ${newId().slice(-6)}`, currency: 'EUR', openingBalance: '100', openingBalanceDate: day('2026-01-01') })).id;
-const balance = async (h: string, id: string) => (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).find((a) => a.id === id)!.balance;
+  (
+    await benefits.create(h, {
+      name: `Refeição ${newId().slice(-6)}`,
+      currency: 'EUR',
+      openingBalance: '100',
+      openingBalanceDate: day('2026-01-01'),
+    })
+  ).id;
+const balance = async (h: string, id: string) =>
+  (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).find((a) => a.id === id)!.balance;
 const spend = async (h: { householdId: string; expenseCategoryId: string }, accountId: string, amount: string, date = '2026-11-10') =>
-  (await transactions.createExpense(h.householdId, { accountId, categoryId: h.expenseCategoryId, amount, currency: 'EUR', date: day(date), description: 'x' })).id;
+  (
+    await transactions.createExpense(h.householdId, {
+      accountId,
+      categoryId: h.expenseCategoryId,
+      amount,
+      currency: 'EUR',
+      date: day(date),
+      description: 'x',
+    })
+  ).id;
 
 describe('1. pairing never rewrites benefit card movements', () => {
   it('refuses to turn a refund (or a card purchase) into a transfer, writing nothing', async () => {
     const H = await makeHousehold(prisma, 'RF-PAIR');
     const card = await benefitCard(H.householdId);
     const bank = await bankAccount(H.householdId);
-    const purchase = await benefits.purchase(H.householdId, card, { amount: '65', categoryId: H.expenseCategoryId, date: day('2026-11-10'), description: 'c' });
+    const purchase = await benefits.purchase(H.householdId, card, {
+      amount: '65',
+      categoryId: H.expenseCategoryId,
+      date: day('2026-11-10'),
+      description: 'c',
+    });
     const refund = await benefits.reverse(H.householdId, card, purchase.id, { amount: '15', date: day('2026-11-10') });
     const unrelated = await spend(H, bank, '15');
-    const incomeLike = (await transactions.createIncome(H.householdId, { accountId: bank, categoryId: H.incomeCategoryId, amount: '65', currency: 'EUR', date: day('2026-11-10'), description: 'r' })).id;
+    const incomeLike = (
+      await transactions.createIncome(H.householdId, {
+        accountId: bank,
+        categoryId: H.incomeCategoryId,
+        amount: '65',
+        currency: 'EUR',
+        date: day('2026-11-10'),
+        description: 'r',
+      })
+    ).id;
 
     await expect(pairing.pair(H.householdId, unrelated, refund.id)).rejects.toBeInstanceOf(BadRequestException);
     await expect(pairing.pair(H.householdId, purchase.id, incomeLike)).rejects.toBeInstanceOf(BadRequestException);
@@ -60,7 +100,16 @@ describe('1. pairing never rewrites benefit card movements', () => {
     const a = await bankAccount(H.householdId);
     const b = await bankAccount(H.householdId);
     const debit = await spend(H, a, '30');
-    const credit = (await transactions.createIncome(H.householdId, { accountId: b, categoryId: H.incomeCategoryId, amount: '30', currency: 'EUR', date: day('2026-11-10'), description: 'r' })).id;
+    const credit = (
+      await transactions.createIncome(H.householdId, {
+        accountId: b,
+        categoryId: H.incomeCategoryId,
+        amount: '30',
+        currency: 'EUR',
+        date: day('2026-11-10'),
+        description: 'r',
+      })
+    ).id;
 
     await Promise.allSettled([1, 2, 3].map(() => pairing.pair(H.householdId, debit, credit)));
 
@@ -76,14 +125,21 @@ describe('2. recategorising cannot race a refund', () => {
       const other = newId();
       await prisma.category.create({ data: { id: other, householdId: H.householdId, name: 'Outra', type: 'EXPENSE' } });
       const card = await benefitCard(H.householdId);
-      const p = await benefits.purchase(H.householdId, card, { amount: '20', categoryId: H.expenseCategoryId, date: day('2026-11-10'), description: 'c' });
+      const p = await benefits.purchase(H.householdId, card, {
+        amount: '20',
+        categoryId: H.expenseCategoryId,
+        date: day('2026-11-10'),
+        description: 'c',
+      });
 
       await Promise.allSettled([
         benefits.reverse(H.householdId, card, p.id, { amount: '5', date: day('2026-11-11') }),
         transactions.recategorize(H.householdId, p.id, other),
       ]);
 
-      const rows = await prisma.posting.findMany({ where: { transaction: { householdId: H.householdId, kind: 'EXPENSE' }, categoryId: { not: null } } });
+      const rows = await prisma.posting.findMany({
+        where: { transaction: { householdId: H.householdId, kind: 'EXPENSE' }, categoryId: { not: null } },
+      });
       expect(new Set(rows.map((r) => r.categoryId)).size).toBe(1);
     }
   });
@@ -96,7 +152,13 @@ describe('3. an idempotency key only replays the same request', () => {
     await prisma.category.create({ data: { id: other, householdId: H.householdId, name: 'Outra', type: 'EXPENSE' } });
     const card = await benefitCard(H.householdId);
     const bank = await bankAccount(H.householdId);
-    const base = { amount: '10', categoryId: H.expenseCategoryId, date: day('2026-11-10'), description: 'c', idempotencyKey: 'key-purchase-1' };
+    const base = {
+      amount: '10',
+      categoryId: H.expenseCategoryId,
+      date: day('2026-11-10'),
+      description: 'c',
+      idempotencyKey: 'key-purchase-1',
+    };
     const first = await benefits.purchase(H.householdId, card, base);
     const second = await benefits.purchase(H.householdId, card, { ...base, idempotencyKey: 'key-purchase-2' });
 
@@ -119,9 +181,28 @@ async function withContract(label: string) {
   const H = await makeHousehold(prisma, label);
   const providerId = (await providers.create(H.householdId, { name: 'Fornecedor Ficticio' })).id;
   const contract = async (amount: string) =>
-    (await contracts.create(H.householdId, { providerId, name: `C ${amount}`, currency: 'EUR', startDate: '2026-01-01', contractedAmount: amount })).id;
+    (
+      await contracts.create(H.householdId, {
+        providerId,
+        name: `C ${amount}`,
+        currency: 'EUR',
+        startDate: '2026-01-01',
+        contractedAmount: amount,
+      })
+    ).id;
   const bill = async (contractId: string, total: string) =>
-    (await bills.create(H.householdId, { providerId, contractId, currency: 'EUR', totalAmount: total, periodStart: day('2026-10-01'), periodEnd: day('2026-10-31'), issueDate: day('2026-10-31'), dueDate: day('2026-11-05') })).id;
+    (
+      await bills.create(H.householdId, {
+        providerId,
+        contractId,
+        currency: 'EUR',
+        totalAmount: total,
+        periodStart: day('2026-10-01'),
+        periodEnd: day('2026-10-31'),
+        issueDate: day('2026-10-31'),
+        dueDate: day('2026-11-05'),
+      })
+    ).id;
   const open = () => prisma.reviewItem.findMany({ where: { householdId: H.householdId, status: 'OPEN' }, include: { discrepancy: true } });
   return { ...H, contract, bill, open, bank: await bankAccount(H.householdId) };
 }
@@ -159,7 +240,12 @@ describe('8. refunds reduce what a linked debit paid', () => {
     const c = await S.contract('40');
     const bill = await S.bill(c, '40');
     const card = await benefitCard(S.householdId);
-    const p = await benefits.purchase(S.householdId, card, { amount: '40', categoryId: S.expenseCategoryId, date: day('2026-11-02'), description: 'c' });
+    const p = await benefits.purchase(S.householdId, card, {
+      amount: '40',
+      categoryId: S.expenseCategoryId,
+      date: day('2026-11-02'),
+      description: 'c',
+    });
     await audit.linkPayment(S.householdId, bill, p.id);
     await benefits.reverse(S.householdId, card, p.id, { amount: '40', date: day('2026-11-03') });
 
@@ -176,7 +262,15 @@ describe('6. installments of a paid statement are no longer commitments', () => 
     const H = await makeHousehold(prisma, 'RF-PAID');
     const bank = await bankAccount(H.householdId);
     const credit = await cards.create(H.householdId, { name: 'Crédito', currency: 'EUR', closingDay: 20, dueDay: 28 });
-    await transactions.createInstallmentPurchase(H.householdId, { cardId: credit.id, categoryId: H.expenseCategoryId, totalAmount: '300', installmentCount: 3, currency: 'EUR', purchaseDate: day('2026-11-10'), description: 'p' });
+    await transactions.createInstallmentPurchase(H.householdId, {
+      cardId: credit.id,
+      categoryId: H.expenseCategoryId,
+      totalAmount: '300',
+      installmentCount: 3,
+      currency: 'EUR',
+      purchaseDate: day('2026-11-10'),
+      description: 'p',
+    });
     await transactions.payCardStatement(H.householdId, { cardId: credit.id, fromAccountId: bank, amount: '100', date: day('2026-11-14') });
 
     const { upcoming } = await dashboard.summary(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'));
@@ -192,7 +286,16 @@ describe('older: currency codes in transfers', () => {
     const a = await bankAccount(H.householdId);
     const b = await bankAccount(H.householdId);
 
-    await transactions.createTransfer(H.householdId, { fromAccountId: a, toAccountId: b, amount: '100', currency: 'EUR', receivedAmount: '100', receivedCurrency: 'eur', date: day('2026-11-10'), description: 't' });
+    await transactions.createTransfer(H.householdId, {
+      fromAccountId: a,
+      toAccountId: b,
+      amount: '100',
+      currency: 'EUR',
+      receivedAmount: '100',
+      receivedCurrency: 'eur',
+      date: day('2026-11-10'),
+      description: 't',
+    });
 
     expect(await balance(H.householdId, a)).toBe('900.000000');
     expect(await balance(H.householdId, b)).toBe('1100.000000');
@@ -210,7 +313,8 @@ describe('unconfirmed by the review: "_" and "%" in case-insensitive name checks
 
   it('an account is not attached to another institution that matches as a pattern', async () => {
     const H = await makeHousehold(prisma, 'RF-LIKE-INST');
-    const make = (institutionName: string) => accounts.create(H.householdId, { name: institutionName, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', institutionName });
+    const make = (institutionName: string) =>
+      accounts.create(H.householdId, { name: institutionName, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', institutionName });
     const first = await make('Banco X');
     const second = await make('Banco _');
     expect(second.institutionId).not.toBe(first.institutionId);

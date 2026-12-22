@@ -98,8 +98,17 @@ describe('UI-002: «1.234» is one thousand two hundred and thirty-four', () => 
 
 describe('UI-027: editing without movements', () => {
   const account: Account = {
-    id: 'a1', name: 'Conta Ficticia', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', country: 'PT',
-    institutionName: null, balance: '1000.000000', openingBalance: '1000.000000', hasMovements: false, status: 'ACTIVE',
+    id: 'a1',
+    name: 'Conta Ficticia',
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency: 'EUR',
+    country: 'PT',
+    institutionName: null,
+    balance: '1000.000000',
+    openingBalance: '1000.000000',
+    hasMovements: false,
+    status: 'ACTIVE',
   };
 
   it('an account saves without retyping the opening balance, and does not resend it', async () => {
@@ -131,8 +140,18 @@ describe('UI-027: editing without movements', () => {
 
   it('a meal card saves without retyping the opening balance', async () => {
     const card = {
-      id: 'm1', name: 'Refeição Ficticia', currency: 'EUR', country: 'PT', issuerName: null, lastFour: null, holderPersonId: null,
-      status: 'ACTIVE', balance: '50.000000', openingBalance: '50.000000', hasMovements: false, expectedTopUp: null,
+      id: 'm1',
+      name: 'Refeição Ficticia',
+      currency: 'EUR',
+      country: 'PT',
+      issuerName: null,
+      lastFour: null,
+      holderPersonId: null,
+      status: 'ACTIVE',
+      balance: '50.000000',
+      openingBalance: '50.000000',
+      hasMovements: false,
+      expectedTopUp: null,
       month: { topUps: '0.000000', spent: '0.000000', topUpDifference: null },
       validity: { withoutValidity: '0', scheduled: [], expiringSoon: [], expired: '0', alert: false },
       validityAlertDays: 30,
@@ -160,7 +179,19 @@ describe('a calendar series is not ended with an amount that cannot be read', ()
   it('disables the button and sends nothing', async () => {
     const calls = mockApi({
       'GET /calendar/events/ev1': {
-        body: { id: 'ev1', title: 'Série Fictícia', kind: 'OTHER', description: null, startDate: '2026-01-10', frequency: 'MONTHLY', endDate: null, amount: '10.000000', currency: 'EUR', amountIsEstimate: true, personId: null },
+        body: {
+          id: 'ev1',
+          title: 'Série Fictícia',
+          kind: 'OTHER',
+          description: null,
+          startDate: '2026-01-10',
+          frequency: 'MONTHLY',
+          endDate: null,
+          amount: '10.000000',
+          currency: 'EUR',
+          amountIsEstimate: true,
+          personId: null,
+        },
       },
       'GET /people': { body: [] },
     });
@@ -177,15 +208,34 @@ describe('a calendar series is not ended with an amount that cannot be read', ()
 describe('a historical sub-cent residue can be reversed from the screen', () => {
   it('shows the limit as the field takes it, and accepts exactly it', async () => {
     const card = {
-      id: 'm1', name: 'Refeição Ficticia', currency: 'EUR', country: 'PT', issuerName: null, lastFour: null, holderPersonId: null,
-      status: 'ACTIVE', balance: '40.000000', openingBalance: '50.000000', hasMovements: true, expectedTopUp: null,
+      id: 'm1',
+      name: 'Refeição Ficticia',
+      currency: 'EUR',
+      country: 'PT',
+      issuerName: null,
+      lastFour: null,
+      holderPersonId: null,
+      status: 'ACTIVE',
+      balance: '40.000000',
+      openingBalance: '50.000000',
+      hasMovements: true,
+      expectedTopUp: null,
       month: { topUps: '0.000000', spent: '0.000000', topUpDifference: null },
       validity: { withoutValidity: '0', scheduled: [], expiringSoon: [], expired: '0', alert: false },
       validityAlertDays: 30,
     };
     const purchase = {
-      transactionId: 't1', date: '2026-11-01', kind: 'EXPENSE', status: 'CLEARED', description: 'Compra Ficticia', category: 'Despesa',
-      amount: '-4.005000', balanceAfter: '40.000000', reversalOfId: null, reversibleAmount: '4.005000', otherPayments: [],
+      transactionId: 't1',
+      date: '2026-11-01',
+      kind: 'EXPENSE',
+      status: 'CLEARED',
+      description: 'Compra Ficticia',
+      category: 'Despesa',
+      amount: '-4.005000',
+      balanceAfter: '40.000000',
+      reversalOfId: null,
+      reversibleAmount: '4.005000',
+      otherPayments: [],
     };
     const calls = mockApi({
       'GET /benefit-cards': { body: { cards: [card], totalsByCurrency: [], monthByCategory: [] } },

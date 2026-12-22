@@ -59,16 +59,7 @@ export function projectMovements(raw: unknown): { items: Obj[]; nextCursor: stri
   };
 }
 
-const CARD_FIELDS = [
-  'id',
-  'name',
-  'currency',
-  'institutionName',
-  'creditLimit',
-  'currentDebt',
-  'availableLimit',
-  'closingDay',
-] as const;
+const CARD_FIELDS = ['id', 'name', 'currency', 'institutionName', 'creditLimit', 'currentDebt', 'availableLimit', 'closingDay'] as const;
 
 export function projectCards(raw: unknown): Obj[] {
   return asArray(raw).map((c) => pick(c, CARD_FIELDS));
@@ -174,7 +165,19 @@ export function projectCalendar(raw: unknown): Obj {
 /** Regras recorrentes (vencimentos previstos): o nome, o valor esperado e as próximas cobranças. */
 export function projectRecurring(raw: unknown): Obj[] {
   return asArray(raw).map((r) => ({
-    ...pick(r, ['id', 'name', 'expectedAmount', 'isVariable', 'currency', 'frequency', 'dayOfMonth', 'isActive', 'category', 'account', 'dismissedCount']),
+    ...pick(r, [
+      'id',
+      'name',
+      'expectedAmount',
+      'isVariable',
+      'currency',
+      'frequency',
+      'dayOfMonth',
+      'isActive',
+      'category',
+      'account',
+      'dismissedCount',
+    ]),
     nextCharges: asArray(r.nextCharges ?? []).map((c) => pick(c, ['id', 'dueDate', 'expectedAmount', 'status'])),
   }));
 }

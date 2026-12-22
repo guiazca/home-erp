@@ -125,4 +125,3 @@ describe('signOf (sign of a decimal text, never a number)', () => {
     expect(signOf('abc')).toBe(0);
   });
 });
-

@@ -8,9 +8,5 @@ export function Badge({
   tone?: 'neutral' | 'positive' | 'negative' | 'warning' | 'info';
   children: ReactNode;
 }) {
-  return (
-    <span className={`badge badge--${tone}`}>
-      {children}
-    </span>
-  );
+  return <span className={`badge badge--${tone}`}>{children}</span>;
 }

@@ -73,6 +73,9 @@ describe('UI-019: pairing needs an explicit confirmation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Emparelhar' }));
 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-    expect(post).toHaveBeenCalledWith('/transfers/pair', expect.objectContaining({ debitTransactionId: 't-debit', creditTransactionId: 't-credit' }));
+    expect(post).toHaveBeenCalledWith(
+      '/transfers/pair',
+      expect.objectContaining({ debitTransactionId: 't-debit', creditTransactionId: 't-credit' }),
+    );
   });
 });

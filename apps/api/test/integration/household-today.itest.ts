@@ -58,12 +58,42 @@ async function world(label: string, timezone = 'America/Sao_Paulo') {
   const H = await makeHousehold(prisma, label);
   const h = H.householdId;
   await prisma.household.update({ where: { id: h }, data: { timezone } });
-  const bank = (await accounts.create(h, { name: `Banco ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000', openingBalanceDate: day('2026-01-01') })).id;
+  const bank = (
+    await accounts.create(h, {
+      name: `Banco ${newId().slice(-6)}`,
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      openingBalance: '1000',
+      openingBalanceDate: day('2026-01-01'),
+    })
+  ).id;
   const spend = (amount: string, date: string) =>
-    transactions.createExpense(h, { accountId: bank, categoryId: H.expenseCategoryId, amount, currency: 'EUR', date: day(date), description: `Compra ${amount}` });
+    transactions.createExpense(h, {
+      accountId: bank,
+      categoryId: H.expenseCategoryId,
+      amount,
+      currency: 'EUR',
+      date: day(date),
+      description: `Compra ${amount}`,
+    });
   const rule = async (over: { dayOfMonth: number; toleranceDays?: number }) => {
     const id = newId();
-    await prisma.recurringRule.create({ data: { id, householdId: h, name: `Renda ${id.slice(-6)}`, accountId: bank, categoryId: H.expenseCategoryId, frequency: 'MONTHLY', dayOfMonth: over.dayOfMonth, toleranceDays: over.toleranceDays ?? 0, currency: 'EUR', expectedAmount: '100', startDate: day('2026-01-01') } });
+    await prisma.recurringRule.create({
+      data: {
+        id,
+        householdId: h,
+        name: `Renda ${id.slice(-6)}`,
+        accountId: bank,
+        categoryId: H.expenseCategoryId,
+        frequency: 'MONTHLY',
+        dayOfMonth: over.dayOfMonth,
+        toleranceDays: over.toleranceDays ?? 0,
+        currency: 'EUR',
+        expectedAmount: '100',
+        startDate: day('2026-01-01'),
+      },
+    });
     return id;
   };
   return { ...H, h, bank, spend, rule };
@@ -109,7 +139,9 @@ describe('what is due today is still today', () => {
   it('the dashboard lists a commitment due today', async () => {
     const w = await world('TZ-DUE');
     const id = await w.rule({ dayOfMonth: 30 });
-    await prisma.expectedCharge.create({ data: { id: newId(), ruleId: id, dueDate: day('2026-11-30'), expectedAmount: '100', currency: 'EUR', status: 'EXPECTED' } });
+    await prisma.expectedCharge.create({
+      data: { id: newId(), ruleId: id, dueDate: day('2026-11-30'), expectedAmount: '100', currency: 'EUR', status: 'EXPECTED' },
+    });
     at(SP_EVENING);
     expect((await dashboard.summary(w.h, owner(w.h))).upcoming.items.map((i) => i.dueDate)).toContain('2026-11-30');
   });
@@ -119,14 +151,18 @@ describe('what is due today is still today', () => {
     const id = await w.rule({ dayOfMonth: 30 });
     at(SP_EVENING);
     await recurring.generateCharges(w.h, id, 2);
-    const dates = (await prisma.expectedCharge.findMany({ where: { ruleId: id }, orderBy: { dueDate: 'asc' } })).map((c) => c.dueDate.toISOString().slice(0, 10));
+    const dates = (await prisma.expectedCharge.findMany({ where: { ruleId: id }, orderBy: { dueDate: 'asc' } })).map((c) =>
+      c.dueDate.toISOString().slice(0, 10),
+    );
     expect(dates[0]).toBe('2026-11-30');
   });
 
   it('a charge is not missing while its last day is still running at home', async () => {
     const w = await world('TZ-MISSING');
     const id = await w.rule({ dayOfMonth: 30, toleranceDays: 0 });
-    await prisma.expectedCharge.create({ data: { id: newId(), ruleId: id, dueDate: day('2026-11-30'), expectedAmount: '100', currency: 'EUR', status: 'EXPECTED' } });
+    await prisma.expectedCharge.create({
+      data: { id: newId(), ruleId: id, dueDate: day('2026-11-30'), expectedAmount: '100', currency: 'EUR', status: 'EXPECTED' },
+    });
     at(SP_EVENING);
     expect(await recurring.detectMissingCharges(w.h)).toBe(0);
     at('2026-12-01T12:00:00Z');
@@ -135,7 +171,18 @@ describe('what is due today is still today', () => {
 
   it('a snoozed alert comes back on its day, not the evening before', async () => {
     const w = await world('TZ-SNOOZE');
-    await prisma.reviewItem.create({ data: { id: newId(), householdId: w.h, kind: 'DISCREPANCY', severity: 'LOW', title: 'Alerta ficticio', description: 'x', status: 'SNOOZED', snoozedUntil: day('2026-12-01') } });
+    await prisma.reviewItem.create({
+      data: {
+        id: newId(),
+        householdId: w.h,
+        kind: 'DISCREPANCY',
+        severity: 'LOW',
+        title: 'Alerta ficticio',
+        description: 'x',
+        status: 'SNOOZED',
+        snoozedUntil: day('2026-12-01'),
+      },
+    });
     at(SP_EVENING);
     expect((await inbox.list(w.h, owner(w.h))).items).toHaveLength(0);
     expect((await inbox.counts(w.h, owner(w.h))).open).toBe(0);
@@ -147,7 +194,19 @@ describe('what is due today is still today', () => {
     const w = await world('TZ-PROMO');
     const providerId = newId();
     await prisma.provider.create({ data: { id: providerId, householdId: w.h, name: `Fornecedor ${providerId.slice(-6)}` } });
-    await prisma.contract.create({ data: { id: newId(), householdId: w.h, providerId, name: 'Internet', contractedAmount: '50', discountAmount: '10', promoEndsOn: day('2026-11-30'), currency: 'EUR', startDate: day('2026-01-01') } });
+    await prisma.contract.create({
+      data: {
+        id: newId(),
+        householdId: w.h,
+        providerId,
+        name: 'Internet',
+        contractedAmount: '50',
+        discountAmount: '10',
+        promoEndsOn: day('2026-11-30'),
+        currency: 'EUR',
+        startDate: day('2026-01-01'),
+      },
+    });
     at(SP_EVENING);
     expect((await contracts.list(w.h))[0]!.expectedToday).toBe('40.000000');
   });
@@ -167,9 +226,24 @@ describe('dates the server fills in', () => {
 
   it('transfer suggestions look back from the household date', async () => {
     const w = await world('TZ-PAIR', 'Pacific/Auckland');
-    const other = (await accounts.create(w.h, { name: `Outra ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalanceDate: day('2026-01-01') })).id;
+    const other = (
+      await accounts.create(w.h, {
+        name: `Outra ${newId().slice(-6)}`,
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency: 'EUR',
+        openingBalanceDate: day('2026-01-01'),
+      })
+    ).id;
     await w.spend('75', '2026-12-01');
-    await transactions.createIncome(w.h, { accountId: other, categoryId: w.incomeCategoryId, amount: '75', currency: 'EUR', date: day('2026-12-01'), description: 'Entrada' });
+    await transactions.createIncome(w.h, {
+      accountId: other,
+      categoryId: w.incomeCategoryId,
+      amount: '75',
+      currency: 'EUR',
+      date: day('2026-12-01'),
+      description: 'Entrada',
+    });
     at(AUCKLAND_NIGHT);
     expect((await pairing.candidates(w.h, owner(w.h))).candidates).toHaveLength(1);
   });

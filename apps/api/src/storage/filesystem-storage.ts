@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
-import { mkdir, open, readdir, readFile, rm, stat } from "node:fs/promises";
-import { join } from "node:path";
-import type { StoragePort, StoredBlobInfo } from "./storage.port";
+import { createHash } from 'node:crypto';
+import { mkdir, open, readdir, readFile, rm, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { StoragePort, StoredBlobInfo } from './storage.port';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -15,7 +15,7 @@ export class FilesystemStorage implements StoragePort {
 
   private path(householdId: string, key: string): string {
     if (!UUID.test(householdId) || !UUID.test(key)) {
-      throw new Error("Invalid storage key.");
+      throw new Error('Invalid storage key.');
     }
     return join(this.root, householdId, key);
   }
@@ -24,7 +24,7 @@ export class FilesystemStorage implements StoragePort {
     const target = this.path(householdId, key);
     await mkdir(join(this.root, householdId), { recursive: true });
     // 'wx' fails if the file exists: stored originals are immutable.
-    const file = await open(target, "wx", 0o600);
+    const file = await open(target, 'wx', 0o600);
     try {
       try {
         await file.writeFile(data);
@@ -58,13 +58,13 @@ export class FilesystemStorage implements StoragePort {
   }
 
   async checksum(householdId: string, key: string): Promise<string> {
-    return createHash("sha256")
+    return createHash('sha256')
       .update(await this.get(householdId, key))
-      .digest("hex");
+      .digest('hex');
   }
 
   async list(householdId: string): Promise<StoredBlobInfo[]> {
-    if (!UUID.test(householdId)) throw new Error("Invalid storage key.");
+    if (!UUID.test(householdId)) throw new Error('Invalid storage key.');
     const directory = join(this.root, householdId);
     let names: string[];
     try {
@@ -83,7 +83,7 @@ export class FilesystemStorage implements StoragePort {
       } catch (error) {
         // Removed between readdir and stat, or a dangling link: not a blob any more.
         // One such entry must not abort the listing of the rest.
-        if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
         throw error;
       }
       if (info.isFile()) blobs.push({ key, modifiedAt: info.mtime });

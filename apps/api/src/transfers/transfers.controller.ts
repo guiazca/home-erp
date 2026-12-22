@@ -39,10 +39,20 @@ export class TransfersController {
   async pair(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: PairDto) {
     await this.pairing.assertPairVisible(householdId, [dto.debitTransactionId, dto.creditTransactionId], auth);
     // A fee needs its category, and the category alone means nothing.
-    if (dto.feeAmount !== undefined && !dto.feeCategoryId) throw new BadRequestException({ messageCode: 'TRANSACTION_FEE_CATEGORY_REQUIRED' });
-    if (dto.feeCategoryId !== undefined && dto.feeAmount === undefined) throw new BadRequestException({ messageCode: 'TRANSFER_FEE_AMOUNT_REQUIRED' });
+    if (dto.feeAmount !== undefined && !dto.feeCategoryId)
+      throw new BadRequestException({ messageCode: 'TRANSACTION_FEE_CATEGORY_REQUIRED' });
+    if (dto.feeCategoryId !== undefined && dto.feeAmount === undefined)
+      throw new BadRequestException({ messageCode: 'TRANSFER_FEE_AMOUNT_REQUIRED' });
     const fee = dto.feeAmount !== undefined && dto.feeCategoryId ? { amount: dto.feeAmount, categoryId: dto.feeCategoryId } : undefined;
-    return this.pairing.pair(householdId, dto.debitTransactionId, dto.creditTransactionId, auth.userId, dto.statementId, dto.allowExcess, fee);
+    return this.pairing.pair(
+      householdId,
+      dto.debitTransactionId,
+      dto.creditTransactionId,
+      auth.userId,
+      dto.statementId,
+      dto.allowExcess,
+      fee,
+    );
   }
 
   /** Desfaz um emparelhamento: só as transferências entre contas bancárias sem fatura ou parcela (issue #112). */

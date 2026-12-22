@@ -12,9 +12,7 @@ afterEach(() => {
 });
 
 const MONTH = `${currentMonth()}-15`;
-const people = [
-  { id: 'p1', displayName: 'Pessoa Fictícia', relationship: null, isActive: true, hasLogin: false, isMe: true, role: null },
-];
+const people = [{ id: 'p1', displayName: 'Pessoa Fictícia', relationship: null, isActive: true, hasLogin: false, isMe: true, role: null }];
 
 const eur: CurrencyReport = {
   currency: 'EUR',
@@ -23,9 +21,7 @@ const eur: CurrencyReport = {
   grossExpenses: '340.00',
   net: '700.00',
   refunds: '40.00',
-  expensesByCategory: [
-    { categoryId: 'c-groc', name: 'Supermercado', total: '200.00', gross: '240.00', refunds: '40.00' },
-  ],
+  expensesByCategory: [{ categoryId: 'c-groc', name: 'Supermercado', total: '200.00', gross: '240.00', refunds: '40.00' }],
 };
 const brl: CurrencyReport = {
   currency: 'BRL',
@@ -49,7 +45,10 @@ function report(over: Partial<MonthlyReport> = {}): MonthlyReport {
     grossExpenses: '340.00',
     net: '700.00',
     expensesByCategory: [{ categoryId: 'c-groc', name: 'Supermercado', total: '200.00', gross: '240.00', refunds: '40.00' }],
-    expensesByPerson: [{ personId: 'p1', total: '150.00' }, { personId: null, total: '150.00' }],
+    expensesByPerson: [
+      { personId: 'p1', total: '150.00' },
+      { personId: null, total: '150.00' },
+    ],
     refunds: '40.00',
     dailyFlow: [],
     unconvertedCount: 0,
@@ -59,7 +58,10 @@ function report(over: Partial<MonthlyReport> = {}): MonthlyReport {
 
 const balances: BalanceReport = {
   baseCurrency: 'EUR',
-  byCurrency: [{ currency: 'EUR', balance: '5000.00' }, { currency: 'BRL', balance: '1200.00' }],
+  byCurrency: [
+    { currency: 'EUR', balance: '5000.00' },
+    { currency: 'BRL', balance: '1200.00' },
+  ],
   accounts: [],
   unconvertedCount: 0,
   benefits: { byCurrency: [{ currency: 'EUR', balance: '180.00' }] },
@@ -92,9 +94,11 @@ describe('relatório mensal: moedas e categorias', () => {
     mockApi(routes());
     renderWithClient(<ReportPage me={ME} />);
 
-    const table = (await screen.findByRole('table', { name: 'Despesas por categoria em EUR' }));
+    const table = await screen.findByRole('table', { name: 'Despesas por categoria em EUR' });
     const row = within(table).getByText('Supermercado').closest('tr') as HTMLElement;
-    const cells = within(row).getAllByRole('cell').map((c) => c.textContent ?? '');
+    const cells = within(row)
+      .getAllByRole('cell')
+      .map((c) => c.textContent ?? '');
     expect(cells[0]).toBe('Supermercado');
     expect(cells[1]).toMatch(/240,00/);
     expect(cells[2]).toMatch(/40,00/);
@@ -132,7 +136,9 @@ describe('relatório mensal: moedas e categorias', () => {
       routes({
         [`GET /reports/monthly?month=${MONTH}`]: {
           body: report({
-            ratesUsed: [{ fromCurrency: 'BRL', toCurrency: 'EUR', rate: '0.1650', referenceDate: '2026-03-05', source: 'Banco', movements: 2 }],
+            ratesUsed: [
+              { fromCurrency: 'BRL', toCurrency: 'EUR', rate: '0.1650', referenceDate: '2026-03-05', source: 'Banco', movements: 2 },
+            ],
           }),
         },
       }),

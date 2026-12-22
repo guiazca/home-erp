@@ -19,12 +19,7 @@ export const MAX_API_TOKEN_DAYS = 90;
 
 type Db = PrismaClient;
 
-export async function issueApiToken(
-  prisma: Db,
-  email: string,
-  days = 30,
-  options: { inbox?: boolean } = {},
-): Promise<string> {
+export async function issueApiToken(prisma: Db, email: string, days = 30, options: { inbox?: boolean } = {}): Promise<string> {
   if (!Number.isInteger(days) || days < 1 || days > MAX_API_TOKEN_DAYS) {
     throw new Error(`O prazo tem de ser de 1 a ${MAX_API_TOKEN_DAYS} dias.`);
   }

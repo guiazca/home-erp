@@ -120,15 +120,27 @@ export function AccessSection({ writable }: { writable: boolean }) {
                     !managed(m) || !writable ? (
                       '—'
                     ) : m.revokedAt ? (
-                      <Button variant="secondary" onClick={() => restore.mutate(m.membershipId)} aria-label={t('accessSection.restoreOf', { name: m.displayName })}>
+                      <Button
+                        variant="secondary"
+                        onClick={() => restore.mutate(m.membershipId)}
+                        aria-label={t('accessSection.restoreOf', { name: m.displayName })}
+                      >
                         {t('accessSection.restore')}
                       </Button>
                     ) : (
                       <div className="row">
-                        <Button variant="secondary" onClick={() => setRecovering(m)} aria-label={t('accessSection.recoverOf', { name: m.displayName })}>
+                        <Button
+                          variant="secondary"
+                          onClick={() => setRecovering(m)}
+                          aria-label={t('accessSection.recoverOf', { name: m.displayName })}
+                        >
                           {t('accessSection.recover')}
                         </Button>
-                        <Button variant="secondary" onClick={() => setRevoking(m)} aria-label={t('accessSection.revokeOf', { name: m.displayName })}>
+                        <Button
+                          variant="secondary"
+                          onClick={() => setRevoking(m)}
+                          aria-label={t('accessSection.revokeOf', { name: m.displayName })}
+                        >
                           {t('accessSection.revoke')}
                         </Button>
                       </div>

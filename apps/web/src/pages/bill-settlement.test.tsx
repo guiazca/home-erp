@@ -11,8 +11,17 @@ afterEach(() => {
 });
 
 const detail = (over: Partial<BillSettlementDetail> = {}): BillSettlementDetail => ({
-  billId: 'b1', currency: 'EUR', billTotal: '50.000000', reduced: '0.000000', reopened: '0.000000', pending: '20.000000',
-  billed: '50.000000', paid: '50.000000', outstanding: '0.000000', adjustments: [], ...over,
+  billId: 'b1',
+  currency: 'EUR',
+  billTotal: '50.000000',
+  reduced: '0.000000',
+  reopened: '0.000000',
+  pending: '20.000000',
+  billed: '50.000000',
+  paid: '50.000000',
+  outstanding: '0.000000',
+  adjustments: [],
+  ...over,
 });
 
 describe('BillSettlement (C7-C)', () => {
@@ -36,8 +45,21 @@ describe('BillSettlement (C7-C)', () => {
   });
 
   it('revokes a decision only with a reason', async () => {
-    const adjustments = [{ id: 'a1', kind: 'REOPENED' as const, amount: '20.000000', note: null, createdAt: '2026-11-26T10:00:00Z', revokedAt: null, revokeReason: null }];
-    const calls = mockApi({ 'GET /bills/b1/settlement': { body: detail({ pending: '0.000000', adjustments }) }, 'POST /bills/b1/adjustments/a1/revoke': { status: 201, body: {} } });
+    const adjustments = [
+      {
+        id: 'a1',
+        kind: 'REOPENED' as const,
+        amount: '20.000000',
+        note: null,
+        createdAt: '2026-11-26T10:00:00Z',
+        revokedAt: null,
+        revokeReason: null,
+      },
+    ];
+    const calls = mockApi({
+      'GET /bills/b1/settlement': { body: detail({ pending: '0.000000', adjustments }) },
+      'POST /bills/b1/adjustments/a1/revoke': { status: 201, body: {} },
+    });
     renderWithClient(<BillSettlement billId="b1" locale="pt-PT" writable />);
     fireEvent.click(await screen.findByRole('button', { name: /Anular a decisão «Volta a estar em dívida»/ }));
     const dialog = screen.getByRole('dialog');

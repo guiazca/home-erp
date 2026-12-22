@@ -53,9 +53,7 @@ describe('preview and the bank identifier', () => {
     const H = await makeHousehold(prisma, 'NET-ID');
     const accountId = await newAccount(H.householdId);
     const first = await load(H.householdId, accountId, FIRST);
-    await imports.confirm(H.householdId, first.batchId, [
-      { recordId: first.records[0]!.id, categoryId: H.expenseCategoryId },
-    ]);
+    await imports.confirm(H.householdId, first.batchId, [{ recordId: first.records[0]!.id, categoryId: H.expenseCategoryId }]);
 
     const again = await load(H.householdId, accountId, REWRITTEN);
 
@@ -70,9 +68,7 @@ describe('preview and the bank identifier', () => {
     const H = await makeHousehold(prisma, 'NET-ID-SCOPE');
     const accountId = await newAccount(H.householdId);
     const first = await load(H.householdId, accountId, FIRST);
-    await imports.confirm(H.householdId, first.batchId, [
-      { recordId: first.records[0]!.id, categoryId: H.expenseCategoryId },
-    ]);
+    await imports.confirm(H.householdId, first.batchId, [{ recordId: first.records[0]!.id, categoryId: H.expenseCategoryId }]);
 
     const elsewhere = await load(H.householdId, await newAccount(H.householdId), REWRITTEN);
 
@@ -122,16 +118,11 @@ describe('claiming an imported record', () => {
     // "Separate movement" passes the duplicate check, so only the claim is left
     // to stop the second confirmation.
     const confirm = () =>
-      imports.confirm(H.householdId, batch.batchId, [
-        { recordId, categoryId: H.expenseCategoryId, separateMovement: true },
-      ]);
+      imports.confirm(H.householdId, batch.batchId, [{ recordId, categoryId: H.expenseCategoryId, separateMovement: true }]);
 
     const results = await queuedOnTheAccountLock(accountId, [confirm, confirm]);
 
-    expect(results.map((r) => (r.status === 'rejected' ? String(r.reason) : 'fulfilled'))).toEqual([
-      'fulfilled',
-      'fulfilled',
-    ]);
+    expect(results.map((r) => (r.status === 'rejected' ? String(r.reason) : 'fulfilled'))).toEqual(['fulfilled', 'fulfilled']);
     const outcomes = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
     expect(outcomes.map((o) => o.imported).sort()).toEqual([0, 1]);
     expect(outcomes.map((o) => o.skipped).sort()).toEqual([0, 1]);

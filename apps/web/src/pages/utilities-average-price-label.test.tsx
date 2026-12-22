@@ -11,12 +11,24 @@ afterEach(cleanup);
 describe('average unit price column in the bills table', () => {
   it('says the price is all-inclusive, not the energy price only', async () => {
     const bill = {
-      id: 'b1', periodStart: '2026-01-01', periodEnd: '2026-01-31', totalAmount: '63.000000', currency: 'EUR',
-      consumption: '300.000000', consumptionUnit: 'kWh', averageUnitPrice: '0.210000', lineCount: 0,
-      pendingSettlement: '0.000000', hasSettlement: false,
+      id: 'b1',
+      periodStart: '2026-01-01',
+      periodEnd: '2026-01-31',
+      totalAmount: '63.000000',
+      currency: 'EUR',
+      consumption: '300.000000',
+      consumptionUnit: 'kWh',
+      averageUnitPrice: '0.210000',
+      lineCount: 0,
+      pendingSettlement: '0.000000',
+      hasSettlement: false,
     };
     mockApi({
-      'GET /providers': { body: [{ id: 'p1', name: 'Luz', serviceType: 'electricity', country: null, notes: null, isActive: true, contractCount: 0, billCount: 1 }] },
+      'GET /providers': {
+        body: [
+          { id: 'p1', name: 'Luz', serviceType: 'electricity', country: null, notes: null, isActive: true, contractCount: 0, billCount: 1 },
+        ],
+      },
       'GET /bills/history/p1': { body: [bill] },
       'GET /bills/list/p1?limit=20': { body: { items: [bill], nextCursor: null } },
     });

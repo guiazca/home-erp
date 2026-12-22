@@ -26,7 +26,9 @@ const account = (over: Partial<Account>): Account => ({
 
 describe('AccountsPage', () => {
   it('lists accounts with formatted balances and offers archive or reactivate by status', async () => {
-    mockApi({ 'GET /accounts': { body: [account({}), account({ id: 'a2', name: 'Conta Antiga', status: 'ARCHIVED', balance: '-5.00' })] } });
+    mockApi({
+      'GET /accounts': { body: [account({}), account({ id: 'a2', name: 'Conta Antiga', status: 'ARCHIVED', balance: '-5.00' })] },
+    });
     renderWithClient(<AccountsPage me={ME} />);
 
     const active = (await screen.findByText('Conta Ficticia')).closest('tr')!;
@@ -40,7 +42,14 @@ describe('AccountsPage', () => {
   });
 
   it('shows the balance of today, and the projected one only when it differs (FIN-017)', async () => {
-    mockApi({ 'GET /accounts': { body: [account({ currentBalance: '1000.00', balance: '1234.50' }), account({ id: 'a2', name: 'Conta Igual', currentBalance: '5.00', balance: '5.00' })] } });
+    mockApi({
+      'GET /accounts': {
+        body: [
+          account({ currentBalance: '1000.00', balance: '1234.50' }),
+          account({ id: 'a2', name: 'Conta Igual', currentBalance: '5.00', balance: '5.00' }),
+        ],
+      },
+    });
     renderWithClient(<AccountsPage me={ME} />);
 
     const differs = (await screen.findByText('Conta Ficticia')).closest('tr')!;
@@ -63,7 +72,10 @@ describe('AccountsPage', () => {
   });
 
   it('archives after confirmation', async () => {
-    const calls = mockApi({ 'GET /accounts': { body: [account({})] }, 'POST /accounts/a1/archive': { status: 201, body: { id: 'a1', status: 'ARCHIVED' } } });
+    const calls = mockApi({
+      'GET /accounts': { body: [account({})] },
+      'POST /accounts/a1/archive': { status: 201, body: { id: 'a1', status: 'ARCHIVED' } },
+    });
     renderWithClient(<AccountsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Arquivar' }));
@@ -74,7 +86,10 @@ describe('AccountsPage', () => {
   it('shows the server error when archiving fails', async () => {
     mockApi({
       'GET /accounts': { body: [account({})] },
-      'POST /accounts/a1/archive': { status: 409, body: { type: 'x', title: 'Conflito', status: 409, detail: 'A conta foi alterada entretanto.' } },
+      'POST /accounts/a1/archive': {
+        status: 409,
+        body: { type: 'x', title: 'Conflito', status: 409, detail: 'A conta foi alterada entretanto.' },
+      },
     });
     renderWithClient(<AccountsPage me={ME} />);
 

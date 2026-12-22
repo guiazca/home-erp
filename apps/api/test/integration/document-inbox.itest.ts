@@ -5,7 +5,8 @@ import { DocumentInboxService } from '../../src/documents/document-inbox.service
 import { newId } from '../../src/shared/id';
 
 // Synthetic QR: every value is invented.
-const RAW = 'A:123456789*B:999999990*C:PT*D:FT*E:N*F:20261201*G:FT SINT/1*H:ATSINT-1*I1:PT*I7:100.00*I8:23.00*N:23.00*O:123.00*Q:abcd*R:1234';
+const RAW =
+  'A:123456789*B:999999990*C:PT*D:FT*E:N*F:20261201*G:FT SINT/1*H:ATSINT-1*I1:PT*I7:100.00*I8:23.00*N:23.00*O:123.00*Q:abcd*R:1234';
 
 const { prisma, transactions, accounts } = connect();
 const inbox = new DocumentInboxService(prisma, transactions);
@@ -22,7 +23,13 @@ afterAll(async () => {
 async function setup(label: string) {
   const H = await makeHousehold(prisma, label);
   const userId = newId();
-  const account = await accounts.create(H.householdId, { name: 'Conta', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '0' });
+  const account = await accounts.create(H.householdId, {
+    name: 'Conta',
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency: 'EUR',
+    openingBalance: '0',
+  });
   const submitted = await inbox.submitQr(H.householdId, HUMAN(userId), RAW);
   return { ...H, userId, accountId: account.id, itemId: submitted.id };
 }

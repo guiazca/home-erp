@@ -75,37 +75,57 @@ afterAll(async () => {
 });
 
 describe('seed de desenvolvimento: administrador da instância', () => {
-  it('numa base nova, a conta de demonstração fica administradora da instância', async () => {
-    expect(runSeed()).toBe(0);
-    const demo = await demoUserId();
-    expect(demo).toBeDefined();
-    expect(await adminUserId()).toBe(demo);
-  }, SEED_TIMEOUT);
+  it(
+    'numa base nova, a conta de demonstração fica administradora da instância',
+    async () => {
+      expect(runSeed()).toBe(0);
+      const demo = await demoUserId();
+      expect(demo).toBeDefined();
+      expect(await adminUserId()).toBe(demo);
+    },
+    SEED_TIMEOUT,
+  );
 
-  it('uma segunda execução mantém a conta de demonstração como administradora', async () => {
-    expect(runSeed()).toBe(0);
-    expect(runSeed()).toBe(0);
-    expect(await adminUserId()).toBe(await demoUserId());
-  }, SEED_TIMEOUT);
+  it(
+    'uma segunda execução mantém a conta de demonstração como administradora',
+    async () => {
+      expect(runSeed()).toBe(0);
+      expect(runSeed()).toBe(0);
+      expect(await adminUserId()).toBe(await demoUserId());
+    },
+    SEED_TIMEOUT,
+  );
 
-  it('não substitui um administrador real já definido', async () => {
-    const realAdmin = await createUser(REAL_ADMIN_EMAIL, 'Administrador real');
-    await prisma.instanceSettings.update({ where: { id: 1 }, data: { adminUserId: realAdmin } });
+  it(
+    'não substitui um administrador real já definido',
+    async () => {
+      const realAdmin = await createUser(REAL_ADMIN_EMAIL, 'Administrador real');
+      await prisma.instanceSettings.update({ where: { id: 1 }, data: { adminUserId: realAdmin } });
 
-    expect(runSeed()).toBe(0);
-    expect(await adminUserId()).toBe(realAdmin);
-  }, SEED_TIMEOUT);
+      expect(runSeed()).toBe(0);
+      expect(await adminUserId()).toBe(realAdmin);
+    },
+    SEED_TIMEOUT,
+  );
 
-  it('sem administrador numa base com outros utilizadores, não entrega o acesso à conta de demonstração', async () => {
-    await createUser(REAL_ADMIN_EMAIL, 'Utilizador existente');
+  it(
+    'sem administrador numa base com outros utilizadores, não entrega o acesso à conta de demonstração',
+    async () => {
+      await createUser(REAL_ADMIN_EMAIL, 'Utilizador existente');
 
-    expect(runSeed()).toBe(0);
-    expect(await adminUserId()).toBeNull();
-  }, SEED_TIMEOUT);
+      expect(runSeed()).toBe(0);
+      expect(await adminUserId()).toBeNull();
+    },
+    SEED_TIMEOUT,
+  );
 
-  it('recusa correr com NODE_ENV=production e não cria dados', async () => {
-    expect(runSeed({ NODE_ENV: 'production' })).not.toBe(0);
-    expect(await demoUserId()).toBeUndefined();
-    expect(await adminUserId()).toBeNull();
-  }, SEED_TIMEOUT);
+  it(
+    'recusa correr com NODE_ENV=production e não cria dados',
+    async () => {
+      expect(runSeed({ NODE_ENV: 'production' })).not.toBe(0);
+      expect(await demoUserId()).toBeUndefined();
+      expect(await adminUserId()).toBeNull();
+    },
+    SEED_TIMEOUT,
+  );
 });

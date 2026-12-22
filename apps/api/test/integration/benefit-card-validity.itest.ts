@@ -84,7 +84,12 @@ describe('benefit balance validity (issue #287)', () => {
     const H = await makeHousehold(prisma, 'VAL-5');
     const c = await card(H.householdId);
     const key = `k-${newId().slice(-8)}`;
-    await benefits.topUp(H.householdId, c, { amount: '10.00', date: day('2026-11-01'), idempotencyKey: key, validUntil: day('2099-01-01') });
+    await benefits.topUp(H.householdId, c, {
+      amount: '10.00',
+      date: day('2026-11-01'),
+      idempotencyKey: key,
+      validUntil: day('2099-01-01'),
+    });
     await expect(
       benefits.topUp(H.householdId, c, { amount: '10.00', date: day('2026-11-01'), idempotencyKey: key }),
     ).rejects.toBeInstanceOf(ConflictException);

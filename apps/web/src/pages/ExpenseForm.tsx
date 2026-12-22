@@ -98,12 +98,7 @@ export function ExpenseForm({
         </div>
         <div className="field">
           <label htmlFor="e-desc">{t('expense.description')}</label>
-          <input
-            id="e-desc"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            required
-          />
+          <input id="e-desc" value={description} onChange={(e) => setDescription(e.target.value)} required />
         </div>
         <div className="field">
           <label htmlFor="e-cat">{t('expense.category')}</label>
@@ -138,12 +133,7 @@ export function ExpenseForm({
         </div>
         <div className="field">
           <label htmlFor="e-merchant">{t('expense.merchant')}</label>
-          <input
-            id="e-merchant"
-            value={merchantName}
-            onChange={(e) => setMerchantName(e.target.value)}
-            placeholder={t('optional')}
-          />
+          <input id="e-merchant" value={merchantName} onChange={(e) => setMerchantName(e.target.value)} placeholder={t('optional')} />
         </div>
       </div>
     </FormShell>

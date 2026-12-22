@@ -30,13 +30,17 @@ const quiet = (...args) => spawnSync('docker', args, { encoding: 'utf8' });
 const pause = (seconds) => spawnSync('sleep', [String(seconds)]);
 
 const sql = (query, db = 'postgres') => {
-  const r = spawnSync('docker', ['exec', '-i', PG, 'psql', '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', db], { input: query, encoding: 'utf8' });
+  const r = spawnSync('docker', ['exec', '-i', PG, 'psql', '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', db], {
+    input: query,
+    encoding: 'utf8',
+  });
   if (r.status !== 0) throw new Error(`sql failed: ${query}\n${r.stderr}`);
   return r.stdout.trim();
 };
 const databaseExists = (name) => sql(`select count(*) from pg_database where datname = '${name}'`) === '1';
 const tableCount = (db) => Number(sql("select count(*) from pg_tables where schemaname = 'public'", db));
-const closeDatabase = (db) => sql(`select pg_terminate_backend(pid) from pg_stat_activity where datname = '${db}' and pid <> pg_backend_pid()`);
+const closeDatabase = (db) =>
+  sql(`select pg_terminate_backend(pid) from pg_stat_activity where datname = '${db}' and pid <> pg_backend_pid()`);
 
 let filesVolume = '';
 let volumes = 0;
@@ -45,7 +49,8 @@ const newFilesVolume = () => {
   docker('volume', 'create', filesVolume);
 };
 /** Runs a command in the files volume, as the user the API runs as. */
-const inVolume = (script) => quiet('run', '--rm', '--network', 'none', '-v', `${filesVolume}:/data/files`, '--entrypoint', 'sh', IMAGE, '-c', script);
+const inVolume = (script) =>
+  quiet('run', '--rm', '--network', 'none', '-v', `${filesVolume}:/data/files`, '--entrypoint', 'sh', IMAGE, '-c', script);
 const filesInVolume = () => inVolume('ls -1A /data/files').stdout.trim().split('\n').filter(Boolean).sort();
 
 const stopApi = () => quiet('rm', '-f', API);
@@ -53,14 +58,38 @@ const stopApi = () => quiet('rm', '-f', API);
 /** Starts the API container and waits until it serves or exits. */
 function boot() {
   stopApi();
-  docker('run', '-d', '--name', API, '--network', NET, '--read-only', '--tmpfs', '/tmp', '--cap-drop', 'ALL',
-    '-v', `${filesVolume}:/data/files`,
-    '-e', 'NODE_ENV=production', '-e', 'API_HOST=0.0.0.0', '-e', 'STORAGE_DIR=/data/files',
-    '-e', `DATABASE_URL=postgresql://postgres:${PASSWORD}@${PG}:5432/homeerp?schema=public&connect_timeout=5`,
-    '-e', 'SESSION_SECRET=dummy-session-secret-for-the-boot-test-0000', IMAGE);
+  docker(
+    'run',
+    '-d',
+    '--name',
+    API,
+    '--network',
+    NET,
+    '--read-only',
+    '--tmpfs',
+    '/tmp',
+    '--cap-drop',
+    'ALL',
+    '-v',
+    `${filesVolume}:/data/files`,
+    '-e',
+    'NODE_ENV=production',
+    '-e',
+    'API_HOST=0.0.0.0',
+    '-e',
+    'STORAGE_DIR=/data/files',
+    '-e',
+    `DATABASE_URL=postgresql://postgres:${PASSWORD}@${PG}:5432/homeerp?schema=public&connect_timeout=5`,
+    '-e',
+    'SESSION_SECRET=dummy-session-secret-for-the-boot-test-0000',
+    IMAGE,
+  );
   for (let i = 0; i < 180; i++) {
     const [running, code] = docker('inspect', '-f', '{{.State.Running}} {{.State.ExitCode}}', API).split(' ');
-    const logs = () => { const r = quiet('logs', API); return r.stdout + r.stderr; };
+    const logs = () => {
+      const r = quiet('logs', API);
+      return r.stdout + r.stderr;
+    };
     if (running !== 'true') return { serving: false, code: Number(code), logs: logs() };
     if (call('GET', '/health/ready').status === 200) return { serving: true, code: null, logs: logs() };
     pause(0.5);
@@ -74,26 +103,51 @@ function call(method, url, body) {
     .then(async (r) => console.log(JSON.stringify({ status: r.status, text: await r.text() })))
     .catch(() => console.log(JSON.stringify({ status: 0, text: '' })))`;
   const r = quiet('exec', API, 'node', '-e', script);
-  try { return JSON.parse(r.stdout.trim()); } catch { return { status: 0, text: '' }; }
+  try {
+    return JSON.parse(r.stdout.trim());
+  } catch {
+    return { status: 0, text: '' };
+  }
 }
 const registrationOpen = () => /"registrationOpen":true/.test(call('GET', '/api/v1/instance/public').text);
-const register = (email) => call('POST', '/api/v1/auth/register', { email, password: 'dummy-palavra-passe-longa', displayName: 'Dummy' }).status;
+const register = (email) =>
+  call('POST', '/api/v1/auth/register', { email, password: 'dummy-palavra-passe-longa', displayName: 'Dummy' }).status;
 
 /** The refusal: the container exits and says why, and nothing was created. */
 function checkRefused(label, result) {
   check(`${label}: the API does not start`, false, result.serving);
-  check(`${label}: it says the installation had data and how to recover`, [true, true], [/PARADO: esta instalação já tinha dados/.test(result.logs), /09-backup-e-restauracao/.test(result.logs)]);
+  check(
+    `${label}: it says the installation had data and how to recover`,
+    [true, true],
+    [/PARADO: esta instalação já tinha dados/.test(result.logs), /09-backup-e-restauracao/.test(result.logs)],
+  );
   check(`${label}: no migration was run`, false, /prisma migrate deploy|migrations? (have been|to apply|found)/i.test(result.logs));
 }
 
 function setUp() {
   if (!process.env.API_IMAGE) {
     console.log(`building ${IMAGE}`);
-    execFileSync('docker', ['build', '-q', '-f', 'deploy/Dockerfile.api', '-t', IMAGE, '.'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+    execFileSync('docker', ['build', '-q', '-f', 'deploy/Dockerfile.api', '-t', IMAGE, '.'], {
+      cwd: ROOT,
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
   }
   docker('network', 'create', NET);
-  docker('run', '-d', '--name', PG, '--network', NET, '--tmpfs', '/var/lib/postgresql/data',
-    '-e', `POSTGRES_PASSWORD=${PASSWORD}`, '-e', 'POSTGRES_DB=homeerp', 'postgres:17-bookworm');
+  docker(
+    'run',
+    '-d',
+    '--name',
+    PG,
+    '--network',
+    NET,
+    '--tmpfs',
+    '/var/lib/postgresql/data',
+    '-e',
+    `POSTGRES_PASSWORD=${PASSWORD}`,
+    '-e',
+    'POSTGRES_DB=homeerp',
+    'postgres:17-bookworm',
+  );
   for (let i = 0; ; i++) {
     if (quiet('exec', PG, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'homeerp', '-q').status === 0) break;
     if (i > 300) throw new Error('PostgreSQL did not become ready');
@@ -106,7 +160,10 @@ function scenarios() {
   section('A. A new installation starts on the empty database and takes its first administrator');
   const first = boot();
   check('it serves, with registration open', [true, true], [first.serving, first.serving && registrationOpen()]);
-  if (!first.serving) { console.log(first.logs.split('\n').slice(-20).join('\n')); return; }
+  if (!first.serving) {
+    console.log(first.logs.split('\n').slice(-20).join('\n'));
+    return;
+  }
   check('before any user there is no mark', false, filesInVolume().includes(MARK));
   stopApi();
   const again = boot();
@@ -128,7 +185,10 @@ function scenarios() {
   sql('alter database homeerp_kept allow_connections true');
   sql('create database homeerp template homeerp_schema');
   let state = { status: 0 };
-  for (let i = 0; i < 80 && state.status !== 200; i++) { pause(0.5); state = call('GET', '/api/v1/instance/public'); }
+  for (let i = 0; i < 80 && state.status !== 200; i++) {
+    pause(0.5);
+    state = call('GET', '/api/v1/instance/public');
+  }
   check('registration is reported closed', [200, false], [state.status, /"registrationOpen":true/.test(state.text ?? '')]);
   check('and a stranger cannot register', 403, register('dummy-stranger@example.test'));
   check('no user was created', '0', sql('select count(*) from users', 'homeerp'));
@@ -172,11 +232,16 @@ function scenarios() {
   docker('stop', PG);
   const down = boot();
   check('the API does not start', false, down.serving);
-  check('it says it could not check, and ran no migration', [true, false], [/não foi possível verificar/.test(down.logs), /prisma migrate deploy/.test(down.logs)]);
+  check(
+    'it says it could not check, and ran no migration',
+    [true, false],
+    [/não foi possível verificar/.test(down.logs), /prisma migrate deploy/.test(down.logs)],
+  );
   stopApi();
   // The data directory is in memory: this server comes back new and blank.
   docker('start', PG);
-  for (let i = 0; i < 300 && quiet('exec', PG, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'homeerp', '-q').status !== 0; i++) pause(0.2);
+  for (let i = 0; i < 300 && quiet('exec', PG, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'homeerp', '-q').status !== 0; i++)
+    pause(0.2);
   checkRefused('PostgreSQL back with a new volume', boot());
 
   section('I. A new server, with new volumes, starts');

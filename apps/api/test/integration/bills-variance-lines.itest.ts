@@ -33,16 +33,29 @@ async function world() {
     const id = newId();
     await prisma.bill.create({
       data: {
-        id, householdId: h, providerId, periodStart: day(`${periodEnd.slice(0, 7)}-01`), periodEnd: day(periodEnd),
-        issueDate: day(periodEnd), dueDate: day(periodEnd), totalAmount: total, currency: 'EUR', consumption, consumptionUnit: 'kWh',
+        id,
+        householdId: h,
+        providerId,
+        periodStart: day(`${periodEnd.slice(0, 7)}-01`),
+        periodEnd: day(periodEnd),
+        issueDate: day(periodEnd),
+        dueDate: day(periodEnd),
+        totalAmount: total,
+        currency: 'EUR',
+        consumption,
+        consumptionUnit: 'kWh',
       },
     });
     if (lines) {
       for (const l of lines) {
-        await prisma.billLine.create({ data: { id: newId(), billId: id, description: l.lineType, lineType: l.lineType, amount: l.amount, currency: 'EUR' } });
+        await prisma.billLine.create({
+          data: { id: newId(), billId: id, description: l.lineType, lineType: l.lineType, amount: l.amount, currency: 'EUR' },
+        });
       }
     } else if (withLines) {
-      await prisma.billLine.create({ data: { id: newId(), billId: id, description: 'Energia', lineType: 'ENERGY', amount: total, currency: 'EUR' } });
+      await prisma.billLine.create({
+        data: { id: newId(), billId: id, description: 'Energia', lineType: 'ENERGY', amount: total, currency: 'EUR' },
+      });
     }
     return id;
   };
@@ -112,7 +125,10 @@ describe('residual cases of the variance (#148)', () => {
     await w.bill('2026-09-30', '60.00', false, { consumption: '300', lines: [{ lineType: 'ENERGY', amount: '60.00' }] });
     const current = await w.bill('2026-10-31', '85.00', false, {
       consumption: '300',
-      lines: [{ lineType: 'ENERGY', amount: '60.00' }, { lineType: 'OTHER', amount: '25.00' }],
+      lines: [
+        { lineType: 'ENERGY', amount: '60.00' },
+        { lineType: 'OTHER', amount: '25.00' },
+      ],
     });
     const variance = await bills.compareBills(w.h, current);
     expect(Number(variance.priceEffect)).toBe(0);

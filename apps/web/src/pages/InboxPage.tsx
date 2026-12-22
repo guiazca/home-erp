@@ -305,7 +305,9 @@ export function InboxPage({ me }: { me: Me }) {
                               {item.context?.amounts.debited && item.context.amounts.currency && (
                                 <tr>
                                   <td className="muted">{t('evidence.debited')}</td>
-                                  <td className="num">{formatMoney(item.context.amounts.debited, item.context.amounts.currency, locale)}</td>
+                                  <td className="num">
+                                    {formatMoney(item.context.amounts.debited, item.context.amounts.currency, locale)}
+                                  </td>
                                 </tr>
                               )}
                               {item.context && item.context.documents.length > 0 && (

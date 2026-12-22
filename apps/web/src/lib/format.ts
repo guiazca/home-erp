@@ -76,9 +76,7 @@ export function formatDate(iso: string, locale = installationLocale()): string {
 export function formatDateShort(iso: string, locale = installationLocale()): string {
   const [year, month, day] = iso.split('-').map(Number);
   if (!year || !month || !day) return iso;
-  return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short' }).format(
-    new Date(Date.UTC(year, month - 1, day)),
-  );
+  return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short' }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
 /**
@@ -172,4 +170,3 @@ export const KIND_LABELS: Record<string, string> = catalogRecord(KIND_KEYS, (kin
 export const STATEMENT_STATUS_LABELS: Record<string, string> = catalogRecord(STATEMENT_STATUS_KEYS, (status) =>
   i18next.t(`movements.statement.${status}`, { ns: 'labels' }),
 );
-
