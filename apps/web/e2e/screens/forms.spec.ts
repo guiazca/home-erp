@@ -18,23 +18,42 @@ const ACCOUNT = {
   password: 'palavra-passe-de-teste-123',
 };
 
+let accountCreated = false;
+
 test.beforeAll(() => {
   resetDevelopmentDatabase();
+  accountCreated = false;
 });
 
-async function registerAndOpenTransactions(page: Page) {
+async function login(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
-  await page.getByLabel('O seu nome').fill(ACCOUNT.name);
-  await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
   await page.getByLabel('Email').fill(ACCOUNT.email);
   await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
-    page.getByRole('button', { name: 'Criar conta' }).click(),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
+    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
   ]);
+}
+
+async function registerAndOpenTransactions(page: Page) {
+  // The account is created once per file: registering the same email again gets 409.
+  if (accountCreated) {
+    await login(page);
+  } else {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Criar', exact: true }).click();
+    await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
+    await page.getByLabel('O seu nome').fill(ACCOUNT.name);
+    await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
+    await page.getByLabel('Email').fill(ACCOUNT.email);
+    await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
+    // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
+    await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
+      page.getByRole('button', { name: 'Criar conta' }).click(),
+    ]);
+    accountCreated = true;
+  }
 
   await page.goto('/transacoes');
   await expect(page.getByRole('heading', { level: 1, name: 'Transações' })).toBeVisible();

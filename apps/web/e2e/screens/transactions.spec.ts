@@ -16,11 +16,16 @@ const ACCOUNT = {
   password: 'palavra-passe-de-teste-123',
 };
 
+let accountCreated = false;
+
 test.beforeAll(() => {
   resetDevelopmentDatabase();
+  accountCreated = false;
 });
 
 async function registerAndLogin(page: Page) {
+  // The account is created once per file: registering the same email again gets 409.
+  if (accountCreated) return login(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Criar', exact: true }).click();
   await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
@@ -33,6 +38,7 @@ async function registerAndLogin(page: Page) {
     page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
     page.getByRole('button', { name: 'Criar conta' }).click(),
   ]);
+  accountCreated = true;
 }
 
 test('o utilizador vê a lista vazia e os botões de registo', async ({ page }) => {
