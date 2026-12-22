@@ -6,6 +6,7 @@
   "cancel": "Cancelar",
   "saving": "A guardar…",
   "confirming": "A confirmar…",
+  "reasonTooShort": "O motivo tem de ter pelo menos 3 caracteres.",
   "loading": "A carregar…",
   "menu": "Menu",
   "mainNav": "Principal",
