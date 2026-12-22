@@ -1,8 +1,9 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Category, type Me } from '../lib/api';
 import type { BenefitCard, BenefitMovement } from '../lib/benefits';
 import { formatDate, formatMoney } from '../lib/format';
-import { Alert, Button, DataTable, ErrorAlert, StaleDataAlert } from '../ui';
+import { Alert, Button, DataTable, ErrorAlert, StaleDataAlert, useFocusOnOpen } from '../ui';
 import { SeparateMovementDeclaration, type LineRefusals } from './separate-movement';
 import { FileLines } from './import-outcome';
 import { type PreviewRecord, type Preview, type Choice, NO_DECLARATION } from './benefit-import-model';
@@ -49,9 +50,14 @@ export function BenefitImportConfirmation({
   onClose,
 }: BenefitImportConfirmationProps) {
   const { t } = useTranslation('benefits');
+  // The file step is replaced by this one when the file is previewed: the focus goes to its title.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFocusOnOpen(heading);
   return (
     <div className="card form-card">
-      <h2>{t('import.confirmTitle')}</h2>
+      <h2 ref={heading} tabIndex={-1}>
+        {t('import.confirmTitle')}
+      </h2>
       <p className="small muted">{t('import.confirmHint')}</p>
       {categoriesStale && <StaleDataAlert />}
       {preview.warnings.map((w, i) => (

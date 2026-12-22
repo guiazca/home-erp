@@ -88,6 +88,7 @@ export function TransferForm({
     <FormShell
       title={t('form.title')}
       dirty={dirty}
+      focusOnMount
       hint={t('form.hint')}
       onSubmit={() => {
         setErrorStatus('pending');
