@@ -31,7 +31,7 @@ type Action =
 function useRefresh() {
   const queryClient = useQueryClient();
   return () => {
-    for (const key of ['benefit-cards', 'benefit-movements', 'benefit-report', 'accounts', 'dashboard', 'transactions', 'categories', 'calendar']) {
+    for (const key of ['benefit-cards', 'benefit-movements', 'benefit-report', 'accounts', 'dashboard', 'transactions', 'categories', 'calendar', 'budget']) {
       void queryClient.invalidateQueries({ queryKey: [key] });
     }
   };

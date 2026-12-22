@@ -15,7 +15,7 @@ export function DiscardCharge({ chargeId, label, onDone }: { chargeId: string; l
   const discard = useMutation({
     mutationFn: (reason: string) => api.post(`/recurring/charges/${chargeId}/dismiss`, { reason }),
     onSuccess: () => {
-      for (const key of ['recurring', 'calendar', 'dashboard', 'budget-status', 'inbox', 'inbox-counts']) {
+      for (const key of ['recurring', 'calendar', 'dashboard', 'budget', 'inbox', 'inbox-counts']) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
       onDone?.();

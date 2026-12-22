@@ -170,3 +170,28 @@ test('uma falha ao carregar o orçamento é dita, não mostra um ecrã vazio', a
   await expect(page.getByRole('alert')).toContainText('Falha fictícia do servidor.');
   await expect(page.getByText('Sem limites nem despesas neste mês.', { exact: true })).toHaveCount(0);
 });
+
+// Regression (QA 1.2, D1): a movement recorded on the transactions screen must show in the
+// budget at once, when the person goes there inside the app (no reload).
+test('lançar uma despesa na página de transações atualiza o orçamento sem recarregar', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await goToScreen(page, 'Orçamento');
+  const before = lineOf(page, 'Supermercado');
+  await expect(before).toContainText(/120,00\s*€\s*de\s*300,00\s*€/);
+
+  await goToScreen(page, 'Transações');
+  await page.getByRole('button', { name: 'Despesa', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Nova despesa', exact: true })).toBeVisible();
+  await page.getByLabel('Valor', { exact: true }).fill('10,00');
+  await page.getByLabel('Descrição', { exact: true }).fill('Despesa sintética de teste');
+  await page.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Alimentação / Supermercado' });
+  await page.getByLabel('Pago com', { exact: true }).selectOption({ label: 'Conta corrente sintética' });
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/transactions/expense') && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+  ]);
+
+  // In-app navigation only: a reload would hide the stale cache this test is about.
+  await goToScreen(page, 'Orçamento');
+  await expect(lineOf(page, 'Supermercado')).toContainText(/130,00\s*€\s*de\s*300,00\s*€/);
+});
