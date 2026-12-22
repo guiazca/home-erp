@@ -26,3 +26,17 @@ export function translatedFieldMessages(problem: Partial<ProblemDetails>): Recor
     }),
   );
 }
+
+/**
+ * A reason of the import preview, as the API sends it: a catalog code and its values
+ * (ADR-0036). Its text is the catalog's, in the same language as the errors.
+ */
+export interface Reason {
+  code: string;
+  params?: Record<string, string | number>;
+}
+
+/** The text of a reason; its code when the catalog does not know it. */
+export function reasonText(reason: Reason): string {
+  return catalogText(reason.code, reason.params) ?? reason.code;
+}

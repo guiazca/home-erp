@@ -1,5 +1,6 @@
 import { BadRequestException, } from "@nestjs/common";
 import type { ColumnMapping } from "./csv-parser";
+import { reason, type Reason } from "./reason";
 import {
 
   detectDelimiter,
@@ -42,9 +43,6 @@ export const MAX_PHYSICAL_LINES = 20_000;
 
 export type StatementEncoding = "utf-8" | "windows-1252";
 
-export const UTF16_REFUSED =
-  "O ficheiro parece estar em UTF-16. Grave-o como texto UTF-8 (ou Windows-1252) e carregue-o de novo.";
-
 /**
  * The original bytes of a statement and the text read from them (IMP-021). A client
  * that sends bytes says how it read them, and the text must be exactly what those
@@ -57,26 +55,26 @@ export function statementBytes(input: {
 }): { bytes: Buffer; content: string; encoding: StatementEncoding | null } {
   if (input.contentBase64 === undefined) {
     if (input.content === undefined)
-      throw new BadRequestException({ message: "Envie o conteúdo do ficheiro.", messageCode: 'IMPORT_CONTENT_REQUIRED' });
+      throw new BadRequestException({ messageCode: 'IMPORT_CONTENT_REQUIRED' });
     return { bytes: Buffer.from(input.content, "utf8"), content: input.content, encoding: null };
   }
   if (!input.encoding)
-    throw new BadRequestException({ message: "Indique a codificação em que o ficheiro foi lido.", messageCode: 'IMPORT_ENCODING_REQUIRED' });
+    throw new BadRequestException({ messageCode: 'IMPORT_ENCODING_REQUIRED' });
   const bytes = Buffer.from(input.contentBase64, "base64");
   const first = bytes[0];
   const second = bytes[1];
   if ((first === 0xff && second === 0xfe) || (first === 0xfe && second === 0xff))
-    throw new BadRequestException({ message: UTF16_REFUSED, messageCode: 'IMPORT_UTF16_REFUSED' });
+    throw new BadRequestException({ messageCode: 'IMPORT_UTF16_REFUSED' });
   let content: string;
   try {
     content = new TextDecoder(input.encoding, { fatal: input.encoding === "utf-8" }).decode(bytes);
   } catch {
     throw new BadRequestException(
-      { message: "O ficheiro não é UTF-8 válido. Grave-o como UTF-8 e carregue-o de novo.", messageCode: 'IMPORT_NOT_UTF8' },
+      { messageCode: 'IMPORT_NOT_UTF8' },
     );
   }
   if (input.content !== undefined && input.content !== content)
-    throw new BadRequestException({ message: "O texto enviado não corresponde ao ficheiro original.", messageCode: 'IMPORT_CONTENT_MISMATCH' });
+    throw new BadRequestException({ messageCode: 'IMPORT_CONTENT_MISMATCH' });
   return { bytes, content, encoding: input.encoding };
 }
 
@@ -100,7 +98,7 @@ export function assertStorableText(input: {
   if (at >= 0) {
     const line = input.content.slice(0, at).split(/\r\n|\r|\n/).length;
     throw new BadRequestException(
-      { message: `O ficheiro tem um carácter nulo ou inválido na linha ${line}. Grave-o como texto UTF-8 (não UTF-16) e carregue-o de novo.`, messageCode: 'IMPORT_NUL_BYTE', messageParams: { line } },
+      { messageCode: 'IMPORT_NUL_BYTE', messageParams: { line } },
     );
   }
   // U+FFFD is the Unicode replacement character, indicating encoding issues.
@@ -110,7 +108,7 @@ export function assertStorableText(input: {
   if (input.content.includes(replacementChar)) {
     const line = input.content.slice(0, input.content.indexOf(replacementChar)).split(/\r\n|\r|\n/).length;
     throw new BadRequestException(
-      { message: `O ficheiro tem caracteres corrompidos (codificação) na linha ${line}. Grave-o como texto UTF-8 (não Windows-1252 nem UTF-16) e carregue-o de novo.`, messageCode: 'IMPORT_ENCODING_CORRUPTED', messageParams: { line } },
+      { messageCode: 'IMPORT_ENCODING_CORRUPTED', messageParams: { line } },
     );
   }
   const fields: unknown[] = [
@@ -122,35 +120,32 @@ export function assertStorableText(input: {
     fields.some((value) => typeof value === "string" && unstorable.test(value))
   ) {
     throw new BadRequestException(
-      { message: "O nome do ficheiro ou o mapeamento têm caracteres nulos ou inválidos.", messageCode: 'IMPORT_NAME_OR_MAPPING_INVALID' },
+      { messageCode: 'IMPORT_NAME_OR_MAPPING_INVALID' },
     );
   }
 }
-
-export const UNREAD_LINE =
-  "A linha não foi lida do ficheiro e não pode ser importada.";
-export const EMPTY_DESCRIPTION = "Descrição vazia.";
 
 /** What was read again, completed with what the stored values alone prove. */
 export function storedLineErrors(
   line: NormalizedRecord,
   accountCurrency: string,
-  reread: string[],
-): string[] {
+  reread: Reason[],
+): Reason[] {
   const errors = [...reread];
-  if (!line.description && !errors.includes(EMPTY_DESCRIPTION))
-    errors.push(EMPTY_DESCRIPTION);
+  const hasEmptyDescription = errors.some((e) => e.code === "IMPORT_LINE_EMPTY_DESCRIPTION");
+  if (!line.description && !hasEmptyDescription)
+    errors.push(reason("IMPORT_LINE_EMPTY_DESCRIPTION"));
   if (
     errors.length === 0 &&
     line.currency &&
     line.currency.toUpperCase() !== accountCurrency.toUpperCase()
   ) {
     errors.push(
-      `Linha em ${line.currency}, mas a conta está em ${accountCurrency}: moedas diferentes nunca se somam.`,
+      reason("IMPORT_REASON_OTHER_CURRENCY_LINE", { currency: line.currency, accountCurrency }),
     );
   }
   if (errors.length === 0 && (!line.date || line.amount === null))
-    errors.push(UNREAD_LINE);
+    errors.push(reason("IMPORT_LINE_UNREAD"));
   return errors;
 }
 

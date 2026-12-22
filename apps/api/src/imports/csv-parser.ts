@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
+import { errorText } from '../http/error-catalog';
 import { isCurrencyCode } from '../shared/validation';
+import { reason, type Reason } from './reason';
 
 /**
  * Leitor de CSV de extratos bancários.
@@ -22,8 +24,8 @@ export interface CsvRecord {
   lines: string[];
   cells: string[];
   delimiter: string;
-  /** Why the record cannot be read (Portuguese, shown to the user), or null. */
-  error: string | null;
+  /** Why the record cannot be read (a catalog code, shown to the user), or null. */
+  error: Reason | null;
 }
 
 export interface ParsedRow {
@@ -33,8 +35,8 @@ export interface ParsedRow {
   raw: Record<string, string>;
   /** The row as it came: stored untouched, whatever the reader understood. */
   source?: { headers: string[]; cells: string[]; text: string };
-  /** The row must not be imported, for this reason (Portuguese). */
-  refusal?: string;
+  /** The row must not be imported, for this reason (a catalog code). */
+  refusal?: Reason;
 }
 
 export interface ColumnMapping {
@@ -63,7 +65,7 @@ export interface NormalizedRecord {
   description: string | null;
   externalId: string | null;
   fingerprint: string;
-  errors: string[];
+  errors: Reason[];
 }
 
 const DELIMITERS = [';', ',', '\t', '|'];
@@ -77,7 +79,7 @@ const MAX_COLUMNS = 200;
  * at its beginning; anywhere else it is text (`Monitor 27"`). A quoted field
  * must close right before a separator or the end of a line.
  */
-function readRecord(lines: string[], start: number, sep: string): { cells: string[]; end: number } | { error: string } {
+function readRecord(lines: string[], start: number, sep: string): { cells: string[]; end: number } | { error: Reason } {
   const cells: string[] = [];
   let field = '';
   let inQuotes = false;
@@ -100,7 +102,7 @@ function readRecord(lines: string[], start: number, sep: string): { cells: strin
         field = '';
         closed = false;
       } else if (closed) {
-        if (char.trim() !== '') return { error: 'Aspas mal fechadas: há texto depois das aspas que fecham o campo.' };
+        if (char.trim() !== '') return { error: reason('IMPORT_REASON_QUOTE_TEXT_AFTER_CLOSE') };
       } else if (char === '"' && field.trim() === '') {
         field = '';
         inQuotes = true;
@@ -114,7 +116,7 @@ function readRecord(lines: string[], start: number, sep: string): { cells: strin
     }
     field += '\n';
   }
-  return { error: 'Aspas abertas e nunca fechadas.' };
+  return { error: reason('IMPORT_REASON_QUOTE_NEVER_CLOSED') };
 }
 
 /**
@@ -199,10 +201,10 @@ function looksLikeMovement(line: string, delimiter: string): boolean {
  * Why a data record cannot be trusted to line up with the header, or undefined.
  * Extra empty cells are harmless; extra content means the values may be shifted.
  */
-export function rowProblem(record: CsvRecord, columns: number): string | undefined {
+export function rowProblem(record: CsvRecord, columns: number): Reason | undefined {
   if (record.error) return record.error;
   if (record.cells.slice(columns).some((cell) => cell.trim() !== '')) {
-    return `A linha tem ${record.cells.length} colunas e o cabeçalho ${columns}: um separador a mais deslocaria os valores.`;
+    return reason('IMPORT_REASON_TOO_MANY_CELLS', { cells: record.cells.length, columns });
   }
   const swallowed = record.lines
     .slice(1)
@@ -211,7 +213,7 @@ export function rowProblem(record: CsvRecord, columns: number): string | undefin
         line.split(record.delimiter).length >= Math.max(columns, 2) || looksLikeMovement(line, record.delimiter),
     );
   if (swallowed) {
-    return 'Um campo entre aspas atravessa linhas que parecem movimentos: provavelmente há aspas por fechar.';
+    return reason('IMPORT_REASON_QUOTE_SPANS_MOVEMENTS');
   }
   return undefined;
 }
@@ -219,7 +221,7 @@ export function rowProblem(record: CsvRecord, columns: number): string | undefin
 export function assertColumnLimit(headers: string[]): void {
   if (headers.length > MAX_COLUMNS) {
     throw new BadRequestException(
-      { message: `O cabeçalho tem ${headers.length} colunas e o máximo são ${MAX_COLUMNS} colunas. Confirme o separador e o ficheiro.`, messageCode: 'IMPORT_TOO_MANY_COLUMNS', messageParams: { columns: headers.length, max: MAX_COLUMNS } },
+      { messageCode: 'IMPORT_TOO_MANY_COLUMNS', messageParams: { columns: headers.length, max: MAX_COLUMNS } },
     );
   }
 }
@@ -250,12 +252,13 @@ export function toRows(records: CsvRecord[]): { headers: string[]; rows: ParsedR
   return { headers, rows: rest.map((record) => toParsedRow(headers, record)), header };
 }
 
-/** Why the mapping cannot be applied to this header, or null. `message` is the Portuguese text; `code` its catalog key. */
+/** Why the mapping cannot be applied to this header, or null: a catalog key and its values. */
 export function columnProblem(
   headers: string[],
   mapping: ColumnMapping,
-): { code: string; message: string; messageParams: Record<string, string> } | null {
-  const available = `Colunas disponíveis: ${headers.join(', ')}.`;
+): { code: string; messageParams: Record<string, string> } | null {
+  const available =
+    errorText('IMPORT_COLUMNS_AVAILABLE', { columns: headers.join(', ') }) ?? 'IMPORT_COLUMNS_AVAILABLE';
   const roles = ['date', 'description', 'amount', 'debit', 'credit', 'currency', 'externalId', 'reference'] as const;
   for (const role of roles) {
     const column = mapping[role];
@@ -266,11 +269,7 @@ export function columnProblem(
     const matches = headers.filter((header) => header === column).length;
     if (matches === 0) return missing(role, available);
     if (matches > 1) {
-      return {
-        code: 'IMPORT_COLUMN_DUPLICATED',
-        message: `A coluna "${column}" aparece mais do que uma vez no cabeçalho: não se sabe qual ler. ${available}`,
-        messageParams: { column, available },
-      };
+      return { code: 'IMPORT_COLUMN_DUPLICATED', messageParams: { column, available } };
     }
   }
   return null;
@@ -279,7 +278,6 @@ export function columnProblem(
 function missing(role: string, available: string) {
   return {
     code: 'IMPORT_COLUMN_MISSING',
-    message: `A coluna indicada para "${role}" não existe no ficheiro. ${available}`,
     messageParams: { role, available },
   };
 }
@@ -469,25 +467,25 @@ function readCell(
   column: string,
   decimalSeparator: ',' | '.',
   currency: string,
-): (ReadAmount & { problem?: never }) | { problem: string } {
+): (ReadAmount & { problem?: never }) | { problem: Reason } {
   const cell = (row.raw[column] ?? '').trim();
   const read = readAmount(cell, decimalSeparator);
   if (!read) {
     const shown = cell.length > 40 ? `${cell.slice(0, 40)}…` : cell;
-    return { problem: `Valor ilegível na coluna "${column}": "${shown}" (separador decimal indicado: "${decimalSeparator}").` };
+    return { problem: reason('IMPORT_REASON_AMOUNT_UNREADABLE', { column, shown, separator: decimalSeparator }) };
   }
   if (read.currency && !(SYMBOLS[read.currency] ?? [read.currency]).includes(currency)) {
-    return { problem: `Valor em ${read.currency} na coluna "${column}", mas a conta está em ${currency}.` };
+    return { problem: reason('IMPORT_REASON_AMOUNT_OTHER_CURRENCY', { readCurrency: read.currency, column, currency }) };
   }
   return read;
 }
 
-type MappedAmount = { amount: string } | { problem: string };
+type MappedAmount = { amount: string } | { problem: Reason };
 
 /** The signed amount of a row, from one column or from debit and credit. */
 function rowAmount(row: ParsedRow, mapping: ColumnMapping, currency: string): MappedAmount {
   const separator = mapping.decimalSeparator ?? '.';
-  const missing = { problem: 'Montante inválido ou ausente.' };
+  const missing = { problem: reason('IMPORT_REASON_AMOUNT_MISSING') };
   // "-" is how some exports leave the unused column.
   const filled = (column: string | undefined) => !['', '-'].includes((row.raw[column ?? ''] ?? '').trim());
 
@@ -509,10 +507,10 @@ function rowAmount(row: ParsedRow, mapping: ColumnMapping, currency: string): Ma
     values.push(/[1-9]/.test(read.amount) ? read.amount : null);
   }
   const [debit, credit] = values as [string | null, string | null];
-  if (debit && credit) return { problem: 'A linha tem débito e crédito ao mesmo tempo.' };
+  if (debit && credit) return { problem: reason('IMPORT_REASON_AMOUNT_DEBIT_AND_CREDIT') };
   if (debit) return { amount: debit.startsWith('-') ? debit : `-${debit}` };
   if (credit) {
-    return credit.startsWith('-') ? { problem: 'Valor negativo na coluna de crédito.' } : { amount: credit };
+    return credit.startsWith('-') ? { problem: reason('IMPORT_REASON_CREDIT_NEGATIVE') } : { amount: credit };
   }
   return missing;
 }
@@ -574,10 +572,10 @@ export function normalizeRows(
         errors: [row.refusal],
       };
     }
-    const errors: string[] = [];
+    const errors: Reason[] = [];
 
     const date = parseDate(row.raw[mapping.date] ?? '', mapping.dateFormat ?? 'ISO');
-    if (!date) errors.push(`Data inválida na coluna "${mapping.date}".`);
+    if (!date) errors.push(reason('IMPORT_REASON_DATE_INVALID_COLUMN', { column: mapping.date }));
 
     // Another currency is refused: importing it would be a conversion at 1:1.
     // A real code is kept as stated, so the confirmation refuses it and says why.
@@ -587,7 +585,7 @@ export function normalizeRows(
     const currency = !otherCurrency ? defaultCurrency : isCurrencyCode(stated) ? stated : null;
     if (otherCurrency) {
       errors.push(
-        `Linha em ${stated.slice(0, 20)}, mas a conta está em ${defaultCurrency}: moedas diferentes nunca se somam.`,
+        reason('IMPORT_REASON_OTHER_CURRENCY_LINE', { currency: stated.slice(0, 20), accountCurrency: defaultCurrency }),
       );
     }
 
@@ -599,11 +597,11 @@ export function normalizeRows(
     }
 
     const description = (row.raw[mapping.description] ?? '').trim() || null;
-    if (!description) errors.push('Descrição vazia.');
+    if (!description) errors.push(reason('IMPORT_LINE_EMPTY_DESCRIPTION'));
 
     let externalId = mapping.externalId ? (row.raw[mapping.externalId] ?? '').trim() || null : null;
     if (externalId && externalId.length > MAX_EXTERNAL_ID) {
-      errors.push(`Identificador com mais de ${MAX_EXTERNAL_ID} caracteres.`);
+      errors.push(reason('IMPORT_REASON_EXTERNAL_ID_TOO_LONG', { max: MAX_EXTERNAL_ID }));
       externalId = null;
       amount = null;
     }
@@ -616,7 +614,7 @@ export function normalizeRows(
         )
       : [];
     if (missing.length > 0) {
-      errors.push(`A linha tem menos colunas que o cabeçalho: falta ${missing.join(', ')}.`);
+      errors.push(reason('IMPORT_REASON_TOO_FEW_COLUMNS', { missing: missing.join(', ') }));
       amount = null;
     }
 

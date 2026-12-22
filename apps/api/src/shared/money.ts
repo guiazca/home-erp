@@ -1,4 +1,5 @@
 import { Decimal } from 'decimal.js';
+import { textOrCode } from '../http/error-catalog';
 
 /**
  * Aritmética monetária.
@@ -39,7 +40,7 @@ export function toDecimal(value: MoneyInput): Decimal {
   if (value instanceof Decimal) return value;
   const d = new Decimal(value);
   if (!d.isFinite()) {
-    throw new Error(`Valor monetário inválido: ${String(value)}`);
+    throw new Error(textOrCode('MONEY_VALUE_INVALID', { value: String(value) }));
   }
   return d;
 }
@@ -58,12 +59,22 @@ const THOUSANDS = /\B(?=(\d{3})+(?!\d))/g;
  * (ex.: "1 500,00 EUR", "1,500 BHD"). Nunca usar para persistir ou para a API:
  * a API e a persistência ficam em ponto (`toMoneyString`).
  */
-export function moneyText(value: MoneyInput, currency?: string): string {
+/**
+ * The digits of an amount for a person: decimal comma, the currency's decimals
+ * (ISO 4217), no-break space between thousands. No currency code: a catalog text
+ * places the code itself.
+ */
+export function moneyDigits(value: MoneyInput, currency?: string): string {
   const fixed = toDecimal(value).toFixed(currency ? minorUnits(currency) : 2);
   const negative = fixed.startsWith('-');
   const [whole = '', fraction] = fixed.replace(/^-/, '').split('.');
-  const text = `${negative ? '-' : ''}${whole.replace(THOUSANDS, '\u00a0')}${fraction === undefined ? '' : `,${fraction}`}`;
-  return currency ? `${text} ${currency}` : text;
+  return `${negative ? '-' : ''}${whole.replace(THOUSANDS, '\u00a0')}${fraction === undefined ? '' : `,${fraction}`}`;
+}
+
+/** An amount for a message, with its currency code: «1 500,00 EUR». */
+export function moneyText(value: MoneyInput, currency?: string): string {
+  const digits = moneyDigits(value, currency);
+  return currency ? `${digits} ${currency}` : digits;
 }
 
 /**
@@ -136,7 +147,7 @@ export function splitIntoInstallments(
   currency: string,
 ): Decimal[] {
   if (!Number.isInteger(count) || count < 1) {
-    throw new Error(`Número de parcelas inválido: ${count}`);
+    throw new Error(textOrCode('INSTALLMENT_COUNT_INVALID', { count }));
   }
 
   const totalDec = roundToCurrency(total, currency);
@@ -149,8 +160,7 @@ export function splitIntoInstallments(
 
   if (totalMinor.lessThan(count)) {
     throw new Error(
-      `Não é possível dividir ${moneyText(totalDec, currency)} em ${count} parcelas: ` +
-        'algumas ficariam a zero.',
+      textOrCode('INSTALLMENT_SPLIT_TOO_SMALL', { total: moneyDigits(totalDec, currency), currency, count }),
     );
   }
 

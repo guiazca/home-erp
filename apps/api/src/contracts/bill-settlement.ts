@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { textOrCode } from '../http/error-catalog';
 import { newId } from '../shared/id';
 import { add, moneyText, toDecimal, toMoneyString } from '../shared/money';
 import { settleDebit } from './allocations';
@@ -140,7 +141,7 @@ export async function revokeStaleAdjustments(
     for (const adjustment of [...bill.adjustments].reverse()) {
       if (decided.lessThanOrEqualTo(returned)) break;
       decided = decided.minus(adjustment.amount.toString());
-      const reason = 'Anulada automaticamente: o valor devolvido deixou de cobrir esta decisão.';
+      const reason = textOrCode('CONTRACT_BILL_AUTO_REVOKED');
       await tx.billAdjustment.update({
         where: { id: adjustment.id },
         data: { revokedAt: new Date(), revokedById: actorId, revokeReason: reason },

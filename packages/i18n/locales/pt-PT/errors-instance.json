@@ -1,3 +1,6 @@
 {
-  "INSTANCE_ADMIN_ONLY_USERS": "Apenas o administrador da instância pode alterar o cadastro de utilizadores."
+  "INSTANCE_ADMIN_ONLY_USERS": "Apenas o administrador da instância pode alterar o cadastro de utilizadores.",
+  "INSTANCE_ADMIN_ONLY_LANGUAGE": "Apenas o administrador da instância pode alterar o idioma da instalação.",
+  "INSTANCE_LANGUAGE_UNSUPPORTED": "Este idioma ainda não tem catálogo completo nesta instalação.",
+  "INSTANCE_LANGUAGE_ONLY_FIRST_ACCESS": "O idioma da instalação só se escolhe no primeiro acesso. Para o alterar, use Configurações → Utilizadores."
 }

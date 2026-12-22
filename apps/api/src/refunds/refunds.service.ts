@@ -3,9 +3,10 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { revokeStaleAdjustments } from '../contracts/bill-settlement';
 import { newId } from '../shared/id';
-import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
+import { add, moneyDigits, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { assertTransactionsVisible, hiddenAccountIds, noHiddenPostings, type Viewer } from '../visibility/holder-visibility';
 import { formatIso } from '../shared/dates';
+import { textOrCode } from '../http/error-catalog';
 import {
   AMOUNTS_SELECT,
   assertValid,
@@ -85,7 +86,7 @@ export class RefundsService {
     const total = add(...input.allocations.map((a) => a.amount));
     if (total.greaterThan(money.remaining)) {
       throw new BadRequestException(
-        `O total a associar (${moneyText(total, money.currency)}) excede o que falta identificar deste crédito (${moneyText(money.remaining, money.currency)}).`,
+        { messageCode: 'REFUND_TOTAL_EXCEEDS_CREDIT_REMAINING', messageParams: { total: moneyText(total, money.currency), remaining: moneyText(money.remaining, money.currency) } },
       );
     }
 
@@ -97,7 +98,7 @@ export class RefundsService {
       const amounts = expenseAmounts(expense);
       if (amounts.currency !== money.currency) {
         throw new BadRequestException(
-          `O crédito é em ${money.currency} e a despesa em ${amounts.currency}: moedas diferentes não se misturam.`,
+          { messageCode: 'REFUND_CURRENCY_MISMATCH', messageParams: { creditCurrency: money.currency, expenseCurrency: amounts.currency } },
         );
       }
       const already = await tx.refundLink.count({
@@ -105,7 +106,7 @@ export class RefundsService {
       });
       if (already > 0) {
         throw new ConflictException(
-          `Este crédito já está ligado a «${expense.description}». Para mudar o valor, desfaça a ligação e crie-a de novo.`,
+          { messageCode: 'REFUND_CREDIT_ALREADY_LINKED', messageParams: { description: expense.description } },
         );
       }
       if (typed) {
@@ -113,7 +114,7 @@ export class RefundsService {
       }
       if (toDecimal(allocation.amount).greaterThan(amounts.eligible)) {
         throw new BadRequestException(
-          `O valor excede o que ainda é elegível em «${expense.description}» (${moneyText(amounts.eligible, amounts.currency)}).`,
+          { messageCode: 'REFUND_AMOUNT_EXCEEDS_ELIGIBLE', messageParams: { description: expense.description, eligible: moneyText(amounts.eligible, amounts.currency) } },
         );
       }
       const id = newId();
@@ -130,7 +131,12 @@ export class RefundsService {
         },
       });
       await this.audit(tx, householdId, 'refund.linked', id, actorId,
-        `crédito ${credit.id}, despesa ${expense.id}, ${moneyText(allocation.amount, amounts.currency)}`, ['amount']);
+        textOrCode('REFUND_AUDIT_LINKED', {
+          creditId: credit.id,
+          expenseId: expense.id,
+          amount: moneyDigits(allocation.amount, amounts.currency),
+          currency: amounts.currency,
+        }), ['amount']);
       created.push(id);
     }
     return {
@@ -173,7 +179,13 @@ export class RefundsService {
       if (updated.count !== 1) throw new BadRequestException({ messageCode: 'REFUND_LINK_ALREADY_UNDONE' });
       await revokeStaleAdjustments(tx, householdId, { transactionIds: [link.expenseTransactionId] }, actorId);
       await this.audit(tx, householdId, 'refund.unlinked', linkId, actorId,
-        `${why} (crédito ${link.creditTransactionId}, despesa ${link.expenseTransactionId}, ${moneyText(link.amount.toString(), link.currency)})`, ['unlinkedAt']);
+        textOrCode('REFUND_AUDIT_UNLINKED', {
+          reason: why,
+          creditId: link.creditTransactionId,
+          expenseId: link.expenseTransactionId,
+          amount: moneyDigits(link.amount.toString(), link.currency),
+          currency: link.currency,
+        }), ['unlinkedAt']);
       return { id: linkId, unlinked: true, creditTransactionId: link.creditTransactionId };
     });
   }
@@ -291,16 +303,16 @@ export class RefundsService {
         let score = 0;
         if (amounts.eligible.equals(money.remaining)) {
           score += 4;
-          reasons.push('mesmo valor');
+          reasons.push(textOrCode('REFUND_REASON_SAME_AMOUNT'));
         }
         if (credit.merchantId && row.merchantId === credit.merchantId) {
           score += 2;
-          reasons.push('mesmo estabelecimento');
+          reasons.push(textOrCode('REFUND_REASON_SAME_MERCHANT'));
         }
         const days = Math.abs(credit.date.getTime() - row.date.getTime()) / DAY_MS;
         if (days <= 45) {
           score += 1;
-          reasons.push('data próxima');
+          reasons.push(textOrCode('REFUND_REASON_CLOSE_DATE'));
         }
         return {
           score,

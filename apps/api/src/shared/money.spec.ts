@@ -4,6 +4,7 @@ import {
   add,
   convert,
   minorUnits,
+  moneyDigits,
   moneyText,
   percentText,
   roundToCurrency,
@@ -186,6 +187,14 @@ describe('splitIntoInstallments refusal text (shown to the person)', () => {
     expect(() => splitIntoInstallments('0.002', 3, 'BHD')).toThrow(
       'Não é possível dividir 0,002 BHD em 3 parcelas: algumas ficariam a zero.',
     );
+  });
+});
+
+describe('moneyDigits (catalog parameters: the digits, the currency code is the text\'s own)', () => {
+  it('writes the amount with the currency decimals and no code', () => {
+    expect(moneyDigits('1500', 'EUR')).toBe('1\u00a0500,00');
+    expect(moneyDigits('1.5', 'BHD')).toBe('1,500');
+    expect(moneyDigits('-12.5', 'EUR')).toBe('-12,50');
   });
 });
 

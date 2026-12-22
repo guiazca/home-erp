@@ -1,0 +1,64 @@
+{
+  "title": "Transações",
+  "actions": {
+    "expense": "Despesa",
+    "income": "Receita",
+    "transfer": "Transferência",
+    "installment": "Parcelado",
+    "exportCsv": "Exportar CSV"
+  },
+  "filters": {
+    "search": "Pesquisar",
+    "searchPlaceholder": "Descrição…",
+    "kind": "Tipo",
+    "all": "Todos",
+    "expense": "Despesa",
+    "income": "Receita",
+    "transfer": "Transferência",
+    "cardPayment": "Pagamento de fatura",
+    "benefitLoad": "Carregamento de benefício"
+  },
+  "cancel": {
+    "title": "Anular «{{description}}»?",
+    "confirm": "Anular movimento",
+    "reasonLabel": "Motivo (pelo menos 3 caracteres)",
+    "body": "Deixa de contar nos saldos, faturas e relatórios. O registo e o motivo ficam no histórico. Não se pode desfazer: se for engano, registe de novo.",
+    "bodyInstallment": "Deixa de contar nos saldos, faturas e relatórios. O registo e o motivo ficam no histórico. Não se pode desfazer: se for engano, registe de novo. Anula só esta prestação, não a compra parcelada inteira.",
+    "rowAria": "Anular {{description}} de {{date}}",
+    "rowButton": "Anular"
+  },
+  "rule": {
+    "title": "Criar regra para o futuro?",
+    "description": "Descrições que começam por <strong>«{{pattern}}»</strong> passariam a sugerir a categoria <strong>{{category}}</strong> nas próximas importações. {{similar}} movimento(s) já registados parecem-se com este e <strong>não serão alterados</strong>.",
+    "descriptionTruncated": "Descrições que começam por <strong>«{{pattern}}»</strong> passariam a sugerir a categoria <strong>{{category}}</strong> nas próximas importações. Pelo menos {{similar}} movimento(s) já registados parecem-se com este e <strong>não serão alterados</strong>.",
+    "conflict": "Atenção: já existe a regra «{{name}}» com outra categoria.",
+    "create": "Criar regra",
+    "later": "Agora não"
+  },
+  "empty": {
+    "page": "Esta página não tem movimentos.",
+    "filtered": "Nenhuma transação corresponde à pesquisa ou ao filtro.",
+    "none": "Sem transações.",
+    "addFirst": "Registe a primeira com os botões acima."
+  },
+  "table": {
+    "date": "Data",
+    "description": "Descrição",
+    "category": "Categoria",
+    "account": "Conta",
+    "kind": "Tipo",
+    "amount": "Valor",
+    "actions": "Ações",
+    "categoryFor": "Categoria de {{description}}",
+    "noCategory": "Sem categoria",
+    "reversal": "Estorno",
+    "received": "→ recebido {{amount}}"
+  },
+  "pagination": {
+    "first": "← Primeira página",
+    "next": "Próxima página →"
+  },
+  "errors": {
+    "categoryChange": "Erro ao mudar a categoria."
+  }
+}

@@ -46,5 +46,6 @@
   "IMPORT_NAME_OR_MAPPING_INVALID": "O nome do ficheiro ou o mapeamento têm caracteres nulos ou inválidos.",
   "IMPORT_TOO_MANY_COLUMNS": "O cabeçalho tem {{columns}} colunas e o máximo são {{max}} colunas. Confirme o separador e o ficheiro.",
   "IMPORT_COLUMN_MISSING": "A coluna indicada para \"{{role}}\" não existe no ficheiro. {{available}}",
-  "IMPORT_COLUMN_DUPLICATED": "A coluna \"{{column}}\" aparece mais do que uma vez no cabeçalho: não se sabe qual ler. {{available}}"
+  "IMPORT_COLUMN_DUPLICATED": "A coluna \"{{column}}\" aparece mais do que uma vez no cabeçalho: não se sabe qual ler. {{available}}",
+  "IMPORT_COLUMNS_AVAILABLE": "Colunas disponíveis: {{columns}}."
 }

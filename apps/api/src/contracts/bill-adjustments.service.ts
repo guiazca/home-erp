@@ -49,9 +49,10 @@ export class BillAdjustmentsService {
       if (!amount.greaterThan(0)) throw new BadRequestException({ messageCode: 'CONTRACT_AMOUNT_NOT_POSITIVE' });
       assertCurrencyPrecision(input.amount, found.bill.currency, 'amount', found.standing.pending);
       if (amount.greaterThan(found.standing.pending)) {
-        throw new BadRequestException(
-          `O valor excede o que está por regularizar (${moneyText(toDecimal(found.standing.pending), found.bill.currency)}).`,
-        );
+        throw new BadRequestException({
+          messageCode: 'CONTRACT_AMOUNT_EXCEEDS_PENDING',
+          messageParams: { pending: moneyText(toDecimal(found.standing.pending), found.bill.currency) },
+        });
       }
       const id = newId();
       await tx.billAdjustment.create({

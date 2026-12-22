@@ -127,9 +127,10 @@ export async function assertReversible(
   );
   const remaining = toDecimal(debit.amount.toString()).negated().minus(alreadyReversed);
   if (toDecimal(amount).greaterThan(remaining)) {
-    throw new BadRequestException(
-      `O estorno excede o que falta estornar desta compra no cartão (${moneyText(remaining, currency)}).`,
-    );
+    throw new BadRequestException({
+      messageCode: 'BENEFIT_REFUND_EXCEEDS_REMAINING',
+      messageParams: { remaining: moneyText(remaining, currency) },
+    });
   }
   // Reversals and money received elsewhere together never exceed the purchase.
   const category = original.postings.find((p) => p.categoryId !== null)!;
@@ -140,9 +141,10 @@ export async function assertReversible(
   const left = toDecimal(category.amount.toString()).minus(returned).minus(refunded);
   if (typed) assertCurrencyPrecision(amount, currency, 'amount', remaining, left);
   if (toDecimal(amount).greaterThan(left)) {
-    throw new BadRequestException(
-      `Esta compra já tem reembolsos ligados: só faltam ${moneyText(left, currency)}. Desfaça uma ligação para estornar mais.`,
-    );
+    throw new BadRequestException({
+      messageCode: 'BENEFIT_REFUND_LINKS_LEFT',
+      messageParams: { left: moneyText(left, currency) },
+    });
   }
   return {
     categoryId: category.categoryId!,
@@ -182,7 +184,7 @@ function mergeSettings(current: CardSettings, input: CardInput, currency: string
 
 function assertPositive(amount: string, label = 'O montante'): void {
   if (!toDecimal(amount).greaterThan(0)) {
-    throw new BadRequestException({ message: `${label} tem de ser maior do que zero.`, messageCode: 'BENEFIT_AMOUNT_NOT_POSITIVE', messageParams: { label } });
+    throw new BadRequestException({ messageCode: 'BENEFIT_AMOUNT_NOT_POSITIVE', messageParams: { label } });
   }
 }
 
@@ -762,7 +764,7 @@ export class BenefitCardsService {
           throw new BadRequestException({ messageCode: 'BENEFIT_OTHER_PAYMENT_KIND' });
         }
         if (account.currency !== card.currency) {
-          throw new BadRequestException({ message: `As duas partes do pagamento têm de ser em ${card.currency}.`, messageCode: 'BENEFIT_PAYMENT_CURRENCY', messageParams: { currency: card.currency } });
+          throw new BadRequestException({ messageCode: 'BENEFIT_PAYMENT_CURRENCY', messageParams: { currency: card.currency } });
         }
       }
       return {
@@ -847,9 +849,7 @@ export class BenefitCardsService {
         lines(shape.accountLines) ===
           lines(found.postings.filter((p) => p.accountId).map((p) => [p.accountId!, p.amount.toString()]));
       if (!same) {
-        throw new ConflictException(
-          'Este formulário já registou um movimento com dados diferentes. Feche-o, confirme o histórico e registe de novo se for preciso.',
-        );
+        throw new ConflictException({ messageCode: 'BENEFIT_FORM_ALREADY_RECORDED' });
       }
       return { id: found.id, replayed: true };
     };

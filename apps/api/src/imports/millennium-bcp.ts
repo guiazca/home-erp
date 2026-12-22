@@ -1,4 +1,5 @@
 import { currencyCode, isBlankRecord, type ColumnMapping, type CsvRecord } from './csv-parser';
+import { reason, type Reason } from './reason';
 
 /**
  * Millennium BCP statement export (CSV, `;` separated).
@@ -80,20 +81,20 @@ function toScaled(value: string | undefined): bigint | null {
 }
 
 /**
- * Sanity checks on a parsed statement. Returns human-readable warnings
- * (Portuguese, shown to the user); an empty list means nothing suspicious.
+ * Sanity checks on a parsed statement. Returns warnings (catalog codes, shown to
+ * the user); an empty list means nothing suspicious.
  * Never throws and never alters the data.
  */
 export function checkStatement(
   table: StatementTable,
   accountCurrency: string,
-): string[] {
-  const warnings: string[] = [];
+): Reason[] {
+  const warnings: Reason[] = [];
 
   const currency = statementCurrency(table);
   if (currency && currency !== accountCurrency.toUpperCase()) {
     warnings.push(
-      `A moeda do extrato (${currency}) difere da moeda da conta (${accountCurrency}).`,
+      reason('IMPORT_WARNING_MILLENNIUM_CURRENCY', { statementCurrency: currency, accountCurrency }),
     );
   }
 
@@ -121,9 +122,7 @@ export function checkStatement(
   // Newest-first: balance moves by every movement except the last row.
   const descending = balances[0]! - balances[last]! === sum(0, last);
   if (!ascending && !descending) {
-    warnings.push(
-      'A soma dos movimentos não bate com a variação do saldo do extrato; verifique se o ficheiro está completo.',
-    );
+    warnings.push(reason('IMPORT_WARNING_MILLENNIUM_SUM'));
   }
   return warnings;
 }

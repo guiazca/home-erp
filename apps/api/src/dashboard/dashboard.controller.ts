@@ -15,6 +15,7 @@ import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { addDays, endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 import { refundsByCategory, totalPerCurrency } from '../refunds/refund-reads';
 import { IsCivilMonthOrDate } from '../shared/validation';
+import { activeLocale } from '../http/error-catalog';
 
 /**
  * Dashboard.
@@ -39,7 +40,7 @@ export class DashboardService {
 
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
-      select: { baseCurrency: true, locale: true },
+      select: { baseCurrency: true },
     });
 
     const [balances, monthFlows, upcoming, cards, topCategories] = await Promise.all([
@@ -62,7 +63,7 @@ export class DashboardService {
 
     return {
       baseCurrency: household.baseCurrency,
-      locale: household.locale,
+      locale: activeLocale(),
       period: { from: formatIso(monthStart), to: formatIso(monthEnd) },
       balancesByCurrency: byCurrency,
       benefitsByCurrency,

@@ -1,5 +1,6 @@
 import { Injectable, OnModuleDestroy, OnModuleInit, Logger } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
+import { textOrCode } from '../http/error-catalog';
 
 /** Longer than the 15 s after which the pool retests a connection before handing it out. */
 const RETEST_WINDOW_MS = 16_000;
@@ -41,7 +42,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   async renewConnections(settleMs = RETEST_WINDOW_MS, timeoutMs = 45_000): Promise<void> {
     const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
     const deadline = Date.now() + timeoutMs;
-    const gaveUp = () => new Error('As ligações à base de dados não recuperaram a tempo.');
+    const gaveUp = () => new Error(textOrCode('DB_RECONNECT_TIMEOUT'));
     await pause(settleMs);
     for (let clean = 0; clean < 2; ) {
       let timer: NodeJS.Timeout | undefined;

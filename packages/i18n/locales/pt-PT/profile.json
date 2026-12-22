@@ -12,10 +12,7 @@
   "language": {
     "label": "Formato de números e datas",
     "hint": "A aplicação está apenas em português.",
-    "household": "O do agregado ({{locale}})",
-    "ptPT": "Português (Portugal)",
-    "ptBR": "Português (Brasil)",
-    "enGB": "Inglês (Reino Unido)"
+    "installation": "O da instalação ({{locale}})"
   },
   "country": {
     "label": "País"

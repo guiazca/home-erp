@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { AccountsService } from './accounts.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -209,5 +209,24 @@ describe('AccountsService current versus projected balance (FIN-017)', () => {
     const [account] = await new AccountsService(prisma as unknown as PrismaService).listWithBalances('h', { role: 'OWNER', personId: null });
     expect(account!.balance).toBe('900.000000');
     expect(account!.currentBalance).toBe('400.000000');
+  });
+});
+
+describe('AccountsService create name', () => {
+  it.each(['', '   ', '\t \n'])('refuses the blank name %j before writing anything', async (name) => {
+    const prisma = {
+      financialAccount: { aggregate: vi.fn() },
+      $transaction: vi.fn(),
+    };
+    const service = new AccountsService(prisma as unknown as PrismaService);
+
+    const error = await service
+      .create(HOUSEHOLD_A, { name, kind: 'ASSET', type: 'CHECKING', currency: 'EUR' })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect((error as BadRequestException).getResponse()).toEqual({ messageCode: 'ACCOUNT_NAME_EMPTY' });
+    expect(prisma.financialAccount.aggregate).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });

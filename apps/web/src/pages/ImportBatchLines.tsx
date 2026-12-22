@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import i18next from '../i18n';
 import { api, type PreviewRecord } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { useCursorPaging } from '../lib/use-cursor-paging';
 import { Alert } from '../ui';
+import { reasonText, type Reason } from '../lib/problem-text';
 
 type PastLine = PreviewRecord & {
   destination: {
     imported: boolean;
     transaction: { id: string; status: string } | null;
     /** Why the last confirmation did not import the line; null when none was stored. */
-    refusal?: { kind: 'REFUSED' | 'SKIPPED'; reason: string | null } | null;
+    refusal?: { kind: 'REFUSED' | 'SKIPPED'; reason: Reason | null } | null;
   };
 };
 interface PastBatch {
@@ -20,14 +23,15 @@ interface PastBatch {
 }
 
 const destinationText = ({ imported, transaction, refusal }: PastLine['destination']): string => {
+  const t = (key: string, options?: object) => i18next.t(`destination.${key}`, { ns: 'imports', ...options });
   if (!imported) {
-    if (!refusal) return 'Não importada';
-    const label = refusal.kind === 'REFUSED' ? 'Recusada' : 'Ignorada';
-    return refusal.reason ? `${label}: ${refusal.reason}` : label;
+    if (!refusal) return t('notImported');
+    const label = refusal.kind === 'REFUSED' ? t('refused') : t('skipped');
+    return refusal.reason ? t('withReason', { label, reason: reasonText(refusal.reason) }) : label;
   }
-  if (!transaction) return 'Importada; não há lançamento associado a esta linha';
-  const state = transaction.status === 'CANCELLED' ? 'anulado' : 'não anulado';
-  return `Importada: lançamento ${transaction.id} (${state})`;
+  if (!transaction) return t('importedWithoutTransaction');
+  const state = transaction.status === 'CANCELLED' ? t('cancelled') : t('notCancelled');
+  return t('imported', { id: transaction.id, state });
 };
 
 /**
@@ -39,6 +43,7 @@ const amountText = (amount: string, currency: string, locale: string): string =>
 
 /** Where each line of a past import went. Read only. */
 export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string; locale: string; onClose: () => void }) {
+  const { t } = useTranslation('imports');
   const paging = useCursorPaging(batchId);
   const batch = useQuery<PastBatch>({
     queryKey: ['imports', batchId, 'lines', paging.cursor],
@@ -58,25 +63,26 @@ export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string
   }, [lineCursorGone, resetLines]);
   return (
     <div className="stack">
-      <h3>Destino de cada linha</h3>
-      <p className="small muted">
-        O motivo de uma linha não importada fica guardado a partir da última confirmação. As linhas de importações
-        anteriores não mostram motivo.
-      </p>
-      {restarted && <Alert tone="info">A página pedida já não existe; a mostrar a primeira página.</Alert>}
-      {batch.isPending && <p role="status">A carregar as linhas…</p>}
+      <h3>{t('lines.title')}</h3>
+      <p className="small muted">{t('lines.explanation')}</p>
+      {restarted && <Alert tone="info">{t('lines.restarted')}</Alert>}
+      {batch.isPending && <p role="status">{t('lines.loading')}</p>}
       {batch.isError && (
         <div className="alert alert--error" role="alert">
-          Não foi possível carregar as linhas desta importação.
+          {t('lines.error')}
         </div>
       )}
       {batch.data && (
-        <ul aria-label="Linhas da importação">
+        <ul aria-label={t('lines.listLabel')}>
           {batch.data.records.map((r) => (
             <li key={r.id}>
-              Linha {r.lineNumber} · {r.date ? formatDate(r.date, locale) : '—'} · {r.description ?? '—'} ·{' '}
-              {r.amount ? amountText(r.amount, r.currency ?? batch.data.account?.currency ?? 'EUR', locale) : '—'}:{' '}
-              {destinationText(r.destination)}
+              {t('lines.record', {
+                lineNumber: r.lineNumber,
+                date: r.date ? formatDate(r.date, locale) : '—',
+                description: r.description ?? '—',
+                amount: r.amount ? amountText(r.amount, r.currency ?? batch.data.account?.currency ?? 'EUR', locale) : '—',
+                destination: destinationText(r.destination),
+              })}
             </li>
           ))}
         </ul>
@@ -92,7 +98,7 @@ export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string
                 paging.reset();
               }}
             >
-              ← Primeira página
+              {t('lines.firstPage')}
             </button>
           )}
           {batch.data?.nextCursor && (
@@ -103,13 +109,13 @@ export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string
                 paging.goTo(batch.data?.nextCursor ?? null);
               }}
             >
-              Próxima página →
+              {t('lines.nextPage')}
             </button>
           )}
         </div>
       )}
       <button type="button" className="secondary" onClick={onClose}>
-        Fechar linhas
+        {t('lines.close')}
       </button>
     </div>
   );

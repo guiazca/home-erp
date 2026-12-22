@@ -1,7 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { newId } from '../shared/id';
-import { moneyText } from '../shared/money';
+import { moneyDigits } from '../shared/money';
+import { textOrCode } from '../http/error-catalog';
 
 /**
  * Called by whatever cancels a transaction, inside its database transaction and
@@ -30,7 +31,7 @@ export async function releaseLinksForCancellation(
   for (const link of given) {
     await tx.refundLink.update({
       where: { id: link.id },
-      data: { unlinkedAt: new Date(), unlinkedByUserId: actorId, unlinkReason: `Crédito anulado: ${reason}` },
+      data: { unlinkedAt: new Date(), unlinkedByUserId: actorId, unlinkReason: textOrCode('REFUND_AUDIT_CREDIT_VOIDED', { reason }) },
     });
     await tx.auditEvent.create({
       data: {
@@ -41,7 +42,13 @@ export async function releaseLinksForCancellation(
         action: 'refund.unlinked',
         entityType: 'RefundLink',
         entityId: link.id,
-        reason: `Crédito anulado: ${reason} (crédito ${transactionId}, despesa ${link.expenseTransactionId}, ${moneyText(link.amount.toString(), link.currency)})`,
+        reason: textOrCode('REFUND_AUDIT_CREDIT_VOIDED_DETAIL', {
+          reason,
+          creditId: transactionId,
+          expenseId: link.expenseTransactionId,
+          amount: moneyDigits(link.amount.toString(), link.currency),
+          currency: link.currency,
+        }),
         changedFields: ['unlinkedAt'],
       },
     });

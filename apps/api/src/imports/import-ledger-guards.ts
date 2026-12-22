@@ -13,15 +13,10 @@ export const around = (date: Date) => ({
 });
 
 /**
- * How a refusal opens says which declaration answers it; the web reads these
- * words. An imported line: `separateMovement`. A recorded payment or expense:
- * `notRecordedMovement`. Neither one overrides the other's checks.
+ * Which declaration answers a duplicate refusal is decided by its catalog code
+ * (the web reads the code, not the text): an imported line answers with
+ * `separateMovement`; a recorded payment or expense with `notRecordedMovement`.
  */
-export const IMPORTED_LINE = "Possível duplicado de linha importada:";
-export const RECORDED_MOVEMENT = "Possível duplicado de movimento registado:";
-
-export const RECORDED_SINCE_PREVIEW = `${RECORDED_MOVEMENT} depois desta pré-visualização foi registado nesta conta um movimento com este valor em datas próximas. Se é o mesmo, não importe a linha; se é outro movimento, assinale-o.`;
-export const RECORDED_BEFORE_PREVIEW = `${RECORDED_MOVEMENT} nesta conta há um movimento com este valor em datas próximas. Se é o mesmo, não importe a linha; se é outro movimento, assinale-o.`;
 
 export async function countLine(
   tx: Prisma.TransactionClient,

@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, type BillSettlementDetail } from '../lib/api';
 import { Alert, Button, ConfirmDialog, ErrorAlert, MoneyField } from '../ui';
 import { formatDate, formatMoney, signOf } from '../lib/format';
 import { amountFieldText, amountRule, readField } from '../lib/amount';
 
-const KIND_LABELS = { REDUCTION: 'Fatura reduzida', REOPENED: 'Volta a estar em dívida' } as const;
-type Kind = keyof typeof KIND_LABELS;
+type Kind = 'REDUCTION' | 'REOPENED';
 
 /**
  * Money returned on a paid bill (decision C7-C). Until a person says what it
  * was, the bill stays paid and no new debt is shown.
  */
 export function BillSettlement({ billId, locale, writable }: { billId: string; locale: string; writable: boolean }) {
+  const { t } = useTranslation('utilities');
   const queryClient = useQueryClient();
   // null = untouched: the whole pending amount.
   const [typed, setTyped] = useState<string | null>(null);
@@ -45,36 +46,36 @@ export function BillSettlement({ billId, locale, writable }: { billId: string; l
   const pending = signOf(s.pending) > 0;
   if (!pending && s.adjustments.length === 0) return null;
   const money = (v: string) => formatMoney(v, s.currency, locale);
+  const kindLabel = (k: Kind) => (k === 'REDUCTION' ? t('settlement.kindReduction') : t('settlement.kindReopened'));
   const prefilled = amountFieldText(s.pending, s.currency);
   const amount = typed ?? prefilled;
   // These buttons are not a form submit: the field has to be checked here too.
   const reading = readField(amount, amountRule(s.currency), prefilled);
 
   return (
-    <section className="card stack" aria-label="Valores devolvidos nesta fatura">
+    <section className="card stack" aria-label={t('settlement.section')}>
       <ErrorAlert error={decide.error ?? revoke.error} />
       {pending && (
         <>
           <Alert tone="warning">
-            <strong>Regularização pendente.</strong> Foram devolvidos {money(s.pending)} desta fatura. Até indicar o que
-            aconteceu, a fatura conta como estava e nenhuma dívida nova é assumida.
+            <strong>{t('settlement.pendingTitle')}</strong> {t('settlement.pendingBody', { amount: money(s.pending) })}
           </Alert>
           {writable && (
             <>
               <MoneyField
                 currency={s.currency}
                 prefilled={prefilled}
-                label={`Valor a regularizar (${s.currency})`}
-                hint="Pode regularizar em partes."
+                label={t('settlement.amountLabel', { currency: s.currency })}
+                hint={t('settlement.amountHint')}
                 value={amount}
                 onChange={setTyped}
               />
               <div className="row">
                 <Button variant="secondary" disabled={!reading.ok || decide.isPending} onClick={() => setAsking('REDUCTION')}>
-                  O fornecedor reduziu a fatura
+                  {t('settlement.reduced')}
                 </Button>
                 <Button variant="secondary" disabled={!reading.ok || decide.isPending} onClick={() => setAsking('REOPENED')}>
-                  O valor volta a estar em dívida
+                  {t('settlement.reopened')}
                 </Button>
               </div>
             </>
@@ -86,16 +87,16 @@ export function BillSettlement({ billId, locale, writable }: { billId: string; l
           {s.adjustments.map((a) => (
             <li key={a.id} className="spread">
               <span className="small">
-                {formatDate(a.createdAt.slice(0, 10), locale)} · {KIND_LABELS[a.kind]} · {money(a.amount)}
-                {a.revokedAt ? ` · Anulada: ${a.revokeReason}` : ''}
+                {formatDate(a.createdAt.slice(0, 10), locale)} · {kindLabel(a.kind)} · {money(a.amount)}
+                {a.revokedAt ? t('settlement.revokedSuffix', { reason: a.revokeReason }) : ''}
               </span>
               {!a.revokedAt && writable && (
                 <Button
                   variant="secondary"
                   onClick={() => setRevoking(a.id)}
-                  aria-label={`Anular a decisão «${KIND_LABELS[a.kind]}» de ${money(a.amount)}`}
+                  aria-label={t('settlement.revokeAria', { kind: kindLabel(a.kind), amount: money(a.amount) })}
                 >
-                  Anular
+                  {t('settlement.revoke')}
                 </Button>
               )}
             </li>
@@ -104,8 +105,8 @@ export function BillSettlement({ billId, locale, writable }: { billId: string; l
       )}
       {asking && reading.ok && (
         <ConfirmDialog
-          title={asking === 'REDUCTION' ? 'A fatura foi reduzida?' : 'O valor volta a estar em dívida?'}
-          confirmLabel="Confirmar"
+          title={asking === 'REDUCTION' ? t('settlement.reducedTitle') : t('settlement.reopenedTitle')}
+          confirmLabel={t('settlement.confirm')}
           onCancel={() => setAsking(null)}
           onConfirm={() => {
             decide.mutate({ kind: asking, amount: reading.value });
@@ -114,23 +115,23 @@ export function BillSettlement({ billId, locale, writable }: { billId: string; l
         >
           <p>
             {asking === 'REDUCTION'
-              ? `O fornecedor faturou menos ${money(reading.value)}. A fatura passa a contar por esse valor a menos e nada fica em dívida. O total emitido não é alterado.`
-              : `O pagamento de ${money(reading.value)} foi devolvido e a fatura continua a pedir esse valor, que pode ficar vencido.`}
+              ? t('settlement.reducedBody', { amount: money(reading.value) })
+              : t('settlement.reopenedBody', { amount: money(reading.value) })}
           </p>
         </ConfirmDialog>
       )}
       {revoking && (
         <ConfirmDialog
-          title="Anular esta decisão?"
-          confirmLabel="Anular decisão"
-          reasonLabel="Motivo"
+          title={t('settlement.revokeTitle')}
+          confirmLabel={t('settlement.revokeConfirm')}
+          reasonLabel={t('settlement.reason')}
           onCancel={() => setRevoking(null)}
           onConfirm={(reason) => {
             revoke.mutate({ id: revoking, reason });
             setRevoking(null);
           }}
         >
-          <p>O valor volta a ficar com regularização pendente. A decisão fica no histórico.</p>
+          <p>{t('settlement.revokeBody')}</p>
         </ConfirmDialog>
       )}
     </section>

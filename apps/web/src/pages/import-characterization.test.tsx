@@ -26,7 +26,7 @@ const record = (n: number, verdict: string, extra: Record<string, unknown> = {})
   description: `Renda ${n}`,
   externalId: null,
   verdict,
-  duplicateReason: verdict === 'NEW' ? null : 'Parece repetida.',
+  duplicateReason: verdict === 'NEW' ? null : { code: 'IMPORT_REASON_SAME_AMOUNT_NEARBY' },
   duplicateOfId: null,
   errors: [],
   suggestedCategoryId: 'c1',
@@ -238,19 +238,28 @@ describe('import screen: preview step', () => {
 
   it('shows the recognised bank and the warnings, and says that totals are not movements', async () => {
     await openPreviewWith(
-      preview({ detectedBank: { code: 'BB', label: 'Banco do Brasil' }, warnings: ['Linha 9 ignorada.'] }),
+      preview({ detectedBank: { code: 'BB', label: 'Banco do Brasil' }, warnings: [{ code: 'IMPORT_WARNING_BALANCE_SKIPPED' }] }),
     );
     const bankLine = screen.getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').startsWith('Banco reconhecido:'));
     expect(bankLine.textContent).toBe(
       'Banco reconhecido: Banco do Brasil. Linhas de saldo, totais e rodapés não são movimentos e ficam de fora.',
     );
-    expect(screen.getByText('Linha 9 ignorada.')).toBeTruthy();
+    expect(screen.getByText('A conferência de saldos não foi feita porque há linhas recusadas.')).toBeTruthy();
   });
 
   it('counts the lines that are ticked and says none is selected yet', async () => {
     await openPreviewWith(preview());
     expect(screen.getByRole('status').textContent).toContain('0 de 2 linhas selecionadas.');
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Importar 0 lançamentos' }).disabled).toBe(true);
+  });
+
+  it('shows the verdict of each line as Portuguese text in the state column, never a catalog key', async () => {
+    await openPreviewWith(preview({ records: [record(1, 'NEW'), record(2, 'EXACT'), record(3, 'PROBABLE')] }));
+
+    expect(screen.getByText('Novo')).toBeTruthy();
+    expect(screen.getByText('Duplicado')).toBeTruthy();
+    expect(screen.getByText('Talvez duplicado')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('verdict.');
   });
 
   it('pre-selects a new line with a suggested category and confirms it with that category', async () => {
@@ -268,9 +277,9 @@ describe('import screen: preview step', () => {
 
   it('lists the record errors next to the line', async () => {
     await openPreviewWith(
-      preview({ records: [record(2, 'NEW', { errors: ['Data inválida.'], duplicateReason: null })], summary: { total: 1, exactDuplicates: 0, probableDuplicates: 0, withErrors: 1, importable: 0 } }),
+      preview({ records: [record(2, 'NEW', { errors: [{ code: 'IMPORT_REASON_DATE_INVALID_COLUMN', params: { column: 'data' } }], duplicateReason: null })], summary: { total: 1, exactDuplicates: 0, probableDuplicates: 0, withErrors: 1, importable: 0 } }),
     );
-    expect(screen.getByText('Data inválida.')).toBeTruthy();
+    expect(screen.getByText('Data inválida na coluna "data".')).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>('Importar linha 2').disabled).toBe(true);
   });
 });

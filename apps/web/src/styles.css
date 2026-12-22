@@ -1161,3 +1161,57 @@ button.link-button:hover:not(:disabled) {
   margin-bottom: var(--space-5);
 }
 
+/* Transações: espaçamentos e alinhamentos que estavam em estilos inline (ADR-0036 #368). */
+.below {
+  margin-bottom: var(--space-4);
+}
+
+.filters-row .field {
+  margin-bottom: 0;
+}
+
+.form-row--end {
+  justify-content: flex-end;
+  margin-top: var(--space-3);
+  gap: var(--space-2);
+}
+
+.select-wide {
+  min-width: 13rem;
+}
+
+.rule-text {
+  margin-top: 0;
+}
+
+
+/* Consumo por dia: espaçamentos que estavam em estilos inline (ADR-0036 #368). */
+.consumo-section {
+  margin-top: var(--space-6);
+}
+
+.consumo-subtitle {
+  margin-top: var(--space-4);
+}
+
+/* Formulários de transação e fatura do cartão: espaçamentos que estavam em estilos inline (ADR-0036 #369). */
+.formulario-card {
+  margin-bottom: var(--space-5);
+}
+
+.formulario-dica {
+  margin-top: 0;
+}
+
+.formulario-incerto {
+  margin-top: var(--space-2);
+}
+
+.cartao-faturas-wrap {
+  margin-top: var(--space-4);
+}
+
+/* Botão «Pagar» da fatura: 2px na vertical e o espaço de 8px na horizontal. */
+.cartao-faturas-pagar {
+  padding: 0.125rem var(--space-2);
+}

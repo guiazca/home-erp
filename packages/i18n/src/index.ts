@@ -33,6 +33,8 @@ import errorsImports from '../locales/pt-PT/errors-imports.json';
 import errorsRefunds from '../locales/pt-PT/errors-refunds.json';
 import errorsTransfers from '../locales/pt-PT/errors-transfers.json';
 import errorsValidation from '../locales/pt-PT/errors-validation.json';
+import errorsImportReasons from '../locales/pt-PT/errors-import-reasons.json';
+import errorsHttp from '../locales/pt-PT/errors-http.json';
 import errorsBackup from '../locales/pt-PT/errors-backup.json';
 import errorsAccounts from '../locales/pt-PT/errors-accounts.json';
 import errorsBenefitCards from '../locales/pt-PT/errors-benefit-cards.json';
@@ -52,6 +54,14 @@ import errorsInbox from '../locales/pt-PT/errors-inbox.json';
 import errorsLedger from '../locales/pt-PT/errors-ledger.json';
 import investments from '../locales/pt-PT/investments.json';
 import cards from '../locales/pt-PT/cards.json';
+import shell from '../locales/pt-PT/shell.json';
+import labels from '../locales/pt-PT/labels.json';
+import refunds from '../locales/pt-PT/refunds.json';
+import imports from '../locales/pt-PT/imports.json';
+import transactions from '../locales/pt-PT/transactions.json';
+import contractsTerms from '../locales/pt-PT/contracts-terms.json';
+import consumption from '../locales/pt-PT/consumption.json';
+import forms from '../locales/pt-PT/forms.json';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
@@ -82,11 +92,19 @@ export const resources = {
     accounts,
     investments,
     cards,
+    refunds,
+    imports,
+    transactions,
+    contractsTerms,
+    consumption,
+    forms,
     calendar,
     utilities,
     backup,
     benefits,
     contracts,
-    errors: { ...errors, ...errorsBudgets, ...errorsCategorias, ...errorsProviders, ...errorsVisibility, ...errorsExchangeRates, ...errorsSystem, ...errorsInstance, ...errorsReports, ...errorsInbox, ...errorsLedger, ...errorsAttachments, ...errorsAuth, ...errorsBackup, ...errorsAccounts, ...errorsBenefitCards, ...errorsBills, ...errorsCards, ...errorsContracts, ...errorsDocuments, ...errorsInvestments, ...errorsPeople, ...errorsRecurring, ...errorsTransactions, ...errorsCalendar, ...errorsHealth, ...errorsImports, ...errorsRefunds, ...errorsTransfers, ...errorsValidation },
+    shell,
+    labels,
+    errors: { ...errors, ...errorsBudgets, ...errorsCategorias, ...errorsProviders, ...errorsVisibility, ...errorsExchangeRates, ...errorsSystem, ...errorsInstance, ...errorsReports, ...errorsInbox, ...errorsLedger, ...errorsAttachments, ...errorsAuth, ...errorsBackup, ...errorsAccounts, ...errorsBenefitCards, ...errorsBills, ...errorsCards, ...errorsContracts, ...errorsDocuments, ...errorsInvestments, ...errorsPeople, ...errorsRecurring, ...errorsTransactions, ...errorsCalendar, ...errorsHealth, ...errorsImports, ...errorsRefunds, ...errorsTransfers, ...errorsValidation, ...errorsImportReasons, ...errorsHttp },
   },
 } as const;

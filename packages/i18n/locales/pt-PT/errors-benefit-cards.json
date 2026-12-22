@@ -12,5 +12,15 @@
   "BENEFIT_OTHER_PAYMENT_KIND": "O outro meio de pagamento tem de ser uma conta bancária ou dinheiro.",
   "BENEFIT_CARD_NOT_FOUND": "Cartão de benefício não encontrado.",
   "BENEFIT_AMOUNT_NOT_POSITIVE": "{{label}} tem de ser maior do que zero.",
-  "BENEFIT_PAYMENT_CURRENCY": "As duas partes do pagamento têm de ser em {{currency}}."
+  "BENEFIT_PAYMENT_CURRENCY": "As duas partes do pagamento têm de ser em {{currency}}.",
+  "BENEFIT_REFUND_EXCEEDS_REMAINING": "O estorno excede o que falta estornar desta compra no cartão ({{remaining}}).",
+  "BENEFIT_REFUND_LINKS_LEFT": "Esta compra já tem reembolsos ligados: só faltam {{left}}. Desfaça uma ligação para estornar mais.",
+  "BENEFIT_FORM_ALREADY_RECORDED": "Este formulário já registou um movimento com dados diferentes. Feche-o, confirme o histórico e registe de novo se for preciso.",
+  "BENEFIT_VALIDITY_ALERT_TITLE": "Saldo alimentação a expirar em {{date}}: {{cardName}}",
+  "BENEFIT_VALIDITY_ALERT_DESCRIPTION": "Saldo de {{amount}} com validade até {{date}}. Confirme se vai ser usado.",
+  "BENEFIT_DATE_INVALID": "Data inválida: {{value}}",
+  "BENEFIT_AMOUNT_NEGATIVE": "Valor inválido: {{value}} não pode ser negativo",
+  "BENEFIT_ALERT_WINDOW_INVALID": "A janela de alerta tem de ser um número inteiro de dias, igual ou superior a zero.",
+  "BENEFIT_CONSUMPTION_EXCEEDS_BALANCE": "O consumo excede o saldo disponível.",
+  "BENEFIT_MATCH_WINDOW_INVALID": "A janela de conciliação tem de ser um número inteiro de dias, igual ou superior a zero."
 }

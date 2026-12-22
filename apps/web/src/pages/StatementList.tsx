@@ -1,5 +1,6 @@
-import { ErrorAlert } from '../ui';
+import { ErrorAlert, Button } from '../ui';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, type CardSummary, type Statement } from '../lib/api';
 import { STATEMENT_STATUS_LABELS, formatDate, formatMoney, signOf } from '../lib/format';
 
@@ -14,30 +15,31 @@ export function StatementList({
   writable: boolean;
   onPay: (statementId: string) => void;
 }) {
+  const { t } = useTranslation('forms');
   const statementsQuery = useQuery<Statement[]>({
     queryKey: ['statements', card.id],
     queryFn: () => api.get<Statement[]>(`/cards/${card.id}/statements`),
   });
   const { data: statements, isLoading } = statementsQuery;
 
-  if (isLoading) return <p className="small muted">A carregar faturas…</p>;
+  if (isLoading) return <p className="small muted">{t('statements.loading')}</p>;
   if (statementsQuery.isError) return <ErrorAlert error={statementsQuery.error} />;
   if (!statements || statements.length === 0) {
-    return <p className="empty small">Sem faturas. Registe uma compra neste cartão.</p>;
+    return <p className="empty small">{t('statements.empty')}</p>;
   }
 
   return (
-    <div style={{ marginTop: 'var(--space-4)' }}>
+    <div className="cartao-faturas-wrap">
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Fecho</th>
-              <th>Vencimento</th>
-              <th className="num">Total</th>
-              <th className="num">Pago</th>
-              <th className="num">Em aberto</th>
-              <th>Estado</th>
+              <th>{t('statements.columns.closing')}</th>
+              <th>{t('statements.columns.dueDate')}</th>
+              <th className="num">{t('statements.columns.total')}</th>
+              <th className="num">{t('statements.columns.paid')}</th>
+              <th className="num">{t('statements.columns.outstanding')}</th>
+              <th>{t('statements.columns.status')}</th>
               <th />
             </tr>
           </thead>
@@ -51,10 +53,14 @@ export function StatementList({
                   <td className="num">
                     {formatMoney(s.totalAmount, s.currency, locale)}
                     {signOf(s.creditApplied) > 0 && (
-                      <div className="small muted">Saldo a favor usado: {formatMoney(s.creditApplied, s.currency, locale)}</div>
+                      <div className="small muted">
+                        {t('statements.creditApplied', { amount: formatMoney(s.creditApplied, s.currency, locale) })}
+                      </div>
                     )}
                     {signOf(s.creditCarriedForward) > 0 && (
-                      <div className="small positive">A favor, a transitar: {formatMoney(s.creditCarriedForward, s.currency, locale)}</div>
+                      <div className="small positive">
+                        {t('statements.creditCarried', { amount: formatMoney(s.creditCarriedForward, s.currency, locale) })}
+                      </div>
                     )}
                   </td>
                   <td className="num">{formatMoney(s.paidAmount, s.currency, locale)}</td>
@@ -76,9 +82,9 @@ export function StatementList({
                   </td>
                   <td>
                     {writable && outstanding > 0 && (
-                      <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onPay(s.id)}>
-                        Pagar
-                      </button>
+                      <Button variant="secondary" className="cartao-faturas-pagar" onClick={() => onPay(s.id)}>
+                        {t('statements.pay')}
+                      </Button>
                     )}
                   </td>
                 </tr>
@@ -87,7 +93,6 @@ export function StatementList({
           </tbody>
         </table>
       </div>
-
     </div>
   );
 }

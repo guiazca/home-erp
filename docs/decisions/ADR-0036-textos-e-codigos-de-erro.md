@@ -84,6 +84,9 @@ na mesma data. O épico de execução é o #247.
    monetária originais e sem alterar regras de negócio, datas armazenadas ou
    dados introduzidos pelo utilizador. Não enviar textos ou dados para
    serviços externos de tradução.
+   *Nota (21/12/2026, ADR-0048):* o idioma da instalação é um valor global
+   partilhado, alterado só pelo administrador da instância. Este ponto continua a
+   valer para qualquer escolha por pedido ou destinatário.
 
 5. **Entrega incremental.** O worker dedicado ao #247 trabalha em pequenos PRs
    por área, começando pelo pacote partilhado, configuração do frontend,

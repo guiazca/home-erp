@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { type Category, type Me } from '../lib/api';
 import type { BenefitCard, BenefitMovement } from '../lib/benefits';
 import { formatDate, formatMoney } from '../lib/format';
@@ -5,6 +6,7 @@ import { Alert, Button, DataTable, ErrorAlert, StaleDataAlert } from '../ui';
 import { SeparateMovementDeclaration, type LineRefusals } from './separate-movement';
 import { FileLines } from './import-outcome';
 import { type PreviewRecord, type Preview, type Choice, NO_DECLARATION } from './benefit-import-model';
+import { reasonText } from '../lib/problem-text';
 
 type BenefitImportConfirmationProps = {
   preview: Preview;
@@ -46,24 +48,22 @@ export function BenefitImportConfirmation({
   onConfirm,
   onClose,
 }: BenefitImportConfirmationProps) {
+  const { t } = useTranslation('benefits');
   return (
     <div className="card form-card">
-      <h2>Confirmar importação</h2>
-      <p className="small muted">
-        Escolha o que registar. Valor negativo é uma compra; num valor positivo tem de dizer se é um carregamento ou o estorno de
-        uma compra. Linhas já importadas de outro ficheiro não entram, mesmo que as marque.
-      </p>
+      <h2>{t('import.confirmTitle')}</h2>
+      <p className="small muted">{t('import.confirmHint')}</p>
       {categoriesStale && <StaleDataAlert />}
-      {preview.warnings.map((w) => <Alert tone="warning" key={w}>{w}</Alert>)}
+      {preview.warnings.map((w, i) => <Alert tone="warning" key={i}>{reasonText(w)}</Alert>)}
       <FileLines physicalLines={preview.physicalLines} skippedLines={preview.skippedLines} />
       <ErrorAlert error={confirmError} />
       <DataTable
-        caption="Linhas do extrato"
+        caption={t('import.linesCaption')}
         rows={preview.records}
         rowKey={(r) => r.id}
         columns={[
           {
-            header: 'Linha',
+            header: t('import.colLine'),
             cell: (r) => (
               <div>
                 <label className="row">
@@ -77,14 +77,14 @@ export function BenefitImportConfirmation({
                   />
                   <span>
                     {r.date ? formatDate(r.date, locale) : '—'} · {r.description}
-                    {r.verdict !== 'NEW' && <span className="badge badge--warning" title={r.duplicateReason ?? ''}>{r.verdict === 'EXACT' ? 'Já importada' : 'Parecida com outra'}</span>}
-                    {r.errors.length > 0 && <span className="badge badge--negative">{r.errors.join(', ')}</span>}
-                    {r.duplicateReason && <span className="small muted"> {r.duplicateReason}</span>}
+                    {r.verdict !== 'NEW' && <span className="badge badge--warning" title={r.duplicateReason ? reasonText(r.duplicateReason) : ''}>{r.verdict === 'EXACT' ? t('import.alreadyImported') : t('import.similar')}</span>}
+                    {r.errors.length > 0 && <span className="badge badge--negative">{r.errors.map(reasonText).join(', ')}</span>}
+                    {r.duplicateReason && <span className="small muted"> {reasonText(r.duplicateReason)}</span>}
                   </span>
                 </label>
                 {Object.values(refusalOf(r) ?? {}).map((message) => (
                   <div key={message} className="small">
-                    A confirmação anterior recusou esta linha: {message}
+                    {t('import.refusedBefore', { message })}
                   </div>
                 ))}
                 {/* A line shown as already imported has its own declaration, in the next column. */}
@@ -108,7 +108,7 @@ export function BenefitImportConfirmation({
             ),
           },
           {
-            header: 'Repetida',
+            header: t('import.colRepeated'),
             cell: (r) =>
               r.verdict === 'EXACT' ? (
                 <label className="row small">
@@ -123,31 +123,31 @@ export function BenefitImportConfirmation({
                       })
                     }
                   />
-                  Repete uma linha já importada e é outro movimento
+                  {t('import.repeatsImported')}
                 </label>
               ) : (
                 '—'
               ),
           },
-          { header: 'Valor', numeric: true, cell: (r) => (r.amount ? formatMoney(r.amount, card.currency, locale) : '—') },
+          { header: t('import.colValue'), numeric: true, cell: (r) => (r.amount ? formatMoney(r.amount, card.currency, locale) : '—') },
           {
-            header: 'O que é',
+            header: t('import.colWhat'),
             cell: (r) =>
               r.amount?.startsWith('-') ? (
-                <select aria-label={`Categoria da linha ${r.lineNumber}`} value={choices[r.id]?.categoryId ?? ''} onChange={(e) => decide(r, { categoryId: e.target.value }, Boolean(e.target.value))}>
-                  <option value="">Categoria…</option>
+                <select aria-label={t('import.categoryAria', { line: r.lineNumber })} value={choices[r.id]?.categoryId ?? ''} onChange={(e) => decide(r, { categoryId: e.target.value }, Boolean(e.target.value))}>
+                  <option value="">{t('import.category')}</option>
                   {expenseCategories.map((c) => <option key={c.id} value={c.id}>{c.path}</option>)}
                 </select>
               ) : (
                 <>
-                  <select aria-label={`Tipo da linha ${r.lineNumber}`} value={choices[r.id]?.benefitKind ?? ''} onChange={(e) => decide(r, { benefitKind: e.target.value as Choice['benefitKind'] }, e.target.value !== '')}>
-                    <option value="">Carregamento ou estorno?</option>
-                    <option value="TOP_UP">Carregamento</option>
-                    <option value="REVERSAL">Estorno de uma compra</option>
+                  <select aria-label={t('import.kindAria', { line: r.lineNumber })} value={choices[r.id]?.benefitKind ?? ''} onChange={(e) => decide(r, { benefitKind: e.target.value as Choice['benefitKind'] }, e.target.value !== '')}>
+                    <option value="">{t('import.kindChoose')}</option>
+                    <option value="TOP_UP">{t('import.topUp')}</option>
+                    <option value="REVERSAL">{t('import.reversal')}</option>
                   </select>
                   {choices[r.id]?.benefitKind === 'REVERSAL' && (
-                    <select aria-label={`Compra estornada na linha ${r.lineNumber}`} value={choices[r.id]?.reversalOfTransactionId ?? ''} onChange={(e) => update(r.id, { reversalOfTransactionId: e.target.value })}>
-                      <option value="">Que compra?</option>
+                    <select aria-label={t('import.reversedAria', { line: r.lineNumber })} value={choices[r.id]?.reversalOfTransactionId ?? ''} onChange={(e) => update(r.id, { reversalOfTransactionId: e.target.value })}>
+                      <option value="">{t('import.whichPurchase')}</option>
                       {reversible.map((m) => <option key={m.transactionId} value={m.transactionId}>{formatDate(m.date, locale)} · {m.description}</option>)}
                     </select>
                   )}
@@ -159,13 +159,13 @@ export function BenefitImportConfirmation({
       <div className="row">
         {undeclared.length > 0 && (
           <span className="small muted" role="status">
-            Falta a declaração de outro movimento na linha {undeclared.map((r) => r.lineNumber).join(', ')}.
+            {t('import.missingDeclaration', { lines: undeclared.map((r) => r.lineNumber).join(', ') })}
           </span>
         )}
         <Button busy={confirmPending} disabled={selected.length === 0 || !selected.every(ready) || undeclared.length > 0} onClick={onConfirm}>
-          Importar {selected.length} linha(s)
+          {t('import.importCount', { count: selected.length })}
         </Button>
-        <Button variant="secondary" onClick={onClose}>Cancelar</Button>
+        <Button variant="secondary" onClick={onClose}>{t('cancel')}</Button>
       </div>
     </div>
   );

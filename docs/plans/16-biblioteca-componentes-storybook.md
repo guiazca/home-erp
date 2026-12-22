@@ -152,3 +152,12 @@ sem publicação externa, e com ADR quando a decisão for tomada.
   - Número de histórias por confirmar: 41 no registo de 19/12, 72 exportações medidas hoje.
   - Sem alterações ao código. Não foram executados testes nem o Storybook.
   - Próxima área: aplicar as correções pendentes; depois, resposta a R4 e ao método de contagem.
+- **22/12/2026.** Continuidade da reconciliação ([08](../design-system/08-reconciliacao-pos-19-12.md)),
+  sobre `origin/main` `7bc7717`. R1, R2 e R3 já estavam aplicados. Corrigido R6 nos documentos
+  [01](../design-system/01-inventario-e-tokens.md) (§2.6) e [17](17-tokens-de-design.md) (linha de
+  iconografia e P10): há um único `<svg>`, o símbolo da marca `BrandLogo`, acrescentado em 20/12.
+  Contagem de histórias medida com o método do 08: 72 exportações em 24 ficheiros; o número 41
+  não se reproduz neste clone superficial. Por aplicar: R5 (`ui/README.md`, dentro da aplicação);
+  R4 à espera de resposta do proprietário. Sem alterações ao código.
+  - Próxima área: R5 quando um lote puder tocar `apps/web/src/ui/README.md`; sem resposta a R4 e
+    sem histórico completo, a reconciliação fica como está.

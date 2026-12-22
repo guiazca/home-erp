@@ -1,3 +1,5 @@
+import i18next from '../i18n';
+import { catalogRecord } from './catalog-record';
 /** Contract of /contracts, /providers and the three-level audit. Amounts are decimal strings. */
 
 export interface ProviderFull {
@@ -79,24 +81,25 @@ export interface AuditResult {
   alerts: { created: number; reopened: number; closed: number } | null;
 }
 
-export const AUDIT_STATUS: Record<AuditResult['status'], { label: string; badge: string }> = {
-  CONFORMANT: { label: 'Conforme', badge: 'badge--positive' },
-  DIVERGENT: { label: 'Divergente', badge: 'badge--negative' },
-  PARTIALLY_PAID: { label: 'Pago em parte', badge: 'badge--warning' },
-  PAYMENT_NOT_FOUND: { label: 'Débito não localizado', badge: 'badge--warning' },
-  NOT_COMPARABLE: { label: 'Sem base de comparação', badge: 'badge--neutral' },
-  SETTLEMENT_PENDING: { label: 'Regularização pendente', badge: 'badge--warning' },
+const AUDIT_BADGES: Record<AuditResult['status'], string> = {
+  CONFORMANT: 'badge--positive',
+  DIVERGENT: 'badge--negative',
+  PARTIALLY_PAID: 'badge--warning',
+  PAYMENT_NOT_FOUND: 'badge--warning',
+  NOT_COMPARABLE: 'badge--neutral',
+  SETTLEMENT_PENDING: 'badge--warning',
 };
 
-export const FREQUENCY_LABELS: Record<string, string> = {
-  WEEKLY: 'Semanal',
-  BIWEEKLY: 'Quinzenal',
-  MONTHLY: 'Mensal',
-  BIMONTHLY: 'Bimestral',
-  QUARTERLY: 'Trimestral',
-  SEMIANNUAL: 'Semestral',
-  ANNUAL: 'Anual',
-};
+export const AUDIT_STATUS: Record<AuditResult['status'], { label: string; badge: string }> = catalogRecord(
+  Object.keys(AUDIT_BADGES) as AuditResult['status'][],
+  (status) => ({ label: i18next.t(`contracts.audit.${status}`, { ns: 'labels' }), badge: AUDIT_BADGES[status] }),
+);
+
+const FREQUENCY_KEYS = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'] as const;
+
+export const FREQUENCY_LABELS: Record<string, string> = catalogRecord(FREQUENCY_KEYS, (frequency) =>
+  i18next.t(`contracts.frequency.${frequency}`, { ns: 'labels' }),
+);
 
 /** `2026-12-10` is within `days` days from `today` (both ISO dates). */
 export function endsWithin(date: string, today: string, days: number): boolean {

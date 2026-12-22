@@ -6,9 +6,6 @@ import { TransactionsService } from "../transactions/transactions.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { holdsLineOf } from "./imported-lines";
 import {
-  IMPORTED_LINE,
-  RECORDED_MOVEMENT,
-  RECORDED_SINCE_PREVIEW,
   around,
   auditDeclaration,
   countLine,
@@ -17,6 +14,7 @@ import {
   recordedSince,
   type FileRule,
 } from "./import-ledger-guards";
+import { reason } from "./reason";
 
 /** What the card-payment import needs from the rest of the application. */
 export interface CardPaymentPorts {
@@ -93,14 +91,14 @@ export async function importCardPayment(
     (!selection.statementId && !selection.allowExcess)
   ) {
     throw new BadRequestException(
-      { message: "Escolha a conta de onde saiu o pagamento e a fatura paga.", messageCode: 'IMPORT_CARD_PAYMENT_SOURCE_REQUIRED' },
+      { messageCode: 'IMPORT_CARD_PAYMENT_SOURCE_REQUIRED' },
     );
   }
   if (
     record.parsedCurrency &&
     record.parsedCurrency.toUpperCase() !== currency.toUpperCase()
   ) {
-    throw new BadRequestException({ message: "A moeda da linha não é a do cartão.", messageCode: 'IMPORT_CARD_LINE_CURRENCY_MISMATCH' });
+    throw new BadRequestException({ messageCode: 'IMPORT_CARD_LINE_CURRENCY_MISMATCH' });
   }
   const card = await ports.prisma.card.findFirst({
     where: { householdId, accountId },
@@ -108,7 +106,7 @@ export async function importCardPayment(
   });
   if (!card)
     throw new BadRequestException(
-      { message: "Esta conta de cartão não tem um cartão com faturas.", messageCode: 'IMPORT_CARD_ACCOUNT_WITHOUT_STATEMENTS' },
+      { messageCode: 'IMPORT_CARD_ACCOUNT_WITHOUT_STATEMENTS' },
     );
 
   // Lower case, as stored: another spelling of the same id would queue elsewhere.
@@ -129,7 +127,7 @@ export async function importCardPayment(
     const repeats = !(await acceptsLine(tx));
     if (repeats && !selection.separateMovement) {
       throw new BadRequestException(
-        { message: `${IMPORTED_LINE} esta linha do extrato já foi importada. Se é outro pagamento, assinale-o como movimento separado.`, messageCode: 'IMPORT_CARD_PAYMENT_LINE_IMPORTED' },
+        { messageCode: 'IMPORT_CARD_PAYMENT_LINE_IMPORTED' },
       );
     }
     const existing = await cardPaymentsFrom(
@@ -141,7 +139,7 @@ export async function importCardPayment(
     );
     if (existing.length > 0 && !selection.notRecordedMovement) {
       throw new BadRequestException(
-        { message: `${RECORDED_MOVEMENT} já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.`, messageCode: 'IMPORT_CARD_PAYMENT_RECORDED' },
+        { messageCode: 'IMPORT_CARD_PAYMENT_RECORDED' },
       );
     }
     const since = await recordedSince(
@@ -153,7 +151,7 @@ export async function importCardPayment(
       previewedAt,
     );
     if (since && !selection.notRecordedMovement)
-      throw new BadRequestException({ message: RECORDED_SINCE_PREVIEW, messageCode: 'IMPORT_CARD_PAYMENT_RECORDED_SINCE_PREVIEW' });
+      throw new BadRequestException({ messageCode: 'IMPORT_CARD_PAYMENT_RECORDED_SINCE_PREVIEW' });
     // The same money may already be in the ledger as an expense of the bank
     // account (its statement imported first): paying again would take it twice.
     const asExpense = await tx.posting.count({
@@ -170,7 +168,7 @@ export async function importCardPayment(
     });
     if (asExpense > 0 && !selection.notRecordedMovement) {
       throw new BadRequestException(
-        { message: `${RECORDED_MOVEMENT} já existe uma despesa com este valor, em datas próximas, na conta de origem. Se é este pagamento, anule essa despesa em Transações e confirme de novo; se é outro movimento, assinale-o.`, messageCode: 'IMPORT_CARD_PAYMENT_EXPENSE_RECORDED' },
+        { messageCode: 'IMPORT_CARD_PAYMENT_EXPENSE_RECORDED' },
       );
     }
     const overridden =
@@ -215,7 +213,7 @@ export async function importCardPayment(
         scoreDetail: {
           source: "import",
           importedRecordId: record.id,
-          reason: "Pagamento de fatura confirmado na importação.",
+          reason: reason("IMPORT_REASON_CARD_PAYMENT_CONFIRMED"),
         },
         isConfirmed: true,
         confirmedAt: new Date(),

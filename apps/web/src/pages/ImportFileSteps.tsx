@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import { useTranslation } from "react-i18next";
 import type { Account } from "../lib/api";
 import { Alert } from "../ui";
 import type { StatementEncoding } from "./decode-statement";
@@ -22,21 +23,22 @@ export function ImportUploadStep({
   fileInput,
   onFile,
 }: UploadStepProps) {
+  const { t } = useTranslation("imports");
   return (
     <div className="card">
       <h2 ref={headingRef} tabIndex={-1}>
-        1. Escolher conta e ficheiro
+        {t("upload.title")}
       </h2>
       <div className="form-row">
         <div className="field">
-          <label htmlFor="imp-account">Conta</label>
+          <label htmlFor="imp-account">{t("upload.account")}</label>
           <select
             id="imp-account"
             value={accountId}
             onChange={(e) => onAccountChange(e.target.value)}
             required
           >
-            <option value="">Escolher…</option>
+            <option value="">{t("choose")}</option>
             {accounts?.filter(isImportTarget).map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name} ({a.currency})
@@ -45,7 +47,7 @@ export function ImportUploadStep({
           </select>
         </div>
         <div className="field">
-          <label htmlFor="imp-file">Ficheiro CSV</label>
+          <label htmlFor="imp-file">{t("upload.file")}</label>
           <input
             id="imp-file"
             type="file"
@@ -59,7 +61,7 @@ export function ImportUploadStep({
             aria-describedby="imp-file-hint"
           />
           <span id="imp-file-hint" className="small muted">
-            Até 750 KB. O ficheiro é lido no seu browser antes de ser enviado.
+            {t("upload.fileHint")}
           </span>
         </div>
       </div>
@@ -91,6 +93,7 @@ export function ImportDetectedStep({
   pending,
   onSubmit,
 }: DetectedStepProps) {
+  const { t } = useTranslation("imports");
   return (
     <form
       className="card"
@@ -100,14 +103,13 @@ export function ImportDetectedStep({
       }}
     >
       <h2 ref={headingRef} tabIndex={-1}>
-        2. Extrato reconhecido: {bank}
+        {t("detected.title", { bank })}
       </h2>
       <p className="small muted" style={{ marginTop: 0 }}>
-        <strong>{filename}</strong> · as colunas, datas e valores em reais
-        são lidos automaticamente; não precisa de mapear nada.
+        <strong>{filename}</strong> · {t("detected.summary")}
       </p>
       <div className="field">
-        <label htmlFor="det-account">Conta de destino</label>
+        <label htmlFor="det-account">{t("detected.account")}</label>
         <select
           id="det-account"
           value={accountId}
@@ -123,17 +125,16 @@ export function ImportDetectedStep({
       </div>
       {accounts?.find((a) => a.id === accountId)?.currency !== "BRL" && (
         <div className="alert alert--warning" role="alert">
-          Este extrato está em BRL e a conta escolhida não. Escolha uma
-          conta em BRL; BRL e EUR nunca são somados diretamente.
+          {t("detected.brlMismatch")}
         </div>
       )}
       {encoding === "windows-1252" && (
         <Alert tone="warning">
-          Este ficheiro não é UTF-8: foi lido como Windows-1252. Confirme os acentos das descrições na pré-visualização antes de confirmar.
+          {t("encodingWarning")}
         </Alert>
       )}
       <button type="submit" disabled={pending || !accountId}>
-        {pending ? "A analisar…" : "Analisar ficheiro"}
+        {pending ? t("analysing") : t("analyse")}
       </button>
     </form>
   );

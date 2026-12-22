@@ -2,40 +2,116 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * The `errors` catalog of the API (ADR-0036, opção B): the Portuguese text of each
- * stable `messageCode` lives only in packages/i18n, never in the code.
+ * The `errors` catalog of the API (ADR-0036; installation language in ADR-0048):
+ * the text of each stable `messageCode` lives only in packages/i18n, never in the code.
  *
- * Two places, in this order:
- * - `dist/catalog/errors.json`: merged at build time by scripts/copy-catalog.mjs.
- *   This is what the production image ships (it does not contain packages/i18n).
- * - packages/i18n/locales/pt-PT: when running from src (dev and tests).
+ * The installation language is ONE value for the process, not per request (no
+ * AsyncLocalStorage). It is set at boot from `APP_LOCALE` (the boot texts), then from
+ * the database once read, and again whenever the owner changes it. A text built after
+ * a change uses the new language; a text already stored elsewhere does not change.
  *
- * Neither present means a broken build: loading then throws, so the API does not start.
+ * Catalogs come from two places, in this order:
+ * - `dist/catalog/errors.json`: pt-PT merged at build time by scripts/copy-catalog.mjs.
+ *   It is what the production image ships (it does not contain packages/i18n).
+ * - packages/i18n/locales/<locale>: when running from src (dev and tests).
  */
-const MERGED = join(__dirname, '..', 'catalog', 'errors.json');
-const SOURCE_DIR = join(__dirname, '..', '..', '..', '..', 'packages', 'i18n', 'locales', 'pt-PT');
+export const DEFAULT_LOCALE = 'pt-PT';
 
-function loadCatalog(): Record<string, string> {
-  if (existsSync(MERGED)) return JSON.parse(readFileSync(MERGED, 'utf8')) as Record<string, string>;
+export interface LocaleRegistry {
+  /** Locales with a complete catalog: the only ones an installation may take. */
+  readonly supported: readonly string[];
+  catalogOf(locale: string): Record<string, string>;
+}
+
+const MERGED = join(__dirname, '..', 'catalog', 'errors.json');
+const LOCALES_DIR = join(__dirname, '..', '..', '..', '..', 'packages', 'i18n', 'locales');
+
+function loadFileCatalog(locale: string): Record<string, string> {
+  if (locale === DEFAULT_LOCALE && existsSync(MERGED)) {
+    return JSON.parse(readFileSync(MERGED, 'utf8')) as Record<string, string>;
+  }
+  const dir = join(LOCALES_DIR, locale);
   const catalog: Record<string, string> = {};
-  for (const name of readdirSync(SOURCE_DIR)) {
+  for (const name of readdirSync(dir)) {
     if (!/^errors.*\.json$/.test(name)) continue;
-    Object.assign(catalog, JSON.parse(readFileSync(join(SOURCE_DIR, name), 'utf8')));
+    Object.assign(catalog, JSON.parse(readFileSync(join(dir, name), 'utf8')));
   }
   return catalog;
 }
 
-const catalog = loadCatalog();
-
 /**
- * Text of a catalog code, with `{{name}}` placeholders filled from `params`.
- * Undefined when the code has no text, so the caller keeps its fallback.
+ * Only pt-PT has a complete catalog today. A second language is added here, to the
+ * build (scripts/copy-catalog.mjs) and to the web catalog, together.
  */
-export function errorText(code: string, params: Record<string, string | number> = {}): string | undefined {
-  if (!Object.prototype.hasOwnProperty.call(catalog, code)) return undefined;
-  return catalog[code]!.replace(/\{\{\s*(\w+)\s*\}\}/g, (placeholder, name: string) =>
+function fileRegistry(): LocaleRegistry {
+  const loaded = new Map<string, Record<string, string>>();
+  return {
+    supported: [DEFAULT_LOCALE],
+    catalogOf(locale) {
+      let catalog = loaded.get(locale);
+      if (!catalog) {
+        catalog = loadFileCatalog(locale);
+        loaded.set(locale, catalog);
+      }
+      return catalog;
+    },
+  };
+}
+
+let registry: LocaleRegistry = fileRegistry();
+let active: string = DEFAULT_LOCALE;
+
+export function supportedLocales(): readonly string[] {
+  return registry.supported;
+}
+
+export function isSupportedLocale(value: unknown): value is string {
+  return typeof value === 'string' && registry.supported.includes(value);
+}
+
+/** The installation language every text built from now on uses. */
+export function activeLocale(): string {
+  return active;
+}
+
+/** Sets the installation language. Callers validate the value first: this one refuses an unknown one. */
+export function setActiveLocale(locale: string): void {
+  if (!isSupportedLocale(locale)) throw new Error('unsupported installation locale');
+  active = locale;
+}
+
+function fill(text: string, params: Record<string, string | number>): string {
+  return text.replace(/\{\{\s*(\w+)\s*\}\}/g, (placeholder, name: string) =>
     Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : placeholder,
   );
+}
+
+/**
+ * Text of a catalog code in a given locale, with `{{name}}` placeholders filled from
+ * `params`. Undefined when the code has no text, so the caller keeps its fallback.
+ */
+export function errorTextIn(locale: string, code: string, params: Record<string, string | number> = {}): string | undefined {
+  const catalog = registry.catalogOf(locale);
+  if (!Object.prototype.hasOwnProperty.call(catalog, code)) return undefined;
+  return fill(catalog[code]!, params);
+}
+
+/** Text of a catalog code in the installation language. */
+export function errorText(code: string, params: Record<string, string | number> = {}): string | undefined {
+  return errorTextIn(active, code, params);
+}
+
+/**
+ * Catalog text of a code, or the code itself when the catalog has none: a literal in
+ * the code would break ADR-0036, and a missing key must stay visible in review.
+ */
+export function textOrCode(code: string, params?: Record<string, string | number>): string {
+  return errorText(code, params) ?? code;
+}
+
+/** Same as textOrCode, in an explicit locale. Used only for the boot texts, before the database is read. */
+export function textOrCodeIn(locale: string, code: string, params?: Record<string, string | number>): string {
+  return errorTextIn(locale, code, params) ?? code;
 }
 
 /**
@@ -52,4 +128,13 @@ export function refusalMessage(error: { message: string; getResponse?: () => unk
     return errorText(messageCode, messageParams) ?? messageCode;
   }
   return error.message;
+}
+
+/**
+ * Test seam: replaces the catalogs (in memory) and returns to the default language.
+ * Without an argument, restores the files. Not used by the application.
+ */
+export function useLocaleRegistryForTesting(next?: LocaleRegistry): void {
+  registry = next ?? fileRegistry();
+  active = DEFAULT_LOCALE;
 }

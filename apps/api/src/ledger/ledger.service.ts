@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma, type TransactionKind, type TransactionStatus, type Provenance } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
-import { add, moneyText, toDecimal, toMoneyString } from '../shared/money';
+import { add, moneyDigits, toDecimal, toMoneyString } from '../shared/money';
 
 /**
  * O primitivo contabilístico.
@@ -226,9 +226,7 @@ export class LedgerService {
    */
   private assertBalanced(postings: PostingInput[]): void {
     if (postings.length < 2) {
-      throw new BadRequestException(
-        'Uma transação precisa de pelo menos duas linhas. A partida dobrada não é opcional.',
-      );
+      throw new BadRequestException({ messageCode: 'LEDGER_LINES_MIN' });
     }
 
     const byCurrency = new Map<string, string[]>();
@@ -236,9 +234,7 @@ export class LedgerService {
       const hasAccount = Boolean(posting.accountId);
       const hasCategory = Boolean(posting.categoryId);
       if (hasAccount === hasCategory) {
-        throw new BadRequestException(
-          'Cada linha tem de referir exatamente uma conta ou uma categoria.',
-        );
+        throw new BadRequestException({ messageCode: 'LEDGER_LINE_TARGET_EXCLUSIVE' });
       }
       if (toDecimal(posting.amount).isZero()) {
         throw new BadRequestException({ messageCode: 'LEDGER_LINE_ZERO_AMOUNT' });
@@ -253,10 +249,10 @@ export class LedgerService {
     for (const [currency, amounts] of byCurrency) {
       const total = add(...amounts);
       if (!total.isZero()) {
-        throw new BadRequestException(
-          `As linhas em ${currency} não somam zero (diferença de ${moneyText(total, currency)}). ` +
-            'Numa operação multimoeda cada moeda tem de fechar contra a sua contrapartida.',
-        );
+        throw new BadRequestException({
+          messageCode: 'LEDGER_CURRENCY_NOT_BALANCED',
+          messageParams: { currency, difference: moneyDigits(total, currency) },
+        });
       }
     }
   }
@@ -292,9 +288,10 @@ export class LedgerService {
     for (const account of accounts) {
       if (account.status === 'ACTIVE') continue;
       if (input.kind === 'CARD_PAYMENT' && account.type === 'CREDIT_CARD') continue;
-      throw new BadRequestException(
-        `A conta "${account.name}" está ${account.status === 'ARCHIVED' ? 'arquivada' : 'encerrada'} e não aceita novos movimentos. Reative-a para continuar.`,
-      );
+      throw new BadRequestException({
+        messageCode: account.status === 'ARCHIVED' ? 'LEDGER_ACCOUNT_ARCHIVED' : 'LEDGER_ACCOUNT_CLOSED',
+        messageParams: { name: account.name },
+      });
     }
   }
 
@@ -325,18 +322,13 @@ export class LedgerService {
       }
       // Self-funded top-up only: money goes in, never out.
       if (benefitLines.some((p) => toDecimal(p.amount).isNegative())) {
-        throw new BadRequestException(
-          'O saldo de um cartão de benefício não pode sair por transferência. ' +
-            'Só é aceite carregá-lo a partir de uma conta na mesma moeda.',
-        );
+        throw new BadRequestException({ messageCode: 'LEDGER_BENEFIT_TRANSFER_OUT' });
       }
       return;
     }
-    throw new BadRequestException(
-      input.kind === 'INCOME'
-        ? 'Um cartão de benefício não recebe receitas: registe um carregamento.'
-        : 'Um cartão de benefício não pode pagar nem receber este tipo de movimento.',
-    );
+    throw new BadRequestException({
+      messageCode: input.kind === 'INCOME' ? 'LEDGER_BENEFIT_INCOME' : 'LEDGER_BENEFIT_KIND_NOT_ALLOWED',
+    });
   }
 
   /**

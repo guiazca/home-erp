@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { comparableText, duplicateRule, type FileLine, type StandingCopy } from './duplicate-rule';
 import { assignLinkCandidates } from './reconciliation';
+import { reasonText } from './reason';
 
 const line = (id: string, lineNumber: number, over: Partial<FileLine> = {}): FileLine => ({
   id,
@@ -77,7 +78,7 @@ describe('bank identifier', () => {
     const file = [rewritten, line('b', 3, { externalId: 'R1' })];
     const judge = duplicateRule(file, [copy('x', { externalId: 'R1', date: other('01') })]);
     expect(judge('a')).toMatchObject({ duplicate: null, accepted: true, doubt: null });
-    expect(judge('a').identifierWarning).toContain('R1');
+    expect(reasonText(judge('a').identifierWarning!)).toContain('R1');
     expect(judge('b').duplicate).toBeNull();
   });
 

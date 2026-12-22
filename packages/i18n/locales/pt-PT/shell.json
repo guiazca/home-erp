@@ -1,0 +1,92 @@
+{
+  "skipLink": "Saltar para o conteúdo",
+  "nav": {
+    "groups": {
+      "today": "Dia a dia",
+      "money": "Dinheiro",
+      "commitments": "Compromissos",
+      "analysis": "Análise",
+      "home": "Casa"
+    },
+    "links": {
+      "dashboard": "Dashboard",
+      "attention": "Precisa de atenção",
+      "calendar": "Calendário",
+      "transactions": "Transações",
+      "import": "Importar",
+      "reconcile": "Conciliar",
+      "accounts": "Contas",
+      "cards": "Cartões de crédito",
+      "benefitCards": "Cartões alimentação",
+      "investments": "Investimentos",
+      "recurring": "Recorrências",
+      "utilities": "Contas de serviços",
+      "contracts": "Contratos",
+      "documents": "Documentos por rever",
+      "budget": "Orçamento",
+      "report": "Relatório",
+      "annualReport": "Relatório anual",
+      "family": "Família",
+      "profile": "O meu perfil",
+      "rules": "Regras",
+      "rates": "Câmbio",
+      "settings": "Configurações"
+    },
+    "attentionCount": "{{total}} itens por rever",
+    "attentionUnavailable": "Contagem de itens por rever indisponível",
+    "attentionUnavailableHint": "Não foi possível obter a contagem"
+  },
+  "pages": {
+    "home": "Dashboard",
+    "attention": "Precisa de atenção",
+    "transactions": "Transações",
+    "accounts": "Contas",
+    "report": "Relatório mensal",
+    "annualReport": "Relatório anual",
+    "reconcile": "Conciliação",
+    "rules": "Regras",
+    "rates": "Câmbio",
+    "budget": "Orçamento",
+    "cards": "Cartões",
+    "benefitCards": "Cartões alimentação",
+    "investments": "Investimentos",
+    "recurring": "Recorrências",
+    "family": "Família",
+    "calendar": "Calendário",
+    "profile": "O meu perfil",
+    "utilities": "Serviços",
+    "contracts": "Contratos",
+    "documents": "Documentos por rever",
+    "import": "Importar",
+    "users": "Utilizadores",
+    "backup": "Backup"
+  },
+  "documentTitle": "{{page}} · Home ERP",
+  "maintenance": {
+    "title": "Em manutenção",
+    "body": "O Home ERP está a ser restaurado a partir de um backup ({{phase}}). Nada é perdido: o estado anterior fica guardado.",
+    "phaseUnknown": "a verificar",
+    "hint": "Esta página atualiza-se sozinha. Normalmente demora alguns minutos. Se não desaparecer, o restauro falhou e o sistema fica bloqueado de propósito: quem administra o servidor tem de seguir «Recuperação sem a API» (<code>deploy/scripts/recover.sh</code>). Não é possível desbloquear pelo browser."
+  },
+  "leaving": {
+    "ended": "A sessão terminou. A carregar de novo…",
+    "reloading": "A carregar de novo…",
+    "reload": "Recarregar"
+  },
+  "connection": {
+    "failed": "Não foi possível verificar a sessão.",
+    "retry": "Tentar novamente"
+  },
+  "signOut": {
+    "button": "Terminar sessão",
+    "failed": "Não foi possível terminar a sessão. A sessão continua aberta: tente de novo."
+  },
+  "readOnly": "O seu acesso é <strong>só de leitura</strong>: pode consultar tudo, mas não alterar os dados do agregado.",
+  "theme": {
+    "label": "Tema",
+    "auto": "Automático",
+    "light": "Claro",
+    "dark": "Escuro",
+    "incomplete": "Tema incompleto: faltam {{total}} primitivos ({{list}}). Os valores em falta vêm do tema central."
+  }
+}

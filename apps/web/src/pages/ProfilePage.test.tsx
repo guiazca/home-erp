@@ -34,7 +34,7 @@ describe('ProfilePage', () => {
     expect(fieldByLabel('Nome de apresentação').value).toBe('Teste');
     expect(fieldByLabel('País').value).toBe('');
     expect(fieldByLabel('Formato de números e datas').value).toBe('');
-    expect(screen.getByRole('option', { name: 'O do agregado (pt-PT)' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'O da instalação (pt-PT)' })).toBeTruthy();
     expect(fieldByLabel('Página inicial').value).toBe('');
   });
 
@@ -43,7 +43,7 @@ describe('ProfilePage', () => {
       'GET /profile': {
         body: {
           ...profile,
-          preferences: { country: 'BR', language: 'pt-BR', currency: 'BRL', timezone: 'America/Sao_Paulo', startPage: '/orcamento' },
+          preferences: { country: 'BR', language: 'pt-PT', currency: 'BRL', timezone: 'America/Sao_Paulo', startPage: '/orcamento' },
         },
       },
     });
@@ -51,7 +51,7 @@ describe('ProfilePage', () => {
 
     await screen.findByLabelText('País');
     expect(fieldByLabel('País').value).toBe('BR');
-    expect(fieldByLabel('Formato de números e datas').value).toBe('pt-BR');
+    expect(fieldByLabel('Formato de números e datas').value).toBe('pt-PT');
     expect(fieldByLabel('Moeda preferida').value).toBe('BRL');
     expect(fieldByLabel('Fuso horário').value).toBe('America/Sao_Paulo');
     expect(fieldByLabel('Página inicial').value).toBe('/orcamento');

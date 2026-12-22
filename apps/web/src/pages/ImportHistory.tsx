@@ -1,5 +1,6 @@
 import type { ImportBatchPage, Me } from "../lib/api";
 import { formatDate } from "../lib/format";
+import { useTranslation } from "react-i18next";
 import { ImportBatchLines } from "./ImportBatchLines";
 
 type HistoryProps = {
@@ -24,22 +25,23 @@ export function ImportHistory({
   onMove,
   locale,
 }: HistoryProps) {
+  const { t } = useTranslation("imports");
   return (
     <section className="card" style={{ marginTop: "var(--space-5)" }}>
-      <h2>Importações anteriores</h2>
-      {loading && <p role="status" className="small muted">A carregar as importações anteriores…</p>}
+      <h2>{t("history.title")}</h2>
+      {loading && <p role="status" className="small muted">{t("history.loading")}</p>}
       {batches && batches.length > 0 && (
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Data</th>
-              <th>Conta</th>
-              <th className="num">Linhas</th>
-              <th className="num">Duplicados</th>
-              <th className="num">Importadas</th>
-              <th>Estado</th>
-              <th>Destino</th>
+              <th>{t("history.columns.date")}</th>
+              <th>{t("history.columns.account")}</th>
+              <th className="num">{t("history.columns.lines")}</th>
+              <th className="num">{t("history.columns.duplicates")}</th>
+              <th className="num">{t("history.columns.imported")}</th>
+              <th>{t("history.columns.state")}</th>
+              <th>{t("history.columns.target")}</th>
             </tr>
           </thead>
           <tbody>
@@ -61,18 +63,21 @@ export function ImportHistory({
                     }`}
                   >
                     {batch.status === "CONFIRMED"
-                      ? "Confirmada"
-                      : "Por confirmar"}
+                      ? t("history.confirmed")
+                      : t("history.pending")}
                   </span>
                 </td>
                 <td>
                   <button
                     type="button"
                     className="secondary"
-                    aria-label={`Ver linhas da importação de ${formatDate(batch.createdAt.slice(0, 10), locale)}, ${batch.account ?? "sem conta"}`}
+                    aria-label={t("history.viewLinesAria", {
+                      date: formatDate(batch.createdAt.slice(0, 10), locale),
+                      account: batch.account ?? t("history.noAccount"),
+                    })}
                     onClick={() => onOpenBatch(batch.id)}
                   >
-                    Ver linhas
+                    {t("history.viewLines")}
                   </button>
                 </td>
               </tr>
@@ -88,7 +93,7 @@ export function ImportHistory({
         >
           {cursor && (
             <button type="button" className="secondary" onClick={() => onMove(null)}>
-              ← Primeira página
+              {t("history.firstPage")}
             </button>
           )}
           {nextCursor && (
@@ -96,7 +101,7 @@ export function ImportHistory({
               type="button"
               onClick={() => onMove(nextCursor ?? null)}
             >
-              Próxima página →
+              {t("history.nextPage")}
             </button>
           )}
         </div>

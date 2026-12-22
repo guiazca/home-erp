@@ -1,3 +1,4 @@
+import { errorText, textOrCode } from '../http/error-catalog';
 import { addDays, formatIso, parseIso } from '../shared/dates';
 import { add, moneyText, subtract, toDecimal, type MoneyInput } from '../shared/money';
 
@@ -52,20 +53,24 @@ export function expiringBalanceCopy(input: {
   const [year, month, day] = input.validUntil.split('-');
   const date = `${day}/${month}/${year}`;
   return {
-    title: `Saldo alimentação a expirar em ${date}: ${input.cardName}`,
-    description: `Saldo de ${moneyText(input.amount, input.currency)} com validade até ${date}. Confirme se vai ser usado.`,
+    title: errorText('BENEFIT_VALIDITY_ALERT_TITLE', { date, cardName: input.cardName }) ?? 'BENEFIT_VALIDITY_ALERT_TITLE',
+    description:
+      errorText('BENEFIT_VALIDITY_ALERT_DESCRIPTION', {
+        amount: moneyText(input.amount, input.currency),
+        date,
+      }) ?? 'BENEFIT_VALIDITY_ALERT_DESCRIPTION',
   };
 }
 
 function assertDay(value: string): void {
-  if (!ISO_DAY.test(value)) throw new Error(`Data inválida: ${value}`);
+  if (!ISO_DAY.test(value)) throw new Error(textOrCode('BENEFIT_DATE_INVALID', { value }));
   // Rejeita datas inexistentes como 2026-02-30 (parseIso lança para formatos inválidos).
-  if (formatIso(parseIso(value)) !== value) throw new Error(`Data inválida: ${value}`);
+  if (formatIso(parseIso(value)) !== value) throw new Error(textOrCode('BENEFIT_DATE_INVALID', { value }));
 }
 
 function assertAmount(value: MoneyInput): void {
   const d = toDecimal(value);
-  if (d.isNegative()) throw new Error(`Valor inválido: ${moneyText(d)} não pode ser negativo`);
+  if (d.isNegative()) throw new Error(textOrCode('BENEFIT_AMOUNT_NEGATIVE', { value: moneyText(d) }));
 }
 
 export function summarizeValidity(
@@ -75,7 +80,7 @@ export function summarizeValidity(
 ): ValiditySummary {
   assertDay(todayIso);
   if (!Number.isInteger(alertDays) || alertDays < 0) {
-    throw new Error('A janela de alerta tem de ser um número inteiro de dias, igual ou superior a zero.');
+    throw new Error(textOrCode('BENEFIT_ALERT_WINDOW_INVALID'));
   }
 
   const windowEnd = formatIso(addDays(parseIso(todayIso), alertDays));
@@ -132,7 +137,7 @@ export function remainingByValidity(
   }
   const total = add(...buckets.map((b) => b.amount));
   let toConsume = toDecimal(consumed);
-  if (toConsume.greaterThan(total)) throw new Error('O consumo excede o saldo disponível.');
+  if (toConsume.greaterThan(total)) throw new Error(textOrCode('BENEFIT_CONSUMPTION_EXCEEDS_BALANCE'));
 
   const ordered = [...buckets].sort((a, b) => {
     if (a.validUntil === b.validUntil) return 0;

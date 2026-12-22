@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { normalizeRows, readCsv } from './csv-parser';
+import { refusalMessage } from '../http/error-catalog';
 import { brazilWarnings, brlToCents, checkBalances, detectBrazilStatement } from './brazil-banks';
+import { reasonText } from './reason';
 
 // Entirely synthetic fixtures.
 const BB = [
@@ -30,6 +32,15 @@ const BRADESCO = [
 function run(content: string) {
   const s = detectBrazilStatement(readCsv(content))!;
   return { s, records: normalizeRows(s.rows, s.mapping, 'acc', 'BRL') };
+}
+
+function refusalSync(call: () => unknown): string {
+  try {
+    call();
+  } catch (e) {
+    return refusalMessage(e as { message: string; getResponse?: () => unknown });
+  }
+  throw new Error('expected a refusal');
 }
 
 describe('brazil-banks', () => {
@@ -72,7 +83,7 @@ describe('brazil-banks', () => {
     );
     const warnings = brazilWarnings(run(wrong).s, 'BRL');
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain('diferença 0,01');
+    expect(reasonText(warnings[0]!)).toContain('diferença 0,01');
   });
 
   it('validates Bradesco running balances and flags a missing movement', () => {
@@ -81,7 +92,7 @@ describe('brazil-banks', () => {
     // Without the first row there is a single balance: nothing to compare.
     expect(run(missing).s.balanceWarnings).toEqual([]);
     const wrong = BRADESCO.replace('4.000,00', '4.100,00');
-    expect(run(wrong).s.balanceWarnings[0]).toContain('diferença 100,00');
+    expect(reasonText(run(wrong).s.balanceWarnings[0]!)).toContain('diferença 100,00');
   });
 
   it('uses Bradesco opening-balance rows as anchors without importing them', () => {
@@ -154,7 +165,7 @@ describe('hostile Brazilian header', () => {
     const header = `Data;Lancamento;Detalhes;Documento;Valor;Tipo${';x'.repeat(100_000)}`;
     const records = readCsv(`${header}\n${'x\n'.repeat(500)}`);
     const started = Date.now();
-    expect(() => detectBrazilStatement(records)).toThrow(/máximo são 200 colunas/);
+    expect(refusalSync(() => detectBrazilStatement(records))).toMatch(/máximo são 200 colunas/);
     expect(Date.now() - started).toBeLessThan(2_000);
   });
 });

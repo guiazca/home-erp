@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError, NetworkError, type Account, type CardSummary } from '../lib/api';
 import { todayIso } from '../lib/format';
 import { amountRule, toApiDecimal } from '../lib/amount';
@@ -19,13 +20,14 @@ export function TransferForm({
   locale: string;
   onDone: () => void;
 }) {
+  const { t } = useTranslation('transfers');
   // O dinheiro não sai de um cartão alimentação; pode entrar (carregamento próprio).
   const sources = accounts.filter((a) => a.type !== 'MEAL_BENEFIT');
   const [fromAccountId, setFrom] = useState('');
   const [toAccountId, setTo] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayIso());
-  const [description, setDescription] = useState('Transferência');
+  const [description, setDescription] = useState(() => t('form.defaultDescription'));
   const [idempotencyKey] = useState(() => generateIdempotencyKey());
   const [errorStatus, setErrorStatus] = useState<'idle' | 'pending' | 'error' | 'uncertain'>('idle');
 
@@ -67,10 +69,7 @@ export function TransferForm({
   if (targetCard) {
     return (
       <div style={{ marginBottom: 'var(--space-5)' }}>
-        <p className="small muted">
-          Enviar dinheiro para um cartão é pagar o cartão: abate a dívida e a fatura. Se a conta de origem estiver noutra
-          moeda, transfira primeiro para uma conta na moeda do cartão.
-        </p>
+        <p className="small muted">{t('form.cardPaymentHint')}</p>
         <CardPaymentForm
           key={targetCard.id}
           card={targetCard}
@@ -85,12 +84,12 @@ export function TransferForm({
   }
 
   const dirty =
-    fromAccountId !== '' || toAccountId !== '' || amount !== '' || receivedAmount !== '' || description !== 'Transferência';
+    fromAccountId !== '' || toAccountId !== '' || amount !== '' || receivedAmount !== '' || description !== t('form.defaultDescription');
   return (
     <FormShell
-      title="Transferência entre contas"
+      title={t('form.title')}
       dirty={dirty}
-      hint="Uma transferência entre contas próprias não é receita nem despesa."
+      hint={t('form.hint')}
       onSubmit={() => {
         setErrorStatus('pending');
         mutation.mutate();
@@ -100,16 +99,16 @@ export function TransferForm({
         mutation.error instanceof ApiError
           ? { ...mutation.error.problem, status: mutation.error.status }
           : mutation.error instanceof NetworkError
-            ? { title: 'Erro de rede', detail: mutation.error.message, status: 0 }
+            ? { title: t('form.networkError'), detail: mutation.error.message, status: 0 }
             : null
       }
       status={errorStatus}
     >
       <div className="form-row">
         <div className="field">
-          <label htmlFor="t-from">De</label>
+          <label htmlFor="t-from">{t('form.from')}</label>
           <select id="t-from" value={fromAccountId} onChange={(e) => setFrom(e.target.value)} required>
-            <option value="">Escolher…</option>
+            <option value="">{t('form.choose')}</option>
             {sources.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name} ({a.currency})
@@ -118,9 +117,9 @@ export function TransferForm({
           </select>
         </div>
         <div className="field">
-          <label htmlFor="t-to">Para</label>
+          <label htmlFor="t-to">{t('form.to')}</label>
           <select id="t-to" value={toAccountId} onChange={(e) => setTo(e.target.value)} required>
-            <option value="">Escolher…</option>
+            <option value="">{t('form.choose')}</option>
             {accounts
               .filter((a) => a.id !== fromAccountId)
               .map((a) => (
@@ -129,10 +128,10 @@ export function TransferForm({
                 </option>
               ))}
             {cards.length > 0 && (
-              <optgroup label="Pagar cartão de crédito">
+              <optgroup label={t('form.cardGroup')}>
                 {cards.map((c) => (
                   <option key={c.id} value={`card:${c.id}`}>
-                    Cartão {c.name} ({c.currency})
+                    {t('form.cardOption', { name: c.name, currency: c.currency })}
                   </option>
                 ))}
               </optgroup>
@@ -140,7 +139,9 @@ export function TransferForm({
           </select>
         </div>
         <div className="field">
-          <label htmlFor="t-amount">Valor enviado {fromAccount ? `(${fromAccount.currency})` : ''}</label>
+          <label htmlFor="t-amount">
+            {t('form.amountSent')} {fromAccount ? `(${fromAccount.currency})` : ''}
+          </label>
           <DecimalInput
             id="t-amount"
             value={amount}
@@ -151,7 +152,7 @@ export function TransferForm({
         </div>
         {crossCurrency && (
           <div className="field">
-            <label htmlFor="t-received">Valor recebido ({toAccount?.currency})</label>
+            <label htmlFor="t-received">{t('form.amountReceived', { currency: toAccount?.currency })}</label>
             <DecimalInput
               id="t-received"
               value={receivedAmount}
@@ -162,11 +163,11 @@ export function TransferForm({
           </div>
         )}
         <div className="field">
-          <label htmlFor="t-date">Data</label>
+          <label htmlFor="t-date">{t('form.date')}</label>
           <input id="t-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </div>
         <div className="field">
-          <label htmlFor="t-desc">Descrição</label>
+          <label htmlFor="t-desc">{t('form.description')}</label>
           <input id="t-desc" value={description} onChange={(e) => setDescription(e.target.value)} required />
         </div>
       </div>

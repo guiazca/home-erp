@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { textOrCode } from './error-catalog';
 
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -33,9 +34,9 @@ export function sameOriginGuard(allowedOrigins: string[]) {
     if (!isForeignRequest(req.method, req.headers, allowedOrigins)) return next();
     res.status(403).type('application/problem+json').json({
       type: 'about:blank',
-      title: 'Forbidden',
+      title: textOrCode('PROBLEM_TITLE_FORBIDDEN'),
       status: 403,
-      detail: 'Pedido recusado: não vem do endereço do próprio ERP.',
+      detail: textOrCode('SAME_ORIGIN_REFUSED'),
     });
   };
 }

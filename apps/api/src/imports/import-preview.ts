@@ -6,6 +6,7 @@ import { formatIso } from "../shared/dates";
 import { toMoneyString } from "../shared/money";
 import { firstMatchingRule } from "../categorization/rule-matcher";
 import { suggestCardLine, type CardLineKind } from "./card-lines";
+import { reason, readStoredReason, type Reason } from "./reason";
 import {
   normalizeRows,
   toRows,
@@ -40,9 +41,9 @@ export interface PreviewRecord {
   description: string | null;
   externalId: string | null;
   verdict: DuplicateVerdict;
-  duplicateReason: string | null;
+  duplicateReason: Reason | null;
   duplicateOfId: string | null;
-  errors: string[];
+  errors: Reason[];
   suggestedCategoryId: string | null;
   suggestedCategoryName: string | null;
   /** Existing ledger movement proposed for "link" instead of "create". */
@@ -54,7 +55,7 @@ export interface PreviewRecord {
   recordedCardPayment: { linkTo: string } | null;
   /** Positive lines of a credit card: a person must say what each one is. */
   cardCredit: {
-    suggestion: { kind: CardLineKind; reason: string } | null;
+    suggestion: { kind: CardLineKind; reason: Reason } | null;
     /** A recorded payment this line can be linked to. A suggestion: never applied alone. */
     existingPayment: LinkCandidate | null;
   } | null;
@@ -123,7 +124,7 @@ export async function buildPreview(
     const source = normalized.find((n) => n.lineNumber === record.lineNumber);
     const judgement = judge(record.id);
     let verdict: DuplicateVerdict = "NEW";
-    let reason: string | null = judgement.identifierWarning;
+    let why: Reason | null = judgement.identifierWarning;
     let duplicateOfId: string | null = null;
     const wanted = (list: Wanted, candidates: LedgerCandidate[]) => {
       if (candidates.length > 0) {
@@ -139,11 +140,11 @@ export async function buildPreview(
     // 1. A mesma regra da confirmação: contagem de linhas iguais e identificador.
     if (judgement.duplicate) {
       verdict = "EXACT";
-      reason = judgement.duplicate.reason;
+      why = judgement.duplicate.reason;
       duplicateOfId = judgement.duplicate.of;
     } else if (judgement.doubt) {
       verdict = "PROBABLE";
-      reason = judgement.doubt.reason;
+      why = judgement.doubt.reason;
       duplicateOfId = judgement.doubt.of;
     }
 
@@ -198,8 +199,7 @@ export async function buildPreview(
         );
         if (verdict === "NEW") {
           verdict = "PROBABLE";
-          reason =
-            "Existe um movimento do mesmo valor nesta conta em ±3 dias.";
+          why = reason("IMPORT_REASON_SAME_AMOUNT_NEARBY");
         }
       }
     }
@@ -264,7 +264,7 @@ export async function buildPreview(
       description: record.parsedDescription,
       externalId: record.externalId,
       verdict,
-      duplicateReason: reason,
+      duplicateReason: why,
       duplicateOfId,
       errors: source?.errors ?? [],
       suggestedCategoryId,
@@ -350,9 +350,9 @@ export async function getPreview(
       account: { select: { id: true, name: true, currency: true } },
     },
   });
-  if (!batch) throw new NotFoundException({ message: "Importação não encontrada.", messageCode: 'IMPORT_NOT_FOUND' });
+  if (!batch) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
   if (!batch.accountId)
-    throw new BadRequestException({ message: "Importação sem conta associada.", messageCode: 'IMPORT_NO_ACCOUNT' });
+    throw new BadRequestException({ messageCode: 'IMPORT_NO_ACCOUNT' });
 
   const records = await ports.prisma.importedRecord.findMany({
     where: { batchId },
@@ -469,7 +469,7 @@ export async function destinations(
         {
           imported: r.isImported,
           transaction,
-          refusal: refused ? { kind: refused, reason: r.refusalReason } : null,
+          refusal: refused ? { kind: refused, reason: readStoredReason(r.refusalReason) } : null,
         },
       ];
     }),
@@ -490,8 +490,8 @@ export async function rereadErrors(
     columnMapping: Prisma.JsonValue;
   },
   accountCurrency: string,
-): Promise<Map<number, string[]>> {
-  const none = new Map<number, string[]>();
+): Promise<Map<number, Reason[]>> {
+  const none = new Map<number, Reason[]>();
   if (!batch.fileId) return none;
   const file = await ports.prisma.fileObject.findFirst({
     where: { id: batch.fileId, householdId },

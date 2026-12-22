@@ -17,6 +17,14 @@
       "closedDescription": "Ninguém consegue criar uma conta nova pela API nem pelo ecrã de entrada. Os utilizadores existentes continuam a entrar normalmente.",
       "notInstanceAdmin": "Só o administrador da instância (o primeiro utilizador) pode alterar isto."
     },
+    "installationLanguage": {
+      "label": "Idioma da instalação",
+      "hint": "Vale para todos os membros desta instalação.",
+      "warning": "A troca aplica-se aos pedidos seguintes. Os textos já gravados (notas, títulos de alertas, motivos de anulação) não mudam: continuam no idioma em que foram escritos. Recarregue a página para ver tudo no novo idioma.",
+      "submit": "Guardar idioma",
+      "pending": "A guardar…",
+      "saved": "Idioma guardado."
+    },
     "instanceNote": "O administrador da instância é distinto do papel de proprietário de um agregado: gere o que afeta toda a instalação (backups, registo e convites). Para acrescentar alguém à sua casa sem reabrir o registo a todos, crie um convite em «Família»."
   }
 }
