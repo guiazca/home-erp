@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, useLocation } from 'react-router-dom';
 
@@ -11,19 +11,33 @@ export interface NavGroup {
 export function NavMenu({ groups }: { groups: NavGroup[] }) {
   const { t } = useTranslation('common');
   const [open, setOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const { pathname } = useLocation();
   useEffect(() => setOpen(false), [pathname]);
 
   return (
     <>
-      <button type="button" className="secondary nav-toggle" aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>
+      <button
+        ref={toggleRef}
+        type="button"
+        className="secondary nav-toggle"
+        aria-expanded={open}
+        aria-controls="main-nav"
+        onClick={() => setOpen(!open)}
+      >
         {t('menu')}
       </button>
       <nav
         id="main-nav"
         className={`nav ${open ? 'nav--open' : ''}`}
         aria-label={t('mainNav')}
-        onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+        onKeyDown={(e) => {
+          // On narrow screens the nav is hidden once closed: focus must go back to the toggle or it is lost.
+          if (e.key === 'Escape' && open) {
+            setOpen(false);
+            toggleRef.current?.focus();
+          }
+        }}
       >
         {groups.map((group) => (
           <div className="nav__group" key={group.title}>
