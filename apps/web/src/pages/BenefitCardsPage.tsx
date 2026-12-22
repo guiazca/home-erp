@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type Account, type Category, type Me } from '../lib/api';
@@ -17,7 +17,7 @@ import { KIND_LABELS, formatDate, formatMoney, isNegative, todayIso } from '../l
 import { StatusBadge } from '../lib/StatusBadge';
 import { BenefitImport } from './BenefitImport';
 import { BenefitReport } from './BenefitReport';
-import { Button, ConfirmDialog, DecimalInput, ErrorAlert, StaleDataAlert, UnsavedChangesGuard, useIsDirty } from '../ui';
+import { Button, ConfirmDialog, DecimalInput, ErrorAlert, StaleDataAlert, UnsavedChangesGuard, useFocusOnOpen, useIsDirty } from '../ui';
 import { canWrite } from '../lib/permissions';
 
 /**
@@ -70,6 +70,9 @@ function Form({
   children: ReactNode;
 }) {
   const { t } = useTranslation('benefits');
+  // Every card form is opened from a button of the page: the focus moves to its title, and back on close.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFocusOnOpen(heading);
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
@@ -81,7 +84,9 @@ function Form({
           onSubmit();
         }}
       >
-        <h2>{title}</h2>
+        <h2 ref={heading} tabIndex={-1}>
+          {title}
+        </h2>
         {hint && (
           <p className="small muted" style={{ marginTop: 0 }}>
             {hint}
