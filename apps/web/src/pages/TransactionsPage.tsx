@@ -86,8 +86,10 @@ export function TransactionsPage({ me }: { me: Me }) {
     onSuccess: (r) => {
       setCategoryError(null);
       setProposal(r.proposal);
+      // A new category moves the spend between budget lines.
       void queryClient.invalidateQueries({ queryKey: ['transactions'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['budget'] });
     },
     onError: (e) => setCategoryError(e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : t('errors.categoryChange')),
   });
@@ -118,6 +120,8 @@ export function TransactionsPage({ me }: { me: Me }) {
     void queryClient.invalidateQueries({ queryKey: ['accounts'] });
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     void queryClient.invalidateQueries({ queryKey: ['cards'] });
+    // Budget spend is read from postings: any created or cancelled movement changes it.
+    void queryClient.invalidateQueries({ queryKey: ['budget'] });
     setMode(null);
   };
 
@@ -284,14 +288,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                     <td className="muted" data-label={t('table.date')}>{formatDate(tx.date, locale)}</td>
                     <td className="cell-text" data-label={t('table.description')}>
                       {tx.description}
-                      {tx.installment && (
-                        <>
-                          {' '}
-                          <Badge tone="info">
-                            {tx.installment.sequence}/{tx.installment.total}
-                          </Badge>
-                        </>
-                      )}
+                      {/* The «(n/m)» number is already in the description: no second badge (QA 1.2, D3). */}
                       {tx.merchant && <div className="small muted">{tx.merchant}</div>}
                     </td>
                     <td data-label={t('table.category')} className={tx.kind === 'EXPENSE' || tx.kind === 'INCOME' ? '' : 'muted'}>

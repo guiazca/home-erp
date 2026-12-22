@@ -27,7 +27,7 @@ export function BillSettlement({ billId, locale, writable }: { billId: string; l
   const refresh = () => {
     setTyped(null);
     // 'bill-list' shows the settlement state on each row (UtilitiesPage), so it must be refreshed too.
-    for (const key of ['bill-settlement', 'contract-audit', 'bill-history', 'bill-list', 'calendar', 'inbox', 'inbox-counts']) {
+    for (const key of ['bill-settlement', 'contract-audit', 'bill-history', 'bill-list', 'calendar', 'inbox', 'inbox-counts', 'budget']) {
       void queryClient.invalidateQueries({ queryKey: [key] });
     }
   };

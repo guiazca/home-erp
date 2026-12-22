@@ -373,37 +373,37 @@
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 445,
+    "line": 448,
     "text": "Data lançamento",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 473,
+    "line": 476,
     "text": "Data lançamento",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 474,
+    "line": 477,
     "text": "Descrição",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 488,
+    "line": 491,
     "text": "débito",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 491,
+    "line": 494,
     "text": "saída",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 493,
+    "line": 496,
     "text": "crédito",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },

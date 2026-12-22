@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { TextField } from '../fields/TextField';
 import { Button } from '../primitives/Button';
 
+const MIN_REASON = 3;
+
 /**
  * Modal confirmation on the native <dialog>: focus is trapped and Escape
  * cancels. With `reasonLabel` the user must write why before confirming.
@@ -31,6 +33,8 @@ export function ConfirmDialog({
   const { t } = useTranslation('common');
   const titleId = useId();
   const [reason, setReason] = useState('');
+  // A required reason needs three characters: until then confirm stays off, and says why.
+  const reasonShort = reasonLabel !== undefined && reason.trim().length < MIN_REASON;
 
   useEffect(() => {
     const dialog = ref.current;
@@ -60,9 +64,19 @@ export function ConfirmDialog({
       >
         <h2 id={titleId}>{title}</h2>
         {children}
-        {reasonLabel && <TextField label={reasonLabel} value={reason} onChange={setReason} required minLength={3} maxLength={500} />}
+        {reasonLabel && (
+          <TextField
+            label={reasonLabel}
+            value={reason}
+            onChange={setReason}
+            required
+            minLength={MIN_REASON}
+            maxLength={500}
+            error={reasonShort && reason.trim() !== '' ? t('reasonTooShort') : undefined}
+          />
+        )}
         <div className="row">
-          <Button type="submit" variant={danger ? 'danger' : 'primary'} busy={busy} busyLabel={t('confirming')}>
+          <Button type="submit" variant={danger ? 'danger' : 'primary'} busy={busy} disabled={reasonShort} busyLabel={t('confirming')}>
             {confirmLabel}
           </Button>
           <Button variant="secondary" onClick={onCancel}>

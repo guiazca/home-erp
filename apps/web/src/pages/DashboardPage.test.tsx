@@ -85,4 +85,32 @@ describe('DashboardPage', () => {
       ['Paga', 'badge badge--positive'],
     ]);
   });
+  // Regression (QA 1.2, D2): «Em aberto» showed the whole card debt next to one statement.
+  it('shows the open part of the statement in «Em aberto» and the whole card debt with its own label', async () => {
+    const card: DashboardSummary['cards'][number] = {
+      id: 'c1',
+      name: 'Visa Ficticio',
+      currency: 'EUR',
+      creditLimit: null,
+      owed: '820.00',
+      overdue: '0.00',
+      overdueCount: 0,
+      currentStatement: {
+        id: 's1',
+        closingDate: '2026-12-10',
+        dueDate: '2027-01-05',
+        total: '520.000000',
+        outstanding: '420.000000',
+        creditApplied: '0.000000',
+        status: 'PARTIALLY_PAID',
+      },
+    };
+    mockApi({ 'GET /dashboard/summary': { body: { ...summary, cards: [card] } } });
+    renderWithClient(<DashboardPage me={ME} />);
+
+    const row = (await screen.findByText('Visa Ficticio')).closest('tr')!;
+    const outstanding = row.querySelectorAll('td')[4]!;
+    expect(outstanding.firstChild?.textContent).toMatch(/^420,00/);
+    expect(outstanding.textContent).toContain('Dívida total: 820,00');
+  });
 });
