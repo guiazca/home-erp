@@ -249,6 +249,8 @@ export function ImportPage({ me }: { me: Me }) {
 
   /** Sends the analysis of what is on screen, for whichever step is showing. */
   const submitAnalysis = (): void => {
+    // The account is required: nothing is sent without it (QA 1.2, D7).
+    if (!accountId) return;
     analyse.mutate({ startedIn: attempt.current, request: analyseRequest() });
   };
 
@@ -360,6 +362,7 @@ export function ImportPage({ me }: { me: Me }) {
       void queryClient.invalidateQueries({ queryKey: ["transactions"] });
       void queryClient.invalidateQueries({ queryKey: ["accounts"] });
       void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      void queryClient.invalidateQueries({ queryKey: ["budget"] });
       void queryClient.invalidateQueries({ queryKey: ["imports"] });
       reset();
     },
@@ -646,6 +649,7 @@ export function ImportPage({ me }: { me: Me }) {
           onAmountModeChange={setAmountMode}
           encoding={original?.encoding}
           pending={analyse.isPending}
+          accountMissing={accountId ? null : t("page.accountRequired")}
           onSubmit={submitAnalysis}
         />
       )}
