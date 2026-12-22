@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorAlert } from '../feedback/messages';
 import { Button } from '../primitives/Button';
@@ -15,6 +15,7 @@ export function FormCard({
   onCancel,
   actions,
   dirty = false,
+  focusOnMount = false,
   children,
 }: {
   title: string;
@@ -31,9 +32,15 @@ export function FormCard({
   dirty?: boolean;
   /** Extra actions after the submit and cancel buttons, for example a secondary action of the form. */
   actions?: ReactNode;
+  /** Opened by the person from a trigger: the focus moves to the title, so the keyboard follows the form. */
+  focusOnMount?: boolean;
 }) {
   const { t } = useTranslation('common');
   const titleId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focusOnMount) heading.current?.focus();
+  }, [focusOnMount]);
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
@@ -46,7 +53,9 @@ export function FormCard({
           if (!pending) onSubmit();
         }}
       >
-        <h2 id={titleId}>{title}</h2>
+        <h2 id={titleId} ref={heading} tabIndex={focusOnMount ? -1 : undefined}>
+          {title}
+        </h2>
         {hint && <p className="small muted form-card__hint">{hint}</p>}
         <ErrorAlert error={error} inlineFields={inlineFields} />
         {children}
