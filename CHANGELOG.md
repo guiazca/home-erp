@@ -8,6 +8,8 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+## [1.2.0] — 2026-12-22
+
 ### Alterado
 
 - **Backups `meta=2` passam a cobrir o `INFO.txt`** (RV-04): o manifesto `SHA256SUMS` lista o `INFO.txt`, que traz `originals_damaged`. A verificação recusa um conjunto `meta=2` cujo manifesto não o cubra. **Atenção:** conjuntos criados antes desta versão não passam a verificação e não se restauram. Antes de atualizar uma instalação, fazer um backup novo com a versão atual ([procedimento](docs/operations/09-backup-e-restauracao.md#instalação--atualização-onpromise)).
