@@ -1,5 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
+import { loginAs } from './auth.helper';
+import { createAccount, findCategoryId, recordExpense, recordIncome } from './seed.helper';
 
 // Screen test: Relatório anual (AnnualReportPage).
 // Starts from an empty development database. The first user is created through
@@ -80,4 +82,53 @@ test('uma falha ao carregar é dita, não mostra um ecrã vazio', async ({ page 
   await page.goto('/relatorio-anual');
   await expect(page.getByRole('alert')).toHaveText('Não foi possível carregar o relatório.');
   await expect(page.getByText('Sem movimentos neste ano.', { exact: true })).toHaveCount(0);
+  await page.unroute('**/api/v1/reports/annual*');
+});
+
+test('com movimentos no ano, mostra os totais da moeda, doze meses e o resumo na moeda base', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  const accountId = await createAccount(page, 'Conta do relatório anual sintética');
+  const salary = await findCategoryId(page, 'Salário');
+  const groceries = await findCategoryId(page, 'Supermercado');
+  await recordIncome(page, { accountId, categoryId: salary, amount: '500.00', description: 'Receita sintética anual' });
+  await recordExpense(page, { accountId, categoryId: groceries, amount: '120.00', description: 'Despesa sintética anual' });
+
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/reports/annual') && r.ok()), page.goto('/relatorio-anual')]);
+  const eur = page.locator('section.card').filter({ has: page.getByRole('heading', { level: 2, name: 'EUR', exact: true }) });
+  await expect(eur.locator('.stat__value').first()).toContainText(/500,00\s*€/);
+  // One row per month of the year, plus the header.
+  await expect(eur.locator('tbody tr')).toHaveCount(12);
+
+  const base = page.locator('section.card').filter({ has: page.getByRole('heading', { level: 2, name: /^Resumo na moeda base/ }) });
+  await expect(base.locator('.stat__value').first()).toContainText(/500,00\s*€/);
+  await expect(base.locator('.stat__value').nth(3)).toContainText(/120,00\s*€/);
+});
+
+test('um ano fora de 2000 a 2100 não pede o relatório; o CSV descarrega o ano escolhido', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await page.goto('/relatorio-anual');
+  const year = page.getByLabel('Ano');
+  const csv = page.getByRole('link', { name: 'Descarregar CSV do ano' });
+  await expect(year).toBeVisible();
+
+  const requested: string[] = [];
+  await page.route('**/api/v1/reports/annual*', (route) => {
+    requested.push(route.request().url());
+    return route.continue();
+  });
+  await year.fill('1999');
+  await year.fill('');
+  await year.fill('20');
+  await expect(csv).toHaveAttribute('href', `/api/v1/reports/export/annual?year=${new Date().getFullYear()}`);
+  expect(requested).toHaveLength(0);
+
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/reports/annual?year=2020') && r.ok()),
+    year.fill('2020'),
+  ]);
+  await expect(csv).toHaveAttribute('href', '/api/v1/reports/export/annual?year=2020');
+  const download = page.waitForEvent('download');
+  await csv.click();
+  expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+  await page.unroute('**/api/v1/reports/annual*');
 });

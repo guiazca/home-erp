@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
@@ -143,6 +144,11 @@ test.describe('fornecedores', () => {
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Descartar alterações' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+
+    // The draft is gone: the provider form opens again empty.
+    await goToScreen(page, 'Contratos');
+    await openProviders(page);
+    await expect(page.getByLabel('Nome do novo fornecedor')).toHaveValue('');
   });
 });
 

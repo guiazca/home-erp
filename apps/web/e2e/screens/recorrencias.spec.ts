@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
@@ -170,9 +171,10 @@ test('descartar uma cobrança pede o motivo e ela sai dos vencimentos, com o mot
   await upcomingRow.getByRole('button', { name: /^Descartar a cobrança Renda sintética/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Descartar esta cobrança?' });
   await expect(dialog).toContainText('Deixa de ser esperada ou de aparecer em falta.');
-  // A reason of two letters is refused by the browser.
+  // A reason of two letters keeps the button disabled and says why; nothing is sent.
   await dialog.getByLabel('Motivo (pelo menos 3 caracteres)', { exact: true }).fill('ab');
-  await dialog.getByRole('button', { name: 'Descartar cobrança', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Descartar cobrança', exact: true })).toBeDisabled();
+  await expect(dialog.getByText('O motivo tem de ter pelo menos 3 caracteres.', { exact: true })).toBeVisible();
   await expect(dialog).toBeVisible();
 
   await dialog.getByLabel('Motivo (pelo menos 3 caracteres)', { exact: true }).fill('Não se repete este mês');

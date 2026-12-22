@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
@@ -50,7 +51,7 @@ async function seedBill(page: Page, providerId: string, totalAmount: string): Pr
       currency: 'EUR',
     },
   });
-  expect(response.ok()).toBeTruthy();
+  expect(response.ok(), await response.text()).toBeTruthy();
 }
 
 test('o utilizador cria um fornecedor e vê as suas faturas vazias', async ({ page }) => {
@@ -116,6 +117,11 @@ test.describe('fornecedor', () => {
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Descartar alterações' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+
+    // The draft is gone: opening the form again shows an empty name.
+    await goToScreen(page, 'Contas de serviços');
+    await page.getByRole('button', { name: 'Novo fornecedor', exact: true }).click();
+    await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('');
   });
 });
 
@@ -142,7 +148,7 @@ test.describe('faturas', () => {
     await expect(page.getByRole('row').filter({ hasText: /87,40/ }).first()).toBeVisible();
   });
 
-  test('sem total, a fatura não é enviada', async ({ page }) => {
+  test('sem total, a fatura não é enviada e o formulário fica aberto com as datas', async ({ page }) => {
     await loginAs(page, ACCOUNT);
     await goToScreen(page, 'Contas de serviços');
     await page.getByRole('button', { name: 'Registar fatura', exact: true }).click();
@@ -150,9 +156,21 @@ test.describe('faturas', () => {
     await page.getByLabel('Fim do período', { exact: true }).fill('2024-05-31');
     await page.getByLabel('Data de emissão', { exact: true }).fill('2024-06-05');
     await page.getByLabel('Vencimento', { exact: true }).fill('2024-06-20');
+
+    // Count the requests that would create a bill: a missing total must send none of them.
+    const billPosts: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().endsWith('/api/v1/bills') && request.method() === 'POST') billPosts.push(request.url());
+    });
     await page.getByRole('button', { name: 'Registar fatura', exact: true }).last().click();
+    await page.waitForLoadState('networkidle');
+
+    expect(billPosts).toHaveLength(0);
     await expect(page.getByRole('heading', { level: 2, name: /Registar fatura —/ })).toBeVisible();
-    await expect(page.getByRole('row').filter({ hasText: /2024-05|01\/05\/2024|maio/ })).toHaveCount(0);
+    // The total is the field that stays empty; the dates the user typed are still there.
+    await expect(page.getByLabel('Total', { exact: true })).toHaveValue('');
+    await expect(page.getByLabel('Início do período', { exact: true })).toHaveValue('2024-05-01');
+    await expect(page.getByLabel('Vencimento', { exact: true })).toHaveValue('2024-06-20');
   });
 
   test('a lista de faturas mostra o total de cada fatura', async ({ page }) => {

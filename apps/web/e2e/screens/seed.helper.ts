@@ -37,7 +37,7 @@ export async function recordExpense(
   const response = await page.request.post('/api/v1/transactions/expense', {
     data: { ...options, currency: 'EUR', date: TODAY },
   });
-  expect(response.ok()).toBeTruthy();
+  expect(response.ok(), `recordExpense: ${response.status()} ${await response.text()}`).toBeTruthy();
 }
 
 /** Records an income today into an account. */
