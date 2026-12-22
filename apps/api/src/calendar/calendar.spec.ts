@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { occurrences } from './occurrences';
-import { deadlineAlerts, noticeDeadline, paymentStatus, totalsByCurrency, withTerminalStatusFlags, type CalendarEvent } from './events';
+import {
+  deadlineAlerts,
+  noticeDeadline,
+  paymentStatus,
+  projectionRows,
+  totalsByCurrency,
+  withTerminalStatusFlags,
+  type CalendarEvent,
+} from './events';
 import { formatIso, parseIso } from '../shared/dates';
 
 const d = parseIso;
@@ -228,5 +236,53 @@ describe('deadlineAlerts', () => {
     expect(deadlineAlerts([base({ date: '2027-01-02' })], '2026-12-31', 2)).toHaveLength(1);
     expect(deadlineAlerts([base({ date: '2027-01-03' })], '2026-12-31', 2)).toHaveLength(0);
     expect(deadlineAlerts([base({ date: '2027-01-02' })], '2026-12-31', 2)[0]?.daysLeft).toBe(2);
+  });
+});
+
+describe('projection rows (issue #2)', () => {
+  const line = (extra: Partial<CalendarEvent>): CalendarEvent => ({
+    id: 'p',
+    source: 'RECURRING',
+    date: '2026-11-05',
+    title: 'Sintetico',
+    detail: null,
+    status: 'CONFIRMED',
+    direction: 'OUT',
+    amount: '10.00',
+    outstanding: '10.00',
+    currency: 'EUR',
+    countsInTotal: true,
+    personId: null,
+    accountId: null,
+    categoryId: null,
+    contractId: null,
+    link: '/recorrencias',
+    ...extra,
+  });
+
+  it('keeps each category and contract on its own row, and never mixes currencies', () => {
+    const rows = projectionRows([
+      line({ id: 'a', categoryId: 'cat-1', contractId: 'ctr-1' }),
+      line({ id: 'b', categoryId: 'cat-1', contractId: 'ctr-1', amount: '5.00', outstanding: '5.00' }),
+      line({ id: 'c', categoryId: 'cat-2', contractId: null }),
+      line({ id: 'd', currency: 'BRL', categoryId: 'cat-1', contractId: 'ctr-1', amount: '99.00', outstanding: '99.00' }),
+    ]);
+
+    expect(rows).toHaveLength(3);
+    const eurCat1 = rows.find((r) => r.currency === 'EUR' && r.categoryId === 'cat-1');
+    expect(eurCat1).toMatchObject({ contractId: 'ctr-1', planned: '15.000000', committed: '15.000000', realized: '0.000000' });
+    expect(rows.find((r) => r.categoryId === 'cat-2')).toMatchObject({ contractId: null, planned: '10.000000' });
+    expect(rows.find((r) => r.currency === 'BRL')).toMatchObject({ planned: '99.000000' });
+  });
+
+  it('counts a still-to-pay line without a figure, and never invents a zero for it', () => {
+    const [row] = projectionRows([line({ outstanding: null, amount: null, status: 'FORECAST' })]);
+    expect(row).toMatchObject({ withoutAmount: 1, forecastCount: 1, committed: '0.000000', planned: '0.000000' });
+  });
+
+  it('leaves out information lines, cancelled lines and lines that do not count in the total', () => {
+    expect(
+      projectionRows([line({ status: 'INFO' }), line({ status: 'CANCELLED' }), line({ countsInTotal: false }), line({ direction: 'IN' })]),
+    ).toEqual([]);
   });
 });

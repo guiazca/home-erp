@@ -21,7 +21,7 @@ const EXPECTED_BY_EXTENSION: Record<string, Exclude<DetectedFormat, 'binary'>> =
 
 export type FormatRefusal = {
   ok: false;
-  code: 'IMPORT_FORMAT_UNRECOGNISED' | 'IMPORT_FORMAT_MISMATCH' | 'IMPORT_PDF_NOT_SUPPORTED';
+  code: 'IMPORT_FORMAT_UNRECOGNISED' | 'IMPORT_FORMAT_MISMATCH';
   params?: Record<string, string>;
 };
 
@@ -50,7 +50,7 @@ function extensionOf(filename: string): string | null {
 
 /**
  * Decides whether an upload may enter the importer, from its content first.
- * PDF is recognised but refused until a text extractor is approved (issue #282).
+ * A PDF is accepted here; its text is read later, and refused there if it has none.
  */
 export function checkStatementFile(filename: string, bytes: Buffer): FormatCheck {
   const detected = detectStatementFormat(bytes);
@@ -68,6 +68,5 @@ export function checkStatementFile(filename: string, bytes: Buffer): FormatCheck
     };
   }
 
-  if (detected === 'pdf') return { ok: false, code: 'IMPORT_PDF_NOT_SUPPORTED' };
   return { ok: true, format: detected };
 }
