@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
+import { viewerPage } from './viewer.helper';
 
 // Screen test: Contas (AccountsPage).
 // Starts from an empty development database. The first user is created through
@@ -16,6 +17,12 @@ const ACCOUNT = {
   household: 'Agregado sintético',
   email: 'contas.teste@example.com',
   password: 'palavra-passe-de-teste-123',
+};
+
+const VIEWER = {
+  email: 'leitor.contas.teste@example.com',
+  password: 'palavra-passe-leitor-123',
+  displayName: 'Leitor sintético',
 };
 
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -318,21 +325,29 @@ test('com movimento futuro, a linha mostra o saldo previsto', async ({ page }) =
   await expect(rowOf(page, 'Conta com movimento futuro')).toContainText('previsto');
 });
 
-test('quem só pode ler não vê ações de criar, editar nem arquivar', async ({ page }) => {
-  // UI-only check: the server still refuses writes (ADR-0020). Only the readOnly flag of the real /auth/me answer changes.
+test('um leitor vê as contas, não vê ações de escrita e o servidor recusa criar uma conta', async ({ page, browser }) => {
+  // The owner already exists: earlier tests of this file registered it in the same database.
   await loginAs(page, ACCOUNT);
-  await seedAccount(page, { name: 'Conta só de leitura' });
-  await page.route('**/api/v1/auth/me', async (route) => {
-    const response = await route.fetch();
-    const me = await response.json();
-    await route.fulfill({ response, json: { ...me, readOnly: true } });
+  await seedAccount(page, { name: 'Conta visível ao leitor' });
+
+  // A real VIEWER member, logged in from a second browser context.
+  const viewer = await viewerPage(page, browser, VIEWER);
+
+  await goToScreen(viewer, 'Contas');
+  await expect(viewer.getByRole('heading', { level: 1, name: 'Contas' })).toBeVisible();
+  await expect(rowOf(viewer, 'Conta visível ao leitor')).toBeVisible();
+  await expect(viewer.getByRole('button', { name: 'Nova conta', exact: true })).toHaveCount(0);
+  await expect(rowOf(viewer, 'Conta visível ao leitor').getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
+  await expect(rowOf(viewer, 'Conta visível ao leitor').getByRole('button', { name: 'Arquivar', exact: true })).toHaveCount(0);
+
+  // The server decides, not the screen: the same write from the viewer's session is refused.
+  const refused = await viewer.request.post('/api/v1/accounts', {
+    data: { name: 'Conta do leitor', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
-  // A full load asks for /auth/me again; the app would otherwise keep the answer it already has.
-  await page.goto('/');
-  await goToScreen(page, 'Contas');
-  await expect(page.getByRole('heading', { level: 1, name: 'Contas' })).toBeVisible();
-  await expect(rowOf(page, 'Conta só de leitura')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Nova conta', exact: true })).toHaveCount(0);
-  await expect(rowOf(page, 'Conta só de leitura').getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
-  await expect(rowOf(page, 'Conta só de leitura').getByRole('button', { name: 'Arquivar', exact: true })).toHaveCount(0);
+  expect(refused.status()).toBe(403);
+
+  // And the owner's list shows nothing was created.
+  const accounts = await page.request.get('/api/v1/accounts');
+  const names = ((await accounts.json()) as { name: string }[]).map((a) => a.name);
+  expect(names).not.toContain('Conta do leitor');
 });
