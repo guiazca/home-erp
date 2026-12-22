@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
-import { loginAs } from './auth.helper';
+import { loginAs, registerAccount } from './auth.helper';
+import { goToScreen } from './navigation.helper';
 
 // Screen test: Atenção (InboxPage, /atencao).
 // Starts from an empty development database. The first user is created through
@@ -21,24 +22,40 @@ test.beforeAll(() => {
 });
 
 test('sem itens, a Atenção diz que nada precisa de atenção e tem o botão de verificação', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
-  await page.getByLabel('O seu nome').fill(ACCOUNT.name);
-  await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
-    page.getByRole('button', { name: 'Criar conta' }).click(),
-  ]);
+  await registerAccount(page, ACCOUNT);
 
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/inbox') && r.ok()), page.goto('/atencao')]);
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/inbox') && r.ok()), goToScreen(page, 'Precisa de atenção')]);
   await expect(page.getByRole('heading', { level: 1, name: 'Precisa de atenção' })).toBeVisible();
   await expect(page.getByText('O que o sistema encontrou e ainda não foi resolvido.', { exact: true })).toBeVisible();
   await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Quando o sistema encontrar uma divergência', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Verificar agora', exact: true })).toBeVisible();
+});
+
+test('«Verificar agora» corre as verificações e a lista continua vazia se nada for encontrado', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await goToScreen(page, 'Precisa de atenção');
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/inbox/run-checks') && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('button', { name: 'Verificar agora', exact: true }).click(),
+  ]);
+  await expect(page.getByRole('button', { name: 'Verificar agora', exact: true })).toBeVisible();
+  await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();
+});
+
+test('a verificação que falha não apaga a lista nem mostra sucesso', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await page.route('**/api/v1/inbox/run-checks', (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ title: 'Erro', status: 500, detail: 'Falha fictícia na verificação.' }),
+    }),
+  );
+  await goToScreen(page, 'Precisa de atenção');
+  await page.getByRole('button', { name: 'Verificar agora', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Precisa de atenção' })).toBeVisible();
+  await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();
 });
 
 test('uma falha ao carregar a fila é dita, não mostra um ecrã vazio', async ({ page }) => {
@@ -54,3 +71,37 @@ test('uma falha ao carregar a fila é dita, não mostra um ecrã vazio', async (
   await expect(page.getByRole('alert')).toContainText('Falha fictícia do servidor.');
   await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toHaveCount(0);
 });
+
+test('uma falha nos prazos a cumprir é dita na secção, sem esconder a fila', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await page.route('**/api/v1/calendar/alerts*', (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ title: 'Erro', status: 500, detail: 'Falha fictícia nos prazos.' }),
+    }),
+  );
+  await goToScreen(page, 'Precisa de atenção');
+  await expect(page.getByText('Não foi possível carregar os prazos a cumprir.', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();
+});
+
+test('quem só pode ler não vê o botão «Verificar agora»', async ({ page }) => {
+  // UI-only check: the server still refuses writes (ADR-0020). Only the readOnly flag of the real /auth/me answer changes.
+  await loginAs(page, ACCOUNT);
+  await page.route('**/api/v1/auth/me', async (route) => {
+    const response = await route.fetch();
+    const me = await response.json();
+    await route.fulfill({ response, json: { ...me, readOnly: true } });
+  });
+  // A full load asks for /auth/me again; the app would otherwise keep the answer it already has.
+  await page.goto('/');
+  await goToScreen(page, 'Precisa de atenção');
+  await expect(page.getByRole('heading', { level: 1, name: 'Precisa de atenção' })).toBeVisible();
+  await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Verificar agora', exact: true })).toHaveCount(0);
+});
+
+// Not covered here: the item actions («Resolvido», «Adiar 7 dias», «Ignorar», the reason form of a
+// discrepancy and «Ver evidência») and the deadline list. They need an inbox item, which only the
+// server's checks create from real data; the screen tests cannot seed one through the API yet.

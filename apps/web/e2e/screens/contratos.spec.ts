@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
-import { loginAs } from './auth.helper';
+import { loginAs, registerAccount } from './auth.helper';
+import { goToScreen } from './navigation.helper';
 
 // Screen test: Contratos (ContractsPage).
 // Starts from an empty development database. The first user is created through
@@ -22,23 +23,27 @@ test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
 
-test('o utilizador cria um fornecedor e vê o aviso para criar contrato', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await page.getByLabel('O seu nome').fill(ACCOUNT.name);
-  await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
-    page.getByRole('button', { name: 'Criar conta' }).click(),
-  ]);
+/** Creates a provider through the API the screen uses; the starting state only. */
+async function seedProvider(page: Page, name: string): Promise<string> {
+  const response = await page.request.post('/api/v1/providers', { data: { name } });
+  expect(response.ok()).toBeTruthy();
+  return ((await response.json()) as { id: string }).id;
+}
 
-  await page.goto('/contratos');
+/** The providers panel opens from its own button; the panel is open on an empty household. */
+async function openProviders(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Fornecedores', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Fornecedores' })).toBeVisible();
+}
+
+test('o utilizador cria um fornecedor e vê o aviso para criar contrato', async ({ page }) => {
+  await registerAccount(page, ACCOUNT);
+
+  await goToScreen(page, 'Contratos');
   await expect(page.getByRole('heading', { level: 1, name: 'Contratos' })).toBeVisible();
   // With no provider yet, the provider panel is open and the empty state asks for one first.
   await expect(page.getByText('Crie primeiro um fornecedor.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Novo contrato', exact: true })).toBeDisabled();
 
   await page.getByLabel('Nome do novo fornecedor').fill(PROVIDER);
   await Promise.all([
@@ -47,6 +52,7 @@ test('o utilizador cria um fornecedor e vê o aviso para criar contrato', async 
   ]);
   await expect(page.getByText(PROVIDER, { exact: false }).first()).toBeVisible();
   await expect(page.getByText('0 contrato(s) · 0 fatura(s)', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Novo contrato', exact: true })).toBeEnabled();
 });
 
 test('uma falha ao carregar os contratos é dita, não mostra um ecrã vazio', async ({ page }) => {
@@ -61,4 +67,101 @@ test('uma falha ao carregar os contratos é dita, não mostra um ecrã vazio', a
   await page.goto('/contratos');
   await expect(page.getByText('Falha fictícia do servidor.', { exact: true })).toBeVisible();
   await expect(page.getByText('Ainda não há contratos.', { exact: true })).toHaveCount(0);
+});
+
+test.describe('fornecedores', () => {
+  test('sem nome, o fornecedor não é criado', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await goToScreen(page, 'Contratos');
+    await openProviders(page);
+    const before = await page.getByRole('row').count();
+    await page.getByRole('button', { name: 'Criar fornecedor', exact: true }).click();
+    // The browser refuses the empty required name: the panel stays and no row is added.
+    await expect(page.getByLabel('Nome do novo fornecedor')).toBeVisible();
+    await expect(page.getByRole('row')).toHaveCount(before);
+  });
+
+  test('editar o nome de um fornecedor guarda a alteração', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await seedProvider(page, 'Fornecedor a renomear');
+    await goToScreen(page, 'Contratos');
+    await openProviders(page);
+    const row = page.getByRole('row').filter({ hasText: 'Fornecedor a renomear' });
+    await row.getByRole('button', { name: 'Editar', exact: true }).click();
+    await expect(page.getByLabel('Nome (a editar)')).toHaveValue('Fornecedor a renomear');
+    await page.getByLabel('Nome (a editar)').fill('Fornecedor renomeado');
+    await Promise.all([
+      page.waitForResponse((r) => /\/api\/v1\/providers\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+      page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+    ]);
+    await expect(page.getByRole('row').filter({ hasText: 'Fornecedor renomeado' })).toBeVisible();
+    await expect(page.getByLabel('Nome do novo fornecedor')).toBeVisible();
+  });
+
+  test('«Cancelar» na edição não guarda o nome escrito', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await seedProvider(page, 'Fornecedor sem alteração');
+    await goToScreen(page, 'Contratos');
+    await openProviders(page);
+    await page.getByRole('row').filter({ hasText: 'Fornecedor sem alteração' }).getByRole('button', { name: 'Editar', exact: true }).click();
+    await page.getByLabel('Nome (a editar)').fill('Nome que não deve ficar');
+    await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect(page.getByLabel('Nome do novo fornecedor')).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: 'Fornecedor sem alteração' })).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: 'Nome que não deve ficar' })).toHaveCount(0);
+  });
+
+  test('arquivar um fornecedor desativa «Novo contrato»; reativá-lo volta a ativar', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    // Earlier tests left active providers behind: archive them so only this one decides the button.
+    const existing = (await (await page.request.get('/api/v1/providers')).json()) as { id: string; isActive: boolean }[];
+    for (const p of existing.filter((p) => p.isActive)) {
+      await page.request.patch(`/api/v1/providers/${p.id}`, { data: { isActive: false } });
+    }
+    await seedProvider(page, 'Fornecedor a arquivar');
+    await goToScreen(page, 'Contratos');
+    await openProviders(page);
+    const row = page.getByRole('row').filter({ hasText: 'Fornecedor a arquivar' });
+
+    await row.getByRole('button', { name: 'Arquivar', exact: true }).click();
+    await expect(row.getByText('Arquivado', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Novo contrato', exact: true })).toBeDisabled();
+
+    await row.getByRole('button', { name: 'Reativar', exact: true }).click();
+    await expect(row.getByText('Arquivado', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Novo contrato', exact: true })).toBeEnabled();
+  });
+
+  test('sair do formulário de fornecedor com texto pede confirmação; «Descartar» sai', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await goToScreen(page, 'Contratos');
+    await openProviders(page);
+    await page.getByLabel('Nome do novo fornecedor').fill('Rascunho de fornecedor');
+
+    await goToScreen(page, 'Dashboard');
+    const dialog = page.getByRole('dialog', { name: 'Sair sem guardar?' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Descartar alterações' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+  });
+});
+
+test('quem só pode ler não vê criar contrato, criar fornecedor nem editar', async ({ page }) => {
+  // UI-only check: the server still refuses writes (ADR-0020). Only the readOnly flag of the real /auth/me answer changes.
+  await loginAs(page, ACCOUNT);
+  await seedProvider(page, 'Fornecedor só de leitura');
+  await page.route('**/api/v1/auth/me', async (route) => {
+    const response = await route.fetch();
+    const me = await response.json();
+    await route.fulfill({ response, json: { ...me, readOnly: true } });
+  });
+  // A full load asks for /auth/me again; the app would otherwise keep the answer it already has.
+  await page.goto('/');
+  await goToScreen(page, 'Contratos');
+  await expect(page.getByRole('heading', { level: 1, name: 'Contratos' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Novo contrato', exact: true })).toHaveCount(0);
+  await openProviders(page);
+  await expect(page.getByLabel('Nome do novo fornecedor')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Arquivar', exact: true })).toHaveCount(0);
 });

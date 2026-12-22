@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
-import { loginAs } from './auth.helper';
+import { loginAs, registerAccount } from './auth.helper';
+import { goToScreen } from './navigation.helper';
 
 // Screen test: Cartões alimentação (BenefitCardsPage).
 // Starts from an empty development database. The first user is created through
@@ -22,22 +23,26 @@ test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
 
-test('o utilizador cria um cartão alimentação e vê-o na lista', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await page.getByLabel('O seu nome').fill(ACCOUNT.name);
-  await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
-    page.getByRole('button', { name: 'Criar conta' }).click(),
-  ]);
+/** Creates a benefit card through the API the screen uses; the starting state only. */
+async function seedCard(page: Page, name: string, openingBalance = '0.00'): Promise<void> {
+  const response = await page.request.post('/api/v1/benefit-cards', {
+    data: { name, currency: 'EUR', country: 'PT', openingBalance, openingBalanceDate: new Date().toISOString().slice(0, 10) },
+  });
+  expect(response.ok()).toBeTruthy();
+}
 
-  await page.goto('/beneficios');
+/** The card row of the list, found by the name shown on its button. */
+function cardButton(page: Page, name: string) {
+  return page.getByRole('button', { name: new RegExp(name) }).first();
+}
+
+test('o utilizador cria um cartão alimentação e vê-o na lista', async ({ page }) => {
+  await registerAccount(page, ACCOUNT);
+
+  await goToScreen(page, 'Cartões alimentação');
   await expect(page.getByRole('heading', { level: 1, name: 'Cartões alimentação' })).toBeVisible();
   await expect(page.getByText('Ainda não há cartões alimentação.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Crie um para registar carregamentos e compras.', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Novo cartão', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Novo cartão alimentação' })).toBeVisible();
@@ -62,4 +67,110 @@ test('uma falha ao carregar os cartões é dita, não mostra um ecrã vazio', as
   await page.goto('/beneficios');
   await expect(page.getByText('Falha fictícia do servidor.', { exact: true })).toBeVisible();
   await expect(page.getByText('Ainda não há cartões alimentação.', { exact: true })).toHaveCount(0);
+});
+
+test.describe('formulário de cartão', () => {
+  test('sem nome, o cartão não é criado', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await goToScreen(page, 'Cartões alimentação');
+    await page.getByRole('button', { name: 'Novo cartão', exact: true }).click();
+    await page.getByRole('button', { name: 'Criar cartão', exact: true }).click();
+    // The browser refuses the empty required name: the form stays open.
+    await expect(page.getByRole('heading', { level: 2, name: 'Novo cartão alimentação' })).toBeVisible();
+    await expect(page.getByLabel('Nome', { exact: true })).toBeVisible();
+  });
+
+  test('«Cancelar» fecha o formulário sem criar o cartão', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await goToScreen(page, 'Cartões alimentação');
+    await page.getByRole('button', { name: 'Novo cartão', exact: true }).click();
+    await page.getByLabel('Nome', { exact: true }).fill('Cartão cancelado');
+    await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Novo cartão alimentação' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Cartão cancelado/ })).toHaveCount(0);
+  });
+
+  test('sair com o formulário preenchido pede confirmação; «Descartar» sai', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await goToScreen(page, 'Cartões alimentação');
+    await page.getByRole('button', { name: 'Novo cartão', exact: true }).click();
+    await page.getByLabel('Nome', { exact: true }).fill('Rascunho de cartão');
+
+    await goToScreen(page, 'Dashboard');
+    const dialog = page.getByRole('dialog', { name: 'Sair sem guardar?' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Descartar alterações' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+  });
+});
+
+test.describe('cartão existente', () => {
+  test('o total em benefícios soma o saldo inicial do cartão', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await seedCard(page, 'Cartão com saldo', '120.00');
+    await goToScreen(page, 'Cartões alimentação');
+    await expect(page.getByText('Total em benefícios EUR', { exact: false })).toBeVisible();
+    await expect(page.getByText('Separado do dinheiro no banco', { exact: true })).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: 'Cartão com saldo' }).first()).toContainText(/120,00/);
+  });
+
+  test('um carregamento regista-se e aumenta o saldo do cartão', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await seedCard(page, 'Cartão a carregar', '10.00');
+    await goToScreen(page, 'Cartões alimentação');
+    await cardButton(page, 'Cartão a carregar').click();
+    await expect(page.getByRole('region', { name: 'Detalhe de Cartão a carregar' })).toBeVisible();
+    await page.getByRole('button', { name: 'Registar carregamento', exact: true }).click();
+    await page.getByLabel('Valor (EUR)', { exact: true }).fill('25,00');
+    await Promise.all([
+      page.waitForResponse((r) => /\/api\/v1\/benefit-cards\/[^/]+\/top-?ups?$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+      page.getByRole('button', { name: 'Registar carregamento', exact: true }).last().click(),
+    ]);
+    await expect(page.getByRole('row').filter({ hasText: 'Cartão a carregar' }).first()).toContainText(/35,00/);
+  });
+
+  test('arquivar pede confirmação, e reativar devolve o cartão a ativo', async ({ page }) => {
+    await loginAs(page, ACCOUNT);
+    await seedCard(page, 'Cartão a arquivar');
+    await goToScreen(page, 'Cartões alimentação');
+    await cardButton(page, 'Cartão a arquivar').click();
+    const region = page.getByRole('region', { name: 'Detalhe de Cartão a arquivar' });
+    await region.getByRole('button', { name: 'Arquivar', exact: true }).click();
+    const archive = page.getByRole('dialog', { name: 'Arquivar «Cartão a arquivar»?' });
+    await expect(archive).toContainText('Deixa de aceitar movimentos; o saldo e o histórico mantêm-se.');
+    await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith('/archive') && r.ok()),
+      archive.getByRole('button', { name: 'Arquivar', exact: true }).click(),
+    ]);
+    await expect(region.getByRole('button', { name: 'Reativar', exact: true })).toBeVisible();
+
+    await region.getByRole('button', { name: 'Reativar', exact: true }).click();
+    await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith('/reactivate') && r.ok()),
+      page.getByRole('dialog', { name: 'Reativar «Cartão a arquivar»?' }).getByRole('button', { name: 'Reativar', exact: true }).click(),
+    ]);
+    await expect(region.getByRole('button', { name: 'Arquivar', exact: true })).toBeVisible();
+  });
+
+  test('quem só pode ler vê o cartão mas não o botão «Novo cartão» nem as ações', async ({ page }) => {
+    // UI-only check: the server still refuses writes (ADR-0020). Only the readOnly flag of the real /auth/me answer changes.
+    await loginAs(page, ACCOUNT);
+    await seedCard(page, 'Cartão só de leitura');
+    await page.route('**/api/v1/auth/me', async (route) => {
+      const response = await route.fetch();
+      const me = await response.json();
+      await route.fulfill({ response, json: { ...me, readOnly: true } });
+    });
+    // A full load asks for /auth/me again; the app would otherwise keep the answer it already has.
+    await page.goto('/');
+    await goToScreen(page, 'Cartões alimentação');
+    await expect(page.getByRole('heading', { level: 1, name: 'Cartões alimentação' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Novo cartão', exact: true })).toHaveCount(0);
+    await cardButton(page, 'Cartão só de leitura').click();
+    const region = page.getByRole('region', { name: 'Detalhe de Cartão só de leitura' });
+    await expect(region).toBeVisible();
+    await expect(region.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
+    await expect(region.getByRole('button', { name: 'Arquivar', exact: true })).toHaveCount(0);
+    await expect(region.getByRole('button', { name: 'Registar carregamento', exact: true })).toHaveCount(0);
+  });
 });
