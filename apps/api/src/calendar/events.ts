@@ -38,6 +38,10 @@ export interface CalendarEvent {
   personId: string | null;
   /** Financial account or card the event belongs to, when its origin has one. Manual events and contracts have none. */
   accountId?: string | null;
+  /** Category of the origin, when it has one (recurring charges). */
+  categoryId?: string | null;
+  /** Contract of the origin, when it has one (recurring charges and contract bills). */
+  contractId?: string | null;
   /** Route of the web application that shows the origin. */
   link: string;
   manual?: { eventId: string; nominalDate: string; recurring: boolean; kind: string };
@@ -170,6 +174,10 @@ export interface ProjectionRow {
   personId: string | null;
   /** Account or card the events belong to; null when their origin has none. */
   accountId: string | null;
+  /** Category the events belong to; null when their origin has none. */
+  categoryId: string | null;
+  /** Contract the events belong to; null when their origin has none. */
+  contractId: string | null;
   /** Every outgoing amount expected in the month, except cancelled and information lines. */
   planned: string;
   /** Part of `planned` still to pay: what is not yet settled. */
@@ -195,13 +203,17 @@ export function projectionRows(events: CalendarEvent[]): ProjectionRow[] {
     const month = e.date.slice(0, 7);
     const personId = e.personId ?? null;
     const accountId = e.accountId ?? null;
-    const key = [month, e.currency, personId ?? '', accountId ?? ''].join('|');
+    const categoryId = e.categoryId ?? null;
+    const contractId = e.contractId ?? null;
+    const key = [month, e.currency, personId ?? '', accountId ?? '', categoryId ?? '', contractId ?? ''].join('|');
     const entry = rows.get(key) ?? {
       row: {
         month,
         currency: e.currency,
         personId,
         accountId,
+        categoryId,
+        contractId,
         planned: '0',
         committed: '0',
         realized: '0',
@@ -235,6 +247,8 @@ export function projectionRows(events: CalendarEvent[]): ProjectionRow[] {
         a.month.localeCompare(b.month) ||
         a.currency.localeCompare(b.currency) ||
         (a.personId ?? '').localeCompare(b.personId ?? '') ||
-        (a.accountId ?? '').localeCompare(b.accountId ?? ''),
+        (a.accountId ?? '').localeCompare(b.accountId ?? '') ||
+        (a.categoryId ?? '').localeCompare(b.categoryId ?? '') ||
+        (a.contractId ?? '').localeCompare(b.contractId ?? ''),
     );
 }

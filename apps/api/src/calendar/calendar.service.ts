@@ -290,6 +290,7 @@ export class CalendarService {
           currency: bill.currency,
           countsInTotal: false,
           personId: bill.contract?.responsiblePersonId ?? bill.contract?.holderPersonId ?? null,
+          contractId: bill.contractId ?? null,
           link: bill.contract ? '/contratos' : '/servicos',
         };
       }
@@ -322,6 +323,7 @@ export class CalendarService {
         currency: bill.currency,
         countsInTotal: true,
         personId: bill.contract?.responsiblePersonId ?? bill.contract?.holderPersonId ?? null,
+        contractId: bill.contractId ?? null,
         link: bill.contract ? '/contratos' : '/servicos',
       };
     });
@@ -376,6 +378,8 @@ export class CalendarService {
             countsInTotal: !viaCard && !viaBenefit,
             paidWithBenefit: viaBenefit || undefined,
             personId: rule.responsiblePersonId ?? rule.account?.holderPersonId ?? null,
+            categoryId: rule.categoryId ?? null,
+            contractId: rule.contractId ?? null,
             accountId: rule.accountId ?? null,
             link: '/recorrencias',
             expectedChargeId: charge && !paid && status !== 'CANCELLED' ? charge.id : undefined,
@@ -399,6 +403,7 @@ export class CalendarService {
         currency: c.currency,
         countsInTotal: false,
         personId: c.responsiblePersonId ?? c.holderPersonId,
+        contractId: c.id,
         link: '/contratos',
       };
       const dated = (
