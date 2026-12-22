@@ -673,7 +673,7 @@ export class BillsService {
           billId,
           type: alertType,
           severity: increased ? 'HIGH' : 'LOW',
-          title: `${bill.provider.name} — ${increased ? 'aumento' : 'redução'} de ${percent.abs().toFixed(0)}%`,
+          title: `${bill.provider.name} — ${increased ? 'aumento' : 'redução'} de ${percentText(percent.abs(), 0)}%`,
           explanation: comparison.narrative,
           evidence: {
             billId,
@@ -700,7 +700,7 @@ export class BillsService {
           householdId,
           kind: 'DISCREPANCY',
           severity: increased ? 'HIGH' : 'LOW',
-          title: `${bill.provider.name} ${increased ? 'subiu' : 'desceu'} ${percent.abs().toFixed(0)}%`,
+          title: `${bill.provider.name} ${increased ? 'subiu' : 'desceu'} ${percentText(percent.abs(), 0)}%`,
           description: comparison.narrative,
           financialImpact: new Prisma.Decimal(comparison.totalDelta).abs(),
           currency: bill.currency,

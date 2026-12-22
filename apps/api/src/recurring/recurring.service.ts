@@ -776,7 +776,7 @@ export class RecurringService {
               householdId,
               kind: 'DISCREPANCY',
               severity: increased ? 'HIGH' : 'LOW',
-              title: `${charge.rule.name} ${increased ? 'subiu' : 'desceu'} ${percent.abs().toFixed(0)}%`,
+              title: `${charge.rule.name} ${increased ? 'subiu' : 'desceu'} ${percentText(percent.abs(), 0)}%`,
               description: `Esperado ${moneyText(charge.expectedAmount, charge.currency)}, cobrado ${moneyText(actual, charge.currency)}.`,
               financialImpact: delta.abs(),
               currency: charge.currency,

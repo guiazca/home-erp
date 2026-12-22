@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type BillHistoryItem, type BillVariance, type Me, type Provider } from '../lib/api';
-import { formatDate, formatMoney, formatQuantity, signOf, todayIso } from '../lib/format';
+import { formatDate, formatMoney, formatPercent, formatQuantity, signOf, todayIso } from '../lib/format';
 import { amountRule, quantityRule, toApiDecimal } from '../lib/amount';
 import type { ContractItem } from '../lib/contracts';
 import { BillPayments } from './ContractsPage';
@@ -457,7 +457,7 @@ function VarianceView({ v, locale }: { v: BillVariance; locale: string }) {
                 <td>{formatMoney(v.previous.totalAmount, cur, locale)}</td>
                 <td>{formatMoney(v.current.totalAmount, cur, locale)}</td>
                 <td className={`num ${sign(v.totalDelta)}`}>
-                  {formatMoney(v.totalDelta, cur, locale)} ({v.totalDeltaPercent}%)
+                  {formatMoney(v.totalDelta, cur, locale)} ({formatPercent(v.totalDeltaPercent, locale)})
                 </td>
               </tr>
               <tr>
@@ -466,7 +466,7 @@ function VarianceView({ v, locale }: { v: BillVariance; locale: string }) {
                 <td>{v.current.consumption ? `${formatQuantity(v.current.consumption, locale)} ${unit}` : '—'}</td>
                 <td className={`num ${v.consumptionDelta ? sign(v.consumptionDelta) : ''}`}>
                   {v.consumptionDelta ? `${formatQuantity(v.consumptionDelta, locale)} ${unit}` : '—'}
-                  {v.consumptionDeltaPercent ? ` (${v.consumptionDeltaPercent}%)` : ''}
+                  {v.consumptionDeltaPercent ? ` (${formatPercent(v.consumptionDeltaPercent, locale)})` : ''}
                 </td>
               </tr>
             </tbody>

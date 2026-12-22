@@ -149,7 +149,7 @@ export function splitIntoInstallments(
 
   if (totalMinor.lessThan(count)) {
     throw new Error(
-      `Não é possível dividir ${totalDec.toFixed(scale)} ${currency} em ${count} parcelas: ` +
+      `Não é possível dividir ${moneyText(totalDec, currency)} em ${count} parcelas: ` +
         'algumas ficariam a zero.',
     );
   }

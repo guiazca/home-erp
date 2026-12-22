@@ -5,7 +5,7 @@ import { carryCredit, statementCreditCarriedForward, statementOutstanding, state
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { assertPerson } from '../people/assert-person';
-import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
+import { add, moneyText, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { formatIso, resolveStatementCycle, type StatementCycle } from '../shared/dates';
 import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
@@ -700,7 +700,7 @@ export class CardsService {
           reason: preview.changes
             .map(
               (c) =>
-                `fatura ${c.closingDate}: em aberto ${c.before.outstanding} → ${c.after.outstanding}, saldo a favor a transitar ${c.before.creditCarriedForward} → ${c.after.creditCarriedForward}`,
+                `fatura ${c.closingDate}: em aberto ${moneyText(c.before.outstanding, card.currency)} → ${moneyText(c.after.outstanding, card.currency)}, saldo a favor a transitar ${moneyText(c.before.creditCarriedForward, card.currency)} → ${moneyText(c.after.creditCarriedForward, card.currency)}`,
             )
             .join('; '),
         },

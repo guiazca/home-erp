@@ -130,7 +130,7 @@ export class RefundsService {
         },
       });
       await this.audit(tx, householdId, 'refund.linked', id, actorId,
-        `crédito ${credit.id}, despesa ${expense.id}, ${toMoneyString(allocation.amount)} ${amounts.currency}`, ['amount']);
+        `crédito ${credit.id}, despesa ${expense.id}, ${moneyText(allocation.amount, amounts.currency)}`, ['amount']);
       created.push(id);
     }
     return {
@@ -173,7 +173,7 @@ export class RefundsService {
       if (updated.count !== 1) throw new BadRequestException({ messageCode: 'REFUND_LINK_ALREADY_UNDONE' });
       await revokeStaleAdjustments(tx, householdId, { transactionIds: [link.expenseTransactionId] }, actorId);
       await this.audit(tx, householdId, 'refund.unlinked', linkId, actorId,
-        `${why} (crédito ${link.creditTransactionId}, despesa ${link.expenseTransactionId}, ${toMoneyString(link.amount.toString())} ${link.currency})`, ['unlinkedAt']);
+        `${why} (crédito ${link.creditTransactionId}, despesa ${link.expenseTransactionId}, ${moneyText(link.amount.toString(), link.currency)})`, ['unlinkedAt']);
       return { id: linkId, unlinked: true, creditTransactionId: link.creditTransactionId };
     });
   }

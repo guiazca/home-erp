@@ -178,3 +178,14 @@ describe('moneyText and percentText (server messages, UI-030 / one formatter)', 
   });
 });
 
+describe('splitIntoInstallments refusal text (shown to the person)', () => {
+  it('writes the total with the decimal comma and the currency decimals', () => {
+    expect(() => splitIntoInstallments('0.02', 3, 'EUR')).toThrow(
+      'Não é possível dividir 0,02 EUR em 3 parcelas: algumas ficariam a zero.',
+    );
+    expect(() => splitIntoInstallments('0.002', 3, 'BHD')).toThrow(
+      'Não é possível dividir 0,002 BHD em 3 parcelas: algumas ficariam a zero.',
+    );
+  });
+});
+

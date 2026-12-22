@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { newId } from '../shared/id';
-import { toMoneyString } from '../shared/money';
+import { moneyText } from '../shared/money';
 
 /**
  * Called by whatever cancels a transaction, inside its database transaction and
@@ -41,7 +41,7 @@ export async function releaseLinksForCancellation(
         action: 'refund.unlinked',
         entityType: 'RefundLink',
         entityId: link.id,
-        reason: `Crédito anulado: ${reason} (crédito ${transactionId}, despesa ${link.expenseTransactionId}, ${toMoneyString(link.amount.toString())} ${link.currency})`,
+        reason: `Crédito anulado: ${reason} (crédito ${transactionId}, despesa ${link.expenseTransactionId}, ${moneyText(link.amount.toString(), link.currency)})`,
         changedFields: ['unlinkedAt'],
       },
     });

@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma, type TransactionKind, type TransactionStatus, type Provenance } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
-import { add, toDecimal, toMoneyString } from '../shared/money';
+import { add, moneyText, toDecimal, toMoneyString } from '../shared/money';
 
 /**
  * O primitivo contabilístico.
@@ -254,7 +254,7 @@ export class LedgerService {
       const total = add(...amounts);
       if (!total.isZero()) {
         throw new BadRequestException(
-          `As linhas em ${currency} não somam zero (diferença de ${toMoneyString(total)}). ` +
+          `As linhas em ${currency} não somam zero (diferença de ${moneyText(total, currency)}). ` +
             'Numa operação multimoeda cada moeda tem de fechar contra a sua contrapartida.',
         );
       }

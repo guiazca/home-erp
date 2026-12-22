@@ -65,7 +65,7 @@ function assertDay(value: string): void {
 
 function assertAmount(value: MoneyInput): void {
   const d = toDecimal(value);
-  if (d.isNegative()) throw new Error(`Valor inválido: ${d.toString()} não pode ser negativo`);
+  if (d.isNegative()) throw new Error(`Valor inválido: ${moneyText(d)} não pode ser negativo`);
 }
 
 export function summarizeValidity(
