@@ -10,7 +10,7 @@ import { addDays, formatIso, toCivil } from '../shared/dates';
 import { isCurrentPeriod, nextDueDates, samePeriod } from './due-dates';
 import { closeMissingAlert } from './charge-alerts';
 import { chargeKey, loadSchedules } from './bill-substitution';
-import { moneyText, toMoneyString } from '../shared/money';
+import { moneyText, percentText, toMoneyString, type MoneyInput } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
 
 /** Charges kept ahead of today. */
@@ -746,10 +746,13 @@ export class RecurringService {
               type: increased ? 'AMOUNT_INCREASE' : 'AMOUNT_DECREASE',
               severity: increased ? 'HIGH' : 'LOW',
               title: `${charge.rule.name} — valor ${increased ? 'acima' : 'abaixo'} do esperado`,
-              explanation:
-                `Esperado ${toMoneyString(charge.expectedAmount.toString())} ${charge.currency}, ` +
-                `cobrado ${toMoneyString(actual.toString())} ${charge.currency}. ` +
-                `Diferença de ${toMoneyString(delta.toString())} (${percent.toFixed(1)}%).`,
+              explanation: deviationExplanation({
+                expected: charge.expectedAmount,
+                actual,
+                delta,
+                percent,
+                currency: charge.currency,
+              }),
               evidence: {
                 expectedChargeId: chargeId,
                 transactionId,
@@ -788,6 +791,24 @@ export class RecurringService {
 
     return { matched: true, variancePercent };
   }
+}
+
+/**
+ * Texto do alerta de variação, mostrado à pessoa: montantes com a vírgula e as
+ * casas da moeda, e a percentagem com vírgula (ver moneyText, percentText).
+ */
+export function deviationExplanation(input: {
+  expected: MoneyInput;
+  actual: MoneyInput;
+  delta: MoneyInput;
+  percent: MoneyInput;
+  currency: string;
+}): string {
+  const { expected, actual, delta, percent, currency } = input;
+  return (
+    `Esperado ${moneyText(expected, currency)}, cobrado ${moneyText(actual, currency)}. ` +
+    `Diferença de ${moneyText(delta, currency)} (${percentText(percent)}%).`
+  );
 }
 
 /** Recorrências de contas ocultas ficam de fora para este utilizador (ADR-0046). */
