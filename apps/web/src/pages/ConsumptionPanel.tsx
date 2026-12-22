@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, type ConsumptionBill, type ConsumptionSeries } from '../lib/api';
-import { formatDate, formatMoney } from '../lib/format';
+import { formatDate, formatDecimal, formatMoney, formatQuantity } from '../lib/format';
 import { QueryState } from '../ui';
 
 /**
@@ -14,13 +14,8 @@ import { QueryState } from '../ui';
 const READING: Record<string, string> = { ACTUAL: 'Real', ESTIMATED: 'Estimada' };
 const readingLabel = (kind: string | null) => READING[kind ?? ''] ?? 'Desconhecida';
 
-/** Quantidade com separador decimal do locale, sem arredondar para além de 3 casas. */
-function quantity(value: string, locale: string): string {
-  return Number(value).toLocaleString(locale, { maximumFractionDigits: 3, useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
-}
-
 function percent(value: string, locale: string): string {
-  return `${Number(value).toLocaleString(locale, { maximumFractionDigits: 1, signDisplay: 'exceptZero' })} %`;
+  return `${formatDecimal(value, locale, { maximumFractionDigits: 1, signDisplay: 'exceptZero' })} %`;
 }
 
 export function ConsumptionPanel({ providerId, locale }: { providerId: string; locale: string }) {
@@ -73,9 +68,9 @@ export function ConsumptionPanel({ providerId, locale }: { providerId: string; l
                   {formatDate(b.periodStart, locale)} → {formatDate(b.periodEnd, locale)}
                 </td>
                 <td className="num">{b.periodDays}</td>
-                <td className="num">{b.consumption ? `${quantity(b.consumption, locale)} ${b.unit ?? ''}` : '—'}</td>
+                <td className="num">{b.consumption ? `${formatQuantity(b.consumption, locale)} ${b.unit ?? ''}` : '—'}</td>
                 <td className="num">
-                  {b.dailyConsumption ? `${quantity(b.dailyConsumption, locale)} ${b.unit ?? ''}` : '—'}
+                  {b.dailyConsumption ? `${formatQuantity(b.dailyConsumption, locale)} ${b.unit ?? ''}` : '—'}
                 </td>
                 <td>
                   <span className={`badge ${b.readingKind === 'ACTUAL' ? 'badge--positive' : 'badge--warning'}`}>
@@ -134,7 +129,7 @@ export function ConsumptionPanel({ providerId, locale }: { providerId: string; l
                       {y.coveredDays}
                       {y.coveredDays < 365 && <span className="small muted"> (parcial)</span>}
                     </td>
-                    <td className="num">{y.consumption ? quantity(y.consumption, locale) : '—'}</td>
+                    <td className="num">{y.consumption ? formatQuantity(y.consumption, locale) : '—'}</td>
                     <td className="num">{formatMoney(y.amount, data.bills[0]?.currency ?? 'EUR', locale)}</td>
                     <td className="num">
                       {y.actualBills} / {y.estimatedBills} / {y.unknownBills}
