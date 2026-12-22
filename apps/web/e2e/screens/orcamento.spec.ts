@@ -184,7 +184,7 @@ test('lançar uma despesa na página de transações atualiza o orçamento sem r
   await expect(page.getByRole('heading', { level: 2, name: 'Nova despesa', exact: true })).toBeVisible();
   await page.getByLabel('Valor', { exact: true }).fill('10,00');
   await page.getByLabel('Descrição', { exact: true }).fill('Despesa sintética de teste');
-  await page.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Supermercado' });
+  await page.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Alimentação / Supermercado' });
   await page.getByLabel('Pago com', { exact: true }).selectOption({ label: 'Conta corrente sintética' });
   await Promise.all([
     page.waitForResponse((r) => r.url().includes('/api/v1/transactions/expense') && r.request().method() === 'POST' && r.ok()),
