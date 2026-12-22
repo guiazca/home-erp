@@ -4,6 +4,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { api, ApiError, type Me } from '../lib/api';
 import { installationLocale, type PublicInstance } from '../lib/installation';
 import { Alert, Button, SelectField } from '../ui';
+import { BrandLogo } from '../ui/BrandLogo';
 
 /** `/#convite=<token>`: the fragment never reaches a server or its logs. */
 const inviteFromUrl = () => /^#convite=([A-Za-z0-9_-]{20,100})$/.exec(window.location.hash)?.[1] ?? null;
@@ -68,6 +69,7 @@ export function LoginPage() {
   return (
     <div className="auth">
       <div className="auth__box">
+        <BrandLogo size={44} className="auth__brand" />
         <h1 className="auth__title">{t('brand')}</h1>
         <p className="muted small auth__subtitle">
           {mode === 'login' ? t('subtitle.login') : inviteToken ? t('subtitle.invite') : t('subtitle.register')}

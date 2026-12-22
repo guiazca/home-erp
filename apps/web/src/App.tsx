@@ -283,7 +283,7 @@ export function App() {
       <aside className="sidebar">
         <div>
           <div className="sidebar__brand">
-            <BrandLogo size={20} withWordmark />
+            <BrandLogo size={26} withWordmark />
           </div>
           <div className="sidebar__household">{me.household.name}</div>
         </div>
