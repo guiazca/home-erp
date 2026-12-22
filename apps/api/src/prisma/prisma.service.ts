@@ -13,10 +13,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
 
   constructor() {
     super({
-      log:
-        process.env.NODE_ENV === 'development'
-          ? [{ emit: 'event', level: 'query' }, 'warn', 'error']
-          : ['warn', 'error'],
+      log: process.env.NODE_ENV === 'development' ? [{ emit: 'event', level: 'query' }, 'warn', 'error'] : ['warn', 'error'],
     });
   }
 
@@ -44,7 +41,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     const deadline = Date.now() + timeoutMs;
     const gaveUp = () => new Error(textOrCode('DB_RECONNECT_TIMEOUT'));
     await pause(settleMs);
-    for (let clean = 0; clean < 2; ) {
+    for (let clean = 0; clean < 2;) {
       let timer: NodeJS.Timeout | undefined;
       // The limit holds even for a query that never answers.
       const limit = new Promise<never>((_, reject) => {

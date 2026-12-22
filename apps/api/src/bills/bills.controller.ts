@@ -87,13 +87,17 @@ export class BillsController {
 
   @Post()
   async create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateBillDto) {
-    const bill = await this.bills.create(householdId, {
-      ...dto,
-      periodStart: new Date(dto.periodStart),
-      periodEnd: new Date(dto.periodEnd),
-      issueDate: new Date(dto.issueDate),
-      dueDate: new Date(dto.dueDate),
-    }, auth.userId);
+    const bill = await this.bills.create(
+      householdId,
+      {
+        ...dto,
+        periodStart: new Date(dto.periodStart),
+        periodEnd: new Date(dto.periodEnd),
+        issueDate: new Date(dto.issueDate),
+        dueDate: new Date(dto.dueDate),
+      },
+      auth.userId,
+    );
     // A new bill under a contract is a new fact: compare it right away.
     // The bill is saved: a failed comparison must not make the client save it
     // again. "Verificar agora" repeats it.
@@ -141,29 +145,19 @@ export class BillsController {
 
   /** Mapa histórico: valor, consumo e preço médio por unidade ao longo do tempo. */
   @Get('history/:providerId')
-  history(
-    @HouseholdId() householdId: string,
-    @Param('providerId', ParseUUIDPipe) providerId: string,
-  ) {
+  history(@HouseholdId() householdId: string, @Param('providerId', ParseUUIDPipe) providerId: string) {
     return this.bills.history(householdId, providerId);
   }
 
   /** Lista paginada por cursor das faturas de um fornecedor (DE-12). */
   @Get('list/:providerId')
-  list(
-    @HouseholdId() householdId: string,
-    @Param('providerId', ParseUUIDPipe) providerId: string,
-    @Query() query: BillListQuery,
-  ) {
+  list(@HouseholdId() householdId: string, @Param('providerId', ParseUUIDPipe) providerId: string, @Query() query: BillListQuery) {
     return this.bills.historyPage(householdId, providerId, query.cursor, query.limit);
   }
 
   /** Histórico de consumo normalizado por dia, com totais por ano e comparações (#285). */
   @Get('consumption/:providerId')
-  consumption(
-    @HouseholdId() householdId: string,
-    @Param('providerId', ParseUUIDPipe) providerId: string,
-  ) {
+  consumption(@HouseholdId() householdId: string, @Param('providerId', ParseUUIDPipe) providerId: string) {
     return this.bills.consumptionSeries(householdId, providerId);
   }
 

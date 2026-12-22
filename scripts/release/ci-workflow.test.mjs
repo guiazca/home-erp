@@ -48,7 +48,10 @@ test('a run on main never shares its group, so a newer one cancels neither a run
   const runs = [run('push', { run_id: 101 }), run('push', { run_id: 102 }), run('workflow_dispatch', { run_id: 103 })];
   const seen = runs.map(concurrencyOf);
   assert.equal(new Set(seen.map((c) => c.group)).size, runs.length, JSON.stringify(seen));
-  assert.deepEqual(seen.map((c) => c.cancel), [false, false, false]);
+  assert.deepEqual(
+    seen.map((c) => c.cancel),
+    [false, false, false],
+  );
 });
 
 test('a newer pull request run still cancels the superseded one, and only its own', () => {

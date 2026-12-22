@@ -1,17 +1,10 @@
-import { BadRequestException } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
-import { newId } from "../shared/id";
-import { PrismaService } from "../prisma/prisma.service";
-import { holdsLineOf } from "./imported-lines";
-import {
-  around,
-  countLine,
-  lockAccountRow,
-  lockImportQueues,
-  lockMovement,
-  type FileRule,
-} from "./import-ledger-guards";
-import { reason } from "./reason";
+import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { newId } from '../shared/id';
+import { PrismaService } from '../prisma/prisma.service';
+import { holdsLineOf } from './imported-lines';
+import { around, countLine, lockAccountRow, lockImportQueues, lockMovement, type FileRule } from './import-ledger-guards';
+import { reason } from './reason';
 
 /** What the link needs from the database. */
 export interface LinkPorts {
@@ -51,15 +44,7 @@ export async function linkRecord(
   fileRule: FileRule,
   acceptsLine: (tx: Prisma.TransactionClient) => Promise<boolean>,
 ): Promise<boolean> {
-  const {
-    householdId,
-    accountId,
-    accountCurrency,
-    batchId,
-    record,
-    transactionId,
-    actorId,
-  } = input;
+  const { householdId, accountId, accountCurrency, batchId, record, transactionId, actorId } = input;
   const posting = await ports.prisma.posting.findFirst({
     where: {
       accountId,
@@ -68,7 +53,7 @@ export async function linkRecord(
       // One line of each account per movement.
       transaction: {
         householdId,
-        status: { not: "CANCELLED" },
+        status: { not: 'CANCELLED' },
         NOT: holdsLineOf(accountId),
       },
     },
@@ -90,25 +75,16 @@ export async function linkRecord(
   }
   // The same value far away in time is not evidence of the same payment.
   const window = around(record.parsedDate!);
-  if (
-    posting.transaction.date < window.gte ||
-    posting.transaction.date > window.lte
-  ) {
-    throw new BadRequestException(
-      { messageCode: 'IMPORT_LINK_DATES_TOO_FAR' },
-    );
+  if (posting.transaction.date < window.gte || posting.transaction.date > window.lte) {
+    throw new BadRequestException({ messageCode: 'IMPORT_LINK_DATES_TOO_FAR' });
   }
   // The same number in another currency is not the same money.
-  const lineCurrency = (
-    record.parsedCurrency ?? accountCurrency
-  ).toUpperCase();
-  if (
-    lineCurrency !== accountCurrency.toUpperCase() ||
-    posting.currency.toUpperCase() !== lineCurrency
-  ) {
-    throw new BadRequestException(
-      { messageCode: 'IMPORT_LINK_CURRENCY_MISMATCH', messageParams: { lineCurrency, accountCurrency, postingCurrency: posting.currency } },
-    );
+  const lineCurrency = (record.parsedCurrency ?? accountCurrency).toUpperCase();
+  if (lineCurrency !== accountCurrency.toUpperCase() || posting.currency.toUpperCase() !== lineCurrency) {
+    throw new BadRequestException({
+      messageCode: 'IMPORT_LINK_CURRENCY_MISMATCH',
+      messageParams: { lineCurrency, accountCurrency, postingCurrency: posting.currency },
+    });
   }
 
   // Checked again inside, under the import queue and the row lock cancelling takes: two lines can
@@ -131,7 +107,7 @@ export async function linkRecord(
       where: {
         id: transactionId,
         householdId,
-        status: { not: "CANCELLED" },
+        status: { not: 'CANCELLED' },
         postings: {
           some: { accountId, amount: record.parsedAmount as never },
         },
@@ -163,11 +139,11 @@ export async function linkRecord(
         id: newId(),
         transactionId,
         score: 100,
-        state: "MATCHED",
+        state: 'MATCHED',
         scoreDetail: {
-          source: "import-link",
+          source: 'import-link',
           importedRecordId: record.id,
-          reason: reason("IMPORT_REASON_MANUAL_LINK"),
+          reason: reason('IMPORT_REASON_MANUAL_LINK'),
         },
         isConfirmed: true,
         confirmedAt: new Date(),

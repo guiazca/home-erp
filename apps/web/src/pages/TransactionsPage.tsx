@@ -160,16 +160,9 @@ export function TransactionsPage({ me }: { me: Me }) {
         />
       )}
       {mode === 'income' && (
-        <IncomeForm
-          accounts={bankAccounts}
-          categories={incomeCategories}
-          defaultCurrency={me.household.baseCurrency}
-          onDone={invalidate}
-        />
+        <IncomeForm accounts={bankAccounts} categories={incomeCategories} defaultCurrency={me.household.baseCurrency} onDone={invalidate} />
       )}
-      {mode === 'transfer' && (
-        <TransferForm accounts={assetAccounts} cards={allCards ?? []} locale={locale} onDone={invalidate} />
-      )}
+      {mode === 'transfer' && <TransferForm accounts={assetAccounts} cards={allCards ?? []} locale={locale} onDone={invalidate} />}
       {mode === 'installment' && (
         <InstallmentForm
           cards={cards ?? []}
@@ -204,13 +197,19 @@ export function TransactionsPage({ me }: { me: Me }) {
           <TextField
             label={t('filters.search')}
             value={search}
-            onChange={(value) => { setSearch(value); setCursor(null); }}
+            onChange={(value) => {
+              setSearch(value);
+              setCursor(null);
+            }}
             placeholder={t('filters.searchPlaceholder')}
           />
           <SelectField
             label={t('filters.kind')}
             value={kindFilter}
-            onChange={(value) => { setKindFilter(value); setCursor(null); }}
+            onChange={(value) => {
+              setKindFilter(value);
+              setCursor(null);
+            }}
           >
             <option value="">{t('filters.all')}</option>
             <option value="EXPENSE">{t('filters.expense')}</option>
@@ -285,7 +284,9 @@ export function TransactionsPage({ me }: { me: Me }) {
               <tbody>
                 {data.items.map((tx) => (
                   <tr key={tx.id}>
-                    <td className="muted" data-label={t('table.date')}>{formatDate(tx.date, locale)}</td>
+                    <td className="muted" data-label={t('table.date')}>
+                      {formatDate(tx.date, locale)}
+                    </td>
                     <td className="cell-text" data-label={t('table.description')}>
                       {tx.description}
                       {/* The «(n/m)» number is already in the description: no second badge (QA 1.2, D3). */}
@@ -312,7 +313,9 @@ export function TransactionsPage({ me }: { me: Me }) {
                       )}
                     </td>
                     <td className="muted" data-label={t('table.account')}>
-                      {accountsByFlow(tx.accounts).map((a) => a.name).join(' → ')}
+                      {accountsByFlow(tx.accounts)
+                        .map((a) => a.name)
+                        .join(' → ')}
                     </td>
                     <td data-label={t('table.kind')}>
                       <Badge
@@ -330,9 +333,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                     </td>
                     <td
                       data-label={t('table.amount')}
-                      className={`num ${
-                        tx.kind === 'INCOME' || tx.reversalOfId ? 'positive' : tx.kind === 'EXPENSE' ? 'negative' : ''
-                      }`}
+                      className={`num ${tx.kind === 'INCOME' || tx.reversalOfId ? 'positive' : tx.kind === 'EXPENSE' ? 'negative' : ''}`}
                     >
                       {tx.kind === 'INCOME' || tx.reversalOfId ? '+' : tx.kind === 'EXPENSE' ? '−' : ''}
                       {formatMoney(tx.amount, tx.currency, locale)}

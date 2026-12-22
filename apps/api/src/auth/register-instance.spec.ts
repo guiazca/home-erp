@@ -18,15 +18,24 @@ beforeAll(() => {
 function build(opts: { users: number; registrationOpen: boolean; emailTaken?: boolean }) {
   const order: string[] = [];
   const tx = {
-    $executeRaw: vi.fn((..._a: unknown[]) => { order.push('lock'); return Promise.resolve(1); }),
+    $executeRaw: vi.fn((..._a: unknown[]) => {
+      order.push('lock');
+      return Promise.resolve(1);
+    }),
     instanceSettings: {
       upsert: vi.fn(() => Promise.resolve({ registrationOpen: opts.registrationOpen, adminUserId: opts.users === 0 ? null : 'admin' })),
       update: vi.fn((_a: unknown) => Promise.resolve({})),
     },
     user: {
-      count: vi.fn(() => { order.push('count'); return Promise.resolve(opts.users); }),
+      count: vi.fn(() => {
+        order.push('count');
+        return Promise.resolve(opts.users);
+      }),
       findUnique: vi.fn(() => Promise.resolve(opts.emailTaken ? { id: 'x' } : null)),
-      create: vi.fn((_a: unknown) => { order.push('create'); return Promise.resolve({}); }),
+      create: vi.fn((_a: unknown) => {
+        order.push('create');
+        return Promise.resolve({});
+      }),
     },
     household: { create: vi.fn(() => Promise.resolve({})) },
     householdMembership: { create: vi.fn(() => Promise.resolve({})) },
@@ -92,7 +101,10 @@ describe('AuthService.register com cadastro controlado', () => {
 
 describe('InstanceService', () => {
   const make = (adminUserId: string | null, users = 3) => {
-    const tx = { instanceSettings: { update: vi.fn(() => Promise.resolve({})) }, auditEvent: { create: vi.fn((_a: unknown) => Promise.resolve({})) } };
+    const tx = {
+      instanceSettings: { update: vi.fn(() => Promise.resolve({})) },
+      auditEvent: { create: vi.fn((_a: unknown) => Promise.resolve({})) },
+    };
     const prisma = {
       instanceSettings: { upsert: vi.fn(() => Promise.resolve({ registrationOpen: true, adminUserId })) },
       user: { count: vi.fn(() => Promise.resolve(users)) },
@@ -116,7 +128,10 @@ describe('InstanceService', () => {
   });
 
   it('o estado público é «aberto» numa instância sem utilizadores, mesmo com o cadastro fechado', async () => {
-    const prisma = { instanceSettings: { upsert: vi.fn(() => Promise.resolve({ registrationOpen: false, adminUserId: null })) }, user: { count: vi.fn(() => Promise.resolve(0)) } };
+    const prisma = {
+      instanceSettings: { upsert: vi.fn(() => Promise.resolve({ registrationOpen: false, adminUserId: null })) },
+      user: { count: vi.fn(() => Promise.resolve(0)) },
+    };
     expect(await new InstanceService(prisma as unknown as PrismaService).publicRegistrationOpen()).toBe(true);
     prisma.user.count.mockResolvedValue(2);
     expect(await new InstanceService(prisma as unknown as PrismaService).publicRegistrationOpen()).toBe(false);
@@ -127,7 +142,12 @@ describe('registration without an invitation is limited (audit of 26/11)', () =>
   it('stops after eight refused probes from one address, and refuses closed registration before hashing', async () => {
     const { service, tx } = build({ users: 1, registrationOpen: true, emailTaken: true });
     const statuses = await Promise.all(
-      Array.from({ length: 30 }, () => service.register(input, '10.0.0.9').then(() => 201, (e: { getStatus(): number }) => e.getStatus())),
+      Array.from({ length: 30 }, () =>
+        service.register(input, '10.0.0.9').then(
+          () => 201,
+          (e: { getStatus(): number }) => e.getStatus(),
+        ),
+      ),
     );
     expect([statuses.filter((s) => s === 409).length, statuses.filter((s) => s === 429).length]).toEqual([8, 22]);
     expect(tx.user.create).not.toHaveBeenCalled();

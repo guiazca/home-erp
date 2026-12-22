@@ -9,21 +9,17 @@ import { textOrCode } from '../http/error-catalog';
  */
 describe('inbox texts moved to the catalog keep their pt-PT wording', () => {
   it('legacy benefit validity title, with the ISO date as it was stored', () => {
-    expect(
-      textOrCode('INBOX_BENEFIT_VALIDITY_LEGACY_TITLE', { validUntil: '2026-12-28', cardName: 'QA Refeicao' }),
-    ).toBe('Saldo alimentação a expirar em 2026-12-28: QA Refeicao');
+    expect(textOrCode('INBOX_BENEFIT_VALIDITY_LEGACY_TITLE', { validUntil: '2026-12-28', cardName: 'QA Refeicao' })).toBe(
+      'Saldo alimentação a expirar em 2026-12-28: QA Refeicao',
+    );
   });
 
   it('uncategorized transaction title, with the description inserted as written', () => {
-    expect(textOrCode('INBOX_UNCATEGORIZED_TITLE', { description: 'Supermercado Teste' })).toBe(
-      'Por categorizar: Supermercado Teste',
-    );
+    expect(textOrCode('INBOX_UNCATEGORIZED_TITLE', { description: 'Supermercado Teste' })).toBe('Por categorizar: Supermercado Teste');
   });
 
   it('uncategorized transaction description, with the ISO date as it was stored', () => {
-    expect(textOrCode('INBOX_UNCATEGORIZED_DESCRIPTION', { date: '2026-12-20' })).toBe(
-      'Transação de 2026-12-20 sem categoria.',
-    );
+    expect(textOrCode('INBOX_UNCATEGORIZED_DESCRIPTION', { date: '2026-12-20' })).toBe('Transação de 2026-12-20 sem categoria.');
   });
 
   it('a user-typed description is inserted as written, never expanded as a placeholder', () => {

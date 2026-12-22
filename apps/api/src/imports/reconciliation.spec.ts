@@ -17,9 +17,7 @@ describe('pickLinkCandidate', () => {
   });
 
   it('ignores candidates beyond two days', () => {
-    expect(
-      pickLinkCandidate(d('2026-03-10'), [{ transactionId: 'a', date: d('2026-03-13') }]),
-    ).toBeNull();
+    expect(pickLinkCandidate(d('2026-03-10'), [{ transactionId: 'a', date: d('2026-03-13') }])).toBeNull();
   });
 
   it('flags ties as ambiguous so the user must choose', () => {

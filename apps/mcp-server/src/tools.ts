@@ -75,7 +75,11 @@ export const TOOLS: ToolDefinition[] = [
     title: 'Categorias',
     description: 'Lista as categorias ativas do household, com o nome da categoria-mãe quando existe.',
     inputSchema: {},
-    run: single(() => '/categories/flat', () => undefined, view.projectCategories),
+    run: single(
+      () => '/categories/flat',
+      () => undefined,
+      view.projectCategories,
+    ),
   },
   {
     name: 'list_movements',
@@ -104,27 +108,44 @@ export const TOOLS: ToolDefinition[] = [
       limit: LIMIT.optional(),
       cursor: CURSOR.optional(),
     },
-    run: single(() => '/transactions', (args) => ({ ...movementQuery(args), kind: args.kind as string }), view.projectMovements),
+    run: single(
+      () => '/transactions',
+      (args) => ({ ...movementQuery(args), kind: args.kind as string }),
+      view.projectMovements,
+    ),
   },
   {
     name: 'list_cards',
     title: 'Cartões',
     description: 'Lista os cartões de crédito com limite, dívida atual e limite disponível.',
     inputSchema: {},
-    run: single(() => '/cards', () => undefined, view.projectCards),
+    run: single(
+      () => '/cards',
+      () => undefined,
+      view.projectCards,
+    ),
   },
   {
     name: 'get_card_statements',
     title: 'Faturas de um cartão',
     description: 'Lista as faturas de um cartão (datas, totais, pago, em aberto e estado).',
     inputSchema: { cardId: UUID },
-    run: single((args) => `/cards/${args.cardId as string}/statements`, () => undefined, view.projectStatements),
+    run: single(
+      (args) => `/cards/${args.cardId as string}/statements`,
+      () => undefined,
+      view.projectStatements,
+    ),
   },
   {
     name: 'get_budget_status',
     title: 'Orçamentos do mês',
     description: 'Mostra o estado dos orçamentos de um mês (por omissão, o mês atual do household): planeado, gasto e disponível.',
-    inputSchema: { month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use AAAA-MM.').optional() },
+    inputSchema: {
+      month: z
+        .string()
+        .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use AAAA-MM.')
+        .optional(),
+    },
     run: single(
       () => '/budgets/status',
       (args) => ({ month: args.month ? `${args.month as string}-01` : undefined }),
@@ -136,12 +157,17 @@ export const TOOLS: ToolDefinition[] = [
     title: 'Contratos',
     description: 'Lista os contratos ativos e inativos, com o fornecedor, o preço esperado hoje e o número de cobranças.',
     inputSchema: {},
-    run: single(() => '/contracts', () => undefined, view.projectContracts),
+    run: single(
+      () => '/contracts',
+      () => undefined,
+      view.projectContracts,
+    ),
   },
   {
     name: 'list_calendar',
     title: 'Calendário financeiro',
-    description: 'Lista os eventos do calendário financeiro entre duas datas (vencimentos, faturas, cobranças previstas, movimentos manuais), com o estado e o valor em aberto. Máximo de 366 dias por pedido.',
+    description:
+      'Lista os eventos do calendário financeiro entre duas datas (vencimentos, faturas, cobranças previstas, movimentos manuais), com o estado e o valor em aberto. Máximo de 366 dias por pedido.',
     inputSchema: { from: DATE, to: DATE },
     run: async (erp, token, args) => {
       const from = args.from as string;
@@ -153,14 +179,17 @@ export const TOOLS: ToolDefinition[] = [
       }
       return view.projectCalendar(await erp.get('/calendar', token, { from, to }));
     },
-
   },
   {
     name: 'list_recurring_rules',
     title: 'Vencimentos recorrentes',
     description: 'Lista as regras recorrentes do household (contas e cobranças previstas), com o valor esperado e as próximas cobranças.',
     inputSchema: {},
-    run: single(() => '/recurring', () => undefined, view.projectRecurring),
+    run: single(
+      () => '/recurring',
+      () => undefined,
+      view.projectRecurring,
+    ),
   },
   {
     name: 'list_investments',

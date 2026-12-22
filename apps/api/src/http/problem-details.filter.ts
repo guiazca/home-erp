@@ -1,11 +1,4 @@
-import {
-  ArgumentsHost,
-  Catch,
-  ExceptionFilter,
-  HttpException,
-  HttpStatus,
-  Logger,
-} from '@nestjs/common';
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { errorText, textOrCode } from './error-catalog';
@@ -81,11 +74,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     response.status(problem.status).type('application/problem+json').json(problem);
   }
 
-  private toProblem(
-    exception: unknown,
-    request: Request,
-    correlationId?: string,
-  ): ProblemDetails {
+  private toProblem(exception: unknown, request: Request, correlationId?: string): ProblemDetails {
     const instance = request.url;
 
     if (exception instanceof HttpException) {
@@ -185,22 +174,14 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       title: textOrCode('PROBLEM_TITLE_INTERNAL_ERROR'),
       status: 500,
       // Mensagem genérica. Nunca a mensagem original em produção.
-      detail: this.isProduction
-        ? textOrCode('INTERNAL_ERROR')
-        : exception instanceof Error
-          ? exception.message
-          : String(exception),
+      detail: this.isProduction ? textOrCode('INTERNAL_ERROR') : exception instanceof Error ? exception.message : String(exception),
       instance,
       correlationId,
       messageCode: 'INTERNAL_ERROR',
     };
   }
 
-  private fromPrisma(
-    error: Prisma.PrismaClientKnownRequestError,
-    instance: string,
-    correlationId?: string,
-  ): ProblemDetails {
+  private fromPrisma(error: Prisma.PrismaClientKnownRequestError, instance: string, correlationId?: string): ProblemDetails {
     switch (error.code) {
       case 'P2002':
         return {
@@ -263,10 +244,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 /** PostgreSQL 22003; Prisma reports it as P2020 or as an unknown request error. */
 function isNumericOverflow(exception: unknown): boolean {
   if (exception instanceof Prisma.PrismaClientKnownRequestError) return exception.code === 'P2020';
-  return (
-    exception instanceof Prisma.PrismaClientUnknownRequestError &&
-    /code: "22003"[^}]*numeric field overflow/.test(exception.message)
-  );
+  return exception instanceof Prisma.PrismaClientUnknownRequestError && /code: "22003"[^}]*numeric field overflow/.test(exception.message);
 }
 
 function isFieldMap(value: unknown): value is Record<string, string[]> {
@@ -274,11 +252,7 @@ function isFieldMap(value: unknown): value is Record<string, string[]> {
 }
 
 function isParams(value: unknown): value is Record<string, string | number> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    Object.values(value).every((v) => typeof v === 'string' || typeof v === 'number')
-  );
+  return typeof value === 'object' && value !== null && Object.values(value).every((v) => typeof v === 'string' || typeof v === 'number');
 }
 
 function isFieldCodeMap(value: unknown): value is Record<string, (string | null)[]> {

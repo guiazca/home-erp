@@ -22,7 +22,8 @@ const HOUR = 3_600_000;
 
 const COMPAT_TEXT: Record<string, string> = {
   'newer-schema': 'o backup é de um esquema mais recente que o da aplicação instalada',
-  'older-schema': 'o backup é de um esquema mais antigo (só pelo procedimento de recuperação no anfitrião: recover.sh --allow-older-schema)',
+  'older-schema':
+    'o backup é de um esquema mais antigo (só pelo procedimento de recuperação no anfitrião: recover.sh --allow-older-schema)',
   diverged: 'o histórico de migrations do backup diverge do da base atual',
   'metadata-mismatch': 'os metadados do backup não coincidem com o dump (inconsistente ou adulterado)',
   'unknown-schema': 'o backup não tem migrations registadas',
@@ -36,7 +37,10 @@ const COMPAT_TEXT: Record<string, string> = {
 /** Mensagem curta, sem segredos, para uma recusa por incompatibilidade. */
 function compatError(codes: string | undefined): string | null {
   if (!codes || codes === '-') return null;
-  return `Restauro recusado por compatibilidade: ${codes.split(',').map((c) => COMPAT_TEXT[c] ?? c).join('; ')}. Nada foi alterado.`;
+  return `Restauro recusado por compatibilidade: ${codes
+    .split(',')
+    .map((c) => COMPAT_TEXT[c] ?? c)
+    .join('; ')}. Nada foi alterado.`;
 }
 
 /**
@@ -156,7 +160,8 @@ export class JobManager {
       } catch (e) {
         const msg = this.sanitize(e instanceof Error ? e.message : String(e));
         this.store.appendLog(job.id, `ERRO: ${msg}`);
-        if (job.status === 'running') this.store.updateJob(job, { status: 'failed', finishedAt: new Date().toISOString(), error: msg, phase: null });
+        if (job.status === 'running')
+          this.store.updateJob(job, { status: 'failed', finishedAt: new Date().toISOString(), error: msg, phase: null });
       } finally {
         this.current = null;
       }
@@ -196,10 +201,17 @@ export class JobManager {
   private async backupStep(job: Job, dest: Destination, prerestore: boolean): Promise<string> {
     this.requireUsable(dest);
     const args = prerestore ? ['--label', 'prerestore'] : ['--prune'];
-    const r = await this.script(job, prerestore ? 'Backup de segurança' : 'Backup', 'backup.sh', args, {
-      BACKUP_DIR: dest.path,
-      KEEP_LAST: String(this.store.config.retention.keepLast),
-    }, 2 * HOUR);
+    const r = await this.script(
+      job,
+      prerestore ? 'Backup de segurança' : 'Backup',
+      'backup.sh',
+      args,
+      {
+        BACKUP_DIR: dest.path,
+        KEEP_LAST: String(this.store.config.retention.keepLast),
+      },
+      2 * HOUR,
+    );
     if (r.code !== 0 || !r.result?.name) throw new Error(`O backup falhou (código ${r.code}). Ver o registo.`);
     const name = r.result.name;
     if (!BACKUP_NAME_RE.test(name)) throw new Error('O script devolveu um nome de backup inválido.');
@@ -230,7 +242,10 @@ export class JobManager {
     return this.launch(job, async () => {
       this.requireUsable(dest);
       const r = await this.script(job, 'Restauro isolado (ensaio)', 'restore-isolated.sh', [dir], { COMPAT_ACK: ack }, 2 * HOUR);
-      if (r.code !== 0) throw new Error(compatError(r.result?.compat === 'blocked' ? r.result.codes : undefined) ?? 'O ensaio de restauro falhou. Ver o registo.');
+      if (r.code !== 0)
+        throw new Error(
+          compatError(r.result?.compat === 'blocked' ? r.result.codes : undefined) ?? 'O ensaio de restauro falhou. Ver o registo.',
+        );
     });
   }
 
@@ -283,7 +298,10 @@ export class JobManager {
       const must = async (phase: string, script: ScriptName, args: string[], timeout: number): Promise<void> => {
         const r = await this.script(job, phase, script, args, { COMPAT_ACK: ack }, timeout);
         if (r.code !== 0) {
-          throw new Error(compatError(r.result?.compat === 'blocked' ? r.result.codes : undefined) ?? `Falhou em «${phase}» (código ${r.code}). Nada foi alterado.`);
+          throw new Error(
+            compatError(r.result?.compat === 'blocked' ? r.result.codes : undefined) ??
+              `Falhou em «${phase}» (código ${r.code}). Nada foi alterado.`,
+          );
         }
       };
       await must('Verificação de integridade', 'verify-backup.sh', [dir], HOUR);
@@ -291,7 +309,9 @@ export class JobManager {
       // Asked again: verification and rehearsal take long enough for a recovery
       // from the host to have started and set its own block.
       if (this.maintenance()) {
-        throw new Error('Entretanto apareceu outro bloqueio de escritas (por exemplo, uma recuperação no anfitrião). O restauro não começou e nada foi alterado.');
+        throw new Error(
+          'Entretanto apareceu outro bloqueio de escritas (por exemplo, uma recuperação no anfitrião). O restauro não começou e nada foi alterado.',
+        );
       }
       // Bloqueio ANTES do backup de segurança: nada pode ser escrito entre o
       // estado guardado e o estado substituído.
@@ -306,9 +326,10 @@ export class JobManager {
       }
       this.store.appendLog(job.id, `Backup de segurança criado: ${safety}`);
       const safetyDamaged = this.damagedOriginals(dest, safety);
-      const safetyWarning = safetyDamaged > 0
-        ? `AVISO: o backup de segurança ${safety} está INCOMPLETO (${safetyDamaged} ficheiro(s) original(is) em falta ou alterado(s)) e não pode ser restaurado.`
-        : null;
+      const safetyWarning =
+        safetyDamaged > 0
+          ? `AVISO: o backup de segurança ${safety} está INCOMPLETO (${safetyDamaged} ficheiro(s) original(is) em falta ou alterado(s)) e não pode ser restaurado.`
+          : null;
       if (safetyWarning) this.store.appendLog(job.id, safetyWarning);
       const safetyNote = safetyDamaged > 0 ? `${safety}, INCOMPLETO e não restaurável` : safety;
 
@@ -323,7 +344,9 @@ export class JobManager {
       if (r.code === 1 || r.code === 75) {
         // Falhou antes de alterar o que quer que fosse (ex.: base restaurada com contagens diferentes).
         await this.settleAndClear(job);
-        throw new Error(`O restauro falhou antes de alterar o sistema; nada foi substituído (backup de segurança: ${safetyNote}). Ver o registo.`);
+        throw new Error(
+          `O restauro falhou antes de alterar o sistema; nada foi substituído (backup de segurança: ${safetyNote}). Ver o registo.`,
+        );
       }
       if (r.code === 2) {
         // O script desfez a troca: o estado anterior foi reposto e verificado.

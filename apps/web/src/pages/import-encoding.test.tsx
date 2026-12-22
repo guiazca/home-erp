@@ -43,7 +43,10 @@ const analyse = async (calls: FetchCall[], button: string) => {
 
 describe('benefit card import: file encoding', () => {
   const open = () => {
-    const calls = mockApi({ 'GET /categories/flat': { body: [] }, 'POST /imports': { status: 400, body: { title: 'Recusado', status: 400 } } });
+    const calls = mockApi({
+      'GET /categories/flat': { body: [] },
+      'POST /imports': { status: 400, body: { title: 'Recusado', status: 400 } },
+    });
     const card = { id: 'b1', name: 'Refeição Teste', currency: 'EUR' } as BenefitCard;
     renderWithClient(<BenefitImport me={ME} card={card} movements={[]} onClose={() => {}} />);
     return calls;

@@ -13,8 +13,12 @@ afterEach(() => {
 const READER: Me = { ...ME, role: 'VIEWER', readOnly: true };
 
 const rule = {
-  id: 'r1', pattern: 'SUPERMERCADO FICTÍCIO', matchType: 'CONTAINS', isActive: true,
-  categoryId: 'k1', category: { id: 'k1', path: 'Casa / Compras', name: 'Compras' },
+  id: 'r1',
+  pattern: 'SUPERMERCADO FICTÍCIO',
+  matchType: 'CONTAINS',
+  isActive: true,
+  categoryId: 'k1',
+  category: { id: 'k1', path: 'Casa / Compras', name: 'Compras' },
 };
 
 const open = (me: Me) => {

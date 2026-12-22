@@ -18,7 +18,11 @@ const empty = { body: [] };
 
 const render = (page: ReactElement) => renderWithClient(page);
 
-const alertsText = () => screen.getAllByRole('alert').map((a) => a.textContent).join(' ');
+const alertsText = () =>
+  screen
+    .getAllByRole('alert')
+    .map((a) => a.textContent)
+    .join(' ');
 
 const CARD = {
   id: 'c1',

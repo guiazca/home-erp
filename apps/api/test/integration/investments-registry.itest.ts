@@ -99,7 +99,7 @@ describe('portfolios', () => {
     expect((await portfolios.listInstitutions(A.householdId)).map((i) => i.id)).toEqual([instA]);
   });
 
-  it('isolates households: B cannot read, edit or archive A\'s portfolio, and B\'s list excludes it', async () => {
+  it("isolates households: B cannot read, edit or archive A's portfolio, and B's list excludes it", async () => {
     const p = await portfolios.create(A.householdId, { name: uniq('Privada') });
     await expect(portfolios.findOne(B.householdId, p.id)).rejects.toBeInstanceOf(NotFoundException);
     await expect(portfolios.update(B.householdId, p.id, { name: 'hack' })).rejects.toBeInstanceOf(NotFoundException);
@@ -130,16 +130,29 @@ describe('assets', () => {
     expect(cdb.maturityDate?.toISOString().slice(0, 10)).toBe('2031-05-20');
     expect(cdb.code).toBeNull();
 
-    for (const [assetClass, c] of [['FII', 'MXFI'], ['ETF', 'BOVX'], ['TESOURO_DIRETO', undefined], ['LCI', undefined], ['LCA', undefined], ['FUNDO', undefined]] as const) {
+    for (const [assetClass, c] of [
+      ['FII', 'MXFI'],
+      ['ETF', 'BOVX'],
+      ['TESOURO_DIRETO', undefined],
+      ['LCI', undefined],
+      ['LCA', undefined],
+      ['FUNDO', undefined],
+    ] as const) {
       await expect(
-        assets.create(A.householdId, { assetClass, code: c ? `${c}${Date.now().toString().slice(-5)}` : undefined, name: uniq(assetClass) }),
+        assets.create(A.householdId, {
+          assetClass,
+          code: c ? `${c}${Date.now().toString().slice(-5)}` : undefined,
+          name: uniq(assetClass),
+        }),
       ).resolves.toBeTruthy();
     }
   });
 
   it('enforces per-class rules and rejects duplicates (409), also concurrently', async () => {
     await expect(assets.create(A.householdId, { assetClass: 'FII', name: 'Sem ticker' })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(assets.create(A.householdId, { assetClass: 'ACAO', code: 'AB 1', name: 'Ticker invalido' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(assets.create(A.householdId, { assetClass: 'ACAO', code: 'AB 1', name: 'Ticker invalido' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     await expect(
       assets.create(A.householdId, { assetClass: 'ACAO', code: 'ZZZZ3', name: 'Com vencimento', maturityDate: '2030-01-01' }),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -152,7 +165,9 @@ describe('assets', () => {
     await expect(assets.create(A.householdId, { assetClass: 'ETF', code, name: 'Outra classe' })).resolves.toBeTruthy();
 
     const race = `RACE${Date.now().toString().slice(-6)}`;
-    const results = await Promise.allSettled(Array.from({ length: 6 }, () => assets.create(A.householdId, { assetClass: 'FII', code: race, name: 'Corrida' })));
+    const results = await Promise.allSettled(
+      Array.from({ length: 6 }, () => assets.create(A.householdId, { assetClass: 'FII', code: race, name: 'Corrida' })),
+    );
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     for (const r of results) if (r.status === 'rejected') expect(r.reason).toBeInstanceOf(ConflictException);
   });
@@ -164,7 +179,11 @@ describe('assets', () => {
 
   it('edits descriptive fields only, re-validating the class rules; class and code are immutable', async () => {
     const cdb = await assets.create(A.householdId, { assetClass: 'CDB', name: uniq('CDB') });
-    const edited = await assets.update(A.householdId, cdb.id, { rateNote: '110% do CDI', maturityDate: '2032-01-10', name: 'CDB renomeado' });
+    const edited = await assets.update(A.householdId, cdb.id, {
+      rateNote: '110% do CDI',
+      maturityDate: '2032-01-10',
+      name: 'CDB renomeado',
+    });
     expect(edited.rateNote).toBe('110% do CDI');
     expect(edited.assetClass).toBe('CDB');
     expect(await assets.update(A.householdId, cdb.id, { rateNote: null })).toMatchObject({ rateNote: null });
@@ -216,7 +235,9 @@ describe('database guards', () => {
       prisma.investmentPortfolio.create({ data: { id: newId(), householdId: A.householdId, name: uniq('USD'), currency: 'USD' } }),
     ).rejects.toThrow();
     await expect(
-      prisma.investmentAsset.create({ data: { id: newId(), householdId: A.householdId, assetClass: 'ACAO', name: 'Sem codigo', currency: 'BRL' } }),
+      prisma.investmentAsset.create({
+        data: { id: newId(), householdId: A.householdId, assetClass: 'ACAO', name: 'Sem codigo', currency: 'BRL' },
+      }),
     ).rejects.toThrow();
   });
 });

@@ -16,7 +16,8 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Escolha sim ou não. O rótulo é o texto que o utilizador lê e fica ao lado da caixa.\n\n**Quando usar.** Uma opção ligada ou desligada, sem mais de duas escolhas.\n\n**Quando não usar.** Escolha entre várias opções: use `SelectField`.\n\n**Exemplo.**\n\n```tsx\n<Checkbox label=\"Mostrar contas arquivadas\" checked={mostrar} onChange={setMostrar} />\n```",
+        component:
+          'Escolha sim ou não. O rótulo é o texto que o utilizador lê e fica ao lado da caixa.\n\n**Quando usar.** Uma opção ligada ou desligada, sem mais de duas escolhas.\n\n**Quando não usar.** Escolha entre várias opções: use `SelectField`.\n\n**Exemplo.**\n\n```tsx\n<Checkbox label="Mostrar contas arquivadas" checked={mostrar} onChange={setMostrar} />\n```',
       },
     },
   },

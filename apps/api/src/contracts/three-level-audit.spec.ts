@@ -28,9 +28,7 @@ describe('three-level audit', () => {
   it('contracted 39.90, debited 49.90: identifies and explains a difference of 10.00', () => {
     const r = audit({ debits: ['49.90'] });
     expect(r).toMatchObject({ contracted: '39.900000', billed: null, debited: '49.900000', status: 'DIVERGENT' });
-    expect(r.findings).toEqual([
-      expect.objectContaining({ type: 'CONTRACT_MISMATCH', delta: '10.000000', severity: 'HIGH' }),
-    ]);
+    expect(r.findings).toEqual([expect.objectContaining({ type: 'CONTRACT_MISMATCH', delta: '10.000000', severity: 'HIGH' })]);
     expect(r.findings[0]!.explanation).toBe('Contratado 39,90 EUR, debitado 49,90 EUR: diferença de 10,00 EUR.');
   });
 
@@ -78,12 +76,7 @@ describe('three-level audit', () => {
   });
 
   it('never invents an expectation for variable, missing or out-of-term contracts', () => {
-    for (const t of [
-      terms({ priceType: 'VARIABLE' }),
-      terms({ contractedAmount: null }),
-      terms({ endDate: '2026-09-30' }),
-      null,
-    ]) {
+    for (const t of [terms({ priceType: 'VARIABLE' }), terms({ contractedAmount: null }), terms({ endDate: '2026-09-30' }), null]) {
       const r = audit({ terms: t, debits: ['999'] });
       expect(r).toMatchObject({ contracted: null, status: 'NOT_COMPARABLE', findings: [] });
       expect(r.notes).toHaveLength(1);

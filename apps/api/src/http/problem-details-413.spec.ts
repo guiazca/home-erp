@@ -7,7 +7,10 @@ describe('ProblemDetailsFilter parser errors', () => {
     const json = vi.fn();
     const response = { status: vi.fn(() => ({ type: vi.fn(() => ({ json })) })) };
     const host = { switchToHttp: () => ({ getResponse: () => response, getRequest: () => ({ url: '/api/v1/x', method: 'POST' }) }) };
-    new ProblemDetailsFilter(true).catch(Object.assign(new Error('request entity too large'), { status: 413, type: 'entity.too.large' }), host as unknown as ArgumentsHost);
+    new ProblemDetailsFilter(true).catch(
+      Object.assign(new Error('request entity too large'), { status: 413, type: 'entity.too.large' }),
+      host as unknown as ArgumentsHost,
+    );
     expect(response.status).toHaveBeenCalledWith(413);
     expect(JSON.stringify(json.mock.calls[0])).not.toContain('too large'.toUpperCase());
   });

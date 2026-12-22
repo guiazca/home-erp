@@ -36,32 +36,32 @@ export function FormCard({
   const titleId = useId();
   return (
     <>
-    <UnsavedChangesGuard dirty={dirty} />
-    <form
-      className="card form-card"
+      <UnsavedChangesGuard dirty={dirty} />
+      <form
+        className="card form-card"
 
-      aria-labelledby={titleId}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!pending) onSubmit();
-      }}
-    >
-      <h2 id={titleId}>{title}</h2>
-      {hint && <p className="small muted form-card__hint">{hint}</p>}
-      <ErrorAlert error={error} inlineFields={inlineFields} />
-      {children}
-      <div className="row">
-        <Button type="submit" busy={pending}>
-          {submitLabel ?? t('save')}
-        </Button>
-        {onCancel && (
-          <Button variant="secondary" onClick={onCancel}>
-            {t('cancel')}
+        aria-labelledby={titleId}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!pending) onSubmit();
+        }}
+      >
+        <h2 id={titleId}>{title}</h2>
+        {hint && <p className="small muted form-card__hint">{hint}</p>}
+        <ErrorAlert error={error} inlineFields={inlineFields} />
+        {children}
+        <div className="row">
+          <Button type="submit" busy={pending}>
+            {submitLabel ?? t('save')}
           </Button>
-        )}
-        {actions}
-      </div>
-    </form>
+          {onCancel && (
+            <Button variant="secondary" onClick={onCancel}>
+              {t('cancel')}
+            </Button>
+          )}
+          {actions}
+        </div>
+      </form>
     </>
   );
 }

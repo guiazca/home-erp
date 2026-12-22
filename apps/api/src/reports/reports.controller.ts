@@ -1,15 +1,6 @@
 import { BadRequestException, Controller, Get, Header, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import {
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 import { ReportsService } from './reports.service';
 import { endOfMonth, startOfMonth } from '../shared/dates';
 import { Auth, HouseholdId } from '../auth/session.guard';

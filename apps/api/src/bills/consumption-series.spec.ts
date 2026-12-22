@@ -91,14 +91,34 @@ describe('yearTotals', () => {
   it('sums per year and unit, never mixing units, and reports coverage and reading kinds', () => {
     const rows = [
       normalizeBill(water('a')),
-      normalizeBill(water('b', { periodStart: day('2026-11-01'), periodEnd: day('2026-11-30'), readingKind: 'ESTIMATED', consumption: '30' })),
-      normalizeBill(water('c', { consumptionUnit: 'kWh', consumption: '120', readingKind: null, periodStart: day('2026-11-01'), periodEnd: day('2026-11-30') })),
+      normalizeBill(
+        water('b', { periodStart: day('2026-11-01'), periodEnd: day('2026-11-30'), readingKind: 'ESTIMATED', consumption: '30' }),
+      ),
+      normalizeBill(
+        water('c', {
+          consumptionUnit: 'kWh',
+          consumption: '120',
+          readingKind: null,
+          periodStart: day('2026-11-01'),
+          periodEnd: day('2026-11-30'),
+        }),
+      ),
     ];
     const totals = yearTotals(rows);
     const water2026 = totals.find((t) => t.unit === 'm3');
     const power2026 = totals.find((t) => t.unit === 'kWh');
     expect(totals).toHaveLength(2);
-    expect(water2026).toMatchObject({ year: 2026, unit: 'm3', bills: 2, coveredDays: 61, consumption: '92.000000', amount: '160.000000', actualBills: 1, estimatedBills: 1, unknownBills: 0 });
+    expect(water2026).toMatchObject({
+      year: 2026,
+      unit: 'm3',
+      bills: 2,
+      coveredDays: 61,
+      consumption: '92.000000',
+      amount: '160.000000',
+      actualBills: 1,
+      estimatedBills: 1,
+      unknownBills: 0,
+    });
     expect(power2026).toMatchObject({ unit: 'kWh', bills: 1, consumption: '120.000000', unknownBills: 1 });
   });
 

@@ -112,12 +112,7 @@ export class RecurringService {
    * Cobranças descartadas de uma regra, mais recentes primeiro, por páginas.
    * O cursor tem de ser uma cobrança desta regra: qualquer outro não revela posição.
    */
-  async listDismissed(
-    householdId: string,
-    ruleId: string,
-    viewer: Viewer,
-    filters: { cursor?: string; limit?: number } = {},
-  ) {
+  async listDismissed(householdId: string, ruleId: string, viewer: Viewer, filters: { cursor?: string; limit?: number } = {}) {
     await this.assertRuleVisible(householdId, ruleId, viewer);
 
     const limit = Math.min(filters.limit ?? 20, 200);
@@ -131,9 +126,7 @@ export class RecurringService {
       // The cursor was validated above by ruleId, so it is a charge of this rule. The OR keeps
       // it in the query so that `skip: 1` drops the cursor row itself, not the next row. DISMISSED
       // is terminal, so the row should not leave the filter in practice: the OR is defensive.
-      where: filters.cursor
-        ? { ruleId, OR: [{ status: 'DISMISSED' }, { id: filters.cursor }] }
-        : { ruleId, status: 'DISMISSED' },
+      where: filters.cursor ? { ruleId, OR: [{ status: 'DISMISSED' }, { id: filters.cursor }] } : { ruleId, status: 'DISMISSED' },
       // The unique [ruleId, dueDate] already gives a stable date order; `id` is only a defensive tiebreak.
       orderBy: [{ dueDate: 'desc' }, { id: 'desc' }],
       take: limit + 1,
@@ -224,7 +217,15 @@ export class RecurringService {
       });
       await this.materialise(tx, rule, await householdToday(tx, householdId), { catchUp: false });
       await tx.auditEvent.create({
-        data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action: 'recurring.created', entityType: 'RecurringRule', entityId: ruleId },
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'recurring.created',
+          entityType: 'RecurringRule',
+          entityId: ruleId,
+        },
       });
       return rule;
     });
@@ -431,12 +432,7 @@ export class RecurringService {
    * of the current period stays as it is when the new schedule has no date left in
    * that period: it is neither lost nor expected twice (DOM-003).
    */
-  private async reschedule(
-    tx: Prisma.TransactionClient,
-    previous: Frequency,
-    rule: RecurringRule,
-    today: Date,
-  ): Promise<void> {
+  private async reschedule(tx: Prisma.TransactionClient, previous: Frequency, rule: RecurringRule, today: Date): Promise<void> {
     const open = await tx.expectedCharge.findMany({
       where: { ruleId: rule.id, status: 'EXPECTED', dueDate: { gt: today } },
       select: { id: true, dueDate: true },
@@ -458,7 +454,10 @@ export class RecurringService {
   async dismissCharge(householdId: string, chargeId: string, reason: string, actorId?: string) {
     const why = reason.trim();
     if (!why) throw new BadRequestException({ messageCode: 'RECURRING_REASON_REQUIRED' });
-    const charge = await this.prisma.expectedCharge.findFirst({ where: { id: chargeId, rule: { householdId } }, select: { ruleId: true, dueDate: true } });
+    const charge = await this.prisma.expectedCharge.findFirst({
+      where: { id: chargeId, rule: { householdId } },
+      select: { ruleId: true, dueDate: true },
+    });
     if (!charge) throw new NotFoundException({ messageCode: 'RECURRING_EXPECTED_CHARGE_NOT_FOUND' });
     return this.prisma.$transaction(async (tx) => {
       // Conditional: a payment matched at the same moment wins or loses whole.
@@ -544,8 +543,9 @@ export class RecurringService {
     if (existing.length === 0) return [];
     const latest = existing.reduce((max, c) => (c.dueDate > max ? c.dueDate : max), existing[0]!.dueDate);
     if (latest >= today) return [];
-    const missed = nextDueDates(rule.startDate, rule.frequency, rule.dayOfMonth, CATCH_UP_SCAN, addDays(latest, 1))
-      .filter((d) => d < today && !samePeriod(rule.frequency, latest, d));
+    const missed = nextDueDates(rule.startDate, rule.frequency, rule.dayOfMonth, CATCH_UP_SCAN, addDays(latest, 1)).filter(
+      (d) => d < today && !samePeriod(rule.frequency, latest, d),
+    );
     if (missed.length > CATCH_UP_LIMIT) {
       this.logger.warn(JSON.stringify({ msg: 'charge_catch_up_truncated', ruleId: rule.id, skipped: missed.length - CATCH_UP_LIMIT }));
     }
@@ -751,10 +751,9 @@ export class RecurringService {
               householdId,
               type: increased ? 'AMOUNT_INCREASE' : 'AMOUNT_DECREASE',
               severity: increased ? 'HIGH' : 'LOW',
-              title: textOrCode(
-                increased ? 'RECURRING_DISCREPANCY_VARIANCE_TITLE_ABOVE' : 'RECURRING_DISCREPANCY_VARIANCE_TITLE_BELOW',
-                { name: charge.rule.name },
-              ),
+              title: textOrCode(increased ? 'RECURRING_DISCREPANCY_VARIANCE_TITLE_ABOVE' : 'RECURRING_DISCREPANCY_VARIANCE_TITLE_BELOW', {
+                name: charge.rule.name,
+              }),
               explanation: textOrCode('RECURRING_DISCREPANCY_VARIANCE_EXPLANATION', {
                 expected: moneyDigits(charge.expectedAmount, charge.currency),
                 actual: moneyDigits(actual, charge.currency),

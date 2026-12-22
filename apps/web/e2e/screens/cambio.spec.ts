@@ -252,10 +252,7 @@ test('«Carregar mais» traz a página seguinte quando há mais de 50 taxas', as
   await expect(rows).toHaveCount(50);
   await expect(page.getByRole('cell', { name: 'Fonte paginada 50', exact: true })).toHaveCount(0);
 
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/exchange-rates?cursor=') && r.ok()),
-    more.click(),
-  ]);
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/exchange-rates?cursor=') && r.ok()), more.click()]);
   await expect(rows).toHaveCount(total);
   await expect(page.getByRole('cell', { name: 'Fonte paginada 50', exact: true })).toBeVisible();
   await expect(more).toHaveCount(0);

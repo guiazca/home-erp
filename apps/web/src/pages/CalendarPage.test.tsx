@@ -11,12 +11,27 @@ afterEach(() => {
 });
 
 const irs = {
-  id: 'manual:e1:2026-11-30', source: 'MANUAL', date: '2026-11-30', title: 'IRS fictício', detail: null, status: 'FORECAST',
-  direction: 'OUT', amount: null, outstanding: null, currency: null, countsInTotal: true, personId: null, link: '/calendario',
+  id: 'manual:e1:2026-11-30',
+  source: 'MANUAL',
+  date: '2026-11-30',
+  title: 'IRS fictício',
+  detail: null,
+  status: 'FORECAST',
+  direction: 'OUT',
+  amount: null,
+  outstanding: null,
+  currency: null,
+  countsInTotal: true,
+  personId: null,
+  link: '/calendario',
   manual: { eventId: 'e1', nominalDate: '2026-11-30', recurring: true, kind: 'TAX' },
 };
 const response = {
-  from: '2026-11-01', to: '2026-11-30', today: '2026-11-26', timezone: 'Europe/Lisbon', events: [irs],
+  from: '2026-11-01',
+  to: '2026-11-30',
+  today: '2026-11-26',
+  timezone: 'Europe/Lisbon',
+  events: [irs],
   totalsByCurrency: [{ currency: 'EUR', toPay: '81.000000', withoutAmount: 1 }],
 };
 
@@ -108,7 +123,10 @@ describe('removing a manual event (#281)', () => {
 
 // The calendar answers with no events: only the page header is under test here.
 function stubEmptyCalendar() {
-  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ from: '', to: '', today: '', items: [] }), { status: 200 }))));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response(JSON.stringify({ from: '', to: '', today: '', items: [] }), { status: 200 }))),
+  );
 }
 
 describe('CalendarPage shows "Novo evento" only to people who may write (#152)', () => {
@@ -159,7 +177,9 @@ describe('the event detail shows its actions only to people who may write (#152)
     stubCalendarWithOneEvent();
     renderWithClient(<CalendarPage me={{ ...ME, readOnly: true }} />);
     fireEvent.click((await screen.findAllByText('Pagamento sintético'))[0]!);
-    await screen.findByRole('region', { name: /Detalhe: Pagamento sintético/ }).catch(() => screen.findByLabelText(/Detalhe: Pagamento sintético/));
+    await screen
+      .findByRole('region', { name: /Detalhe: Pagamento sintético/ })
+      .catch(() => screen.findByLabelText(/Detalhe: Pagamento sintético/));
     expect(screen.queryByRole('button', { name: 'Marcar como concluído' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Mover' })).toBeNull();
@@ -168,7 +188,14 @@ describe('the event detail shows its actions only to people who may write (#152)
 
 describe('an expected charge offers matching only to people who may write (#152)', () => {
   it('hides the matching control from a read-only member and shows no stray text', async () => {
-    const chargeEvent = { ...manualEvent, id: 'e2', source: 'RECURRING', title: 'Cobrança sintética', manual: null, expectedChargeId: 'c1' };
+    const chargeEvent = {
+      ...manualEvent,
+      id: 'e2',
+      source: 'RECURRING',
+      title: 'Cobrança sintética',
+      manual: null,
+      expectedChargeId: 'c1',
+    };
     const body = { from: TODAY, to: TODAY, today: TODAY, timezone: 'Europe/Lisbon', events: [chargeEvent], totalsByCurrency: [] };
     vi.stubGlobal(
       'fetch',
@@ -177,9 +204,7 @@ describe('an expected charge offers matching only to people who may write (#152)
         return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
       }),
     );
-    renderWithClient(
-      <CalendarPage me={{ ...ME, readOnly: true }} />,
-    );
+    renderWithClient(<CalendarPage me={{ ...ME, readOnly: true }} />);
     fireEvent.click((await screen.findAllByText('Cobrança sintética'))[0]!);
     await screen.findByText('Ir para a origem');
     expect(screen.queryByLabelText('Já foi pago? Escolha o movimento')).toBeNull();

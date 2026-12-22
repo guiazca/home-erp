@@ -21,15 +21,16 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Campo de montante sem rótulo, para usar dentro de outros campos. Bloqueia o formulário enquanto o texto não puder ser lido com exatidão e explica porquê. Para um campo com rótulo, use `MoneyField`.\n\n**Quando usar.** Um montante dentro de outro bloco (ex.: uma célula de tabela), onde o rótulo está fora do campo.\n\n**Quando não usar.** Um formulário com rótulo: use `MoneyField`.\n\n**Exemplo.**\n\n```tsx\n<DecimalInput aria-label=\"Valor\" rule={amountRule('EUR')} value={valor} onChange={setValor} />\n```",
+        component:
+          'Campo de montante sem rótulo, para usar dentro de outros campos. Bloqueia o formulário enquanto o texto não puder ser lido com exatidão e explica porquê. Para um campo com rótulo, use `MoneyField`.\n\n**Quando usar.** Um montante dentro de outro bloco (ex.: uma célula de tabela), onde o rótulo está fora do campo.\n\n**Quando não usar.** Um formulário com rótulo: use `MoneyField`.\n\n**Exemplo.**\n\n```tsx\n<DecimalInput aria-label="Valor" rule={amountRule(\'EUR\')} value={valor} onChange={setValor} />\n```',
       },
     },
   },
   argTypes: {
-    value: { description: "Texto tal como foi escrito." },
-    onChange: { description: "Recebe o novo texto." },
-    rule: { description: "Regra de leitura do montante (ver `amountRule`)." },
-    prefilled: { description: "Valor guardado de onde veio o texto (ver `readField`)." },
+    value: { description: 'Texto tal como foi escrito.' },
+    onChange: { description: 'Recebe o novo texto.' },
+    rule: { description: 'Regra de leitura do montante (ver `amountRule`).' },
+    prefilled: { description: 'Valor guardado de onde veio o texto (ver `readField`).' },
   },
 } satisfies Meta<typeof DecimalInput>;
 

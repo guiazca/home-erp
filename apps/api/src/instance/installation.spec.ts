@@ -96,9 +96,20 @@ describe('registration on an empty database, with the API already running', () =
   it('in production, an invitation left over in the emptied database does not get anyone in either', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     await markInstallation(dir);
-    const tx = { $executeRaw: vi.fn(() => Promise.resolve(1)), instanceSettings: { upsert: vi.fn(() => Promise.resolve({ registrationOpen: true, adminUserId: null })) }, user: { count: vi.fn(() => Promise.resolve(0)), create: vi.fn() } };
-    const prisma = { instanceSettings: tx.instanceSettings, user: tx.user, $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) } as unknown as PrismaService;
-    const invites = { assertUsable: vi.fn(() => Promise.resolve({ succeeded: () => undefined, cancelled: () => undefined })), consume: vi.fn() };
+    const tx = {
+      $executeRaw: vi.fn(() => Promise.resolve(1)),
+      instanceSettings: { upsert: vi.fn(() => Promise.resolve({ registrationOpen: true, adminUserId: null })) },
+      user: { count: vi.fn(() => Promise.resolve(0)), create: vi.fn() },
+    };
+    const prisma = {
+      instanceSettings: tx.instanceSettings,
+      user: tx.user,
+      $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
+    } as unknown as PrismaService;
+    const invites = {
+      assertUsable: vi.fn(() => Promise.resolve({ succeeded: () => undefined, cancelled: () => undefined })),
+      consume: vi.fn(),
+    };
     const auth = new AuthService(prisma, new InstanceService(prisma), invites as never, new CredentialThrottle());
     const joined = vi.spyOn(auth as unknown as { joinByInvite: () => Promise<string> }, 'joinByInvite').mockResolvedValue('household');
     const error = await auth.register({ ...input, inviteToken: 'dummy-left-over-invite' }, '10.0.0.2').catch((e: unknown) => e);

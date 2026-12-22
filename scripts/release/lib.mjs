@@ -152,5 +152,8 @@ export function changelogSection(changelog, version) {
   if (start === -1) return null;
   let end = lines.findIndex((l, i) => i > start && /^## \[/.test(l));
   if (end === -1) end = lines.length;
-  return lines.slice(start + 1, end).join('\n').trim();
+  return lines
+    .slice(start + 1, end)
+    .join('\n')
+    .trim();
 }

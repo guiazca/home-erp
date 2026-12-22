@@ -19,11 +19,7 @@ export interface LinkCandidate {
 
 const DAY_MS = 86_400_000;
 
-export function pickLinkCandidate(
-  recordDate: Date,
-  candidates: LedgerCandidate[],
-  maxDays = 2,
-): LinkCandidate | null {
+export function pickLinkCandidate(recordDate: Date, candidates: LedgerCandidate[], maxDays = 2): LinkCandidate | null {
   const scored = candidates
     .map((c) => ({
       transactionId: c.transactionId,
@@ -53,7 +49,11 @@ export function assignLinkCandidates(
   while (pending.length > 0) {
     const offers = pending
       .flatMap((line) => {
-        const best = pickLinkCandidate(line.date, line.candidates.filter((c) => !taken.has(c.transactionId)), maxDays);
+        const best = pickLinkCandidate(
+          line.date,
+          line.candidates.filter((c) => !taken.has(c.transactionId)),
+          maxDays,
+        );
         return best ? [{ line, best }] : [];
       })
       .sort((a, b) => a.best.daysApart - b.best.daysApart || a.line.lineNumber - b.line.lineNumber);

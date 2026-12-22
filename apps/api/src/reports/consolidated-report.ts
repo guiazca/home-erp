@@ -74,8 +74,7 @@ const COUNTED_KINDS = new Set(['EXPENSE', 'INCOME']);
  * A transfer is neither income nor expense, but its fee is a real cost (D15): the
  * only category line a transfer can have. A transfer without one stays out.
  */
-const countsAsExpense = (tx: ReportTransaction) =>
-  tx.kind === 'TRANSFER' && tx.postings.some((p) => p.categoryId !== null);
+const countsAsExpense = (tx: ReportTransaction) => tx.kind === 'TRANSFER' && tx.postings.some((p) => p.categoryId !== null);
 
 type Categories = Map<string, { name: string; total: string; refunds: string }>;
 
@@ -110,10 +109,7 @@ function payingLines(tx: ReportTransaction, currency: string): ReportPosting[] {
  * belongs to the person. A mixed payment is reduced to the share the person's
  * accounts paid, so the same expense is never counted in two person views.
  */
-export function restrictToOwner(
-  transactions: ReportTransaction[],
-  personId: string,
-): ReportTransaction[] {
+export function restrictToOwner(transactions: ReportTransaction[], personId: string): ReportTransaction[] {
   const mine = (p: ReportPosting) => p.accountId !== null && p.accountOwnerId === personId;
   return transactions.flatMap((tx) => {
     if (!tx.postings.some(mine)) return [];
@@ -131,10 +127,7 @@ export function restrictToOwner(
     const scaled: ReportPosting = {
       ...category,
       amount: toMoneyString(amount),
-      baseAmount:
-        category.baseAmount === null
-          ? null
-          : toMoneyString(toDecimal(category.baseAmount).times(ratio).toDecimalPlaces(6)),
+      baseAmount: category.baseAmount === null ? null : toMoneyString(toDecimal(category.baseAmount).times(ratio).toDecimalPlaces(6)),
     };
     return [{ ...tx, postings: [...own, scaled] }];
   });
@@ -146,10 +139,7 @@ export function restrictToOwner(
  * expense, so nothing is double counted. Expense category postings are
  * positive and income category postings negative (ledger convention).
  */
-export function buildConsolidatedReport(
-  transactions: ReportTransaction[],
-  baseCurrency: string,
-): ConsolidatedReport {
+export function buildConsolidatedReport(transactions: ReportTransaction[], baseCurrency: string): ConsolidatedReport {
   let income = toDecimal('0');
   let expenses = toDecimal('0');
   let unconvertedCount = 0;
@@ -211,8 +201,7 @@ export function buildConsolidatedReport(
       byDay.set(day, { ...dayTotals, expenses: toMoneyString(add(dayTotals.expenses, value)) });
     }
     addToCategory(byCategory, categoryPosting.categoryId!, categoryPosting.categoryName ?? '', value);
-    const addToPerson = (owner: string | null, share: string) =>
-      byPerson.set(owner, toMoneyString(add(byPerson.get(owner) ?? '0', share)));
+    const addToPerson = (owner: string | null, share: string) => byPerson.set(owner, toMoneyString(add(byPerson.get(owner) ?? '0', share)));
     const lines = payingLines(tx, ccy);
     if (countsAsExpense(counted)) {
       // The other lines of a transfer move capital, they do not pay the fee.
@@ -228,10 +217,7 @@ export function buildConsolidatedReport(
         const share =
           index === lines.length - 1
             ? remaining
-            : toDecimal(value)
-                .times(toDecimal(line.amount).negated())
-                .dividedBy(toDecimal(categoryPosting.amount))
-                .toDecimalPlaces(6);
+            : toDecimal(value).times(toDecimal(line.amount).negated()).dividedBy(toDecimal(categoryPosting.amount)).toDecimalPlaces(6);
         remaining = remaining.minus(share);
         addToPerson(line.accountOwnerId, share.toString());
       });
@@ -261,9 +247,7 @@ export function buildConsolidatedReport(
   return {
     baseCurrency,
     byCurrency,
-    unconverted: [...unconv.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([currency, u]) => ({ currency, ...u })),
+    unconverted: [...unconv.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([currency, u]) => ({ currency, ...u })),
     income: toMoneyString(income),
     expenses: toMoneyString(expenses),
     grossExpenses: toMoneyString(expenses.plus(refunds)),

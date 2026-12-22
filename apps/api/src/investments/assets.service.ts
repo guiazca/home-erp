@@ -154,7 +154,14 @@ export class AssetsService {
     return e;
   }
 
-  private audit(tx: Prisma.TransactionClient, householdId: string, action: string, entityId: string, changedFields: string[], actorId?: string) {
+  private audit(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    action: string,
+    entityId: string,
+    changedFields: string[],
+    actorId?: string,
+  ) {
     return tx.auditEvent.create({
       data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'InvestmentAsset', entityId, changedFields },
     });

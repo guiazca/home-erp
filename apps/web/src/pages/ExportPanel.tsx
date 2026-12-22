@@ -41,7 +41,8 @@ export function ExportPanel({ search, kind }: { search: string; kind: string }) 
         </div>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        {search || kind ? t('exportPanel.respectsFilters') : ''}{t('exportPanel.currency')}
+        {search || kind ? t('exportPanel.respectsFilters') : ''}
+        {t('exportPanel.currency')}
         {mode === 'simple' ? t('exportPanel.transfersSimple') : t('exportPanel.ledgerHint')}
       </p>
       <div className="row">

@@ -62,10 +62,7 @@ export function statementOutstanding(s: StoredAmounts): Prisma.Decimal {
  * status cannot follow the calendar and depends on the order of past writes.
  * The closing day still belongs to the cycle, and the due day is not overdue yet.
  */
-export function statementStatus(
-  s: StoredAmounts & { closingDate: Date; dueDate: Date },
-  today: Date,
-): StatementStatus {
+export function statementStatus(s: StoredAmounts & { closingDate: Date; dueDate: Date }, today: Date): StatementStatus {
   const outstanding = statementOutstanding(s);
   if (outstanding.isZero()) {
     if (s.totalAmount.greaterThan(0) || s.paidAmount.greaterThan(0)) return 'PAID';

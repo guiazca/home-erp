@@ -82,8 +82,27 @@ describe('BudgetPage', () => {
           currency({ currency: 'EUR' }),
           currency({
             currency: 'BRL',
-            lines: [line({ categoryId: 'c-groceries', categoryName: 'Supermercado', planned: '1000.000000', spent: '100.000000', available: '900.000000' })],
-            totals: { planned: '1000.000000', spent: '100.000000', available: '900.000000', committed: '0.000000', usedPercent: '10.00', status: 'OK', unbudgetedSpend: '0.000000', totalSpent: '100.000000', totalGross: '100.000000', totalRefunded: '0.000000' },
+            lines: [
+              line({
+                categoryId: 'c-groceries',
+                categoryName: 'Supermercado',
+                planned: '1000.000000',
+                spent: '100.000000',
+                available: '900.000000',
+              }),
+            ],
+            totals: {
+              planned: '1000.000000',
+              spent: '100.000000',
+              available: '900.000000',
+              committed: '0.000000',
+              usedPercent: '10.00',
+              status: 'OK',
+              unbudgetedSpend: '0.000000',
+              totalSpent: '100.000000',
+              totalGross: '100.000000',
+              totalRefunded: '0.000000',
+            },
           }),
         ]),
       },
@@ -107,7 +126,18 @@ describe('BudgetPage', () => {
               line({ categoryId: 'a', categoryName: 'Lazer', status: 'NEAR', usedPercent: '85.00', available: '30.000000' }),
               line({ categoryId: 'b', categoryName: 'Viagens', status: 'OVER', usedPercent: '120.00', available: '-40.000000' }),
             ],
-            totals: { planned: '400.000000', spent: '440.000000', available: '-40.000000', committed: '0.000000', usedPercent: '110.00', status: 'OVER', unbudgetedSpend: '0.000000', totalSpent: '440.000000', totalGross: '440.000000', totalRefunded: '0.000000' },
+            totals: {
+              planned: '400.000000',
+              spent: '440.000000',
+              available: '-40.000000',
+              committed: '0.000000',
+              usedPercent: '110.00',
+              status: 'OVER',
+              unbudgetedSpend: '0.000000',
+              totalSpent: '440.000000',
+              totalGross: '440.000000',
+              totalRefunded: '0.000000',
+            },
           }),
         ]),
       },
@@ -132,7 +162,18 @@ describe('BudgetPage', () => {
       [STATUS_URL]: {
         body: status([
           currency({
-            totals: { planned: '200.000000', spent: '150.000000', available: '50.000000', committed: '0.000000', usedPercent: '75.00', status: 'OK', unbudgetedSpend: '35.000000', totalSpent: '185.000000', totalGross: '185.000000', totalRefunded: '0.000000' },
+            totals: {
+              planned: '200.000000',
+              spent: '150.000000',
+              available: '50.000000',
+              committed: '0.000000',
+              usedPercent: '75.00',
+              status: 'OK',
+              unbudgetedSpend: '35.000000',
+              totalSpent: '185.000000',
+              totalGross: '185.000000',
+              totalRefunded: '0.000000',
+            },
           }),
         ]),
       },
@@ -158,7 +199,18 @@ describe('BudgetPage', () => {
         body: status([
           currency({
             lines: [line({ refunded: '20.000000', grossSpent: '170.000000', committed: '40.000000' })],
-            totals: { planned: '200.000000', spent: '150.000000', available: '50.000000', committed: '40.000000', usedPercent: '75.00', status: 'OK', unbudgetedSpend: '0.000000', totalSpent: '150.000000', totalGross: '170.000000', totalRefunded: '20.000000' },
+            totals: {
+              planned: '200.000000',
+              spent: '150.000000',
+              available: '50.000000',
+              committed: '40.000000',
+              usedPercent: '75.00',
+              status: 'OK',
+              unbudgetedSpend: '0.000000',
+              totalSpent: '150.000000',
+              totalGross: '170.000000',
+              totalRefunded: '20.000000',
+            },
           }),
         ]),
       },
@@ -194,7 +246,9 @@ describe('BudgetPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Novo limite' }));
 
     const select = screen.getByLabelText('Categoria de despesa');
-    const options = within(select).getAllByRole('option').map((o) => o.textContent);
+    const options = within(select)
+      .getAllByRole('option')
+      .map((o) => o.textContent);
     expect(options).toEqual(['Escolher…', 'Alimentação › Supermercado']);
   });
 
@@ -248,7 +302,10 @@ describe('BudgetPage', () => {
     mockApi({
       ...baseRoutes,
       [STATUS_URL]: { body: status([]) },
-      'PUT /budgets/limits': { status: 422, body: { type: 'x', title: 'Limite inválido', status: 422, detail: 'O limite tem de ser positivo.' } },
+      'PUT /budgets/limits': {
+        status: 422,
+        body: { type: 'x', title: 'Limite inválido', status: 422, detail: 'O limite tem de ser positivo.' },
+      },
     });
     renderWithClient(<BudgetPage me={ME} />);
 

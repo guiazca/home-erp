@@ -20,8 +20,12 @@ const meta = {
     onChange: noop,
     hint: 'Categoria de exemplo',
     children: [
-      <option key="a" value="alimentacao">Alimentação exemplo</option>,
-      <option key="b" value="transporte">Transporte exemplo</option>,
+      <option key="a" value="alimentacao">
+        Alimentação exemplo
+      </option>,
+      <option key="b" value="transporte">
+        Transporte exemplo
+      </option>,
     ],
   },
   render: (args) => <SeletorControlado {...args} />,
@@ -29,16 +33,17 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Lista de escolha com rótulo e ajuda. A descrição do chamador é somada à ajuda, nunca a substitui.\n\n**Quando usar.** Escolha entre opções conhecidas, com rótulo.\n\n**Quando não usar.** Um bloco sem rótulo: use `Select`.\n\n**Exemplo.**\n\n```tsx\n<SelectField label=\"Tipo\" value={tipo} onChange={setTipo}>\n  <option value=\"a\">A</option>\n</SelectField>\n```",
+        component:
+          'Lista de escolha com rótulo e ajuda. A descrição do chamador é somada à ajuda, nunca a substitui.\n\n**Quando usar.** Escolha entre opções conhecidas, com rótulo.\n\n**Quando não usar.** Um bloco sem rótulo: use `Select`.\n\n**Exemplo.**\n\n```tsx\n<SelectField label="Tipo" value={tipo} onChange={setTipo}>\n  <option value="a">A</option>\n</SelectField>\n```',
       },
     },
   },
   argTypes: {
-    label: { description: "Rótulo visível, ligado à lista." },
-    hint: { description: "Texto de ajuda por baixo da lista." },
-    value: { description: "Opção escolhida." },
-    onChange: { description: "Recebe o valor escolhido." },
-    children: { description: "As opções (`<option>`)." },
+    label: { description: 'Rótulo visível, ligado à lista.' },
+    hint: { description: 'Texto de ajuda por baixo da lista.' },
+    value: { description: 'Opção escolhida.' },
+    onChange: { description: 'Recebe o valor escolhido.' },
+    children: { description: 'As opções (`<option>`).' },
   },
 } satisfies Meta<typeof SelectField>;
 

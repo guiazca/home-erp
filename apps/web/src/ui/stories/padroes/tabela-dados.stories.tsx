@@ -16,7 +16,8 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Tabela que, em ecrãs estreitos, passa a lista com o nome de cada coluna em cada célula. Assim nenhuma coluna, sobretudo um montante, fica escondida numa deslocação horizontal. A legenda é lida por leitores de ecrã e fica invisível.\n\n**Quando usar.** Uma lista de registos com colunas: movimentos, contas, faturas.\n\n**Quando não usar.** Um só valor: use `StatCard`. Um formulário: use `FormCard`.\n\n**Exemplo.**\n\n```tsx\n<DataTable\n  caption=\"Contas\"\n  rows={contas}\n  rowKey={(c) => c.id}\n  columns={[\n    { header: 'Nome', cell: (c) => c.nome },\n    { header: 'Saldo', cell: (c) => c.saldo, numeric: true },\n  ]}\n/>\n```",
+        component:
+          "Tabela que, em ecrãs estreitos, passa a lista com o nome de cada coluna em cada célula. Assim nenhuma coluna, sobretudo um montante, fica escondida numa deslocação horizontal. A legenda é lida por leitores de ecrã e fica invisível.\n\n**Quando usar.** Uma lista de registos com colunas: movimentos, contas, faturas.\n\n**Quando não usar.** Um só valor: use `StatCard`. Um formulário: use `FormCard`.\n\n**Exemplo.**\n\n```tsx\n<DataTable\n  caption=\"Contas\"\n  rows={contas}\n  rowKey={(c) => c.id}\n  columns={[\n    { header: 'Nome', cell: (c) => c.nome },\n    { header: 'Saldo', cell: (c) => c.saldo, numeric: true },\n  ]}\n/>\n```",
       },
     },
   },
@@ -31,11 +32,11 @@ const meta = {
     ],
   },
   argTypes: {
-    caption: { description: "Nome da tabela para leitores de ecrã (não visível)." },
-    columns: { description: "Colunas: cabeçalho, célula e se o conteúdo é numérico." },
-    rows: { description: "Os registos a mostrar." },
-    rowKey: { description: "Chave única de cada linha." },
-    rowClassName: { description: "Classe extra por linha (ex.: linha arquivada)." },
+    caption: { description: 'Nome da tabela para leitores de ecrã (não visível).' },
+    columns: { description: 'Colunas: cabeçalho, célula e se o conteúdo é numérico.' },
+    rows: { description: 'Os registos a mostrar.' },
+    rowKey: { description: 'Chave única de cada linha.' },
+    rowClassName: { description: 'Classe extra por linha (ex.: linha arquivada).' },
   },
 } satisfies Meta<typeof DataTable<Row>>;
 

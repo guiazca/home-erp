@@ -192,9 +192,19 @@ export class CalendarService {
 
   private async installments({ householdId, from, to, today, hidden }: Window): Promise<CalendarEvent[]> {
     const rows = await this.prisma.installment.findMany({
-      where: { plan: { householdId, isCancelled: false, ...(hidden.length ? { OR: [{ cardId: null }, { card: visibleCardsWhere(hidden) }] } : {}) }, status: { not: 'CANCELLED' }, dueDate: { gte: from, lte: to } },
+      where: {
+        plan: {
+          householdId,
+          isCancelled: false,
+          ...(hidden.length ? { OR: [{ cardId: null }, { card: visibleCardsWhere(hidden) }] } : {}),
+        },
+        status: { not: 'CANCELLED' },
+        dueDate: { gte: from, lte: to },
+      },
       include: {
-        plan: { select: { description: true, installmentCount: true, card: { select: { account: { select: { holderPersonId: true } } } } } },
+        plan: {
+          select: { description: true, installmentCount: true, card: { select: { account: { select: { holderPersonId: true } } } } },
+        },
         cardStatement: { select: { totalAmount: true, paidAmount: true, creditApplied: true } },
       },
     });
@@ -233,7 +243,11 @@ export class CalendarService {
     });
     return bills.map((bill): CalendarEvent => {
       // `bills.isPaid` is never written: payment is only what linked debits prove.
-      const standing = billStanding(bill, bill.payments.map((p) => p.transaction), bill.adjustments);
+      const standing = billStanding(
+        bill,
+        bill.payments.map((p) => p.transaction),
+        bill.adjustments,
+      );
       const computed = paymentStatus({
         total: standing.billed,
         paid: standing.paid,
@@ -269,7 +283,9 @@ export class CalendarService {
           ? textOrCode('CALENDAR_BILL_STANDING_PENDING', { amount: amountText(standing.pending) })
           : null,
         toDecimal(standing.reduced).greaterThan(0) ? textOrCode('CALENDAR_BILL_REDUCED', { amount: amountText(standing.reduced) }) : null,
-        toDecimal(standing.reopened).greaterThan(0) ? textOrCode('CALENDAR_BILL_REOPENED', { amount: amountText(standing.reopened) }) : null,
+        toDecimal(standing.reopened).greaterThan(0)
+          ? textOrCode('CALENDAR_BILL_REOPENED', { amount: amountText(standing.reopened) })
+          : null,
         status === 'OVERDUE' && bill.payments.length === 0 ? textOrCode('CALENDAR_BILL_NO_DEBIT') : null,
       ]
         .filter(Boolean)
@@ -321,17 +337,18 @@ export class CalendarService {
             source: 'RECURRING',
             date,
             title: rule.name,
-            detail: charge?.status === 'DISMISSED'
-              ? charge.dismissReason
-                ? textOrCode('CALENDAR_RECURRING_DISMISSED_WITH_REASON', { reason: charge.dismissReason })
-                : textOrCode('CALENDAR_RECURRING_DISMISSED_NO_REASON')
-              : viaCard
-              ? textOrCode('CALENDAR_RECURRING_VIA_CARD')
-              : viaBenefit
-              ? textOrCode('CALENDAR_RECURRING_VIA_BENEFIT')
-              : amount
-                ? null
-                : textOrCode('CALENDAR_RECURRING_VARIABLE_AMOUNT'),
+            detail:
+              charge?.status === 'DISMISSED'
+                ? charge.dismissReason
+                  ? textOrCode('CALENDAR_RECURRING_DISMISSED_WITH_REASON', { reason: charge.dismissReason })
+                  : textOrCode('CALENDAR_RECURRING_DISMISSED_NO_REASON')
+                : viaCard
+                  ? textOrCode('CALENDAR_RECURRING_VIA_CARD')
+                  : viaBenefit
+                    ? textOrCode('CALENDAR_RECURRING_VIA_BENEFIT')
+                    : amount
+                      ? null
+                      : textOrCode('CALENDAR_RECURRING_VARIABLE_AMOUNT'),
             status,
             direction: income ? 'IN' : 'OUT',
             amount: amount ? money(amount) : null,
@@ -384,16 +401,18 @@ export class CalendarService {
       const notice = noticeDeadline(c);
       const noticeEvents: CalendarEvent[] =
         notice && notice.date >= from && notice.date <= to
-          ? [{
-              ...base,
-              id: `contract:${c.id}:notice`,
-              date: formatIso(notice.date),
-              title: textOrCode('CALENDAR_CONTRACT_NOTICE_TITLE', { name: c.name }),
-              detail: textOrCode(
-                notice.basis === 'LOCK_IN' ? 'CALENDAR_CONTRACT_NOTICE_DETAIL_LOCK_IN' : 'CALENDAR_CONTRACT_NOTICE_DETAIL_CONTRACT',
-                { provider: c.provider.name, days: String(c.noticePeriodDays) },
-              ),
-            }]
+          ? [
+              {
+                ...base,
+                id: `contract:${c.id}:notice`,
+                date: formatIso(notice.date),
+                title: textOrCode('CALENDAR_CONTRACT_NOTICE_TITLE', { name: c.name }),
+                detail: textOrCode(
+                  notice.basis === 'LOCK_IN' ? 'CALENDAR_CONTRACT_NOTICE_DETAIL_LOCK_IN' : 'CALENDAR_CONTRACT_NOTICE_DETAIL_CONTRACT',
+                  { provider: c.provider.name, days: String(c.noticePeriodDays) },
+                ),
+              },
+            ]
           : [];
       return [...dated, ...noticeEvents];
     });
@@ -407,9 +426,7 @@ export class CalendarService {
     });
     const planned = cards.flatMap((card) => {
       const s = (card.extraIdentifiers ?? {}) as { expectedTopUpAmount?: string; expectedTopUpDay?: number };
-      return s.expectedTopUpAmount && s.expectedTopUpDay
-        ? [{ ...card, amount: s.expectedTopUpAmount, day: s.expectedTopUpDay }]
-        : [];
+      return s.expectedTopUpAmount && s.expectedTopUpDay ? [{ ...card, amount: s.expectedTopUpAmount, day: s.expectedTopUpDay }] : [];
     });
     if (planned.length === 0) return [];
 
@@ -443,13 +460,8 @@ export class CalendarService {
         // No history is invented for months before the card was registered.
         const existed = date >= civilDate(toCivil(card.createdAt).year, toCivil(card.createdAt).month, 1);
         if (date < from || date > to || (!existed && !got)) return [];
-        const status: Status = got && !toDecimal(card.amount).greaterThan(got)
-          ? 'PAID'
-          : got
-            ? 'PARTIALLY_PAID'
-            : date < today
-              ? 'OVERDUE'
-              : 'FORECAST';
+        const status: Status =
+          got && !toDecimal(card.amount).greaterThan(got) ? 'PAID' : got ? 'PARTIALLY_PAID' : date < today ? 'OVERDUE' : 'FORECAST';
         const left = toDecimal(card.amount).minus(got ?? '0');
         return [
           {
@@ -496,15 +508,16 @@ export class CalendarService {
         if (date < from || date > to) return [];
         // A cancelled series keeps what the user had marked and hides the rest.
         if (e.isCancelled && !o?.status) return [];
-        const status: Status = o?.status === 'PAID'
-          ? 'PAID'
-          : o?.status === 'CANCELLED'
-            ? 'CANCELLED'
-            : date < today
-              ? 'OVERDUE'
-              : e.amount && !e.amountIsEstimate
-                ? 'CONFIRMED'
-                : 'FORECAST';
+        const status: Status =
+          o?.status === 'PAID'
+            ? 'PAID'
+            : o?.status === 'CANCELLED'
+              ? 'CANCELLED'
+              : date < today
+                ? 'OVERDUE'
+                : e.amount && !e.amountIsEstimate
+                  ? 'CONFIRMED'
+                  : 'FORECAST';
         return [
           {
             id: `manual:${e.id}:${key}`,
@@ -610,8 +623,7 @@ export class CalendarService {
 
       const startDate = input.startDate ?? current.startDate;
       const frequency = input.frequency === undefined ? current.frequency : input.frequency;
-      const scheduleChanged =
-        startDate.getTime() !== current.startDate.getTime() || frequency !== current.frequency;
+      const scheduleChanged = startDate.getTime() !== current.startDate.getTime() || frequency !== current.frequency;
       // Marked occurrences are identified by their nominal date: moving the
       // schedule under them would orphan that history.
       if (scheduleChanged && current.overrides.length > 0) {
@@ -695,7 +707,14 @@ export class CalendarService {
       const endDate = event.endDate && event.endDate < today ? event.endDate : today;
       if (event.endDate?.getTime() === endDate.getTime()) return;
       await tx.calendarEvent.update({ where: { id }, data: { endDate } });
-      await this.audit(tx, householdId, 'calendar.series_ended', id, actorId, textOrCode('CALENDAR_SERIES_ENDED_UNTIL', { date: formatIso(endDate) }));
+      await this.audit(
+        tx,
+        householdId,
+        'calendar.series_ended',
+        id,
+        actorId,
+        textOrCode('CALENDAR_SERIES_ENDED_UNTIL', { date: formatIso(endDate) }),
+      );
     });
   }
 
@@ -714,13 +733,14 @@ export class CalendarService {
       await tx.$queryRaw`SELECT id FROM calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const event = await tx.calendarEvent.findFirst({ where: { id, householdId } });
       if (!event) throw new NotFoundException({ messageCode: 'CALENDAR_EVENT_NOT_FOUND' });
-      const exists = occurrences({
-        start: event.startDate,
-        repeat: event.frequency as Repeat | null,
-        until: event.endDate,
-        from: nominalDate,
-        to: nominalDate,
-      }).length === 1;
+      const exists =
+        occurrences({
+          start: event.startDate,
+          repeat: event.frequency as Repeat | null,
+          until: event.endDate,
+          from: nominalDate,
+          to: nominalDate,
+        }).length === 1;
       if (!exists) throw new NotFoundException({ messageCode: 'CALENDAR_NO_OCCURRENCE_ON_DATE' });
 
       const previous = await tx.calendarEventOverride.findUnique({
@@ -763,13 +783,7 @@ interface Window {
   today: Date;
 }
 
-function assertManual(
-  title: string,
-  start: Date,
-  end: Date | null,
-  amount: string | null,
-  currency: string | null,
-) {
+function assertManual(title: string, start: Date, end: Date | null, amount: string | null, currency: string | null) {
   if (!title.trim()) throw new BadRequestException({ messageCode: 'CALENDAR_TITLE_REQUIRED' });
   if (end && end < start) throw new BadRequestException({ messageCode: 'CALENDAR_END_BEFORE_START' });
   if (amount !== null) {

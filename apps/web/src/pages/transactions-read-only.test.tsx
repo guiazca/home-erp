@@ -11,13 +11,27 @@ afterEach(() => {
 
 const READER = { ...ME, role: 'VIEWER', readOnly: true };
 const EXPENSE = {
-  id: 't1', kind: 'EXPENSE', status: 'CLEARED', description: 'Café fictício', date: '2026-11-10', merchant: null,
-  category: null, accounts: [{ id: 'a', name: 'Banco', kind: 'ASSET', amount: '-1.000000' }], amount: '1.000000',
-  currency: 'EUR', refundLinked: '0.000000', installment: null,
+  id: 't1',
+  kind: 'EXPENSE',
+  status: 'CLEARED',
+  description: 'Café fictício',
+  date: '2026-11-10',
+  merchant: null,
+  category: null,
+  accounts: [{ id: 'a', name: 'Banco', kind: 'ASSET', amount: '-1.000000' }],
+  amount: '1.000000',
+  currency: 'EUR',
+  refundLinked: '0.000000',
+  installment: null,
 };
 const INCOME = {
-  ...EXPENSE, id: 't2', kind: 'INCOME', description: 'Receita fictícia', category: null,
-  accounts: [{ id: 'a', name: 'Banco', kind: 'ASSET', amount: '5.000000' }], amount: '5.000000',
+  ...EXPENSE,
+  id: 't2',
+  kind: 'INCOME',
+  description: 'Receita fictícia',
+  category: null,
+  accounts: [{ id: 'a', name: 'Banco', kind: 'ASSET', amount: '5.000000' }],
+  amount: '5.000000',
 };
 
 const open = (me: typeof ME) => {
@@ -27,9 +41,7 @@ const open = (me: typeof ME) => {
     'GET /cards': { body: [] },
     'GET /transactions?limit=100': { body: { items: [EXPENSE, INCOME], nextCursor: null } },
   });
-  renderWithClient(
-    <TransactionsPage me={me} />,
-  );
+  renderWithClient(<TransactionsPage me={me} />);
   return calls;
 };
 

@@ -21,11 +21,7 @@ function build(previousHousehold: string | null) {
     importBatch: {
       // Mirrors the household filter of the real query.
       findFirst: vi.fn(({ where }: { where: { householdId: string } }) =>
-        Promise.resolve(
-          previousHousehold === where.householdId
-            ? { createdAt: new Date('2026-11-10T10:00:00Z') }
-            : null,
-        ),
+        Promise.resolve(previousHousehold === where.householdId ? { createdAt: new Date('2026-11-10T10:00:00Z') } : null),
       ),
       update: vi.fn(),
     },

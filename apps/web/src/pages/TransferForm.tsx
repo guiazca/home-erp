@@ -35,8 +35,7 @@ export function TransferForm({
   const targetCard = cards.find((c) => `card:${c.id}` === toAccountId);
   const fromAccount = accounts.find((a) => a.id === fromAccountId);
   const toAccount = accounts.find((a) => a.id === toAccountId);
-  const crossCurrency =
-    fromAccount && toAccount && fromAccount.currency !== toAccount.currency;
+  const crossCurrency = fromAccount && toAccount && fromAccount.currency !== toAccount.currency;
   const [receivedAmount, setReceivedAmount] = useState('');
 
   const mutation = useMutation({
@@ -142,13 +141,7 @@ export function TransferForm({
           <label htmlFor="t-amount">
             {t('form.amountSent')} {fromAccount ? `(${fromAccount.currency})` : ''}
           </label>
-          <DecimalInput
-            id="t-amount"
-            value={amount}
-            onChange={setAmount}
-            rule={amountRule(fromAccount?.currency ?? 'EUR')}
-            required
-          />
+          <DecimalInput id="t-amount" value={amount} onChange={setAmount} rule={amountRule(fromAccount?.currency ?? 'EUR')} required />
         </div>
         {crossCurrency && (
           <div className="field">

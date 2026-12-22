@@ -29,11 +29,7 @@ export interface StatementTable {
 }
 
 function normalizeCell(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .trim()
-    .toLowerCase();
+  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
 }
 
 /** The currency the metadata block declares, or null when it says nothing. */
@@ -85,17 +81,12 @@ function toScaled(value: string | undefined): bigint | null {
  * the user); an empty list means nothing suspicious.
  * Never throws and never alters the data.
  */
-export function checkStatement(
-  table: StatementTable,
-  accountCurrency: string,
-): Reason[] {
+export function checkStatement(table: StatementTable, accountCurrency: string): Reason[] {
   const warnings: Reason[] = [];
 
   const currency = statementCurrency(table);
   if (currency && currency !== accountCurrency.toUpperCase()) {
-    warnings.push(
-      reason('IMPORT_WARNING_MILLENNIUM_CURRENCY', { statementCurrency: currency, accountCurrency }),
-    );
+    warnings.push(reason('IMPORT_WARNING_MILLENNIUM_CURRENCY', { statementCurrency: currency, accountCurrency }));
   }
 
   const header = table.cells[0]!.map(normalizeCell);
@@ -115,8 +106,7 @@ export function checkStatement(
   if (amounts.length < 2) return warnings;
 
   const last = amounts.length - 1;
-  const sum = (from: number, to: number) =>
-    amounts.slice(from, to).reduce((acc, v) => acc + v, 0n);
+  const sum = (from: number, to: number) => amounts.slice(from, to).reduce((acc, v) => acc + v, 0n);
   // Oldest-first: balance moves by every movement after the first row.
   const ascending = balances[last]! - balances[0]! === sum(1, last + 1);
   // Newest-first: balance moves by every movement except the last row.

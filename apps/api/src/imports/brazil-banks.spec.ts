@@ -108,9 +108,7 @@ describe('brazil-banks', () => {
   });
 
   it('detects Bradesco and BB headers despite replacement characters', () => {
-    const bradesco = BRADESCO.replace('Histórico', 'Hist\uFFFDrico')
-      .replace('Crédito', 'Cr\uFFFDdito')
-      .replace('Débito', 'D\uFFFDbito');
+    const bradesco = BRADESCO.replace('Histórico', 'Hist\uFFFDrico').replace('Crédito', 'Cr\uFFFDdito').replace('Débito', 'D\uFFFDbito');
     expect(detectBrazilStatement(readCsv(bradesco))?.bank).toBe('BRADESCO');
     const bb = BB.replace('Lançamento', 'Lan\uFFFDamento').replace('Saída', 'Sa\uFFFDda');
     const { s, records } = run(bb);

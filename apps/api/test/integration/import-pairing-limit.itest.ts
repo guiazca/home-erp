@@ -32,7 +32,15 @@ type Row = { accountId: string; amount: string; date: string };
 async function household() {
   const H = await makeHousehold(prisma, 'PAIR-LIMIT');
   const bank = async (name: string) =>
-    (await accounts.create(H.householdId, { name: `${name} ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalanceDate: day('2026-01-01') })).id;
+    (
+      await accounts.create(H.householdId, {
+        name: `${name} ${newId().slice(-6)}`,
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency: 'EUR',
+        openingBalanceDate: day('2026-01-01'),
+      })
+    ).id;
   return { ...H, a: await bank('A'), b: await bank('B') };
 }
 
@@ -72,7 +80,10 @@ describe('transfer candidates over the analysis limit', () => {
   it('does not report a cut when every movement of the period was analysed', async () => {
     const H = await household();
     await insert(H, bulkExpenses(H.a, 2000, '2026-10-15'));
-    expect(await pairing.candidates(H.householdId, { role: 'OWNER', personId: null }, ...OCTOBER)).toMatchObject({ truncated: false, limit: 2000 });
+    expect(await pairing.candidates(H.householdId, { role: 'OWNER', personId: null }, ...OCTOBER)).toMatchObject({
+      truncated: false,
+      limit: 2000,
+    });
   });
 
   it('says that movements of the period were left out, only for the household concerned', async () => {
@@ -80,8 +91,15 @@ describe('transfer candidates over the analysis limit', () => {
     await insert(over, bulkExpenses(over.a, 2001, '2026-10-15'));
     const small = await household();
     await insert(small, bulkExpenses(small.a, 1, '2026-10-15'));
-    expect(await pairing.candidates(over.householdId, { role: 'OWNER', personId: null }, ...OCTOBER)).toMatchObject({ truncated: true, limit: 2000, candidates: [] });
-    expect(await pairing.candidates(small.householdId, { role: 'OWNER', personId: null }, ...OCTOBER)).toMatchObject({ truncated: false, limit: 2000 });
+    expect(await pairing.candidates(over.householdId, { role: 'OWNER', personId: null }, ...OCTOBER)).toMatchObject({
+      truncated: true,
+      limit: 2000,
+      candidates: [],
+    });
+    expect(await pairing.candidates(small.householdId, { role: 'OWNER', personId: null }, ...OCTOBER)).toMatchObject({
+      truncated: false,
+      limit: 2000,
+    });
   });
 
   it('does not show a pair that fell outside the analysed movements, and says the result is partial', async () => {
@@ -92,7 +110,11 @@ describe('transfer candidates over the analysis limit', () => {
       { accountId: H.b, amount: '50', date: '2026-10-02' },
       ...bulkExpenses(H.a, 2001, '2026-10-15'),
     ]);
-    expect(await pairing.candidates(H.householdId, { role: 'OWNER', personId: null }, ...OCTOBER)).toMatchObject({ truncated: true, candidates: [], boundaryPairs: null });
+    expect(await pairing.candidates(H.householdId, { role: 'OWNER', personId: null }, ...OCTOBER)).toMatchObject({
+      truncated: true,
+      candidates: [],
+      boundaryPairs: null,
+    });
   });
 
   it('shows the pairs it did analyse when the period is over the limit, flagged as partial', async () => {
@@ -252,6 +274,8 @@ describe('transfer candidates at the period edges', () => {
 
   it('rejects a period that ends before it starts', async () => {
     const H = await household();
-    await expect(pairing.candidates(H.householdId, { role: 'OWNER', personId: null }, day('2026-10-31'), day('2026-10-01'))).rejects.toThrow(BadRequestException);
+    await expect(
+      pairing.candidates(H.householdId, { role: 'OWNER', personId: null }, day('2026-10-31'), day('2026-10-01')),
+    ).rejects.toThrow(BadRequestException);
   });
 });

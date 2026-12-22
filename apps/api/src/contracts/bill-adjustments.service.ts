@@ -56,12 +56,25 @@ export class BillAdjustmentsService {
       }
       const id = newId();
       await tx.billAdjustment.create({
-        data: { id, householdId, billId, kind: input.kind, amount: amount.toString(), note: input.note?.trim() || null, createdById: actorId },
+        data: {
+          id,
+          householdId,
+          billId,
+          kind: input.kind,
+          amount: amount.toString(),
+          note: input.note?.trim() || null,
+          createdById: actorId,
+        },
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(), householdId, actorType: 'HUMAN', actorId,
-          action: 'bill.adjustment_recorded', entityType: 'Bill', entityId: billId,
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'bill.adjustment_recorded',
+          entityType: 'Bill',
+          entityId: billId,
           reason: `${input.kind} ${moneyText(amount.toString(), found.bill.currency)}`,
         },
       });
@@ -84,8 +97,13 @@ export class BillAdjustmentsService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(), householdId, actorType: 'HUMAN', actorId,
-          action: 'bill.adjustment_revoked', entityType: 'Bill', entityId: billId,
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'bill.adjustment_revoked',
+          entityType: 'Bill',
+          entityId: billId,
           reason: `${why} (${adjustment.kind} ${moneyText(adjustment.amount.toString(), found.bill.currency)})`,
         },
       });

@@ -20,9 +20,7 @@ async function bootstrap(): Promise<void> {
   // Textos de arranque no idioma de APP_LOCALE; InstanceService lê depois o da instalação (ADR-0048).
   setActiveLocale(config.appLocale);
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    logger: config.isProduction
-      ? ['log', 'warn', 'error']
-      : ['debug', 'log', 'warn', 'error'],
+    logger: config.isProduction ? ['log', 'warn', 'error'] : ['debug', 'log', 'warn', 'error'],
   });
 
   // Limite de payload. Uploads terão limite próprio no módulo de ficheiros.

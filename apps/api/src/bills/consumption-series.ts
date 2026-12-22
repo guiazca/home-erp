@@ -64,12 +64,10 @@ export function normalizeBill(bill: SeriesBill): NormalizedBill {
   const days = periodDays(bill.periodStart, bill.periodEnd);
   const total = toDecimal(bill.totalAmount);
   const hasLines = bill.lines.length > 0;
-  const sumOf = (types: string[]) =>
-    add(...bill.lines.filter((l) => types.includes(l.lineType)).map((l) => l.amount));
+  const sumOf = (types: string[]) => add(...bill.lines.filter((l) => types.includes(l.lineType)).map((l) => l.amount));
 
   const taxes = hasLines ? sumOf(['TAX', 'FIXED_FEE']) : null;
-  const consumptionCharge =
-    hasLines && taxes !== null ? subtract(subtract(total, taxes), sumOf(['OTHER'])) : null;
+  const consumptionCharge = hasLines && taxes !== null ? subtract(subtract(total, taxes), sumOf(['OTHER'])) : null;
 
   // Um consumo de zero ou negativo não serve de base a nenhuma taxa.
   const consumed = bill.consumption !== null && toDecimal(bill.consumption).greaterThan(0) ? toDecimal(bill.consumption) : null;
@@ -88,8 +86,7 @@ export function normalizeBill(bill: SeriesBill): NormalizedBill {
     dailyAmount: total.dividedBy(days).toFixed(6),
     taxAmount: taxes !== null ? toMoneyString(taxes) : null,
     consumptionCharge: consumptionCharge !== null ? toMoneyString(consumptionCharge) : null,
-    unitPriceNet:
-      consumed && consumptionCharge !== null ? consumptionCharge.dividedBy(consumed).toFixed(6) : null,
+    unitPriceNet: consumed && consumptionCharge !== null ? consumptionCharge.dividedBy(consumed).toFixed(6) : null,
   };
 }
 
@@ -151,9 +148,19 @@ export function yearTotals(rows: NormalizedBill[]): YearTotal[] {
   for (const row of rows) {
     const year = Number(row.periodEnd.slice(0, 4));
     const key = `${year}|${row.unit ?? ''}`;
-    const group =
-      groups.get(key) ??
-      { year, unit: row.unit, bills: 0, coveredDays: 0, consumption: null, amount: '0', actualBills: 0, estimatedBills: 0, unknownBills: 0, consumed: null, amountSum: '0' };
+    const group = groups.get(key) ?? {
+      year,
+      unit: row.unit,
+      bills: 0,
+      coveredDays: 0,
+      consumption: null,
+      amount: '0',
+      actualBills: 0,
+      estimatedBills: 0,
+      unknownBills: 0,
+      consumed: null,
+      amountSum: '0',
+    };
     group.bills += 1;
     group.coveredDays += row.periodDays;
     group.amountSum = add(group.amountSum, row.totalAmount).toString();

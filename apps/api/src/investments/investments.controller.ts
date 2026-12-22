@@ -81,7 +81,12 @@ export class InvestmentsController {
   }
 
   @Patch('portfolios/:id')
-  updatePortfolio(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdatePortfolioDto) {
+  updatePortfolio(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdatePortfolioDto,
+  ) {
     return this.portfolios.update(householdId, id, dto, auth.userId);
   }
 
@@ -112,7 +117,12 @@ export class InvestmentsController {
   }
 
   @Patch('assets/:id')
-  updateAsset(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAssetDto) {
+  updateAsset(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateAssetDto,
+  ) {
     return this.assets.update(householdId, id, dto, auth.userId);
   }
 

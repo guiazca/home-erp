@@ -39,9 +39,35 @@ export function ChangePassword() {
       >
         {mismatch && <Alert>{t('password.mismatch')}</Alert>}
         <div className="form-row">
-          <TextField label={t('password.current')} type="password" autoComplete="current-password" value={currentPassword} onChange={setCurrent} required error={fieldErrors.currentPassword} />
-          <TextField label={t('password.new')} type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={setNew} required hint={t('password.newHint')} error={fieldErrors.newPassword} />
-          <TextField label={t('password.repeat')} type="password" autoComplete="new-password" minLength={12} value={repeat} onChange={setRepeat} required />
+          <TextField
+            label={t('password.current')}
+            type="password"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={setCurrent}
+            required
+            error={fieldErrors.currentPassword}
+          />
+          <TextField
+            label={t('password.new')}
+            type="password"
+            autoComplete="new-password"
+            minLength={12}
+            value={newPassword}
+            onChange={setNew}
+            required
+            hint={t('password.newHint')}
+            error={fieldErrors.newPassword}
+          />
+          <TextField
+            label={t('password.repeat')}
+            type="password"
+            autoComplete="new-password"
+            minLength={12}
+            value={repeat}
+            onChange={setRepeat}
+            required
+          />
         </div>
       </FormCard>
       {change.isSuccess && (

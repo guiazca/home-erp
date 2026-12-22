@@ -10,7 +10,15 @@ function expense(date: string, owner: string, cat: string, amount: string, kind 
     kind,
     status: 'CLEARED',
     postings: [
-      { accountId: `acc-${owner}`, accountOwnerId: owner, categoryId: null, categoryName: null, amount: `-${amount}`, currency: 'EUR', baseAmount: null },
+      {
+        accountId: `acc-${owner}`,
+        accountOwnerId: owner,
+        categoryId: null,
+        categoryName: null,
+        amount: `-${amount}`,
+        currency: 'EUR',
+        baseAmount: null,
+      },
       { accountId: null, accountOwnerId: null, categoryId: cat, categoryName: cat, amount, currency: 'EUR', baseAmount: null },
     ],
   };
@@ -23,15 +31,36 @@ function income(date: string, amount: string): ReportTransaction {
     status: 'CLEARED',
     postings: [
       { accountId: 'x', accountOwnerId: 'a', categoryId: null, categoryName: null, amount, currency: 'EUR', baseAmount: null },
-      { accountId: null, accountOwnerId: null, categoryId: 'pay', categoryName: 'pay', amount: `-${amount}`, currency: 'EUR', baseAmount: null },
+      {
+        accountId: null,
+        accountOwnerId: null,
+        categoryId: 'pay',
+        categoryName: 'pay',
+        amount: `-${amount}`,
+        currency: 'EUR',
+        baseAmount: null,
+      },
     ],
   };
 }
 
 /** A transfer without a fee: money between accounts, no category line. */
 function plainTransfer(amount: string, date?: string): ReportTransaction {
-  const line = (accountId: string, value: string) => ({ accountId, accountOwnerId: null, categoryId: null, categoryName: null, amount: value, currency: 'EUR', baseAmount: null });
-  return { ...(date ? { date: new Date(`${date}T10:00:00Z`) } : {}), kind: 'TRANSFER', status: 'CLEARED', postings: [line('a', `-${amount}`), line('b', amount)] };
+  const line = (accountId: string, value: string) => ({
+    accountId,
+    accountOwnerId: null,
+    categoryId: null,
+    categoryName: null,
+    amount: value,
+    currency: 'EUR',
+    baseAmount: null,
+  });
+  return {
+    ...(date ? { date: new Date(`${date}T10:00:00Z`) } : {}),
+    kind: 'TRANSFER',
+    status: 'CLEARED',
+    postings: [line('a', `-${amount}`), line('b', amount)],
+  };
 }
 
 describe('buildAnnualReport', () => {
@@ -75,7 +104,10 @@ describe('ReportsService.annual household isolation', () => {
       transaction: { findMany },
       refundLink: { findMany: vi.fn(() => []) },
     };
-    await new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never).annual('hh-1', 2026, { role: 'OWNER', personId: null });
+    await new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never).annual('hh-1', 2026, {
+      role: 'OWNER',
+      personId: null,
+    });
     const args = findMany.mock.calls[0] as unknown as [{ where: { householdId: string; date: { gte: Date; lte: Date } } }];
     expect(args[0].where.householdId).toBe('hh-1');
     expect(args[0].where.date.gte.toISOString().slice(0, 10)).toBe('2025-01-01');
@@ -89,8 +121,24 @@ describe('buildAnnualReport per currency', () => {
     kind,
     status: 'CLEARED',
     postings: [
-      { accountId: 'a', accountOwnerId: null, categoryId: null, categoryName: null, amount: kind === 'INCOME' ? amount : `-${amount}`, currency, baseAmount: null },
-      { accountId: null, accountOwnerId: null, categoryId: 'c1', categoryName: 'Luz', amount: kind === 'INCOME' ? `-${amount}` : amount, currency, baseAmount },
+      {
+        accountId: 'a',
+        accountOwnerId: null,
+        categoryId: null,
+        categoryName: null,
+        amount: kind === 'INCOME' ? amount : `-${amount}`,
+        currency,
+        baseAmount: null,
+      },
+      {
+        accountId: null,
+        accountOwnerId: null,
+        categoryId: 'c1',
+        categoryName: 'Luz',
+        amount: kind === 'INCOME' ? `-${amount}` : amount,
+        currency,
+        baseAmount,
+      },
     ],
   });
 

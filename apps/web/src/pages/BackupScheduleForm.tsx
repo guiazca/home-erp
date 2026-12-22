@@ -106,9 +106,7 @@ export function BackupScheduleForm({
           {dest.ok ? (
             <>
               {t('schedule.usable')}
-              {dest.freeBytes !== null &&
-                t('schedule.free', { free: formatBytes(dest.freeBytes), total: formatBytes(dest.totalBytes) })}
-              .
+              {dest.freeBytes !== null && t('schedule.free', { free: formatBytes(dest.freeBytes), total: formatBytes(dest.totalBytes) })}.
             </>
           ) : (
             <span className="negative">{t('schedule.unusable', { problem: dest.problem })}</span>

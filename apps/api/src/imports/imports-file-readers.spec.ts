@@ -15,7 +15,7 @@ describe('File readers defects (IMP-003, 004, 017, 021, 022)', () => {
 
       const records = readCsv(csv, ';');
       // Header is first record
-      const dataRecords = records.slice(1).filter(r => !r.error);
+      const dataRecords = records.slice(1).filter((r) => !r.error);
 
       // BUG: Should have all 4 data rows, NOT less than 4
       // The bug is that rows with " are silently dropped
@@ -40,7 +40,7 @@ Total;;;;;
       if (statement) {
         // Should have a warning about the line after "Total"
         const warningAboutDataAfterTotal = statement.balanceWarnings.find(
-          (warning) => warning.code === 'IMPORT_WARNING_AFTER_TABLE_MOVEMENTS'
+          (warning) => warning.code === 'IMPORT_WARNING_AFTER_TABLE_MOVEMENTS',
         );
 
         expect(warningAboutDataAfterTotal).toBeDefined();
@@ -135,7 +135,7 @@ Total;;;;;
 
       // All rows should parse without refusal due to empty optional columns
       expect(rows.rows).toHaveLength(3);
-      rows.rows.forEach(row => {
+      rows.rows.forEach((row) => {
         expect(row.refusal).toBeUndefined();
       });
     });

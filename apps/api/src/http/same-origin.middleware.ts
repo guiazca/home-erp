@@ -32,11 +32,14 @@ export function isForeignRequest(
 export function sameOriginGuard(allowedOrigins: string[]) {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (!isForeignRequest(req.method, req.headers, allowedOrigins)) return next();
-    res.status(403).type('application/problem+json').json({
-      type: 'about:blank',
-      title: textOrCode('PROBLEM_TITLE_FORBIDDEN'),
-      status: 403,
-      detail: textOrCode('SAME_ORIGIN_REFUSED'),
-    });
+    res
+      .status(403)
+      .type('application/problem+json')
+      .json({
+        type: 'about:blank',
+        title: textOrCode('PROBLEM_TITLE_FORBIDDEN'),
+        status: 403,
+        detail: textOrCode('SAME_ORIGIN_REFUSED'),
+      });
   };
 }

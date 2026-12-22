@@ -157,11 +157,7 @@ describe('compat-cli: restauro direto (restore-isolated.sh / restore-live.sh)', 
   });
 
   it('argumento obrigatório em falta: código 5 e mensagem, sem resultado', async () => {
-    const r = await runCli([
-      '--backup-migrations', file('b.txt', ['0001_init']),
-      '--live-migrations', 'none',
-      '--metadata', 'none',
-    ]);
+    const r = await runCli(['--backup-migrations', file('b.txt', ['0001_init']), '--live-migrations', 'none', '--metadata', 'none']);
     expect(r.code).toBe(5);
     expect(r.err).toMatch(/falta --backup-unfinished/);
     expect(r.out).not.toContain('RESULT');

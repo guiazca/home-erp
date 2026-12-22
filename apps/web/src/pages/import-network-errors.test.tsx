@@ -12,11 +12,24 @@ afterEach(() => {
 const ACCOUNT = { id: 'a1', name: 'Conta Teste', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' };
 const CATEGORY = { id: 'c1', parentId: 'root', name: 'Compras', path: 'Casa › Compras', type: 'EXPENSE' };
 const record = (n: number) => ({
-  id: `r${n}`, lineNumber: n, date: '2026-08-15', amount: '-700.000000', currency: 'EUR', description: `Linha ${n}`,
-  externalId: null, verdict: 'NEW', duplicateReason: null, duplicateOfId: null, errors: [], suggestedCategoryId: 'c1',
+  id: `r${n}`,
+  lineNumber: n,
+  date: '2026-08-15',
+  amount: '-700.000000',
+  currency: 'EUR',
+  description: `Linha ${n}`,
+  externalId: null,
+  verdict: 'NEW',
+  duplicateReason: null,
+  duplicateOfId: null,
+  errors: [],
+  suggestedCategoryId: 'c1',
 });
 const PREVIEW = {
-  batchId: 'b-1', headers: [], warnings: [], records: [record(2)],
+  batchId: 'b-1',
+  headers: [],
+  warnings: [],
+  records: [record(2)],
   summary: { total: 1, exactDuplicates: 0, probableDuplicates: 0, withErrors: 0, importable: 1 },
 };
 const LOST = 'Não foi possível contactar o servidor.';
@@ -57,7 +70,7 @@ describe('statement import: communication failures are shown, never as success',
     routes();
     cutConnection('/imports');
     await upload();
-    expect((await screen.findByRole("alert")).textContent).toContain(LOST);
+    expect((await screen.findByRole('alert')).textContent).toContain(LOST);
   });
 
   it('a failed confirmation shows the error and does not report an import', async () => {
@@ -81,7 +94,9 @@ describe('statement import: communication failures are shown, never as success',
     const answer = globalThis.fetch;
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
       String(url).endsWith('/confirm')
-        ? Promise.resolve(new Response('<html><body>504 Gateway Time-out</body></html>', { status: 504, headers: { 'content-type': 'text/html' } }))
+        ? Promise.resolve(
+            new Response('<html><body>504 Gateway Time-out</body></html>', { status: 504, headers: { 'content-type': 'text/html' } }),
+          )
         : answer(url, init),
     );
     fireEvent.click(screen.getByRole('button', { name: /^Importar \d+ lan/ }));
@@ -102,7 +117,7 @@ describe('statement import: communication failures are shown, never as success',
     vi.unstubAllGlobals();
     routes({ status: 400, body: { title: 'Pedido inválido', detail: 'Esta importação já foi confirmada.', status: 400 } });
     fireEvent.click(screen.getByRole('button', { name: /^Importar \d+ lan/ }));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Esta importação já foi confirmada."));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Esta importação já foi confirmada.'));
     expect(screen.queryByText(/Importadas:/)).toBeNull();
     expect(calls.filter((c) => c.path === '/imports/b-1/confirm').length).toBeGreaterThanOrEqual(1);
   });

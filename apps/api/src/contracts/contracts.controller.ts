@@ -1,19 +1,7 @@
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { PageQueryDto } from '../shared/page-query.dto';
-import {
-  IsBoolean,
-  IsEnum,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  IsUrl,
-  Length,
-  Matches,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUUID, IsUrl, Length, Matches, Max, Min } from 'class-validator';
 
 /** Only web links. Local paths and schemes such as javascript: or data: are refused (issue #276). */
 type UrlOptions = NonNullable<Parameters<typeof IsUrl>[0]>;

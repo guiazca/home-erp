@@ -49,7 +49,11 @@ export async function committedCharges(
   return due.flatMap(({ rule, categoryId, charge, billId }): Commitment[] => {
     const bill = billId ? bills.get(billId) : undefined;
     if (bill) {
-      const { outstanding } = billStanding(bill, bill.payments.map((p) => p.transaction), bill.adjustments);
+      const { outstanding } = billStanding(
+        bill,
+        bill.payments.map((p) => p.transaction),
+        bill.adjustments,
+      );
       return [{ categoryId, currency: bill.currency, amount: outstanding }];
     }
     if (charge.status !== 'EXPECTED' || (!rule.isActive && charge.dueDate > period.today)) return [];

@@ -10,12 +10,38 @@ afterEach(() => {
   cleanup();
 });
 
-const provider = { id: 'p1', name: 'Telecom Ficticia', serviceType: null, country: null, notes: null, isActive: true, contractCount: 1, billCount: 0 };
+const provider = {
+  id: 'p1',
+  name: 'Telecom Ficticia',
+  serviceType: null,
+  country: null,
+  notes: null,
+  isActive: true,
+  contractCount: 1,
+  billCount: 0,
+};
 const contract = {
-  id: 'c1', name: 'Internet', provider: { id: 'p1', name: 'Telecom Ficticia', serviceType: null }, category: null,
-  priceType: 'FIXED', customerRef: '****9876', contractedAmount: '39.900000', discountAmount: null, toleranceAmount: '0.000000',
-  expectedToday: '39.900000', currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-01-01', endDate: null, lockInUntil: null, noticePeriodDays: null, autoRenew: false, documentUrl: null, promoEndsOn: null,
-  isActive: true, billCount: 0,
+  id: 'c1',
+  name: 'Internet',
+  provider: { id: 'p1', name: 'Telecom Ficticia', serviceType: null },
+  category: null,
+  priceType: 'FIXED',
+  customerRef: '****9876',
+  contractedAmount: '39.900000',
+  discountAmount: null,
+  toleranceAmount: '0.000000',
+  expectedToday: '39.900000',
+  currency: 'EUR',
+  frequency: 'MONTHLY',
+  startDate: '2026-01-01',
+  endDate: null,
+  lockInUntil: null,
+  noticePeriodDays: null,
+  autoRenew: false,
+  documentUrl: null,
+  promoEndsOn: null,
+  isActive: true,
+  billCount: 0,
 };
 const routes = {
   'GET /contracts': { body: [contract] },
@@ -76,7 +102,17 @@ describe('contract form: creating a contract', () => {
       startDate: startShown,
     });
     // Empty optional fields are left out on create, not sent as null.
-    for (const key of ['categoryId', 'holderPersonId', 'responsiblePersonId', 'endDate', 'lockInUntil', 'noticePeriodDays', 'documentUrl', 'customerRef', 'discountAmount']) {
+    for (const key of [
+      'categoryId',
+      'holderPersonId',
+      'responsiblePersonId',
+      'endDate',
+      'lockInUntil',
+      'noticePeriodDays',
+      'documentUrl',
+      'customerRef',
+      'discountAmount',
+    ]) {
       expect(body).not.toHaveProperty(key);
     }
   });

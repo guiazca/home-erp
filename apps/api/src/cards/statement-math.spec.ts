@@ -39,7 +39,12 @@ describe('carryCredit', () => {
   });
 
   it('keeps six decimal places exact', () => {
-    expect(carryCredit([{ total: new Prisma.Decimal('-0.1'), paid: new Prisma.Decimal(0) }, { total: new Prisma.Decimal('0.3'), paid: new Prisma.Decimal('0.2') }])[1]!.outstanding.toString()).toBe('0');
+    expect(
+      carryCredit([
+        { total: new Prisma.Decimal('-0.1'), paid: new Prisma.Decimal(0) },
+        { total: new Prisma.Decimal('0.3'), paid: new Prisma.Decimal('0.2') },
+      ])[1]!.outstanding.toString(),
+    ).toBe('0');
   });
 });
 

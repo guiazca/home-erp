@@ -41,8 +41,19 @@ describe('benefit report with a large ledger (PRF-002)', () => {
   it('answers, with exact balances, whatever the volume of the other accounts', async () => {
     const H = await makeHousehold(prisma, 'PRF-002');
     const h = H.householdId;
-    const bank = (await accounts.create(h, { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '100000.12', openingBalanceDate: day('2026-01-01') })).id;
-    const card = (await benefits.create(h, { name: 'Refeição', currency: 'EUR', openingBalance: '100', openingBalanceDate: day('2026-01-01') })).id;
+    const bank = (
+      await accounts.create(h, {
+        name: 'Banco',
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency: 'EUR',
+        openingBalance: '100000.12',
+        openingBalanceDate: day('2026-01-01'),
+      })
+    ).id;
+    const card = (
+      await benefits.create(h, { name: 'Refeição', currency: 'EUR', openingBalance: '100', openingBalanceDate: day('2026-01-01') })
+    ).id;
     const buy = (amount: string, date: string) =>
       benefits.purchase(h, card, { amount, categoryId: H.expenseCategoryId, date: day(date), description: 'Compra' });
     await buy('10', '2026-10-05');
@@ -55,7 +66,16 @@ describe('benefit report with a large ledger (PRF-002)', () => {
 
     // Another household's movements never enter.
     const B = await makeHousehold(prisma, 'PRF-002-B');
-    const otherBank = (await accounts.create(B.householdId, { name: 'Outro', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '5', openingBalanceDate: day('2026-01-01') })).id;
+    const otherBank = (
+      await accounts.create(B.householdId, {
+        name: 'Outro',
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency: 'EUR',
+        openingBalance: '5',
+        openingBalanceDate: day('2026-01-01'),
+      })
+    ).id;
     await seed(B.householdId, otherBank, B.expenseCategoryId, 10, '2026-11-10');
 
     const report = await benefits.report(h, { role: 'OWNER', personId: null }, day('2026-11-15'));
@@ -63,9 +83,7 @@ describe('benefit report with a large ledger (PRF-002)', () => {
       { id: card, openingBalance: '90.000000', purchases: '7.500000', topUps: '0.000000', closingBalance: '82.500000' },
     ]);
     expect(report.byCategory).toMatchObject([{ categoryId: H.expenseCategoryId, amount: '7.500000' }]);
-    expect(report.spendingPower).toEqual([
-      { currency: 'EUR', money: '66000.120000', benefits: '82.500000', total: '66082.620000' },
-    ]);
+    expect(report.spendingPower).toEqual([{ currency: 'EUR', money: '66000.120000', benefits: '82.500000', total: '66082.620000' }]);
     expect((await benefits.report(B.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'))).spendingPower).toEqual([
       { currency: 'EUR', money: '-5.000000', benefits: '0.000000', total: '-5.000000' },
     ]);

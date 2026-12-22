@@ -34,9 +34,7 @@ describe('contract audit texts', () => {
     expect(expectedPrice({ ...fixed, priceType: 'VARIABLE' }, '2026-03-01').note).toBe(
       'Contrato de valor variável: não há um valor contratado fixo para comparar.',
     );
-    expect(expectedPrice({ ...fixed, contractedAmount: null }, '2026-03-01').note).toBe(
-      'O contrato não tem valor contratado registado.',
-    );
+    expect(expectedPrice({ ...fixed, contractedAmount: null }, '2026-03-01').note).toBe('O contrato não tem valor contratado registado.');
     expect(expectedPrice(fixed, '2025-12-31').note).toBe(
       'A data 2025-12-31 está fora da vigência do contrato: não há valor contratado para comparar.',
     );
@@ -88,5 +86,4 @@ describe('contract audit texts', () => {
     expect(result.status).toBe('PARTIALLY_PAID');
     expect(result.notes).toEqual(['Faltam 30,00 EUR para o total da fatura; o prazo ainda não terminou.']);
   });
-
 });

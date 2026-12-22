@@ -21,7 +21,13 @@ export function RefundCell({ t, locale, writable, onOpen }: { t: Transaction; lo
           {formatMoney(t.refundLinked, t.currency, locale)}
         </div>
       )}
-      <button type="button" className="secondary small" style={{ whiteSpace: 'nowrap' }} onClick={onOpen} aria-label={`${label.replace('…', '')} de ${t.description}`}>
+      <button
+        type="button"
+        className="secondary small"
+        style={{ whiteSpace: 'nowrap' }}
+        onClick={onOpen}
+        aria-label={`${label.replace('…', '')} de ${t.description}`}
+      >
         {label}
       </button>
     </div>

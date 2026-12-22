@@ -66,9 +66,7 @@ test('com uma despesa registada, o relatório mostra as categorias e o total', a
   const accountId = (await account.json()).id as string;
 
   const categories = await page.request.get('/api/v1/categories/flat');
-  const expense = (await categories.json()).find(
-    (c: { type: string; parentId: string | null }) => c.type === 'EXPENSE' && c.parentId,
-  );
+  const expense = (await categories.json()).find((c: { type: string; parentId: string | null }) => c.type === 'EXPENSE' && c.parentId);
   expect(expense).toBeTruthy();
 
   const created = await page.request.post('/api/v1/transactions/expense', {
@@ -84,10 +82,7 @@ test('com uma despesa registada, o relatório mostra as categorias e o total', a
   });
   expect(created.ok()).toBeTruthy();
 
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/reports/monthly') && r.ok()),
-    page.goto('/relatorio'),
-  ]);
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/reports/monthly') && r.ok()), page.goto('/relatorio')]);
   await expect(page.getByRole('heading', { level: 1, name: 'Relatório mensal' })).toBeVisible();
   await expect(page.getByText('Sem movimentos neste mês.', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 2, name: 'Totais por moeda' })).toBeVisible();

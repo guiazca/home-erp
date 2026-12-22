@@ -13,14 +13,15 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Campo de texto sem rótulo nem regra de negócio. É a base de `TextField` e de `DecimalInput`. Com `invalid`, marca um valor que não pode ser usado tal como foi escrito.\n\n**Quando usar.** Dentro de um bloco que já tem rótulo, ou numa tabela onde o rótulo está no cabeçalho.\n\n**Quando não usar.** Um formulário com rótulo visível: use `TextField`.\n\n**Exemplo.**\n\n```tsx\n<Input aria-label=\"Código\" value={codigo} onChange={setCodigo} invalid={!codigoValido} />\n```",
+        component:
+          'Campo de texto sem rótulo nem regra de negócio. É a base de `TextField` e de `DecimalInput`. Com `invalid`, marca um valor que não pode ser usado tal como foi escrito.\n\n**Quando usar.** Dentro de um bloco que já tem rótulo, ou numa tabela onde o rótulo está no cabeçalho.\n\n**Quando não usar.** Um formulário com rótulo visível: use `TextField`.\n\n**Exemplo.**\n\n```tsx\n<Input aria-label="Código" value={codigo} onChange={setCodigo} invalid={!codigoValido} />\n```',
       },
     },
   },
   argTypes: {
-    value: { description: "Texto atual do campo." },
-    onChange: { description: "Recebe o novo texto (não o evento)." },
-    invalid: { description: "Marca o valor como não utilizável tal como foi escrito (`aria-invalid`)." },
+    value: { description: 'Texto atual do campo.' },
+    onChange: { description: 'Recebe o novo texto (não o evento).' },
+    invalid: { description: 'Marca o valor como não utilizável tal como foi escrito (`aria-invalid`).' },
   },
 } satisfies Meta<typeof Input>;
 

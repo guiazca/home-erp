@@ -107,7 +107,11 @@ export async function lockBillStanding(tx: Prisma.TransactionClient, householdId
     include: { payments: activePayments(householdId), adjustments: ACTIVE_ADJUSTMENTS },
   });
   if (!bill) return null;
-  const standing = billStanding(bill, bill.payments.map((p) => p.transaction), bill.adjustments);
+  const standing = billStanding(
+    bill,
+    bill.payments.map((p) => p.transaction),
+    bill.adjustments,
+  );
   return { bill, standing };
 }
 
@@ -136,7 +140,11 @@ export async function revokeStaleAdjustments(
     if (!found || found.bill.adjustments.length === 0) continue;
     const { bill, standing } = found;
     // What is returned now, before any decision.
-    const returned = billStanding(bill, bill.payments.map((p) => p.transaction), []).pending;
+    const returned = billStanding(
+      bill,
+      bill.payments.map((p) => p.transaction),
+      [],
+    ).pending;
     let decided = add(standing.reduced, standing.reopened);
     for (const adjustment of [...bill.adjustments].reverse()) {
       if (decided.lessThanOrEqualTo(returned)) break;

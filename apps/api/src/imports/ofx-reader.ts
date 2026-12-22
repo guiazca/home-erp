@@ -7,10 +7,7 @@
  * inferred from anything else.
  */
 
-export type OfxProblemCode =
-  | 'IMPORT_OFX_DATE_UNREADABLE'
-  | 'IMPORT_OFX_AMOUNT_UNREADABLE'
-  | 'IMPORT_LINE_EMPTY_DESCRIPTION';
+export type OfxProblemCode = 'IMPORT_OFX_DATE_UNREADABLE' | 'IMPORT_OFX_AMOUNT_UNREADABLE' | 'IMPORT_LINE_EMPTY_DESCRIPTION';
 
 export interface OfxLine {
   /** 1-based position among the transactions of the file. */
@@ -34,9 +31,7 @@ export interface OfxStatement {
   lines: OfxLine[];
 }
 
-export type OfxReadResult =
-  | { ok: true; statement: OfxStatement }
-  | { ok: false; code: 'IMPORT_OFX_NO_TRANSACTIONS' };
+export type OfxReadResult = { ok: true; statement: OfxStatement } | { ok: false; code: 'IMPORT_OFX_NO_TRANSACTIONS' };
 
 const TRANSACTION = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/g;
 
@@ -58,10 +53,7 @@ export function parseOfxDate(value: string | null): string | null {
   if (!match) return null;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const probe = new Date(Date.UTC(year, month - 1, day));
-  const real =
-    probe.getUTCFullYear() === year &&
-    probe.getUTCMonth() === month - 1 &&
-    probe.getUTCDate() === day;
+  const real = probe.getUTCFullYear() === year && probe.getUTCMonth() === month - 1 && probe.getUTCDate() === day;
   return real ? `${match[1]}-${match[2]}-${match[3]}` : null;
 }
 

@@ -11,20 +11,46 @@ afterEach(() => {
 });
 
 const bill = (id: string, month: string, total: string) => ({
-  id, periodStart: `2026-${month}-01`, periodEnd: `2026-${month}-28`, totalAmount: total, currency: 'EUR', consumption: '100', consumptionUnit: 'kWh',
+  id,
+  periodStart: `2026-${month}-01`,
+  periodEnd: `2026-${month}-28`,
+  totalAmount: total,
+  currency: 'EUR',
+  consumption: '100',
+  consumptionUnit: 'kWh',
 });
 
 const comparison = (over: Partial<BillVariance>): BillVariance => ({
-  totalDelta: '30.000000', totalDeltaPercent: '150.00', consumptionDelta: '0.000000', consumptionDeltaPercent: '0.00',
-  consumptionEffect: null, priceEffect: null, taxEffect: null, unexplained: null, narrative: 'A fatura subiu.', limitations: [],
-  current: bill('b2', '10', '50.000000'), previous: bill('b1', '09', '20.000000'), ...over,
+  totalDelta: '30.000000',
+  totalDeltaPercent: '150.00',
+  consumptionDelta: '0.000000',
+  consumptionDeltaPercent: '0.00',
+  consumptionEffect: null,
+  priceEffect: null,
+  taxEffect: null,
+  unexplained: null,
+  narrative: 'A fatura subiu.',
+  limitations: [],
+  current: bill('b2', '10', '50.000000'),
+  previous: bill('b1', '09', '20.000000'),
+  ...over,
 });
 
 async function compare(body: BillVariance) {
   mockApi({
-    'GET /providers': { body: [{ id: 'p1', name: 'Luz', serviceType: 'electricity', country: null, notes: null, isActive: true, contractCount: 0, billCount: 2 }] },
+    'GET /providers': {
+      body: [
+        { id: 'p1', name: 'Luz', serviceType: 'electricity', country: null, notes: null, isActive: true, contractCount: 0, billCount: 2 },
+      ],
+    },
     'GET /bills/history/p1': {
-      body: [bill('b1', '09', '20.000000'), bill('b2', '10', '50.000000')].map((b) => ({ ...b, averageUnitPrice: null, lineCount: 0, pendingSettlement: '0.000000', hasSettlement: false })),
+      body: [bill('b1', '09', '20.000000'), bill('b2', '10', '50.000000')].map((b) => ({
+        ...b,
+        averageUnitPrice: null,
+        lineCount: 0,
+        pendingSettlement: '0.000000',
+        hasSettlement: false,
+      })),
     },
     'GET /bills/b2/variance': { body },
   });
@@ -52,21 +78,33 @@ describe('bill comparison without a breakdown (DOM-008)', () => {
   });
 
   it('shows a one-off charge as not attributed, not as a tariff change (#148)', async () => {
-    await compare(comparison({
-      totalDelta: '25.000000', consumptionEffect: '0.000000', priceEffect: '0.000000', taxEffect: '0.000000', unexplained: '25.000000',
-      narrative: 'Nem o consumo nem a tarifa mudaram.',
-    }));
+    await compare(
+      comparison({
+        totalDelta: '25.000000',
+        consumptionEffect: '0.000000',
+        priceEffect: '0.000000',
+        taxEffect: '0.000000',
+        unexplained: '25.000000',
+        narrative: 'Nem o consumo nem a tarifa mudaram.',
+      }),
+    );
     expect(screen.getByText('Não atribuído')).toBeTruthy();
     expect(screen.getByText('Não atribuído').closest('tr')!.textContent).toMatch(/25,00/);
     expect(screen.queryByText('Sem decomposição')).toBeNull();
   });
 
   it('does not attribute the change to consumption when there are no meter readings (#148)', async () => {
-    await compare(comparison({
-      totalDelta: '25.000000', consumptionEffect: null, priceEffect: null, taxEffect: '0.000000', unexplained: '25.000000',
-      narrative: 'Não é possível dizer se a causa foi o consumo ou a tarifa: a fatura não traz leituras de contador.',
-      limitations: ['Sem leituras de consumo: só é possível comparar valores, não separar preço de consumo.'],
-    }));
+    await compare(
+      comparison({
+        totalDelta: '25.000000',
+        consumptionEffect: null,
+        priceEffect: null,
+        taxEffect: '0.000000',
+        unexplained: '25.000000',
+        narrative: 'Não é possível dizer se a causa foi o consumo ou a tarifa: a fatura não traz leituras de contador.',
+        limitations: ['Sem leituras de consumo: só é possível comparar valores, não separar preço de consumo.'],
+      }),
+    );
     expect(screen.queryByText('Por consumo (a preço constante)')).toBeNull();
     expect(screen.queryByText('Por preço unitário (a consumo constante)')).toBeNull();
     expect(screen.getByText('Não atribuído')).toBeTruthy();

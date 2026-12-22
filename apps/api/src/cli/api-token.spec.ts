@@ -12,9 +12,8 @@ function prismaWith(opts: {
   user?: { id: string; isActive: boolean; memberships: Array<{ householdId: string; role: string }> } | null;
   active?: Array<{ id: string }>;
 }) {
-  const user = opts.user === undefined
-    ? { id: 'user-1', isActive: true, memberships: [{ householdId: 'household-1', role: 'OWNER' }] }
-    : opts.user;
+  const user =
+    opts.user === undefined ? { id: 'user-1', isActive: true, memberships: [{ householdId: 'household-1', role: 'OWNER' }] } : opts.user;
   const tx = {
     session: { create: vi.fn().mockResolvedValue({}), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     auditEvent: { create: vi.fn().mockResolvedValue({}) },
@@ -37,7 +36,11 @@ describe('issueApiToken', () => {
   });
 
   it('refuses an unknown, inactive or household-less account with one generic message', async () => {
-    for (const user of [null, { id: 'u', isActive: false, memberships: [{ householdId: 'h', role: 'OWNER' }] }, { id: 'u', isActive: true, memberships: [] }]) {
+    for (const user of [
+      null,
+      { id: 'u', isActive: false, memberships: [{ householdId: 'h', role: 'OWNER' }] },
+      { id: 'u', isActive: true, memberships: [] },
+    ]) {
       const prisma = prismaWith({ user });
       await expect(issueApiToken(prisma as never, EMAIL, 30)).rejects.toThrow('Não há nenhuma conta ativa');
       expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -76,7 +79,10 @@ describe('issueApiToken', () => {
     expect(Object.values(session)).not.toContain('plain-token');
     expect(session.expiresAt.getTime() - Date.now()).toBeGreaterThan(6 * 24 * 60 * 60 * 1000);
     expect(prisma.tx.auditEvent.create.mock.calls[0]![0].data).toMatchObject({
-      householdId: 'household-1', actorType: 'SYSTEM', action: 'api_token.issued', entityType: 'Session',
+      householdId: 'household-1',
+      actorType: 'SYSTEM',
+      action: 'api_token.issued',
+      entityType: 'Session',
     });
   });
 
@@ -108,7 +114,9 @@ describe('revokeApiTokens', () => {
     });
     expect(prisma.tx.auditEvent.create).toHaveBeenCalledTimes(2);
     expect(prisma.tx.auditEvent.create.mock.calls[1]![0].data).toMatchObject({
-      householdId: 'household-1', action: 'api_token.revoked', entityId: 's2',
+      householdId: 'household-1',
+      action: 'api_token.revoked',
+      entityId: 's2',
     });
   });
 

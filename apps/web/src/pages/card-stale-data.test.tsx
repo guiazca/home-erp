@@ -14,17 +14,37 @@ afterEach(() => {
 });
 
 const card: CardSummary = {
-  id: 'k1', name: 'Cartão Fictício', lastFour: '0000', currency: 'EUR', institutionName: null, paymentAccount: null,
-  creditLimit: null, currentDebt: '0.00', creditBalance: '0.00', accountId: 'acc1', availableLimit: null,
-  closingDay: 1, dueDay: 10, status: 'ACTIVE',
+  id: 'k1',
+  name: 'Cartão Fictício',
+  lastFour: '0000',
+  currency: 'EUR',
+  institutionName: null,
+  paymentAccount: null,
+  creditLimit: null,
+  currentDebt: '0.00',
+  creditBalance: '0.00',
+  accountId: 'acc1',
+  availableLimit: null,
+  closingDay: 1,
+  dueDay: 10,
+  status: 'ACTIVE',
 };
 
 const purchase: Transaction = {
-  id: 't1', kind: 'EXPENSE', status: 'POSTED', description: 'Compra Fictícia', amount: '25.00', currency: 'EUR', date: '2026-11-10',
+  id: 't1',
+  kind: 'EXPENSE',
+  status: 'POSTED',
+  description: 'Compra Fictícia',
+  amount: '25.00',
+  currency: 'EUR',
+  date: '2026-11-10',
 } as unknown as Transaction;
 
 const purchasesPath = `/transactions?${new URLSearchParams({
-  kind: 'EXPENSE', accountId: 'acc1', limit: '50', purchasedTo: todayIso(),
+  kind: 'EXPENSE',
+  accountId: 'acc1',
+  limit: '50',
+  purchasedTo: todayIso(),
 }).toString()}`;
 
 describe('cached card purchases in the refund form (#135)', () => {
@@ -36,11 +56,13 @@ describe('cached card purchases in the refund form (#135)', () => {
         fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: { items: [purchase], nextCursor: null } },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(withDataRouter(
-      <QueryClientProvider client={client}>
-        <CardRefundForm card={card} locale="pt-PT" onClose={() => {}} />
-      </QueryClientProvider>,
-    ));
+    render(
+      withDataRouter(
+        <QueryClientProvider client={client}>
+          <CardRefundForm card={card} locale="pt-PT" onClose={() => {}} />
+        </QueryClientProvider>,
+      ),
+    );
 
     expect(await screen.findByRole('option', { name: /Compra Fictícia/ })).toBeTruthy();
     expect(screen.queryByText(/não foi possível atualizá-los/)).toBeNull();
@@ -63,11 +85,13 @@ describe('cached card purchases in the refund form (#135)', () => {
           : { body: [{ id: 'e1', date: '2026-12-10', description: 'Despesa Fictícia' }] },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(withDataRouter(
-      <QueryClientProvider client={client}>
-        <CardPaymentForm card={card} accounts={[bank]} locale="pt-PT" initialFromAccountId="bank1" onDone={() => {}} />
-      </QueryClientProvider>,
-    ));
+    render(
+      withDataRouter(
+        <QueryClientProvider client={client}>
+          <CardPaymentForm card={card} accounts={[bank]} locale="pt-PT" initialFromAccountId="bank1" onDone={() => {}} />
+        </QueryClientProvider>,
+      ),
+    );
     fireEvent.change(screen.getByLabelText(/Valor \(EUR\)/), { target: { value: '25,00' } });
 
     expect(await screen.findByText(/Despesa Fictícia/)).toBeTruthy();
@@ -88,11 +112,13 @@ describe('cached card purchases in the refund form (#135)', () => {
       [`GET ${purchasesPath}`]: { body: { items: [], nextCursor: null } },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(withDataRouter(
-      <QueryClientProvider client={client}>
-        <CardRefundForm card={card} locale="pt-PT" onClose={() => {}} />
-      </QueryClientProvider>,
-    ));
+    render(
+      withDataRouter(
+        <QueryClientProvider client={client}>
+          <CardRefundForm card={card} locale="pt-PT" onClose={() => {}} />
+        </QueryClientProvider>,
+      ),
+    );
 
     expect(await screen.findByRole('option', { name: 'Reembolsos' })).toBeTruthy();
     expect(screen.queryByText(/não foi possível atualizá-los/)).toBeNull();

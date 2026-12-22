@@ -16,9 +16,18 @@ afterEach(() => {
 describe('budget after changing transactions', () => {
   it('marks the budget stale when a movement is cancelled', async () => {
     const row = {
-      id: 't1', kind: 'EXPENSE', status: 'CLEARED', description: 'Supermercado ficticio', date: '2026-12-10', merchant: null,
-      category: null, accounts: [{ id: 'a', name: 'Banco', kind: 'ASSET', amount: '-1.000000' }], amount: '10.000000',
-      currency: 'EUR', refundLinked: '0.000000', installment: null,
+      id: 't1',
+      kind: 'EXPENSE',
+      status: 'CLEARED',
+      description: 'Supermercado ficticio',
+      date: '2026-12-10',
+      merchant: null,
+      category: null,
+      accounts: [{ id: 'a', name: 'Banco', kind: 'ASSET', amount: '-1.000000' }],
+      amount: '10.000000',
+      currency: 'EUR',
+      refundLinked: '0.000000',
+      installment: null,
     };
     const calls = mockApi({
       'GET /accounts': { body: [] },

@@ -224,7 +224,9 @@ export function DashboardPage({ me }: { me: Me }) {
                             <>
                               {formatMoney(card.currentStatement?.outstanding ?? card.owed, card.currency, locale)}
                               {/* The whole debt is labelled apart: it spans every statement, not only the one shown. */}
-                              <div className="small muted">{t('cards.totalDebt', { amount: formatMoney(card.owed, card.currency, locale) })}</div>
+                              <div className="small muted">
+                                {t('cards.totalDebt', { amount: formatMoney(card.owed, card.currency, locale) })}
+                              </div>
                               {signOf(card.overdue) > 0 && (
                                 <div className="small negative">
                                   {t('cards.overdue', {

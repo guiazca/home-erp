@@ -12,13 +12,36 @@ async function household(label) {
   await c.post('/auth/register', { email: uniqueEmail(label), password: PASSWORD, displayName: label });
   const flat = (await c.get('/categories/flat')).json;
   const category = (type) => flat.find((x) => x.type === type && x.parentId).id;
-  const account = (await c.post('/accounts', { name: 'Banco Ficticio', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000.00' })).json.id;
+  const account = (
+    await c.post('/accounts', { name: 'Banco Ficticio', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000.00' })
+  ).json.id;
   const spend = async (amount, date = '2026-11-02', description = 'Compra ficticia') =>
-    (await c.post('/transactions/expense', { accountId: account, categoryId: category('EXPENSE'), amount, currency: 'EUR', date, description })).json.id;
+    (
+      await c.post('/transactions/expense', {
+        accountId: account,
+        categoryId: category('EXPENSE'),
+        amount,
+        currency: 'EUR',
+        date,
+        description,
+      })
+    ).json.id;
   const receive = async (amount, date = '2026-11-10') =>
-    (await c.post('/transactions/income', { accountId: account, categoryId: category('INCOME'), amount, currency: 'EUR', date, description: 'Entrada ficticia' })).json.id;
+    (
+      await c.post('/transactions/income', {
+        accountId: account,
+        categoryId: category('INCOME'),
+        amount,
+        currency: 'EUR',
+        date,
+        description: 'Entrada ficticia',
+      })
+    ).json.id;
   const link = (creditTransactionId, ...pairs) =>
-    c.post('/refunds/links', { creditTransactionId, allocations: pairs.map(([expenseTransactionId, amount]) => ({ expenseTransactionId, amount })) });
+    c.post('/refunds/links', {
+      creditTransactionId,
+      allocations: pairs.map(([expenseTransactionId, amount]) => ({ expenseTransactionId, amount })),
+    });
   const month = async (m = '2026-11-15') => (await c.get(`/reports/monthly?month=${m}`)).json;
   const balance = async () => (await c.get('/accounts')).json.find((a) => a.id === account).balance;
   return { c, account, spend, receive, link, month, balance };
@@ -33,11 +56,17 @@ const balanceBefore = await A.balance();
 const ledgerBefore = (await A.c.get('/transactions?limit=50')).json.items.map((t) => [t.id, t.kind, t.status, t.amount]);
 
 section('1. Entrada inválida');
-check('sem sessão = 401', [401, 401, 401], await Promise.all([
-  createClient(BASE).post('/refunds/links', {}),
-  createClient(BASE).get(`/refunds/candidates?creditId=${back}`),
-  createClient(BASE).get(`/transactions/${back}/refunds`),
-].map(async (r) => (await r).status)));
+check(
+  'sem sessão = 401',
+  [401, 401, 401],
+  await Promise.all(
+    [
+      createClient(BASE).post('/refunds/links', {}),
+      createClient(BASE).get(`/refunds/candidates?creditId=${back}`),
+      createClient(BASE).get(`/transactions/${back}/refunds`),
+    ].map(async (r) => (await r).status),
+  ),
+);
 const body = (allocations, extra = {}) => ({ creditTransactionId: back, allocations, ...extra });
 for (const [label, payload] of [
   ['montante como number', body([{ expenseTransactionId: second, amount: 10 }])],
@@ -50,13 +79,18 @@ for (const [label, payload] of [
   ['id inválido', body([{ expenseTransactionId: 'abc', amount: '1' }])],
   ['note null', body([{ expenseTransactionId: second, amount: '1' }], { note: null })],
   ['campo desconhecido', body([{ expenseTransactionId: second, amount: '1' }], { householdId: second })],
-]) check(`${label} = 400`, 400, (await A.c.post('/refunds/links', payload)).status);
+])
+  check(`${label} = 400`, 400, (await A.c.post('/refunds/links', payload)).status);
 check('pesquisa de candidatas sem creditId = 400', 400, (await A.c.get('/refunds/candidates')).status);
 
 section('2. Sugestões, sem ligar nada');
 const suggested = await A.c.get(`/refunds/candidates?creditId=${back}`);
 check('sugestões = 200', 200, suggested.status);
-check('inclui as duas despesas', true, [purchase, second].every((id) => suggested.json.items.some((i) => i.transactionId === id)));
+check(
+  'inclui as duas despesas',
+  true,
+  [purchase, second].every((id) => suggested.json.items.some((i) => i.transactionId === id)),
+);
 check('nada ligado', 0, (await A.c.get(`/transactions/${back}/refunds`)).json.links.length);
 
 section('3. Isolamento entre households');
@@ -66,26 +100,62 @@ check('ligar o crédito de A = 404', 404, (await B.link(back, [own, '1.00'])).st
 check('ligar a despesa de A a um crédito de B = 404', 404, (await B.link(foreign, [purchase, '1.00'])).status);
 check('detalhe de A = 404', 404, (await B.c.get(`/transactions/${purchase}/refunds`)).status);
 check('candidatas do crédito de A = 404', 404, (await B.c.get(`/refunds/candidates?creditId=${back}`)).status);
-check('candidatas de B não incluem A', [own], (await B.c.get(`/refunds/candidates?creditId=${foreign}`)).json.items.map((i) => i.transactionId));
+check(
+  'candidatas de B não incluem A',
+  [own],
+  (await B.c.get(`/refunds/candidates?creditId=${foreign}`)).json.items.map((i) => i.transactionId),
+);
 
 section('4. Repartir um reembolso');
 const linked = await A.link(back, [purchase, '80.00'], [second, '20.00']);
 check('ligação = 201', 201, linked.status);
 check('excedente por identificar', '30.000000', linked.json.credit.unidentified);
-check('desligar a ligação de A como B = 404', 404, (await B.c.post(`/refunds/links/${linked.json.linkIds[0]}/unlink`, { reason: 'x' })).status);
+check(
+  'desligar a ligação de A como B = 404',
+  404,
+  (await B.c.post(`/refunds/links/${linked.json.linkIds[0]}/unlink`, { reason: 'x' })).status,
+);
 const november = await A.month();
 check('receita só com o excedente', '30.000000', november.income);
-check('bruto, reembolsos, líquido', ['50.000000', '100.000000', '-50.000000'], [november.grossExpenses, november.refunds, november.expenses]);
-check('outubro não muda', ['100.000000', '0.000000', '100.000000'], await A.month('2026-10-15').then((r) => [r.grossExpenses, r.refunds, r.expenses]));
+check(
+  'bruto, reembolsos, líquido',
+  ['50.000000', '100.000000', '-50.000000'],
+  [november.grossExpenses, november.refunds, november.expenses],
+);
+check(
+  'outubro não muda',
+  ['100.000000', '0.000000', '100.000000'],
+  await A.month('2026-10-15').then((r) => [r.grossExpenses, r.refunds, r.expenses]),
+);
 const dash = (await A.c.get('/dashboard/summary?month=2026-11-15')).json.month;
-check('dashboard igual ao relatório', [november.income, november.grossExpenses, november.refunds, november.expenses], [dash.income, dash.grossExpense, dash.refunds, dash.expense]);
+check(
+  'dashboard igual ao relatório',
+  [november.income, november.grossExpenses, november.refunds, november.expenses],
+  [dash.income, dash.grossExpense, dash.refunds, dash.expense],
+);
 const budget = (await A.c.get('/budgets/status?month=2026-11-15')).json.byCurrency[0].totals;
-check('orçamento: bruto, reembolsado, líquido', ['50.000000', '100.000000', '-50.000000'], [budget.totalGross, budget.totalRefunded, budget.totalSpent]);
+check(
+  'orçamento: bruto, reembolsado, líquido',
+  ['50.000000', '100.000000', '-50.000000'],
+  [budget.totalGross, budget.totalRefunded, budget.totalSpent],
+);
 const csv = (await A.c.get('/reports/export/annual?year=2026')).text;
-check('CSV anual com bruto e reembolsos', true, csv.startsWith('section,period,currency,income,expenses,net,cumulative_net,gross_expenses,refunds'));
+check(
+  'CSV anual com bruto e reembolsos',
+  true,
+  csv.startsWith('section,period,currency,income,expenses,net,cumulative_net,gross_expenses,refunds'),
+);
 check('saldo bancário igual', balanceBefore, await A.balance());
-check('movimentos originais iguais', ledgerBefore, (await A.c.get('/transactions?limit=50')).json.items.map((t) => [t.id, t.kind, t.status, t.amount]));
-check('lista mostra o reembolsado', '80.000000', (await A.c.get('/transactions?limit=50')).json.items.find((t) => t.id === purchase).refundLinked);
+check(
+  'movimentos originais iguais',
+  ledgerBefore,
+  (await A.c.get('/transactions?limit=50')).json.items.map((t) => [t.id, t.kind, t.status, t.amount]),
+);
+check(
+  'lista mostra o reembolsado',
+  '80.000000',
+  (await A.c.get('/transactions?limit=50')).json.items.find((t) => t.id === purchase).refundLinked,
+);
 
 section('5. Limites e proteções');
 check('acima do que sobra no crédito = 400', 400, (await A.link(back, [await A.spend('99.00'), '30.01'])).status);
@@ -98,7 +168,11 @@ const target = await A.spend('300.00', '2026-11-03');
 const money = await A.receive('300.00', '2026-11-12');
 const burst = (await Promise.all(Array.from({ length: 8 }, () => A.link(money, [target, '100.00'])))).map((r) => r.status);
 check('o mesmo pedido 8 vezes: um 201', 1, burst.filter((s) => s === 201).length);
-check('os restantes são recusas, nunca 5xx', true, burst.every((s) => [201, 400, 409].includes(s)));
+check(
+  'os restantes são recusas, nunca 5xx',
+  true,
+  burst.every((s) => [201, 400, 409].includes(s)),
+);
 check('ficou uma única ligação', '200.000000', (await A.c.get(`/transactions/${money}/refunds`)).json.unidentified);
 
 section('7. Desfazer');
@@ -119,8 +193,27 @@ const openCount = async () => {
   return items.filter((i) => i.kind === 'DISCREPANCY').length;
 };
 const provider = (await A.c.post('/providers', { name: 'Telecom Reembolso Ficticia' })).json.id;
-const contract = (await A.c.post('/contracts', { providerId: provider, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '39.90' })).json.id;
-const invoice = (await A.c.post('/bills', { providerId: provider, contractId: contract, periodStart: '2026-10-01', periodEnd: '2026-10-31', issueDate: '2026-11-01', dueDate: '2026-11-10', totalAmount: '39.90', currency: 'EUR' })).json.id;
+const contract = (
+  await A.c.post('/contracts', {
+    providerId: provider,
+    name: 'Internet',
+    currency: 'EUR',
+    startDate: '2026-01-01',
+    contractedAmount: '39.90',
+  })
+).json.id;
+const invoice = (
+  await A.c.post('/bills', {
+    providerId: provider,
+    contractId: contract,
+    periodStart: '2026-10-01',
+    periodEnd: '2026-10-31',
+    issueDate: '2026-11-01',
+    dueDate: '2026-11-10',
+    totalAmount: '39.90',
+    currency: 'EUR',
+  })
+).json.id;
 const over = await A.spend('49.90', '2026-11-08', 'Debito a mais');
 const before = await openCount();
 await A.c.post(`/bills/${invoice}/payments`, { transactionId: over });

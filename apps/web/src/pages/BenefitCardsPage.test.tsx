@@ -16,9 +16,19 @@ const overview: BenefitOverview = {
   period: { from: '2026-11-01', to: '2026-11-30' },
   cards: [
     {
-      id: 'c1', name: 'Refeição A', currency: 'EUR', country: 'PT', issuerName: 'Emissor Fictício', lastFour: '1234',
-      holderPersonId: null, status: 'ACTIVE', notes: null, openingBalance: '0.000000', hasMovements: false,
-      balance: '120.000000', expectedTopUp: { amount: '180.000000', day: 5 },
+      id: 'c1',
+      name: 'Refeição A',
+      currency: 'EUR',
+      country: 'PT',
+      issuerName: 'Emissor Fictício',
+      lastFour: '1234',
+      holderPersonId: null,
+      status: 'ACTIVE',
+      notes: null,
+      openingBalance: '0.000000',
+      hasMovements: false,
+      balance: '120.000000',
+      expectedTopUp: { amount: '180.000000', day: 5 },
       month: { topUps: '0.000000', spent: '0.000000', topUpDifference: '-180.000000' },
       validity: { withoutValidity: '0', scheduled: [], expiringSoon: [], expired: '0', alert: false },
       validityAlertDays: 30,
@@ -32,7 +42,13 @@ const routes = {
   'GET /benefit-cards': { body: overview },
   'GET /people': { body: [] },
   [`GET /benefit-cards/report?month=${new Date().toISOString().slice(0, 7)}-15`]: {
-    body: { period: { from: '', to: '' }, cards: [], topUps: [], byCategory: [], spendingPower: [{ currency: 'EUR', money: '990.000000', benefits: '280.000000', total: '1270.000000' }] },
+    body: {
+      period: { from: '', to: '' },
+      cards: [],
+      topUps: [],
+      byCategory: [],
+      spendingPower: [{ currency: 'EUR', money: '990.000000', benefits: '280.000000', total: '1270.000000' }],
+    },
   },
   'GET /benefit-cards/c1/movements': { body: { movements: [] } },
   'GET /benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
@@ -60,8 +76,17 @@ describe('BenefitCardsPage', () => {
     const movements = {
       movements: [
         {
-          transactionId: 't1', date: '2026-12-11', kind: 'BENEFIT_LOAD', status: 'CLEARED', description: 'Carregamento', category: null,
-          amount: '180.000000', balanceAfter: '180.000000', reversalOfId: null, reversibleAmount: '0.000000', otherPayments: [],
+          transactionId: 't1',
+          date: '2026-12-11',
+          kind: 'BENEFIT_LOAD',
+          status: 'CLEARED',
+          description: 'Carregamento',
+          category: null,
+          amount: '180.000000',
+          balanceAfter: '180.000000',
+          reversalOfId: null,
+          reversibleAmount: '0.000000',
+          otherPayments: [],
         },
       ],
     };
@@ -71,7 +96,16 @@ describe('BenefitCardsPage', () => {
       matches: [
         {
           topUpId: 't1',
-          suggestions: [{ transactionId: 'b1', kind: 'SAME_LOAD_AS_TRANSFER', daysApart: 1, date: '2026-12-10', description: 'Carregamento próprio', decision: null }],
+          suggestions: [
+            {
+              transactionId: 'b1',
+              kind: 'SAME_LOAD_AS_TRANSFER',
+              daysApart: 1,
+              date: '2026-12-10',
+              description: 'Carregamento próprio',
+              decision: null,
+            },
+          ],
         },
       ],
     };
@@ -129,11 +163,13 @@ describe('BenefitCardsPage', () => {
       'GET /accounts': { body: [] },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(withDataRouter(
-      <QueryClientProvider client={client}>
-        <BenefitCardsPage me={ME} />
-      </QueryClientProvider>,
-    ));
+    render(
+      withDataRouter(
+        <QueryClientProvider client={client}>
+          <BenefitCardsPage me={ME} />
+        </QueryClientProvider>,
+      ),
+    );
 
     fireEvent.click(await screen.findByRole('button', { name: /Refeição A/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Registar compra' }));
@@ -149,18 +185,27 @@ describe('BenefitCardsPage', () => {
 
   it('the mixed-payment account list keeps its accounts on screen but warns when refreshing them failed (#135)', async () => {
     let fail = false;
-    const bank = { id: 'a1', name: 'Conta Fictícia', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' } as unknown as Account;
+    const bank = {
+      id: 'a1',
+      name: 'Conta Fictícia',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      status: 'ACTIVE',
+    } as unknown as Account;
     mockApi({
       ...routes,
       'GET /categories/flat': { body: [] },
       'GET /accounts': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [bank] }),
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(withDataRouter(
-      <QueryClientProvider client={client}>
-        <BenefitCardsPage me={ME} />
-      </QueryClientProvider>,
-    ));
+    render(
+      withDataRouter(
+        <QueryClientProvider client={client}>
+          <BenefitCardsPage me={ME} />
+        </QueryClientProvider>,
+      ),
+    );
 
     fireEvent.click(await screen.findByRole('button', { name: /Refeição A/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Registar compra' }));

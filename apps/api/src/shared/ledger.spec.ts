@@ -136,15 +136,7 @@ describe('invariantes do livro-razão', () => {
 
     it('distribui o resíduo pelas últimas parcelas, não numa só', () => {
       const parts = splitIntoInstallments('100.00', 7, 'EUR');
-      expect(parts.map((p) => p.toFixed(2))).toEqual([
-        '14.28',
-        '14.28',
-        '14.28',
-        '14.29',
-        '14.29',
-        '14.29',
-        '14.29',
-      ]);
+      expect(parts.map((p) => p.toFixed(2))).toEqual(['14.28', '14.28', '14.28', '14.29', '14.29', '14.29', '14.29']);
       expect(add(...parts).toFixed(2)).toBe('100.00');
     });
   });
@@ -158,9 +150,7 @@ describe('invariantes do livro-razão', () => {
       for (let month = 1; month <= 12; month++) {
         const days = new Date(Date.UTC(2026, month, 0)).getUTCDate();
         for (let day = 1; day <= days; day++) {
-          const purchase = parseIso(
-            `2026-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
-          );
+          const purchase = parseIso(`2026-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
           const cycle = resolveStatementCycle(purchase, closingDay, dueDay);
 
           // A compra tem de cair dentro do período da fatura resolvida.

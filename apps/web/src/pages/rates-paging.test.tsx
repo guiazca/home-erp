@@ -41,9 +41,6 @@ describe('RatesPage — paginação', () => {
 
     expect(await screen.findByText('Fonte ficticia 3')).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull());
-    expect(calls.filter((c) => c.method === 'GET').map((c) => c.path)).toEqual([
-      '/exchange-rates',
-      '/exchange-rates?cursor=rate-2',
-    ]);
+    expect(calls.filter((c) => c.method === 'GET').map((c) => c.path)).toEqual(['/exchange-rates', '/exchange-rates?cursor=rate-2']);
   });
 });

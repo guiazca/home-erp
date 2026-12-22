@@ -9,13 +9,14 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Estado vazio: um título e, opcionalmente, uma explicação.\n\n**Quando usar.** Uma lista ou ecrã sem resultados, com uma explicação curta.\n\n**Quando não usar.** Uma falha de leitura: isso é um erro (`QueryState`), não um vazio.\n\n**Exemplo.**\n\n```tsx\n<EmptyState title=\"Sem movimentos\">Importe um extrato.</EmptyState>\n```",
+        component:
+          'Estado vazio: um título e, opcionalmente, uma explicação.\n\n**Quando usar.** Uma lista ou ecrã sem resultados, com uma explicação curta.\n\n**Quando não usar.** Uma falha de leitura: isso é um erro (`QueryState`), não um vazio.\n\n**Exemplo.**\n\n```tsx\n<EmptyState title="Sem movimentos">Importe um extrato.</EmptyState>\n```',
       },
     },
   },
   argTypes: {
-    title: { description: "Título do estado vazio." },
-    children: { description: "Explicação curta, opcional." },
+    title: { description: 'Título do estado vazio.' },
+    children: { description: 'Explicação curta, opcional.' },
   },
 } satisfies Meta<typeof EmptyState>;
 

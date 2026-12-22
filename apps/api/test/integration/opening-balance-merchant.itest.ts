@@ -18,12 +18,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function world(label: string) {
   const H = await makeHousehold(prisma, label);
   const h = H.householdId;
-  const accountId = (await accounts.create(h, { name: 'Conta', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '100' })).id;
+  const accountId = (await accounts.create(h, { name: 'Conta', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '100' }))
+    .id;
   return { ...H, h, accountId };
 }
 
-const openingBalance = async (id: string) =>
-  (await prisma.financialAccount.findUniqueOrThrow({ where: { id } })).openingBalance.toString();
+const openingBalance = async (id: string) => (await prisma.financialAccount.findUniqueOrThrow({ where: { id } })).openingBalance.toString();
 
 /** Resolves once some backend of this database waits for a lock, or gives up. */
 async function someoneWaitsForALock(settled: () => boolean) {
@@ -68,7 +68,10 @@ describe('the opening balance against a first movement (CON-014)', () => {
     let settled = false;
     const change = accounts
       .update(w.h, w.accountId, { openingBalance: '999' })
-      .then(() => 'accepted', (e: unknown) => refusalText(e))
+      .then(
+        () => 'accepted',
+        (e: unknown) => refusalText(e),
+      )
       .finally(() => (settled = true));
     await someoneWaitsForALock(() => settled);
     release();
@@ -83,7 +86,12 @@ describe('the opening balance against a first movement (CON-014)', () => {
     await accounts.update(w.h, w.accountId, { openingBalance: '999' });
     expect(await openingBalance(w.accountId)).toBe('999');
     await transactions.createExpense(w.h, {
-      accountId: w.accountId, categoryId: w.expenseCategoryId, amount: '1', currency: 'EUR', date: DATE, description: 'after',
+      accountId: w.accountId,
+      categoryId: w.expenseCategoryId,
+      amount: '1',
+      currency: 'EUR',
+      date: DATE,
+      description: 'after',
     });
   });
 
@@ -103,8 +111,13 @@ describe('two different expenses naming the same new merchant (CON-005)', () => 
       const results = await Promise.allSettled(
         ['12.50', '7.30'].map((amount) =>
           transactions.createExpense(w.h, {
-            accountId: w.accountId, categoryId: w.expenseCategoryId, amount, currency: 'EUR', date: DATE,
-            description: `round ${round} ${amount}`, merchantName: `Mercado Novo ${round}`,
+            accountId: w.accountId,
+            categoryId: w.expenseCategoryId,
+            amount,
+            currency: 'EUR',
+            date: DATE,
+            description: `round ${round} ${amount}`,
+            merchantName: `Mercado Novo ${round}`,
           }),
         ),
       );
@@ -122,7 +135,13 @@ describe('two different expenses naming the same new merchant (CON-005)', () => 
       const common = { cardId: card.id, categoryId: w.expenseCategoryId, currency: 'EUR', merchantName: `Loja Parcelada ${round}` };
       const single = () => transactions.createExpense(w.h, { ...common, amount: '10', date: DATE, description: 'single' });
       const split = () =>
-        transactions.createInstallmentPurchase(w.h, { ...common, totalAmount: '30', installmentCount: 3, purchaseDate: DATE, description: 'split' });
+        transactions.createInstallmentPurchase(w.h, {
+          ...common,
+          totalAmount: '30',
+          installmentCount: 3,
+          purchaseDate: DATE,
+          description: 'split',
+        });
       // Alternates which one starts first.
       const results = await Promise.allSettled(round % 2 ? [single(), split()] : [split(), single()]);
       expect(results.filter((r) => r.status === 'rejected').map((r) => String((r as PromiseRejectedResult).reason))).toEqual([]);
@@ -134,7 +153,13 @@ describe('two different expenses naming the same new merchant (CON-005)', () => 
     const other = await world('CON005-B');
     const spend = (x: typeof w, merchantName: string) =>
       transactions.createExpense(x.h, {
-        accountId: x.accountId, categoryId: x.expenseCategoryId, amount: '1', currency: 'EUR', date: DATE, description: 'd', merchantName,
+        accountId: x.accountId,
+        categoryId: x.expenseCategoryId,
+        amount: '1',
+        currency: 'EUR',
+        date: DATE,
+        description: 'd',
+        merchantName,
       });
     const [a, b, c] = [await spend(w, 'Loja  Central'), await spend(w, ' loja central '), await spend(other, 'Loja Central')];
     const merchantOf = async (id: string) =>

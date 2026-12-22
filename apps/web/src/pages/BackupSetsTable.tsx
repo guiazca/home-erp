@@ -60,9 +60,7 @@ export function BackupSetsTable({ sets, locale, writable, busy, verify, rehearse
                       <>
                         <span className="badge badge--negative">{t('sets.incompleteNotRestorable')}</span>
                         <div className="small muted">
-                          {b.originalsDamaged === 1
-                            ? t('sets.damagedOne')
-                            : t('sets.damagedMany', { count: b.originalsDamaged })}
+                          {b.originalsDamaged === 1 ? t('sets.damagedOne') : t('sets.damagedMany', { count: b.originalsDamaged })}
                           {t('sets.damagedSuffix')}
                         </div>
                       </>

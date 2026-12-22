@@ -13,12 +13,24 @@ afterEach(() => {
 const READER: Me = { ...ME, role: 'VIEWER', readOnly: true };
 
 const portfolio: InvestmentPortfolio = {
-  id: 'pf1', name: 'Carteira Principal', currency: 'BRL', status: 'ACTIVE', holderPersonId: null,
+  id: 'pf1',
+  name: 'Carteira Principal',
+  currency: 'BRL',
+  status: 'ACTIVE',
+  holderPersonId: null,
   institution: { id: 'i1', name: 'Corretora Fictícia' },
 };
 const asset: InvestmentAsset = {
-  id: 'a1', assetClass: 'ACAO', code: 'PETR4', name: 'Petrobras Fictícia', currency: 'BRL', issuer: null,
-  maturityDate: null, indexer: null, rateNote: null, status: 'ACTIVE',
+  id: 'a1',
+  assetClass: 'ACAO',
+  code: 'PETR4',
+  name: 'Petrobras Fictícia',
+  currency: 'BRL',
+  issuer: null,
+  maturityDate: null,
+  indexer: null,
+  rateNote: null,
+  status: 'ACTIVE',
 };
 
 const open = (me: Me) => {

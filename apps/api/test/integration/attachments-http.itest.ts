@@ -34,12 +34,22 @@ beforeAll(async () => {
   const providers = t.app.get(ProvidersService, { strict: false });
   const provider = await providers.create(owner.householdId, { name: 'Operadora Ficticia', serviceType: 'telecom' });
   const contract = await t.app.get(ContractsService, { strict: false }).create(owner.householdId, {
-    providerId: provider.id, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '39.90',
+    providerId: provider.id,
+    name: 'Internet',
+    currency: 'EUR',
+    startDate: '2026-01-01',
+    contractedAmount: '39.90',
   });
   contractId = contract.id;
   const bill = await t.app.get(BillsService, { strict: false }).create(owner.householdId, {
-    providerId: provider.id, contractId, currency: 'EUR', totalAmount: '39.90',
-    periodStart: day('2026-10-01'), periodEnd: day('2026-10-31'), issueDate: day('2026-10-31'), dueDate: day('2026-11-05'),
+    providerId: provider.id,
+    contractId,
+    currency: 'EUR',
+    totalAmount: '39.90',
+    periodStart: day('2026-10-01'),
+    periodEnd: day('2026-10-31'),
+    issueDate: day('2026-10-31'),
+    dueDate: day('2026-11-05'),
   });
   billId = bill.id;
 });
@@ -51,7 +61,8 @@ afterAll(async () => {
 });
 
 const upload = (session: Session, path: string, body: Buffer, type: string, name = 'fatura-ficticia.pdf') =>
-  t.http()
+  t
+    .http()
     .post(`/api/v1${path}`)
     .set('Cookie', session.cookie)
     .set('Content-Type', type)
@@ -94,7 +105,13 @@ describe('upload', () => {
   it('refuses a type it does not accept, an empty body and a missing name', async () => {
     await upload(owner, `/contracts/${contractId}/attachments`, Buffer.from('x'), 'text/html').expect(415);
     await upload(owner, `/contracts/${contractId}/attachments`, Buffer.alloc(0), 'application/pdf').expect(400);
-    await t.http().post(`/api/v1/contracts/${contractId}/attachments`).set('Cookie', owner.cookie).set('Content-Type', 'application/pdf').send(PDF).expect(400);
+    await t
+      .http()
+      .post(`/api/v1/contracts/${contractId}/attachments`)
+      .set('Cookie', owner.cookie)
+      .set('Content-Type', 'application/pdf')
+      .send(PDF)
+      .expect(400);
   });
 
   it('refuses a file over the size limit', async () => {
@@ -115,7 +132,8 @@ describe('listing and download', () => {
 
   it('downloads the exact bytes as an attachment, never rendered inline', async () => {
     const list = await t.http().get(`/api/v1/attachments?contractId=${contractId}`).set('Cookie', owner.cookie).expect(200);
-    const res = await t.http()
+    const res = await t
+      .http()
       .get(`/api/v1/attachments/${list.body[0].id}/download`)
       .set('Cookie', owner.cookie)
       .buffer(true)

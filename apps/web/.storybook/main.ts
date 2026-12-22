@@ -10,13 +10,7 @@ const config: StorybookConfig = {
   storySorts: [
     {
       method: 'alphabetical',
-      order: [
-        'Visão geral',
-        'Primitivos',
-        'Campos',
-        'Feedback',
-        'Padrões',
-      ],
+      order: ['Visão geral', 'Primitivos', 'Campos', 'Feedback', 'Padrões'],
     },
   ],
   core: {

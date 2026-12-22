@@ -31,9 +31,7 @@ export interface QrFiscal {
   fields: Record<string, string>;
 }
 
-export type QrParseResult =
-  | { ok: true; value: QrFiscal; warnings: string[] }
-  | { ok: false; errors: string[] };
+export type QrParseResult = { ok: true; value: QrFiscal; warnings: string[] } | { ok: false; errors: string[] };
 
 const MANDATORY = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'N', 'O', 'Q', 'R'] as const;
 const MONEY = /^-?\d+\.\d{2}$/;
@@ -74,7 +72,7 @@ export function parseQrFiscal(raw: string): QrParseResult {
   }
 
   const check = (code: string, valid: (v: string) => boolean, message: string) => {
-    if (fields[code] !== undefined && fields[code] !== "" && !valid(fields[code])) errors.push(message);
+    if (fields[code] !== undefined && fields[code] !== '' && !valid(fields[code])) errors.push(message);
   };
   check('A', (v) => /^\d{9}$/.test(v), msg('QR_ISSUER_NIF'));
   check('B', (v) => /^\d{9}$/.test(v), msg('QR_CUSTOMER_NIF'));

@@ -40,12 +40,11 @@ function fakes(opts: { item?: typeof PENDING_ITEM | null; updated?: number } = {
 describe('DocumentInboxService — approve (human review, ADR-0038)', () => {
   it('creates one expense from the item, with the chosen account and currency, and marks it imported', async () => {
     const f = fakes();
-    const result = await f.service.approve(
-      HOUSEHOLD,
-      { userId: USER, actor: 'HUMAN' },
-      ITEM,
-      { accountId: ACCOUNT, categoryId: CATEGORY, currency: 'EUR' },
-    );
+    const result = await f.service.approve(HOUSEHOLD, { userId: USER, actor: 'HUMAN' }, ITEM, {
+      accountId: ACCOUNT,
+      categoryId: CATEGORY,
+      currency: 'EUR',
+    });
 
     expect(result).toEqual({ transactionId: TX });
     expect(f.createExpense).toHaveBeenCalledTimes(1);
@@ -99,7 +98,11 @@ describe('DocumentInboxService — approve (human review, ADR-0038)', () => {
 
   it('looks the item up only inside the caller household (isolation)', async () => {
     const f = fakes();
-    await f.service.approve(HOUSEHOLD, { userId: USER, actor: 'HUMAN' }, ITEM, { accountId: ACCOUNT, categoryId: CATEGORY, currency: 'EUR' });
+    await f.service.approve(HOUSEHOLD, { userId: USER, actor: 'HUMAN' }, ITEM, {
+      accountId: ACCOUNT,
+      categoryId: CATEGORY,
+      currency: 'EUR',
+    });
     expect(f.findFirst).toHaveBeenCalledWith({
       where: { id: ITEM, householdId: HOUSEHOLD, status: 'PENDING' },
     });

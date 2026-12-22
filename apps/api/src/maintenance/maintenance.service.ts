@@ -56,7 +56,9 @@ export class MaintenanceService implements OnModuleDestroy {
         this.reconnecting = { since: new Date(now).toISOString(), phase: textOrCode('MAINTENANCE_PHASE_RECONNECTING') };
         void this.onCleared()
           // Maintenance lifts anyway, so that the service is not stuck; the failure must be seen.
-          .catch((error: unknown) => this.logger.error(JSON.stringify({ msg: 'maintenance_renewal_failed', error: (error as Error).message })))
+          .catch((error: unknown) =>
+            this.logger.error(JSON.stringify({ msg: 'maintenance_renewal_failed', error: (error as Error).message })),
+          )
           .finally(() => {
             this.reconnecting = null;
             this.cache = { at: 0, value: null };

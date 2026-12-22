@@ -1,6 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { openRegistration, signUp, startApp, type Session, type TestApp } from "./app";
-import { newId } from "../../../src/shared/id";
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { openRegistration, signUp, startApp, type Session, type TestApp } from './app';
+import { newId } from '../../../src/shared/id';
 
 /**
  * Resposta a uma divergência pelo HTTP real (issue #286): contrato do corpo, resposta com
@@ -13,8 +13,8 @@ let b: Session;
 beforeAll(async () => {
   t = await startApp();
   await openRegistration(t.prisma);
-  a = await signUp(t, "Answer A");
-  b = await signUp(t, "Answer B");
+  a = await signUp(t, 'Answer A');
+  b = await signUp(t, 'Answer B');
 });
 
 afterAll(async () => {
@@ -28,15 +28,15 @@ async function alertOf(householdId: string): Promise<string> {
     data: {
       id: discrepancyId,
       householdId,
-      type: "AMOUNT_INCREASE",
-      severity: "HIGH",
-      title: "Teste de contrato",
-      explanation: "Alerta sintético para o contrato HTTP.",
-      expectedAmount: "10.00",
-      actualAmount: "12.00",
-      deltaAmount: "2.00",
-      currency: "EUR",
-      detectedByRule: "test-http-answer",
+      type: 'AMOUNT_INCREASE',
+      severity: 'HIGH',
+      title: 'Teste de contrato',
+      explanation: 'Alerta sintético para o contrato HTTP.',
+      expectedAmount: '10.00',
+      actualAmount: '12.00',
+      deltaAmount: '2.00',
+      currency: 'EUR',
+      detectedByRule: 'test-http-answer',
       ruleVersion: 1,
     },
   });
@@ -44,50 +44,50 @@ async function alertOf(householdId: string): Promise<string> {
     data: {
       id: newId(),
       householdId,
-      kind: "DISCREPANCY",
-      title: "Teste de contrato",
+      kind: 'DISCREPANCY',
+      title: 'Teste de contrato',
       discrepancyId,
     },
   });
   return item.id;
 }
 
-describe("PATCH /inbox/:id/answer", () => {
-  it("rejeita um applyToGroup que não é booleano e nada muda", async () => {
+describe('PATCH /inbox/:id/answer', () => {
+  it('rejeita um applyToGroup que não é booleano e nada muda', async () => {
     const id = await alertOf(a.householdId);
 
     await t
       .http()
       .patch(`/api/v1/inbox/${id}/answer`)
-      .set("Cookie", a.cookie)
-      .send({ answer: "UNDUE_CHARGE", applyToGroup: "sim" })
+      .set('Cookie', a.cookie)
+      .send({ answer: 'UNDUE_CHARGE', applyToGroup: 'sim' })
       .expect(400);
     expect((await t.prisma.reviewItem.findUniqueOrThrow({ where: { id } })).answer).toBeNull();
   });
 
-  it("responde com o número de alertas aplicados", async () => {
+  it('responde com o número de alertas aplicados', async () => {
     const id = await alertOf(a.householdId);
 
     const res = await t
       .http()
       .patch(`/api/v1/inbox/${id}/answer`)
-      .set("Cookie", a.cookie)
-      .send({ answer: "UNDUE_CHARGE", note: "Cobrança já contestada" })
+      .set('Cookie', a.cookie)
+      .send({ answer: 'UNDUE_CHARGE', note: 'Cobrança já contestada' })
       .expect(200);
 
-    expect(res.body).toEqual({ id, answer: "UNDUE_CHARGE", status: "RESOLVED", applied: 1 });
+    expect(res.body).toEqual({ id, answer: 'UNDUE_CHARGE', status: 'RESOLVED', applied: 1 });
   });
 
-  it("a outra casa não responde a um alerta alheio (I1)", async () => {
+  it('a outra casa não responde a um alerta alheio (I1)', async () => {
     const id = await alertOf(a.householdId);
 
     await t
       .http()
       .patch(`/api/v1/inbox/${id}/answer`)
-      .set("Cookie", b.cookie)
-      .send({ answer: "UNDUE_CHARGE", applyToGroup: true })
+      .set('Cookie', b.cookie)
+      .send({ answer: 'UNDUE_CHARGE', applyToGroup: true })
       .expect(404);
     const row = await t.prisma.reviewItem.findUniqueOrThrow({ where: { id } });
-    expect(row).toMatchObject({ status: "OPEN", answer: null });
+    expect(row).toMatchObject({ status: 'OPEN', answer: null });
   });
 });

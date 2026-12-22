@@ -7,7 +7,15 @@ import { isTimeZone } from '../shared/today';
 
 /** Pages a user may choose to land on. A preference never grants access to anything. */
 export const START_PAGES = [
-  '/', '/atencao', '/calendario', '/transacoes', '/contas', '/beneficios', '/orcamento', '/relatorio', '/contratos',
+  '/',
+  '/atencao',
+  '/calendario',
+  '/transacoes',
+  '/contas',
+  '/beneficios',
+  '/orcamento',
+  '/relatorio',
+  '/contratos',
 ] as const;
 /** A preference for number and date formatting may only name a language the installation has (ADR-0048). */
 export const LANGUAGES = supportedLocales();
@@ -72,11 +80,7 @@ export class ProfileService {
   }
 
   /** `undefined` keeps a value; `null` clears it, falling back to the household's. */
-  async update(
-    userId: string,
-    householdId: string,
-    input: { displayName?: string; preferences?: PreferencesInput },
-  ) {
+  async update(userId: string, householdId: string, input: { displayName?: string; preferences?: PreferencesInput }) {
     const displayName = input.displayName?.trim();
     if (input.displayName !== undefined && !displayName) {
       throw new BadRequestException({ messageCode: 'PERSON_NAME_EMPTY' });
@@ -126,7 +130,9 @@ export class ProfileService {
           entityId: userId,
           changedFields: [
             ...(displayName ? ['displayName'] : []),
-            ...Object.entries(data).filter(([, v]) => v !== undefined).map(([k]) => k),
+            ...Object.entries(data)
+              .filter(([, v]) => v !== undefined)
+              .map(([k]) => k),
           ],
         },
       });

@@ -9,7 +9,14 @@ const PREV = '00000000-0000-4000-8000-0000000000p1';
 
 const D = (v: string) => new Prisma.Decimal(v);
 
-type Line = { description: string; lineType: string; amount: string; quantity?: string | null; unit?: string | null; unitPrice?: string | null };
+type Line = {
+  description: string;
+  lineType: string;
+  amount: string;
+  quantity?: string | null;
+  unit?: string | null;
+  unitPrice?: string | null;
+};
 
 function bill(id: string, total: string, consumption: string | null, lines: Line[]) {
   return {
@@ -36,9 +43,7 @@ function bill(id: string, total: string, consumption: string | null, lines: Line
 }
 
 function build(current: ReturnType<typeof bill>, previous: ReturnType<typeof bill>) {
-  const findFirst = vi.fn(({ where }: { where: { id: string } }) =>
-    Promise.resolve(where.id === CUR ? current : previous),
-  );
+  const findFirst = vi.fn(({ where }: { where: { id: string } }) => Promise.resolve(where.id === CUR ? current : previous));
   const prisma = { bill: { findFirst } };
   return new BillsService(prisma as unknown as PrismaService);
 }

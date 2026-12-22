@@ -178,7 +178,12 @@ export function App() {
     }
   }, [maintenance, maintenanceHint]);
 
-  const { data: me, isLoading, isError, error } = useQuery<Me | null>({
+  const {
+    data: me,
+    isLoading,
+    isError,
+    error,
+  } = useQuery<Me | null>({
     queryKey: ['me'],
     queryFn: () => api.get<Me>('/auth/me'),
     retry: false,
@@ -305,7 +310,11 @@ export function App() {
                         {counts.open}
                       </span>
                     ) : countsError ? (
-                      <span className="badge badge--warning" aria-label={t('nav.attentionUnavailable')} title={t('nav.attentionUnavailableHint')}>
+                      <span
+                        className="badge badge--warning"
+                        aria-label={t('nav.attentionUnavailable')}
+                        title={t('nav.attentionUnavailableHint')}
+                      >
                         !
                       </span>
                     ) : undefined,

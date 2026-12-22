@@ -14,7 +14,7 @@ const tx = (id: string, account: string, amount: string, date = '2026-10-10', cu
   date: new Date(date),
   postings: [
     { accountId: account, categoryId: null, amount: { toString: () => amount }, currency },
-    { accountId: null, categoryId: 'cat', amount: { toString: () => amount.startsWith('-') ? amount.slice(1) : `-${amount}` }, currency },
+    { accountId: null, categoryId: 'cat', amount: { toString: () => (amount.startsWith('-') ? amount.slice(1) : `-${amount}`) }, currency },
   ],
 });
 
@@ -42,7 +42,11 @@ function build(rows: ReturnType<typeof tx>[], householdOfRows = 'h1') {
     cancelInTx: vi.fn(() => Promise.resolve()),
     payCardStatementInTx: vi.fn(() => Promise.resolve({ id: 'payment-1' })),
   };
-  const service = new TransferPairingService(prisma as unknown as PrismaService, transactions as unknown as TransactionsService, {} as ExchangeRatesService);
+  const service = new TransferPairingService(
+    prisma as unknown as PrismaService,
+    transactions as unknown as TransactionsService,
+    {} as ExchangeRatesService,
+  );
   return { service, transactions, prisma, dbTx };
 }
 
@@ -57,7 +61,10 @@ describe('TransferPairingService.pair', () => {
   });
 
   it('keeps nominal amounts independent for BRL/EUR and writes no exchange rate', async () => {
-    const { service, transactions } = build([tx('d', 'BB', '-1000.00', '2026-10-10', 'BRL'), tx('c', 'MIL', '158.00', '2026-10-12', 'EUR')]);
+    const { service, transactions } = build([
+      tx('d', 'BB', '-1000.00', '2026-10-10', 'BRL'),
+      tx('c', 'MIL', '158.00', '2026-10-12', 'EUR'),
+    ]);
     await service.pair('h1', 'd', 'c');
     const input = (transactions.createTransferInTx.mock.calls[0] as unknown as [unknown, string, Record<string, string>])[2];
     expect(input).toMatchObject({ currency: 'BRL', receivedCurrency: 'EUR', receivedAmount: '158.000000' });

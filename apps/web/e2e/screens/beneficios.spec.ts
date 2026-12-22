@@ -183,7 +183,13 @@ test.describe('cartão existente', () => {
 test('confirmar a compra acima do saldo regista-a e o saldo fica negativo', async ({ page }) => {
   await loginAs(page, ACCOUNT);
   const created = await page.request.post('/api/v1/benefit-cards', {
-    data: { name: 'Cartão a ficar negativo', currency: 'EUR', country: 'PT', openingBalance: '10.00', openingBalanceDate: new Date().toISOString().slice(0, 10) },
+    data: {
+      name: 'Cartão a ficar negativo',
+      currency: 'EUR',
+      country: 'PT',
+      openingBalance: '10.00',
+      openingBalanceDate: new Date().toISOString().slice(0, 10),
+    },
   });
   expect(created.ok()).toBeTruthy();
   const categories = (await (await page.request.get('/api/v1/categories/flat')).json()) as { id: string; name: string }[];
@@ -191,7 +197,10 @@ test('confirmar a compra acima do saldo regista-a e o saldo fica negativo', asyn
   expect(categoryId).toBeTruthy();
 
   await goToScreen(page, 'Cartões alimentação');
-  await page.getByRole('button', { name: /Cartão a ficar negativo/ }).first().click();
+  await page
+    .getByRole('button', { name: /Cartão a ficar negativo/ })
+    .first()
+    .click();
   await expect(page.getByRole('region', { name: 'Detalhe de Cartão a ficar negativo' })).toBeVisible();
   await page.getByRole('button', { name: 'Registar compra', exact: true }).click();
   await page.getByLabel('Total da compra (EUR)', { exact: true }).fill('25,00');
@@ -284,7 +293,13 @@ test.describe('movimentos de um cartão', () => {
     const cardId = await seedCard(page, 'Cartão para estorno', '50.00');
     const categoryId = await findCategoryId(page, 'Supermercado');
     const created = await page.request.post(`/api/v1/benefit-cards/${cardId}/purchases`, {
-      data: { amount: '20.00', date: new Date().toISOString().slice(0, 10), description: 'Compra a estornar', categoryId, idempotencyKey: `estorno-${Date.now()}` },
+      data: {
+        amount: '20.00',
+        date: new Date().toISOString().slice(0, 10),
+        description: 'Compra a estornar',
+        categoryId,
+        idempotencyKey: `estorno-${Date.now()}`,
+      },
     });
     expect(created.ok(), `purchase seed: ${created.status()} ${await created.text()}`).toBeTruthy();
 
@@ -306,7 +321,13 @@ test.describe('movimentos de um cartão', () => {
     const cardId = await seedCard(page, 'Cartão para anular', '40.00');
     const categoryId = await findCategoryId(page, 'Supermercado');
     const created = await page.request.post(`/api/v1/benefit-cards/${cardId}/purchases`, {
-      data: { amount: '10.00', date: new Date().toISOString().slice(0, 10), description: 'Compra por engano', categoryId, idempotencyKey: `anular-${Date.now()}` },
+      data: {
+        amount: '10.00',
+        date: new Date().toISOString().slice(0, 10),
+        description: 'Compra por engano',
+        categoryId,
+        idempotencyKey: `anular-${Date.now()}`,
+      },
     });
     expect(created.ok(), `purchase seed: ${created.status()} ${await created.text()}`).toBeTruthy();
 

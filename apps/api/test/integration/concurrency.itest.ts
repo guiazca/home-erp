@@ -58,7 +58,10 @@ describe('card statement payments under concurrency', () => {
     const results = await Promise.allSettled([pay('80.00'), pay('80.00')]);
 
     const paid = await prisma.posting.aggregate({
-      where: { transaction: { cardStatementId: statementId, kind: 'CARD_PAYMENT', status: { not: 'CANCELLED' } }, accountId: card.accountId },
+      where: {
+        transaction: { cardStatementId: statementId, kind: 'CARD_PAYMENT', status: { not: 'CANCELLED' } },
+        accountId: card.accountId,
+      },
       _sum: { amount: true },
     });
     expect(Number(paid._sum.amount)).toBeLessThanOrEqual(100);
@@ -119,9 +122,7 @@ describe('cancelling a transaction twice', () => {
 
     await expect(transactions.cancel(H.householdId, tx.id, 'outra vez')).rejects.toThrow();
     expect(await prisma.transactionRevision.count({ where: { transactionId: tx.id } })).toBe(1);
-    expect(
-      await prisma.auditEvent.count({ where: { entityId: tx.id, action: 'transaction.cancelled' } }),
-    ).toBe(1);
+    expect(await prisma.auditEvent.count({ where: { entityId: tx.id, action: 'transaction.cancelled' } })).toBe(1);
   });
 });
 
@@ -131,13 +132,35 @@ describe('mixed load on a single statement (deadlock stress)', () => {
       const { bank, card, statementId } = await cardWithStatement('200.00');
       const date = nextDate();
       const buy = () =>
-        transactions.createExpense(H.householdId, { cardId: card.id, categoryId: H.expenseCategoryId, amount: '10.00', currency: 'EUR', date, description: 'Carga' });
-      const first = await transactions.createExpense(H.householdId, { cardId: card.id, categoryId: H.expenseCategoryId, amount: '7.00', currency: 'EUR', date: nextDate(), description: 'Para cancelar' });
+        transactions.createExpense(H.householdId, {
+          cardId: card.id,
+          categoryId: H.expenseCategoryId,
+          amount: '10.00',
+          currency: 'EUR',
+          date,
+          description: 'Carga',
+        });
+      const first = await transactions.createExpense(H.householdId, {
+        cardId: card.id,
+        categoryId: H.expenseCategoryId,
+        amount: '7.00',
+        currency: 'EUR',
+        date: nextDate(),
+        description: 'Para cancelar',
+      });
 
       const ops: Array<Promise<unknown>> = [];
       for (let i = 0; i < 10; i++) ops.push(buy());
       for (let i = 0; i < 3; i++) {
-        ops.push(transactions.payCardStatement(H.householdId, { cardId: card.id, fromAccountId: bank.id, amount: '30.00', date: nextDate(), statementId }));
+        ops.push(
+          transactions.payCardStatement(H.householdId, {
+            cardId: card.id,
+            fromAccountId: bank.id,
+            amount: '30.00',
+            date: nextDate(),
+            statementId,
+          }),
+        );
       }
       ops.push(transactions.cancel(H.householdId, first.id, 'carga'));
       const results = await Promise.allSettled(ops);
@@ -154,7 +177,10 @@ describe('mixed load on a single statement (deadlock stress)', () => {
       // O valor materializado de cada fatura do cartão é igual ao que as postings dizem.
       for (const s of await prisma.cardStatement.findMany({ where: { cardId: card.id } })) {
         const purchases = await prisma.posting.aggregate({
-          where: { accountId: card.accountId, transaction: { cardStatementId: s.id, status: { not: 'CANCELLED' }, kind: { not: 'CARD_PAYMENT' } } },
+          where: {
+            accountId: card.accountId,
+            transaction: { cardStatementId: s.id, status: { not: 'CANCELLED' }, kind: { not: 'CARD_PAYMENT' } },
+          },
           _sum: { amount: true },
         });
         const payments = await prisma.posting.aggregate({

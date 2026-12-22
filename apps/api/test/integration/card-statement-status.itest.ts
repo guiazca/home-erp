@@ -24,21 +24,49 @@ describe('card statement status follows time (DOM-014)', () => {
   it('overdue, closed and open are decided by the dates, whatever the order of operations', async () => {
     const H = await makeHousehold(prisma, 'DOM-014');
     const h = H.householdId;
-    const bank = (await accounts.create(h, { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '5000', openingBalanceDate: day('2026-01-01') })).id;
+    const bank = (
+      await accounts.create(h, {
+        name: 'Banco',
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency: 'EUR',
+        openingBalance: '5000',
+        openingBalanceDate: day('2026-01-01'),
+      })
+    ).id;
     const card = (await cards.create(h, { name: `Cartão ${newId().slice(-6)}`, currency: 'EUR', closingDay: 20, dueDay: 5 })).id;
     const buy = (amount: string, date: string) =>
-      transactions.createExpense(h, { cardId: card, categoryId: H.expenseCategoryId, amount, currency: 'EUR', date: day(date), description: 'x' });
+      transactions.createExpense(h, {
+        cardId: card,
+        categoryId: H.expenseCategoryId,
+        amount,
+        currency: 'EUR',
+        date: day(date),
+        description: 'x',
+      });
     await buy('100', '2027-01-10');
     const current = (await buy('50', '2027-03-02')).cardStatementId!;
-    const paid = await transactions.payCardStatement(h, { cardId: card, fromAccountId: bank, amount: '10', date: day('2027-03-02'), statementId: current });
+    const paid = await transactions.payCardStatement(h, {
+      cardId: card,
+      fromAccountId: bank,
+      amount: '10',
+      date: day('2027-03-02'),
+      statementId: current,
+    });
 
     const statuses = async (on: string) =>
       (await cards.listStatements(h, card, { role: 'OWNER', personId: null }, noon(on))).reverse().map((s) => [s.closingDate, s.status]);
     // January fell due on 05/02; March is still running.
-    expect(await statuses('2027-03-02')).toEqual([['2027-01-20', 'OVERDUE'], ['2027-03-20', 'PARTIALLY_PAID']]);
+    expect(await statuses('2027-03-02')).toEqual([
+      ['2027-01-20', 'OVERDUE'],
+      ['2027-03-20', 'PARTIALLY_PAID'],
+    ]);
 
     await transactions.cancel(h, paid.id, 'engano de teste');
-    expect(await statuses('2027-03-02')).toEqual([['2027-01-20', 'OVERDUE'], ['2027-03-20', 'OPEN']]);
+    expect(await statuses('2027-03-02')).toEqual([
+      ['2027-01-20', 'OVERDUE'],
+      ['2027-03-20', 'OPEN'],
+    ]);
     // The closing day still belongs to the cycle; the due day is not overdue yet.
     expect((await statuses('2027-03-20'))[1]![1]).toBe('OPEN');
     expect((await statuses('2027-03-21'))[1]![1]).toBe('CLOSED');
@@ -54,7 +82,11 @@ describe('card statement status follows time (DOM-014)', () => {
 
     // Another household reads nothing of it.
     const other = (await makeHousehold(prisma, 'DOM-014-B')).householdId;
-    await expect(await refusalOf(cards.listStatements(other, card, { role: 'OWNER', personId: null }, noon('2027-04-06')))).toMatch(/não encontrado/);
-    await expect(await refusalOf(cards.statementDetail(other, current, { role: 'OWNER', personId: null }, noon('2027-04-06')))).toMatch(/não encontrada/);
+    await expect(await refusalOf(cards.listStatements(other, card, { role: 'OWNER', personId: null }, noon('2027-04-06')))).toMatch(
+      /não encontrado/,
+    );
+    await expect(await refusalOf(cards.statementDetail(other, current, { role: 'OWNER', personId: null }, noon('2027-04-06')))).toMatch(
+      /não encontrada/,
+    );
   });
 });

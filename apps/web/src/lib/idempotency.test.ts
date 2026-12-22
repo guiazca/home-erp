@@ -19,7 +19,6 @@ describe('generateIdempotencyKey', () => {
     const keys = new Set(Array.from({ length: 500 }, () => generateIdempotencyKey()));
     expect(keys.size).toBe(500);
   });
-
 });
 
 describe('translateError', () => {
@@ -46,19 +45,13 @@ describe('translateError', () => {
 
   it('reconhece padrões do detalhe, sem distinguir maiúsculas', () => {
     expect(translateError({ status: 422, detail: 'O Valor é NEGATIVO' })).toBe('O valor não pode ser negativo.');
-    expect(translateError({ detail: 'Categoria inexistente' })).toBe(
-      'A categoria escolhida não é válida para este tipo de movimento.',
-    );
+    expect(translateError({ detail: 'Categoria inexistente' })).toBe('A categoria escolhida não é válida para este tipo de movimento.');
     expect(translateError({ detail: 'moeda diferente da conta' })).toBe('A moeda não corresponde à da conta.');
-    expect(translateError({ detail: 'fatura já paga' })).toBe(
-      'Esta fatura tem uma situação que impede o pagamento.',
-    );
+    expect(translateError({ detail: 'fatura já paga' })).toBe('Esta fatura tem uma situação que impede o pagamento.');
   });
 
   it('um detalhe desconhecido aparece tal como veio da API', () => {
-    expect(translateError({ status: 422, detail: 'Nome demasiado longo', title: 'Erro de validação' })).toBe(
-      'Nome demasiado longo',
-    );
+    expect(translateError({ status: 422, detail: 'Nome demasiado longo', title: 'Erro de validação' })).toBe('Nome demasiado longo');
   });
 
   // Regression: translateError lowercased the title to compare it and then returned the

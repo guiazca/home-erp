@@ -1,4 +1,14 @@
-import { assertColumnLimit, isBlankRecord, parseDate, readAmount, rowProblem, toParsedRow, type ColumnMapping, type CsvRecord, type ParsedRow } from './csv-parser';
+import {
+  assertColumnLimit,
+  isBlankRecord,
+  parseDate,
+  readAmount,
+  rowProblem,
+  toParsedRow,
+  type ColumnMapping,
+  type CsvRecord,
+  type ParsedRow,
+} from './csv-parser';
 import type { LineNote } from './line-accounting';
 import { reason, type Reason } from './reason';
 import { moneyDigits } from '../shared/money';
@@ -48,8 +58,7 @@ function norm(value: string | undefined): string {
 }
 
 const DATE_CELL = /^\d{1,2}\/\d{1,2}\/\d{4}$/;
-const isDate = (v: string | undefined) =>
-  DATE_CELL.test((v ?? '').trim()) && parseDate(v!, 'DMY') !== null;
+const isDate = (v: string | undefined) => DATE_CELL.test((v ?? '').trim()) && parseDate(v!, 'DMY') !== null;
 
 /**
  * The BB balance labels, which are validation data and not movements. Only these
@@ -103,9 +112,7 @@ function formatCents(value: bigint): string {
   return moneyDigits(decimal, 'BRL');
 }
 
-export type BalanceEvent =
-  | { kind: 'move'; cents: bigint }
-  | { kind: 'balance'; cents: bigint; line: number };
+export type BalanceEvent = { kind: 'move'; cents: bigint } | { kind: 'balance'; cents: bigint; line: number };
 
 /**
  * Walks movements and balance checkpoints in file order (oldest first). The
@@ -168,8 +175,8 @@ function build(
   // A refused line leaves a hole in the sum, so there is nothing to compare.
   // But data after Total is a special case: it's not a data error, it's a boundary violation.
   // No refusal text carries a capital "Total", so only the refusal itself counts.
-  const refusedForNormalReasons = movements.some((m) => m.refusal) ||
-    [...notes.values()].some((n) => n.outcome === 'REFUSED' && n.reason.code !== TEXT_ONLY.code);
+  const refusedForNormalReasons =
+    movements.some((m) => m.refusal) || [...notes.values()].some((n) => n.outcome === 'REFUSED' && n.reason.code !== TEXT_ONLY.code);
   const hasBalances = events.some((e) => e.kind === 'balance');
   const warnings: Reason[] = [];
   if (issue === 'has_data_after_total') {
@@ -229,8 +236,7 @@ export function detectBrazilStatement(records: CsvRecord[]): BrazilStatement | n
   return null;
 }
 
-const after = (layout: Layout) =>
-  layout.records.filter((r) => r.lineNumber > layout.header.lineNumber && !isBlankRecord(r));
+const after = (layout: Layout) => layout.records.filter((r) => r.lineNumber > layout.header.lineNumber && !isBlankRecord(r));
 
 const DATE_FORMAT_REFUSAL: Reason = reason('IMPORT_REASON_BR_DATE_FORMAT');
 
@@ -339,9 +345,7 @@ function parseBradesco(layout: Layout): BrazilStatement {
       // What follows may be scheduled entries or real ones: shown, never guessed.
       if (/^\d{1,2}\/\d{1,2}\/\d{2,4}/.test(date) && (credit || debit)) {
         hasDataAfterTotal = true;
-        movements.push(
-          movement(reason('IMPORT_REASON_BR_AFTER_TABLE_MOVEMENT')),
-        );
+        movements.push(movement(reason('IMPORT_REASON_BR_AFTER_TABLE_MOVEMENT')));
       } else {
         notes.set(record.lineNumber, ignored(reason('IMPORT_REASON_BR_AFTER_TABLE_NOTE')));
       }

@@ -12,7 +12,6 @@ import { QueryState } from '../ui';
  * Os valores vêm da API; a interface só os formata e não calcula nenhum total.
  */
 
-
 function percent(value: string, locale: string): string {
   return `${formatDecimal(value, locale, { maximumFractionDigits: 1, signDisplay: 'exceptZero' })} %`;
 }
@@ -66,18 +65,14 @@ export function ConsumptionPanel({ providerId, locale }: { providerId: string; l
                 <td>{t('periodRange', { start: formatDate(b.periodStart, locale), end: formatDate(b.periodEnd, locale) })}</td>
                 <td className="num">{b.periodDays}</td>
                 <td className="num">{b.consumption ? `${formatQuantity(b.consumption, locale)} ${b.unit ?? ''}` : '—'}</td>
-                <td className="num">
-                  {b.dailyConsumption ? `${formatQuantity(b.dailyConsumption, locale)} ${b.unit ?? ''}` : '—'}
-                </td>
+                <td className="num">{b.dailyConsumption ? `${formatQuantity(b.dailyConsumption, locale)} ${b.unit ?? ''}` : '—'}</td>
                 <td>
                   <span className={`badge ${b.readingKind === 'ACTUAL' ? 'badge--positive' : 'badge--warning'}`}>
                     {readingLabel(b.readingKind)}
                   </span>
                 </td>
                 <td className="num">{b.taxAmount ? formatMoney(b.taxAmount, b.currency, locale) : '—'}</td>
-                <td className="num">
-                  {b.unitPriceNet ? formatMoney(b.unitPriceNet, b.currency, locale) : '—'}
-                </td>
+                <td className="num">{b.unitPriceNet ? formatMoney(b.unitPriceNet, b.currency, locale) : '—'}</td>
               </tr>
             ))}
           </tbody>

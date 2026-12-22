@@ -57,7 +57,12 @@ async function guest(role?: 'MEMBER' | 'VIEWER') {
   const s = services();
   const { token } = await s.invites.create(admin, role ? { role } : {});
   const address = email('guest');
-  const { userId } = await s.auth.register({ email: address, password: PASSWORD, displayName: `Convidado ${newId().slice(-8)}`, inviteToken: token });
+  const { userId } = await s.auth.register({
+    email: address,
+    password: PASSWORD,
+    displayName: `Convidado ${newId().slice(-8)}`,
+    inviteToken: token,
+  });
   const membership = await prisma.householdMembership.findFirstOrThrow({ where: { userId, householdId: admin.householdId } });
   const login = (password = PASSWORD) => services().auth.login(address, password, { ipAddress: '10.0.0.1' });
   const session = await login();
@@ -94,7 +99,10 @@ function pausedAfterLinkWritten(hold: () => Promise<void>): PrismaService {
 /** 'settled' when the work finishes; 'blocked' when it waits on a row lock on the given table. */
 async function settledOrBlocked(work: Promise<unknown>, table: string): Promise<'settled' | 'blocked'> {
   let settled = false;
-  work.then(() => (settled = true), () => (settled = true));
+  work.then(
+    () => (settled = true),
+    () => (settled = true),
+  );
   for (let i = 0; i < 500; i++) {
     if (settled) return 'settled';
     const rows = await prisma.$queryRaw<{ waiting: number }[]>`
@@ -135,8 +143,14 @@ describe('roles (decision R1-B)', () => {
     expect((await auth.validateSession(g.session.token))!.role).toBe('VIEWER');
     await members.setRole(admin, g.membershipId, 'MEMBER');
     expect((await auth.validateSession(g.session.token))!.role).toBe('MEMBER');
-    const log = await prisma.auditEvent.findMany({ where: { householdId: admin.householdId, entityId: g.membershipId }, orderBy: { id: 'asc' } });
-    expect(log.map((e) => [e.action, e.reason])).toEqual([['member.role_changed', 'MEMBER → VIEWER'], ['member.role_changed', 'VIEWER → MEMBER']]);
+    const log = await prisma.auditEvent.findMany({
+      where: { householdId: admin.householdId, entityId: g.membershipId },
+      orderBy: { id: 'asc' },
+    });
+    expect(log.map((e) => [e.action, e.reason])).toEqual([
+      ['member.role_changed', 'MEMBER → VIEWER'],
+      ['member.role_changed', 'VIEWER → MEMBER'],
+    ]);
   });
 
   it('only the administrator manages access, never their own, and never across households', async () => {
@@ -159,7 +173,9 @@ describe('roles (decision R1-B)', () => {
     const away = await makeHousehold(prisma, 'ACC-AWAY');
     const stranger = newId();
     await prisma.user.create({ data: { id: stranger, email: email('away'), passwordHash: 'x', displayName: 'Alheio' } });
-    const foreign = (await prisma.householdMembership.create({ data: { id: newId(), householdId: away.householdId, userId: stranger, role: 'OWNER' } })).id;
+    const foreign = (
+      await prisma.householdMembership.create({ data: { id: newId(), householdId: away.householdId, userId: stranger, role: 'OWNER' } })
+    ).id;
     await expect(members.revoke(admin, foreign)).rejects.toBeInstanceOf(NotFoundException);
     await expect(members.setRole(admin, foreign, 'VIEWER')).rejects.toBeInstanceOf(NotFoundException);
     await expect(services().passwords.issue(admin, foreign)).rejects.toBeInstanceOf(NotFoundException);
@@ -178,8 +194,26 @@ describe('withdrawing access (decision R2-A)', () => {
   it('ends the sessions at once, refuses new logins, and keeps the person and their history', async () => {
     const g = await guest();
     const second = await g.login();
-    const account = (await accounts.create(admin.householdId, { name: `Conta ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: g.personId })).id;
-    await prisma.auditEvent.create({ data: { id: newId(), householdId: admin.householdId, actorType: 'HUMAN', actorId: g.userId, action: 'dummy.did_something', entityType: 'Test', entityId: account } });
+    const account = (
+      await accounts.create(admin.householdId, {
+        name: `Conta ${newId().slice(-6)}`,
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency: 'EUR',
+        holderPersonId: g.personId,
+      })
+    ).id;
+    await prisma.auditEvent.create({
+      data: {
+        id: newId(),
+        householdId: admin.householdId,
+        actorType: 'HUMAN',
+        actorId: g.userId,
+        action: 'dummy.did_something',
+        entityType: 'Test',
+        entityId: account,
+      },
+    });
 
     expect(await members.revoke(admin, g.membershipId, 'deixou de ajudar')).toMatchObject({ sessionsEnded: 2 });
     expect([await g.alive(), await g.alive(second.token)]).toEqual([false, false]);
@@ -189,7 +223,9 @@ describe('withdrawing access (decision R2-A)', () => {
     const person = (await people.list(admin.householdId)).find((p) => p.id === g.personId)!;
     expect([person.hasLogin, person.accessRevoked, person.role]).toEqual([false, true, null]);
     expect((await prisma.financialAccount.findUniqueOrThrow({ where: { id: account } })).holderPersonId).toBe(g.personId);
-    expect(await prisma.auditEvent.count({ where: { householdId: admin.householdId, actorId: g.userId, action: 'dummy.did_something' } })).toBe(1);
+    expect(
+      await prisma.auditEvent.count({ where: { householdId: admin.householdId, actorId: g.userId, action: 'dummy.did_something' } }),
+    ).toBe(1);
     await expect(await refusalOf(members.revoke(admin, g.membershipId))).toMatch(/já foi retirado/);
     await expect(await refusalOf(invites.create(admin, { personId: g.personId }))).toMatch(/restaure-o/);
   });
@@ -208,7 +244,9 @@ describe('withdrawing access (decision R2-A)', () => {
     const away = await makeHousehold(prisma, 'ACC-OTHER');
     const g = await guest();
     const elsewhere = newId();
-    await prisma.householdMembership.create({ data: { id: elsewhere, householdId: away.householdId, userId: g.userId, role: 'OWNER', createdAt: new Date('2020-01-01') } });
+    await prisma.householdMembership.create({
+      data: { id: elsewhere, householdId: away.householdId, userId: g.userId, role: 'OWNER', createdAt: new Date('2020-01-01') },
+    });
     const there = await g.login();
     expect(there.context.householdId).toBe(away.householdId);
 
@@ -241,7 +279,9 @@ describe('changing and recovering passwords (decision R3)', () => {
     const other = await g.login();
     const { passwords } = services();
     const actor = { userId: g.userId, householdId: admin.householdId, sessionId: g.session.context.sessionId };
-    await expect(await refusalOf(passwords.change(actor, { currentPassword: 'dummy-errada-errada', newPassword: NEW_PASSWORD }))).toMatch(/atual não está correta/);
+    await expect(await refusalOf(passwords.change(actor, { currentPassword: 'dummy-errada-errada', newPassword: NEW_PASSWORD }))).toMatch(
+      /atual não está correta/,
+    );
     await expect(passwords.change(actor, { currentPassword: PASSWORD, newPassword: 'curta' })).rejects.toBeInstanceOf(BadRequestException);
     const changed = await passwords.change(actor, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD });
     expect(changed.otherSessionsEnded).toBe(1);
@@ -255,7 +295,11 @@ describe('changing and recovering passwords (decision R3)', () => {
     const g = await guest();
     const { passwords } = services();
     const actor = { userId: g.userId, householdId: admin.householdId, sessionId: g.session.context.sessionId };
-    const results = await Promise.allSettled(Array.from({ length: 40 }, () => passwords.change(actor, { currentPassword: 'dummy-errada-errada', newPassword: NEW_PASSWORD }, '10.0.0.9')));
+    const results = await Promise.allSettled(
+      Array.from({ length: 40 }, () =>
+        passwords.change(actor, { currentPassword: 'dummy-errada-errada', newPassword: NEW_PASSWORD }, '10.0.0.9'),
+      ),
+    );
     const status = results.map((r) => (r.status === 'rejected' ? (r.reason as HttpException).getStatus() : 200));
     expect([status.filter((s) => s === 403).length, status.filter((s) => s === 429).length]).toEqual([8, 32]);
   });
@@ -284,7 +328,9 @@ describe('changing and recovering passwords (decision R3)', () => {
       const g = await guest();
       const { passwords } = services();
       const { token } = await passwords.issue(admin, g.membershipId);
-      const results = await Promise.allSettled([1, 2, 3, 4].map((n) => passwords.reset(token, `dummy-palavra-passe-numero-${n}`, `10.1.0.${n}`)));
+      const results = await Promise.allSettled(
+        [1, 2, 3, 4].map((n) => passwords.reset(token, `dummy-palavra-passe-numero-${n}`, `10.1.0.${n}`)),
+      );
       expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
       const winner = results.findIndex((r) => r.status === 'fulfilled') + 1;
       await g.login(`dummy-palavra-passe-numero-${winner}`);
@@ -352,9 +398,14 @@ describe('changing and recovering passwords (decision R3)', () => {
     const old = await passwords.issue(admin, g.membershipId);
     const fresh = await passwords.issue(admin, g.membershipId);
     await expect(passwords.reset(old.token, NEW_PASSWORD, '10.2.0.1')).rejects.toBeInstanceOf(NotFoundException);
-    await prisma.passwordResetToken.updateMany({ where: { tokenHash: hashResetToken(fresh.token) }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    await prisma.passwordResetToken.updateMany({
+      where: { tokenHash: hashResetToken(fresh.token) },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
     await expect(passwords.reset(fresh.token, NEW_PASSWORD, '10.2.0.1')).rejects.toBeInstanceOf(NotFoundException);
-    const guesses = await Promise.allSettled(Array.from({ length: 40 }, (_, i) => passwords.reset(`${'x'.repeat(40)}${i}`, NEW_PASSWORD, '10.2.0.2')));
+    const guesses = await Promise.allSettled(
+      Array.from({ length: 40 }, (_, i) => passwords.reset(`${'x'.repeat(40)}${i}`, NEW_PASSWORD, '10.2.0.2')),
+    );
     expect(guesses.filter((r) => r.status === 'rejected' && (r.reason as HttpException).getStatus() === 404)).toHaveLength(8);
     await g.login(PASSWORD);
   });
@@ -374,12 +425,16 @@ describe('changing and recovering passwords (decision R3)', () => {
     const away = await makeHousehold(prisma, 'ACC-SHARED');
     await prisma.householdMembership.create({ data: { id: newId(), householdId: away.householdId, userId: shared.userId, role: 'OWNER' } });
     await expect(await refusalOf(passwords.issue(admin, shared.membershipId))).toMatch(/outro agregado/);
-    await expect(services().passwords.issue({ userId: shared.userId, householdId: away.householdId }, shared.membershipId)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      services().passwords.issue({ userId: shared.userId, householdId: away.householdId }, shared.membershipId),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('the server command line path creates the same single-use link, audited as the system', async () => {
     const { passwords } = services();
-    const { token } = await prisma.$transaction((tx) => issueResetToken(tx, { userId: admin.userId, householdId: admin.householdId, createdById: null }));
+    const { token } = await prisma.$transaction((tx) =>
+      issueResetToken(tx, { userId: admin.userId, householdId: admin.householdId, createdById: null }),
+    );
     await passwords.reset(token, PASSWORD, '127.0.0.1');
     const issued = await prisma.auditEvent.findFirstOrThrow({ where: { entityId: admin.userId, action: 'password.reset_issued' } });
     expect([issued.actorType, issued.actorId]).toEqual(['SYSTEM', null]);
@@ -412,9 +467,9 @@ describe('changing and recovering passwords (decision R3)', () => {
         where: { userId: g.userId, usedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
       }),
     ).toBe(0);
-    await expect(services().passwords.reset((issued as PromiseFulfilledResult<{ token: string }>).value.token, NEW_PASSWORD, '10.6.0.1')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      services().passwords.reset((issued as PromiseFulfilledResult<{ token: string }>).value.token, NEW_PASSWORD, '10.6.0.1'),
+    ).rejects.toBeInstanceOf(NotFoundException);
     // The lock order that makes it so: the withdrawal waits for the issue.
     expect(order).toBe('blocked');
   });

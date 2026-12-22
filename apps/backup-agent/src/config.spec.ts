@@ -26,7 +26,14 @@ describe('parseDestinations', () => {
 
 describe('loadConfig', () => {
   it.each(['abc', '0', '-1', 'Infinity', ''])('a wait of %j for the API falls back to the default', (raw) => {
-    const cfg = loadConfig({ BACKUP_AGENT_TOKEN: 'x'.repeat(32), BACKUP_DESTINATIONS: 'default=/b', POSTGRES_USER: 'u', POSTGRES_PASSWORD: 'dummy', POSTGRES_DB: 'd', MAINTENANCE_DRAIN_TIMEOUT_MS: raw });
+    const cfg = loadConfig({
+      BACKUP_AGENT_TOKEN: 'x'.repeat(32),
+      BACKUP_DESTINATIONS: 'default=/b',
+      POSTGRES_USER: 'u',
+      POSTGRES_PASSWORD: 'dummy',
+      POSTGRES_DB: 'd',
+      MAINTENANCE_DRAIN_TIMEOUT_MS: raw,
+    });
     expect(cfg.drainTimeoutMs).toBe(60_000);
   });
 
@@ -40,7 +47,11 @@ describe('loadConfig', () => {
   it('carrega com os mínimos', () => {
     expect(loadConfig(base).pg.database).toBe('d');
   });
-  it.each([["BACKUP_AGENT_PORT", "x"], ["MAINTENANCE_SETTLE_MS", "abc"], ["MAINTENANCE_SETTLE_MS", "-5"]])("recusa %s = %j (valor que não é um número válido)", (name, raw) => {
+  it.each([
+    ['BACKUP_AGENT_PORT', 'x'],
+    ['MAINTENANCE_SETTLE_MS', 'abc'],
+    ['MAINTENANCE_SETTLE_MS', '-5'],
+  ])('recusa %s = %j (valor que não é um número válido)', (name, raw) => {
     expect(() => loadConfig({ ...base, [name]: raw })).toThrow(new RegExp(name));
   });
   it('recusa token curto ou em falta', () => {

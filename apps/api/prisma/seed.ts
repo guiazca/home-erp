@@ -327,13 +327,7 @@ async function main(): Promise<void> {
     created += 1;
   };
 
-  const income = async (
-    date: string,
-    description: string,
-    amount: string,
-    category: string,
-    accountId: string,
-  ): Promise<void> => {
+  const income = async (date: string, description: string, amount: string, category: string, accountId: string): Promise<void> => {
     await prisma.transaction.create({
       data: {
         id: id(),

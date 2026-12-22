@@ -13,16 +13,21 @@ const NAME = 'home-erp-20261122T030000Z';
 function recover(behaviour: { stop?: number; ps?: number; stillRunning?: boolean } = {}, answer = `RESTAURAR ${NAME}`) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'recover-'));
   const log = path.join(dir, 'calls.log');
-  fs.writeFileSync(path.join(dir, 'docker'), `#!/usr/bin/env bash
+  fs.writeFileSync(
+    path.join(dir, 'docker'),
+    `#!/usr/bin/env bash
 echo "$*" | head -1 >> '${log}'
 case " $* " in
   *" stop "*) exit ${behaviour.stop ?? 0} ;;
   *" ps "*) ${behaviour.stillRunning ? 'echo 0123456789ab' : ':'}; exit ${behaviour.ps ?? 0} ;;
 esac
 exit 0
-`, { mode: 0o755 });
+`,
+    { mode: 0o755 },
+  );
   const r = spawnSync('bash', [SCRIPT, 'default', NAME], {
-    input: `${answer}\n`, encoding: 'utf8',
+    input: `${answer}\n`,
+    encoding: 'utf8',
     env: { PATH: `${dir}:${process.env.PATH}`, COMPOSE_PROJECT_NAME: 'home-erp-test-recover' },
   });
   const calls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').filter(Boolean) : [];

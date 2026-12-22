@@ -22,9 +22,7 @@ const openTransactions = () => {
     'GET /transactions?search=zzz&limit=100': empty,
     'GET /transactions?kind=INCOME&limit=100': empty,
   });
-  renderWithClient(
-    <TransactionsPage me={ME} />,
-  );
+  renderWithClient(<TransactionsPage me={ME} />);
 };
 
 describe('an empty transaction list (UI-021)', () => {
@@ -48,12 +46,14 @@ describe('an empty transaction list (UI-021)', () => {
 const card = { id: 'c1', name: 'Cartão fictício', currency: 'EUR' } as CardSummary;
 const NOTHING_OWED = 'Nada em dívida: pagamento antecipado';
 
-const openPayment = () =>
-  renderWithClient(<CardPaymentForm card={card} accounts={[]} locale="pt-PT" onDone={() => undefined} />);
+const openPayment = () => renderWithClient(<CardPaymentForm card={card} accounts={[]} locale="pt-PT" onDone={() => undefined} />);
 
 describe('the statements of the card payment form (UI-021)', () => {
   it('does not say nothing is owed while they are still loading', () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
     openPayment();
     expect(screen.queryByRole('option', { name: NOTHING_OWED })).toBeNull();
     expect(screen.getByRole('option', { name: 'A carregar faturas…' })).toBeTruthy();

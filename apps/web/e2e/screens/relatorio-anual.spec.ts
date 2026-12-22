@@ -122,10 +122,7 @@ test('um ano fora de 2000 a 2100 não pede o relatório; o CSV descarrega o ano 
   await expect(csv).toHaveAttribute('href', `/api/v1/reports/export/annual?year=${new Date().getFullYear()}`);
   expect(requested).toHaveLength(0);
 
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/reports/annual?year=2020') && r.ok()),
-    year.fill('2020'),
-  ]);
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/reports/annual?year=2020') && r.ok()), year.fill('2020')]);
   await expect(csv).toHaveAttribute('href', '/api/v1/reports/export/annual?year=2020');
   const download = page.waitForEvent('download');
   await csv.click();

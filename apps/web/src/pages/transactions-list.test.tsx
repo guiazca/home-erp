@@ -45,9 +45,7 @@ function baseRoutes(items: Transaction[], nextCursor: string | null = null) {
 }
 
 function renderPage() {
-  return renderWithClient(
-    <TransactionsPage me={ME} />,
-  );
+  return renderWithClient(<TransactionsPage me={ME} />);
 }
 
 describe('lista de transações', () => {
@@ -55,7 +53,13 @@ describe('lista de transações', () => {
     mockApi(
       baseRoutes([
         tx({ id: 'e1', description: 'Mercado fictício', amount: '15.000000' }),
-        tx({ id: 'i1', description: 'Pagamento fictício', kind: 'INCOME', category: { id: 'inc-sal', name: 'Salário', type: 'INCOME' }, amount: '2000.000000' }),
+        tx({
+          id: 'i1',
+          description: 'Pagamento fictício',
+          kind: 'INCOME',
+          category: { id: 'inc-sal', name: 'Salário', type: 'INCOME' },
+          amount: '2000.000000',
+        }),
         tx({ id: 'r1', description: 'Devolução fictícia', reversalOfId: 'e1', amount: '15.000000' }),
       ]),
     );
@@ -158,7 +162,11 @@ describe('lista de transações', () => {
   });
 
   it('uma receita oferece identificar um reembolso, mesmo sem ligações', async () => {
-    mockApi(baseRoutes([tx({ id: 'i1', kind: 'INCOME', description: 'Depósito fictício', category: { id: 'inc-sal', name: 'Salário', type: 'INCOME' } })]));
+    mockApi(
+      baseRoutes([
+        tx({ id: 'i1', kind: 'INCOME', description: 'Depósito fictício', category: { id: 'inc-sal', name: 'Salário', type: 'INCOME' } }),
+      ]),
+    );
     renderPage();
 
     expect(await screen.findByRole('button', { name: 'Reembolso de Depósito fictício' })).toBeTruthy();
@@ -212,7 +220,16 @@ describe('lista de transações', () => {
         ...baseRoutes([coffee]),
         'PATCH /transactions/t1/category': { body: {} },
         'GET /transactions/t1/rule-proposal': {
-          body: { proposal: { matchType: 'STARTS_WITH', pattern: 'CAFE', categoryId: 'exp-cafe', similarCount: 3, truncated: false, conflictsWith: null } },
+          body: {
+            proposal: {
+              matchType: 'STARTS_WITH',
+              pattern: 'CAFE',
+              categoryId: 'exp-cafe',
+              similarCount: 3,
+              truncated: false,
+              conflictsWith: null,
+            },
+          },
         },
         'POST /categorization/rules': { status: 201, body: {} },
       });
@@ -236,7 +253,16 @@ describe('lista de transações', () => {
         ...baseRoutes([coffee]),
         'PATCH /transactions/t1/category': { body: {} },
         'GET /transactions/t1/rule-proposal': {
-          body: { proposal: { matchType: 'STARTS_WITH', pattern: 'CAFE', categoryId: 'exp-cafe', similarCount: 1, truncated: false, conflictsWith: null } },
+          body: {
+            proposal: {
+              matchType: 'STARTS_WITH',
+              pattern: 'CAFE',
+              categoryId: 'exp-cafe',
+              similarCount: 1,
+              truncated: false,
+              conflictsWith: null,
+            },
+          },
         },
       });
       renderPage();
@@ -254,7 +280,11 @@ describe('lista de transações', () => {
         'GET /transactions/t1/rule-proposal': {
           body: {
             proposal: {
-              matchType: 'STARTS_WITH', pattern: 'CAFE', categoryId: 'exp-cafe', similarCount: 50, truncated: true,
+              matchType: 'STARTS_WITH',
+              pattern: 'CAFE',
+              categoryId: 'exp-cafe',
+              similarCount: 50,
+              truncated: true,
               conflictsWith: { id: 'r9', name: 'Cafetaria' },
             },
           },
@@ -283,7 +313,10 @@ describe('lista de transações', () => {
     it('uma recusa ao mudar a categoria aparece no ecrã e não cria proposta', async () => {
       mockApi({
         ...baseRoutes([coffee]),
-        'PATCH /transactions/t1/category': { status: 422, body: { type: 'x', title: 'Categoria inválida', status: 422, detail: 'Categoria de outro tipo' } },
+        'PATCH /transactions/t1/category': {
+          status: 422,
+          body: { type: 'x', title: 'Categoria inválida', status: 422, detail: 'Categoria de outro tipo' },
+        },
       });
       renderPage();
 

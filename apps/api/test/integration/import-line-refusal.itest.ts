@@ -57,11 +57,7 @@ describe('the reason of a line not imported is stored and shown (TRC-008)', () =
     const categoryId = W.expenseCategoryId;
 
     // b has no category: refused. a and c book.
-    await imports.confirm(W.householdId, W.batchId, [
-      { recordId: a, categoryId },
-      { recordId: b },
-      { recordId: c, categoryId },
-    ]);
+    await imports.confirm(W.householdId, W.batchId, [{ recordId: a, categoryId }, { recordId: b }, { recordId: c, categoryId }]);
     expect(await W.line(b)).toMatchObject({
       refusal: 'REFUSED',
       refusalReason: JSON.stringify({ code: 'IMPORT_CATEGORY_REQUIRED' }),
@@ -88,7 +84,9 @@ describe('the reason of a line not imported is stored and shown (TRC-008)', () =
 
     // Correcting b and confirming it books it; the stored reason goes away.
     await imports.confirm(W.householdId, W.batchId, [{ recordId: b, categoryId }]);
-    expect(await prisma.importBatch.findUniqueOrThrow({ where: { id: W.batchId }, select: { status: true } })).toMatchObject({ status: 'CONFIRMED' });
+    expect(await prisma.importBatch.findUniqueOrThrow({ where: { id: W.batchId }, select: { status: true } })).toMatchObject({
+      status: 'CONFIRMED',
+    });
     expect(await W.line(b)).toMatchObject({ refusal: null, refusalReason: null, isImported: true });
   });
 
@@ -96,8 +94,7 @@ describe('the reason of a line not imported is stored and shown (TRC-008)', () =
     const W = await world();
     const { a, b } = W.ids;
     const categoryId = W.expenseCategoryId;
-    const status = async () =>
-      (await prisma.importBatch.findUniqueOrThrow({ where: { id: W.batchId }, select: { status: true } })).status;
+    const status = async () => (await prisma.importBatch.findUniqueOrThrow({ where: { id: W.batchId }, select: { status: true } })).status;
 
     // b is refused; a books.
     await imports.confirm(W.householdId, W.batchId, [{ recordId: a, categoryId }, { recordId: b }]);

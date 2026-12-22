@@ -32,12 +32,29 @@ async function setupDivergence(label: string) {
   const H = await makeHousehold(prisma, label);
   const provider = await providers.create(H.householdId, { name: 'Telecom Ficticia', serviceType: 'telecom' });
   const contract = await contracts.create(H.householdId, {
-    providerId: provider.id, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '39.90',
+    providerId: provider.id,
+    name: 'Internet',
+    currency: 'EUR',
+    startDate: '2026-01-01',
+    contractedAmount: '39.90',
   });
-  const bank = await accounts.create(H.householdId, { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000' });
-  const debit = (await transactions.createExpense(H.householdId, {
-    accountId: bank.id, categoryId: H.expenseCategoryId, amount: '49.90', currency: 'EUR', date: day('2026-10-20'), description: 'Débito fictício',
-  })).id;
+  const bank = await accounts.create(H.householdId, {
+    name: 'Banco',
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency: 'EUR',
+    openingBalance: '1000',
+  });
+  const debit = (
+    await transactions.createExpense(H.householdId, {
+      accountId: bank.id,
+      categoryId: H.expenseCategoryId,
+      amount: '49.90',
+      currency: 'EUR',
+      date: day('2026-10-20'),
+      description: 'Débito fictício',
+    })
+  ).id;
   await audit.auditDebit(H.householdId, contract.id, debit, true);
   const item = await prisma.reviewItem.findFirstOrThrow({ where: { householdId: H.householdId, kind: 'DISCREPANCY' } });
   return { ...H, contractId: contract.id, debit, itemId: item.id, providerId: provider.id };
@@ -62,11 +79,21 @@ describe('answers to a divergence alert', () => {
 
     expect(result).toEqual({ id: S.itemId, answer: 'CONTRACT_CHANGE', status: 'RESOLVED', applied: 1 });
     const row = await prisma.reviewItem.findUniqueOrThrow({ where: { id: S.itemId } });
-    expect(row).toMatchObject({ status: 'RESOLVED', answer: 'CONTRACT_CHANGE', resolution: 'Mudança de tarifa em setembro', resolvedBy: actor });
+    expect(row).toMatchObject({
+      status: 'RESOLVED',
+      answer: 'CONTRACT_CHANGE',
+      resolution: 'Mudança de tarifa em setembro',
+      resolvedBy: actor,
+    });
     expect(row.answeredAt).toBeInstanceOf(Date);
     const events = await prisma.auditEvent.findMany({ where: { householdId: S.householdId, action: 'inbox.answered' } });
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ actorId: actor, entityType: 'ReviewItem', entityId: S.itemId, reason: 'CONTRACT_CHANGE: Mudança de tarifa em setembro' });
+    expect(events[0]).toMatchObject({
+      actorId: actor,
+      entityType: 'ReviewItem',
+      entityId: S.itemId,
+      reason: 'CONTRACT_CHANGE: Mudança de tarifa em setembro',
+    });
     expect(await originals(S.householdId)).toEqual(before);
   });
 
@@ -113,7 +140,14 @@ describe('answers to a divergence alert', () => {
   it('only accepts divergence alerts, not other inbox items', async () => {
     const S = await setupDivergence('ANS-KIND');
     const other = await prisma.reviewItem.create({
-      data: { id: newId(), householdId: S.householdId, kind: 'UNCATEGORIZED', title: 'Por categorizar', subjectType: 'Transaction', subjectId: S.debit },
+      data: {
+        id: newId(),
+        householdId: S.householdId,
+        kind: 'UNCATEGORIZED',
+        title: 'Por categorizar',
+        subjectType: 'Transaction',
+        subjectId: S.debit,
+      },
     });
 
     await expect(inbox.answer(S.householdId, other.id, 'DONT_KNOW', undefined, newId())).rejects.toBeInstanceOf(BadRequestException);
@@ -124,7 +158,9 @@ describe('answers to a divergence alert', () => {
     const intruder = await makeHousehold(prisma, 'ANS-INTRUDER');
     const before = await prisma.reviewItem.findUniqueOrThrow({ where: { id: owner.itemId } });
 
-    await expect(inbox.answer(intruder.householdId, owner.itemId, 'UNDUE_CHARGE', undefined, newId())).rejects.toBeInstanceOf(NotFoundException);
+    await expect(inbox.answer(intruder.householdId, owner.itemId, 'UNDUE_CHARGE', undefined, newId())).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
 
     expect(await prisma.reviewItem.findUniqueOrThrow({ where: { id: owner.itemId } })).toEqual(before);
     expect((await inbox.list(intruder.householdId, { role: 'OWNER', personId: null })).items).toHaveLength(0);

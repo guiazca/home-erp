@@ -30,7 +30,11 @@ async function household(label: string, periodEnds: string[]) {
   const H = await makeHousehold(prisma, label);
   const provider = await providers.create(H.householdId, { name: 'Telecom Ficticia', serviceType: 'telecom' });
   const contract = await contracts.create(H.householdId, {
-    providerId: provider.id, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '39.90',
+    providerId: provider.id,
+    name: 'Internet',
+    currency: 'EUR',
+    startDate: '2026-01-01',
+    contractedAmount: '39.90',
   });
   const billIds = periodEnds.map(() => newId());
   await prisma.bill.createMany({
@@ -90,11 +94,17 @@ describe('sweep is idempotent', () => {
     const billsBefore = await prisma.bill.findMany({ where: { householdId: H.householdId }, orderBy: { id: 'asc' } });
 
     await audit.sweep(H.householdId, TODAY);
-    const alertsAfterFirst = await prisma.discrepancy.findMany({ where: { householdId: H.householdId }, select: { id: true }, orderBy: { id: 'asc' } });
+    const alertsAfterFirst = await prisma.discrepancy.findMany({
+      where: { householdId: H.householdId },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+    });
     const second = await audit.sweep(H.householdId, TODAY);
 
     expect(second).toEqual({ audited: 520, created: 0 });
-    expect(await prisma.discrepancy.findMany({ where: { householdId: H.householdId }, select: { id: true }, orderBy: { id: 'asc' } })).toEqual(alertsAfterFirst);
+    expect(
+      await prisma.discrepancy.findMany({ where: { householdId: H.householdId }, select: { id: true }, orderBy: { id: 'asc' } }),
+    ).toEqual(alertsAfterFirst);
     expect(await prisma.reviewItem.count({ where: { householdId: H.householdId } })).toBe(520);
     expect(await prisma.bill.findMany({ where: { householdId: H.householdId }, orderBy: { id: 'asc' } })).toEqual(billsBefore);
   });
@@ -109,7 +119,9 @@ describe('sweep is idempotent', () => {
 
     expect(await audit.sweep(H.householdId, TODAY)).toEqual({ audited: 1, created: 0 });
     expect(await prisma.discrepancy.count({ where: { householdId: H.householdId } })).toBe(1);
-    expect(await prisma.reviewItem.findFirst({ where: { householdId: H.householdId }, select: { status: true, resolution: true } })).toEqual({
+    expect(
+      await prisma.reviewItem.findFirst({ where: { householdId: H.householdId }, select: { status: true, resolution: true } }),
+    ).toEqual({
       status: 'RESOLVED',
       resolution: 'Resolvido pelo utilizador.',
     });

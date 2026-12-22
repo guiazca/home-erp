@@ -1,0 +1,12 @@
+#!/bin/sh
+# Refuses a commit whose staged TypeScript, JavaScript or JSON files are not formatted.
+# It only checks: fix the files with `pnpm format`, stage them again and commit.
+# Active in this clone after `pnpm hooks:install`.
+
+files=$(git diff --cached --name-only --diff-filter=ACM | grep -E '^(apps|packages|scripts)/.*\.(ts|tsx|mjs|js|json)$')
+[ -z "$files" ] && exit 0
+
+echo "$files" | tr '\n' '\0' | xargs -0 pnpm exec prettier --check --no-error-on-unmatched-pattern || {
+  echo "Prettier: os ficheiros em stage não estão formatados. Corra 'pnpm format', volte a fazer stage e commit."
+  exit 1
+}

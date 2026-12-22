@@ -34,8 +34,19 @@ check('referência de cliente mascarada', '****4321', view.customerRef);
 check('valor esperado hoje', '39.900000', view.expectedToday);
 
 section('2. Cenário obrigatório: contratado 39,90, debitado 49,90');
-const bank = (await A.c.post('/accounts', { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '500.00' })).json.id;
-const expense = async (amount) => (await A.c.post('/transactions/expense', { accountId: bank, categoryId: A.expense, amount, currency: 'EUR', date: '2026-10-20', description: 'Debito ficticio' })).json.id;
+const bank = (await A.c.post('/accounts', { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '500.00' }))
+  .json.id;
+const expense = async (amount) =>
+  (
+    await A.c.post('/transactions/expense', {
+      accountId: bank,
+      categoryId: A.expense,
+      amount,
+      currency: 'EUR',
+      date: '2026-10-20',
+      description: 'Debito ficticio',
+    })
+  ).json.id;
 const debit = await expense('49.90');
 const url = `/contracts/${contract}/debits/${debit}/audit`;
 const read = (await A.c.get(url)).json;
@@ -48,7 +59,18 @@ check('um item na Inbox', 1, (await A.c.get('/inbox')).json.items.length);
 check('o débito não foi alterado', '49.900000', (await A.c.get('/transactions?limit=5')).json.items[0].amount);
 
 section('3. Fatura e banco');
-const bill = (await A.c.post('/bills', { providerId: provider, contractId: contract, periodStart: '2026-10-01', periodEnd: '2026-10-31', issueDate: '2026-10-31', dueDate: '2026-11-05', totalAmount: '39.90', currency: 'EUR' })).json.id;
+const bill = (
+  await A.c.post('/bills', {
+    providerId: provider,
+    contractId: contract,
+    periodStart: '2026-10-01',
+    periodEnd: '2026-10-31',
+    issueDate: '2026-10-31',
+    dueDate: '2026-11-05',
+    totalAmount: '39.90',
+    currency: 'EUR',
+  })
+).json.id;
 check('sem débito ligado', 'PAYMENT_NOT_FOUND', (await A.c.get(`/bills/${bill}/audit`)).json.status);
 const paid = await expense('39.90');
 check('ligar débito = 201', 201, (await A.c.post(`/bills/${bill}/payments`, { transactionId: paid })).status);

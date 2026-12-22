@@ -9,12 +9,13 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Estado de carregamento, anunciado como estado (`role=status`).\n\n**Quando usar.** Enquanto espera dados que não têm um formato próprio.\n\n**Quando não usar.** Dentro de uma consulta: `QueryState` mostra o carregamento sozinho.\n\n**Exemplo.**\n\n```tsx\n<Loading label=\"A calcular saldos…\" />\n```",
+        component:
+          'Estado de carregamento, anunciado como estado (`role=status`).\n\n**Quando usar.** Enquanto espera dados que não têm um formato próprio.\n\n**Quando não usar.** Dentro de uma consulta: `QueryState` mostra o carregamento sozinho.\n\n**Exemplo.**\n\n```tsx\n<Loading label="A calcular saldos…" />\n```',
       },
     },
   },
   argTypes: {
-    label: { description: "Texto anunciado enquanto carrega." },
+    label: { description: 'Texto anunciado enquanto carrega.' },
   },
 } satisfies Meta<typeof Loading>;
 

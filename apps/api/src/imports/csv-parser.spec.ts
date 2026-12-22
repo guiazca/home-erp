@@ -216,9 +216,7 @@ describe('csv-parser', () => {
 
   describe('normalizeDescription', () => {
     it('remove acentos, pontuação e colapsa espaços', () => {
-      expect(normalizeDescription('  COMPRA   Continente, Lisboa!  ')).toBe(
-        'compra continente lisboa',
-      );
+      expect(normalizeDescription('  COMPRA   Continente, Lisboa!  ')).toBe('compra continente lisboa');
     });
 
     it('torna descrições equivalentes comparáveis', () => {
@@ -240,9 +238,7 @@ describe('csv-parser', () => {
 
     it('ignora diferenças de formatação da descrição', () => {
       // Os bancos alteram a formatação entre exportações do mesmo movimento.
-      expect(fingerprint(base)).toBe(
-        fingerprint({ ...base, description: 'Compra  Continente.' }),
-      );
+      expect(fingerprint(base)).toBe(fingerprint({ ...base, description: 'Compra  Continente.' }));
     });
 
     it('distingue valores diferentes', () => {
@@ -250,9 +246,7 @@ describe('csv-parser', () => {
     });
 
     it('distingue datas diferentes', () => {
-      expect(fingerprint(base)).not.toBe(
-        fingerprint({ ...base, date: new Date('2026-08-16T00:00:00Z') }),
-      );
+      expect(fingerprint(base)).not.toBe(fingerprint({ ...base, date: new Date('2026-08-16T00:00:00Z') }));
     });
 
     it('distingue contas diferentes', () => {
@@ -276,7 +270,12 @@ describe('csv-parser', () => {
 
 describe('audit of 26/11', () => {
   it('keeps the minus sign after a currency symbol or code', () => {
-    expect([parseAmount('R$ -12,00', ','), parseAmount('€-12.00'), parseAmount('EUR -1.234,50', ','), parseAmount('-€12.00')]).toEqual(['-12.00', '-12.00', '-1234.50', '-12.00']);
+    expect([parseAmount('R$ -12,00', ','), parseAmount('€-12.00'), parseAmount('EUR -1.234,50', ','), parseAmount('-€12.00')]).toEqual([
+      '-12.00',
+      '-12.00',
+      '-1234.50',
+      '-12.00',
+    ]);
     expect([parseAmount('12,00 EUR-', ','), parseAmount('(€ 3.00)'), parseAmount('R$ 12,00', ',')]).toEqual(['-12.00', '-3.00', '12.00']);
   });
 
@@ -347,9 +346,7 @@ describe('swallowed movements and hostile headers (REM-004 review)', () => {
       // Not parsed as "-1250" (ponto treated as thousands separator)
       // Current behavior: should report an error or accept it safely
       const mapping = { date: 'd', description: 't', amount: 'amt', decimalSeparator: ',' as const };
-      const rows = [
-        { lineNumber: 2, raw: { d: '2026-11-01', t: 'Café', amt: '-12.50' } },
-      ];
+      const rows = [{ lineNumber: 2, raw: { d: '2026-11-01', t: 'Café', amt: '-12.50' } }];
       const result = normalizeRows(rows, mapping, 'acc', 'EUR');
       // Either has an error OR the amount is definitely NOT -1250
       if (result[0]!.errors.length === 0) {
@@ -360,9 +357,7 @@ describe('swallowed movements and hostile headers (REM-004 review)', () => {
 
     it('accepts valid amounts matching the declared decimal separator (IMP-005 countercase)', () => {
       const mapping = { date: 'd', description: 't', amount: 'amt', decimalSeparator: ',' as const };
-      const rows = [
-        { lineNumber: 2, raw: { d: '2026-11-01', t: 'Café', amt: '-12,50' } },
-      ];
+      const rows = [{ lineNumber: 2, raw: { d: '2026-11-01', t: 'Café', amt: '-12,50' } }];
       const result = normalizeRows(rows, mapping, 'acc', 'EUR');
       expect(result[0]!.errors).toEqual([]);
       expect(result[0]!.amount).toBe('-12.50');
@@ -370,9 +365,7 @@ describe('swallowed movements and hostile headers (REM-004 review)', () => {
 
     it('rejects dates with invalid years outside 1900-2999 range (IMP-019)', () => {
       const mapping = { date: 'd', description: 't', amount: 'amt', dateFormat: 'DMY' as const };
-      const rows = [
-        { lineNumber: 2, raw: { d: '01/01/0202', t: 'Old date', amt: '10.00' } },
-      ];
+      const rows = [{ lineNumber: 2, raw: { d: '01/01/0202', t: 'Old date', amt: '10.00' } }];
       const result = normalizeRows(rows, mapping, 'acc', 'EUR');
       expect(result[0]!.errors.length).toBeGreaterThan(0);
       expect(result[0]!.date).toBeNull();

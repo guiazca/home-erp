@@ -12,7 +12,8 @@ const SCRIPT = join(ROOT, 'scripts/ci-scope.sh');
 // Writes `files` in a second commit on top of `baseFiles`, then asks the scope about that diff.
 function scopeOf(files, baseOverride, baseFiles = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ci-scope-'));
-  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd: dir, encoding: 'utf8' });
+  const git = (...args) =>
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd: dir, encoding: 'utf8' });
   try {
     git('init', '-q');
     for (const [file, content] of Object.entries(baseFiles)) {
@@ -88,25 +89,26 @@ test('a shared file runs everything: the install, the workspace and the CI itsel
 });
 
 // A lockfile change needs only the jobs of the importers it changes.
-const LOCK = (web, api) => [
-  "lockfileVersion: '9.0'",
-  '',
-  'importers:',
-  '',
-  '  .:',
-  '    dependencies: {}',
-  '',
-  '  apps/api:',
-  '    dependencies:',
-  `      left-pad: ${api}`,
-  '',
-  '  apps/web:',
-  '    dependencies:',
-  `      react: ${web}`,
-  '',
-  'packages:',
-  '',
-].join('\n');
+const LOCK = (web, api) =>
+  [
+    "lockfileVersion: '9.0'",
+    '',
+    'importers:',
+    '',
+    '  .:',
+    '    dependencies: {}',
+    '',
+    '  apps/api:',
+    '    dependencies:',
+    `      left-pad: ${api}`,
+    '',
+    '  apps/web:',
+    '    dependencies:',
+    `      react: ${web}`,
+    '',
+    'packages:',
+    '',
+  ].join('\n');
 
 test('a lockfile change in the web importer runs the front end and Storybook, not the back end', () => {
   assert.equal(lockScope(LOCK('18.0.0', '1.0.0'), LOCK('18.1.0', '1.0.0')), scope({ fe: true, storybook: true }));
@@ -119,7 +121,8 @@ test('a lockfile change in the API importer runs the back end and the integratio
 // Base and change are both real lockfiles, so the importers can be compared.
 function lockScope(oldLock, newLock) {
   const dir = mkdtempSync(join(tmpdir(), 'ci-scope-lock-'));
-  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd: dir, encoding: 'utf8' });
+  const git = (...args) =>
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd: dir, encoding: 'utf8' });
   try {
     git('init', '-q');
     writeFileSync(join(dir, 'pnpm-lock.yaml'), oldLock);

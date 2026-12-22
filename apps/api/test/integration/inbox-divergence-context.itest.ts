@@ -32,13 +32,28 @@ async function setup(label: string, debits: Array<{ amount: string; date: string
   const H = await makeHousehold(prisma, label);
   const provider = await providers.create(H.householdId, { name: providerName, serviceType: 'telecom' });
   const contract = await contracts.create(H.householdId, {
-    providerId: provider.id, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '39.90',
+    providerId: provider.id,
+    name: 'Internet',
+    currency: 'EUR',
+    startDate: '2026-01-01',
+    contractedAmount: '39.90',
   });
-  const bank = await accounts.create(H.householdId, { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000' });
+  const bank = await accounts.create(H.householdId, {
+    name: 'Banco',
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency: 'EUR',
+    openingBalance: '1000',
+  });
   const ids: string[] = [];
   for (const d of debits) {
     const tx = await transactions.createExpense(H.householdId, {
-      accountId: bank.id, categoryId: H.expenseCategoryId, amount: d.amount, currency: 'EUR', date: day(d.date), description: 'Débito fictício',
+      accountId: bank.id,
+      categoryId: H.expenseCategoryId,
+      amount: d.amount,
+      currency: 'EUR',
+      date: day(d.date),
+      description: 'Débito fictício',
     });
     ids.push(tx.id);
     await audit.auditDebit(H.householdId, contract.id, tx.id, true);
@@ -70,7 +85,15 @@ describe('context of a divergence alert', () => {
   it('shows supplier, contract, amounts, period and the attached document, read from stored records', async () => {
     const S = await setup('CTX-READ', [{ amount: '49.90', date: '2026-10-20' }]);
     const file = await prisma.fileObject.create({
-      data: { id: newId(), householdId: S.householdId, storageKey: `k-${newId()}`, originalName: 'fatura-outubro.pdf', mimeDeclared: 'application/pdf', sizeBytes: 10, sha256: 'a'.repeat(64) },
+      data: {
+        id: newId(),
+        householdId: S.householdId,
+        storageKey: `k-${newId()}`,
+        originalName: 'fatura-outubro.pdf',
+        mimeDeclared: 'application/pdf',
+        sizeBytes: 10,
+        sha256: 'a'.repeat(64),
+      },
     });
     await prisma.attachment.create({ data: { id: newId(), fileId: file.id, transactionId: S.debits[0], label: 'Fatura de outubro' } });
 
@@ -92,30 +115,66 @@ describe('context of a divergence alert', () => {
     const H = await makeHousehold(prisma, 'CTX-BILL');
     const provider = await providers.create(H.householdId, { name: 'Água Ficticia', serviceType: 'water' });
     const contract = await contracts.create(H.householdId, {
-      providerId: provider.id, name: 'Contrato de água', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '30.00',
+      providerId: provider.id,
+      name: 'Contrato de água',
+      currency: 'EUR',
+      startDate: '2026-01-01',
+      contractedAmount: '30.00',
     });
     const billId = newId();
     await prisma.bill.create({
       data: {
-        id: billId, householdId: H.householdId, providerId: provider.id, contractId: contract.id,
-        periodStart: day('2026-09-01'), periodEnd: day('2026-09-30'), issueDate: day('2026-10-02'), dueDate: day('2026-10-15'),
-        totalAmount: '61.50', currency: 'EUR',
+        id: billId,
+        householdId: H.householdId,
+        providerId: provider.id,
+        contractId: contract.id,
+        periodStart: day('2026-09-01'),
+        periodEnd: day('2026-09-30'),
+        issueDate: day('2026-10-02'),
+        dueDate: day('2026-10-15'),
+        totalAmount: '61.50',
+        currency: 'EUR',
       },
     });
     const discrepancyId = newId();
     await prisma.discrepancy.create({
       data: {
-        id: discrepancyId, householdId: H.householdId, billId, type: 'AMOUNT_INCREASE', severity: 'HIGH',
-        title: 'Fatura acima do histórico', explanation: 'Sobe face ao contrato.',
-        expectedAmount: '30.00', actualAmount: '61.50', deltaAmount: '31.50', currency: 'EUR',
-        detectedByRule: 'bill-variance-decomposition', ruleVersion: 1,
+        id: discrepancyId,
+        householdId: H.householdId,
+        billId,
+        type: 'AMOUNT_INCREASE',
+        severity: 'HIGH',
+        title: 'Fatura acima do histórico',
+        explanation: 'Sobe face ao contrato.',
+        expectedAmount: '30.00',
+        actualAmount: '61.50',
+        deltaAmount: '31.50',
+        currency: 'EUR',
+        detectedByRule: 'bill-variance-decomposition',
+        ruleVersion: 1,
       },
     });
     await prisma.reviewItem.create({
-      data: { id: newId(), householdId: H.householdId, kind: 'DISCREPANCY', title: 'Água subiu', subjectType: 'Bill', subjectId: billId, discrepancyId },
+      data: {
+        id: newId(),
+        householdId: H.householdId,
+        kind: 'DISCREPANCY',
+        title: 'Água subiu',
+        subjectType: 'Bill',
+        subjectId: billId,
+        discrepancyId,
+      },
     });
     const file = await prisma.fileObject.create({
-      data: { id: newId(), householdId: H.householdId, storageKey: `k-${newId()}`, originalName: 'fatura-setembro.pdf', mimeDeclared: 'application/pdf', sizeBytes: 10, sha256: 'b'.repeat(64) },
+      data: {
+        id: newId(),
+        householdId: H.householdId,
+        storageKey: `k-${newId()}`,
+        originalName: 'fatura-setembro.pdf',
+        mimeDeclared: 'application/pdf',
+        sizeBytes: 10,
+        sha256: 'b'.repeat(64),
+      },
     });
     await prisma.attachment.create({ data: { id: newId(), fileId: file.id, billId } });
 

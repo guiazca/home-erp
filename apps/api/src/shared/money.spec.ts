@@ -190,11 +190,10 @@ describe('splitIntoInstallments refusal text (shown to the person)', () => {
   });
 });
 
-describe('moneyDigits (catalog parameters: the digits, the currency code is the text\'s own)', () => {
+describe("moneyDigits (catalog parameters: the digits, the currency code is the text's own)", () => {
   it('writes the amount with the currency decimals and no code', () => {
     expect(moneyDigits('1500', 'EUR')).toBe('1\u00a0500,00');
     expect(moneyDigits('1.5', 'BHD')).toBe('1,500');
     expect(moneyDigits('-12.5', 'EUR')).toBe('-12,50');
   });
 });
-

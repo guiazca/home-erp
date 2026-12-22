@@ -167,11 +167,25 @@ describe('bill list by cursor (DE-12)', () => {
     const bank = (await accounts.create(w.h, { name: 'Conta', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' })).id;
     // The bill is paid by a debit of 49.90; 10.00 of it comes back and nobody has decided about it (C7-C).
     const debit = (
-      await transactions.createExpense(w.h, { accountId: bank, categoryId: w.expenseCategoryId, amount: '49.90', currency: 'EUR', date: new Date('2026-04-29T00:00:00.000Z'), description: 'Pagamento fictício' })
+      await transactions.createExpense(w.h, {
+        accountId: bank,
+        categoryId: w.expenseCategoryId,
+        amount: '49.90',
+        currency: 'EUR',
+        date: new Date('2026-04-29T00:00:00.000Z'),
+        description: 'Pagamento fictício',
+      })
     ).id;
     await audit.linkPayment(w.h, billId, debit);
     const credit = (
-      await transactions.createIncome(w.h, { accountId: bank, categoryId: w.incomeCategoryId, amount: '10.00', currency: 'EUR', date: new Date('2026-05-02T00:00:00.000Z'), description: 'Devolução fictícia' })
+      await transactions.createIncome(w.h, {
+        accountId: bank,
+        categoryId: w.incomeCategoryId,
+        amount: '10.00',
+        currency: 'EUR',
+        date: new Date('2026-05-02T00:00:00.000Z'),
+        description: 'Devolução fictícia',
+      })
     ).id;
     await refunds.link(w.h, { creditTransactionId: credit, allocations: [{ expenseTransactionId: debit, amount: '10.00' }] });
 

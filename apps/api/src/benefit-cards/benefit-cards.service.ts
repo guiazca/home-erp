@@ -156,7 +156,7 @@ export async function assertReversible(
 }
 
 const settingsOf = (value: Prisma.JsonValue | null): CardSettings =>
-  value && typeof value === 'object' && !Array.isArray(value) ? (value) : {};
+  value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 
 /** Keys of the card settings kept in `extraIdentifiers`; a patch naming any of them rewrites them. */
 const SETTING_KEYS = ['lastFour', 'expectedTopUpAmount', 'expectedTopUpDay', 'validityAlertDays'] as const;
@@ -259,7 +259,10 @@ export class BenefitCardsService {
           amount: l.amount.toString(),
           validUntil: l.transaction.benefitValidUntil ? formatIso(l.transaction.benefitValidUntil) : null,
         }));
-      validity.set(card.id, validityOfBalance(loads, card.balance, todayIso, settings.get(card.id)?.validityAlertDays ?? VALIDITY_ALERT_DAYS));
+      validity.set(
+        card.id,
+        validityOfBalance(loads, card.balance, todayIso, settings.get(card.id)?.validityAlertDays ?? VALIDITY_ALERT_DAYS),
+      );
     }
 
     const activity = new Map<string, { topUps: string; spent: string }>();
@@ -312,23 +315,17 @@ export class BenefitCardsService {
           /** Balance split by registered validity; alert when something expires soon. */
           validity: validity.get(card.id)!,
           validityAlertDays: s.validityAlertDays ?? VALIDITY_ALERT_DAYS,
-          expectedTopUp: s.expectedTopUpAmount
-            ? { amount: s.expectedTopUpAmount, day: s.expectedTopUpDay ?? null }
-            : null,
+          expectedTopUp: s.expectedTopUpAmount ? { amount: s.expectedTopUpAmount, day: s.expectedTopUpDay ?? null } : null,
           month: {
             topUps: toMoneyString(month.topUps),
             spent: toMoneyString(month.spent),
             /** Confirmed top-ups minus forecast; null when there is no forecast. */
-            topUpDifference: s.expectedTopUpAmount
-              ? toMoneyString(toDecimal(month.topUps).minus(s.expectedTopUpAmount))
-              : null,
+            topUpDifference: s.expectedTopUpAmount ? toMoneyString(toDecimal(month.topUps).minus(s.expectedTopUpAmount)) : null,
           },
         };
       }),
       /** Benefit value per currency, apart from bank balances. Never converted. */
-      totalsByCurrency: [...totals.entries()]
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([currency, balance]) => ({ currency, balance })),
+      totalsByCurrency: [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([currency, balance]) => ({ currency, balance })),
       /** What benefit cards paid this month, per category and currency. */
       monthByCategory: [...categories.values()].sort(
         (a, b) => a.currency.localeCompare(b.currency) || toDecimal(b.amount).comparedTo(toDecimal(a.amount)),
@@ -404,7 +401,15 @@ export class BenefitCardsService {
     const byAccount = new Map<string, typeof lines>();
     for (const line of lines) byAccount.set(line.accountId!, [...(byAccount.get(line.accountId!) ?? []), line]);
     const categories = new Map<string, { categoryId: string; name: string; currency: string; amount: string }>();
-    const topUps: Array<{ transactionId: string; cardId: string; cardName: string; date: string; amount: string; currency: string; description: string }> = [];
+    const topUps: Array<{
+      transactionId: string;
+      cardId: string;
+      cardName: string;
+      date: string;
+      amount: string;
+      currency: string;
+      description: string;
+    }> = [];
     const power = new Map<string, { money: string; benefits: string }>();
     const cards = [];
 
@@ -494,35 +499,42 @@ export class BenefitCardsService {
   ) {
     if (!input.name.trim()) throw new BadRequestException({ messageCode: 'BENEFIT_NAME_EMPTY' });
     const settings = mergeSettings({}, input, input.currency);
-    const account = await this.accounts.create(householdId, {
-      name: input.name.trim(),
-      kind: 'ASSET',
-      type: TYPE,
-      currency: input.currency,
-      country: input.country,
-      institutionName: input.issuerName ?? undefined,
-      holderPersonId: input.holderPersonId,
-      openingBalance: input.openingBalance,
-      openingBalanceDate: input.openingBalanceDate,
-      notes: input.notes,
-      extraIdentifiers: { ...settings },
-    }, actorId);
+    const account = await this.accounts.create(
+      householdId,
+      {
+        name: input.name.trim(),
+        kind: 'ASSET',
+        type: TYPE,
+        currency: input.currency,
+        country: input.country,
+        institutionName: input.issuerName ?? undefined,
+        holderPersonId: input.holderPersonId,
+        openingBalance: input.openingBalance,
+        openingBalanceDate: input.openingBalanceDate,
+        notes: input.notes,
+        extraIdentifiers: { ...settings },
+      },
+      actorId,
+    );
     return { id: account.id };
   }
 
   async update(householdId: string, id: string, input: CardInput, actorId?: string) {
     const card = await this.assertCard(householdId, id);
     const touchesSettings = SETTING_KEYS.some((key) => input[key] !== undefined);
-    await this.accounts.update(householdId, id, {
-      name: input.name,
-      notes: input.notes,
-      institutionName: input.issuerName,
-      holderPersonId: input.holderPersonId,
-      openingBalance: input.openingBalance,
-      extraIdentifiers: touchesSettings
-        ? { ...mergeSettings(settingsOf(card.extraIdentifiers), input, card.currency) }
-        : undefined,
-    }, actorId);
+    await this.accounts.update(
+      householdId,
+      id,
+      {
+        name: input.name,
+        notes: input.notes,
+        institutionName: input.issuerName,
+        holderPersonId: input.holderPersonId,
+        openingBalance: input.openingBalance,
+        extraIdentifiers: touchesSettings ? { ...mergeSettings(settingsOf(card.extraIdentifiers), input, card.currency) } : undefined,
+      },
+      actorId,
+    );
     return { id };
   }
 
@@ -584,15 +596,12 @@ export class BenefitCardsService {
       const cancelled = t.status === 'CANCELLED';
       if (!cancelled) running = running.plus(amount.toString());
       const category = t.postings.find((p) => p.category !== null);
-      const others = t.kind === 'EXPENSE'
-        ? t.postings.filter((p) => p.accountId !== null && p.accountId !== id && p.currency === card.currency)
-        : [];
+      const others =
+        t.kind === 'EXPENSE' ? t.postings.filter((p) => p.accountId !== null && p.accountId !== id && p.currency === card.currency) : [];
       const reversed = add(...t.reversals.flatMap((r) => r.postings.map((p) => p.amount.toString())));
       const paidByCard = toDecimal(amount.toString()).negated();
       const reversible =
-        !cancelled && t.kind === 'EXPENSE' && !t.reversalOfId && paidByCard.greaterThan(0)
-          ? paidByCard.minus(reversed)
-          : toDecimal('0');
+        !cancelled && t.kind === 'EXPENSE' && !t.reversalOfId && paidByCard.greaterThan(0) ? paidByCard.minus(reversed) : toDecimal('0');
       return {
         transactionId: t.id,
         date: formatIso(t.date),
@@ -685,10 +694,7 @@ export class BenefitCardsService {
     });
 
     const bankMovements = new Map(
-      outflowRows.map((p) => [
-        p.transaction.id,
-        { date: formatIso(p.transaction.date), description: p.transaction.description },
-      ]),
+      outflowRows.map((p) => [p.transaction.id, { date: formatIso(p.transaction.date), description: p.transaction.description }]),
     );
     const outflows = outflowRows.map((p) => ({
       transactionId: p.transaction.id,
@@ -839,10 +845,7 @@ export class BenefitCardsService {
     const same: ReplayShape = {
       kind: 'EXPENSE',
       date: input.date,
-      accountLines: [
-        [id, cardDebit],
-        ...(other ? [[other.accountId, negate(other.amount).toString()] as [string, string]] : []),
-      ],
+      accountLines: [[id, cardDebit], ...(other ? [[other.accountId, negate(other.amount).toString()] as [string, string]] : [])],
       categoryId: input.categoryId,
       description: input.description.trim(),
     };
@@ -879,9 +882,7 @@ export class BenefitCardsService {
         actorId,
         postings: [
           { accountId: id, amount: cardDebit, currency: card.currency },
-          ...(other
-            ? [{ accountId: other.accountId, amount: negate(other.amount).toString(), currency: card.currency }]
-            : []),
+          ...(other ? [{ accountId: other.accountId, amount: negate(other.amount).toString(), currency: card.currency }] : []),
           { categoryId: input.categoryId, amount: toMoneyString(input.amount), currency: card.currency },
         ],
       };
@@ -939,7 +940,10 @@ export class BenefitCardsService {
       if (!found) return null;
       // Everything the request decides must match, or a changed retry would be lost silently.
       const lines = (list: Array<[string, string]>) =>
-        list.map(([account, amount]) => `${account}:${toMoneyString(amount)}`).sort().join('|');
+        list
+          .map(([account, amount]) => `${account}:${toMoneyString(amount)}`)
+          .sort()
+          .join('|');
       const same =
         found.kind === shape.kind &&
         found.status !== 'CANCELLED' &&
@@ -947,10 +951,8 @@ export class BenefitCardsService {
         found.reversalOfId === (shape.reversalOfId ?? null) &&
         (shape.description === undefined || found.description === shape.description) &&
         (shape.categoryId === undefined || found.postings.some((p) => p.categoryId === shape.categoryId)) &&
-        (shape.validUntil === undefined ||
-          (found.benefitValidUntil ? formatIso(found.benefitValidUntil) : null) === shape.validUntil) &&
-        lines(shape.accountLines) ===
-          lines(found.postings.filter((p) => p.accountId).map((p) => [p.accountId!, p.amount.toString()]));
+        (shape.validUntil === undefined || (found.benefitValidUntil ? formatIso(found.benefitValidUntil) : null) === shape.validUntil) &&
+        lines(shape.accountLines) === lines(found.postings.filter((p) => p.accountId).map((p) => [p.accountId!, p.amount.toString()]));
       if (!same) {
         throw new ConflictException({ messageCode: 'BENEFIT_FORM_ALREADY_RECORDED' });
       }
@@ -958,9 +960,7 @@ export class BenefitCardsService {
     };
 
     return idempotentWrite(replay, async () => {
-      const id = await this.prisma.$transaction(async (tx) =>
-        this.ledger.createTransaction(await build(tx, key), tx),
-      );
+      const id = await this.prisma.$transaction(async (tx) => this.ledger.createTransaction(await build(tx, key), tx));
       return { id, replayed: false };
     });
   }

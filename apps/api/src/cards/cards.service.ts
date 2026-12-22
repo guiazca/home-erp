@@ -12,12 +12,7 @@ import { textOrCode } from '../http/error-catalog';
 import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
 
 /** What putting one movement on the statement of its date would change, statement by statement. */
-function previewAssignment(
-  card: { closingDay: number; dueDay: number },
-  statements: CardStatement[],
-  date: Date,
-  effect: Prisma.Decimal,
-) {
+function previewAssignment(card: { closingDay: number; dueDay: number }, statements: CardStatement[], date: Date, effect: Prisma.Decimal) {
   const { closingDate } = resolveStatementCycle(date, card.closingDay, card.dueDay);
   const target = formatIso(closingDate);
   const current = statements.map((s) => ({ closing: formatIso(s.closingDate), total: s.totalAmount, paid: s.paidAmount }));
@@ -112,35 +107,30 @@ export class CardsService {
     const sumByAccount = new Map(sums.map((s) => [s.accountId, s._sum.amount]));
 
     return cards.map((card) => {
-        // Saldo do passivo: negativo significa dívida.
-        const balance = add(
-          card.account.openingBalance.toString(),
-          (sumByAccount.get(card.accountId) ?? new Prisma.Decimal(0)).toString(),
-        );
-        const owed = balance.isNegative() ? balance.negated() : toDecimal('0');
+      // Saldo do passivo: negativo significa dívida.
+      const balance = add(card.account.openingBalance.toString(), (sumByAccount.get(card.accountId) ?? new Prisma.Decimal(0)).toString());
+      const owed = balance.isNegative() ? balance.negated() : toDecimal('0');
 
-        const availableLimit = card.creditLimit
-          ? toMoneyString(subtract(card.creditLimit.toString(), owed.toString()))
-          : null;
+      const availableLimit = card.creditLimit ? toMoneyString(subtract(card.creditLimit.toString(), owed.toString())) : null;
 
-        return {
-          id: card.id,
-          accountId: card.accountId,
-          name: card.name,
-          lastFour: card.lastFour,
-          currency: card.currency,
-          holderPersonId: card.account?.holderPersonId ?? null,
-          issuerCountry: card.issuerCountry,
-          institutionName: card.institution?.name ?? null,
-          paymentAccount: card.paymentAccount,
-          creditLimit: card.creditLimit ? toMoneyString(card.creditLimit.toString()) : null,
-          currentDebt: toMoneyString(owed.toString()),
-          creditBalance: toMoneyString((balance.isPositive() ? balance : toDecimal('0')).toString()),
-          availableLimit,
-          closingDay: card.closingDay,
-          dueDay: card.dueDay,
-          status: card.status,
-        };
+      return {
+        id: card.id,
+        accountId: card.accountId,
+        name: card.name,
+        lastFour: card.lastFour,
+        currency: card.currency,
+        holderPersonId: card.account?.holderPersonId ?? null,
+        issuerCountry: card.issuerCountry,
+        institutionName: card.institution?.name ?? null,
+        paymentAccount: card.paymentAccount,
+        creditLimit: card.creditLimit ? toMoneyString(card.creditLimit.toString()) : null,
+        currentDebt: toMoneyString(owed.toString()),
+        creditBalance: toMoneyString((balance.isPositive() ? balance : toDecimal('0')).toString()),
+        availableLimit,
+        closingDay: card.closingDay,
+        dueDay: card.dueDay,
+        status: card.status,
+      };
     });
   }
 
@@ -287,12 +277,7 @@ export class CardsService {
       name,
       lastFour: input.lastFour,
       paymentAccountId: input.paymentAccountId,
-      creditLimit:
-        input.creditLimit === undefined
-          ? undefined
-          : input.creditLimit === null
-            ? null
-            : new Prisma.Decimal(input.creditLimit),
+      creditLimit: input.creditLimit === undefined ? undefined : input.creditLimit === null ? null : new Prisma.Decimal(input.creditLimit),
     };
     const changedFields = Object.entries(data)
       .filter(([, v]) => v !== undefined)
@@ -316,9 +301,7 @@ export class CardsService {
           entityType: 'Card',
           entityId: id,
           changedFields: holderChanged ? [...changedFields, 'holderPersonId'] : changedFields,
-          reason: holderChanged
-            ? `holderPersonId: ${previousHolder ?? 'shared'} → ${input.holderPersonId ?? 'shared'}`
-            : undefined,
+          reason: holderChanged ? `holderPersonId: ${previousHolder ?? 'shared'} → ${input.holderPersonId ?? 'shared'}` : undefined,
         },
       });
 
@@ -381,11 +364,7 @@ export class CardsService {
    * Idempotente por (cardId, closingDate): chamar duas vezes para o mesmo ciclo
    * devolve a mesma fatura.
    */
-  async resolveStatement(
-    cardId: string,
-    purchaseDate: Date,
-    client?: Prisma.TransactionClient,
-  ): Promise<string> {
+  async resolveStatement(cardId: string, purchaseDate: Date, client?: Prisma.TransactionClient): Promise<string> {
     const db = client ?? this.prisma;
 
     const card = await db.card.findUniqueOrThrow({
@@ -668,9 +647,7 @@ export class CardsService {
 
       await this.lockCard(cardId, tx);
       const before = await tx.cardStatement.findMany({ where: { cardId }, orderBy: { closingDate: 'asc' } });
-      const effect = add(
-        ...movement.postings.filter((p) => p.accountId === card.accountId).map((p) => p.amount.toString()),
-      ).negated();
+      const effect = add(...movement.postings.filter((p) => p.accountId === card.accountId).map((p) => p.amount.toString())).negated();
       const preview = previewAssignment(card, before, movement.date, new Prisma.Decimal(effect.toString()));
       const statementId = await this.resolveStatement(cardId, movement.date, tx);
 

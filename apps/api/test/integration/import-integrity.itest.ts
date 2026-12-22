@@ -24,9 +24,16 @@ afterAll(async () => {
 
 const MAPPING = { date: 'date', description: 'description', amount: 'amount' };
 let n = 0;
-const csv = () => `date,description,amount\n2026-11-0${(n % 8) + 1},Loja sintetica ${++n},-5.00\n2026-11-0${(n % 8) + 1},Reembolso sintetico ${++n},7.00\n`;
+const csv = () =>
+  `date,description,amount\n2026-11-0${(n % 8) + 1},Loja sintetica ${++n},-5.00\n2026-11-0${(n % 8) + 1},Reembolso sintetico ${++n},7.00\n`;
 const setup = async () => {
-  const acc = await accounts.create(H.householdId, { name: 'Conta', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '100.00' });
+  const acc = await accounts.create(H.householdId, {
+    name: 'Conta',
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency: 'EUR',
+    openingBalance: '100.00',
+  });
   const batch = await imports.createBatch(H.householdId, { accountId: acc.id, filename: 'x.csv', content: csv(), mapping: MAPPING });
   return { acc, batch };
 };

@@ -78,8 +78,7 @@ async function world(label: string) {
   return { ...H, bank, cardId, cardAccount, statementId, buy, load, payLine, manualPayment, moved };
 }
 
-const overrides = (householdId: string) =>
-  prisma.auditEvent.count({ where: { householdId, action: 'import.duplicate_overridden' } });
+const overrides = (householdId: string) => prisma.auditEvent.count({ where: { householdId, action: 'import.duplicate_overridden' } });
 
 describe('"not that recorded movement" never overrides an imported line (TRC-006)', () => {
   it('two previews of one bank line with a recorded card payment book it once', async () => {
@@ -346,12 +345,7 @@ describe('what became of each line of a past import (TRC-008)', () => {
   it('says which lines were imported and the movement of each, own or linked, with its status', async () => {
     const W = await world('DECL-HISTORY');
     const payment = await W.manualPayment();
-    const bank = await W.load(
-      W.bank,
-      '2026-11-10,Loja A,-11.00',
-      '2026-11-24,Debito cartao,-100.00',
-      '2026-11-12,Loja B,-12.00',
-    );
+    const bank = await W.load(W.bank, '2026-11-10,Loja A,-11.00', '2026-11-24,Debito cartao,-100.00', '2026-11-12,Loja B,-12.00');
     const card = await W.load(W.cardAccount, '2026-11-24,Pagamento sintetico,100.00');
     await imports.confirm(W.householdId, card.batchId, [
       { recordId: card.records[0]!.id, cardLine: 'PAYMENT', linkToTransactionId: payment.id },
@@ -374,6 +368,8 @@ describe('what became of each line of a past import (TRC-008)', () => {
       { imported: false, transaction: null, refusal: null },
     ]);
     const stranger = await makeHousehold(prisma, 'DECL-HISTORY-OTHER');
-    await expect(await refusalOf(imports.getPreview(stranger.householdId, bank.batchId, { role: 'OWNER', personId: null }))).toContain('Importação não encontrada.');
+    await expect(await refusalOf(imports.getPreview(stranger.householdId, bank.batchId, { role: 'OWNER', personId: null }))).toContain(
+      'Importação não encontrada.',
+    );
   });
 });

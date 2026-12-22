@@ -14,33 +14,58 @@ const READER: Me = { ...ME, role: 'VIEWER', readOnly: true };
 
 const accounts: Account[] = [
   {
-    id: 'acc-bank', name: 'Conta Corrente', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', country: 'PT',
-    institutionName: null, balance: '0.000000', status: 'ACTIVE',
+    id: 'acc-bank',
+    name: 'Conta Corrente',
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency: 'EUR',
+    country: 'PT',
+    institutionName: null,
+    balance: '0.000000',
+    status: 'ACTIVE',
   },
 ];
 
 const card: CardSummary = {
-  id: 'c1', name: 'Visa Fictícia', lastFour: '4242', currency: 'EUR', holderPersonId: null, institutionName: null,
-  paymentAccount: { id: 'acc-bank', name: 'Conta Corrente' }, creditLimit: null, currentDebt: '200.000000',
-  creditBalance: '0.000000', accountId: 'card-acc', availableLimit: null, closingDay: 25, dueDay: 8, status: 'ACTIVE',
+  id: 'c1',
+  name: 'Visa Fictícia',
+  lastFour: '4242',
+  currency: 'EUR',
+  holderPersonId: null,
+  institutionName: null,
+  paymentAccount: { id: 'acc-bank', name: 'Conta Corrente' },
+  creditLimit: null,
+  currentDebt: '200.000000',
+  creditBalance: '0.000000',
+  accountId: 'card-acc',
+  availableLimit: null,
+  closingDay: 25,
+  dueDay: 8,
+  status: 'ACTIVE',
 };
 
 const statement = {
-  id: 's1', periodStart: '2026-10-26', periodEnd: '2026-11-25', closingDate: '2026-11-25', dueDate: '2026-12-08',
-  totalAmount: '300.000000', paidAmount: '100.000000', creditBroughtForward: '0.000000', creditApplied: '0.000000',
-  creditCarriedForward: '0.000000', outstanding: '200.000000', currency: 'EUR', status: 'PARTIALLY_PAID',
+  id: 's1',
+  periodStart: '2026-10-26',
+  periodEnd: '2026-11-25',
+  closingDate: '2026-11-25',
+  dueDate: '2026-12-08',
+  totalAmount: '300.000000',
+  paidAmount: '100.000000',
+  creditBroughtForward: '0.000000',
+  creditApplied: '0.000000',
+  creditCarriedForward: '0.000000',
+  outstanding: '200.000000',
+  currency: 'EUR',
+  status: 'PARTIALLY_PAID',
 };
 
 const unassigned = {
-  items: [
-    { id: 'm1', date: '2026-11-20', description: 'Compra fictícia', amount: '12.000000', kind: 'EXPENSE' },
-  ],
+  items: [{ id: 'm1', date: '2026-11-20', description: 'Compra fictícia', amount: '12.000000', kind: 'EXPENSE' }],
   nextCursor: null,
 };
 
-const people = [
-  { id: 'p1', displayName: 'Pessoa Fictícia', relationship: null, isActive: true, hasLogin: false, isMe: true, role: null },
-];
+const people = [{ id: 'p1', displayName: 'Pessoa Fictícia', relationship: null, isActive: true, hasLogin: false, isMe: true, role: null }];
 
 const open = (me: Me) => {
   mockApi({
@@ -50,9 +75,7 @@ const open = (me: Me) => {
     'GET /cards/c1/statements': { body: [statement] },
     'GET /cards/c1/unassigned-movements': { body: unassigned },
   });
-  renderWithClient(
-    <CardsPage me={me} />,
-  );
+  renderWithClient(<CardsPage me={me} />);
 };
 
 describe('cards screen for a read-only member (UI-RO-01, #152)', () => {

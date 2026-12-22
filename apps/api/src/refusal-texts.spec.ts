@@ -47,11 +47,7 @@ describe('refusal texts keep their wording after the move to the catalog', () =>
       'O saldo de um cartão de benefício não pode sair por transferência. Só é aceite carregá-lo a partir de uma conta na mesma moeda.',
     ],
     ['LEDGER_BENEFIT_INCOME', undefined, 'Um cartão de benefício não recebe receitas: registe um carregamento.'],
-    [
-      'LEDGER_BENEFIT_KIND_NOT_ALLOWED',
-      undefined,
-      'Um cartão de benefício não pode pagar nem receber este tipo de movimento.',
-    ],
+    ['LEDGER_BENEFIT_KIND_NOT_ALLOWED', undefined, 'Um cartão de benefício não pode pagar nem receber este tipo de movimento.'],
     [
       'BENEFIT_REFUND_EXCEEDS_REMAINING',
       { remaining: '12,50 €' },
@@ -85,9 +81,7 @@ describe('refusal texts keep their wording after the move to the catalog', () =>
       validUntil: '2026-12-28',
     });
     expect(copy.title).toBe('Saldo alimentação a expirar em 28/12/2026: QA Refeicao');
-    expect(copy.description).toBe(
-      `Saldo de ${moneyText('12.50', 'EUR')} com validade até 28/12/2026. Confirme se vai ser usado.`,
-    );
+    expect(copy.description).toBe(`Saldo de ${moneyText('12.50', 'EUR')} com validade até 28/12/2026. Confirme se vai ser usado.`);
   });
 
   it('the HTTP detail of a coded refusal is the catalog text, with no literal in the exception', () => {

@@ -121,7 +121,10 @@ describe('the cursor of unassigned movements is checked before use', () => {
     const w = await cardWorld('CARD-CURSOR-UNKNOWN');
     await postUnassigned(w, 3);
     expect((await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null })).items).toHaveLength(3);
-    expect(await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null }, { cursor: newId() })).toEqual({ items: [], nextCursor: null });
+    expect(await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null }, { cursor: newId() })).toEqual({
+      items: [],
+      nextCursor: null,
+    });
   });
 
   it('a cursor of another household reveals nothing, even when it is a real movement', async () => {
@@ -130,7 +133,10 @@ describe('the cursor of unassigned movements is checked before use', () => {
     expect((await cards.unassignedMovements(mine.h, mine.card, { role: 'OWNER', personId: null })).items).toHaveLength(4);
     const theirs = await cardWorld('CARD-CURSOR-OTHER');
     const [foreign] = await postUnassigned(theirs, 4);
-    expect(await cards.unassignedMovements(mine.h, mine.card, { role: 'OWNER', personId: null }, { limit: 2, cursor: foreign })).toEqual({ items: [], nextCursor: null });
+    expect(await cards.unassignedMovements(mine.h, mine.card, { role: 'OWNER', personId: null }, { limit: 2, cursor: foreign })).toEqual({
+      items: [],
+      nextCursor: null,
+    });
   });
 
   it('a cursor of another card in the same household reveals nothing', async () => {
@@ -148,7 +154,10 @@ describe('the cursor of unassigned movements is checked before use', () => {
       date: day('2026-03-01'),
       description: 'Outro cartão',
     });
-    expect(await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null }, { limit: 2, cursor: sibling.id })).toEqual({ items: [], nextCursor: null });
+    expect(await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null }, { limit: 2, cursor: sibling.id })).toEqual({
+      items: [],
+      nextCursor: null,
+    });
   });
 
   it('another household cannot list this card at all', async () => {

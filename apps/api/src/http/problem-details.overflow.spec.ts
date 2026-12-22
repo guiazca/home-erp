@@ -21,7 +21,7 @@ describe('numeric overflow (QA-001 FIN-007)', () => {
     expect(answer(new Prisma.PrismaClientKnownRequestError('too long', { code: 'P2020', clientVersion: '6' })).status).toBe(400);
   });
 
-  it('does not turn other database failures into the sender\'s fault', () => {
+  it("does not turn other database failures into the sender's fault", () => {
     const other = pg.replace('22003', '40001').replace('numeric field overflow', 'could not serialize');
     expect(answer(new Prisma.PrismaClientUnknownRequestError(other, { clientVersion: '6' })).status).toBe(500);
   });

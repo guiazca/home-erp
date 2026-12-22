@@ -53,9 +53,12 @@ describe('installment purchase recalculates the card once (PRF-003)', () => {
     const card = (await cards.create(h, { name: 'Cartão', currency: 'EUR', closingDay: 20, dueDay: 28 })).id;
 
     // The last step of the plan fails the way a transaction over its limit does (P2028).
-    const spy = vi
-      .spyOn(cards, 'recalculateCard')
-      .mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError('Transaction API error: Transaction already closed', { code: 'P2028', clientVersion: '6' }));
+    const spy = vi.spyOn(cards, 'recalculateCard').mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('Transaction API error: Transaction already closed', {
+        code: 'P2028',
+        clientVersion: '6',
+      }),
+    );
     try {
       await expect(
         transactions.createInstallmentPurchase(h, {

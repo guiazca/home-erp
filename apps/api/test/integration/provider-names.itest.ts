@@ -45,7 +45,9 @@ describe('provider names in parallel (CON-007)', () => {
       const a = await providers.create(h, { name: `A ${round}` });
       const b = await providers.create(h, { name: `B ${round}` });
       const name = `Novo ${round}`;
-      expectOneConflict(await Promise.allSettled([providers.update(h, a.id, { name }), providers.update(h, b.id, { name: name.toUpperCase() })]));
+      expectOneConflict(
+        await Promise.allSettled([providers.update(h, a.id, { name }), providers.update(h, b.id, { name: name.toUpperCase() })]),
+      );
       expect(await namesOf(h, name)).toHaveLength(1);
     }
   });

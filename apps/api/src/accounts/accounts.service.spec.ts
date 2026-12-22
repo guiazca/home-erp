@@ -42,9 +42,7 @@ describe('AccountsService holder', () => {
     const { service, accountUpdate } = makeService({
       membershipHouseholds: { [MEMBERSHIP_B]: 'other-household' },
     });
-    await expect(
-      service.update(HOUSEHOLD_A, ACCOUNT, { holderPersonId: MEMBERSHIP_B }),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.update(HOUSEHOLD_A, ACCOUNT, { holderPersonId: MEMBERSHIP_B })).rejects.toBeInstanceOf(NotFoundException);
     expect(accountUpdate).not.toHaveBeenCalled();
   });
 
@@ -64,7 +62,19 @@ describe('AccountsService balances with cross-currency transfers', () => {
       financialAccount: {
         findMany: vi.fn(() =>
           Promise.resolve([
-            { id: 'bb', name: 'BB', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', country: null, institution: null, holderPersonId: null, openingBalance: dec('1000.00'), status: 'ACTIVE', sortOrder: 0 },
+            {
+              id: 'bb',
+              name: 'BB',
+              kind: 'ASSET',
+              type: 'CHECKING',
+              currency: 'BRL',
+              country: null,
+              institution: null,
+              holderPersonId: null,
+              openingBalance: dec('1000.00'),
+              status: 'ACTIVE',
+              sortOrder: 0,
+            },
           ]),
         ),
       },
@@ -150,7 +160,9 @@ describe('AccountsService opening balance and institution', () => {
       posting: { count: vi.fn(() => movements) },
     };
     const prisma = {
-      financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT, type: 'CHECKING', country: 'PT', currency: 'EUR', openingBalance: '0' })) },
+      financialAccount: {
+        findFirst: vi.fn(() => ({ id: ACCOUNT, type: 'CHECKING', country: 'PT', currency: 'EUR', openingBalance: '0' })),
+      },
       $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
     };
     return { service: new AccountsService(prisma as unknown as PrismaService), accountUpdate, institutionCreate };
@@ -192,7 +204,8 @@ describe('AccountsService current versus projected balance (FIN-017)', () => {
   it('leaves movements dated after today out of the current balance', async () => {
     const dec = (v: string) => ({ toString: () => v });
     const groupBy = vi.fn(({ where }: { where: { transaction?: { date?: { lte?: Date } } } }) => {
-      if (!('transaction' in where) || !where.transaction?.date) return Promise.resolve([{ accountId: 'cgd', currency: 'EUR', _sum: { amount: dec('-100.00') } }]);
+      if (!('transaction' in where) || !where.transaction?.date)
+        return Promise.resolve([{ accountId: 'cgd', currency: 'EUR', _sum: { amount: dec('-100.00') } }]);
       return Promise.resolve([{ accountId: 'cgd', currency: 'EUR', _sum: { amount: dec('-600.00') } }]);
     });
     const prisma = {
@@ -200,13 +213,28 @@ describe('AccountsService current versus projected balance (FIN-017)', () => {
       financialAccount: {
         findMany: vi.fn(() =>
           Promise.resolve([
-            { id: 'cgd', name: 'CGD', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', country: null, institution: null, holderPersonId: null, openingBalance: dec('1000.00'), status: 'ACTIVE', sortOrder: 0 },
+            {
+              id: 'cgd',
+              name: 'CGD',
+              kind: 'ASSET',
+              type: 'CHECKING',
+              currency: 'EUR',
+              country: null,
+              institution: null,
+              holderPersonId: null,
+              openingBalance: dec('1000.00'),
+              status: 'ACTIVE',
+              sortOrder: 0,
+            },
           ]),
         ),
       },
       posting: { groupBy },
     };
-    const [account] = await new AccountsService(prisma as unknown as PrismaService).listWithBalances('h', { role: 'OWNER', personId: null });
+    const [account] = await new AccountsService(prisma as unknown as PrismaService).listWithBalances('h', {
+      role: 'OWNER',
+      personId: null,
+    });
     expect(account!.balance).toBe('900.000000');
     expect(account!.currentBalance).toBe('400.000000');
   });
@@ -220,9 +248,7 @@ describe('AccountsService create name', () => {
     };
     const service = new AccountsService(prisma as unknown as PrismaService);
 
-    const error = await service
-      .create(HOUSEHOLD_A, { name, kind: 'ASSET', type: 'CHECKING', currency: 'EUR' })
-      .catch((e: unknown) => e);
+    const error = await service.create(HOUSEHOLD_A, { name, kind: 'ASSET', type: 'CHECKING', currency: 'EUR' }).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(BadRequestException);
     expect((error as BadRequestException).getResponse()).toEqual({ messageCode: 'ACCOUNT_NAME_EMPTY' });

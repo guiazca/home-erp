@@ -28,19 +28,20 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Formulário com título, ajuda, erro de pedido e botões de guardar e cancelar. Enquanto `pending`, ignora uma nova submissão.\n\n**Quando usar.** Um formulário de criação ou edição numa página.\n\n**Quando não usar.** Confirmar uma ação: use `ConfirmDialog`.\n\n**Exemplo.**\n\n```tsx\n<FormCard title=\"Nova conta\" pending={saving} error={error} onSubmit={guardar} onCancel={fechar}>\n  <TextField label=\"Nome\" value={nome} onChange={setNome} />\n</FormCard>\n```",
+        component:
+          'Formulário com título, ajuda, erro de pedido e botões de guardar e cancelar. Enquanto `pending`, ignora uma nova submissão.\n\n**Quando usar.** Um formulário de criação ou edição numa página.\n\n**Quando não usar.** Confirmar uma ação: use `ConfirmDialog`.\n\n**Exemplo.**\n\n```tsx\n<FormCard title="Nova conta" pending={saving} error={error} onSubmit={guardar} onCancel={fechar}>\n  <TextField label="Nome" value={nome} onChange={setNome} />\n</FormCard>\n```',
       },
     },
   },
   argTypes: {
-    title: { description: "Título do formulário." },
-    hint: { description: "Texto de ajuda por baixo do título." },
-    submitLabel: { description: "Texto do botão de guardar (omissão: «Guardar»)." },
-    pending: { description: "Enquanto `true`, bloqueia novas submissões e mostra «A guardar…»." },
-    error: { description: "Erro do pedido, mostrado no topo do formulário." },
-    onSubmit: { description: "Chamada ao submeter, sem repetir enquanto `pending`." },
-    onCancel: { description: "Se definido, mostra o botão «Cancelar»." },
-    children: { description: "Os campos do formulário." },
+    title: { description: 'Título do formulário.' },
+    hint: { description: 'Texto de ajuda por baixo do título.' },
+    submitLabel: { description: 'Texto do botão de guardar (omissão: «Guardar»).' },
+    pending: { description: 'Enquanto `true`, bloqueia novas submissões e mostra «A guardar…».' },
+    error: { description: 'Erro do pedido, mostrado no topo do formulário.' },
+    onSubmit: { description: 'Chamada ao submeter, sem repetir enquanto `pending`.' },
+    onCancel: { description: 'Se definido, mostra o botão «Cancelar».' },
+    children: { description: 'Os campos do formulário.' },
   },
 } satisfies Meta<typeof FormCard>;
 

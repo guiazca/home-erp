@@ -43,10 +43,7 @@ describe('PRF-001: transaction list beyond the first 100 rows', () => {
   const spent = [row('s1', 'Supermercado de novembro', '2026-11-20'), row('s2', 'Farmácia', '2026-11-18')];
   const base = { 'GET /accounts': { body: [] }, 'GET /categories/flat': { body: [] }, 'GET /cards': { body: [] } };
 
-  const renderList = () =>
-    renderWithClient(
-      <TransactionsPage me={ME} />,
-    );
+  const renderList = () => renderWithClient(<TransactionsPage me={ME} />);
 
   it('reaches what was spent behind 100 future instalments, then returns to the first page', async () => {
     const calls = mockApi({
@@ -97,7 +94,9 @@ describe('PRF-001: transaction list beyond the first 100 rows', () => {
       ...base,
       'GET /transactions?limit=100': { body: { items: future, nextCursor: 'f99' } },
       'GET /transactions?cursor=f99&limit=100': { body: { items: spent, nextCursor: null } },
-      'GET /transactions?kind=INCOME&limit=100': { body: { items: [row('i1', 'Salário', '2026-11-25', { kind: 'INCOME' })], nextCursor: null } },
+      'GET /transactions?kind=INCOME&limit=100': {
+        body: { items: [row('i1', 'Salário', '2026-11-25', { kind: 'INCOME' })], nextCursor: null },
+      },
     });
     renderList();
     fireEvent.click(await screen.findByRole('button', { name: /Próxima página/ }));
@@ -128,18 +127,47 @@ describe('PRF-001: transaction list beyond the first 100 rows', () => {
 });
 
 describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
-  const provider = { id: 'p1', name: 'Telecom Ficticia', serviceType: null, country: null, notes: null, isActive: true, contractCount: 1, billCount: 1 };
+  const provider = {
+    id: 'p1',
+    name: 'Telecom Ficticia',
+    serviceType: null,
+    country: null,
+    notes: null,
+    isActive: true,
+    contractCount: 1,
+    billCount: 1,
+  };
   const contract = {
-    id: 'c1', name: 'Internet', provider: { id: 'p1', name: 'Telecom Ficticia', serviceType: null }, category: null,
-    priceType: 'FIXED', customerRef: null, contractedAmount: '39.900000', discountAmount: null, toleranceAmount: '0.000000',
-    expectedToday: '39.900000', currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-01-01', endDate: null, promoEndsOn: null,
-    isActive: true, billCount: 1,
+    id: 'c1',
+    name: 'Internet',
+    provider: { id: 'p1', name: 'Telecom Ficticia', serviceType: null },
+    category: null,
+    priceType: 'FIXED',
+    customerRef: null,
+    contractedAmount: '39.900000',
+    discountAmount: null,
+    toleranceAmount: '0.000000',
+    expectedToday: '39.900000',
+    currency: 'EUR',
+    frequency: 'MONTHLY',
+    startDate: '2026-01-01',
+    endDate: null,
+    promoEndsOn: null,
+    isActive: true,
+    billCount: 1,
   };
   const recent = Array.from({ length: 200 }, (_, i) => row(`d${i}`, `Despesa recente ${i}`, '2026-11-20'));
   const old = row('d200', 'Internet de março', '2026-03-05', { amount: '39.900000' });
   const audit = (payments: unknown[] = []) => ({
-    currency: 'EUR', contracted: '39.900000', billed: '39.900000', debited: null, status: 'PAYMENT_NOT_FOUND',
-    notes: [], payments, alerts: null, findings: [],
+    currency: 'EUR',
+    contracted: '39.900000',
+    billed: '39.900000',
+    debited: null,
+    status: 'PAYMENT_NOT_FOUND',
+    notes: [],
+    payments,
+    alerts: null,
+    findings: [],
   });
   const base = {
     'GET /contracts': { body: [contract] },
@@ -147,7 +175,9 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
     'GET /categories/flat': { body: [] },
     'GET /people': { body: [] },
     'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
-    'GET /contracts/c1/bills': { body: { items: [{ id: 'b1', periodEnd: '2026-03-31', totalAmount: '39.900000', currency: 'EUR' }], nextCursor: null } },
+    'GET /contracts/c1/bills': {
+      body: { items: [{ id: 'b1', periodEnd: '2026-03-31', totalAmount: '39.900000', currency: 'EUR' }], nextCursor: null },
+    },
     'GET /bills/b1/settlement': { body: { billId: 'b1', currency: 'EUR', pending: '0.000000', adjustments: [] } },
     'POST /bills/b1/payments': { status: 201, body: {} },
   };
@@ -239,7 +269,14 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
       // First read: d9 linked. After unlinking it, another tab had linked d5 meanwhile.
       'GET /bills/b1/audit': () => {
         auditCalls += 1;
-        const p = (id: string) => ({ transactionId: id, date: '2026-11-20', description: `Despesa recente ${id.slice(1)}`, amount: '10.000000', debitTotal: '10.000000', accounts: ['Conta Ficticia'] });
+        const p = (id: string) => ({
+          transactionId: id,
+          date: '2026-11-20',
+          description: `Despesa recente ${id.slice(1)}`,
+          amount: '10.000000',
+          debitTotal: '10.000000',
+          accounts: ['Conta Ficticia'],
+        });
         return { body: audit(auditCalls === 1 ? [p('d9')] : [p('d5')]) };
       },
       'DELETE /bills/b1/payments/d9': { status: 204 },

@@ -9,7 +9,14 @@ function recordingErp(): { erp: ErpClient; calls: unknown[] } {
   const erp: ErpClient = {
     get: (...args) => {
       calls.push(args);
-      return Promise.resolve({ from: '2026-01-01', to: '2026-01-02', today: '2026-01-01', timezone: 'UTC', totalsByCurrency: {}, events: [] });
+      return Promise.resolve({
+        from: '2026-01-01',
+        to: '2026-01-02',
+        today: '2026-01-01',
+        timezone: 'UTC',
+        totalsByCurrency: {},
+        events: [],
+      });
     },
     post: () => Promise.resolve({}),
   };

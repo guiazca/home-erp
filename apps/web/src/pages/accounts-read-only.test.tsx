@@ -11,8 +11,16 @@ afterEach(() => {
 
 const READER = { ...ME, role: 'VIEWER', readOnly: true };
 const ACCOUNT = {
-  id: 'acc-1', name: 'Conta fictícia', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE',
-  balance: '10.000000', institutionName: null, country: null, holderPersonId: null,
+  id: 'acc-1',
+  name: 'Conta fictícia',
+  kind: 'ASSET',
+  type: 'CHECKING',
+  currency: 'EUR',
+  status: 'ACTIVE',
+  balance: '10.000000',
+  institutionName: null,
+  country: null,
+  holderPersonId: null,
 };
 
 const open = (me: typeof ME) => {
@@ -20,9 +28,7 @@ const open = (me: typeof ME) => {
     'GET /accounts': { body: [ACCOUNT] },
     'GET /people': { body: [] },
   });
-  renderWithClient(
-    <AccountsPage me={me} />,
-  );
+  renderWithClient(<AccountsPage me={me} />);
   return calls;
 };
 

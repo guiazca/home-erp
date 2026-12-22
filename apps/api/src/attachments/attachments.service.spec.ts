@@ -7,9 +7,7 @@ const PDF = Buffer.from('%PDF-1.4\n% synthetic test document\n', 'latin1');
 function build(transactionFails: boolean) {
   const prisma = {
     contract: { findFirst: vi.fn(() => Promise.resolve({ id: 'contract-1' })) },
-    $transaction: vi.fn(() =>
-      transactionFails ? Promise.reject(new Error('database unavailable')) : Promise.resolve(undefined),
-    ),
+    $transaction: vi.fn(() => (transactionFails ? Promise.reject(new Error('database unavailable')) : Promise.resolve(undefined))),
   };
   const storage = {
     put: vi.fn((_household: string, _key: string, _data: Buffer) => Promise.resolve()),
@@ -24,9 +22,7 @@ describe('attachment write is undone when the database write fails', () => {
   it('removes the stored blob and reports the failure, so no orphan is left behind', async () => {
     const { service, storage, upload } = build(true);
 
-    await expect(service.attach('household-1', { contractId: 'contract-1' }, upload)).rejects.toThrow(
-      'database unavailable',
-    );
+    await expect(service.attach('household-1', { contractId: 'contract-1' }, upload)).rejects.toThrow('database unavailable');
 
     expect(storage.put).toHaveBeenCalledTimes(1);
     const storedKey = storage.put.mock.calls[0]![1];

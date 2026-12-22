@@ -40,7 +40,14 @@ const account = async (h: string, currency: string, openingBalance = '1000') =>
   ).id;
 
 const mealCard = async (h: string, currency = 'EUR') =>
-  (await benefits.create(h, { name: `Refeição ${newId().slice(-6)}`, currency, openingBalance: '200', openingBalanceDate: day('2026-01-01') })).id;
+  (
+    await benefits.create(h, {
+      name: `Refeição ${newId().slice(-6)}`,
+      currency,
+      openingBalance: '200',
+      openingBalanceDate: day('2026-01-01'),
+    })
+  ).id;
 
 const balances = async (h: string) => (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).map((a) => [a.id, a.balance]);
 
@@ -51,12 +58,20 @@ describe('a self-funded top-up is a transfer in one currency (DOM-012, ADR-0017 
     const eur = await account(h, 'EUR');
     const card = await mealCard(h, 'BRL');
     const before = await balances(h);
-    await expect(await refusalOf(
-      transactions.createTransfer(h, {
-        fromAccountId: eur, toAccountId: card, amount: '5', currency: 'EUR',
-        receivedAmount: '30', receivedCurrency: 'BRL', date: day('2026-11-20'), description: 'EUR para BRL',
-      }),
-    )).toMatch(/mesma moeda/);
+    await expect(
+      await refusalOf(
+        transactions.createTransfer(h, {
+          fromAccountId: eur,
+          toAccountId: card,
+          amount: '5',
+          currency: 'EUR',
+          receivedAmount: '30',
+          receivedCurrency: 'BRL',
+          date: day('2026-11-20'),
+          description: 'EUR para BRL',
+        }),
+      ),
+    ).toMatch(/mesma moeda/);
     expect(await balances(h)).toEqual(before);
     expect(await prisma.transaction.count({ where: { householdId: h } })).toBe(0);
   });
@@ -66,10 +81,23 @@ describe('a self-funded top-up is a transfer in one currency (DOM-012, ADR-0017 
     const h = H.householdId;
     const [eur, brl, otherBrl] = [await account(h, 'EUR'), await account(h, 'BRL'), await account(h, 'BRL')];
     const card = await mealCard(h, 'BRL');
-    await transactions.createTransfer(h, { fromAccountId: brl, toAccountId: card, amount: '30', currency: 'BRL', date: day('2026-11-20'), description: 'Carregamento' });
     await transactions.createTransfer(h, {
-      fromAccountId: eur, toAccountId: otherBrl, amount: '5', currency: 'EUR',
-      receivedAmount: '30', receivedCurrency: 'BRL', date: day('2026-11-20'), description: 'Câmbio',
+      fromAccountId: brl,
+      toAccountId: card,
+      amount: '30',
+      currency: 'BRL',
+      date: day('2026-11-20'),
+      description: 'Carregamento',
+    });
+    await transactions.createTransfer(h, {
+      fromAccountId: eur,
+      toAccountId: otherBrl,
+      amount: '5',
+      currency: 'EUR',
+      receivedAmount: '30',
+      receivedCurrency: 'BRL',
+      date: day('2026-11-20'),
+      description: 'Câmbio',
     });
     expect((await balances(h)).find(([id]) => id === card)![1]).toBe('230.000000');
   });
@@ -83,20 +111,34 @@ describe('a recurrence paid with a meal card is not bank money to pay (DOM-013)'
     const card = await mealCard(h);
     const bank = await account(h, 'EUR');
     const rule = (name: string, accountId: string, expectedAmount: string) =>
-      recurring.create(h, { name, accountId, categoryId: H.expenseCategoryId, expectedAmount, currency: 'EUR', frequency: 'MONTHLY', startDate: today });
+      recurring.create(h, {
+        name,
+        accountId,
+        categoryId: H.expenseCategoryId,
+        expectedAmount,
+        currency: 'EUR',
+        frequency: 'MONTHLY',
+        startDate: today,
+      });
     await rule('Refeitório', card, '40');
     await rule('Renda', bank, '500');
 
     const view = await calendar.events(h, { from: today, to: today }, today, { role: 'OWNER', personId: null });
     expect(view.totalsByCurrency).toEqual([{ currency: 'EUR', toPay: '500.000000', withoutAmount: 0 }]);
     expect(view.events.find((e) => e.title === 'Refeitório')).toMatchObject({
-      date: formatIso(today), amount: '40.000000', countsInTotal: false, paidWithBenefit: true,
+      date: formatIso(today),
+      amount: '40.000000',
+      countsInTotal: false,
+      paidWithBenefit: true,
       detail: 'Paga com o cartão alimentação: fora do total a pagar.',
     });
 
     const { upcoming } = await dashboard.summary(h, { role: 'OWNER', personId: null });
     expect(upcoming.totalByCurrency.EUR).toBe(
-      upcoming.items.filter((i) => i.label === 'Renda').reduce((n, i) => n + Number(i.amount), 0).toFixed(6),
+      upcoming.items
+        .filter((i) => i.label === 'Renda')
+        .reduce((n, i) => n + Number(i.amount), 0)
+        .toFixed(6),
     );
     // Listed, and never described as part of a card statement.
     expect(upcoming.items.find((i) => i.label === 'Refeitório')).toMatchObject({ amount: '40.000000', includedInStatement: false });
@@ -106,7 +148,14 @@ describe('a recurrence paid with a meal card is not bank money to pay (DOM-013)'
     const A = await makeHousehold(prisma, 'DOM-013-A');
     const B = await makeHousehold(prisma, 'DOM-013-B');
     const today = await householdToday(prisma, A.householdId);
-    await recurring.create(A.householdId, { name: 'Privada', accountId: await mealCard(A.householdId), expectedAmount: '40', currency: 'EUR', frequency: 'MONTHLY', startDate: today });
+    await recurring.create(A.householdId, {
+      name: 'Privada',
+      accountId: await mealCard(A.householdId),
+      expectedAmount: '40',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: today,
+    });
     expect((await calendar.events(B.householdId, { from: today, to: today }, today, { role: 'OWNER', personId: null })).events).toEqual([]);
   });
 });

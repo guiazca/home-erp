@@ -37,7 +37,9 @@ describe('configuração da instalação', () => {
     cfg({ themes: ['alto-contraste'], theme: 'alto-contraste' });
     expect(applyInitialTheme()).toBe('alto-contraste');
     expect(document.documentElement.getAttribute('data-theme')).toBe('alto-contraste');
-    expect(document.head.querySelector<HTMLLinkElement>('link[data-home-erp-theme]')?.getAttribute('href')).toBe('/themes/alto-contraste.css');
+    expect(document.head.querySelector<HTMLLinkElement>('link[data-home-erp-theme]')?.getAttribute('href')).toBe(
+      '/themes/alto-contraste.css',
+    );
     applyTheme('auto');
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
     expect(document.head.querySelectorAll('link[data-home-erp-theme]')).toHaveLength(0);
@@ -53,7 +55,7 @@ describe('configuração da instalação', () => {
 describe('completude em runtime', () => {
   it('lê os primitivos do tema central e aponta os que um tema não define', async () => {
     const style = document.createElement('style');
-    style.textContent = ":root { --brand-navy: #000; --brand-ice: #fff; --slate-50: #f8fafc; } ";
+    style.textContent = ':root { --brand-navy: #000; --brand-ice: #fff; --slate-50: #f8fafc; } ';
     document.head.appendChild(style);
     const { centralPrimitives } = await import('./theme');
     expect([...centralPrimitives()].sort()).toEqual(['--brand-ice', '--brand-navy', '--slate-50']);

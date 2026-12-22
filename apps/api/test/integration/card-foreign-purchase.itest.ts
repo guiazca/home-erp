@@ -115,11 +115,22 @@ describe('issue #2: card purchase in another currency', () => {
 
   it('refuses an original currency equal to the card currency, or a half-filled pair', async () => {
     const W = await world('FX-5');
-    const base = { cardId: W.card, categoryId: W.expenseCategoryId, amount: '18.50', currency: 'EUR', date: day('2026-11-04'), description: 'x' };
-    await expect(transactions.createExpense(W.h, { ...base, originalAmount: '20.00', originalCurrency: 'EUR' })).rejects.toBeInstanceOf(BadRequestException);
+    const base = {
+      cardId: W.card,
+      categoryId: W.expenseCategoryId,
+      amount: '18.50',
+      currency: 'EUR',
+      date: day('2026-11-04'),
+      description: 'x',
+    };
+    await expect(transactions.createExpense(W.h, { ...base, originalAmount: '20.00', originalCurrency: 'EUR' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     await expect(transactions.createExpense(W.h, { ...base, originalAmount: '20.00' })).rejects.toBeInstanceOf(BadRequestException);
     await expect(transactions.createExpense(W.h, { ...base, originalCurrency: 'BRL' })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(transactions.createExpense(W.h, { ...base, originalAmount: '0', originalCurrency: 'BRL' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(transactions.createExpense(W.h, { ...base, originalAmount: '0', originalCurrency: 'BRL' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     expect(await prisma.transaction.count({ where: { householdId: W.h } })).toBe(0);
   });
 
@@ -157,7 +168,9 @@ describe('issue #2: card purchase in another currency', () => {
     };
     await transactions.createExpense(W.h, input);
     await expect(transactions.createExpense(W.h, { ...input, originalAmount: '120.00' })).rejects.toBeInstanceOf(ConflictException);
-    await expect(transactions.createExpense(W.h, { ...input, originalAmount: undefined, originalCurrency: undefined })).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      transactions.createExpense(W.h, { ...input, originalAmount: undefined, originalCurrency: undefined }),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(await prisma.transaction.count({ where: { householdId: W.h } })).toBe(1);
   });
 

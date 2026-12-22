@@ -41,7 +41,9 @@ describe('validation problems name the field that failed (#153)', () => {
 
 describe('default class-validator messages reach the user in pt-PT (ADR-0036)', () => {
   it('translates a default message by its constraint', () => {
-    const exception = validationExceptionFactory([error('newPassword', { length: 'newPassword must be longer than or equal to 12 characters' })]);
+    const exception = validationExceptionFactory([
+      error('newPassword', { length: 'newPassword must be longer than or equal to 12 characters' }),
+    ]);
     expect(render(exception).errors).toEqual({ newPassword: ['Tamanho inválido.'] });
   });
 
@@ -83,4 +85,3 @@ describe('validation problems carry catalog codes (ADR-0036, ponto 3)', () => {
     expect(render(exception).fieldCodes).toEqual({ amount: ['VALIDATION_INVALID'] });
   });
 });
-

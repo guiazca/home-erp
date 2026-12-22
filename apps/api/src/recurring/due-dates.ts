@@ -15,13 +15,7 @@ const MONTH_STEP: Partial<Record<Frequency, number>> = {
  * vencimento a 5 do mês ainda é futuro a dia 3, mesmo que a data de início
  * fosse dia 1.
  */
-export function nextDueDates(
-  startDate: Date,
-  frequency: Frequency,
-  dayOfMonth: number | null,
-  count: number,
-  now: Date,
-): Date[] {
+export function nextDueDates(startDate: Date, frequency: Frequency, dayOfMonth: number | null, count: number, now: Date): Date[] {
   const today = civilDate(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate());
   const dates: Date[] = [];
 

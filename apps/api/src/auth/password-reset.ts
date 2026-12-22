@@ -40,16 +40,24 @@ export async function issueResetToken(
   const id = newId();
   await tx.passwordResetToken.create({
     data: {
-      id, userId: input.userId, householdId: input.householdId, createdById: input.createdById,
-      tokenHash: hashResetToken(token), expiresAt,
+      id,
+      userId: input.userId,
+      householdId: input.householdId,
+      createdById: input.createdById,
+      tokenHash: hashResetToken(token),
+      expiresAt,
     },
   });
   if (input.householdId) {
     await tx.auditEvent.create({
       data: {
-        id: newId(), householdId: input.householdId,
-        actorType: input.createdById ? 'HUMAN' : 'SYSTEM', actorId: input.createdById,
-        action: 'password.reset_issued', entityType: 'User', entityId: input.userId,
+        id: newId(),
+        householdId: input.householdId,
+        actorType: input.createdById ? 'HUMAN' : 'SYSTEM',
+        actorId: input.createdById,
+        action: 'password.reset_issued',
+        entityType: 'User',
+        entityId: input.userId,
         reason: input.createdById ? null : 'issued from the server command line',
       },
     });

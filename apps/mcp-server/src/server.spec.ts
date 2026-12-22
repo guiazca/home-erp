@@ -29,12 +29,25 @@ const FIXTURES: Record<string, unknown> = {
   ],
   '/api/v1/accounts/totals': { EUR: '10.00' },
   '/api/v1/categories/flat': [{ id: UUID, name: 'Alimentação', type: 'EXPENSE', parentName: null, sortOrder: 1 }],
-  '/api/v1/transactions': { items: [{ id: UUID, kind: 'EXPENSE', description: 'Teste', date: '2026-12-01', amount: '5.00', currency: 'EUR', responsiblePersonId: 'p' }], nextCursor: null },
+  '/api/v1/transactions': {
+    items: [
+      { id: UUID, kind: 'EXPENSE', description: 'Teste', date: '2026-12-01', amount: '5.00', currency: 'EUR', responsiblePersonId: 'p' },
+    ],
+    nextCursor: null,
+  },
   '/api/v1/cards': [{ id: UUID, name: 'Cartão Sintético', currency: 'EUR', lastFour: '4242', holderPersonId: 'p' }],
   [`/api/v1/cards/${UUID}/statements`]: [{ id: UUID, dueDate: '2027-01-05', outstanding: '5.00', status: 'OPEN', transactions: [] }],
   '/api/v1/budgets/status': { month: '2026-12-01', budgets: [] },
   '/api/v1/documents/inbox/qr': { id: UUID, status: 'PENDING', duplicate: false, warnings: [], raw: 'nunca-devolvido' },
-  '/api/v1/contracts': [{ id: UUID, name: 'Contrato Sintético', isActive: true, holderPersonId: 'p', provider: { id: UUID, name: 'Fornecedor', serviceType: 'TELECOM' } }],
+  '/api/v1/contracts': [
+    {
+      id: UUID,
+      name: 'Contrato Sintético',
+      isActive: true,
+      holderPersonId: 'p',
+      provider: { id: UUID, name: 'Fornecedor', serviceType: 'TELECOM' },
+    },
+  ],
 };
 
 let calls: Call[] = [];
@@ -43,7 +56,8 @@ let server: Server;
 let baseUrl: string;
 let failUpstreamWith: number | null = null;
 
-const hrefOf = (input: string | URL | Request): string => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+const hrefOf = (input: string | URL | Request): string =>
+  typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
 const fakeUpstream = ((input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(hrefOf(input));
@@ -102,7 +116,11 @@ describe('MCP endpoint: credentials and transport', () => {
     for (const authorization of [undefined, 'Basic abc', 'Bearer']) {
       const res = await fetch(baseUrl, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...(authorization ? { authorization } : {}) },
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          ...(authorization ? { authorization } : {}),
+        },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
       });
       expect(res.status).toBe(401);
@@ -114,7 +132,12 @@ describe('MCP endpoint: credentials and transport', () => {
   it('refuses a browser origin that is not on the allow-list (DNS rebinding and cross-site pages)', async () => {
     const res = await fetch(baseUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${TOKEN_A}`, origin: 'https://evil.example' },
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        authorization: `Bearer ${TOKEN_A}`,
+        origin: 'https://evil.example',
+      },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
     });
     expect(res.status).toBe(403);
@@ -200,11 +223,13 @@ describe('MCP tools: read surface and the one inbox submission (ADR-0037)', () =
     await client.close();
   });
 
-  it('answers with the API data, minimised, and forwards only this caller\'s bearer token', async () => {
+  it("answers with the API data, minimised, and forwards only this caller's bearer token", async () => {
     const client = await connect(TOKEN_A);
     const result = await client.callTool({ name: 'list_accounts', arguments: {} });
     const data = JSON.parse(textOf(result));
-    expect(data.accounts).toEqual([{ id: UUID, name: 'Conta Sintética', type: 'CHECKING', currency: 'EUR', institutionName: null, balance: '10.00' }]);
+    expect(data.accounts).toEqual([
+      { id: UUID, name: 'Conta Sintética', type: 'CHECKING', currency: 'EUR', institutionName: null, balance: '10.00' },
+    ]);
     expect(data.totalsByCurrency).toEqual({ EUR: '10.00' });
     expect(textOf(result)).not.toContain('PT0000');
 
@@ -219,7 +244,10 @@ describe('MCP tools: read surface and the one inbox submission (ADR-0037)', () =
 
   it('passes filters to the API and keeps only the minimised movement fields', async () => {
     const client = await connect(TOKEN_A);
-    const result = await client.callTool({ name: 'list_movements', arguments: { from: '2026-12-01', to: '2026-12-31', limit: 20, search: 'Teste' } });
+    const result = await client.callTool({
+      name: 'list_movements',
+      arguments: { from: '2026-12-01', to: '2026-12-31', limit: 20, search: 'Teste' },
+    });
     const data = JSON.parse(textOf(result));
     expect(data.items[0]).not.toHaveProperty('responsiblePersonId');
     const call = calls.find((c) => c.path === '/api/v1/transactions')!;

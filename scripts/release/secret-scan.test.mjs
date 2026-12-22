@@ -110,16 +110,24 @@ test('fails when the files cannot be listed', () => {
 });
 
 // A folder without search permission looks like a deleted file to `test -f`.
-test('fails when a tracked file is inside a folder that cannot be entered', { skip: process.getuid?.() === 0 && 'root reads everything' }, () => {
-  let locked;
-  const prepare = (dir) => {
-    locked = join(dir, 'sub');
-    chmodSync(locked, 0o000);
-  };
-  const { status, output } = scan({ 'sub/deep/a.ts': `const password = ${quoted};\n`, 'b.txt': 'x\n' }, (dir) => prepare(dir), () => chmodSync(locked, 0o755));
-  assert.equal(status, 1, output);
-  assert.doesNotMatch(output, /Secret scan limpo|Nada para verificar/);
-});
+test(
+  'fails when a tracked file is inside a folder that cannot be entered',
+  { skip: process.getuid?.() === 0 && 'root reads everything' },
+  () => {
+    let locked;
+    const prepare = (dir) => {
+      locked = join(dir, 'sub');
+      chmodSync(locked, 0o000);
+    };
+    const { status, output } = scan(
+      { 'sub/deep/a.ts': `const password = ${quoted};\n`, 'b.txt': 'x\n' },
+      (dir) => prepare(dir),
+      () => chmodSync(locked, 0o755),
+    );
+    assert.equal(status, 1, output);
+    assert.doesNotMatch(output, /Secret scan limpo|Nada para verificar/);
+  },
+);
 
 test('a tracked file deleted from the work tree, or a link to a folder, is not an error', () => {
   const { status, output } = scan({ 'gone/a.txt': 'x\n', 'dir/b.txt': 'x\n' }, (dir) => {

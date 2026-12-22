@@ -85,7 +85,9 @@ export class PeopleService {
         householdId,
         toggled ? (input.isActive ? 'person.reactivated' : 'person.archived') : 'person.updated',
         id,
-        Object.entries(data).filter(([, v]) => v !== undefined).map(([k]) => k),
+        Object.entries(data)
+          .filter(([, v]) => v !== undefined)
+          .map(([k]) => k),
         actorId,
       );
     });

@@ -10,7 +10,10 @@ import { ROOT } from './packages.mjs';
 const SKILLS = join(ROOT, 'skills');
 const CLASSES = join(SKILLS, 'home-erp-development/references/classes');
 const CATALOGUE = join(ROOT, 'docs/reports/qa/catalogo-de-defeitos.md');
-const names = readdirSync(SKILLS, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+const names = readdirSync(SKILLS, { withFileTypes: true })
+  .filter((e) => e.isDirectory())
+  .map((e) => e.name)
+  .sort();
 
 const markdownUnder = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -18,7 +21,13 @@ const markdownUnder = (dir) =>
   );
 
 test('the three project skills exist, with matching names, a trigger description and a short body', () => {
-  assert.deepEqual(names, ['home-erp-coverage-gaps', 'home-erp-development', 'home-erp-review', 'home-erp-security-audit', 'home-erp-testing']);
+  assert.deepEqual(names, [
+    'home-erp-coverage-gaps',
+    'home-erp-development',
+    'home-erp-review',
+    'home-erp-security-audit',
+    'home-erp-testing',
+  ]);
   for (const name of names) {
     const text = readFileSync(join(SKILLS, name, 'SKILL.md'), 'utf8');
     const front = /^---\n([\s\S]*?)\n---\n/.exec(text);
@@ -35,7 +44,12 @@ test('the three project skills exist, with matching names, a trigger description
 for (const tool of ['.claude/skills', '.agents/skills']) {
   test(`${tool} holds only relative links to skills/`, () => {
     // Dot files (.DS_Store) are the operating system's, not skills.
-    assert.deepEqual(readdirSync(join(ROOT, tool)).filter((n) => !n.startsWith('.')).sort(), names);
+    assert.deepEqual(
+      readdirSync(join(ROOT, tool))
+        .filter((n) => !n.startsWith('.'))
+        .sort(),
+      names,
+    );
     for (const name of names) {
       const link = join(ROOT, tool, name);
       assert.ok(lstatSync(link).isSymbolicLink(), `${tool}/${name} must be a symlink, never a copy`);
@@ -60,7 +74,9 @@ test('every relative link inside the skills points to a file that exists', () =>
 // is left outside the references when the catalogue grows.
 test('every identifier in the defect catalogue is cited in a defect class reference', () => {
   const identifiers = [
-    ...readFileSync(CATALOGUE, 'utf8').matchAll(/^\| ((?:SEC|BKP|IMP|XIMP|TRC|FIN|DOM|CON|UI|PRF|TST)-\d{3}) \| (?:P[0-3] \||[^|]+\| [^|]+\|)/gm),
+    ...readFileSync(CATALOGUE, 'utf8').matchAll(
+      /^\| ((?:SEC|BKP|IMP|XIMP|TRC|FIN|DOM|CON|UI|PRF|TST)-\d{3}) \| (?:P[0-3] \||[^|]+\| [^|]+\|)/gm,
+    ),
   ].map((m) => m[1]);
   const catalogued = [...new Set(identifiers)];
   assert.ok(catalogued.length >= 143, `expected the full catalogue, found ${catalogued.length}`);
@@ -110,11 +126,18 @@ test('every root package.json script is classified in the safe environment proce
   // that the classification is right, and workspace scripts are not covered.
   const safeList = /\*\*Sem alvo externo\*\*([\s\S]*?)\*\*Tudo o que não esteja/.exec(procedure)?.[1];
   assert.ok(safeList, 'the list of commands without an external target');
-  const firstColumn = procedure.split('\n').filter((line) => line.startsWith('| ')).map((line) => line.split('|')[1]).join('\n');
+  const firstColumn = procedure
+    .split('\n')
+    .filter((line) => line.startsWith('| '))
+    .map((line) => line.split('|')[1])
+    .join('\n');
   const classified = `${safeList}\n${firstColumn}`;
   // `pnpm smoke` must not be satisfied by the mention of `pnpm smoke:isolation`.
   const named = (name) => new RegExp(`pnpm ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w:-])`).test(classified);
-  assert.deepEqual(scripts.filter((name) => !named(name)), []);
+  assert.deepEqual(
+    scripts.filter((name) => !named(name)),
+    [],
+  );
 });
 
 // The skills guide; they must not turn into a checklist applied to every change.

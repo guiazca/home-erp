@@ -22,8 +22,7 @@ afterAll(async () => {
 const today = new Date('2026-11-10');
 const sum = async (accountId: string) =>
   (await prisma.posting.aggregate({ where: { accountId }, _sum: { amount: true } }))._sum.amount?.toString() ?? '0';
-const audit = (entityId: string) =>
-  prisma.auditEvent.findMany({ where: { entityId }, select: { action: true }, orderBy: { id: 'asc' } });
+const audit = (entityId: string) => prisma.auditEvent.findMany({ where: { entityId }, select: { action: true }, orderBy: { id: 'asc' } });
 
 async function newAccount(householdId = A.householdId, currency = 'EUR', openingBalance = '100.00') {
   return accounts.create(householdId, { name: 'Conta IT', kind: 'ASSET', type: 'CHECKING', currency, openingBalance });
@@ -70,7 +69,9 @@ describe('accounts: edit, archive, reactivate (PostgreSQL)', () => {
     await expect(accounts.archive(A.householdId, acc.id)).rejects.toBeInstanceOf(BadRequestException);
     await accounts.reactivate(A.householdId, acc.id);
     await expense(A, acc.id, '5.00');
-    expect((await accounts.listWithBalances(A.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === acc.id)!.balance).toBe('85.000000');
+    expect((await accounts.listWithBalances(A.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === acc.id)!.balance).toBe(
+      '85.000000',
+    );
     expect((await audit(acc.id)).map((e) => e.action)).toEqual(
       expect.arrayContaining(['account.created', 'account.archived', 'account.reactivated']),
     );
@@ -84,19 +85,46 @@ describe('accounts: edit, archive, reactivate (PostgreSQL)', () => {
     const n = await txCount();
 
     await expect(await refusalOf(expense(A, acc.id))).toMatch(/arquivada/);
-    await expect(await refusalOf(
-      transactions.createIncome(A.householdId, { accountId: acc.id, amount: '5.00', currency: 'EUR', date: today, description: 'x', categoryId: A.incomeCategoryId }),
-    )).toMatch(/arquivada/);
-    await expect(await refusalOf(
-      transactions.createTransfer(A.householdId, { fromAccountId: other.id, toAccountId: acc.id, amount: '5.00', currency: 'EUR', date: today, description: 'x' }),
-    )).toMatch(/arquivada/);
-    await expect(await refusalOf(
-      transactions.createTransfer(A.householdId, { fromAccountId: acc.id, toAccountId: other.id, amount: '5.00', currency: 'EUR', date: today, description: 'x' }),
-    )).toMatch(/arquivada/);
+    await expect(
+      await refusalOf(
+        transactions.createIncome(A.householdId, {
+          accountId: acc.id,
+          amount: '5.00',
+          currency: 'EUR',
+          date: today,
+          description: 'x',
+          categoryId: A.incomeCategoryId,
+        }),
+      ),
+    ).toMatch(/arquivada/);
+    await expect(
+      await refusalOf(
+        transactions.createTransfer(A.householdId, {
+          fromAccountId: other.id,
+          toAccountId: acc.id,
+          amount: '5.00',
+          currency: 'EUR',
+          date: today,
+          description: 'x',
+        }),
+      ),
+    ).toMatch(/arquivada/);
+    await expect(
+      await refusalOf(
+        transactions.createTransfer(A.householdId, {
+          fromAccountId: acc.id,
+          toAccountId: other.id,
+          amount: '5.00',
+          currency: 'EUR',
+          date: today,
+          description: 'x',
+        }),
+      ),
+    ).toMatch(/arquivada/);
     expect(await txCount()).toBe(n);
   });
 
-  it("isolation: another household cannot edit, archive or reactivate the account", async () => {
+  it('isolation: another household cannot edit, archive or reactivate the account', async () => {
     const acc = await newAccount();
     await expect(accounts.update(B.householdId, acc.id, { name: 'hack' })).rejects.toBeInstanceOf(NotFoundException);
     await expect(accounts.archive(B.householdId, acc.id)).rejects.toBeInstanceOf(NotFoundException);
@@ -105,7 +133,9 @@ describe('accounts: edit, archive, reactivate (PostgreSQL)', () => {
     expect((await prisma.financialAccount.findUnique({ where: { id: acc.id } }))!.status).toBe('ARCHIVED');
     // titular/instituição de outro household
     const inst = await prisma.institution.create({ data: { id: newId(), householdId: B.householdId, name: 'Banco B', country: 'PT' } });
-    await expect(accounts.update(A.householdId, (await newAccount()).id, { institutionId: inst.id })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(accounts.update(A.householdId, (await newAccount()).id, { institutionId: inst.id })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('refuses to manage a card liability account directly', async () => {
@@ -118,8 +148,22 @@ describe('accounts: edit, archive, reactivate (PostgreSQL)', () => {
 describe('cards: edit, archive, reactivate, pay (PostgreSQL)', () => {
   async function cardWithDebt() {
     const pay = await newAccount(A.householdId, 'EUR', '1000.00');
-    const card = await cards.create(A.householdId, { name: 'Visa IT', currency: 'EUR', closingDay: 25, dueDay: 8, creditLimit: '500.00', paymentAccountId: pay.id });
-    await transactions.createExpense(A.householdId, { cardId: card.id, amount: '80.00', currency: 'EUR', date: today, description: 'Cartão', categoryId: A.expenseCategoryId });
+    const card = await cards.create(A.householdId, {
+      name: 'Visa IT',
+      currency: 'EUR',
+      closingDay: 25,
+      dueDay: 8,
+      creditLimit: '500.00',
+      paymentAccountId: pay.id,
+    });
+    await transactions.createExpense(A.householdId, {
+      cardId: card.id,
+      amount: '80.00',
+      currency: 'EUR',
+      date: today,
+      description: 'Cartão',
+      categoryId: A.expenseCategoryId,
+    });
     return { pay, card };
   }
 
@@ -145,7 +189,9 @@ describe('cards: edit, archive, reactivate, pay (PostgreSQL)', () => {
     const c = await prisma.card.findUnique({ where: { id: card.id }, include: { account: true } });
     expect([c!.status, c!.account.status]).toEqual(['ARCHIVED', 'ARCHIVED']);
     expect(await prisma.cardStatement.findMany({ where: { cardId: card.id } })).toEqual(stmtBefore);
-    expect((await cards.list(A.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === card.id)!.currentDebt).toBe('80.000000');
+    expect((await cards.list(A.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === card.id)!.currentDebt).toBe(
+      '80.000000',
+    );
 
     await cards.reactivate(A.householdId, card.id);
     const c2 = await prisma.card.findUnique({ where: { id: card.id }, include: { account: true } });
@@ -177,20 +223,45 @@ describe('cards: edit, archive, reactivate, pay (PostgreSQL)', () => {
     const { card, pay } = await cardWithDebt();
     await cards.archive(A.householdId, card.id);
 
-    await expect(await refusalOf(
-      transactions.createExpense(A.householdId, { cardId: card.id, amount: '5.00', currency: 'EUR', date: today, description: 'x', categoryId: A.expenseCategoryId }),
-    )).toMatch(/arquivada/);
-    await expect(await refusalOf(
-      transactions.createInstallmentPurchase(A.householdId, {
-        cardId: card.id, description: 'Parcelado', totalAmount: '30.00', installmentCount: 3, currency: 'EUR', purchaseDate: today, categoryId: A.expenseCategoryId,
-      }),
-    )).toMatch(/arquivada/);
+    await expect(
+      await refusalOf(
+        transactions.createExpense(A.householdId, {
+          cardId: card.id,
+          amount: '5.00',
+          currency: 'EUR',
+          date: today,
+          description: 'x',
+          categoryId: A.expenseCategoryId,
+        }),
+      ),
+    ).toMatch(/arquivada/);
+    await expect(
+      await refusalOf(
+        transactions.createInstallmentPurchase(A.householdId, {
+          cardId: card.id,
+          description: 'Parcelado',
+          totalAmount: '30.00',
+          installmentCount: 3,
+          currency: 'EUR',
+          purchaseDate: today,
+          categoryId: A.expenseCategoryId,
+        }),
+      ),
+    ).toMatch(/arquivada/);
 
     const stmt = await prisma.cardStatement.findFirstOrThrow({ where: { cardId: card.id } });
-    await transactions.payCardStatement(A.householdId, { cardId: card.id, fromAccountId: pay.id, amount: '80.00', date: today, statementId: stmt.id });
+    await transactions.payCardStatement(A.householdId, {
+      cardId: card.id,
+      fromAccountId: pay.id,
+      amount: '80.00',
+      date: today,
+      statementId: stmt.id,
+    });
     const after = await prisma.cardStatement.findUniqueOrThrow({ where: { id: stmt.id } });
     expect(after.status).toBe('PAID');
-    expect((await cards.list(A.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === card.id)!.currentDebt).toBe('0.000000');
+    expect((await cards.list(A.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === card.id)!.currentDebt).toBe(
+      '0.000000',
+    );
   });
 
   it('refuses to pay an archived card from an archived account', async () => {
@@ -198,9 +269,17 @@ describe('cards: edit, archive, reactivate, pay (PostgreSQL)', () => {
     await cards.archive(A.householdId, card.id);
     await accounts.archive(A.householdId, pay.id);
     const stmt = await prisma.cardStatement.findFirstOrThrow({ where: { cardId: card.id } });
-    await expect(await refusalOf(
-      transactions.payCardStatement(A.householdId, { cardId: card.id, fromAccountId: pay.id, amount: '10.00', date: today, statementId: stmt.id }),
-    )).toMatch(/arquivada/);
+    await expect(
+      await refusalOf(
+        transactions.payCardStatement(A.householdId, {
+          cardId: card.id,
+          fromAccountId: pay.id,
+          amount: '10.00',
+          date: today,
+          statementId: stmt.id,
+        }),
+      ),
+    ).toMatch(/arquivada/);
   });
 
   it('isolation: another household cannot edit, archive, reactivate or read statements', async () => {
@@ -225,10 +304,16 @@ describe('concurrency: archive vs. in-flight movement', () => {
 
     const inflight = prisma.$transaction(async (tx) => {
       await ledger.createTransaction(
-        { householdId: A.householdId, kind: 'EXPENSE', description: 'em voo', date: today, postings: [
-          { accountId: acc.id, amount: '-1.00', currency: 'EUR' },
-          { categoryId: A.expenseCategoryId, amount: '1.00', currency: 'EUR' },
-        ] },
+        {
+          householdId: A.householdId,
+          kind: 'EXPENSE',
+          description: 'em voo',
+          date: today,
+          postings: [
+            { accountId: acc.id, amount: '-1.00', currency: 'EUR' },
+            { categoryId: A.expenseCategoryId, amount: '1.00', currency: 'EUR' },
+          ],
+        },
         tx,
       );
       await gate; // a transação continua aberta
@@ -266,10 +351,16 @@ describe('card concurrency and history preservation at volume', () => {
     let archived = false;
     const inflight = prisma.$transaction(async (tx) => {
       await ledger.createTransaction(
-        { householdId: A.householdId, kind: 'EXPENSE', description: 'em voo', date: today, postings: [
-          { accountId: card.accountId, amount: '-1.00', currency: 'EUR' },
-          { categoryId: A.expenseCategoryId, amount: '1.00', currency: 'EUR' },
-        ] },
+        {
+          householdId: A.householdId,
+          kind: 'EXPENSE',
+          description: 'em voo',
+          date: today,
+          postings: [
+            { accountId: card.accountId, amount: '-1.00', currency: 'EUR' },
+            { categoryId: A.expenseCategoryId, amount: '1.00', currency: 'EUR' },
+          ],
+        },
         tx,
       );
       await gate;
@@ -286,16 +377,46 @@ describe('card concurrency and history preservation at volume', () => {
 
   it('repeated archive/reactivate cycles never change postings, statements or balances (300 movements)', async () => {
     const acc = await newAccount(A.householdId, 'EUR', '1000.00');
-    const card = await cards.create(A.householdId, { name: 'Visa volume', currency: 'EUR', closingDay: 25, dueDay: 8, creditLimit: '100000.00', paymentAccountId: acc.id });
+    const card = await cards.create(A.householdId, {
+      name: 'Visa volume',
+      currency: 'EUR',
+      closingDay: 25,
+      dueDay: 8,
+      creditLimit: '100000.00',
+      paymentAccountId: acc.id,
+    });
     for (let i = 0; i < 150; i++) {
-      await transactions.createExpense(A.householdId, { accountId: acc.id, amount: '1.50', currency: 'EUR', date: new Date(2026, i % 12, (i % 27) + 1), description: `c${i}`, categoryId: A.expenseCategoryId });
-      await transactions.createExpense(A.householdId, { cardId: card.id, amount: '2.25', currency: 'EUR', date: new Date(2026, i % 12, (i % 27) + 1), description: `k${i}`, categoryId: A.expenseCategoryId });
+      await transactions.createExpense(A.householdId, {
+        accountId: acc.id,
+        amount: '1.50',
+        currency: 'EUR',
+        date: new Date(2026, i % 12, (i % 27) + 1),
+        description: `c${i}`,
+        categoryId: A.expenseCategoryId,
+      });
+      await transactions.createExpense(A.householdId, {
+        cardId: card.id,
+        amount: '2.25',
+        currency: 'EUR',
+        date: new Date(2026, i % 12, (i % 27) + 1),
+        description: `k${i}`,
+        categoryId: A.expenseCategoryId,
+      });
     }
     const snapshot = async () => ({
-      postings: await prisma.posting.findMany({ where: { OR: [{ accountId: acc.id }, { accountId: card.accountId }] }, orderBy: { id: 'asc' }, select: { id: true, amount: true, currency: true, transactionId: true } }),
+      postings: await prisma.posting.findMany({
+        where: { OR: [{ accountId: acc.id }, { accountId: card.accountId }] },
+        orderBy: { id: 'asc' },
+        select: { id: true, amount: true, currency: true, transactionId: true },
+      }),
       statements: await prisma.cardStatement.findMany({ where: { cardId: card.id }, orderBy: { id: 'asc' } }),
-      cardRow: await prisma.card.findUniqueOrThrow({ where: { id: card.id }, select: { closingDay: true, dueDay: true, currency: true, creditLimit: true } }),
-      balances: (await accounts.listWithBalances(A.householdId, { role: 'OWNER', personId: null })).filter((x) => x.id === acc.id || x.id === card.accountId).map((x) => [x.id, x.balance]),
+      cardRow: await prisma.card.findUniqueOrThrow({
+        where: { id: card.id },
+        select: { closingDay: true, dueDay: true, currency: true, creditLimit: true },
+      }),
+      balances: (await accounts.listWithBalances(A.householdId, { role: 'OWNER', personId: null }))
+        .filter((x) => x.id === acc.id || x.id === card.accountId)
+        .map((x) => [x.id, x.balance]),
       debt: (await cards.list(A.householdId, { role: 'OWNER', personId: null })).find((c) => c.id === card.id)!.currentDebt,
     });
     const before = await snapshot();
@@ -309,8 +430,23 @@ describe('card concurrency and history preservation at volume', () => {
     }
     const after = await snapshot();
     expect(after.postings).toEqual(before.postings);
-    expect(after.statements.map((s) => [s.id, s.totalAmount.toString(), s.paidAmount.toString(), s.closingDate.toISOString(), s.dueDate.toISOString()]))
-      .toEqual(before.statements.map((s) => [s.id, s.totalAmount.toString(), s.paidAmount.toString(), s.closingDate.toISOString(), s.dueDate.toISOString()]));
+    expect(
+      after.statements.map((s) => [
+        s.id,
+        s.totalAmount.toString(),
+        s.paidAmount.toString(),
+        s.closingDate.toISOString(),
+        s.dueDate.toISOString(),
+      ]),
+    ).toEqual(
+      before.statements.map((s) => [
+        s.id,
+        s.totalAmount.toString(),
+        s.paidAmount.toString(),
+        s.closingDate.toISOString(),
+        s.dueDate.toISOString(),
+      ]),
+    );
     expect([after.cardRow.closingDay, after.cardRow.dueDay, after.cardRow.currency]).toEqual([25, 8, 'EUR']);
     expect(after.balances).toEqual(before.balances);
     expect(after.debt).toBe(before.debt);
@@ -321,21 +457,19 @@ describe('card concurrency and history preservation at volume', () => {
     const v1 = acc.updatedAt;
 
     // Simulate another session updating the account
-    await new Promise(resolve => setTimeout(resolve, 1100)); // Ensure time difference > 1 second
+    await new Promise((resolve) => setTimeout(resolve, 1100)); // Ensure time difference > 1 second
     const updated = await accounts.update(A.householdId, acc.id, { notes: 'Updated by another session' });
     expect(updated.updatedAt.getTime()).toBeGreaterThan(v1.getTime());
 
     // The stale form tries to save with the old version
-    const staleSave = accounts.update(A.householdId, acc.id,
-      { name: 'Stale update', expectedUpdatedAt: v1.toISOString() }
-    );
+    const staleSave = accounts.update(A.householdId, acc.id, { name: 'Stale update', expectedUpdatedAt: v1.toISOString() });
 
     const refusal = (await staleSave.catch((error: unknown) => error)) as HttpException;
     expect(refusal.getStatus()).toBe(409);
     expect(refusal.getResponse()).toMatchObject({ messageCode: 'ACCOUNT_CHANGED_IN_OTHER_TAB' });
     // The text comes from the errors catalog, the way a screen reads it.
-    await expect(await refusalOf(accounts.update(A.householdId, acc.id,
-      { name: 'Stale update', expectedUpdatedAt: v1.toISOString() }
-    ))).toMatch(/alterada noutro separador/);
+    await expect(
+      await refusalOf(accounts.update(A.householdId, acc.id, { name: 'Stale update', expectedUpdatedAt: v1.toISOString() })),
+    ).toMatch(/alterada noutro separador/);
   });
 });

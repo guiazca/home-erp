@@ -2,13 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../http/error-catalog', () => ({ textOrCode: (code: string) => code }));
 
-import {
-  billStanding,
-  grossAmount,
-  returnedAmount,
-  revokeStaleAdjustments,
-  type DebitRow,
-} from './bill-settlement';
+import { billStanding, grossAmount, returnedAmount, revokeStaleAdjustments, type DebitRow } from './bill-settlement';
 
 // Synthetic money: amounts are strings, as Prisma Decimal prints them.
 const dec = (value: string) => ({ toString: () => value });
@@ -58,12 +52,26 @@ describe('grossAmount and returnedAmount', () => {
 
 describe('billStanding (ADR-0022)', () => {
   it('a bill paid in full owes nothing', () => {
-    const standing = billStanding(bill('100.00'), [debit({ gross: '100.00', allocations: [{ billId: 'bill-1', amount: '100.00', billTotal: '100.00' }] })], []);
-    expect(standing).toMatchObject({ billTotal: '100.000000', billed: '100.000000', paid: '100.000000', outstanding: '0.000000', pending: '0.000000' });
+    const standing = billStanding(
+      bill('100.00'),
+      [debit({ gross: '100.00', allocations: [{ billId: 'bill-1', amount: '100.00', billTotal: '100.00' }] })],
+      [],
+    );
+    expect(standing).toMatchObject({
+      billTotal: '100.000000',
+      billed: '100.000000',
+      paid: '100.000000',
+      outstanding: '0.000000',
+      pending: '0.000000',
+    });
   });
 
   it('a partly paid bill owes what it still lacks', () => {
-    const standing = billStanding(bill('100.00'), [debit({ gross: '60.00', allocations: [{ billId: 'bill-1', amount: '60.00', billTotal: '100.00' }] })], []);
+    const standing = billStanding(
+      bill('100.00'),
+      [debit({ gross: '60.00', allocations: [{ billId: 'bill-1', amount: '60.00', billTotal: '100.00' }] })],
+      [],
+    );
     expect(standing).toMatchObject({ billed: '100.000000', paid: '60.000000', outstanding: '40.000000' });
   });
 
@@ -78,7 +86,9 @@ describe('billStanding (ADR-0022)', () => {
   });
 
   it('a reduction lowers what is billed and what is paid, and leaves the debt unchanged (ADR-0022 table)', () => {
-    const debits = [debit({ gross: '100.00', reversals: ['-10.00'], allocations: [{ billId: 'bill-1', amount: '100.00', billTotal: '100.00' }] })];
+    const debits = [
+      debit({ gross: '100.00', reversals: ['-10.00'], allocations: [{ billId: 'bill-1', amount: '100.00', billTotal: '100.00' }] }),
+    ];
     const before = billStanding(bill('100.00'), debits, []);
     const after = billStanding(bill('100.00'), debits, [{ kind: 'REDUCTION', amount: dec('10.00') }]);
     expect(after).toMatchObject({ reduced: '10.000000', billed: '90.000000', pending: '0.000000' });
@@ -93,7 +103,11 @@ describe('billStanding (ADR-0022)', () => {
     const reopened = billStanding(bill('100.00'), debits, [{ kind: 'REOPENED', amount: dec('30.00') }]);
     expect(reopened).toMatchObject({ reopened: '30.000000', paid: '70.000000', outstanding: '30.000000' });
 
-    const overpaid = billStanding(bill('100.00'), [debit({ gross: '150.00', allocations: [{ billId: 'bill-1', amount: '150.00', billTotal: '100.00' }] })], []);
+    const overpaid = billStanding(
+      bill('100.00'),
+      [debit({ gross: '150.00', allocations: [{ billId: 'bill-1', amount: '150.00', billTotal: '100.00' }] })],
+      [],
+    );
     expect(overpaid.outstanding).toBe('0.000000');
   });
 });

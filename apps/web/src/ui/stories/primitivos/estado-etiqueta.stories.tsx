@@ -10,7 +10,8 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Palavra curta de estado com o seu tom. O texto diz o estado; a cor só reforça.\n\n**Quando usar.** Estado de um registo numa lista ou num cartão: pago, em atraso, arquivado.\n\n**Quando não usar.** Mensagem com instruções ou erro: use `Alert`.\n\n**Exemplo.**\n\n```tsx\n<Badge tone=\"negative\">Em atraso</Badge>\n```",
+        component:
+          'Palavra curta de estado com o seu tom. O texto diz o estado; a cor só reforça.\n\n**Quando usar.** Estado de um registo numa lista ou num cartão: pago, em atraso, arquivado.\n\n**Quando não usar.** Mensagem com instruções ou erro: use `Alert`.\n\n**Exemplo.**\n\n```tsx\n<Badge tone="negative">Em atraso</Badge>\n```',
       },
     },
   },

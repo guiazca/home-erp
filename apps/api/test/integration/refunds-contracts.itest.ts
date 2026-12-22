@@ -30,26 +30,78 @@ const NOW = day('2026-11-26');
 async function world(label: string) {
   const H = await makeHousehold(prisma, label);
   const h = H.householdId;
-  const bank = (await accounts.create(h, { name: `Banco ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000', openingBalanceDate: day('2026-01-01') })).id;
+  const bank = (
+    await accounts.create(h, {
+      name: `Banco ${newId().slice(-6)}`,
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      openingBalance: '1000',
+      openingBalanceDate: day('2026-01-01'),
+    })
+  ).id;
   const providerId = newId();
   await prisma.provider.create({ data: { id: providerId, householdId: h, name: `Fornecedor ${providerId.slice(-6)}` } });
   const contractId = newId();
-  await prisma.contract.create({ data: { id: contractId, householdId: h, providerId, name: 'Internet', contractedAmount: '39.90', currency: 'EUR', startDate: day('2026-01-01') } });
+  await prisma.contract.create({
+    data: {
+      id: contractId,
+      householdId: h,
+      providerId,
+      name: 'Internet',
+      contractedAmount: '39.90',
+      currency: 'EUR',
+      startDate: day('2026-01-01'),
+    },
+  });
   const bill = async (total: string) => {
     const id = newId();
-    await prisma.bill.create({ data: { id, householdId: h, providerId, contractId, periodStart: day('2026-10-01'), periodEnd: day('2026-10-31'), issueDate: day('2026-11-01'), dueDate: day('2026-11-10'), totalAmount: total, currency: 'EUR' } });
+    await prisma.bill.create({
+      data: {
+        id,
+        householdId: h,
+        providerId,
+        contractId,
+        periodStart: day('2026-10-01'),
+        periodEnd: day('2026-10-31'),
+        issueDate: day('2026-11-01'),
+        dueDate: day('2026-11-10'),
+        totalAmount: total,
+        currency: 'EUR',
+      },
+    });
     return id;
   };
   const debit = async (amount: string) =>
-    (await transactions.createExpense(h, { accountId: bank, categoryId: H.expenseCategoryId, amount, currency: 'EUR', date: day('2026-11-08'), description: `Débito ${amount}` })).id;
+    (
+      await transactions.createExpense(h, {
+        accountId: bank,
+        categoryId: H.expenseCategoryId,
+        amount,
+        currency: 'EUR',
+        date: day('2026-11-08'),
+        description: `Débito ${amount}`,
+      })
+    ).id;
   const giveBack = async (expense: string, amount: string) => {
-    const credit = (await transactions.createIncome(h, { accountId: bank, categoryId: H.incomeCategoryId, amount, currency: 'EUR', date: day('2026-11-15'), description: `Devolução ${amount}` })).id;
+    const credit = (
+      await transactions.createIncome(h, {
+        accountId: bank,
+        categoryId: H.incomeCategoryId,
+        amount,
+        currency: 'EUR',
+        date: day('2026-11-15'),
+        description: `Devolução ${amount}`,
+      })
+    ).id;
     const { linkIds } = await refunds.link(h, { creditTransactionId: credit, allocations: [{ expenseTransactionId: expense, amount }] });
     return { credit, linkId: linkIds[0]! };
   };
   const openAlerts = () => prisma.reviewItem.count({ where: { householdId: h, status: 'OPEN', kind: 'DISCREPANCY' } });
   const billEvent = async (id: string) =>
-    (await calendar.events(h, { from: day('2026-11-01'), to: day('2026-11-30') }, NOW, { role: 'OWNER', personId: null })).events.find((e) => e.id === `bill:${id}`)!;
+    (await calendar.events(h, { from: day('2026-11-01'), to: day('2026-11-30') }, NOW, { role: 'OWNER', personId: null })).events.find(
+      (e) => e.id === `bill:${id}`,
+    )!;
   return { ...H, h, contractId, bill, debit, giveBack, openAlerts, billEvent };
 }
 
@@ -255,9 +307,16 @@ describe('bill reduced or owed again (decision C7-C)', () => {
     const benefits = new BenefitCardsService(prisma, ledger, accounts);
     for (const linkFirst of [true, false]) {
       const w = await world('C7-BENEFIT');
-      const card = (await benefits.create(w.h, { name: 'Refeição', currency: 'EUR', openingBalance: '100', openingBalanceDate: day('2026-01-01') })).id;
+      const card = (
+        await benefits.create(w.h, { name: 'Refeição', currency: 'EUR', openingBalance: '100', openingBalanceDate: day('2026-01-01') })
+      ).id;
       const bill = await w.bill('40.00');
-      const purchase = await benefits.purchase(w.h, card, { amount: '40', categoryId: w.expenseCategoryId, date: day('2026-11-02'), description: 'c' });
+      const purchase = await benefits.purchase(w.h, card, {
+        amount: '40',
+        categoryId: w.expenseCategoryId,
+        date: day('2026-11-02'),
+        description: 'c',
+      });
       if (linkFirst) await audit.linkPayment(w.h, bill, purchase.id);
       const reversal = await benefits.reverse(w.h, card, purchase.id, { amount: '15', date: day('2026-11-03') });
       if (!linkFirst) await audit.linkPayment(w.h, bill, purchase.id);

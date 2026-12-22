@@ -3,8 +3,8 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { AgentConfig } from './config';
 import { listBackups, planRetention, isBackupName } from './backups';
 import { checkDestination } from './destinations';
-import type { JobManager } from "./jobs";
-import { BusyError, InvalidRequestError } from "./errors";
+import type { JobManager } from './jobs';
+import { BusyError, InvalidRequestError } from './errors';
 import { nextRun, validateSchedule } from './schedule';
 import type { Store } from './state';
 
@@ -83,7 +83,11 @@ export function createServer(cfg: AgentConfig, store: Store, jobs: JobManager): 
         status: 200,
         body: all.map((b) => {
           const last = store.jobs.find((j) => j.backupName === b.name && j.kind === 'verify' && j.status !== 'running');
-          return { ...b, retentionCandidate: wouldPrune.has(b.name), lastVerify: last ? { at: last.finishedAt, ok: last.status === 'succeeded' } : null };
+          return {
+            ...b,
+            retentionCandidate: wouldPrune.has(b.name),
+            lastVerify: last ? { at: last.finishedAt, ok: last.status === 'succeeded' } : null,
+          };
         }),
       };
     }
@@ -120,7 +124,11 @@ export function createServer(cfg: AgentConfig, store: Store, jobs: JobManager): 
   return http.createServer((req, res) => {
     const send = (r: Reply): void => {
       const payload = JSON.stringify(r.body);
-      res.writeHead(r.status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      res.writeHead(r.status, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
       res.end(payload);
     };
     const url = new URL(req.url ?? '/', 'http://agent');

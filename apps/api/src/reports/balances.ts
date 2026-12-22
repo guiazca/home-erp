@@ -42,17 +42,14 @@ export function buildBalanceSummary(postings: BalancePosting[], baseCurrency: st
     if (base === null) {
       // A zero amount (an opening balance of 0) needs no conversion.
       if (!toDecimal(p.amount).isZero()) unconvertedCount += 1;
-    }
-    else netWorth = add(netWorth, base);
+    } else netWorth = add(netWorth, base);
   }
   const totals = new Map<string, string>();
   for (const a of accounts.values()) {
     totals.set(a.currency, toMoneyString(add(totals.get(a.currency) ?? '0', a.balance)));
   }
   return {
-    byCurrency: [...totals.entries()]
-      .sort(([x], [y]) => x.localeCompare(y))
-      .map(([currency, balance]) => ({ currency, balance })),
+    byCurrency: [...totals.entries()].sort(([x], [y]) => x.localeCompare(y)).map(([currency, balance]) => ({ currency, balance })),
     accounts: [...accounts.entries()].map(([accountId, v]) => ({ accountId, ...v })),
     netWorth: toMoneyString(netWorth),
     unconvertedCount,

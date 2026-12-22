@@ -29,7 +29,10 @@ afterAll(async () => {
 });
 
 const exists = (householdId: string, name: string) =>
-  access(join(root, householdId, name)).then(() => true, () => false);
+  access(join(root, householdId, name)).then(
+    () => true,
+    () => false,
+  );
 
 /** Writes a blob through the adapter and back-dates it, as an old import would have left it. */
 async function blob(householdId: string, key: string, ageMs: number) {
@@ -53,8 +56,7 @@ async function fileObject(householdId: string, storageKey: string) {
   });
 }
 
-const collector = (maintenance?: CollectorMaintenance) =>
-  new OrphanCollector(prisma, storage, () => new Date(), GRACE_MS, maintenance);
+const collector = (maintenance?: CollectorMaintenance) => new OrphanCollector(prisma, storage, () => new Date(), GRACE_MS, maintenance);
 
 describe('orphan blob collection (#132) on PostgreSQL and the filesystem', () => {
   it('removes an old orphan and keeps the referenced, the recent and the non-UUID file', async () => {

@@ -25,11 +25,22 @@ afterEach(() => {
 
 const ACCOUNT_NAME = 'Conta Sintética';
 const account: Account = {
-  id: 'a1', name: ACCOUNT_NAME, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', country: 'PT',
-  institutionName: null, balance: '1234.56', openingBalance: '1234.56', status: 'ACTIVE',
+  id: 'a1',
+  name: ACCOUNT_NAME,
+  kind: 'ASSET',
+  type: 'CHECKING',
+  currency: 'EUR',
+  country: 'PT',
+  institutionName: null,
+  balance: '1234.56',
+  openingBalance: '1234.56',
+  status: 'ACTIVE',
 };
 
-const unauthorized = { status: 401, body: { type: 'about:blank', title: 'Unauthorized', status: 401, detail: 'Sessão inválida ou expirada.' } };
+const unauthorized = {
+  status: 401,
+  body: { type: 'about:blank', title: 'Unauthorized', status: 401, detail: 'Sessão inválida ou expirada.' },
+};
 
 type Reply = { status?: number; body?: unknown };
 
@@ -165,7 +176,10 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
     openApp();
     await screen.findByText(ACCOUNT_NAME);
 
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('<html><body>401</body></html>', { status: 401 }))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('<html><body>401</body></html>', { status: 401 }))),
+    );
     await expect(api.get('/accounts')).rejects.toThrow();
 
     await expectLeft();
@@ -223,7 +237,12 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
   });
 
   it('keeps the user signed in when the server only refuses the action (403)', async () => {
-    signedIn({ 'POST /accounts': { status: 403, body: { type: 'about:blank', title: 'Forbidden', status: 403, detail: 'O seu acesso é só de leitura.' } } });
+    signedIn({
+      'POST /accounts': {
+        status: 403,
+        body: { type: 'about:blank', title: 'Forbidden', status: 403, detail: 'O seu acesso é só de leitura.' },
+      },
+    });
     openApp();
     await screen.findByText(ACCOUNT_NAME);
 
@@ -236,7 +255,10 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
   it('leaves the login form alone when the password is wrong', async () => {
     const { calls } = signedIn({
       'GET /auth/me': unauthorized,
-      'POST /auth/login': { status: 401, body: { type: 'about:blank', title: 'Unauthorized', status: 401, detail: 'Credenciais inválidas.' } },
+      'POST /auth/login': {
+        status: 401,
+        body: { type: 'about:blank', title: 'Unauthorized', status: 401, detail: 'Credenciais inválidas.' },
+      },
     });
     openApp('/');
     await loginShown();
@@ -251,7 +273,11 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
     // no loop: each of these is asked once, also after the form renders again.
     fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'dummy-outra' } });
     await new Promise((resolve) => setTimeout(resolve, 50));
-    for (const path of ['/auth/me', '/instance/public']) expect(calls.filter((c) => c.path === path), path).toHaveLength(1);
+    for (const path of ['/auth/me', '/instance/public'])
+      expect(
+        calls.filter((c) => c.path === path),
+        path,
+      ).toHaveLength(1);
     expect(replace).not.toHaveBeenCalled();
   });
 });
@@ -296,12 +322,15 @@ describe('what a signed-out browser may still show', () => {
 
     let fetchFails = true;
     const originalFetch = globalThis.fetch;
-    vi.stubGlobal('fetch', vi.fn((url: string) => {
-      if (url.includes('/auth/me') && fetchFails) {
-        return Promise.reject(new TypeError('Failed to fetch'));
-      }
-      return originalFetch(url);
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url.includes('/auth/me') && fetchFails) {
+          return Promise.reject(new TypeError('Failed to fetch'));
+        }
+        return originalFetch(url);
+      }),
+    );
 
     // First check fails due to offline
     window.dispatchEvent(new CustomEvent('home-erp:unauthorized'));
@@ -341,7 +370,10 @@ describe('what a signed-out browser may still show', () => {
   // UI-004: a failed read is never shown as «nothing», and the entry screen never
   // offers to create an account while the server cannot be reached.
   it('with the server stopped, the entry screen says so instead of offering to register', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    );
     openApp();
     await waitFor(() => expect(screen.getByText('Tentar novamente')).toBeTruthy());
     expect(screen.queryByText('Criar a sua casa')).toBeNull();

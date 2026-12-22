@@ -23,10 +23,13 @@ export function exceedsJsonDepth(value: unknown, max = MAX_JSON_DEPTH): boolean 
 
 export function rejectExcessiveNesting(req: Request, res: Response, next: NextFunction): void {
   if (!exceedsJsonDepth(req.body)) return next();
-  res.status(400).type('application/problem+json').json({
-    type: 'https://home-erp.local/problems/bad-request',
-    title: textOrCode('PROBLEM_TITLE_BAD_REQUEST'),
-    status: 400,
-    detail: textOrCode('JSON_TOO_DEEP'),
-  });
+  res
+    .status(400)
+    .type('application/problem+json')
+    .json({
+      type: 'https://home-erp.local/problems/bad-request',
+      title: textOrCode('PROBLEM_TITLE_BAD_REQUEST'),
+      status: 400,
+      detail: textOrCode('JSON_TOO_DEEP'),
+    });
 }

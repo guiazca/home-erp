@@ -38,11 +38,30 @@ async function world(label: string) {
   const sharedViewer: Viewer = { role: 'VIEWER', personId: null };
 
   const shared = (await accounts.create(h.householdId, { name: 'Conta partilhada', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' })).id;
-  const anaAccount = (await accounts.create(h.householdId, { name: 'Conta da Ana', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: ana })).id;
-  const brunoAccount = (await accounts.create(h.householdId, { name: 'Conta do Bruno', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: bruno })).id;
+  const anaAccount = (
+    await accounts.create(h.householdId, { name: 'Conta da Ana', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: ana })
+  ).id;
+  const brunoAccount = (
+    await accounts.create(h.householdId, {
+      name: 'Conta do Bruno',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      holderPersonId: bruno,
+    })
+  ).id;
 
   const expense = async (accountId: string, amount: string, description: string) =>
-    (await transactions.createExpense(h.householdId, { accountId, categoryId: h.expenseCategoryId, amount, currency: 'EUR', date: ON('2026-11-10'), description })).id;
+    (
+      await transactions.createExpense(h.householdId, {
+        accountId,
+        categoryId: h.expenseCategoryId,
+        amount,
+        currency: 'EUR',
+        date: ON('2026-11-10'),
+        description,
+      })
+    ).id;
 
   const sharedExpense = await expense(shared, '5.00', 'Mercado partilhado');
   const brunoExpense = await expense(brunoAccount, '10.00', 'Compra do Bruno');
@@ -58,7 +77,20 @@ async function world(label: string) {
     })
   ).id;
 
-  return { h, ana, bruno, anaViewer, sharedViewer, shared, anaAccount, brunoAccount, sharedExpense, brunoExpense, anaExpense, transferToBruno };
+  return {
+    h,
+    ana,
+    bruno,
+    anaViewer,
+    sharedViewer,
+    shared,
+    anaAccount,
+    brunoAccount,
+    sharedExpense,
+    brunoExpense,
+    anaExpense,
+    transferToBruno,
+  };
 }
 
 async function idsOf(householdId: string, viewer: Viewer): Promise<string[]> {
@@ -126,7 +158,9 @@ describe('movimentos por titular', () => {
 
   it('não se paga nem se transfere a partir de uma conta oculta', async () => {
     const w = await world('VIS-PAY');
-    await expect(transactions.assertAccountsVisible(w.h.householdId, [w.brunoAccount], w.anaViewer)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(transactions.assertAccountsVisible(w.h.householdId, [w.brunoAccount], w.anaViewer)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
     await expect(transactions.assertAccountsVisible(w.h.householdId, [w.shared, w.anaAccount], w.anaViewer)).resolves.toBeUndefined();
   });
 });
@@ -134,8 +168,20 @@ describe('movimentos por titular', () => {
 describe('cartões por titular', () => {
   it('um cartão de outra pessoa não aparece nem abre', async () => {
     const w = await world('VIS-CARD');
-    const bruCard = await cards.create(w.h.householdId, { name: 'Cartão do Bruno', currency: 'EUR', closingDay: 5, dueDay: 15, holderPersonId: w.bruno });
-    const anaCard = await cards.create(w.h.householdId, { name: 'Cartão da Ana', currency: 'EUR', closingDay: 5, dueDay: 15, holderPersonId: w.ana });
+    const bruCard = await cards.create(w.h.householdId, {
+      name: 'Cartão do Bruno',
+      currency: 'EUR',
+      closingDay: 5,
+      dueDay: 15,
+      holderPersonId: w.bruno,
+    });
+    const anaCard = await cards.create(w.h.householdId, {
+      name: 'Cartão da Ana',
+      currency: 'EUR',
+      closingDay: 5,
+      dueDay: 15,
+      holderPersonId: w.ana,
+    });
 
     const names = (await cards.list(w.h.householdId, w.anaViewer)).map((c) => c.name);
     expect(names).toContain('Cartão da Ana');

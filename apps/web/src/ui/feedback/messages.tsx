@@ -31,13 +31,7 @@ export function StaleDataAlert() {
 }
 
 /** Renders nothing when there is no error; `null` means "no error", not "unknown failure". */
-export function ErrorAlert({
-  error,
-  inlineFields,
-}: {
-  error: unknown;
-  inlineFields?: string[];
-}) {
+export function ErrorAlert({ error, inlineFields }: { error: unknown; inlineFields?: string[] }) {
   const message = problemMessage(error, { inlineFields });
   return message ? <Alert>{message}</Alert> : null;
 }

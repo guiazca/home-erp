@@ -58,13 +58,27 @@ export interface SimpleExportRow {
 }
 
 export const SIMPLE_EXPORT_COLUMNS = [
-  'date', 'kind', 'status', 'description', 'account', 'category', 'amount', 'currency', 'to_account', 'to_amount', 'to_currency', 'fee_amount', 'fee_category',
+  'date',
+  'kind',
+  'status',
+  'description',
+  'account',
+  'category',
+  'amount',
+  'currency',
+  'to_account',
+  'to_amount',
+  'to_currency',
+  'fee_amount',
+  'fee_category',
 ] as const;
 
 export function buildSimpleTransactionsCsv(rows: SimpleExportRow[]): string {
   const lines = [SIMPLE_EXPORT_COLUMNS.join(',')];
   for (const row of rows) {
-    lines.push(SIMPLE_EXPORT_COLUMNS.map((c) => escapeCsv(safeCell(row[c], c === 'amount' || c === 'to_amount' || c === 'fee_amount'))).join(','));
+    lines.push(
+      SIMPLE_EXPORT_COLUMNS.map((c) => escapeCsv(safeCell(row[c], c === 'amount' || c === 'to_amount' || c === 'fee_amount'))).join(','),
+    );
   }
   return lines.join('\r\n') + '\r\n';
 }
@@ -75,7 +89,12 @@ export function toSimpleRow(t: {
   kind: string;
   status: string;
   description: string;
-  postings: { amount: { toString(): string }; currency: string; account: { id: string; name: string; currency: string } | null; category: { name: string } | null }[];
+  postings: {
+    amount: { toString(): string };
+    currency: string;
+    account: { id: string; name: string; currency: string } | null;
+    category: { name: string } | null;
+  }[];
 }): SimpleExportRow {
   const accountPostings = t.postings.filter((p) => p.account);
   const isNegative = (p: { amount: { toString(): string } }) => p.amount.toString().startsWith('-');
@@ -121,7 +140,17 @@ export function toSimpleRow(t: {
 }
 
 // `expenses` is net (gross − refunds). New columns go at the end.
-export const ANNUAL_EXPORT_COLUMNS = ['section', 'period', 'currency', 'income', 'expenses', 'net', 'cumulative_net', 'gross_expenses', 'refunds'] as const;
+export const ANNUAL_EXPORT_COLUMNS = [
+  'section',
+  'period',
+  'currency',
+  'income',
+  'expenses',
+  'net',
+  'cumulative_net',
+  'gross_expenses',
+  'refunds',
+] as const;
 
 const AMOUNT_COLUMNS = new Set<string>(['income', 'expenses', 'net', 'cumulative_net', 'gross_expenses', 'refunds']);
 

@@ -19,13 +19,14 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Estados de uma consulta: carregamento, erro e dados. Com dados antigos e falha na atualização, mostra os dados e avisa que podem estar desatualizados. Uma falha sem motivo continua a ser mostrada como erro.\n\n**Quando usar.** Qualquer leitura de API numa página.\n\n**Quando não usar.** Operações de escrita: use `FormCard` ou `ConfirmDialog`.\n\n**Exemplo.**\n\n```tsx\n<QueryState query={contas}>\n  {(lista) => <DataTable caption=\"Contas\" rows={lista} rowKey={(c) => c.id} columns={colunas} />}\n</QueryState>\n```",
+        component:
+          'Estados de uma consulta: carregamento, erro e dados. Com dados antigos e falha na atualização, mostra os dados e avisa que podem estar desatualizados. Uma falha sem motivo continua a ser mostrada como erro.\n\n**Quando usar.** Qualquer leitura de API numa página.\n\n**Quando não usar.** Operações de escrita: use `FormCard` ou `ConfirmDialog`.\n\n**Exemplo.**\n\n```tsx\n<QueryState query={contas}>\n  {(lista) => <DataTable caption="Contas" rows={lista} rowKey={(c) => c.id} columns={colunas} />}\n</QueryState>\n```',
       },
     },
   },
   argTypes: {
-    query: { description: "Estado da consulta: `data`, `isError` e `error`." },
-    children: { description: "Função que recebe os dados e devolve o conteúdo." },
+    query: { description: 'Estado da consulta: `data`, `isError` e `error`.' },
+    children: { description: 'Função que recebe os dados e devolve o conteúdo.' },
   },
 } satisfies Meta<typeof QueryState<string>>;
 

@@ -102,9 +102,7 @@ export class TransactionsService {
       if (card) expectedPayingAccountId = card.accountId;
     }
 
-    const expectedAccountLines: Array<[string, string]> = [
-      [expectedPayingAccountId!, negate(input.amount).toString()],
-    ];
+    const expectedAccountLines: Array<[string, string]> = [[expectedPayingAccountId!, negate(input.amount).toString()]];
     const replay = () =>
       this.findIdempotentTransaction(
         householdId,
@@ -120,71 +118,74 @@ export class TransactionsService {
       if (existing) return existing;
     }
 
-    return this.replayOnKeyRace(() => this.prisma.$transaction(async (tx) => {
-      let payingAccountId = input.accountId;
-      let cardStatementId: string | undefined;
+    return this.replayOnKeyRace(
+      () =>
+        this.prisma.$transaction(async (tx) => {
+          let payingAccountId = input.accountId;
+          let cardStatementId: string | undefined;
 
-      await this.assertCategoryType(tx, householdId, input.categoryId, 'EXPENSE');
-      if (input.accountId) {
-        await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
-        // A charge posted to a card's own account belongs to a statement too.
-        cardStatementId = await this.cards.statementForAccount(tx, householdId, input.accountId, input.date);
-      }
+          await this.assertCategoryType(tx, householdId, input.categoryId, 'EXPENSE');
+          if (input.accountId) {
+            await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
+            // A charge posted to a card's own account belongs to a statement too.
+            cardStatementId = await this.cards.statementForAccount(tx, householdId, input.accountId, input.date);
+          }
 
-      if (input.cardId) {
-        const card = await tx.card.findFirst({
-          where: { id: input.cardId, householdId },
-          select: { accountId: true, currency: true },
-        });
-        if (!card) throw new NotFoundException({ messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
-        if (card.currency.toUpperCase() !== input.currency.toUpperCase()) {
-          throw new BadRequestException(
-            { messageCode: 'TRANSACTION_PURCHASE_CURRENCY_NOT_CARD_CURRENCY', messageParams: { currency: input.currency.toUpperCase(), cardCurrency: card.currency } },
-          );
-        }
-        payingAccountId = card.accountId;
-        // A alocação à fatura acontece no domínio.
-        cardStatementId = await this.cards.resolveStatement(input.cardId, input.date, tx);
-      }
+          if (input.cardId) {
+            const card = await tx.card.findFirst({
+              where: { id: input.cardId, householdId },
+              select: { accountId: true, currency: true },
+            });
+            if (!card) throw new NotFoundException({ messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
+            if (card.currency.toUpperCase() !== input.currency.toUpperCase()) {
+              throw new BadRequestException({
+                messageCode: 'TRANSACTION_PURCHASE_CURRENCY_NOT_CARD_CURRENCY',
+                messageParams: { currency: input.currency.toUpperCase(), cardCurrency: card.currency },
+              });
+            }
+            payingAccountId = card.accountId;
+            // A alocação à fatura acontece no domínio.
+            cardStatementId = await this.cards.resolveStatement(input.cardId, input.date, tx);
+          }
 
-      const merchantId = input.merchantName
-        ? await this.upsertMerchant(tx, householdId, input.merchantName)
-        : undefined;
+          const merchantId = input.merchantName ? await this.upsertMerchant(tx, householdId, input.merchantName) : undefined;
 
-      const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
+          const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
 
-      const id = await this.ledger.createTransaction(
-        {
-          householdId,
-          kind: 'EXPENSE',
-          description: input.description,
-          date: input.date,
-          notes: input.notes,
-          tags: input.tags,
-          merchantId,
-          cardStatementId,
-          actorId,
-          idempotencyKey: namespacedKey,
-          originalAmount: original?.amount,
-          originalCurrency: original?.currency,
-          postings: [
+          const id = await this.ledger.createTransaction(
             {
-              accountId: payingAccountId,
-              amount: negate(input.amount).toString(),
-              currency: input.currency,
+              householdId,
+              kind: 'EXPENSE',
+              description: input.description,
+              date: input.date,
+              notes: input.notes,
+              tags: input.tags,
+              merchantId,
+              cardStatementId,
+              actorId,
+              idempotencyKey: namespacedKey,
+              originalAmount: original?.amount,
+              originalCurrency: original?.currency,
+              postings: [
+                {
+                  accountId: payingAccountId,
+                  amount: negate(input.amount).toString(),
+                  currency: input.currency,
+                },
+                { categoryId: input.categoryId, amount: input.amount, currency: input.currency },
+              ],
             },
-            { categoryId: input.categoryId, amount: input.amount, currency: input.currency },
-          ],
-        },
-        tx,
-      );
+            tx,
+          );
 
-      if (cardStatementId) {
-        await this.cards.recalculateStatement(cardStatementId, tx);
-      }
+          if (cardStatementId) {
+            await this.cards.recalculateStatement(cardStatementId, tx);
+          }
 
-      return { id, cardStatementId };
-    }), replay);
+          return { id, cardStatementId };
+        }),
+      replay,
+    );
   }
 
   async createIncome(
@@ -213,42 +214,44 @@ export class TransactionsService {
       if (existing) return existing;
     }
 
-    return this.replayOnKeyRace(() => this.prisma.$transaction(async (tx) => {
-      await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
-      await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
-      // Money into a card account is a refund to the card (payments are CARD_PAYMENT).
-      const cardStatementId = await this.cards.statementForAccount(tx, householdId, input.accountId, input.date);
-      const merchantId = input.merchantName
-        ? await this.upsertMerchant(tx, householdId, input.merchantName)
-        : undefined;
+    return this.replayOnKeyRace(
+      () =>
+        this.prisma.$transaction(async (tx) => {
+          await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
+          await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
+          // Money into a card account is a refund to the card (payments are CARD_PAYMENT).
+          const cardStatementId = await this.cards.statementForAccount(tx, householdId, input.accountId, input.date);
+          const merchantId = input.merchantName ? await this.upsertMerchant(tx, householdId, input.merchantName) : undefined;
 
-      const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
+          const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
 
-      const id = await this.ledger.createTransaction(
-        {
-          householdId,
-          kind: 'INCOME',
-          description: input.description,
-          date: input.date,
-          notes: input.notes,
-          merchantId,
-          cardStatementId,
-          actorId,
-          idempotencyKey: namespacedKey,
-          postings: [
-            { accountId: input.accountId, amount: input.amount, currency: input.currency },
+          const id = await this.ledger.createTransaction(
             {
-              categoryId: input.categoryId,
-              amount: negate(input.amount).toString(),
-              currency: input.currency,
+              householdId,
+              kind: 'INCOME',
+              description: input.description,
+              date: input.date,
+              notes: input.notes,
+              merchantId,
+              cardStatementId,
+              actorId,
+              idempotencyKey: namespacedKey,
+              postings: [
+                { accountId: input.accountId, amount: input.amount, currency: input.currency },
+                {
+                  categoryId: input.categoryId,
+                  amount: negate(input.amount).toString(),
+                  currency: input.currency,
+                },
+              ],
             },
-          ],
-        },
-        tx,
-      );
-      if (cardStatementId) await this.cards.recalculateStatement(cardStatementId, tx);
-      return { id, cardStatementId };
-    }), replay);
+            tx,
+          );
+          if (cardStatementId) await this.cards.recalculateStatement(cardStatementId, tx);
+          return { id, cardStatementId };
+        }),
+      replay,
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -296,9 +299,7 @@ export class TransactionsService {
         found.postings.some((p) => p.accountId === card.accountId && p.amount.equals(input.amount)) &&
         (found.refundsGiven[0]?.expenseTransactionId ?? undefined) === input.purchaseTransactionId;
       if (!same) {
-        throw new ConflictException(
-          { messageCode: 'TRANSACTION_REFUND_FORM_ALREADY_RECORDED' },
-        );
+        throw new ConflictException({ messageCode: 'TRANSACTION_REFUND_FORM_ALREADY_RECORDED' });
       }
       const linked = add(...found.refundsGiven.map((l) => l.amount.toString()));
       return {
@@ -406,14 +407,10 @@ export class TransactionsService {
     }
 
     // Compared uppercased: "EUR" and "eur" taken as two currencies moved the amount twice.
-    const isCrossCurrency =
-      Boolean(input.receivedCurrency) &&
-      input.receivedCurrency!.toUpperCase() !== input.currency.toUpperCase();
+    const isCrossCurrency = Boolean(input.receivedCurrency) && input.receivedCurrency!.toUpperCase() !== input.currency.toUpperCase();
 
     if (isCrossCurrency && !input.receivedAmount) {
-      throw new BadRequestException(
-        { messageCode: 'TRANSACTION_TRANSFER_RECEIVED_AMOUNT_REQUIRED' },
-      );
+      throw new BadRequestException({ messageCode: 'TRANSACTION_TRANSFER_RECEIVED_AMOUNT_REQUIRED' });
     }
     assertCurrencyPrecision(input.amount, input.currency, 'amount');
     if (input.feeAmount) assertCurrencyPrecision(input.feeAmount, input.currency, 'feeAmount');
@@ -421,9 +418,7 @@ export class TransactionsService {
       assertCurrencyPrecision(input.receivedAmount!, input.receivedCurrency!, 'receivedAmount');
     } else if (input.receivedAmount && !toDecimal(input.receivedAmount).equals(toDecimal(input.amount))) {
       // It would be ignored in silence, and only `amount` would move.
-      throw new BadRequestException(
-        { messageCode: 'TRANSACTION_TRANSFER_SAME_CURRENCY_RECEIVED_MISMATCH' },
-      );
+      throw new BadRequestException({ messageCode: 'TRANSACTION_TRANSFER_SAME_CURRENCY_RECEIVED_MISMATCH' });
     }
     if (input.exchangeRate && !toDecimal(input.exchangeRate).greaterThan(0)) {
       throw new BadRequestException({ messageCode: 'TRANSACTION_EXCHANGE_RATE_NOT_POSITIVE' });
@@ -435,18 +430,14 @@ export class TransactionsService {
     const expectedAccountLines = this.transferPostings(input, isCrossCurrency)
       .filter((p) => p.accountId)
       .map((p) => [p.accountId!, p.amount] as [string, string]);
-    const replay = () =>
-      this.findIdempotentTransaction(householdId, input.idempotencyKey, 'TRANSFER', input.date, expectedAccountLines);
+    const replay = () => this.findIdempotentTransaction(householdId, input.idempotencyKey, 'TRANSFER', input.date, expectedAccountLines);
     if (input.idempotencyKey) {
       const existing = await replay();
       if (existing) return existing;
     }
 
     return this.replayOnKeyRace(
-      () =>
-        this.prisma.$transaction((tx) =>
-          this.createTransferInTx(tx, householdId, input, actorId, isCrossCurrency),
-        ),
+      () => this.prisma.$transaction((tx) => this.createTransferInTx(tx, householdId, input, actorId, isCrossCurrency)),
       replay,
     );
   }
@@ -479,19 +470,12 @@ export class TransactionsService {
 
     // A transfer lowers a card debt without paying any statement (C9).
     if (await this.cards.cardOfAccount(tx, householdId, input.toAccountId)) {
-      throw new BadRequestException(
-        { messageCode: 'TRANSACTION_TRANSFER_TO_CREDIT_CARD' },
-      );
+      throw new BadRequestException({ messageCode: 'TRANSACTION_TRANSFER_TO_CREDIT_CARD' });
     }
 
     // Cada conta só recebe/envia na sua própria moeda.
     await this.assertAccountCurrency(tx, householdId, input.fromAccountId, input.currency);
-    await this.assertAccountCurrency(
-      tx,
-      householdId,
-      input.toAccountId,
-      isCrossCurrency ? input.receivedCurrency! : input.currency,
-    );
+    await this.assertAccountCurrency(tx, householdId, input.toAccountId, isCrossCurrency ? input.receivedCurrency! : input.currency);
     let exchangeRateId: string | undefined;
 
     if (isCrossCurrency && input.exchangeRate) {
@@ -645,16 +629,12 @@ export class TransactionsService {
         (input.statementId === undefined || found.cardStatementId === input.statementId) &&
         found.postings.some((p) => p.accountId === input.fromAccountId && p.amount.negated().equals(input.amount));
       if (!same) {
-        throw new ConflictException(
-          { messageCode: 'TRANSACTION_PAYMENT_FORM_ALREADY_RECORDED' },
-        );
+        throw new ConflictException({ messageCode: 'TRANSACTION_PAYMENT_FORM_ALREADY_RECORDED' });
       }
       return { id: found.id };
     };
     return idempotentWrite(replay, () =>
-      this.prisma.$transaction((tx) =>
-        this.payCardStatementInTx(tx, householdId, input, actorId, { idempotencyKey: key, typed: true }),
-      ),
+      this.prisma.$transaction((tx) => this.payCardStatementInTx(tx, householdId, input, actorId, { idempotencyKey: key, typed: true })),
     );
   }
 
@@ -680,7 +660,10 @@ export class TransactionsService {
     // O pagamento sai de uma conta na moeda do cartão.
     await this.assertAccountCurrency(tx, householdId, input.fromAccountId, card.currency);
     // Paid with money held: a card (this one or another) cannot settle a statement.
-    const source = await tx.financialAccount.findFirst({ where: { id: input.fromAccountId, householdId, kind: 'ASSET' }, select: { id: true } });
+    const source = await tx.financialAccount.findFirst({
+      where: { id: input.fromAccountId, householdId, kind: 'ASSET' },
+      select: { id: true },
+    });
     if (!source) throw new BadRequestException({ messageCode: 'TRANSACTION_PAYMENT_ASSET_ACCOUNT_REQUIRED' });
 
     // Locked before reading what is owed: two simultaneous payments must not
@@ -692,7 +675,9 @@ export class TransactionsService {
     let declaredSeparate = false;
     if (typed) {
       await tx.$queryRaw`SELECT id FROM financial_accounts WHERE id = ${input.fromAccountId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
-      const matches = (await this.bankExpensesFor(tx, householdId, input.fromAccountId, input.amount, input.date)).map((p) => p.transaction);
+      const matches = (await this.bankExpensesFor(tx, householdId, input.fromAccountId, input.amount, input.date)).map(
+        (p) => p.transaction,
+      );
       if (input.linkToTransactionId && input.separateMovement) {
         throw new BadRequestException({ messageCode: 'TRANSACTION_PAYMENT_LINK_OR_OTHER' });
       }
@@ -722,24 +707,21 @@ export class TransactionsService {
     const target = input.statementId ? statements.find((s) => s.id === input.statementId) : oldestOwing;
     if (input.statementId && !target) throw new NotFoundException({ messageCode: 'TRANSACTION_BILL_NOT_FOUND' });
     if (!target && !input.allowExcess) {
-      throw new BadRequestException(
-        { messageCode: 'TRANSACTION_PAYMENT_NOTHING_OUTSTANDING' },
-      );
+      throw new BadRequestException({ messageCode: 'TRANSACTION_PAYMENT_NOTHING_OUTSTANDING' });
     }
     const outstanding = target ? statementOutstanding(target) : new Prisma.Decimal(0);
     // A historical sub-cent residue can still be paid off, to the last unit.
     if (typed) assertCurrencyPrecision(input.amount, card.currency, 'amount', outstanding.toString());
     if (new Prisma.Decimal(input.amount).greaterThan(outstanding)) {
       if (!input.allowExcess) {
-        throw new BadRequestException(
-          { messageCode: 'TRANSACTION_PAYMENT_EXCEEDS_OUTSTANDING', messageParams: { amount: moneyText(input.amount, card.currency), outstanding: moneyText(outstanding, card.currency) } },
-        );
+        throw new BadRequestException({
+          messageCode: 'TRANSACTION_PAYMENT_EXCEEDS_OUTSTANDING',
+          messageParams: { amount: moneyText(input.amount, card.currency), outstanding: moneyText(outstanding, card.currency) },
+        });
       }
       // Credit only moves forward: paid on a later statement it would leave an older one owing.
       if (target && oldestOwing && oldestOwing.closingDate < target.closingDate) {
-        throw new BadRequestException(
-          { messageCode: 'TRANSACTION_PAYMENT_PREVIOUS_BILL_OUTSTANDING' },
-        );
+        throw new BadRequestException({ messageCode: 'TRANSACTION_PAYMENT_PREVIOUS_BILL_OUTSTANDING' });
       }
     }
     // Nothing owed at all: an advance, placed where its credit reaches what follows.
@@ -805,13 +787,7 @@ export class TransactionsService {
    * same amount, within the window the import uses. Read-only; a payment shows them
    * and never books over them by itself.
    */
-  async bankExpensesFor(
-    tx: Prisma.TransactionClient,
-    householdId: string,
-    fromAccountId: string,
-    amount: string,
-    date: Date,
-  ) {
+  async bankExpensesFor(tx: Prisma.TransactionClient, householdId: string, fromAccountId: string, amount: string, date: Date) {
     return tx.posting.findMany({
       where: {
         accountId: fromAccountId,
@@ -884,9 +860,7 @@ export class TransactionsService {
     // Every installment is at least one minor unit of the currency.
     const smallest = new Prisma.Decimal(10).pow(-minorUnits(input.currency)).times(input.installmentCount);
     if (new Prisma.Decimal(financedTotal.toString()).lessThan(smallest)) {
-      throw new BadRequestException(
-        { messageCode: 'TRANSACTION_INSTALMENTS_TOO_MANY', messageParams: { count: input.installmentCount } },
-      );
+      throw new BadRequestException({ messageCode: 'TRANSACTION_INSTALMENTS_TOO_MANY', messageParams: { count: input.installmentCount } });
     }
     // The adjustment moves the first statement around the purchase, not before its month.
     const purchaseMonth = input.purchaseDate.toISOString().slice(0, 7);
@@ -901,9 +875,10 @@ export class TransactionsService {
       });
       if (!card) throw new NotFoundException({ messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
       if (card.currency.toUpperCase() !== input.currency.toUpperCase()) {
-        throw new BadRequestException(
-          { messageCode: 'TRANSACTION_PURCHASE_CURRENCY_NOT_CARD_CURRENCY', messageParams: { currency: input.currency.toUpperCase(), cardCurrency: card.currency } },
-        );
+        throw new BadRequestException({
+          messageCode: 'TRANSACTION_PURCHASE_CURRENCY_NOT_CARD_CURRENCY',
+          messageParams: { currency: input.currency.toUpperCase(), cardCurrency: card.currency },
+        });
       }
       await this.assertCategoryType(tx, householdId, input.categoryId, 'EXPENSE');
 
@@ -914,21 +889,13 @@ export class TransactionsService {
 
       // A 1.ª parcela entra na fatura do ciclo da compra (ou na indicada
       // explicitamente); as seguintes, uma fatura por mês.
-      const cycles = installmentCycles(
-        input.purchaseDate,
-        input.installmentCount,
-        card.closingDay,
-        card.dueDay,
-        input.firstStatementMonth,
-      );
+      const cycles = installmentCycles(input.purchaseDate, input.installmentCount, card.closingDay, card.dueDay, input.firstStatementMonth);
       const firstDue = cycles[0]!.dueDate;
 
       const planId = newId();
       // Card first, then merchant, like a single card purchase: the other order deadlocks.
       await this.cards.lockCard(input.cardId, tx);
-      const merchantId = input.merchantName
-        ? await this.upsertMerchant(tx, householdId, input.merchantName)
-        : undefined;
+      const merchantId = input.merchantName ? await this.upsertMerchant(tx, householdId, input.merchantName) : undefined;
 
       await tx.installmentPlan.create({
         data: {
@@ -1084,18 +1051,14 @@ export class TransactionsService {
           }
         : {}),
       ...(filters.kind ? { kind: filters.kind as Prisma.EnumTransactionKindFilter } : {}),
-      ...(filters.search
-        ? { description: { contains: filters.search, mode: 'insensitive' } }
-        : {}),
+      ...(filters.search ? { description: { contains: filters.search, mode: 'insensitive' } } : {}),
       ...(filters.accountId || filters.categoryId || filters.holderPersonId
         ? {
             postings: {
               some: {
                 ...(filters.accountId ? { accountId: filters.accountId } : {}),
                 // Person filter is a view filter only: the account owner (never access control).
-                ...(filters.holderPersonId
-                  ? { account: { holderPersonId: filters.holderPersonId } }
-                  : {}),
+                ...(filters.holderPersonId ? { account: { holderPersonId: filters.holderPersonId } } : {}),
                 ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
               },
             },
@@ -1173,9 +1136,7 @@ export class TransactionsService {
     const legs = t.kind === 'TRANSFER' ? transferLegs(t.postings) : undefined;
     const categoryPosting = legs ? undefined : t.postings.find((p) => p.category);
     // Capital lines first, so each account is listed with what it sent or received.
-    const accountPostings = [legs?.sent, legs?.received, ...t.postings].filter(
-      (p): p is NonNullable<typeof p> => !!p?.account,
-    );
+    const accountPostings = [legs?.sent, legs?.received, ...t.postings].filter((p): p is NonNullable<typeof p> => !!p?.account);
 
     // O valor apresentado é o da linha de categoria quando existe; numa
     // transferência é o enviado, e nos restantes casos a linha de saída.
@@ -1197,11 +1158,11 @@ export class TransactionsService {
       accounts: accountPostings
         .filter((p, i, all) => all.findIndex((q) => q.account!.id === p.account!.id) === i)
         .map((p) => ({
-        id: p.account!.id,
-        name: p.account!.name,
-        kind: p.account!.kind,
-        amount: toMoneyString(p.amount.toString()),
-      })),
+          id: p.account!.id,
+          name: p.account!.name,
+          kind: p.account!.kind,
+          amount: toMoneyString(p.amount.toString()),
+        })),
       amount: toMoneyString(signedAmount.abs().toString()),
       currency: shown?.currency ?? accountPostings[0]?.currency ?? 'EUR',
       /** A cross-currency transfer: what the destination account received, in its own currency. */
@@ -1338,9 +1299,10 @@ export class TransactionsService {
     });
     if (!account) throw new NotFoundException({ messageCode: 'TRANSACTION_ACCOUNT_NOT_FOUND' });
     if (account.currency.toUpperCase() !== currency.toUpperCase()) {
-      throw new BadRequestException(
-        { messageCode: 'TRANSACTION_MOVEMENT_CURRENCY_NOT_ACCOUNT_CURRENCY', messageParams: { currency: currency.toUpperCase(), accountCurrency: account.currency } },
-      );
+      throw new BadRequestException({
+        messageCode: 'TRANSACTION_MOVEMENT_CURRENCY_NOT_ACCOUNT_CURRENCY',
+        messageParams: { currency: currency.toUpperCase(), accountCurrency: account.currency },
+      });
     }
   }
 
@@ -1365,11 +1327,7 @@ export class TransactionsService {
     }
   }
 
-  private async upsertMerchant(
-    tx: Prisma.TransactionClient,
-    householdId: string,
-    name: string,
-  ): Promise<string> {
+  private async upsertMerchant(tx: Prisma.TransactionClient, householdId: string, name: string): Promise<string> {
     const normalized = name.trim().toLowerCase().replace(/\s+/g, ' ');
     // ON CONFLICT DO NOTHING, then read: a concurrent writer of the same new name
     // makes this one wait and reuse its row instead of failing on the unique index.
@@ -1616,7 +1574,10 @@ export class TransactionsService {
 
     // Validate that the shape matches, or reject the conflicting request
     const lines = (list: Array<[string, string]>) =>
-      list.map(([account, amount]) => `${account}:${toMoneyString(amount)}`).sort().join('|');
+      list
+        .map(([account, amount]) => `${account}:${toMoneyString(amount)}`)
+        .sort()
+        .join('|');
 
     const actualAccountLines = found.postings
       .filter((p) => p.accountId)
@@ -1624,9 +1585,7 @@ export class TransactionsService {
 
     // A row without an original currency has no original amount, whether the column is null or absent.
     const stored =
-      found.originalCurrency && found.originalAmount
-        ? { amount: found.originalAmount.toString(), currency: found.originalCurrency }
-        : null;
+      found.originalCurrency && found.originalAmount ? { amount: found.originalAmount.toString(), currency: found.originalCurrency } : null;
     const originalSame =
       expectedOriginal === null
         ? stored === null
@@ -1643,9 +1602,7 @@ export class TransactionsService {
       originalSame;
 
     if (!same) {
-      throw new ConflictException(
-        { messageCode: 'TRANSACTION_MOVEMENT_FORM_ALREADY_RECORDED' },
-      );
+      throw new ConflictException({ messageCode: 'TRANSACTION_MOVEMENT_FORM_ALREADY_RECORDED' });
     }
 
     // Return the existing transaction data

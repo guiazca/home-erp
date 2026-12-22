@@ -36,20 +36,57 @@ async function world(label: string) {
     const id = newId();
     await prisma.contract.create({ data: { id, householdId: h, providerId, name, contractedAmount: amount, currency: 'EUR', startDate } });
     await prisma.contractPriceVersion.create({
-      data: { id: newId(), householdId: h, contractId: id, effectiveFrom: startDate, priceType: 'FIXED', contractedAmount: amount, toleranceAmount: '0' },
+      data: {
+        id: newId(),
+        householdId: h,
+        contractId: id,
+        effectiveFrom: startDate,
+        priceType: 'FIXED',
+        contractedAmount: amount,
+        toleranceAmount: '0',
+      },
     });
     return id;
   };
   const bill = async (periodEnd: Date, total: string, contractId?: string) => {
     const id = newId();
     await prisma.bill.create({
-      data: { id, householdId: h, providerId, contractId, periodStart: shift(periodEnd, -29), periodEnd, issueDate: periodEnd, dueDate: periodEnd, totalAmount: total, currency: 'EUR' },
+      data: {
+        id,
+        householdId: h,
+        providerId,
+        contractId,
+        periodStart: shift(periodEnd, -29),
+        periodEnd,
+        issueDate: periodEnd,
+        dueDate: periodEnd,
+        totalAmount: total,
+        currency: 'EUR',
+      },
     });
     return id;
   };
   const debit = async (date: Date, amount: string) => {
-    const bank = (await accounts.create(h, { name: `Banco ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000', openingBalanceDate: day('2023-01-01') })).id;
-    return (await transactions.createExpense(h, { accountId: bank, categoryId: H.expenseCategoryId, amount, currency: 'EUR', date, description: 'Débito' })).id;
+    const bank = (
+      await accounts.create(h, {
+        name: `Banco ${newId().slice(-6)}`,
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency: 'EUR',
+        openingBalance: '1000',
+        openingBalanceDate: day('2023-01-01'),
+      })
+    ).id;
+    return (
+      await transactions.createExpense(h, {
+        accountId: bank,
+        categoryId: H.expenseCategoryId,
+        amount,
+        currency: 'EUR',
+        date,
+        description: 'Débito',
+      })
+    ).id;
   };
   return { h, providerId, contract, bill, debit };
 }
@@ -58,7 +95,8 @@ describe('bill history (FIN-004)', () => {
   it('returns the 36 newest bills, oldest first, so the 37th is shown', async () => {
     const w = await world('FIN-004');
     const ids: string[] = [];
-    for (let m = 0; m < 37; m++) ids.push(await w.bill(day(`${2023 + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-28`), '10.00'));
+    for (let m = 0; m < 37; m++)
+      ids.push(await w.bill(day(`${2023 + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-28`), '10.00'));
     const history = await bills.history(w.h, w.providerId);
     expect(history).toHaveLength(36);
     expect(history.at(-1)!.id).toBe(ids[36]);
@@ -112,7 +150,11 @@ describe('retroactive price and open alerts (DOM-015)', () => {
     await audit.auditBill(w.h, old, true);
     expect([await openFor(w.h, recent), await openFor(w.h, old)]).toEqual([1, 1]);
 
-    await contracts.update(w.h, contractId, { contractedAmount: '45.00', priceEffectiveFrom: formatIso(shift(today, -600)), confirmPastPrice: true });
+    await contracts.update(w.h, contractId, {
+      contractedAmount: '45.00',
+      priceEffectiveFrom: formatIso(shift(today, -600)),
+      confirmPastPrice: true,
+    });
 
     expect([await openFor(w.h, recent), await openFor(w.h, old)]).toEqual([0, 0]);
   });
@@ -124,7 +166,11 @@ describe('retroactive price and open alerts (DOM-015)', () => {
     const debit = await w.debit(shift(today, -30), '45.00');
     await audit.auditDebit(w.h, contractId, debit, true);
     expect(await openFor(w.h, debit)).toBe(1);
-    await contracts.update(w.h, contractId, { contractedAmount: '45.00', priceEffectiveFrom: formatIso(shift(today, -600)), confirmPastPrice: true });
+    await contracts.update(w.h, contractId, {
+      contractedAmount: '45.00',
+      priceEffectiveFrom: formatIso(shift(today, -600)),
+      confirmPastPrice: true,
+    });
     expect(await openFor(w.h, debit)).toBe(0);
   });
 
@@ -145,9 +191,11 @@ describe('retroactive price and open alerts (DOM-015)', () => {
     const service = new ContractsService(prisma);
     const inner = (service as unknown as { audit: ContractAuditService }).audit;
     const real = inner.auditBill.bind(inner);
-    const forced = vi.spyOn(inner, 'auditBill').mockImplementation((h, billId, record) =>
-      billId === ids[1] ? Promise.reject(Object.assign(new Error('Fornecedor 45.00'), { code: 'P2028' })) : real(h, billId, record),
-    );
+    const forced = vi
+      .spyOn(inner, 'auditBill')
+      .mockImplementation((h, billId, record) =>
+        billId === ids[1] ? Promise.reject(Object.assign(new Error('Fornecedor 45.00'), { code: 'P2028' })) : real(h, billId, record),
+      );
     try {
       await expect(service.update(w.h, contractId, change)).resolves.toBeUndefined();
       expect(await open()).toEqual([0, 1, 0, 0]);
@@ -173,7 +221,11 @@ describe('retroactive price and open alerts (DOM-015)', () => {
     const contractB = await b.contract('Fibra', '40.00', shift(today, -900));
     const billB = await b.bill(shift(today, -60), '45.00', contractB);
     await audit.auditBill(b.h, billB, true);
-    await contracts.update(a.h, contractA, { contractedAmount: '45.00', priceEffectiveFrom: formatIso(shift(today, -600)), confirmPastPrice: true });
+    await contracts.update(a.h, contractA, {
+      contractedAmount: '45.00',
+      priceEffectiveFrom: formatIso(shift(today, -600)),
+      confirmPastPrice: true,
+    });
     expect(await openFor(b.h, billB)).toBe(1);
   });
 

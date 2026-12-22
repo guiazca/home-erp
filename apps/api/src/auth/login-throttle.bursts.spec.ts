@@ -22,7 +22,8 @@ async function service(): Promise<AuthServiceType> {
   const { AuthService } = await import('./auth.service');
   const prisma = {
     user: {
-      findUnique: () => Promise.resolve({ id: 'u', isActive: true, passwordHash, hashVersion: 1, memberships: [{ householdId: 'h', role: 'OWNER' }] }),
+      findUnique: () =>
+        Promise.resolve({ id: 'u', isActive: true, passwordHash, hashVersion: 1, memberships: [{ householdId: 'h', role: 'OWNER' }] }),
       update: () => Promise.resolve({}),
     },
     session: { create: () => Promise.resolve({}) },
@@ -32,7 +33,11 @@ async function service(): Promise<AuthServiceType> {
   return new AuthService(prisma as never, {} as never, {} as never, new CredentialThrottle());
 }
 
-const statusOf = (p: Promise<unknown>) => p.then(() => 200, (e: { getStatus?: () => number }) => e.getStatus?.() ?? 0);
+const statusOf = (p: Promise<unknown>) =>
+  p.then(
+    () => 200,
+    (e: { getStatus?: () => number }) => e.getStatus?.() ?? 0,
+  );
 const burst = async (n: number, run: () => Promise<unknown>) => {
   const results = await Promise.all(Array.from({ length: n }, () => statusOf(run())));
   return { evaluated: results.filter((s) => s !== 429).length, refused: results.filter((s) => s === 429).length };
@@ -41,7 +46,10 @@ const burst = async (n: number, run: () => Promise<unknown>) => {
 describe('parallel attempts', () => {
   it('login: at most eight of sixty simultaneous guesses are evaluated', async () => {
     const auth = await service();
-    expect(await burst(60, () => auth.login('alvo@exemplo.invalid', 'fake-wrong-password', { ipAddress: '10.0.0.1' }))).toEqual({ evaluated: 8, refused: 52 });
+    expect(await burst(60, () => auth.login('alvo@exemplo.invalid', 'fake-wrong-password', { ipAddress: '10.0.0.1' }))).toEqual({
+      evaluated: 8,
+      refused: 52,
+    });
     // And the correct password stays locked out until the window passes.
     expect(await statusOf(auth.login('alvo@exemplo.invalid', PASSWORD, { ipAddress: '10.0.0.1' }))).toBe(429);
   });
@@ -49,14 +57,17 @@ describe('parallel attempts', () => {
   it('login: a correct password clears the count, so normal use is never locked out', async () => {
     const auth = await service();
     for (let round = 0; round < 3; round++) {
-      for (let i = 0; i < 7; i++) expect(await statusOf(auth.login('dono@exemplo.invalid', 'fake-wrong-password', { ipAddress: '10.0.0.2' }))).toBe(401);
+      for (let i = 0; i < 7; i++)
+        expect(await statusOf(auth.login('dono@exemplo.invalid', 'fake-wrong-password', { ipAddress: '10.0.0.2' }))).toBe(401);
       expect(await statusOf(auth.login('dono@exemplo.invalid', PASSWORD, { ipAddress: '10.0.0.2' }))).toBe(200);
     }
   });
 
   it('password confirmation for destructive actions has the same limit', async () => {
     const auth = await service();
-    const results = await Promise.all(Array.from({ length: 60 }, () => statusOf(auth.confirmPassword('u', 'fake-wrong-password', '10.0.0.3'))));
+    const results = await Promise.all(
+      Array.from({ length: 60 }, () => statusOf(auth.confirmPassword('u', 'fake-wrong-password', '10.0.0.3'))),
+    );
     expect(results.filter((s) => s === 200)).toHaveLength(8);
     expect(results.filter((s) => s === 429)).toHaveLength(52);
   });

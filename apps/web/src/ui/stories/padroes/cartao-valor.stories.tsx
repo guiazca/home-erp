@@ -10,15 +10,16 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Um número com rótulo e, opcionalmente, uma indicação. O tom positivo ou negativo colore o valor.\n\n**Quando usar.** Um indicador isolado: saldo, total, contagem.\n\n**Quando não usar.** Muitos números em linhas: use `DataTable`.\n\n**Exemplo.**\n\n```tsx\n<StatCard label=\"Saldo\" value=\"1 234,56 €\" tone=\"negative\" />\n```",
+        component:
+          'Um número com rótulo e, opcionalmente, uma indicação. O tom positivo ou negativo colore o valor.\n\n**Quando usar.** Um indicador isolado: saldo, total, contagem.\n\n**Quando não usar.** Muitos números em linhas: use `DataTable`.\n\n**Exemplo.**\n\n```tsx\n<StatCard label="Saldo" value="1 234,56 €" tone="negative" />\n```',
       },
     },
   },
   argTypes: {
-    label: { description: "Rótulo do indicador." },
-    value: { description: "Valor já formatado." },
-    hint: { description: "Nota curta por baixo do valor." },
-    tone: { description: "`positive` ou `negative`: colore o valor." },
+    label: { description: 'Rótulo do indicador.' },
+    value: { description: 'Valor já formatado.' },
+    hint: { description: 'Nota curta por baixo do valor.' },
+    tone: { description: '`positive` ou `negative`: colore o valor.' },
   },
 } satisfies Meta<typeof StatCard>;
 

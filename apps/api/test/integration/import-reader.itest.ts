@@ -102,7 +102,12 @@ describe('strict statement reader (PostgreSQL)', () => {
       await expect(upload(acc.id, `date;description;amount\n01/10/2026;${bad};-1,00`)).rejects.toMatchObject({ status: 400 });
     }
     await expect(
-      imports.createBatch(H.householdId, { accountId: acc.id, filename: 'a\u0000.csv', content: 'date;description;amount\n01/10/2026;A;-1,00', mapping: MAPPING }),
+      imports.createBatch(H.householdId, {
+        accountId: acc.id,
+        filename: 'a\u0000.csv',
+        content: 'date;description;amount\n01/10/2026;A;-1,00',
+        mapping: MAPPING,
+      }),
     ).rejects.toMatchObject({ status: 400 });
     expect(await stored()).toEqual(before);
   });
@@ -121,16 +126,29 @@ describe('strict statement reader (PostgreSQL)', () => {
   it('never books a statement or a line of another currency at 1:1', async () => {
     const acc = await account('BRL');
     const before = await stored();
-    const millennium = 'Moeda:;EUR\n\nData lançamento;Data valor;Descrição;Montante;Tipo;Saldo\n02-10-2026;02-10-2026;COMPRA EXEMPLO;-3.29;Débito;996.71';
-    await expect(await refusalOf(
-      upload(acc.id, millennium, { date: 'Data lançamento', description: 'Descrição', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: '.' }),
-    )).toMatch(/moedas diferentes nunca se somam/);
+    const millennium =
+      'Moeda:;EUR\n\nData lançamento;Data valor;Descrição;Montante;Tipo;Saldo\n02-10-2026;02-10-2026;COMPRA EXEMPLO;-3.29;Débito;996.71';
+    await expect(
+      await refusalOf(
+        upload(acc.id, millennium, {
+          date: 'Data lançamento',
+          description: 'Descrição',
+          amount: 'Montante',
+          dateFormat: 'DMY',
+          decimalSeparator: '.',
+        }),
+      ),
+    ).toMatch(/moedas diferentes nunca se somam/);
     expect(await stored()).toEqual(before);
 
-    const batch = await upload(acc.id, 'date;description;amount;cur\n01/10/2026;A;-1,00;EUR\n01/10/2026;B;€ -2,00;\n01/10/2026;C;R$ -3,00;BRL', {
-      ...MAPPING,
-      currency: 'cur',
-    });
+    const batch = await upload(
+      acc.id,
+      'date;description;amount;cur\n01/10/2026;A;-1,00;EUR\n01/10/2026;B;€ -2,00;\n01/10/2026;C;R$ -3,00;BRL',
+      {
+        ...MAPPING,
+        currency: 'cur',
+      },
+    );
     const result = await confirmAll(batch);
     // The EUR line is refused again at confirmation, with the reason; so is the line the reader refused.
     expect(result.errors.map((e) => e.message)).toEqual([
@@ -149,12 +167,21 @@ describe('strict statement reader (PostgreSQL)', () => {
     const before = await stored();
 
     // Millennium format statement WITHOUT "Moeda:" metadata - structure alone identifies it as Millennium
-    const millenniumNoMoeda = 'Data lançamento;Data valor;Descrição;Montante;Tipo;Saldo\n02-10-2026;02-10-2026;COMPRA EXEMPLO;-3.29;Débito;996.71';
+    const millenniumNoMoeda =
+      'Data lançamento;Data valor;Descrição;Montante;Tipo;Saldo\n02-10-2026;02-10-2026;COMPRA EXEMPLO;-3.29;Débito;996.71';
 
     // FIX: This should throw an error because Millennium statements without currency metadata are ambiguous
-    await expect(await refusalOf(
-      upload(acc.id, millenniumNoMoeda, { date: 'Data lançamento', description: 'Descrição', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: '.' }),
-    )).toMatch(/moeda/);
+    await expect(
+      await refusalOf(
+        upload(acc.id, millenniumNoMoeda, {
+          date: 'Data lançamento',
+          description: 'Descrição',
+          amount: 'Montante',
+          dateFormat: 'DMY',
+          decimalSeparator: '.',
+        }),
+      ),
+    ).toMatch(/moeda/);
 
     expect(await stored()).toEqual(before);
   });

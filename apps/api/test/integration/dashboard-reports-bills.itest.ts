@@ -39,7 +39,14 @@ describe('dashboard month flows', () => {
     const base = { date: day('2026-11-10'), categoryId: H.expenseCategoryId };
     await transactions.createExpense(H.householdId, { ...base, accountId: eur.id, amount: '40.00', currency: 'EUR', description: 'EUR' });
     await transactions.createExpense(H.householdId, { ...base, accountId: brl.id, amount: '300.00', currency: 'BRL', description: 'BRL' });
-    await transactions.createIncome(H.householdId, { accountId: brl.id, categoryId: H.incomeCategoryId, amount: '1000.00', currency: 'BRL', date: day('2026-11-11'), description: 'Receita BRL' });
+    await transactions.createIncome(H.householdId, {
+      accountId: brl.id,
+      categoryId: H.incomeCategoryId,
+      amount: '1000.00',
+      currency: 'BRL',
+      date: day('2026-11-11'),
+      description: 'Receita BRL',
+    });
 
     const { month } = await dashboard.summary(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'));
 
@@ -81,7 +88,14 @@ describe('balances report', () => {
     const eur = await account(H.householdId, 'EUR', '1000');
     const idle = await account(H.householdId, 'EUR', '250');
     const brl = await account(H.householdId, 'BRL', '500');
-    await transactions.createExpense(H.householdId, { accountId: eur.id, categoryId: H.expenseCategoryId, amount: '100.00', currency: 'EUR', date: day('2026-11-10'), description: 'x' });
+    await transactions.createExpense(H.householdId, {
+      accountId: eur.id,
+      categoryId: H.expenseCategoryId,
+      amount: '100.00',
+      currency: 'EUR',
+      date: day('2026-11-10'),
+      description: 'x',
+    });
 
     const report = await reports.balances(H.householdId, day('2026-11-15'), { role: 'OWNER', personId: null });
     const listed = await accounts.listWithBalances(H.householdId, { role: 'OWNER', personId: null });
@@ -97,7 +111,14 @@ describe('balances report', () => {
 
   it('leaves out an account opened after the reported month that has no movements until then', async () => {
     const H = await makeHousehold(prisma, 'REP-LATER');
-    await accounts.create(H.householdId, { name: 'Nova', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '999', openingBalanceDate: day('2026-11-01') });
+    await accounts.create(H.householdId, {
+      name: 'Nova',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      openingBalance: '999',
+      openingBalanceDate: day('2026-11-01'),
+    });
 
     const report = await reports.balances(H.householdId, day('2026-09-15'), { role: 'OWNER', personId: null });
 
@@ -126,10 +147,17 @@ describe('service bills', () => {
   }
   const contractFor = async (householdId: string, providerId: string) => {
     const id = newId();
-    await prisma.contract.create({ data: { id, householdId, providerId, name: 'Contrato', currency: 'EUR', startDate: day('2026-01-01') } });
+    await prisma.contract.create({
+      data: { id, householdId, providerId, name: 'Contrato', currency: 'EUR', startDate: day('2026-01-01') },
+    });
     return id;
   };
-  const bill = (h: { householdId: string; providerId: string }, month: string, total: string, extra: { currency?: string; contractId?: string } = {}) =>
+  const bill = (
+    h: { householdId: string; providerId: string },
+    month: string,
+    total: string,
+    extra: { currency?: string; contractId?: string } = {},
+  ) =>
     bills.create(h.householdId, {
       providerId: h.providerId,
       periodStart: day(`2026-${month}-01`),
@@ -171,8 +199,12 @@ describe('service bills', () => {
     const otherProvider = newId();
     await prisma.provider.create({ data: { id: otherProvider, householdId: H.householdId, name: 'Água' } });
 
-    await expect(bill(H, '10', '10', { contractId: await contractFor(H.householdId, otherProvider) })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(bill(H, '10', '10', { currency: 'BRL', contractId: await contractFor(H.householdId, H.providerId) })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(bill(H, '10', '10', { contractId: await contractFor(H.householdId, otherProvider) })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await expect(
+      bill(H, '10', '10', { currency: 'BRL', contractId: await contractFor(H.householdId, H.providerId) }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('never compares bills in different currencies', async () => {

@@ -47,9 +47,7 @@ const BASE = '/api/v1';
 
 /** Title of a failed answer by status; `HTTP <status>` when the status has none. */
 function statusTitle(status: number): string {
-  return i18next.exists(`api.status.${status}`, { ns: 'labels' })
-    ? i18next.t(`api.status.${status}`, { ns: 'labels' })
-    : `HTTP ${status}`;
+  return i18next.exists(`api.status.${status}`, { ns: 'labels' }) ? i18next.t(`api.status.${status}`, { ns: 'labels' }) : `HTTP ${status}`;
 }
 
 /**
@@ -161,16 +159,7 @@ export interface Preferences {
 }
 
 // Investimentos (incremento 1: só cadastro; sem valores nem posições).
-export type InvestmentAssetClass =
-  | 'TESOURO_DIRETO'
-  | 'CDB'
-  | 'LCI'
-  | 'LCA'
-  | 'ACAO'
-  | 'FII'
-  | 'ETF'
-  | 'FUNDO'
-  | 'OUTRO';
+export type InvestmentAssetClass = 'TESOURO_DIRETO' | 'CDB' | 'LCI' | 'LCA' | 'ACAO' | 'FII' | 'ETF' | 'FUNDO' | 'OUTRO';
 
 export interface InvestmentPortfolio {
   id: string;
@@ -897,8 +886,24 @@ export interface BillVariance {
   unexplained: string | null;
   narrative: string;
   limitations: string[];
-  current: { id: string; periodStart: string; periodEnd: string; totalAmount: string; currency: string; consumption: string | null; consumptionUnit: string | null } | null;
-  previous: { id: string; periodStart: string; periodEnd: string; totalAmount: string; currency: string; consumption: string | null; consumptionUnit: string | null } | null;
+  current: {
+    id: string;
+    periodStart: string;
+    periodEnd: string;
+    totalAmount: string;
+    currency: string;
+    consumption: string | null;
+    consumptionUnit: string | null;
+  } | null;
+  previous: {
+    id: string;
+    periodStart: string;
+    periodEnd: string;
+    totalAmount: string;
+    currency: string;
+    consumption: string | null;
+    consumptionUnit: string | null;
+  } | null;
 }
 
 export interface InstanceInfo {

@@ -29,13 +29,7 @@ function build(currency: string) {
     importBatch: { findFirst: vi.fn(() => Promise.resolve(null)), update: vi.fn() },
     $transaction: vi.fn((fn: (t: typeof tx) => Promise<void>) => fn(tx)),
   };
-  const service = new ImportsService(
-    prisma as never,
-    {} as never,
-    { put: vi.fn(), delete: vi.fn() } as never,
-    {} as never,
-    {} as never,
-  );
+  const service = new ImportsService(prisma as never, {} as never, { put: vi.fn(), delete: vi.fn() } as never, {} as never, {} as never);
   vi.spyOn(service as unknown as { buildPreview: (...args: unknown[]) => Promise<unknown> }, 'buildPreview').mockResolvedValue([]);
   return { service, created };
 }

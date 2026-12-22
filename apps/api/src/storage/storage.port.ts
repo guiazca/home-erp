@@ -2,7 +2,7 @@
  * Storage port (ADR-0010). The domain never touches file paths directly;
  * blobs live behind this interface so the adapter can be replaced.
  */
-export const STORAGE_PORT = Symbol("STORAGE_PORT");
+export const STORAGE_PORT = Symbol('STORAGE_PORT');
 
 export interface StoredBlobInfo {
   key: string;

@@ -63,9 +63,13 @@ export class DocumentInboxController {
   @ApiSubmitInboxAllowed()
   submitQr(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: SubmitQrDto) {
     if (typeof dto.raw !== 'string') throw new BadRequestException({ messageCode: 'DOCUMENT_QR_TEXT_REQUIRED' });
-    return this.inbox.submitQr(householdId, {
-      userId: auth.userId,
-      actor: auth.apiReadOnly ? 'AI' : 'HUMAN',
-    }, dto.raw);
+    return this.inbox.submitQr(
+      householdId,
+      {
+        userId: auth.userId,
+        actor: auth.apiReadOnly ? 'AI' : 'HUMAN',
+      },
+      dto.raw,
+    );
   }
 }

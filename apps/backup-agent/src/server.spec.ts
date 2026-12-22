@@ -39,10 +39,12 @@ function start(jobs: JobManager): Promise<void> {
     lastScheduledSlot: null,
   });
   server = createServer(cfg, store, jobs);
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => {
-    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    resolve();
-  }));
+  return new Promise((resolve) =>
+    server.listen(0, '127.0.0.1', () => {
+      base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      resolve();
+    }),
+  );
 }
 
 afterEach(async () => {

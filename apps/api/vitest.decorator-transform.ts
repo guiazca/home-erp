@@ -1,8 +1,8 @@
-import { createRequire } from "node:module";
-import type { Plugin } from "vite";
+import { createRequire } from 'node:module';
+import type { Plugin } from 'vite';
 
 const require = createRequire(import.meta.url);
-const ts = require("typescript") as typeof import("typescript");
+const ts = require('typescript') as typeof import('typescript');
 
 /**
  * O esbuild (usado pelo Vitest) não emite `emitDecoratorMetadata`, e sem ele o Nest
@@ -14,12 +14,12 @@ const ts = require("typescript") as typeof import("typescript");
  */
 export function decoratorMetadata(): Plugin {
   return {
-    name: "api-decorator-metadata",
-    enforce: "pre",
+    name: 'api-decorator-metadata',
+    enforce: 'pre',
     transform(code, id) {
-      const file = id.split("?")[0];
-      if (!/\.ts$/.test(file) || file.includes("/node_modules/")) return null;
-      if (!file.includes("/src/") && !file.includes("/test/")) return null;
+      const file = id.split('?')[0];
+      if (!/\.ts$/.test(file) || file.includes('/node_modules/')) return null;
+      if (!file.includes('/src/') && !file.includes('/test/')) return null;
       const out = ts.transpileModule(code, {
         fileName: file,
         compilerOptions: {
@@ -34,9 +34,7 @@ export function decoratorMetadata(): Plugin {
       });
       // O mapa do tsc aponta `sources` para o nome do ficheiro de saída: a cobertura
       // precisa do ficheiro de origem, com o seu conteúdo.
-      const map = out.sourceMapText
-        ? (JSON.parse(out.sourceMapText) as Record<string, unknown>)
-        : null;
+      const map = out.sourceMapText ? (JSON.parse(out.sourceMapText) as Record<string, unknown>) : null;
       if (map) {
         map.sources = [file];
         map.sourcesContent = [code];

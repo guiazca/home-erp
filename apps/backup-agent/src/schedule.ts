@@ -1,4 +1,4 @@
-import { InvalidRequestError } from "./errors";
+import { InvalidRequestError } from './errors';
 
 export interface Schedule {
   kind: 'off' | 'daily' | 'weekly';

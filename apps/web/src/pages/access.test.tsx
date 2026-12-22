@@ -12,8 +12,21 @@ afterEach(() => {
   window.location.hash = '';
 });
 
-const member = (over: Partial<Member>): Member => ({ membershipId: 'm2', displayName: 'Par Ficticio', email: 'par@exemplo.local', role: 'MEMBER', readOnly: false, revokedAt: null, isMe: false, ...over });
-const list = [member({ membershipId: 'm1', displayName: 'Eu Ficticio', role: 'OWNER', isMe: true }), member({}), member({ membershipId: 'm3', displayName: 'Antiga', revokedAt: '2026-11-01T00:00:00Z' })];
+const member = (over: Partial<Member>): Member => ({
+  membershipId: 'm2',
+  displayName: 'Par Ficticio',
+  email: 'par@exemplo.local',
+  role: 'MEMBER',
+  readOnly: false,
+  revokedAt: null,
+  isMe: false,
+  ...over,
+});
+const list = [
+  member({ membershipId: 'm1', displayName: 'Eu Ficticio', role: 'OWNER', isMe: true }),
+  member({}),
+  member({ membershipId: 'm3', displayName: 'Antiga', revokedAt: '2026-11-01T00:00:00Z' }),
+];
 
 describe('AccessSection', () => {
   it('offers nothing to change on oneself, and only restore for withdrawn access', async () => {
@@ -41,7 +54,10 @@ describe('AccessSection', () => {
 
   it('creates a recovery link only after confirmation, and keeps the token in the fragment', async () => {
     const token = 't'.repeat(43);
-    const calls = mockApi({ 'GET /members': { body: list }, 'POST /members/m2/password-reset': { status: 201, body: { token, expiresAt: '2026-11-26T18:00:00Z' } } });
+    const calls = mockApi({
+      'GET /members': { body: list },
+      'POST /members/m2/password-reset': { status: 201, body: { token, expiresAt: '2026-11-26T18:00:00Z' } },
+    });
     renderWithClient(<AccessSection writable />);
     fireEvent.click(await screen.findByRole('button', { name: 'Recuperar a palavra-passe de Par Ficticio' }));
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
@@ -52,7 +68,8 @@ describe('AccessSection', () => {
 });
 
 describe('passwords', () => {
-  const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label, { selector: 'input' }), { target: { value } });
+  const fill = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label, { selector: 'input' }), { target: { value } });
 
   it('sends nothing while the two new passwords differ', async () => {
     const calls = mockApi({ 'POST /auth/password': { body: { otherSessionsEnded: 2 } } });

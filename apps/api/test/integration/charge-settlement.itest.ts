@@ -29,16 +29,41 @@ async function world(label: string) {
   const H = await makeHousehold(prisma, label);
   const h = H.householdId;
   const account = async (name: string) =>
-    (await accounts.create(h, { name: `${name} ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '5000', openingBalanceDate: day('2026-01-01') })).id;
+    (
+      await accounts.create(h, {
+        name: `${name} ${newId().slice(-6)}`,
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency: 'EUR',
+        openingBalance: '5000',
+        openingBalanceDate: day('2026-01-01'),
+      })
+    ).id;
   const bank = await account('Banco');
   const savings = await account('Poupança');
   const rule = async (name: string) => {
-    const r = await recurring.create(h, { name: `${name} ${newId().slice(-6)}`, accountId: bank, categoryId: H.expenseCategoryId, expectedAmount: '800', currency: 'EUR', frequency: 'MONTHLY', dayOfMonth: 5, startDate: day('2026-01-01') });
+    const r = await recurring.create(h, {
+      name: `${name} ${newId().slice(-6)}`,
+      accountId: bank,
+      categoryId: H.expenseCategoryId,
+      expectedAmount: '800',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      dayOfMonth: 5,
+      startDate: day('2026-01-01'),
+    });
     const charges = await prisma.expectedCharge.findMany({ where: { ruleId: r.id }, orderBy: { dueDate: 'asc' } });
     return { id: r.id, charges };
   };
   const spend = (amount = '950') =>
-    transactions.createExpense(h, { accountId: bank, categoryId: H.expenseCategoryId, amount, currency: 'EUR', date: day('2026-11-26'), description: 'Pagamento' });
+    transactions.createExpense(h, {
+      accountId: bank,
+      categoryId: H.expenseCategoryId,
+      amount,
+      currency: 'EUR',
+      date: day('2026-11-26'),
+      description: 'Pagamento',
+    });
   return { ...H, h, bank, savings, rule, spend };
 }
 
@@ -58,7 +83,9 @@ async function assertSettlementInvariants(householdId: string) {
 }
 
 const ledger = async (householdId: string) =>
-  (await prisma.posting.findMany({ where: { transaction: { householdId } }, orderBy: { id: 'asc' } })).map((p) => `${p.id}:${p.amount.toString()}:${p.currency}`);
+  (await prisma.posting.findMany({ where: { transaction: { householdId } }, orderBy: { id: 'asc' } })).map(
+    (p) => `${p.id}:${p.amount.toString()}:${p.currency}`,
+  );
 
 const outcomes = (results: PromiseSettledResult<unknown>[]) => results.filter((r) => r.status === 'fulfilled').length;
 
@@ -104,11 +131,15 @@ describe('CON-015: one expense settles one charge', () => {
     for (let i = 0; i < ROUNDS; i++) {
       const amount = `${100 + i}`;
       const debit = await w.spend(amount);
-      const credit = await transactions.createIncome(w.h, { accountId: w.savings, categoryId: w.incomeCategoryId, amount, currency: 'EUR', date: day('2026-11-26'), description: 'Entrada' });
-      await Promise.allSettled([
-        recurring.matchCharge(w.h, charges[i]!.id, debit.id),
-        pairing.pair(w.h, debit.id, credit.id),
-      ]);
+      const credit = await transactions.createIncome(w.h, {
+        accountId: w.savings,
+        categoryId: w.incomeCategoryId,
+        amount,
+        currency: 'EUR',
+        date: day('2026-11-26'),
+        description: 'Entrada',
+      });
+      await Promise.allSettled([recurring.matchCharge(w.h, charges[i]!.id, debit.id), pairing.pair(w.h, debit.id, credit.id)]);
       await assertSettlementInvariants(w.h);
     }
   });
@@ -132,8 +163,7 @@ describe('CON-004 / CON-003: the checks never overwrite a decision nor repeat an
   /** A moment after every generated charge is past its tolerance. */
   const lateFor = (charges: Array<{ dueDate: Date }>) => addDays(charges.at(-1)!.dueDate, 30);
 
-  const alertsOf = (chargeId: string) =>
-    prisma.reviewItem.findMany({ where: { kind: 'MISSING_CHARGE', subjectId: chargeId } });
+  const alertsOf = (chargeId: string) => prisma.reviewItem.findMany({ where: { kind: 'MISSING_CHARGE', subjectId: chargeId } });
 
   it('parallel runs raise one alert per charge', async () => {
     const w = await world('CHK-PAR');
@@ -177,7 +207,10 @@ describe('CON-004 / CON-003: the checks never overwrite a decision nor repeat an
       expect(after.find((c) => c.id === paidCharge.id)!.status, `round ${i}`).toBe('MATCHED');
       expect(after.find((c) => c.id === dismissed.id)!.status, `round ${i}`).toBe('DISMISSED');
       for (const c of [paidCharge, dismissed]) {
-        expect((await alertsOf(c.id)).filter((a) => a.status === 'OPEN'), `round ${i}`).toHaveLength(0);
+        expect(
+          (await alertsOf(c.id)).filter((a) => a.status === 'OPEN'),
+          `round ${i}`,
+        ).toHaveLength(0);
       }
       await assertSettlementInvariants(w.h);
     }

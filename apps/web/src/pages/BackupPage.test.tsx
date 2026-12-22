@@ -10,21 +10,43 @@ afterEach(() => {
 });
 
 const set = (name: string, extra: Record<string, unknown>) => ({
-  name, kind: name.includes('prerestore') ? 'prerestore' : 'scheduled-or-manual', createdAt: '2026-11-27T03:00:00Z', sizeBytes: 10,
-  complete: true, appVersion: '0.4.0', legacy: false, schemaLatest: 'x', originalsDamaged: 0, rehearsedAt: null,
-  retentionCandidate: false, lastVerify: null, ...extra,
+  name,
+  kind: name.includes('prerestore') ? 'prerestore' : 'scheduled-or-manual',
+  createdAt: '2026-11-27T03:00:00Z',
+  sizeBytes: 10,
+  complete: true,
+  appVersion: '0.4.0',
+  legacy: false,
+  schemaLatest: 'x',
+  originalsDamaged: 0,
+  rehearsedAt: null,
+  retentionCandidate: false,
+  lastVerify: null,
+  ...extra,
 });
 
 const open = (sets: unknown[], jobs: unknown[] = [], extra: Parameters<typeof mockApi>[0] = {}) => {
   const calls = mockApi({
     ...extra,
-    'GET /backup/status': { body: { config: { destinationId: 'default', schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 }, retention: { keepLast: 14 }, nextRun: null }, destinations: [{ id: 'default', ok: true }], running: null, maintenance: null, timezone: 'Europe/Lisbon', appVersion: '0.4.0' } },
+    'GET /backup/status': {
+      body: {
+        config: {
+          destinationId: 'default',
+          schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 },
+          retention: { keepLast: 14 },
+          nextRun: null,
+        },
+        destinations: [{ id: 'default', ok: true }],
+        running: null,
+        maintenance: null,
+        timezone: 'Europe/Lisbon',
+        appVersion: '0.4.0',
+      },
+    },
     'GET /backup/backups': { body: sets },
     'GET /backup/jobs': { body: jobs },
   });
-  renderWithClient(
-    <BackupPage me={ME} />,
-  );
+  renderWithClient(<BackupPage me={ME} />);
   return calls;
 };
 
@@ -53,8 +75,17 @@ describe('a safety backup of a damaged state', () => {
     const damaged = 'home-erp-prerestore-20261127T030000Z';
     const healthy = 'home-erp-20261126T030000Z';
     const job = (id: string, backupName: string) => ({
-      id, kind: 'verify', trigger: 'manual', status: 'succeeded', phase: null, startedAt: '2026-11-27T03:20:00Z',
-      finishedAt: '2026-11-27T03:20:01Z', destinationId: 'default', backupName, sizeBytes: null, error: null,
+      id,
+      kind: 'verify',
+      trigger: 'manual',
+      status: 'succeeded',
+      phase: null,
+      startedAt: '2026-11-27T03:20:00Z',
+      finishedAt: '2026-11-27T03:20:01Z',
+      destinationId: 'default',
+      backupName,
+      sizeBytes: null,
+      error: null,
     });
     open([set(damaged, { originalsDamaged: 1 }), set(healthy, {})], [job('a', damaged), job('b', healthy)]);
     await screen.findByRole('heading', { name: 'Histórico de operações' });
@@ -150,16 +181,37 @@ describe('tamanhos com decimal português (UI-020)', () => {
 describe('the backup list after a job ends (UI-033)', () => {
   it('shows the new backup once the running job has finished', async () => {
     let running = true;
-    const idle = { config: { destinationId: 'default', schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 }, retention: { keepLast: 14 }, nextRun: null }, destinations: [{ id: 'default', ok: true }], maintenance: null, timezone: 'Europe/Lisbon', appVersion: '0.4.0' };
-    const job = { id: 'j1', kind: 'backup', trigger: 'manual', status: 'running', phase: 'a copiar', startedAt: '2026-12-13T10:00:00Z', finishedAt: null, destinationId: 'default', backupName: null, sizeBytes: null, error: null };
+    const idle = {
+      config: {
+        destinationId: 'default',
+        schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 },
+        retention: { keepLast: 14 },
+        nextRun: null,
+      },
+      destinations: [{ id: 'default', ok: true }],
+      maintenance: null,
+      timezone: 'Europe/Lisbon',
+      appVersion: '0.4.0',
+    };
+    const job = {
+      id: 'j1',
+      kind: 'backup',
+      trigger: 'manual',
+      status: 'running',
+      phase: 'a copiar',
+      startedAt: '2026-12-13T10:00:00Z',
+      finishedAt: null,
+      destinationId: 'default',
+      backupName: null,
+      sizeBytes: null,
+      error: null,
+    };
     mockApi({
       'GET /backup/status': () => ({ body: { ...idle, running: running ? job : null } }),
       'GET /backup/backups': () => ({ body: running ? [] : [set('home-erp-scheduled-or-manual-20261213T100000Z', {})] }),
       'GET /backup/jobs': () => ({ body: [] }),
     });
-    renderWithClient(
-      <BackupPage me={ME} />,
-    );
+    renderWithClient(<BackupPage me={ME} />);
     await screen.findByText('Em curso', {}, { timeout: 3000 });
     running = false;
     expect(await screen.findByText('home-erp-scheduled-or-manual-20261213T100000Z', {}, { timeout: 8000 })).toBeTruthy();

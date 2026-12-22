@@ -69,9 +69,9 @@ describe('ending a session (SEC-005)', () => {
     const response = { clearCookie: vi.fn() };
     await failSessionRevocation();
     try {
-      await expect(
-        controller.logout({ sessionId: session.context.sessionId } as never, response as never),
-      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+      await expect(controller.logout({ sessionId: session.context.sessionId } as never, response as never)).rejects.toBeInstanceOf(
+        ServiceUnavailableException,
+      );
     } finally {
       await restoreSessionRevocation();
     }

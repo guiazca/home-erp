@@ -204,7 +204,9 @@ test.describe('editar conta', () => {
     await rowOf(page, 'Conta sem movimentos').getByRole('button', { name: 'Editar', exact: true }).click();
     const balance = page.getByLabel('Saldo inicial', { exact: true });
     await expect(balance).toBeVisible();
-    await expect(page.getByText('A moeda e o tipo não se alteram. O saldo inicial pode ser alterado enquanto a conta não tem movimentos.')).toBeVisible();
+    await expect(
+      page.getByText('A moeda e o tipo não se alteram. O saldo inicial pode ser alterado enquanto a conta não tem movimentos.'),
+    ).toBeVisible();
     await balance.fill('250,00');
     await Promise.all([
       page.waitForResponse((r) => r.url().includes('/api/v1/accounts/') && r.request().method() === 'PATCH' && r.ok()),
@@ -239,7 +241,7 @@ test.describe('editar conta', () => {
     // timestamp must move by more than that: wait past it before the other change lands.
     await page.waitForTimeout(1100);
     // Another change lands first: the stored account moves on, so this form is now stale.
-    const other =await page.request.patch(`/api/v1/accounts/${accountId}`, { data: { notes: 'Alteração noutro lugar' } });
+    const other = await page.request.patch(`/api/v1/accounts/${accountId}`, { data: { notes: 'Alteração noutro lugar' } });
     expect(other.ok()).toBeTruthy();
 
     await page.getByLabel('Nome', { exact: true }).fill('Conta em conflito, versão local');

@@ -28,7 +28,14 @@ const empty = { body: [] };
 const render = (page: ReactElement) => renderWithClient(page);
 
 const expectFailure = async () => {
-  await waitFor(() => expect(screen.getAllByRole('alert').map((a) => a.textContent).join(' ')).toContain('Falha fictícia do servidor.'));
+  await waitFor(() =>
+    expect(
+      screen
+        .getAllByRole('alert')
+        .map((a) => a.textContent)
+        .join(' '),
+    ).toContain('Falha fictícia do servidor.'),
+  );
 };
 
 const transactionRoutes = {
@@ -159,7 +166,12 @@ const investmentRoutes = {
 };
 
 const backupStatus = {
-  config: { destinationId: 'default', schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 }, retention: { keepLast: 14 }, nextRun: null },
+  config: {
+    destinationId: 'default',
+    schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 },
+    retention: { keepLast: 14 },
+    nextRun: null,
+  },
   destinations: [{ id: 'default', ok: true }],
   running: null,
   maintenance: null,
@@ -169,10 +181,23 @@ const backupStatus = {
 const backupRoutes = { 'GET /backup/status': { body: backupStatus }, 'GET /backup/backups': empty, 'GET /backup/jobs': empty };
 
 const contract = {
-  id: 'c1', name: 'Internet Fictícia', provider: { id: 'p1', name: 'Telecom Fictícia', serviceType: null }, category: null,
-  priceType: 'FIXED', customerRef: null, contractedAmount: '39.900000', discountAmount: null, toleranceAmount: '0.000000',
-  expectedToday: '39.900000', currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-01-01', endDate: null, promoEndsOn: null,
-  isActive: true, billCount: 0,
+  id: 'c1',
+  name: 'Internet Fictícia',
+  provider: { id: 'p1', name: 'Telecom Fictícia', serviceType: null },
+  category: null,
+  priceType: 'FIXED',
+  customerRef: null,
+  contractedAmount: '39.900000',
+  discountAmount: null,
+  toleranceAmount: '0.000000',
+  expectedToday: '39.900000',
+  currency: 'EUR',
+  frequency: 'MONTHLY',
+  startDate: '2026-01-01',
+  endDate: null,
+  promoEndsOn: null,
+  isActive: true,
+  billCount: 0,
 };
 const contractRoutes = {
   'GET /contracts': { body: [contract] },
@@ -225,7 +250,17 @@ describe('failed reads on rules, investments, backups and contract checks (UI-00
   });
 
   it('backups: a failed job log is not «no log»', async () => {
-    const job = { id: 'j1', kind: 'backup', status: 'succeeded', startedAt: '2026-11-27T03:00:00Z', finishedAt: null, sizeBytes: null, backupName: null, trigger: 'manual', error: null };
+    const job = {
+      id: 'j1',
+      kind: 'backup',
+      status: 'succeeded',
+      startedAt: '2026-11-27T03:00:00Z',
+      finishedAt: null,
+      sizeBytes: null,
+      backupName: null,
+      trigger: 'manual',
+      error: null,
+    };
     mockApi({ ...backupRoutes, 'GET /backup/jobs': { body: [job] }, 'GET /backup/jobs/j1': FAILED });
     render(<BackupPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Ver registo' }));
@@ -233,13 +268,16 @@ describe('failed reads on rules, investments, backups and contract checks (UI-00
     expect(screen.queryByText('Sem registo.')).toBeNull();
   });
 
-  it.each(['GET /transactions?kind=EXPENSE&limit=200', 'GET /contracts/c1/bills'])('contract checks: says so when %s fails', async (route) => {
-    mockApi({ ...contractRoutes, [route]: FAILED });
-    render(<ContractsPage me={ME} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Conferir cobranças' }));
-    await expectFailure();
-    if (route.endsWith('/bills')) expect(screen.queryByRole('option', { name: 'Sem faturas neste contrato' })).toBeNull();
-  });
+  it.each(['GET /transactions?kind=EXPENSE&limit=200', 'GET /contracts/c1/bills'])(
+    'contract checks: says so when %s fails',
+    async (route) => {
+      mockApi({ ...contractRoutes, [route]: FAILED });
+      render(<ContractsPage me={ME} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Conferir cobranças' }));
+      await expectFailure();
+      if (route.endsWith('/bills')) expect(screen.queryByRole('option', { name: 'Sem faturas neste contrato' })).toBeNull();
+    },
+  );
 
   it.each(['GET /contracts/c1/history', 'GET /categories/flat'])('contract form: says so when %s fails', async (route) => {
     mockApi({ ...contractRoutes, [route]: FAILED });

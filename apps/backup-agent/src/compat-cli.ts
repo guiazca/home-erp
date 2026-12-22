@@ -39,7 +39,10 @@ try {
     backupMigrations: lines(need('backup-migrations')),
     backupUnfinished: Number(need('backup-unfinished')),
     liveMigrations: liveFile === 'none' ? null : lines(liveFile),
-    metadata: metaFile === 'none' ? null : { migrations: lines(metaFile), appVersion: backupVersion && backupVersion !== 'unknown' ? backupVersion : null },
+    metadata:
+      metaFile === 'none'
+        ? null
+        : { migrations: lines(metaFile), appVersion: backupVersion && backupVersion !== 'unknown' ? backupVersion : null },
     currentVersion: arg('current-version') && arg('current-version') !== 'unknown' ? (arg('current-version') ?? null) : null,
     ack,
   });

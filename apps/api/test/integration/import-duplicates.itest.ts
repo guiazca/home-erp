@@ -109,7 +109,11 @@ describe('selection order (TRC-004)', () => {
     const result = await imports.confirm(
       W.householdId,
       preview.batchId,
-      webBody(preview.records, order.map((i) => preview.records[i]!), W.expenseCategoryId),
+      webBody(
+        preview.records,
+        order.map((i) => preview.records[i]!),
+        W.expenseCategoryId,
+      ),
     );
 
     expect(result).toMatchObject({ imported: 2, skipped: 0, errors: [] });
@@ -131,11 +135,7 @@ describe('repeated bank identifier (IMP-002)', () => {
     );
     expect(preview.records.map((r) => r.verdict)).toEqual(['NEW', 'NEW', 'NEW']);
 
-    const result = await imports.confirm(
-      W.householdId,
-      preview.batchId,
-      webBody(preview.records, preview.records, W.expenseCategoryId),
-    );
+    const result = await imports.confirm(W.householdId, preview.batchId, webBody(preview.records, preview.records, W.expenseCategoryId));
 
     expect(result).toMatchObject({ imported: 3, skipped: 0, errors: [] });
     expect(await expenses(W.householdId, W.bank)).toBe(3);
@@ -198,14 +198,9 @@ describe('card payment lines (IMP-008)', () => {
 
   it('pays once when two previews of the same card line are confirmed together', async () => {
     const W = await cardWorld('DUP-PAY-RACE');
-    const batches = [
-      await load(W.householdId, W.cardAccount, W.content),
-      await load(W.householdId, W.cardAccount, W.content),
-    ];
+    const batches = [await load(W.householdId, W.cardAccount, W.content), await load(W.householdId, W.cardAccount, W.content)];
 
-    const results = await Promise.all(
-      batches.map((b) => imports.confirm(W.householdId, b.batchId, W.body(b.records[0]!))),
-    );
+    const results = await Promise.all(batches.map((b) => imports.confirm(W.householdId, b.batchId, W.body(b.records[0]!))));
 
     expect(await W.payments()).toBe(1);
     expect(results.map((r) => r.imported).sort()).toEqual([0, 1]);
@@ -276,11 +271,7 @@ describe('manual entry between preview and confirmation (IMP-010)', () => {
     });
 
     // User tries to confirm the import without notRecordedMovement flag
-    const result = await imports.confirm(
-      W.householdId,
-      preview.batchId,
-      webBody(preview.records, preview.records, W.expenseCategoryId),
-    );
+    const result = await imports.confirm(W.householdId, preview.batchId, webBody(preview.records, preview.records, W.expenseCategoryId));
 
     // Should fail with an error
     expect(result.errors).toHaveLength(1);
@@ -306,15 +297,13 @@ describe('manual entry between preview and confirmation (IMP-010)', () => {
     expect(preview.records[0]!.errors).toHaveLength(0); // No error, but detected
 
     // User confirms with notRecordedMovement flag
-    const result = await imports.confirm(
-      W.householdId,
-      preview.batchId,
-      [{
+    const result = await imports.confirm(W.householdId, preview.batchId, [
+      {
         recordId: preview.records[0]!.id,
         categoryId: W.expenseCategoryId,
         notRecordedMovement: true,
-      }],
-    );
+      },
+    ]);
 
     // Should create a second entry
     expect(result.imported).toBe(1);
@@ -331,11 +320,7 @@ describe('selected lines ignored (IMP-011)', () => {
 
     // Select only the 1st and 3rd (skipping the 2nd)
     const selected = [preview.records[0]!, preview.records[2]!];
-    const result = await imports.confirm(
-      W.householdId,
-      preview.batchId,
-      webBody(preview.records, selected, W.expenseCategoryId),
-    );
+    const result = await imports.confirm(W.householdId, preview.batchId, webBody(preview.records, selected, W.expenseCategoryId));
 
     // Both selected lines should be imported
     expect(result.imported).toBe(2);
@@ -351,9 +336,7 @@ describe('a line discarded as a duplicate (D1)', () => {
     // Two previews of the same extract, both open before either is confirmed.
     const first = await load(W.householdId, W.bank, csv(COFFEE));
     const second = await load(W.householdId, W.bank, csv(COFFEE));
-    await imports.confirm(W.householdId, first.batchId, [
-      { recordId: first.records[0]!.id, categoryId: W.expenseCategoryId },
-    ]);
+    await imports.confirm(W.householdId, first.batchId, [{ recordId: first.records[0]!.id, categoryId: W.expenseCategoryId }]);
 
     const result = await imports.confirm(W.householdId, second.batchId, [
       { recordId: second.records[0]!.id, categoryId: W.expenseCategoryId },

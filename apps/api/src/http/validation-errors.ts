@@ -36,9 +36,7 @@ const CONSTRAINT_CODES: Record<string, string> = {
  */
 function isDefaultMessage(property: string, constraint: string, message: string): boolean {
   // Unknown properties are reported as «property <name> should not exist».
-  return (
-    message.startsWith(`${property} `) || (constraint === 'whitelistValidation' && message.startsWith('property '))
-  );
+  return message.startsWith(`${property} `) || (constraint === 'whitelistValidation' && message.startsWith('property '));
 }
 
 /**

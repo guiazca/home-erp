@@ -236,10 +236,7 @@ describe('backup screen: the operation history', () => {
   });
 
   it('opens the log of an operation and closes it again', async () => {
-    open(
-      { 'GET /backup/jobs/j1': { body: { ...JOB, log: 'linha de registo 1' } } },
-      { jobs: [JOB] },
-    );
+    open({ 'GET /backup/jobs/j1': { body: { ...JOB, log: 'linha de registo 1' } } }, { jobs: [JOB] });
     fireEvent.click(await screen.findByRole('button', { name: 'Ver registo' }));
     expect(await screen.findByText('linha de registo 1')).toBeTruthy();
 

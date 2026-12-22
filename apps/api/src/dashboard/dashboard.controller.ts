@@ -58,7 +58,7 @@ export class DashboardService {
     for (const account of balances) {
       if (account.kind !== 'ASSET') continue;
       const target = account.type === 'MEAL_BENEFIT' ? benefitsByCurrency : byCurrency;
-      target[account.currency] = toMoneyString(add(target[account.currency] ?? "0", account.currentBalance));
+      target[account.currency] = toMoneyString(add(target[account.currency] ?? '0', account.currentBalance));
     }
 
     return {

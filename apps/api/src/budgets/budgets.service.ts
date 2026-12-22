@@ -196,11 +196,7 @@ export class BudgetsService {
   }
 
   /** Elimina um limite. As transações não são tocadas; a auditoria guarda o valor anterior. */
-  async removeLimit(
-    householdId: string,
-    input: { month: Date; categoryId: string; currency: string },
-    actorId?: string,
-  ) {
+  async removeLimit(householdId: string, input: { month: Date; categoryId: string; currency: string }, actorId?: string) {
     const currency = input.currency.toUpperCase();
     const periodStart = startOfMonth(input.month);
 
@@ -363,9 +359,7 @@ export class BudgetsService {
       const plannedTotal = add(...lines.map((l) => l.planned));
       const spentBudgeted = add(...lines.map((l) => l.spent));
       const inCurrency = [...activity.entries()].filter(([, v]) => v.currency === currency);
-      const unbudgeted = add(
-        ...inCurrency.filter(([, v]) => !budgeted.has(v.categoryId)).map(([k]) => spent.get(k) ?? ZERO),
-      );
+      const unbudgeted = add(...inCurrency.filter(([, v]) => !budgeted.has(v.categoryId)).map(([k]) => spent.get(k) ?? ZERO));
       const totalRefunded = add(...inCurrency.map(([k]) => refunded.get(k) ?? ZERO));
 
       return {

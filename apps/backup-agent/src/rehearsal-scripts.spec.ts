@@ -27,7 +27,14 @@ function makeSet(info = ''): string {
   spawnSync('tar', ['czf', path.join(set, 'files.tar.gz'), '-C', tmp('rehearsal-files-'), '.']);
   // INFO.txt is written first and listed: a set with meta=2 has to cover it (RV-04).
   fs.writeFileSync(path.join(set, 'INFO.txt'), `created_utc=x meta=2 ${info}\n`);
-  const manifest = [...FILES, 'INFO.txt'].map((f) => `${createHash('sha256').update(fs.readFileSync(path.join(set, f))).digest('hex')}  ${f}\n`).join('');
+  const manifest = [...FILES, 'INFO.txt']
+    .map(
+      (f) =>
+        `${createHash('sha256')
+          .update(fs.readFileSync(path.join(set, f)))
+          .digest('hex')}  ${f}\n`,
+    )
+    .join('');
   fs.writeFileSync(path.join(set, 'SHA256SUMS'), manifest);
   fs.writeFileSync(path.join(set, 'REHEARSED'), 'rehearsed_utc=2026-11-01T04:00:00Z\n');
   return set;
@@ -47,7 +54,13 @@ function run(script: string, set: string, stubs: Record<string, string> = {}, ex
   for (const [name, body] of Object.entries(all)) fs.writeFileSync(path.join(bin, name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
   const r = spawnSync('bash', [path.join(SCRIPTS, script), set], {
     encoding: 'utf8',
-    env: { PATH: `${bin}:${process.env.PATH}`, HOME_ERP_MODE: 'direct', FILES_DIR: tmp('rehearsal-live-'), TMPDIR: tmp('rehearsal-work-'), ...extra },
+    env: {
+      PATH: `${bin}:${process.env.PATH}`,
+      HOME_ERP_MODE: 'direct',
+      FILES_DIR: tmp('rehearsal-live-'),
+      TMPDIR: tmp('rehearsal-work-'),
+      ...extra,
+    },
   });
   return { status: r.status, output: r.stdout + r.stderr, marked: fs.existsSync(path.join(set, 'REHEARSED')) };
 }
@@ -123,7 +136,12 @@ describe('the live restore after a damaged safety backup', () => {
   const WARNING = '[restore-full] AVISO: o backup de segurança dummy está INCOMPLETO';
 
   it('repeats the warning as its last line, also when it fails', () => {
-    const r = run('restore-live.sh', makeSet(), { psql: 'exit 1', pg_restore: 'exit 1' }, { PGDATABASE: 'homeerp', HOME_ERP_SAFETY_WARNING: WARNING });
+    const r = run(
+      'restore-live.sh',
+      makeSet(),
+      { psql: 'exit 1', pg_restore: 'exit 1' },
+      { PGDATABASE: 'homeerp', HOME_ERP_SAFETY_WARNING: WARNING },
+    );
     expect(r.status).not.toBe(0);
     expect(r.output.trim().split('\n').at(-1)).toBe(WARNING);
   });

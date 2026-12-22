@@ -18,7 +18,15 @@ function tx(
   const sign = kind === 'INCOME' ? '' : '-';
   const catAmount = kind === 'INCOME' ? `-${amount}` : amount;
   const postings = [
-    { accountId: `acc-${owner}`, accountOwnerId: owner, categoryId: null, categoryName: null, amount: `${sign}${amount}`, currency, baseAmount: null },
+    {
+      accountId: `acc-${owner}`,
+      accountOwnerId: owner,
+      categoryId: null,
+      categoryName: null,
+      amount: `${sign}${amount}`,
+      currency,
+      baseAmount: null,
+    },
     { accountId: null, accountOwnerId: null, categoryId: category, categoryName: category, amount: catAmount, currency, baseAmount: null },
   ];
   return { date: new Date(Date.UTC(2026, 10, day)), kind, status, postings };

@@ -34,7 +34,9 @@ describe('report and rate presentation (UI-020, part)', () => {
   it('shows ISO dates and decimal rates in the Portuguese format on the monthly report', async () => {
     mockApi({
       [`GET /reports/monthly?month=${currentMonth()}-15`]: { body: baseReport },
-      [`GET /reports/balances?month=${currentMonth()}-15`]: { body: { baseCurrency: 'EUR', byCurrency: [], accounts: [], unconvertedCount: 0, transferCandidateCount: 0 } },
+      [`GET /reports/balances?month=${currentMonth()}-15`]: {
+        body: { baseCurrency: 'EUR', byCurrency: [], accounts: [], unconvertedCount: 0, transferCandidateCount: 0 },
+      },
     });
     renderWithClient(<ReportPage me={ME} />);
     expect(await screen.findByText(/1 BRL = 0,165 EUR/)).toBeTruthy();

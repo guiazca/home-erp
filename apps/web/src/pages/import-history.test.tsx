@@ -93,7 +93,12 @@ describe('import history: where each line went (TRC-008)', () => {
 });
 
 describe('import history and lines pages with a cursor (DE-12)', () => {
-  const batch = (n: number) => ({ ...BATCH, id: `b-${n}`, account: `Conta ${n}`, createdAt: `2026-11-${String(n).padStart(2, '0')}T10:00:00.000Z` });
+  const batch = (n: number) => ({
+    ...BATCH,
+    id: `b-${n}`,
+    account: `Conta ${n}`,
+    createdAt: `2026-11-${String(n).padStart(2, '0')}T10:00:00.000Z`,
+  });
 
   it('shows the next page of the history and goes back to the first one', async () => {
     const calls = mockApi({
@@ -147,7 +152,12 @@ const line2 = (n: number) => ({
 });
 
 describe('import history paging: controls survive a failed or slow next page (DE-12, review of #177)', () => {
-  const batch = (n: number) => ({ ...BATCH, id: `b-${n}`, account: `Conta ${n}`, createdAt: `2026-11-${String(n).padStart(2, '0')}T10:00:00.000Z` });
+  const batch = (n: number) => ({
+    ...BATCH,
+    id: `b-${n}`,
+    account: `Conta ${n}`,
+    createdAt: `2026-11-${String(n).padStart(2, '0')}T10:00:00.000Z`,
+  });
   const base = {
     'GET /accounts': { body: [] },
     'GET /categories/flat': { body: [] },

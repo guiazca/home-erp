@@ -18,14 +18,15 @@ const BILLS_AHEAD_DAYS = 800;
 /** Longer than half of a period of any weekly rule, and than the rest of a month. */
 const PERIOD_MARGIN_DAYS = 31;
 
-const scheduleInclude = (from: Date, to: Date) => ({
-  account: { select: { kind: true, type: true, holderPersonId: true } },
-  category: { select: { type: true } },
-  charges: {
-    where: { dueDate: { gte: from, lte: to } },
-    include: { transaction: { select: { status: true } } },
-  },
-}) satisfies Prisma.RecurringRuleInclude;
+const scheduleInclude = (from: Date, to: Date) =>
+  ({
+    account: { select: { kind: true, type: true, holderPersonId: true } },
+    category: { select: { type: true } },
+    charges: {
+      where: { dueDate: { gte: from, lte: to } },
+      include: { transaction: { select: { status: true } } },
+    },
+  }) satisfies Prisma.RecurringRuleInclude;
 
 const BILL_SELECT = { id: true, contractId: true, dueDate: true, totalAmount: true } satisfies Prisma.BillSelect;
 

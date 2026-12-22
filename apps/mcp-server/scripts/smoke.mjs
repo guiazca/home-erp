@@ -34,7 +34,13 @@ for (const [name, args] of calls) {
     continue;
   }
   const data = JSON.parse(result.content[0].text);
-  const size = Array.isArray(data) ? data.length : Array.isArray(data.items) ? data.items.length : Array.isArray(data.accounts) ? data.accounts.length : Object.keys(data).length;
+  const size = Array.isArray(data)
+    ? data.length
+    : Array.isArray(data.items)
+      ? data.items.length
+      : Array.isArray(data.accounts)
+        ? data.accounts.length
+        : Object.keys(data).length;
   console.log(`${name}: ok (${size})`);
 }
 await client.close();

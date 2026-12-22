@@ -77,71 +77,65 @@ export function AccountsPage({ me }: { me: Me }) {
 
       {showForm && canWrite(me) && (
         <>
-        <UnsavedChangesGuard dirty={createDirty} />
-        <form
-          className="card"
-          style={{ marginBottom: 'var(--space-5)' }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            create.mutate();
-          }}
-        >
-          {error && <Alert>{error.detail ?? error.title}</Alert>}
+          <UnsavedChangesGuard dirty={createDirty} />
+          <form
+            className="card"
+            style={{ marginBottom: 'var(--space-5)' }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              create.mutate();
+            }}
+          >
+            {error && <Alert>{error.detail ?? error.title}</Alert>}
 
-          <div className="form-row">
-            <TextField
-              label={t('form.name')}
-              value={name}
-              onChange={setName}
-              required
-              placeholder={t('form.namePlaceholder')}
-            />
-            <SelectField label={t('form.type')} value={type} onChange={setType}>
-              {ACCOUNT_TYPES.map((value) => (
-                <option key={value} value={value}>
-                  {t(`types.${value}`)}
-                </option>
-              ))}
-            </SelectField>
-            <TextField
-              label={t('form.institution')}
-              value={institutionName}
-              onChange={setInstitutionName}
-              maxLength={100}
-              placeholder={t('form.institutionPlaceholder')}
-            />
-            <TextField
-              label={t('form.currency')}
-              value={currency}
-              onChange={(v) => setCurrency(v.toUpperCase())}
-              maxLength={3}
-              required
-              pattern="[A-Za-z]{3}"
-            />
-            <TextField
-              label={t('form.country')}
-              value={country}
-              onChange={(v) => setCountry(v.toUpperCase())}
-              maxLength={2}
-              placeholder="PT"
-            />
-            <PersonSelect label={t('form.holder')} value={holderPersonId} onChange={setHolder} />
-            <div className="field">
-              <label htmlFor="acc-balance">{t('form.openingBalance')}</label>
-              <DecimalInput
-                id="acc-balance"
-                value={openingBalance}
-                onChange={setOpeningBalance}
-                rule={amountRule(currency, true)}
-                required
+            <div className="form-row">
+              <TextField label={t('form.name')} value={name} onChange={setName} required placeholder={t('form.namePlaceholder')} />
+              <SelectField label={t('form.type')} value={type} onChange={setType}>
+                {ACCOUNT_TYPES.map((value) => (
+                  <option key={value} value={value}>
+                    {t(`types.${value}`)}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField
+                label={t('form.institution')}
+                value={institutionName}
+                onChange={setInstitutionName}
+                maxLength={100}
+                placeholder={t('form.institutionPlaceholder')}
               />
+              <TextField
+                label={t('form.currency')}
+                value={currency}
+                onChange={(v) => setCurrency(v.toUpperCase())}
+                maxLength={3}
+                required
+                pattern="[A-Za-z]{3}"
+              />
+              <TextField
+                label={t('form.country')}
+                value={country}
+                onChange={(v) => setCountry(v.toUpperCase())}
+                maxLength={2}
+                placeholder="PT"
+              />
+              <PersonSelect label={t('form.holder')} value={holderPersonId} onChange={setHolder} />
+              <div className="field">
+                <label htmlFor="acc-balance">{t('form.openingBalance')}</label>
+                <DecimalInput
+                  id="acc-balance"
+                  value={openingBalance}
+                  onChange={setOpeningBalance}
+                  rule={amountRule(currency, true)}
+                  required
+                />
+              </div>
             </div>
-          </div>
 
-          <Button type="submit" busy={create.isPending} busyLabel={t('form.creating')}>
-            {t('form.create')}
-          </Button>
-        </form>
+            <Button type="submit" busy={create.isPending} busyLabel={t('form.creating')}>
+              {t('form.create')}
+            </Button>
+          </form>
         </>
       )}
 
@@ -339,63 +333,52 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
   return (
     <>
       <UnsavedChangesGuard dirty={editorDirty} />
-    <form
-      className="card"
-      style={{ marginBottom: 'var(--space-5)' }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        save.mutate();
-      }}
-    >
-      <h2 style={{ marginTop: 0 }}>{t('editor.title')}</h2>
-      {isConflict && (
-        <Alert>
-          <strong>{t('editor.conflictTitle')}</strong> {problem?.detail ?? t('editor.conflictDefault')}
-          <br />
-          <Button variant="secondary" style={{ marginTop: 'var(--space-2)' }} onClick={onClose}>
-            {t('editor.conflictClose')}
-          </Button>
-        </Alert>
-      )}
-      {problem && !isConflict && <Alert>{problem.detail ?? problem.title}</Alert>}
-      <div className="form-row">
-        <TextField
-          label={t('editor.name')}
-          value={name}
-          onChange={setName}
-          required
-          maxLength={100}
-        />
-        <TextField label={t('editor.notes')} value={notes} onChange={setNotes} maxLength={1000} />
-        <TextField
-          label={t('editor.institution')}
-          value={institutionName}
-          onChange={setInstitutionName}
-          maxLength={100}
-        />
-        <PersonSelect label={t('editor.holder')} value={holderPersonId} onChange={setHolder} />
-        {canEditBalance && (
-          <div className="field">
-            <label htmlFor="ae-balance">{t('editor.openingBalance')}</label>
-            <DecimalInput
-              id="ae-balance"
-              value={openingBalance}
-              onChange={setOpeningBalance}
-              rule={amountRule(account.currency, true)}
-              prefilled={storedBalance}
-              required
-            />
-          </div>
+      <form
+        className="card"
+        style={{ marginBottom: 'var(--space-5)' }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate();
+        }}
+      >
+        <h2 style={{ marginTop: 0 }}>{t('editor.title')}</h2>
+        {isConflict && (
+          <Alert>
+            <strong>{t('editor.conflictTitle')}</strong> {problem?.detail ?? t('editor.conflictDefault')}
+            <br />
+            <Button variant="secondary" style={{ marginTop: 'var(--space-2)' }} onClick={onClose}>
+              {t('editor.conflictClose')}
+            </Button>
+          </Alert>
         )}
-      </div>
-      <p className="small muted">{canEditBalance ? t('editor.hintEditable') : t('editor.hintLocked')}</p>
-      <Button type="submit" busy={save.isPending} busyLabel={t('editor.saving')} disabled={!name.trim()}>
-        {t('editor.save')}
-      </Button>{' '}
-      <Button variant="secondary" onClick={onClose}>
-        {t('cancel')}
-      </Button>
-    </form>
+        {problem && !isConflict && <Alert>{problem.detail ?? problem.title}</Alert>}
+        <div className="form-row">
+          <TextField label={t('editor.name')} value={name} onChange={setName} required maxLength={100} />
+          <TextField label={t('editor.notes')} value={notes} onChange={setNotes} maxLength={1000} />
+          <TextField label={t('editor.institution')} value={institutionName} onChange={setInstitutionName} maxLength={100} />
+          <PersonSelect label={t('editor.holder')} value={holderPersonId} onChange={setHolder} />
+          {canEditBalance && (
+            <div className="field">
+              <label htmlFor="ae-balance">{t('editor.openingBalance')}</label>
+              <DecimalInput
+                id="ae-balance"
+                value={openingBalance}
+                onChange={setOpeningBalance}
+                rule={amountRule(account.currency, true)}
+                prefilled={storedBalance}
+                required
+              />
+            </div>
+          )}
+        </div>
+        <p className="small muted">{canEditBalance ? t('editor.hintEditable') : t('editor.hintLocked')}</p>
+        <Button type="submit" busy={save.isPending} busyLabel={t('editor.saving')} disabled={!name.trim()}>
+          {t('editor.save')}
+        </Button>{' '}
+        <Button variant="secondary" onClick={onClose}>
+          {t('cancel')}
+        </Button>
+      </form>
     </>
   );
 }

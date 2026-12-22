@@ -58,7 +58,9 @@ export function InstallmentForm({
       error={mutation.error instanceof ApiError ? mutation.error.problem : null}
     >
       {cards.length === 0 && (
-        <div className="alert alert--error" role="alert">{t('installment.noCards')}</div>
+        <div className="alert alert--error" role="alert">
+          {t('installment.noCards')}
+        </div>
       )}
       <div className="form-row">
         <div className="field">
@@ -74,13 +76,7 @@ export function InstallmentForm({
         </div>
         <div className="field">
           <label htmlFor="p-total">{t('installment.total')}</label>
-          <DecimalInput
-            id="p-total"
-            value={totalAmount}
-            onChange={setTotal}
-            rule={amountRule(cardCurrency ?? defaultCurrency)}
-            required
-          />
+          <DecimalInput id="p-total" value={totalAmount} onChange={setTotal} rule={amountRule(cardCurrency ?? defaultCurrency)} required />
         </div>
         <div className="field">
           <label htmlFor="p-count">{t('installment.count')}</label>
@@ -121,7 +117,13 @@ export function InstallmentForm({
         </div>
         <div className="field">
           <label htmlFor="p-first">{t('installment.firstStatement')}</label>
-          <input id="p-first" type="month" value={firstStatementMonth} onChange={(e) => setFirstMonth(e.target.value)} aria-describedby="p-first-hint" />
+          <input
+            id="p-first"
+            type="month"
+            value={firstStatementMonth}
+            onChange={(e) => setFirstMonth(e.target.value)}
+            aria-describedby="p-first-hint"
+          />
           <span id="p-first-hint" className="small muted">
             {t('installment.firstStatementHint')}
           </span>

@@ -64,8 +64,7 @@ const upload = async () => {
     },
   });
 };
-const errorsOf = (records: Array<{ lineNumber: number; errors: Reason[] }>) =>
-  records.map((r) => [r.lineNumber, r.errors]);
+const errorsOf = (records: Array<{ lineNumber: number; errors: Reason[] }>) => records.map((r) => [r.lineNumber, r.errors]);
 
 describe('reading a preview again (IMP-018)', () => {
   it('reports the same line errors as the first preview', async () => {
@@ -107,7 +106,10 @@ describe('reading a preview again (IMP-018)', () => {
     );
     expect(result.imported).toBe(1);
     expect(result.errors.map((e) => e.recordId).sort()).toEqual(
-      batch.records.filter((r) => r.errors.length > 0).map((r) => r.id).sort(),
+      batch.records
+        .filter((r) => r.errors.length > 0)
+        .map((r) => r.id)
+        .sort(),
     );
   });
 });

@@ -31,13 +31,51 @@ const GROUPS: Array<{ title: string; prefix: string }> = [
   { title: 'Raios', prefix: 'radius-' },
 ];
 
-const cell: CSSProperties = { padding: '0.4rem 0.6rem', borderBottom: '1px solid var(--color-border)', verticalAlign: 'middle', textAlign: 'left' };
+const cell: CSSProperties = {
+  padding: '0.4rem 0.6rem',
+  borderBottom: '1px solid var(--color-border)',
+  verticalAlign: 'middle',
+  textAlign: 'left',
+};
 
 function Sample({ name, prefix }: { name: string; prefix: string }) {
-  if (prefix === 'color-') return <span style={{ display: 'inline-block', width: '3rem', height: '1.5rem', borderRadius: 'var(--radius-sm)', background: `var(--${name})`, border: '1px solid var(--color-border)' }} />;
-  if (prefix === 'space-') return <span style={{ display: 'inline-block', height: '0.75rem', width: `var(--${name})`, background: 'var(--color-accent, currentColor)', borderRadius: 2 }} />;
+  if (prefix === 'color-')
+    return (
+      <span
+        style={{
+          display: 'inline-block',
+          width: '3rem',
+          height: '1.5rem',
+          borderRadius: 'var(--radius-sm)',
+          background: `var(--${name})`,
+          border: '1px solid var(--color-border)',
+        }}
+      />
+    );
+  if (prefix === 'space-')
+    return (
+      <span
+        style={{
+          display: 'inline-block',
+          height: '0.75rem',
+          width: `var(--${name})`,
+          background: 'var(--color-accent, currentColor)',
+          borderRadius: 2,
+        }}
+      />
+    );
   if (prefix === 'text-') return <span style={{ fontSize: `var(--${name})` }}>Aa Exemplo</span>;
-  return <span style={{ display: 'inline-block', width: '3rem', height: '1.5rem', borderRadius: `var(--${name})`, border: '2px solid var(--color-text)' }} />;
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        width: '3rem',
+        height: '1.5rem',
+        borderRadius: `var(--${name})`,
+        border: '2px solid var(--color-text)',
+      }}
+    />
+  );
 }
 
 export function TokensTable() {

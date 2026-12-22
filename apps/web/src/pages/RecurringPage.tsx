@@ -12,7 +12,10 @@ import { canWrite } from '../lib/permissions';
 
 const FREQUENCIES: RecurringFrequency[] = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'];
 
-const CHARGE_STATUS: Record<string, { key: 'expected' | 'missing' | 'matched' | 'dismissed'; tone: 'info' | 'negative' | 'positive' | 'neutral' }> = {
+const CHARGE_STATUS: Record<
+  string,
+  { key: 'expected' | 'missing' | 'matched' | 'dismissed'; tone: 'info' | 'negative' | 'positive' | 'neutral' }
+> = {
   EXPECTED: { key: 'expected', tone: 'info' },
   MISSING: { key: 'missing', tone: 'negative' },
   MATCHED: { key: 'matched', tone: 'positive' },
@@ -132,17 +135,13 @@ export function RecurringPage({ me }: { me: Me }) {
                     )}
                   </td>
                   <td>
-                    {canWrite(me) && (
-                      <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />
-                    )}
+                    {canWrite(me) && <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {allUpcoming.length > upcoming.length && (
-            <p className="small muted">{t('upcoming.limited', { count: upcoming.length })}</p>
-          )}
+          {allUpcoming.length > upcoming.length && <p className="small muted">{t('upcoming.limited', { count: upcoming.length })}</p>}
         </div>
       )}
 
@@ -181,9 +180,7 @@ export function RecurringPage({ me }: { me: Me }) {
                         ? ` · ${t('all.dayOfMonth', { day: r.dayOfMonth })}`
                         : ''}
                     </td>
-                    <td className="num">
-                      {r.expectedAmount ? formatMoney(r.expectedAmount, r.currency, locale) : t('upcoming.variable')}
-                    </td>
+                    <td className="num">{r.expectedAmount ? formatMoney(r.expectedAmount, r.currency, locale) : t('upcoming.variable')}</td>
                     <td>{r.isActive && next ? formatDate(next.dueDate, locale) : '—'}</td>
                     <td>
                       <Badge tone={r.isActive ? 'positive' : 'neutral'}>{r.isActive ? t('all.active') : t('all.paused')}</Badge>
@@ -244,12 +241,7 @@ function DismissedCharges({ ruleId, count, locale }: { ruleId: string; count: nu
       )}
       <ErrorAlert error={charges.error} />
       {charges.hasNextPage && (
-        <Button
-          variant="secondary"
-          className="small"
-          disabled={charges.isFetchingNextPage}
-          onClick={() => void charges.fetchNextPage()}
-        >
+        <Button variant="secondary" className="small" disabled={charges.isFetchingNextPage} onClick={() => void charges.fetchNextPage()}>
           {t('dismissed.loadMore')}
         </Button>
       )}
@@ -345,13 +337,7 @@ function RuleForm({
       {error && <Alert>{error.detail ?? error.title}</Alert>}
       <ErrorAlert error={contracts.error} />
       <div className="form-row">
-        <TextField
-          label={t('form.name')}
-          value={name}
-          maxLength={120}
-          onChange={setName}
-          required
-        />
+        <TextField label={t('form.name')} value={name} maxLength={120} onChange={setName} required />
         <SelectField label={t('form.frequency')} value={frequency} onChange={(v) => setFrequency(v as RecurringFrequency)}>
           {FREQUENCIES.map((f) => (
             <option key={f} value={f}>
@@ -359,26 +345,8 @@ function RuleForm({
             </option>
           ))}
         </SelectField>
-        {!weekly && (
-          <TextField
-            label={t('form.dayOfMonth')}
-            type="number"
-            min={1}
-            max={31}
-            value={day}
-            onChange={setDay}
-            required
-          />
-        )}
-        {!rule && (
-          <TextField
-            label={t('form.startDate')}
-            type="date"
-            value={startDate}
-            onChange={setStart}
-            required
-          />
-        )}
+        {!weekly && <TextField label={t('form.dayOfMonth')} type="number" min={1} max={31} value={day} onChange={setDay} required />}
+        {!rule && <TextField label={t('form.startDate')} type="date" value={startDate} onChange={setStart} required />}
       </div>
       <div className="form-row">
         <div className="field">
@@ -414,12 +382,7 @@ function RuleForm({
         </SelectField>
       </div>
       <div className="form-row">
-        <SelectField
-          label={t('form.contract')}
-          value={contractId}
-          onChange={setContract}
-          hint={t('form.contractHint', { currency })}
-        >
+        <SelectField label={t('form.contract')} value={contractId} onChange={setContract} hint={t('form.contractHint', { currency })}>
           <option value="">{t('form.noContract')}</option>
           {(contracts.data ?? [])
             .filter((c) => c.currency === currency && (c.isActive || c.id === contractId))
@@ -437,15 +400,7 @@ function RuleForm({
         />
       </div>
       <div className="form-row">
-        <TextField
-          label={t('form.tolerance')}
-          type="number"
-          min={0}
-          max={60}
-          value={tolerance}
-          onChange={setTolerance}
-          required
-        />
+        <TextField label={t('form.tolerance')} type="number" min={0} max={60} value={tolerance} onChange={setTolerance} required />
         <div className="field">
           <label htmlFor="rc-var">{t('form.variance')}</label>
           <DecimalInput id="rc-var" value={variance} onChange={setVariance} rule={PERCENT} prefilled={storedVariance} required />

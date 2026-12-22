@@ -11,20 +11,41 @@ afterEach(() => {
 
 const READER = { ...ME, role: 'VIEWER', readOnly: true };
 const set = {
-  name: 'home-erp-20261127T030000Z', kind: 'scheduled-or-manual', createdAt: '2026-11-27T03:00:00Z', sizeBytes: 10,
-  complete: true, appVersion: '0.4.0', legacy: false, schemaLatest: 'x', originalsDamaged: 0, rehearsedAt: null,
-  retentionCandidate: false, lastVerify: null,
+  name: 'home-erp-20261127T030000Z',
+  kind: 'scheduled-or-manual',
+  createdAt: '2026-11-27T03:00:00Z',
+  sizeBytes: 10,
+  complete: true,
+  appVersion: '0.4.0',
+  legacy: false,
+  schemaLatest: 'x',
+  originalsDamaged: 0,
+  rehearsedAt: null,
+  retentionCandidate: false,
+  lastVerify: null,
 };
 
 function open(me: typeof ME) {
   mockApi({
-    'GET /backup/status': { body: { config: { destinationId: 'default', schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 }, retention: { keepLast: 14 }, nextRun: null }, destinations: [{ id: 'default', ok: true }], running: null, maintenance: null, timezone: 'Europe/Lisbon', appVersion: '0.4.0' } },
+    'GET /backup/status': {
+      body: {
+        config: {
+          destinationId: 'default',
+          schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 },
+          retention: { keepLast: 14 },
+          nextRun: null,
+        },
+        destinations: [{ id: 'default', ok: true }],
+        running: null,
+        maintenance: null,
+        timezone: 'Europe/Lisbon',
+        appVersion: '0.4.0',
+      },
+    },
     'GET /backup/backups': { body: [set] },
     'GET /backup/jobs': { body: [] },
   });
-  renderWithClient(
-    <BackupPage me={me} />,
-  );
+  renderWithClient(<BackupPage me={me} />);
 }
 
 describe('BackupPage for a read-only member (UI-RO-01, #152)', () => {

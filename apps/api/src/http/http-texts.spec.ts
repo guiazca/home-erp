@@ -86,9 +86,7 @@ describe('HTTP texts come from the catalog (ADR-0036, opção B)', () => {
   });
 
   it('a validation failure has the catalog detail and the per-field catalog texts', () => {
-    const errors: ValidationError[] = [
-      { property: 'name', constraints: { isString: 'name must be a string' }, children: [] },
-    ];
+    const errors: ValidationError[] = [{ property: 'name', constraints: { isString: 'name must be a string' }, children: [] }];
     const problem = render(validationExceptionFactory(errors));
     expect(problem).toMatchObject({
       status: 400,

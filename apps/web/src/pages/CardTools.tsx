@@ -106,7 +106,8 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
   }
 
   return (
-    <FormCard dirty={dirty}
+    <FormCard
+      dirty={dirty}
       title={t('tools.refund.title')}
       hint={t('tools.refund.hint')}
       submitLabel={t('tools.refund.submit')}
@@ -116,7 +117,13 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
       onCancel={onClose}
     >
       <div className="form-row">
-        <MoneyField label={t('tools.refund.amount', { currency: card.currency })} currency={card.currency} value={amount} onChange={setAmount} required />
+        <MoneyField
+          label={t('tools.refund.amount', { currency: card.currency })}
+          currency={card.currency}
+          value={amount}
+          onChange={setAmount}
+          required
+        />
         <TextField label={t('tools.refund.date')} type="date" value={date} onChange={setDate} required />
         {categories.data && categories.isError && <StaleDataAlert />}
         <SelectField label={t('tools.refund.category')} value={categoryId} onChange={setCategoryId} required>

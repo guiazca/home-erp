@@ -22,7 +22,9 @@ function FormPage() {
         <input value={text} onChange={(e) => setText(e.target.value)} />
       </label>
       <Link to="/outra">Ir para outra página</Link>
-      <button type="button" onClick={() => void navigate('/outra?aba=2')}>Ir com query</button>
+      <button type="button" onClick={() => void navigate('/outra?aba=2')}>
+        Ir com query
+      </button>
     </>
   );
 }

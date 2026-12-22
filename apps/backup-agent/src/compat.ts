@@ -107,24 +107,40 @@ export function evaluateCompat(input: CompatInput): CompatResult {
   const l = input.liveMigrations;
 
   if (b.length === 0) add('unknown-schema', 'O backup não tem migrations registadas: não é possível provar a que esquema pertence.');
-  if (input.backupUnfinished > 0) add('unfinished-migrations', `O backup tem ${input.backupUnfinished} migration(s) por concluir ou falhada(s).`);
+  if (input.backupUnfinished > 0)
+    add('unfinished-migrations', `O backup tem ${input.backupUnfinished} migration(s) por concluir ou falhada(s).`);
 
   if (input.metadata) {
     if (!same(input.metadata.migrations, b)) {
-      add('metadata-mismatch', 'Os metadados do backup não coincidem com as migrations do dump: o backup está inconsistente ou foi adulterado.');
+      add(
+        'metadata-mismatch',
+        'Os metadados do backup não coincidem com as migrations do dump: o backup está inconsistente ou foi adulterado.',
+      );
     }
   } else {
-    add('legacy', 'Backup sem metadados de compatibilidade (anterior à 0.2.0): a compatibilidade foi apurada só pelo conteúdo do dump.', 'legacy');
+    add(
+      'legacy',
+      'Backup sem metadados de compatibilidade (anterior à 0.2.0): a compatibilidade foi apurada só pelo conteúdo do dump.',
+      'legacy',
+    );
   }
 
   if (b.length > 0) {
     if (l === null) {
-      add('empty-target', 'A base de destino não tem a tabela de migrations (base vazia ou nova): o esquema de destino é desconhecido.', 'empty-target');
+      add(
+        'empty-target',
+        'A base de destino não tem a tabela de migrations (base vazia ou nova): o esquema de destino é desconhecido.',
+        'empty-target',
+      );
     } else if (!same(b, l)) {
       if (isStrictPrefix(l, b)) {
         add('newer-schema', 'O backup é de um esquema MAIS RECENTE que o da aplicação instalada. Atualize a aplicação antes de restaurar.');
       } else if (isStrictPrefix(b, l)) {
-        add('older-schema', `O backup é de um esquema mais antigo (${l.length - b.length} migration(s) em falta). O restauro não altera o esquema: a aplicação só funciona depois de aplicar as migrations (reinício da API). Só pelo procedimento de recuperação (recover.sh --allow-older-schema).`, 'older-schema');
+        add(
+          'older-schema',
+          `O backup é de um esquema mais antigo (${l.length - b.length} migration(s) em falta). O restauro não altera o esquema: a aplicação só funciona depois de aplicar as migrations (reinício da API). Só pelo procedimento de recuperação (recover.sh --allow-older-schema).`,
+          'older-schema',
+        );
       } else {
         add('diverged', 'O histórico de migrations do backup diverge do da base de destino: não são compatíveis.');
       }
@@ -133,9 +149,17 @@ export function evaluateCompat(input: CompatInput): CompatResult {
       const cmp = compareVersions(input.metadata.appVersion, input.currentVersion);
       if (cmp === null) {
         // Decisão do proprietário (BKP-017): sem comparação SemVer, o restauro exige reconhecimento explícito.
-        add('version-unverified', `Não foi possível determinar a compatibilidade das versões: a do backup (${input.metadata.appVersion ?? 'não registada'}) e a instalada (${input.currentVersion ?? 'desconhecida'}) não são versões SemVer comparáveis.`, 'unverified-version');
+        add(
+          'version-unverified',
+          `Não foi possível determinar a compatibilidade das versões: a do backup (${input.metadata.appVersion ?? 'não registada'}) e a instalada (${input.currentVersion ?? 'desconhecida'}) não são versões SemVer comparáveis.`,
+          'unverified-version',
+        );
       } else if (cmp > 0) {
-        add('newer-version', `O backup foi criado por uma versão mais recente (${input.metadata.appVersion}) que a instalada (${input.currentVersion}), embora com o mesmo esquema.`, 'newer-version');
+        add(
+          'newer-version',
+          `O backup foi criado por uma versão mais recente (${input.metadata.appVersion}) que a instalada (${input.currentVersion}), embora com o mesmo esquema.`,
+          'newer-version',
+        );
       }
     }
   }

@@ -11,9 +11,25 @@ afterEach(() => {
 const READER = { ...ME, role: 'VIEWER', readOnly: true };
 const charge = { id: 'c1', dueDate: '2026-02-05', expectedAmount: '39.900000', status: 'EXPECTED', transactionId: null, reason: null };
 const rule = {
-  id: 'r1', name: 'Internet Ficticia', expectedAmount: '39.900000', isVariable: false, currency: 'EUR', frequency: 'MONTHLY',
-  dayOfMonth: 5, categoryId: null, accountId: null, contractId: null, responsiblePersonId: null, startDate: '2026-01-05',
-  toleranceDays: 5, variancePercent: '10', isActive: true, category: null, account: null, nextCharges: [charge], dismissedCount: 0,
+  id: 'r1',
+  name: 'Internet Ficticia',
+  expectedAmount: '39.900000',
+  isVariable: false,
+  currency: 'EUR',
+  frequency: 'MONTHLY',
+  dayOfMonth: 5,
+  categoryId: null,
+  accountId: null,
+  contractId: null,
+  responsiblePersonId: null,
+  startDate: '2026-01-05',
+  toleranceDays: 5,
+  variancePercent: '10',
+  isActive: true,
+  category: null,
+  account: null,
+  nextCharges: [charge],
+  dismissedCount: 0,
 };
 const ROUTES = {
   'GET /recurring': { body: [rule] },

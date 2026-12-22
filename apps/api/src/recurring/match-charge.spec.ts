@@ -12,9 +12,7 @@ const TRANSACTION = '00000000-0000-4000-8000-0000000000e1';
  * (count 0), so the test stops there and only the query shape is under test.
  */
 function build() {
-  const updateMany = vi.fn((_args: { where: Record<string, unknown>; data: Record<string, unknown> }) =>
-    Promise.resolve({ count: 0 }),
-  );
+  const updateMany = vi.fn((_args: { where: Record<string, unknown>; data: Record<string, unknown> }) => Promise.resolve({ count: 0 }));
   const tx = {
     $queryRaw: vi.fn(() => Promise.resolve([])),
     expectedCharge: {

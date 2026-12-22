@@ -51,7 +51,12 @@ const PREVIEW = {
   summary: { total: 6, exactDuplicates: 1, probableDuplicates: 1, withErrors: 1, importable: 3 },
 };
 
-const RESULT = { imported: 1, skipped: 1, errors: [{ recordId: 'r3', message: 'Recusada pelo servidor.', reason: { code: 'IMPORT_REFUSAL_UNKNOWN' } }], skippedLines: [] };
+const RESULT = {
+  imported: 1,
+  skipped: 1,
+  errors: [{ recordId: 'r3', message: 'Recusada pelo servidor.', reason: { code: 'IMPORT_REFUSAL_UNKNOWN' } }],
+  skippedLines: [],
+};
 
 const CSV = 'data;descricao;valor\n15/08/2026;Compra;-2,40\n';
 
@@ -111,7 +116,12 @@ describe('statement import: every line has a visible outcome (XIMP-002, IMP-011)
   });
 
   it('gives the reason the server reports for a line that was already imported', async () => {
-    await openPreview({ imported: 1, skipped: 1, errors: [], skippedLines: [{ recordId: 'r3', reason: { code: 'IMPORT_REASON_ALREADY_IMPORTED' } }] });
+    await openPreview({
+      imported: 1,
+      skipped: 1,
+      errors: [],
+      skippedLines: [{ recordId: 'r3', reason: { code: 'IMPORT_REASON_ALREADY_IMPORTED' } }],
+    });
     expect(lineText(await confirmTwo(), 3)).toContain('Esta linha já foi importada, por este pedido ou por outro desta importação.');
   });
 });

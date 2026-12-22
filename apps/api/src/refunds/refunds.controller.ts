@@ -66,7 +66,10 @@ export class RefundsController {
   async link(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: LinkRefundDto) {
     await this.refunds.assertVisibleIn(householdId, [dto.creditTransactionId, ...dto.allocations.map((a) => a.expenseTransactionId)], auth);
     const result = await this.refunds.link(householdId, dto, auth.userId);
-    await this.reaudit(householdId, dto.allocations.map((a) => a.expenseTransactionId));
+    await this.reaudit(
+      householdId,
+      dto.allocations.map((a) => a.expenseTransactionId),
+    );
     return result;
   }
 

@@ -58,9 +58,15 @@ describe('CSV import vs archived accounts (PostgreSQL)', () => {
     const acc = await newAccount();
     const batch = await preview(acc.id);
     await accounts.archive(H.householdId, acc.id);
-    await expect(await refusalOf(
-      imports.confirm(H.householdId, batch.batchId, batch.records.map((r) => ({ recordId: r.id, categoryId: H.expenseCategoryId }))),
-    )).toMatch(/arquivada/);
+    await expect(
+      await refusalOf(
+        imports.confirm(
+          H.householdId,
+          batch.batchId,
+          batch.records.map((r) => ({ recordId: r.id, categoryId: H.expenseCategoryId })),
+        ),
+      ),
+    ).toMatch(/arquivada/);
     expect(await postingCount(acc.id)).toBe(0);
     const b = await prisma.importBatch.findUniqueOrThrow({ where: { id: batch.batchId } });
     expect(b.status).not.toBe('CONFIRMED');

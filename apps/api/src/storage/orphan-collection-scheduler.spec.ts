@@ -1,15 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
-import { OrphanCollectionScheduler } from "./orphan-collection-scheduler";
-import type { CollectionReport } from "./orphan-collector";
+import { describe, expect, it, vi } from 'vitest';
+import { OrphanCollectionScheduler } from './orphan-collection-scheduler';
+import type { CollectionReport } from './orphan-collector';
 
 const EMPTY: CollectionReport = { scanned: 0, deleted: 0, failed: 0 };
 
-describe("OrphanCollectionScheduler (#132)", () => {
-  it("never runs two collections at once: an overlapping call is skipped", async () => {
+describe('OrphanCollectionScheduler (#132)', () => {
+  it('never runs two collections at once: an overlapping call is skipped', async () => {
     let release!: () => void;
-    const run = vi.fn(
-      () => new Promise<CollectionReport>((resolve) => (release = () => resolve(EMPTY))),
-    );
+    const run = vi.fn(() => new Promise<CollectionReport>((resolve) => (release = () => resolve(EMPTY))));
     const scheduler = new OrphanCollectionScheduler({ run });
 
     const first = scheduler.runOnce();
@@ -21,7 +19,7 @@ describe("OrphanCollectionScheduler (#132)", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
-  it("runs again once the previous collection has finished", async () => {
+  it('runs again once the previous collection has finished', async () => {
     const run = vi.fn(() => Promise.resolve(EMPTY));
     const scheduler = new OrphanCollectionScheduler({ run });
     await scheduler.runOnce();
@@ -29,7 +27,7 @@ describe("OrphanCollectionScheduler (#132)", () => {
     expect(run).toHaveBeenCalledTimes(2);
   });
 
-  it("stops its timer when stopped", async () => {
+  it('stops its timer when stopped', async () => {
     vi.useFakeTimers();
     try {
       const run = vi.fn(() => Promise.resolve(EMPTY));

@@ -20,12 +20,25 @@ const PASSWORD = 'palavra-passe-de-teste-123';
 let passed = 0;
 const failures = [];
 const ok = (label, condition) => {
-  if (condition) { passed++; console.log(`  ok   ${label}`); }
-  else { failures.push(label); console.log(`  FAIL ${label}`); }
+  if (condition) {
+    passed++;
+    console.log(`  ok   ${label}`);
+  } else {
+    failures.push(label);
+    console.log(`  FAIL ${label}`);
+  }
 };
 const today = new Date().toISOString().slice(0, 10);
 /** Statuses the flows provoke on purpose or that precede login. */
-const EXPECTED = [/\/api\/v1\/auth\/me$/, /favicon\.ico$/, /\/reversals$/, /400 .*\/refunds\/links$/, /403 .*\/api\/v1\/people$/, /401 .*\/api\/v1\/auth\/(me|login)$/, /400 .*\/transactions\/(transfer|card-payment)$/];
+const EXPECTED = [
+  /\/api\/v1\/auth\/me$/,
+  /favicon\.ico$/,
+  /\/reversals$/,
+  /400 .*\/refunds\/links$/,
+  /403 .*\/api\/v1\/people$/,
+  /401 .*\/api\/v1\/auth\/(me|login)$/,
+  /400 .*\/transactions\/(transfer|card-payment)$/,
+];
 const unexpected = (list) => list.filter((p) => !EXPECTED.some((re) => re.test(p)));
 
 const b = await openBrowser({ artifacts });
@@ -41,7 +54,8 @@ const flow = async (title, fn) => {
   }
 };
 
-const api = (calls) => b.evaluate(`(async () => {
+const api = (calls) =>
+  b.evaluate(`(async () => {
   const req = async (method, path, body) => {
     const r = await fetch('/api/v1' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
     const text = await r.text();
@@ -52,7 +66,9 @@ const api = (calls) => b.evaluate(`(async () => {
 })()`);
 
 await b.goto(BASE);
-await api(`await req('POST', '/auth/register', { email: 'e2e-${Date.now()}@exemplo.local', password: '${PASSWORD}', displayName: 'Pessoa Ficticia' });`);
+await api(
+  `await req('POST', '/auth/register', { email: 'e2e-${Date.now()}@exemplo.local', password: '${PASSWORD}', displayName: 'Pessoa Ficticia' });`,
+);
 await api(`
   const account = await req('POST', '/accounts', { name: 'Banco Ficticio', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000.00' });
   const category = (await req('GET', '/categories/flat')).find((c) => c.type === 'EXPENSE' && c.parentId).id;
@@ -97,7 +113,7 @@ await flow('Cartões alimentação', async () => {
   ok('o relatório separa poder de compra de património', (await b.text()).includes('Não é património líquido'));
   await b.click('Anular');
   await b.click('Voltar', { inDialog: true });
-  ok('anular pede confirmação num diálogo da aplicação', (await b.evaluate(`!document.querySelector('dialog[open]')`)));
+  ok('anular pede confirmação num diálogo da aplicação', await b.evaluate(`!document.querySelector('dialog[open]')`));
   await b.shot('beneficios.png');
 });
 
@@ -133,8 +149,14 @@ await flow('Calendário: evento manual', async () => {
   await b.submit('Título');
   await b.click('Entrega ficticia do IRS');
   await b.click('Marcar como concluído');
-  await b.waitFor(`[...document.querySelectorAll('.calendar__event')].some((e) => e.getAttribute('aria-label').includes('Concluído'))`, 'evento concluído');
-  ok('concluir não cria despesa', (await api(`return (await req('GET', '/transactions')).items.filter((t) => t.description.includes('IRS')).length;`)) === 0);
+  await b.waitFor(
+    `[...document.querySelectorAll('.calendar__event')].some((e) => e.getAttribute('aria-label').includes('Concluído'))`,
+    'evento concluído',
+  );
+  ok(
+    'concluir não cria despesa',
+    (await api(`return (await req('GET', '/transactions')).items.filter((t) => t.description.includes('IRS')).length;`)) === 0,
+  );
   await b.shot('calendario.png');
 });
 
@@ -152,9 +174,20 @@ await flow('Reembolsos: identificar, repartir e desfazer', async () => {
   await b.goto(`${BASE}/transacoes`);
   await b.click('Reembolso de Devolucao Ficticia');
   await b.click('Identificar como reembolso');
-  await b.waitFor(`[...document.querySelectorAll('input')].some((i) => [...i.labels].some((l) => l.textContent.includes('Casaco')))`, 'candidatas');
-  ok('nenhum valor vem preenchido', await b.evaluate(`[...document.querySelectorAll('input')].filter((i) => [...i.labels].some((l) => l.textContent.startsWith('Valor a associar'))).every((i) => i.value === '')`));
-  const links = () => api(`const t = (await req('GET', '/transactions?search=Devolucao')).items[0]; return (await req('GET', '/transactions/' + t.id + '/refunds'));`);
+  await b.waitFor(
+    `[...document.querySelectorAll('input')].some((i) => [...i.labels].some((l) => l.textContent.includes('Casaco')))`,
+    'candidatas',
+  );
+  ok(
+    'nenhum valor vem preenchido',
+    await b.evaluate(
+      `[...document.querySelectorAll('input')].filter((i) => [...i.labels].some((l) => l.textContent.startsWith('Valor a associar'))).every((i) => i.value === '')`,
+    ),
+  );
+  const links = () =>
+    api(
+      `const t = (await req('GET', '/transactions?search=Devolucao')).items[0]; return (await req('GET', '/transactions/' + t.id + '/refunds'));`,
+    );
   ok('pedir sugestões não liga nada', (await links()).links.length === 0);
   await b.fill('Valor a associar a Casaco Ficticio', '80,00');
   await b.fill('Valor a associar a Botas Ficticias', '30,00');
@@ -166,7 +199,10 @@ await flow('Reembolsos: identificar, repartir e desfazer', async () => {
   await b.has('Ativa');
   const detail = await links();
   ok('repartido por duas despesas, com 5,00 por identificar', detail.links.length === 2 && detail.unidentified === '5.000000');
-  for (const [width, height, mobile] of [[1280, 900, false], [390, 844, true]]) {
+  for (const [width, height, mobile] of [
+    [1280, 900, false],
+    [390, 844, true],
+  ]) {
     await b.viewport(width, height, mobile);
     const found = await b.evaluate(AUDIT);
     ok(`painel aberto sem problemas a ${width}px (${found.length})`, found.length === 0);
@@ -224,17 +260,28 @@ await flow('Família, perfil e convite', async () => {
     await guest.has('Banco Ficticio');
     ok('com o registo fechado, o convidado entra na mesma casa', true);
     ok('o token sai da barra de endereço', !(await guest.evaluate('location.href')).includes('convite='));
-    ok('o convidado não vê Configurações', !(await guest.evaluate(`[...document.querySelectorAll('nav a')].some((a) => a.textContent.includes('Configurações'))`)));
+    ok(
+      'o convidado não vê Configurações',
+      !(await guest.evaluate(`[...document.querySelectorAll('nav a')].some((a) => a.textContent.includes('Configurações'))`)),
+    );
 
     // Read only: the administrator changes it, the guest's open session follows.
     const guestApi = (calls) => guest.evaluate(`(async () => { ${calls} })()`);
     await b.goto(`${BASE}/familia`);
     await b.select('Permissão de Par Com Acesso', 'Só leitura');
-    await b.waitFor(`[...document.querySelectorAll('select')].some((x) => x.getAttribute('aria-label') === 'Permissão de Par Com Acesso' && x.value === 'VIEWER' && !x.disabled)`, 'permissão guardada');
+    await b.waitFor(
+      `[...document.querySelectorAll('select')].some((x) => x.getAttribute('aria-label') === 'Permissão de Par Com Acesso' && x.value === 'VIEWER' && !x.disabled)`,
+      'permissão guardada',
+    );
     await guest.goto(`${BASE}/contas`);
     await guest.has('só de leitura');
     ok('o convidado vê o aviso e continua a consultar', (await guest.text()).includes('Banco Ficticio'));
-    ok('o servidor recusa a escrita', (await guestApi(`return (await fetch('/api/v1/people', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName: 'Nao Cria' }) })).status;`)) === 403);
+    ok(
+      'o servidor recusa a escrita',
+      (await guestApi(
+        `return (await fetch('/api/v1/people', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName: 'Nao Cria' }) })).status;`,
+      )) === 403,
+    );
 
     // Recovery: a single-use link, followed in the guest's browser.
     await b.click('Recuperar a palavra-passe de Par Com Acesso');
@@ -247,8 +294,11 @@ await flow('Família, perfil e convite', async () => {
     await guest.submit('Nova palavra-passe');
     await guest.has('Todas as sessões anteriores terminaram');
     ok('o token de recuperação sai da barra de endereço', !(await guest.evaluate('location.href')).includes('recuperar='));
-    const guestEmail = (await api(`return (await req('GET', '/members')).find((m) => m.displayName === 'Par Com Acesso').email;`));
-    const signIn = () => guestApi(`return (await fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ${JSON.stringify(guestEmail)}, password: 'dummy-palavra-passe-recuperada' }) })).status;`);
+    const guestEmail = await api(`return (await req('GET', '/members')).find((m) => m.displayName === 'Par Com Acesso').email;`);
+    const signIn = () =>
+      guestApi(
+        `return (await fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ${JSON.stringify(guestEmail)}, password: 'dummy-palavra-passe-recuperada' }) })).status;`,
+      );
     ok('entra com a palavra-passe nova', (await signIn()) === 200);
 
     await b.click('Retirar o acesso de Par Com Acesso');
@@ -273,7 +323,8 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
     const card = (await req('POST', '/cards', { name: 'Visa Ficticia', currency: 'EUR', closingDay: 28, dueDay: 8 })).id;
     await req('POST', '/transactions/expense', { cardId: card, categoryId: expense, amount: '100.00', currency: 'EUR', date: '${today}', description: 'Portatil Ficticio' });
   `);
-  const cardData = () => api(`
+  const cardData = () =>
+    api(`
     const card = (await req('GET', '/cards')).find((c) => c.name === 'Visa Ficticia');
     return { card, statements: await req('GET', '/cards/' + card.id + '/statements') };
   `);
@@ -288,7 +339,12 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
   await b.has('Devolução registada');
   await b.has('Saldo a favor');
   let data = await cardData();
-  ok('devolução acima da compra: 30,00 a favor', data.card.creditBalance === '30.000000' && data.statements[0].creditCarriedForward === '30.000000' && data.statements[0].outstanding === '0.000000');
+  ok(
+    'devolução acima da compra: 30,00 a favor',
+    data.card.creditBalance === '30.000000' &&
+      data.statements[0].creditCarriedForward === '30.000000' &&
+      data.statements[0].outstanding === '0.000000',
+  );
   await api(`
     const card = (await req('GET', '/cards')).find((c) => c.name === 'Visa Ficticia').id;
     const expense = (await req('GET', '/categories/flat')).find((c) => c.type === 'EXPENSE' && c.parentId).id;
@@ -300,17 +356,25 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
   await b.goto(`${BASE}/importar`);
   await b.select('Conta', 'Visa Ficticia');
   await b.waitFor(`!document.querySelector('#imp-file').disabled`, 'ficheiro ativo');
-  await b.evaluate(`(() => { const input = document.querySelector('#imp-file'); const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(csv)}], 'cartao.csv', { type: 'text/csv' })); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await b.evaluate(
+    `(() => { const input = document.querySelector('#imp-file'); const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(csv)}], 'cartao.csv', { type: 'text/csv' })); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+  );
   await b.check('Uma coluna com sinal');
   await b.select('Valor', 'Montante');
   await b.submit('Data');
   await b.has('Sugestão: pagamento');
   ok('a sugestão não vem escolhida', (await b.valueOf('O que é a linha 3')) === '');
   await b.select('O que é a linha 3', 'Pagamento da fatura');
-  ok('com a escolha incompleta não se importa', await b.evaluate(`[...document.querySelectorAll('button')].find((x) => x.textContent.startsWith('Importar')).disabled`));
+  ok(
+    'com a escolha incompleta não se importa',
+    await b.evaluate(`[...document.querySelectorAll('button')].find((x) => x.textContent.startsWith('Importar')).disabled`),
+  );
   await b.select('Conta de origem da linha 3', 'Banco Ficticio');
   await b.select('Fatura paga pela linha 3', 'Fecho');
-  for (const [width, height, mobile] of [[1280, 900, false], [390, 844, true]]) {
+  for (const [width, height, mobile] of [
+    [1280, 900, false],
+    [390, 844, true],
+  ]) {
     await b.viewport(width, height, mobile);
     const found = await b.evaluate(AUDIT);
     ok(`pré-visualização do cartão sem problemas a ${width}px (${found.length})`, found.length === 0);
@@ -320,7 +384,10 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
   await b.click('Importar 1 lançamentos');
   await b.has('Importadas: 1');
   data = await cardData();
-  ok('a linha confirmada é um pagamento da fatura', data.statements[0].paidAmount === '20.000000' && data.statements[0].outstanding === '30.000000');
+  ok(
+    'a linha confirmada é um pagamento da fatura',
+    data.statements[0].paidAmount === '20.000000' && data.statements[0].outstanding === '30.000000',
+  );
 
   await api(`
     const bank = (await req('GET', '/accounts')).find((a) => a.name === 'Banco Ficticio').id;
@@ -357,7 +424,10 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
   data = await cardData();
   ok('acima da dívida sem confirmar: nada é registado', data.statements[0].outstanding === '13.000000');
   await b.check('Aceito pagar a mais');
-  for (const [width, height, mobile] of [[1280, 900, false], [390, 844, true]]) {
+  for (const [width, height, mobile] of [
+    [1280, 900, false],
+    [390, 844, true],
+  ]) {
     await b.viewport(width, height, mobile);
     const found = await b.evaluate(AUDIT);
     ok(`pagamento aberto sem problemas a ${width}px (${found.length})`, found.length === 0);
@@ -397,7 +467,10 @@ await flow('Contas de serviços: regularização pendente', async () => {
   await b.click('Regularização pendente na fatura');
   await b.has('nenhuma dívida nova é assumida');
   ok('pendente: nada fica em dívida', (await standing()).outstanding === '0.000000');
-  for (const [width, height, mobile] of [[1280, 900, false], [390, 844, true]]) {
+  for (const [width, height, mobile] of [
+    [1280, 900, false],
+    [390, 844, true],
+  ]) {
     await b.viewport(width, height, mobile);
     const found = await b.evaluate(AUDIT);
     ok(`aviso sem problemas a ${width}px (${found.length})`, found.length === 0);
@@ -424,7 +497,9 @@ await flow('Teclado', async () => {
   let invisible = 0;
   for (let i = 0; i < 24; i++) {
     await b.press('Tab');
-    const focus = await b.evaluate(`(() => { const e = document.activeElement; if (!e || e === document.body) return null; const s = getComputedStyle(e); return { text: (e.textContent || e.getAttribute('aria-label') || e.id || e.tagName).trim().slice(0, 40), ring: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 }; })()`);
+    const focus = await b.evaluate(
+      `(() => { const e = document.activeElement; if (!e || e === document.body) return null; const s = getComputedStyle(e); return { text: (e.textContent || e.getAttribute('aria-label') || e.id || e.tagName).trim().slice(0, 40), ring: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 }; })()`,
+    );
     if (!focus) continue;
     visited.push(focus.text);
     if (!focus.ring) invisible++;
@@ -453,12 +528,43 @@ await flow('Teclado', async () => {
   ok('o foco fica dentro do diálogo', escaped === 0);
   await b.press('Escape');
   await b.sleep(300);
-  ok('Escape cancela o diálogo sem arquivar', await b.evaluate(`!document.querySelector('dialog[open]') && [...document.querySelectorAll('button')].some((x) => x.textContent === 'Arquivar')`));
+  ok(
+    'Escape cancela o diálogo sem arquivar',
+    await b.evaluate(
+      `!document.querySelector('dialog[open]') && [...document.querySelectorAll('button')].some((x) => x.textContent === 'Arquivar')`,
+    ),
+  );
 });
 
-const PAGES = ['/', '/atencao', '/calendario', '/transacoes', '/importar', '/conciliacao', '/contas', '/cartoes', '/beneficios', '/investimentos', '/recorrencias', '/servicos', '/contratos', '/orcamento', '/relatorio', '/relatorio-anual', '/familia', '/perfil', '/regras', '/cambio', '/configuracoes/backup', '/configuracoes/utilizadores'];
+const PAGES = [
+  '/',
+  '/atencao',
+  '/calendario',
+  '/transacoes',
+  '/importar',
+  '/conciliacao',
+  '/contas',
+  '/cartoes',
+  '/beneficios',
+  '/investimentos',
+  '/recorrencias',
+  '/servicos',
+  '/contratos',
+  '/orcamento',
+  '/relatorio',
+  '/relatorio-anual',
+  '/familia',
+  '/perfil',
+  '/regras',
+  '/cambio',
+  '/configuracoes/backup',
+  '/configuracoes/utilizadores',
+];
 for (const scheme of ['light', 'dark']) {
-  for (const [width, height, mobile] of [[1280, 900, false], [390, 844, true]]) {
+  for (const [width, height, mobile] of [
+    [1280, 900, false],
+    [390, 844, true],
+  ]) {
     console.log(`\nAcessibilidade e layout: ${PAGES.length} páginas, ${width}px, tema ${scheme === 'dark' ? 'escuro' : 'claro'}`);
     await b.theme(scheme);
     await b.viewport(width, height, mobile);
@@ -466,7 +572,9 @@ for (const scheme of ['light', 'dark']) {
     for (const page of PAGES) {
       const before = b.problems.length;
       await b.goto(BASE + page);
-      await b.waitFor(`document.querySelector('h1') && !document.body.innerText.includes('A carregar')`, `carregar ${page}`).catch((e) => report.push(`${page}: ${e.message.split('\n')[0]}`));
+      await b
+        .waitFor(`document.querySelector('h1') && !document.body.innerText.includes('A carregar')`, `carregar ${page}`)
+        .catch((e) => report.push(`${page}: ${e.message.split('\n')[0]}`));
       for (const p of await b.evaluate(AUDIT)) report.push(`${page}: ${p}`);
       // The development stack has no backup agent (503), and a non-admin is refused
       // the backup status (403). Both are the documented answers, not defects.

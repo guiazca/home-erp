@@ -31,16 +31,44 @@ async function setup(label: string, terms: Record<string, unknown> = {}) {
   const H = await makeHousehold(prisma, label);
   const provider = await providers.create(H.householdId, { name: 'Telecom Ficticia', serviceType: 'telecom' });
   const contract = await contracts.create(H.householdId, {
-    providerId: provider.id, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '39.90', ...terms,
+    providerId: provider.id,
+    name: 'Internet',
+    currency: 'EUR',
+    startDate: '2026-01-01',
+    contractedAmount: '39.90',
+    ...terms,
   });
-  const bank = await accounts.create(H.householdId, { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000' });
+  const bank = await accounts.create(H.householdId, {
+    name: 'Banco',
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency: 'EUR',
+    openingBalance: '1000',
+  });
   const debit = async (amount: string, date = '2026-10-20', currency = 'EUR', accountId = bank.id) =>
-    (await transactions.createExpense(H.householdId, { accountId, categoryId: H.expenseCategoryId, amount, currency, date: day(date), description: 'Débito fictício' })).id;
+    (
+      await transactions.createExpense(H.householdId, {
+        accountId,
+        categoryId: H.expenseCategoryId,
+        amount,
+        currency,
+        date: day(date),
+        description: 'Débito fictício',
+      })
+    ).id;
   const bill = async (totalAmount: string, dueDate = '2026-11-05') =>
-    (await bills.create(H.householdId, {
-      providerId: provider.id, contractId: contract.id, currency: 'EUR', totalAmount,
-      periodStart: day('2026-10-01'), periodEnd: day('2026-10-31'), issueDate: day('2026-10-31'), dueDate: day(dueDate),
-    })).id;
+    (
+      await bills.create(H.householdId, {
+        providerId: provider.id,
+        contractId: contract.id,
+        currency: 'EUR',
+        totalAmount,
+        periodStart: day('2026-10-01'),
+        periodEnd: day('2026-10-31'),
+        issueDate: day('2026-10-31'),
+        dueDate: day(dueDate),
+      })
+    ).id;
   const openItems = () => prisma.reviewItem.findMany({ where: { householdId: H.householdId, status: 'OPEN' } });
   return { ...H, providerId: provider.id, contractId: contract.id, bankId: bank.id, debit, bill, openItems };
 }
@@ -65,7 +93,12 @@ describe('mandatory scenario: contracted 39.90, debited 49.90', () => {
     expect(preview).toMatchObject({ contracted: '39.900000', debited: '49.900000', status: 'DIVERGENT' });
     expect(recorded.alerts).toEqual({ created: 1, reopened: 0, closed: 0 });
     const [item] = (await inbox.list(S.householdId, { role: 'OWNER', personId: null })).items;
-    expect(item!.evidence).toMatchObject({ detectedByRule: 'contract-three-level-audit', expectedAmount: '39.9', actualAmount: '49.9', deltaAmount: '10' });
+    expect(item!.evidence).toMatchObject({
+      detectedByRule: 'contract-three-level-audit',
+      expectedAmount: '39.9',
+      actualAmount: '49.9',
+      deltaAmount: '10',
+    });
     expect(item!.evidence!.explanation).toContain('diferença de 10,00 EUR');
     expect(item!.evidence!.detail).toMatchObject({ contractId: S.contractId, transactionId: tx });
     expect(await originals(S.householdId)).toEqual(before);
@@ -111,7 +144,10 @@ describe('contract × bill × bank', () => {
     await audit.linkPayment(S.householdId, bill, right);
     const second = await audit.auditBill(S.householdId, bill, true);
     expect(second).toMatchObject({ status: 'CONFORMANT', alerts: { created: 0, closed: 1 } });
-    expect(await prisma.reviewItem.findFirst({ where: { householdId: S.householdId } })).toMatchObject({ status: 'RESOLVED', resolution: AUTO_RESOLUTION });
+    expect(await prisma.reviewItem.findFirst({ where: { householdId: S.householdId } })).toMatchObject({
+      status: 'RESOLVED',
+      resolution: AUTO_RESOLUTION,
+    });
 
     // The same wrong figures come back: the same alert reopens, no copy.
     await audit.unlinkPayment(S.householdId, bill, right);
@@ -119,7 +155,9 @@ describe('contract × bill × bank', () => {
     expect((await audit.auditBill(S.householdId, bill, true)).alerts).toEqual({ created: 0, reopened: 1, closed: 0 });
     expect(await prisma.discrepancy.count({ where: { householdId: S.householdId } })).toBe(1);
 
-    const events = await prisma.auditEvent.findMany({ where: { householdId: S.householdId, entityId: bill, action: { startsWith: 'bill.payment' } } });
+    const events = await prisma.auditEvent.findMany({
+      where: { householdId: S.householdId, entityId: bill, action: { startsWith: 'bill.payment' } },
+    });
     expect(events).toHaveLength(5);
   });
 
@@ -173,11 +211,24 @@ describe('contract × bill × bank', () => {
     const results = await Promise.allSettled([audit.linkPayment(S.householdId, bill1, tx), audit.linkPayment(S.householdId, bill2, tx)]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
 
-    const brl = await accounts.create(S.householdId, { name: 'BRL', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', openingBalance: '1000' });
+    const brl = await accounts.create(S.householdId, {
+      name: 'BRL',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'BRL',
+      openingBalance: '1000',
+    });
     const brlTx = await S.debit('39.90', '2026-11-02', 'BRL', brl.id);
     await expect(audit.linkPayment(S.householdId, bill1, brlTx)).rejects.toBeInstanceOf(BadRequestException);
     await expect(audit.auditDebit(S.householdId, S.contractId, brlTx, true)).rejects.toBeInstanceOf(BadRequestException);
-    const income = await transactions.createIncome(S.householdId, { accountId: S.bankId, categoryId: S.incomeCategoryId, amount: '39.90', currency: 'EUR', date: day('2026-11-02'), description: 'x' });
+    const income = await transactions.createIncome(S.householdId, {
+      accountId: S.bankId,
+      categoryId: S.incomeCategoryId,
+      amount: '39.90',
+      currency: 'EUR',
+      date: day('2026-11-02'),
+      description: 'x',
+    });
     await expect(audit.linkPayment(S.householdId, bill1, income.id)).rejects.toBeInstanceOf(BadRequestException);
   });
 });
@@ -204,7 +255,8 @@ describe('isolation between households', () => {
       () => contracts.update(h, B.contractId, { providerId: A.providerId }),
       () => contracts.update(h, B.contractId, { categoryId: A.expenseCategoryId }),
       () => providers.update(h, A.providerId, { name: 'x' }),
-      () => recurring.create(h, { name: 'r', currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-01-01'), contractId: A.contractId }),
+      () =>
+        recurring.create(h, { name: 'r', currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-01-01'), contractId: A.contractId }),
     ];
     for (const attempt of attempts) await expect(attempt()).rejects.toBeInstanceOf(NotFoundException);
     expect((await providers.list(h)).map((p) => p.id)).toEqual([B.providerId]);
@@ -214,15 +266,32 @@ describe('isolation between households', () => {
 
 describe('contract terms and providers', () => {
   it('stores terms, validates the discount and category, and keeps before/after in the history', async () => {
-    const S = await setup('CTR-TERMS', { contractedAmount: '49.90', discountAmount: '10', promoEndsOn: '2099-12-31', customerRef: 'REF-FICTICIA-9876' });
+    const S = await setup('CTR-TERMS', {
+      contractedAmount: '49.90',
+      discountAmount: '10',
+      promoEndsOn: '2099-12-31',
+      customerRef: 'REF-FICTICIA-9876',
+    });
     let [view] = await contracts.list(S.householdId);
-    expect(view).toMatchObject({ priceType: 'FIXED', discountAmount: '10.000000', toleranceAmount: '0.000000', expectedToday: '39.900000', customerRef: '****9876' });
+    expect(view).toMatchObject({
+      priceType: 'FIXED',
+      discountAmount: '10.000000',
+      toleranceAmount: '0.000000',
+      expectedToday: '39.900000',
+      customerRef: '****9876',
+    });
 
     await expect(contracts.update(S.householdId, S.contractId, { discountAmount: '60' })).rejects.toBeInstanceOf(BadRequestException);
     await expect(contracts.update(S.householdId, S.contractId, { contractedAmount: null })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(contracts.update(S.householdId, S.contractId, { categoryId: S.incomeCategoryId })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(contracts.update(S.householdId, S.contractId, { categoryId: S.incomeCategoryId })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
 
-    await contracts.update(S.householdId, S.contractId, { contractedAmount: '54.90', categoryId: S.expenseCategoryId, customerRef: 'REF-NOVA-1111' });
+    await contracts.update(S.householdId, S.contractId, {
+      contractedAmount: '54.90',
+      categoryId: S.expenseCategoryId,
+      customerRef: 'REF-NOVA-1111',
+    });
     [view] = await contracts.list(S.householdId);
     expect(view).toMatchObject({ expectedToday: '44.900000', category: { id: S.expenseCategoryId } });
     const [latest] = (await contracts.history(S.householdId, S.contractId)).items;
@@ -244,7 +313,9 @@ describe('contract terms and providers', () => {
     await expect(providers.create(S.householdId, { name: 'telecom ficticia' })).rejects.toBeInstanceOf(ConflictException);
     await providers.update(S.householdId, S.providerId, { isActive: false, notes: 'fim' });
     await expect(S.bill('1')).rejects.toBeInstanceOf(BadRequestException);
-    await expect(contracts.create(S.householdId, { providerId: S.providerId, name: 'n', currency: 'EUR', startDate: '2026-01-01' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      contracts.create(S.householdId, { providerId: S.providerId, name: 'n', currency: 'EUR', startDate: '2026-01-01' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     // Existing contracts can still be edited.
     await expect(contracts.update(S.householdId, S.contractId, { providerId: S.providerId, isActive: false })).resolves.toBeUndefined();
     expect((await providers.list(S.householdId))[0]).toMatchObject({ isActive: false, contractCount: 1 });
@@ -254,7 +325,13 @@ describe('contract terms and providers', () => {
 
   it('links a recurring rule to a contract only in the contract currency', async () => {
     const S = await setup('CTR-REC');
-    const base = { name: 'Internet', frequency: 'MONTHLY' as const, startDate: day('2026-01-01'), expectedAmount: '39.90', contractId: S.contractId };
+    const base = {
+      name: 'Internet',
+      frequency: 'MONTHLY' as const,
+      startDate: day('2026-01-01'),
+      expectedAmount: '39.90',
+      contractId: S.contractId,
+    };
     await expect(recurring.create(S.householdId, { ...base, currency: 'BRL' })).rejects.toBeInstanceOf(BadRequestException);
     await recurring.create(S.householdId, { ...base, currency: 'EUR' });
     expect((await recurring.list(S.householdId, { role: 'OWNER', personId: null }))[0]!.contractId).toBe(S.contractId);
@@ -325,7 +402,13 @@ describe('race: changing a contract while its first bill is written', () => {
       await Promise.allSettled([
         contracts.update(S.householdId, S.contractId, { currency: 'BRL' }),
         S.bill('39.90'),
-        recurring.create(S.householdId, { name: 'r', currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-01-01'), contractId: S.contractId }),
+        recurring.create(S.householdId, {
+          name: 'r',
+          currency: 'EUR',
+          frequency: 'MONTHLY',
+          startDate: day('2026-01-01'),
+          contractId: S.contractId,
+        }),
       ]);
       const contract = await prisma.contract.findUniqueOrThrow({
         where: { id: S.contractId },

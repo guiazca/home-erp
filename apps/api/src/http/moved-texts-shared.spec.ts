@@ -44,9 +44,7 @@ describe('the modules throw the same sentences as before the move', () => {
   });
 
   it('installmentCycles with a malformed closing month', () => {
-    expect(() => installmentCycles(parseIso('2026-01-10'), 3, 5, 10, '2026-13')).toThrow(
-      new Error('Mês inválido: 2026-13'),
-    );
+    expect(() => installmentCycles(parseIso('2026-01-10'), 3, 5, 10, '2026-13')).toThrow(new Error('Mês inválido: 2026-13'));
   });
 
   it('toDecimal with a value that is not finite', () => {

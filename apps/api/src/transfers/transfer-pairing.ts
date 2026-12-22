@@ -80,9 +80,7 @@ export function findTransferCandidates(items: PairItem[], rateFor?: RateLookup):
       return {
         ...p,
         crossCurrency,
-        impliedRate: crossCurrency
-          ? toDecimal(p.credit.amount).div(toDecimal(p.debit.amount).abs()).toFixed(12)
-          : null,
+        impliedRate: crossCurrency ? toDecimal(p.credit.amount).div(toDecimal(p.debit.amount).abs()).toFixed(12) : null,
         ambiguous: (debitUse.get(p.debit.transactionId) ?? 0) > 1 || (creditUse.get(p.credit.transactionId) ?? 0) > 1,
       };
     })

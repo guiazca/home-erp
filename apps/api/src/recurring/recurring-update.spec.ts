@@ -10,8 +10,19 @@ import type { PrismaService } from '../prisma/prisma.service';
  */
 function build(rule: Partial<Record<string, unknown>> = {}, opts: { duplicate?: boolean } = {}) {
   const base = {
-    id: 'r1', householdId: 'h', name: 'Ginásio', frequency: 'MONTHLY', currency: 'EUR', accountId: null, categoryId: null,
-    expectedAmount: new Prisma.Decimal('30'), dayOfMonth: 5, isActive: true, startDate: new Date('2026-10-01'), endDate: null, ...rule,
+    id: 'r1',
+    householdId: 'h',
+    name: 'Ginásio',
+    frequency: 'MONTHLY',
+    currency: 'EUR',
+    accountId: null,
+    categoryId: null,
+    expectedAmount: new Prisma.Decimal('30'),
+    dayOfMonth: 5,
+    isActive: true,
+    startDate: new Date('2026-10-01'),
+    endDate: null,
+    ...rule,
   };
   const household = { findUniqueOrThrow: vi.fn(() => Promise.resolve({ timezone: 'Europe/Lisbon' })) };
   const findRule = vi.fn((args: { where: { id?: unknown } }) =>
@@ -56,7 +67,9 @@ describe('RecurringService.update', () => {
     const { service, tx } = build();
     const r = await service.update('h', 'r1', { isActive: false });
     expect(r.isActive).toBe(false);
-    expect(tx.expectedCharge.deleteMany.mock.calls).toEqual([[{ where: { ruleId: 'r1', status: 'EXPECTED', dueDate: { gt: expect.any(Date) } } }]]);
+    expect(tx.expectedCharge.deleteMany.mock.calls).toEqual([
+      [{ where: { ruleId: 'r1', status: 'EXPECTED', dueDate: { gt: expect.any(Date) } } }],
+    ]);
     expect(tx.expectedCharge.createMany).not.toHaveBeenCalled();
     vi.useRealTimers();
     expect(tx.auditEvent.create.mock.calls[0]![0].data.action).toBe('recurring.paused');
@@ -65,7 +78,9 @@ describe('RecurringService.update', () => {
   it('reativar só apaga o que está por vencer e regenera', async () => {
     const { service, tx } = build({ isActive: false });
     await service.update('h', 'r1', { isActive: true });
-    expect(tx.expectedCharge.deleteMany.mock.calls).toEqual([[{ where: { ruleId: 'r1', status: 'EXPECTED', dueDate: { gt: expect.any(Date) } } }]]);
+    expect(tx.expectedCharge.deleteMany.mock.calls).toEqual([
+      [{ where: { ruleId: 'r1', status: 'EXPECTED', dueDate: { gt: expect.any(Date) } } }],
+    ]);
     expect(tx.expectedCharge.createMany).toHaveBeenCalled();
     // As cobranças encontradas (MATCHED) ou em falta (MISSING) nunca são apagadas.
     expect(JSON.stringify(tx.expectedCharge.deleteMany.mock.calls)).not.toMatch(/MATCHED|MISSING/);

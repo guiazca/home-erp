@@ -13,10 +13,32 @@ import i18next from '../i18n';
 
 // ISO 4217. Every currency not listed has two. The API keeps the same table.
 const MINOR_UNITS: Record<string, number> = {
-  BIF: 0, CLP: 0, DJF: 0, GNF: 0, ISK: 0, JPY: 0, KMF: 0, KRW: 0, PYG: 0, RWF: 0,
-  UGX: 0, UYI: 0, VND: 0, VUV: 0, XAF: 0, XOF: 0, XPF: 0,
-  BHD: 3, IQD: 3, JOD: 3, KWD: 3, LYD: 3, OMR: 3, TND: 3,
-  CLF: 4, UYW: 4,
+  BIF: 0,
+  CLP: 0,
+  DJF: 0,
+  GNF: 0,
+  ISK: 0,
+  JPY: 0,
+  KMF: 0,
+  KRW: 0,
+  PYG: 0,
+  RWF: 0,
+  UGX: 0,
+  UYI: 0,
+  VND: 0,
+  VUV: 0,
+  XAF: 0,
+  XOF: 0,
+  XPF: 0,
+  BHD: 3,
+  IQD: 3,
+  JOD: 3,
+  KWD: 3,
+  LYD: 3,
+  OMR: 3,
+  TND: 3,
+  CLF: 4,
+  UYW: 4,
 };
 
 export const minorUnits = (currency: string): number => MINOR_UNITS[currency.toUpperCase()] ?? 2;
@@ -80,9 +102,7 @@ export function readDecimal(text: string, rule: DecimalRule): DecimalReading {
       rule.maxDecimals === 0
         ? i18next.t('amount.decimalsNone', { ns: 'labels' })
         : i18next.t('amount.decimalsMax', { ns: 'labels', max: rule.maxDecimals });
-    return fail(
-      i18next.t('amount.decimals', { ns: 'labels', unit: rule.unit ?? i18next.t('amount.thisField', { ns: 'labels' }), limit }),
-    );
+    return fail(i18next.t('amount.decimals', { ns: 'labels', unit: rule.unit ?? i18next.t('amount.thisField', { ns: 'labels' }), limit }));
   }
   if (whole.length > MAX_INTEGER_DIGITS) return fail(i18next.t('amount.tooLarge', { ns: 'labels' }));
 
@@ -106,12 +126,15 @@ export function toFieldText(stored: string | null | undefined, minDecimals: numb
   return decimals ? `${whole},${decimals}` : whole;
 }
 
-export const amountFieldText = (stored: string | null | undefined, currency: string): string =>
-  toFieldText(stored, minorUnits(currency));
+export const amountFieldText = (stored: string | null | undefined, currency: string): string => toFieldText(stored, minorUnits(currency));
 
 /** True when two field or stored texts hold exactly the same number. */
 export function sameDecimal(a: string, b: string): boolean {
-  const canonical = (v: string) => v.replace(',', '.').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  const canonical = (v: string) =>
+    v
+      .replace(',', '.')
+      .replace(/(\.\d*?)0+$/, '$1')
+      .replace(/\.$/, '');
   return canonical(a) === canonical(b);
 }
 

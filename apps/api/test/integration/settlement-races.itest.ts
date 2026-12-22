@@ -30,15 +30,57 @@ const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 async function returned(label: string) {
   const H = await makeHousehold(prisma, label);
   const h = H.householdId;
-  const bank = (await accounts.create(h, { name: `Banco ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000', openingBalanceDate: day('2026-01-01') })).id;
+  const bank = (
+    await accounts.create(h, {
+      name: `Banco ${newId().slice(-6)}`,
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      openingBalance: '1000',
+      openingBalanceDate: day('2026-01-01'),
+    })
+  ).id;
   const providerId = newId();
   await prisma.provider.create({ data: { id: providerId, householdId: h, name: `Fornecedor ${providerId.slice(-6)}` } });
   const billId = newId();
-  await prisma.bill.create({ data: { id: billId, householdId: h, providerId, periodStart: day('2026-10-01'), periodEnd: day('2026-10-31'), issueDate: day('2026-11-01'), dueDate: day('2026-11-10'), totalAmount: '50.00', currency: 'EUR' } });
-  const debitId = (await transactions.createExpense(h, { accountId: bank, categoryId: H.expenseCategoryId, amount: '50.00', currency: 'EUR', date: day('2026-11-08'), description: 'Débito' })).id;
+  await prisma.bill.create({
+    data: {
+      id: billId,
+      householdId: h,
+      providerId,
+      periodStart: day('2026-10-01'),
+      periodEnd: day('2026-10-31'),
+      issueDate: day('2026-11-01'),
+      dueDate: day('2026-11-10'),
+      totalAmount: '50.00',
+      currency: 'EUR',
+    },
+  });
+  const debitId = (
+    await transactions.createExpense(h, {
+      accountId: bank,
+      categoryId: H.expenseCategoryId,
+      amount: '50.00',
+      currency: 'EUR',
+      date: day('2026-11-08'),
+      description: 'Débito',
+    })
+  ).id;
   await audit.linkPayment(h, billId, debitId);
-  const credit = (await transactions.createIncome(h, { accountId: bank, categoryId: H.incomeCategoryId, amount: '20.00', currency: 'EUR', date: day('2026-11-15'), description: 'Devolução' })).id;
-  const { linkIds } = await refunds.link(h, { creditTransactionId: credit, allocations: [{ expenseTransactionId: debitId, amount: '20.00' }] });
+  const credit = (
+    await transactions.createIncome(h, {
+      accountId: bank,
+      categoryId: H.incomeCategoryId,
+      amount: '20.00',
+      currency: 'EUR',
+      date: day('2026-11-15'),
+      description: 'Devolução',
+    })
+  ).id;
+  const { linkIds } = await refunds.link(h, {
+    creditTransactionId: credit,
+    allocations: [{ expenseTransactionId: debitId, amount: '20.00' }],
+  });
   return { h, billId, debitId, credit, linkId: linkIds[0]! };
 }
 
@@ -94,7 +136,13 @@ describe('concurrent partial updates of one contract (CON-006)', () => {
     const { householdId: h } = await makeHousehold(prisma, label);
     const providerId = newId();
     await prisma.provider.create({ data: { id: providerId, householdId: h, name: `Fornecedor ${providerId.slice(-6)}` } });
-    const { id } = await contracts.create(h, { providerId, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '40.00' });
+    const { id } = await contracts.create(h, {
+      providerId,
+      name: 'Internet',
+      currency: 'EUR',
+      startDate: '2026-01-01',
+      contractedAmount: '40.00',
+    });
     return { h, id };
   }
   const stored = (id: string) => prisma.contract.findUniqueOrThrow({ where: { id } });

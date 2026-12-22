@@ -124,13 +124,14 @@ export async function divergenceReadModels(
     : [];
   const contractById = new Map(contracts.map((c) => [c.id, c]));
 
-  const attachments = billIds.length || txIds.length
-    ? await prisma.attachment.findMany({
-        where: { OR: [{ billId: { in: billIds } }, { transactionId: { in: txIds } }] },
-        select: { id: true, billId: true, transactionId: true, label: true, file: { select: { originalName: true } } },
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      })
-    : [];
+  const attachments =
+    billIds.length || txIds.length
+      ? await prisma.attachment.findMany({
+          where: { OR: [{ billId: { in: billIds } }, { transactionId: { in: txIds } }] },
+          select: { id: true, billId: true, transactionId: true, label: true, file: { select: { originalName: true } } },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        })
+      : [];
 
   const out = new Map<string, DivergenceReadModel>();
   for (const s of sources) {
@@ -161,11 +162,7 @@ export async function divergenceReadModels(
       }));
 
     const currency = s.discrepancy.currency ?? s.currency;
-    const scope = contract
-      ? `contract:${contract.id}`
-      : provider
-        ? `provider:${provider.id}`
-        : `alert:${s.id}`;
+    const scope = contract ? `contract:${contract.id}` : provider ? `provider:${provider.id}` : `alert:${s.id}`;
 
     out.set(s.id, {
       groupKey: `${scope}|${s.discrepancy.type}`,

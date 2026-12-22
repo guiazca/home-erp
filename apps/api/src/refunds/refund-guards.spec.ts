@@ -23,9 +23,9 @@ function txWith(opts: { asExpense: number; given: unknown[] }) {
 describe('releaseLinksForCancellation', () => {
   it('refuses to cancel an expense that still has refunds, and changes nothing', async () => {
     const tx = txWith({ asExpense: 2, given: [] });
-    await expect(
-      releaseLinksForCancellation(tx as never, HOUSEHOLD, 'exp-1', 'user cancelled'),
-    ).rejects.toMatchObject({ response: { messageCode: 'REFUND_EXPENSE_HAS_LINKS' } });
+    await expect(releaseLinksForCancellation(tx as never, HOUSEHOLD, 'exp-1', 'user cancelled')).rejects.toMatchObject({
+      response: { messageCode: 'REFUND_EXPENSE_HAS_LINKS' },
+    });
     expect(tx.refundLink.update).not.toHaveBeenCalled();
     expect(tx.auditEvent.create).not.toHaveBeenCalled();
   });

@@ -39,7 +39,10 @@ export class AttachmentsService {
     const { bytes } = upload;
     if (bytes.length === 0) throw new BadRequestException({ messageCode: 'ATTACHMENT_EMPTY' });
     if (bytes.length > MAX_ATTACHMENT_BYTES) {
-      throw new PayloadTooLargeException({ messageCode: 'ATTACHMENT_TOO_LARGE', messageParams: { megabytes: MAX_ATTACHMENT_BYTES / (1024 * 1024) } });
+      throw new PayloadTooLargeException({
+        messageCode: 'ATTACHMENT_TOO_LARGE',
+        messageParams: { megabytes: MAX_ATTACHMENT_BYTES / (1024 * 1024) },
+      });
     }
     const detected = detectAttachmentType(bytes);
     if (!detected) throw new BadRequestException({ messageCode: 'ATTACHMENT_TYPE_NOT_ALLOWED' });
@@ -57,7 +60,17 @@ export class AttachmentsService {
 
     const label = upload.label?.trim() || null;
     try {
-      await this.saveRecords(householdId, target, parentId, { fileId, attachmentId, storageKey, bytes, detected, sha256, filename: upload.filename, label, actorId });
+      await this.saveRecords(householdId, target, parentId, {
+        fileId,
+        attachmentId,
+        storageKey,
+        bytes,
+        detected,
+        sha256,
+        filename: upload.filename,
+        label,
+        actorId,
+      });
     } catch (error) {
       // The row was not written, so nothing points at this blob: remove it now rather than
       // leave it for the daily orphan collector. A failed removal is left to that collector.

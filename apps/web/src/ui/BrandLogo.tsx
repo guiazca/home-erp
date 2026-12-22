@@ -18,14 +18,37 @@ export function BrandLogo({ size = 24, withWordmark = false, className }: BrandL
   const { t } = useTranslation('common');
   const symbolWidth = (size * 248) / 172;
   return (
-    <span className={['brand-logo', className ?? ''].join(' ').trim()} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+    <span
+      className={['brand-logo', className ?? ''].join(' ').trim()}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+    >
       <svg width={symbolWidth} height={size} viewBox="0 0 248 172" role="img" aria-label={t('brand')} focusable="false">
         <defs>
-          <clipPath id="brand-logo-h"><rect x="0" y="0" width="124" height="172" /></clipPath>
-          <clipPath id="brand-logo-g"><rect x="124" y="0" width="124" height="172" /></clipPath>
+          <clipPath id="brand-logo-h">
+            <rect x="0" y="0" width="124" height="172" />
+          </clipPath>
+          <clipPath id="brand-logo-g">
+            <rect x="124" y="0" width="124" height="172" />
+          </clipPath>
         </defs>
-        <path d={SHAPE} fill="none" stroke="currentColor" strokeWidth="10.6" strokeLinejoin="round" strokeLinecap="round" clipPath="url(#brand-logo-h)" />
-        <path d={SHAPE} fill="none" stroke="#16B8A6" strokeWidth="10.6" strokeLinejoin="round" strokeLinecap="round" clipPath="url(#brand-logo-g)" />
+        <path
+          d={SHAPE}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="10.6"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          clipPath="url(#brand-logo-h)"
+        />
+        <path
+          d={SHAPE}
+          fill="none"
+          stroke="#16B8A6"
+          strokeWidth="10.6"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          clipPath="url(#brand-logo-g)"
+        />
       </svg>
       {withWordmark ? <span style={{ fontWeight: 600 }}>{t('brand')}</span> : null}
     </span>

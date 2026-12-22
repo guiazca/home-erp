@@ -18,14 +18,17 @@ const LIB = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'deploy', 
 function run(mode) {
   const bin = mkdtempSync(join(tmpdir(), 'readiness-'));
   const calls = join(bin, 'calls.log');
-  writeFileSync(join(bin, 'docker'), `#!/usr/bin/env bash
+  writeFileSync(
+    join(bin, 'docker'),
+    `#!/usr/bin/env bash
 echo "$*" >> "${calls}"
 case "$*" in
   *"pg_isready"*"-h 127.0.0.1"*) [[ "${mode}" == tcp ]] && exit 0 ;;
   *"pg_isready"*) [[ "${mode}" == socket ]] && exit 0 ;;
 esac
 exit 1
-`);
+`,
+  );
   writeFileSync(join(bin, 'sleep'), '#!/usr/bin/env bash\nexit 0\n');
   chmodSync(join(bin, 'docker'), 0o755);
   chmodSync(join(bin, 'sleep'), 0o755);

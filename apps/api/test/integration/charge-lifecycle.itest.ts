@@ -37,10 +37,26 @@ const setToday = (s: string) => {
 async function world(label: string) {
   const H = await makeHousehold(prisma, label);
   const h = H.householdId;
-  const bank = (await accounts.create(h, { name: `Banco ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '5000', openingBalanceDate: day('2025-01-01') })).id;
+  const bank = (
+    await accounts.create(h, {
+      name: `Banco ${newId().slice(-6)}`,
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      openingBalance: '5000',
+      openingBalanceDate: day('2025-01-01'),
+    })
+  ).id;
   const input = (over: Partial<Parameters<RecurringService['create']>[1]> = {}) => ({
-    name: 'Renda', accountId: bank, categoryId: H.expenseCategoryId, expectedAmount: '800', currency: 'EUR',
-    frequency: 'MONTHLY' as const, dayOfMonth: 20, startDate: day('2025-01-01'), ...over,
+    name: 'Renda',
+    accountId: bank,
+    categoryId: H.expenseCategoryId,
+    expectedAmount: '800',
+    currency: 'EUR',
+    frequency: 'MONTHLY' as const,
+    dayOfMonth: 20,
+    startDate: day('2025-01-01'),
+    ...over,
   });
   const rule = async (over: Partial<Parameters<RecurringService['create']>[1]> = {}) => (await recurring.create(h, input(over))).id;
   const charges = (ruleId: string) => prisma.expectedCharge.findMany({ where: { ruleId }, orderBy: { dueDate: 'asc' } });
@@ -51,7 +67,14 @@ async function world(label: string) {
     return found;
   };
   const pay = async (chargeId: string, date: string) => {
-    const t = await transactions.createExpense(h, { accountId: bank, categoryId: H.expenseCategoryId, amount: '800', currency: 'EUR', date: day(date), description: 'Pagamento' });
+    const t = await transactions.createExpense(h, {
+      accountId: bank,
+      categoryId: H.expenseCategoryId,
+      amount: '800',
+      currency: 'EUR',
+      date: day(date),
+      description: 'Pagamento',
+    });
     await recurring.matchCharge(h, chargeId, t.id);
     return t;
   };
@@ -261,7 +284,10 @@ describe('CON-002: twin rules cannot be created in parallel', () => {
     for (let round = 0; round < 5; round++) {
       const name = `Renda ${round}`;
       const results = await Promise.allSettled(Array.from({ length: 8 }, () => recurring.create(w.h, w.input({ name }))));
-      expect(results.filter((r) => r.status === 'fulfilled'), `round ${round}`).toHaveLength(1);
+      expect(
+        results.filter((r) => r.status === 'fulfilled'),
+        `round ${round}`,
+      ).toHaveLength(1);
       for (const r of results) if (r.status === 'rejected') expect(r.reason).toMatchObject({ status: 409 });
       const rules = await prisma.recurringRule.findMany({ where: { householdId: w.h, name }, include: { charges: true } });
       expect(rules).toHaveLength(1);
@@ -288,7 +314,10 @@ describe('CON-002: twin rules cannot be created in parallel', () => {
     for (let round = 0; round < 6; round++) {
       const a = await w.rule({ name: `A${round}` });
       const b = await w.rule({ name: `B${round}` });
-      await Promise.allSettled([recurring.update(w.h, a, { name: `Igual ${round}` }), recurring.update(w.h, b, { name: `Igual ${round}` })]);
+      await Promise.allSettled([
+        recurring.update(w.h, a, { name: `Igual ${round}` }),
+        recurring.update(w.h, b, { name: `Igual ${round}` }),
+      ]);
       expect(await prisma.recurringRule.count({ where: { householdId: w.h, name: `Igual ${round}`, isActive: true } })).toBe(1);
 
       const c = await w.rule({ name: `Gémea ${round}` });
@@ -311,7 +340,10 @@ describe('CON-009: generating and editing take turns', () => {
       const final = (await prisma.recurringRule.findUniqueOrThrow({ where: { id } })).dayOfMonth!;
       const after = await w.dates(id);
       expectOnePerMonth(after);
-      expect(after.map((d) => Number(d.slice(8))), `round ${round}: ${after.join(' ')}`).toEqual(after.map(() => final));
+      expect(
+        after.map((d) => Number(d.slice(8))),
+        `round ${round}: ${after.join(' ')}`,
+      ).toEqual(after.map(() => final));
     }
   });
 
@@ -332,7 +364,10 @@ describe('CON-009: generating and editing take turns', () => {
       if (pause) expect(after, `round ${round}`).toEqual([]);
       else {
         expectOnePerMonth(after);
-        expect(after.every((d) => d.endsWith('-27')), `round ${round}: ${after.join(' ')}`).toBe(true);
+        expect(
+          after.every((d) => d.endsWith('-27')),
+          `round ${round}: ${after.join(' ')}`,
+        ).toBe(true);
       }
     }
   });

@@ -39,10 +39,7 @@ export function readPackageVersion(): string {
   return (JSON.parse(raw) as { version: string }).version;
 }
 
-export function loadBuildInfo(
-  env: NodeJS.ProcessEnv = process.env,
-  packageVersion: () => string = readPackageVersion,
-): BuildInfo {
+export function loadBuildInfo(env: NodeJS.ProcessEnv = process.env, packageVersion: () => string = readPackageVersion): BuildInfo {
   const version = env.HOME_ERP_BUILD_VERSION?.trim() || packageVersion();
   const commit = env.HOME_ERP_BUILD_COMMIT?.trim().toLowerCase() ?? '';
   const number = Number(env.HOME_ERP_BUILD_NUMBER);

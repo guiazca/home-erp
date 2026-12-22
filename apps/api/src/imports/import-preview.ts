@@ -1,28 +1,23 @@
-import { BadRequestException, HttpException, NotFoundException } from "@nestjs/common";
-import { createHash } from "node:crypto";
-import { Prisma } from "@prisma/client";
-import {  pageSize, toCursorPage } from "../shared/cursor-page";
-import { formatIso } from "../shared/dates";
-import { toMoneyString } from "../shared/money";
-import { firstMatchingRule } from "../categorization/rule-matcher";
-import { suggestCardLine, type CardLineKind } from "./card-lines";
-import { reason, readStoredReason, type Reason } from "./reason";
-import {
-  normalizeRows,
-  toRows,
-  type ColumnMapping,
-  type NormalizedRecord,
-} from "./csv-parser";
-import { PrismaService } from "../prisma/prisma.service";
-import {  type StoragePort } from "../storage/storage.port";
-import { holdsLineOf } from "./imported-lines";
-import type { LinkCandidate } from "./reconciliation";
-import { assignLinkCandidates, type LedgerCandidate } from "./reconciliation";
-import { duplicateRule,  type FileLine } from "./duplicate-rule";
-import { cardPaymentsFrom } from "./import-card-payments";
-import { ruleContent, readStatement, storedLineErrors, } from "./import-reading";
-import { standingCopies } from "./import-ledger-guards";
-import { hiddenAccountIds, visibleByAccountField, type Viewer } from "../visibility/holder-visibility";
+import { BadRequestException, HttpException, NotFoundException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { Prisma } from '@prisma/client';
+import { pageSize, toCursorPage } from '../shared/cursor-page';
+import { formatIso } from '../shared/dates';
+import { toMoneyString } from '../shared/money';
+import { firstMatchingRule } from '../categorization/rule-matcher';
+import { suggestCardLine, type CardLineKind } from './card-lines';
+import { reason, readStoredReason, type Reason } from './reason';
+import { normalizeRows, toRows, type ColumnMapping, type NormalizedRecord } from './csv-parser';
+import { PrismaService } from '../prisma/prisma.service';
+import { type StoragePort } from '../storage/storage.port';
+import { holdsLineOf } from './imported-lines';
+import type { LinkCandidate } from './reconciliation';
+import { assignLinkCandidates, type LedgerCandidate } from './reconciliation';
+import { duplicateRule, type FileLine } from './duplicate-rule';
+import { cardPaymentsFrom } from './import-card-payments';
+import { ruleContent, readStatement, storedLineErrors } from './import-reading';
+import { standingCopies } from './import-ledger-guards';
+import { hiddenAccountIds, visibleByAccountField, type Viewer } from '../visibility/holder-visibility';
 
 /** What the preview reads: the database and the stored file. */
 export interface PreviewPorts {
@@ -30,7 +25,7 @@ export interface PreviewPorts {
   storage: StoragePort;
 }
 
-export type DuplicateVerdict = "EXACT" | "PROBABLE" | "NEW";
+export type DuplicateVerdict = 'EXACT' | 'PROBABLE' | 'NEW';
 
 export interface PreviewRecord {
   id: string;
@@ -79,15 +74,15 @@ export async function buildPreview(
 ): Promise<PreviewRecord[]> {
   const stored = await ports.prisma.importedRecord.findMany({
     where: { batchId },
-    orderBy: { lineNumber: "asc" },
+    orderBy: { lineNumber: 'asc' },
   });
 
   const account = await ports.prisma.financialAccount.findFirst({
     where: { id: accountId, householdId },
     select: { type: true, currency: true },
   });
-  const benefit = account?.type === "MEAL_BENEFIT";
-  const accountCurrency = account?.currency ?? "";
+  const benefit = account?.type === 'MEAL_BENEFIT';
+  const accountCurrency = account?.currency ?? '';
   const card = await ports.prisma.card.findFirst({
     where: { householdId, accountId },
     select: { id: true },
@@ -96,21 +91,11 @@ export async function buildPreview(
     ...ruleContent(r, accountCurrency),
     lineNumber: r.lineNumber,
   }));
-  const judge = duplicateRule(
-    file,
-    await standingCopies(
-      ports.prisma,
-      householdId,
-      accountId,
-      batchId,
-      accountCurrency,
-      stored,
-    ),
-  );
+  const judge = duplicateRule(file, await standingCopies(ports.prisma, householdId, accountId, batchId, accountCurrency, stored));
   const rules = await ports.prisma.categorizationRule.findMany({
     where: { householdId, isActive: true },
     include: { category: { select: { id: true, name: true, type: true } } },
-    orderBy: { priority: "asc" },
+    orderBy: { priority: 'asc' },
   });
 
   const results: PreviewRecord[] = [];
@@ -123,7 +108,7 @@ export async function buildPreview(
   for (const record of stored) {
     const source = normalized.find((n) => n.lineNumber === record.lineNumber);
     const judgement = judge(record.id);
-    let verdict: DuplicateVerdict = "NEW";
+    let verdict: DuplicateVerdict = 'NEW';
     let why: Reason | null = judgement.identifierWarning;
     let duplicateOfId: string | null = null;
     const wanted = (list: Wanted, candidates: LedgerCandidate[]) => {
@@ -139,11 +124,11 @@ export async function buildPreview(
 
     // 1. A mesma regra da confirmação: contagem de linhas iguais e identificador.
     if (judgement.duplicate) {
-      verdict = "EXACT";
+      verdict = 'EXACT';
       why = judgement.duplicate.reason;
       duplicateOfId = judgement.duplicate.of;
     } else if (judgement.doubt) {
-      verdict = "PROBABLE";
+      verdict = 'PROBABLE';
       why = judgement.doubt.reason;
       duplicateOfId = judgement.doubt.of;
     }
@@ -151,7 +136,7 @@ export async function buildPreview(
     // 3. Sinal fraco: mesmo valor na mesma conta numa janela de 3 dias.
     //    Só sugere; nunca decide. Dois cafés de 2,50 no mesmo dia são
     //    legítimos e não podem ser apagados por heurística.
-    if (verdict !== "EXACT" && record.parsedAmount && record.parsedDate) {
+    if (verdict !== 'EXACT' && record.parsedAmount && record.parsedDate) {
       const from = new Date(record.parsedDate.getTime() - 3 * 86_400_000);
       const to = new Date(record.parsedDate.getTime() + 3 * 86_400_000);
 
@@ -161,7 +146,7 @@ export async function buildPreview(
           amount: record.parsedAmount,
           transaction: {
             householdId,
-            status: { not: "CANCELLED" },
+            status: { not: 'CANCELLED' },
             date: { gte: from, lte: to },
           },
         },
@@ -175,13 +160,9 @@ export async function buildPreview(
       if (similar.length > 0) {
         // Only a movement in the line's own currency can be linked (TRC-019): the
         // confirmation refuses any other, so it must not be offered here either.
-        const lineCurrency = (
-          record.parsedCurrency ?? accountCurrency
-        ).toUpperCase();
+        const lineCurrency = (record.parsedCurrency ?? accountCurrency).toUpperCase();
         const sameMoney =
-          lineCurrency === accountCurrency.toUpperCase()
-            ? similar.filter((p) => p.currency.toUpperCase() === lineCurrency)
-            : [];
+          lineCurrency === accountCurrency.toUpperCase() ? similar.filter((p) => p.currency.toUpperCase() === lineCurrency) : [];
         // A movement that already holds a line of this account cannot take another.
         const free = sameMoney.length
           ? await ports.prisma.transaction.findMany({
@@ -197,9 +178,9 @@ export async function buildPreview(
           links,
           free.map((t) => ({ transactionId: t.id, date: t.date })),
         );
-        if (verdict === "NEW") {
-          verdict = "PROBABLE";
-          why = reason("IMPORT_REASON_SAME_AMOUNT_NEARBY");
+        if (verdict === 'NEW') {
+          verdict = 'PROBABLE';
+          why = reason('IMPORT_REASON_SAME_AMOUNT_NEARBY');
         }
       }
     }
@@ -208,47 +189,26 @@ export async function buildPreview(
     let suggestedCategoryId: string | null = null;
     let suggestedCategoryName: string | null = null;
     // A rule for a shop's purchases says nothing about money coming back from it.
-    const sideType = record.parsedAmount?.isNegative() ? "EXPENSE" : "INCOME";
+    const sideType = record.parsedAmount?.isNegative() ? 'EXPENSE' : 'INCOME';
     const matchedRule = firstMatchingRule(
       rules.filter((r) => r.category.type === sideType),
-      record.parsedDescription ?? "",
+      record.parsedDescription ?? '',
     );
     if (matchedRule) {
       suggestedCategoryId = matchedRule.category.id;
       suggestedCategoryName = matchedRule.category.name;
     }
 
-    let cardCredit: PreviewRecord["cardCredit"] = null;
+    let cardCredit: PreviewRecord['cardCredit'] = null;
     if (card && record.parsedAmount?.greaterThan(0) && record.parsedDate) {
-      const recorded = await cardPaymentsFrom(
-        ports.prisma,
-        householdId,
-        accountId,
-        record.parsedAmount,
-        record.parsedDate,
-      );
+      const recorded = await cardPaymentsFrom(ports.prisma, householdId, accountId, record.parsedAmount, record.parsedDate);
       // A line already imported is offered nothing; the rest is filled in below.
-      if (verdict !== "EXACT") wanted(cardSide, recorded);
+      if (verdict !== 'EXACT') wanted(cardSide, recorded);
       cardCredit = { suggestion: null, existingPayment: null };
     }
 
-    if (
-      verdict !== "EXACT" &&
-      !card &&
-      !benefit &&
-      record.parsedAmount?.isNegative() &&
-      record.parsedDate
-    ) {
-      wanted(
-        bankSide,
-        await cardPaymentsFrom(
-          ports.prisma,
-          householdId,
-          accountId,
-          record.parsedAmount,
-          record.parsedDate,
-        ),
-      );
+    if (verdict !== 'EXACT' && !card && !benefit && record.parsedAmount?.isNegative() && record.parsedDate) {
+      wanted(bankSide, await cardPaymentsFrom(ports.prisma, householdId, accountId, record.parsedAmount, record.parsedDate));
     }
 
     results.push({
@@ -257,9 +217,7 @@ export async function buildPreview(
       id: record.id,
       lineNumber: record.lineNumber,
       date: record.parsedDate ? formatIso(record.parsedDate) : null,
-      amount: record.parsedAmount
-        ? toMoneyString(record.parsedAmount.toString())
-        : null,
+      amount: record.parsedAmount ? toMoneyString(record.parsedAmount.toString()) : null,
       currency: record.parsedCurrency,
       description: record.parsedDescription,
       externalId: record.externalId,
@@ -277,14 +235,11 @@ export async function buildPreview(
   const existingPayments = assignLinkCandidates(cardSide);
   const recordedPayments = assignLinkCandidates(bankSide, 5);
   const claimedBy = new Map<string, string>();
-  for (const [recordId, c] of [...existingPayments, ...recordedPayments])
-    claimedBy.set(c.transactionId, recordId);
+  for (const [recordId, c] of [...existingPayments, ...recordedPayments]) claimedBy.set(c.transactionId, recordId);
   const linkCandidates = assignLinkCandidates(
     links.map((l) => ({
       ...l,
-      candidates: l.candidates.filter(
-        (c) => (claimedBy.get(c.transactionId) ?? l.recordId) === l.recordId,
-      ),
+      candidates: l.candidates.filter((c) => (claimedBy.get(c.transactionId) ?? l.recordId) === l.recordId),
     })),
   );
 
@@ -292,13 +247,12 @@ export async function buildPreview(
   // currency are the line's, which the candidate already matches (same account, value, money).
   const offered = [...linkCandidates.values()].map((c) => c.transactionId);
   const movements = new Map(
-    (
-      offered.length
-        ? await ports.prisma.transaction.findMany({
-            where: { householdId, id: { in: offered } },
-            select: { id: true, date: true, description: true },
-          })
-        : []
+    (offered.length
+      ? await ports.prisma.transaction.findMany({
+          where: { householdId, id: { in: offered } },
+          select: { id: true, date: true, description: true },
+        })
+      : []
     ).map((t) => [t.id, t]),
   );
 
@@ -316,20 +270,15 @@ export async function buildPreview(
               movement: {
                 date: formatIso(movement.date),
                 description: movement.description,
-                amount: r.amount ?? "",
+                amount: r.amount ?? '',
                 currency: r.currency ?? accountCurrency,
               },
             }
           : null,
-      recordedCardPayment: recorded
-        ? { linkTo: recorded.transactionId }
-        : null,
+      recordedCardPayment: recorded ? { linkTo: recorded.transactionId } : null,
       cardCredit: r.cardCredit && {
         existingPayment,
-        suggestion:
-          r.verdict === "EXACT"
-            ? null
-            : suggestCardLine(r.description, existingPayment !== null),
+        suggestion: r.verdict === 'EXACT' ? null : suggestCardLine(r.description, existingPayment !== null),
       },
     };
   });
@@ -351,12 +300,11 @@ export async function getPreview(
     },
   });
   if (!batch) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
-  if (!batch.accountId)
-    throw new BadRequestException({ messageCode: 'IMPORT_NO_ACCOUNT' });
+  if (!batch.accountId) throw new BadRequestException({ messageCode: 'IMPORT_NO_ACCOUNT' });
 
   const records = await ports.prisma.importedRecord.findMany({
     where: { batchId },
-    orderBy: { lineNumber: "asc" },
+    orderBy: { lineNumber: 'asc' },
   });
 
   const normalized: NormalizedRecord[] = records.map((r) => ({
@@ -367,30 +315,17 @@ export async function getPreview(
     currency: r.parsedCurrency,
     description: r.parsedDescription,
     externalId: r.externalId,
-    fingerprint: r.fingerprint ?? "",
+    fingerprint: r.fingerprint ?? '',
     errors: [],
   }));
 
   // Line errors are not stored: they are read again from the preserved file.
-  const reread = await rereadErrors(ports, 
-    householdId,
-    batch,
-    batch.account?.currency ?? "",
-  );
+  const reread = await rereadErrors(ports, householdId, batch, batch.account?.currency ?? '');
   for (const line of normalized) {
-    line.errors = storedLineErrors(
-      line,
-      batch.account?.currency ?? "",
-      reread.get(line.lineNumber) ?? [],
-    );
+    line.errors = storedLineErrors(line, batch.account?.currency ?? '', reread.get(line.lineNumber) ?? []);
   }
 
-  const preview = await buildPreview(ports, 
-    householdId,
-    batchId,
-    batch.accountId,
-    normalized,
-  );
+  const preview = await buildPreview(ports, householdId, batchId, batch.accountId, normalized);
   // The whole batch is analysed above (duplicates depend on every line); only the
   // page of lines is returned. A cursor that is not a line of this batch, of any
   // household, answers an empty page: it says nothing about the other lines.
@@ -400,7 +335,8 @@ export async function getPreview(
   const page = toCursorPage(rest.slice(0, limit + 1), limit);
   const pageIds = new Set(page.items.map((r) => r.id));
 
-  const byRecord = await destinations(ports, 
+  const byRecord = await destinations(
+    ports,
     householdId,
     records.filter((r) => pageIds.has(r.id)),
   );
@@ -429,7 +365,7 @@ export async function destinations(
   records: Array<{
     id: string;
     isImported: boolean;
-    refusal: "REFUSED" | "SKIPPED" | null;
+    refusal: 'REFUSED' | 'SKIPPED' | null;
     refusalReason: string | null;
   }>,
 ) {
@@ -451,9 +387,7 @@ export async function destinations(
       },
     }),
   ]);
-  const movements = new Map(
-    own.map((t) => [t.importedRecordId!, { id: t.id, status: t.status }]),
-  );
+  const movements = new Map(own.map((t) => [t.importedRecordId!, { id: t.id, status: t.status }]));
   for (const l of linked)
     movements.set(l.importedRecordId, {
       id: l.transaction.id,
@@ -501,12 +435,9 @@ export async function rereadErrors(
   let content: string;
   try {
     const bytes = await ports.storage.get(householdId, file.storageKey);
-    if (createHash("sha256").update(bytes).digest("hex") !== file.sha256)
-      return none;
+    if (createHash('sha256').update(bytes).digest('hex') !== file.sha256) return none;
     // Files stored before the encoding was kept are UTF-8 text.
-    content = file.textEncoding
-      ? new TextDecoder(file.textEncoding).decode(bytes)
-      : bytes.toString("utf8");
+    content = file.textEncoding ? new TextDecoder(file.textEncoding).decode(bytes) : bytes.toString('utf8');
   } catch {
     return none;
   }
@@ -515,15 +446,8 @@ export async function rereadErrors(
   try {
     const mapping = batch.columnMapping as unknown as ColumnMapping;
     const { records, table, brazil } = readStatement(content, mapping);
-    const rows = brazil
-      ? brazil.rows
-      : toRows(table ? table.records : records).rows;
-    const lines = normalizeRows(
-      rows,
-      brazil ? brazil.mapping : mapping,
-      batch.accountId!,
-      accountCurrency,
-    );
+    const rows = brazil ? brazil.rows : toRows(table ? table.records : records).rows;
+    const lines = normalizeRows(rows, brazil ? brazil.mapping : mapping, batch.accountId!, accountCurrency);
     return new Map(lines.map((l) => [l.lineNumber, l.errors]));
   } catch (error) {
     if (!(error instanceof HttpException)) throw error;

@@ -29,8 +29,7 @@ const newAcc = (h = A, currency = 'EUR') =>
 const spend = (h: typeof A, accountId: string, amount: string, date: Date, currency = 'EUR') =>
   transactions.createExpense(h.householdId, { accountId, amount, currency, date, description: 'Despesa', categoryId: h.expenseCategoryId });
 const status = (m: Date, h = A) => budgets.status(h.householdId, m, { role: 'OWNER', personId: null });
-const forCurrency = async (m: Date, currency = 'EUR', h = A) =>
-  (await status(m, h)).byCurrency.find((c) => c.currency === currency)!;
+const forCurrency = async (m: Date, currency = 'EUR', h = A) => (await status(m, h)).byCurrency.find((c) => c.currency === currency)!;
 const line = async (m: Date, currency = 'EUR', h = A) => (await forCurrency(m, currency, h)).lines[0]!;
 
 describe('budget limits: create, edit, delete, audit', () => {
@@ -38,7 +37,11 @@ describe('budget limits: create, edit, delete, audit', () => {
     const m = nextMonth();
     const acc = await newAcc();
     await spend(A, acc.id, '10.00', day(m, 3));
-    const txBefore = await prisma.transaction.findMany({ where: { householdId: A.householdId }, include: { postings: true }, orderBy: { id: 'asc' } });
+    const txBefore = await prisma.transaction.findMany({
+      where: { householdId: A.householdId },
+      include: { postings: true },
+      orderBy: { id: 'asc' },
+    });
 
     const base = { month: m, categoryId: A.expenseCategoryId, currency: 'EUR' };
     expect((await budgets.setLimit(A.householdId, { ...base, plannedAmount: '100.00' })).changed).toBe(true);
@@ -54,7 +57,11 @@ describe('budget limits: create, edit, delete, audit', () => {
     expect(events[1]!.reason).toContain('previous=100.000000 new=150.500000');
     expect(events[2]!.reason).toContain('previous=150.500000');
 
-    const txAfter = await prisma.transaction.findMany({ where: { householdId: A.householdId }, include: { postings: true }, orderBy: { id: 'asc' } });
+    const txAfter = await prisma.transaction.findMany({
+      where: { householdId: A.householdId },
+      include: { postings: true },
+      orderBy: { id: 'asc' },
+    });
     expect(txAfter).toEqual(txBefore); // histórico intacto
   });
 
@@ -62,8 +69,12 @@ describe('budget limits: create, edit, delete, audit', () => {
     const m = nextMonth();
     const base = { month: m, categoryId: A.expenseCategoryId, currency: 'EUR' };
     await expect(budgets.setLimit(A.householdId, { ...base, plannedAmount: '0' })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(budgets.setLimit(A.householdId, { ...base, categoryId: A.incomeCategoryId, plannedAmount: '10' })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(budgets.setLimit(A.householdId, { ...base, categoryId: B.expenseCategoryId, plannedAmount: '10' })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(budgets.setLimit(A.householdId, { ...base, categoryId: A.incomeCategoryId, plannedAmount: '10' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await expect(budgets.setLimit(A.householdId, { ...base, categoryId: B.expenseCategoryId, plannedAmount: '10' })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
     await expect(budgets.removeLimit(A.householdId, base)).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -76,7 +87,9 @@ describe('budget limits: create, edit, delete, audit', () => {
     await expect(budgets.removeLimit(B.householdId, base)).rejects.toBeInstanceOf(NotFoundException);
     await expect(budgets.setLimit(B.householdId, { ...base, plannedAmount: '5' })).rejects.toBeInstanceOf(NotFoundException);
     expect((await line(m)).planned).toBe('100.000000');
-    expect((await budgets.listPeriods(B.householdId)).items.some((p) => p.periodStart === day(m, 1).toISOString().slice(0, 10))).toBe(false);
+    expect((await budgets.listPeriods(B.householdId)).items.some((p) => p.periodStart === day(m, 1).toISOString().slice(0, 10))).toBe(
+      false,
+    );
   });
 
   it('simultaneous creations in a new month give one budget and one line, no error', async () => {
@@ -89,7 +102,10 @@ describe('budget limits: create, edit, delete, audit', () => {
     ]);
     expect(results.filter((r) => r.status === 'rejected').map((r) => String((r as PromiseRejectedResult).reason))).toEqual([]);
     expect(await prisma.budget.count({ where: { householdId: A.householdId, periodStart: day(m, 1) } })).toBe(1);
-    const b = await prisma.budget.findFirstOrThrow({ where: { householdId: A.householdId, periodStart: day(m, 1) }, include: { lines: true } });
+    const b = await prisma.budget.findFirstOrThrow({
+      where: { householdId: A.householdId, periodStart: day(m, 1) },
+      include: { lines: true },
+    });
     expect(b.lines).toHaveLength(1);
     expect(await prisma.auditEvent.count({ where: { entityId: b.id } })).toBe(3); // 1 criação + 2 edições
   });
@@ -101,11 +117,31 @@ describe('what counts as spending', () => {
     const acc = await newAcc();
     const other = await newAcc();
     await spend(A, acc.id, '40.00', day(m, 5));
-    await transactions.createTransfer(A.householdId, { fromAccountId: acc.id, toAccountId: other.id, amount: '500.00', currency: 'EUR', date: day(m, 6), description: 'Transferência' });
+    await transactions.createTransfer(A.householdId, {
+      fromAccountId: acc.id,
+      toAccountId: other.id,
+      amount: '500.00',
+      currency: 'EUR',
+      date: day(m, 6),
+      description: 'Transferência',
+    });
     const card = await cards.create(A.householdId, { name: 'Visa', currency: 'EUR', closingDay: 25, dueDay: 8, paymentAccountId: acc.id });
-    await transactions.createExpense(A.householdId, { cardId: card.id, amount: '60.00', currency: 'EUR', date: day(m, 7), description: 'Compra cartão', categoryId: A.expenseCategoryId });
+    await transactions.createExpense(A.householdId, {
+      cardId: card.id,
+      amount: '60.00',
+      currency: 'EUR',
+      date: day(m, 7),
+      description: 'Compra cartão',
+      categoryId: A.expenseCategoryId,
+    });
     const stmt = await prisma.cardStatement.findFirstOrThrow({ where: { cardId: card.id }, orderBy: { closingDate: 'desc' } });
-    await transactions.payCardStatement(A.householdId, { cardId: card.id, fromAccountId: acc.id, amount: '60.00', date: day(m, 20), statementId: stmt.id });
+    await transactions.payCardStatement(A.householdId, {
+      cardId: card.id,
+      fromAccountId: acc.id,
+      amount: '60.00',
+      date: day(m, 20),
+      statementId: stmt.id,
+    });
     const cancelled = await spend(A, acc.id, '999.00', day(m, 8));
     await prisma.transaction.update({ where: { id: cancelled.id }, data: { status: 'CANCELLED' } });
 
@@ -124,8 +160,14 @@ describe('what counts as spending', () => {
     await spend(A, acc.id, '90.00', day(m, 2));
     expect((await line(m)).status).toBe('NEAR');
     await ledger.createTransaction({
-      householdId: A.householdId, kind: 'EXPENSE', description: 'Estorno', date: day(m, 9),
-      postings: [{ accountId: acc.id, amount: '30.00', currency: 'EUR' }, { categoryId: A.expenseCategoryId, amount: '-30.00', currency: 'EUR' }],
+      householdId: A.householdId,
+      kind: 'EXPENSE',
+      description: 'Estorno',
+      date: day(m, 9),
+      postings: [
+        { accountId: acc.id, amount: '30.00', currency: 'EUR' },
+        { categoryId: A.expenseCategoryId, amount: '-30.00', currency: 'EUR' },
+      ],
     });
     const l = await line(m);
     expect([l.spent, l.available, l.usedPercent, l.status]).toEqual(['60.000000', '40.000000', '60.0', 'OK']);
@@ -135,7 +177,13 @@ describe('what counts as spending', () => {
     const m = nextMonth();
     const card = await cards.create(A.householdId, { name: 'Visa parcelas', currency: 'EUR', closingDay: 25, dueDay: 8 });
     await transactions.createInstallmentPurchase(A.householdId, {
-      cardId: card.id, description: 'TV', totalAmount: '100.00', installmentCount: 3, currency: 'EUR', purchaseDate: day(m, 10), categoryId: A.expenseCategoryId,
+      cardId: card.id,
+      description: 'TV',
+      totalAmount: '100.00',
+      installmentCount: 3,
+      currency: 'EUR',
+      purchaseDate: day(m, 10),
+      categoryId: A.expenseCategoryId,
     });
     const rows = await prisma.transaction.findMany({
       where: { householdId: A.householdId, installment: { plan: { cardId: card.id } } },
@@ -162,7 +210,14 @@ describe('what counts as spending', () => {
     const card = await cards.create(A.householdId, { name: 'Visa arquivar', currency: 'EUR', closingDay: 25, dueDay: 8 });
     await budgets.setLimit(A.householdId, { month: m, categoryId: A.expenseCategoryId, currency: 'EUR', plannedAmount: '100.00' });
     await spend(A, acc.id, '30.00', day(m, 2));
-    await transactions.createExpense(A.householdId, { cardId: card.id, amount: '20.00', currency: 'EUR', date: day(m, 3), description: 'Cartão', categoryId: A.expenseCategoryId });
+    await transactions.createExpense(A.householdId, {
+      cardId: card.id,
+      amount: '20.00',
+      currency: 'EUR',
+      date: day(m, 3),
+      description: 'Cartão',
+      categoryId: A.expenseCategoryId,
+    });
     const before = await line(m);
     await accounts.archive(A.householdId, acc.id);
     await cards.archive(A.householdId, card.id);

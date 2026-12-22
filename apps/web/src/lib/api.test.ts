@@ -117,12 +117,14 @@ describe('API client error handling (CON-018, UI-003)', () => {
         status: 409,
         ok: false,
         text: () =>
-          Promise.resolve(JSON.stringify({
-            type: 'https://example.com/errors/conflict',
-            title: 'Conflict',
-            status: 409,
-            detail: 'Esta chave já foi usada com dados diferentes',
-          })),
+          Promise.resolve(
+            JSON.stringify({
+              type: 'https://example.com/errors/conflict',
+              title: 'Conflict',
+              status: 409,
+              detail: 'Esta chave já foi usada com dados diferentes',
+            }),
+          ),
       });
 
       const { api } = await import('./api');
@@ -144,12 +146,14 @@ describe('API client error handling (CON-018, UI-003)', () => {
         status: 400,
         ok: false,
         text: () =>
-          Promise.resolve(JSON.stringify({
-            type: 'https://example.com/errors/validation',
-            title: 'Validação',
-            status: 400,
-            detail: 'O valor não pode ser negativo',
-          })),
+          Promise.resolve(
+            JSON.stringify({
+              type: 'https://example.com/errors/validation',
+              title: 'Validação',
+              status: 400,
+              detail: 'O valor não pode ser negativo',
+            }),
+          ),
       });
 
       const { api } = await import('./api');
@@ -164,4 +168,3 @@ describe('API client error handling (CON-018, UI-003)', () => {
     });
   });
 });
-

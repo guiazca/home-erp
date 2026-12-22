@@ -80,7 +80,9 @@ export class ProvidersService {
           action: toggled ? (input.isActive ? 'provider.reactivated' : 'provider.archived') : 'provider.updated',
           entityType: 'Provider',
           entityId: id,
-          changedFields: Object.entries(data).filter(([, v]) => v !== undefined).map(([k]) => k),
+          changedFields: Object.entries(data)
+            .filter(([, v]) => v !== undefined)
+            .map(([k]) => k),
         },
       });
     });

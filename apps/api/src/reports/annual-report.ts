@@ -51,9 +51,7 @@ function monthsOf(transactions: ReportTransaction[], year: number, baseCurrency:
   let running = toDecimal('0');
   return Array.from({ length: 12 }, (_, i) => {
     const month = i + 1;
-    const inMonth = transactions.filter(
-      (t) => t.date && t.date.getUTCFullYear() === year && t.date.getUTCMonth() === i,
-    );
+    const inMonth = transactions.filter((t) => t.date && t.date.getUTCFullYear() === year && t.date.getUTCMonth() === i);
     const r = buildConsolidatedReport(inMonth, baseCurrency);
     running = add(running, r.net);
     return {
@@ -68,12 +66,7 @@ function monthsOf(transactions: ReportTransaction[], year: number, baseCurrency:
   });
 }
 
-function byCurrencyOf(
-  inYear: ReportTransaction[],
-  previous: ReportTransaction[],
-  year: number,
-  baseCurrency: string,
-): CurrencyAnnual[] {
+function byCurrencyOf(inYear: ReportTransaction[], previous: ReportTransaction[], year: number, baseCurrency: string): CurrencyAnnual[] {
   const total = buildConsolidatedReport(inYear, baseCurrency);
   const prevTotal = buildConsolidatedReport(previous, baseCurrency);
   const months = Array.from({ length: 12 }, (_, i) =>
@@ -115,11 +108,7 @@ function byCurrencyOf(
  * equal the sum of the months and use the same no-double-counting rules.
  * `transactions` may include the previous year (used for the comparison).
  */
-export function buildAnnualReport(
-  transactions: ReportTransaction[],
-  year: number,
-  baseCurrency: string,
-): AnnualReport {
+export function buildAnnualReport(transactions: ReportTransaction[], year: number, baseCurrency: string): AnnualReport {
   const inYear = transactions.filter((t) => t.date?.getUTCFullYear() === year);
   const total = buildConsolidatedReport(inYear, baseCurrency);
   const previous = transactions.filter((t) => t.date?.getUTCFullYear() === year - 1);

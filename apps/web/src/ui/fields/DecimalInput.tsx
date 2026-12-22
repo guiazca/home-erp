@@ -22,7 +22,8 @@ export function DecimalInput({ value, onChange, rule, prefilled, ...rest }: Deci
   const noteId = useId();
   const reading = value.trim() === '' ? null : readField(value, rule, prefilled);
   const error = reading && !reading.ok ? reading.error : '';
-  const understood = reading?.ok && reading.grouped ? `Lido como ${reading.value.replace('.', ',')}${rule.unit ? ` ${rule.unit}` : ''}.` : '';
+  const understood =
+    reading?.ok && reading.grouped ? `Lido como ${reading.value.replace('.', ',')}${rule.unit ? ` ${rule.unit}` : ''}.` : '';
   useEffect(() => {
     ref.current?.setCustomValidity(error);
   }, [error]);

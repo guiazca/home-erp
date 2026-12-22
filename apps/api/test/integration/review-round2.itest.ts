@@ -43,14 +43,33 @@ afterAll(async () => {
 });
 
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
-const balance = async (h: string, id: string) => (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).find((a) => a.id === id)!.balance;
+const balance = async (h: string, id: string) =>
+  (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).find((a) => a.id === id)!.balance;
 const benefitCard = async (h: string, opening = '100') =>
-  (await benefits.create(h, { name: `C ${newId().slice(-6)}`, currency: 'EUR', openingBalance: opening, openingBalanceDate: day('2026-01-01') })).id;
+  (
+    await benefits.create(h, {
+      name: `C ${newId().slice(-6)}`,
+      currency: 'EUR',
+      openingBalance: opening,
+      openingBalanceDate: day('2026-01-01'),
+    })
+  ).id;
 const upload = (h: string, accountId: string, lines: string[], extra: Record<string, string> = {}) =>
-  imports.createBatch(h, { accountId, filename: 'e.csv', content: [lines[0]!, ...lines.slice(1)].join('\n'), mapping: { date: 'date', description: 'description', amount: 'amount', dateFormat: 'ISO', decimalSeparator: '.', ...extra } });
+  imports.createBatch(h, {
+    accountId,
+    filename: 'e.csv',
+    content: [lines[0]!, ...lines.slice(1)].join('\n'),
+    mapping: { date: 'date', description: 'description', amount: 'amount', dateFormat: 'ISO', decimalSeparator: '.', ...extra },
+  });
 type Preview = Awaited<ReturnType<typeof upload>>;
 const confirmAll = (h: string, p: Preview, categoryId: string, extra: Record<string, unknown> = {}) =>
-  imports.confirm(h, p.batchId, p.records.map((r) => (r.amount!.startsWith('-') ? { recordId: r.id, categoryId, ...extra } : { recordId: r.id, benefitKind: 'TOP_UP' as const, ...extra })));
+  imports.confirm(
+    h,
+    p.batchId,
+    p.records.map((r) =>
+      r.amount!.startsWith('-') ? { recordId: r.id, categoryId, ...extra } : { recordId: r.id, benefitKind: 'TOP_UP' as const, ...extra },
+    ),
+  );
 const HEADER = 'date;description;amount';
 
 describe('import dedup', () => {
@@ -74,7 +93,11 @@ describe('import dedup', () => {
     const card = await benefitCard(H.householdId);
     await confirmAll(H.householdId, await upload(H.householdId, card, [HEADER, '2026-11-05;Carregamento;120.00']), H.expenseCategoryId);
     for (const amount of ['120.0', '120', '120.000']) {
-      await confirmAll(H.householdId, await upload(H.householdId, card, [HEADER, `2026-11-05;  CARREGAMENTO ;${amount}`]), H.expenseCategoryId);
+      await confirmAll(
+        H.householdId,
+        await upload(H.householdId, card, [HEADER, `2026-11-05;  CARREGAMENTO ;${amount}`]),
+        H.expenseCategoryId,
+      );
     }
     expect(await balance(H.householdId, card)).toBe('220.000000');
   });
@@ -92,8 +115,18 @@ describe('import dedup', () => {
   it('4. one bad line does not leave the batch half done and unreported', async () => {
     const H = await makeHousehold(prisma, 'R2-PARTIAL');
     const card = await benefitCard(H.householdId);
-    const purchase = await benefits.purchase(H.householdId, card, { amount: '5', categoryId: H.expenseCategoryId, date: day('2026-11-10'), description: 'c' });
-    const p = await upload(H.householdId, card, [HEADER, '2026-11-05;Mercado;-10.00', '2026-11-11;Estorno grande;50.00', '2026-11-12;Padaria;-2.00']);
+    const purchase = await benefits.purchase(H.householdId, card, {
+      amount: '5',
+      categoryId: H.expenseCategoryId,
+      date: day('2026-11-10'),
+      description: 'c',
+    });
+    const p = await upload(H.householdId, card, [
+      HEADER,
+      '2026-11-05;Mercado;-10.00',
+      '2026-11-11;Estorno grande;50.00',
+      '2026-11-12;Padaria;-2.00',
+    ]);
     const [a, bad, c] = p.records;
 
     const result = await imports.confirm(H.householdId, p.batchId, [
@@ -102,10 +135,16 @@ describe('import dedup', () => {
       { recordId: c!.id, categoryId: H.expenseCategoryId },
     ]);
 
-    expect(result).toMatchObject({ imported: 2, skipped: 1, errors: [expect.objectContaining({ recordId: bad!.id, message: expect.stringContaining('excede') })] });
+    expect(result).toMatchObject({
+      imported: 2,
+      skipped: 1,
+      errors: [expect.objectContaining({ recordId: bad!.id, message: expect.stringContaining('excede') })],
+    });
     const batch = await prisma.importBatch.findUniqueOrThrow({ where: { id: p.batchId } });
     expect([batch.status, batch.importedRecords]).toEqual(['PREVIEWED', 2]); // the failed line can be retried
-    expect(await prisma.auditEvent.count({ where: { householdId: H.householdId, entityId: p.batchId, action: 'import.confirmed' } })).toBe(1);
+    expect(await prisma.auditEvent.count({ where: { householdId: H.householdId, entityId: p.batchId, action: 'import.confirmed' } })).toBe(
+      1,
+    );
   });
 
   it('8. a genuinely separate identical movement can be declared as such, and is audited', async () => {
@@ -127,11 +166,21 @@ describe('invitations', () => {
   it('5 and 9. guessing tokens or probing e-mails through registration is rate limited', async () => {
     await instance.settings();
     await prisma.instanceSettings.update({ where: { id: 1 }, data: { registrationOpen: true } });
-    const admin = await auth.register({ email: `r2-${newId()}@exemplo.local`, password: 'dummy-palavra-passe-longa', displayName: 'Admin R2' });
+    const admin = await auth.register({
+      email: `r2-${newId()}@exemplo.local`,
+      password: 'dummy-palavra-passe-longa',
+      displayName: 'Admin R2',
+    });
     await prisma.instanceSettings.update({ where: { id: 1 }, data: { adminUserId: admin.userId, registrationOpen: false } });
     try {
       const status = (e: { getStatus?: () => number }) => e.getStatus?.();
-      const guess = (ip: string) => auth.register({ email: `g-${newId()}@exemplo.local`, password: 'dummy-palavra-passe-longa', displayName: 'X', inviteToken: 'q'.repeat(43) }, ip).then(() => 201, status);
+      const guess = (ip: string) =>
+        auth
+          .register(
+            { email: `g-${newId()}@exemplo.local`, password: 'dummy-palavra-passe-longa', displayName: 'X', inviteToken: 'q'.repeat(43) },
+            ip,
+          )
+          .then(() => 201, status);
       const guesses: unknown[] = [];
       for (let i = 0; i < 10; i++) guesses.push(await guess('ip-guess'));
       expect(guesses[0]).toBe(404);
@@ -141,7 +190,11 @@ describe('invitations', () => {
       const taken = (await prisma.user.findUniqueOrThrow({ where: { id: admin.userId } })).email;
       const probes: unknown[] = [];
       for (let i = 0; i < 10; i++) {
-        probes.push(await auth.register({ email: taken, password: 'dummy-palavra-passe-longa', displayName: 'X', inviteToken: invite.token }, 'ip-probe').then(() => 201, status));
+        probes.push(
+          await auth
+            .register({ email: taken, password: 'dummy-palavra-passe-longa', displayName: 'X', inviteToken: invite.token }, 'ip-probe')
+            .then(() => 201, status),
+        );
       }
       expect(probes[0]).toBe(409);
       expect(probes.at(-1)).toBe(429);
@@ -152,7 +205,8 @@ describe('invitations', () => {
 });
 
 describe('calendar', () => {
-  const read = (h: string, from: string, to: string) => calendar.events(h, { from: day(from), to: day(to) }, new Date('2026-11-26T12:00:00Z'), { role: 'OWNER', personId: null });
+  const read = (h: string, from: string, to: string) =>
+    calendar.events(h, { from: day(from), to: day(to) }, new Date('2026-11-26T12:00:00Z'), { role: 'OWNER', personId: null });
 
   it('6. an event moved to a month before its start is found there', async () => {
     const H = await makeHousehold(prisma, 'R2-MOVE');
@@ -164,20 +218,53 @@ describe('calendar', () => {
 
   it('7a. an expected charge can be matched to its payment from the calendar, with checks', async () => {
     const H = await makeHousehold(prisma, 'R2-MATCH');
-    const bank = (await accounts.create(H.householdId, { name: 'B', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000' })).id;
-    const rule = await recurring.create(H.householdId, { name: 'Renda', currency: 'EUR', frequency: 'MONTHLY', startDate: new Date(Date.UTC(2099, 0, 5)), expectedAmount: '500' });
-    const event = (await calendar.events(H.householdId, { from: day('2099-01-01'), to: day('2099-01-31') }, new Date(), { role: 'OWNER', personId: null })).events[0]!;
+    const bank = (
+      await accounts.create(H.householdId, { name: 'B', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000' })
+    ).id;
+    const rule = await recurring.create(H.householdId, {
+      name: 'Renda',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: new Date(Date.UTC(2099, 0, 5)),
+      expectedAmount: '500',
+    });
+    const event = (
+      await calendar.events(H.householdId, { from: day('2099-01-01'), to: day('2099-01-31') }, new Date(), {
+        role: 'OWNER',
+        personId: null,
+      })
+    ).events[0]!;
     expect(event.expectedChargeId).toBeTruthy();
     const pay = async (currency: string, accountId: string) =>
-      (await transactions.createExpense(H.householdId, { accountId, categoryId: H.expenseCategoryId, amount: '500', currency, date: day('2099-01-05'), description: 'renda' })).id;
-    const brl = (await accounts.create(H.householdId, { name: 'R', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', openingBalance: '1000' })).id;
+      (
+        await transactions.createExpense(H.householdId, {
+          accountId,
+          categoryId: H.expenseCategoryId,
+          amount: '500',
+          currency,
+          date: day('2099-01-05'),
+          description: 'renda',
+        })
+      ).id;
+    const brl = (
+      await accounts.create(H.householdId, { name: 'R', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', openingBalance: '1000' })
+    ).id;
 
-    await expect(recurring.matchCharge(H.householdId, event.expectedChargeId!, await pay('BRL', brl))).rejects.toBeInstanceOf(BadRequestException);
+    await expect(recurring.matchCharge(H.householdId, event.expectedChargeId!, await pay('BRL', brl))).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     const paid = await pay('EUR', bank);
     await recurring.matchCharge(H.householdId, event.expectedChargeId!, paid);
     await expect(recurring.matchCharge(H.householdId, event.expectedChargeId!, await pay('EUR', bank))).rejects.toThrow();
 
-    expect((await calendar.events(H.householdId, { from: day('2099-01-01'), to: day('2099-01-31') }, new Date(), { role: 'OWNER', personId: null })).events[0]).toMatchObject({ status: 'PAID' });
+    expect(
+      (
+        await calendar.events(H.householdId, { from: day('2099-01-01'), to: day('2099-01-31') }, new Date(), {
+          role: 'OWNER',
+          personId: null,
+        })
+      ).events[0],
+    ).toMatchObject({ status: 'PAID' });
     expect(rule.id).toBeTruthy();
   });
 
@@ -185,10 +272,29 @@ describe('calendar', () => {
     const H = await makeHousehold(prisma, 'R2-TWORULES');
     const providerId = (await providers.create(H.householdId, { name: 'P' })).id;
     const contractId = (await contracts.create(H.householdId, { providerId, name: 'C', currency: 'EUR', startDate: '2026-01-01' })).id;
-    for (const [name, amount] of [['Serviço', '40'], ['Equipamento', '5']] as const) {
-      await recurring.create(H.householdId, { name, currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-12-08'), expectedAmount: amount, contractId });
+    for (const [name, amount] of [
+      ['Serviço', '40'],
+      ['Equipamento', '5'],
+    ] as const) {
+      await recurring.create(H.householdId, {
+        name,
+        currency: 'EUR',
+        frequency: 'MONTHLY',
+        startDate: day('2026-12-08'),
+        expectedAmount: amount,
+        contractId,
+      });
     }
-    await bills.create(H.householdId, { providerId, contractId, currency: 'EUR', totalAmount: '40', periodStart: day('2026-11-01'), periodEnd: day('2026-11-30'), issueDate: day('2026-12-01'), dueDate: day('2026-12-08') });
+    await bills.create(H.householdId, {
+      providerId,
+      contractId,
+      currency: 'EUR',
+      totalAmount: '40',
+      periodStart: day('2026-11-01'),
+      periodEnd: day('2026-11-30'),
+      issueDate: day('2026-12-01'),
+      dueDate: day('2026-12-08'),
+    });
 
     const events = (await read(H.householdId, '2026-12-01', '2026-12-31')).events;
 
@@ -199,10 +305,31 @@ describe('calendar', () => {
 describe('contract audit inputs', () => {
   async function setup(label: string) {
     const H = await makeHousehold(prisma, label);
-    const bank = (await accounts.create(H.householdId, { name: 'B', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000' })).id;
+    const bank = (
+      await accounts.create(H.householdId, { name: 'B', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000' })
+    ).id;
     const providerId = (await providers.create(H.householdId, { name: 'P' })).id;
-    const bill = (await bills.create(H.householdId, { providerId, currency: 'EUR', totalAmount: '100', periodStart: day('2026-10-01'), periodEnd: day('2026-10-31'), issueDate: day('2026-11-01'), dueDate: day('2026-11-25') })).id;
-    const debit = (await transactions.createExpense(H.householdId, { accountId: bank, categoryId: H.expenseCategoryId, amount: '40', currency: 'EUR', date: day('2026-11-20'), description: 'x' })).id;
+    const bill = (
+      await bills.create(H.householdId, {
+        providerId,
+        currency: 'EUR',
+        totalAmount: '100',
+        periodStart: day('2026-10-01'),
+        periodEnd: day('2026-10-31'),
+        issueDate: day('2026-11-01'),
+        dueDate: day('2026-11-25'),
+      })
+    ).id;
+    const debit = (
+      await transactions.createExpense(H.householdId, {
+        accountId: bank,
+        categoryId: H.expenseCategoryId,
+        amount: '40',
+        currency: 'EUR',
+        date: day('2026-11-20'),
+        description: 'x',
+      })
+    ).id;
     await audit.linkPayment(H.householdId, bill, debit);
     return { ...H, bill, debit };
   }

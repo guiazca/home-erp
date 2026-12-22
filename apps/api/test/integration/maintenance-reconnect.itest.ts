@@ -38,7 +38,16 @@ const terminateOthers = () =>
 
 async function failures(count: number): Promise<string[]> {
   const results = await Promise.allSettled(Array.from({ length: count }, () => prisma.$executeRaw`SELECT pg_sleep(0.02)`));
-  return results.flatMap((r) => (r.status === 'rejected' ? [String((r.reason as Error).message).trim().split('\n').at(-1)!] : []));
+  return results.flatMap((r) =>
+    r.status === 'rejected'
+      ? [
+          String((r.reason as Error).message)
+            .trim()
+            .split('\n')
+            .at(-1)!,
+        ]
+      : [],
+  );
 }
 
 describe('renewing the connections after a restore', () => {

@@ -28,7 +28,14 @@ const report = {
     },
   ],
   topUps: [
-    { transactionId: 'tx-1', cardName: 'Cartão Sintético', date: '2026-12-02', amount: '50.00', currency: 'EUR', description: 'Carga sintética' },
+    {
+      transactionId: 'tx-1',
+      cardName: 'Cartão Sintético',
+      date: '2026-12-02',
+      amount: '50.00',
+      currency: 'EUR',
+      description: 'Carga sintética',
+    },
   ],
   byCategory: [{ categoryId: 'cat-1', name: 'Categoria Sintética', currency: 'EUR', amount: '20.00' }],
   spendingPower: [{ currency: 'EUR', money: '100.00', benefits: '40.00', total: '140.00' }],

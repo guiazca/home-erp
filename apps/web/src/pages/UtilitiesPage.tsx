@@ -298,8 +298,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
                                 aria-expanded={settlementId === b.id}
                                 onClick={() => setSettlementId(settlementId === b.id ? '' : b.id)}
                                 aria-label={t('bills.settlementLabel', {
-                                  status:
-                                    signOf(b.pendingSettlement) > 0 ? t('bills.pendingSettlement') : t('bills.returnedAmounts'),
+                                  status: signOf(b.pendingSettlement) > 0 ? t('bills.pendingSettlement') : t('bills.returnedAmounts'),
                                   date: formatDate(b.periodStart, locale),
                                 })}
                               >
@@ -318,10 +317,10 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
                             </Button>
                           </div>
                         </td>
-                        <td className="num">{b.consumption ? `${formatQuantity(b.consumption, locale)} ${b.consumptionUnit ?? ''}` : '—'}</td>
                         <td className="num">
-                          {b.averageUnitPrice ? formatMoney(b.averageUnitPrice, b.currency, locale) : '—'}
+                          {b.consumption ? `${formatQuantity(b.consumption, locale)} ${b.consumptionUnit ?? ''}` : '—'}
                         </td>
+                        <td className="num">{b.averageUnitPrice ? formatMoney(b.averageUnitPrice, b.currency, locale) : '—'}</td>
                         <td aria-hidden="true">
                           <div style={{ background: 'var(--color-surface-sunken)', borderRadius: 4, height: 8 }}>
                             <div
@@ -362,13 +361,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
             <BillSettlement key={settlementId} billId={settlementId} locale={locale} writable={canWrite(me)} />
           )}
           {openBill && (
-            <BillPayments
-              key={openBill.id}
-              billId={openBill.id}
-              currency={openBill.currency}
-              locale={locale}
-              writable={canWrite(me)}
-            />
+            <BillPayments key={openBill.id} billId={openBill.id} currency={openBill.currency} locale={locale} writable={canWrite(me)} />
           )}
 
           <ConsumptionPanel providerId={provider.id} locale={locale} />
@@ -551,7 +544,20 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
   });
   const error = create.error instanceof ApiError ? create.error.problem : null;
 
-  const dirty = useIsDirty([periodStart, periodEnd, issueDate, dueDate, totalAmount, currency, billNumber, contractId, consumption, unit, previousReading, currentReading]);
+  const dirty = useIsDirty([
+    periodStart,
+    periodEnd,
+    issueDate,
+    dueDate,
+    totalAmount,
+    currency,
+    billNumber,
+    contractId,
+    consumption,
+    unit,
+    previousReading,
+    currentReading,
+  ]);
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
@@ -587,9 +593,7 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
         <div className="form-row">
           {(Object.keys(BILL_LINE_DESCRIPTIONS) as BillLineType[]).map((type) => (
             <div className="field" key={type}>
-              <label htmlFor={`b-line-${type}`}>
-                {t('billForm.lineLabel', { label: t(`lineTypes.${type}`), currency })}
-              </label>
+              <label htmlFor={`b-line-${type}`}>{t('billForm.lineLabel', { label: t(`lineTypes.${type}`), currency })}</label>
               <DecimalInput
                 id={`b-line-${type}`}
                 value={lineAmounts[type]}

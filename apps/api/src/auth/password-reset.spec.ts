@@ -26,7 +26,10 @@ describe('issueResetToken', () => {
   it('stores only the hash, returns the token once, and expires one hour later', async () => {
     const tx = txWith();
     const { token, expiresAt } = await issueResetToken(tx as never, {
-      userId: 'user-1', householdId: 'household-1', createdById: 'admin-1', now: NOW,
+      userId: 'user-1',
+      householdId: 'household-1',
+      createdById: 'admin-1',
+      now: NOW,
     });
 
     expect(token.length).toBeGreaterThanOrEqual(40);
@@ -35,7 +38,10 @@ describe('issueResetToken', () => {
     expect(created.tokenHash).toBe(hashResetToken(token));
     expect(JSON.stringify(created)).not.toContain(token);
     expect(created).toMatchObject({
-      userId: 'user-1', householdId: 'household-1', createdById: 'admin-1', expiresAt,
+      userId: 'user-1',
+      householdId: 'household-1',
+      createdById: 'admin-1',
+      expiresAt,
     });
   });
 
@@ -67,13 +73,19 @@ describe('issueResetToken', () => {
     const human = txWith();
     await issueResetToken(human as never, { userId: 'user-1', householdId: 'household-1', createdById: 'admin-1', now: NOW });
     expect(human.auditEvent.create.mock.calls[0]![0].data).toMatchObject({
-      householdId: 'household-1', actorType: 'HUMAN', actorId: 'admin-1', action: 'password.reset_issued', reason: null,
+      householdId: 'household-1',
+      actorType: 'HUMAN',
+      actorId: 'admin-1',
+      action: 'password.reset_issued',
+      reason: null,
     });
 
     const system = txWith();
     await issueResetToken(system as never, { userId: 'user-1', householdId: 'household-1', createdById: null, now: NOW });
     expect(system.auditEvent.create.mock.calls[0]![0].data).toMatchObject({
-      actorType: 'SYSTEM', actorId: null, reason: 'issued from the server command line',
+      actorType: 'SYSTEM',
+      actorId: null,
+      reason: 'issued from the server command line',
     });
   });
 

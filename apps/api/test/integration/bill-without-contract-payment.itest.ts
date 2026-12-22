@@ -36,7 +36,14 @@ describe('FIN-018: fatura de serviço sem contrato paga por um débito ligado', 
     const providerId = newId();
     await prisma.provider.create({ data: { id: providerId, householdId: h, name: `Água ${providerId.slice(-6)}` } });
     const conta = (
-      await accounts.create(h, { name: `Conta ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000', openingBalanceDate: day('2026-01-01') })
+      await accounts.create(h, {
+        name: `Conta ${newId().slice(-6)}`,
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency: 'EUR',
+        openingBalance: '1000',
+        openingBalanceDate: day('2026-01-01'),
+      })
     ).id;
 
     const billId = (
@@ -54,7 +61,10 @@ describe('FIN-018: fatura de serviço sem contrato paga por um débito ligado', 
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(TODAY_NOON_SP));
     const eventOf = async () => {
-      const { events } = await calendar.events(h, { from: day('2026-12-01'), to: day('2026-12-31') }, new Date(), { role: 'OWNER', personId: null });
+      const { events } = await calendar.events(h, { from: day('2026-12-01'), to: day('2026-12-31') }, new Date(), {
+        role: 'OWNER',
+        personId: null,
+      });
       return events.find((e) => e.id === `bill:${billId}`);
     };
 

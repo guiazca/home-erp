@@ -92,16 +92,17 @@ export class CredentialThrottle implements OnModuleInit {
       }
     };
     return {
-      succeeded: () => settle(
-        () => {
-          this.accounts.clear(key);
-          this.addresses.release(address);
-        },
-        async () => {
-          await this.store.remove(id);
-          await this.store.forgetAccount(key);
-        },
-      ),
+      succeeded: () =>
+        settle(
+          () => {
+            this.accounts.clear(key);
+            this.addresses.release(address);
+          },
+          async () => {
+            await this.store.remove(id);
+            await this.store.forgetAccount(key);
+          },
+        ),
       cancelled: () => settle(uncount, () => this.store.remove(id)),
     };
   }

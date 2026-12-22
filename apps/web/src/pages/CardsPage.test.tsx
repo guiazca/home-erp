@@ -12,8 +12,14 @@ afterEach(() => {
 
 function account(over: Partial<Account> & Pick<Account, 'id' | 'name'>): Account {
   return {
-    kind: 'ASSET', type: 'CHECKING', currency: 'EUR', country: 'PT', institutionName: null,
-    balance: '0.000000', status: 'ACTIVE', ...over,
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency: 'EUR',
+    country: 'PT',
+    institutionName: null,
+    balance: '0.000000',
+    status: 'ACTIVE',
+    ...over,
   };
 }
 
@@ -24,16 +30,24 @@ const accounts: Account[] = [
 
 function card(over: Partial<CardSummary> & Pick<CardSummary, 'id' | 'name'>): CardSummary {
   return {
-    lastFour: '4242', currency: 'EUR', holderPersonId: null, institutionName: null,
-    paymentAccount: { id: 'acc-bank', name: 'Conta Corrente' }, creditLimit: null,
-    currentDebt: '0.000000', creditBalance: '0.000000', accountId: 'card-acc', availableLimit: null,
-    closingDay: 25, dueDay: 8, status: 'ACTIVE', ...over,
+    lastFour: '4242',
+    currency: 'EUR',
+    holderPersonId: null,
+    institutionName: null,
+    paymentAccount: { id: 'acc-bank', name: 'Conta Corrente' },
+    creditLimit: null,
+    currentDebt: '0.000000',
+    creditBalance: '0.000000',
+    accountId: 'card-acc',
+    availableLimit: null,
+    closingDay: 25,
+    dueDay: 8,
+    status: 'ACTIVE',
+    ...over,
   };
 }
 
-const people = [
-  { id: 'p1', displayName: 'Pessoa Fictícia', relationship: null, isActive: true, hasLogin: false, isMe: true, role: null },
-];
+const people = [{ id: 'p1', displayName: 'Pessoa Fictícia', relationship: null, isActive: true, hasLogin: false, isMe: true, role: null }];
 
 function routes(cards: CardSummary[], extra: Record<string, unknown> = {}) {
   return {
@@ -45,9 +59,7 @@ function routes(cards: CardSummary[], extra: Record<string, unknown> = {}) {
 }
 
 function renderPage() {
-  return renderWithClient(
-    <CardsPage me={ME} />,
-  );
+  return renderWithClient(<CardsPage me={ME} />);
 }
 
 describe('lista de cartões', () => {
@@ -59,7 +71,11 @@ describe('lista de cartões', () => {
   });
 
   it('uma falha ao carregar os cartões não aparece como lista vazia', async () => {
-    mockApi({ 'GET /cards': { status: 500, body: { type: 'x', title: 'Erro no servidor', status: 500 } }, 'GET /accounts': { body: [] }, 'GET /people': { body: [] } });
+    mockApi({
+      'GET /cards': { status: 500, body: { type: 'x', title: 'Erro no servidor', status: 500 } },
+      'GET /accounts': { body: [] },
+      'GET /people': { body: [] },
+    });
     renderPage();
 
     expect(await screen.findByRole('alert')).toBeTruthy();
@@ -69,7 +85,14 @@ describe('lista de cartões', () => {
   it('mostra dívida, saldo a favor e limite e disponível só quando há limite', async () => {
     mockApi(
       routes([
-        card({ id: 'c1', name: 'Visa Fictícia', currentDebt: '320.000000', creditBalance: '15.000000', creditLimit: '2000.000000', availableLimit: '1680.000000' }),
+        card({
+          id: 'c1',
+          name: 'Visa Fictícia',
+          currentDebt: '320.000000',
+          creditBalance: '15.000000',
+          creditLimit: '2000.000000',
+          availableLimit: '1680.000000',
+        }),
         card({ id: 'c2', name: 'Mastercard Fictícia' }),
       ]),
     );
@@ -124,7 +147,15 @@ describe('criar cartão', () => {
 
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     const body = calls.find((c) => c.method === 'POST')?.body as Record<string, unknown>;
-    expect(body).toEqual({ name: 'Visa Nova', currency: 'EUR', closingDay: 5, dueDay: 15, holderPersonId: undefined, paymentAccountId: undefined, creditLimit: undefined });
+    expect(body).toEqual({
+      name: 'Visa Nova',
+      currency: 'EUR',
+      closingDay: 5,
+      dueDay: 15,
+      holderPersonId: undefined,
+      paymentAccountId: undefined,
+      creditLimit: undefined,
+    });
     expect(JSON.stringify(body)).not.toContain('creditLimit');
   });
 
@@ -134,7 +165,9 @@ describe('criar cartão', () => {
 
     await screen.findByText('Ainda não há cartões.');
     fireEvent.click(screen.getByRole('button', { name: 'Novo cartão' }));
-    const payAccount = within(screen.getByLabelText('Conta de pagamento')).getAllByRole('option').map((o) => o.textContent);
+    const payAccount = within(screen.getByLabelText('Conta de pagamento'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
     expect(payAccount).toEqual(['Nenhuma', 'Conta Corrente']);
 
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Visa Nova' } });
@@ -155,7 +188,10 @@ describe('criar cartão', () => {
   it('uma recusa da API aparece e o formulário fica aberto para corrigir', async () => {
     mockApi(
       routes([], {
-        'POST /cards': { status: 422, body: { type: 'x', title: 'Validação', status: 422, detail: 'O dia de fecho tem de estar entre 1 e 31' } },
+        'POST /cards': {
+          status: 422,
+          body: { type: 'x', title: 'Validação', status: 422, detail: 'O dia de fecho tem de estar entre 1 e 31' },
+        },
       }),
     );
     renderPage();
@@ -173,10 +209,7 @@ describe('criar cartão', () => {
 describe('editar cartão', () => {
   it('limpar o limite e a conta envia null; o titular só vai no pedido se mudar', async () => {
     const calls = mockApi(
-      routes(
-        [card({ id: 'c1', name: 'Visa Fictícia', creditLimit: '1000.000000' })],
-        { 'PATCH /cards/c1': { body: {} } },
-      ),
+      routes([card({ id: 'c1', name: 'Visa Fictícia', creditLimit: '1000.000000' })], { 'PATCH /cards/c1': { body: {} } }),
     );
     renderPage();
 
@@ -198,10 +231,9 @@ describe('editar cartão', () => {
 
   it('a conta de pagamento arquivada continua visível e escolhível, com a indicação', async () => {
     mockApi(
-      routes(
-        [card({ id: 'c1', name: 'Visa Fictícia', paymentAccount: { id: 'acc-old', name: 'Conta Antiga' } })],
-        { 'PATCH /cards/c1': { body: {} } },
-      ),
+      routes([card({ id: 'c1', name: 'Visa Fictícia', paymentAccount: { id: 'acc-old', name: 'Conta Antiga' } })], {
+        'PATCH /cards/c1': { body: {} },
+      }),
     );
     renderPage();
 
@@ -253,7 +285,9 @@ describe('arquivar e reativar', () => {
   });
 
   it('reativar explica que o cartão volta a aceitar compras', async () => {
-    const calls = mockApi(routes([card({ id: 'c1', name: 'Visa Antiga', status: 'ARCHIVED' })], { 'POST /cards/c1/reactivate': { body: {} } }));
+    const calls = mockApi(
+      routes([card({ id: 'c1', name: 'Visa Antiga', status: 'ARCHIVED' })], { 'POST /cards/c1/reactivate': { body: {} } }),
+    );
     renderPage();
 
     await screen.findByRole('heading', { name: /Visa Antiga/ });
@@ -266,9 +300,19 @@ describe('arquivar e reativar', () => {
 
 describe('faturas', () => {
   const statement = {
-    id: 's1', periodStart: '2026-10-26', periodEnd: '2026-11-25', closingDate: '2026-11-25', dueDate: '2026-12-08',
-    totalAmount: '300.000000', paidAmount: '100.000000', creditBroughtForward: '0.000000', creditApplied: '20.000000',
-    creditCarriedForward: '0.000000', outstanding: '200.000000', currency: 'EUR', status: 'PARTIALLY_PAID',
+    id: 's1',
+    periodStart: '2026-10-26',
+    periodEnd: '2026-11-25',
+    closingDate: '2026-11-25',
+    dueDate: '2026-12-08',
+    totalAmount: '300.000000',
+    paidAmount: '100.000000',
+    creditBroughtForward: '0.000000',
+    creditApplied: '20.000000',
+    creditCarriedForward: '0.000000',
+    outstanding: '200.000000',
+    currency: 'EUR',
+    status: 'PARTIALLY_PAID',
   };
 
   it('lista a fatura com o estado, o saldo usado e o que está em aberto, e oferece pagar', async () => {

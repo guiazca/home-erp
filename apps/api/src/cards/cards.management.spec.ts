@@ -18,9 +18,7 @@ function make(card: { status: string; householdId: string }, pay?: { status: str
   const prisma = {
     card: {
       findFirst: vi.fn(({ where }: { where: { householdId: string } }) =>
-        where.householdId === card.householdId
-          ? { id: CARD, accountId: ACC, paymentAccountId: null, status: card.status }
-          : null,
+        where.householdId === card.householdId ? { id: CARD, accountId: ACC, paymentAccountId: null, status: card.status } : null,
       ),
     },
     financialAccount: { findFirst: vi.fn(() => pay ?? null) },
@@ -62,7 +60,11 @@ describe('Cards: edit, archive, reactivate', () => {
     const { service, tx } = make({ status: 'ACTIVE', householdId: H });
     await service.update(H, CARD, { name: ' Visa Nova ', creditLimit: '2500.00' });
     const data: Record<string, unknown> = tx.card.update.mock.calls[0]![0].data;
-    expect(Object.keys(data).filter((k) => data[k] !== undefined).sort()).toEqual(['creditLimit', 'name']);
+    expect(
+      Object.keys(data)
+        .filter((k) => data[k] !== undefined)
+        .sort(),
+    ).toEqual(['creditLimit', 'name']);
     expect(tx.financialAccount.update.mock.calls[0]![0].data.name).toBe('Visa Nova');
     expect(tx.auditEvent.create.mock.calls[0]![0].data.changedFields).toEqual(['name', 'creditLimit']);
   });
