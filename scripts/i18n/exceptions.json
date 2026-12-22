@@ -169,43 +169,43 @@
   },
   {
     "file": "apps/api/src/cli/api-token.ts",
-    "line": 37,
+    "line": 32,
     "text": "Não há nenhuma conta ativa com acesso a um household com esse email.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/cli/api-token.ts",
-    "line": 41,
+    "line": 36,
     "text": "Só um papel com escrita pode receber credencial de submissão (--inbox).",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/cli/api-token.ts",
-    "line": 66,
+    "line": 61,
     "text": "Credencial só de leitura",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/cli/api-token.ts",
-    "line": 66,
+    "line": 61,
     "text": " com submissão à pilha de documentos",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/cli/api-token.ts",
-    "line": 79,
+    "line": 74,
     "text": "Não há nenhuma conta com esse email.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/cli/api-token.ts",
-    "line": 86,
+    "line": 81,
     "text": "A conta não tem nenhum household associado.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/cli/api-token.ts",
-    "line": 124,
+    "line": 119,
     "text": "Guarde este token agora: não volta a ser mostrado.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
@@ -277,67 +277,67 @@
   },
   {
     "file": "apps/api/src/cli/reset-password.ts",
-    "line": 35,
+    "line": 34,
     "text": "Abra, no endereço do Home ERP:\n  /#recuperar=",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/cli/reset-password.ts",
-    "line": 35,
+    "line": 34,
     "text": "\nVálida até ",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/cli/reset-password.ts",
-    "line": 35,
+    "line": 34,
     "text": ", uma única vez.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/cli/restore-access.ts",
-    "line": 25,
+    "line": 26,
     "text": " — sem acesso a: ",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/cli/restore-access.ts",
-    "line": 27,
+    "line": 29,
     "text": "Não há acessos bloqueados.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/cli/restore-access.ts",
-    "line": 32,
+    "line": 34,
     "text": "Não há nenhuma conta com esse email.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/cli/restore-access.ts",
-    "line": 55,
+    "line": 57,
     "text": "Acesso reposto. Confirme o nível de permissão em Família → Acessos.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/imports/brazil-banks.ts",
-    "line": 30,
+    "line": 40,
     "text": "Descrição",
     "reason": "Cabeçalho de extrato usado para reconhecer o ficheiro: dado de entrada, não texto de ecrã."
   },
   {
     "file": "apps/api/src/imports/brazil-banks.ts",
-    "line": 30,
+    "line": 40,
     "text": "Referência",
     "reason": "Cabeçalho de extrato usado para reconhecer o ficheiro: dado de entrada, não texto de ecrã."
   },
   {
     "file": "apps/api/src/imports/brazil-banks.ts",
-    "line": 34,
+    "line": 44,
     "text": "Descrição",
     "reason": "Cabeçalho de extrato usado para reconhecer o ficheiro: dado de entrada, não texto de ecrã."
   },
   {
     "file": "apps/api/src/imports/brazil-banks.ts",
-    "line": 36,
+    "line": 46,
     "text": "Referência",
     "reason": "Cabeçalho de extrato usado para reconhecer o ficheiro: dado de entrada, não texto de ecrã."
   },
@@ -355,7 +355,7 @@
   },
   {
     "file": "apps/web/src/lib/api.ts",
-    "line": 66,
+    "line": 64,
     "text": "[api] pedido sem resposta: ",
     "reason": "Só para o programador (não chega ao ecrã). Decisão do dono: textos de desenvolvimento ficam fora do catálogo."
   },
@@ -367,43 +367,43 @@
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 213,
+    "line": 175,
     "text": "Descrição",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 448,
+    "line": 388,
     "text": "Data lançamento",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 476,
+    "line": 415,
     "text": "Data lançamento",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 477,
+    "line": 416,
     "text": "Descrição",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 491,
+    "line": 427,
     "text": "débito",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 494,
+    "line": 427,
     "text": "saída",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/pages/ImportPage.tsx",
-    "line": 496,
+    "line": 428,
     "text": "crédito",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
@@ -445,25 +445,25 @@
   },
   {
     "file": "apps/api/src/imports/brazil-banks.ts",
-    "line": 403,
+    "line": 407,
     "text": "Banco do Brasil",
     "reason": "Nome de banco usado para reconhecer extratos, não é texto de interface. Decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/web/src/pages/import-detection.ts",
-    "line": 18,
+    "line": 13,
     "text": "Banco do Brasil",
     "reason": "Nome de banco usado para reconhecer extratos, não é texto de interface. Decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/main.ts",
-    "line": 72,
+    "line": 70,
     "text": "API privada do Home ERP. Ver docs/architecture/03-api-strategy.md",
     "reason": "Mensagem de arranque para o programador (descrição do Swagger), não é interface. Decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/prisma/prisma.service.ts",
-    "line": 25,
+    "line": 22,
     "text": "Ligado ao PostgreSQL",
     "reason": "Mensagem de log para o programador, não é interface. Decisão do dono (21/12/2026)."
   }
