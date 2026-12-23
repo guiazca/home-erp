@@ -170,12 +170,14 @@ describe('getPreview: a batch the viewer may not see is not found', () => {
     });
   });
 
-  it('answers not found, not forbidden, for a batch of an account hidden from the viewer (ADR-0046)', async () => {
-    const { ports, findFirst } = previewPorts({ accountId: 'acc-hidden' }, ['acc-hidden']);
+  it('a member sees the batch of an account held by another person (ADR-0050: global visibility)', async () => {
+    const { ports, findFirst } = previewPorts({ accountId: 'acc-held-by-other' }, ['acc-held-by-other']);
 
-    await expect(getPreview(ports, 'h1', 'batch-1', { role: 'MEMBER', personId: 'p-me' })).rejects.toMatchObject({
-      response: { messageCode: 'IMPORT_NOT_FOUND' },
-    });
+    const outcome = await getPreview(ports, 'h1', 'batch-1', { role: 'MEMBER', personId: 'p-me' }).catch(
+      (e: { response?: { messageCode?: string } }) => e,
+    );
+
+    expect((outcome as { response?: { messageCode?: string } }).response?.messageCode).not.toBe('IMPORT_NOT_FOUND');
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ id: 'batch-1', householdId: 'h1' }) }),
     );

@@ -15,16 +15,16 @@ API `GET /calendar?from&to` (máximo 400 dias), `POST /calendar/events`
 (com `idempotencyKey`), `GET|PATCH /calendar/events/:id`,
 `PUT /calendar/events/:id/occurrences/:data`.
 
-| Origem | Evento | Pessoa usada no filtro |
-| --- | --- | --- |
-| Fatura de cartão | vencimento; **previsto** enquanto o ciclo está aberto | titular do cartão |
-| Fecho de cartão | informativo | titular do cartão |
-| Parcela | detalhe; **não soma** se está numa fatura | titular do cartão |
-| Fatura de serviço | pago só por débitos ligados; `bills.isPaid` não é usado | responsável, senão titular do contrato |
-| Recorrência | datas futuras calculadas sem gravar, só em períodos que ainda não têm cobrança; cada fatura de um contrato substitui **uma** cobrança prevista, a mais próxima (± tolerância, mínimo 10 dias), com a mesma escolha em qualquer intervalo consultado, no orçamento e nos avisos. Só fica paga quando é **ligada** ao movimento que a pagou, o que se faz no detalhe do evento | responsável, senão titular da conta |
-| Contrato | fim, fim de fidelização e fim de desconto (informativos); prazo de pré-aviso, contado a partir do fim da fidelização ou, sem ela, do fim do contrato (informativo, só com dias de pré-aviso definidos) | responsável, senão titular |
-| Carregamento de benefício | só com dia **e** valor definidos pelo utilizador; «recebido» só com carregamento confirmado | titular do cartão |
-| Manual | previsto, ou confirmado se o valor não for estimativa | a indicada |
+| Origem                    | Evento                                                                                                                                                                                                                                                                                                                                                                       | Pessoa usada no filtro                 |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Fatura de cartão          | vencimento; **previsto** enquanto o ciclo está aberto                                                                                                                                                                                                                                                                                                                        | titular do cartão                      |
+| Fecho de cartão           | informativo                                                                                                                                                                                                                                                                                                                                                                  | titular do cartão                      |
+| Parcela                   | detalhe; **não soma** se está numa fatura                                                                                                                                                                                                                                                                                                                                    | titular do cartão                      |
+| Fatura de serviço         | pago só por débitos ligados; `bills.isPaid` não é usado                                                                                                                                                                                                                                                                                                                      | responsável, senão titular do contrato |
+| Recorrência               | datas futuras calculadas sem gravar, só em períodos que ainda não têm cobrança; cada fatura de um contrato substitui **uma** cobrança prevista, a mais próxima (± tolerância, mínimo 10 dias), com a mesma escolha em qualquer intervalo consultado, no orçamento e nos avisos. Só fica paga quando é **ligada** ao movimento que a pagou, o que se faz no detalhe do evento | responsável, senão titular da conta    |
+| Contrato                  | fim, fim de fidelização e fim de desconto (informativos); prazo de pré-aviso, contado a partir do fim da fidelização ou, sem ela, do fim do contrato (informativo, só com dias de pré-aviso definidos)                                                                                                                                                                       | responsável, senão titular             |
+| Carregamento de benefício | só com dia **e** valor definidos pelo utilizador; «recebido» só com carregamento confirmado                                                                                                                                                                                                                                                                                  | titular do cartão                      |
+| Manual                    | previsto, ou confirmado se o valor não for estimativa                                                                                                                                                                                                                                                                                                                        | a indicada                             |
 
 Garantias: os eventos derivados **não são guardados**, por isso mudar a origem
 atualiza o calendário sem duplicados; ler não escreve nada; o tempo nunca paga;
@@ -60,9 +60,8 @@ o 9 não se aplica: não há interruptor de módulo), 23 verificações HTTP.
 
 ## Lacunas
 
-- Eventos manuais com titular são visíveis a todos os membros do household. O
-  proprietário decidiu manter esta regra (22/12/2026); a exceção está no
-  [ADR-0046](../decisions/ADR-0046-visibilidade-contas-cartoes-por-titular.md).
+- Eventos manuais, contratos e faturas são visíveis a todos os membros do agregado. O
+  proprietário decidiu a visibilidade global (23/12/2026, [ADR-0050](../decisions/ADR-0050-visibilidade-global-do-agregado.md)).
 - A identidade estável de um evento manual é o `eventId`. O `id` do item no
   calendário inclui a data nominal da ocorrência (`manual:<eventId>:<data>`), por
   isso mudar a data de um evento pontual muda esse `id`, mas não cria um evento

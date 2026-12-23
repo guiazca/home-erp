@@ -2,15 +2,10 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 import { NotFoundException } from '@nestjs/common';
 
 /**
- * Visibilidade de contas e cartões por titular (ADR-0046).
+ * Visibilidade do agregado (ADR-0050, substitui o ADR-0046 de visibilidade por titular).
  *
- * - `OWNER` vê todas as contas do agregado.
- * - Os outros papéis veem as contas sem titular (partilhadas) e as contas de que
- *   são titulares. Contas de outra pessoa ficam ocultas.
- * - Uma transação que toca numa conta oculta fica oculta por inteiro: não se
- *   mostra nem o valor nem a existência do movimento.
- *
- * Um cartão herda a regra da sua conta (`Card.accountId`).
+ * Todos os membros veem todas as contas, cartões e movimentos do agregado. Os
+ * helpers abaixo ficam como ponto único de decisão; hoje nenhum restringe.
  */
 export interface Viewer {
   role: string;
@@ -18,8 +13,15 @@ export interface Viewer {
   personId?: string | null;
 }
 
-export function seesEveryHolder(viewer: Viewer): boolean {
-  return viewer.role === 'OWNER';
+/**
+ * Visibilidade global do agregado (ADR-0050, que substitui o ADR-0046): todos os
+ * membros veem todas as contas, cartões e movimentos do agregado. O isolamento
+ * entre agregados não muda: continua a ser aplicado em cada leitura por
+ * `householdId`. Os restantes helpers deste ficheiro seguem esta decisão; uma
+ * política por titular, se for reintroduzida, exige nova decisão.
+ */
+export function seesEveryHolder(_viewer: Viewer): boolean {
+  return true;
 }
 
 /** Cláusula Prisma para contas visíveis. `undefined` quando não há restrição. */
