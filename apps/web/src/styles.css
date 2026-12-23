@@ -375,6 +375,17 @@ tbody tr:hover {
   opacity: 0.8;
 }
 
+/* Saldos: a linha e os pontos usam o texto, não as cores de receita e despesa. */
+.balance__line {
+  stroke: var(--color-text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.balance__point {
+  fill: var(--color-text);
+}
+
 .badge--positive {
   background: var(--color-positive-subtle);
   color: var(--color-positive);

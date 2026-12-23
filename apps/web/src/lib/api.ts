@@ -319,6 +319,11 @@ export interface DashboardSummary {
     month: string;
     byCurrency: Array<{ currency: string; income: string; expense: string }>;
   }>;
+  /** Balance of the asset accounts at the end of each of the last six months; never summed across currencies. */
+  balanceTrend?: Array<{
+    month: string;
+    byCurrency: Array<{ currency: string; balance: string }>;
+  }>;
   upcoming: {
     items: Array<{
       kind: string;

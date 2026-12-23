@@ -54,6 +54,12 @@
     "summary": "Receitas e despesas de {{currency}}, de {{from}} a {{to}}, por mês.",
     "showValues": "Ver valores em tabela"
   },
+  "balance": {
+    "section": "Evolução dos saldos (fim de cada mês)",
+    "title": "Saldo",
+    "empty": "Ainda não há saldos para mostrar.",
+    "summary": "Saldo de {{currency}}, de {{from}} a {{to}}, no fim de cada mês."
+  },
   "filters": {
     "month": "Mês",
     "currency": "Moeda",
