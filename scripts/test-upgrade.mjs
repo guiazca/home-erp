@@ -52,27 +52,27 @@ const migrations = () => scalar('select count(*) from _prisma_migrations where f
 /** Everything that existed before the upgrade, in a form that must never change. */
 const fingerprint = () => ({
   postings: sql(
-    `select count(*), coalesce(sum(amount),0), md5(coalesce(string_agg(id::text||'|'||"transactionId"::text||'|'||coalesce("accountId"::text,'')||'|'||coalesce("categoryId"::text,'')||'|'||amount::text||'|'||currency, ',' order by id),'')) from postings`,
+    `select count(*), coalesce(sum(amount),0), md5(coalesce(string_agg(id::text||'|'||"transactionId"::text||'|'||coalesce("accountId"::text,'')||'|'||coalesce("categoryId"::text,'')||'|'||amount::text||'|'||currency, ',' order by id),'')) from finance.postings`,
   ),
   transactions: sql(
-    `select count(*), md5(coalesce(string_agg(id::text||kind::text||status::text||date::text||description, ',' order by id),'')) from transactions`,
+    `select count(*), md5(coalesce(string_agg(id::text||kind::text||status::text||date::text||description, ',' order by id),'')) from finance.transactions`,
   ),
   balances: sql(
-    `select md5(coalesce(string_agg(a.id::text||':'||(a."openingBalance" + coalesce((select sum(p.amount) from postings p join transactions t on t.id=p."transactionId" where p."accountId"=a.id and p.currency=a.currency and t.status<>'CANCELLED'),0))::text, ',' order by a.id),'')) from financial_accounts a`,
+    `select md5(coalesce(string_agg(a.id::text||':'||(a."openingBalance" + coalesce((select sum(p.amount) from finance.postings p join finance.transactions t on t.id=p."transactionId" where p."accountId"=a.id and p.currency=a.currency and t.status<>'CANCELLED'),0))::text, ',' order by a.id),'')) from finance.financial_accounts a`,
   ),
   accounts: sql(
-    `select md5(coalesce(string_agg(id::text||name||type::text||currency||coalesce("ownerMembershipId"::text,'-'), ',' order by id),'')) from financial_accounts`,
+    `select md5(coalesce(string_agg(id::text||name||type::text||currency||coalesce("ownerMembershipId"::text,'-'), ',' order by id),'')) from finance.financial_accounts`,
   ),
-  bills: sql(`select count(*), coalesce(sum("totalAmount"),0) from bills`),
+  bills: sql(`select count(*), coalesce(sum("totalAmount"),0) from finance.bills`),
   contracts: sql(
-    `select md5(coalesce(string_agg(id::text||name||coalesce("contractedAmount"::text,'-')||currency, ',' order by id),'')) from contracts`,
+    `select md5(coalesce(string_agg(id::text||name||coalesce("contractedAmount"::text,'-')||currency, ',' order by id),'')) from finance.contracts`,
   ),
-  files: sql(`select count(*), md5(coalesce(string_agg(sha256, ',' order by id),'')) from file_objects`),
+  files: sql(`select count(*), md5(coalesce(string_agg(sha256, ',' order by id),'')) from core.file_objects`),
   // Only the columns the old version has: the carry columns are new.
   statements: sql(
-    `select count(*), md5(coalesce(string_agg(id::text||"totalAmount"::text||"paidAmount"::text||status::text, ',' order by id),'')) from card_statements where "closingDate" >= '2026-10-01'`,
+    `select count(*), md5(coalesce(string_agg(id::text||"totalAmount"::text||"paidAmount"::text||status::text, ',' order by id),'')) from finance.card_statements where "closingDate" >= '2026-10-01'`,
   ),
-  unbalanced: sql(`select count(*) from (select "transactionId", currency from postings group by 1,2 having sum(amount) <> 0) x`),
+  unbalanced: sql(`select count(*) from (select "transactionId", currency from finance.postings group by 1,2 having sum(amount) <> 0) x`),
 });
 const NEW_TABLES = [
   'people',
@@ -203,12 +203,12 @@ await must(
   'confirmação',
 );
 // 0.3.0 has no API for contracts or for linking a debit to a bill: written directly.
-const householdId = sql(`select "householdId" from financial_accounts where id = '${owned}'`);
+const householdId = sql(`select "householdId" from finance.financial_accounts where id = '${owned}'`);
 sql(
-  `insert into contracts (id, "householdId", "providerId", name, "contractedAmount", currency, "startDate", "updatedAt") values (gen_random_uuid(), '${householdId}', '${provider}', 'Contrato antigo', 39.90, 'EUR', '2026-01-01', now())`,
+  `insert into finance.contracts (id, "householdId", "providerId", name, "contractedAmount", currency, "startDate", "updatedAt") values (gen_random_uuid(), '${householdId}', '${provider}', 'Contrato antigo', 39.90, 'EUR', '2026-01-01', now())`,
 );
-const linkedTx = sql(`select id from transactions where "householdId" = '${householdId}' and description = 'Compra 1'`);
-sql(`update transactions set "billId" = '${bill}' where id = '${linkedTx}'`);
+const linkedTx = sql(`select id from finance.transactions where "householdId" = '${householdId}' and description = 'Compra 1'`);
+sql(`update finance.transactions set "billId" = '${bill}' where id = '${linkedTx}'`);
 const balancesBefore = (await must(admin.get('/accounts'), 'saldos')).map((a) => [a.id, a.balance]).sort();
 const before = fingerprint();
 check('livro equilibrado antes', '0', before.unbalanced);
@@ -236,32 +236,32 @@ check(
   'cada membro passou a pessoa com o mesmo id',
   '0',
   scalar(
-    `select count(*) from household_memberships m left join people p on p.id = m.id and p."householdId" = m."householdId" where p.id is null or m."personId" is distinct from m.id`,
+    `select count(*) from core.household_memberships m left join core.people p on p.id = m.id and p."householdId" = m."householdId" where p.id is null or m."personId" is distinct from m.id`,
   ),
 );
-check('uma pessoa por membro', scalar('select count(*) from household_memberships'), scalar('select count(*) from people'));
+check('uma pessoa por membro', scalar('select count(*) from core.household_memberships'), scalar('select count(*) from core.people'));
 check(
   'titulares copiados sem exceção',
   '0',
-  scalar(`select count(*) from financial_accounts where "holderPersonId" is distinct from "ownerMembershipId"`),
+  scalar(`select count(*) from finance.financial_accounts where "holderPersonId" is distinct from "ownerMembershipId"`),
 );
 check('a conta mantém o titular na API', member, (await upgraded.get('/accounts')).json.find((a) => a.id === owned).holderPersonId);
 check(
   'a ligação débito-fatura foi convertida com o valor',
   `${linkedTx}|${bill}|1.150000`,
-  scalar(`select "transactionId", "billId", amount from bill_payments`),
+  scalar(`select "transactionId", "billId", amount from finance.bill_payments`),
 );
 check(
   'contrato antigo: um preço desde o início, com os valores que tinha',
   '1|2026-01-01|39.900000',
   scalar(
-    `select count(*), min("effectiveFrom"), min("contractedAmount") from contract_price_versions where "contractId" in (select id from contracts)`,
+    `select count(*), min("effectiveFrom"), min("contractedAmount") from finance.contract_price_versions where "contractId" in (select id from finance.contracts)`,
   ),
 );
 check(
   'contrato antigo: valor fixo, sem desconto nem tolerância',
   'FIXED|t|0.000000',
-  scalar(`select "priceType", "discountAmount" is null, "toleranceAmount" from contracts`),
+  scalar(`select "priceType", "discountAmount" is null, "toleranceAmount" from finance.contracts`),
 );
 
 section('3. Funcionalidades novas sobre os dados atualizados');
@@ -470,12 +470,12 @@ const stateRestored = { ledger: fingerprint(), extra: newData() };
 for (const key of Object.keys(stateAtBackup.ledger)) check(`restaurado: ${key}`, stateAtBackup.ledger[key], stateRestored.ledger[key]);
 for (const table of NEW_TABLES) check(`restaurado: ${table}`, stateAtBackup.extra[table], stateRestored.extra[table]);
 check('saldo do cartão alimentação restaurado', '150.000000', await mealBalance(restored));
-check('o restauro fecha o registo público', 'f', scalar('select "registrationOpen" from instance_settings where id = 1'));
+check('o restauro fecha o registo público', 'f', scalar('select "registrationOpen" from core.instance_settings where id = 1'));
 check(
   'o restauro não deixa convites nem recuperações pendentes',
   '0|0',
   sql(
-    `select (select count(*) from household_invites where "revokedAt" is null and "acceptedAt" is null), (select count(*) from password_reset_tokens where "revokedAt" is null and "usedAt" is null)`,
+    `select (select count(*) from core.household_invites where "revokedAt" is null and "acceptedAt" is null), (select count(*) from core.password_reset_tokens where "revokedAt" is null and "usedAt" is null)`,
   ),
 );
 check('ligações de reembolso restauradas', ['2.000000', '8.000000', [true, false]], await refundState(restored));
@@ -498,7 +498,7 @@ check(
   'as tabelas novas já não existem',
   '0',
   scalar(
-    `select count(*) from information_schema.tables where table_schema='public' and table_name in (${NEW_TABLES.map((t) => `'${t}'`).join(',')})`,
+    `select count(*) from information_schema.tables where table_schema in ('core','finance') and table_name in (${NEW_TABLES.map((t) => `'${t}'`).join(',')})`,
   ),
 );
 const rolledBack = createClient(BASE);

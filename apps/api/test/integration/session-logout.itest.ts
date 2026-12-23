@@ -38,12 +38,12 @@ async function newSession(ip: string) {
 async function failSessionRevocation() {
   await prisma.$executeRawUnsafe(`CREATE OR REPLACE FUNCTION itest_refuse_session_revoke() RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN RAISE EXCEPTION 'falha simulada na escrita' USING ERRCODE = 'XX000'; END $$`);
-  await prisma.$executeRawUnsafe(`CREATE TRIGGER itest_refuse_session_revoke BEFORE UPDATE OF "revokedAt" ON sessions
+  await prisma.$executeRawUnsafe(`CREATE TRIGGER itest_refuse_session_revoke BEFORE UPDATE OF "revokedAt" ON core.sessions
     FOR EACH ROW EXECUTE FUNCTION itest_refuse_session_revoke()`);
 }
 
 async function restoreSessionRevocation() {
-  await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS itest_refuse_session_revoke ON sessions`);
+  await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS itest_refuse_session_revoke ON core.sessions`);
   await prisma.$executeRawUnsafe(`DROP FUNCTION IF EXISTS itest_refuse_session_revoke()`);
 }
 

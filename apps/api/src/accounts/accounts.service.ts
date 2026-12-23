@@ -325,7 +325,7 @@ export class AccountsService {
       if (input.openingBalance !== undefined) {
         // Conflicts with the FOR SHARE that every movement takes on its accounts: one
         // being written commits before the count, a later one waits for this change.
-        await tx.$queryRaw`SELECT id FROM financial_accounts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+        await tx.$queryRaw`SELECT id FROM finance.financial_accounts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
         const movements = await tx.posting.count({ where: { accountId: id } });
         if (movements > 0) {
           throw new BadRequestException({ messageCode: 'ACCOUNT_OPENING_BALANCE_LOCKED' });

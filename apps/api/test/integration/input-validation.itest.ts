@@ -437,7 +437,7 @@ describe('a repeated request is recognised before the amount is judged', () => {
     };
 
     // What the version before D8 would have stored for these keys.
-    await prisma.$executeRaw`UPDATE postings SET amount = amount + 0.005 * sign(amount) WHERE "transactionId" IN (${first.topUp.id}::uuid, ${first.buy.id}::uuid)`;
+    await prisma.$executeRaw`UPDATE finance.postings SET amount = amount + 0.005 * sign(amount) WHERE "transactionId" IN (${first.topUp.id}::uuid, ${first.buy.id}::uuid)`;
     await prisma.calendarEvent.update({ where: { id: first.event.id }, data: { amount: '7.005' } });
 
     await expect(benefits.topUp(w.h, id, { ...topUp, amount: '5.005' })).resolves.toMatchObject({ id: first.topUp.id, replayed: true });

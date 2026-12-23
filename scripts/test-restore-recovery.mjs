@@ -67,7 +67,7 @@ const copies = () => databases().filter((d) => d.startsWith('homeerp_pre_restore
 const hasControl = (db) => {
   try {
     sql(`alter database "${db}" with allow_connections true`);
-    return sql(`select count(*) from households where name = '${CONTROL}'`, db) === '1';
+    return sql(`select count(*) from core.households where name = '${CONTROL}'`, db) === '1';
   } catch {
     return false;
   }
@@ -125,7 +125,7 @@ function reset() {
   );
   for (const db of databases()) sql(`drop database "${db}" with (force)`);
   sql('create database homeerp template homeerp_seed');
-  sql(`insert into households (id, name, "updatedAt") values (gen_random_uuid(), '${CONTROL}', now())`, 'homeerp');
+  sql(`insert into core.households (id, name, "updatedAt") values (gen_random_uuid(), '${CONTROL}', now())`, 'homeerp');
 }
 
 /** Runs the live restore; `fault` is "<action>|<text that the psql call contains>". */
@@ -286,11 +286,11 @@ exec /bin/mv "$@"
 
   sql('create database homeerp_schema template homeerp');
   sql(
-    `insert into users (id, email, "passwordHash", "displayName", "updatedAt")
+    `insert into core.users (id, email, "passwordHash", "displayName", "updatedAt")
        values (gen_random_uuid(), 'dummy@example.test', 'dummy-hash', 'Dummy', now())`,
     'homeerp',
   );
-  sql(`insert into households (id, name, "updatedAt") values (gen_random_uuid(), 'dummy-household', now())`, 'homeerp');
+  sql(`insert into core.households (id, name, "updatedAt") values (gen_random_uuid(), 'dummy-household', now())`, 'homeerp');
   must('mkdir -p /data/files/h && printf synthetic > /data/files/h/original');
   const made = must(`BACKUP_DIR=/backups ${SCRIPTS}/backup.sh 2>&1`);
   backupDir = `/backups/${/^RESULT name=(\S+)/m.exec(made)[1]}`;
@@ -464,7 +464,7 @@ function marksNeverMislead() {
   // Dropped by someone else: before the compatibility check, and after it.
   for (const [label, pattern] of [
     ['early', '-d homeerp_restore_'],
-    ['late', 'UPDATE sessions'],
+    ['late', 'UPDATE core.sessions'],
   ]) {
     reset();
     const gone = restore({ fault: `drop-target|${pattern}` });
@@ -492,7 +492,7 @@ const newerOriginalExists = () => sh('find /data/files -name newer-than-the-back
 function repeatedRecovery() {
   section('L. A cut before the first rename leaves the database closed: the plain host recovery works');
   reset();
-  sql(`update users set "passwordHash" = 'current-dummy-hash'`, 'homeerp');
+  sql(`update core.users set "passwordHash" = 'current-dummy-hash'`, 'homeerp');
   const cut = restore({ fault: `cut|${FIRST_RENAME}` });
   check(
     'the cut left the database closed and no copy',
@@ -506,7 +506,7 @@ function repeatedRecovery() {
   check('it made its safety backup', sets + 1, must('ls -1 /backups').split('\n').length);
   const passwordHash = () => {
     try {
-      return sql('select "passwordHash" from users', 'homeerp');
+      return sql('select "passwordHash" from core.users', 'homeerp');
     } catch {
       return 'unreadable';
     }
@@ -646,7 +646,7 @@ function puttingBack() {
     sql(`create database "homeerp_pre_restore_20200101T000000Z" template homeerp_seed`);
     check('a restore', 0, restore().status);
     // Work done after it: a row and a file that no backup has.
-    sql(`insert into households (id, name, "updatedAt") values (gen_random_uuid(), '${CONTROL}', now())`, 'homeerp');
+    sql(`insert into core.households (id, name, "updatedAt") values (gen_random_uuid(), '${CONTROL}', now())`, 'homeerp');
     must('printf newer > /data/files/h/newer-than-the-backup');
     spawnSync('sleep', ['1.1']);
     check('another, which moves them aside', 0, restore().status);
@@ -692,7 +692,7 @@ function residualLosses() {
     }
   };
   const workAfterTheBackup = () => {
-    sql(`insert into households (id, name, "updatedAt") values (gen_random_uuid(), '${CONTROL}', now())`, 'homeerp');
+    sql(`insert into core.households (id, name, "updatedAt") values (gen_random_uuid(), '${CONTROL}', now())`, 'homeerp');
     must('printf newer > /data/files/h/newer-than-the-backup');
   };
   const stillThere = () => {

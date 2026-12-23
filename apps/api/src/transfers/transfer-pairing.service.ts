@@ -350,7 +350,7 @@ export class TransferPairingService {
       // Lock both originals (in id order, so two pairings cannot deadlock) and
       // re-check them: the checks above ran before the transaction.
       for (const id of [debitId, creditId].sort()) {
-        await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       }
       const stillFree = await tx.transaction.count({
         where: {
@@ -459,7 +459,7 @@ export class TransferPairingService {
 
       // Same lock order as pairing: the three movements, by id.
       for (const id of [pair.transferTransactionId, pair.debitTransactionId, pair.creditTransactionId].sort()) {
-        await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       }
 
       const load = (id: string) => tx.transaction.findFirst({ where: { id, householdId }, include: { postings: true } });

@@ -110,7 +110,7 @@ export async function assertReversible(
   /** The amount was entered by a person (D8 applies). A statement line is not. */
   typed = false,
 ): Promise<{ categoryId: string; description: string }> {
-  await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${purchaseId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${purchaseId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
   const original = await tx.transaction.findFirst({
     where: { id: purchaseId, householdId },
     include: {
@@ -738,7 +738,7 @@ export class BenefitCardsService {
       // Lock both movements first (edits of a transaction also write its row, so they
       // wait here), then check the suggestions against the locked state.
       await tx.$queryRaw`
-        SELECT id FROM transactions
+        SELECT id FROM finance.transactions
         WHERE id IN (${input.topUpId}::uuid, ${input.bankTransactionId}::uuid)
           AND "householdId" = ${householdId}::uuid
         ORDER BY id

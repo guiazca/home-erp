@@ -21,7 +21,7 @@ cd "$(dirname "$0")/../apps/api"
 DATABASE_URL="$URL" pnpm exec prisma migrate deploy
 # The migrations must produce exactly the schema.
 DATABASE_URL="$URL" pnpm exec prisma migrate diff --from-url "$URL" \
-  --to-schema-datamodel prisma/schema.prisma --exit-code
+  --to-schema-datamodel prisma --exit-code
 # Optional shard, e.g. 2/4: each shard runs its own files on its own database (see ci.yml).
 shard="${1:-}"
 if [[ -n "$shard" && ! "$shard" =~ ^[0-9]+/[0-9]+$ ]]; then echo "ci-integration: shard inválido: $shard" >&2; exit 2; fi

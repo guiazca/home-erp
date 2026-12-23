@@ -45,8 +45,8 @@ const safetySets = () =>
     .readdirSync(HOST_DIR)
     .filter((n) => n.startsWith('home-erp-prerestore-'))
     .sort();
-const titles = (db) => new Set(sql('select title from calendar_events', db).split('\n').filter(Boolean));
-const rates = (db) => new Set(sql('select source from reporting_rates', db).split('\n').filter(Boolean));
+const titles = (db) => new Set(sql('select title from finance.calendar_events', db).split('\n').filter(Boolean));
+const rates = (db) => new Set(sql('select source from finance.reporting_rates', db).split('\n').filter(Boolean));
 
 /** What `read` finds inside the dump of a backup set, restored into a scratch database. */
 function inBackup(name, read) {
@@ -108,13 +108,13 @@ const writeEvent = (client, title) => client.post('/calendar/events', { title, s
 const writeRate = (client, source) =>
   client.post('/exchange-rates', { fromCurrency: 'EUR', toCurrency: 'BRL', rate: '6.10', referenceDate: '2027-03-01', source });
 
-/** Holds a lock that stops inserts into reporting_rates but not reads. */
+/** Holds a lock that stops inserts into finance.reporting_rates but not reads. */
 function holdWrites() {
   const child = spawn('docker', [...DC, 'exec', '-T', 'postgres', 'sh', '-c', `${PSQL} -d "$POSTGRES_DB"`], {
     stdio: ['pipe', 'ignore', 'ignore'],
   });
   child.stdin.end(
-    "set application_name = 'q8-lock';\nbegin;\nlock table reporting_rates in exclusive mode;\nselect pg_sleep(600);\ncommit;\n",
+    "set application_name = 'q8-lock';\nbegin;\nlock table finance.reporting_rates in exclusive mode;\nselect pg_sleep(600);\ncommit;\n",
   );
   return {
     async held() {

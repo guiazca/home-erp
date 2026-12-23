@@ -101,7 +101,7 @@ export const ACTIVE_ADJUSTMENTS = {
 
 /** A bill locked until commit: decisions and the changes that undo them queue here. */
 export async function lockBillStanding(tx: Prisma.TransactionClient, householdId: string, billId: string) {
-  await tx.$queryRaw`SELECT id FROM bills WHERE id = ${billId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+  await tx.$queryRaw`SELECT id FROM finance.bills WHERE id = ${billId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
   const bill = await tx.bill.findFirst({
     where: { id: billId, householdId },
     include: { payments: activePayments(householdId), adjustments: ACTIVE_ADJUSTMENTS },

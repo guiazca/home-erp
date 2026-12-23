@@ -12,6 +12,7 @@ import { connect, makeHousehold } from './helpers';
 import { ImportsService } from '../../src/imports/imports.service';
 import { FilesystemStorage } from '../../src/storage/filesystem-storage';
 import { newId } from '../../src/shared/id';
+import { replayMigrationSql } from './migration-replay';
 import { TransferPairingService } from '../../src/transfers/transfer-pairing.service';
 import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
 import { ReportsService } from '../../src/reports/reports.service';
@@ -362,11 +363,11 @@ describe('the order of recording never changes the result (decision C2-A)', () =
     const expected = await w.chain();
     // As the data was before the migration: no carry, statuses from payments only.
     await prisma.$executeRaw`
-      UPDATE card_statements SET "creditBroughtForward" = 0, "creditApplied" = 0,
-        status = CASE WHEN "paidAmount" > 0 THEN 'PAID' ELSE 'OPEN' END::"StatementStatus"
+      UPDATE finance.card_statements SET "creditBroughtForward" = 0, "creditApplied" = 0,
+        status = CASE WHEN "paidAmount" > 0 THEN 'PAID' ELSE 'OPEN' END::"finance"."StatementStatus"
       WHERE "cardId" = ${w.card}::uuid`;
     const sql = readFileSync(join(__dirname, '../../prisma/migrations/20261126250000_card_credit_carry/migration.sql'), 'utf8');
-    await prisma.$executeRawUnsafe(sql.slice(sql.indexOf('DO $$')));
+    await replayMigrationSql(prisma, sql.slice(sql.indexOf('DO $$')));
     expect(await w.chain()).toEqual(expected);
   });
 
@@ -1049,7 +1050,7 @@ describe('card payments in imports and reconciliation (decision C9)', () => {
     // As the data was before the migration.
     await prisma.importedRecordLink.deleteMany({ where: { householdId: w.h } });
     const sql = readFileSync(join(__dirname, '../../prisma/migrations/20261126290000_imported_record_links/migration.sql'), 'utf8');
-    await prisma.$executeRawUnsafe(sql.slice(sql.indexOf('INSERT INTO "imported_record_links"')));
+    await replayMigrationSql(prisma, sql.slice(sql.indexOf('INSERT INTO "imported_record_links"')));
     expect(
       (await prisma.importedRecordLink.findMany({ where: { transactionId: transferId } })).map((l) => l.importedRecordId).sort(),
     ).toEqual([out.records[0]!.id, into.records[0]!.id].sort());

@@ -230,7 +230,7 @@ export class BillsService {
       // bill exists, and a change already running is waited for and re-read.
       if (input.contractId) {
         const [locked] = await tx.$queryRaw<Array<{ providerId: string; currency: string }>>`
-          SELECT "providerId", currency::text AS currency FROM contracts
+          SELECT "providerId", currency::text AS currency FROM finance.contracts
           WHERE id = ${input.contractId}::uuid AND "householdId" = ${householdId}::uuid FOR SHARE`;
         if (!locked || locked.providerId !== input.providerId || locked.currency !== input.currency.toUpperCase()) {
           throw new BadRequestException({ messageCode: 'BILL_CONTRACT_CHANGED_CONCURRENTLY' });
@@ -668,7 +668,7 @@ export class BillsService {
     await this.prisma.$transaction(async (tx) => {
       // One alert per bill and rule. The row lock serialises concurrent analyses;
       // an existing alert (even resolved or dismissed) is never raised again.
-      await tx.$queryRaw`SELECT id FROM bills WHERE id = ${billId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.bills WHERE id = ${billId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const existing = await tx.discrepancy.count({
         where: { householdId, billId, detectedByRule: 'bill-variance-decomposition' },
       });

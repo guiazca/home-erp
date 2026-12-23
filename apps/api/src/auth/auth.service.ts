@@ -313,7 +313,7 @@ export class AuthService {
       // The password was verified outside this transaction. Under the row lock, a
       // change, recovery or withdrawal made meanwhile has already committed or
       // will end this session too: no session outlives the password that made it.
-      await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM core.users WHERE id = ${user.id}::uuid FOR UPDATE`;
       const current = await tx.user.findUnique({
         where: { id: user.id },
         select: { passwordHash: true, isActive: true, memberships: ACTIVE_MEMBERSHIP },

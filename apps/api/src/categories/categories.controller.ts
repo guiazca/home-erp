@@ -76,7 +76,7 @@ export class CategoriesService {
     return this.prisma.$transaction(async (tx) => {
       // Locked, then read: the event says what this change did, even against another.
       // NO KEY UPDATE does not hold up movements being filed under the category.
-      await tx.$queryRaw`SELECT id FROM categories WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.categories WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
       const existing = await tx.category.findFirst({ where: { id, householdId } });
       if (!existing) throw new NotFoundException({ messageCode: 'CATEGORY_NOT_FOUND' });
       const updated = await tx.category.update({ where: { id }, data: input });

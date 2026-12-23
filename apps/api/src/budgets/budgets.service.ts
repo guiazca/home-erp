@@ -206,7 +206,7 @@ export class BudgetsService {
         select: { id: true },
       });
       if (!budget) throw new NotFoundException({ messageCode: 'BUDGET_NOT_FOUND' });
-      await tx.$queryRaw`SELECT id FROM budgets WHERE id = ${budget.id}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.budgets WHERE id = ${budget.id}::uuid FOR UPDATE`;
 
       const where = { budgetId_categoryId_currency: { budgetId: budget.id, categoryId: input.categoryId, currency } };
       const previous = await tx.budgetLine.findUnique({ where });
@@ -241,11 +241,11 @@ export class BudgetsService {
     // INSERT … ON CONFLICT é atómico; o upsert do Prisma faz "ler e inserir" e
     // falha com violação de unicidade quando dois pedidos chegam ao mesmo tempo.
     await tx.$executeRaw`
-      INSERT INTO budgets (id, "householdId", name, "periodStart", "periodEnd", currency, "updatedAt")
+      INSERT INTO finance.budgets (id, "householdId", name, "periodStart", "periodEnd", currency, "updatedAt")
       VALUES (${newId()}::uuid, ${householdId}::uuid, ${formatIso(periodStart).slice(0, 7)}, ${periodStart}::date, ${periodEnd}::date, ${currency}, now())
       ON CONFLICT ("householdId", "periodStart") DO NOTHING`;
     const rows = await tx.$queryRaw<Array<{ id: string }>>`
-      SELECT id FROM budgets WHERE "householdId" = ${householdId}::uuid AND "periodStart" = ${periodStart}::date FOR UPDATE`;
+      SELECT id FROM finance.budgets WHERE "householdId" = ${householdId}::uuid AND "periodStart" = ${periodStart}::date FOR UPDATE`;
     return rows[0]!.id;
   }
 

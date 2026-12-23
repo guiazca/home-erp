@@ -429,7 +429,7 @@ export class CardsService {
         ${c.closingDate}::date, ${c.dueDate}::date, ${currency}, 'OPEN', now())`,
     );
     await client.$executeRaw`
-      INSERT INTO card_statements
+      INSERT INTO finance.card_statements
         (id, "cardId", "periodStart", "periodEnd", "closingDate", "dueDate", currency, status, "updatedAt")
       VALUES ${Prisma.join(rows)}
       ON CONFLICT ("cardId", "closingDate") DO NOTHING`;
@@ -522,10 +522,10 @@ export class CardsService {
       SELECT t."cardStatementId" AS id,
              COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> 'CARD_PAYMENT'), 0) AS total,
              COALESCE(SUM(p.amount) FILTER (WHERE t.kind = 'CARD_PAYMENT'), 0) AS paid
-      FROM transactions t
-      JOIN postings p ON p."transactionId" = t.id
-      JOIN cards c ON c."accountId" = p."accountId"
-      JOIN card_statements s ON s.id = t."cardStatementId" AND s."cardId" = c.id
+      FROM finance.transactions t
+      JOIN finance.postings p ON p."transactionId" = t.id
+      JOIN finance.cards c ON c."accountId" = p."accountId"
+      JOIN finance.card_statements s ON s.id = t."cardStatementId" AND s."cardId" = c.id
       WHERE c.id = ${cardId}::uuid AND t.status <> 'CANCELLED'
       GROUP BY t."cardStatementId"`;
     const byId = new Map(sums.map((row) => [row.id, row]));
@@ -634,7 +634,7 @@ export class CardsService {
     const card = await this.findOne(householdId, cardId);
     return this.prisma.$transaction(async (tx) => {
       // Same row lock as cancelling: a movement cannot be assigned while it is cancelled.
-      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const movement = await tx.transaction.findFirst({
         where: { id: transactionId, householdId, postings: { some: { accountId: card.accountId } } },
         include: { postings: true },

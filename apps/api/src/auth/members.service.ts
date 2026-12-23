@@ -98,7 +98,7 @@ export class MembersService {
 
   /** A member of the actor's household other than the actor and the instance administrator. */
   private async lockTarget(tx: Prisma.TransactionClient, actor: Actor, membershipId: string) {
-    await tx.$queryRaw`SELECT id FROM household_memberships WHERE id = ${membershipId}::uuid AND "householdId" = ${actor.householdId}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM core.household_memberships WHERE id = ${membershipId}::uuid AND "householdId" = ${actor.householdId}::uuid FOR UPDATE`;
     const member = await tx.householdMembership.findFirst({ where: { id: membershipId, householdId: actor.householdId } });
     if (!member) throw new NotFoundException({ messageCode: 'AUTH_MEMBER_NOT_FOUND' });
     if (member.userId === actor.userId || (await this.instance.isAdmin(member.userId))) {

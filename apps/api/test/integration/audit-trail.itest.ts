@@ -73,7 +73,7 @@ describe('concurrent changes of category (CON-012)', () => {
   const trail = async (id: string) => {
     const events = await prisma.auditEvent.findMany({ where: { entityId: id, action: 'transaction.recategorized' } });
     const [stored] = await prisma.$queryRaw<Array<{ name: string }>>`
-      SELECT c.name FROM postings p JOIN categories c ON c.id = p."categoryId"
+      SELECT c.name FROM finance.postings p JOIN finance.categories c ON c.id = p."categoryId"
       WHERE p."transactionId" = ${id}::uuid`;
     return { steps: events.map((e) => e.reason!.replace('Categoria: ', '').split(' → ') as [string, string]), final: stored!.name };
   };

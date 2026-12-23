@@ -387,7 +387,7 @@ export class RefundsService {
   private async lock(tx: Prisma.TransactionClient, householdId: string, ids: string[]): Promise<Map<string, AmountsRow>> {
     const ordered = [...new Set(ids)].sort();
     for (const id of ordered) {
-      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
     }
     const rows = await tx.transaction.findMany({ where: { id: { in: ordered }, householdId }, select: AMOUNTS_SELECT });
     if (rows.length !== ordered.length) throw new NotFoundException({ messageCode: 'REFUND_TRANSACTION_NOT_FOUND' });

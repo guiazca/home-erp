@@ -206,12 +206,12 @@ describe('cards: edit, archive, reactivate, pay (PostgreSQL)', () => {
       `CREATE OR REPLACE FUNCTION it_block_acc() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'forced failure'; END $$ LANGUAGE plpgsql`,
     );
     await prisma.$executeRawUnsafe(
-      `CREATE TRIGGER it_block_acc BEFORE UPDATE OF status ON financial_accounts FOR EACH ROW WHEN (NEW.id = '${card.accountId}') EXECUTE FUNCTION it_block_acc()`,
+      `CREATE TRIGGER it_block_acc BEFORE UPDATE OF status ON finance.financial_accounts FOR EACH ROW WHEN (NEW.id = '${card.accountId}') EXECUTE FUNCTION it_block_acc()`,
     );
     try {
       await expect(cards.archive(A.householdId, card.id)).rejects.toThrow();
     } finally {
-      await prisma.$executeRawUnsafe(`DROP TRIGGER it_block_acc ON financial_accounts`);
+      await prisma.$executeRawUnsafe(`DROP TRIGGER it_block_acc ON finance.financial_accounts`);
       await prisma.$executeRawUnsafe(`DROP FUNCTION it_block_acc()`);
     }
     const c = await prisma.card.findUnique({ where: { id: card.id }, include: { account: true } });

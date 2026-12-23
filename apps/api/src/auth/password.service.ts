@@ -59,7 +59,7 @@ export class PasswordService {
     return this.prisma.$transaction(async (tx) => {
       // The same row lock that withdrawing access takes (MembersService.revoke), taken first: the
       // check below and the new link are one step, and a withdrawal waits for the link to commit.
-      await tx.$queryRaw`SELECT id FROM household_memberships WHERE id = ${membershipId}::uuid AND "householdId" = ${actor.householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM core.household_memberships WHERE id = ${membershipId}::uuid AND "householdId" = ${actor.householdId}::uuid FOR UPDATE`;
       const member = await tx.householdMembership.findFirst({
         where: { id: membershipId, householdId: actor.householdId },
       });

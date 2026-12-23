@@ -38,7 +38,7 @@ const sql = (query, db = 'postgres') => {
   return r.stdout.trim();
 };
 const databaseExists = (name) => sql(`select count(*) from pg_database where datname = '${name}'`) === '1';
-const tableCount = (db) => Number(sql("select count(*) from pg_tables where schemaname = 'public'", db));
+const tableCount = (db) => Number(sql("select count(*) from pg_tables where schemaname in ('core','finance')", db));
 const closeDatabase = (db) =>
   sql(`select pg_terminate_backend(pid) from pg_stat_activity where datname = '${db}' and pid <> pg_backend_pid()`);
 
@@ -191,7 +191,7 @@ function scenarios() {
   }
   check('registration is reported closed', [200, false], [state.status, /"registrationOpen":true/.test(state.text ?? '')]);
   check('and a stranger cannot register', 403, register('dummy-stranger@example.test'));
-  check('no user was created', '0', sql('select count(*) from users', 'homeerp'));
+  check('no user was created', '0', sql('select count(*) from core.users', 'homeerp'));
 
   section('C. Restarted on a database that has the tables and no user');
   checkRefused('no users', boot());
@@ -213,7 +213,7 @@ function scenarios() {
   stopApi();
   sql('alter database homeerp_kept rename to homeerp');
   const back = boot();
-  check('it serves, and the user is there', [true, '1'], [back.serving, sql('select count(*) from users', 'homeerp')]);
+  check('it serves, and the user is there', [true, '1'], [back.serving, sql('select count(*) from core.users', 'homeerp')]);
 
   section('G. An installation from before the mark: its files say it had data');
   stopApi();

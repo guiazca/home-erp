@@ -43,7 +43,7 @@ const sql = (q) =>
   dc('exec', '-T', 'postgres', 'sh', '-c', `psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "${q.replace(/"/g, '\\"')}"`).trim();
 const counts = () =>
   sql(
-    'select (select count(*) from transactions), (select count(*) from postings), (select count(*) from file_objects), (select count(*) from financial_accounts)',
+    'select (select count(*) from finance.transactions), (select count(*) from finance.postings), (select count(*) from core.file_objects), (select count(*) from finance.financial_accounts)',
   );
 const agentSh = (script, env = {}) =>
   spawnSync(
@@ -63,7 +63,7 @@ const agentEnv = {
 };
 const filesBad = () =>
   agentSh(
-    `psql -X -At -F' ' -c 'select "householdId" || chr(47) || "storageKey", sha256 from file_objects' | while read -r p s; do [ "$(sha256sum "/data/files/$p" 2>/dev/null | cut -d' ' -f1)" = "$s" ] || echo BAD; done | wc -l`,
+    `psql -X -At -F' ' -c 'select "householdId" || chr(47) || "storageKey", sha256 from core.file_objects' | while read -r p s; do [ "$(sha256sum "/data/files/$p" 2>/dev/null | cut -d' ' -f1)" = "$s" ] || echo BAD; done | wc -l`,
     agentEnv,
   ).stdout.trim();
 
@@ -75,9 +75,9 @@ let r = await A.post('/auth/register', { email: EMAIL_A, password: PASSWORD, dis
 if (r.status !== 200 && r.status !== 201) throw new Error(`registo: ${r.status} ${r.text}`);
 // O administrador da instância está em instance_settings. Se a stack de teste já tinha
 // utilizadores (execução anterior), passa o nosso a administrador (só na base de TESTE).
-sql(`update instance_settings set "adminUserId" = (select id from users where email = '${EMAIL_A}')`);
+sql(`update core.instance_settings set "adminUserId" = (select id from core.users where email = '${EMAIL_A}')`);
 r = await B.post('/auth/register', { email: uniqueEmail('outro'), password: PASSWORD, displayName: 'Outro' });
-const firstUserCheck = sql('select count(*) from users');
+const firstUserCheck = sql('select count(*) from core.users');
 
 /** The API stays in maintenance for a while after a restore, until its connections serve again. */
 const waitForService = async () => {
@@ -450,7 +450,7 @@ section('8. Restauro completo com escritas bloqueadas');
   );
   check('a sessão anterior ao restauro terminou: foi preciso entrar de novo', true, endedByRestore >= 1);
   check('depois de entrar de novo, a API responde', 200, (await A.get('/accounts')).status);
-  check('o backup não deixa sessões antigas ativas', '1', sql('select count(*) from sessions where "revokedAt" is null'));
+  check('o backup não deixa sessões antigas ativas', '1', sql('select count(*) from core.sessions where "revokedAt" is null'));
   const w = await A.post('/transactions/expense', {
     accountId: acc,
     categoryId: exp.id,
@@ -855,14 +855,14 @@ section('14. Acessos depois de um restauro (D12)');
   check(
     'o bloqueio fica na auditoria',
     true,
-    Number(sql("select count(*) from audit_events where action = 'restore.access_blocked'")) >= 1,
+    Number(sql("select count(*) from core.audit_events where action = 'restore.access_blocked'")) >= 1,
   );
   await A.post(`/members/${(await member(revoked.email)).membershipId}/restore`, {});
   check('depois de revisto pelo administrador, o acesso volta', 200, await revoked.login());
 
   // The current state cannot be read: everyone but the administrator is blocked.
   const second = (await runBackup()).job?.backupName;
-  sql('alter table household_memberships rename to hm_hidden_by_test');
+  sql('alter table core.household_memberships rename to hm_hidden_by_test');
   const env = { ...agentEnv, MAINTENANCE_FILE: '/data/agent/maintenance.json' };
   const blind = agentSh(`/opt/home-erp/scripts/restore-live.sh /backups/default/${second} --maintenance`, env);
   check('restauro com o estado atual ilegível conclui', 0, blind.status);
@@ -918,7 +918,7 @@ section('15. BKP-009: Mudança de administrador entre backup e restauro');
   check('Admin A registado', true, [200, 201].includes(r.status));
 
   // Update instance admin to Admin A (simulating first user = admin)
-  sql(`update instance_settings set "adminUserId" = (select id from users where email = '${emailA}')`);
+  sql(`update core.instance_settings set "adminUserId" = (select id from core.users where email = '${emailA}')`);
 
   // Create a backup with Admin A as admin
   const backupBeforeChange = (await runBackup()).job?.backupName;
@@ -931,8 +931,8 @@ section('15. BKP-009: Mudança de administrador entre backup e restauro');
   check('Admin B registado', true, [200, 201].includes(r.status));
 
   // Promote Admin B to admin
-  const adminBId = sql(`select id from users where email = '${emailB}'`);
-  sql(`update instance_settings set "adminUserId" = '${adminBId}'`);
+  const adminBId = sql(`select id from core.users where email = '${emailB}'`);
+  sql(`update core.instance_settings set "adminUserId" = '${adminBId}'`);
 
   // Verify Admin B is admin
   r = await adminB.get('/backup/status');
@@ -961,7 +961,7 @@ section('15. BKP-009: Mudança de administrador entre backup e restauro');
   check('BKP-009 FIX: Admin A não fica com acesso de admin novamente', 403, r.status);
 
   // Verify in database that Admin B is the admin
-  const currentAdmin = sql(`select "adminUserId" from instance_settings where id = 1`);
+  const currentAdmin = sql(`select "adminUserId" from core.instance_settings where id = 1`);
   check('BKP-009 FIX: Admin B é o admin na base de dados', adminBId, currentAdmin);
 }
 

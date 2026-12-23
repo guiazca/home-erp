@@ -300,7 +300,7 @@ export class ContractsService {
     const priceFrom = await this.prisma.$transaction(async (tx) => {
       if (movesBase) {
         // Counted under the row lock, so a first bill being written is seen.
-        await tx.$queryRaw`SELECT id FROM contracts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM finance.contracts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
         const linked =
           (await tx.bill.count({ where: { householdId, contractId: id } })) +
           (await tx.recurringRule.count({ where: { householdId, contractId: id } }));
@@ -309,7 +309,7 @@ export class ContractsService {
         }
       }
       // Locked first: two changes of price cannot both supersede the same version.
-      await tx.$queryRaw`SELECT id FROM contracts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.contracts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const before = await tx.contract.findFirstOrThrow({ where: { id, householdId } });
       // Judged against the row as locked (CON-006): a partial change running at the
       // same time cannot combine with this one into an impossible contract.

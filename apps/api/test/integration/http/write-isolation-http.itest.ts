@@ -50,14 +50,14 @@ describe('benefícios: ids de outra casa não são lidos nem ligados', () => {
 
   it('confirmar ou rejeitar um carregamento alheio respondem 404, e nenhuma ligação é criada', async () => {
     const cardA = await benefitCardOf(a);
-    const before = await t.prisma.$queryRaw<Array<{ n: bigint }>>`SELECT count(*)::bigint AS n FROM benefit_top_up_links`;
+    const before = await t.prisma.$queryRaw<Array<{ n: bigint }>>`SELECT count(*)::bigint AS n FROM finance.benefit_top_up_links`;
     await t
       .http()
       .post(`/api/v1/benefit-cards/${cardA}/top-up-links`)
       .set('Cookie', b.cookie)
       .send({ topUpId: randomUUID(), bankTransactionId: randomUUID(), decision: 'CONFIRMED' })
       .expect(404);
-    const after = await t.prisma.$queryRaw<Array<{ n: bigint }>>`SELECT count(*)::bigint AS n FROM benefit_top_up_links`;
+    const after = await t.prisma.$queryRaw<Array<{ n: bigint }>>`SELECT count(*)::bigint AS n FROM finance.benefit_top_up_links`;
     expect(after[0]!.n).toBe(before[0]!.n);
   });
 });

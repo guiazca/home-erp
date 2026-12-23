@@ -26,9 +26,9 @@ function isMissingDatabase(error: unknown): boolean {
 async function databaseState(): Promise<DatabaseState> {
   const prisma = new PrismaClient({ log: [] });
   try {
-    const [table] = await prisma.$queryRaw<{ present: boolean }[]>`SELECT to_regclass('public.users') IS NOT NULL AS present`;
+    const [table] = await prisma.$queryRaw<{ present: boolean }[]>`SELECT to_regclass('core.users') IS NOT NULL AS present`;
     if (!table?.present) return 'blank';
-    const [users] = await prisma.$queryRaw<{ present: boolean }[]>`SELECT EXISTS (SELECT 1 FROM public.users) AS present`;
+    const [users] = await prisma.$queryRaw<{ present: boolean }[]>`SELECT EXISTS (SELECT 1 FROM core.users) AS present`;
     return users?.present ? 'has-users' : 'no-users';
   } catch (error) {
     if (isMissingDatabase(error)) return 'missing';

@@ -682,7 +682,7 @@ export class TransactionsService {
     let bankExpense: { id: string; importedRecordId: string | null } | null = null;
     let declaredSeparate = false;
     if (typed) {
-      await tx.$queryRaw`SELECT id FROM financial_accounts WHERE id = ${input.fromAccountId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.financial_accounts WHERE id = ${input.fromAccountId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
       const matches = (await this.bankExpensesFor(tx, householdId, input.fromAccountId, input.amount, input.date)).map(
         (p) => p.transaction,
       );
@@ -1208,7 +1208,7 @@ export class TransactionsService {
     return this.prisma.$transaction(async (tx) => {
       // Bloqueia a transação: dois cancelamentos simultâneos não podem ambos
       // passar a verificação de estado.
-      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const existing = await tx.transaction.findFirst({
         where: { id, householdId },
         include: { postings: true },
@@ -1313,7 +1313,7 @@ export class TransactionsService {
     const { reason, ...expense } = input;
     const correlationId = newId();
     return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const existing = await tx.transaction.findFirst({
         where: { id, householdId },
         include: { postings: true },
@@ -1468,7 +1468,7 @@ export class TransactionsService {
     }
     const changed = await this.prisma.$transaction(async (tx) => {
       // Same row lock as a refund: a purchase and its refunds stay in one category.
-      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       // The previous category is read after the lock (CON-012, ADR-0027): a change
       // that ran first is what this one replaces and what its audit event says.
       const previous = await tx.posting.findUniqueOrThrow({
@@ -1510,7 +1510,7 @@ export class TransactionsService {
   /** Who answers for this expense. Descriptive only: no amount, date or account changes. */
   async setResponsible(householdId: string, transactionId: string, personId: string | null, actorId?: string) {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const found = await tx.transaction.findFirst({
         where: { id: transactionId, householdId },
         select: { responsiblePersonId: true },

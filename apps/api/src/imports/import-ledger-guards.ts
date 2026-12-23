@@ -84,7 +84,7 @@ export async function lockImportQueues(tx: Prisma.TransactionClient, ...accountI
 
 /** Step 2: the row cancelling a movement takes. */
 export async function lockMovement(tx: Prisma.TransactionClient, householdId: string, transactionId: string): Promise<void> {
-  await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
 }
 
 /**
@@ -92,7 +92,7 @@ export async function lockMovement(tx: Prisma.TransactionClient, householdId: st
  * every new movement, and not with the key locks of foreign keys.
  */
 export async function lockAccountRow(tx: Prisma.TransactionClient, householdId: string, accountId: string): Promise<void> {
-  await tx.$queryRaw`SELECT id FROM financial_accounts WHERE id = ${accountId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+  await tx.$queryRaw`SELECT id FROM finance.financial_accounts WHERE id = ${accountId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
 }
 
 /**

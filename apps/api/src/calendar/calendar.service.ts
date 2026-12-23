@@ -650,7 +650,7 @@ export class CalendarService {
 
   async updateManual(householdId: string, id: string, input: ManualEventInput, actorId?: string) {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const current = await tx.calendarEvent.findFirst({ where: { id, householdId }, include: { overrides: true } });
       if (!current) throw new NotFoundException({ messageCode: 'CALENDAR_EVENT_NOT_FOUND' });
 
@@ -705,7 +705,7 @@ export class CalendarService {
    */
   async deleteManual(householdId: string, id: string, actorId?: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const event = await tx.calendarEvent.findFirst({
         where: { id, householdId },
         include: { overrides: { select: { status: true } } },
@@ -726,7 +726,7 @@ export class CalendarService {
    */
   async endSeries(householdId: string, id: string, now: Date = new Date(), actorId?: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const event = await tx.calendarEvent.findFirst({
         where: { id, householdId },
         include: { household: { select: { timezone: true } } },
@@ -763,7 +763,7 @@ export class CalendarService {
     actorId?: string,
   ) {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const event = await tx.calendarEvent.findFirst({ where: { id, householdId } });
       if (!event) throw new NotFoundException({ messageCode: 'CALENDAR_EVENT_NOT_FOUND' });
       const exists =

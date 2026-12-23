@@ -230,7 +230,8 @@ export class ContractAuditService {
   async auditBill(householdId: string, billId: string, record: boolean, now: Date = new Date()) {
     return this.prisma.$transaction(async (tx) => {
       // Serialises concurrent recordings of the same bill.
-      if (record) await tx.$queryRaw`SELECT id FROM bills WHERE id = ${billId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      if (record)
+        await tx.$queryRaw`SELECT id FROM finance.bills WHERE id = ${billId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const bill = await tx.bill.findFirst({
         where: { id: billId, householdId },
         include: {
@@ -540,7 +541,7 @@ export class ContractAuditService {
   }
 
   private async lockTransaction(tx: Prisma.TransactionClient, householdId: string, id: string) {
-    await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
   }
 
   private async auditLink(

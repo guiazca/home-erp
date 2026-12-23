@@ -285,7 +285,7 @@ export class RecurringService {
   /** Holds the contract's currency still while a rule is linked to it. */
   private async lockContract(tx: Prisma.TransactionClient, householdId: string, contractId: string, currency: string) {
     const [locked] = await tx.$queryRaw<Array<{ currency: string }>>`
-      SELECT currency::text AS currency FROM contracts
+      SELECT currency::text AS currency FROM finance.contracts
       WHERE id = ${contractId}::uuid AND "householdId" = ${householdId}::uuid FOR SHARE`;
     if (!locked || locked.currency !== currency.toUpperCase()) {
       throw new BadRequestException({ messageCode: 'RECURRING_CONTRACT_CHANGED_CONCURRENTLY' });
@@ -302,7 +302,7 @@ export class RecurringService {
    * its charges holds it, so none of them works from a stale rule (CON-009).
    */
   private async lockRule(tx: Prisma.TransactionClient, householdId: string, id: string): Promise<RecurringRule> {
-    await tx.$queryRaw`SELECT id FROM recurring_rules WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+    await tx.$queryRaw`SELECT id FROM finance.recurring_rules WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
     const rule = await tx.recurringRule.findFirst({ where: { id, householdId } });
     if (!rule) throw new NotFoundException({ messageCode: 'RECURRING_NOT_FOUND' });
     return rule;
@@ -796,7 +796,7 @@ export class RecurringService {
       // Lock order (ADR-0027): the movement, then the charge. Everything that is
       // validated is read after the lock, so a second match, a cancellation or a
       // pairing of this movement waits for this one, or is seen by it (CON-015).
-      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
 
       const found = await tx.expectedCharge.findFirst({
         where: { id: chargeId, rule: { householdId } },

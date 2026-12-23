@@ -49,7 +49,7 @@ const writeInAgent = (file, content, mode = '644') => {
 };
 
 const sets = () => must('ls -1A /backups').split('\n').filter(Boolean).sort();
-const fileCount = () => Number(sql('select count(*) from file_objects'));
+const fileCount = () => Number(sql('select count(*) from core.file_objects'));
 
 /** Runs backup.sh with the fault-injecting wrappers first on PATH. */
 const backup = (flags = [], args = '') => {
@@ -184,9 +184,9 @@ sum="$(sha256sum "$FILES_DIR/${HOUSEHOLD}/$key" | cut -d' ' -f1)"
 size="$(wc -c < "$FILES_DIR/${HOUSEHOLD}/$key" | tr -d ' ')"
 psql -X -q -v ON_ERROR_STOP=1 <<SQL
 begin;
-insert into file_objects (id, "householdId", "storageKey", "originalName", "mimeDeclared", "sizeBytes", sha256)
+insert into core.file_objects (id, "householdId", "storageKey", "originalName", "mimeDeclared", "sizeBytes", sha256)
   values (gen_random_uuid(), '${HOUSEHOLD}', '$key', 'synthetic.csv', 'text/csv', $size, '$sum');
-insert into households (id, name, "updatedAt") values (gen_random_uuid(), 'synthetic-$key', now());
+insert into core.households (id, name, "updatedAt") values (gen_random_uuid(), 'synthetic-$key', now());
 commit;
 SQL
 `,
@@ -221,7 +221,7 @@ exit $status
     '755',
   );
 
-  sql(`insert into households (id, name, "updatedAt") values ('${HOUSEHOLD}', 'synthetic', now())`);
+  sql(`insert into core.households (id, name, "updatedAt") values ('${HOUSEHOLD}', 'synthetic', now())`);
   for (let i = 0; i < 3; i++) must('/inject/add-import.sh');
   // Enough bytes for tar to reach several checkpoints while it reads the directory.
   must(`for i in 1 2 3 4; do head -c 262144 /dev/urandom > /data/files/${HOUSEHOLD}/filler-$i; done`);
@@ -253,14 +253,14 @@ function scenarios() {
 
   section('D4. A row the originals check cannot parse is never skipped');
   sql(
-    `insert into file_objects (id, "householdId", "storageKey", "originalName", "mimeDeclared", "sizeBytes", sha256) values (gen_random_uuid(), '${HOUSEHOLD}', 'has space', 'synthetic.csv', 'text/csv', 1, 'abc')`,
+    `insert into core.file_objects (id, "householdId", "storageKey", "originalName", "mimeDeclared", "sizeBytes", sha256) values (gen_random_uuid(), '${HOUSEHOLD}', 'has space', 'synthetic.csv', 'text/csv', 1, 'abc')`,
   );
   const beforeOdd = sets();
   checkRefused('unreadable row without a file', beforeOdd, backup());
-  sql(`delete from file_objects where "storageKey" = 'has space'`);
+  sql(`delete from core.file_objects where "storageKey" = 'has space'`);
 
   section('E. BKP-003: a stored original was altered');
-  const victim = sql('select "householdId" || chr(47) || "storageKey" from file_objects order by "storageKey" limit 1');
+  const victim = sql('select "householdId" || chr(47) || "storageKey" from core.file_objects order by "storageKey" limit 1');
   must(`cp /data/files/${victim} /inject/original && printf 'altered' >> /data/files/${victim}`);
   let before = sets();
   checkRefused('altered original', before, backup());

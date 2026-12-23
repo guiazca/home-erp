@@ -270,7 +270,7 @@ export class LedgerService {
     // o estado novo e é recusado.
     const accounts = await client.$queryRaw<Array<{ id: string; name: string; status: string; type: string }>>`
       SELECT id, name, status::text AS status, type::text AS type
-      FROM financial_accounts
+      FROM finance.financial_accounts
       WHERE id = ANY(${accountIds}::uuid[]) AND "householdId" = ${input.householdId}::uuid
       FOR SHARE`;
 

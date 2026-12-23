@@ -458,12 +458,12 @@ describe('card registry, forecast and atomicity', () => {
       `CREATE OR REPLACE FUNCTION it_fail_audit() RETURNS trigger AS $$ BEGIN IF NEW."householdId" = '${H.householdId}' THEN RAISE EXCEPTION 'forced failure'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`,
     );
     await prisma.$executeRawUnsafe(
-      `CREATE TRIGGER it_fail_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION it_fail_audit()`,
+      `CREATE TRIGGER it_fail_audit BEFORE INSERT ON core.audit_events FOR EACH ROW EXECUTE FUNCTION it_fail_audit()`,
     );
     try {
       await expect(buy(H.householdId, id, H.expenseCategoryId, '5')).rejects.toThrow();
     } finally {
-      await prisma.$executeRawUnsafe(`DROP TRIGGER it_fail_audit ON audit_events`);
+      await prisma.$executeRawUnsafe(`DROP TRIGGER it_fail_audit ON core.audit_events`);
       await prisma.$executeRawUnsafe(`DROP FUNCTION it_fail_audit()`);
     }
     expect(await prisma.transaction.count({ where: { householdId: H.householdId } })).toBe(0);

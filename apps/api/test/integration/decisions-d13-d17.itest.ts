@@ -14,6 +14,7 @@ import { ReportsService } from '../../src/reports/reports.service';
 import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
 import { householdToday } from '../../src/shared/household-today';
 import { newId } from '../../src/shared/id';
+import { replayMigrationSql } from './migration-replay';
 
 const { prisma, accounts, transactions } = connect();
 const contracts = new ContractsService(prisma);
@@ -331,8 +332,9 @@ describe('the price migration backfills existing contracts (D13)', () => {
     const expected = (await contracts.list(w.h))[0]!.priceHistory;
     await prisma.contractPriceVersion.deleteMany({ where: { contractId: id } });
     const sql = readFileSync(join(__dirname, '../../prisma/migrations/20261126280000_contract_price_versions/migration.sql'), 'utf8');
-    await prisma.$executeRawUnsafe(
-      `${sql.slice(sql.indexOf('INSERT INTO "contract_price_versions"')).replace(/;\s*$/, '')} WHERE "id" = '${id}'`,
+    await replayMigrationSql(
+      prisma,
+      `${sql.slice(sql.indexOf('INSERT INTO "contract_price_versions"')).replace('INSERT INTO "contract_price_versions"', 'INSERT INTO "finance"."contract_price_versions"').replace(/;\s*$/, '')} WHERE "id" = '${id}'`,
     );
     expect((await contracts.list(w.h))[0]!.priceHistory).toEqual(expected);
   });
