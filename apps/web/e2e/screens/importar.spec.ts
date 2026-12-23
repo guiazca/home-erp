@@ -3,10 +3,10 @@ import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 
-// Screen test: Importar extrato (ImportPage), first step only: choose account and file.
+// Screen test: Importar extrato (ImportPage): file, mapping, preview and confirmation.
 // Starts from an empty development database. The first user is created through
 // the app's own registration. The CSV is synthetic: the values below are test data,
-// never a real bank statement. Later steps (mapping, preview, confirmation) are not covered.
+// never a real bank statement.
 
 test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
 test.describe.configure({ mode: 'serial' });
@@ -176,19 +176,28 @@ const SYNTHETIC_OFX = [
   '',
 ].join('\r\n');
 
-test('um extrato OFX é reconhecido, analisado e importado para a conta escolhida', async ({ page }) => {
+/** Opens the import with the synthetic OFX in the account, lines analysed and both selected with categories. */
+/**
+ * The same synthetic statement under another tag: other account, descriptions and transaction ids,
+ * so a second import is not read as a repeat of the first one.
+ */
+function statementFor(tag: string): string {
+  return SYNTHETIC_OFX.replaceAll('OFX sintetica', `OFX ${tag}sintetica`).replaceAll('FIT-OFX-', `FIT-${tag.toUpperCase()}-`);
+}
+
+async function prepareOfxImport(page: Page, tag = ''): Promise<void> {
   await loginAs(page, ACCOUNT);
   const created = await page.request.post('/api/v1/accounts', {
-    data: { name: 'Conta OFX sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+    data: { name: `Conta OFX ${tag}sintética`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
   expect(created.ok()).toBeTruthy();
 
   await page.goto('/importar');
-  await page.getByLabel('Conta', { exact: true }).selectOption({ label: 'Conta OFX sintética (EUR)' });
+  await page.getByLabel('Conta', { exact: true }).selectOption({ label: `Conta OFX ${tag}sintética (EUR)` });
   await page.getByLabel('Ficheiro CSV').setInputFiles({
     name: 'extrato-sintetico.ofx',
     mimeType: 'application/x-ofx',
-    buffer: Buffer.from(SYNTHETIC_OFX, 'latin1'),
+    buffer: Buffer.from(statementFor(tag), 'latin1'),
   });
   // The format is recognised from the content: no column mapping is asked.
   await expect(page.getByRole('heading', { level: 2, name: /^2\. Extrato reconhecido: / })).toBeVisible();
@@ -196,7 +205,7 @@ test('um extrato OFX é reconhecido, analisado e importado para a conta escolhid
 
   await page.getByRole('button', { name: 'Analisar ficheiro', exact: true }).click();
   // The preview lists the two new lines, none selected: nothing is imported until each is chosen.
-  await expect(page.getByRole('row').filter({ hasText: 'Loja OFX sintetica' })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: `Loja OFX ${tag}sintetica` })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Importar 0 lançamentos', exact: true })).toBeDisabled();
   await page.getByRole('checkbox', { name: 'Importar linha 2', exact: true }).check();
   await page.getByRole('checkbox', { name: 'Importar linha 3', exact: true }).check();
@@ -206,7 +215,10 @@ test('um extrato OFX é reconhecido, analisado e importado para a conta escolhid
   const salary = await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).locator('option', { hasText: 'Salário' }).getAttribute('value');
   expect(salary).toBeTruthy();
   await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).selectOption(salary!);
+}
 
+test('um extrato OFX é reconhecido, analisado e importado para a conta escolhida', async ({ page }) => {
+  await prepareOfxImport(page);
   await Promise.all([
     page.waitForResponse((r) => /\/api\/v1\/imports\/[^/]+\/confirm$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: /^Importar 2 lançamentos$/ }).click(),
@@ -216,4 +228,32 @@ test('um extrato OFX é reconhecido, analisado e importado para a conta escolhid
   await page.goto('/transacoes');
   await expect(page.getByRole('row').filter({ hasText: 'Loja OFX sintetica' })).toContainText(/18,40\s*€/);
   await expect(page.getByRole('row').filter({ hasText: 'Transferencia OFX sintetica' })).toContainText(/250,00\s*€/);
+});
+
+// A long batch is confirmed in the background (#157): the request answers 202 with the state, and
+// the page polls GET .../confirmation, shows the progress and then the result. A real batch takes
+// more than the 20 s the server waits, so the two calls are answered here by the test. Only the
+// page's handling of that protocol is checked; the server job is covered by the API integration tests.
+test('uma confirmação em segundo plano mostra o progresso e o resultado, sem repetir o envio', async ({ page }) => {
+  await prepareOfxImport(page, 'segundo plano ');
+  const running = (done: number) => ({ state: 'RUNNING', total: 2, done, error: null, result: null });
+  let polls = 0;
+  const posts: string[] = [];
+  await page.route(/\/api\/v1\/imports\/[^/]+\/confirm$/, (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    posts.push(route.request().url());
+    return route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify(running(0)) });
+  });
+  await page.route(/\/api\/v1\/imports\/[^/]+\/confirmation$/, (route) => {
+    polls += 1;
+    const body = polls < 3 ? running(1) : { state: 'DONE', total: 2, done: 2, error: null, result: { imported: 2, skipped: 0 } };
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  });
+
+  await page.getByRole('button', { name: /^Importar 2 lançamentos$/ }).click();
+  await expect(page.getByRole('button', { name: 'A importar… 1 de 2', exact: true })).toBeVisible();
+  await expect(page.getByText(/Importadas: 2\./)).toBeVisible();
+  expect(posts).toHaveLength(1);
+  await page.unroute(/\/api\/v1\/imports\/[^/]+\/confirm$/);
+  await page.unroute(/\/api\/v1\/imports\/[^/]+\/confirmation$/);
 });
