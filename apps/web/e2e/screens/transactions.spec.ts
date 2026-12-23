@@ -168,7 +168,7 @@ test('a receita registada no formulário entra na conta escolhida, com sinal pos
   await expect(page.getByRole('heading', { level: 2, name: 'Nova receita', exact: true })).toHaveCount(0);
   const row = page.getByRole('row').filter({ hasText: 'Receita sintética no formulário' });
   await expect(row).toContainText('Conta de receitas sintética');
-  await expect(row).toContainText(/\+\s*1[\s  ]000,00\s*€/);
+  await expect(row).toContainText(/\+\s*1[\s\u00a0\u202f]000,00\s*€/);
 });
 
 test('uma transferência entre contas próprias aparece como transferência, sem ser receita nem despesa', async ({ page }) => {

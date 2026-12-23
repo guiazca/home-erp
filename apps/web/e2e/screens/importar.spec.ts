@@ -217,7 +217,7 @@ async function prepareOfxImport(page: Page, tag = ''): Promise<void> {
     .locator('option', { hasText: 'Salário' })
     .getAttribute('value');
   expect(salary).toBeTruthy();
-  await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).selectOption(salary!);
+  await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).selectOption(salary);
 }
 
 test('um extrato OFX é reconhecido, analisado e importado para a conta escolhida', async ({ page }) => {
@@ -323,7 +323,7 @@ test('um extrato PDF com camada de texto é reconhecido e importado para a conta
     .locator('option', { hasText: 'Salário' })
     .getAttribute('value');
   expect(salary).toBeTruthy();
-  await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).selectOption(salary!);
+  await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).selectOption(salary);
 
   await Promise.all([
     page.waitForResponse((r) => /\/api\/v1\/imports\/[^/]+\/confirm$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),

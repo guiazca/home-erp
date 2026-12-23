@@ -30,9 +30,7 @@ describe('expired or revoked token on the remote endpoint', () => {
   let audited: AuditLine[];
 
   beforeAll(async () => {
-    erpGet = vi.fn(async () => {
-      throw new ErpUnauthorizedError();
-    });
+    erpGet = vi.fn(() => Promise.reject(new ErpUnauthorizedError()));
     audited = [];
     server = serve({ get: erpGet } as unknown as ErpClient, (line) => audited.push(line), OAUTH);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -60,9 +58,7 @@ describe('expired or revoked token on the remote endpoint', () => {
 
 describe('without OAuth, the check is not made and the behaviour is unchanged', () => {
   it('does not probe the API before the MCP transport', async () => {
-    const get = vi.fn(async () => {
-      throw new ErpUnauthorizedError();
-    });
+    const get = vi.fn(() => Promise.reject(new ErpUnauthorizedError()));
     const server = serve({ get } as unknown as ErpClient, () => undefined, undefined);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

@@ -107,10 +107,10 @@ test('com movimentos, mostra saldo, receitas, despesas, resultado e maiores cate
   await expect(page.getByText('Ainda não há contas.', { exact: true })).toHaveCount(0);
 
   // Balance of the asset accounts: 1500 - 200.
-  await expect(cardWithTitle(page, 'Saldo total')).toContainText(/1[\s  ]300,00\s*€/);
-  await expect(cardWithTitle(page, 'Receitas do mês')).toContainText(/1[\s  ]500,00\s*€/);
+  await expect(cardWithTitle(page, 'Saldo total')).toContainText(/1[\s\u00a0\u202f]300,00\s*€/);
+  await expect(cardWithTitle(page, 'Receitas do mês')).toContainText(/1[\s\u00a0\u202f]500,00\s*€/);
   await expect(cardWithTitle(page, 'Despesas do mês')).toContainText(/200,00\s*€/);
-  await expect(cardWithTitle(page, 'Resultado do mês')).toContainText(/1[\s  ]300,00\s*€/);
+  await expect(cardWithTitle(page, 'Resultado do mês')).toContainText(/1[\s\u00a0\u202f]300,00\s*€/);
   await expect(cardWithTitle(page, 'Despesas do mês')).toContainText('Transferências não contam');
 
   const topCategories = sectionTitled(page, 'Maiores categorias do mês');

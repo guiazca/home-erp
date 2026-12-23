@@ -1,6 +1,6 @@
 {
   "name": "@home-erp/backup-agent",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "Serviço auxiliar de backup e restauro do Home ERP (rede interna, sem socket Docker)",
