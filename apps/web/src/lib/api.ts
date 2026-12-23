@@ -783,6 +783,8 @@ export interface RecurringRule {
   startDate: string;
   /** Last day a charge may fall on; null = open-ended. */
   endDate?: string | null;
+  /** How a rule that ends mid-cycle is paid: at the start (ADVANCE) or at the end (ARREARS). */
+  billingTiming?: 'ADVANCE' | 'ARREARS';
   toleranceDays: number;
   variancePercent: string;
   isActive: boolean;

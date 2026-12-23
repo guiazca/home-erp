@@ -8,23 +8,28 @@ import { assertPerson } from '../people/assert-person';
 import { likeLiteral } from '../shared/like';
 import { addDays, formatIso, toCivil } from '../shared/dates';
 import { isCurrentPeriod, nextDueDates, samePeriod } from './due-dates';
+import { dueOnOrAfter, planEnd, type BillingTiming, type Schedule } from './end-plan';
+
+/** The schedule a rule's charges follow. */
+function scheduleOf(rule: { startDate: Date; frequency: Frequency; dayOfMonth: number | null }): Schedule {
+  return { startDate: rule.startDate, frequency: rule.frequency, dayOfMonth: rule.dayOfMonth };
+}
 
 /**
- * How an end date is read. `IMMEDIATE`: the rule stops on that date. `NEXT_DUE`: the rule
- * keeps the first charge due on or after it, which is what a subscription cancelled in the
- * middle of its cycle still bills.
+ * The last day a charge of this rule may fall on. `ADVANCE`: the cancel date. `ARREARS`: the
+ * first due date on or after it, which is when the partial final charge is made.
  */
-export type EndMode = 'IMMEDIATE' | 'NEXT_DUE';
-
-/** The last day a charge may fall on, for the chosen end mode. */
-export function lastChargeDate(
-  schedule: { startDate: Date; frequency: Frequency; dayOfMonth: number | null },
-  endDate: Date,
-  mode: EndMode = 'IMMEDIATE',
-): Date {
-  if (mode === 'IMMEDIATE') return endDate;
-  return nextDueDates(schedule.startDate, schedule.frequency, schedule.dayOfMonth, 1, endDate)[0] ?? endDate;
+function cutoffOf(rule: {
+  startDate: Date;
+  frequency: Frequency;
+  dayOfMonth: number | null;
+  endDate: Date | null;
+  billingTiming: BillingTiming;
+}): Date | null {
+  if (!rule.endDate) return null;
+  return rule.billingTiming === 'ARREARS' ? dueOnOrAfter(scheduleOf(rule), rule.endDate) : rule.endDate;
 }
+
 import { closeMissingAlert } from './charge-alerts';
 import { chargeKey, loadSchedules } from './bill-substitution';
 import { moneyDigits, percentText, toMoneyString } from '../shared/money';
@@ -112,6 +117,7 @@ export class RecurringService {
       responsiblePersonId: rule.responsiblePersonId,
       startDate: formatIso(rule.startDate),
       endDate: rule.endDate ? formatIso(rule.endDate) : null,
+      billingTiming: rule.billingTiming,
       toleranceDays: rule.toleranceDays,
       variancePercent: rule.variancePercent.toString(),
       isActive: rule.isActive,
@@ -176,7 +182,10 @@ export class RecurringService {
       startDate: Date;
       /** Last day a charge may fall on. Empty = open-ended. */
       endDate?: Date;
-      endMode?: EndMode;
+      /** How the rule is paid when it ends mid-cycle. Default `ADVANCE`. */
+      billingTiming?: BillingTiming;
+      /** The pre-filled final charge, as the owner corrected it. `ARREARS` only. */
+      endEstimate?: string;
       toleranceDays?: number;
       variancePercent?: string;
     },
@@ -208,18 +217,8 @@ export class RecurringService {
     if (input.endDate && input.endDate < input.startDate) {
       throw new BadRequestException({ messageCode: 'RECURRING_END_BEFORE_START' });
     }
-
-    const lastCharge = input.endDate
-      ? lastChargeDate(
-          {
-            startDate: input.startDate,
-            frequency: input.frequency,
-            dayOfMonth: input.dayOfMonth ?? toCivil(input.startDate).day,
-          },
-          input.endDate,
-          input.endMode,
-        )
-      : null;
+    if (input.endEstimate) assertCurrencyPrecision(input.endEstimate, input.currency, 'endEstimate');
+    const billingTiming: BillingTiming = input.billingTiming ?? 'ADVANCE';
 
     const ruleId = newId();
     // One transaction: two identical requests take turns, and a rule never
@@ -248,12 +247,14 @@ export class RecurringService {
           frequency: input.frequency,
           dayOfMonth: input.dayOfMonth ?? toCivil(input.startDate).day,
           startDate: input.startDate,
-          endDate: lastCharge,
+          endDate: input.endDate ?? null,
+          billingTiming,
           toleranceDays: input.toleranceDays ?? 5,
           variancePercent: new Prisma.Decimal(input.variancePercent ?? '10'),
         },
       });
       await this.materialise(tx, rule, await householdToday(tx, householdId), { catchUp: false });
+      await this.syncFinalCharge(tx, rule, input.endEstimate);
       await tx.auditEvent.create({
         data: {
           id: newId(),
@@ -359,29 +360,17 @@ export class RecurringService {
       isActive?: boolean;
       /** `null` removes the end date: the rule is open-ended again. */
       endDate?: Date | null;
-      endMode?: EndMode;
+      billingTiming?: BillingTiming;
+      /** The pre-filled final charge, as the owner corrected it. `ARREARS` only. */
+      endEstimate?: string;
     },
     actorId?: string,
   ) {
     const rule = await this.prisma.recurringRule.findFirst({ where: { id, householdId } });
     if (!rule) throw new NotFoundException({ messageCode: 'RECURRING_NOT_FOUND' });
 
-    // The end date as it is stored: a `NEXT_DUE` end keeps the first charge due on or after it.
-    const input = {
-      ...rawInput,
-      endDate:
-        rawInput.endDate === undefined || rawInput.endDate === null
-          ? rawInput.endDate
-          : lastChargeDate(
-              {
-                startDate: rule.startDate,
-                frequency: rawInput.frequency ?? rule.frequency,
-                dayOfMonth: rawInput.dayOfMonth === undefined ? rule.dayOfMonth : rawInput.dayOfMonth,
-              },
-              rawInput.endDate,
-              rawInput.endMode,
-            ),
-    };
+    if (rawInput.endEstimate) assertCurrencyPrecision(rawInput.endEstimate, rule.currency, 'endEstimate');
+    const input = rawInput;
 
     if (input.categoryId) {
       const c = await this.prisma.category.findFirst({ where: { id: input.categoryId, householdId }, select: { id: true } });
@@ -428,6 +417,10 @@ export class RecurringService {
         throw new BadRequestException({ messageCode: 'RECURRING_END_BEFORE_START' });
       }
       const endChanged = input.endDate !== undefined && (input.endDate?.getTime() ?? null) !== (current.endDate?.getTime() ?? null);
+      const timingChanged = input.billingTiming !== undefined && input.billingTiming !== current.billingTiming;
+      // The partial final charge of an ARREARS end is the one that may need a new amount.
+      const oldFinal = current.billingTiming === 'ARREARS' ? cutoffOf(current) : null;
+      const finalChanged = endChanged || timingChanged || amountChanged || scheduleChanged || input.endEstimate !== undefined;
 
       const today = await householdToday(tx, householdId);
       // What was owed while the rule ran as it was is recorded before it changes.
@@ -455,6 +448,7 @@ export class RecurringService {
           ...(input.frequency !== undefined ? { frequency } : {}),
           ...(input.dayOfMonth !== undefined ? { dayOfMonth: input.dayOfMonth } : {}),
           ...(input.endDate !== undefined ? { endDate: input.endDate } : {}),
+          ...(input.billingTiming !== undefined ? { billingTiming: input.billingTiming } : {}),
           ...(input.toleranceDays !== undefined ? { toleranceDays: input.toleranceDays } : {}),
           ...(input.variancePercent !== undefined ? { variancePercent: new Prisma.Decimal(input.variancePercent) } : {}),
           isActive: nowActive,
@@ -474,12 +468,23 @@ export class RecurringService {
         if (scheduleChanged) await this.reschedule(tx, current.frequency, updated, today);
       }
       // A charge that falls after the new end is not owed. One already due stays as a record (D10).
-      if (endChanged && input.endDate) {
-        const cutoff = input.endDate > today ? input.endDate : today;
-        await tx.expectedCharge.deleteMany({ where: { ruleId: id, status: 'EXPECTED', dueDate: { gt: cutoff } } });
+      if ((endChanged || timingChanged) && updated.endDate) {
+        const cutoff = cutoffOf(updated) ?? today;
+        const bound = cutoff > today ? cutoff : today;
+        await tx.expectedCharge.deleteMany({ where: { ruleId: id, status: 'EXPECTED', dueDate: { gt: bound } } });
       }
       // No catch-up here: the periods of a pause are not owed.
       if (nowActive) await this.materialise(tx, updated, today, { catchUp: false });
+      if (nowActive && finalChanged) {
+        // The old partial charge goes back to the rule's amount; the new one is pre-filled below.
+        if (oldFinal) {
+          await tx.expectedCharge.updateMany({
+            where: { ruleId: id, status: 'EXPECTED', dueDate: oldFinal },
+            data: { expectedAmount: updated.expectedAmount },
+          });
+        }
+        await this.syncFinalCharge(tx, updated, input.endEstimate);
+      }
 
       await tx.auditEvent.create({
         data: {
@@ -573,12 +578,42 @@ export class RecurringService {
   }
 
   /** The only writer of new charges. The caller holds the lock of the rule, or has just created it. */
+  /**
+   * Pre-fills the final charge of an `ARREARS` end with the days used. The charge is created if
+   * it is not there yet. A full charge (cancelled on a due date, or a variable bill with no
+   * amount) keeps the rule's amount.
+   */
+  private async syncFinalCharge(tx: Prisma.TransactionClient, rule: RecurringRule, estimateOverride?: string): Promise<void> {
+    if (!rule.endDate || rule.billingTiming !== 'ARREARS') return;
+    const plan = planEnd(scheduleOf(rule), rule.endDate, 'ARREARS', rule.expectedAmount?.toString() ?? null, estimateOverride);
+    if (plan.estimate === null) return;
+    const amount = new Prisma.Decimal(plan.estimate);
+    await tx.expectedCharge.createMany({
+      data: [
+        {
+          id: newId(),
+          ruleId: rule.id,
+          dueDate: plan.cutoff,
+          expectedAmount: amount,
+          currency: rule.currency,
+          status: 'EXPECTED' as const,
+        },
+      ],
+      skipDuplicates: true,
+    });
+    await tx.expectedCharge.updateMany({
+      where: { ruleId: rule.id, status: 'EXPECTED', dueDate: plan.cutoff },
+      data: { expectedAmount: amount },
+    });
+  }
+
   private async materialise(
     tx: Prisma.TransactionClient,
     rule: RecurringRule,
     today: Date,
     { catchUp, occurrences = OCCURRENCES_AHEAD, until }: { catchUp: boolean; occurrences?: number; until?: Date },
   ): Promise<number> {
+    const cutoff = cutoffOf(rule);
     // A period that has a charge, in any state and also after the day of the rule
     // changes, never gets a second one.
     const existing = await tx.expectedCharge.findMany({ where: { ruleId: rule.id }, select: { dueDate: true } });
@@ -588,7 +623,7 @@ export class RecurringService {
     ].filter(
       (dueDate) =>
         (!until || dueDate <= until) &&
-        (!rule.endDate || dueDate <= rule.endDate) &&
+        (!cutoff || dueDate <= cutoff) &&
         !existing.some((c) => samePeriod(rule.frequency, c.dueDate, dueDate)),
     );
     if (dates.length === 0) return 0;

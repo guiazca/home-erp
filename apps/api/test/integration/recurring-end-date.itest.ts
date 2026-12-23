@@ -3,6 +3,7 @@
  * Dates are relative to the household's today, so the test does not depend on when it runs.
  */
 import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { RecurringService } from '../../src/recurring/recurring.service';
@@ -99,71 +100,132 @@ describe('recurring rule end date', () => {
     expect(dues.some((d) => d.getTime() > addDays(today, 10).getTime())).toBe(true);
   });
 
-  it('NEXT_DUE keeps the first charge due on or after the date, and nothing after it', async () => {
-    const H = await makeHousehold(prisma, 'REC-END-NEXT');
+  it('ADVANCE stops on the cancel date: no charge after it', async () => {
+    const H = await makeHousehold(prisma, 'REC-END-ADV');
     const today = await householdToday(prisma, H.householdId);
-    const cancelOn = addDays(today, 10);
-    const rule = await recurring.create(H.householdId, {
-      name: 'Assinatura até ao vencimento',
+    const cancelOn = addDays(today, 40);
+    await recurring.create(H.householdId, {
+      name: 'Assinatura paga no início',
       expectedAmount: '15.99',
       currency: 'EUR',
       frequency: 'MONTHLY',
       startDate: today,
       endDate: cancelOn,
-      endMode: 'NEXT_DUE',
+      billingTiming: 'ADVANCE',
     });
 
-    const stored = (await prisma.recurringRule.findUniqueOrThrow({ where: { id: rule.id } })).endDate!;
-    // The stored end is the charge that still goes out, after the cancellation date.
-    expect(stored.getTime()).toBeGreaterThanOrEqual(cancelOn.getTime());
+    const rule = await prisma.recurringRule.findFirstOrThrow({ where: { householdId: H.householdId } });
+    expect(rule.endDate?.getTime()).toBe(cancelOn.getTime());
     const dues = await expectedDueDates(rule.id);
-    expect(dues.some((d) => d.getTime() === stored.getTime())).toBe(true);
-    expect(dues.every((d) => d.getTime() <= stored.getTime())).toBe(true);
+    expect(dues.length).toBeGreaterThan(0);
+    expect(dues.every((d) => d.getTime() <= cancelOn.getTime())).toBe(true);
   });
 
-  it('the preview gives the same last charge that the saved rule stores', async () => {
+  it('ARREARS pre-fills the final charge with the days used: 21 of 30 days of 15.99 is 11.19', async () => {
+    const H = await makeHousehold(prisma, 'REC-END-ARR');
+    const rule = await recurring.create(H.householdId, {
+      name: 'Conta paga no fim',
+      expectedAmount: '15.99',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: new Date('2026-01-20'),
+      endDate: new Date('2026-02-10'),
+      billingTiming: 'ARREARS',
+    });
+
+    const stored = await prisma.recurringRule.findUniqueOrThrow({ where: { id: rule.id } });
+    expect(formatIso(stored.endDate!)).toBe('2026-02-10');
+    const final = await prisma.expectedCharge.findUniqueOrThrow({
+      where: { ruleId_dueDate: { ruleId: rule.id, dueDate: new Date('2026-02-20') } },
+    });
+    expect(final.expectedAmount?.toString()).toBe('11.19');
+  });
+
+  it('ARREARS cancelled on a due date has no estimate: the period was used in full', async () => {
+    const H = await makeHousehold(prisma, 'REC-END-ARR-FULL');
+    const rule = await recurring.create(H.householdId, {
+      name: 'Cancelada no próprio vencimento',
+      expectedAmount: '15.99',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: new Date('2026-01-20'),
+      endDate: new Date('2026-02-20'),
+      billingTiming: 'ARREARS',
+    });
+
+    const stored = await prisma.recurringRule.findUniqueOrThrow({ where: { id: rule.id } });
+    expect(formatIso(stored.endDate!)).toBe('2026-02-20');
+    const estimated = await prisma.expectedCharge.count({
+      where: { ruleId: rule.id, expectedAmount: { not: new Prisma.Decimal('15.99') } },
+    });
+    expect(estimated).toBe(0);
+  });
+
+  it('the owner can correct the pre-filled final charge before saving', async () => {
+    const H = await makeHousehold(prisma, 'REC-END-ARR-EDIT');
+    const rule = await recurring.create(H.householdId, {
+      name: 'Valor corrigido',
+      expectedAmount: '15.99',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: new Date('2026-01-20'),
+      endDate: new Date('2026-02-10'),
+      billingTiming: 'ARREARS',
+      endEstimate: '10.00',
+    });
+
+    const final = await prisma.expectedCharge.findUniqueOrThrow({
+      where: { ruleId_dueDate: { ruleId: rule.id, dueDate: new Date('2026-02-20') } },
+    });
+    expect(final.expectedAmount?.toString()).toBe('10');
+  });
+
+  it('the preview gives the same last charge and amount that the saved rule stores', async () => {
     const H = await makeHousehold(prisma, 'REC-END-PREVIEW');
-    const today = await householdToday(prisma, H.householdId);
-    const cancelOn = addDays(today, 10);
     const controller = new RecurringController(recurring);
     const preview = controller.endPreview({
-      startDate: formatIso(today),
+      startDate: '2026-01-20',
       frequency: 'MONTHLY',
       dayOfMonth: undefined,
-      endDate: formatIso(cancelOn),
-      endMode: 'NEXT_DUE',
+      endDate: '2026-02-10',
+      billingTiming: 'ARREARS',
+      expectedAmount: '15.99',
     });
+    expect(preview).toEqual({ lastChargeDate: '2026-02-20', estimatedAmount: '11.19' });
+
     const rule = await recurring.create(H.householdId, {
       name: 'Pré-visualizada',
       expectedAmount: '15.99',
       currency: 'EUR',
       frequency: 'MONTHLY',
-      startDate: today,
-      endDate: cancelOn,
-      endMode: 'NEXT_DUE',
+      startDate: new Date('2026-01-20'),
+      endDate: new Date('2026-02-10'),
+      billingTiming: 'ARREARS',
     });
-
-    const stored = (await prisma.recurringRule.findUniqueOrThrow({ where: { id: rule.id } })).endDate!;
-    expect(preview.lastChargeDate).toBe(formatIso(stored));
+    const final = await prisma.expectedCharge.findUniqueOrThrow({
+      where: { ruleId_dueDate: { ruleId: rule.id, dueDate: new Date(preview.lastChargeDate) } },
+    });
+    expect(final.expectedAmount?.toString()).toBe(preview.estimatedAmount);
   });
 
-  it('NEXT_DUE on an edit resolves the same way', async () => {
-    const H = await makeHousehold(prisma, 'REC-END-NEXT-EDIT');
-    const today = await householdToday(prisma, H.householdId);
+  it('an ARREARS end set on an edit pre-fills the final charge, and clearing it restores the amount', async () => {
+    const H = await makeHousehold(prisma, 'REC-END-ARR-UPDATE');
     const rule = await recurring.create(H.householdId, {
-      name: 'Editada até ao vencimento',
-      expectedAmount: '9.90',
+      name: 'Editada no fim',
+      expectedAmount: '15.99',
       currency: 'EUR',
       frequency: 'MONTHLY',
-      startDate: today,
+      startDate: new Date('2026-01-20'),
     });
-    await recurring.update(H.householdId, rule.id, { endDate: addDays(today, 10), endMode: 'NEXT_DUE' }, undefined);
+    await recurring.update(H.householdId, rule.id, { endDate: new Date('2026-02-10'), billingTiming: 'ARREARS' }, undefined);
+    const final = () =>
+      prisma.expectedCharge.findUniqueOrThrow({
+        where: { ruleId_dueDate: { ruleId: rule.id, dueDate: new Date('2026-02-20') } },
+      });
+    expect((await final()).expectedAmount?.toString()).toBe('11.19');
 
-    const stored = (await prisma.recurringRule.findUniqueOrThrow({ where: { id: rule.id } })).endDate!;
-    expect(stored.getTime()).toBeGreaterThanOrEqual(addDays(today, 10).getTime());
-    const dues = await expectedDueDates(rule.id);
-    expect(dues.some((d) => d.getTime() === stored.getTime())).toBe(true);
-    expect(dues.every((d) => d.getTime() <= stored.getTime())).toBe(true);
+    await recurring.update(H.householdId, rule.id, { endDate: null }, undefined);
+    expect((await final()).expectedAmount?.toString()).toBe('15.99');
   });
 
   it('the list shows the end date as a day, or null when there is none', async () => {

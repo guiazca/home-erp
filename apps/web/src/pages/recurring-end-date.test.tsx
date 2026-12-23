@@ -55,33 +55,35 @@ describe('recurring rule end date', () => {
     expect(screen.getAllByText(/Termina em/)).toHaveLength(1);
   });
 
-  it('offers how the end applies only once an end date is set', async () => {
+  it('offers how the rule is paid only once an end date is set', async () => {
     mockApi({ ...routes, 'GET /recurring': { body: [] } });
     renderWithClient(<RecurringPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Nova recorrência' }));
     // Without an end date there is nothing to choose.
-    expect(screen.queryByLabelText('Ao terminar')).toBeNull();
+    expect(screen.queryByLabelText('Forma de pagamento')).toBeNull();
     fireEvent.change(screen.getByLabelText('Data de fim (opcional, ex.: subscrição cancelada)'), { target: { value: '2026-06-30' } });
-    fireEvent.change(screen.getByLabelText('Ao terminar'), { target: { value: 'NEXT_DUE' } });
-    expect(screen.getByLabelText('Ao terminar')).toHaveProperty('value', 'NEXT_DUE');
+    fireEvent.change(screen.getByLabelText('Forma de pagamento'), { target: { value: 'ARREARS' } });
+    expect(screen.getByLabelText('Forma de pagamento')).toHaveProperty('value', 'ARREARS');
   });
 
-  it('shows the last charge the API works out for a next-due end', async () => {
+  it('pre-fills the final charge of a bill paid at the end, and shows the last charge', async () => {
     mockApi({
       ...routes,
       'GET /recurring': { body: [base] },
-      'GET /recurring/end-preview?startDate=2026-01-05&frequency=MONTHLY&endDate=2026-06-30&endMode=NEXT_DUE&dayOfMonth=5': {
-        body: { lastChargeDate: '2026-07-05' },
-      },
+      'GET /recurring/end-preview?startDate=2026-01-05&frequency=MONTHLY&endDate=2026-06-30&billingTiming=ARREARS&dayOfMonth=5&expectedAmount=15.99':
+        {
+          body: { lastChargeDate: '2026-07-05', estimatedAmount: '11.19' },
+        },
     });
     renderWithClient(<RecurringPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     fireEvent.change(screen.getByLabelText('Data de fim (opcional, ex.: subscrição cancelada)'), { target: { value: '2026-06-30' } });
-    fireEvent.change(screen.getByLabelText('Ao terminar'), { target: { value: 'NEXT_DUE' } });
+    fireEvent.change(screen.getByLabelText('Forma de pagamento'), { target: { value: 'ARREARS' } });
 
     expect(await screen.findByText('Última cobrança: 05/07/2026')).toBeTruthy();
+    expect(screen.getByLabelText('Valor da última cobrança, estimado (EUR)')).toHaveProperty('value', '11,19');
   });
 
   it('the edit form shows the end date the rule has', async () => {
