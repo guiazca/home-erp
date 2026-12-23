@@ -4,8 +4,8 @@
  * an independent query. Real PostgreSQL, synthetic data only.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { refusalOf } from './refusal-text';
-import { connect, makeHousehold } from './helpers';
+import { refusalOf, refusalText } from './refusal-text';
+import { connect, makeHousehold, fixedAmount } from './helpers';
 import { ContractAuditService } from '../../src/contracts/contract-audit.service';
 import { BillAdjustmentsService } from '../../src/contracts/bill-adjustments.service';
 import { ContractsService } from '../../src/contracts/contracts.service';
@@ -97,7 +97,7 @@ async function invariant(w: World) {
   const [decided] = await prisma.$queryRaw<Array<{ amount: string }>>`
     SELECT COALESCE(SUM(amount), 0)::text AS amount FROM bill_adjustments
     WHERE "householdId" = ${w.h}::uuid AND "billId" = ${w.billId}::uuid AND "revokedAt" IS NULL`;
-  return { returned: Number(returnedNow!.amount), decided: Number(decided!.amount) };
+  return { returned: fixedAmount(returnedNow!.amount, 2), decided: fixedAmount(decided!.amount, 2) };
 }
 
 describe('a decision about returned money against what removes that money (CON-001)', () => {
@@ -114,10 +114,11 @@ describe('a decision about returned money against what removes that money (CON-0
           undo(w),
         ]);
         expect(removal.status).toBe('fulfilled');
-        if (decision.status === 'rejected') expect(String(decision.reason)).toMatch(/excede/);
+        // A recusa traz um messageCode (ADR-0036): o texto é o do catálogo, não o do erro.
+        if (decision.status === 'rejected') expect(refusalText(decision.reason)).toMatch(/excede/);
         const { returned: back, decided } = await invariant(w);
-        expect(back).toBe(0);
-        expect(decided).toBe(0);
+        expect(back).toBe('0.00');
+        expect(decided).toBe('0.00');
       }
     });
   }
@@ -127,7 +128,7 @@ describe('a decision about returned money against what removes that money (CON-0
     const b = await returned('CON-001-B');
     await adjustments.create(b.h, b.billId, { kind: 'REOPENED', amount: '20' });
     await refunds.unlink(a.h, a.linkId, 'engano');
-    expect((await invariant(b)).decided).toBe(20);
+    expect((await invariant(b)).decided).toBe('20.00');
   });
 });
 

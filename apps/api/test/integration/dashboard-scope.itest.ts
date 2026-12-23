@@ -3,7 +3,7 @@
  * Balances, cards and upcoming commitments are not narrowed: they are not tested here.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, sumAmounts } from './helpers';
 import { DashboardService } from '../../src/dashboard/dashboard.controller';
 import { CalendarService } from '../../src/calendar/calendar.service';
 import { newId } from '../../src/shared/id';
@@ -85,7 +85,7 @@ describe('dashboard filters by account and category', () => {
     expect(month.expense).toBe('115.000000');
     expect(month.refunds).toBe('10.000000');
     expect(month.income).toBe('0.000000');
-    expect(topCategories.reduce((s, c) => s + Number(c.amount), 0)).toBe(115);
+    expect(sumAmounts(topCategories.map((c) => c.amount)).toFixed(6)).toBe('115.000000');
   });
 
   it('by account: only that account, and a credit on the other account is not taken off the income', async () => {
