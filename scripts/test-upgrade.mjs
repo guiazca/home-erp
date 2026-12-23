@@ -137,7 +137,11 @@ const email = uniqueEmail('upg');
 await must(admin.post('/auth/register', { email, password: PASSWORD, displayName: 'Admin Ficticio' }), 'registo');
 const other = createClient(BASE, { legacyFinance: true });
 await must(other.post('/auth/register', { email: uniqueEmail('upg-outro'), password: PASSWORD, displayName: 'Outra Casa' }), 'registo 2');
-const member = (await must(admin.get('/auth/members'), 'membros'))[0].membershipId;
+const memberRow = (await must(admin.get('/auth/members'), 'membros'))[0];
+// A pessoa do membro é o titular das contas. Até à 0.3.0 a conta guardava o id do membro
+// (`ownerMembershipId`); a partir da 1.0.0 usa `holderPersonId`, com o id da pessoa.
+const member = memberRow.personId;
+const holderField = OLD === '0.3.0' ? { ownerMembershipId: memberRow.membershipId } : { holderPersonId: member };
 const categories = await must(admin.get('/finance/categories/flat'), 'categorias');
 const expense = categories.find((c) => c.type === 'EXPENSE' && c.parentId).id;
 const owned = (
@@ -148,7 +152,7 @@ const owned = (
       type: 'CHECKING',
       currency: 'EUR',
       openingBalance: '1000.00',
-      ownerMembershipId: member,
+      ...holderField,
     }),
     'conta',
   )
@@ -223,6 +227,20 @@ sqlOld(`update finance.transactions set "billId" = '${bill}' where id = '${linke
 const balancesBefore = (await must(admin.get('/finance/accounts'), 'saldos')).map((a) => [a.id, a.balance]).sort();
 const before = fingerprint(true);
 check('livro equilibrado antes', '0', before.unbalanced);
+// A partir da 1.0.0 o titular e a pessoa do membro são dados da API, não iguais aos ids dos
+// membros: compara-se o estado antes e depois da atualização. A 0.3.0 não tem estas colunas.
+const membersPersonsBefore =
+  OLD === '0.3.0'
+    ? null
+    : sqlOld(
+        `select md5(coalesce(string_agg(id::text||':'||coalesce("personId"::text,'-'),',' order by id),'')) from household_memberships`,
+      );
+const holdersBefore =
+  OLD === '0.3.0'
+    ? null
+    : sqlOld(
+        `select md5(coalesce(string_agg(id::text||':'||coalesce("holderPersonId"::text,'-'),',' order by id),'')) from financial_accounts`,
+      );
 const oldMigrations = migrations();
 const oldBackup = await backup(admin);
 check(`backup na ${OLD}`, 'succeeded', oldBackup.status);
@@ -243,32 +261,56 @@ check('login com a mesma palavra-passe', 200, (await upgraded.post('/auth/login'
 const after = fingerprint();
 for (const key of Object.keys(before)) check(`${key}: inalterado`, before[key], after[key]);
 check('saldos pela API iguais', balancesBefore, (await upgraded.get('/finance/accounts')).json.map((a) => [a.id, a.balance]).sort());
-check(
-  'cada membro passou a pessoa com o mesmo id',
-  '0',
-  scalar(
-    `select count(*) from core.household_memberships m left join core.people p on p.id = m.id and p."householdId" = m."householdId" where p.id is null or m."personId" is distinct from m.id`,
-  ),
-);
+if (OLD === '0.3.0') {
+  check(
+    'cada membro passou a pessoa com o mesmo id',
+    '0',
+    scalar(
+      `select count(*) from core.household_memberships m left join core.people p on p.id = m.id and p."householdId" = m."householdId" where p.id is null or m."personId" is distinct from m.id`,
+    ),
+  );
+} else {
+  check(
+    'pessoas dos membros mantêm-se após a atualização',
+    membersPersonsBefore,
+    scalar(
+      `select md5(coalesce(string_agg(id::text||':'||coalesce("personId"::text,'-'),',' order by id),'')) from core.household_memberships`,
+    ),
+  );
+}
 check('uma pessoa por membro', scalar('select count(*) from core.household_memberships'), scalar('select count(*) from core.people'));
-check(
-  'titulares copiados sem exceção',
-  '0',
-  scalar(`select count(*) from finance.financial_accounts where "holderPersonId" is distinct from "ownerMembershipId"`),
-);
+if (OLD === '0.3.0') {
+  check(
+    'titulares copiados sem exceção',
+    '0',
+    scalar(`select count(*) from finance.financial_accounts where "holderPersonId" is distinct from "ownerMembershipId"`),
+  );
+} else {
+  check(
+    'titulares das contas mantêm-se após a atualização',
+    holdersBefore,
+    scalar(
+      `select md5(coalesce(string_agg(id::text||':'||coalesce("holderPersonId"::text,'-'),',' order by id),'')) from finance.financial_accounts`,
+    ),
+  );
+}
 check('a conta mantém o titular na API', member, (await upgraded.get('/finance/accounts')).json.find((a) => a.id === owned).holderPersonId);
-check(
-  'a ligação débito-fatura foi convertida com o valor',
-  `${linkedTx}|${bill}|1.150000`,
-  scalar(`select "transactionId", "billId", amount from finance.bill_payments`),
-);
-check(
-  'contrato antigo: um preço desde o início, com os valores que tinha',
-  '1|2026-01-01|39.900000',
-  scalar(
-    `select count(*), min("effectiveFrom"), min("contractedAmount") from finance.contract_price_versions where "contractId" in (select id from finance.contracts)`,
-  ),
-);
+if (OLD === '0.3.0') {
+  check(
+    'a ligação débito-fatura foi convertida com o valor',
+    `${linkedTx}|${bill}|1.150000`,
+    scalar(`select "transactionId", "billId", amount from finance.bill_payments`),
+  );
+}
+if (OLD === '0.3.0') {
+  check(
+    'contrato antigo: um preço desde o início, com os valores que tinha',
+    '1|2026-01-01|39.900000',
+    scalar(
+      `select count(*), min("effectiveFrom"), min("contractedAmount") from finance.contract_price_versions where "contractId" in (select id from finance.contracts)`,
+    ),
+  );
+}
 check(
   'contrato antigo: valor fixo, sem desconto nem tolerância',
   'FIXED|t|0.000000',
