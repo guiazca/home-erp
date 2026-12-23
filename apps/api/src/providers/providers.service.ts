@@ -13,7 +13,6 @@ export interface ProviderInput {
   isActive?: boolean;
 }
 
-/** Household suppliers. They are archived, never deleted: contracts and bills point at them. */
 type ProviderData = Partial<Record<'name' | 'serviceType' | 'country' | 'notes' | 'isActive', unknown>>;
 
 /**
@@ -26,6 +25,7 @@ export function changedProviderFields(existing: Record<string, unknown>, data: P
     .map(([key]) => key);
 }
 
+/** Household suppliers. They are archived, never deleted: contracts and bills point at them. */
 @Injectable()
 export class ProvidersService {
   constructor(private readonly prisma: PrismaService) {}

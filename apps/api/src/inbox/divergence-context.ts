@@ -124,10 +124,13 @@ export async function divergenceReadModels(
     : [];
   const contractById = new Map(contracts.map((c) => [c.id, c]));
 
+  // Only ids that the household-scoped lookups above returned: the alert's own ids are not trusted.
+  const ownBillIds = bills.map((b) => b.id);
+  const ownTxIds = transactions.map((t) => t.id);
   const attachments =
-    billIds.length || txIds.length
+    ownBillIds.length || ownTxIds.length
       ? await prisma.attachment.findMany({
-          where: { OR: [{ billId: { in: billIds } }, { transactionId: { in: txIds } }] },
+          where: { OR: [{ billId: { in: ownBillIds } }, { transactionId: { in: ownTxIds } }] },
           select: { id: true, billId: true, transactionId: true, label: true, file: { select: { originalName: true } } },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         })
@@ -153,7 +156,7 @@ export async function divergenceReadModels(
           : null;
 
     const documents = attachments
-      .filter((a) => (billId && a.billId === billId) || (transaction && a.transactionId === transaction.id))
+      .filter((a) => (bill && a.billId === bill.id) || (transaction && a.transactionId === transaction.id))
       .map((a) => ({
         id: a.id,
         label: a.label ?? a.file.originalName,
@@ -178,7 +181,7 @@ export async function divergenceReadModels(
           difference: money(s.discrepancy.deltaAmount),
         },
         documents,
-        bill: billId ? { id: billId } : null,
+        bill: bill ? { id: bill.id } : null,
         transaction: transaction ? { id: transaction.id } : null,
       },
     });
