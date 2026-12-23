@@ -118,6 +118,19 @@ export class ListTransactionsQuery {
   @IsOptional() @IsUUID() cursor?: string;
 }
 
+/** A correction: the expense as it should have been, and why. Card and installment purchases are not corrected here. */
+export class CorrectExpenseDto {
+  @IsUUID() accountId!: string;
+  @IsUUID() categoryId!: string;
+  @Matches(MONEY, { message: 'VALIDATION_AMOUNT_NOT_DECIMAL' }) amount!: string;
+  @IsCurrencyCode() currency!: string;
+  @IsCivilDate() date!: string;
+  @IsString() @Length(1, 200) description!: string;
+  @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
+  @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+  @IsString() @Length(3, 500) reason!: string;
+}
+
 export class CancelDto {
   @IsString() @Length(3, 500) reason!: string;
 }
@@ -247,6 +260,23 @@ export class TransactionsController {
       },
       auth.userId,
     );
+  }
+
+  @Post(':id/correct')
+  async correct(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CorrectExpenseDto,
+  ) {
+    await this.transactions.assertVisible(householdId, id, auth);
+    await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
+    const result = await this.transactions.correct(householdId, id, { ...dto, date: new Date(dto.date) }, auth.userId);
+    // The cancelled movement and its replacement both change the refund and alert picture.
+    await this.audit
+      .reauditAfterRefundChange(householdId, [id, result.id])
+      .catch(logFailure(this.logger, 're-audit after correction failed'));
+    return result;
   }
 
   @Delete(':id')
