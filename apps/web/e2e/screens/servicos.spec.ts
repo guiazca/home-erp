@@ -226,3 +226,29 @@ test.describe('faturas', () => {
     await expect(page.getByRole('row').filter({ hasText: /55,00/ }).first()).toBeVisible();
   });
 });
+
+test('o consumo com muitos algarismos mostra-se exato, sem arredondar pelo caminho', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  const providerId = await seedProvider(page, 'Fornecedor de consumo sintético');
+  // 17 significant digits in the consumption shown in the table: a JavaScript number cannot hold them exactly.
+  const response = await page.request.post('/api/v1/bills', {
+    data: {
+      providerId,
+      periodStart: '2024-01-01',
+      periodEnd: '2024-01-31',
+      issueDate: '2024-02-05',
+      dueDate: '2024-02-20',
+      totalAmount: '100.00',
+      currency: 'EUR',
+      consumption: '12345678901234.567',
+      consumptionUnit: 'kWh',
+      readingKind: 'ACTUAL',
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+
+  await goToScreen(page, 'Contas de serviços');
+  await selectProvider(page, providerId);
+  const panel = page.locator('section.consumo-section').filter({ has: page.getByRole('heading', { level: 2, name: 'Consumo por dia' }) });
+  await expect(panel.getByRole('cell', { name: /^12[\s\u00a0\u202f]345[\s\u00a0\u202f]678[\s\u00a0\u202f]901[\s\u00a0\u202f]234,567\s*kWh$/ })).toBeVisible();
+});
