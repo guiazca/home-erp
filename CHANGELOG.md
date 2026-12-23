@@ -8,6 +8,42 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+## [1.3.0] — 2026-12-23
+
+### Atenção
+
+- **Migrações aditivas.** Todas as migrações desde a 1.2.0 só criam tabelas, colunas ou restrições. Nenhuma remove ou reescreve dados. Verificado pela leitura dos ficheiros SQL: `20261222100000_benefit_top_up_links`, `20261222171222_transfer_pairs`, `20261222200000_import_confirmation_state`, `20261223100000_recurring_billing_timing`, `20261223210000_oauth_remote_mcp`.
+- **Conectores MCP remotos (ADR-0051).** O servidor MCP de leitura passa a poder ser ligado ao ChatGPT e ao Claude por OAuth 2.1 (PKCE, registo dinâmico, acesso só de leitura). Ativo só com `OAUTH_ISSUER_URL` e `OAUTH_RESOURCE_URL` definidos. Ainda não foi testado com os clientes reais: ver o [runbook](docs/operations/26-conectores-mcp-remotos.md).
+
+### Adicionado
+
+- **Obrigações fiscais anuais no calendário** (Portugal e Brasil): o utilizador ativa os impostos que quer ver e a app cria um evento editável com uma data aproximada. As datas são de referência e devem ser confirmadas na fonte oficial.
+- **Calendário:** projeção de compromissos por mês, moeda, pessoa e conta, com receita esperada e líquido; filtro de eventos por conta ou cartão.
+- **Painel:** filtros por mês, moeda, conta e categoria; evolução dos saldos no fim de cada mês; seis meses de receitas e despesas por moeda.
+- **Transações:** corrigir uma despesa, pelo cancelamento e novo lançamento correto, inclusive uma despesa bancária. Compra em cartão com campos de valor original.
+- **Recorrências:** uma regra pode terminar numa data (por exemplo, uma subscrição cancelada) e tem tempo de faturação (antecipado ou vencido).
+- **Relatórios** mensal e anual com filtros por conta, categoria e moeda.
+- **Importação:** leitura de extratos OFX e PDF, deteção do tipo de extrato pelo conteúdo, e confirmação de importações longas em segundo plano.
+- **Transferências:** desemparelhar transferências, guardando o histórico completo dos movimentos.
+- **Fornecedores:** histórico de alterações e edição do tipo de serviço e do país dos contratos.
+- **Caixa de entrada:** contexto de cada divergência e resposta a um grupo de uma vez.
+
+### Alterado
+
+- **Visibilidade global do agregado (ADR-0050):** todos os membros veem todas as contas, cartões e movimentos do agregado. Substitui a visibilidade por titular (ADR-0046). O isolamento entre agregados não muda.
+- **Node.js 24 LTS** no CI, nas imagens Docker e nos motores do projeto.
+- **Backup no CI:** a suite de integração do agente de backup corre só quando a alteração toca nos mecanismos de backup, e o bloqueio (BKP-015) passa a ser verificado com `flock` obrigatório.
+
+### Corrigido
+
+- **Caixa de entrada:** o assunto de um alerta só aparece quando o agregado é o dono; os anexos de divergência ficam limitados ao agregado.
+- **Fornecedores:** só são gravados os campos que realmente mudaram.
+- **Transferências entre moedas:** a taxa implícita de um par confirmado é verificada.
+- **Compra no cartão:** uma compra acima do saldo do cartão só é registada depois de confirmada.
+- **Teclado:** o foco volta ao lugar certo ao entrar e sair de formulários financeiros inline (UI-013).
+- **Armazenamento:** cada remoção de um ficheiro órfão fica auditada antes de ser apagada.
+- **Deploy:** o pacote i18n entra na imagem da web.
+
 ## [1.2.0] — 2026-12-22
 
 ### Alterado
@@ -113,9 +149,9 @@ Esta secção regista as alterações integradas na `main` para a versão 1.0.0 
 - **Uma instalação que perdesse a base voltava vazia e aberta** (BKP-010, arranque): o arranque criava a base em falta, e quem se registasse primeiro ficava administrador, com acesso ao restauro. Agora, numa instalação que já tinha dados, a API **não arranca** sobre uma base em falta, sem tabelas ou sem utilizadores, não cria nem migra nada, e o registo fica fechado, também com um convite, se a base for esvaziada com a API a correr. **Muda a recuperação** de uma base perdida: param-se o `web`, a `api` e o serviço de backup (o PostgreSQL fica a correr), aplicam-se as migrations à mão e restaura-se com o `recover.sh` ([Arranque recusado](docs/operations/09-backup-e-restauracao.md#arranque-recusado)).
 - **Um restauro que falhasse podia mentir e perder dados** (BKP-007 e a parte do restauro das BKP-010 e BKP-011): com o PostgreSQL em baixo durante a troca, anunciava «estado anterior reposto» e retirava o bloqueio; repetir um restauro interrompido apagava a única cópia dos dados atuais, e a recuperação de uma base deixada fechada podia repor a palavra-passe antiga. Agora o bloqueio só sai com o estado anterior **confirmado**; uma base fechada é **reaberta** antes de tudo, para o backup de segurança e os acessos atuais não se perderem; o restauro **para** quando a base está em falta ou vazia ao lado de cópias por repor (lista-as e diz como repor uma); enquanto houver um restauro por terminar, **avisa**.
 - **A API podia ficar em baixo depois de um restauro** (BKP-018): se a verificação de saúde consultasse a base durante a religação, todos os pedidos passavam a falhar até reiniciar a API. A API deixou de desligar o motor da base e mantém-se em manutenção até as ligações voltarem a servir, o que acrescenta **cerca de 16 segundos** ao fim de um restauro.
-- **A retenção podia destruir os backups bons** (BKP-003, BKP-004, BKP-006): passa a contar só conjuntos completos, com originais intactos e sem data futura, a guardar sempre o último ensaiado com êxito e a não tocar no que não percebe. As execuções agendadas perdidas com o serviço parado passam a dar **uma** só. Um backup de segurança incompleto é mostrado como **não restaurável** (ecrã, histórico e registos), e o restauro é recusado no servidor e pelos *scripts*. O ensaio só retira a marca de «ensaiado» com prova contra o próprio conjunto, e o `recover.sh` bloqueia outros backups e restauros durante toda a recuperação. Um relógio que recue já não deixa o agendamento parado.
+- **A retenção podia destruir os backups bons** (BKP-003, BKP-004, BKP-006): passa a contar só conjuntos completos, com originais intactos e sem data futura, a guardar sempre o último ensaiado com êxito e a não tocar no que não percebe. As execuções agendadas perdidas com o serviço parado passam a dar **uma** só. Um backup de segurança incompleto é mostrado como **não restaurável** (ecrã, histórico e registos), e o restauro é recusado no servidor e pelos _scripts_. O ensaio só retira a marca de «ensaiado» com prova contra o próprio conjunto, e o `recover.sh` bloqueia outros backups e restauros durante toda a recuperação. Um relógio que recue já não deixa o agendamento parado.
 - **Cópia da base deixada em disco:** cada ensaio de restauro corrido no anfitrião deixava um volume Docker anónimo com a base restaurada. O contentor temporário passa a ser removido com o seu volume. [Como encontrar os anteriores](docs/operations/09-backup-e-restauracao.md).
-- **Backups declarados com êxito que não restauravam** (BKP-001 e BKP-002): o *dump*, as contagens e a lista de originais passam a sair do mesmo *snapshot*, e os ficheiros são arquivados depois dele. Um original em falta ou alterado faz **falhar** o backup (parte da BKP-003; a proteção da retenção fica por fazer); o backup de segurança de um restauro guarda o que existe e fica marcado como incompleto.
+- **Backups declarados com êxito que não restauravam** (BKP-001 e BKP-002): o _dump_, as contagens e a lista de originais passam a sair do mesmo _snapshot_, e os ficheiros são arquivados depois dele. Um original em falta ou alterado faz **falhar** o backup (parte da BKP-003; a proteção da retenção fica por fazer); o backup de segurança de um restauro guarda o que existe e fica marcado como incompleto.
 - **SEC-001:** um pedido sem autenticação, com o corpo comprimido seguido de bytes a mais, derrubava a API e repunha o limite de login. `body-parser` atualizado para 2.4.0 (CVE-2026-111181) e o nginx passa a recusar corpos comprimidos (415). [Contenção para a 0.3.0](docs/operations/24-contencao-sec-001.md).
 
 ### Adicionado
