@@ -5,16 +5,32 @@ import { AccountsService } from '../../src/accounts/accounts.service';
 import { TransactionsService } from '../../src/transactions/transactions.service';
 import { RefundsService } from '../../src/refunds/refunds.service';
 import { newId } from '../../src/shared/id';
+import { assertDisposableDatabaseUrl } from './database-guard';
+import { Prisma } from '@prisma/client';
 
 /**
- * Base descartável. Recusa correr contra qualquer outra base que não tenha
- * "_it" no nome: estes testes criam e deixam dados, e nunca devem tocar na
- * base de desenvolvimento.
+ * Soma exata de montantes em texto ou Decimal (ADR-0013): nunca `Number`. Um montante em falta
+ * falha a soma, em vez de ser ignorado: num oráculo, um `null` é um erro do teste ou do produto.
+ */
+export function sumAmounts(values: ReadonlyArray<{ toString(): string } | null>): Prisma.Decimal {
+  return values.reduce<Prisma.Decimal>((acc, v) => {
+    if (v === null) throw new Error('montante em falta numa soma de oráculo');
+    return acc.plus(new Prisma.Decimal(v.toString()));
+  }, new Prisma.Decimal(0));
+}
+
+/** Um montante com um número fixo de casas, em texto exato. */
+export function fixedAmount(value: { toString(): string }, places: number): string {
+  return new Prisma.Decimal(value.toString()).toFixed(places);
+}
+
+/**
+ * Base descartável. Recusa qualquer alvo que não seja uma base de loopback terminada
+ * em "_it" (ver database-guard.ts): estes testes criam e apagam dados, e nunca devem
+ * tocar na base de desenvolvimento nem numa base remota.
  */
 export function connect() {
-  const url = process.env.TEST_DATABASE_URL;
-  if (!url) throw new Error('Defina TEST_DATABASE_URL (base descartável, ex.: homeerp_it).');
-  if (!/\/[^/?]*_it(\?|$)/.test(url)) throw new Error('TEST_DATABASE_URL tem de apontar a uma base terminada em _it.');
+  const url = assertDisposableDatabaseUrl(process.env.TEST_DATABASE_URL);
   process.env.DATABASE_URL = url;
 
   const prisma = new PrismaService();

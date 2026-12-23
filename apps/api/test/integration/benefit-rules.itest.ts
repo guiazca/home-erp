@@ -3,7 +3,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { refusalOf } from './refusal-text';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, sumAmounts } from './helpers';
 import { BenefitCardsService } from '../../src/benefit-cards/benefit-cards.service';
 import { DashboardService } from '../../src/dashboard/dashboard.controller';
 import { CalendarService } from '../../src/calendar/calendar.service';
@@ -135,10 +135,7 @@ describe('a recurrence paid with a meal card is not bank money to pay (DOM-013)'
 
     const { upcoming } = await dashboard.summary(h, { role: 'OWNER', personId: null });
     expect(upcoming.totalByCurrency.EUR).toBe(
-      upcoming.items
-        .filter((i) => i.label === 'Renda')
-        .reduce((n, i) => n + Number(i.amount), 0)
-        .toFixed(6),
+      sumAmounts(upcoming.items.filter((i) => i.label === 'Renda').map((i) => i.amount)).toFixed(6),
     );
     // Listed, and never described as part of a card statement.
     expect(upcoming.items.find((i) => i.label === 'Refeitório')).toMatchObject({ amount: '40.000000', includedInStatement: false });

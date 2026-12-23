@@ -1,105 +1,78 @@
-# Integration Tests (`.itest.ts`)
+# Testes de integração (`*.itest.ts`)
 
-## Overview
+Testes contra **PostgreSQL real**, em `test/integration/`. Cobrem o que os testes unitários
+com Prisma simulado não conseguem provar: concorrência, transações, restrições da base e as
+rotas HTTP com a configuração de `src/main.ts`.
 
-Integration tests validate functionality that requires a **real PostgreSQL database**. These tests are located in `test/integration/` with the `.itest.ts` extension.
+## Onde correm
 
-**Key defects covered:**
-- **IMP-009**: Bank line + card payment concurrent confirmation (double-debit prevention)
-- **IMP-014**: Import confirmation atomicity (transaction consistency)
+- **CI** (`.github/workflows/ci.yml`, job `integration`): quatro *shards* em paralelo, cada um
+  com o seu PostgreSQL 17 e os seus ficheiros (`vitest --shard`). Antes dos testes, o
+  `scripts/ci-integration.sh` aplica as migrações a uma base vazia e verifica com
+  `prisma migrate diff --exit-code` que dão exatamente o esquema. O script recusa correr fora
+  do GitHub Actions.
+- **Local**: só com uma base descartável sua (ver abaixo). O *hook* de pré-commit
+  (`.husky/pre-commit-integration-tests`) corre um subconjunto quando `TEST_DATABASE_URL` está
+  definido; sem ela, salta.
 
-## Setup
+## Guarda da base
 
-### Local Execution
+`TEST_DATABASE_URL` tem de cumprir **as duas** condições, ou os testes recusam correr
+(`test/integration/database-guard.ts`, com teste unitário em `database-guard.spec.ts`):
 
-Integration tests run **automatically** when `TEST_DATABASE_URL` is defined:
+1. o anfitrião é de loopback: `127.0.0.1`, `localhost` ou `::1`;
+2. o nome da base termina em `_it`.
 
-```bash
-# Set the database URL (replace your_password with your local test database password)
-export TEST_DATABASE_URL="postgresql://homeerp:your_password@localhost:5434/homeerp_it?schema=public"
+Estes testes criam e apagam dados e alguns fazem `TRUNCATE` ou terminam ligações. Nunca os
+aponte à base de desenvolvimento nem a um servidor remoto.
 
-# Run specific integration tests
-npx vitest run --run test/integration/import-atomic-confirmation.itest.ts
-npx vitest run --run test/integration/import-concurrent-payment.itest.ts
-
-# Or run all integration tests
-npx vitest run --run test/integration/*.itest.ts
-```
-
-### Pre-commit Hook
-
-The `.husky/pre-commit-integration-tests` hook **automatically runs** before commit if `TEST_DATABASE_URL` is set:
+## Correr localmente
 
 ```bash
-# Tests run on git commit (if TEST_DATABASE_URL is defined)
-# If tests fail, commit is aborted
-# If TEST_DATABASE_URL is not set, tests are skipped
+# 1. Base descartável, só em loopback, de preferência em tmpfs
+docker run -d --name home-erp-test-<tarefa> -e POSTGRES_USER=homeerp \
+  -e POSTGRES_PASSWORD=<gerada> -e POSTGRES_DB=homeerp_it --tmpfs /var/lib/postgresql/data \
+  -p 127.0.0.1:5447:5432 postgres:17-alpine
+
+# 2. Migrações (URL explícito, nunca o do .env)
+cd apps/api
+DATABASE_URL="postgresql://homeerp:<pw>@127.0.0.1:5447/homeerp_it?schema=public" pnpm exec prisma migrate deploy
+
+# 3. Testes (o cliente Prisma tem de estar gerado: pnpm db:generate)
+TEST_DATABASE_URL="postgresql://homeerp:<pw>@127.0.0.1:5447/homeerp_it?schema=public" pnpm test:integration
+
+# Um ficheiro
+TEST_DATABASE_URL=... pnpm exec vitest run -c vitest.integration.config.ts test/integration/http/backup-http.itest.ts
+
+# Cobertura (medição; não é critério de aprovação)
+TEST_DATABASE_URL=... pnpm test:coverage:integration
 ```
 
-### CI/Pipeline
+No fim, remova o contentor com `docker rm -f -v <nome>`.
 
-Integration tests are **excluded** from the default CI pipeline because:
-- GitHub Actions doesn't have PostgreSQL configured
-- Tests require real database, can't use in-memory alternative
-- Failure is expected in CI, not a real issue
+**Não correr a suite enquanto outro processo regenera o cliente Prisma** (`prisma generate`,
+por exemplo `pretest` de outro *worktree* que partilhe `node_modules`): o motor fica
+temporariamente truncado e ficheiros a meio carregam com erro. O `seed-demo.itest.ts` **não**
+regenera o cliente.
 
-## Running Tests
+## Escrever um teste novo
 
-### All at once
-```bash
-npx vitest run --run test/integration/
-```
+- Um ficheiro por tema: `test/integration/<tema>.itest.ts`, ou `test/integration/http/<tema>-http.itest.ts`
+  para rotas HTTP (usa `startApp`, `signUp` e `openRegistration` de `http/app.ts`).
+- Casas novas por teste (`makeHousehold` ou `signUp`): a base é partilhada entre ficheiros e
+  não é limpa entre eles.
+- Dados sintéticos apenas: domínio `.test` ou `.example`, nomes e montantes inventados.
+- Montantes: texto decimal, nunca `Number`. Somas exatas com `sumAmounts` e comparações com
+  `fixedAmount` (`helpers.ts`), conforme ADR-0013.
+- Mensagens de recusa: leia-as do catálogo com `refusalText`/`refusalOf` (ADR-0036), nunca de
+  `String(erro)`.
+- Isolamento: quando a rota lê ou escreve dados privados, inclua um teste com um id de outra casa.
+  A resposta esperada é 404, e nada pode ser escrito.
+- Integrações externas (agente de *backup*, por exemplo) são substituídas por um gravador
+  (`BackupService.fetchImpl`); nenhum teste contacta serviços reais.
 
-### Specific test file
-```bash
-npx vitest run --run test/integration/import-atomic-confirmation.itest.ts
-```
+## Nomes de testes
 
-### Watch mode (local development)
-```bash
-npx vitest test/integration/ --include="**/*.itest.ts"
-```
-
-## Writing New Integration Tests
-
-1. Create file: `test/integration/my-feature.itest.ts`
-2. Import helpers from `test/integration/helpers.ts`
-3. Use real database via `connect()` function
-4. Each test suite should be independent (new households, accounts)
-5. Tests run in real PostgreSQL transaction (auto-rollback not guaranteed, use separate households)
-
-Example:
-```typescript
-import { connect, makeHousehold } from './helpers';
-
-const { prisma } = connect();
-
-describe('my feature (IMP-XXX)', () => {
-  it('validates transaction consistency', async () => {
-    const household = await makeHousehold(prisma, 'TEST-001');
-    // ... test logic
-  });
-});
-```
-
-## Database Requirements
-
-- PostgreSQL 17+ (same version as development)
-- Database must have name ending in `_it` (e.g., `homeerp_it`)
-- Must be accessible via `TEST_DATABASE_URL` environment variable
-- Database is **not** automatically cleaned between runs (create new households per test)
-
-## Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| "Defina TEST_DATABASE_URL" error | Set the environment variable before running tests |
-| Tests pass locally but fail in CI | Expected behavior — tests excluded from CI |
-| Test conflicts (data already exists) | Use unique household names per test |
-| Database connection refused | Check PostgreSQL is running and credentials are correct |
-
-## Related
-
-- [[home-erp-imp009-imp014-regression]] — Memory note on this feature
-- PR #80: Original fixes for IMP-009 and IMP-014
-- PR #101: Regression tests for this feature
+Descrevem o comportamento protegido, não a história do defeito. O identificador do defeito
+(IMP-009, CON-001) pode aparecer no nome do `describe`, e a história fica no comentário do
+cabeçalho do ficheiro.
