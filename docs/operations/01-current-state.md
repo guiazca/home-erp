@@ -1,7 +1,9 @@
 # Estado Atual
 
-**Última atualização:** 21 de dezembro de 2026
+**Última atualização:** 23 de dezembro de 2026
 **Estado:** a última release estável é a `v1.0.0` (14/12/2026, commit `65d2a8e`), marcada como Latest no GitHub, com as imagens `api`, `web` e `backup-agent` publicadas (digests no [contrato de releases](14-contrato-releases.md#ciclo-stable-100-14122026)). A `v0.3.0` (24/11/2026) é a release anterior. A instalação em produção ainda não foi atualizada para a 1.0.0: esta publicação não tocou em nenhum ambiente real.
+
+**Repositório:** público no GitHub, licenciado sob AGPL-3.0 (ficheiro [LICENSE](../../LICENSE) e secção de licença do README). A preparação para publicação (issue #209) foi dada como concluída pelo proprietário a 23/12/2026; a revisão do histórico Git não foi reverificada nesta alteração.
 
 **Fase:** 1.0.0 publicada. O [congelamento funcional](../plans/14-congelamento-funcional-1.0.0.md) foi levantado a 14/12/2026. O trabalho organiza-se por módulos, segundo o [roadmap](../plans/00-roadmap.md); não há Gates de desenvolvimento.
 
