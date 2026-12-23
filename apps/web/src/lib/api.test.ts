@@ -73,6 +73,40 @@ describe('API client error handling (CON-018, UI-003)', () => {
     });
   });
 
+  describe('maintenance signal (a restore is running)', () => {
+    const MAINTENANCE = 'https://erp.example.test/problems/maintenance';
+    const problem = (type: string, status: number) =>
+      new Response(JSON.stringify({ type, title: 'Manutenção', status }), {
+        status,
+        headers: { 'content-type': 'application/problem+json' },
+      });
+
+    const signalsFor = async (response: Response) => {
+      fetchMock.mockResolvedValueOnce(response);
+      const { api } = await import('./api');
+      const maintenance = vi.fn();
+      window.addEventListener('home-erp:maintenance', maintenance);
+      try {
+        await api.get('/test').catch(() => undefined);
+      } finally {
+        window.removeEventListener('home-erp:maintenance', maintenance);
+      }
+      return maintenance.mock.calls.length;
+    };
+
+    it('signals it once for a 503 whose problem type ends in /maintenance', async () => {
+      expect(await signalsFor(problem(MAINTENANCE, 503))).toBe(1);
+    });
+
+    it('does not signal it for a 500 that carries the same problem type', async () => {
+      expect(await signalsFor(problem(MAINTENANCE, 500))).toBe(0);
+    });
+
+    it('does not signal it for a 503 of another kind', async () => {
+      expect(await signalsFor(problem('https://erp.example.test/problems/overloaded', 503))).toBe(0);
+    });
+  });
+
   describe('network errors', () => {
     it('handles 504 gateway timeout as HTML (not JSON)', async () => {
       // 504 error from proxy is HTML, not JSON
