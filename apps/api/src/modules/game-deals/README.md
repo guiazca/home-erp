@@ -1,0 +1,23 @@
+# Monitor de jogos e promoções (API)
+
+**Chave:** `game-deals` · **Issue de origem:** [#34](https://github.com/guiazca/home-erp/issues/34) (fechada; texto em [backlog de ideias](../../../../../docs/plans/23-ideias-backlog.md))
+**Estado:** só esta pasta. Sem código, rotas, tabelas ou textos.
+
+**Objetivo:** acompanhar preços de jogos, promoções e ofertas gratuitas em lojas legítimas.
+
+**Limites:** domínio próprio, separado do seguidor de preços. A reutilização do motor de monitorização de `price-tracking` decide-se quando a segunda das duas aplicações precisar dele. Sem consulta a lojas sem autorização.
+
+**Regras da estrutura** ([ADR-0052](../../../../../docs/decisions/ADR-0052-estrutura-multi-aplicacoes.md)):
+
+- Rotas em `/api/v1/game-deals/...`; tabelas no esquema PostgreSQL `game_deals`; modelos em `apps/api/prisma/game-deals.prisma`.
+- Entrada pública em `index.ts` e manifesto em `manifest.ts`. Tarefas em segundo plano em `jobs/`, nunca dentro de um pedido HTTP.
+- Credenciais de serviços externos ficam na plataforma, não nas tabelas desta aplicação.
+- Testes de integração em `apps/api/test/integration/game-deals/`.
+- Textos em `packages/i18n/locales/pt-PT/game-deals.json` e `errors-game-deals.json`.
+- Interface em `apps/web/src/modules/game-deals/`.
+- Outras aplicações só importam de `index.ts` desta pasta. Esta aplicação não importa o interior de nenhuma outra.
+- Toda a tabela privada tem `household_id`; teste negativo de isolamento obrigatório.
+
+**Comandos:** `pnpm --filter @home-erp/api test`, `pnpm --filter @home-erp/api typecheck`, `pnpm --filter @home-erp/api lint`.
+
+**Ficheiros partilhados (uma linha, no fim):** `apps/api/src/app.module.ts`, `packages/i18n/src/index.ts`, `apps/api/prisma/schema.prisma`, `apps/api/prisma/core.prisma`.
