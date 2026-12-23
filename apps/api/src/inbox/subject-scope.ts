@@ -17,7 +17,12 @@ export interface SubjectRef {
  */
 export async function ownSubjectKeys(prisma: PrismaService, householdId: string, refs: SubjectRef[]): Promise<Set<string>> {
   const idsOf = (type: string) => [...new Set(refs.filter((r) => r.subjectType === type && r.subjectId).map((r) => r.subjectId!))];
-  const ids = { Bill: idsOf('Bill'), Transaction: idsOf('Transaction'), ExpectedCharge: idsOf('ExpectedCharge'), FinancialAccount: idsOf('FinancialAccount') };
+  const ids = {
+    Bill: idsOf('Bill'),
+    Transaction: idsOf('Transaction'),
+    ExpectedCharge: idsOf('ExpectedCharge'),
+    FinancialAccount: idsOf('FinancialAccount'),
+  };
 
   const [bills, transactions, charges, accounts] = await Promise.all([
     ids.Bill.length ? prisma.bill.findMany({ where: { id: { in: ids.Bill }, householdId }, select: { id: true } }) : [],
