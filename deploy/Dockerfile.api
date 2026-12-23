@@ -3,7 +3,7 @@
 # Contexto de build: a raiz do repositório.
 #   docker build -f deploy/Dockerfile.api -t home-erp-api:local .
 
-ARG NODE_IMAGE=node:22-bookworm-slim
+ARG NODE_IMAGE=node:24-bookworm-slim
 
 FROM ${NODE_IMAGE} AS build
 WORKDIR /app

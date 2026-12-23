@@ -3,7 +3,7 @@
 # a API em proxy no mesmo domínio. Contexto de build: a raiz do repositório.
 #   docker build -f deploy/Dockerfile.web -t home-erp-web:local .
 
-ARG NODE_IMAGE=node:22-bookworm-slim
+ARG NODE_IMAGE=node:24-bookworm-slim
 ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.28-bookworm
 
 FROM ${NODE_IMAGE} AS build
