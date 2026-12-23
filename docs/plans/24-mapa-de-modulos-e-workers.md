@@ -1,7 +1,9 @@
 # Mapa de módulos e workers paralelos
 
-**Estado:** estrutura inicial criada a 23/12/2026. Cada aplicação nova tem a sua pasta e um
-`README.md`. **Não há código de funcionalidade, rotas, tabelas, textos nem testes novos.**
+**Estado:** estrutura criada a 23/12/2026 e código existente movido para as pastas da
+estrutura definitiva. Cada aplicação nova tem a sua pasta e um `README.md`. **Não há código de
+funcionalidade, rotas, tabelas, textos nem testes novos.** Os caminhos de API (`/api/v1/…`) e as
+tabelas PostgreSQL não mudaram nesta fase.
 
 A estrutura segue o [ADR-0052](../decisions/ADR-0052-estrutura-multi-aplicacoes.md) (proposto):
 organização definitiva, com uma chave por aplicação. Lê-o antes de escrever código.
@@ -21,9 +23,9 @@ Um worker por linha. Cada um trabalha na sua worktree e na sua branch.
 | Downloader de vídeos | `video-downloads` | `apps/api/src/modules/video-downloads`, `apps/web/src/modules/video-downloads` | [#25](https://github.com/guiazca/home-erp/issues/25) | Plataforma; validação legal pelo proprietário |
 | Seguidor de preços | `price-tracking` | `apps/api/src/modules/price-tracking`, `apps/web/src/modules/price-tracking` | [#26](https://github.com/guiazca/home-erp/issues/26) | Plataforma; âmbito por detalhar |
 | Monitor de jogos e promoções | `game-deals` | `apps/api/src/modules/game-deals`, `apps/web/src/modules/game-deals` | [#34](https://github.com/guiazca/home-erp/issues/34) | Plataforma; decisão sobre o motor comum com `price-tracking` |
-| Perfil e seletor de módulos | (plataforma) | `apps/api/src/platform/app-registry`; perfil em `apps/api/src/people` e `apps/web/src/pages/ProfilePage.tsx` (já existem) | [#29](https://github.com/guiazca/home-erp/issues/29), [#30](https://github.com/guiazca/home-erp/issues/30) | Identidade, papéis ([ADR-0035](../decisions/ADR-0035-papeis-do-agregado.md)) |
+| Perfil e seletor de módulos | (plataforma) | `apps/api/src/platform/app-registry`; perfil em `apps/api/src/platform/people` e `apps/web/src/platform/pages/ProfilePage.tsx` (já existem) | [#29](https://github.com/guiazca/home-erp/issues/29), [#30](https://github.com/guiazca/home-erp/issues/30) | Identidade, papéis ([ADR-0035](../decisions/ADR-0035-papeis-do-agregado.md)) |
 | Gestão de estado do frontend | — | nenhuma pasta | [#155](https://github.com/guiazca/home-erp/issues/155) | — |
-| MCP com ChatGPT | — | `apps/mcp-server`, `apps/api/src/oauth` (já existem) | [#65](https://github.com/guiazca/home-erp/issues/65) | [ADR-0034](../decisions/ADR-0034-acesso-mcp-somente-leitura.md), [ADR-0038](../decisions/ADR-0038-escrita-mcp-por-permissao.md), [ADR-0051](../decisions/ADR-0051-mcp-remoto-oauth-para-clientes-de-ia.md) |
+| MCP com ChatGPT | — | `apps/mcp-server`, `apps/api/src/platform/oauth` (já existem) | [#65](https://github.com/guiazca/home-erp/issues/65) | [ADR-0034](../decisions/ADR-0034-acesso-mcp-somente-leitura.md), [ADR-0038](../decisions/ADR-0038-escrita-mcp-por-permissao.md), [ADR-0051](../decisions/ADR-0051-mcp-remoto-oauth-para-clientes-de-ia.md) |
 
 Todas as issues indicadas estão fechadas: foram transferidas para o backlog de ideias. Um
 worker precisa de uma issue nova, aberta com orientação do proprietário.
