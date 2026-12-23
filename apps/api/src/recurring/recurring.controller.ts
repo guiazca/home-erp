@@ -2,7 +2,8 @@ import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/valida
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { IsBoolean, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, ValidateIf } from 'class-validator';
 import { Type } from 'class-transformer';
-import { RecurringService, type EndMode } from './recurring.service';
+import { RecurringService, lastChargeDate, type EndMode } from './recurring.service';
+import { formatIso, toCivil } from '../shared/dates';
 import { UUID_RE } from '../shared/id';
 import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
@@ -31,6 +32,15 @@ export class CreateRecurringDto {
   @IsOptional() @IsIn(END_MODES) endMode?: EndMode;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(60) toleranceDays?: number;
   @IsOptional() @Matches(/^\d{1,4}(\.\d{1,2})?$/) variancePercent?: string;
+}
+
+/** Query of the end-date preview: the same schedule and end the rule would be saved with. */
+export class EndPreviewQuery {
+  @IsCivilDate() startDate!: string;
+  @IsEnum(FREQUENCIES) frequency!: (typeof FREQUENCIES)[number];
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(31) dayOfMonth?: number;
+  @IsCivilDate() endDate!: string;
+  @IsOptional() @IsIn(END_MODES) endMode?: EndMode;
 }
 
 export class UpdateRecurringDto {
@@ -68,6 +78,18 @@ export class RecurringController {
   @Get()
   list(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext) {
     return this.recurring.list(householdId, auth);
+  }
+
+  /** Read only: the last charge a given end date and mode would leave. Writes nothing. */
+  @Get('end-preview')
+  endPreview(@Query() q: EndPreviewQuery) {
+    const startDate = new Date(q.startDate);
+    const last = lastChargeDate(
+      { startDate, frequency: q.frequency, dayOfMonth: q.dayOfMonth ?? toCivil(startDate).day },
+      new Date(q.endDate),
+      q.endMode ?? 'IMMEDIATE',
+    );
+    return { lastChargeDate: formatIso(last) };
   }
 
   @Get(':id/dismissed-charges')

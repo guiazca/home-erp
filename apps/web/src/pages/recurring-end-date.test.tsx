@@ -67,6 +67,23 @@ describe('recurring rule end date', () => {
     expect(screen.getByLabelText('Ao terminar')).toHaveProperty('value', 'NEXT_DUE');
   });
 
+  it('shows the last charge the API works out for a next-due end', async () => {
+    mockApi({
+      ...routes,
+      'GET /recurring': { body: [base] },
+      'GET /recurring/end-preview?startDate=2026-01-05&frequency=MONTHLY&endDate=2026-06-30&endMode=NEXT_DUE&dayOfMonth=5': {
+        body: { lastChargeDate: '2026-07-05' },
+      },
+    });
+    renderWithClient(<RecurringPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Data de fim (opcional, ex.: subscrição cancelada)'), { target: { value: '2026-06-30' } });
+    fireEvent.change(screen.getByLabelText('Ao terminar'), { target: { value: 'NEXT_DUE' } });
+
+    expect(await screen.findByText('Última cobrança: 05/07/2026')).toBeTruthy();
+  });
+
   it('the edit form shows the end date the rule has', async () => {
     mockApi({ ...routes, 'GET /recurring': { body: [{ ...base, endDate: '2026-06-30' }] } });
     renderWithClient(<RecurringPage me={ME} />);

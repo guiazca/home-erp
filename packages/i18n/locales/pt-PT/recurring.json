@@ -61,6 +61,7 @@
     "endMode": "Ao terminar",
     "endModeImmediate": "Parar nesta data (sem cobrança depois)",
     "endModeNextDue": "Cobrar até ao próximo vencimento",
+    "endPreview": "Última cobrança: {{date}}",
     "expected": "Valor esperado ({{currency}})",
     "variablePlaceholder": "Variável",
     "amountPlaceholder": "0,00",

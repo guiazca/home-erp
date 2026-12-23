@@ -291,6 +291,16 @@ function RuleForm({
   const currency = rule?.currency ?? accountCurrency ?? me.household.baseCurrency;
   const weekly = frequency === 'WEEKLY' || frequency === 'BIWEEKLY';
 
+  // The last charge is worked out by the API, from the same schedule the rule is saved with.
+  const scheduleStart = rule?.startDate ?? startDate;
+  const previewParams = new URLSearchParams({ startDate: scheduleStart, frequency, endDate, endMode });
+  if (!weekly) previewParams.set('dayOfMonth', day);
+  const preview = useQuery<{ lastChargeDate: string }>({
+    queryKey: ['recurring-end-preview', previewParams.toString()],
+    queryFn: () => api.get<{ lastChargeDate: string }>(`/recurring/end-preview?${previewParams.toString()}`),
+    enabled: Boolean(endDate) && endMode === 'NEXT_DUE' && Boolean(scheduleStart),
+  });
+
   const save = useMutation({
     mutationFn: () => {
       const common = {
@@ -366,6 +376,11 @@ function RuleForm({
             <option value="IMMEDIATE">{t('form.endModeImmediate')}</option>
             <option value="NEXT_DUE">{t('form.endModeNextDue')}</option>
           </SelectField>
+        )}
+        {preview.data && (
+          <p className="small muted" style={{ alignSelf: 'end' }}>
+            {t('form.endPreview', { date: formatDate(preview.data.lastChargeDate, me.household.locale) })}
+          </p>
         )}
       </div>
       <div className="form-row">

@@ -6,6 +6,7 @@ import { BadRequestException } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { RecurringService } from '../../src/recurring/recurring.service';
+import { RecurringController } from '../../src/recurring/recurring.controller';
 import { householdToday } from '../../src/shared/household-today';
 import { addDays, formatIso } from '../../src/shared/dates';
 
@@ -118,6 +119,32 @@ describe('recurring rule end date', () => {
     const dues = await expectedDueDates(rule.id);
     expect(dues.some((d) => d.getTime() === stored.getTime())).toBe(true);
     expect(dues.every((d) => d.getTime() <= stored.getTime())).toBe(true);
+  });
+
+  it('the preview gives the same last charge that the saved rule stores', async () => {
+    const H = await makeHousehold(prisma, 'REC-END-PREVIEW');
+    const today = await householdToday(prisma, H.householdId);
+    const cancelOn = addDays(today, 10);
+    const controller = new RecurringController(recurring);
+    const preview = controller.endPreview({
+      startDate: formatIso(today),
+      frequency: 'MONTHLY',
+      dayOfMonth: undefined,
+      endDate: formatIso(cancelOn),
+      endMode: 'NEXT_DUE',
+    });
+    const rule = await recurring.create(H.householdId, {
+      name: 'Pré-visualizada',
+      expectedAmount: '15.99',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: today,
+      endDate: cancelOn,
+      endMode: 'NEXT_DUE',
+    });
+
+    const stored = (await prisma.recurringRule.findUniqueOrThrow({ where: { id: rule.id } })).endDate!;
+    expect(preview.lastChargeDate).toBe(formatIso(stored));
   });
 
   it('NEXT_DUE on an edit resolves the same way', async () => {
