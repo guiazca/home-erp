@@ -338,3 +338,40 @@ test.describe('movimentos de um cartão', () => {
     await expect(page.getByRole('button', { name: /Cartão renomeado/ }).first()).toBeVisible();
   });
 });
+
+test('uma saída do banco com o mesmo valor é sugerida como origem de um carregamento; confirmá-la fica registado', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  const cardId = await seedCard(page, 'Cartão com origem', '0.00');
+  const bank = await page.request.post('/api/v1/accounts', {
+    data: { name: 'Conta da origem sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+  });
+  expect(bank.ok()).toBeTruthy();
+  const accountId = ((await bank.json()) as { id: string }).id;
+  const today = new Date().toISOString().slice(0, 10);
+  const topUp = await page.request.post(`/api/v1/benefit-cards/${cardId}/top-ups`, {
+    data: { amount: '20.00', date: today, validUntil: `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`, idempotencyKey: `origem-${Date.now()}` },
+  });
+  expect(topUp.ok(), `top-up: ${topUp.status()} ${await topUp.text()}`).toBeTruthy();
+  // The source is a bank-side transfer out of an account that is not a benefit card (the matcher's rule).
+  const target = await page.request.post('/api/v1/accounts', {
+    data: { name: 'Conta de destino sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+  });
+  const targetId = ((await target.json()) as { id: string }).id;
+  const transfer = await page.request.post('/api/v1/transactions/transfer', {
+    data: { fromAccountId: accountId, toAccountId: targetId, amount: '20.00', currency: 'EUR', date: today, description: 'Transferência para o cartão sintética' },
+  });
+  expect(transfer.ok(), `transfer: ${transfer.status()} ${await transfer.text()}`).toBeTruthy();
+
+  await goToScreen(page, 'Cartões alimentação');
+  await cardButton(page, 'Cartão com origem').click();
+  const region = page.getByRole('region', { name: 'Detalhe de Cartão com origem' });
+  await expect(region.getByRole('heading', { level: 3, name: 'Origem dos carregamentos' })).toBeVisible();
+  await expect(region.getByText('Saída do banco com o mesmo valor. Confirme se foi a origem deste carregamento.', { exact: true })).toBeVisible();
+
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/top-up-links') && r.request().method() === 'POST' && r.ok()),
+    region.getByRole('button', { name: 'Confirmar origem', exact: true }).click(),
+  ]);
+  await expect(region.getByText('Confirmada', { exact: true })).toBeVisible();
+  await expect(region.getByRole('button', { name: 'Confirmar origem', exact: true })).toHaveCount(0);
+});

@@ -164,3 +164,20 @@ test('com uma conta em dólares, o filtro de moeda mostra só essa moeda', async
   await expect(statCard(page, 'Saldo total')).toContainText(/40,00/);
   await expect(statCard(page, 'Saldo total')).not.toContainText(/1[\s\u00a0]050,00/);
 });
+
+test('a evolução dos últimos 6 meses mostra receitas e despesas por mês, em gráfico acessível e tabela', async ({ page }) => {
+  await adminPage(page);
+  await page.goto('/');
+  await goToScreen(page, 'Dashboard');
+
+  const trend = page.locator('section.card').filter({ has: page.getByRole('heading', { level: 2, name: 'Evolução dos últimos 6 meses' }) });
+  await expect(trend).toBeVisible();
+  // One figure per currency: the EUR chart is the one with this summary.
+  const figure = trend.locator('figure').filter({ has: page.getByRole('img', { name: /^Receitas e despesas de EUR, de .+ a .+, por mês\.$/ }) });
+  await expect(figure).toBeVisible();
+
+  await figure.locator('summary', { hasText: 'Ver valores em tabela' }).click();
+  // The current month: 1 300,00 € of income and 250,00 € of expense, as the starting state has them.
+  await expect(figure.getByRole('table')).toContainText(/1[\s\u00a0]300,00\s*€/);
+  await expect(figure.getByRole('table')).toContainText(/250,00\s*€/);
+});

@@ -224,3 +224,25 @@ test.fixme('renomear um fornecedor regista só o campo nome como alterado', asyn
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   await expect(renamed.getByText('Dados alterados (nome)', { exact: true })).toBeVisible();
 });
+
+test('editar o tipo de serviço e o país de um fornecedor guarda-os; o país fica em maiúsculas', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await seedProvider(page, 'Fornecedor a classificar');
+  await goToScreen(page, 'Contratos');
+  await openProviders(page);
+  const row = page.getByRole('row').filter({ hasText: 'Fornecedor a classificar' });
+  await row.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByLabel('Tipo de serviço', { exact: true }).fill('Eletricidade sintética');
+  await page.getByLabel('País (2 letras)', { exact: true }).fill('br');
+  await Promise.all([
+    page.waitForResponse((r) => /\/api\/v1\/providers\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+  ]);
+
+  const saved = page.getByRole('row').filter({ hasText: 'Fornecedor a classificar' });
+  // The row does not show the service type: the value is checked when the form opens again.
+  await saved.getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(page.getByLabel('Tipo de serviço', { exact: true })).toHaveValue('Eletricidade sintética');
+  await expect(page.getByLabel('País (2 letras)', { exact: true })).toHaveValue('BR');
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+});
