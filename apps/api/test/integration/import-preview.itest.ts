@@ -5,8 +5,8 @@
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { ImportsService } from '../../src/imports/imports.service';
-import type { Reason } from '../../src/imports/reason';
+import { ImportsService } from '../../src/modules/finance/imports/imports.service';
+import type { Reason } from '../../src/modules/finance/imports/reason';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const blobs = new Map<string, Buffer>();

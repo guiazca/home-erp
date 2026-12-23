@@ -2,8 +2,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
-import { TransferPairingService } from '../../src/transfers/transfer-pairing.service';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
+import { TransferPairingService } from '../../src/modules/finance/transfers/transfer-pairing.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, cards, transactions } = connect();

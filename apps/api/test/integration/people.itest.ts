@@ -1,19 +1,19 @@
 /** People, profiles, holders and invitations against real PostgreSQL. Synthetic data only. */
-import { CredentialThrottle } from '../../src/auth/credential-throttle';
+import { CredentialThrottle } from '../../src/platform/auth/credential-throttle';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
-import { PeopleService } from '../../src/people/people.service';
-import { ProfileService } from '../../src/people/profile.service';
-import { InvitesService, hashInvite } from '../../src/auth/invites.service';
-import { AuthService } from '../../src/auth/auth.service';
-import { InstanceService } from '../../src/instance/instance.service';
-import { ContractsService } from '../../src/contracts/contracts.service';
-import { ProvidersService } from '../../src/providers/providers.service';
-import { RecurringService } from '../../src/recurring/recurring.service';
-import { PortfoliosService } from '../../src/investments/portfolios.service';
-import { ReportsService } from '../../src/reports/reports.service';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
+import { PeopleService } from '../../src/platform/people/people.service';
+import { ProfileService } from '../../src/platform/people/profile.service';
+import { InvitesService, hashInvite } from '../../src/platform/auth/invites.service';
+import { AuthService } from '../../src/platform/auth/auth.service';
+import { InstanceService } from '../../src/platform/instance/instance.service';
+import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
+import { ProvidersService } from '../../src/modules/finance/providers/providers.service';
+import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
+import { PortfoliosService } from '../../src/modules/finance/investments/portfolios.service';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, cards, transactions } = connect();

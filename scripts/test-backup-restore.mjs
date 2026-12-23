@@ -871,9 +871,9 @@ section('14. Acessos depois de um restauro (D12)');
   await signIn();
   check('o administrador entra', 200, (await A.get('/accounts')).status);
   check('todos os outros ficam bloqueados', [401, 401], [await revoked.login(), await reader.login(NEW_PASSWORD)]);
-  const listed = dc('exec', '-T', 'api', 'node', 'dist/cli/restore-access.js');
+  const listed = dc('exec', '-T', 'api', 'node', 'dist/platform/cli/restore-access.js');
   check('o comando do servidor lista os bloqueados', true, listed.includes(revoked.email) && listed.includes(reader.email));
-  dc('exec', '-T', 'api', 'node', 'dist/cli/restore-access.js', revoked.email);
+  dc('exec', '-T', 'api', 'node', 'dist/platform/cli/restore-access.js', revoked.email);
   check('… e repõe um acesso revisto', 200, await revoked.login());
   check('… sem repor os outros', 401, await reader.login(PASSWORD));
 

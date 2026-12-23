@@ -3,11 +3,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { refusalText } from './refusal-text';
 import { ServiceUnavailableException } from '@nestjs/common';
 import { connect } from './helpers';
-import { AuthService } from '../../src/auth/auth.service';
-import { AuthController } from '../../src/auth/auth.controller';
-import { InvitesService } from '../../src/auth/invites.service';
-import { CredentialThrottle } from '../../src/auth/credential-throttle';
-import { InstanceService } from '../../src/instance/instance.service';
+import { AuthService } from '../../src/platform/auth/auth.service';
+import { AuthController } from '../../src/platform/auth/auth.controller';
+import { InvitesService } from '../../src/platform/auth/invites.service';
+import { CredentialThrottle } from '../../src/platform/auth/credential-throttle';
+import { InstanceService } from '../../src/platform/instance/instance.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma } = connect();

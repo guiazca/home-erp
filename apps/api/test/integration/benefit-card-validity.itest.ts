@@ -5,10 +5,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
-import { BenefitCardsService } from '../../src/benefit-cards/benefit-cards.service';
+import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
 import { newId } from '../../src/shared/id';
-import { InboxService } from '../../src/inbox/inbox.controller';
-import { RecurringService } from '../../src/recurring/recurring.service';
+import { InboxService } from '../../src/modules/finance/inbox/inbox.controller';
+import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
 
 const { prisma, ledger, accounts } = connect();
 const benefits = new BenefitCardsService(prisma, ledger, accounts);

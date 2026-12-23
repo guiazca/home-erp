@@ -1,9 +1,9 @@
 import { BadRequestException, ConflictException, type ArgumentsHost } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { expiringBalanceCopy } from './benefit-cards/benefit-expiry';
-import { errorText } from './http/error-catalog';
-import { ProblemDetailsFilter } from './http/problem-details.filter';
-import { columnProblem } from './imports/csv-parser';
+import { expiringBalanceCopy } from './modules/finance/benefit-cards/benefit-expiry';
+import { errorText } from './shared/error-catalog';
+import { ProblemDetailsFilter } from './platform/http/problem-details.filter';
+import { columnProblem } from './modules/finance/imports/csv-parser';
 import { moneyText } from './shared/money';
 
 /**

@@ -2,13 +2,13 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect } from './helpers';
 import { refusalOf } from './refusal-text';
-import { AuthService } from '../../src/auth/auth.service';
-import { InvitesService } from '../../src/auth/invites.service';
-import { PasswordService } from '../../src/auth/password.service';
-import { MembersService } from '../../src/auth/members.service';
-import { CredentialThrottle } from '../../src/auth/credential-throttle';
-import { InstanceService } from '../../src/instance/instance.service';
-import { activeLocale, setActiveLocale } from '../../src/http/error-catalog';
+import { AuthService } from '../../src/platform/auth/auth.service';
+import { InvitesService } from '../../src/platform/auth/invites.service';
+import { PasswordService } from '../../src/platform/auth/password.service';
+import { MembersService } from '../../src/platform/auth/members.service';
+import { CredentialThrottle } from '../../src/platform/auth/credential-throttle';
+import { InstanceService } from '../../src/platform/instance/instance.service';
+import { activeLocale, setActiveLocale } from '../../src/shared/error-catalog';
 import { newId } from '../../src/shared/id';
 
 const { prisma } = connect();

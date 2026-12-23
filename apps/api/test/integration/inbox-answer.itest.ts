@@ -2,12 +2,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
-import { ContractsService } from '../../src/contracts/contracts.service';
-import { ContractAuditService } from '../../src/contracts/contract-audit.service';
-import { ProvidersService } from '../../src/providers/providers.service';
-import { BillsService } from '../../src/bills/bills.service';
-import { RecurringService } from '../../src/recurring/recurring.service';
-import { InboxService } from '../../src/inbox/inbox.controller';
+import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
+import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
+import { ProvidersService } from '../../src/modules/finance/providers/providers.service';
+import { BillsService } from '../../src/modules/finance/bills/bills.service';
+import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
+import { InboxService } from '../../src/modules/finance/inbox/inbox.controller';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions } = connect();

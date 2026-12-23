@@ -8,9 +8,9 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './http/app';
-import { ContractsService } from '../../src/contracts/contracts.service';
-import { ProvidersService } from '../../src/providers/providers.service';
-import { BillsService } from '../../src/bills/bills.service';
+import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
+import { ProvidersService } from '../../src/modules/finance/providers/providers.service';
+import { BillsService } from '../../src/modules/finance/bills/bills.service';
 
 const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 const PDF = Buffer.from('%PDF-1.4\n% contrato fictício de teste\n%%EOF\n');

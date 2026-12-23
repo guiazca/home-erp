@@ -1,8 +1,8 @@
 /** Normalised consumption history against real PostgreSQL (issue #285). Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { ProvidersService } from '../../src/providers/providers.service';
-import { BillsService } from '../../src/bills/bills.service';
+import { ProvidersService } from '../../src/modules/finance/providers/providers.service';
+import { BillsService } from '../../src/modules/finance/bills/bills.service';
 
 const { prisma } = connect();
 const providers = new ProvidersService(prisma);

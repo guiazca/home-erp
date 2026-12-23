@@ -353,7 +353,7 @@ const refundState = async (client) => {
 check('uma ligação ativa e uma desfeita', ['2.000000', '8.000000', [true, false]], await refundState(upgraded));
 
 // Access (ADR-0020): the server command creates a single-use recovery link.
-const printed = dc(NEW, 'exec', '-T', 'api', 'node', 'dist/cli/reset-password.js', email);
+const printed = dc(NEW, 'exec', '-T', 'api', 'node', 'dist/platform/cli/reset-password.js', email);
 check('o comando de recuperação cria uma ligação', true, /#recuperar=[A-Za-z0-9_-]{20,}/.test(printed));
 // Bill settlement (ADR-0022): a paid bill, money returned, part of it decided.
 const water = (

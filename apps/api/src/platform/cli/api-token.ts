@@ -1,0 +1,147 @@
+/**
+ * Read-only API credentials for AI clients (ADR-0034). Run on the server only,
+ * like the other commands here: whoever runs this already controls the database.
+ *
+ *   node dist/platform/cli/api-token.js issue <email> [days=30] [--inbox]   # prints the token once
+ *   node dist/platform/cli/api-token.js revoke <email>            # revokes every such credential of the user
+ *
+ * The token is shown once; only its hash is stored, in the same `sessions` table
+ * as browser sessions, flagged `apiReadOnly`. `--inbox` (ADR-0037) also lets that
+ * credential submit fiscal QR codes to the review pile, and only to a role that may
+ * write. Each issue and revoke is audited.
+ */
+import { PrismaClient } from '@prisma/client';
+import { generateSessionToken } from '../auth/auth.service';
+import { newId } from '../../shared/id';
+import { canWrite } from '../auth/access-roles';
+
+export const MAX_API_TOKEN_DAYS = 90;
+
+type Db = PrismaClient;
+
+export async function issueApiToken(prisma: Db, email: string, days = 30, options: { inbox?: boolean } = {}): Promise<string> {
+  if (!Number.isInteger(days) || days < 1 || days > MAX_API_TOKEN_DAYS) {
+    throw new Error(`O prazo tem de ser de 1 a ${MAX_API_TOKEN_DAYS} dias.`);
+  }
+  const normalized = email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({
+    where: { email: normalized },
+    include: { memberships: { where: { revokedAt: null }, take: 1, orderBy: { createdAt: 'asc' } } },
+  });
+  if (!user || !user.isActive || user.memberships.length === 0) {
+    throw new Error('Não há nenhuma conta ativa com acesso a um household com esse email.');
+  }
+  const membership = user.memberships[0]!;
+  if (options.inbox && !canWrite(membership.role)) {
+    throw new Error('Só um papel com escrita pode receber credencial de submissão (--inbox).');
+  }
+  const { token, tokenHash } = generateSessionToken();
+  const sessionId = newId();
+  await prisma.$transaction(async (tx) => {
+    await tx.session.create({
+      data: {
+        id: sessionId,
+        userId: user.id,
+        tokenHash,
+        userAgent: 'api-token-cli',
+        expiresAt: new Date(Date.now() + days * 24 * 60 * 60 * 1000),
+        apiReadOnly: true,
+        apiSubmitInbox: options.inbox === true,
+        apiHouseholdId: membership.householdId,
+      },
+    });
+    await tx.auditEvent.create({
+      data: {
+        id: newId(),
+        householdId: membership.householdId,
+        actorType: 'SYSTEM',
+        action: 'api_token.issued',
+        entityType: 'Session',
+        entityId: sessionId,
+        reason: `Credencial só de leitura${options.inbox ? ' com submissão à pilha de documentos' : ''}, ${days} dias. Comando no servidor.`,
+      },
+    });
+  });
+  return token;
+}
+
+export async function revokeApiTokens(prisma: Db, email: string): Promise<number> {
+  const normalized = email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({
+    where: { email: normalized },
+    include: { memberships: { take: 1, orderBy: { createdAt: 'asc' } } },
+  });
+  if (!user) throw new Error('Não há nenhuma conta com esse email.');
+  const householdId = user.memberships[0]?.householdId;
+  const active = await prisma.session.findMany({
+    where: { userId: user.id, apiReadOnly: true, revokedAt: null },
+    select: { id: true },
+  });
+  // Refresh tokens of OAuth clients (ADR-0051) must not outlive this revocation, even
+  // when no access session is still active.
+  await prisma.oAuthGrant.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
+  if (active.length === 0) return 0;
+  if (!householdId) throw new Error('A conta não tem nenhum household associado.');
+  await prisma.$transaction(async (tx) => {
+    await tx.session.updateMany({
+      where: { id: { in: active.map((s) => s.id) } },
+      data: { revokedAt: new Date() },
+    });
+    for (const session of active) {
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'SYSTEM',
+          action: 'api_token.revoked',
+          entityType: 'Session',
+          entityId: session.id,
+          reason: 'Comando no servidor.',
+        },
+      });
+    }
+  });
+  return active.length;
+}
+
+/** Runs one command line and returns the process exit code. Writes only to the given streams. */
+export async function runApiTokenCommand(
+  prisma: Db,
+  args: string[],
+  io: { out: (text: string) => void; err: (text: string) => void } = {
+    out: (text) => process.stdout.write(text),
+    err: (text) => process.stderr.write(text),
+  },
+): Promise<number> {
+  const inbox = args.includes('--inbox');
+  const [command, email, days] = args.filter((a) => a !== '--inbox');
+  try {
+    if (command === 'issue' && email) {
+      const token = await issueApiToken(prisma, email, days === undefined ? 30 : Number(days), { inbox });
+      io.out(`${token}\n`);
+      io.err('Guarde este token agora: não volta a ser mostrado.\n');
+      return 0;
+    }
+    if (command === 'revoke' && email) {
+      const count = await revokeApiTokens(prisma, email);
+      io.out(`Credenciais revogadas: ${count}.\n`);
+      return 0;
+    }
+    io.err('Uso: api-token.js issue <email> [dias] [--inbox] | revoke <email>\n');
+    return 2;
+  } catch (error) {
+    io.err(`${(error as Error).message}\n`);
+    return 1;
+  }
+}
+
+async function main(): Promise<void> {
+  const prisma = new PrismaClient();
+  try {
+    process.exitCode = await runApiTokenCommand(prisma, process.argv.slice(2));
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+if (require.main === module) void main();

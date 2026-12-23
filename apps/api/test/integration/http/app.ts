@@ -5,13 +5,13 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { AppModule } from '../../../src/app.module';
-import { validationExceptionFactory } from '../../../src/http/validation-errors';
-import { ProblemDetailsFilter } from '../../../src/http/problem-details.filter';
-import { sameOriginGuard } from '../../../src/http/same-origin.middleware';
-import { rejectNulBytes } from '../../../src/http/nul-byte.middleware';
-import { PrismaService } from '../../../src/prisma/prisma.service';
+import { validationExceptionFactory } from '../../../src/platform/http/validation-errors';
+import { ProblemDetailsFilter } from '../../../src/platform/http/problem-details.filter';
+import { sameOriginGuard } from '../../../src/platform/http/same-origin.middleware';
+import { rejectNulBytes } from '../../../src/platform/http/nul-byte.middleware';
+import { PrismaService } from '../../../src/platform/prisma/prisma.service';
 import { connect } from '../helpers';
-import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from '../../../src/attachments/attachment-types';
+import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from '../../../src/platform/attachments/attachment-types';
 
 /**
  * Arranca a aplicação completa (AppModule) com a mesma configuração de `src/main.ts`:

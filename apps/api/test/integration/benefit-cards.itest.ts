@@ -4,15 +4,15 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
-import type { Viewer } from '../../src/visibility/holder-visibility';
+import type { Viewer } from '../../src/platform/visibility/holder-visibility';
 import { connect, makeHousehold } from './helpers';
-import { BenefitCardsService, TOP_UP_CATEGORY } from '../../src/benefit-cards/benefit-cards.service';
-import { DashboardService } from '../../src/dashboard/dashboard.controller';
-import { CalendarService } from '../../src/calendar/calendar.service';
-import { ReportsService } from '../../src/reports/reports.service';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
-import { BudgetsService } from '../../src/budgets/budgets.service';
-import { TransferPairingService } from '../../src/transfers/transfer-pairing.service';
+import { BenefitCardsService, TOP_UP_CATEGORY } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
+import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
+import { BudgetsService } from '../../src/modules/finance/budgets/budgets.service';
+import { TransferPairingService } from '../../src/modules/finance/transfers/transfer-pairing.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();

@@ -5,9 +5,9 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { BillsService } from '../../src/bills/bills.service';
-import { CalendarService } from '../../src/calendar/calendar.service';
-import { ContractAuditService } from '../../src/contracts/contract-audit.service';
+import { BillsService } from '../../src/modules/finance/bills/bills.service';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
+import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions } = connect();

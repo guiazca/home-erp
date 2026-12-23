@@ -6,8 +6,8 @@ import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { RecurringService } from '../../src/recurring/recurring.service';
-import { RecurringController } from '../../src/recurring/recurring.controller';
+import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
+import { RecurringController } from '../../src/modules/finance/recurring/recurring.controller';
 import { householdToday } from '../../src/shared/household-today';
 import { addDays, formatIso } from '../../src/shared/dates';
 

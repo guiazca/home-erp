@@ -5,7 +5,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { BillsService } from '../../src/bills/bills.service';
+import { BillsService } from '../../src/modules/finance/bills/bills.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma } = connect();

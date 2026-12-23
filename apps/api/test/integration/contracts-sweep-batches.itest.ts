@@ -1,9 +1,9 @@
 /** Contract audit sweep in batches, against real PostgreSQL. Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { ContractsService } from '../../src/contracts/contracts.service';
-import { ContractAuditService } from '../../src/contracts/contract-audit.service';
-import { ProvidersService } from '../../src/providers/providers.service';
+import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
+import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
+import { ProvidersService } from '../../src/modules/finance/providers/providers.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma } = connect();

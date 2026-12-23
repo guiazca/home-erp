@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './app';
-import { issueApiToken } from '../../../src/cli/api-token';
+import { issueApiToken } from '../../../src/platform/cli/api-token';
 
 /**
  * Rotas HTTP da caixa de documentos (controller): entradas inválidas que o controller

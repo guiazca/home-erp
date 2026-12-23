@@ -6,9 +6,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { refusalOf, refusalText } from './refusal-text';
 import { connect, makeHousehold, fixedAmount } from './helpers';
-import { ContractAuditService } from '../../src/contracts/contract-audit.service';
-import { BillAdjustmentsService } from '../../src/contracts/bill-adjustments.service';
-import { ContractsService } from '../../src/contracts/contracts.service';
+import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
+import { BillAdjustmentsService } from '../../src/modules/finance/contracts/bill-adjustments.service';
+import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions, refunds } = connect();

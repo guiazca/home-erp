@@ -1,8 +1,8 @@
 /** Contract document link against real PostgreSQL (issue #276). Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { ContractsService } from '../../src/contracts/contracts.service';
-import { ProvidersService } from '../../src/providers/providers.service';
+import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
+import { ProvidersService } from '../../src/modules/finance/providers/providers.service';
 
 const { prisma } = connect();
 const contracts = new ContractsService(prisma);

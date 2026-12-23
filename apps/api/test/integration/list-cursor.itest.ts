@@ -2,7 +2,7 @@
 import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { TransactionsService } from '../../src/transactions/transactions.service';
+import { TransactionsService } from '../../src/modules/finance/transactions/transactions.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions, ledger, cards, refunds } = connect();

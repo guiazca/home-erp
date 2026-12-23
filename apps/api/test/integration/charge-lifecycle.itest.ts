@@ -6,8 +6,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
-import { RecurringService } from '../../src/recurring/recurring.service';
-import { CalendarService } from '../../src/calendar/calendar.service';
+import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions } = connect();

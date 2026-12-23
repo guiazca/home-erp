@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { refusalOf } from './refusal-text';
 import { assertDisposableDatabaseUrl } from './database-guard';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PrismaService } from '../../src/prisma/prisma.service';
+import { PrismaService } from '../../src/platform/prisma/prisma.service';
 
 /**
  * BKP-018: after a restore the API could answer 500 to everything until it was

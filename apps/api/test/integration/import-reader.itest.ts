@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { refusalOf } from './refusal-text';
-import { ImportsService } from '../../src/imports/imports.service';
+import { ImportsService } from '../../src/modules/finance/imports/imports.service';
 
 // R2.6, the strict statement reader, against a real database. Synthetic data only.
 const { prisma, ledger, accounts, cards, transactions } = connect();

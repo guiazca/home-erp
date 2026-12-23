@@ -9,13 +9,13 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { connect, makeHousehold } from './helpers';
-import { ImportsService } from '../../src/imports/imports.service';
-import { FilesystemStorage } from '../../src/storage/filesystem-storage';
+import { ImportsService } from '../../src/modules/finance/imports/imports.service';
+import { FilesystemStorage } from '../../src/platform/storage/filesystem-storage';
 import { newId } from '../../src/shared/id';
 import { replayMigrationSql } from './migration-replay';
-import { TransferPairingService } from '../../src/transfers/transfer-pairing.service';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
-import { ReportsService } from '../../src/reports/reports.service';
+import { TransferPairingService } from '../../src/modules/finance/transfers/transfer-pairing.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const imports = new ImportsService(prisma, ledger, new FilesystemStorage(mkdtempSync(join(tmpdir(), 'cards-it-'))), cards, transactions);
