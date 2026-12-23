@@ -29,7 +29,8 @@ async function categoryOf(s: Session, type: 'EXPENSE' | 'INCOME'): Promise<strin
 }
 
 async function accountOf(s: Session, name: string): Promise<string> {
-  const res = await t.http()
+  const res = await t
+    .http()
     .post('/api/v1/accounts')
     .set('Cookie', s.cookie)
     .send({ name, kind: 'ASSET', type: 'CHECKING', currency: 'EUR' })
@@ -38,7 +39,8 @@ async function accountOf(s: Session, name: string): Promise<string> {
 }
 
 async function expense(s: Session, accountId: string, amount: string, date: string, description: string): Promise<string> {
-  const res = await t.http()
+  const res = await t
+    .http()
     .post('/api/v1/transactions/expense')
     .set('Cookie', s.cookie)
     .send({ accountId, categoryId: await categoryOf(s, 'EXPENSE'), amount, currency: 'EUR', date, description })
@@ -47,7 +49,8 @@ async function expense(s: Session, accountId: string, amount: string, date: stri
 }
 
 async function income(s: Session, accountId: string, amount: string, date: string, description: string): Promise<string> {
-  const res = await t.http()
+  const res = await t
+    .http()
     .post('/api/v1/transactions/income')
     .set('Cookie', s.cookie)
     .send({ accountId, categoryId: await categoryOf(s, 'INCOME'), amount, currency: 'EUR', date, description })
@@ -62,13 +65,11 @@ describe('transferências entre contas próprias', () => {
     const debit = await expense(a, contaA, '200.00', '2026-03-10', 'Transferência para poupança');
     const credit = await income(a, contaB, '200.00', '2026-03-10', 'Transferência de corrente');
 
-    const candidates = await t.http()
-      .get('/api/v1/transfers/candidates?from=2026-03-01&to=2026-03-31')
-      .set('Cookie', a.cookie)
-      .expect(200);
+    const candidates = await t.http().get('/api/v1/transfers/candidates?from=2026-03-01&to=2026-03-31').set('Cookie', a.cookie).expect(200);
     expect(JSON.stringify(candidates.body)).toContain(debit);
 
-    const paired = await t.http()
+    const paired = await t
+      .http()
       .post('/api/v1/transfers/pair')
       .set('Cookie', a.cookie)
       .send({ debitTransactionId: debit, creditTransactionId: credit })
@@ -76,7 +77,8 @@ describe('transferências entre contas próprias', () => {
     const transferId = paired.body.transferId as string;
     expect(transferId).toBeTruthy();
 
-    await t.http()
+    await t
+      .http()
       .post(`/api/v1/transfers/${transferId}/unpair`)
       .set('Cookie', a.cookie)
       .send({ reason: 'Enganei-me na conta' })
@@ -86,7 +88,8 @@ describe('transferências entre contas próprias', () => {
     expect(pair.reversedAt).not.toBeNull();
 
     // Desfazer outra vez é um conflito, não um segundo efeito.
-    const again = await t.http()
+    const again = await t
+      .http()
       .post(`/api/v1/transfers/${transferId}/unpair`)
       .set('Cookie', a.cookie)
       .send({ reason: 'Outra vez' })
@@ -100,14 +103,16 @@ describe('transferências entre contas próprias', () => {
     const debit = await expense(a, contaA, '100.00', '2026-03-12', 'Saída com taxa');
     const credit = await income(a, contaB, '95.00', '2026-03-12', 'Entrada com taxa');
 
-    const semCategoria = await t.http()
+    const semCategoria = await t
+      .http()
       .post('/api/v1/transfers/pair')
       .set('Cookie', a.cookie)
       .send({ debitTransactionId: debit, creditTransactionId: credit, feeAmount: '5.00' })
       .expect(400);
     expect(semCategoria.body).toMatchObject({ messageCode: 'TRANSACTION_FEE_CATEGORY_REQUIRED' });
 
-    const semValor = await t.http()
+    const semValor = await t
+      .http()
       .post('/api/v1/transfers/pair')
       .set('Cookie', a.cookie)
       .send({ debitTransactionId: debit, creditTransactionId: credit, feeCategoryId: await categoryOf(a, 'EXPENSE') })
@@ -125,12 +130,14 @@ describe('transferências entre contas próprias', () => {
     const debit = await expense(a, contaA, '60.00', '2026-03-15', 'Saída isolada');
     const credit = await income(a, contaB, '60.00', '2026-03-15', 'Entrada isolada');
 
-    await t.http()
+    await t
+      .http()
       .post('/api/v1/transfers/pair')
       .set('Cookie', b.cookie)
       .send({ debitTransactionId: debit, creditTransactionId: credit })
       .expect(404);
-    await t.http()
+    await t
+      .http()
       .get('/api/v1/transfers/candidates?from=2026-03-01&to=2026-03-31')
       .set('Cookie', b.cookie)
       .expect((res) => expect(JSON.stringify(res.body)).not.toContain(debit));
@@ -143,7 +150,8 @@ describe('reembolsos', () => {
     const compra = await expense(a, conta, '50.00', '2026-03-20', 'Compra devolvida');
     const devolucao = await income(a, conta, '50.00', '2026-03-22', 'Devolução da compra');
 
-    const linked = await t.http()
+    const linked = await t
+      .http()
       .post('/api/v1/refunds/links')
       .set('Cookie', a.cookie)
       .send({ creditTransactionId: devolucao, allocations: [{ expenseTransactionId: compra, amount: '50.00' }] })
@@ -155,7 +163,8 @@ describe('reembolsos', () => {
     const detail = await t.http().get(`/api/v1/transactions/${compra}/refunds`).set('Cookie', a.cookie).expect(200);
     expect(JSON.stringify(detail.body)).toContain(devolucao);
 
-    await t.http()
+    await t
+      .http()
       .post(`/api/v1/refunds/links/${linkId}/unlink`)
       .set('Cookie', a.cookie)
       .send({ reason: 'Devolução anulada' })
@@ -167,7 +176,8 @@ describe('reembolsos', () => {
     const compra = await expense(a, conta, '20.00', '2026-03-25', 'Compra pequena');
     const devolucao = await income(a, conta, '90.00', '2026-03-26', 'Devolução grande');
 
-    await t.http()
+    await t
+      .http()
       .post('/api/v1/refunds/links')
       .set('Cookie', a.cookie)
       .send({ creditTransactionId: devolucao, allocations: [{ expenseTransactionId: compra, amount: '90.00' }] })
@@ -181,13 +191,15 @@ describe('reembolsos', () => {
     const compra = await expense(a, conta, '40.00', '2026-03-27', 'Compra isolada');
     const devolucao = await income(a, conta, '40.00', '2026-03-28', 'Devolução isolada');
 
-    await t.http()
+    await t
+      .http()
       .post('/api/v1/refunds/links')
       .set('Cookie', b.cookie)
       .send({ creditTransactionId: devolucao, allocations: [{ expenseTransactionId: compra, amount: '40.00' }] })
       .expect(404);
     await t.http().get(`/api/v1/transactions/${compra}/refunds`).set('Cookie', b.cookie).expect(404);
-    await t.http()
+    await t
+      .http()
       .post(`/api/v1/refunds/links/${randomUUID()}/unlink`)
       .set('Cookie', b.cookie)
       .send({ reason: 'Tentativa alheia' })

@@ -31,7 +31,8 @@ async function categoryOf(s: Session, type: 'EXPENSE' | 'INCOME'): Promise<strin
 }
 
 async function benefitCardOf(s: Session): Promise<string> {
-  const res = await t.http()
+  const res = await t
+    .http()
     .post('/api/v1/benefit-cards')
     .set('Cookie', s.cookie)
     .send({ name: 'Refeição A', currency: 'EUR' })
@@ -50,7 +51,8 @@ describe('benefícios: ids de outra casa não são lidos nem ligados', () => {
   it('confirmar ou rejeitar um carregamento alheio respondem 404, e nenhuma ligação é criada', async () => {
     const cardA = await benefitCardOf(a);
     const before = await t.prisma.$queryRaw<Array<{ n: bigint }>>`SELECT count(*)::bigint AS n FROM benefit_top_up_links`;
-    await t.http()
+    await t
+      .http()
       .post(`/api/v1/benefit-cards/${cardA}/top-up-links`)
       .set('Cookie', b.cookie)
       .send({ topUpId: randomUUID(), bankTransactionId: randomUUID(), decision: 'CONFIRMED' })
@@ -62,7 +64,8 @@ describe('benefícios: ids de outra casa não são lidos nem ligados', () => {
 
 describe('calendário: fim de série de um evento alheio', () => {
   it('a casa B não consegue terminar a série de um evento da casa A, e a A continua a vê-lo', async () => {
-    const created = await t.http()
+    const created = await t
+      .http()
       .post('/api/v1/calendar/events')
       .set('Cookie', a.cookie)
       .send({ title: 'Assinatura A', startDate: '2026-03-01', frequency: 'MONTHLY' })
@@ -76,7 +79,8 @@ describe('calendário: fim de série de um evento alheio', () => {
 
 describe('reembolso de cartão: ids de outra casa no corpo do pedido', () => {
   async function cardOf(s: Session): Promise<string> {
-    const res = await t.http()
+    const res = await t
+      .http()
       .post('/api/v1/cards')
       .set('Cookie', s.cookie)
       .send({ name: 'Cartão A', currency: 'EUR', closingDay: 20, dueDay: 28 })
@@ -85,7 +89,8 @@ describe('reembolso de cartão: ids de outra casa no corpo do pedido', () => {
   }
 
   async function purchaseOf(s: Session, cardId: string): Promise<string> {
-    const res = await t.http()
+    const res = await t
+      .http()
       .post('/api/v1/transactions/expense')
       .set('Cookie', s.cookie)
       .send({
@@ -106,7 +111,8 @@ describe('reembolso de cartão: ids de outra casa no corpo do pedido', () => {
     const cardB = await cardOf(b);
     const before = await t.prisma.transaction.count({ where: { householdId: b.householdId } });
 
-    await t.http()
+    await t
+      .http()
       .post('/api/v1/transactions/card-refund')
       .set('Cookie', b.cookie)
       .send({
@@ -129,7 +135,8 @@ describe('reembolso de cartão: ids de outra casa no corpo do pedido', () => {
     const cardA = await cardOf(a);
     const before = await t.prisma.transaction.count({ where: { householdId: b.householdId } });
 
-    await t.http()
+    await t
+      .http()
       .post('/api/v1/transactions/card-refund')
       .set('Cookie', b.cookie)
       .send({

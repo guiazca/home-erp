@@ -34,7 +34,17 @@ afterAll(async () => {
 
 /** Extrato sintético em SGML 1.x, como o banco o exporta. Três linhas: duas válidas e uma com data impossível. */
 function statement(currency = 'EUR'): string {
-  const header = ['OFXHEADER:100', 'DATA:OFXSGML', 'VERSION:102', 'SECURITY:NONE', 'ENCODING:USASCII', 'CHARSET:1252', 'COMPRESSION:NONE', 'OLDFILEUID:NONE', 'NEWFILEUID:NONE'];
+  const header = [
+    'OFXHEADER:100',
+    'DATA:OFXSGML',
+    'VERSION:102',
+    'SECURITY:NONE',
+    'ENCODING:USASCII',
+    'CHARSET:1252',
+    'COMPRESSION:NONE',
+    'OLDFILEUID:NONE',
+    'NEWFILEUID:NONE',
+  ];
   const body = `<OFX>
 <BANKMSGSRSV1><STMTTRNRS><STMTRS>
 <CURDEF>${currency}
@@ -67,7 +77,13 @@ function statement(currency = 'EUR'): string {
 }
 
 const account = (currency: string) =>
-  accounts.create(H.householdId, { name: `Conta ${currency} ${Math.random().toString(36).slice(2, 6)}`, kind: 'ASSET', type: 'CHECKING', currency, openingBalance: '1000.00' });
+  accounts.create(H.householdId, {
+    name: `Conta ${currency} ${Math.random().toString(36).slice(2, 6)}`,
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency,
+    openingBalance: '1000.00',
+  });
 
 const upload = (accountId: string, content: string) =>
   imports.createBatch(H.householdId, {

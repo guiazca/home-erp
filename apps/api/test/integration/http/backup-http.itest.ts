@@ -69,8 +69,7 @@ afterAll(async () => {
   await t.close();
 });
 
-const auditRestores = () =>
-  t.prisma.auditEvent.count({ where: { householdId: admin.householdId, action: 'backup.restore_requested' } });
+const auditRestores = () => t.prisma.auditEvent.count({ where: { householdId: admin.householdId, action: 'backup.restore_requested' } });
 
 describe('quem pode gerir o backup', () => {
   it('uma casa que não é a da instância não vê o estado nem as cópias, e o agente não é chamado', async () => {
@@ -116,7 +115,8 @@ describe('restauro: confirmação e palavra-passe antes de qualquer chamada', ()
 
   it('um não-administrador não restaura, mesmo com a palavra-passe e a confirmação certas', async () => {
     const before = await auditRestores();
-    const res = await t.http()
+    const res = await t
+      .http()
       .post(`/api/v1/backup/backups/${BACKUP}/restore`)
       .set('Cookie', other.cookie)
       .send({ confirm, password: PASSWORD })
@@ -128,7 +128,8 @@ describe('restauro: confirmação e palavra-passe antes de qualquer chamada', ()
 
   it('palavra-passe errada: 403, o agente não é chamado e nada fica registado como pedido de restauro', async () => {
     const before = await auditRestores();
-    const res = await t.http()
+    const res = await t
+      .http()
       .post(`/api/v1/backup/backups/${BACKUP}/restore`)
       .set('Cookie', admin.cookie)
       .send({ confirm, password: ['palavra', 'passe', 'errada'].join('-') })
@@ -141,7 +142,8 @@ describe('restauro: confirmação e palavra-passe antes de qualquer chamada', ()
   it('com a palavra-passe certa, o pedido é registado ANTES de chegar ao agente, com a confirmação', async () => {
     const before = await auditRestores();
     reply = () => new Response(JSON.stringify({ job: 'restore-1' }), { status: 202, headers: { 'Content-Type': 'application/json' } });
-    await t.http()
+    await t
+      .http()
       .post(`/api/v1/backup/backups/${BACKUP}/restore`)
       .set('Cookie', admin.cookie)
       .send({ confirm, password: PASSWORD })
@@ -153,7 +155,8 @@ describe('restauro: confirmação e palavra-passe antes de qualquer chamada', ()
   });
 
   it('um nome de cópia que não segue o formato é recusado antes de qualquer chamada', async () => {
-    const res = await t.http()
+    const res = await t
+      .http()
       .post('/api/v1/backup/backups/nome-invalido/restore')
       .set('Cookie', admin.cookie)
       .send({ confirm: 'RESTAURAR nome-invalido', password: PASSWORD })
