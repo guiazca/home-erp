@@ -55,12 +55,23 @@ describe('recurring rule end date', () => {
     expect(screen.getAllByText(/Termina em/)).toHaveLength(1);
   });
 
+  it('offers how the end applies only once an end date is set', async () => {
+    mockApi({ ...routes, 'GET /recurring': { body: [] } });
+    renderWithClient(<RecurringPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Nova recorrência' }));
+    // Without an end date there is nothing to choose.
+    expect(screen.queryByLabelText('Ao terminar')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Data de fim (opcional, ex.: subscrição cancelada)'), { target: { value: '2026-06-30' } });
+    fireEvent.change(screen.getByLabelText('Ao terminar'), { target: { value: 'NEXT_DUE' } });
+    expect(screen.getByLabelText('Ao terminar')).toHaveProperty('value', 'NEXT_DUE');
+  });
+
   it('the edit form shows the end date the rule has', async () => {
     mockApi({ ...routes, 'GET /recurring': { body: [{ ...base, endDate: '2026-06-30' }] } });
     renderWithClient(<RecurringPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
-    const field = screen.getByLabelText('Data de fim (opcional, ex.: subscrição cancelada)');
-    expect(field.value).toBe('2026-06-30');
+    expect(screen.getByLabelText('Data de fim (opcional, ex.: subscrição cancelada)')).toHaveProperty('value', '2026-06-30');
   });
 });

@@ -276,6 +276,8 @@ function RuleForm({
   const [day, setDay] = useState(String(rule?.dayOfMonth ?? Number(todayIso().slice(8))));
   const [startDate, setStart] = useState(rule?.startDate ?? todayIso());
   const [endDate, setEnd] = useState(rule?.endDate ?? '');
+  // Stop on the date, or keep the first charge due on or after it (a cancellation mid-cycle).
+  const [endMode, setEndMode] = useState<'IMMEDIATE' | 'NEXT_DUE'>('IMMEDIATE');
   const [categoryId, setCategory] = useState(rule?.categoryId ?? '');
   const [accountId, setAccount] = useState(rule?.accountId ?? '');
   const [contractId, setContract] = useState(rule?.contractId ?? '');
@@ -310,6 +312,7 @@ function RuleForm({
           responsiblePersonId: responsiblePersonId || null,
           // Empty removes the end date: the rule is open-ended again.
           endDate: endDate || null,
+          endMode: endDate ? endMode : undefined,
         });
       }
       return api.post('/recurring', {
@@ -317,6 +320,7 @@ function RuleForm({
         currency,
         startDate,
         endDate: endDate || undefined,
+        endMode: endDate ? endMode : undefined,
         isVariable: variable || !amount,
         expectedAmount: variable || !amount ? undefined : toApiDecimal(amount, amountRule(currency)),
         categoryId: categoryId || undefined,
@@ -357,6 +361,12 @@ function RuleForm({
         {!weekly && <TextField label={t('form.dayOfMonth')} type="number" min={1} max={31} value={day} onChange={setDay} required />}
         {!rule && <TextField label={t('form.startDate')} type="date" value={startDate} onChange={setStart} required />}
         <TextField label={t('form.endDate')} type="date" value={endDate} onChange={setEnd} />
+        {endDate && (
+          <SelectField label={t('form.endMode')} value={endMode} onChange={(v) => setEndMode(v as 'IMMEDIATE' | 'NEXT_DUE')}>
+            <option value="IMMEDIATE">{t('form.endModeImmediate')}</option>
+            <option value="NEXT_DUE">{t('form.endModeNextDue')}</option>
+          </SelectField>
+        )}
       </div>
       <div className="form-row">
         <div className="field">

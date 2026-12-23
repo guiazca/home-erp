@@ -8,6 +8,23 @@ import { assertPerson } from '../people/assert-person';
 import { likeLiteral } from '../shared/like';
 import { addDays, formatIso, toCivil } from '../shared/dates';
 import { isCurrentPeriod, nextDueDates, samePeriod } from './due-dates';
+
+/**
+ * How an end date is read. `IMMEDIATE`: the rule stops on that date. `NEXT_DUE`: the rule
+ * keeps the first charge due on or after it, which is what a subscription cancelled in the
+ * middle of its cycle still bills.
+ */
+export type EndMode = 'IMMEDIATE' | 'NEXT_DUE';
+
+/** The last day a charge may fall on, for the chosen end mode. */
+export function lastChargeDate(
+  schedule: { startDate: Date; frequency: Frequency; dayOfMonth: number | null },
+  endDate: Date,
+  mode: EndMode = 'IMMEDIATE',
+): Date {
+  if (mode === 'IMMEDIATE') return endDate;
+  return nextDueDates(schedule.startDate, schedule.frequency, schedule.dayOfMonth, 1, endDate)[0] ?? endDate;
+}
 import { closeMissingAlert } from './charge-alerts';
 import { chargeKey, loadSchedules } from './bill-substitution';
 import { moneyDigits, percentText, toMoneyString } from '../shared/money';
@@ -159,6 +176,7 @@ export class RecurringService {
       startDate: Date;
       /** Last day a charge may fall on. Empty = open-ended. */
       endDate?: Date;
+      endMode?: EndMode;
       toleranceDays?: number;
       variancePercent?: string;
     },
@@ -191,6 +209,18 @@ export class RecurringService {
       throw new BadRequestException({ messageCode: 'RECURRING_END_BEFORE_START' });
     }
 
+    const lastCharge = input.endDate
+      ? lastChargeDate(
+          {
+            startDate: input.startDate,
+            frequency: input.frequency,
+            dayOfMonth: input.dayOfMonth ?? toCivil(input.startDate).day,
+          },
+          input.endDate,
+          input.endMode,
+        )
+      : null;
+
     const ruleId = newId();
     // One transaction: two identical requests take turns, and a rule never
     // exists without its charges (CON-002).
@@ -218,7 +248,7 @@ export class RecurringService {
           frequency: input.frequency,
           dayOfMonth: input.dayOfMonth ?? toCivil(input.startDate).day,
           startDate: input.startDate,
-          endDate: input.endDate ?? null,
+          endDate: lastCharge,
           toleranceDays: input.toleranceDays ?? 5,
           variancePercent: new Prisma.Decimal(input.variancePercent ?? '10'),
         },
@@ -314,7 +344,7 @@ export class RecurringService {
   async update(
     householdId: string,
     id: string,
-    input: {
+    rawInput: {
       name?: string;
       categoryId?: string | null;
       accountId?: string | null;
@@ -329,11 +359,29 @@ export class RecurringService {
       isActive?: boolean;
       /** `null` removes the end date: the rule is open-ended again. */
       endDate?: Date | null;
+      endMode?: EndMode;
     },
     actorId?: string,
   ) {
     const rule = await this.prisma.recurringRule.findFirst({ where: { id, householdId } });
     if (!rule) throw new NotFoundException({ messageCode: 'RECURRING_NOT_FOUND' });
+
+    // The end date as it is stored: a `NEXT_DUE` end keeps the first charge due on or after it.
+    const input = {
+      ...rawInput,
+      endDate:
+        rawInput.endDate === undefined || rawInput.endDate === null
+          ? rawInput.endDate
+          : lastChargeDate(
+              {
+                startDate: rule.startDate,
+                frequency: rawInput.frequency ?? rule.frequency,
+                dayOfMonth: rawInput.dayOfMonth === undefined ? rule.dayOfMonth : rawInput.dayOfMonth,
+              },
+              rawInput.endDate,
+              rawInput.endMode,
+            ),
+    };
 
     if (input.categoryId) {
       const c = await this.prisma.category.findFirst({ where: { id: input.categoryId, householdId }, select: { id: true } });

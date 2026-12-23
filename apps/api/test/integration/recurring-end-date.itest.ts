@@ -98,6 +98,47 @@ describe('recurring rule end date', () => {
     expect(dues.some((d) => d.getTime() > addDays(today, 10).getTime())).toBe(true);
   });
 
+  it('NEXT_DUE keeps the first charge due on or after the date, and nothing after it', async () => {
+    const H = await makeHousehold(prisma, 'REC-END-NEXT');
+    const today = await householdToday(prisma, H.householdId);
+    const cancelOn = addDays(today, 10);
+    const rule = await recurring.create(H.householdId, {
+      name: 'Assinatura até ao vencimento',
+      expectedAmount: '15.99',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: today,
+      endDate: cancelOn,
+      endMode: 'NEXT_DUE',
+    });
+
+    const stored = (await prisma.recurringRule.findUniqueOrThrow({ where: { id: rule.id } })).endDate!;
+    // The stored end is the charge that still goes out, after the cancellation date.
+    expect(stored.getTime()).toBeGreaterThanOrEqual(cancelOn.getTime());
+    const dues = await expectedDueDates(rule.id);
+    expect(dues.some((d) => d.getTime() === stored.getTime())).toBe(true);
+    expect(dues.every((d) => d.getTime() <= stored.getTime())).toBe(true);
+  });
+
+  it('NEXT_DUE on an edit resolves the same way', async () => {
+    const H = await makeHousehold(prisma, 'REC-END-NEXT-EDIT');
+    const today = await householdToday(prisma, H.householdId);
+    const rule = await recurring.create(H.householdId, {
+      name: 'Editada até ao vencimento',
+      expectedAmount: '9.90',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: today,
+    });
+    await recurring.update(H.householdId, rule.id, { endDate: addDays(today, 10), endMode: 'NEXT_DUE' }, undefined);
+
+    const stored = (await prisma.recurringRule.findUniqueOrThrow({ where: { id: rule.id } })).endDate!;
+    expect(stored.getTime()).toBeGreaterThanOrEqual(addDays(today, 10).getTime());
+    const dues = await expectedDueDates(rule.id);
+    expect(dues.some((d) => d.getTime() === stored.getTime())).toBe(true);
+    expect(dues.every((d) => d.getTime() <= stored.getTime())).toBe(true);
+  });
+
   it('the list shows the end date as a day, or null when there is none', async () => {
     const H = await makeHousehold(prisma, 'REC-END-LIST');
     const today = await householdToday(prisma, H.householdId);

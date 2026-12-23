@@ -1,8 +1,8 @@
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, ValidateIf } from 'class-validator';
+import { IsBoolean, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, ValidateIf } from 'class-validator';
 import { Type } from 'class-transformer';
-import { RecurringService } from './recurring.service';
+import { RecurringService, type EndMode } from './recurring.service';
 import { UUID_RE } from '../shared/id';
 import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
@@ -11,6 +11,7 @@ import type { AuthenticatedContext } from '../auth/auth.service';
 const FREQUENCIES = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'] as const;
 // Como em calendário: `null` é um valor válido (remover), por isso a validação só se aplica quando não é null.
 const notNull = (_o: unknown, v: unknown) => v !== null;
+const END_MODES = ['IMMEDIATE', 'NEXT_DUE'] as const;
 
 export class CreateRecurringDto {
   @IsString() @Length(1, 120) name!: string;
@@ -26,6 +27,8 @@ export class CreateRecurringDto {
   @IsCivilDate() startDate!: string;
   /** Last day a charge may fall on. Omitted = open-ended. */
   @IsOptional() @IsCivilDate() endDate?: string;
+  /** `NEXT_DUE` keeps the first charge due on or after `endDate` (a cancellation mid-cycle). Default `IMMEDIATE`. */
+  @IsOptional() @IsIn(END_MODES) endMode?: EndMode;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(60) toleranceDays?: number;
   @IsOptional() @Matches(/^\d{1,4}(\.\d{1,2})?$/) variancePercent?: string;
 }
@@ -43,6 +46,7 @@ export class UpdateRecurringDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(31) dayOfMonth?: number;
   /** `null` removes the end date. */
   @IsOptional() @ValidateIf(notNull) @IsCivilDate() endDate?: string | null;
+  @IsOptional() @IsIn(END_MODES) endMode?: EndMode;
   @IsOptionalNotNull() @Type(() => Number) @IsInt() @Min(0) @Max(60) toleranceDays?: number;
   @IsOptionalNotNull() @Matches(/^\d{1,4}(\.\d{1,2})?$/) variancePercent?: string;
   @IsOptionalNotNull() @IsBoolean() isActive?: boolean;
