@@ -34,13 +34,13 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^4.7.0",
-    "@vitest/coverage-v8": "4.1.12",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitest/coverage-v8": "5.1.2",
     "ast-v8-to-istanbul": "1.1.1",
     "jsdom": "^31.3.0",
     "storybook": "11.0.7",
     "typescript": "^5.9.3",
-    "vite": "^6.4.6",
-    "vitest": "^4.1.12"
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   }
 }
