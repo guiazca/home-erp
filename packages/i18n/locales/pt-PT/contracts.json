@@ -40,7 +40,24 @@
     "reactivate": "Reativar",
     "serviceType": "Tipo de serviço",
     "country": "País (2 letras)",
-    "countryHint": "Duas letras, por exemplo PT ou BR."
+    "countryHint": "Duas letras, por exemplo PT ou BR.",
+    "history": {
+      "open": "Histórico",
+      "empty": "Sem alterações registadas.",
+      "actions": {
+        "created": "Fornecedor criado",
+        "updated": "Dados alterados",
+        "archived": "Arquivado",
+        "reactivated": "Reativado"
+      },
+      "fields": {
+        "name": "nome",
+        "serviceType": "tipo de serviço",
+        "country": "país",
+        "notes": "notas",
+        "isActive": "estado"
+      }
+    }
   },
   "form": {
     "editTitle": "Editar contrato",
