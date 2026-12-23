@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { likeLiteral } from '../shared/like';
+import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 
 export interface ProviderInput {
   name?: string;
@@ -87,6 +88,32 @@ export class ProvidersService {
       });
     });
     return { id };
+  }
+
+  /**
+   * Audit trail of one supplier, newest first, one page at a time (DE-12). Only the
+   * names of the changed fields are returned, never their values (invariant I6).
+   */
+  async history(householdId: string, id: string, filters: { limit?: number; cursor?: string } = {}) {
+    const found = await this.prisma.provider.findFirst({ where: { id, householdId }, select: { id: true } });
+    if (!found) throw new NotFoundException({ messageCode: 'PROVIDER_NOT_FOUND' });
+    const limit = pageSize(filters.limit);
+    const where = { householdId, entityType: 'Provider', entityId: id };
+    // The cursor only marks a position: it must be an event of this supplier and household.
+    if (filters.cursor) {
+      const owned = await this.prisma.auditEvent.findFirst({ where: { ...where, id: filters.cursor }, select: { id: true } });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+    const events = await this.prisma.auditEvent.findMany({
+      where,
+      orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+      ...cursorTake(limit, filters.cursor),
+    });
+    const page = toCursorPage(events, limit);
+    return {
+      items: page.items.map((e) => ({ action: e.action, occurredAt: e.occurredAt.toISOString(), changedFields: e.changedFields })),
+      nextCursor: page.nextCursor,
+    };
   }
 
   /**
