@@ -22,4 +22,33 @@ describe('calendar dates', () => {
     expect(statusLabel({ status: 'PAID', direction: 'OUT', source: 'BILL' })).toBe('Pago');
     expect(statusLabel({ status: 'PAID', direction: 'OUT', source: 'MANUAL' })).toBe('Concluído');
   });
+
+  it.each([
+    ['PARTIALLY_PAID' as const, 'Recebido em parte'],
+    ['OVERDUE' as const, 'Em atraso'],
+  ])('words an incoming %s as «%s», not with the outgoing wording', (status, label) => {
+    expect(statusLabel({ status, direction: 'IN', source: 'BENEFIT_TOPUP' })).toBe(label);
+  });
+
+  it('keeps the outgoing wording for an incoming status that has no received form', () => {
+    expect(statusLabel({ status: 'CONFIRMED', direction: 'IN', source: 'BENEFIT_TOPUP' })).toBe('Confirmado');
+    expect(statusLabel({ status: 'FORECAST', direction: 'IN', source: 'MANUAL' })).toBe('Previsto');
+  });
+
+  it('calls only a manual PAID entry «Concluído»; a manual overdue one keeps the status words', () => {
+    expect(statusLabel({ status: 'OVERDUE', direction: 'OUT', source: 'MANUAL' })).toBe('Vencido');
+    expect(statusLabel({ status: 'PARTIALLY_PAID', direction: 'OUT', source: 'MANUAL' })).toBe('Pago em parte');
+  });
+});
+
+describe('monthRange and monthGrid boundaries', () => {
+  it('ends a 31-day month on the 31st and a 30-day month on the 30th', () => {
+    expect(monthRange('2026-01')).toEqual({ from: '2026-01-01', to: '2026-01-31' });
+    expect(monthRange('2026-04')).toEqual({ from: '2026-04-01', to: '2026-04-30' });
+  });
+
+  it('keeps the first day of a month on the right weekday in the grid', () => {
+    // 1 January 2027 is a Friday: four blanks before it in a Monday-first week.
+    expect(monthGrid('2027-01')[0]).toEqual([null, null, null, null, '2027-01-01', '2027-01-02', '2027-01-03']);
+  });
 });

@@ -25,6 +25,10 @@ proporcional ao risco → merge só com autorização vigente.**
 - **Ninguém faz commit direto na `main`**, incluindo documentação, reservas e registo
   diário. Branches: `feat/`, `fix/`, `docs/`, `chore/`, `refactor/`, `test/`, em
   kebab-case.
+- **Worktree obrigatória.** Nenhum agente troca de branch na árvore principal, nem
+  faz commit nela. Cada tarefa usa uma worktree própria, fora da árvore principal:
+  `git worktree add <pasta> -b <branch> origin/main`. A árvore principal fica no
+  branch em que estava, e outras sessões podem estar a trabalhar nela.
 - **Tarefa atribuída pelo proprietário** (regra de 16/12/2026): autoriza implementação, testes, commits, push da branch e abertura de PR, sem confirmação por passo.
 - **Nenhum agente integra um PR** sem ordem expressa do proprietário para esse PR.
   CI verde e revisão favorável não são aprovação.

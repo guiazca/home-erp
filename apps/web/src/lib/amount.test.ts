@@ -178,3 +178,40 @@ describe('compareDecimal', () => {
     expect(compareDecimal('12345678901234567.89', '12345678901234567.8')).toBe(1);
   });
 });
+
+describe('rule defaults: a minus is refused unless the field asks for it', () => {
+  it('amountRule and quantityRule default to unsigned, with the currency unit in upper case', () => {
+    expect(amountRule('EUR')).toEqual({ maxDecimals: 2, signed: false, unit: 'EUR' });
+    expect(amountRule('jpy')).toEqual({ maxDecimals: 0, signed: false, unit: 'JPY' });
+    expect(quantityRule()).toEqual({ maxDecimals: 6, signed: false });
+  });
+
+  it('refuses a minus through the default rule, even on the reading path', () => {
+    const r = readDecimal('-1,00', amountRule('EUR'));
+    expect(r.ok).toBe(false);
+    expect(readDecimal('-1,00', quantityRule()).ok).toBe(false);
+  });
+});
+
+describe('sameDecimal', () => {
+  it('treats trailing zeros and the comma as the same number', () => {
+    expect(sameDecimal('1,50', '1.5')).toBe(true);
+    expect(sameDecimal('12', '12.000')).toBe(true);
+  });
+
+  it('tells different numbers apart', () => {
+    expect(sameDecimal('1,51', '1.5')).toBe(false);
+    expect(sameDecimal('10', '1.0')).toBe(false);
+  });
+});
+
+describe('readField for a prefilled value', () => {
+  it('returns the untouched prefill as a plain dotted number, never grouped', () => {
+    const prefilled = '1,234';
+    expect(readField(prefilled, amountRule('LYD'), prefilled)).toEqual({ ok: true, value: '1.234', grouped: false });
+  });
+
+  it('reads a changed field with the normal rule, so grouping is reported', () => {
+    expect(readField('1.234,50', amountRule('EUR'), '1,00')).toEqual({ ok: true, value: '1234.50', grouped: true });
+  });
+});
