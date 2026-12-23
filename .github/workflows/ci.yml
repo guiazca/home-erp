@@ -194,12 +194,13 @@ jobs:
 
   # The backup agent's integration suite (issue #208): the real backup, restore and
   # cleanup mechanisms against Docker and a disposable PostgreSQL, on synthetic data.
-  # Always runs, on every pull request and push: the backup mechanisms are not gated by
-  # the scope, so a change anywhere that breaks them is caught before merge. The same
-  # script runs in the release verification (scripts/ci-backup.sh).
+  # Runs only when the scope says the change touches the backup mechanisms (or the scope
+  # is unknown, e.g. a manual run): a documentation-only change does not start Docker.
+  # The same script runs in the release verification (scripts/ci-backup.sh).
   backup:
     name: Integration tests — Backup-agent
     needs: scope
+    if: needs.scope.outputs.backup == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -244,7 +245,7 @@ jobs:
           INTEGRATION: ${{ needs.integration.result }}
           INTEGRATION_NEEDED: ${{ needs.scope.outputs.database }}
           BACKUP: ${{ needs.backup.result }}
-          BACKUP_NEEDED: 'true'
+          BACKUP_NEEDED: ${{ needs.scope.outputs.backup }}
         run: |
           status=0
           if [[ "$SCOPE" != success ]]; then

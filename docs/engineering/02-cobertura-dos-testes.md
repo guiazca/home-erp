@@ -15,9 +15,19 @@ está em [`ci-scope.sh`](../../scripts/ci-scope.sh).
 | *Secret scan*, coerência de release e testes de release | sempre |
 | Lint, *typecheck*, testes unitários e build | quando há código |
 | Integração em PostgreSQL, migrations e *drift* do *schema* | quando mudam a API, as dependências ou o próprio CI |
+| Integração do agente de backup (Docker e PostgreSQL descartáveis, dados sintéticos) | quando mudam o agente, os *scripts* de backup, restauro ou recuperação, a imagem ou as dependências partilhadas; nunca por alterações só de documentação |
 
 O passo de integração é o *script* [`ci-integration.sh`](../../scripts/ci-integration.sh),
 que o CI e a release partilham e que só corre no GitHub Actions.
+
+A integração do agente de backup é o *script* [`ci-backup.sh`](../../scripts/ci-backup.sh),
+também partilhado com a release. Cobre: consistência de um backup que diz ter
+corrido (BKP-001, BKP-002), restauro que falha ou é interrompido (BKP-007, BKP-010),
+limpeza do ensaio de restauro, manifesto do conjunto (RV-04) e exclusão mútua entre
+operações (BKP-015, bloqueio). Não repete a suite inteira. Corre com um
+`flock` presente: sem ele, o *script* para, em vez de passar sem testar o bloqueio.
+Limitações: não mede minutos de CI (ainda não foi medido); não cobre restauro em
+produção nem dados reais, que estão fora do âmbito por decisão.
 
 A [release](../../.github/workflows/release.yml) verifica, no *commit* que vai
 publicar: *secret scan*, lint, *typecheck*, testes unitários e de release e,
@@ -25,8 +35,8 @@ publicar: *secret scan*, lint, *typecheck*, testes unitários e de release e,
 Nada se publica se falhar. Esta versão da verificação **ainda não foi exercitada
 numa release**.
 
-Restauro, imagens Docker, *smokes*, varrimento de isolamento e *browser* são
-**manuais**: não correm no CI nem na release.
+Os ensaios de backup (acima) correm no CI e na release. Os *smokes*, o varrimento de
+isolamento e o *browser* continuam **manuais**: não correm no CI nem na release.
 
 ## Isolamento por household (invariante I1)
 
