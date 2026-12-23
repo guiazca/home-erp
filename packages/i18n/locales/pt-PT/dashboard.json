@@ -44,5 +44,14 @@
     "totalDebt": "Dívida total: {{amount}}",
     "overdue_one": "Vencido: {{amount}} ({{count}} fatura)",
     "overdue_other": "Vencido: {{amount}} ({{count}} faturas)"
+  },
+  "trend": {
+    "title": "Evolução dos últimos 6 meses",
+    "income": "Receitas",
+    "expense": "Despesas",
+    "month": "Mês",
+    "empty": "Ainda não há movimentos nos últimos 6 meses.",
+    "summary": "Receitas e despesas de {{currency}}, de {{from}} a {{to}}, por mês.",
+    "showValues": "Ver valores em tabela"
   }
 }

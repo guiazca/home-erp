@@ -12,7 +12,7 @@ import { Auth } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
-import { addDays, endOfMonth, formatIso, startOfMonth } from '../shared/dates';
+import { addDays, addMonths, endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 import { refundsByCategory, totalPerCurrency } from '../refunds/refund-reads';
 import { IsCivilMonthOrDate } from '../shared/validation';
 import { activeLocale } from '../http/error-catalog';
@@ -43,12 +43,13 @@ export class DashboardService {
       select: { baseCurrency: true },
     });
 
-    const [balances, monthFlows, upcoming, cards, topCategories] = await Promise.all([
+    const [balances, monthFlows, upcoming, cards, topCategories, monthlyTrend] = await Promise.all([
       this.accounts.listWithBalances(householdId, viewer),
       this.monthFlows(householdId, household.baseCurrency, monthStart, monthEnd, viewer),
       this.upcomingCommitments(householdId, now, viewer),
       this.cardSummary(householdId, viewer),
       this.topCategories(householdId, monthStart, monthEnd, viewer),
+      this.monthlyTrend(householdId, household.baseCurrency, monthStart, viewer),
     ]);
 
     // Saldos agregados por moeda. NUNCA somados entre moedas sem conversão.
@@ -69,10 +70,29 @@ export class DashboardService {
       benefitsByCurrency,
       accounts: balances,
       month: monthFlows,
+      monthlyTrend,
       upcoming,
       cards,
       topCategories,
     };
+  }
+
+  /**
+   * Receitas e despesas dos últimos seis meses, até ao mês em curso (ordem cronológica).
+   * Usa as mesmas regras de `monthFlows`: visibilidade, reembolsos e transferências.
+   * Cada moeda fica separada; nada é somado entre moedas.
+   */
+  private async monthlyTrend(householdId: string, baseCurrency: string, monthStart: Date, viewer: Viewer) {
+    const months = [5, 4, 3, 2, 1, 0].map((back) => startOfMonth(addMonths(monthStart, -back)));
+    return Promise.all(
+      months.map(async (from) => {
+        const flows = await this.monthFlows(householdId, baseCurrency, from, endOfMonth(from), viewer);
+        return {
+          month: formatIso(from).slice(0, 7),
+          byCurrency: flows.byCurrency.map(({ currency, income, expense }) => ({ currency, income, expense })),
+        };
+      }),
+    );
   }
 
   /**
