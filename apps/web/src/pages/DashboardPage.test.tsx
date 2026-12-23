@@ -206,4 +206,25 @@ describe('DashboardPage filters', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Mês em curso' }));
     expect(screen.queryByRole('button', { name: 'Mês em curso' })).toBeNull();
   });
+
+  it('asks the server for the chosen account and category, and clears them together', async () => {
+    const calls = mockApi({
+      'GET /dashboard/summary': { body: summary },
+      'GET /dashboard/summary?accountId=a': { body: summary },
+      'GET /dashboard/summary?accountId=a&categoryId=c1': { body: summary },
+      'GET /categories/flat': { body: [{ id: 'c1', name: 'Luz', type: 'EXPENSE', parentId: null, path: 'Casa / Luz' }] },
+    });
+    renderWithClient(<DashboardPage me={ME} />);
+
+    await screen.findByText('Despesas do mês BRL');
+    fireEvent.change(screen.getByLabelText('Conta'), { target: { value: 'a' } });
+    await waitFor(() => expect(calls.some((c) => c.path === '/dashboard/summary?accountId=a')).toBe(true));
+    await screen.findByRole('option', { name: 'Casa / Luz' });
+    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'c1' } });
+    await waitFor(() => expect(calls.some((c) => c.path === '/dashboard/summary?accountId=a&categoryId=c1')).toBe(true));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Limpar conta e categoria' }));
+    expect(screen.getByLabelText('Conta')).toHaveProperty('value', '');
+    expect(screen.getByLabelText('Categoria')).toHaveProperty('value', '');
+  });
 });

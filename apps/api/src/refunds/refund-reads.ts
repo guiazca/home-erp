@@ -3,12 +3,31 @@ import { add, toDecimal, toMoneyString } from '../shared/money';
 import { noHiddenPostings } from '../visibility/holder-visibility';
 import type { RefundEffect } from './refund-effects';
 
+/**
+ * Optional narrowing of a dashboard read. Only the expense side of a link is narrowed:
+ * the account and category of a refund are those of the expense it reduces.
+ */
+export interface RefundScope {
+  accountId?: string;
+  categoryId?: string;
+}
+
 /** Links that count in a period: active, with the credit active and dated in it. */
-const countedIn = (householdId: string, from: Date, to: Date, hidden: readonly string[]): Prisma.RefundLinkWhereInput => ({
+const countedIn = (
+  householdId: string,
+  from: Date,
+  to: Date,
+  hidden: readonly string[],
+  scope: RefundScope = {},
+): Prisma.RefundLinkWhereInput => ({
   householdId,
   unlinkedAt: null,
   credit: { householdId, kind: 'INCOME', status: { not: 'CANCELLED' }, date: { gte: from, lte: to } },
-  expense: { householdId, status: { not: 'CANCELLED' } },
+  expense: {
+    householdId,
+    status: { not: 'CANCELLED' },
+    ...(scope.accountId ? { postings: { some: { accountId: scope.accountId } } } : {}),
+  },
   // A link with either side on a hidden account is left out for this viewer (ADR-0046).
   AND: hidden.length === 0 ? [] : [{ credit: noHiddenPostings(hidden) }, { expense: noHiddenPostings(hidden) }],
 });
@@ -66,6 +85,8 @@ export interface CategoryRefund {
   categoryId: string;
   currency: string;
   amount: string;
+  /** False when an account scope leaves the credit outside the scope: it is not in the income rows. */
+  creditCounted: boolean;
 }
 
 /** Linked refunds of a period, per expense category (current one) and currency. */
@@ -75,22 +96,27 @@ export async function refundsByCategory(
   from: Date,
   to: Date,
   hidden: readonly string[],
+  scope: RefundScope = {},
 ): Promise<CategoryRefund[]> {
   const rows = await db.refundLink.findMany({
-    where: countedIn(householdId, from, to, hidden),
+    where: countedIn(householdId, from, to, hidden, scope),
     select: {
       amount: true,
       currency: true,
-      expense: { select: { postings: { where: { categoryId: { not: null } }, select: { categoryId: true } } } },
+      credit: { select: { postings: { select: { accountId: true } } } },
+      expense: {
+        select: { postings: { where: { categoryId: scope.categoryId ?? { not: null } }, select: { categoryId: true } } },
+      },
     },
   });
   const totals = new Map<string, CategoryRefund>();
   for (const row of rows) {
     const categoryId = row.expense.postings[0]?.categoryId;
     if (!categoryId) continue;
-    const key = `${row.currency}|${categoryId}`;
+    const creditCounted = !scope.accountId || row.credit.postings.some((p) => p.accountId === scope.accountId);
+    const key = `${row.currency}|${categoryId}|${creditCounted}`;
     const current = totals.get(key)?.amount ?? '0';
-    totals.set(key, { categoryId, currency: row.currency, amount: toMoneyString(add(current, row.amount.toString())) });
+    totals.set(key, { categoryId, currency: row.currency, amount: toMoneyString(add(current, row.amount.toString())), creditCounted });
   }
   return [...totals.values()];
 }

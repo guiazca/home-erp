@@ -58,6 +58,11 @@
     "month": "Mês",
     "currency": "Moeda",
     "allCurrencies": "Todas",
-    "currentMonth": "Mês em curso"
+    "currentMonth": "Mês em curso",
+    "account": "Conta",
+    "allAccounts": "Todas as contas",
+    "category": "Categoria",
+    "allCategories": "Todas as categorias",
+    "clearScope": "Limpar conta e categoria"
   }
 }
