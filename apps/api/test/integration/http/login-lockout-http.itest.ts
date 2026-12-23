@@ -40,6 +40,9 @@ async function failWith(email: string, times: number) {
 
 describe('limite de tentativas no login', () => {
   it('após 8 falhas, a palavra-passe certa é recusada com 429 e sem criar sessão', async () => {
+    // O registo faz login automático, e esse login já conta uma tentativa para a vítima.
+    // O login bem-sucedido do registo limpa essa contagem; sem isso, este teste bloqueia
+    // uma tentativa mais cedo (é também o que a reposição de contagem garante).
     victim = await signUp(t, 'Lockout Alvo');
     await failWith(victim.email, 8);
 
