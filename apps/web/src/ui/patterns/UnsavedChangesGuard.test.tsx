@@ -25,6 +25,9 @@ function FormPage() {
       <button type="button" onClick={() => void navigate('/outra?aba=2')}>
         Ir com query
       </button>
+      <button type="button" onClick={() => void navigate('/?aba=2')}>
+        Mudar só a query
+      </button>
     </>
   );
 }
@@ -68,10 +71,18 @@ describe('UnsavedChangesGuard (UI-022)', () => {
   it('also protects navigation that only changes the query string', () => {
     const router = renderAt();
     fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'x' } });
-    fireEvent.click(screen.getByText('Ir com query'));
+    fireEvent.click(screen.getByText('Mudar só a query'));
 
     expect(screen.getByText('Sair sem guardar?')).toBeTruthy();
-    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('lets a query-only change through when there are no unsaved edits', () => {
+    const router = renderAt();
+    fireEvent.click(screen.getByText('Mudar só a query'));
+
+    expect(screen.queryByText('Sair sem guardar?')).toBeNull();
+    expect(router.state.location.search).toBe('?aba=2');
   });
 
   it('navigates without asking when there are no unsaved edits', () => {
