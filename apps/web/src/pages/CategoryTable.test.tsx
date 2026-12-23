@@ -19,9 +19,7 @@ describe('CategoryTable: no categories means no table at all', () => {
 
 describe('CategoryTable: each category shows gross, refunds and net as money', () => {
   it('shows the amounts of each category with the money formatter', () => {
-    const rows: CategoryTotal[] = [
-      { categoryId: 'c1', name: 'Alimentação Fictícia', total: '80.00', gross: '100.00', refunds: '20.00' },
-    ];
+    const rows: CategoryTotal[] = [{ categoryId: 'c1', name: 'Alimentação Fictícia', total: '80.00', gross: '100.00', refunds: '20.00' }];
     render(<CategoryTable caption="Despesas por categoria" rows={rows} money={money} />);
 
     const table = screen.getByRole('table', { name: 'Despesas por categoria' });

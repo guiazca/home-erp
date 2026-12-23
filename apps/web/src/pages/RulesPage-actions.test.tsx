@@ -21,8 +21,7 @@ const rule = (overrides: Partial<{ id: string; pattern: string; isActive: boolea
 
 const categories = { body: [{ id: 'k1', name: 'Compras', type: 'EXPENSE', parentId: 'p', path: 'Casa / Compras' }] };
 
-const sent = (calls: FetchCall[], method: string, path: string) =>
-  calls.filter((c) => c.method === method && c.path === path);
+const sent = (calls: FetchCall[], method: string, path: string) => calls.filter((c) => c.method === method && c.path === path);
 
 describe('creating a categorization rule', () => {
   it('posts the pattern, match type and category, then clears the text field', async () => {
@@ -44,7 +43,7 @@ describe('creating a categorization rule', () => {
       matchType: 'CONTAINS',
       categoryId: 'k1',
     });
-    await waitFor(() => expect((screen.getByLabelText<HTMLInputElement>('Texto')).value).toBe(''));
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Texto').value).toBe(''));
   });
 
   it('shows the server refusal with its detail', async () => {

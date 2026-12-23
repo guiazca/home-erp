@@ -47,7 +47,7 @@ describe('ImportDetectedStep: the destination account and its warnings', () => {
     render(<ImportDetectedStep {...baseProps} accounts={undefined} accountId="" />);
 
     expect(screen.queryAllByRole('option')).toHaveLength(0);
-    expect((screen.getByRole<HTMLButtonElement>('button', { name: 'Analisar ficheiro' })).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Analisar ficheiro' }).disabled).toBe(true);
   });
 
   it('shows no encoding warning for a file that is not Windows-1252', () => {
@@ -93,10 +93,10 @@ describe('ImportUploadStep: the file is only offered once an account is chosen',
 
   it('keeps the file input disabled until an account is chosen', () => {
     const { rerender } = render(<ImportUploadStep {...uploadProps('')} />);
-    expect((screen.getByLabelText<HTMLInputElement>(/ficheiro/i)).disabled).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>(/ficheiro/i).disabled).toBe(true);
 
     rerender(<ImportUploadStep {...uploadProps('a1')} />);
-    expect((screen.getByLabelText<HTMLInputElement>(/ficheiro/i)).disabled).toBe(false);
+    expect(screen.getByLabelText<HTMLInputElement>(/ficheiro/i).disabled).toBe(false);
   });
 
   it('passes on the chosen file, and ignores a change that carries no file', () => {

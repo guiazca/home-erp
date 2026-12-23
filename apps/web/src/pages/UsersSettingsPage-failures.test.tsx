@@ -72,7 +72,10 @@ describe('UsersSettingsPage: saving the installation language', () => {
   it('shows the refusal and does not claim the language was saved', async () => {
     mockApi({
       'GET /instance': { body: instance() },
-      'PATCH /instance/language': { status: 422, body: { title: 'Idioma inválido', status: 422, detail: 'Idioma não suportado fictício.' } },
+      'PATCH /instance/language': {
+        status: 422,
+        body: { title: 'Idioma inválido', status: 422, detail: 'Idioma não suportado fictício.' },
+      },
     });
     renderWithClient(<UsersSettingsPage me={ME} />);
 

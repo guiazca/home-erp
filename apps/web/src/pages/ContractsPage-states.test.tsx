@@ -13,7 +13,16 @@ afterEach(() => {
 
 const FAILED = { status: 500, body: { title: 'Erro', status: 500, detail: 'Falha fictícia do servidor.' } };
 
-const provider = { id: 'p1', name: 'Telecom Ficticia', serviceType: null, country: null, notes: null, isActive: true, contractCount: 1, billCount: 0 };
+const provider = {
+  id: 'p1',
+  name: 'Telecom Ficticia',
+  serviceType: null,
+  country: null,
+  notes: null,
+  isActive: true,
+  contractCount: 1,
+  billCount: 0,
+};
 const archivedProvider = { ...provider, id: 'p2', name: 'Banco Antigo', isActive: false, contractCount: 0, billCount: 0 };
 
 const contract = {
@@ -240,8 +249,24 @@ describe('ContractsPage: the price history of a contract', () => {
                   toleranceAmount: '0.500000',
                   superseded: true,
                 },
-                { effectiveFrom: '2026-07-01', priceType: 'VARIABLE', contractedAmount: null, discountAmount: null, discountEndsOn: null, toleranceAmount: '0.000000', superseded: false },
-                { effectiveFrom: '2026-08-01', priceType: 'FIXED', contractedAmount: null, discountAmount: null, discountEndsOn: null, toleranceAmount: '0.000000', superseded: false },
+                {
+                  effectiveFrom: '2026-07-01',
+                  priceType: 'VARIABLE',
+                  contractedAmount: null,
+                  discountAmount: null,
+                  discountEndsOn: null,
+                  toleranceAmount: '0.000000',
+                  superseded: false,
+                },
+                {
+                  effectiveFrom: '2026-08-01',
+                  priceType: 'FIXED',
+                  contractedAmount: null,
+                  discountAmount: null,
+                  discountEndsOn: null,
+                  toleranceAmount: '0.000000',
+                  superseded: false,
+                },
               ],
             },
           ],
@@ -252,7 +277,9 @@ describe('ContractsPage: the price history of a contract', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     const summary = await screen.findByText('Preços por data de início (3)');
-    const items = within(summary.closest('details')!).getAllByRole('listitem').map((li) => li.textContent);
+    const items = within(summary.closest('details')!)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
     expect(items).toEqual([
       'Desde 2026-01-01: 39.90 EUR, desconto 5.00 até 2026-06-30, tolerância 0.50 · substituído por uma correção',
       'Desde 2026-07-01: valor variável, tolerância 0.00',

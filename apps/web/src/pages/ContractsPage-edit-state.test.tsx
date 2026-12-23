@@ -9,7 +9,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const provider = { id: 'p1', name: 'Telecom Ficticia', serviceType: null, country: null, notes: null, isActive: true, contractCount: 1, billCount: 1 };
+const provider = {
+  id: 'p1',
+  name: 'Telecom Ficticia',
+  serviceType: null,
+  country: null,
+  notes: null,
+  isActive: true,
+  contractCount: 1,
+  billCount: 1,
+};
 
 const contract = {
   id: 'c1',
@@ -112,8 +121,8 @@ describe('ContractsPage: an edit keeps the active state and the lock-in preset o
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
-    expect((screen.getByLabelText<HTMLSelectElement>('Fidelização')).value).toBe('12');
-    expect((screen.getByLabelText<HTMLInputElement>('Fim da fidelização')).value).toBe('2027-01-01');
+    expect(screen.getByLabelText<HTMLSelectElement>('Fidelização').value).toBe('12');
+    expect(screen.getByLabelText<HTMLInputElement>('Fim da fidelização').value).toBe('2027-01-01');
   });
 });
 
@@ -122,7 +131,10 @@ describe('ContractsPage: a debit audit shows a dash when nothing was billed', ()
     mockApi(
       routes({
         'GET /transactions?kind=EXPENSE&limit=200': {
-          body: { items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '39.900000', currency: 'EUR' }], nextCursor: null },
+          body: {
+            items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '39.900000', currency: 'EUR' }],
+            nextCursor: null,
+          },
         },
         'GET /contracts/c1/debits/t1/audit': {
           body: { ...billAudit({ billed: null, debited: '39.900000' }) },
@@ -192,7 +204,10 @@ describe('ContractsPage: linking a debit needs a readable share as well as a deb
           },
         },
         'GET /transactions?kind=EXPENSE&limit=200': {
-          body: { items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '39.900000', currency: 'EUR' }], nextCursor: null },
+          body: {
+            items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '39.900000', currency: 'EUR' }],
+            nextCursor: null,
+          },
         },
         'GET /bills/b1/audit': { body: billAudit() },
       }),

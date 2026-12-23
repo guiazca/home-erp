@@ -9,9 +9,28 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const provider = { id: 'p1', name: 'Telecom Ficticia', serviceType: null, country: null, notes: null, isActive: true, contractCount: 1, billCount: 0 };
+const provider = {
+  id: 'p1',
+  name: 'Telecom Ficticia',
+  serviceType: null,
+  country: null,
+  notes: null,
+  isActive: true,
+  contractCount: 1,
+  billCount: 0,
+};
 const archivedProvider = { ...provider, id: 'p2', name: 'Banco Antigo', isActive: false, contractCount: 1, billCount: 0 };
-const ana = { id: 'pe1', displayName: 'Ana Sintética', relationship: null, isActive: true, hasLogin: false, isMe: false, role: null, heldAccounts: 0, contracts: 0 };
+const ana = {
+  id: 'pe1',
+  displayName: 'Ana Sintética',
+  relationship: null,
+  isActive: true,
+  hasLogin: false,
+  isMe: false,
+  role: null,
+  heldAccounts: 0,
+  contracts: 0,
+};
 
 const contract = {
   id: 'c1',
@@ -63,7 +82,9 @@ describe('contract form: the supplier list keeps the supplier a contract already
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
-    const options = within(screen.getByLabelText('Fornecedor')).getAllByRole('option').map((o) => o.textContent);
+    const options = within(screen.getByLabelText('Fornecedor'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
     expect(options).toEqual(['Telecom Ficticia', 'Banco Antigo']);
   });
 
@@ -72,7 +93,9 @@ describe('contract form: the supplier list keeps the supplier a contract already
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
-    const options = within(screen.getByLabelText('Fornecedor')).getAllByRole('option').map((o) => o.textContent);
+    const options = within(screen.getByLabelText('Fornecedor'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
     expect(options).toEqual(['Telecom Ficticia']);
   });
 });
@@ -94,7 +117,9 @@ describe('contract form: a category is an expense sub-category, nothing else', (
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     await screen.findByRole('option', { name: 'Grupo Fictício › Sub Fictícia' });
-    const options = within(screen.getByLabelText('Categoria')).getAllByRole('option').map((o) => o.textContent);
+    const options = within(screen.getByLabelText('Categoria'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
     expect(options).toEqual(['Sem categoria', 'Grupo Fictício › Sub Fictícia']);
   });
 });

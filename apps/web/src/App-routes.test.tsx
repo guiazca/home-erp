@@ -60,7 +60,10 @@ const openApp = (path = '/contas') => {
 
 describe('start page: a signed-in user lands on the page they chose', () => {
   it('moves from the root to the chosen start page', async () => {
-    signedIn({ 'GET /auth/me': { body: { ...ME, preferences: { startPage: '/atencao', language: null } } }, 'GET /inbox/counts': { body: { open: 0, high: 0 } } });
+    signedIn({
+      'GET /auth/me': { body: { ...ME, preferences: { startPage: '/atencao', language: null } } },
+      'GET /inbox/counts': { body: { open: 0, high: 0 } },
+    });
     openApp('/');
 
     await waitFor(() => expect(document.title).toBe('Precisa de atenção · Home ERP'));
@@ -87,7 +90,14 @@ describe('maintenance: a restore in progress replaces the application', () => {
 describe('reset link: a password reset address opens the reset form', () => {
   it('shows the new-password form for a well-formed token in the address', async () => {
     signedIn();
-    vi.stubGlobal('location', { ...window.location, pathname: '/', search: '', hash: '#recuperar=token-sintetico-com-vinte-chars', replace: vi.fn(), reload: vi.fn() });
+    vi.stubGlobal('location', {
+      ...window.location,
+      pathname: '/',
+      search: '',
+      hash: '#recuperar=token-sintetico-com-vinte-chars',
+      replace: vi.fn(),
+      reload: vi.fn(),
+    });
     openApp('/');
 
     expect(await screen.findByLabelText('Nova palavra-passe')).toBeTruthy();

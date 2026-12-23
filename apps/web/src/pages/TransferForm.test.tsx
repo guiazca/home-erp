@@ -10,16 +10,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const account = (over: Partial<Account> & Pick<Account, 'id' | 'name' | 'currency'>): Account =>
-  ({
-    kind: 'ASSET',
-    type: 'CHECKING',
-    country: 'PT',
-    institutionName: null,
-    balance: '0.000000',
-    status: 'ACTIVE',
-    ...over,
-  });
+const account = (over: Partial<Account> & Pick<Account, 'id' | 'name' | 'currency'>): Account => ({
+  kind: 'ASSET',
+  type: 'CHECKING',
+  country: 'PT',
+  institutionName: null,
+  balance: '0.000000',
+  status: 'ACTIVE',
+  ...over,
+});
 
 const EUR_FROM = account({ id: 'a-eur', name: 'Conta Euro Fictícia', currency: 'EUR' });
 const EUR_TO = account({ id: 'a-eur-2', name: 'Poupança Euro Fictícia', currency: 'EUR' });
@@ -75,7 +74,10 @@ describe('transfer: a failed save says what it knows about the result', () => {
 
   it('shows the server reason for another failure', async () => {
     mockApi({
-      'POST /transactions/transfer': { status: 422, body: { type: 'x', title: 'Dados inválidos', status: 422, detail: 'Saldo insuficiente fictício.' } },
+      'POST /transactions/transfer': {
+        status: 422,
+        body: { type: 'x', title: 'Dados inválidos', status: 422, detail: 'Saldo insuficiente fictício.' },
+      },
     });
     render([EUR_FROM, EUR_TO]);
     fillAndSubmit('a-eur-2', '25');
@@ -85,7 +87,10 @@ describe('transfer: a failed save says what it knows about the result', () => {
   });
 
   it('shows a lost connection as a network error', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    );
     render([EUR_FROM, EUR_TO]);
     fillAndSubmit('a-eur-2', '25');
 

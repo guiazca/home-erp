@@ -23,7 +23,17 @@ const account = (over: Partial<Account>): Account => ({
   ...over,
 });
 
-const ana = { id: 'pe1', displayName: 'Ana Sintética', relationship: null, isActive: true, hasLogin: false, isMe: false, role: null, heldAccounts: 0, contracts: 0 };
+const ana = {
+  id: 'pe1',
+  displayName: 'Ana Sintética',
+  relationship: null,
+  isActive: true,
+  hasLogin: false,
+  isMe: false,
+  role: null,
+  heldAccounts: 0,
+  contracts: 0,
+};
 
 describe('accounts: creating one', () => {
   it('leaves the country out when it is cleared', async () => {

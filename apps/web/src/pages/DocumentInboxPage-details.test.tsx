@@ -107,10 +107,7 @@ describe('DocumentInboxPage: what a document carries and what is sent', () => {
 
   it('keeps the currency in upper case', async () => {
     const calls = mockApi(
-      base(
-        { items: [doc(1)], nextCursor: null },
-        { [`POST /documents/inbox/${ID(1)}/approve`]: { body: { transactionId: 't1' } } },
-      ),
+      base({ items: [doc(1)], nextCursor: null }, { [`POST /documents/inbox/${ID(1)}/approve`]: { body: { transactionId: 't1' } } }),
     );
     renderWithClient(<DocumentInboxPage me={ME} />);
     await screen.findByText(/FT SINT\/1/);
@@ -153,7 +150,10 @@ describe('DocumentInboxPage: what a document carries and what is sent', () => {
       base(
         { items: [doc(1)], nextCursor: null },
         {
-          [`POST /documents/inbox/${ID(1)}/reject`]: { status: 409, body: { title: 'Conflito', status: 409, detail: 'Documento já tratado fictício.' } },
+          [`POST /documents/inbox/${ID(1)}/reject`]: {
+            status: 409,
+            body: { title: 'Conflito', status: 409, detail: 'Documento já tratado fictício.' },
+          },
         },
       ),
     );

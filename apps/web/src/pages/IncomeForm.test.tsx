@@ -11,8 +11,28 @@ afterEach(() => {
 });
 
 const accounts = [
-  { id: 'a-bank', name: 'Conta Fictícia', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', country: 'PT', institutionName: null, balance: '0.000000', status: 'ACTIVE' },
-  { id: 'a-brl', name: 'Conta Brasil Fictícia', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', country: 'BR', institutionName: null, balance: '0.000000', status: 'ACTIVE' },
+  {
+    id: 'a-bank',
+    name: 'Conta Fictícia',
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency: 'EUR',
+    country: 'PT',
+    institutionName: null,
+    balance: '0.000000',
+    status: 'ACTIVE',
+  },
+  {
+    id: 'a-brl',
+    name: 'Conta Brasil Fictícia',
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency: 'BRL',
+    country: 'BR',
+    institutionName: null,
+    balance: '0.000000',
+    status: 'ACTIVE',
+  },
 ] as unknown as Account[];
 
 const render = (onDone = vi.fn()) => {
@@ -62,11 +82,13 @@ describe('IncomeForm: a failed save says what it knows about the result', () => 
     fill('a-bank');
 
     expect(await screen.findByText(/O resultado é incerto/)).toBeTruthy();
-    expect((screen.getByRole<HTMLButtonElement>('button', { name: 'Resultado incerto' })).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Resultado incerto' }).disabled).toBe(true);
   });
 
   it('shows another server failure as an error, not as an uncertain result', async () => {
-    mockApi({ 'POST /transactions/income': { status: 500, body: { type: 'x', title: 'Falha interna', status: 500, detail: 'Falha fictícia.' } } });
+    mockApi({
+      'POST /transactions/income': { status: 500, body: { type: 'x', title: 'Falha interna', status: 500, detail: 'Falha fictícia.' } },
+    });
     render();
     fill('a-bank');
 
@@ -75,7 +97,10 @@ describe('IncomeForm: a failed save says what it knows about the result', () => 
   });
 
   it('shows a network failure as a network error', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    );
     render();
     fill('a-bank');
 

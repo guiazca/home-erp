@@ -111,7 +111,17 @@ describe('consumption panel: the yearly view says when a year is partial', () =>
       series({
         bills: [bill({ id: 'b1' })],
         years: [
-          { year: 2026, unit: null, bills: 2, coveredDays: 59, consumption: '200.00', amount: '40.00', actualBills: 1, estimatedBills: 1, unknownBills: 0 },
+          {
+            year: 2026,
+            unit: null,
+            bills: 2,
+            coveredDays: 59,
+            consumption: '200.00',
+            amount: '40.00',
+            actualBills: 1,
+            estimatedBills: 1,
+            unknownBills: 0,
+          },
         ],
       }),
     );

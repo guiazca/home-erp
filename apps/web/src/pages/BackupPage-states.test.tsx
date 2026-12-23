@@ -27,7 +27,12 @@ const set = (name: string) => ({
 });
 
 const idle = {
-  config: { destinationId: 'default', schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 }, retention: { keepLast: 14 }, nextRun: null },
+  config: {
+    destinationId: 'default',
+    schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 },
+    retention: { keepLast: 14 },
+    nextRun: null,
+  },
   destinations: [{ id: 'default', ok: true }],
   running: null,
   maintenance: null,
@@ -47,7 +52,9 @@ describe('backup screen: a status that cannot be read says why', () => {
     mockApi(routes({ 'GET /backup/status': FAILED(403, 'Sem permissão.') }));
     renderWithClient(<BackupPage me={ME} />);
 
-    expect(await screen.findByText('Apenas o administrador da instância (o primeiro utilizador registado) pode gerir os backups.')).toBeTruthy();
+    expect(
+      await screen.findByText('Apenas o administrador da instância (o primeiro utilizador registado) pode gerir os backups.'),
+    ).toBeTruthy();
     expect(screen.queryByText(/contentor/)).toBeNull();
   });
 
@@ -103,7 +110,9 @@ describe('backup screen: an action that fails says why, next to the action', () 
   });
 
   it('shows the server reason when verifying a set fails', async () => {
-    mockApi(routes({ 'POST /backup/backups/home-erp-scheduled-or-manual-20261127T030000Z/verify': FAILED(500, 'Ficheiro ilegível fictício.') }));
+    mockApi(
+      routes({ 'POST /backup/backups/home-erp-scheduled-or-manual-20261127T030000Z/verify': FAILED(500, 'Ficheiro ilegível fictício.') }),
+    );
     renderWithClient(<BackupPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Verificar' }));

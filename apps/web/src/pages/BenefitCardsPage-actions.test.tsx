@@ -75,7 +75,21 @@ describe('benefit cards list: what the screen says when there is nothing or the 
   it('says a chosen person has no cards, and asks the server only for that person', async () => {
     const calls = mockApi({
       ...baseRoutes([card()]),
-      'GET /people': { body: [{ id: 'p1', displayName: 'Ana Sintética', isActive: true, hasLogin: false, isMe: false, role: null, heldAccounts: 0, contracts: 0, relationship: null }] },
+      'GET /people': {
+        body: [
+          {
+            id: 'p1',
+            displayName: 'Ana Sintética',
+            isActive: true,
+            hasLogin: false,
+            isMe: false,
+            role: null,
+            heldAccounts: 0,
+            contracts: 0,
+            relationship: null,
+          },
+        ],
+      },
       'GET /benefit-cards?holderPersonId=p1': { body: overviewWith([]) },
     });
     renderWithClient(<BenefitCardsPage me={ME} />);
@@ -136,7 +150,10 @@ describe('archive and reactivate a card, with a confirmation first', () => {
   });
 
   it('reactivates an archived card, after confirming', async () => {
-    const calls = mockApi({ ...baseRoutes([card({ status: 'ARCHIVED' })]), 'POST /benefit-cards/c1/reactivate': { status: 200, body: {} } });
+    const calls = mockApi({
+      ...baseRoutes([card({ status: 'ARCHIVED' })]),
+      'POST /benefit-cards/c1/reactivate': { status: 200, body: {} },
+    });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: /Refeição A/ }));
@@ -231,7 +248,14 @@ describe('rejecting a bank transfer as the source of a top-up', () => {
             {
               topUpId: 't1',
               suggestions: [
-                { transactionId: 'b1', kind: 'SAME_LOAD_AS_TRANSFER', daysApart: 1, date: '2026-12-10', description: 'Transferência Fictícia', decision: null },
+                {
+                  transactionId: 'b1',
+                  kind: 'SAME_LOAD_AS_TRANSFER',
+                  daysApart: 1,
+                  date: '2026-12-10',
+                  description: 'Transferência Fictícia',
+                  decision: null,
+                },
               ],
             },
           ],
@@ -263,7 +287,14 @@ describe('rejecting a bank transfer as the source of a top-up', () => {
             {
               topUpId: 't1',
               suggestions: [
-                { transactionId: 'b1', kind: 'SAME_LOAD_AS_TRANSFER', daysApart: 1, date: '2026-12-10', description: 'Transferência Fictícia', decision: 'REJECTED' },
+                {
+                  transactionId: 'b1',
+                  kind: 'SAME_LOAD_AS_TRANSFER',
+                  daysApart: 1,
+                  date: '2026-12-10',
+                  description: 'Transferência Fictícia',
+                  decision: 'REJECTED',
+                },
               ],
             },
           ],

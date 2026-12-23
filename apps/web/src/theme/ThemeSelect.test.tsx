@@ -30,7 +30,9 @@ describe('ThemeSelect: the options are the system modes plus the installed theme
   it('lists the three modes and only the installed theme ids that are safe and not reserved', () => {
     renderWithClient(<ThemeSelect />);
 
-    const options = within(screen.getByRole('combobox')).getAllByRole('option').map((o) => o.textContent);
+    const options = within(screen.getByRole('combobox'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
     expect(options).toEqual(['Automático', 'Claro', 'Escuro', 'alto']);
   });
 });

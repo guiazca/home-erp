@@ -11,9 +11,41 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const ana = { id: 'p1', displayName: 'Ana Sintética', relationship: 'Cônjuge', isActive: true, hasLogin: false, isMe: false, role: null, heldAccounts: 2, contracts: 1 };
-const bruno = { id: 'p2', displayName: 'Bruno Fictício', relationship: null, isActive: false, hasLogin: true, isMe: false, role: 'MEMBER', heldAccounts: 0, contracts: 0, accessRevoked: false };
-const carla = { id: 'p3', displayName: 'Carla Exemplo', relationship: null, isActive: true, hasLogin: false, isMe: true, role: null, heldAccounts: 0, contracts: 0, accessRevoked: true };
+const ana = {
+  id: 'p1',
+  displayName: 'Ana Sintética',
+  relationship: 'Cônjuge',
+  isActive: true,
+  hasLogin: false,
+  isMe: false,
+  role: null,
+  heldAccounts: 2,
+  contracts: 1,
+};
+const bruno = {
+  id: 'p2',
+  displayName: 'Bruno Fictício',
+  relationship: null,
+  isActive: false,
+  hasLogin: true,
+  isMe: false,
+  role: 'MEMBER',
+  heldAccounts: 0,
+  contracts: 0,
+  accessRevoked: false,
+};
+const carla = {
+  id: 'p3',
+  displayName: 'Carla Exemplo',
+  relationship: null,
+  isActive: true,
+  hasLogin: false,
+  isMe: true,
+  role: null,
+  heldAccounts: 0,
+  contracts: 0,
+  accessRevoked: true,
+};
 
 const ADMIN = { 'GET /instance': { body: { mode: 'LOCAL', isInstanceAdmin: true } } };
 const EMPTY_INVITES = { 'GET /invites': { body: { items: [], nextCursor: null } } };
@@ -106,10 +138,10 @@ describe('person form: what the button and the table say about the open form', (
   it('shows the person being edited, not the previous one, when another person is opened for editing', async () => {
     open({ people: [ana, bruno], routes: { 'PATCH /people/p1': { body: {} }, 'PATCH /people/p2': { body: {} } } });
     fireEvent.click(await screen.findByRole('button', { name: 'Editar Ana Sintética' }));
-    expect((screen.getByLabelText<HTMLInputElement>('Nome')).value).toBe('Ana Sintética');
+    expect(screen.getByLabelText<HTMLInputElement>('Nome').value).toBe('Ana Sintética');
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar Bruno Fictício' }));
-    expect((screen.getByLabelText<HTMLInputElement>('Nome')).value).toBe('Bruno Fictício');
+    expect(screen.getByLabelText<HTMLInputElement>('Nome').value).toBe('Bruno Fictício');
   });
 
   it('shows the relationship under the name only when the person has one', async () => {
@@ -138,8 +170,8 @@ describe('person form', () => {
     const calls = open({ routes: { 'PATCH /people/p1': { body: {} } } });
     fireEvent.click(await screen.findByRole('button', { name: 'Editar Ana Sintética' }));
 
-    expect((screen.getByLabelText<HTMLInputElement>('Nome')).value).toBe('Ana Sintética');
-    expect((screen.getByLabelText<HTMLInputElement>('Relação (opcional)')).value).toBe('Cônjuge');
+    expect(screen.getByLabelText<HTMLInputElement>('Nome').value).toBe('Ana Sintética');
+    expect(screen.getByLabelText<HTMLInputElement>('Relação (opcional)').value).toBe('Cônjuge');
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Ana S.' } });
     fireEvent.change(screen.getByLabelText('Relação (opcional)'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -248,8 +280,22 @@ describe('invites (instance administrator)', () => {
       'GET /invites': {
         body: {
           items: [
-            { id: 'i1', email: 'pendente@exemplo.local', person: null, expiresAt: '2026-12-30T10:00:00Z', role: 'MEMBER', status: 'PENDING' },
-            { id: 'i2', email: null, person: { id: 'p9', displayName: 'Eva Fictícia' }, expiresAt: '2026-01-02T00:00:00Z', role: 'VIEWER', status: 'ACCEPTED' },
+            {
+              id: 'i1',
+              email: 'pendente@exemplo.local',
+              person: null,
+              expiresAt: '2026-12-30T10:00:00Z',
+              role: 'MEMBER',
+              status: 'PENDING',
+            },
+            {
+              id: 'i2',
+              email: null,
+              person: { id: 'p9', displayName: 'Eva Fictícia' },
+              expiresAt: '2026-01-02T00:00:00Z',
+              role: 'VIEWER',
+              status: 'ACCEPTED',
+            },
           ],
           nextCursor: null,
         },
@@ -282,7 +328,12 @@ describe('invites (instance administrator)', () => {
       ...ADMIN,
       'GET /members': { body: [] },
       'GET /invites': {
-        body: { items: [{ id: 'i1', email: 'a@exemplo.local', person: null, expiresAt: '2026-12-30T00:00:00Z', role: 'MEMBER', status: 'EXPIRED' }], nextCursor: 'c2' },
+        body: {
+          items: [
+            { id: 'i1', email: 'a@exemplo.local', person: null, expiresAt: '2026-12-30T00:00:00Z', role: 'MEMBER', status: 'EXPIRED' },
+          ],
+          nextCursor: 'c2',
+        },
       },
     });
     renderWithClient(<FamilyPage me={ME} />);
@@ -297,7 +348,12 @@ describe('invites (instance administrator)', () => {
       ...ADMIN,
       'GET /members': { body: [] },
       'GET /invites': {
-        body: { items: [{ id: 'i1', email: 'a@exemplo.local', person: null, expiresAt: '2026-12-30T00:00:00Z', role: 'MEMBER', status: 'PENDING' }], nextCursor: null },
+        body: {
+          items: [
+            { id: 'i1', email: 'a@exemplo.local', person: null, expiresAt: '2026-12-30T00:00:00Z', role: 'MEMBER', status: 'PENDING' },
+          ],
+          nextCursor: null,
+        },
       },
     });
     renderWithClient(<FamilyPage me={{ ...ME, readOnly: true }} />);

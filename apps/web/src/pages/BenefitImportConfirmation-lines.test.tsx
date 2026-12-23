@@ -74,7 +74,15 @@ const renderStep = (overrides: Overrides = {}, records: PreviewRecord[] = Object
 describe('BenefitImportConfirmation: the lines of the statement', () => {
   it('shows each preview warning as its reason text, or its code when the catalog has no text', () => {
     renderStep(
-      { preview: { batchId: 'b1', records: [], warnings: [{ code: 'WARN_FICTICIO' }], physicalLines: 0, skippedLines: 0 } as unknown as Preview },
+      {
+        preview: {
+          batchId: 'b1',
+          records: [],
+          warnings: [{ code: 'WARN_FICTICIO' }],
+          physicalLines: 0,
+          skippedLines: 0,
+        } as unknown as Preview,
+      },
       [],
     );
 
@@ -183,7 +191,7 @@ describe('BenefitImportConfirmation: when the import may go ahead', () => {
     renderStep({ selected: [RECORDS.expense], undeclared: [RECORDS.repeated] }, [RECORDS.expense, RECORDS.repeated]);
 
     expect(screen.getByRole('status').textContent).toBe('Falta a declaração de outro movimento na linha 3.');
-    expect((screen.getByRole<HTMLButtonElement>('button', { name: 'Importar 1 linha(s)' })).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Importar 1 linha(s)' }).disabled).toBe(true);
   });
 
   it('imports the selected lines when nothing is missing', () => {

@@ -80,7 +80,10 @@ describe('utilities: creating a supplier', () => {
   it('shows the server reason when the supplier is refused, and keeps the form open', async () => {
     mockApi({
       ...providerRoutes([]),
-      'POST /providers': { status: 422, body: { type: 'x', title: 'Nome repetido', status: 422, detail: 'Já existe um fornecedor com esse nome fictício.' } },
+      'POST /providers': {
+        status: 422,
+        body: { type: 'x', title: 'Nome repetido', status: 422, detail: 'Já existe um fornecedor com esse nome fictício.' },
+      },
     });
     renderWithClient(<UtilitiesPage me={ME} />);
 
@@ -99,7 +102,9 @@ describe('utilities: the supplier list names each service in words', () => {
     renderWithClient(<UtilitiesPage me={ME} />);
 
     const select = await screen.findByLabelText('Fornecedor');
-    const options = within(select).getAllByRole('option').map((o) => o.textContent);
+    const options = within(select)
+      .getAllByRole('option')
+      .map((o) => o.textContent);
     expect(options).toEqual(['Fornecedor Ficticio — Eletricidade', 'Sem Tipo Fictício — —', 'Tipo Raro Fictício — solar']);
   });
 

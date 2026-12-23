@@ -69,9 +69,13 @@ describe('TransferPairingPage: what a candidate says about itself', () => {
 
 describe('TransferPairingPage: a refused pairing', () => {
   it('shows the server detail and sends nothing more', async () => {
-    const calls = open([pair()], {}, {
-      'POST /transfers/pair': { status: 409, body: { title: 'Conflito', status: 409, detail: 'Já emparelhado fictício.' } },
-    });
+    const calls = open(
+      [pair()],
+      {},
+      {
+        'POST /transfers/pair': { status: 409, body: { title: 'Conflito', status: 409, detail: 'Já emparelhado fictício.' } },
+      },
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmar: é uma transferência' }));
     fireEvent.click(screen.getByRole('button', { name: 'Emparelhar' }));
 
@@ -80,9 +84,13 @@ describe('TransferPairingPage: a refused pairing', () => {
   });
 
   it('falls back to the title when the refusal has no detail', async () => {
-    open([pair()], {}, {
-      'POST /transfers/pair': { status: 422, body: { title: 'Par inválido fictício', status: 422 } },
-    });
+    open(
+      [pair()],
+      {},
+      {
+        'POST /transfers/pair': { status: 422, body: { title: 'Par inválido fictício', status: 422 } },
+      },
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmar: é uma transferência' }));
     fireEvent.click(screen.getByRole('button', { name: 'Emparelhar' }));
 
@@ -151,7 +159,11 @@ describe('TransferPairingPage: money arriving on a card pays a statement', () =>
       { 'POST /transfers/pair': { body: {} } },
     );
 
-    expect(await screen.findByText('O cartão Cartão Ficticio não tem faturas em dívida. Se este dinheiro é um pagamento antecipado, confirme-o abaixo; se é uma devolução, deixe os dois movimentos como estão.')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'O cartão Cartão Ficticio não tem faturas em dívida. Se este dinheiro é um pagamento antecipado, confirme-o abaixo; se é uma devolução, deixe os dois movimentos como estão.',
+      ),
+    ).toBeTruthy();
     const confirm = screen.getByRole<HTMLButtonElement>('button', { name: 'Confirmar: é o pagamento da fatura' });
     expect(confirm.disabled).toBe(true);
 

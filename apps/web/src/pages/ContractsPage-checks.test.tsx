@@ -9,7 +9,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const provider = { id: 'p1', name: 'Telecom Ficticia', serviceType: null, country: null, notes: null, isActive: true, contractCount: 1, billCount: 1 };
+const provider = {
+  id: 'p1',
+  name: 'Telecom Ficticia',
+  serviceType: null,
+  country: null,
+  notes: null,
+  isActive: true,
+  contractCount: 1,
+  billCount: 1,
+};
 
 const contract = {
   id: 'c1',
@@ -100,7 +109,10 @@ describe('ContractsPage: the debit picker pages through the list', () => {
     mockApi({
       ...routes(),
       'GET /transactions?kind=EXPENSE&limit=200': {
-        body: { items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '49.900000', currency: 'EUR' }], nextCursor: 'n2' },
+        body: {
+          items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '49.900000', currency: 'EUR' }],
+          nextCursor: 'n2',
+        },
       },
     });
     renderWithClient(<ContractsPage me={ME} />);

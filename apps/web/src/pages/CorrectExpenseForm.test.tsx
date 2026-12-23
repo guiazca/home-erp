@@ -39,8 +39,7 @@ const render = (tx: Transaction = transaction()) => {
   return { onDone, onCancel };
 };
 
-const fillReason = () =>
-  fireEvent.change(screen.getByLabelText(/Motivo da correção/), { target: { value: 'valor errado' } });
+const fillReason = () => fireEvent.change(screen.getByLabelText(/Motivo da correção/), { target: { value: 'valor errado' } });
 
 describe('CorrectExpenseForm: what is prefilled and what is sent', () => {
   it('leaves the category empty when the original has none', () => {
@@ -105,7 +104,10 @@ describe('CorrectExpenseForm: what a failed correction says', () => {
   });
 
   it('shows a network failure as a network error', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    );
     render();
     fillReason();
     fireEvent.submit(screen.getByLabelText(/Motivo da correção/).closest('form')!);
