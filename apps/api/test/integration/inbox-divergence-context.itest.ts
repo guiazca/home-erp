@@ -191,6 +191,120 @@ describe('context of a divergence alert', () => {
     });
   });
 
+  it("an alert of this household that names another household's bill shows none of its documents", async () => {
+    const A = await makeHousehold(prisma, 'CTX-ISO-BILL-A');
+    const B = await makeHousehold(prisma, 'CTX-ISO-BILL-B');
+    const providerB = await providers.create(B.householdId, { name: 'Fornecedor Alheio', serviceType: 'water' });
+    const foreignBill = newId();
+    await prisma.bill.create({
+      data: {
+        id: foreignBill,
+        householdId: B.householdId,
+        providerId: providerB.id,
+        periodStart: day('2026-09-01'),
+        periodEnd: day('2026-09-30'),
+        issueDate: day('2026-10-02'),
+        dueDate: day('2026-10-15'),
+        totalAmount: '61.50',
+        currency: 'EUR',
+      },
+    });
+    const foreignFile = await prisma.fileObject.create({
+      data: {
+        id: newId(),
+        householdId: B.householdId,
+        storageKey: `k-${newId()}`,
+        originalName: 'fatura-alheia-secreta.pdf',
+        mimeDeclared: 'application/pdf',
+        sizeBytes: 10,
+        sha256: 'c'.repeat(64),
+      },
+    });
+    await prisma.attachment.create({ data: { id: newId(), fileId: foreignFile.id, billId: foreignBill, label: 'Fatura alheia' } });
+    const billDiscrepancy = newId();
+    await prisma.discrepancy.create({
+      data: {
+        id: billDiscrepancy,
+        householdId: A.householdId,
+        type: 'AMOUNT_INCREASE',
+        title: 'Alerta sintético',
+        explanation: 'Referência sintética de outra casa.',
+        detectedByRule: 'bill-variance-decomposition',
+        ruleVersion: 1,
+      },
+    });
+    // O alerta é da casa A, mas aponta para a fatura da casa B.
+    await prisma.reviewItem.create({
+      data: {
+        id: newId(),
+        householdId: A.householdId,
+        kind: 'DISCREPANCY',
+        title: 'Alerta com referência alheia',
+        subjectType: 'Bill',
+        subjectId: foreignBill,
+        discrepancyId: billDiscrepancy,
+      },
+    });
+
+    const items = await openItems(A.householdId);
+    const json = JSON.stringify(items);
+
+    expect(items).toHaveLength(1);
+    expect(at(items, 0).context?.documents).toEqual([]);
+    expect(at(items, 0).context?.bill).toBeNull();
+    // O id do alerta (subject) continua visível: é o que a própria linha de alerta guarda; não é conteúdo.
+    expect(json).not.toContain('fatura-alheia-secreta.pdf');
+  });
+
+  it("an alert of this household that names another household's transaction shows none of its documents", async () => {
+    const A = await makeHousehold(prisma, 'CTX-ISO-TX-A');
+    const B = await setup('CTX-ISO-TX-B', [{ amount: '49.90', date: '2026-10-20' }]);
+    const foreignTx = B.debits[0]!;
+    const foreignFile = await prisma.fileObject.create({
+      data: {
+        id: newId(),
+        householdId: B.householdId,
+        storageKey: `k-${newId()}`,
+        originalName: 'extrato-alheio-secreto.pdf',
+        mimeDeclared: 'application/pdf',
+        sizeBytes: 10,
+        sha256: 'd'.repeat(64),
+      },
+    });
+    await prisma.attachment.create({ data: { id: newId(), fileId: foreignFile.id, transactionId: foreignTx, label: 'Extrato alheio' } });
+    const txDiscrepancy = newId();
+    await prisma.discrepancy.create({
+      data: {
+        id: txDiscrepancy,
+        householdId: A.householdId,
+        type: 'AMOUNT_INCREASE',
+        title: 'Alerta sintético',
+        explanation: 'Referência sintética de outra casa.',
+        detectedByRule: 'bill-variance-decomposition',
+        ruleVersion: 1,
+      },
+    });
+    await prisma.reviewItem.create({
+      data: {
+        id: newId(),
+        householdId: A.householdId,
+        kind: 'DISCREPANCY',
+        title: 'Alerta com transação alheia',
+        subjectType: 'Transaction',
+        subjectId: foreignTx,
+        discrepancyId: txDiscrepancy,
+      },
+    });
+
+    const items = await openItems(A.householdId);
+    const json = JSON.stringify(items);
+
+    expect(items).toHaveLength(1);
+    expect(at(items, 0).context?.documents).toEqual([]);
+    expect(at(items, 0).context?.transaction).toBeNull();
+    expect(json).not.toContain('extrato-alheio-secreto.pdf');
+  });
+
   it('gives the same context to a repeated read and changes no recorded value', async () => {
     const S = await setup('CTX-STABLE', [{ amount: '49.90', date: '2026-10-20' }]);
     const before = await originals(S.householdId);
