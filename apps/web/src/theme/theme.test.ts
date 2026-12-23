@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { applyInitialTheme, applyTheme, currentTheme, resolveTheme, installedThemes, storeTheme } from './theme';
 
 const cfg = (c: unknown) => ((window as Window & { __HOME_ERP_CONFIG__?: unknown }).__HOME_ERP_CONFIG__ = c);
@@ -60,5 +60,38 @@ describe('completude em runtime', () => {
     const { centralPrimitives } = await import('./theme');
     expect([...centralPrimitives()].sort()).toEqual(['--brand-ice', '--brand-navy', '--slate-50']);
     style.remove();
+  });
+
+  describe('themeGaps', () => {
+    const central = document.createElement('style');
+    const mountThemeLink = (id: string, css: string) => {
+      const style = document.createElement('style');
+      style.textContent = css;
+      document.head.appendChild(style);
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.setAttribute('data-home-erp-theme', id);
+      document.head.appendChild(link);
+      // jsdom does not load <link>, so tie the parsed sheet to its owner node by hand.
+      Object.defineProperty(style.sheet!, 'ownerNode', { value: link });
+      Object.defineProperty(link, 'sheet', { value: style.sheet });
+      return link;
+    };
+
+    afterEach(() => {
+      document.head.querySelectorAll('style, link[data-home-erp-theme]').forEach((el) => el.remove());
+    });
+
+    // Regression: CSSOM serialises the attribute selector with double quotes
+    // (`:root[data-theme="…"]`), so comparing against single quotes never matched and every
+    // central primitive was reported as missing, even when the theme defined it.
+    it('recognises a declaration in its own theme block', async () => {
+      central.textContent = ':root { --brand-navy: #000; --brand-ice: #fff; } ';
+      document.head.appendChild(central);
+      mountThemeLink('alto-contraste', ":root[data-theme='alto-contraste'] { --brand-navy: #111; } ");
+      const { themeGaps } = await import('./theme');
+      expect(await themeGaps('alto-contraste')).toEqual(['--brand-ice']);
+      central.remove();
+    });
   });
 });
