@@ -50,7 +50,7 @@ const scalar = (q) => sql(q);
 const migrations = () => scalar('select count(*) from _prisma_migrations where finished_at is not null and rolled_back_at is null');
 
 /** Everything that existed before the upgrade, in a form that must never change. */
-const fingerprint = () => ({
+const fingerprintOf = (sql) => ({
   postings: sql(
     `select count(*), coalesce(sum(amount),0), md5(coalesce(string_agg(id::text||'|'||"transactionId"::text||'|'||coalesce("accountId"::text,'')||'|'||coalesce("categoryId"::text,'')||'|'||amount::text||'|'||currency, ',' order by id),'')) from finance.postings`,
   ),
@@ -74,6 +74,12 @@ const fingerprint = () => ({
   ),
   unbalanced: sql(`select count(*) from (select "transactionId", currency from finance.postings group by 1,2 having sum(amount) <> 0) x`),
 });
+// Antes da separação de schemas (versão antiga) as tabelas estão em `public`.
+// Na versão antiga as tabelas estão em `public`.
+const sqlOld = (q) => sql(q.replace(/\b(core|finance)\./g, 'public.'));
+const fingerprint = (legacy = false) => fingerprintOf((q) => sql(legacy ? q.replace(/\b(core|finance)\./g, 'public.') : q));
+// Tabelas do schema core (plataforma); as restantes são do finance.
+const CORE_TABLES = ['people', 'household_invites', 'user_preferences', 'password_reset_tokens'];
 const NEW_TABLES = [
   'people',
   'household_invites',
@@ -93,7 +99,12 @@ const newData = () =>
   Object.fromEntries(
     NEW_TABLES.map((t) => {
       const row = ENDED_BY_RESTORE.includes(t) ? `(to_jsonb(x) - 'revokedAt')::text` : 'x::text';
-      return [t, sql(`select count(*), md5(coalesce(string_agg(${row}, ',' order by ${row}),'')) from ${t} x`)];
+      return [
+        t,
+        sql(
+          `select count(*), md5(coalesce(string_agg(${row}, ',' order by ${row}),'')) from ${CORE_TABLES.includes(t) ? 'core' : 'finance'}.${t} x`,
+        ),
+      ];
     }),
   );
 
@@ -121,10 +132,10 @@ const must = async (promise, label) => {
 // ---------------------------------------------------------------------------
 section(`1. Instalação ${OLD} com dados`);
 await up(OLD);
-const admin = createClient(BASE);
+const admin = createClient(BASE, { legacyFinance: true });
 const email = uniqueEmail('upg');
 await must(admin.post('/auth/register', { email, password: PASSWORD, displayName: 'Admin Ficticio' }), 'registo');
-const other = createClient(BASE);
+const other = createClient(BASE, { legacyFinance: true });
 await must(other.post('/auth/register', { email: uniqueEmail('upg-outro'), password: PASSWORD, displayName: 'Outra Casa' }), 'registo 2');
 const member = (await must(admin.get('/auth/members'), 'membros'))[0].membershipId;
 const categories = await must(admin.get('/finance/categories/flat'), 'categorias');
@@ -203,14 +214,14 @@ await must(
   'confirmação',
 );
 // 0.3.0 has no API for contracts or for linking a debit to a bill: written directly.
-const householdId = sql(`select "householdId" from finance.financial_accounts where id = '${owned}'`);
-sql(
+const householdId = sqlOld(`select "householdId" from finance.financial_accounts where id = '${owned}'`);
+sqlOld(
   `insert into finance.contracts (id, "householdId", "providerId", name, "contractedAmount", currency, "startDate", "updatedAt") values (gen_random_uuid(), '${householdId}', '${provider}', 'Contrato antigo', 39.90, 'EUR', '2026-01-01', now())`,
 );
-const linkedTx = sql(`select id from finance.transactions where "householdId" = '${householdId}' and description = 'Compra 1'`);
-sql(`update finance.transactions set "billId" = '${bill}' where id = '${linkedTx}'`);
+const linkedTx = sqlOld(`select id from finance.transactions where "householdId" = '${householdId}' and description = 'Compra 1'`);
+sqlOld(`update finance.transactions set "billId" = '${bill}' where id = '${linkedTx}'`);
 const balancesBefore = (await must(admin.get('/finance/accounts'), 'saldos')).map((a) => [a.id, a.balance]).sort();
-const before = fingerprint();
+const before = fingerprint(true);
 check('livro equilibrado antes', '0', before.unbalanced);
 const oldMigrations = migrations();
 const oldBackup = await backup(admin);
@@ -501,9 +512,9 @@ check(
     `select count(*) from information_schema.tables where table_schema in ('core','finance') and table_name in (${NEW_TABLES.map((t) => `'${t}'`).join(',')})`,
   ),
 );
-const rolledBack = createClient(BASE);
+const rolledBack = createClient(BASE, { legacyFinance: true });
 check(`login na ${OLD} após o rollback`, 200, (await rolledBack.post('/auth/login', { email, password: PASSWORD })).status);
-const back = fingerprint();
+const back = fingerprint(true);
 for (const key of Object.keys(before)) check(`rollback: ${key} como antes da atualização`, before[key], back[key]);
 check(
   `a API ${OLD} responde com os saldos de antes`,

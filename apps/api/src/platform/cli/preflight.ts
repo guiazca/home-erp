@@ -26,10 +26,20 @@ function isMissingDatabase(error: unknown): boolean {
 async function databaseState(): Promise<DatabaseState> {
   const prisma = new PrismaClient({ log: [] });
   try {
-    const [table] = await prisma.$queryRaw<{ present: boolean }[]>`SELECT to_regclass('core.users') IS NOT NULL AS present`;
-    if (!table?.present) return 'blank';
-    const [users] = await prisma.$queryRaw<{ present: boolean }[]>`SELECT EXISTS (SELECT 1 FROM core.users) AS present`;
-    return users?.present ? 'has-users' : 'no-users';
+    // Before the schema split (migration 20261223220000) the users table is in `public`.
+    // A database that still has it there is an installation with data, not a blank one:
+    // `migrate deploy` moves the table, so the check reads it where it is now.
+    const [layout] = await prisma.$queryRaw<{ core: boolean; legacy: boolean }[]>`
+      SELECT to_regclass('core.users') IS NOT NULL AS core, to_regclass('public.users') IS NOT NULL AS legacy`;
+    if (layout?.core) {
+      const [users] = await prisma.$queryRaw<{ present: boolean }[]>`SELECT EXISTS (SELECT 1 FROM core.users) AS present`;
+      return users?.present ? 'has-users' : 'no-users';
+    }
+    if (layout?.legacy) {
+      const [users] = await prisma.$queryRaw<{ present: boolean }[]>`SELECT EXISTS (SELECT 1 FROM public.users) AS present`;
+      return users?.present ? 'has-users' : 'no-users';
+    }
+    return 'blank';
   } catch (error) {
     if (isMissingDatabase(error)) return 'missing';
     throw error;

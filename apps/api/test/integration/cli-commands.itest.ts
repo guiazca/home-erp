@@ -219,4 +219,31 @@ describe('arranque (cli/preflight)', () => {
       process.env.DATABASE_URL = real;
     }
   }, 30_000);
+
+  it('uma base da versão anterior à separação de schemas (users em public) não é tratada como vazia', async () => {
+    // Antes da migração de schemas a tabela de utilizadores está em `public`. Com dados, o
+    // arranque tem de continuar a ser permitido: a migração move-a para `core`.
+    const real = process.env.DATABASE_URL;
+    const legacyName = 'homeerp_legacy_preflight_it';
+    await t.prisma.$executeRawUnsafe(`DROP DATABASE IF EXISTS ${legacyName}`);
+    await t.prisma.$executeRawUnsafe(`CREATE DATABASE ${legacyName}`);
+    const legacyUrl = real!.replace(/\/[^/?]+(\?|$)/, `/${legacyName}$1`);
+    const legacy = new PrismaClient({ datasources: { db: { url: legacyUrl } }, log: [] });
+    try {
+      await legacy.$executeRawUnsafe('CREATE TABLE public.users (id uuid PRIMARY KEY)');
+      await legacy.$executeRawUnsafe('INSERT INTO public.users (id) VALUES (gen_random_uuid())');
+      await legacy.$disconnect();
+      writeFileSync(join(dir, INSTALLATION_MARKER), 'instalado\n');
+      process.env.DATABASE_URL = legacyUrl;
+      const disconnect = vi.spyOn(PrismaClient.prototype, '$disconnect');
+      await run('../../src/platform/cli/preflight', []);
+      await vi.waitFor(() => expect(disconnect).toHaveBeenCalled(), { timeout: 10_000 });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(stderr.join('')).not.toContain('PARADO');
+      expect(process.exitCode).toBeUndefined();
+    } finally {
+      process.env.DATABASE_URL = real;
+      await t.prisma.$executeRawUnsafe(`DROP DATABASE IF EXISTS ${legacyName} WITH (FORCE)`);
+    }
+  }, 30_000);
 });
