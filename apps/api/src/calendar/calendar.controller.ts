@@ -20,6 +20,7 @@ import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull, isCivilDate } from '../shared/validation';
 import { parseIso } from '../shared/dates';
+import { FISCAL_CATALOGUE } from './fiscal-catalogue';
 
 const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
 const KINDS = ['TAX', 'INSURANCE', 'OTHER'] as const;
@@ -94,6 +95,12 @@ export class CalendarController {
   @Get('projection')
   projection(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() q: CalendarQueryDto) {
     return this.calendar.projection(householdId, { ...q, from: parseIso(q.from), to: parseIso(q.to) }, new Date(), auth);
+  }
+
+  /** Reference list of annual tax obligations by country. Static: no household data. */
+  @Get('fiscal-catalogue')
+  fiscalCatalogue() {
+    return FISCAL_CATALOGUE;
   }
 
   @Get('alerts')

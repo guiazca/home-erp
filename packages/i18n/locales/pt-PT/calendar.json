@@ -129,5 +129,29 @@
     "planned": "Previsto",
     "committed": "Por pagar",
     "realized": "Pago"
+  },
+  "fiscal": {
+    "title": "Obrigações fiscais anuais",
+    "hint": "Escolha o país e ative os impostos que quer ver no calendário. As datas são aproximadas: confirme a data exata na fatura ou no portal oficial e altere-a depois no evento.",
+    "country": "País",
+    "year": "Ano",
+    "date": "Data",
+    "add": "Adicionar ao calendário",
+    "added": "Adicionado ao calendário",
+    "existing": "Já estava no calendário",
+    "loading": "A carregar as obrigações…",
+    "noMonth": "Sem mês verificado: escolha a data.",
+    "approxNote": "Data aproximada: confirme a data exata e altere-a se for diferente.",
+    "source": "Fonte oficial",
+    "checkedOn": "Verificado em {{date}}",
+    "scope": {
+      "NATIONAL": "Nacional",
+      "STATE": "Estadual",
+      "MUNICIPAL": "Municipal"
+    },
+    "countries": {
+      "BR": "Brasil",
+      "PT": "Portugal"
+    }
   }
 }
