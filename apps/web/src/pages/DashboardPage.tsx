@@ -6,6 +6,7 @@ import { api, type Category, type DashboardSummary, type Me } from '../lib/api';
 import { STATEMENT_STATUS_LABELS, formatDateShort, formatMoney, isNegative, signOf } from '../lib/format';
 import { hasValue } from '../lib/refunds';
 import { Badge, QueryState } from '../ui';
+import { BalanceTrendChart } from './BalanceTrendChart';
 import { MonthlyTrendChart } from './MonthlyTrendChart';
 
 const STATEMENT_TONE: Record<string, 'positive' | 'warning' | 'negative' | 'neutral'> = {
@@ -194,6 +195,17 @@ export function DashboardPage({ me }: { me: Me }) {
               <h2>{t('trend.title')}</h2>
               <MonthlyTrendChart
                 months={data.monthlyTrend.map((m) => ({ ...m, byCurrency: m.byCurrency.filter((c) => inCurrency(c.currency)) }))}
+                locale={locale}
+              />
+            </section>
+          )}
+
+          {/* Como evoluíram os saldos? — fim de cada mês, uma figura por moeda */}
+          {data.balanceTrend && data.balanceTrend.length > 0 && (
+            <section className="card">
+              <h2>{t('balance.section')}</h2>
+              <BalanceTrendChart
+                months={data.balanceTrend.map((m) => ({ ...m, byCurrency: m.byCurrency.filter((c) => inCurrency(c.currency)) }))}
                 locale={locale}
               />
             </section>

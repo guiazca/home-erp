@@ -10,7 +10,7 @@ import { totalsByCurrency } from '../calendar/events';
 import { HouseholdId } from '../auth/session.guard';
 import { Auth } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
-import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
+import { hiddenAccountIds, noHiddenPostings, visibleAccountsWhere, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { addDays, addMonths, endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 import { refundsByCategory, totalPerCurrency, type RefundScope } from '../refunds/refund-reads';
@@ -47,13 +47,14 @@ export class DashboardService {
       select: { baseCurrency: true },
     });
 
-    const [balances, monthFlows, upcoming, cards, topCategories, monthlyTrend] = await Promise.all([
+    const [balances, monthFlows, upcoming, cards, topCategories, monthlyTrend, balanceTrend] = await Promise.all([
       this.accounts.listWithBalances(householdId, viewer),
       this.monthFlows(householdId, household.baseCurrency, monthStart, monthEnd, viewer, scope),
       this.upcomingCommitments(householdId, now, viewer),
       this.cardSummary(householdId, viewer),
       this.topCategories(householdId, monthStart, monthEnd, viewer, scope),
       this.monthlyTrend(householdId, household.baseCurrency, monthStart, viewer, scope),
+      this.balanceTrend(householdId, monthStart, viewer),
     ]);
 
     // Saldos agregados por moeda. NUNCA somados entre moedas sem conversão.
@@ -75,10 +76,61 @@ export class DashboardService {
       accounts: balances,
       month: monthFlows,
       monthlyTrend,
+      balanceTrend,
       upcoming,
       cards,
       topCategories,
     };
+  }
+
+  /**
+   * Saldo das contas de ativo no fim de cada um dos últimos seis meses, por moeda.
+   * Mesma regra de `AccountsService.listWithBalances`: abertura mais os movimentos na
+   * moeda da própria conta, sem cancelados. O corte é o fim do mês, ou hoje se o mês
+   * ainda está em curso; meses que ainda não começaram ficam de fora. Moedas nunca se somam.
+   */
+  private async balanceTrend(householdId: string, monthStart: Date, viewer: Viewer) {
+    const today = await householdToday(this.prisma, householdId);
+    const accounts = await this.prisma.financialAccount.findMany({
+      where: {
+        householdId,
+        kind: 'ASSET',
+        status: { not: 'CLOSED' },
+        type: { not: 'MEAL_BENEFIT' },
+        ...visibleAccountsWhere(viewer),
+      },
+      select: { id: true, currency: true, openingBalance: true, openingBalanceDate: true },
+    });
+    const months = [5, 4, 3, 2, 1, 0]
+      .map((back) => startOfMonth(addMonths(monthStart, -back)))
+      .filter((from) => from.getTime() <= today.getTime());
+    return Promise.all(
+      months.map(async (from) => {
+        const end = endOfMonth(from);
+        const cutoff = end.getTime() > today.getTime() ? today : end;
+        const open = accounts.filter((a) => a.openingBalanceDate.getTime() <= cutoff.getTime());
+        const sums = await this.prisma.posting.groupBy({
+          by: ['accountId', 'currency'],
+          where: {
+            accountId: { in: open.map((a) => a.id) },
+            transaction: { status: { not: 'CANCELLED' }, date: { lte: cutoff } },
+          },
+          _sum: { amount: true },
+        });
+        const totals: Record<string, string> = {};
+        for (const account of open) {
+          const movement = sums.find((s) => s.accountId === account.id && s.currency === account.currency);
+          const balance = add(account.openingBalance.toString(), movement?._sum.amount?.toString() ?? '0');
+          totals[account.currency] = toMoneyString(add(totals[account.currency] ?? '0', balance));
+        }
+        return {
+          month: formatIso(from).slice(0, 7),
+          byCurrency: Object.entries(totals)
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([currency, balance]) => ({ currency, balance })),
+        };
+      }),
+    );
   }
 
   /**

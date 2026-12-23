@@ -181,6 +181,20 @@ describe('DashboardPage monthly trend', () => {
   });
 });
 
+describe('DashboardPage balance evolution', () => {
+  it('shows the month-end balances of the chosen currency', async () => {
+    mockApi({
+      'GET /dashboard/summary': {
+        body: { ...summary, balanceTrend: [{ month: '2026-11', byCurrency: [{ currency: 'EUR', balance: '1060.000000' }] }] },
+      },
+    });
+    renderWithClient(<DashboardPage me={ME} />);
+
+    expect(await screen.findByRole('heading', { name: 'Evolução dos saldos (fim de cada mês)' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: /Saldo de EUR/ })).toBeTruthy();
+  });
+});
+
 describe('DashboardPage filters', () => {
   it('shows only the chosen currency, never mixing the two', async () => {
     mockApi({ 'GET /dashboard/summary': { body: summary } });
