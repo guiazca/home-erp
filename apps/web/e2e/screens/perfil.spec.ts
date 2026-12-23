@@ -82,6 +82,15 @@ test('uma falha ao carregar o perfil é dita, não mostra um ecrã vazio', async
 });
 
 // Last in the file: it changes the password the other tests above log in with.
+test('o formato de números e datas começa em «O da instalação», com o locale da instalação', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await goToScreen(page, 'O meu perfil');
+  const language = page.getByLabel('Formato de números e datas', { exact: true });
+  await expect(language).toHaveValue('');
+  await expect(language.locator('option').first()).toHaveText('O da instalação (pt-PT)');
+  await expect(page.getByText('A aplicação está apenas em português.', { exact: true })).toBeVisible();
+});
+
 test('mudar a palavra-passe: a atual errada é recusada; com a certa, a outra sessão termina e a nova entra', async ({ page, browser }) => {
   const newPassword = 'nova-palavra-passe-456';
   await loginAs(page, ACCOUNT);

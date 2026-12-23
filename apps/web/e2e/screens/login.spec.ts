@@ -25,6 +25,8 @@ test('cria a primeira conta e a casa pelo ecrã de registo', async ({ page }) =>
   await page.getByRole('button', { name: 'Criar', exact: true }).click();
   await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
   await expect(page.getByText('Mínimo de 12 caracteres.')).toBeVisible();
+  // The installation language is chosen once, here, when the first account is created (#449, #460).
+  await expect(page.getByLabel('Idioma da instalação', { exact: true })).toBeVisible();
   await page.getByLabel('O seu nome').fill(ACCOUNT.name);
   await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
   await page.getByLabel('Email').fill(ACCOUNT.email);
