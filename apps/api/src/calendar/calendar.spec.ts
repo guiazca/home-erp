@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { occurrences } from './occurrences';
 import {
   deadlineAlerts,
+  monthlyTotals,
   noticeDeadline,
   paymentStatus,
   projectionRows,
@@ -283,6 +284,61 @@ describe('projection rows (issue #2)', () => {
   it('leaves out information lines, cancelled lines and lines that do not count in the total', () => {
     expect(
       projectionRows([line({ status: 'INFO' }), line({ status: 'CANCELLED' }), line({ countsInTotal: false }), line({ direction: 'IN' })]),
+    ).toEqual([]);
+  });
+});
+
+describe('monthly totals: incoming, outgoing and net (issue #533)', () => {
+  const line = (extra: Partial<CalendarEvent>): CalendarEvent => ({
+    id: 'm',
+    source: 'RECURRING',
+    date: '2027-01-05',
+    title: 'Sintetico',
+    detail: null,
+    status: 'FORECAST',
+    direction: 'OUT',
+    amount: '10.00',
+    outstanding: '10.00',
+    currency: 'EUR',
+    countsInTotal: true,
+    personId: null,
+    accountId: null,
+    categoryId: null,
+    contractId: null,
+    link: '/calendario',
+    ...extra,
+  });
+
+  it('nets expected income against expected outgoing money, per month and currency', () => {
+    const totals = monthlyTotals([
+      line({ id: 'in-1', direction: 'IN', amount: '2000.00', outstanding: '2000.00' }),
+      line({ id: 'out-1', amount: '750.50', outstanding: '750.50' }),
+      line({ id: 'out-2', amount: '100.00', outstanding: '100.00', status: 'PAID' }),
+      line({ id: 'brl', currency: 'BRL', direction: 'IN', amount: '5000.00', outstanding: '5000.00' }),
+    ]);
+
+    expect(totals).toEqual([
+      { month: '2027-01', currency: 'BRL', incoming: '5000.000000', incomingWithoutAmount: 0, outgoing: '0.000000', net: '5000.000000' },
+      { month: '2027-01', currency: 'EUR', incoming: '2000.000000', incomingWithoutAmount: 0, outgoing: '850.500000', net: '1149.500000' },
+    ]);
+  });
+
+  it('counts an income line without a figure, and never adds it as zero to the net', () => {
+    const [total] = monthlyTotals([
+      line({ id: 'in-1', direction: 'IN', amount: null, outstanding: null, status: 'FORECAST' }),
+      line({ id: 'in-2', direction: 'IN', amount: '300.00', outstanding: '300.00' }),
+    ]);
+    expect(total).toMatchObject({ incoming: '300.000000', incomingWithoutAmount: 1, outgoing: '0.000000', net: '300.000000' });
+  });
+
+  it('leaves out information, cancelled, non-counting and no-direction lines', () => {
+    expect(
+      monthlyTotals([
+        line({ id: 'a', direction: 'IN', status: 'INFO' }),
+        line({ id: 'b', direction: 'IN', status: 'CANCELLED' }),
+        line({ id: 'c', direction: 'IN', countsInTotal: false }),
+        line({ id: 'd', direction: 'NONE', amount: null }),
+      ]),
     ).toEqual([]);
   });
 });

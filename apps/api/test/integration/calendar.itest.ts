@@ -704,3 +704,46 @@ describe('deadline alerts (issue #28, C5)', () => {
     expect((await calendar.deadlineAlerts(A.householdId, 7, { role: 'OWNER', personId: null }, NOW)).items).toHaveLength(1);
   });
 });
+
+describe('projection totals: incoming, outgoing and net (issue #533)', () => {
+  it('nets expected income against expected outgoing money per month, and stays inside the household', async () => {
+    const S = await setup('CAL-NET');
+    await recurring.create(S.householdId, {
+      name: 'Salário',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: day('2027-01-25'),
+      expectedAmount: '2000',
+      accountId: S.bank,
+      categoryId: S.incomeCategoryId,
+    });
+    await S.bill('750', '2027-01-15');
+    const other = await setup('CAL-NET-B');
+    await recurring.create(other.householdId, {
+      name: 'Salário B',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: day('2027-01-25'),
+      expectedAmount: '9999',
+      accountId: other.bank,
+      categoryId: other.incomeCategoryId,
+    });
+
+    const window = { from: day('2027-01-01'), to: day('2027-01-31') };
+    const viewer = { role: 'OWNER' as const, personId: null };
+    const projection = await calendar.projection(S.householdId, window, NOW, viewer);
+
+    expect(projection.totals).toEqual([
+      {
+        month: '2027-01',
+        currency: 'EUR',
+        incoming: '2000.000000',
+        incomingWithoutAmount: 0,
+        outgoing: '750.000000',
+        net: '1250.000000',
+      },
+    ]);
+    const isolated = await calendar.projection(other.householdId, window, NOW, viewer);
+    expect(isolated.totals).toEqual([expect.objectContaining({ incoming: '9999.000000', outgoing: '0.000000', net: '9999.000000' })]);
+  });
+});

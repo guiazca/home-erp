@@ -13,6 +13,7 @@ import { todayIn } from '../shared/today';
 import { hiddenAccountIds, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
 import { occurrences, type Repeat } from './occurrences';
 import {
+  monthlyTotals,
   projectionRows,
   deadlineAlerts,
   noticeDeadline,
@@ -117,7 +118,13 @@ export class CalendarService {
    */
   async projection(householdId: string, query: CalendarQuery, now: Date, viewer: Viewer) {
     const result = await this.events(householdId, query, now, viewer);
-    return { from: result.from, to: result.to, today: result.today, rows: projectionRows(result.events) };
+    return {
+      from: result.from,
+      to: result.to,
+      today: result.today,
+      rows: projectionRows(result.events),
+      totals: monthlyTotals(result.events),
+    };
   }
 
   /**
