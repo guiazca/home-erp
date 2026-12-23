@@ -11,7 +11,12 @@ import { createMcpHandler, type AuditLine } from './server';
 
 const METADATA = 'https://mcp.example.test/.well-known/oauth-protected-resource';
 const OAUTH = { resource: 'https://mcp.example.test/mcp', resourceMetadataUrl: METADATA, authorizationServer: 'https://api.example.test' };
-const INIT = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } } });
+const INIT = JSON.stringify({
+  jsonrpc: '2.0',
+  id: 1,
+  method: 'initialize',
+  params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } },
+});
 
 function serve(erp: ErpClient, audit: (line: AuditLine) => void, oauth: typeof OAUTH | undefined) {
   const handler = createMcpHandler({ erp, allowedOrigins: [], audit, oauth });
@@ -39,7 +44,11 @@ describe('expired or revoked token on the remote endpoint', () => {
   it('answers 401 with the challenge when the API refuses the token', async () => {
     const res = await fetch(`${base}/mcp`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: 'Bearer expired-token-0000000000000000000000' },
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        authorization: 'Bearer expired-token-0000000000000000000000',
+      },
       body: INIT,
     });
     expect(res.status).toBe(401);
@@ -60,7 +69,11 @@ describe('without OAuth, the check is not made and the behaviour is unchanged', 
     try {
       await fetch(`${base}/mcp`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: 'Bearer some-token-000000000000000000000000' },
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          authorization: 'Bearer some-token-000000000000000000000000',
+        },
         body: INIT,
       });
       expect(get).not.toHaveBeenCalled();

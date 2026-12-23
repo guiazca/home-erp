@@ -53,7 +53,9 @@ describe('OAuthConsentPage (ADR-0051)', () => {
     vi.stubGlobal('location', { ...window.location, assign: vi.fn() });
     renderAt();
     fireEvent.click(await screen.findByRole('button', { name: 'Recusar' }));
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && (c.body as { decision?: string })?.decision === 'deny')).toBe(true));
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === 'POST' && (c.body as { decision?: string })?.decision === 'deny')).toBe(true),
+    );
   });
 
   it('asks for a session when the owner is not signed in, and offers no decision', async () => {

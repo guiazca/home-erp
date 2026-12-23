@@ -46,12 +46,12 @@ function publicOriginOrThrow(name: string, raw: string): string {
   try {
     url = new URL(raw);
   } catch {
-    throw new Error(`${name} tem de ser um URL absoluto.`);
+    throw new Error(`${name} must be an absolute URL.`);
   }
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
   const schemeOk = url.protocol === 'https:' || (url.protocol === 'http:' && loopback);
   if (!schemeOk || url.search || url.hash || url.username || url.password) {
-    throw new Error(`${name} tem de ser https (ou http para loopback), sem credenciais, query ou fragmento.`);
+    throw new Error(`${name} must be https (or http for loopback), without credentials, query or fragment.`);
   }
   return url.origin;
 }
@@ -62,10 +62,10 @@ function oauthSettings(): { oauthIssuerUrl?: string; oauthResourceUrl?: string }
   const resource = process.env.OAUTH_RESOURCE_URL?.trim();
   if (!issuer && !resource) return {};
   if (!issuer || !resource) {
-    throw new Error('OAUTH_ISSUER_URL e OAUTH_RESOURCE_URL têm de ser definidos em conjunto.');
+    throw new Error('OAUTH_ISSUER_URL and OAUTH_RESOURCE_URL must be set together.');
   }
   const resourceUrl = new URL(resource);
-  if (resourceUrl.pathname !== '/mcp') throw new Error('OAUTH_RESOURCE_URL tem de terminar em /mcp.');
+  if (resourceUrl.pathname !== '/mcp') throw new Error('OAUTH_RESOURCE_URL must end with /mcp.');
   return {
     oauthIssuerUrl: publicOriginOrThrow('OAUTH_ISSUER_URL', issuer),
     oauthResourceUrl: `${publicOriginOrThrow('OAUTH_RESOURCE_URL', resource)}/mcp`,

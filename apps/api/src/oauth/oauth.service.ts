@@ -76,12 +76,12 @@ export class OAuthService {
   }
 
   get issuer(): string {
-    if (!this.config.oauthIssuerUrl) throw new Error('OAuth desativado: OAUTH_ISSUER_URL não definido.');
+    if (!this.config.oauthIssuerUrl) throw new Error('OAuth is disabled: OAUTH_ISSUER_URL is not set.');
     return this.config.oauthIssuerUrl;
   }
 
   get resource(): string {
-    if (!this.config.oauthResourceUrl) throw new Error('OAuth desativado: OAUTH_RESOURCE_URL não definido.');
+    if (!this.config.oauthResourceUrl) throw new Error('OAuth is disabled: OAUTH_RESOURCE_URL is not set.');
     return this.config.oauthResourceUrl;
   }
 
@@ -108,21 +108,21 @@ export class OAuthService {
 
   /** Dynamic client registration (RFC 7591). Public clients only; the redirect URIs must be allowed. */
   async register(body: { client_name?: unknown; redirect_uris?: unknown }) {
-    const name = typeof body.client_name === 'string' && body.client_name.trim() ? body.client_name.trim() : 'Cliente MCP';
-    if (name.length > 100) throw new OAuthError('invalid_client_metadata', 400, 'client_name demasiado longo.');
+    const name = typeof body.client_name === 'string' && body.client_name.trim() ? body.client_name.trim() : 'MCP client';
+    if (name.length > 100) throw new OAuthError('invalid_client_metadata', 400, 'client_name is too long.');
 
     const uris = body.redirect_uris;
     if (!Array.isArray(uris) || uris.length === 0 || uris.length > 5 || !uris.every((u) => typeof u === 'string')) {
-      throw new OAuthError('invalid_redirect_uri', 400, 'redirect_uris tem de ser uma lista de 1 a 5 URIs.');
+      throw new OAuthError('invalid_redirect_uri', 400, 'redirect_uris must be a list of 1 to 5 URIs.');
     }
     const redirectUris: string[] = uris;
     if (!redirectUris.every(isAllowedRedirectUri)) {
-      throw new OAuthError('invalid_redirect_uri', 400, 'Um ou mais redirect_uris não são permitidos.');
+      throw new OAuthError('invalid_redirect_uri', 400, 'One or more redirect_uris are not allowed.');
     }
 
     const total = await this.prisma.oAuthClient.count();
     if (total >= MAX_CLIENTS) {
-      throw new OAuthError('invalid_client_metadata', 400, 'Limite de clientes registados atingido.');
+      throw new OAuthError('invalid_client_metadata', 400, 'The registered client limit has been reached.');
     }
 
     const clientId = newId();
@@ -148,29 +148,29 @@ export class OAuthService {
    */
   async validateAuthorization(params: AuthorizationParams): Promise<ValidatedRequest> {
     const clientId = typeof params.client_id === 'string' ? params.client_id : '';
-    if (!clientId) throw new OAuthError('invalid_request', 400, 'client_id em falta.');
+    if (!clientId) throw new OAuthError('invalid_request', 400, 'client_id is missing.');
     const client = await this.prisma.oAuthClient.findUnique({ where: { clientId } });
-    if (!client) throw new OAuthError('invalid_client', 400, 'Cliente desconhecido.');
+    if (!client) throw new OAuthError('invalid_client', 400, 'Unknown client.');
 
     const redirectUri = typeof params.redirect_uri === 'string' ? params.redirect_uri : '';
     if (!redirectUri || !client.redirectUris.includes(redirectUri)) {
-      throw new OAuthError('invalid_request', 400, 'redirect_uri não registado para este cliente.');
+      throw new OAuthError('invalid_request', 400, 'redirect_uri is not registered for this client.');
     }
 
     const state = typeof params.state === 'string' ? params.state : undefined;
     const via = { redirectUri, state };
     if (params.response_type !== 'code') {
-      throw new OAuthError('unsupported_response_type', 400, 'Só response_type=code.', via);
+      throw new OAuthError('unsupported_response_type', 400, 'Only response_type=code is supported.', via);
     }
     const challenge = typeof params.code_challenge === 'string' ? params.code_challenge : '';
     if (params.code_challenge_method !== 'S256' || !isValidCodeChallenge(challenge)) {
-      throw new OAuthError('invalid_request', 400, 'PKCE com code_challenge_method=S256 é obrigatório.', via);
+      throw new OAuthError('invalid_request', 400, 'PKCE with code_challenge_method=S256 is required.', via);
     }
     if (params.resource !== this.resource) {
-      throw new OAuthError('invalid_target', 400, 'resource não corresponde a este servidor MCP.', via);
+      throw new OAuthError('invalid_target', 400, 'resource does not match this MCP server.', via);
     }
     const scope = resolveScope(typeof params.scope === 'string' ? params.scope : undefined);
-    if (scope === null) throw new OAuthError('invalid_scope', 400, 'Só o âmbito home-erp:read existe.', via);
+    if (scope === null) throw new OAuthError('invalid_scope', 400, 'Only the home-erp:read scope exists.', via);
 
     return {
       clientId,
@@ -194,7 +194,7 @@ export class OAuthService {
    * denying returns the RFC 6749 error to the client. Either way the browser is sent back.
    */
   async decide(auth: AuthenticatedContext, params: AuthorizationParams, decision: 'approve' | 'deny'): Promise<string> {
-    if (auth.apiReadOnly) throw new OAuthError('access_denied', 403, 'Uma credencial de API não pode autorizar clientes.');
+    if (auth.apiReadOnly) throw new OAuthError('access_denied', 403, 'An API credential cannot authorize clients.');
 
     let request: ValidatedRequest;
     try {
@@ -236,7 +236,7 @@ export class OAuthService {
     const grantType = form.grant_type;
     if (grantType === 'authorization_code') return this.exchangeCode(form);
     if (grantType === 'refresh_token') return this.refresh(form);
-    throw new OAuthError('unsupported_grant_type', 400, 'grant_type não suportado.');
+    throw new OAuthError('unsupported_grant_type', 400, 'Unsupported grant_type.');
   }
 
   /** RFC 7009. Always succeeds from the caller's view, so it never reveals whether a token existed. */
@@ -293,7 +293,7 @@ export class OAuthService {
           action: 'oauth.granted',
           entityType: 'OAuthGrant',
           entityId: grantId,
-          reason: `Cliente MCP autorizado (somente leitura, ${ACCESS_TOKEN_TTL_MS / 60000} min por token).`,
+          reason: `MCP client authorized (read-only, ${ACCESS_TOKEN_TTL_MS / 60000} min per token).`,
         },
       });
       return this.issueTokens(tx, { grantId, clientId, userId: row.userId, householdId: row.householdId });
@@ -363,7 +363,7 @@ export class OAuthService {
           action: 'oauth.revoked',
           entityType: 'OAuthGrant',
           entityId: grantId,
-          reason: `Concessão OAuth revogada: ${reason}.`,
+          reason: `OAuth grant revoked: ${reason}.`,
         },
       }),
     ]);
@@ -429,11 +429,11 @@ async function activeMembership(tx: Tx, userId: string, householdId: string): Pr
 
 function requiredString(value: unknown): string {
   if (typeof value !== 'string' || value.length === 0) {
-    throw new OAuthError('invalid_request', 400, 'Parâmetro obrigatório em falta.');
+    throw new OAuthError('invalid_request', 400, 'A required parameter is missing.');
   }
   return value;
 }
 
 function invalidGrant(): OAuthError {
-  return new OAuthError('invalid_grant', 400, 'Código ou token inválido, expirado ou já usado.');
+  return new OAuthError('invalid_grant', 400, 'The code or token is invalid, expired or already used.');
 }

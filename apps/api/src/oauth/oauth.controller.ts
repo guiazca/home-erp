@@ -34,7 +34,7 @@ function sendOAuthError(res: Response, error: unknown): void {
     res.status(error.status).json({ error: error.code, error_description: error.description });
     return;
   }
-  res.status(500).json({ error: 'server_error', error_description: 'Erro interno.' });
+  res.status(500).json({ error: 'server_error', error_description: 'Internal error.' });
 }
 
 /** Tokens and codes must never be cached by a proxy or a browser. */
@@ -122,7 +122,7 @@ export class OAuthController {
     if (!this.oauth.enabled) return sendNotFound(res);
     const decision = body?.decision;
     if (decision !== 'approve' && decision !== 'deny') {
-      return sendOAuthError(res, new OAuthError('invalid_request', 400, 'decision tem de ser approve ou deny.'));
+      return sendOAuthError(res, new OAuthError('invalid_request', 400, 'decision must be approve or deny.'));
     }
     try {
       const redirectTo = await this.oauth.decide(auth, pickAuthParams(body ?? {}), decision);
