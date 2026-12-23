@@ -6,6 +6,7 @@ import { api, type DashboardSummary, type Me } from '../lib/api';
 import { STATEMENT_STATUS_LABELS, formatDateShort, formatMoney, isNegative, signOf } from '../lib/format';
 import { hasValue } from '../lib/refunds';
 import { Badge, QueryState } from '../ui';
+import { MonthlyTrendChart } from './MonthlyTrendChart';
 
 const STATEMENT_TONE: Record<string, 'positive' | 'warning' | 'negative' | 'neutral'> = {
   PAID: 'positive',
@@ -104,6 +105,14 @@ export function DashboardPage({ me }: { me: Me }) {
               );
             })}
           </section>
+
+          {/* Como evoluiu? — receitas e despesas, seis meses, uma figura por moeda */}
+          {data.monthlyTrend && data.monthlyTrend.length > 0 && (
+            <section className="card">
+              <h2>{t('trend.title')}</h2>
+              <MonthlyTrendChart months={data.monthlyTrend} locale={locale} />
+            </section>
+          )}
 
           <div className="grid grid--two">
             {/* Quanto está comprometido? */}

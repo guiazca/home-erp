@@ -314,6 +314,11 @@ export interface DashboardSummary {
     refunds: string;
     byCurrency: Array<{ currency: string; income: string; expense: string; grossExpense: string; refunds: string; net: string }>;
   };
+  /** Last six months, oldest first. Income and expense per currency; never summed across currencies. */
+  monthlyTrend?: Array<{
+    month: string;
+    byCurrency: Array<{ currency: string; income: string; expense: string }>;
+  }>;
   upcoming: {
     items: Array<{
       kind: string;

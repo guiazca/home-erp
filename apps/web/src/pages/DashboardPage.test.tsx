@@ -142,3 +142,41 @@ describe('DashboardPage', () => {
     expect(outstanding.textContent).toContain('Dívida total: 820,00');
   });
 });
+
+describe('DashboardPage monthly trend', () => {
+  const trend: DashboardSummary['monthlyTrend'] = [
+    { month: '2026-10', byCurrency: [{ currency: 'BRL', income: '1000.000000', expense: '0.000000' }] },
+    {
+      month: '2026-11',
+      byCurrency: [
+        { currency: 'BRL', income: '0.000000', expense: '300.000000' },
+        { currency: 'EUR', income: '0.000000', expense: '40.000000' },
+      ],
+    },
+  ];
+
+  it('draws one chart per currency, labelled for screen readers, with the values in a table', async () => {
+    mockApi({ 'GET /dashboard/summary': { body: { ...summary, monthlyTrend: trend } } });
+    renderWithClient(<DashboardPage me={ME} />);
+
+    expect(await screen.findByText('Evolução dos últimos 6 meses')).toBeTruthy();
+    const brl = screen.getByRole('img', { name: /Receitas e despesas de BRL/ });
+    const eur = screen.getByRole('img', { name: /Receitas e despesas de EUR/ });
+    expect(brl.querySelectorAll('rect.trend__bar')).toHaveLength(4);
+    expect(eur.querySelectorAll('rect.trend__bar')).toHaveLength(4);
+    // Every value is also in the table alternative; EUR and BRL are never added together.
+    const brlFigure = brl.closest('figure')!;
+    expect(brlFigure.querySelector('td')?.textContent).toBe('out.');
+    expect(brlFigure.textContent).toMatch(/1\s000,00\s*R\$/);
+    expect(brlFigure.textContent).toMatch(/300,00\s*R\$/);
+    expect(eur.closest('figure')!.textContent).toMatch(/40,00\s*€/);
+  });
+
+  it('says so when there are no movements in the window', async () => {
+    mockApi({ 'GET /dashboard/summary': { body: { ...summary, monthlyTrend: [{ month: '2026-10', byCurrency: [] }] } } });
+    renderWithClient(<DashboardPage me={ME} />);
+
+    expect(await screen.findByText('Ainda não há movimentos nos últimos 6 meses.')).toBeTruthy();
+    expect(screen.queryByRole('img', { name: /Receitas e despesas/ })).toBeNull();
+  });
+});

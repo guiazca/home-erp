@@ -94,6 +94,10 @@
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
   --overlay-bg: rgb(2 6 23 / 0.55);
+
+  /* Séries do gráfico de tendência: slots 1 e 2 da paleta categórica validada com scripts/validate_palette.js. */
+  --viz-income: light-dark(#257de0, #338ced);
+  --viz-expense: light-dark(#f47230, #e76624);
 }
 
 /* Forçar o tema: só muda color-scheme; os valores vêm dos light-dark() acima. */
@@ -312,6 +316,65 @@ tbody tr:hover {
   background: var(--color-surface-sunken);
   color: var(--color-text-muted);
 }
+.trend__legend {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.trend__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.trend__swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 2px;
+}
+
+.trend__swatch--income,
+.trend__bar--income {
+  fill: var(--viz-income);
+}
+
+.trend__swatch--income {
+  background: var(--viz-income);
+}
+
+.trend__swatch--expense,
+.trend__bar--expense {
+  fill: var(--viz-expense);
+}
+
+.trend__swatch--expense {
+  background: var(--viz-expense);
+}
+
+.trend__figure {
+  margin: 0 0 1rem;
+}
+
+.trend__svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.trend__grid {
+  stroke: currentColor;
+  stroke-opacity: 0.15;
+}
+
+.trend__tick {
+  fill: currentColor;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
 .badge--positive {
   background: var(--color-positive-subtle);
   color: var(--color-positive);
@@ -1188,7 +1251,6 @@ button.link-button:hover:not(:disabled) {
 .rule-text {
   margin-top: 0;
 }
-
 
 /* Consumo por dia: espaçamentos que estavam em estilos inline (ADR-0036 #368). */
 .consumo-section {

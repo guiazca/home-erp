@@ -240,3 +240,56 @@ describe('service bills', () => {
     expect(await prisma.reviewItem.count({ where: { householdId: H.householdId, subjectId: current.id } })).toBe(1);
   });
 });
+
+describe('dashboard monthly trend', () => {
+  it('covers six months oldest first, per currency, and never reads another household', async () => {
+    const H = await makeHousehold(prisma, 'DASH-TREND');
+    const Other = await makeHousehold(prisma, 'DASH-TREND-OTHER');
+    const eur = await account(H.householdId, 'EUR', '1000');
+    const brl = await account(H.householdId, 'BRL', '5000');
+    const otherEur = await account(Other.householdId, 'EUR', '1000');
+
+    // Inside the window (June..November 2026).
+    await transactions.createIncome(H.householdId, {
+      accountId: brl.id,
+      categoryId: H.incomeCategoryId,
+      amount: '1000.00',
+      currency: 'BRL',
+      date: day('2026-06-10'),
+      description: 'Receita BRL junho',
+    });
+    await transactions.createExpense(H.householdId, {
+      accountId: eur.id,
+      categoryId: H.expenseCategoryId,
+      amount: '40.00',
+      currency: 'EUR',
+      date: day('2026-11-10'),
+      description: 'Despesa EUR novembro',
+    });
+    // Outside the window: May must not appear.
+    await transactions.createExpense(H.householdId, {
+      accountId: eur.id,
+      categoryId: H.expenseCategoryId,
+      amount: '777.00',
+      currency: 'EUR',
+      date: day('2026-05-10'),
+      description: 'Despesa fora da janela',
+    });
+    // Another household, same month: must never count here.
+    await transactions.createExpense(Other.householdId, {
+      accountId: otherEur.id,
+      categoryId: Other.expenseCategoryId,
+      amount: '999.00',
+      currency: 'EUR',
+      date: day('2026-11-12'),
+      description: 'Despesa de outro household',
+    });
+
+    const { monthlyTrend } = await dashboard.summary(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'));
+
+    expect(monthlyTrend.map((m) => m.month)).toEqual(['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']);
+    expect(monthlyTrend[0]!.byCurrency).toEqual([{ currency: 'BRL', income: '1000.000000', expense: '0.000000' }]);
+    expect(monthlyTrend[5]!.byCurrency).toEqual([{ currency: 'EUR', income: '0.000000', expense: '40.000000' }]);
+    for (const empty of monthlyTrend.slice(1, 5)) expect(empty.byCurrency).toEqual([]);
+  });
+});
