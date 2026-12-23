@@ -204,10 +204,9 @@ test('o histórico do fornecedor diz o que mudou, pelo nome do campo, sem mostra
   await expect(page.getByRole('listitem').filter({ hasText: 'Dados alterados' })).not.toContainText('Nome novo confidencial');
 });
 
-// Known defect (API, not this screen): the audit lists every field the form sends, not the ones whose value
-// changed. Renaming a supplier records «nome, tipo de serviço, país, notas». Expected: «nome» only.
-// Fix in apps/api/src/providers/providers.service.ts (update: changedFields); then remove the fixme.
-test.fixme('renomear um fornecedor regista só o campo nome como alterado', async ({ page }) => {
+// Renaming a supplier records only the name as changed. The entry reads
+// «<date> — Dados alterados (nome)», so the match is on the field list, not the whole text.
+test('renomear um fornecedor regista só o campo nome como alterado', async ({ page }) => {
   await loginAs(page, ACCOUNT);
   await seedProvider(page, 'Fornecedor só com nome');
   await goToScreen(page, 'Contratos');
@@ -222,7 +221,10 @@ test.fixme('renomear um fornecedor regista só o campo nome como alterado', asyn
   const renamed = page.getByRole('row').filter({ hasText: 'Fornecedor só renomeado' });
   const toggle = renamed.getByRole('button', { name: 'Histórico', exact: true });
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-  await expect(renamed.getByText('Dados alterados (nome)', { exact: true })).toBeVisible();
+  const entry = renamed.getByText('Dados alterados', { exact: false });
+  await expect(entry).toHaveCount(1);
+  await expect(entry).toContainText('Dados alterados (nome)');
+  await expect(entry).not.toContainText(/tipo de serviço|país|notas|estado/);
 });
 
 test('editar o tipo de serviço e o país de um fornecedor guarda-os; o país fica em maiúsculas', async ({ page }) => {
