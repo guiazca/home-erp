@@ -91,13 +91,31 @@ const inventory = () => ({
 });
 const losses = [];
 let current = '';
-function recordLosses(before) {
+// BKP-013: a restore that was cut leaves `<db>_restore_<data>` and `.restore-staging-<data>`
+// behind, and the next run removes them at start (remove_stale_restore_leftovers). That is
+// the intended cleanup, not a loss, but only when the script logs that exact removal.
+// Anything else that disappears is still a loss.
+const LOGGED_DB = /apagada a base de um restauro que não terminou: «([^»]+)»/g;
+const LOGGED_DIR = /apagada a pasta de preparação de um restauro que não terminou: «([^»]+)»/g;
+function loggedRemovals(output, pattern) {
+  return new Set([...output.matchAll(pattern)].map((m) => m[1]));
+}
+function recordLosses(before, output = '') {
   const after = inventory();
   const oids = new Set(after.databases.map((l) => l.split(' ')[0]));
   const sums = new Set(after.contents.map((l) => l.split(' ')[0]));
-  for (const line of before.databases) if (!oids.has(line.split(' ')[0])) losses.push(`${current}: database ${line.split(' ')[1]}`);
+  const removedDbs = loggedRemovals(output, LOGGED_DB);
+  const removedDirs = loggedRemovals(output, LOGGED_DIR);
+  for (const line of before.databases) {
+    const oid = line.split(' ')[0];
+    const name = line.split(' ')[1];
+    if (!oids.has(oid) && !removedDbs.has(name)) losses.push(`${current}: database ${name}`);
+  }
   for (const line of before.contents) if (!sums.has(line.split(' ')[0])) losses.push(`${current}: content of ${line.split('  ')[1]}`);
-  for (const folder of before.folders) if (!after.folders.includes(folder)) losses.push(`${current}: folder ${folder}`);
+  for (const folder of before.folders) {
+    const base = folder.split('/').pop();
+    if (!after.folders.includes(folder) && !removedDirs.has(base)) losses.push(`${current}: folder ${folder}`);
+  }
 }
 
 /** The installation as it is before each case: data, a file, and a control row newer than the backup. */
@@ -121,7 +139,7 @@ function restore({ fault, env = '' } = {}) {
   const injected = sh('test -f /inject/fault').status !== 0;
   must('rm -f /inject/pg-down /inject/fault');
   // This fault is someone else removing the database during the run.
-  if (!fault?.startsWith('drop-target|')) recordLosses(before);
+  if (!fault?.startsWith('drop-target|')) recordLosses(before, r.stdout);
   return { status: r.status, output: r.stdout, injected: Boolean(fault) && injected };
 }
 
@@ -132,7 +150,7 @@ function restoreKeepingCuts() {
     `PATH=/inject/bin:$PATH COMPAT_ACK=empty-target MAINTENANCE_FILE=${FLAG} MAINTENANCE_SETTLE_S=0 ${SCRIPTS}/restore-live.sh ${backupDir} --maintenance 2>&1`,
   );
   must('rm -f /inject/cut-mkdir /inject/cut-mv');
-  recordLosses(before);
+  recordLosses(before, r.stdout);
   return { status: r.status, output: r.stdout };
 }
 
