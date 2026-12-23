@@ -21,8 +21,8 @@ export function AnnualReportPage({ me }: { me: Me }) {
   const [account, setAccount] = useState('');
   const [category, setCategory] = useState('');
   const [currency, setCurrency] = useState('');
-  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts') });
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
+  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
+  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
   // Same views as the monthly report; without them it is the whole year.
   const views = new URLSearchParams({ year: String(year) });
   if (account) views.set('accountId', account);
@@ -30,7 +30,7 @@ export function AnnualReportPage({ me }: { me: Me }) {
   if (currency) views.set('currency', currency);
   const { data, isLoading, isError } = useQuery<AnnualReport>({
     queryKey: ['report-annual', year, account, category, currency],
-    queryFn: () => api.get<AnnualReport>(`/reports/annual?${views.toString()}`),
+    queryFn: () => api.get<AnnualReport>(`/finance/reports/annual?${views.toString()}`),
   });
   // Currencies offered: the household's own, the base currency included.
   const currencies = [...new Set([me.household.baseCurrency, ...(accounts.data ?? []).map((a) => a.currency)])].sort();
@@ -82,7 +82,7 @@ export function AnnualReportPage({ me }: { me: Me }) {
           />
         </div>
         <div className="row annual-actions">
-          <a className="button" href={`/api/v1/reports/export/annual?${views.toString()}`} download>
+          <a className="button" href={`/api/v1/finance/reports/export/annual?${views.toString()}`} download>
             {t('downloadCsv')}
           </a>
         </div>

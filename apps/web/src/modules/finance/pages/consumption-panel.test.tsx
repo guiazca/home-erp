@@ -106,10 +106,12 @@ const series = {
 
 function routes(extra: Parameters<typeof mockApi>[0] = {}) {
   return {
-    'GET /providers': { body: [{ id: 'p1', name: 'Águas Ficticias', serviceType: 'water', country: 'PT', isActive: true }] },
-    'GET /bills/history/p1': { body: [bill('b1', '2026-10-01', '2026-10-31', '80.00'), bill('b2', '2026-11-01', '2026-11-30', '96.00')] },
-    'GET /bills/list/p1?limit=20': { body: { items: [bill('b2', '2026-11-01', '2026-11-30', '96.00')], nextCursor: null } },
-    'GET /bills/consumption/p1': { body: series },
+    'GET /finance/providers': { body: [{ id: 'p1', name: 'Águas Ficticias', serviceType: 'water', country: 'PT', isActive: true }] },
+    'GET /finance/bills/history/p1': {
+      body: [bill('b1', '2026-10-01', '2026-10-31', '80.00'), bill('b2', '2026-11-01', '2026-11-30', '96.00')],
+    },
+    'GET /finance/bills/list/p1?limit=20': { body: { items: [bill('b2', '2026-11-01', '2026-11-30', '96.00')], nextCursor: null } },
+    'GET /finance/bills/consumption/p1': { body: series },
     ...extra,
   };
 }
@@ -135,7 +137,7 @@ describe('consumo por dia (#285)', () => {
   });
 
   it('sends the reading kind and the amount lines with the bill, and only the lines that were filled', async () => {
-    const calls = mockApi(routes({ 'GET /contracts': { body: [] }, 'POST /bills': { status: 201, body: {} } }));
+    const calls = mockApi(routes({ 'GET /finance/contracts': { body: [] }, 'POST /finance/bills': { status: 201, body: {} } }));
     renderWithClient(<UtilitiesPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Registar fatura' }));
 
@@ -147,14 +149,14 @@ describe('consumo por dia (#285)', () => {
     type('Impostos (EUR, opcional)', '12');
     fireEvent.submit(screen.getByRole('button', { name: 'Registar fatura' }).closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/bills')).toBe(true));
-    const body = calls.find((c) => c.method === 'POST' && c.path === '/bills')!.body as Record<string, unknown>;
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/bills')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST' && c.path === '/finance/bills')!.body as Record<string, unknown>;
     expect(body).toMatchObject({ consumption: '90', readingKind: 'ESTIMATED' });
     expect(body.lines).toEqual([{ description: 'Impostos', lineType: 'TAX', amount: '12' }]);
   });
 
   it('sends no reading kind when there is no consumption, and no lines when none is filled', async () => {
-    const calls = mockApi(routes({ 'GET /contracts': { body: [] }, 'POST /bills': { status: 201, body: {} } }));
+    const calls = mockApi(routes({ 'GET /finance/contracts': { body: [] }, 'POST /finance/bills': { status: 201, body: {} } }));
     renderWithClient(<UtilitiesPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Registar fatura' }));
 
@@ -164,8 +166,8 @@ describe('consumo por dia (#285)', () => {
     type('Tipo de leitura', 'ACTUAL');
     fireEvent.submit(screen.getByRole('button', { name: 'Registar fatura' }).closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/bills')).toBe(true));
-    const body = calls.find((c) => c.method === 'POST' && c.path === '/bills')!.body as Record<string, unknown>;
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/bills')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST' && c.path === '/finance/bills')!.body as Record<string, unknown>;
     expect(body.readingKind).toBeUndefined();
     expect(body.lines).toBeUndefined();
   });

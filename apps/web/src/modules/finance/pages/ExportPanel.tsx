@@ -49,7 +49,7 @@ export function ExportPanel({ search, kind }: { search: string; kind: string }) 
         {invalid ? (
           <button disabled>{t('exportPanel.download')}</button>
         ) : (
-          <a className="button" href={`/api/v1/reports/export/transactions?${params.toString()}`} download>
+          <a className="button" href={`/api/v1/finance/reports/export/transactions?${params.toString()}`} download>
             {t('exportPanel.download')}
           </a>
         )}

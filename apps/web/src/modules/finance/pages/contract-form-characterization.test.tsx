@@ -44,12 +44,12 @@ const contract = {
   billCount: 0,
 };
 const routes = {
-  'GET /contracts': { body: [contract] },
-  'GET /providers': { body: [provider] },
-  'GET /categories/flat': { body: [] },
+  'GET /finance/contracts': { body: [contract] },
+  'GET /finance/providers': { body: [provider] },
+  'GET /finance/categories/flat': { body: [] },
   'GET /people': { body: [] },
-  'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
-  'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
+  'GET /finance/contracts/c1/history': { body: { items: [], nextCursor: null } },
+  'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
 };
 
 const openCreate = async () => {
@@ -62,7 +62,7 @@ const bodyOf = (calls: { method: string; path: string; body: unknown }[], method
 
 describe('contract form: creating a contract', () => {
   it('opens empty, with the create title and button, and the labels of the empty choices', async () => {
-    mockApi({ ...routes, 'POST /contracts': { status: 201, body: {} } });
+    mockApi({ ...routes, 'POST /finance/contracts': { status: 201, body: {} } });
     renderWithClient(<ContractsPage me={ME} />);
     await openCreate();
 
@@ -79,7 +79,7 @@ describe('contract form: creating a contract', () => {
   });
 
   it('sends only what is filled in, with the amount in the API format and the start date as shown', async () => {
-    const calls = mockApi({ ...routes, 'POST /contracts': { status: 201, body: {} } });
+    const calls = mockApi({ ...routes, 'POST /finance/contracts': { status: 201, body: {} } });
     renderWithClient(<ContractsPage me={ME} />);
     await openCreate();
 
@@ -88,7 +88,7 @@ describe('contract form: creating a contract', () => {
     const startShown = screen.getByLabelText<HTMLInputElement>('Início').value;
     fireEvent.submit(screen.getByLabelText('Nome do contrato').closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/contracts')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/contracts')).toBe(true));
     const body = bodyOf(calls, 'POST');
     expect(body).toMatchObject({
       providerId: 'p1',
@@ -118,7 +118,7 @@ describe('contract form: creating a contract', () => {
   });
 
   it('closes without sending anything when Cancelar is pressed', async () => {
-    const calls = mockApi({ ...routes, 'POST /contracts': { status: 201, body: {} } });
+    const calls = mockApi({ ...routes, 'POST /finance/contracts': { status: 201, body: {} } });
     renderWithClient(<ContractsPage me={ME} />);
     await openCreate();
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
@@ -128,7 +128,7 @@ describe('contract form: creating a contract', () => {
   });
 
   it('hides the amounts for a variable price and shows them again for a fixed one', async () => {
-    mockApi({ ...routes, 'POST /contracts': { status: 201, body: {} } });
+    mockApi({ ...routes, 'POST /finance/contracts': { status: 201, body: {} } });
     renderWithClient(<ContractsPage me={ME} />);
     await openCreate();
 
@@ -147,7 +147,7 @@ describe('contract form: creating a contract', () => {
 
 describe('contract form: editing a contract', () => {
   it('shows the state of the contract, and sends the change of state', async () => {
-    const calls = mockApi({ ...routes, 'PATCH /contracts/c1': { status: 204 } });
+    const calls = mockApi({ ...routes, 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
 
@@ -165,7 +165,7 @@ describe('contract form: editing a contract', () => {
 
   it('a fixed duration is counted on save, and a typed date after switching to personalised is sent', async () => {
     // Changed by the lock-in fix: the screen no longer counts a fixed duration; the API does on save.
-    const calls = mockApi({ ...routes, 'PATCH /contracts/c1': { status: 204 } });
+    const calls = mockApi({ ...routes, 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
 
@@ -181,7 +181,7 @@ describe('contract form: editing a contract', () => {
   });
 
   it('keeps the history of the contract under the form, with the change of price on the way', async () => {
-    mockApi({ ...routes, 'PATCH /contracts/c1': { status: 204 } });
+    mockApi({ ...routes, 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     // The price history and the change log are shown inside the form, after the actions.

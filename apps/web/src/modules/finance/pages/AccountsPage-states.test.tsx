@@ -37,7 +37,10 @@ const ana = {
 
 describe('accounts: creating one', () => {
   it('leaves the country out when it is cleared', async () => {
-    const calls = mockApi({ 'GET /accounts': { body: [account({})] }, 'POST /accounts': { status: 201, body: { id: 'n1' } } });
+    const calls = mockApi({
+      'GET /finance/accounts': { body: [account({})] },
+      'POST /finance/accounts': { status: 201, body: { id: 'n1' } },
+    });
     renderWithClient(<AccountsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Nova conta' }));
@@ -45,14 +48,17 @@ describe('accounts: creating one', () => {
     fireEvent.change(screen.getByLabelText('País'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/accounts')).toBe(true));
-    expect(calls.find((c) => c.method === 'POST' && c.path === '/accounts')!.body).not.toHaveProperty('country');
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/accounts')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/finance/accounts')!.body).not.toHaveProperty('country');
   });
 
   it('shows the server reason when the account is refused, and keeps the form open', async () => {
     mockApi({
-      'GET /accounts': { body: [account({})] },
-      'POST /accounts': { status: 422, body: { type: 'x', title: 'Dados inválidos', status: 422, detail: 'Nome já usado fictício.' } },
+      'GET /finance/accounts': { body: [account({})] },
+      'POST /finance/accounts': {
+        status: 422,
+        body: { type: 'x', title: 'Dados inválidos', status: 422, detail: 'Nome já usado fictício.' },
+      },
     });
     renderWithClient(<AccountsPage me={ME} />);
 
@@ -67,7 +73,7 @@ describe('accounts: creating one', () => {
 
 describe('accounts: the list shows a negative balance as negative', () => {
   it('marks a negative balance cell', async () => {
-    mockApi({ 'GET /accounts': { body: [account({ id: 'a1', name: 'Cartão Fictício', balance: '-42.00' })] } });
+    mockApi({ 'GET /finance/accounts': { body: [account({ id: 'a1', name: 'Cartão Fictício', balance: '-42.00' })] } });
     const { container } = renderWithClient(<AccountsPage me={ME} />);
 
     await screen.findByText('Cartão Fictício');
@@ -78,8 +84,8 @@ describe('accounts: the list shows a negative balance as negative', () => {
 describe('accounts: reactivating asks first, like archiving', () => {
   it('asks to reactivate an archived account and posts the reactivation after confirmation', async () => {
     const calls = mockApi({
-      'GET /accounts': { body: [account({ id: 'a2', name: 'Conta Antiga', status: 'ARCHIVED', balance: '0.00' })] },
-      'POST /accounts/a2/reactivate': { status: 204 },
+      'GET /finance/accounts': { body: [account({ id: 'a2', name: 'Conta Antiga', status: 'ARCHIVED', balance: '0.00' })] },
+      'POST /finance/accounts/a2/reactivate': { status: 204 },
     });
     renderWithClient(<AccountsPage me={ME} />);
 
@@ -89,16 +95,18 @@ describe('accounts: reactivating asks first, like archiving', () => {
     expect(within(dialog).getByText('Volta a aceitar movimentos.')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reativar' }));
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/accounts/a2/reactivate')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/accounts/a2/reactivate')).toBe(true));
   });
 });
 
 describe('accounts: editing', () => {
   it('sends the holder the user picked', async () => {
     const calls = mockApi({
-      'GET /accounts': { body: [account({ id: 'a1', name: 'Conta Ficticia', holderPersonId: null, updatedAt: '2026-01-01T00:00:00Z' })] },
+      'GET /finance/accounts': {
+        body: [account({ id: 'a1', name: 'Conta Ficticia', holderPersonId: null, updatedAt: '2026-01-01T00:00:00Z' })],
+      },
       'GET /people': { body: [ana] },
-      'PATCH /accounts/a1': { body: { id: 'a1' } },
+      'PATCH /finance/accounts/a1': { body: { id: 'a1' } },
     });
     renderWithClient(<AccountsPage me={ME} />);
 
@@ -107,8 +115,8 @@ describe('accounts: editing', () => {
     fireEvent.change(screen.getByLabelText('Titular'), { target: { value: 'pe1' } });
     fireEvent.submit(screen.getByLabelText('Nome').closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/accounts/a1')).toBe(true));
-    expect(calls.find((c) => c.method === 'PATCH' && c.path === '/accounts/a1')!.body).toMatchObject({
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/finance/accounts/a1')).toBe(true));
+    expect(calls.find((c) => c.method === 'PATCH' && c.path === '/finance/accounts/a1')!.body).toMatchObject({
       holderPersonId: 'pe1',
       expectedUpdatedAt: '2026-01-01T00:00:00Z',
     });
@@ -116,8 +124,8 @@ describe('accounts: editing', () => {
 
   it('says the account changed elsewhere when the save conflicts', async () => {
     mockApi({
-      'GET /accounts': { body: [account({ id: 'a1', name: 'Conta Ficticia', updatedAt: '2026-01-01T00:00:00Z' })] },
-      'PATCH /accounts/a1': { status: 409, body: { type: 'x', title: 'Conflito', status: 409 } },
+      'GET /finance/accounts': { body: [account({ id: 'a1', name: 'Conta Ficticia', updatedAt: '2026-01-01T00:00:00Z' })] },
+      'PATCH /finance/accounts/a1': { status: 409, body: { type: 'x', title: 'Conflito', status: 409 } },
     });
     renderWithClient(<AccountsPage me={ME} />);
 
@@ -130,8 +138,11 @@ describe('accounts: editing', () => {
 
   it('shows another refusal as an ordinary error, not as a conflict', async () => {
     mockApi({
-      'GET /accounts': { body: [account({ id: 'a1', name: 'Conta Ficticia' })] },
-      'PATCH /accounts/a1': { status: 422, body: { type: 'x', title: 'Inválido', status: 422, detail: 'Instituição inválida fictícia.' } },
+      'GET /finance/accounts': { body: [account({ id: 'a1', name: 'Conta Ficticia' })] },
+      'PATCH /finance/accounts/a1': {
+        status: 422,
+        body: { type: 'x', title: 'Inválido', status: 422, detail: 'Instituição inválida fictícia.' },
+      },
     });
     renderWithClient(<AccountsPage me={ME} />);
 

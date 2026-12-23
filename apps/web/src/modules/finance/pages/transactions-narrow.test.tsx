@@ -28,10 +28,10 @@ describe('the transaction list on narrow screens (UI-010)', () => {
       installment: null,
     };
     mockApi({
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
-      'GET /cards': { body: [] },
-      'GET /transactions?limit=100': { body: { items: [row], nextCursor: null } },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/cards': { body: [] },
+      'GET /finance/transactions?limit=100': { body: { items: [row], nextCursor: null } },
     });
     renderWithClient(<TransactionsPage me={ME} />);
     const table = (await screen.findByText('Café fictício')).closest('table')!;
@@ -56,10 +56,10 @@ describe('the transaction list on narrow screens (UI-010)', () => {
       installment: null,
     };
     mockApi({
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
-      'GET /cards': { body: [] },
-      'GET /transactions?limit=100': { body: { items: [row], nextCursor: null } },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/cards': { body: [] },
+      'GET /finance/transactions?limit=100': { body: { items: [row], nextCursor: null } },
     });
     renderWithClient(<TransactionsPage me={ME} />);
     const table = (await screen.findByText('Salário fictício')).closest('table')!;

@@ -45,12 +45,12 @@ export function ImportCategoryForm({
     mutationFn: async () => {
       let parent = parentId;
       if (creatingMain) {
-        const main = await api.post<Category>('/categories', { name: mainName.trim(), type });
+        const main = await api.post<Category>('/finance/categories', { name: mainName.trim(), type });
         // Kept in the form: a retry after a failed subcategory does not create the main again.
         parent = main.id;
         setParentId(main.id);
       }
-      return api.post<Category>('/categories', { name: name.trim(), type, parentId: parent });
+      return api.post<Category>('/finance/categories', { name: name.trim(), type, parentId: parent });
     },
     onSuccess: (created) => {
       if (open.current) onCreated(created);

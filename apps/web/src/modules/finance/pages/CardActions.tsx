@@ -25,7 +25,7 @@ export function CardActions({ card, accounts, writable }: { card: CardSummary; a
 
   const save = useMutation({
     mutationFn: () =>
-      api.patch(`/cards/${card.id}`, {
+      api.patch(`/finance/cards/${card.id}`, {
         name: name.trim(),
         creditLimit: limit.trim() ? toApiDecimal(limit, amountRule(card.currency), storedLimit) : null,
         paymentAccountId: paymentAccountId || null,
@@ -37,7 +37,7 @@ export function CardActions({ card, accounts, writable }: { card: CardSummary; a
     },
   });
   const toggle = useMutation({
-    mutationFn: () => api.post(`/cards/${card.id}/${archived ? 'reactivate' : 'archive'}`),
+    mutationFn: () => api.post(`/finance/cards/${card.id}/${archived ? 'reactivate' : 'archive'}`),
     onSuccess: refresh,
   });
 

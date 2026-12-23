@@ -39,66 +39,69 @@ const expectFailure = async () => {
 };
 
 const transactionRoutes = {
-  'GET /accounts': empty,
-  'GET /categories/flat': empty,
-  'GET /cards': empty,
-  'GET /transactions?limit=100': { body: { items: [], nextCursor: null } },
+  'GET /finance/accounts': empty,
+  'GET /finance/categories/flat': empty,
+  'GET /finance/cards': empty,
+  'GET /finance/transactions?limit=100': { body: { items: [], nextCursor: null } },
 };
 
 describe('failed reads on the everyday screens (UI-004)', () => {
   it('transactions: a failed list is an error, not an empty ledger', async () => {
-    mockApi({ ...transactionRoutes, 'GET /transactions?limit=100': FAILED });
+    mockApi({ ...transactionRoutes, 'GET /finance/transactions?limit=100': FAILED });
     render(<TransactionsPage me={ME} />);
     await expectFailure();
     expect(screen.queryByText('Sem transações.')).toBeNull();
     expect(screen.queryByText(/Registe a primeira/)).toBeNull();
   });
 
-  it.each(['GET /accounts', 'GET /categories/flat', 'GET /cards'])('transactions: says so when %s fails', async (route) => {
-    mockApi({ ...transactionRoutes, [route]: FAILED });
-    render(<TransactionsPage me={ME} />);
-    await expectFailure();
-  });
+  it.each(['GET /finance/accounts', 'GET /finance/categories/flat', 'GET /finance/cards'])(
+    'transactions: says so when %s fails',
+    async (route) => {
+      mockApi({ ...transactionRoutes, [route]: FAILED });
+      render(<TransactionsPage me={ME} />);
+      await expectFailure();
+    },
+  );
 
   it('dashboard: a failed summary does not stay loading for ever', async () => {
-    mockApi({ 'GET /dashboard/summary': FAILED });
+    mockApi({ 'GET /finance/dashboard/summary': FAILED });
     render(<DashboardPage me={ME} />);
     await expectFailure();
     expect(screen.queryByText('A carregar…')).toBeNull();
   });
 
   it('attention: a failed list is not «nothing needs attention»', async () => {
-    mockApi({ 'GET /inbox': FAILED });
+    mockApi({ 'GET /finance/inbox': FAILED });
     render(<InboxPage me={ME} />);
     await expectFailure();
     expect(screen.queryByText('Nada precisa da sua atenção.')).toBeNull();
   });
 
   it('transfer pairing: a failed list is not «nothing to pair»', async () => {
-    mockApi({ 'GET /transfers/candidates': FAILED });
+    mockApi({ 'GET /finance/transfers/candidates': FAILED });
     render(<TransferPairingPage me={ME} />);
     await expectFailure();
     expect(screen.queryByText('Não há transferências por emparelhar.')).toBeNull();
   });
 });
 
-const budgetRoute = `GET /budgets/status?month=${currentMonth()}-15`;
+const budgetRoute = `GET /finance/budgets/status?month=${currentMonth()}-15`;
 const budgetRoutes = {
   [budgetRoute]: { body: { exists: false, period: { from: '2026-11-01', to: '2026-11-30' }, currencies: [], byCurrency: [] } },
-  'GET /categories/flat': empty,
+  'GET /finance/categories/flat': empty,
 };
 const recurringRoutes = {
-  'GET /recurring': empty,
-  'GET /accounts': empty,
-  'GET /categories/flat': empty,
-  'GET /contracts': empty,
+  'GET /finance/recurring': empty,
+  'GET /finance/accounts': empty,
+  'GET /finance/categories/flat': empty,
+  'GET /finance/contracts': empty,
   'GET /people': empty,
 };
 const provider = { id: 'p1', name: 'Energia Fictícia', serviceType: 'electricity', country: 'PT' };
 const utilityRoutes = {
-  'GET /providers': { body: [provider] },
-  'GET /bills/history/p1': empty,
-  'GET /contracts': empty,
+  'GET /finance/providers': { body: [provider] },
+  'GET /finance/bills/history/p1': empty,
+  'GET /finance/contracts': empty,
 };
 
 describe('failed reads on budgets, recurring charges and utility bills (UI-004)', () => {
@@ -110,59 +113,59 @@ describe('failed reads on budgets, recurring charges and utility bills (UI-004)'
   });
 
   it('budget: says so when the categories fail', async () => {
-    mockApi({ ...budgetRoutes, 'GET /categories/flat': FAILED });
+    mockApi({ ...budgetRoutes, 'GET /finance/categories/flat': FAILED });
     render(<BudgetPage me={ME} />);
     await expectFailure();
   });
 
   it('recurring: a failed list is not «no recurring charges»', async () => {
-    mockApi({ ...recurringRoutes, 'GET /recurring': FAILED });
+    mockApi({ ...recurringRoutes, 'GET /finance/recurring': FAILED });
     render(<RecurringPage me={ME} />);
     await expectFailure();
     expect(screen.queryByText('Ainda não há recorrências.')).toBeNull();
     expect(screen.queryByText('Sem vencimentos previstos.')).toBeNull();
   });
 
-  it.each(['GET /accounts', 'GET /categories/flat'])('recurring: says so when %s fails', async (route) => {
+  it.each(['GET /finance/accounts', 'GET /finance/categories/flat'])('recurring: says so when %s fails', async (route) => {
     mockApi({ ...recurringRoutes, [route]: FAILED });
     render(<RecurringPage me={ME} />);
     await expectFailure();
   });
 
   it('recurring form: says so when the contracts fail', async () => {
-    mockApi({ ...recurringRoutes, 'GET /contracts': FAILED });
+    mockApi({ ...recurringRoutes, 'GET /finance/contracts': FAILED });
     render(<RecurringPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Nova recorrência' }));
     await expectFailure();
   });
 
   it('utilities: a failed list is not «no providers»', async () => {
-    mockApi({ ...utilityRoutes, 'GET /providers': FAILED });
+    mockApi({ ...utilityRoutes, 'GET /finance/providers': FAILED });
     render(<UtilitiesPage me={ME} />);
     await expectFailure();
     expect(screen.queryByText('Ainda não há fornecedores.')).toBeNull();
   });
 
   it('utilities: a failed history is not «no bills»', async () => {
-    mockApi({ ...utilityRoutes, 'GET /bills/history/p1': FAILED });
+    mockApi({ ...utilityRoutes, 'GET /finance/bills/history/p1': FAILED });
     render(<UtilitiesPage me={ME} />);
     await expectFailure();
     expect(screen.queryByText('Ainda não há faturas deste fornecedor.')).toBeNull();
   });
 
   it('utility bill form: says so when the contracts fail', async () => {
-    mockApi({ ...utilityRoutes, 'GET /contracts': FAILED });
+    mockApi({ ...utilityRoutes, 'GET /finance/contracts': FAILED });
     render(<UtilitiesPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Registar fatura' }));
     await expectFailure();
   });
 });
 
-const rulesRoutes = { 'GET /categorization/rules': empty, 'GET /categories/flat': empty };
+const rulesRoutes = { 'GET /finance/categorization/rules': empty, 'GET /finance/categories/flat': empty };
 const investmentRoutes = {
-  'GET /investments/portfolios': empty,
-  'GET /investments/institutions': empty,
-  'GET /investments/assets': empty,
+  'GET /finance/investments/portfolios': empty,
+  'GET /finance/investments/institutions': empty,
+  'GET /finance/investments/assets': empty,
 };
 
 const backupStatus = {
@@ -200,32 +203,34 @@ const contract = {
   billCount: 0,
 };
 const contractRoutes = {
-  'GET /contracts': { body: [contract] },
-  'GET /providers': { body: [{ ...provider, name: 'Telecom Fictícia', notes: null, isActive: true, contractCount: 1, billCount: 0 }] },
-  'GET /categories/flat': empty,
+  'GET /finance/contracts': { body: [contract] },
+  'GET /finance/providers': {
+    body: [{ ...provider, name: 'Telecom Fictícia', notes: null, isActive: true, contractCount: 1, billCount: 0 }],
+  },
+  'GET /finance/categories/flat': empty,
   'GET /people': empty,
-  'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
-  'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
-  'GET /transactions?kind=EXPENSE&limit=200': { body: { items: [] } },
+  'GET /finance/contracts/c1/history': { body: { items: [], nextCursor: null } },
+  'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
+  'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: [] } },
 };
 
 describe('failed reads on rules, investments, backups and contract checks (UI-004)', () => {
   it('rules: a failed list is not «no rules»', async () => {
-    mockApi({ ...rulesRoutes, 'GET /categorization/rules': FAILED });
+    mockApi({ ...rulesRoutes, 'GET /finance/categorization/rules': FAILED });
     render(<RulesPage me={ME} />);
     await expectFailure();
     expect(screen.queryByText('Ainda não há regras.')).toBeNull();
   });
 
   it('rules: says so when the categories fail', async () => {
-    mockApi({ ...rulesRoutes, 'GET /categories/flat': FAILED });
+    mockApi({ ...rulesRoutes, 'GET /finance/categories/flat': FAILED });
     render(<RulesPage me={ME} />);
     await expectFailure();
   });
 
   it.each([
-    ['GET /investments/portfolios', 'Ainda não há carteiras.'],
-    ['GET /investments/assets', 'Ainda não há ativos.'],
+    ['GET /finance/investments/portfolios', 'Ainda não há carteiras.'],
+    ['GET /finance/investments/assets', 'Ainda não há ativos.'],
   ])('investments: a failed %s is not an empty registry', async (route, claim) => {
     mockApi({ ...investmentRoutes, [route]: FAILED });
     render(<InvestmentsPage me={ME} />);
@@ -234,7 +239,7 @@ describe('failed reads on rules, investments, backups and contract checks (UI-00
   });
 
   it('investments: says so when the institutions fail', async () => {
-    mockApi({ ...investmentRoutes, 'GET /investments/institutions': FAILED });
+    mockApi({ ...investmentRoutes, 'GET /finance/investments/institutions': FAILED });
     render(<InvestmentsPage me={ME} />);
     await expectFailure();
   });
@@ -268,18 +273,18 @@ describe('failed reads on rules, investments, backups and contract checks (UI-00
     expect(screen.queryByText('Sem registo.')).toBeNull();
   });
 
-  it.each(['GET /transactions?kind=EXPENSE&limit=200', 'GET /contracts/c1/bills'])(
+  it.each(['GET /finance/transactions?kind=EXPENSE&limit=200', 'GET /finance/contracts/c1/bills'])(
     'contract checks: says so when %s fails',
     async (route) => {
       mockApi({ ...contractRoutes, [route]: FAILED });
       render(<ContractsPage me={ME} />);
       fireEvent.click(await screen.findByRole('button', { name: 'Conferir cobranças' }));
       await expectFailure();
-      if (route.endsWith('/bills')) expect(screen.queryByRole('option', { name: 'Sem faturas neste contrato' })).toBeNull();
+      if (route.endsWith('/finance/bills')) expect(screen.queryByRole('option', { name: 'Sem faturas neste contrato' })).toBeNull();
     },
   );
 
-  it.each(['GET /contracts/c1/history', 'GET /categories/flat'])('contract form: says so when %s fails', async (route) => {
+  it.each(['GET /finance/contracts/c1/history', 'GET /finance/categories/flat'])('contract form: says so when %s fails', async (route) => {
     mockApi({ ...contractRoutes, [route]: FAILED });
     render(<ContractsPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));

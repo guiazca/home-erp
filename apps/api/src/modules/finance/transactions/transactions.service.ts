@@ -1539,7 +1539,7 @@ export class TransactionsService {
   /**
    * Propõe uma regra de categorização a partir de uma transação já categorizada.
    * Só calcula a proposta: criar a regra exige confirmação humana
-   * (POST /categorization/rules) e nunca altera transações existentes.
+   * (POST /finance/categorization/rules) e nunca altera transações existentes.
    */
   async proposeRule(householdId: string, transactionId: string) {
     const transaction = await this.prisma.transaction.findFirst({

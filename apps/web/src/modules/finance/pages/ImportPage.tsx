@@ -116,13 +116,13 @@ export function ImportPage({ me }: { me: Me }) {
 
   const accountsQuery = useQuery<Account[]>({
     queryKey: ['accounts'],
-    queryFn: () => api.get<Account[]>('/accounts'),
+    queryFn: () => api.get<Account[]>('/finance/accounts'),
     select: (list) => list.filter((a) => a.status === 'ACTIVE'),
   });
   const { data: accounts } = accountsQuery;
   const categoriesQuery = useQuery<Category[]>({
     queryKey: ['categories'],
-    queryFn: () => api.get<Category[]>('/categories/flat'),
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
   const { data: categories } = categoriesQuery;
   const historyPaging = useCursorPaging('history');
@@ -130,7 +130,7 @@ export function ImportPage({ me }: { me: Me }) {
   // The page on screen stays while the next one loads, so the history does not vanish.
   const batchesQuery = useQuery<ImportBatchPage>({
     queryKey: ['imports', 'history', historyCursor],
-    queryFn: () => api.get<ImportBatchPage>(`/imports${historyCursor ? `?cursor=${encodeURIComponent(historyCursor)}` : ''}`),
+    queryFn: () => api.get<ImportBatchPage>(`/finance/imports${historyCursor ? `?cursor=${encodeURIComponent(historyCursor)}` : ''}`),
     placeholderData: keepPreviousData,
   });
   const batches = batchesQuery.data?.items;
@@ -172,7 +172,7 @@ export function ImportPage({ me }: { me: Me }) {
     ),
   });
   const analyse = useMutation({
-    mutationFn: (v: { startedIn: number; request: ReturnType<typeof analyseRequest> }) => api.post<Preview>('/imports', v.request),
+    mutationFn: (v: { startedIn: number; request: ReturnType<typeof analyseRequest> }) => api.post<Preview>('/finance/imports', v.request),
     onSuccess: (data, { startedIn }) => {
       if (startedIn !== attempt.current) return;
       setPreview(data);
@@ -207,7 +207,7 @@ export function ImportPage({ me }: { me: Me }) {
   // Cards, to import their statements: positive lines need the card's statements.
   const cardsQuery = useQuery<CardSummary[]>({
     queryKey: ['cards'],
-    queryFn: () => api.get<CardSummary[]>('/cards'),
+    queryFn: () => api.get<CardSummary[]>('/finance/cards'),
   });
   const { data: cards } = cardsQuery;
   // A reference read that failed leaves its options empty: say so, by name.
@@ -256,7 +256,7 @@ export function ImportPage({ me }: { me: Me }) {
   const confirm = useMutation({
     mutationFn: async (sent: Selection[]) => {
       const batchId = preview!.batchId;
-      const start = await api.post<ConfirmStart>(`/imports/${batchId}/confirm`, { selections: sent });
+      const start = await api.post<ConfirmStart>(`/finance/imports/${batchId}/confirm`, { selections: sent });
       return finishConfirmation(start, batchId, (path) => api.get<ConfirmationStatus>(path), {
         onProgress: (status) => setConfirmProgress({ done: status.done, total: status.total }),
       });

@@ -21,7 +21,7 @@ export class UpdateProviderDto {
   @IsOptionalNotNull() @IsBoolean() isActive?: boolean;
 }
 
-@Controller('providers')
+@Controller('finance/providers')
 export class ProvidersController {
   constructor(private readonly providers: ProvidersService) {}
 

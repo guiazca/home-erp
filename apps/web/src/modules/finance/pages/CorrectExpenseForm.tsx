@@ -45,7 +45,7 @@ export function CorrectExpenseForm({
 
   const mutation = useMutation({
     mutationFn: () =>
-      api.post(`/transactions/${transaction.id}/correct`, {
+      api.post(`/finance/transactions/${transaction.id}/correct`, {
         accountId: transaction.accounts[0]!.id,
         categoryId,
         amount: toApiDecimal(amount, amountRule(currency)),

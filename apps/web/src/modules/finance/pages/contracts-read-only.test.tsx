@@ -44,9 +44,9 @@ const contract = {
 
 const open = (me: Me) => {
   mockApi({
-    'GET /contracts': { body: [contract] },
-    'GET /providers': { body: [provider] },
-    'GET /categories/flat': { body: [] },
+    'GET /finance/contracts': { body: [contract] },
+    'GET /finance/providers': { body: [provider] },
+    'GET /finance/categories/flat': { body: [] },
     'GET /people': { body: [] },
   });
   renderWithClient(<ContractsPage me={me} />);

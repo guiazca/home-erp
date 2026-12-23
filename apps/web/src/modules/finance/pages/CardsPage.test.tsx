@@ -51,8 +51,8 @@ const people = [{ id: 'p1', displayName: 'Pessoa Fictícia', relationship: null,
 
 function routes(cards: CardSummary[], extra: Record<string, unknown> = {}) {
   return {
-    'GET /cards': { body: cards },
-    'GET /accounts': { body: accounts },
+    'GET /finance/cards': { body: cards },
+    'GET /finance/accounts': { body: accounts },
     'GET /people': { body: people },
     ...extra,
   };
@@ -72,8 +72,8 @@ describe('lista de cartões', () => {
 
   it('uma falha ao carregar os cartões não aparece como lista vazia', async () => {
     mockApi({
-      'GET /cards': { status: 500, body: { type: 'x', title: 'Erro no servidor', status: 500 } },
-      'GET /accounts': { body: [] },
+      'GET /finance/cards': { status: 500, body: { type: 'x', title: 'Erro no servidor', status: 500 } },
+      'GET /finance/accounts': { body: [] },
       'GET /people': { body: [] },
     });
     renderPage();
@@ -135,7 +135,7 @@ describe('criar cartão', () => {
   });
 
   it('envia o cartão com dias e limite decimais, sem limite nem conta quando não foram escolhidos', async () => {
-    const calls = mockApi(routes([], { 'POST /cards': { status: 201, body: {} } }));
+    const calls = mockApi(routes([], { 'POST /finance/cards': { status: 201, body: {} } }));
     renderPage();
 
     await screen.findByText('Ainda não há cartões.');
@@ -160,7 +160,7 @@ describe('criar cartão', () => {
   });
 
   it('com limite, conta de pagamento e titular escolhidos, envia-os; a conta de cartão alimentação não é oferecida', async () => {
-    const calls = mockApi(routes([], { 'POST /cards': { status: 201, body: {} } }));
+    const calls = mockApi(routes([], { 'POST /finance/cards': { status: 201, body: {} } }));
     renderPage();
 
     await screen.findByText('Ainda não há cartões.');
@@ -188,7 +188,7 @@ describe('criar cartão', () => {
   it('uma recusa da API aparece e o formulário fica aberto para corrigir', async () => {
     mockApi(
       routes([], {
-        'POST /cards': {
+        'POST /finance/cards': {
           status: 422,
           body: { type: 'x', title: 'Validação', status: 422, detail: 'O dia de fecho tem de estar entre 1 e 31' },
         },
@@ -209,7 +209,7 @@ describe('criar cartão', () => {
 describe('editar cartão', () => {
   it('limpar o limite e a conta envia null; o titular só vai no pedido se mudar', async () => {
     const calls = mockApi(
-      routes([card({ id: 'c1', name: 'Visa Fictícia', creditLimit: '1000.000000' })], { 'PATCH /cards/c1': { body: {} } }),
+      routes([card({ id: 'c1', name: 'Visa Fictícia', creditLimit: '1000.000000' })], { 'PATCH /finance/cards/c1': { body: {} } }),
     );
     renderPage();
 
@@ -232,7 +232,7 @@ describe('editar cartão', () => {
   it('a conta de pagamento arquivada continua visível e escolhível, com a indicação', async () => {
     mockApi(
       routes([card({ id: 'c1', name: 'Visa Fictícia', paymentAccount: { id: 'acc-old', name: 'Conta Antiga' } })], {
-        'PATCH /cards/c1': { body: {} },
+        'PATCH /finance/cards/c1': { body: {} },
       }),
     );
     renderPage();
@@ -243,7 +243,7 @@ describe('editar cartão', () => {
   });
 
   it('mudar o titular envia-o', async () => {
-    const calls = mockApi(routes([card({ id: 'c1', name: 'Visa Fictícia' })], { 'PATCH /cards/c1': { body: {} } }));
+    const calls = mockApi(routes([card({ id: 'c1', name: 'Visa Fictícia' })], { 'PATCH /finance/cards/c1': { body: {} } }));
     renderPage();
 
     await screen.findByRole('heading', { name: /Visa Fictícia/ });
@@ -269,7 +269,7 @@ describe('editar cartão', () => {
 
 describe('arquivar e reativar', () => {
   it('arquivar pede confirmação e explica que a dívida continua a poder ser paga', async () => {
-    const calls = mockApi(routes([card({ id: 'c1', name: 'Visa Fictícia' })], { 'POST /cards/c1/archive': { body: {} } }));
+    const calls = mockApi(routes([card({ id: 'c1', name: 'Visa Fictícia' })], { 'POST /finance/cards/c1/archive': { body: {} } }));
     renderPage();
 
     await screen.findByRole('heading', { name: /Visa Fictícia/ });
@@ -281,12 +281,12 @@ describe('arquivar e reativar', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Arquivar' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Arquivar' }));
-    await waitFor(() => expect(calls.some((c) => c.path === '/cards/c1/archive')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/cards/c1/archive')).toBe(true));
   });
 
   it('reativar explica que o cartão volta a aceitar compras', async () => {
     const calls = mockApi(
-      routes([card({ id: 'c1', name: 'Visa Antiga', status: 'ARCHIVED' })], { 'POST /cards/c1/reactivate': { body: {} } }),
+      routes([card({ id: 'c1', name: 'Visa Antiga', status: 'ARCHIVED' })], { 'POST /finance/cards/c1/reactivate': { body: {} } }),
     );
     renderPage();
 
@@ -294,7 +294,7 @@ describe('arquivar e reativar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reativar' }));
     expect(screen.getByText('Volta a aceitar compras.')).toBeTruthy();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reativar' }));
-    await waitFor(() => expect(calls.some((c) => c.path === '/cards/c1/reactivate')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/cards/c1/reactivate')).toBe(true));
   });
 });
 
@@ -318,8 +318,8 @@ describe('faturas', () => {
   it('lista a fatura com o estado, o saldo usado e o que está em aberto, e oferece pagar', async () => {
     mockApi(
       routes([card({ id: 'c1', name: 'Visa Fictícia' })], {
-        'GET /cards/c1/statements': { body: [statement] },
-        'GET /cards/c1/unassigned-movements': { body: { items: [], nextCursor: null } },
+        'GET /finance/cards/c1/statements': { body: [statement] },
+        'GET /finance/cards/c1/unassigned-movements': { body: { items: [], nextCursor: null } },
       }),
     );
     renderPage();
@@ -333,10 +333,10 @@ describe('faturas', () => {
   it('uma fatura já paga não oferece «Pagar»; o saldo a transitar aparece', async () => {
     mockApi(
       routes([card({ id: 'c1', name: 'Visa Fictícia' })], {
-        'GET /cards/c1/statements': {
+        'GET /finance/cards/c1/statements': {
           body: [{ ...statement, status: 'PAID', outstanding: '0.000000', paidAmount: '300.000000', creditCarriedForward: '40.000000' }],
         },
-        'GET /cards/c1/unassigned-movements': { body: { items: [], nextCursor: null } },
+        'GET /finance/cards/c1/unassigned-movements': { body: { items: [], nextCursor: null } },
       }),
     );
     renderPage();
@@ -350,8 +350,8 @@ describe('faturas', () => {
   it('sem faturas, diz como começar', async () => {
     mockApi(
       routes([card({ id: 'c1', name: 'Visa Fictícia' })], {
-        'GET /cards/c1/statements': { body: [] },
-        'GET /cards/c1/unassigned-movements': { body: { items: [], nextCursor: null } },
+        'GET /finance/cards/c1/statements': { body: [] },
+        'GET /finance/cards/c1/unassigned-movements': { body: { items: [], nextCursor: null } },
       }),
     );
     renderPage();
@@ -363,8 +363,8 @@ describe('faturas', () => {
   it('uma falha ao carregar as faturas aparece como erro, não como ausência de faturas', async () => {
     mockApi(
       routes([card({ id: 'c1', name: 'Visa Fictícia' })], {
-        'GET /cards/c1/statements': { status: 500, body: { type: 'x', title: 'Erro no servidor', status: 500 } },
-        'GET /cards/c1/unassigned-movements': { body: { items: [], nextCursor: null } },
+        'GET /finance/cards/c1/statements': { status: 500, body: { type: 'x', title: 'Erro no servidor', status: 500 } },
+        'GET /finance/cards/c1/unassigned-movements': { body: { items: [], nextCursor: null } },
       }),
     );
     renderPage();
@@ -377,8 +377,8 @@ describe('faturas', () => {
   it('«Pagar cartão» abre o pagamento e fecha-o ao premir de novo', async () => {
     mockApi(
       routes([card({ id: 'c1', name: 'Visa Fictícia' })], {
-        'GET /cards/c1/statements': { body: [] },
-        'GET /transactions/card-payment-candidates': { body: [] },
+        'GET /finance/cards/c1/statements': { body: [] },
+        'GET /finance/transactions/card-payment-candidates': { body: [] },
       }),
     );
     renderPage();

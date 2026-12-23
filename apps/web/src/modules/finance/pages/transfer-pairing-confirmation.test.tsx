@@ -74,7 +74,7 @@ describe('UI-019: pairing needs an explicit confirmation', () => {
 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(post).toHaveBeenCalledWith(
-      '/transfers/pair',
+      '/finance/transfers/pair',
       expect.objectContaining({ debitTransactionId: 't-debit', creditTransactionId: 't-credit' }),
     );
   });

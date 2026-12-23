@@ -33,7 +33,7 @@ export class ListUnassignedQuery {
   @IsOptional() @IsUUID() cursor?: string;
 }
 
-@Controller('cards')
+@Controller('finance/cards')
 export class CardsController {
   constructor(private readonly cards: CardsService) {}
 

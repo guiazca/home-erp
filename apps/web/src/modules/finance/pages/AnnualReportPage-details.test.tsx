@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 const YEAR = todayIso().slice(0, 4);
-const PATH = `/reports/annual?year=${YEAR}`;
+const PATH = `/finance/reports/annual?year=${YEAR}`;
 
 const reportBody = (overrides: Record<string, unknown> = {}) => ({
   baseCurrency: 'EUR',
@@ -59,8 +59,8 @@ describe('AnnualReportPage: the summary and its warnings', () => {
           ],
         }),
       },
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
     });
     renderWithClient(<AnnualReportPage me={ME} />);
 
@@ -70,8 +70,8 @@ describe('AnnualReportPage: the summary and its warnings', () => {
   it('says that the empty year has no movements', async () => {
     mockApi({
       [`GET ${PATH}`]: { body: reportBody({ byCurrency: [] }) },
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
     });
     renderWithClient(<AnnualReportPage me={ME} />);
 
@@ -86,8 +86,8 @@ describe('AnnualReportPage: the summary and its warnings', () => {
           unconverted: [{ currency: 'USD', income: '10.000000', expenses: '5.000000' }],
         }),
       },
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
     });
     renderWithClient(<AnnualReportPage me={ME} />);
 
@@ -105,8 +105,8 @@ describe('AnnualReportPage: the summary and its warnings', () => {
           ],
         }),
       },
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
     });
     renderWithClient(<AnnualReportPage me={ME} />);
 
@@ -118,8 +118,8 @@ describe('AnnualReportPage: the summary and its warnings', () => {
   it('shows the load error when the report cannot be fetched', async () => {
     mockApi({
       [`GET ${PATH}`]: { status: 500, body: { title: 'Falha interna', status: 500 } },
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
     });
     renderWithClient(<AnnualReportPage me={ME} />);
 
@@ -129,12 +129,14 @@ describe('AnnualReportPage: the summary and its warnings', () => {
 
 describe('AnnualReportPage: filters sent to the server', () => {
   it('asks for the chosen account and category as well as the year', async () => {
-    const path = `/reports/annual?year=${YEAR}&accountId=a1&categoryId=k1`;
+    const path = `/finance/reports/annual?year=${YEAR}&accountId=a1&categoryId=k1`;
     const calls = mockApi({
       [`GET ${PATH}`]: { body: reportBody() },
       [`GET ${path}`]: { body: reportBody() },
-      'GET /accounts': { body: [{ id: 'a1', name: 'Conta Ficticia', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' }] },
-      'GET /categories/flat': { body: [{ id: 'k1', name: 'Compras', type: 'EXPENSE', parentId: 'p', path: 'Casa / Compras' }] },
+      'GET /finance/accounts': {
+        body: [{ id: 'a1', name: 'Conta Ficticia', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' }],
+      },
+      'GET /finance/categories/flat': { body: [{ id: 'k1', name: 'Compras', type: 'EXPENSE', parentId: 'p', path: 'Casa / Compras' }] },
     });
     renderWithClient(<AnnualReportPage me={ME} />);
 
@@ -149,12 +151,12 @@ describe('AnnualReportPage: filters sent to the server', () => {
   it('points the CSV download at the same filtered view', async () => {
     mockApi({
       [`GET ${PATH}`]: { body: reportBody() },
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
     });
     renderWithClient(<AnnualReportPage me={ME} />);
 
     const link = await screen.findByRole('link', { name: /CSV/ });
-    expect(link.getAttribute('href')).toBe(`/api/v1/reports/export/annual?year=${YEAR}`);
+    expect(link.getAttribute('href')).toBe(`/api/v1/finance/reports/export/annual?year=${YEAR}`);
   });
 });

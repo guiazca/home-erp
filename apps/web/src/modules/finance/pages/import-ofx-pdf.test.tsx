@@ -21,11 +21,11 @@ const PDF = Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0
 
 const openPage = () => {
   const calls = mockApi({
-    'GET /accounts': { body: [ACCOUNT] },
-    'GET /categories/flat': { body: [] },
-    'GET /imports': { body: { items: [], nextCursor: null } },
-    'GET /cards': { body: [] },
-    'POST /imports': { status: 400, body: { title: 'Recusado', status: 400 } },
+    'GET /finance/accounts': { body: [ACCOUNT] },
+    'GET /finance/categories/flat': { body: [] },
+    'GET /finance/imports': { body: { items: [], nextCursor: null } },
+    'GET /finance/cards': { body: [] },
+    'POST /finance/imports': { status: 400, body: { title: 'Recusado', status: 400 } },
   });
   renderWithClient(<ImportPage me={ME} />);
   return calls;
@@ -39,8 +39,8 @@ const pickAccountAndFile = async (bytes: Uint8Array<ArrayBuffer>, name: string) 
 
 const sentBody = async (calls: FetchCall[]) => {
   fireEvent.submit(screen.getByRole('button', { name: 'Analisar ficheiro' }).closest('form')!);
-  await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.path === '/imports').length).toBe(1));
-  return calls.find((c) => c.method === 'POST' && c.path === '/imports')!.body as Record<string, unknown>;
+  await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.path === '/finance/imports').length).toBe(1));
+  return calls.find((c) => c.method === 'POST' && c.path === '/finance/imports')!.body as Record<string, unknown>;
 };
 
 describe('import screen: OFX and PDF statements', () => {

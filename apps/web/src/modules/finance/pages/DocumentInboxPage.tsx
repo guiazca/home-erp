@@ -33,14 +33,14 @@ export function DocumentInboxPage({ me }: { me: Me }) {
   const pages = useInfiniteQuery({
     queryKey: ['document-inbox'],
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => api.get<InboxPage>(pageParam ? `/documents/inbox?cursor=${pageParam}` : '/documents/inbox'),
+    queryFn: ({ pageParam }) => api.get<InboxPage>(pageParam ? `/finance/documents/inbox?cursor=${pageParam}` : '/finance/documents/inbox'),
     getNextPageParam: (last) => last.nextCursor,
   });
-  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts') });
-  const cards = useQuery<CardSummary[]>({ queryKey: ['cards'], queryFn: () => api.get<CardSummary[]>('/cards') });
+  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
+  const cards = useQuery<CardSummary[]>({ queryKey: ['cards'], queryFn: () => api.get<CardSummary[]>('/finance/cards') });
   const categories = useQuery<Category[]>({
     queryKey: ['categories'],
-    queryFn: () => api.get<Category[]>('/categories/flat'),
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
 
   const items = pages.data?.pages.flatMap((p) => p.items) ?? [];
@@ -105,7 +105,7 @@ function DocumentRow({
   const approve = useMutation({
     mutationFn: () => {
       const [kind, id] = target.split(':');
-      return api.post(`/documents/inbox/${item.id}/approve`, {
+      return api.post(`/finance/documents/inbox/${item.id}/approve`, {
         ...(kind === 'account' ? { accountId: id } : { cardId: id }),
         categoryId,
         currency,
@@ -119,7 +119,7 @@ function DocumentRow({
   });
 
   const reject = useMutation({
-    mutationFn: () => api.post(`/documents/inbox/${item.id}/reject`),
+    mutationFn: () => api.post(`/finance/documents/inbox/${item.id}/reject`),
     onSuccess: () => {
       setError(null);
       refresh();

@@ -35,9 +35,9 @@ const asset: InvestmentAsset = {
 
 const open = (me: Me) => {
   mockApi({
-    'GET /investments/portfolios': { body: [portfolio] },
-    'GET /investments/institutions': { body: [{ id: 'i1', name: 'Corretora Fictícia' }] },
-    'GET /investments/assets': { body: [asset] },
+    'GET /finance/investments/portfolios': { body: [portfolio] },
+    'GET /finance/investments/institutions': { body: [{ id: 'i1', name: 'Corretora Fictícia' }] },
+    'GET /finance/investments/assets': { body: [asset] },
     'GET /people': { body: [] },
   });
   renderWithClient(<InvestmentsPage me={me} />);

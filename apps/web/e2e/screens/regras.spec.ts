@@ -30,7 +30,7 @@ test('o utilizador cria, desativa e apaga uma regra', async ({ page }) => {
   await page.getByLabel('Texto').fill('Mercado sintético');
   await page.getByLabel('Categoria').selectOption({ index: 1 });
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/categorization/rules') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/categorization/rules') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar regra', exact: true }).click(),
   ]);
   await expect(page.getByRole('cell', { name: 'contém «Mercado sintético»', exact: true })).toBeVisible();
@@ -71,7 +71,7 @@ test('quem só pode ler não vê o botão de criar regra', async ({ page }) => {
 
 test('uma falha ao carregar as regras é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/categorization/rules', (route) =>
+  await page.route('**/api/v1/finance/categorization/rules', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',

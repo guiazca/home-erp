@@ -41,7 +41,9 @@ export function RatesPage({ me }: { me: Me }) {
     queryKey: ['exchange-rates'],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      api.get<{ items: ReportingRate[]; nextCursor: string | null }>(pageParam ? `/exchange-rates?cursor=${pageParam}` : '/exchange-rates'),
+      api.get<{ items: ReportingRate[]; nextCursor: string | null }>(
+        pageParam ? `/finance/exchange-rates?cursor=${pageParam}` : '/finance/exchange-rates',
+      ),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const isLoading = ratesQuery.isLoading;
@@ -56,7 +58,7 @@ export function RatesPage({ me }: { me: Me }) {
   const rateReading = rate.trim() === '' ? null : readRate(rate);
   const create = useMutation({
     mutationFn: () =>
-      api.post('/exchange-rates', {
+      api.post('/finance/exchange-rates', {
         fromCurrency,
         toCurrency,
         rate: rateReading?.ok ? rateReading.value : rate,

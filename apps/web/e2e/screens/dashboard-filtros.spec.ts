@@ -148,13 +148,13 @@ test('a evolução dos saldos mostra o fim de cada mês da moeda, com os valores
 
 test('com uma conta em dólares, o filtro de moeda mostra só essa moeda', async ({ page }) => {
   await adminPage(page);
-  const usd = await page.request.post('/api/v1/accounts', {
+  const usd = await page.request.post('/api/v1/finance/accounts', {
     data: { name: ACCOUNT_USD, kind: 'ASSET', type: 'CHECKING', currency: 'USD' },
   });
   expect(usd.ok()).toBeTruthy();
   const usdId = ((await usd.json()) as { id: string }).id;
   const salary = await findCategoryId(page, 'Salário');
-  const income = await page.request.post('/api/v1/transactions/income', {
+  const income = await page.request.post('/api/v1/finance/transactions/income', {
     data: {
       accountId: usdId,
       categoryId: salary,

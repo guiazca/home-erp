@@ -43,22 +43,22 @@ const contract = {
   billCount: 0,
 };
 const routes = {
-  'GET /contracts': { body: [contract] },
-  'GET /providers': { body: [provider] },
-  'GET /categories/flat': { body: [] },
+  'GET /finance/contracts': { body: [contract] },
+  'GET /finance/providers': { body: [provider] },
+  'GET /finance/categories/flat': { body: [] },
   'GET /people': { body: [] },
-  'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
+  'GET /finance/contracts/c1/history': { body: { items: [], nextCursor: null } },
 };
 
 describe('ContractsPage', () => {
   it('shows the three levels and the explanation the API gives for a divergent debit', async () => {
     mockApi({
       ...routes,
-      'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
-      'GET /transactions?kind=EXPENSE&limit=200': {
+      'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
+      'GET /finance/transactions?kind=EXPENSE&limit=200': {
         body: { items: [{ id: 't1', date: '2026-10-20', description: 'Débito', amount: '49.900000', currency: 'EUR' }] },
       },
-      'GET /contracts/c1/debits/t1/audit': {
+      'GET /finance/contracts/c1/debits/t1/audit': {
         body: {
           currency: 'EUR',
           contracted: '39.900000',
@@ -90,7 +90,7 @@ describe('ContractsPage', () => {
   });
 
   it('does not overwrite the masked customer reference when editing', async () => {
-    const calls = mockApi({ ...routes, 'PATCH /contracts/c1': { status: 204 } });
+    const calls = mockApi({ ...routes, 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
@@ -103,7 +103,7 @@ describe('ContractsPage', () => {
   });
 
   it('asks for the past price confirmation again when the start date changes', async () => {
-    const calls = mockApi({ ...routes, 'PATCH /contracts/c1': { status: 204 } });
+    const calls = mockApi({ ...routes, 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
@@ -125,7 +125,7 @@ describe('ContractsPage', () => {
   });
 
   it('sends the lock-in end, notice period and auto-renewal, and clears the notice when emptied', async () => {
-    const calls = mockApi({ ...routes, 'PATCH /contracts/c1': { status: 204 } });
+    const calls = mockApi({ ...routes, 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
@@ -142,7 +142,7 @@ describe('ContractsPage', () => {
   });
 
   it('sends a fixed lock-in duration as months, not as a computed date, and the document link', async () => {
-    const calls = mockApi({ ...routes, 'PATCH /contracts/c1': { status: 204 } });
+    const calls = mockApi({ ...routes, 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
@@ -157,7 +157,7 @@ describe('ContractsPage', () => {
   });
 
   it('shows the lock-in end the API stored for a fixed duration, and the duration it is', async () => {
-    mockApi({ ...routes, 'GET /contracts': { body: [{ ...contract, lockInUntil: '2026-12-31', lockInMonths: 12 }] } });
+    mockApi({ ...routes, 'GET /finance/contracts': { body: [{ ...contract, lockInUntil: '2026-12-31', lockInMonths: 12 }] } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
@@ -168,7 +168,7 @@ describe('ContractsPage', () => {
   it('does not show the stored end of a fixed duration once the start date changes', async () => {
     mockApi({
       ...routes,
-      'GET /contracts': { body: [{ ...contract, startDate: '2026-01-01', lockInUntil: '2026-12-31', lockInMonths: 12 }] },
+      'GET /finance/contracts': { body: [{ ...contract, startDate: '2026-01-01', lockInUntil: '2026-12-31', lockInMonths: 12 }] },
     });
     renderWithClient(<ContractsPage me={ME} />);
 
@@ -179,7 +179,10 @@ describe('ContractsPage', () => {
   });
 
   it('offers Abrir contrato only for web links', async () => {
-    mockApi({ ...routes, 'GET /contracts': { body: [{ ...contract, documentUrl: 'https://paperless.example.test/documents/7' }] } });
+    mockApi({
+      ...routes,
+      'GET /finance/contracts': { body: [{ ...contract, documentUrl: 'https://paperless.example.test/documents/7' }] },
+    });
     renderWithClient(<ContractsPage me={ME} />);
     const link = await screen.findByRole('link', { name: 'Abrir contrato' });
     expect(link.getAttribute('href')).toBe('https://paperless.example.test/documents/7');
@@ -187,7 +190,7 @@ describe('ContractsPage', () => {
   });
 
   it('does not render a link for a non-web value', async () => {
-    mockApi({ ...routes, 'GET /contracts': { body: [{ ...contract, documentUrl: 'javascript:alert(1)' }] } });
+    mockApi({ ...routes, 'GET /finance/contracts': { body: [{ ...contract, documentUrl: 'javascript:alert(1)' }] } });
     renderWithClient(<ContractsPage me={ME} />);
     await screen.findByText('Internet');
     expect(screen.queryByRole('link', { name: 'Abrir contrato' })).toBeNull();
@@ -196,7 +199,7 @@ describe('ContractsPage', () => {
 
 describe('ContractsPage supplier form', () => {
   it('edits the service type and country, sending the country in capitals', async () => {
-    const calls = mockApi({ ...routes, 'PATCH /providers/p1': { status: 200, body: provider } });
+    const calls = mockApi({ ...routes, 'PATCH /finance/providers/p1': { status: 200, body: provider } });
     renderWithClient(<ContractsPage me={ME} />);
 
     // The supplier section opens from its button; the row is the one with the invoice count, not the contract's.
@@ -207,27 +210,27 @@ describe('ContractsPage supplier form', () => {
     fireEvent.change(screen.getByLabelText('País (2 letras)'), { target: { value: 'pt' } });
     fireEvent.submit(screen.getByLabelText('Nome (a editar)').closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/providers/p1')).toBe(true));
-    const body = calls.find((c) => c.method === 'PATCH' && c.path === '/providers/p1')!.body;
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/finance/providers/p1')).toBe(true));
+    const body = calls.find((c) => c.method === 'PATCH' && c.path === '/finance/providers/p1')!.body;
     expect(body).toEqual({ name: 'Telecom Ficticia', notes: null, serviceType: 'Telecomunicações', country: 'PT' });
   });
 
   it('creates a supplier without empty optional fields', async () => {
-    const calls = mockApi({ ...routes, 'POST /providers': { status: 201, body: provider } });
+    const calls = mockApi({ ...routes, 'POST /finance/providers': { status: 201, body: provider } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Fornecedores' }));
     fireEvent.change(await screen.findByLabelText('Nome do novo fornecedor'), { target: { value: 'Banco Ficticio' } });
     fireEvent.submit(screen.getByLabelText('Nome do novo fornecedor').closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/providers')).toBe(true));
-    expect(calls.find((c) => c.method === 'POST' && c.path === '/providers')!.body).toEqual({ name: 'Banco Ficticio' });
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/providers')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/finance/providers')!.body).toEqual({ name: 'Banco Ficticio' });
   });
 
   it('shows the supplier history with the names of the changed fields and no values, and reads the next page', async () => {
     const calls = mockApi({
       ...routes,
-      'GET /providers/p1/history': {
+      'GET /finance/providers/p1/history': {
         body: {
           items: [{ action: 'provider.updated', occurredAt: '2026-12-20T10:00:00.000Z', changedFields: ['name', 'notes'] }],
           nextCursor: 'e1',
@@ -245,6 +248,6 @@ describe('ContractsPage supplier form', () => {
     const entry = within(row).getAllByRole('listitem')[0]!;
     expect(entry.textContent).toBe('20/12/2026 — Dados alterados (nome, notas)');
     expect(within(row).getByRole('button', { name: 'Mostrar mais alterações' })).toBeTruthy();
-    expect(calls.some((c) => c.method === 'GET' && c.path === '/providers/p1/history')).toBe(true);
+    expect(calls.some((c) => c.method === 'GET' && c.path === '/finance/providers/p1/history')).toBe(true);
   });
 });

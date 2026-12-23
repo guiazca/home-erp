@@ -26,11 +26,11 @@ describe('cancelling from the transactions screen', () => {
       installment: null,
     };
     const calls = mockApi({
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
-      'GET /cards': { body: [] },
-      'GET /transactions?limit=100': { body: { items: [row], nextCursor: null } },
-      'DELETE /transactions/t1': { body: {} },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/cards': { body: [] },
+      'GET /finance/transactions?limit=100': { body: { items: [row], nextCursor: null } },
+      'DELETE /finance/transactions/t1': { body: {} },
     });
     renderWithClient(<TransactionsPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: /^Anular Café fictício/ }));

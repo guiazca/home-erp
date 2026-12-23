@@ -94,7 +94,7 @@ export async function waitFor<T>(run: Promise<T>, ms: number): Promise<{ finishe
   }
 }
 
-@Controller('imports')
+@Controller('finance/imports')
 export class ImportsController {
   private readonly logger = new Logger(ImportsController.name);
 

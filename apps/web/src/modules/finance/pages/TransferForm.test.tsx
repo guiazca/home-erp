@@ -29,7 +29,7 @@ const render = (accounts: Account[], onDone = vi.fn()) => {
   return onDone;
 };
 
-const send = (calls: FetchCall[]) => calls.find((c) => c.method === 'POST' && c.path === '/transactions/transfer');
+const send = (calls: FetchCall[]) => calls.find((c) => c.method === 'POST' && c.path === '/finance/transactions/transfer');
 
 const fillAndSubmit = (to: string, amount: string) => {
   fireEvent.change(screen.getByLabelText('De'), { target: { value: 'a-eur' } });
@@ -40,7 +40,7 @@ const fillAndSubmit = (to: string, amount: string) => {
 
 describe('transfer: the sent amount is in the currency of the account it leaves', () => {
   it('sends one currency and no received amount between accounts of the same currency', async () => {
-    const calls = mockApi({ 'POST /transactions/transfer': { status: 201, body: {} } });
+    const calls = mockApi({ 'POST /finance/transactions/transfer': { status: 201, body: {} } });
     const onDone = render([EUR_FROM, EUR_TO]);
     fillAndSubmit('a-eur-2', '25');
 
@@ -51,7 +51,7 @@ describe('transfer: the sent amount is in the currency of the account it leaves'
   });
 
   it('sends the amount received in the other currency when the accounts differ', async () => {
-    const calls = mockApi({ 'POST /transactions/transfer': { status: 201, body: {} } });
+    const calls = mockApi({ 'POST /finance/transactions/transfer': { status: 201, body: {} } });
     render([EUR_FROM, BRL_TO]);
     fillAndSubmit('a-brl', '25');
     fireEvent.change(screen.getByLabelText('Valor recebido (BRL)'), { target: { value: '140' } });
@@ -65,7 +65,7 @@ describe('transfer: the sent amount is in the currency of the account it leaves'
 
 describe('transfer: a failed save says what it knows about the result', () => {
   it('treats a 409 as an uncertain result, not as a plain error', async () => {
-    mockApi({ 'POST /transactions/transfer': { status: 409, body: { type: 'x', title: 'Conflito', status: 409 } } });
+    mockApi({ 'POST /finance/transactions/transfer': { status: 409, body: { type: 'x', title: 'Conflito', status: 409 } } });
     render([EUR_FROM, EUR_TO]);
     fillAndSubmit('a-eur-2', '25');
 
@@ -74,7 +74,7 @@ describe('transfer: a failed save says what it knows about the result', () => {
 
   it('shows the server reason for another failure', async () => {
     mockApi({
-      'POST /transactions/transfer': {
+      'POST /finance/transactions/transfer': {
         status: 422,
         body: { type: 'x', title: 'Dados inválidos', status: 422, detail: 'Saldo insuficiente fictício.' },
       },

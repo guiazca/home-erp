@@ -57,18 +57,18 @@ const contract = {
 };
 
 const routes = (over: Record<string, unknown> = {}) => ({
-  'GET /contracts': { body: [contract] },
-  'GET /providers': { body: [provider, archivedProvider] },
-  'GET /categories/flat': { body: [] },
+  'GET /finance/contracts': { body: [contract] },
+  'GET /finance/providers': { body: [provider, archivedProvider] },
+  'GET /finance/categories/flat': { body: [] },
   'GET /people': { body: [ana] },
-  'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
-  'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
-  'GET /transactions?kind=EXPENSE&limit=200': { body: { items: [], nextCursor: null } },
+  'GET /finance/contracts/c1/history': { body: { items: [], nextCursor: null } },
+  'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
+  'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: [], nextCursor: null } },
   ...over,
 });
 
 const patchBody = (calls: { method: string; path: string; body: unknown }[]) =>
-  calls.find((c) => c.method === 'PATCH' && c.path === '/contracts/c1')!.body as Record<string, unknown>;
+  calls.find((c) => c.method === 'PATCH' && c.path === '/finance/contracts/c1')!.body as Record<string, unknown>;
 
 const submit = () => fireEvent.submit(screen.getByLabelText('Nome do contrato').closest('form')!);
 
@@ -76,7 +76,7 @@ describe('contract form: the supplier list keeps the supplier a contract already
   it('offers an archived supplier when it is the one the contract uses', async () => {
     mockApi(
       routes({
-        'GET /contracts': { body: [{ ...contract, provider: { id: 'p2', name: 'Banco Antigo', serviceType: null } }] },
+        'GET /finance/contracts': { body: [{ ...contract, provider: { id: 'p2', name: 'Banco Antigo', serviceType: null } }] },
       }),
     );
     renderWithClient(<ContractsPage me={ME} />);
@@ -104,7 +104,7 @@ describe('contract form: a category is an expense sub-category, nothing else', (
   it('lists only the expense sub-categories', async () => {
     mockApi(
       routes({
-        'GET /categories/flat': {
+        'GET /finance/categories/flat': {
           body: [
             { id: 'top', name: 'Grupo Fictício', type: 'EXPENSE', parentId: null, path: 'Grupo Fictício' },
             { id: 'sub', name: 'Sub Fictícia', type: 'EXPENSE', parentId: 'top', path: 'Grupo Fictício › Sub Fictícia' },
@@ -126,7 +126,7 @@ describe('contract form: a category is an expense sub-category, nothing else', (
 
 describe('contract form: who holds and who pays is saved as chosen', () => {
   it('sends the holder and the person responsible for the expense', async () => {
-    const calls = mockApi({ ...routes(), 'PATCH /contracts/c1': { status: 204 } });
+    const calls = mockApi({ ...routes(), 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
@@ -135,19 +135,19 @@ describe('contract form: who holds and who pays is saved as chosen', () => {
     fireEvent.change(screen.getByLabelText('Responsável pela despesa'), { target: { value: 'pe1' } });
     submit();
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/contracts/c1')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/finance/contracts/c1')).toBe(true));
     expect(patchBody(calls)).toMatchObject({ holderPersonId: 'pe1', responsiblePersonId: 'pe1' });
   });
 
   it('sends the discount the user typed for a fixed price', async () => {
-    const calls = mockApi({ ...routes(), 'PATCH /contracts/c1': { status: 204 } });
+    const calls = mockApi({ ...routes(), 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     fireEvent.change(screen.getByLabelText('Desconto por período'), { target: { value: '5' } });
     submit();
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/contracts/c1')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/finance/contracts/c1')).toBe(true));
     // The typed value is sent as it was entered; the API stores the decimal.
     expect(patchBody(calls)).toMatchObject({ discountAmount: '5' });
   });
@@ -157,7 +157,7 @@ describe('contract form: a price change says what the last price was', () => {
   it('shows the date of the last price when the price is changed', async () => {
     mockApi(
       routes({
-        'GET /contracts': {
+        'GET /finance/contracts': {
           body: [
             {
               ...contract,

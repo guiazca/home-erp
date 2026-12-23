@@ -46,7 +46,7 @@ export function ExpenseForm({
 
   const mutation = useMutation({
     mutationFn: () => {
-      return api.post('/transactions/expense', {
+      return api.post('/finance/transactions/expense', {
         ...(isCard ? { cardId: source.slice(5) } : { accountId: source }),
         categoryId,
         amount: toApiDecimal(amount, amountRule(sourceCurrency ?? defaultCurrency)),

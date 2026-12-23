@@ -26,7 +26,10 @@ const detail = (over: Partial<BillSettlementDetail> = {}): BillSettlementDetail 
 
 describe('BillSettlement (C7-C)', () => {
   it('warns without assuming debt, and records only after choosing and confirming', async () => {
-    const calls = mockApi({ 'GET /bills/b1/settlement': { body: detail() }, 'POST /bills/b1/adjustments': { status: 201, body: {} } });
+    const calls = mockApi({
+      'GET /finance/bills/b1/settlement': { body: detail() },
+      'POST /finance/bills/b1/adjustments': { status: 201, body: {} },
+    });
     renderWithClient(<BillSettlement billId="b1" locale="pt-PT" writable />);
     expect(await screen.findByText(/nenhuma dívida nova é assumida/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'O fornecedor reduziu a fatura' }));
@@ -38,7 +41,7 @@ describe('BillSettlement (C7-C)', () => {
   });
 
   it('shows nothing for a bill without returned money', async () => {
-    const calls = mockApi({ 'GET /bills/b1/settlement': { body: detail({ pending: '0.000000' }) } });
+    const calls = mockApi({ 'GET /finance/bills/b1/settlement': { body: detail({ pending: '0.000000' }) } });
     const { container } = renderWithClient(<BillSettlement billId="b1" locale="pt-PT" writable />);
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(container.textContent).toBe('');
@@ -57,8 +60,8 @@ describe('BillSettlement (C7-C)', () => {
       },
     ];
     const calls = mockApi({
-      'GET /bills/b1/settlement': { body: detail({ pending: '0.000000', adjustments }) },
-      'POST /bills/b1/adjustments/a1/revoke': { status: 201, body: {} },
+      'GET /finance/bills/b1/settlement': { body: detail({ pending: '0.000000', adjustments }) },
+      'POST /finance/bills/b1/adjustments/a1/revoke': { status: 201, body: {} },
     });
     renderWithClient(<BillSettlement billId="b1" locale="pt-PT" writable />);
     fireEvent.click(await screen.findByRole('button', { name: /Anular a decisão «Volta a estar em dívida»/ }));

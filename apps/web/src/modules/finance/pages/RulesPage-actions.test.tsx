@@ -26,9 +26,9 @@ const sent = (calls: FetchCall[], method: string, path: string) => calls.filter(
 describe('creating a categorization rule', () => {
   it('posts the pattern, match type and category, then clears the text field', async () => {
     const calls = mockApi({
-      'GET /categorization/rules': { body: [rule()] },
-      'GET /categories/flat': categories,
-      'POST /categorization/rules': { status: 201, body: rule({ id: 'r2', pattern: 'MERCADO FICTÍCIO' }) },
+      'GET /finance/categorization/rules': { body: [rule()] },
+      'GET /finance/categories/flat': categories,
+      'POST /finance/categorization/rules': { status: 201, body: rule({ id: 'r2', pattern: 'MERCADO FICTÍCIO' }) },
     });
     renderWithClient(<RulesPage me={ME} />);
     await screen.findByText(/SUPERMERCADO FICTÍCIO/);
@@ -37,8 +37,8 @@ describe('creating a categorization rule', () => {
     fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'k1' } });
     fireEvent.submit(screen.getByLabelText('Texto').closest('form')!);
 
-    await waitFor(() => expect(sent(calls, 'POST', '/categorization/rules')).toHaveLength(1));
-    expect(sent(calls, 'POST', '/categorization/rules')[0]!.body).toEqual({
+    await waitFor(() => expect(sent(calls, 'POST', '/finance/categorization/rules')).toHaveLength(1));
+    expect(sent(calls, 'POST', '/finance/categorization/rules')[0]!.body).toEqual({
       pattern: 'MERCADO FICTÍCIO',
       matchType: 'CONTAINS',
       categoryId: 'k1',
@@ -48,9 +48,12 @@ describe('creating a categorization rule', () => {
 
   it('shows the server refusal with its detail', async () => {
     mockApi({
-      'GET /categorization/rules': { body: [rule()] },
-      'GET /categories/flat': categories,
-      'POST /categorization/rules': { status: 422, body: { title: 'Regra inválida', status: 422, detail: 'Regra duplicada fictícia.' } },
+      'GET /finance/categorization/rules': { body: [rule()] },
+      'GET /finance/categories/flat': categories,
+      'POST /finance/categorization/rules': {
+        status: 422,
+        body: { title: 'Regra inválida', status: 422, detail: 'Regra duplicada fictícia.' },
+      },
     });
     renderWithClient(<RulesPage me={ME} />);
     await screen.findByText(/SUPERMERCADO FICTÍCIO/);
@@ -65,37 +68,37 @@ describe('creating a categorization rule', () => {
 describe('enabling and disabling a rule', () => {
   it('disables an active rule with a PATCH that sets isActive to false', async () => {
     const calls = mockApi({
-      'GET /categorization/rules': { body: [rule()] },
-      'GET /categories/flat': categories,
-      'PATCH /categorization/rules/r1': { body: rule({ isActive: false }) },
+      'GET /finance/categorization/rules': { body: [rule()] },
+      'GET /finance/categories/flat': categories,
+      'PATCH /finance/categorization/rules/r1': { body: rule({ isActive: false }) },
     });
     renderWithClient(<RulesPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Desativar' }));
 
-    await waitFor(() => expect(sent(calls, 'PATCH', '/categorization/rules/r1')).toHaveLength(1));
-    expect(sent(calls, 'PATCH', '/categorization/rules/r1')[0]!.body).toEqual({ isActive: false });
+    await waitFor(() => expect(sent(calls, 'PATCH', '/finance/categorization/rules/r1')).toHaveLength(1));
+    expect(sent(calls, 'PATCH', '/finance/categorization/rules/r1')[0]!.body).toEqual({ isActive: false });
   });
 
   it('shows an inactive rule as disabled and enables it with isActive true', async () => {
     const calls = mockApi({
-      'GET /categorization/rules': { body: [rule({ isActive: false })] },
-      'GET /categories/flat': categories,
-      'PATCH /categorization/rules/r1': { body: rule() },
+      'GET /finance/categorization/rules': { body: [rule({ isActive: false })] },
+      'GET /finance/categories/flat': categories,
+      'PATCH /finance/categorization/rules/r1': { body: rule() },
     });
     renderWithClient(<RulesPage me={ME} />);
 
     expect(await screen.findByText('Desativada')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ativar' }));
 
-    await waitFor(() => expect(sent(calls, 'PATCH', '/categorization/rules/r1')).toHaveLength(1));
-    expect(sent(calls, 'PATCH', '/categorization/rules/r1')[0]!.body).toEqual({ isActive: true });
+    await waitFor(() => expect(sent(calls, 'PATCH', '/finance/categorization/rules/r1')).toHaveLength(1));
+    expect(sent(calls, 'PATCH', '/finance/categorization/rules/r1')[0]!.body).toEqual({ isActive: true });
   });
 
   it('shows the server refusal of a toggle', async () => {
     mockApi({
-      'GET /categorization/rules': { body: [rule()] },
-      'GET /categories/flat': categories,
-      'PATCH /categorization/rules/r1': { status: 409, body: { title: 'Conflito', status: 409, detail: 'Regra em uso fictícia.' } },
+      'GET /finance/categorization/rules': { body: [rule()] },
+      'GET /finance/categories/flat': categories,
+      'PATCH /finance/categorization/rules/r1': { status: 409, body: { title: 'Conflito', status: 409, detail: 'Regra em uso fictícia.' } },
     });
     renderWithClient(<RulesPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Desativar' }));
@@ -107,8 +110,8 @@ describe('enabling and disabling a rule', () => {
 describe('the rule list while it cannot be read', () => {
   it('shows neither the table nor the empty state when the rules fail to load', async () => {
     mockApi({
-      'GET /categorization/rules': { status: 500, body: { title: 'Falha interna', status: 500 } },
-      'GET /categories/flat': categories,
+      'GET /finance/categorization/rules': { status: 500, body: { title: 'Falha interna', status: 500 } },
+      'GET /finance/categories/flat': categories,
     });
     renderWithClient(<RulesPage me={ME} />);
 

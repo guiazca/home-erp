@@ -6,7 +6,7 @@ import { currentMonth } from '../../../lib/format';
 import { ME, mockApi, renderWithClient } from '../../../test-utils';
 
 // The route matches the exact path, so the month the screen asks for is built the same way.
-const monthRoute = (suffix = '') => `GET /benefit-cards/report?month=${currentMonth()}-15${suffix}`;
+const monthRoute = (suffix = '') => `GET /finance/benefit-cards/report?month=${currentMonth()}-15${suffix}`;
 const EMPTY = { period: { from: '', to: '' }, cards: [], topUps: [], byCategory: [], spendingPower: [] };
 
 afterEach(() => cleanup());

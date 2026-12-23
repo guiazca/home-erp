@@ -26,7 +26,7 @@ export class BudgetStatusQuery {
   @IsOptional() @IsCivilMonthOrDate() month?: string;
 }
 
-@Controller('budgets')
+@Controller('finance/budgets')
 export class BudgetsController {
   constructor(private readonly budgets: BudgetsService) {}
 

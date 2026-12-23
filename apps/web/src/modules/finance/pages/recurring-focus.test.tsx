@@ -34,10 +34,10 @@ const rule = {
 
 function renderPage() {
   mockApi({
-    'GET /recurring': { body: [rule] },
-    'GET /accounts': { body: [] },
-    'GET /categories/flat': { body: [] },
-    'GET /contracts': { body: [] },
+    'GET /finance/recurring': { body: [rule] },
+    'GET /finance/accounts': { body: [] },
+    'GET /finance/categories/flat': { body: [] },
+    'GET /finance/contracts': { body: [] },
     'GET /people': { body: [] },
   });
   return renderWithClient(<RecurringPage me={ME} />);

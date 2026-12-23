@@ -20,12 +20,12 @@ const BRAZIL = 'Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)\n15
 
 const openPage = () => {
   const calls = mockApi({
-    'GET /accounts': { body: [ACCOUNT] },
-    'GET /categories/flat': { body: [] },
-    'GET /imports': { body: { items: [], nextCursor: null } },
-    'GET /cards': { body: [] },
+    'GET /finance/accounts': { body: [ACCOUNT] },
+    'GET /finance/categories/flat': { body: [] },
+    'GET /finance/imports': { body: { items: [], nextCursor: null } },
+    'GET /finance/cards': { body: [] },
     // The analysis is refused on purpose: the screen stays on the mapping step.
-    'POST /imports': { status: 400, body: { title: 'Recusado', status: 400 } },
+    'POST /finance/imports': { status: 400, body: { title: 'Recusado', status: 400 } },
   });
   renderWithClient(<ImportPage me={ME} />);
   return calls;
@@ -41,7 +41,7 @@ const choose = async (name: string, content: string) => {
 const restart = () => fireEvent.click(screen.getByRole('button', { name: 'Recomeçar' }));
 const set = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const value = (label: string | RegExp) => screen.getByLabelText<HTMLSelectElement>(label).value;
-const posts = (calls: FetchCall[]) => calls.filter((c) => c.method === 'POST' && c.path === '/imports');
+const posts = (calls: FetchCall[]) => calls.filter((c) => c.method === 'POST' && c.path === '/finance/imports');
 
 const sentMapping = async (calls: FetchCall[]) => {
   const before = posts(calls).length;
@@ -111,7 +111,7 @@ describe('statement import: the column mapping belongs to one file', () => {
 
 describe('benefit card import: the column mapping belongs to one file', () => {
   it('does not carry the date format or decimal separator to the next file', async () => {
-    mockApi({ 'GET /categories/flat': { body: [] } });
+    mockApi({ 'GET /finance/categories/flat': { body: [] } });
     const card = { id: 'b1', name: 'Refeição Teste', currency: 'EUR' } as BenefitCard;
     renderWithClient(<BenefitImport me={ME} card={card} movements={[]} onClose={() => {}} />);
     const pick = (name: string, header: string) =>

@@ -26,7 +26,7 @@ test.beforeAll(() => {
 
 /** Records a rate through the API the screen uses; the starting state only. */
 async function seedRate(page: Page, data: { rate: string; referenceDate: string; source: string }): Promise<void> {
-  const response = await page.request.post('/api/v1/exchange-rates', {
+  const response = await page.request.post('/api/v1/finance/exchange-rates', {
     data: { fromCurrency: 'BRL', toCurrency: 'EUR', ...data },
   });
   expect(response.ok()).toBeTruthy();
@@ -48,7 +48,7 @@ test('o utilizador regista uma taxa e vê-a na tabela', async ({ page }) => {
   await rateField(page).fill('0,165');
   await page.getByLabel('Fonte').fill('Fonte sintética');
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/exchange-rates') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/exchange-rates') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Registar taxa', exact: true }).click(),
   ]);
   await expect(page.getByRole('cell', { name: 'Fonte sintética', exact: true })).toBeVisible();
@@ -65,7 +65,7 @@ test('uma taxa que não se lê não é enviada e o campo diz porquê', async ({ 
 
 test('uma falha ao carregar as taxas é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/exchange-rates', (route) =>
+  await page.route('**/api/v1/finance/exchange-rates', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -127,7 +127,7 @@ test.describe('formulário de registo', () => {
     await rateField(page).fill('0,1650');
     await page.getByLabel('Fonte', { exact: true }).fill('Fonte com vírgula');
     await Promise.all([
-      page.waitForResponse((r) => r.url().endsWith('/api/v1/exchange-rates') && r.request().method() === 'POST' && r.ok()),
+      page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/exchange-rates') && r.request().method() === 'POST' && r.ok()),
       page.getByRole('button', { name: 'Registar taxa', exact: true }).click(),
     ]);
     await expect(page.getByRole('row').filter({ hasText: 'Fonte com vírgula' })).toContainText(/0,165/);
@@ -144,7 +144,7 @@ test.describe('formulário de registo', () => {
 
   test('uma falha do servidor ao registar aparece no ecrã e a taxa não entra na tabela', async ({ page }) => {
     await loginAs(page, ACCOUNT);
-    await page.route('**/api/v1/exchange-rates', (route) => {
+    await page.route('**/api/v1/finance/exchange-rates', (route) => {
       if (route.request().method() !== 'POST') return route.continue();
       return route.fulfill({
         status: 500,
@@ -243,7 +243,7 @@ test('«Carregar mais» traz a página seguinte quando há mais de 50 taxas', as
   }
 
   // Earlier tests of this file may have left rates too: the total is read from the server.
-  const total = ((await (await page.request.get('/api/v1/exchange-rates?limit=200')).json()) as { items: unknown[] }).items.length;
+  const total = ((await (await page.request.get('/api/v1/finance/exchange-rates?limit=200')).json()) as { items: unknown[] }).items.length;
   expect(total).toBeGreaterThan(50);
 
   await goToScreen(page, 'Câmbio');
@@ -252,7 +252,7 @@ test('«Carregar mais» traz a página seguinte quando há mais de 50 taxas', as
   await expect(rows).toHaveCount(50);
   await expect(page.getByRole('cell', { name: 'Fonte paginada 50', exact: true })).toHaveCount(0);
 
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/exchange-rates?cursor=') && r.ok()), more.click()]);
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/finance/exchange-rates?cursor=') && r.ok()), more.click()]);
   await expect(rows).toHaveCount(total);
   await expect(page.getByRole('cell', { name: 'Fonte paginada 50', exact: true })).toBeVisible();
   await expect(more).toHaveCount(0);

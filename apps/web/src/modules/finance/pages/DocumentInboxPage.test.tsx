@@ -25,10 +25,10 @@ const CATEGORY = { id: '00000000-0000-4000-8000-0000000000f1', name: 'Saúde', t
 
 function routes(extra: Record<string, { body: unknown }> = {}) {
   return {
-    'GET /documents/inbox': { body: { items: [doc], nextCursor: null } },
-    'GET /accounts': { body: [ACCOUNT] },
-    'GET /cards': { body: [] },
-    'GET /categories/flat': { body: [CATEGORY] },
+    'GET /finance/documents/inbox': { body: { items: [doc], nextCursor: null } },
+    'GET /finance/accounts': { body: [ACCOUNT] },
+    'GET /finance/cards': { body: [] },
+    'GET /finance/categories/flat': { body: [CATEGORY] },
     ...extra,
   };
 }
@@ -55,7 +55,7 @@ describe('DocumentInboxPage (#231)', () => {
   it('sends the chosen account and category to the approve route', async () => {
     const calls = mockApi(
       routes({
-        'POST /documents/inbox/00000000-0000-4000-8000-0000000000c1/approve': { body: { transactionId: 't1' } },
+        'POST /finance/documents/inbox/00000000-0000-4000-8000-0000000000c1/approve': { body: { transactionId: 't1' } },
       }),
     );
     renderWithClient(<DocumentInboxPage me={ME} />);
@@ -74,7 +74,7 @@ describe('DocumentInboxPage (#231)', () => {
   it('rejects a document through its own route', async () => {
     const calls = mockApi(
       routes({
-        'POST /documents/inbox/00000000-0000-4000-8000-0000000000c1/reject': { body: { id: doc.id, status: 'REJECTED' } },
+        'POST /finance/documents/inbox/00000000-0000-4000-8000-0000000000c1/reject': { body: { id: doc.id, status: 'REJECTED' } },
       }),
     );
     renderWithClient(<DocumentInboxPage me={ME} />);

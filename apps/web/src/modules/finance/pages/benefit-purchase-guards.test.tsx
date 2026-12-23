@@ -39,15 +39,15 @@ const overview = (balance: string): BenefitOverview => ({
 
 function openPurchase(balance: string) {
   const calls = mockApi({
-    'GET /benefit-cards': { body: overview(balance) },
+    'GET /finance/benefit-cards': { body: overview(balance) },
     'GET /people': { body: [] },
-    'GET /accounts': { body: [] },
-    'GET /categories/flat': {
+    'GET /finance/accounts': { body: [] },
+    'GET /finance/categories/flat': {
       body: [{ id: 'cat1', name: 'Restaurantes', type: 'EXPENSE', parentId: 'p1', path: 'Alimentação / Restaurantes' }],
     },
-    'GET /benefit-cards/c1/movements': { body: { movements: [] } },
-    'GET /benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
-    'POST /benefit-cards/c1/purchases': { status: 201, body: {} },
+    'GET /finance/benefit-cards/c1/movements': { body: { movements: [] } },
+    'GET /finance/benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
+    'POST /finance/benefit-cards/c1/purchases': { status: 201, body: {} },
   });
   renderWithClient(<BenefitCardsPage me={ME} />);
   return calls;
@@ -68,7 +68,7 @@ async function fillPurchase({ amount, category }: { amount: string; category: bo
 }
 
 const purchasesSent = (calls: ReturnType<typeof mockApi>) =>
-  calls.filter((c) => c.method === 'POST' && c.path === '/benefit-cards/c1/purchases');
+  calls.filter((c) => c.method === 'POST' && c.path === '/finance/benefit-cards/c1/purchases');
 
 describe('purchase form guards on a meal benefit card', () => {
   it('says why nothing was saved when no category is chosen, instead of a silent tooltip', async () => {

@@ -76,7 +76,7 @@ export class DismissChargeDto {
   @IsString() @Length(3, 500) reason!: string;
 }
 
-@Controller('recurring')
+@Controller('finance/recurring')
 export class RecurringController {
   constructor(private readonly recurring: RecurringService) {}
 

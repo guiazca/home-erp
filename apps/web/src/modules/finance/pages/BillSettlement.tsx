@@ -21,7 +21,7 @@ export function BillSettlement({ billId, locale, writable }: { billId: string; l
   const [revoking, setRevoking] = useState<string | null>(null);
   const query = useQuery<BillSettlementDetail>({
     queryKey: ['bill-settlement', billId],
-    queryFn: () => api.get<BillSettlementDetail>(`/bills/${billId}/settlement`),
+    queryFn: () => api.get<BillSettlementDetail>(`/finance/bills/${billId}/settlement`),
   });
 
   const refresh = () => {
@@ -32,11 +32,12 @@ export function BillSettlement({ billId, locale, writable }: { billId: string; l
     }
   };
   const decide = useMutation({
-    mutationFn: (v: { kind: Kind; amount: string }) => api.post(`/bills/${billId}/adjustments`, v),
+    mutationFn: (v: { kind: Kind; amount: string }) => api.post(`/finance/bills/${billId}/adjustments`, v),
     onSuccess: refresh,
   });
   const revoke = useMutation({
-    mutationFn: (v: { id: string; reason: string }) => api.post(`/bills/${billId}/adjustments/${v.id}/revoke`, { reason: v.reason }),
+    mutationFn: (v: { id: string; reason: string }) =>
+      api.post(`/finance/bills/${billId}/adjustments/${v.id}/revoke`, { reason: v.reason }),
     onSuccess: refresh,
   });
 

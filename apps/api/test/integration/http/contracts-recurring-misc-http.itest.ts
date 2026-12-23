@@ -32,7 +32,7 @@ async function categoryOf(s: Session, type: 'EXPENSE' | 'INCOME'): Promise<strin
 async function createProvider(s: Session, name: string): Promise<string> {
   const res = await t
     .http()
-    .post('/api/v1/providers')
+    .post('/api/v1/finance/providers')
     .set('Cookie', s.cookie)
     .send({ name, serviceType: 'INTERNET', country: 'PT' })
     .expect(201);
@@ -43,25 +43,25 @@ describe('categorias', () => {
   it('cria uma categoria de despesa, lista-a em árvore e em lista plana, e arquiva-a', async () => {
     const created = await t
       .http()
-      .post('/api/v1/categories')
+      .post('/api/v1/finance/categories')
       .set('Cookie', a.cookie)
       .send({ name: 'Categoria sintética', type: 'EXPENSE' })
       .expect(201);
 
-    await t.http().get('/api/v1/categories').set('Cookie', a.cookie).expect(200);
-    const flat = await t.http().get('/api/v1/categories/flat').set('Cookie', a.cookie).expect(200);
+    await t.http().get('/api/v1/finance/categories').set('Cookie', a.cookie).expect(200);
+    const flat = await t.http().get('/api/v1/finance/categories/flat').set('Cookie', a.cookie).expect(200);
     expect(JSON.stringify(flat.body)).toContain(created.body.id);
 
-    await t.http().patch(`/api/v1/categories/${created.body.id}`).set('Cookie', a.cookie).send({ isArchived: true }).expect(200);
+    await t.http().patch(`/api/v1/finance/categories/${created.body.id}`).set('Cookie', a.cookie).send({ isArchived: true }).expect(200);
   });
 
   it('recusa um tipo de categoria desconhecido e uma categoria alheia como pai (I1)', async () => {
-    await t.http().post('/api/v1/categories').set('Cookie', a.cookie).send({ name: 'Tipo errado', type: 'OUTRO' }).expect(400);
+    await t.http().post('/api/v1/finance/categories').set('Cookie', a.cookie).send({ name: 'Tipo errado', type: 'OUTRO' }).expect(400);
 
     const alheia = await categoryOf(b, 'EXPENSE');
     await t
       .http()
-      .post('/api/v1/categories')
+      .post('/api/v1/finance/categories')
       .set('Cookie', a.cookie)
       .send({ name: 'Filha alheia', type: 'EXPENSE', parentId: alheia })
       .expect(404);
@@ -69,7 +69,7 @@ describe('categorias', () => {
 
   it('a outra casa não renomeia nem arquiva uma categoria desta casa (I1)', async () => {
     const mine = await categoryOf(a, 'INCOME');
-    await t.http().patch(`/api/v1/categories/${mine}`).set('Cookie', b.cookie).send({ name: 'Roubada' }).expect(404);
+    await t.http().patch(`/api/v1/finance/categories/${mine}`).set('Cookie', b.cookie).send({ name: 'Roubada' }).expect(404);
     const row = await t.prisma.category.findUniqueOrThrow({
       where: { id: mine },
     });
@@ -129,18 +129,18 @@ describe('pessoas e perfil', () => {
 
 describe('caixa de entrada financeira', () => {
   it('lista, conta, corre as verificações e rejeita uma resolução sem ação válida', async () => {
-    await t.http().get('/api/v1/inbox').set('Cookie', a.cookie).expect(200);
-    await t.http().get('/api/v1/inbox/counts').set('Cookie', a.cookie).expect(200);
-    await t.http().post('/api/v1/inbox/run-checks').set('Cookie', a.cookie).send({}).expect(201);
+    await t.http().get('/api/v1/finance/inbox').set('Cookie', a.cookie).expect(200);
+    await t.http().get('/api/v1/finance/inbox/counts').set('Cookie', a.cookie).expect(200);
+    await t.http().post('/api/v1/finance/inbox/run-checks').set('Cookie', a.cookie).send({}).expect(201);
 
     const id = '00000000-0000-4000-8000-000000000001';
-    await t.http().patch(`/api/v1/inbox/${id}/resolve`).set('Cookie', a.cookie).send({ action: 'APAGAR' }).expect(400);
+    await t.http().patch(`/api/v1/finance/inbox/${id}/resolve`).set('Cookie', a.cookie).send({ action: 'APAGAR' }).expect(400);
   });
 
   it('a outra casa não resolve nem adia um item alheio (I1)', async () => {
     const id = '00000000-0000-4000-8000-000000000002';
-    await t.http().patch(`/api/v1/inbox/${id}/resolve`).set('Cookie', b.cookie).send({ action: 'DISMISSED' }).expect(404);
-    await t.http().patch(`/api/v1/inbox/${id}/snooze`).set('Cookie', b.cookie).send({ until: '2026-06-01' }).expect(404);
+    await t.http().patch(`/api/v1/finance/inbox/${id}/resolve`).set('Cookie', b.cookie).send({ action: 'DISMISSED' }).expect(404);
+    await t.http().patch(`/api/v1/finance/inbox/${id}/snooze`).set('Cookie', b.cookie).send({ until: '2026-06-01' }).expect(404);
   });
 });
 
@@ -149,7 +149,7 @@ describe('recorrências', () => {
     const category = await categoryOf(a, 'EXPENSE');
     const created = await t
       .http()
-      .post('/api/v1/recurring')
+      .post('/api/v1/finance/recurring')
       .set('Cookie', a.cookie)
       .send({
         name: 'Assinatura sintética',
@@ -163,17 +163,17 @@ describe('recorrências', () => {
       .expect(201);
     const id = created.body.id as string;
 
-    await t.http().patch(`/api/v1/recurring/${id}`).set('Cookie', a.cookie).send({ expectedAmount: '10.99' }).expect(200);
-    await t.http().post(`/api/v1/recurring/${id}/generate`).set('Cookie', a.cookie).send({}).expect(201);
-    await t.http().get(`/api/v1/recurring/${id}/dismissed-charges`).set('Cookie', a.cookie).expect(200);
-    await t.http().get('/api/v1/recurring').set('Cookie', a.cookie).expect(200);
+    await t.http().patch(`/api/v1/finance/recurring/${id}`).set('Cookie', a.cookie).send({ expectedAmount: '10.99' }).expect(200);
+    await t.http().post(`/api/v1/finance/recurring/${id}/generate`).set('Cookie', a.cookie).send({}).expect(201);
+    await t.http().get(`/api/v1/finance/recurring/${id}/dismissed-charges`).set('Cookie', a.cookie).expect(200);
+    await t.http().get('/api/v1/finance/recurring').set('Cookie', a.cookie).expect(200);
   });
 
   it('recusa uma frequência e um dia do mês fora do intervalo', async () => {
     const category = await categoryOf(a, 'EXPENSE');
     await t
       .http()
-      .post('/api/v1/recurring')
+      .post('/api/v1/finance/recurring')
       .set('Cookie', a.cookie)
       .send({
         name: 'Frequência errada',
@@ -185,7 +185,7 @@ describe('recorrências', () => {
       .expect(400);
     await t
       .http()
-      .post('/api/v1/recurring')
+      .post('/api/v1/finance/recurring')
       .set('Cookie', a.cookie)
       .send({
         name: 'Dia errado',
@@ -202,7 +202,7 @@ describe('recorrências', () => {
     const category = await categoryOf(a, 'EXPENSE');
     const created = await t
       .http()
-      .post('/api/v1/recurring')
+      .post('/api/v1/finance/recurring')
       .set('Cookie', a.cookie)
       .send({
         name: 'Recorrência privada',
@@ -213,8 +213,8 @@ describe('recorrências', () => {
         startDate: '2026-01-09',
       })
       .expect(201);
-    await t.http().patch(`/api/v1/recurring/${created.body.id}`).set('Cookie', b.cookie).send({ name: 'Roubada' }).expect(404);
-    await t.http().post(`/api/v1/recurring/${created.body.id}/generate`).set('Cookie', b.cookie).send({}).expect(404);
+    await t.http().patch(`/api/v1/finance/recurring/${created.body.id}`).set('Cookie', b.cookie).send({ name: 'Roubada' }).expect(404);
+    await t.http().post(`/api/v1/finance/recurring/${created.body.id}/generate`).set('Cookie', b.cookie).send({}).expect(404);
   });
 });
 
@@ -224,7 +224,7 @@ describe('contratos e faturas', () => {
     const category = await categoryOf(a, 'EXPENSE');
     const created = await t
       .http()
-      .post('/api/v1/contracts')
+      .post('/api/v1/finance/contracts')
       .set('Cookie', a.cookie)
       .send({
         providerId: provider,
@@ -240,17 +240,17 @@ describe('contratos e faturas', () => {
       .expect(201);
     const id = created.body.id as string;
 
-    await t.http().get('/api/v1/contracts').set('Cookie', a.cookie).expect(200);
-    await t.http().get(`/api/v1/contracts/${id}/history`).set('Cookie', a.cookie).expect(200);
-    await t.http().get(`/api/v1/contracts/${id}/bills`).set('Cookie', a.cookie).expect(200);
-    await t.http().patch(`/api/v1/contracts/${id}`).set('Cookie', a.cookie).send({ notes: 'Revisto' }).expect(204);
+    await t.http().get('/api/v1/finance/contracts').set('Cookie', a.cookie).expect(200);
+    await t.http().get(`/api/v1/finance/contracts/${id}/history`).set('Cookie', a.cookie).expect(200);
+    await t.http().get(`/api/v1/finance/contracts/${id}/bills`).set('Cookie', a.cookie).expect(200);
+    await t.http().patch(`/api/v1/finance/contracts/${id}`).set('Cookie', a.cookie).send({ notes: 'Revisto' }).expect(204);
   });
 
   it('a outra casa não lê o histórico nem altera um contrato alheio (I1)', async () => {
     const provider = await createProvider(a, 'Operador privado');
     const created = await t
       .http()
-      .post('/api/v1/contracts')
+      .post('/api/v1/finance/contracts')
       .set('Cookie', a.cookie)
       .send({
         providerId: provider,
@@ -261,15 +261,15 @@ describe('contratos e faturas', () => {
       .expect(201);
     const id = created.body.id as string;
 
-    await t.http().get(`/api/v1/contracts/${id}/history`).set('Cookie', b.cookie).expect(404);
-    await t.http().patch(`/api/v1/contracts/${id}`).set('Cookie', b.cookie).send({ name: 'Roubado' }).expect(404);
+    await t.http().get(`/api/v1/finance/contracts/${id}/history`).set('Cookie', b.cookie).expect(404);
+    await t.http().patch(`/api/v1/finance/contracts/${id}`).set('Cookie', b.cookie).send({ name: 'Roubado' }).expect(404);
   });
 
   it('recusa um contrato com data inicial inválida e um prazo de aviso acima do limite', async () => {
     const provider = await createProvider(a, 'Operador validação');
     await t
       .http()
-      .post('/api/v1/contracts')
+      .post('/api/v1/finance/contracts')
       .set('Cookie', a.cookie)
       .send({
         providerId: provider,
@@ -280,7 +280,7 @@ describe('contratos e faturas', () => {
       .expect(400);
     await t
       .http()
-      .post('/api/v1/contracts')
+      .post('/api/v1/finance/contracts')
       .set('Cookie', a.cookie)
       .send({
         providerId: provider,
@@ -296,12 +296,12 @@ describe('contratos e faturas', () => {
 describe('reembolsos', () => {
   it('lista candidatos a reembolso e recusa uma ligação sem movimento de crédito', async () => {
     const cid = '00000000-0000-4000-8000-000000000003';
-    await t.http().get(`/api/v1/refunds/candidates?creditId=${cid}`).set('Cookie', a.cookie).expect(404);
-    await t.http().post('/api/v1/refunds/links').set('Cookie', a.cookie).send({ allocations: [] }).expect(400);
+    await t.http().get(`/api/v1/finance/refunds/candidates?creditId=${cid}`).set('Cookie', a.cookie).expect(404);
+    await t.http().post('/api/v1/finance/refunds/links').set('Cookie', a.cookie).send({ allocations: [] }).expect(400);
   });
 
   it('a outra casa não lista reembolsos de uma transação alheia (I1)', async () => {
     const tx = '00000000-0000-4000-8000-000000000004';
-    await t.http().get(`/api/v1/transactions/${tx}/refunds`).set('Cookie', b.cookie).expect(404);
+    await t.http().get(`/api/v1/finance/transactions/${tx}/refunds`).set('Cookie', b.cookie).expect(404);
   });
 });

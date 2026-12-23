@@ -14,10 +14,10 @@ const provider = { id: 'p1', name: 'Fornecedor Ficticio', serviceType: 'electric
 
 function renderPage() {
   mockApi({
-    'GET /providers': { body: [provider] },
-    'GET /bills/history/p1': { body: [] },
-    'GET /bills/list/p1': { body: { items: [], nextCursor: null } },
-    'GET /contracts': { body: [] },
+    'GET /finance/providers': { body: [provider] },
+    'GET /finance/bills/history/p1': { body: [] },
+    'GET /finance/bills/list/p1': { body: { items: [], nextCursor: null } },
+    'GET /finance/contracts': { body: [] },
   });
   return renderWithClient(<UtilitiesPage me={ME} />);
 }

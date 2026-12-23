@@ -40,7 +40,7 @@ const purchase: Transaction = {
   date: '2026-11-10',
 } as unknown as Transaction;
 
-const purchasesPath = `/transactions?${new URLSearchParams({
+const purchasesPath = `/finance/transactions?${new URLSearchParams({
   kind: 'EXPENSE',
   accountId: 'acc1',
   limit: '50',
@@ -51,7 +51,7 @@ describe('cached card purchases in the refund form (#135)', () => {
   it('keeps the purchases on screen but warns when refreshing them failed', async () => {
     let fail = false;
     mockApi({
-      'GET /categories/flat': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
       [`GET ${purchasesPath}`]: () =>
         fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: { items: [purchase], nextCursor: null } },
     });
@@ -78,8 +78,8 @@ describe('cached card purchases in the refund form (#135)', () => {
     let fail = false;
     const bank = { id: 'bank1', name: 'Conta Fictícia', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' } as unknown as Account;
     mockApi({
-      'GET /cards/k1/statements': { body: [] },
-      [`GET /transactions/card-payment-candidates?fromAccountId=bank1&amount=25.00&date=${todayIso()}`]: () =>
+      'GET /finance/cards/k1/statements': { body: [] },
+      [`GET /finance/transactions/card-payment-candidates?fromAccountId=bank1&amount=25.00&date=${todayIso()}`]: () =>
         fail
           ? { status: 500, body: { title: 'Erro interno', status: 500 } }
           : { body: [{ id: 'e1', date: '2026-12-10', description: 'Despesa Fictícia' }] },
@@ -108,7 +108,7 @@ describe('cached card purchases in the refund form (#135)', () => {
     let fail = false;
     const salary = { id: 'cat2', type: 'INCOME', parentId: 'p2', path: 'Reembolsos' } as unknown as Category;
     mockApi({
-      'GET /categories/flat': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [salary] }),
+      'GET /finance/categories/flat': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [salary] }),
       [`GET ${purchasesPath}`]: { body: { items: [], nextCursor: null } },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

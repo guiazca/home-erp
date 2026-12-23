@@ -49,7 +49,7 @@ export class UpdateAccountDto {
   @IsOptional() @IsString() expectedUpdatedAt?: string;
 }
 
-@Controller('accounts')
+@Controller('finance/accounts')
 export class AccountsController {
   constructor(private readonly accounts: AccountsService) {}
 

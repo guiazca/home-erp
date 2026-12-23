@@ -36,10 +36,10 @@ const INCOME = {
 
 const open = (me: typeof ME) => {
   const calls: FetchCall[] = mockApi({
-    'GET /accounts': { body: [] },
-    'GET /categories/flat': { body: [] },
-    'GET /cards': { body: [] },
-    'GET /transactions?limit=100': { body: { items: [EXPENSE, INCOME], nextCursor: null } },
+    'GET /finance/accounts': { body: [] },
+    'GET /finance/categories/flat': { body: [] },
+    'GET /finance/cards': { body: [] },
+    'GET /finance/transactions?limit=100': { body: { items: [EXPENSE, INCOME], nextCursor: null } },
   });
   renderWithClient(<TransactionsPage me={me} />);
   return calls;

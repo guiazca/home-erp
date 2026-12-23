@@ -60,7 +60,7 @@ export function UtilitiesPage({ me }: { me: Me }) {
 
   const providerList = useQuery<Provider[]>({
     queryKey: ['providers'],
-    queryFn: () => api.get<Provider[]>('/providers'),
+    queryFn: () => api.get<Provider[]>('/finance/providers'),
   });
   const providers = providerList.data;
 
@@ -135,7 +135,7 @@ function ProviderForm({ onDone }: { onDone: (id: string) => void }) {
   const [serviceType, setServiceType] = useState('electricity');
   const [country, setCountry] = useState('PT');
   const create = useMutation({
-    mutationFn: () => api.post<Provider>('/providers', { name, serviceType, country: country || undefined }),
+    mutationFn: () => api.post<Provider>('/finance/providers', { name, serviceType, country: country || undefined }),
     onSuccess: (p) => onDone(p.id),
   });
   const error = create.error instanceof ApiError ? create.error.problem : null;
@@ -198,7 +198,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
 
   const history = useQuery<BillHistoryItem[]>({
     queryKey: ['bill-history', provider.id],
-    queryFn: () => api.get<BillHistoryItem[]>(`/bills/history/${provider.id}`),
+    queryFn: () => api.get<BillHistoryItem[]>(`/finance/bills/history/${provider.id}`),
   });
   const bills = history.data ?? [];
   const newestFirst = [...bills].reverse();
@@ -207,7 +207,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
   const list = useInfiniteQuery({
     queryKey: ['bill-list', provider.id],
     queryFn: ({ pageParam }: { pageParam: string | null }) =>
-      api.get<BillListPage>(`/bills/list/${provider.id}?limit=${BILL_PAGE}${pageParam ? `&cursor=${pageParam}` : ''}`),
+      api.get<BillListPage>(`/finance/bills/list/${provider.id}?limit=${BILL_PAGE}${pageParam ? `&cursor=${pageParam}` : ''}`),
     initialPageParam: null as string | null,
     getNextPageParam: (last: BillListPage) => last.nextCursor,
   });
@@ -215,7 +215,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
 
   const variance = useQuery<BillVariance>({
     queryKey: ['bill-variance', compareId, againstId],
-    queryFn: () => api.get<BillVariance>(`/bills/${compareId}/variance${againstId ? `?previousBillId=${againstId}` : ''}`),
+    queryFn: () => api.get<BillVariance>(`/finance/bills/${compareId}/variance${againstId ? `?previousBillId=${againstId}` : ''}`),
     enabled: Boolean(compareId),
   });
 
@@ -515,7 +515,7 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
   const [currency, setCurrency] = useState(defaultCurrency);
   const [billNumber, setNumber] = useState('');
   const [contractId, setContractId] = useState('');
-  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/contracts') });
+  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/finance/contracts') });
   const ownContracts = (contracts.data ?? []).filter((c) => c.provider.id === provider.id);
   const [consumption, setConsumption] = useState('');
   const [unit, setUnit] = useState(provider.serviceType === 'water' ? 'm³' : provider.serviceType === 'gas' ? 'm³' : 'kWh');
@@ -527,7 +527,7 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
 
   const create = useMutation({
     mutationFn: () =>
-      api.post('/bills', {
+      api.post('/finance/bills', {
         providerId: provider.id,
         contractId: contractId || undefined,
         billNumber: billNumber || undefined,

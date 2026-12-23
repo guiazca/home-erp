@@ -54,8 +54,8 @@ export function ContractsPage({ me }: { me: Me }) {
   const [editing, setEditing] = useState<ContractItem | 'new' | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showProviders, setShowProviders] = useState(false);
-  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/contracts') });
-  const providers = useQuery<ProviderFull[]>({ queryKey: ['providers'], queryFn: () => api.get<ProviderFull[]>('/providers') });
+  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/finance/contracts') });
+  const providers = useQuery<ProviderFull[]>({ queryKey: ['providers'], queryFn: () => api.get<ProviderFull[]>('/finance/providers') });
 
   if (contracts.isLoading || providers.isLoading) return <div className="empty">{t('loading')}</div>;
   if (contracts.isError || providers.isError) return <ErrorAlert error={contracts.error ?? providers.error} />;
@@ -194,13 +194,13 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
   const save = useMutation({
     mutationFn: () =>
       editing
-        ? api.patch(`/providers/${editing.id}`, {
+        ? api.patch(`/finance/providers/${editing.id}`, {
             name,
             notes: notes || null,
             serviceType: serviceType || null,
             country: country ? country.toUpperCase() : null,
           })
-        : api.post('/providers', {
+        : api.post('/finance/providers', {
             name,
             notes: notes || undefined,
             serviceType: serviceType || undefined,
@@ -213,7 +213,7 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
     },
   });
   const toggle = useMutation({
-    mutationFn: (p: ProviderFull) => api.patch(`/providers/${p.id}`, { isActive: !p.isActive }),
+    mutationFn: (p: ProviderFull) => api.patch(`/finance/providers/${p.id}`, { isActive: !p.isActive }),
     onSuccess: refresh,
   });
 
@@ -346,7 +346,7 @@ function ProviderHistory({ providerId }: { providerId: string }) {
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       api.get<{ items: ProviderHistoryEvent[]; nextCursor: string | null }>(
-        pageParam ? `/providers/${providerId}/history?cursor=${pageParam}` : `/providers/${providerId}/history`,
+        pageParam ? `/finance/providers/${providerId}/history?cursor=${pageParam}` : `/finance/providers/${providerId}/history`,
       ),
     getNextPageParam: (last) => last.nextCursor,
   });
@@ -421,7 +421,7 @@ function ContractForm({
 }) {
   const { t } = useTranslation('contracts');
   const refresh = useRefresh();
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
+  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
   const [stored] = useState(() => ({
     contractedAmount: contract ? amountFieldText(contract.contractedAmount, contract.currency) : '',
     discountAmount: contract ? amountFieldText(contract.discountAmount, contract.currency) : '',
@@ -492,12 +492,12 @@ function ContractForm({
         customerRef: f.customerRef || undefined,
       };
       return contract
-        ? api.patch(`/contracts/${contract.id}`, {
+        ? api.patch(`/finance/contracts/${contract.id}`, {
             ...common,
             isActive: f.isActive,
             ...(priceChanged ? { priceEffectiveFrom: priceFrom, confirmPastPrice: confirmPast || undefined } : {}),
           })
-        : api.post('/contracts', common);
+        : api.post('/finance/contracts', common);
     },
     onSuccess: () => {
       refresh();
@@ -607,7 +607,7 @@ function History({ contractId }: { contractId: string }) {
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       api.get<{ items: HistoryEvent[]; nextCursor: string | null }>(
-        pageParam ? `/contracts/${contractId}/history?cursor=${pageParam}` : `/contracts/${contractId}/history`,
+        pageParam ? `/finance/contracts/${contractId}/history?cursor=${pageParam}` : `/finance/contracts/${contractId}/history`,
       ),
     getNextPageParam: (last) => last.nextCursor,
   });
@@ -648,7 +648,7 @@ function useDebitOptions(currency: string) {
       q.set('limit', '200');
       if (search) q.set('search', search);
       if (cursor) q.set('cursor', cursor);
-      return api.get(`/transactions?${q.toString()}`);
+      return api.get(`/finance/transactions?${q.toString()}`);
     },
   });
 
@@ -772,7 +772,7 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       api.get<{ items: ContractBill[]; nextCursor: string | null }>(
-        pageParam ? `/contracts/${contract.id}/bills?cursor=${pageParam}` : `/contracts/${contract.id}/bills`,
+        pageParam ? `/finance/contracts/${contract.id}/bills?cursor=${pageParam}` : `/finance/contracts/${contract.id}/bills`,
       ),
     getNextPageParam: (last) => last.nextCursor,
   });
@@ -830,7 +830,7 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
       {billId && (
         <AuditPanel
           key={billId}
-          path={`/bills/${billId}/audit`}
+          path={`/finance/bills/${billId}/audit`}
           locale={locale}
           billId={billId}
           options={options}
@@ -841,7 +841,7 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
       {!billId && debitId && (
         <AuditPanel
           key={debitId}
-          path={`/contracts/${contract.id}/debits/${debitId}/audit`}
+          path={`/finance/contracts/${contract.id}/debits/${debitId}/audit`}
           locale={locale}
           options={options}
           paging={paging}
@@ -868,7 +868,14 @@ export function BillPayments({
   return (
     <div className="stack">
       <ErrorAlert error={error} />
-      <AuditPanel path={`/bills/${billId}/audit`} locale={locale} billId={billId} options={options} paging={paging} writable={writable} />
+      <AuditPanel
+        path={`/finance/bills/${billId}/audit`}
+        locale={locale}
+        billId={billId}
+        options={options}
+        paging={paging}
+        writable={writable}
+      />
     </div>
   );
 }
@@ -897,7 +904,7 @@ function AuditPanel({
   const link = useMutation({
     mutationFn: (transactionId: string) =>
       // `r` exists whenever this can be pressed: the panel renders nothing without it.
-      api.post(`/bills/${billId}/payments`, {
+      api.post(`/finance/bills/${billId}/payments`, {
         transactionId,
         amount: share ? toApiDecimal(share, amountRule(audit.data!.currency)) : undefined,
       }),
@@ -909,7 +916,7 @@ function AuditPanel({
     },
   });
   const unlink = useMutation({
-    mutationFn: (transactionId: string) => api.del(`/bills/${billId}/payments/${transactionId}`),
+    mutationFn: (transactionId: string) => api.del(`/finance/bills/${billId}/payments/${transactionId}`),
     onSuccess: () => {
       record.reset();
       refresh();

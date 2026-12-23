@@ -36,10 +36,10 @@ const rule = {
 
 const open = (me: Me) => {
   mockApi({
-    'GET /recurring': { body: [rule] },
-    'GET /accounts': { body: [] },
-    'GET /categories/flat': { body: [] },
-    'GET /contracts': { body: [] },
+    'GET /finance/recurring': { body: [rule] },
+    'GET /finance/accounts': { body: [] },
+    'GET /finance/categories/flat': { body: [] },
+    'GET /finance/contracts': { body: [] },
     'GET /people': { body: [] },
   });
   renderWithClient(<RecurringPage me={me} />);

@@ -24,7 +24,7 @@ const rate = {
 };
 
 const open = (me: Me) => {
-  mockApi({ 'GET /exchange-rates': { body: { items: [rate], nextCursor: null } } });
+  mockApi({ 'GET /finance/exchange-rates': { body: { items: [rate], nextCursor: null } } });
   renderWithClient(<RatesPage me={me} />);
 };
 

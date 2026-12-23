@@ -47,7 +47,8 @@ export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string
   const paging = useCursorPaging(batchId);
   const batch = useQuery<PastBatch>({
     queryKey: ['imports', batchId, 'lines', paging.cursor],
-    queryFn: () => api.get<PastBatch>(`/imports/${batchId}/preview${paging.cursor ? `?cursor=${encodeURIComponent(paging.cursor)}` : ''}`),
+    queryFn: () =>
+      api.get<PastBatch>(`/finance/imports/${batchId}/preview${paging.cursor ? `?cursor=${encodeURIComponent(paging.cursor)}` : ''}`),
   });
   // A line cursor that no longer exists answers an empty page: start again from the first page.
   const lineCursorGone = paging.cursor !== null && batch.data !== undefined && batch.data.records.length === 0;

@@ -15,12 +15,12 @@ const empty = { body: { items: [], nextCursor: null } };
 
 const openTransactions = () => {
   mockApi({
-    'GET /accounts': { body: [] },
-    'GET /categories/flat': { body: [] },
-    'GET /cards': { body: [] },
-    'GET /transactions?limit=100': empty,
-    'GET /transactions?search=zzz&limit=100': empty,
-    'GET /transactions?kind=INCOME&limit=100': empty,
+    'GET /finance/accounts': { body: [] },
+    'GET /finance/categories/flat': { body: [] },
+    'GET /finance/cards': { body: [] },
+    'GET /finance/transactions?limit=100': empty,
+    'GET /finance/transactions?search=zzz&limit=100': empty,
+    'GET /finance/transactions?kind=INCOME&limit=100': empty,
   });
   renderWithClient(<TransactionsPage me={ME} />);
 };
@@ -60,7 +60,7 @@ describe('the statements of the card payment form (UI-021)', () => {
   });
 
   it('does not say nothing is owed when they could not be read', async () => {
-    mockApi({ 'GET /cards/c1/statements': { status: 500, body: { title: 'Erro fictício', status: 500 } } });
+    mockApi({ 'GET /finance/cards/c1/statements': { status: 500, body: { title: 'Erro fictício', status: 500 } } });
     openPayment();
     expect(await screen.findByRole('option', { name: 'Faturas por carregar' })).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('Erro fictício');
@@ -68,7 +68,7 @@ describe('the statements of the card payment form (UI-021)', () => {
   });
 
   it('says so once the server answers that nothing is owed', async () => {
-    mockApi({ 'GET /cards/c1/statements': { body: [] } });
+    mockApi({ 'GET /finance/cards/c1/statements': { body: [] } });
     openPayment();
     expect(await screen.findByRole('option', { name: NOTHING_OWED })).toBeTruthy();
   });

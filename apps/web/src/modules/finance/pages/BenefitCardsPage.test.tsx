@@ -39,9 +39,9 @@ const overview: BenefitOverview = {
 };
 
 const routes = {
-  'GET /benefit-cards': { body: overview },
+  'GET /finance/benefit-cards': { body: overview },
   'GET /people': { body: [] },
-  [`GET /benefit-cards/report?month=${new Date().toISOString().slice(0, 7)}-15`]: {
+  [`GET /finance/benefit-cards/report?month=${new Date().toISOString().slice(0, 7)}-15`]: {
     body: {
       period: { from: '', to: '' },
       cards: [],
@@ -50,8 +50,8 @@ const routes = {
       spendingPower: [{ currency: 'EUR', money: '990.000000', benefits: '280.000000', total: '1270.000000' }],
     },
   },
-  'GET /benefit-cards/c1/movements': { body: { movements: [] } },
-  'GET /benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
+  'GET /finance/benefit-cards/c1/movements': { body: { movements: [] } },
+  'GET /finance/benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
 };
 
 describe('BenefitCardsPage', () => {
@@ -111,9 +111,9 @@ describe('BenefitCardsPage', () => {
     };
     const calls = mockApi({
       ...routes,
-      'GET /benefit-cards/c1/movements': { body: movements },
-      'GET /benefit-cards/c1/top-up-matches': { body: matches },
-      'POST /benefit-cards/c1/top-up-links': { status: 201, body: { id: 'l1', status: 'CONFIRMED' } },
+      'GET /finance/benefit-cards/c1/movements': { body: movements },
+      'GET /finance/benefit-cards/c1/top-up-matches': { body: matches },
+      'POST /finance/benefit-cards/c1/top-up-links': { status: 201, body: { id: 'l1', status: 'CONFIRMED' } },
     });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
@@ -121,20 +121,20 @@ describe('BenefitCardsPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmar origem' }));
 
     await waitFor(() =>
-      expect(calls.find((c) => c.method === 'POST' && c.path === '/benefit-cards/c1/top-up-links')?.body).toEqual({
+      expect(calls.find((c) => c.method === 'POST' && c.path === '/finance/benefit-cards/c1/top-up-links')?.body).toEqual({
         topUpId: 't1',
         bankTransactionId: 'b1',
         decision: 'CONFIRMED',
       }),
     );
-    expect(calls.some((c) => c.method === 'POST' && c.path.startsWith('/transactions'))).toBe(false);
+    expect(calls.some((c) => c.method === 'POST' && c.path.startsWith('/finance/transactions'))).toBe(false);
   });
 
   it('sends a top-up with a decimal string and keeps the same idempotency key on retry', async () => {
     let attempts = 0;
     const calls = mockApi({
       ...routes,
-      'POST /benefit-cards/c1/top-ups': () =>
+      'POST /finance/benefit-cards/c1/top-ups': () =>
         ++attempts === 1 ? { status: 500, body: { title: 'Falha', status: 500 } } : { status: 201, body: { id: 't1' } },
     });
     renderWithClient(<BenefitCardsPage me={ME} />);
@@ -159,8 +159,8 @@ describe('BenefitCardsPage', () => {
     const food = { id: 'cat1', name: 'Alimentação', type: 'EXPENSE', parentId: 'p1', path: 'Alimentação' } as unknown as Category;
     mockApi({
       ...routes,
-      'GET /categories/flat': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [food] }),
-      'GET /accounts': { body: [] },
+      'GET /finance/categories/flat': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [food] }),
+      'GET /finance/accounts': { body: [] },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -195,8 +195,8 @@ describe('BenefitCardsPage', () => {
     } as unknown as Account;
     mockApi({
       ...routes,
-      'GET /categories/flat': { body: [] },
-      'GET /accounts': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [bank] }),
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/accounts': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [bank] }),
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -239,7 +239,7 @@ describe('BenefitCardsPage validity (issue #287)', () => {
   };
 
   it('shows the balance expiring and when, apart from the balance without validity', async () => {
-    mockApi({ ...routes, 'GET /benefit-cards': { body: withValidity } });
+    mockApi({ ...routes, 'GET /finance/benefit-cards': { body: withValidity } });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
     expect(await screen.findByText(/válidos até/)).toBeTruthy();
@@ -250,7 +250,7 @@ describe('BenefitCardsPage validity (issue #287)', () => {
       ...overview,
       cards: [{ ...overview.cards[0]!, validity: { withoutValidity: '0', scheduled: [], expiringSoon: [], expired: '12', alert: false } }],
     };
-    mockApi({ ...routes, 'GET /benefit-cards': { body: expired } });
+    mockApi({ ...routes, 'GET /finance/benefit-cards': { body: expired } });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
     expect(await screen.findByText(/Expirado:/)).toBeTruthy();
@@ -259,8 +259,8 @@ describe('BenefitCardsPage validity (issue #287)', () => {
   it('sends the validity the user typed on a top-up, and omits it when left empty', async () => {
     const calls = mockApi({
       ...routes,
-      'GET /benefit-cards': { body: withValidity },
-      'POST /benefit-cards/c1/top-ups': { status: 201, body: { id: 't1' } },
+      'GET /finance/benefit-cards': { body: withValidity },
+      'POST /finance/benefit-cards/c1/top-ups': { status: 201, body: { id: 't1' } },
     });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
@@ -279,7 +279,7 @@ describe('criar cartão com carregamento previsto a zero', () => {
   it('omite o carregamento previsto em vez de enviar 0, que o servidor recusa', async () => {
     const calls = mockApi({
       ...routes,
-      'POST /benefit-cards': { status: 201, body: { id: 'c2' } },
+      'POST /finance/benefit-cards': { status: 201, body: { id: 'c2' } },
     });
     renderWithClient(<BenefitCardsPage me={ME} />);
 

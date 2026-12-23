@@ -52,19 +52,19 @@ describe('DE-12: contract bills beyond the first page', () => {
   const first = Array.from({ length: 20 }, (_, i) => bill(i, `2026-06-${String(i + 1).padStart(2, '0')}`));
   const oldest = bill(99, '2024-01-31');
   const base = {
-    'GET /contracts': { body: [contract] },
-    'GET /providers': { body: [provider] },
-    'GET /categories/flat': { body: [] },
+    'GET /finance/contracts': { body: [contract] },
+    'GET /finance/providers': { body: [provider] },
+    'GET /finance/categories/flat': { body: [] },
     'GET /people': { body: [] },
-    'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
-    'GET /transactions?kind=EXPENSE&limit=200': { body: { items: [], nextCursor: null } },
+    'GET /finance/contracts/c1/history': { body: { items: [], nextCursor: null } },
+    'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: [], nextCursor: null } },
   };
 
   it('reaches a bill older than the first page and asks for the next page with the cursor', async () => {
     const list = mockApi({
       ...base,
-      'GET /contracts/c1/bills': { body: { items: first, nextCursor: 'b19' } },
-      'GET /contracts/c1/bills?cursor=b19': { body: { items: [oldest], nextCursor: null } },
+      'GET /finance/contracts/c1/bills': { body: { items: first, nextCursor: 'b19' } },
+      'GET /finance/contracts/c1/bills?cursor=b19': { body: { items: [oldest], nextCursor: null } },
     });
     renderWithClient(<ContractsPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Conferir cobranças' }));
@@ -75,7 +75,7 @@ describe('DE-12: contract bills beyond the first page', () => {
 
     expect(await screen.findByRole('option', { name: /31\/01\/2024/ })).toBeTruthy();
     expect(screen.getByRole('option', { name: /20\/06\/2026/ })).toBeTruthy();
-    expect(calls(list, '/contracts/c1/bills?cursor=b19')).toHaveLength(1);
+    expect(calls(list, '/finance/contracts/c1/bills?cursor=b19')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Mostrar mais faturas' })).toBeNull();
   });
 });
@@ -89,18 +89,18 @@ describe('DE-12: contract history beyond the first page', () => {
   const recent = Array.from({ length: 50 }, (_, i) => event(i + 10, `alteração recente ${i}`));
   const old = event(0, 'preço inicial de 2025');
   const base = {
-    'GET /contracts': { body: [contract] },
-    'GET /providers': { body: [provider] },
-    'GET /categories/flat': { body: [] },
+    'GET /finance/contracts': { body: [contract] },
+    'GET /finance/providers': { body: [provider] },
+    'GET /finance/categories/flat': { body: [] },
     'GET /people': { body: [] },
-    'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
+    'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
   };
 
   it('shows the next page of changes on request, and no more button at the end', async () => {
     const list = mockApi({
       ...base,
-      'GET /contracts/c1/history': { body: { items: recent, nextCursor: 'h-last' } },
-      'GET /contracts/c1/history?cursor=h-last': { body: { items: [old], nextCursor: null } },
+      'GET /finance/contracts/c1/history': { body: { items: recent, nextCursor: 'h-last' } },
+      'GET /finance/contracts/c1/history?cursor=h-last': { body: { items: [old], nextCursor: null } },
     });
     renderWithClient(<ContractsPage me={ME} />);
     // The history sits in the edit form of the contract.
@@ -112,7 +112,7 @@ describe('DE-12: contract history beyond the first page', () => {
 
     expect(await screen.findByText(/preço inicial de 2025/)).toBeTruthy();
     expect(screen.getByText('Histórico de alterações (51)')).toBeTruthy();
-    expect(calls(list, '/contracts/c1/history?cursor=h-last')).toHaveLength(1);
+    expect(calls(list, '/finance/contracts/c1/history?cursor=h-last')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Mostrar mais alterações' })).toBeNull();
   });
 
@@ -124,13 +124,13 @@ describe('DE-12: contract history beyond the first page', () => {
       changes: null,
     }));
     const list = mockApi({
-      'GET /contracts': { body: [contract] },
-      'GET /providers': { body: [provider] },
-      'GET /categories/flat': { body: [] },
+      'GET /finance/contracts': { body: [contract] },
+      'GET /finance/providers': { body: [provider] },
+      'GET /finance/categories/flat': { body: [] },
       'GET /people': { body: [] },
-      'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
-      'GET /contracts/c1/history': { body: { items: untracked, nextCursor: 'h-last' } },
-      'GET /contracts/c1/history?cursor=h-last': { body: { items: [old], nextCursor: null } },
+      'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
+      'GET /finance/contracts/c1/history': { body: { items: untracked, nextCursor: 'h-last' } },
+      'GET /finance/contracts/c1/history?cursor=h-last': { body: { items: [old], nextCursor: null } },
     });
     renderWithClient(<ContractsPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
@@ -139,7 +139,7 @@ describe('DE-12: contract history beyond the first page', () => {
 
     expect(await screen.findByText(/preço inicial de 2025/)).toBeTruthy();
     expect(screen.getByText('Histórico de alterações (1)')).toBeTruthy();
-    expect(calls(list, '/contracts/c1/history?cursor=h-last')).toHaveLength(1);
+    expect(calls(list, '/finance/contracts/c1/history?cursor=h-last')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Mostrar mais alterações' })).toBeNull();
   });
 });

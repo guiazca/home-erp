@@ -41,13 +41,13 @@ const overview: BenefitOverview = {
 
 const open = (me: Me) => {
   mockApi({
-    'GET /benefit-cards': { body: overview },
+    'GET /finance/benefit-cards': { body: overview },
     'GET /people': { body: [] },
-    [`GET /benefit-cards/report?month=${new Date().toISOString().slice(0, 7)}-15`]: {
+    [`GET /finance/benefit-cards/report?month=${new Date().toISOString().slice(0, 7)}-15`]: {
       body: { period: { from: '', to: '' }, cards: [], topUps: [], byCategory: [], spendingPower: [] },
     },
-    'GET /benefit-cards/c1/movements': { body: { movements: [] } },
-    'GET /benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
+    'GET /finance/benefit-cards/c1/movements': { body: { movements: [] } },
+    'GET /finance/benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
   });
   renderWithClient(<BenefitCardsPage me={me} />);
 };

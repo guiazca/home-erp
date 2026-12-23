@@ -6,7 +6,7 @@ import { todayIso } from '../../../lib/format';
 import { Button, ErrorAlert, SelectField, TextField } from '../../../ui';
 
 /**
- * Structural reference from GET /calendar/fiscal-catalogue. The server owns the ids and
+ * Structural reference from GET /finance/calendar/fiscal-catalogue. The server owns the ids and
  * months; the names, notes and official links are texts in the catalogue (ADR-0036).
  */
 interface Obligation {
@@ -40,13 +40,13 @@ export function FiscalObligationsPanel() {
 
   const catalogue = useQuery({
     queryKey: ['calendar', 'fiscal-catalogue'],
-    queryFn: () => api.get<Obligation[]>('/calendar/fiscal-catalogue'),
+    queryFn: () => api.get<Obligation[]>('/finance/calendar/fiscal-catalogue'),
     staleTime: Infinity,
   });
 
   const add = useMutation({
     mutationFn: ({ o, startDate }: { o: Obligation; startDate: string }) =>
-      api.post<{ id: string; replayed: boolean }>('/calendar/events', {
+      api.post<{ id: string; replayed: boolean }>('/finance/calendar/events', {
         title: texts(o).name,
         startDate,
         kind: 'TAX',

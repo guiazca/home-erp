@@ -47,7 +47,7 @@ const audit = {
 };
 
 describe('bill settlement for a read-only member (UI-RO-01, #152)', () => {
-  const routes = { 'GET /bills/b1/settlement': { body: settlement } };
+  const routes = { 'GET /finance/bills/b1/settlement': { body: settlement } };
 
   it('keeps the pending notice but offers no decision or cancel actions', async () => {
     mockApi(routes);
@@ -67,7 +67,7 @@ describe('bill settlement for a read-only member (UI-RO-01, #152)', () => {
 });
 
 describe('bill payments for a read-only member (UI-RO-01, #152)', () => {
-  const routes = { 'GET /bills/b1/audit': { body: audit } };
+  const routes = { 'GET /finance/bills/b1/audit': { body: audit } };
 
   it('lists the payments but offers no unlink, link or refresh actions', async () => {
     mockApi(routes);

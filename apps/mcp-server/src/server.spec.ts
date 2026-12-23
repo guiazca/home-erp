@@ -24,22 +24,24 @@ interface Call {
 }
 
 const FIXTURES: Record<string, unknown> = {
-  '/api/v1/accounts': [
+  '/api/v1/finance/accounts': [
     { id: UUID, name: 'Conta Sintética', type: 'CHECKING', currency: 'EUR', institutionName: null, balance: '10.00', iban: 'PT0000' },
   ],
-  '/api/v1/accounts/totals': { EUR: '10.00' },
-  '/api/v1/categories/flat': [{ id: UUID, name: 'Alimentação', type: 'EXPENSE', parentName: null, sortOrder: 1 }],
-  '/api/v1/transactions': {
+  '/api/v1/finance/accounts/totals': { EUR: '10.00' },
+  '/api/v1/finance/categories/flat': [{ id: UUID, name: 'Alimentação', type: 'EXPENSE', parentName: null, sortOrder: 1 }],
+  '/api/v1/finance/transactions': {
     items: [
       { id: UUID, kind: 'EXPENSE', description: 'Teste', date: '2026-12-01', amount: '5.00', currency: 'EUR', responsiblePersonId: 'p' },
     ],
     nextCursor: null,
   },
-  '/api/v1/cards': [{ id: UUID, name: 'Cartão Sintético', currency: 'EUR', lastFour: '4242', holderPersonId: 'p' }],
-  [`/api/v1/cards/${UUID}/statements`]: [{ id: UUID, dueDate: '2027-01-05', outstanding: '5.00', status: 'OPEN', transactions: [] }],
-  '/api/v1/budgets/status': { month: '2026-12-01', budgets: [] },
-  '/api/v1/documents/inbox/qr': { id: UUID, status: 'PENDING', duplicate: false, warnings: [], raw: 'nunca-devolvido' },
-  '/api/v1/contracts': [
+  '/api/v1/finance/cards': [{ id: UUID, name: 'Cartão Sintético', currency: 'EUR', lastFour: '4242', holderPersonId: 'p' }],
+  [`/api/v1/finance/cards/${UUID}/statements`]: [
+    { id: UUID, dueDate: '2027-01-05', outstanding: '5.00', status: 'OPEN', transactions: [] },
+  ],
+  '/api/v1/finance/budgets/status': { month: '2026-12-01', budgets: [] },
+  '/api/v1/finance/documents/inbox/qr': { id: UUID, status: 'PENDING', duplicate: false, warnings: [], raw: 'nunca-devolvido' },
+  '/api/v1/finance/contracts': [
     {
       id: UUID,
       name: 'Contrato Sintético',
@@ -194,7 +196,7 @@ describe('MCP tools: read surface and the one inbox submission (ADR-0037)', () =
     expect(JSON.parse(textOf(result))).toEqual({ id: UUID, status: 'PENDING', duplicate: false, warnings: [] });
     expect(textOf(result)).not.toContain('nunca-devolvido');
 
-    const call = calls.find((c) => c.path === '/api/v1/documents/inbox/qr')!;
+    const call = calls.find((c) => c.path === '/api/v1/finance/documents/inbox/qr')!;
     expect(call.method).toBe('POST');
     expect(call.authorization).toBe(`Bearer ${TOKEN_A}`);
     expect(call.cookie).toBeNull();
@@ -233,7 +235,7 @@ describe('MCP tools: read surface and the one inbox submission (ADR-0037)', () =
     expect(data.totalsByCurrency).toEqual({ EUR: '10.00' });
     expect(textOf(result)).not.toContain('PT0000');
 
-    const accountCalls = calls.filter((c) => c.path.startsWith('/api/v1/accounts'));
+    const accountCalls = calls.filter((c) => c.path.startsWith('/api/v1/finance/accounts'));
     expect(accountCalls.length).toBeGreaterThan(0);
     for (const call of accountCalls) {
       expect(call.authorization).toBe(`Bearer ${TOKEN_A}`);
@@ -250,7 +252,7 @@ describe('MCP tools: read surface and the one inbox submission (ADR-0037)', () =
     });
     const data = JSON.parse(textOf(result));
     expect(data.items[0]).not.toHaveProperty('responsiblePersonId');
-    const call = calls.find((c) => c.path === '/api/v1/transactions')!;
+    const call = calls.find((c) => c.path === '/api/v1/finance/transactions')!;
     expect(new URLSearchParams(call.query).get('limit')).toBe('20');
     expect(new URLSearchParams(call.query).get('search')).toBe('Teste');
     await client.close();

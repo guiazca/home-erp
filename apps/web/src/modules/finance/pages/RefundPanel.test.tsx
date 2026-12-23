@@ -38,8 +38,8 @@ const installment = (n: number): RefundCandidate => ({
 });
 
 const routes = {
-  'GET /transactions/c1/refunds': { body: credit },
-  'GET /refunds/candidates?creditId=c1': { body: { items: [installment(1), installment(2), installment(3)], truncated: false } },
+  'GET /finance/transactions/c1/refunds': { body: credit },
+  'GET /finance/refunds/candidates?creditId=c1': { body: { items: [installment(1), installment(2), installment(3)], truncated: false } },
 };
 
 const open = () => renderWithClient(<RefundPanel me={ME} transactionId="c1" onClose={() => {}} />);
@@ -51,7 +51,7 @@ describe('RefundPanel for a credit', () => {
     open();
     const start = await screen.findByRole('button', { name: 'Identificar como reembolso' });
     expect(document.activeElement?.getAttribute('aria-labelledby')).toBe('refund-panel-title');
-    expect(calls.map((c) => c.path)).toEqual(['/transactions/c1/refunds']);
+    expect(calls.map((c) => c.path)).toEqual(['/finance/transactions/c1/refunds']);
     fireEvent.click(start);
     await screen.findByText('Telemóvel (1/3)');
     // The intro keeps the unidentified amount in bold, inside the sentence (catalog `distribution.intro`).
@@ -62,7 +62,7 @@ describe('RefundPanel for a credit', () => {
   });
 
   it('splits one refund over the installments and sends exactly what is on screen, as strings', async () => {
-    const calls = mockApi({ ...routes, 'POST /refunds/links': { status: 201, body: {} } });
+    const calls = mockApi({ ...routes, 'POST /finance/refunds/links': { status: 201, body: {} } });
     open();
     fireEvent.click(await screen.findByRole('button', { name: 'Identificar como reembolso' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Preencher as 3 prestações' }));
@@ -82,7 +82,7 @@ describe('RefundPanel for a credit', () => {
   it('shows the refusal of the server and keeps what was typed', async () => {
     mockApi({
       ...routes,
-      'POST /refunds/links': {
+      'POST /finance/refunds/links': {
         status: 400,
         body: { title: 'Pedido inválido', status: 400, detail: 'O total a associar excede o que falta identificar.' },
       },
@@ -134,7 +134,10 @@ describe('RefundPanel for an expense', () => {
   };
 
   it('tells gross, refunds and net apart, keeps history, and unlinks only with a reason', async () => {
-    const calls = mockApi({ 'GET /transactions/c1/refunds': { body: expense }, 'POST /refunds/links/l1/unlink': { body: {} } });
+    const calls = mockApi({
+      'GET /finance/transactions/c1/refunds': { body: expense },
+      'POST /finance/refunds/links/l1/unlink': { body: {} },
+    });
     open();
     expect(await screen.findByText('Despesa bruta')).toBeTruthy();
     expect(screen.getByText('Reembolsos ligados')).toBeTruthy();

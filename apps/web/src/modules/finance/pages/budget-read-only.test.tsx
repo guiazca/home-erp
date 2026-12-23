@@ -58,8 +58,8 @@ const body: BudgetStatus = {
 
 const open = (me: Me) => {
   mockApi({
-    [`GET /budgets/status?month=${MONTH}-15`]: { body },
-    'GET /categories/flat': { body: categories },
+    [`GET /finance/budgets/status?month=${MONTH}-15`]: { body },
+    'GET /finance/categories/flat': { body: categories },
   });
   renderWithClient(<BudgetPage me={me} />);
 };

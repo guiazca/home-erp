@@ -27,7 +27,7 @@ const account = (over: Partial<Account>): Account => ({
 describe('AccountsPage', () => {
   it('lists accounts with formatted balances and offers archive or reactivate by status', async () => {
     mockApi({
-      'GET /accounts': { body: [account({}), account({ id: 'a2', name: 'Conta Antiga', status: 'ARCHIVED', balance: '-5.00' })] },
+      'GET /finance/accounts': { body: [account({}), account({ id: 'a2', name: 'Conta Antiga', status: 'ARCHIVED', balance: '-5.00' })] },
     });
     renderWithClient(<AccountsPage me={ME} />);
 
@@ -43,7 +43,7 @@ describe('AccountsPage', () => {
 
   it('shows the balance of today, and the projected one only when it differs (FIN-017)', async () => {
     mockApi({
-      'GET /accounts': {
+      'GET /finance/accounts': {
         body: [
           account({ currentBalance: '1000.00', balance: '1234.50' }),
           account({ id: 'a2', name: 'Conta Igual', currentBalance: '5.00', balance: '5.00' }),
@@ -60,7 +60,7 @@ describe('AccountsPage', () => {
   });
 
   it('does not archive when the user declines the confirmation', async () => {
-    const calls = mockApi({ 'GET /accounts': { body: [account({})] } });
+    const calls = mockApi({ 'GET /finance/accounts': { body: [account({})] } });
     renderWithClient(<AccountsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Arquivar' }));
@@ -73,20 +73,20 @@ describe('AccountsPage', () => {
 
   it('archives after confirmation', async () => {
     const calls = mockApi({
-      'GET /accounts': { body: [account({})] },
-      'POST /accounts/a1/archive': { status: 201, body: { id: 'a1', status: 'ARCHIVED' } },
+      'GET /finance/accounts': { body: [account({})] },
+      'POST /finance/accounts/a1/archive': { status: 201, body: { id: 'a1', status: 'ARCHIVED' } },
     });
     renderWithClient(<AccountsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Arquivar' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Arquivar' }));
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/accounts/a1/archive')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/accounts/a1/archive')).toBe(true));
   });
 
   it('shows the server error when archiving fails', async () => {
     mockApi({
-      'GET /accounts': { body: [account({})] },
-      'POST /accounts/a1/archive': {
+      'GET /finance/accounts': { body: [account({})] },
+      'POST /finance/accounts/a1/archive': {
         status: 409,
         body: { type: 'x', title: 'Conflito', status: 409, detail: 'A conta foi alterada entretanto.' },
       },
@@ -99,7 +99,10 @@ describe('AccountsPage', () => {
   });
 
   it('creates an account sending a decimal point even when typed with a comma, and labels every field', async () => {
-    const calls = mockApi({ 'GET /accounts': { body: [account({})] }, 'POST /accounts': { status: 201, body: { id: 'n1' } } });
+    const calls = mockApi({
+      'GET /finance/accounts': { body: [account({})] },
+      'POST /finance/accounts': { status: 201, body: { id: 'n1' } },
+    });
     renderWithClient(<AccountsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Nova conta' }));
@@ -110,28 +113,28 @@ describe('AccountsPage', () => {
     expect(screen.getByLabelText('País')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/accounts')).toBe(true));
-    const body = calls.find((c) => c.method === 'POST' && c.path === '/accounts')!.body as Record<string, unknown>;
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/accounts')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST' && c.path === '/finance/accounts')!.body as Record<string, unknown>;
     expect(body.name).toBe('Nova Ficticia');
     expect(body.openingBalance).toBe('10.50');
     expect(typeof body.openingBalance).toBe('string');
   });
 
   it('shows an empty state when there are no accounts', async () => {
-    mockApi({ 'GET /accounts': { body: [] } });
+    mockApi({ 'GET /finance/accounts': { body: [] } });
     renderWithClient(<AccountsPage me={ME} />);
     expect(await screen.findByText('Ainda não há contas.')).toBeTruthy();
   });
 
   it('shows the account type, and edits institution and opening balance only without movements', async () => {
     const calls = mockApi({
-      'GET /accounts': {
+      'GET /finance/accounts': {
         body: [
           account({ id: 'a1', name: 'Sem Movimentos', openingBalance: '10.00', hasMovements: false, institutionName: 'Banco Ficticio' }),
           account({ id: 'a2', name: 'Com Movimentos', openingBalance: '10.00', hasMovements: true }),
         ],
       },
-      'PATCH /accounts/a1': { body: { id: 'a1' } },
+      'PATCH /finance/accounts/a1': { body: { id: 'a1' } },
     });
     renderWithClient(<AccountsPage me={ME} />);
 
@@ -142,7 +145,7 @@ describe('AccountsPage', () => {
     fireEvent.change(await screen.findByLabelText('Saldo inicial', { selector: '#ae-balance' }), { target: { value: '25,50' } });
     fireEvent.change(screen.getByLabelText('Instituição'), { target: { value: 'Outro Banco' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/accounts/a1')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/finance/accounts/a1')).toBe(true));
     const sent = calls.find((c) => c.method === 'PATCH')!;
     expect(JSON.stringify(sent.body)).toContain('"openingBalance":"25.50"');
     expect(JSON.stringify(sent.body)).toContain('"institutionName":"Outro Banco"');
@@ -155,7 +158,7 @@ describe('AccountsPage', () => {
   });
 
   it('marks an empty required name as invalid through native constraint validation', async () => {
-    mockApi({ 'GET /accounts': { body: [account({})] } });
+    mockApi({ 'GET /finance/accounts': { body: [account({})] } });
     renderWithClient(<AccountsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Nova conta' }));

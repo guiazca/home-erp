@@ -105,8 +105,8 @@ describe('older movements without a statement (C3-B)', () => {
 
   it('shows before and after, and writes only after confirmation', async () => {
     const calls = mockApi({
-      'GET /cards/c1/unassigned-movements': { body: { items: [movement], nextCursor: null } },
-      'POST /cards/c1/unassigned-movements/m1/assign': { status: 201, body: {} },
+      'GET /finance/cards/c1/unassigned-movements': { body: { items: [movement], nextCursor: null } },
+      'POST /finance/cards/c1/unassigned-movements/m1/assign': { status: 201, body: {} },
     });
     renderWithClient(<UnassignedMovements card={card} locale="pt-PT" writable />);
     fireEvent.click(await screen.findByRole('button', { name: 'Rever e associar' }));
@@ -132,8 +132,8 @@ describe('older movements: every page is reachable (DE-12)', () => {
 
   it('moves to the next page by cursor and back to the first one', async () => {
     const calls = mockApi({
-      'GET /cards/c1/unassigned-movements': { body: { items: [one('m1', 'Primeira compra')], nextCursor: 'm1' } },
-      'GET /cards/c1/unassigned-movements?cursor=m1': { body: { items: [one('m2', 'Segunda compra')], nextCursor: null } },
+      'GET /finance/cards/c1/unassigned-movements': { body: { items: [one('m1', 'Primeira compra')], nextCursor: 'm1' } },
+      'GET /finance/cards/c1/unassigned-movements?cursor=m1': { body: { items: [one('m2', 'Segunda compra')], nextCursor: null } },
     });
     renderWithClient(<UnassignedMovements card={card} locale="pt-PT" writable />);
     expect(await screen.findByText(/Primeira compra/)).toBeTruthy();
@@ -142,16 +142,18 @@ describe('older movements: every page is reachable (DE-12)', () => {
     expect(screen.queryByText(/Primeira compra/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '← Primeira página' }));
     expect(await screen.findByText(/Primeira compra/)).toBeTruthy();
-    expect(calls.map((c) => c.path)).toContain('/cards/c1/unassigned-movements?cursor=m1');
+    expect(calls.map((c) => c.path)).toContain('/finance/cards/c1/unassigned-movements?cursor=m1');
   });
 });
 
 describe('card refund form (C5-A)', () => {
   it('sends the amount as a string, without a purchase unless one is chosen', async () => {
     const calls = mockApi({
-      'GET /categories/flat': { body: [{ id: 'k1', name: 'Devoluções', type: 'INCOME', parentId: 'p', path: 'Receitas / Devoluções' }] },
-      [`GET /transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=${todayIso()}`]: { body: { items: [], nextCursor: null } },
-      'POST /transactions/card-refund': { status: 201, body: { linked: '0.000000', unidentified: '12.500000' } },
+      'GET /finance/categories/flat': {
+        body: [{ id: 'k1', name: 'Devoluções', type: 'INCOME', parentId: 'p', path: 'Receitas / Devoluções' }],
+      },
+      [`GET /finance/transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=${todayIso()}`]: { body: { items: [], nextCursor: null } },
+      'POST /finance/transactions/card-refund': { status: 201, body: { linked: '0.000000', unidentified: '12.500000' } },
     });
     renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
     await screen.findByText('Receitas / Devoluções');
@@ -176,8 +178,10 @@ describe('paying a card (C9)', () => {
   it('proposes the oldest statement owing, accepts a part, and never ticks the excess box', async () => {
     const calls = mockApi({
       // The API lists the newest first.
-      'GET /cards/c1/statements': { body: [statement('dec', '2026-12-20', '80.000000'), statement('nov', '2026-11-20', '100.000000')] },
-      'POST /transactions/card-payment': { status: 201, body: { id: 'p' } },
+      'GET /finance/cards/c1/statements': {
+        body: [statement('dec', '2026-12-20', '80.000000'), statement('nov', '2026-11-20', '100.000000')],
+      },
+      'POST /finance/transactions/card-payment': { status: 201, body: { id: 'p' } },
     });
     render();
     await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
@@ -195,8 +199,8 @@ describe('paying a card (C9)', () => {
 
   it('with nothing owed, pays in advance without a statement once confirmed', async () => {
     const calls = mockApi({
-      'GET /cards/c1/statements': { body: [] },
-      'POST /transactions/card-payment': { status: 201, body: { id: 'p' } },
+      'GET /finance/cards/c1/statements': { body: [] },
+      'POST /finance/transactions/card-payment': { status: 201, body: { id: 'p' } },
     });
     render();
     expect(await screen.findByText('Nada em dívida: pagamento antecipado')).toBeTruthy();
@@ -209,14 +213,14 @@ describe('paying a card (C9)', () => {
   });
 
   /** The bank expense of the same amount that the import recorded first (IMP-008, reverse order). */
-  const candidatesUrl = () => `GET /transactions/card-payment-candidates?fromAccountId=b1&amount=100.00&date=${todayIso()}`;
+  const candidatesUrl = () => `GET /finance/transactions/card-payment-candidates?fromAccountId=b1&amount=100.00&date=${todayIso()}`;
   const bankExpense = [{ id: 'e1', date: '2026-11-24', description: 'Pagamento fatura cartao' }];
 
   it('alerts about the bank expense before paying, and sends the one the person links', async () => {
     const calls = mockApi({
-      'GET /cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
+      'GET /finance/cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
       [candidatesUrl()]: { body: bankExpense },
-      'POST /transactions/card-payment': { status: 201, body: { id: 'p' } },
+      'POST /finance/transactions/card-payment': { status: 201, body: { id: 'p' } },
     });
     render();
     await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
@@ -231,9 +235,9 @@ describe('paying a card (C9)', () => {
 
   it('a payment that is another movement is sent only after the person says so', async () => {
     const calls = mockApi({
-      'GET /cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
+      'GET /finance/cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
       [candidatesUrl()]: { body: bankExpense },
-      'POST /transactions/card-payment': { status: 201, body: { id: 'p' } },
+      'POST /finance/transactions/card-payment': { status: 201, body: { id: 'p' } },
     });
     render();
     await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
@@ -254,9 +258,9 @@ describe('paying a card (C9)', () => {
 
   it('a refused bank conflict is presented once, with the amount in the card currency and locale', async () => {
     const calls = mockApi({
-      'GET /cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
+      'GET /finance/cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
       [candidatesUrl()]: { body: bankExpense },
-      'POST /transactions/card-payment': conflict,
+      'POST /finance/transactions/card-payment': conflict,
     });
     render();
     await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
@@ -274,9 +278,9 @@ describe('paying a card (C9)', () => {
 
   it('another 409 is shown as the ordinary error, not as the bank conflict', async () => {
     mockApi({
-      'GET /cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
+      'GET /finance/cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
       [candidatesUrl()]: { body: bankExpense },
-      'POST /transactions/card-payment': { status: 409, body: { title: 'Conflito', detail: 'O cartão foi alterado entretanto.' } },
+      'POST /finance/transactions/card-payment': { status: 409, body: { title: 'Conflito', detail: 'O cartão foi alterado entretanto.' } },
     });
     render();
     await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
@@ -293,9 +297,9 @@ describe('paying a card (C9)', () => {
     for (const choice of ['Associar a esta despesa', 'É outro movimento']) {
       cleanup();
       mockApi({
-        'GET /cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
+        'GET /finance/cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
         [candidatesUrl()]: { body: bankExpense },
-        'POST /transactions/card-payment': conflict,
+        'POST /finance/transactions/card-payment': conflict,
       });
       render();
       await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
@@ -309,9 +313,9 @@ describe('paying a card (C9)', () => {
 
   it('a refused bank conflict with no candidate yet still shows one formatted alert', async () => {
     const calls = mockApi({
-      'GET /cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
+      'GET /finance/cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
       [candidatesUrl()]: { body: [] },
-      'POST /transactions/card-payment': conflict,
+      'POST /finance/transactions/card-payment': conflict,
     });
     render();
     await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
@@ -345,11 +349,11 @@ describe('paying a card (C9)', () => {
 describe('card refund form: the purchase choice is paged and searched (DE-12)', () => {
   const purchase = (id: string, description: string) => ({ id, date: '2026-10-02', description, amount: '9.000000', currency: 'EUR' });
   // The refund date is today by default: the server is asked for the purchases bought by then.
-  const base = `/transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=${todayIso()}`;
+  const base = `/finance/transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=${todayIso()}`;
 
   it('reaches older purchases with the cursor, and a search starts again from the first page', async () => {
     const calls = mockApi({
-      'GET /categories/flat': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
       [`GET ${base}`]: { body: { items: [purchase('p1', 'Compra recente')], nextCursor: 'p1' } },
       [`GET ${base}&cursor=p1`]: { body: { items: [purchase('p2', 'Compra antiga')], nextCursor: null } },
       [`GET ${base}&search=Loja`]: { body: { items: [purchase('p3', 'Loja Ficticia')], nextCursor: null } },
@@ -366,10 +370,12 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
 
   it('drops a chosen purchase when it leaves the page, so it is never sent unseen', async () => {
     const calls = mockApi({
-      'GET /categories/flat': { body: [{ id: 'k1', name: 'Devoluções', type: 'INCOME', parentId: 'p', path: 'Receitas / Devoluções' }] },
+      'GET /finance/categories/flat': {
+        body: [{ id: 'k1', name: 'Devoluções', type: 'INCOME', parentId: 'p', path: 'Receitas / Devoluções' }],
+      },
       [`GET ${base}`]: { body: { items: [purchase('p1', 'Compra recente')], nextCursor: 'p1' } },
       [`GET ${base}&cursor=p1`]: { body: { items: [purchase('p2', 'Compra antiga')], nextCursor: null } },
-      'POST /transactions/card-refund': { status: 201, body: { linked: '0.000000', unidentified: '3.000000' } },
+      'POST /finance/transactions/card-refund': { status: 201, body: { linked: '0.000000', unidentified: '3.000000' } },
     });
     renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
     await screen.findByRole('option', { name: /Compra recente/ });
@@ -387,10 +393,12 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
 
   it('a chosen purchase that a new search hides is not sent, and the choice shows «Não associar»', async () => {
     const calls = mockApi({
-      'GET /categories/flat': { body: [{ id: 'k1', name: 'Devoluções', type: 'INCOME', parentId: 'p', path: 'Receitas / Devoluções' }] },
+      'GET /finance/categories/flat': {
+        body: [{ id: 'k1', name: 'Devoluções', type: 'INCOME', parentId: 'p', path: 'Receitas / Devoluções' }],
+      },
       [`GET ${base}`]: { body: { items: [purchase('p1', 'Compra recente')], nextCursor: null } },
       [`GET ${base}&search=Loja`]: { body: { items: [purchase('p3', 'Loja Ficticia')], nextCursor: null } },
-      'POST /transactions/card-refund': { status: 201, body: { linked: '0.000000', unidentified: '3.000000' } },
+      'POST /finance/transactions/card-refund': { status: 201, body: { linked: '0.000000', unidentified: '3.000000' } },
     });
     renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
     await screen.findByRole('option', { name: /Compra recente/ });
@@ -411,10 +419,12 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
 
   it('asks the server again when the refund date changes, and a chosen purchase it no longer offers is not sent', async () => {
     const calls = mockApi({
-      'GET /categories/flat': { body: [{ id: 'k1', name: 'Devoluções', type: 'INCOME', parentId: 'p', path: 'Receitas / Devoluções' }] },
+      'GET /finance/categories/flat': {
+        body: [{ id: 'k1', name: 'Devoluções', type: 'INCOME', parentId: 'p', path: 'Receitas / Devoluções' }],
+      },
       [`GET ${base}`]: { body: { items: [purchase('p1', 'Compra recente')], nextCursor: null } },
-      'GET /transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01': { body: { items: [], nextCursor: null } },
-      'POST /transactions/card-refund': { status: 201, body: { linked: '0.000000', unidentified: '3.000000' } },
+      'GET /finance/transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01': { body: { items: [], nextCursor: null } },
+      'POST /finance/transactions/card-refund': { status: 201, body: { linked: '0.000000', unidentified: '3.000000' } },
     });
     renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
     await screen.findByRole('option', { name: /Compra recente/ });
@@ -422,7 +432,7 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
     fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-10-01' } });
     // A refund dated 2026-10-01 cannot refer to a purchase dated 2026-10-02: the server answers without it.
     await waitFor(() =>
-      expect(calls.map((c) => c.path)).toContain('/transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01'),
+      expect(calls.map((c) => c.path)).toContain('/finance/transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01'),
     );
     await waitFor(() => expect(screen.queryByRole('option', { name: /Compra recente/ })).toBeNull());
     expect(screen.getByLabelText<HTMLSelectElement>('Compra devolvida (opcional)').value).toBe('');
@@ -438,10 +448,10 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
 
   it('starts the purchase list again from the first page when the refund date changes on a later page', async () => {
     const calls = mockApi({
-      'GET /categories/flat': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
       [`GET ${base}`]: { body: { items: [purchase('p1', 'Compra recente')], nextCursor: 'p1' } },
       [`GET ${base}&cursor=p1`]: { body: { items: [purchase('p2', 'Compra antiga')], nextCursor: null } },
-      'GET /transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01': {
+      'GET /finance/transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01': {
         body: { items: [purchase('p9', 'Compra de outubro')], nextCursor: null },
       },
     });
@@ -460,9 +470,9 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
 
   it('shows the purchases the server answers with, without filtering them by date itself', async () => {
     mockApi({
-      'GET /categories/flat': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
       [`GET ${base}`]: { body: { items: [], nextCursor: null } },
-      'GET /transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01': {
+      'GET /finance/transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01': {
         body: { items: [purchase('p9', 'Compra do servidor')], nextCursor: null },
       },
     });

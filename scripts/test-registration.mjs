@@ -162,7 +162,7 @@ try {
     200,
     (await createClient(BASE).post('/auth/login', { email: adminEmail, password: PASSWORD })).status,
   );
-  check('a sessão existente continua válida', 200, (await OTHER.get('/accounts')).status);
+  check('a sessão existente continua válida', 200, (await OTHER.get('/finance/accounts')).status);
   check(
     'a alteração ficou auditada',
     true,

@@ -33,7 +33,7 @@ async function categoryOf(s: Session, type: 'EXPENSE' | 'INCOME'): Promise<strin
 async function createBenefitCard(s: Session, name: string): Promise<string> {
   const res = await t
     .http()
-    .post('/api/v1/benefit-cards')
+    .post('/api/v1/finance/benefit-cards')
     .set('Cookie', s.cookie)
     .send({
       name,
@@ -52,7 +52,7 @@ describe('cartões de alimentação', () => {
 
     await t
       .http()
-      .post(`/api/v1/benefit-cards/${card}/top-ups`)
+      .post(`/api/v1/finance/benefit-cards/${card}/top-ups`)
       .set('Cookie', a.cookie)
       .send({
         amount: '200.00',
@@ -64,7 +64,7 @@ describe('cartões de alimentação', () => {
 
     const purchase = await t
       .http()
-      .post(`/api/v1/benefit-cards/${card}/purchases`)
+      .post(`/api/v1/finance/benefit-cards/${card}/purchases`)
       .set('Cookie', a.cookie)
       .send({
         amount: '18.40',
@@ -74,16 +74,16 @@ describe('cartões de alimentação', () => {
       })
       .expect(201);
 
-    const movements = await t.http().get(`/api/v1/benefit-cards/${card}/movements`).set('Cookie', a.cookie).expect(200);
+    const movements = await t.http().get(`/api/v1/finance/benefit-cards/${card}/movements`).set('Cookie', a.cookie).expect(200);
     expect(JSON.stringify(movements.body)).toContain('Almoço sintético');
 
-    await t.http().get('/api/v1/benefit-cards?month=2026-03-15').set('Cookie', a.cookie).expect(200);
-    await t.http().get('/api/v1/benefit-cards/report?month=2026-03-15').set('Cookie', a.cookie).expect(200);
+    await t.http().get('/api/v1/finance/benefit-cards?month=2026-03-15').set('Cookie', a.cookie).expect(200);
+    await t.http().get('/api/v1/finance/benefit-cards/report?month=2026-03-15').set('Cookie', a.cookie).expect(200);
 
     // Estorno ligado à compra: fica registado sem apagar a compra.
     await t
       .http()
-      .post(`/api/v1/benefit-cards/${card}/purchases/${purchase.body.id}/reversals`)
+      .post(`/api/v1/finance/benefit-cards/${card}/purchases/${purchase.body.id}/reversals`)
       .set('Cookie', a.cookie)
       .send({
         amount: '18.40',
@@ -103,8 +103,8 @@ describe('cartões de alimentação', () => {
       idempotencyKey: 'topup-repetido-01',
     };
 
-    await t.http().post(`/api/v1/benefit-cards/${card}/top-ups`).set('Cookie', a.cookie).send(body);
-    await t.http().post(`/api/v1/benefit-cards/${card}/top-ups`).set('Cookie', a.cookie).send(body);
+    await t.http().post(`/api/v1/finance/benefit-cards/${card}/top-ups`).set('Cookie', a.cookie).send(body);
+    await t.http().post(`/api/v1/finance/benefit-cards/${card}/top-ups`).set('Cookie', a.cookie).send(body);
 
     const rows = await t.prisma.transaction.count({
       where: {
@@ -119,13 +119,13 @@ describe('cartões de alimentação', () => {
     const card = await createBenefitCard(a, 'Cartão validação');
     await t
       .http()
-      .post(`/api/v1/benefit-cards/${card}/top-ups`)
+      .post(`/api/v1/finance/benefit-cards/${card}/top-ups`)
       .set('Cookie', a.cookie)
       .send({ amount: '10,00', date: '2026-03-01' })
       .expect(400);
     await t
       .http()
-      .post(`/api/v1/benefit-cards/${card}/top-ups`)
+      .post(`/api/v1/finance/benefit-cards/${card}/top-ups`)
       .set('Cookie', a.cookie)
       .send({ amount: '10.00', date: '2026-03-01', idempotencyKey: 'curta' })
       .expect(400);
@@ -137,13 +137,13 @@ describe('cartões de alimentação', () => {
 
     await t
       .http()
-      .post(`/api/v1/benefit-cards/${card}/top-ups`)
+      .post(`/api/v1/finance/benefit-cards/${card}/top-ups`)
       .set('Cookie', b.cookie)
       .send({ amount: '5.00', date: '2026-03-01' })
       .expect(404);
     await t
       .http()
-      .post(`/api/v1/benefit-cards/${card}/purchases`)
+      .post(`/api/v1/finance/benefit-cards/${card}/purchases`)
       .set('Cookie', b.cookie)
       .send({
         amount: '5.00',
@@ -152,15 +152,15 @@ describe('cartões de alimentação', () => {
         categoryId: category,
       })
       .expect(404);
-    await t.http().get(`/api/v1/benefit-cards/${card}/movements`).set('Cookie', b.cookie).expect(404);
-    await t.http().patch(`/api/v1/benefit-cards/${card}`).set('Cookie', b.cookie).send({ name: 'Roubado' }).expect(404);
-    await t.http().post(`/api/v1/benefit-cards/${card}/archive`).set('Cookie', b.cookie).expect(404);
+    await t.http().get(`/api/v1/finance/benefit-cards/${card}/movements`).set('Cookie', b.cookie).expect(404);
+    await t.http().patch(`/api/v1/finance/benefit-cards/${card}`).set('Cookie', b.cookie).send({ name: 'Roubado' }).expect(404);
+    await t.http().post(`/api/v1/finance/benefit-cards/${card}/archive`).set('Cookie', b.cookie).expect(404);
   });
 
   it('arquiva e reativa o cartão da própria casa', async () => {
     const card = await createBenefitCard(a, 'Cartão a arquivar');
-    await t.http().post(`/api/v1/benefit-cards/${card}/archive`).set('Cookie', a.cookie).expect(201);
-    await t.http().post(`/api/v1/benefit-cards/${card}/reactivate`).set('Cookie', a.cookie).expect(201);
+    await t.http().post(`/api/v1/finance/benefit-cards/${card}/archive`).set('Cookie', a.cookie).expect(201);
+    await t.http().post(`/api/v1/finance/benefit-cards/${card}/reactivate`).set('Cookie', a.cookie).expect(201);
   });
 });
 
@@ -168,7 +168,7 @@ describe('faturas de fornecedores', () => {
   async function createProvider(s: Session, name: string): Promise<string> {
     const res = await t
       .http()
-      .post('/api/v1/providers')
+      .post('/api/v1/finance/providers')
       .set('Cookie', s.cookie)
       .send({ name, serviceType: 'ELECTRICITY', country: 'PT' })
       .expect(201);
@@ -188,16 +188,16 @@ describe('faturas de fornecedores', () => {
 
   it('cria uma fatura, consulta a liquidação e o histórico, e recusa uma redução sem dinheiro devolvido', async () => {
     const provider = await createProvider(a, 'Fornecedor sintético');
-    const bill = await t.http().post('/api/v1/bills').set('Cookie', a.cookie).send(billBody(provider)).expect(201);
+    const bill = await t.http().post('/api/v1/finance/bills').set('Cookie', a.cookie).send(billBody(provider)).expect(201);
 
-    await t.http().get(`/api/v1/bills/${bill.body.id}/settlement`).set('Cookie', a.cookie).expect(200);
-    await t.http().get(`/api/v1/bills/history/${provider}`).set('Cookie', a.cookie).expect(200);
-    await t.http().get(`/api/v1/bills/list/${provider}`).set('Cookie', a.cookie).expect(200);
+    await t.http().get(`/api/v1/finance/bills/${bill.body.id}/settlement`).set('Cookie', a.cookie).expect(200);
+    await t.http().get(`/api/v1/finance/bills/history/${provider}`).set('Cookie', a.cookie).expect(200);
+    await t.http().get(`/api/v1/finance/bills/list/${provider}`).set('Cookie', a.cookie).expect(200);
 
     // Redução só sobre dinheiro devolvido (ADR-0022): sem devolução, a regra recusa-a.
     const refused = await t
       .http()
-      .post(`/api/v1/bills/${bill.body.id}/adjustments`)
+      .post(`/api/v1/finance/bills/${bill.body.id}/adjustments`)
       .set('Cookie', a.cookie)
       .send({ kind: 'REDUCTION', amount: '10.00', note: 'Desconto sintético' })
       .expect(400);
@@ -206,12 +206,12 @@ describe('faturas de fornecedores', () => {
 
   it('recusa um total com vírgula e um tipo de ajuste desconhecido', async () => {
     const provider = await createProvider(a, 'Fornecedor validação');
-    await t.http().post('/api/v1/bills').set('Cookie', a.cookie).send(billBody(provider, '80,00')).expect(400);
+    await t.http().post('/api/v1/finance/bills').set('Cookie', a.cookie).send(billBody(provider, '80,00')).expect(400);
 
-    const bill = await t.http().post('/api/v1/bills').set('Cookie', a.cookie).send(billBody(provider)).expect(201);
+    const bill = await t.http().post('/api/v1/finance/bills').set('Cookie', a.cookie).send(billBody(provider)).expect(201);
     await t
       .http()
-      .post(`/api/v1/bills/${bill.body.id}/adjustments`)
+      .post(`/api/v1/finance/bills/${bill.body.id}/adjustments`)
       .set('Cookie', a.cookie)
       .send({ kind: 'APAGAR', amount: '1.00' })
       .expect(400);
@@ -219,17 +219,17 @@ describe('faturas de fornecedores', () => {
 
   it('a outra casa não lê a liquidação, não ajusta e não vê o histórico do fornecedor alheio (I1)', async () => {
     const provider = await createProvider(a, 'Fornecedor privado');
-    const bill = await t.http().post('/api/v1/bills').set('Cookie', a.cookie).send(billBody(provider)).expect(201);
+    const bill = await t.http().post('/api/v1/finance/bills').set('Cookie', a.cookie).send(billBody(provider)).expect(201);
 
-    await t.http().get(`/api/v1/bills/${bill.body.id}/settlement`).set('Cookie', b.cookie).expect(404);
+    await t.http().get(`/api/v1/finance/bills/${bill.body.id}/settlement`).set('Cookie', b.cookie).expect(404);
     await t
       .http()
-      .post(`/api/v1/bills/${bill.body.id}/adjustments`)
+      .post(`/api/v1/finance/bills/${bill.body.id}/adjustments`)
       .set('Cookie', b.cookie)
       .send({ kind: 'REDUCTION', amount: '1.00' })
       .expect(404);
 
-    const seen = await t.http().get(`/api/v1/bills/history/${provider}`).set('Cookie', b.cookie);
+    const seen = await t.http().get(`/api/v1/finance/bills/history/${provider}`).set('Cookie', b.cookie);
     expect(seen.status).toBe(200);
     expect(seen.body).toEqual([]);
     expect(JSON.stringify(seen.body ?? {})).not.toContain(bill.body.id);
@@ -240,7 +240,7 @@ describe('calendário financeiro', () => {
   it('cria um evento, lista-o no intervalo, altera-o e marca uma ocorrência como paga', async () => {
     const created = await t
       .http()
-      .post('/api/v1/calendar/events')
+      .post('/api/v1/finance/calendar/events')
       .set('Cookie', a.cookie)
       .send({
         title: 'Renda sintética',
@@ -252,30 +252,40 @@ describe('calendário financeiro', () => {
       .expect(201);
     const id = created.body.id as string;
 
-    const list = await t.http().get('/api/v1/calendar?from=2026-03-01&to=2026-03-31').set('Cookie', a.cookie).expect(200);
+    const list = await t.http().get('/api/v1/finance/calendar?from=2026-03-01&to=2026-03-31').set('Cookie', a.cookie).expect(200);
     expect(JSON.stringify(list.body)).toContain('Renda sintética');
 
-    await t.http().get(`/api/v1/calendar/events/${id}`).set('Cookie', a.cookie).expect(200);
-    await t.http().patch(`/api/v1/calendar/events/${id}`).set('Cookie', a.cookie).send({ title: 'Renda sintética v2' }).expect(200);
-    await t.http().put(`/api/v1/calendar/events/${id}/occurrences/2026-03-05`).set('Cookie', a.cookie).send({ status: 'PAID' }).expect(200);
+    await t.http().get(`/api/v1/finance/calendar/events/${id}`).set('Cookie', a.cookie).expect(200);
+    await t.http().patch(`/api/v1/finance/calendar/events/${id}`).set('Cookie', a.cookie).send({ title: 'Renda sintética v2' }).expect(200);
+    await t
+      .http()
+      .put(`/api/v1/finance/calendar/events/${id}/occurrences/2026-03-05`)
+      .set('Cookie', a.cookie)
+      .send({ status: 'PAID' })
+      .expect(200);
   });
 
   it('recusa um intervalo com data inválida e um filtro de estado desconhecido', async () => {
-    await t.http().get('/api/v1/calendar?from=2026-13-01&to=2026-03-31').set('Cookie', a.cookie).expect(400);
-    await t.http().get('/api/v1/calendar?from=2026-03-01&to=2026-03-31&status=INVENTADO').set('Cookie', a.cookie).expect(400);
+    await t.http().get('/api/v1/finance/calendar?from=2026-13-01&to=2026-03-31').set('Cookie', a.cookie).expect(400);
+    await t.http().get('/api/v1/finance/calendar?from=2026-03-01&to=2026-03-31&status=INVENTADO').set('Cookie', a.cookie).expect(400);
   });
 
   it('a outra casa não lê, altera nem marca como paga uma ocorrência alheia (I1)', async () => {
     const created = await t
       .http()
-      .post('/api/v1/calendar/events')
+      .post('/api/v1/finance/calendar/events')
       .set('Cookie', a.cookie)
       .send({ title: 'Evento privado', startDate: '2026-03-10' })
       .expect(201);
     const id = created.body.id as string;
 
-    await t.http().get(`/api/v1/calendar/events/${id}`).set('Cookie', b.cookie).expect(404);
-    await t.http().patch(`/api/v1/calendar/events/${id}`).set('Cookie', b.cookie).send({ title: 'Roubado' }).expect(404);
-    await t.http().put(`/api/v1/calendar/events/${id}/occurrences/2026-03-10`).set('Cookie', b.cookie).send({ status: 'PAID' }).expect(404);
+    await t.http().get(`/api/v1/finance/calendar/events/${id}`).set('Cookie', b.cookie).expect(404);
+    await t.http().patch(`/api/v1/finance/calendar/events/${id}`).set('Cookie', b.cookie).send({ title: 'Roubado' }).expect(404);
+    await t
+      .http()
+      .put(`/api/v1/finance/calendar/events/${id}/occurrences/2026-03-10`)
+      .set('Cookie', b.cookie)
+      .send({ status: 'PAID' })
+      .expect(404);
   });
 });

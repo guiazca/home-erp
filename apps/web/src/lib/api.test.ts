@@ -164,7 +164,7 @@ describe('API client error handling (CON-018, UI-003)', () => {
       const { api } = await import('./api');
 
       try {
-        await api.post('/transactions/expense', {});
+        await api.post('/finance/transactions/expense', {});
         expect.fail('Should have thrown ApiError');
       } catch (e) {
         expect(e).toBeInstanceOf(ApiError);
@@ -193,7 +193,7 @@ describe('API client error handling (CON-018, UI-003)', () => {
       const { api } = await import('./api');
 
       try {
-        await api.post('/transactions/expense', {});
+        await api.post('/finance/transactions/expense', {});
         expect.fail('Should have thrown');
       } catch (e) {
         const error = e as ApiError;

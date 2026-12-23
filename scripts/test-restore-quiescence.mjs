@@ -102,11 +102,11 @@ async function signIn() {
   if (r.status >= 300) throw new Error(`login: ${r.status} ${r.text}`);
   return client;
 }
-const writeEvent = (client, title) => client.post('/calendar/events', { title, startDate: '2027-03-01' });
+const writeEvent = (client, title) => client.post('/finance/calendar/events', { title, startDate: '2027-03-01' });
 // A single statement, outside any interactive transaction: held in the database it
 // waits for as long as it takes (an interactive one expires after 5 s).
 const writeRate = (client, source) =>
-  client.post('/exchange-rates', { fromCurrency: 'EUR', toCurrency: 'BRL', rate: '6.10', referenceDate: '2027-03-01', source });
+  client.post('/finance/exchange-rates', { fromCurrency: 'EUR', toCurrency: 'BRL', rate: '6.10', referenceDate: '2027-03-01', source });
 
 /** Holds a lock that stops inserts into finance.reporting_rates but not reads. */
 function holdWrites() {

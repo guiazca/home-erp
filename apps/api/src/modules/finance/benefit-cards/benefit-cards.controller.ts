@@ -98,7 +98,7 @@ export class OverviewQuery {
   @IsOptional() @IsUUID() holderPersonId?: string;
 }
 
-@Controller('benefit-cards')
+@Controller('finance/benefit-cards')
 export class BenefitCardsController {
   private readonly logger = new Logger(BenefitCardsController.name);
 

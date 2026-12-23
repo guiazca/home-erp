@@ -25,10 +25,10 @@ const plain = {
   installment: null,
 };
 const routes = (rows: unknown[]) => ({
-  'GET /accounts': { body: [] },
-  'GET /categories/flat': { body: [category] },
-  'GET /cards': { body: [] },
-  'GET /transactions?limit=100': { body: { items: rows, nextCursor: null } },
+  'GET /finance/accounts': { body: [] },
+  'GET /finance/categories/flat': { body: [category] },
+  'GET /finance/cards': { body: [] },
+  'GET /finance/transactions?limit=100': { body: { items: rows, nextCursor: null } },
 });
 
 describe('correcting an expense from the transactions screen', () => {
@@ -49,7 +49,7 @@ describe('correcting an expense from the transactions screen', () => {
   it('opens prefilled with the original and sends the corrected expense with its reason', async () => {
     const calls = mockApi({
       ...routes([plain]),
-      'POST /transactions/t1/correct': { body: { id: 't9', cancelledId: 't1', correlationId: 'c' } },
+      'POST /finance/transactions/t1/correct': { body: { id: 't9', cancelledId: 't1', correlationId: 'c' } },
     });
     renderWithClient(<TransactionsPage me={ME} />);
 
@@ -61,8 +61,8 @@ describe('correcting an expense from the transactions screen', () => {
     fireEvent.change(screen.getByLabelText(/Motivo da correção/), { target: { value: 'valor errado no talão' } });
     fireEvent.submit(screen.getByLabelText(/Motivo da correção/).closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/transactions/t1/correct')).toBe(true));
-    const body = calls.find((c) => c.method === 'POST' && c.path === '/transactions/t1/correct')!.body;
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/transactions/t1/correct')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST' && c.path === '/finance/transactions/t1/correct')!.body;
     expect(body).toEqual({
       accountId: 'a',
       categoryId: 'cat1',

@@ -40,7 +40,7 @@ export function TransferForm({
 
   const mutation = useMutation({
     mutationFn: () =>
-      api.post('/transactions/transfer', {
+      api.post('/finance/transactions/transfer', {
         fromAccountId,
         toAccountId,
         amount: toApiDecimal(amount, amountRule(fromAccount?.currency ?? 'EUR')),

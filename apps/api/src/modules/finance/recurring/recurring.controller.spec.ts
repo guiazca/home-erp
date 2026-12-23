@@ -14,7 +14,7 @@ function build() {
   return { controller, listDismissed };
 }
 
-describe('GET /recurring/:id/dismissed-charges (parâmetros de query)', () => {
+describe('GET /finance/recurring/:id/dismissed-charges (parâmetros de query)', () => {
   it('um cursor mal formado devolve uma página vazia e não chega ao serviço', () => {
     const { controller, listDismissed } = build();
 

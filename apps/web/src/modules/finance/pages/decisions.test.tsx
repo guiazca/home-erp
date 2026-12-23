@@ -11,7 +11,7 @@ afterEach(() => {
 
 describe('discarding a charge (D17)', () => {
   it('asks for a reason and sends nothing before it', async () => {
-    const calls = mockApi({ 'POST /recurring/charges/c1/dismiss': { status: 201, body: {} } });
+    const calls = mockApi({ 'POST /finance/recurring/charges/c1/dismiss': { status: 201, body: {} } });
     const done = vi.fn();
     renderWithClient(<DiscardCharge chargeId="c1" label="Ginásio" onDone={done} />);
     fireEvent.click(screen.getByRole('button', { name: 'Descartar a cobrança Ginásio' }));

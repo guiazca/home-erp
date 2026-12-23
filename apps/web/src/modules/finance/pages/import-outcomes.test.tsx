@@ -62,12 +62,12 @@ const CSV = 'data;descricao;valor\n15/08/2026;Compra;-2,40\n';
 
 const openPreview = async (result: unknown = RESULT) => {
   mockApi({
-    'GET /accounts': { body: [ACCOUNT] },
-    'GET /categories/flat': { body: [CATEGORY] },
-    'GET /imports': { body: { items: [], nextCursor: null } },
-    'GET /cards': { body: [] },
-    'POST /imports': { body: PREVIEW },
-    'POST /imports/b-1/confirm': { body: result },
+    'GET /finance/accounts': { body: [ACCOUNT] },
+    'GET /finance/categories/flat': { body: [CATEGORY] },
+    'GET /finance/imports': { body: { items: [], nextCursor: null } },
+    'GET /finance/cards': { body: [] },
+    'POST /finance/imports': { body: PREVIEW },
+    'POST /finance/imports/b-1/confirm': { body: result },
   });
   renderWithClient(<ImportPage me={ME} />);
   await screen.findByRole('option', { name: 'Conta Teste (EUR)' });
@@ -129,9 +129,9 @@ describe('statement import: every line has a visible outcome (XIMP-002, IMP-011)
 describe('benefit card import: every line has a visible outcome (XIMP-002)', () => {
   it('lists the lines left unticked and the refused ones', async () => {
     mockApi({
-      'GET /categories/flat': { body: [CATEGORY] },
-      'POST /imports': { body: PREVIEW },
-      'POST /imports/b-1/confirm': { body: RESULT },
+      'GET /finance/categories/flat': { body: [CATEGORY] },
+      'POST /finance/imports': { body: PREVIEW },
+      'POST /finance/imports/b-1/confirm': { body: RESULT },
     });
     const card = { id: 'b1', name: 'Refeição Teste', currency: 'EUR' } as BenefitCard;
     renderWithClient(<BenefitImport me={ME} card={card} movements={[]} onClose={() => {}} />);

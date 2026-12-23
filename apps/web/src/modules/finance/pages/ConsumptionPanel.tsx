@@ -20,7 +20,7 @@ export function ConsumptionPanel({ providerId, locale }: { providerId: string; l
   const { t } = useTranslation('consumption');
   const series = useQuery<ConsumptionSeries>({
     queryKey: ['bill-consumption', providerId],
-    queryFn: () => api.get<ConsumptionSeries>(`/bills/consumption/${providerId}`),
+    queryFn: () => api.get<ConsumptionSeries>(`/finance/bills/consumption/${providerId}`),
   });
 
   if (!series.data) return <QueryState query={series}>{() => null}</QueryState>;

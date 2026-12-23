@@ -39,7 +39,8 @@ describe('cached statements in the card line choice (#135)', () => {
   it('keeps the statements on screen but warns when refreshing them failed', async () => {
     let fail = false;
     mockApi({
-      'GET /cards/k1/statements': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [statement] }),
+      'GET /finance/cards/k1/statements': () =>
+        fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [statement] },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(

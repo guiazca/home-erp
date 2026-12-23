@@ -35,9 +35,9 @@ const asset: InvestmentAsset = {
 
 function renderPage() {
   mockApi({
-    'GET /investments/portfolios': { body: [portfolio] },
-    'GET /investments/institutions': { body: institutions },
-    'GET /investments/assets': { body: [asset] },
+    'GET /finance/investments/portfolios': { body: [portfolio] },
+    'GET /finance/investments/institutions': { body: institutions },
+    'GET /finance/investments/assets': { body: [asset] },
     'GET /people': { body: [] },
   });
   return renderWithClient(<InvestmentsPage me={ME} />);

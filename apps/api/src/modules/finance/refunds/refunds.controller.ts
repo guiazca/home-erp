@@ -62,7 +62,7 @@ export class RefundsController {
     await this.audit.reauditAfterRefundChange(householdId, ids).catch(logFailure(this.logger, 're-audit after refund change failed'));
   }
 
-  @Post('refunds/links')
+  @Post('finance/refunds/links')
   async link(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: LinkRefundDto) {
     await this.refunds.assertVisibleIn(householdId, [dto.creditTransactionId, ...dto.allocations.map((a) => a.expenseTransactionId)], auth);
     const result = await this.refunds.link(householdId, dto, auth.userId);
@@ -73,7 +73,7 @@ export class RefundsController {
     return result;
   }
 
-  @Post('refunds/links/:id/unlink')
+  @Post('finance/refunds/links/:id/unlink')
   async unlink(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
@@ -86,12 +86,12 @@ export class RefundsController {
     return result;
   }
 
-  @Get('refunds/candidates')
+  @Get('finance/refunds/candidates')
   candidates(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: CandidatesQuery) {
     return this.refunds.candidates(householdId, query.creditId, auth, query.search);
   }
 
-  @Get('transactions/:id/refunds')
+  @Get('finance/transactions/:id/refunds')
   detail(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
     return this.refunds.detail(householdId, id, auth);
   }

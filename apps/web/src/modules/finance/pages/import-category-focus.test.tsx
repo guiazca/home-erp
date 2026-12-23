@@ -43,9 +43,9 @@ const openPreview = async (createStatus = 201) => {
   let flat = [ROOT_EXPENSE, ROOT_INCOME, COMPRAS];
   let seq = 0;
   const calls = mockApi({
-    'GET /accounts': { body: [ACCOUNT] },
-    'GET /categories/flat': () => ({ body: flat }),
-    'POST /categories': (call: FetchCall) => {
+    'GET /finance/accounts': { body: [ACCOUNT] },
+    'GET /finance/categories/flat': () => ({ body: flat }),
+    'POST /finance/categories': (call: FetchCall) => {
       if (createStatus !== 201) return { status: createStatus, body: { title: 'Nome inválido.', status: createStatus } };
       const body = call.body as { name: string; type: string; parentId?: string };
       const parent = flat.find((c) => c.id === body.parentId);
@@ -59,10 +59,10 @@ const openPreview = async (createStatus = 201) => {
       flat = [...flat, row];
       return { status: 201, body: row };
     },
-    'GET /imports': { body: { items: [], nextCursor: null } },
-    'GET /cards': { body: [] },
-    'POST /imports': { body: PREVIEW },
-    'POST /imports/b-1/confirm': { body: { imported: 3, skipped: 0, errors: [], skippedLines: [] } },
+    'GET /finance/imports': { body: { items: [], nextCursor: null } },
+    'GET /finance/cards': { body: [] },
+    'POST /finance/imports': { body: PREVIEW },
+    'POST /finance/imports/b-1/confirm': { body: { imported: 3, skipped: 0, errors: [], skippedLines: [] } },
   });
   renderWithClient(<ImportPage me={ME} />);
   await screen.findByRole('option', { name: 'Conta Teste (EUR)' });

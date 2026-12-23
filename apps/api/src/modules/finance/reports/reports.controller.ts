@@ -74,7 +74,7 @@ function parseExportQuery(query: ExportQuery, today: Date) {
   };
 }
 
-@Controller('reports')
+@Controller('finance/reports')
 export class ReportsController {
   constructor(private readonly reports: ReportsService) {}
 

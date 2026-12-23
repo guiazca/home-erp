@@ -47,12 +47,12 @@ const category = (over: Partial<Category> & { name: string }): Category => ({
 });
 
 const routes = (categories: Category[]) => ({
-  'GET /benefit-cards': { body: overview },
+  'GET /finance/benefit-cards': { body: overview },
   'GET /people': { body: [] },
-  'GET /categories/flat': { body: categories },
-  'GET /accounts': { body: [] },
-  'GET /benefit-cards/c1/movements': { body: { movements: [] } },
-  'GET /benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
+  'GET /finance/categories/flat': { body: categories },
+  'GET /finance/accounts': { body: [] },
+  'GET /finance/benefit-cards/c1/movements': { body: { movements: [] } },
+  'GET /finance/benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
 });
 
 describe('purchase form: only spending sub-categories can be chosen', () => {
@@ -90,7 +90,7 @@ describe('purchase form: no overdraw warning until a purchase is submitted', () 
 
 describe('card form: an empty country is omitted, a typed one is sent', () => {
   const create = async (country: string) => {
-    const calls = mockApi({ ...routes([]), 'POST /benefit-cards': { status: 201, body: { id: 'c2' } } });
+    const calls = mockApi({ ...routes([]), 'POST /finance/benefit-cards': { status: 201, body: { id: 'c2' } } });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Novo cartão' }));
@@ -99,8 +99,8 @@ describe('card form: an empty country is omitted, a typed one is sent', () => {
     fireEvent.change(screen.getByLabelText(/País/), { target: { value: country } });
     fireEvent.submit(screen.getByLabelText('Nome').closest('form')!);
 
-    await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.path === '/benefit-cards')).toHaveLength(1));
-    return calls.find((c) => c.method === 'POST' && c.path === '/benefit-cards')!.body as Record<string, unknown>;
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.path === '/finance/benefit-cards')).toHaveLength(1));
+    return calls.find((c) => c.method === 'POST' && c.path === '/finance/benefit-cards')!.body as Record<string, unknown>;
   };
 
   it('omits the country key when the field is left empty', async () => {

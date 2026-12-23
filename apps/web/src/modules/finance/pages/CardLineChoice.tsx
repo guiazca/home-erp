@@ -118,7 +118,7 @@ export function CardLineChoice({
   const existing = record.cardCredit?.existingPayment;
   const statements = useQuery<Statement[]>({
     queryKey: ['statements', cardId],
-    queryFn: () => api.get<Statement[]>(`/cards/${cardId}/statements`),
+    queryFn: () => api.get<Statement[]>(`/finance/cards/${cardId}/statements`),
     enabled: choice.kind === 'PAYMENT' && !existing,
   });
 

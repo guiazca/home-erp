@@ -24,13 +24,13 @@ describe('average unit price column in the bills table', () => {
       hasSettlement: false,
     };
     mockApi({
-      'GET /providers': {
+      'GET /finance/providers': {
         body: [
           { id: 'p1', name: 'Luz', serviceType: 'electricity', country: null, notes: null, isActive: true, contractCount: 0, billCount: 1 },
         ],
       },
-      'GET /bills/history/p1': { body: [bill] },
-      'GET /bills/list/p1?limit=20': { body: { items: [bill], nextCursor: null } },
+      'GET /finance/bills/history/p1': { body: [bill] },
+      'GET /finance/bills/list/p1?limit=20': { body: { items: [bill], nextCursor: null } },
     });
     renderWithClient(<UtilitiesPage me={ME} />);
 

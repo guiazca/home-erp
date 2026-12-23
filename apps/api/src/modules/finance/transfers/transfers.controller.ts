@@ -26,7 +26,7 @@ export class UnpairDto {
   @IsString() @Length(3, 500) reason!: string;
 }
 
-@Controller('transfers')
+@Controller('finance/transfers')
 export class TransfersController {
   constructor(private readonly pairing: TransferPairingService) {}
 

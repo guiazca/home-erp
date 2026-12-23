@@ -497,7 +497,7 @@ export class AnswerDto {
   @IsOptional() @IsBoolean() applyToGroup?: boolean;
 }
 
-@Controller('inbox')
+@Controller('finance/inbox')
 export class InboxController {
   constructor(private readonly inbox: InboxService) {}
 

@@ -18,7 +18,7 @@ export class CreateRateDto {
   @IsOptional() @IsString() @Length(1, 500) note?: string;
 }
 
-@Controller('exchange-rates')
+@Controller('finance/exchange-rates')
 export class ExchangeRatesController {
   constructor(private readonly rates: ExchangeRatesService) {}
 

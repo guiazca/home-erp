@@ -32,10 +32,10 @@ const rule = {
   dismissedCount: 0,
 };
 const ROUTES = {
-  'GET /recurring': { body: [rule] },
-  'GET /accounts': { body: [] },
-  'GET /categories/flat': { body: [] },
-  'GET /contracts': { body: [] },
+  'GET /finance/recurring': { body: [rule] },
+  'GET /finance/accounts': { body: [] },
+  'GET /finance/categories/flat': { body: [] },
+  'GET /finance/contracts': { body: [] },
   'GET /people': { body: [] },
 };
 

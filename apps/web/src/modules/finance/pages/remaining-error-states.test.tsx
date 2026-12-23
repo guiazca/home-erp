@@ -51,8 +51,8 @@ const MONTHLY = {
 describe('report screen (UI-004)', () => {
   it('a failed balances read is said, not left out in silence', async () => {
     mockApi({
-      [`GET /reports/monthly?month=${MONTH}-15`]: { body: MONTHLY },
-      [`GET /reports/balances?month=${MONTH}-15`]: FAILED,
+      [`GET /finance/reports/monthly?month=${MONTH}-15`]: { body: MONTHLY },
+      [`GET /finance/reports/balances?month=${MONTH}-15`]: FAILED,
       'GET /people': empty,
     });
     render(<ReportPage me={ME} />);
@@ -61,8 +61,8 @@ describe('report screen (UI-004)', () => {
 
   it('a failed people list is said next to the holder selector', async () => {
     mockApi({
-      [`GET /reports/monthly?month=${MONTH}-15`]: { body: MONTHLY },
-      [`GET /reports/balances?month=${MONTH}-15`]: {
+      [`GET /finance/reports/monthly?month=${MONTH}-15`]: { body: MONTHLY },
+      [`GET /finance/reports/balances?month=${MONTH}-15`]: {
         body: { baseCurrency: 'EUR', byCurrency: [], accounts: [], unconvertedCount: 0, transferCandidateCount: 0 },
       },
       'GET /people': FAILED,
@@ -74,7 +74,7 @@ describe('report screen (UI-004)', () => {
 
 describe('annual report (UI-004)', () => {
   it('a failed report is an error, not «Sem movimentos neste ano»', async () => {
-    mockApi({ [`GET /reports/annual?year=${YEAR}`]: FAILED });
+    mockApi({ [`GET /finance/reports/annual?year=${YEAR}`]: FAILED });
     render(<AnnualReportPage me={ME} />);
     await waitFor(() => expect(screen.getByText('Não foi possível carregar o relatório.')).toBeTruthy());
     expect(screen.queryByText('Sem movimentos neste ano.')).toBeNull();
@@ -100,7 +100,7 @@ const charge: CalendarEvent = {
 
 describe('calendar: marking a charge as paid (UI-004)', () => {
   it('a failed list of recent movements is said, not an empty choice', async () => {
-    mockApi({ 'GET /transactions?limit=200': FAILED });
+    mockApi({ 'GET /finance/transactions?limit=200': FAILED });
     render(<MatchCharge me={ME} event={charge} onDone={() => undefined} />);
     await waitFor(() => expect(alertsText()).toContain('Falha fictícia do servidor.'));
   });
@@ -118,16 +118,16 @@ describe('calendar: marking a charge as paid (UI-004)', () => {
 
 describe('import screen (UI-004)', () => {
   it.each([
-    ['GET /accounts', 'as contas'],
-    ['GET /categories/flat', 'as categorias'],
-    ['GET /imports', 'as importações anteriores'],
-    ['GET /cards', 'os cartões'],
+    ['GET /finance/accounts', 'as contas'],
+    ['GET /finance/categories/flat', 'as categorias'],
+    ['GET /finance/imports', 'as importações anteriores'],
+    ['GET /finance/cards', 'os cartões'],
   ])('says so when %s fails', async (route, label) => {
     mockApi({
-      'GET /accounts': empty,
-      'GET /categories/flat': empty,
-      'GET /imports': emptyPage,
-      'GET /cards': empty,
+      'GET /finance/accounts': empty,
+      'GET /finance/categories/flat': empty,
+      'GET /finance/imports': emptyPage,
+      'GET /finance/cards': empty,
       [route]: FAILED,
     });
     render(<ImportPage me={ME} />);

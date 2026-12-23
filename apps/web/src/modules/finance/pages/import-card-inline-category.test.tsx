@@ -37,15 +37,15 @@ const record = (extra: Record<string, unknown>) => ({
 
 /**
  * Servidor falso: as categorias persistem entre pedidos. O `gate`, se dado,
- * segura a resposta de `POST /categories` até o teste a libertar.
+ * segura a resposta de `POST /finance/categories` até o teste a libertar.
  */
 const open = (account: typeof BANK, line: Record<string, unknown>, gate?: Promise<void>) => {
   let flat = [...CATEGORIES];
   let seq = 0;
   return mockApi({
-    'GET /accounts': { body: account.id === 'a2' ? [account, BANK] : [account] },
-    'GET /categories/flat': () => ({ body: flat }),
-    'POST /categories': async (call: FetchCall) => {
+    'GET /finance/accounts': { body: account.id === 'a2' ? [account, BANK] : [account] },
+    'GET /finance/categories/flat': () => ({ body: flat }),
+    'POST /finance/categories': async (call: FetchCall) => {
       if (gate) await gate;
       const body = call.body as { name: string; type: string; parentId?: string };
       const parent = flat.find((c) => c.id === body.parentId);
@@ -59,9 +59,9 @@ const open = (account: typeof BANK, line: Record<string, unknown>, gate?: Promis
       flat = [...flat, row];
       return { status: 201, body: row };
     },
-    'GET /cards': { body: account.id === 'a2' ? [{ id: 'card-1', accountId: 'a2', currency: 'EUR' }] : [] },
-    'GET /imports': { body: { items: [], nextCursor: null } },
-    'POST /imports': {
+    'GET /finance/cards': { body: account.id === 'a2' ? [{ id: 'card-1', accountId: 'a2', currency: 'EUR' }] : [] },
+    'GET /finance/imports': { body: { items: [], nextCursor: null } },
+    'POST /finance/imports': {
       body: {
         batchId: 'b-1',
         headers: [],
@@ -70,7 +70,7 @@ const open = (account: typeof BANK, line: Record<string, unknown>, gate?: Promis
         summary: { total: 1, exactDuplicates: 0, probableDuplicates: 0, withErrors: 0, importable: 1 },
       },
     },
-    'POST /imports/b-1/confirm': { body: { imported: 1, skipped: 0, errors: [], skippedLines: [] } },
+    'POST /finance/imports/b-1/confirm': { body: { imported: 1, skipped: 0, errors: [], skippedLines: [] } },
   });
 };
 
@@ -91,8 +91,8 @@ const createCategory = (name: string, parent: string) => {
   fireEvent.change(screen.getByLabelText('Categoria principal'), { target: { value: parent } });
   fireEvent.click(screen.getByRole('button', { name: 'Criar categoria' }));
 };
-const categoryPosts = (calls: FetchCall[]) => calls.filter((c) => c.method === 'POST' && c.path === '/categories').length;
-const categoryReloads = (calls: FetchCall[]) => calls.filter((c) => c.method === 'GET' && c.path === '/categories/flat').length;
+const categoryPosts = (calls: FetchCall[]) => calls.filter((c) => c.method === 'POST' && c.path === '/finance/categories').length;
+const categoryReloads = (calls: FetchCall[]) => calls.filter((c) => c.method === 'GET' && c.path === '/finance/categories/flat').length;
 
 describe('import: creating a category from a card line', () => {
   it('offers creating a refund category in the card line, and selects it there', async () => {
@@ -103,15 +103,15 @@ describe('import: creating a category from a card line', () => {
     createCategory('Estornos', 'rootIn');
 
     await waitFor(() => expect(screen.getByLabelText<HTMLSelectElement>('Categoria da linha 2').value).toBe('new-1'));
-    expect(calls.find((c) => c.method === 'POST' && c.path === '/categories')!.body).toEqual({
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/finance/categories')!.body).toEqual({
       name: 'Estornos',
       type: 'INCOME',
       parentId: 'rootIn',
     });
     await waitFor(() => expect(confirmButton().disabled).toBe(false));
     fireEvent.click(confirmButton());
-    await waitFor(() => expect(calls.some((c) => c.path === '/imports/b-1/confirm')).toBe(true));
-    const sent = (calls.find((c) => c.path === '/imports/b-1/confirm')!.body as { selections: unknown[] }).selections;
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/imports/b-1/confirm')).toBe(true));
+    const sent = (calls.find((c) => c.path === '/finance/imports/b-1/confirm')!.body as { selections: unknown[] }).selections;
     expect(sent).toEqual([{ recordId: 'r2', cardLine: 'REFUND', categoryId: 'new-1' }]);
   });
 

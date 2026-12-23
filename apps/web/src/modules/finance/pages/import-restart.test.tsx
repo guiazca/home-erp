@@ -21,11 +21,11 @@ const PREVIEW = {
   summary: { total: 0, exactDuplicates: 0, probableDuplicates: 0, withErrors: 0, importable: 0 },
 };
 const ROUTES = {
-  'GET /accounts': { body: [ACCOUNT] },
-  'GET /categories/flat': { body: [] },
-  'GET /imports': { body: { items: [], nextCursor: null } },
-  'GET /cards': { body: [] },
-  'POST /imports': { status: 400, body: { title: 'Recusado', status: 400, detail: 'Ficheiro recusado.' } },
+  'GET /finance/accounts': { body: [ACCOUNT] },
+  'GET /finance/categories/flat': { body: [] },
+  'GET /finance/imports': { body: { items: [], nextCursor: null } },
+  'GET /finance/cards': { body: [] },
+  'POST /finance/imports': { status: 400, body: { title: 'Recusado', status: 400, detail: 'Ficheiro recusado.' } },
 };
 
 const openPage = () => {

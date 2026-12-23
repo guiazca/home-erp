@@ -78,7 +78,7 @@ export class OccurrenceDto {
 
 const optionalDate = (value: string | null | undefined) => (value === undefined ? undefined : value === null ? null : parseIso(value));
 
-@Controller('calendar')
+@Controller('finance/calendar')
 export class CalendarController {
   constructor(private readonly calendar: CalendarService) {}
 

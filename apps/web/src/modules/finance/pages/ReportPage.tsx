@@ -23,8 +23,8 @@ export function ReportPage({ me }: { me: Me }) {
   const [currency, setCurrency] = useState('');
 
   const people = usePeople();
-  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts') });
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
+  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
+  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
   // One request per combination of views; without views it is the consolidated report.
   const views = new URLSearchParams({ month: `${month}-15` });
   if (person) views.set('holderPersonId', person);
@@ -33,13 +33,13 @@ export function ReportPage({ me }: { me: Me }) {
   if (currency) views.set('currency', currency);
   const monthly = useQuery<MonthlyReport>({
     queryKey: ['report-monthly', month, person, account, category, currency],
-    queryFn: () => api.get<MonthlyReport>(`/reports/monthly?${views.toString()}`),
+    queryFn: () => api.get<MonthlyReport>(`/finance/reports/monthly?${views.toString()}`),
   });
   // Currencies offered: the ones the household's accounts use, the base currency included.
   const currencies = [...new Set([me.household.baseCurrency, ...(accounts.data ?? []).map((a) => a.currency)])].sort();
   const balances = useQuery<BalanceReport>({
     queryKey: ['report-balances', month, person],
-    queryFn: () => api.get<BalanceReport>(`/reports/balances?month=${month}-15${person ? `&holderPersonId=${person}` : ''}`),
+    queryFn: () => api.get<BalanceReport>(`/finance/reports/balances?month=${month}-15${person ? `&holderPersonId=${person}` : ''}`),
   });
   const nameOf = (personId: string | null) => personName(people.data, personId, t('sharedAccount'));
   const report = monthly.data;

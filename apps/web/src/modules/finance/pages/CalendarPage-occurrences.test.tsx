@@ -37,8 +37,8 @@ const monthResponse = (events: unknown[]) => ({
 });
 
 const routes = (events: unknown[] = [irs], extra: Record<string, unknown> = {}) => ({
-  'GET /calendar?from=2026-11-01&to=2026-11-30': { body: monthResponse(events) },
-  'GET /calendar?from=2025-12-21&to=2027-01-25': { body: monthResponse(events) },
+  'GET /finance/calendar?from=2026-11-01&to=2026-11-30': { body: monthResponse(events) },
+  'GET /finance/calendar?from=2025-12-21&to=2027-01-25': { body: monthResponse(events) },
   'GET /people': { body: [] },
   ...extra,
 });
@@ -57,7 +57,7 @@ const openEvent = async (name: RegExp = /IRS fictício/) => {
 
 describe('calendar occurrences: what the user can do with one date', () => {
   it('cancels only this date, with a PUT for that occurrence', async () => {
-    const calls = mockApi(routes([irs], { 'PUT /calendar/events/e1/occurrences/2026-11-30': { body: { id: 'e1' } } }));
+    const calls = mockApi(routes([irs], { 'PUT /finance/calendar/events/e1/occurrences/2026-11-30': { body: { id: 'e1' } } }));
     setClock();
     renderWithClient(<CalendarPage me={ME} />);
     await openEvent(/IRS fictício, .*Previsto/);
@@ -69,7 +69,7 @@ describe('calendar occurrences: what the user can do with one date', () => {
   });
 
   it('keeps the move disabled until the date actually changes, then sends the new date', async () => {
-    const calls = mockApi(routes([irs], { 'PUT /calendar/events/e1/occurrences/2026-11-30': { body: { id: 'e1' } } }));
+    const calls = mockApi(routes([irs], { 'PUT /finance/calendar/events/e1/occurrences/2026-11-30': { body: { id: 'e1' } } }));
     setClock();
     renderWithClient(<CalendarPage me={ME} />);
     await openEvent(/IRS fictício, .*Previsto/);
@@ -86,7 +86,7 @@ describe('calendar occurrences: what the user can do with one date', () => {
 
   it('reopens a cancelled date by clearing its status', async () => {
     const cancelled = { ...irs, status: 'CANCELLED' };
-    const calls = mockApi(routes([cancelled], { 'PUT /calendar/events/e1/occurrences/2026-11-30': { body: { id: 'e1' } } }));
+    const calls = mockApi(routes([cancelled], { 'PUT /finance/calendar/events/e1/occurrences/2026-11-30': { body: { id: 'e1' } } }));
     setClock();
     renderWithClient(<CalendarPage me={ME} />);
     await openEvent();
@@ -100,7 +100,7 @@ describe('calendar occurrences: what the user can do with one date', () => {
 
 describe('calendar removal: keeping the event really keeps it', () => {
   it('does not delete the event when the user chooses to keep it', async () => {
-    const calls = mockApi(routes([irs], { 'DELETE /calendar/events/e1': { status: 204 } }));
+    const calls = mockApi(routes([irs], { 'DELETE /finance/calendar/events/e1': { status: 204 } }));
     setClock();
     renderWithClient(<CalendarPage me={ME} />);
     await openEvent();
@@ -130,8 +130,8 @@ describe('calendar edit: an emptied end date and amount are cleared, not sent as
     };
     const calls = mockApi(
       routes([irs], {
-        'GET /calendar/events/e1': { body: stored },
-        'PATCH /calendar/events/e1': { body: { id: 'e1' } },
+        'GET /finance/calendar/events/e1': { body: stored },
+        'PATCH /finance/calendar/events/e1': { body: { id: 'e1' } },
       }),
     );
     setClock();

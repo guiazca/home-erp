@@ -47,22 +47,22 @@ export function TransactionsPage({ me }: { me: Me }) {
 
   const { data: accounts, error: accountsError } = useQuery<Account[]>({
     queryKey: ['accounts'],
-    queryFn: () => api.get<Account[]>('/accounts'),
+    queryFn: () => api.get<Account[]>('/finance/accounts'),
     // Contas arquivadas não aceitam movimentos: não são oferecidas nos formulários.
     select: (list) => list.filter((a) => a.status === 'ACTIVE'),
   });
   const { data: categories, error: categoriesError } = useQuery<Category[]>({
     queryKey: ['categories'],
-    queryFn: () => api.get<Category[]>('/categories/flat'),
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
   // Archived cards cannot take purchases, but their debt can still be paid.
   const { data: allCards, error: cardsError } = useQuery<CardSummary[]>({
     queryKey: ['cards'],
-    queryFn: () => api.get<CardSummary[]>('/cards'),
+    queryFn: () => api.get<CardSummary[]>('/finance/cards'),
   });
   const { data: cards } = useQuery<CardSummary[]>({
     queryKey: ['cards'],
-    queryFn: () => api.get<CardSummary[]>('/cards'),
+    queryFn: () => api.get<CardSummary[]>('/finance/cards'),
     select: (list) => list.filter((c) => c.status === 'ACTIVE'),
   });
 
@@ -74,7 +74,7 @@ export function TransactionsPage({ me }: { me: Me }) {
 
   const transactionList = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
     queryKey: ['transactions', search, kindFilter, cursor],
-    queryFn: () => api.get(`/transactions?${query.toString()}`),
+    queryFn: () => api.get(`/finance/transactions?${query.toString()}`),
   });
   const { data } = transactionList;
 
@@ -90,8 +90,8 @@ export function TransactionsPage({ me }: { me: Me }) {
 
   const recategorize = useMutation({
     mutationFn: async (v: { id: string; categoryId: string }) => {
-      await api.patch(`/transactions/${v.id}/category`, { categoryId: v.categoryId });
-      return api.get<RuleProposal>(`/transactions/${v.id}/rule-proposal`);
+      await api.patch(`/finance/transactions/${v.id}/category`, { categoryId: v.categoryId });
+      return api.get<RuleProposal>(`/finance/transactions/${v.id}/rule-proposal`);
     },
     onSuccess: (r) => {
       setCategoryError(null);
@@ -106,7 +106,7 @@ export function TransactionsPage({ me }: { me: Me }) {
 
   const createRule = useMutation({
     mutationFn: (p: NonNullable<RuleProposal['proposal']>) =>
-      api.post('/categorization/rules', { matchType: p.matchType, pattern: p.pattern, categoryId: p.categoryId }),
+      api.post('/finance/categorization/rules', { matchType: p.matchType, pattern: p.pattern, categoryId: p.categoryId }),
     onSuccess: () => {
       setProposal(null);
       void queryClient.invalidateQueries({ queryKey: ['rules'] });
@@ -117,7 +117,7 @@ export function TransactionsPage({ me }: { me: Me }) {
   const [cancelling, setCancelling] = useState<Transaction | null>(null);
   const [correcting, setCorrecting] = useState<Transaction | null>(null);
   const cancel = useMutation({
-    mutationFn: (v: { id: string; reason: string }) => api.del(`/transactions/${v.id}`, { reason: v.reason }),
+    mutationFn: (v: { id: string; reason: string }) => api.del(`/finance/transactions/${v.id}`, { reason: v.reason }),
     onSuccess: () => {
       for (const key of ['statements', 'calendar', 'report-monthly', 'report-balances', 'bill-settlement', 'contract-audit', 'inbox']) {
         void queryClient.invalidateQueries({ queryKey: [key] });

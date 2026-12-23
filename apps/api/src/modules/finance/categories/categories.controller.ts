@@ -120,7 +120,7 @@ export class UpdateCategoryDto {
   @IsOptionalNotNull() @IsBoolean() isArchived?: boolean;
 }
 
-@Controller('categories')
+@Controller('finance/categories')
 export class CategoriesController {
   constructor(private readonly categories: CategoriesService) {}
 

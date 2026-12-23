@@ -32,7 +32,7 @@ const item = {
 
 describe('percentagem da diferença com decimal português (UI-020)', () => {
   it('mostra 12,5% e não 12.5% na evidência', async () => {
-    mockApi({ 'GET /inbox': { body: { items: [item], nextCursor: null } } });
+    mockApi({ 'GET /finance/inbox': { body: { items: [item], nextCursor: null } } });
     renderWithClient(<InboxPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ver evidência' }));
@@ -47,8 +47,8 @@ describe('motivo de uma divergência (issue #286)', () => {
 
   it('envia o motivo escolhido para a API', async () => {
     const calls = mockApi({
-      'GET /inbox': { body: { items: [divergence], nextCursor: null } },
-      'PATCH /inbox/d1/answer': { body: { id: 'd1', answer: 'UNDUE_CHARGE', status: 'RESOLVED' } },
+      'GET /finance/inbox': { body: { items: [divergence], nextCursor: null } },
+      'PATCH /finance/inbox/d1/answer': { body: { id: 'd1', answer: 'UNDUE_CHARGE', status: 'RESOLVED' } },
     });
     renderWithClient(<InboxPage me={ME} />);
 
@@ -57,7 +57,7 @@ describe('motivo de uma divergência (issue #286)', () => {
 
     await vi.waitFor(() =>
       expect(calls).toContainEqual(
-        expect.objectContaining({ method: 'PATCH', path: '/inbox/d1/answer', body: { answer: 'UNDUE_CHARGE' } }),
+        expect.objectContaining({ method: 'PATCH', path: '/finance/inbox/d1/answer', body: { answer: 'UNDUE_CHARGE' } }),
       ),
     );
   });
@@ -72,7 +72,7 @@ describe('motivo de uma divergência (issue #286)', () => {
       bill: { id: 'b1' },
       transaction: null,
     };
-    mockApi({ 'GET /inbox': { body: { items: [{ ...divergence, context, group: { key: 'k', size: 1 } }], nextCursor: null } } });
+    mockApi({ 'GET /finance/inbox': { body: { items: [{ ...divergence, context, group: { key: 'k', size: 1 } }], nextCursor: null } } });
     renderWithClient(<InboxPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ver evidência' }));
@@ -85,8 +85,8 @@ describe('motivo de uma divergência (issue #286)', () => {
 
   it('oferece aplicar a resposta ao grupo e só envia applyToGroup quando marcado', async () => {
     const calls = mockApi({
-      'GET /inbox': { body: { items: [{ ...divergence, group: { key: 'k', size: 3 } }], nextCursor: null } },
-      'PATCH /inbox/d1/answer': { body: { id: 'd1', answer: 'UNDUE_CHARGE', status: 'RESOLVED', applied: 3 } },
+      'GET /finance/inbox': { body: { items: [{ ...divergence, group: { key: 'k', size: 3 } }], nextCursor: null } },
+      'PATCH /finance/inbox/d1/answer': { body: { id: 'd1', answer: 'UNDUE_CHARGE', status: 'RESOLVED', applied: 3 } },
     });
     renderWithClient(<InboxPage me={ME} />);
 
@@ -96,15 +96,19 @@ describe('motivo de uma divergência (issue #286)', () => {
 
     await vi.waitFor(() =>
       expect(calls).toContainEqual(
-        expect.objectContaining({ method: 'PATCH', path: '/inbox/d1/answer', body: { answer: 'UNDUE_CHARGE', applyToGroup: true } }),
+        expect.objectContaining({
+          method: 'PATCH',
+          path: '/finance/inbox/d1/answer',
+          body: { answer: 'UNDUE_CHARGE', applyToGroup: true },
+        }),
       ),
     );
   });
 
   it('mostra a razão devolvida pela API quando o motivo é recusado', async () => {
     mockApi({
-      'GET /inbox': { body: { items: [divergence], nextCursor: null } },
-      'PATCH /inbox/d1/answer': {
+      'GET /finance/inbox': { body: { items: [divergence], nextCursor: null } },
+      'PATCH /finance/inbox/d1/answer': {
         status: 400,
         body: { title: 'Pedido inválido', detail: 'Indique o motivo em texto livre.', status: 400 },
       },
@@ -121,8 +125,8 @@ describe('motivo de uma divergência (issue #286)', () => {
 describe('prazos a cumprir (C5, issue #28)', () => {
   it('shows overdue and due-soon money with its days, and an empty inbox still shows them', async () => {
     mockApi({
-      'GET /inbox': { body: { items: [], nextCursor: null } },
-      'GET /calendar/alerts': {
+      'GET /finance/inbox': { body: { items: [], nextCursor: null } },
+      'GET /finance/calendar/alerts': {
         body: {
           days: 7,
           items: [
@@ -149,7 +153,7 @@ describe('prazos a cumprir (C5, issue #28)', () => {
   });
 
   it('says when the deadlines could not be loaded instead of hiding them', async () => {
-    mockApi({ 'GET /inbox': { body: { items: [], nextCursor: null } } });
+    mockApi({ 'GET /finance/inbox': { body: { items: [], nextCursor: null } } });
     renderWithClient(<InboxPage me={ME} />);
     expect(await screen.findByText('Não foi possível carregar os prazos a cumprir.')).toBeTruthy();
   });

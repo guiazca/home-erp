@@ -25,7 +25,7 @@ const ACCOUNT = {
 
 const open = (me: typeof ME) => {
   const calls: FetchCall[] = mockApi({
-    'GET /accounts': { body: [ACCOUNT] },
+    'GET /finance/accounts': { body: [ACCOUNT] },
     'GET /people': { body: [] },
   });
   renderWithClient(<AccountsPage me={me} />);

@@ -62,7 +62,7 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
   const purchasePaging = useCursorPaging(JSON.stringify([card.id, search, date]));
   const [done, setDone] = useState<{ linked: string; unidentified: string } | null>(null);
 
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
+  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
   const purchases = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
     queryKey: ['transactions', 'card-purchases', card.id, search, date, purchasePaging.cursor],
     queryFn: () => {
@@ -71,7 +71,7 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
       if (date) q.set('purchasedTo', date);
       if (search) q.set('search', search);
       if (purchasePaging.cursor) q.set('cursor', purchasePaging.cursor);
-      return api.get<{ items: Transaction[]; nextCursor: string | null }>(`/transactions?${q.toString()}`);
+      return api.get<{ items: Transaction[]; nextCursor: string | null }>(`/finance/transactions?${q.toString()}`);
     },
   });
   const purchaseOptions = purchases.data?.items ?? [];
@@ -83,7 +83,7 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
 
   const save = useMutation({
     mutationFn: () =>
-      api.post<{ linked: string; unidentified: string }>('/transactions/card-refund', {
+      api.post<{ linked: string; unidentified: string }>('/finance/transactions/card-refund', {
         cardId: card.id,
         categoryId,
         amount: toApiDecimal(amount, amountRule(card.currency)),
@@ -202,11 +202,11 @@ export function UnassignedMovements({ card, locale, writable }: { card: CardSumm
     queryKey: ['unassigned', card.id, paging.cursor],
     queryFn: () => {
       const q = paging.cursor ? `?${new URLSearchParams({ cursor: paging.cursor }).toString()}` : '';
-      return api.get<UnassignedPage>(`/cards/${card.id}/unassigned-movements${q}`);
+      return api.get<UnassignedPage>(`/finance/cards/${card.id}/unassigned-movements${q}`);
     },
   });
   const assign = useMutation({
-    mutationFn: (id: string) => api.post(`/cards/${card.id}/unassigned-movements/${id}/assign`),
+    mutationFn: (id: string) => api.post(`/finance/cards/${card.id}/unassigned-movements/${id}/assign`),
     onSuccess: refresh,
   });
   const money = (value: string) => formatMoney(value, card.currency, locale);

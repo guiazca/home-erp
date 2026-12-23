@@ -41,9 +41,9 @@ const openPreview = async (createStatus = 201) => {
   let flat = [ROOT_EXPENSE, ROOT_INCOME, COMPRAS];
   let seq = 0;
   const calls = mockApi({
-    'GET /accounts': { body: [ACCOUNT] },
-    'GET /categories/flat': () => ({ body: flat }),
-    'POST /categories': (call: FetchCall) => {
+    'GET /finance/accounts': { body: [ACCOUNT] },
+    'GET /finance/categories/flat': () => ({ body: flat }),
+    'POST /finance/categories': (call: FetchCall) => {
       if (createStatus !== 201) return { status: createStatus, body: { title: 'Nome inválido.', status: createStatus } };
       const body = call.body as { name: string; type: string; parentId?: string };
       const parent = flat.find((c) => c.id === body.parentId);
@@ -57,10 +57,10 @@ const openPreview = async (createStatus = 201) => {
       flat = [...flat, row];
       return { status: 201, body: row };
     },
-    'GET /imports': { body: { items: [], nextCursor: null } },
-    'GET /cards': { body: [] },
-    'POST /imports': { body: PREVIEW },
-    'POST /imports/b-1/confirm': { body: { imported: 3, skipped: 0, errors: [], skippedLines: [] } },
+    'GET /finance/imports': { body: { items: [], nextCursor: null } },
+    'GET /finance/cards': { body: [] },
+    'POST /finance/imports': { body: PREVIEW },
+    'POST /finance/imports/b-1/confirm': { body: { imported: 3, skipped: 0, errors: [], skippedLines: [] } },
   });
   renderWithClient(<ImportPage me={ME} />);
   await screen.findByRole('option', { name: 'Conta Teste (EUR)' });
@@ -99,8 +99,8 @@ describe('import: creating a category from the preview', () => {
     fireEvent.change(screen.getByLabelText('Categoria principal'), { target: { value: 'rootI' } });
     fireEvent.click(screen.getByRole('button', { name: 'Criar categoria' }));
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/categories')).toBe(true));
-    expect(calls.find((c) => c.method === 'POST' && c.path === '/categories')!.body).toEqual({
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/categories')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/finance/categories')!.body).toEqual({
       name: 'Freelance',
       type: 'INCOME',
       parentId: 'rootI',
@@ -121,7 +121,7 @@ describe('import: creating a category from the preview', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Criar categoria' }));
 
     await waitFor(() => expect(categorySelect(3).value).toBe('new-2'));
-    const posts = calls.filter((c) => c.method === 'POST' && c.path === '/categories');
+    const posts = calls.filter((c) => c.method === 'POST' && c.path === '/finance/categories');
     expect(posts.map((c) => c.body)).toEqual([
       { name: 'Viagens', type: 'EXPENSE' },
       { name: 'Hotel', type: 'EXPENSE', parentId: 'new-1' },
@@ -149,6 +149,6 @@ describe('import: creating a category from the preview', () => {
     openNewCategory(3);
     fireEvent.change(screen.getByLabelText('Categoria principal'), { target: { value: 'root' } });
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Criar categoria' }).disabled).toBe(true);
-    expect(calls.some((c) => c.method === 'POST' && c.path === '/categories')).toBe(false);
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/categories')).toBe(false);
   });
 });

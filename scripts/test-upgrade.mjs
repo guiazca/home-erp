@@ -127,11 +127,11 @@ await must(admin.post('/auth/register', { email, password: PASSWORD, displayName
 const other = createClient(BASE);
 await must(other.post('/auth/register', { email: uniqueEmail('upg-outro'), password: PASSWORD, displayName: 'Outra Casa' }), 'registo 2');
 const member = (await must(admin.get('/auth/members'), 'membros'))[0].membershipId;
-const categories = await must(admin.get('/categories/flat'), 'categorias');
+const categories = await must(admin.get('/finance/categories/flat'), 'categorias');
 const expense = categories.find((c) => c.type === 'EXPENSE' && c.parentId).id;
 const owned = (
   await must(
-    admin.post('/accounts', {
+    admin.post('/finance/accounts', {
       name: 'Conta com titular',
       kind: 'ASSET',
       type: 'CHECKING',
@@ -144,13 +144,13 @@ const owned = (
 ).id;
 const brl = (
   await must(
-    admin.post('/accounts', { name: 'Conta BRL', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', openingBalance: '500.00' }),
+    admin.post('/finance/accounts', { name: 'Conta BRL', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', openingBalance: '500.00' }),
     'conta brl',
   )
 ).id;
 for (let i = 1; i <= 6; i++)
   await must(
-    admin.post('/transactions/expense', {
+    admin.post('/finance/transactions/expense', {
       accountId: i % 2 ? owned : brl,
       categoryId: expense,
       amount: `${i}.15`,
@@ -160,9 +160,9 @@ for (let i = 1; i <= 6; i++)
     }),
     'despesa',
   );
-const card = (await must(admin.post('/cards', { name: 'Cartao', currency: 'EUR', closingDay: 20, dueDay: 28 }), 'cartao')).id;
+const card = (await must(admin.post('/finance/cards', { name: 'Cartao', currency: 'EUR', closingDay: 20, dueDay: 28 }), 'cartao')).id;
 await must(
-  admin.post('/transactions/installment-purchase', {
+  admin.post('/finance/transactions/installment-purchase', {
     cardId: card,
     categoryId: expense,
     totalAmount: '300.00',
@@ -173,10 +173,10 @@ await must(
   }),
   'parcelas',
 );
-const provider = (await must(admin.post('/providers', { name: 'Fornecedor Ficticio' }), 'fornecedor')).id;
+const provider = (await must(admin.post('/finance/providers', { name: 'Fornecedor Ficticio' }), 'fornecedor')).id;
 const bill = (
   await must(
-    admin.post('/bills', {
+    admin.post('/finance/bills', {
       providerId: provider,
       periodStart: '2026-09-01',
       periodEnd: '2026-09-30',
@@ -190,7 +190,7 @@ const bill = (
 ).id;
 const csv = 'Data;Descricao;Montante\n15-10-2026;LINHA FICTICIA;-12,00';
 const imported = await must(
-  admin.post('/imports', {
+  admin.post('/finance/imports', {
     accountId: owned,
     filename: 'e.csv',
     content: csv,
@@ -199,7 +199,7 @@ const imported = await must(
   'importação',
 );
 await must(
-  admin.post(`/imports/${imported.batchId}/confirm`, { selections: [{ recordId: imported.records[0].id, categoryId: expense }] }),
+  admin.post(`/finance/imports/${imported.batchId}/confirm`, { selections: [{ recordId: imported.records[0].id, categoryId: expense }] }),
   'confirmação',
 );
 // 0.3.0 has no API for contracts or for linking a debit to a bill: written directly.
@@ -209,7 +209,7 @@ sql(
 );
 const linkedTx = sql(`select id from finance.transactions where "householdId" = '${householdId}' and description = 'Compra 1'`);
 sql(`update finance.transactions set "billId" = '${bill}' where id = '${linkedTx}'`);
-const balancesBefore = (await must(admin.get('/accounts'), 'saldos')).map((a) => [a.id, a.balance]).sort();
+const balancesBefore = (await must(admin.get('/finance/accounts'), 'saldos')).map((a) => [a.id, a.balance]).sort();
 const before = fingerprint();
 check('livro equilibrado antes', '0', before.unbalanced);
 const oldMigrations = migrations();
@@ -231,7 +231,7 @@ const upgraded = createClient(BASE);
 check('login com a mesma palavra-passe', 200, (await upgraded.post('/auth/login', { email, password: PASSWORD })).status);
 const after = fingerprint();
 for (const key of Object.keys(before)) check(`${key}: inalterado`, before[key], after[key]);
-check('saldos pela API iguais', balancesBefore, (await upgraded.get('/accounts')).json.map((a) => [a.id, a.balance]).sort());
+check('saldos pela API iguais', balancesBefore, (await upgraded.get('/finance/accounts')).json.map((a) => [a.id, a.balance]).sort());
 check(
   'cada membro passou a pessoa com o mesmo id',
   '0',
@@ -245,7 +245,7 @@ check(
   '0',
   scalar(`select count(*) from finance.financial_accounts where "holderPersonId" is distinct from "ownerMembershipId"`),
 );
-check('a conta mantém o titular na API', member, (await upgraded.get('/accounts')).json.find((a) => a.id === owned).holderPersonId);
+check('a conta mantém o titular na API', member, (await upgraded.get('/finance/accounts')).json.find((a) => a.id === owned).holderPersonId);
 check(
   'a ligação débito-fatura foi convertida com o valor',
   `${linkedTx}|${bill}|1.150000`,
@@ -267,7 +267,7 @@ check(
 section('3. Funcionalidades novas sobre os dados atualizados');
 const meal = (
   await must(
-    upgraded.post('/benefit-cards', {
+    upgraded.post('/finance/benefit-cards', {
       name: 'Refeicao',
       currency: 'EUR',
       openingBalance: '20.00',
@@ -278,10 +278,10 @@ const meal = (
     'cartão alimentação',
   )
 ).id;
-await must(upgraded.post(`/benefit-cards/${meal}/top-ups`, { amount: '150', date: '2026-11-05' }), 'carregamento');
+await must(upgraded.post(`/finance/benefit-cards/${meal}/top-ups`, { amount: '150', date: '2026-11-05' }), 'carregamento');
 const purchase = (
   await must(
-    upgraded.post(`/benefit-cards/${meal}/purchases`, {
+    upgraded.post(`/finance/benefit-cards/${meal}/purchases`, {
       amount: '40',
       date: '2026-11-08',
       description: 'Mercado',
@@ -291,11 +291,11 @@ const purchase = (
     'compra',
   )
 ).id;
-await must(upgraded.post(`/benefit-cards/${meal}/purchases/${purchase}/reversals`, { amount: '5', date: '2026-11-09' }), 'estorno');
-const contract = (await upgraded.get('/contracts')).json[0].id;
+await must(upgraded.post(`/finance/benefit-cards/${meal}/purchases/${purchase}/reversals`, { amount: '5', date: '2026-11-09' }), 'estorno');
+const contract = (await upgraded.get('/finance/contracts')).json[0].id;
 const debit = (
   await must(
-    upgraded.post('/transactions/expense', {
+    upgraded.post('/finance/transactions/expense', {
       accountId: owned,
       categoryId: expense,
       amount: '49.90',
@@ -309,23 +309,23 @@ const debit = (
 check(
   'auditoria do contrato antigo deteta a diferença',
   '10.000000',
-  (await upgraded.post(`/contracts/${contract}/debits/${debit}/audit`)).json.findings[0].delta,
+  (await upgraded.post(`/finance/contracts/${contract}/debits/${debit}/audit`)).json.findings[0].delta,
 );
 const person = (await must(upgraded.post('/people', { displayName: 'Dependente Ficticio' }), 'pessoa')).id;
 await must(upgraded.post('/invites', { personId: person }), 'convite');
 await must(upgraded.patch('/profile', { preferences: { startPage: '/calendario' } }), 'perfil');
 const event = (
-  await must(upgraded.post('/calendar/events', { title: 'IRS ficticio', startDate: '2027-06-30', frequency: 'ANNUAL' }), 'evento')
+  await must(upgraded.post('/finance/calendar/events', { title: 'IRS ficticio', startDate: '2027-06-30', frequency: 'ANNUAL' }), 'evento')
 ).id;
-await must(upgraded.put(`/calendar/events/${event}/occurrences/2027-06-30`, { status: 'PAID' }), 'ocorrência');
+await must(upgraded.put(`/finance/calendar/events/${event}/occurrences/2027-06-30`, { status: 'PAID' }), 'ocorrência');
 // Refunds over expenses that already existed before the upgrade.
-const income = (await upgraded.get('/categories/flat')).json.find((c) => c.type === 'INCOME' && c.parentId).id;
-const oldExpenses = (await upgraded.get('/transactions?limit=100&search=Compra')).json.items.filter((t) =>
+const income = (await upgraded.get('/finance/categories/flat')).json.find((c) => c.type === 'INCOME' && c.parentId).id;
+const oldExpenses = (await upgraded.get('/finance/transactions?limit=100&search=Compra')).json.items.filter((t) =>
   /^Compra [35]$/.test(t.description),
 );
 const money = (
   await must(
-    upgraded.post('/transactions/income', {
+    upgraded.post('/finance/transactions/income', {
       accountId: owned,
       categoryId: income,
       amount: '10.00',
@@ -338,16 +338,16 @@ const money = (
 ).id;
 const beforeLinks = fingerprint();
 const made = await must(
-  upgraded.post('/refunds/links', {
+  upgraded.post('/finance/refunds/links', {
     creditTransactionId: money,
     allocations: oldExpenses.map((t) => ({ expenseTransactionId: t.id, amount: '2.00' })),
   }),
   'ligação',
 );
-await must(upgraded.post(`/refunds/links/${made.linkIds[1]}/unlink`, { reason: 'ensaio' }), 'desligar');
+await must(upgraded.post(`/finance/refunds/links/${made.linkIds[1]}/unlink`, { reason: 'ensaio' }), 'desligar');
 check('ligar e desligar não muda postings, transações nem saldos', JSON.stringify(beforeLinks), JSON.stringify(fingerprint()));
 const refundState = async (client) => {
-  const d = (await client.get(`/transactions/${money}/refunds`)).json;
+  const d = (await client.get(`/finance/transactions/${money}/refunds`)).json;
   return [d.linked, d.unidentified, d.links.map((l) => l.active)];
 };
 check('uma ligação ativa e uma desfeita', ['2.000000', '8.000000', [true, false]], await refundState(upgraded));
@@ -358,7 +358,7 @@ check('o comando de recuperação cria uma ligação', true, /#recuperar=[A-Za-z
 // Bill settlement (ADR-0022): a paid bill, money returned, part of it decided.
 const water = (
   await must(
-    upgraded.post('/bills', {
+    upgraded.post('/finance/bills', {
       providerId: provider,
       periodStart: '2026-10-01',
       periodEnd: '2026-10-31',
@@ -372,7 +372,7 @@ const water = (
 ).id;
 const waterDebit = (
   await must(
-    upgraded.post('/transactions/expense', {
+    upgraded.post('/finance/transactions/expense', {
       accountId: owned,
       categoryId: expense,
       amount: '50.00',
@@ -383,10 +383,10 @@ const waterDebit = (
     'débito 2',
   )
 ).id;
-await must(upgraded.post(`/bills/${water}/payments`, { transactionId: waterDebit }), 'ligar débito');
+await must(upgraded.post(`/finance/bills/${water}/payments`, { transactionId: waterDebit }), 'ligar débito');
 const returnedMoney = (
   await must(
-    upgraded.post('/transactions/income', {
+    upgraded.post('/finance/transactions/income', {
       accountId: owned,
       categoryId: income,
       amount: '20.00',
@@ -398,21 +398,21 @@ const returnedMoney = (
   )
 ).id;
 await must(
-  upgraded.post('/refunds/links', {
+  upgraded.post('/finance/refunds/links', {
     creditTransactionId: returnedMoney,
     allocations: [{ expenseTransactionId: waterDebit, amount: '20.00' }],
   }),
   'ligação 2',
 );
-await must(upgraded.post(`/bills/${water}/adjustments`, { kind: 'REOPENED', amount: '5.00' }), 'decisão');
+await must(upgraded.post(`/finance/bills/${water}/adjustments`, { kind: 'REOPENED', amount: '5.00' }), 'decisão');
 const billState = async (client) => {
-  const s = (await client.get(`/bills/${water}/settlement`)).json;
+  const s = (await client.get(`/finance/bills/${water}/settlement`)).json;
   return [s.paid, s.outstanding, s.pending];
 };
 check('fatura: 5 de novo em dívida e 15 por regularizar', ['45.000000', '5.000000', '15.000000'], await billState(upgraded));
 // Card credit (ADR-0021): a refund above the cycle becomes credit for the next one.
 await must(
-  upgraded.post('/transactions/card-refund', {
+  upgraded.post('/finance/transactions/card-refund', {
     cardId: card,
     categoryId: income,
     amount: '150.00',
@@ -423,7 +423,7 @@ await must(
   'devolução no cartão',
 );
 const cardState = async (client) =>
-  (await client.get(`/cards/${card}/statements`)).json
+  (await client.get(`/finance/cards/${card}/statements`)).json
     .map((s) => [s.closingDate, s.outstanding, s.creditApplied, s.creditCarriedForward])
     .reverse();
 const cardBeforeBackup = await cardState(upgraded);
@@ -439,7 +439,7 @@ check(
 
 section('4. Backup e restauro na versão nova');
 const stateAtBackup = { ledger: fingerprint(), extra: newData() };
-const mealBalance = async (client) => (await client.get('/accounts')).json.find((a) => a.id === meal).balance;
+const mealBalance = async (client) => (await client.get('/finance/accounts')).json.find((a) => a.id === meal).balance;
 // 20 opening + 150 top-up - (40 total - 15 paid by other means) + 5 refund.
 check('saldo do cartão alimentação antes do backup', '150.000000', await mealBalance(upgraded));
 const newBackup = await backup(upgraded);
@@ -448,9 +448,9 @@ const verify = await upgraded.post(`/backup/backups/${newBackup.name}/verify`, {
 check('verificação', 'succeeded', (await waitJob(upgraded, verify.json.id)).status);
 const rehearsal = await upgraded.post(`/backup/backups/${newBackup.name}/rehearse`, {});
 check('ensaio de restauro isolado', 'succeeded', (await waitJob(upgraded, rehearsal.json.id)).status);
-await upgraded.post(`/benefit-cards/${meal}/top-ups`, { amount: '999', date: '2026-11-20' });
+await upgraded.post(`/finance/benefit-cards/${meal}/top-ups`, { amount: '999', date: '2026-11-20' });
 await upgraded.post('/people', { displayName: 'Depois do backup' });
-await upgraded.post('/calendar/events', { title: 'Depois do backup', startDate: '2027-01-01' });
+await upgraded.post('/finance/calendar/events', { title: 'Depois do backup', startDate: '2027-01-01' });
 check('o estado mudou depois do backup', false, JSON.stringify(newData()) === JSON.stringify(stateAtBackup.extra));
 const restore = await upgraded.post(`/backup/backups/${newBackup.name}/restore`, {
   confirm: `RESTAURAR ${newBackup.name}`,
@@ -508,7 +508,7 @@ for (const key of Object.keys(before)) check(`rollback: ${key} como antes da atu
 check(
   `a API ${OLD} responde com os saldos de antes`,
   balancesBefore,
-  (await rolledBack.get('/accounts')).json.map((a) => [a.id, a.balance]).sort(),
+  (await rolledBack.get('/finance/accounts')).json.map((a) => [a.id, a.balance]).sort(),
 );
 
 section(`6. Nova atualização para ${NEW}`);

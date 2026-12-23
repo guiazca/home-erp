@@ -34,12 +34,12 @@ export function RulesPage({ me }: { me: Me }) {
   const writable = canWrite(me);
   const ruleList = useQuery<CategorizationRule[]>({
     queryKey: ['rules'],
-    queryFn: () => api.get<CategorizationRule[]>('/categorization/rules'),
+    queryFn: () => api.get<CategorizationRule[]>('/finance/categorization/rules'),
   });
   const rules = ruleList.data;
   const { data: categories, error: categoriesError } = useQuery<Category[]>({
     queryKey: ['categories'],
-    queryFn: () => api.get<Category[]>('/categories/flat'),
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
 
   const [pattern, setPattern] = useState('');
@@ -48,18 +48,18 @@ export function RulesPage({ me }: { me: Me }) {
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['rules'] });
   const create = useMutation({
-    mutationFn: () => api.post('/categorization/rules', { pattern, matchType, categoryId }),
+    mutationFn: () => api.post('/finance/categorization/rules', { pattern, matchType, categoryId }),
     onSuccess: () => {
       setPattern('');
       refresh();
     },
   });
   const toggle = useMutation({
-    mutationFn: (r: CategorizationRule) => api.patch(`/categorization/rules/${r.id}`, { isActive: !r.isActive }),
+    mutationFn: (r: CategorizationRule) => api.patch(`/finance/categorization/rules/${r.id}`, { isActive: !r.isActive }),
     onSuccess: refresh,
   });
   const remove = useMutation({
-    mutationFn: (r: CategorizationRule) => api.del(`/categorization/rules/${r.id}`),
+    mutationFn: (r: CategorizationRule) => api.del(`/finance/categorization/rules/${r.id}`),
     onSuccess: refresh,
   });
 

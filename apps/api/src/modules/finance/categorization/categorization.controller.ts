@@ -23,7 +23,7 @@ export class UpdateRuleDto {
   @IsOptionalNotNull() @IsBoolean() isActive?: boolean;
 }
 
-@Controller('categorization/rules')
+@Controller('finance/categorization/rules')
 export class CategorizationController {
   constructor(private readonly rules: CategorizationService) {}
 

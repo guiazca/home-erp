@@ -57,11 +57,11 @@ const BATCH = {
 
 const openPage = (routes: Record<string, unknown> = {}) => {
   const calls = mockApi({
-    'GET /accounts': { body: [ACCOUNT, BRL_ACCOUNT] },
-    'GET /categories/flat': { body: [CATEGORY] },
-    'GET /imports': { body: { items: [], nextCursor: null } },
-    'GET /cards': { body: [] },
-    'POST /imports': { status: 400, body: { title: 'Recusado', status: 400 } },
+    'GET /finance/accounts': { body: [ACCOUNT, BRL_ACCOUNT] },
+    'GET /finance/categories/flat': { body: [CATEGORY] },
+    'GET /finance/imports': { body: { items: [], nextCursor: null } },
+    'GET /finance/cards': { body: [] },
+    'POST /finance/imports': { status: 400, body: { title: 'Recusado', status: 400 } },
     ...routes,
   });
   renderWithClient(<ImportPage me={ME} />);
@@ -77,7 +77,7 @@ const pickFile = (content: string, name = 'extrato.csv') =>
   fireEvent.change(screen.getByLabelText('Ficheiro CSV'), { target: { files: [new File([content], name)] } });
 
 const set = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const posts = (calls: FetchCall[]) => calls.filter((c) => c.method === 'POST' && c.path === '/imports');
+const posts = (calls: FetchCall[]) => calls.filter((c) => c.method === 'POST' && c.path === '/finance/imports');
 const analyse = () => fireEvent.submit(screen.getByRole('button', { name: 'Analisar ficheiro' }).closest('form')!);
 
 describe('import screen: upload step', () => {
@@ -101,7 +101,7 @@ describe('import screen: upload step', () => {
 
   it('offers only cash and credit card accounts as import targets, with their currency', async () => {
     openPage({
-      'GET /accounts': {
+      'GET /finance/accounts': {
         body: [
           ACCOUNT,
           { id: 'x1', name: 'Refeição', kind: 'ASSET', type: 'MEAL_BENEFIT', currency: 'EUR', status: 'ACTIVE' },
@@ -215,8 +215,8 @@ describe('import screen: generic mapping', () => {
 describe('import screen: preview step', () => {
   const openPreviewWith = async (body: Record<string, unknown>) => {
     const calls = openPage({
-      'POST /imports': { body },
-      'POST /imports/b-1/confirm': { body: { imported: 0, skipped: 0, errors: [], skippedLines: [] } },
+      'POST /finance/imports': { body },
+      'POST /finance/imports/b-1/confirm': { body: { imported: 0, skipped: 0, errors: [], skippedLines: [] } },
     });
     await pickAccount();
     pickFile(GENERIC);
@@ -275,8 +275,8 @@ describe('import screen: preview step', () => {
     expect(button.disabled).toBe(false);
     fireEvent.click(button);
 
-    await waitFor(() => expect(calls.some((c) => c.path === '/imports/b-1/confirm')).toBe(true));
-    const confirm = calls.find((c) => c.path === '/imports/b-1/confirm')!;
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/imports/b-1/confirm')).toBe(true));
+    const confirm = calls.find((c) => c.path === '/finance/imports/b-1/confirm')!;
     expect(confirm.body).toEqual({ selections: [{ recordId: 'r2', categoryId: 'c1' }] });
   });
 
@@ -296,7 +296,7 @@ describe('import screen: preview step', () => {
 
 describe('import screen: history', () => {
   it('shows the previous imports with their status and the line button, under its heading', async () => {
-    openPage({ 'GET /imports': { body: { items: [BATCH, { ...BATCH, id: 'h2', status: 'DRAFT' }], nextCursor: null } } });
+    openPage({ 'GET /finance/imports': { body: { items: [BATCH, { ...BATCH, id: 'h2', status: 'DRAFT' }], nextCursor: null } } });
     await screen.findByRole('heading', { name: 'Importações anteriores' });
 
     expect(screen.getByText('Confirmada')).toBeTruthy();
@@ -311,7 +311,7 @@ describe('import screen: history', () => {
   });
 
   it('shows the next page button only when the server gives a cursor', async () => {
-    openPage({ 'GET /imports': { body: { items: [BATCH], nextCursor: 'c-2' } } });
+    openPage({ 'GET /finance/imports': { body: { items: [BATCH], nextCursor: 'c-2' } } });
     expect(await screen.findByRole('button', { name: 'Próxima página →' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '← Primeira página' })).toBeNull();
   });

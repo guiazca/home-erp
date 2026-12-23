@@ -33,11 +33,11 @@ const line = (n: number, destination: unknown) => ({
 
 const open = (preview: { status?: number; body: unknown }) => {
   mockApi({
-    'GET /accounts': { body: [] },
-    'GET /categories/flat': { body: [] },
-    'GET /cards': { body: [] },
-    'GET /imports': { body: { items: [BATCH], nextCursor: null } },
-    'GET /imports/b-1/preview': preview,
+    'GET /finance/accounts': { body: [] },
+    'GET /finance/categories/flat': { body: [] },
+    'GET /finance/cards': { body: [] },
+    'GET /finance/imports': { body: { items: [BATCH], nextCursor: null } },
+    'GET /finance/imports/b-1/preview': preview,
   });
   renderWithClient(<ImportPage me={ME} />);
 };
@@ -102,11 +102,11 @@ describe('import history and lines pages with a cursor (DE-12)', () => {
 
   it('shows the next page of the history and goes back to the first one', async () => {
     const calls = mockApi({
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
-      'GET /cards': { body: [] },
-      'GET /imports': { body: { items: [batch(1)], nextCursor: 'b-1' } },
-      'GET /imports?cursor=b-1': { body: { items: [batch(2)], nextCursor: null } },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/cards': { body: [] },
+      'GET /finance/imports': { body: { items: [batch(1)], nextCursor: 'b-1' } },
+      'GET /finance/imports?cursor=b-1': { body: { items: [batch(2)], nextCursor: null } },
     });
     renderWithClient(<ImportPage me={ME} />);
     expect(await screen.findByText('Conta 1')).toBeTruthy();
@@ -114,7 +114,7 @@ describe('import history and lines pages with a cursor (DE-12)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
     expect(await screen.findByText('Conta 2')).toBeTruthy();
     expect(screen.queryByText('Conta 1')).toBeNull();
-    expect(calls.map((c) => c.path)).toContain('/imports?cursor=b-1');
+    expect(calls.map((c) => c.path)).toContain('/finance/imports?cursor=b-1');
 
     fireEvent.click(screen.getByRole('button', { name: '← Primeira página' }));
     expect(await screen.findByText('Conta 1')).toBeTruthy();
@@ -122,12 +122,12 @@ describe('import history and lines pages with a cursor (DE-12)', () => {
 
   it('pages the lines of a batch and keeps the first page reachable', async () => {
     const calls = mockApi({
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
-      'GET /cards': { body: [] },
-      'GET /imports': { body: { items: [BATCH], nextCursor: null } },
-      'GET /imports/b-1/preview': { body: { account: { currency: 'EUR' }, records: [line2(2)], nextCursor: 'r2' } },
-      'GET /imports/b-1/preview?cursor=r2': { body: { account: { currency: 'EUR' }, records: [line2(3)], nextCursor: null } },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/cards': { body: [] },
+      'GET /finance/imports': { body: { items: [BATCH], nextCursor: null } },
+      'GET /finance/imports/b-1/preview': { body: { account: { currency: 'EUR' }, records: [line2(2)], nextCursor: 'r2' } },
+      'GET /finance/imports/b-1/preview?cursor=r2': { body: { account: { currency: 'EUR' }, records: [line2(3)], nextCursor: null } },
     });
     renderWithClient(<ImportPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: /Ver linhas/ }));
@@ -136,7 +136,7 @@ describe('import history and lines pages with a cursor (DE-12)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
     await waitFor(() => expect(screen.getByRole('list', { name: 'Linhas da importação' }).textContent).toContain('Linha 3'));
-    expect(calls.map((c) => c.path)).toContain('/imports/b-1/preview?cursor=r2');
+    expect(calls.map((c) => c.path)).toContain('/finance/imports/b-1/preview?cursor=r2');
     expect(screen.queryByText(/Linha 2 ·/)).toBeNull();
   });
 });
@@ -159,16 +159,16 @@ describe('import history paging: controls survive a failed or slow next page (DE
     createdAt: `2026-11-${String(n).padStart(2, '0')}T10:00:00.000Z`,
   });
   const base = {
-    'GET /accounts': { body: [] },
-    'GET /categories/flat': { body: [] },
-    'GET /cards': { body: [] },
+    'GET /finance/accounts': { body: [] },
+    'GET /finance/categories/flat': { body: [] },
+    'GET /finance/cards': { body: [] },
   };
 
   it('keeps the first-page control when the next page fails, and it works', async () => {
     mockApi({
       ...base,
-      'GET /imports': { body: { items: [batch(1)], nextCursor: 'b-1' } },
-      'GET /imports?cursor=b-1': { status: 500, body: { title: 'Erro' } },
+      'GET /finance/imports': { body: { items: [batch(1)], nextCursor: 'b-1' } },
+      'GET /finance/imports?cursor=b-1': { status: 500, body: { title: 'Erro' } },
     });
     renderWithClient(<ImportPage me={ME} />);
     expect(await screen.findByText('Conta 1')).toBeTruthy();
@@ -186,13 +186,13 @@ describe('import history paging: controls survive a failed or slow next page (DE
     });
     mockApi({
       ...base,
-      'GET /imports': { body: { items: [batch(1)], nextCursor: 'b-1' } },
+      'GET /finance/imports': { body: { items: [batch(1)], nextCursor: 'b-1' } },
     });
     const previous = globalThis.fetch as unknown as (url: string, init?: unknown) => Promise<Response>;
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string, init?: unknown) => {
-        if (url.endsWith('/imports?cursor=b-1')) {
+        if (url.endsWith('/finance/imports?cursor=b-1')) {
           return held.then(() => new Response(JSON.stringify({ items: [batch(2)], nextCursor: null }), { status: 200 }));
         }
         return previous(url, init);
@@ -213,8 +213,8 @@ describe('import history paging: controls survive a failed or slow next page (DE
   it('a cursor that no longer exists goes back to the first page with a notice, not to an empty history', async () => {
     const calls = mockApi({
       ...base,
-      'GET /imports': { body: { items: [batch(1)], nextCursor: 'b-gone' } },
-      'GET /imports?cursor=b-gone': { body: { items: [], nextCursor: null } },
+      'GET /finance/imports': { body: { items: [batch(1)], nextCursor: 'b-gone' } },
+      'GET /finance/imports?cursor=b-gone': { body: { items: [], nextCursor: null } },
     });
     renderWithClient(<ImportPage me={ME} />);
     expect(await screen.findByText('Conta 1')).toBeTruthy();
@@ -222,15 +222,15 @@ describe('import history paging: controls survive a failed or slow next page (DE
     fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
     expect(await screen.findByText(/já não existe; a mostrar a primeira página/)).toBeTruthy();
     expect(await screen.findByText('Conta 1')).toBeTruthy();
-    expect(calls.filter((c) => c.path === '/imports').length).toBeGreaterThanOrEqual(2);
+    expect(calls.filter((c) => c.path === '/finance/imports').length).toBeGreaterThanOrEqual(2);
   });
 
   it('a line cursor that no longer exists restarts the lines of the batch with a notice', async () => {
     mockApi({
       ...base,
-      'GET /imports': { body: { items: [BATCH], nextCursor: null } },
-      'GET /imports/b-1/preview': { body: { account: { currency: 'EUR' }, records: [line2(2)], nextCursor: 'r-gone' } },
-      'GET /imports/b-1/preview?cursor=r-gone': { body: { account: { currency: 'EUR' }, records: [], nextCursor: null } },
+      'GET /finance/imports': { body: { items: [BATCH], nextCursor: null } },
+      'GET /finance/imports/b-1/preview': { body: { account: { currency: 'EUR' }, records: [line2(2)], nextCursor: 'r-gone' } },
+      'GET /finance/imports/b-1/preview?cursor=r-gone': { body: { account: { currency: 'EUR' }, records: [], nextCursor: null } },
     });
     renderWithClient(<ImportPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: /Ver linhas/ }));

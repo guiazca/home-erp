@@ -8,7 +8,7 @@ import { textOrCode } from '../../shared/error-catalog';
  * Imports are left as they were: their file contents belong to the import
  * pipeline, which is changed separately.
  */
-const EXEMPT = /^\/api\/v1\/imports(\/|$)/i;
+const EXEMPT = /^\/api\/v1\/finance\/imports(\/|$)/i;
 
 /** A NUL byte, or half of a UTF-16 surrogate pair: neither can be stored as text. */
 // eslint-disable-next-line no-control-regex

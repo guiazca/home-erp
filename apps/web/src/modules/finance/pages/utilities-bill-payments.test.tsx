@@ -26,7 +26,7 @@ describe('service bill without a contract (FIN-018)', () => {
       hasSettlement: false,
     };
     const calls = mockApi({
-      'GET /providers': {
+      'GET /finance/providers': {
         body: [
           {
             id: 'p1',
@@ -40,10 +40,10 @@ describe('service bill without a contract (FIN-018)', () => {
           },
         ],
       },
-      'GET /bills/history/p1': { body: [bill] },
-      'GET /bills/list/p1?limit=20': { body: { items: [bill], nextCursor: null } },
-      'GET /transactions?kind=EXPENSE&limit=200': { body: { items: [], nextCursor: null } },
-      'GET /bills/b1/audit': {
+      'GET /finance/bills/history/p1': { body: [bill] },
+      'GET /finance/bills/list/p1?limit=20': { body: { items: [bill], nextCursor: null } },
+      'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: [], nextCursor: null } },
+      'GET /finance/bills/b1/audit': {
         body: {
           currency: 'EUR',
           contracted: null,
@@ -56,11 +56,11 @@ describe('service bill without a contract (FIN-018)', () => {
           alerts: null,
         },
       },
-      'GET /bills/b1/settlement': { body: { currency: 'EUR', pending: '0.000000', adjustments: [] } },
+      'GET /finance/bills/b1/settlement': { body: { currency: 'EUR', pending: '0.000000', adjustments: [] } },
     });
     renderWithClient(<UtilitiesPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Pagamentos da fatura de 15/10/2026' }));
     expect(await screen.findByLabelText('Ligar um débito a esta fatura')).toBeTruthy();
-    expect(calls.some((c) => c.path.startsWith('/contracts/'))).toBe(false);
+    expect(calls.some((c) => c.path.startsWith('/finance/contracts/'))).toBe(false);
   });
 });

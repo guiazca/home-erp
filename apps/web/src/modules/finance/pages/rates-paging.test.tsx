@@ -27,8 +27,8 @@ const rate = (n: number) => ({
 describe('RatesPage — paginação', () => {
   it('mostra a primeira página e pede a seguinte com "Carregar mais"', async () => {
     const calls = mockApi({
-      'GET /exchange-rates': { body: { items: [rate(1), rate(2)], nextCursor: 'rate-2' } },
-      'GET /exchange-rates?cursor=rate-2': { body: { items: [rate(3)], nextCursor: null } },
+      'GET /finance/exchange-rates': { body: { items: [rate(1), rate(2)], nextCursor: 'rate-2' } },
+      'GET /finance/exchange-rates?cursor=rate-2': { body: { items: [rate(3)], nextCursor: null } },
     });
 
     renderWithClient(<RatesPage me={ME} />);
@@ -41,6 +41,9 @@ describe('RatesPage — paginação', () => {
 
     expect(await screen.findByText('Fonte ficticia 3')).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull());
-    expect(calls.filter((c) => c.method === 'GET').map((c) => c.path)).toEqual(['/exchange-rates', '/exchange-rates?cursor=rate-2']);
+    expect(calls.filter((c) => c.method === 'GET').map((c) => c.path)).toEqual([
+      '/finance/exchange-rates',
+      '/finance/exchange-rates?cursor=rate-2',
+    ]);
   });
 });

@@ -2,8 +2,8 @@
 
 **Estado:** estrutura criada a 23/12/2026 e código existente movido para as pastas da
 estrutura definitiva. Cada aplicação nova tem a sua pasta e um `README.md`. **Não há código de
-funcionalidade, rotas, tabelas, textos nem testes novos.** Os caminhos de API (`/api/v1/…`) e as
-tabelas PostgreSQL não mudaram nesta fase.
+funcionalidade, rotas, tabelas, textos nem testes novos.** As rotas financeiras passam a
+`/api/v1/finance/…`; as da plataforma mantêm-se em `/api/v1/…`.
 
 A estrutura segue o [ADR-0052](../decisions/ADR-0052-estrutura-multi-aplicacoes.md) (proposto):
 organização definitiva, com uma chave por aplicação. Lê-o antes de escrever código.

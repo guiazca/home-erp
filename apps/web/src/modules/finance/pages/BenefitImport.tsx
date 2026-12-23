@@ -50,7 +50,7 @@ export function BenefitImport({
   const [refusals, setRefusals] = useState<Record<string, LineRefusals>>({});
   const refusalOf = (r: PreviewRecord): LineRefusals | undefined => refusals[sameLineKey(card.id, r)];
   const [readError, setReadError] = useState<string | null>(null);
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
+  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
   const expenseCategories = (categories.data ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);
   const reversible = movements.filter((m) => m.status !== 'CANCELLED' && m.reversibleAmount !== '0.000000');
 
@@ -91,7 +91,7 @@ export function BenefitImport({
 
   const analyse = useMutation({
     mutationFn: (_startedIn: number) =>
-      api.post<Preview>('/imports', {
+      api.post<Preview>('/finance/imports', {
         accountId: card.id,
         filename: file!.name,
         content: file!.content,
@@ -138,7 +138,7 @@ export function BenefitImport({
       });
 
   const confirm = useMutation({
-    mutationFn: (sent: Selection[]) => api.post<ConfirmResponse>(`/imports/${preview!.batchId}/confirm`, { selections: sent }),
+    mutationFn: (sent: Selection[]) => api.post<ConfirmResponse>(`/finance/imports/${preview!.batchId}/confirm`, { selections: sent }),
     onSuccess: (result) => {
       // Added to what the line already received: answering one refusal may reveal the other.
       setRefusals((current) => {

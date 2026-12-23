@@ -20,8 +20,8 @@ const MOVEMENTS = [
 describe('benefit import steps move the focus (UI-013)', () => {
   it('moves the focus to the confirmation heading after the file is previewed', async () => {
     mockApi({
-      'GET /categories/flat': { body: [] },
-      'POST /imports': {
+      'GET /finance/categories/flat': { body: [] },
+      'POST /finance/imports': {
         body: {
           batchId: 'b-1',
           warnings: [],

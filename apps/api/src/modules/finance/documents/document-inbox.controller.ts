@@ -18,7 +18,7 @@ export class SubmitQrDto {
   @IsString() @Length(1, 2000) raw!: string;
 }
 
-@Controller('documents/inbox')
+@Controller('finance/documents/inbox')
 export class DocumentInboxController {
   constructor(private readonly inbox: DocumentInboxService) {}
 

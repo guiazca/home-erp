@@ -70,9 +70,9 @@ await api(
   `await req('POST', '/auth/register', { email: 'e2e-${Date.now()}@exemplo.local', password: '${PASSWORD}', displayName: 'Pessoa Ficticia' });`,
 );
 await api(`
-  const account = await req('POST', '/accounts', { name: 'Banco Ficticio', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000.00' });
-  const category = (await req('GET', '/categories/flat')).find((c) => c.type === 'EXPENSE' && c.parentId).id;
-  await req('POST', '/transactions/expense', { accountId: account.id, categoryId: category, amount: '49.90', currency: 'EUR', date: '${today}', description: 'Debito Telecom Ficticia' });
+  const account = await req('POST', '/finance/accounts', { name: 'Banco Ficticio', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000.00' });
+  const category = (await req('GET', '/finance/categories/flat')).find((c) => c.type === 'EXPENSE' && c.parentId).id;
+  await req('POST', '/finance/transactions/expense', { accountId: account.id, categoryId: category, amount: '49.90', currency: 'EUR', date: '${today}', description: 'Debito Telecom Ficticia' });
 `);
 const isAdmin = (await api(`return await req('GET', '/instance');`)).isInstanceAdmin;
 
@@ -155,21 +155,21 @@ await flow('Calendário: evento manual', async () => {
   );
   ok(
     'concluir não cria despesa',
-    (await api(`return (await req('GET', '/transactions')).items.filter((t) => t.description.includes('IRS')).length;`)) === 0,
+    (await api(`return (await req('GET', '/finance/transactions')).items.filter((t) => t.description.includes('IRS')).length;`)) === 0,
   );
   await b.shot('calendario.png');
 });
 
 await flow('Reembolsos: identificar, repartir e desfazer', async () => {
   await api(`
-    const account = (await req('GET', '/accounts')).find((a) => a.name === 'Banco Ficticio').id;
-    const flat = await req('GET', '/categories/flat');
+    const account = (await req('GET', '/finance/accounts')).find((a) => a.name === 'Banco Ficticio').id;
+    const flat = await req('GET', '/finance/categories/flat');
     const expense = flat.find((c) => c.type === 'EXPENSE' && c.parentId).id;
     const income = flat.find((c) => c.type === 'INCOME' && c.parentId).id;
     for (const [description, amount] of [['Casaco Ficticio', '80.00'], ['Botas Ficticias', '60.00']]) {
-      await req('POST', '/transactions/expense', { accountId: account, categoryId: expense, amount, currency: 'EUR', date: '${today}', description });
+      await req('POST', '/finance/transactions/expense', { accountId: account, categoryId: expense, amount, currency: 'EUR', date: '${today}', description });
     }
-    await req('POST', '/transactions/income', { accountId: account, categoryId: income, amount: '100.00', currency: 'EUR', date: '${today}', description: 'Devolucao Ficticia' });
+    await req('POST', '/finance/transactions/income', { accountId: account, categoryId: income, amount: '100.00', currency: 'EUR', date: '${today}', description: 'Devolucao Ficticia' });
   `);
   await b.goto(`${BASE}/transacoes`);
   await b.click('Reembolso de Devolucao Ficticia');
@@ -186,7 +186,7 @@ await flow('Reembolsos: identificar, repartir e desfazer', async () => {
   );
   const links = () =>
     api(
-      `const t = (await req('GET', '/transactions?search=Devolucao')).items[0]; return (await req('GET', '/transactions/' + t.id + '/refunds'));`,
+      `const t = (await req('GET', '/finance/transactions?search=Devolucao')).items[0]; return (await req('GET', '/finance/transactions/' + t.id + '/finance/refunds'));`,
     );
   ok('pedir sugestões não liga nada', (await links()).links.length === 0);
   await b.fill('Valor a associar a Casaco Ficticio', '80,00');
@@ -219,7 +219,7 @@ await flow('Reembolsos: identificar, repartir e desfazer', async () => {
   await b.click('Ver reembolsos de Casaco Ficticio');
   await b.has('compra errada');
   ok('o histórico continua acessível na despesa sem ligações ativas', true);
-  const report = await api(`return await req('GET', '/reports/monthly?month=${today}');`);
+  const report = await api(`return await req('GET', '/finance/reports/monthly?month=${today}');`);
   ok('o relatório separa bruto, reembolsos e líquido', report.refunds !== undefined && report.grossExpenses !== undefined);
 });
 
@@ -318,17 +318,17 @@ await flow('Família, perfil e convite', async () => {
 
 await flow('Cartões de crédito: saldo a favor, importação e conciliação', async () => {
   await api(`
-    const flat = await req('GET', '/categories/flat');
+    const flat = await req('GET', '/finance/categories/flat');
     const expense = flat.find((c) => c.type === 'EXPENSE' && c.parentId).id;
-    const card = (await req('POST', '/cards', { name: 'Visa Ficticia', currency: 'EUR', closingDay: 28, dueDay: 8 })).id;
-    await req('POST', '/transactions/expense', { cardId: card, categoryId: expense, amount: '100.00', currency: 'EUR', date: '${today}', description: 'Portatil Ficticio' });
+    const card = (await req('POST', '/finance/cards', { name: 'Visa Ficticia', currency: 'EUR', closingDay: 28, dueDay: 8 })).id;
+    await req('POST', '/finance/transactions/expense', { cardId: card, categoryId: expense, amount: '100.00', currency: 'EUR', date: '${today}', description: 'Portatil Ficticio' });
   `);
   const cardData = () =>
     api(`
-    const card = (await req('GET', '/cards')).find((c) => c.name === 'Visa Ficticia');
-    return { card, statements: await req('GET', '/cards/' + card.id + '/statements') };
+    const card = (await req('GET', '/finance/cards')).find((c) => c.name === 'Visa Ficticia');
+    return { card, statements: await req('GET', '/finance/cards/' + card.id + '/statements') };
   `);
-  const incomeCategory = await api(`return (await req('GET', '/categories/flat')).find((c) => c.type === 'INCOME' && c.parentId).path;`);
+  const incomeCategory = await api(`return (await req('GET', '/finance/categories/flat')).find((c) => c.type === 'INCOME' && c.parentId).path;`);
   await b.goto(`${BASE}/cartoes`);
   await b.click('Registar devolução');
   await b.fill('Valor devolvido (EUR)', '130,00');
@@ -346,9 +346,9 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
       data.statements[0].outstanding === '0.000000',
   );
   await api(`
-    const card = (await req('GET', '/cards')).find((c) => c.name === 'Visa Ficticia').id;
-    const expense = (await req('GET', '/categories/flat')).find((c) => c.type === 'EXPENSE' && c.parentId).id;
-    await req('POST', '/transactions/expense', { cardId: card, categoryId: expense, amount: '80.00', currency: 'EUR', date: '${today}', description: 'Monitor Ficticio' });
+    const card = (await req('GET', '/finance/cards')).find((c) => c.name === 'Visa Ficticia').id;
+    const expense = (await req('GET', '/finance/categories/flat')).find((c) => c.type === 'EXPENSE' && c.parentId).id;
+    await req('POST', '/finance/transactions/expense', { cardId: card, categoryId: expense, amount: '80.00', currency: 'EUR', date: '${today}', description: 'Monitor Ficticio' });
   `);
 
   const [year, month, day] = today.split('-');
@@ -390,13 +390,13 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
   );
 
   await api(`
-    const bank = (await req('GET', '/accounts')).find((a) => a.name === 'Banco Ficticio').id;
-    const card = (await req('GET', '/cards')).find((c) => c.name === 'Visa Ficticia').accountId;
-    const flat = await req('GET', '/categories/flat');
+    const bank = (await req('GET', '/finance/accounts')).find((a) => a.name === 'Banco Ficticio').id;
+    const card = (await req('GET', '/finance/cards')).find((c) => c.name === 'Visa Ficticia').accountId;
+    const flat = await req('GET', '/finance/categories/flat');
     const expense = flat.find((c) => c.type === 'EXPENSE' && c.parentId).id;
     const income = flat.find((c) => c.type === 'INCOME' && c.parentId).id;
-    await req('POST', '/transactions/expense', { accountId: bank, categoryId: expense, amount: '17.00', currency: 'EUR', date: '${today}', description: 'Debito direto ficticio' });
-    await req('POST', '/transactions/income', { accountId: card, categoryId: income, amount: '17.00', currency: 'EUR', date: '${today}', description: 'Pagamento recebido ficticio' });
+    await req('POST', '/finance/transactions/expense', { accountId: bank, categoryId: expense, amount: '17.00', currency: 'EUR', date: '${today}', description: 'Debito direto ficticio' });
+    await req('POST', '/finance/transactions/income', { accountId: card, categoryId: income, amount: '17.00', currency: 'EUR', date: '${today}', description: 'Pagamento recebido ficticio' });
   `);
   await b.goto(`${BASE}/conciliacao`);
   await b.click('Confirmar: é o pagamento da fatura');
@@ -406,9 +406,9 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
   ok('a conciliação liquida a fatura', data.statements[0].paidAmount === '37.000000' && data.statements[0].outstanding === '13.000000');
   // A transfer to the card is a payment (C9): the form turns into one.
   const refusedTransfer = await b.evaluate(`(async () => {
-    const accounts = await (await fetch('/api/v1/accounts')).json();
-    const card = (await (await fetch('/api/v1/cards')).json()).find((c) => c.name === 'Visa Ficticia');
-    const r = await fetch('/api/v1/transactions/transfer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fromAccountId: accounts.find((a) => a.name === 'Banco Ficticio').id, toAccountId: card.accountId, amount: '1.00', currency: 'EUR', date: '${today}', description: 'x' }) });
+    const accounts = await (await fetch('/api/v1/finance/accounts')).json();
+    const card = (await (await fetch('/api/v1/finance/cards')).json()).find((c) => c.name === 'Visa Ficticia');
+    const r = await fetch('/api/v1/finance/transactions/transfer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fromAccountId: accounts.find((a) => a.name === 'Banco Ficticio').id, toAccountId: card.accountId, amount: '1.00', currency: 'EUR', date: '${today}', description: 'x' }) });
     return [r.status, (await r.json()).detail];
   })()`);
   ok('a API recusa uma transferência para o cartão', refusedTransfer[0] === 400 && refusedTransfer[1].includes('pagamento do cartão'));
@@ -449,19 +449,19 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
 
 await flow('Contas de serviços: regularização pendente', async () => {
   const bill = await api(`
-    const account = (await req('GET', '/accounts')).find((a) => a.name === 'Banco Ficticio').id;
-    const flat = await req('GET', '/categories/flat');
+    const account = (await req('GET', '/finance/accounts')).find((a) => a.name === 'Banco Ficticio').id;
+    const flat = await req('GET', '/finance/categories/flat');
     const expense = flat.find((c) => c.type === 'EXPENSE' && c.parentId).id;
     const income = flat.find((c) => c.type === 'INCOME' && c.parentId).id;
-    const provider = (await req('POST', '/providers', { name: 'Agua Ficticia' })).id;
-    const bill = (await req('POST', '/bills', { providerId: provider, periodStart: '2026-10-01', periodEnd: '2026-10-31', issueDate: '2026-11-01', dueDate: '2026-11-10', totalAmount: '50.00', currency: 'EUR' })).id;
-    const debit = (await req('POST', '/transactions/expense', { accountId: account, categoryId: expense, amount: '50.00', currency: 'EUR', date: '${today}', description: 'Agua Ficticia debito' })).id;
-    await req('POST', '/bills/' + bill + '/payments', { transactionId: debit });
-    const credit = (await req('POST', '/transactions/income', { accountId: account, categoryId: income, amount: '20.00', currency: 'EUR', date: '${today}', description: 'Agua Ficticia devolucao' })).id;
-    await req('POST', '/refunds/links', { creditTransactionId: credit, allocations: [{ expenseTransactionId: debit, amount: '20.00' }] });
+    const provider = (await req('POST', '/finance/providers', { name: 'Agua Ficticia' })).id;
+    const bill = (await req('POST', '/finance/bills', { providerId: provider, periodStart: '2026-10-01', periodEnd: '2026-10-31', issueDate: '2026-11-01', dueDate: '2026-11-10', totalAmount: '50.00', currency: 'EUR' })).id;
+    const debit = (await req('POST', '/finance/transactions/expense', { accountId: account, categoryId: expense, amount: '50.00', currency: 'EUR', date: '${today}', description: 'Agua Ficticia debito' })).id;
+    await req('POST', '/finance/bills/' + bill + '/payments', { transactionId: debit });
+    const credit = (await req('POST', '/finance/transactions/income', { accountId: account, categoryId: income, amount: '20.00', currency: 'EUR', date: '${today}', description: 'Agua Ficticia devolucao' })).id;
+    await req('POST', '/finance/refunds/links', { creditTransactionId: credit, allocations: [{ expenseTransactionId: debit, amount: '20.00' }] });
     return bill;
   `);
-  const standing = () => api(`return await req('GET', '/bills/${bill}/settlement');`);
+  const standing = () => api(`return await req('GET', '/finance/bills/${bill}/settlement');`);
   await b.goto(`${BASE}/servicos`);
   await b.select('Fornecedor', 'Agua Ficticia');
   await b.click('Regularização pendente na fatura');

@@ -47,7 +47,7 @@ function toUpload(body: unknown, contentType: string | undefined, encodedName: s
 export class AttachmentsController {
   constructor(private readonly attachments: AttachmentsService) {}
 
-  @Post('contracts/:id/attachments')
+  @Post('finance/contracts/:id/attachments')
   uploadToContract(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
@@ -60,7 +60,7 @@ export class AttachmentsController {
     return this.attachments.attach(householdId, { contractId: id }, toUpload(body, contentType, fileName, label), auth.userId);
   }
 
-  @Post('bills/:id/attachments')
+  @Post('finance/bills/:id/attachments')
   uploadToBill(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,

@@ -39,12 +39,12 @@ const body = (candidates: unknown[], extra: Record<string, unknown> = {}) => ({
 
 type Route = { status?: number; body: unknown };
 const open = (candidates: unknown[], extra: Record<string, unknown> = {}, routes: Record<string, Route> = {}) => {
-  const calls = mockApi({ 'GET /transfers/candidates': { body: body(candidates, extra) }, ...routes });
+  const calls = mockApi({ 'GET /finance/transfers/candidates': { body: body(candidates, extra) }, ...routes });
   renderWithClient(<TransferPairingPage me={ME} />);
   return calls;
 };
 
-const posts = (calls: FetchCall[]) => calls.filter((c) => c.method === 'POST' && c.path === '/transfers/pair');
+const posts = (calls: FetchCall[]) => calls.filter((c) => c.method === 'POST' && c.path === '/finance/transfers/pair');
 
 describe('TransferPairingPage: what a candidate says about itself', () => {
   it('shows the implied rate of a cross-currency pair without trailing zeros', async () => {
@@ -73,7 +73,7 @@ describe('TransferPairingPage: a refused pairing', () => {
       [pair()],
       {},
       {
-        'POST /transfers/pair': { status: 409, body: { title: 'Conflito', status: 409, detail: 'Já emparelhado fictício.' } },
+        'POST /finance/transfers/pair': { status: 409, body: { title: 'Conflito', status: 409, detail: 'Já emparelhado fictício.' } },
       },
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmar: é uma transferência' }));
@@ -88,7 +88,7 @@ describe('TransferPairingPage: a refused pairing', () => {
       [pair()],
       {},
       {
-        'POST /transfers/pair': { status: 422, body: { title: 'Par inválido fictício', status: 422 } },
+        'POST /finance/transfers/pair': { status: 422, body: { title: 'Par inválido fictício', status: 422 } },
       },
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmar: é uma transferência' }));
@@ -126,7 +126,7 @@ describe('TransferPairingPage: money arriving on a card pays a statement', () =>
   });
 
   it('pre-selects the suggested statement and sends the one the person picks', async () => {
-    const calls = open([cardPair], {}, { 'POST /transfers/pair': { body: {} } });
+    const calls = open([cardPair], {}, { 'POST /finance/transfers/pair': { body: {} } });
 
     const select = await screen.findByLabelText<HTMLSelectElement>('Fatura paga (Cartão Ficticio)');
     expect(select.value).toBe('s2');
@@ -139,7 +139,7 @@ describe('TransferPairingPage: money arriving on a card pays a statement', () =>
   });
 
   it('asks before paying, and does not pay until the person confirms', async () => {
-    const calls = open([cardPair], {}, { 'POST /transfers/pair': { body: {} } });
+    const calls = open([cardPair], {}, { 'POST /finance/transfers/pair': { body: {} } });
     await screen.findByLabelText('Fatura paga (Cartão Ficticio)');
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar: é o pagamento da fatura' }));
@@ -156,7 +156,7 @@ describe('TransferPairingPage: money arriving on a card pays a statement', () =>
         }),
       ],
       {},
-      { 'POST /transfers/pair': { body: {} } },
+      { 'POST /finance/transfers/pair': { body: {} } },
     );
 
     expect(

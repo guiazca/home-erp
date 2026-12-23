@@ -52,9 +52,9 @@ describe('confirmations', () => {
   };
   const open = () => {
     const calls = mockApi({
-      'GET /categorization/rules': { body: [rule] },
-      'GET /categories/flat': { body: [] },
-      'DELETE /categorization/rules/r1': { body: {} },
+      'GET /finance/categorization/rules': { body: [rule] },
+      'GET /finance/categories/flat': { body: [] },
+      'DELETE /finance/categorization/rules/r1': { body: {} },
     });
     renderWithClient(<RulesPage me={ME} />);
     return calls;

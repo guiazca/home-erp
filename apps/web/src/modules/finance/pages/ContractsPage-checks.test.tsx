@@ -45,22 +45,22 @@ const contract = {
 };
 
 const routes = (over: Record<string, unknown> = {}) => ({
-  'GET /contracts': { body: [contract] },
-  'GET /providers': { body: [provider] },
-  'GET /categories/flat': { body: [] },
+  'GET /finance/contracts': { body: [contract] },
+  'GET /finance/providers': { body: [provider] },
+  'GET /finance/categories/flat': { body: [] },
   'GET /people': { body: [] },
-  'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
-  'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
-  'GET /transactions?kind=EXPENSE&limit=200': { body: { items: [], nextCursor: null } },
+  'GET /finance/contracts/c1/history': { body: { items: [], nextCursor: null } },
+  'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
+  'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: [], nextCursor: null } },
   ...over,
 });
 
 const patchBody = (calls: { method: string; path: string; body: unknown }[]) =>
-  calls.find((c) => c.method === 'PATCH' && c.path === '/contracts/c1')!.body as Record<string, unknown>;
+  calls.find((c) => c.method === 'PATCH' && c.path === '/finance/contracts/c1')!.body as Record<string, unknown>;
 
 describe('ContractsPage: a past price change needs the user to confirm it', () => {
   it('does not send the past confirmation unless the box is ticked', async () => {
-    const calls = mockApi({ ...routes(), 'PATCH /contracts/c1': { status: 204 } });
+    const calls = mockApi({ ...routes(), 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
@@ -71,13 +71,13 @@ describe('ContractsPage: a past price change needs the user to confirm it', () =
     expect(box.checked).toBe(false);
     fireEvent.submit(screen.getByLabelText('Nome do contrato').closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/contracts/c1')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/finance/contracts/c1')).toBe(true));
     expect(patchBody(calls)).toMatchObject({ priceEffectiveFrom: '2026-01-01' });
     expect(patchBody(calls).confirmPastPrice).toBeUndefined();
   });
 
   it('sends the past confirmation once the user ticks the box', async () => {
-    const calls = mockApi({ ...routes(), 'PATCH /contracts/c1': { status: 204 } });
+    const calls = mockApi({ ...routes(), 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
@@ -86,20 +86,20 @@ describe('ContractsPage: a past price change needs the user to confirm it', () =
     fireEvent.click(screen.getByRole('checkbox', { name: /Confirmo que este preço/ }));
     fireEvent.submit(screen.getByLabelText('Nome do contrato').closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/contracts/c1')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/finance/contracts/c1')).toBe(true));
     expect(patchBody(calls)).toMatchObject({ confirmPastPrice: true });
   });
 });
 
 describe('ContractsPage: an empty promotion end is cleared, not sent as an empty string', () => {
   it('sends promoEndsOn as null when the field is left empty on edit', async () => {
-    const calls = mockApi({ ...routes(), 'PATCH /contracts/c1': { status: 204 } });
+    const calls = mockApi({ ...routes(), 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     fireEvent.submit(screen.getByLabelText('Nome do contrato').closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/contracts/c1')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/finance/contracts/c1')).toBe(true));
     expect(patchBody(calls).promoEndsOn).toBeNull();
   });
 });
@@ -108,7 +108,7 @@ describe('ContractsPage: the debit picker pages through the list', () => {
   it('offers the next page, and no first-page button, on the first page of several', async () => {
     mockApi({
       ...routes(),
-      'GET /transactions?kind=EXPENSE&limit=200': {
+      'GET /finance/transactions?kind=EXPENSE&limit=200': {
         body: {
           items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '49.900000', currency: 'EUR' }],
           nextCursor: 'n2',
@@ -154,13 +154,13 @@ describe('ContractsPage: a bill audit leaves the settlement question to the sett
   const openBill = async () => {
     mockApi({
       ...routes(),
-      'GET /contracts/c1/bills': {
+      'GET /finance/contracts/c1/bills': {
         body: {
           items: [{ id: 'b1', periodEnd: '2026-10-31', totalAmount: '49.900000', currency: 'EUR', periodStart: '2026-10-01' }],
           nextCursor: null,
         },
       },
-      'GET /bills/b1/audit': { body: billAudit },
+      'GET /finance/bills/b1/audit': { body: billAudit },
     });
     renderWithClient(<ContractsPage me={ME} />);
 

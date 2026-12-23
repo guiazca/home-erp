@@ -35,11 +35,11 @@ const PREVIEW = {
 
 const open = async () => {
   mockApi({
-    'GET /accounts': { body: [ACCOUNT] },
-    'GET /categories/flat': { body: [] },
-    'GET /imports': { body: { items: [], nextCursor: null } },
-    'GET /cards': { body: [] },
-    'POST /imports': { body: PREVIEW },
+    'GET /finance/accounts': { body: [ACCOUNT] },
+    'GET /finance/categories/flat': { body: [] },
+    'GET /finance/imports': { body: { items: [], nextCursor: null } },
+    'GET /finance/cards': { body: [] },
+    'POST /finance/imports': { body: PREVIEW },
   });
   renderWithClient(<ImportPage me={ME} />);
   await screen.findByRole('option', { name: 'Conta Teste (EUR)' });

@@ -20,9 +20,9 @@ afterEach(() => {
 const paths = (calls: FetchCall[]) => calls.filter((c) => c.method === 'GET').map((c) => c.path);
 
 const baseRecurring = {
-  'GET /accounts': { body: [] },
-  'GET /categories/flat': { body: [] },
-  'GET /contracts': { body: [] },
+  'GET /finance/accounts': { body: [] },
+  'GET /finance/categories/flat': { body: [] },
+  'GET /finance/contracts': { body: [] },
   'GET /people': { body: [] },
 };
 
@@ -56,9 +56,9 @@ describe('DE-12: cobranças descartadas além da primeira página', () => {
   it('abre a regra e percorre as descartadas com "Carregar mais"', async () => {
     const calls = mockApi({
       ...baseRecurring,
-      'GET /recurring': { body: [rule({ dismissedCount: 120 })] },
-      'GET /recurring/r1/dismissed-charges?limit=50': { body: { items: discarded(0, 50), nextCursor: 'd49' } },
-      'GET /recurring/r1/dismissed-charges?limit=50&cursor=d49': { body: { items: discarded(50, 100), nextCursor: 'd99' } },
+      'GET /finance/recurring': { body: [rule({ dismissedCount: 120 })] },
+      'GET /finance/recurring/r1/dismissed-charges?limit=50': { body: { items: discarded(0, 50), nextCursor: 'd49' } },
+      'GET /finance/recurring/r1/dismissed-charges?limit=50&cursor=d49': { body: { items: discarded(50, 100), nextCursor: 'd99' } },
     });
     renderWithClient(<RecurringPage me={ME} />);
 
@@ -71,13 +71,13 @@ describe('DE-12: cobranças descartadas além da primeira página', () => {
     expect(screen.queryByText(/motivo 60$/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Carregar mais' }));
     expect(await screen.findByText(/motivo 60$/)).toBeTruthy();
-    expect(paths(calls)).toContain('/recurring/r1/dismissed-charges?limit=50&cursor=d49');
+    expect(paths(calls)).toContain('/finance/recurring/r1/dismissed-charges?limit=50&cursor=d49');
   });
 
   it('não pede as descartadas enquanto a secção está fechada', async () => {
     const calls = mockApi({
       ...baseRecurring,
-      'GET /recurring': { body: [rule({ dismissedCount: 3 })] },
+      'GET /finance/recurring': { body: [rule({ dismissedCount: 3 })] },
     });
     renderWithClient(<RecurringPage me={ME} />);
     await screen.findByText('Cobranças descartadas (3)');
@@ -94,7 +94,7 @@ describe('DE-12: cobranças descartadas além da primeira página', () => {
     const rules = Array.from({ length: 4 }, (_, r) =>
       rule({ id: `r${r}`, name: `Recorrência ${r}`, nextCharges: [charge(r * 3), charge(r * 3 + 1), charge(r * 3 + 2)] }),
     );
-    mockApi({ ...baseRecurring, 'GET /recurring': { body: rules } });
+    mockApi({ ...baseRecurring, 'GET /finance/recurring': { body: rules } });
     renderWithClient(<RecurringPage me={ME} />);
 
     expect(await screen.findByText('Mostram-se só os 10 vencimentos mais próximos.')).toBeTruthy();
@@ -119,8 +119,8 @@ describe('DE-12: fila de pendências além da primeira página', () => {
 
   it('mostra a página seguinte da fila e não a trunca em silêncio', async () => {
     const calls = mockApi({
-      'GET /inbox': { body: { items: [pendencia('i1', 'Pendência primeira')], nextCursor: 'i1' } },
-      'GET /inbox?cursor=i1': { body: { items: [pendencia('i2', 'Pendência segunda')], nextCursor: null } },
+      'GET /finance/inbox': { body: { items: [pendencia('i1', 'Pendência primeira')], nextCursor: 'i1' } },
+      'GET /finance/inbox?cursor=i1': { body: { items: [pendencia('i2', 'Pendência segunda')], nextCursor: null } },
     });
     renderWithClient(<InboxPage me={ME} />);
 
@@ -130,7 +130,7 @@ describe('DE-12: fila de pendências além da primeira página', () => {
 
     expect(await screen.findByText('Pendência segunda')).toBeTruthy();
     expect(screen.getByText('Pendência primeira')).toBeTruthy();
-    expect(paths(calls)).toContain('/inbox?cursor=i1');
+    expect(paths(calls)).toContain('/finance/inbox?cursor=i1');
     expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull();
   });
 });
@@ -165,8 +165,8 @@ describe('DE-12: seletor de movimento para ligar a uma cobrança', () => {
   it('chega a movimentos mais antigos do que os 200 mais recentes', async () => {
     const recent = Array.from({ length: 200 }, (_, i) => ({ ...movimento(`t${i}`, `Compra ${i}`, '2026-11-20'), currency: 'USD' }));
     const calls = mockApi({
-      'GET /transactions?limit=200': { body: { items: recent, nextCursor: 't199' } },
-      'GET /transactions?limit=200&cursor=t199': {
+      'GET /finance/transactions?limit=200': { body: { items: recent, nextCursor: 't199' } },
+      'GET /finance/transactions?limit=200&cursor=t199': {
         body: { items: [movimento('antigo', 'Internet de janeiro', '2026-01-05')], nextCursor: null },
       },
     });
@@ -178,6 +178,6 @@ describe('DE-12: seletor de movimento para ligar a uma cobrança', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Mais movimentos' }));
 
     expect(await screen.findByRole('option', { name: /Internet de janeiro/ })).toBeTruthy();
-    expect(paths(calls)).toContain('/transactions?limit=200&cursor=t199');
+    expect(paths(calls)).toContain('/finance/transactions?limit=200&cursor=t199');
   });
 });

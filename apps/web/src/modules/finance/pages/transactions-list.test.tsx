@@ -37,10 +37,10 @@ function tx(over: Partial<Transaction> & Pick<Transaction, 'id' | 'description'>
 
 function baseRoutes(items: Transaction[], nextCursor: string | null = null) {
   return {
-    'GET /accounts': { body: [] },
-    'GET /categories/flat': { body: categories },
-    'GET /cards': { body: [] },
-    'GET /transactions?limit=100': { body: { items, nextCursor } },
+    'GET /finance/accounts': { body: [] },
+    'GET /finance/categories/flat': { body: categories },
+    'GET /finance/cards': { body: [] },
+    'GET /finance/transactions?limit=100': { body: { items, nextCursor } },
   };
 }
 
@@ -90,7 +90,7 @@ describe('lista de transações', () => {
   });
 
   it('uma pesquisa sem resultados não diz que não há movimentos', async () => {
-    mockApi({ ...baseRoutes([]), 'GET /transactions?search=Cafe&limit=100': { body: { items: [], nextCursor: null } } });
+    mockApi({ ...baseRoutes([]), 'GET /finance/transactions?search=Cafe&limit=100': { body: { items: [], nextCursor: null } } });
     renderPage();
 
     await screen.findByText('Sem transações.');
@@ -102,26 +102,26 @@ describe('lista de transações', () => {
   it('o filtro por tipo vai ao servidor', async () => {
     const calls = mockApi({
       ...baseRoutes([]),
-      'GET /transactions?kind=INCOME&limit=100': { body: { items: [], nextCursor: null } },
+      'GET /finance/transactions?kind=INCOME&limit=100': { body: { items: [], nextCursor: null } },
     });
     renderPage();
 
     await screen.findByText('Sem transações.');
     fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'INCOME' } });
-    await waitFor(() => expect(calls.some((c) => c.path === '/transactions?kind=INCOME&limit=100')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/transactions?kind=INCOME&limit=100')).toBe(true));
   });
 
   it('a paginação avança com o cursor; uma página vazia não afirma que não há movimentos', async () => {
     const calls = mockApi({
       ...baseRoutes([tx({ id: 'e1', description: 'Primeiro fictício' })], 'c2'),
-      'GET /transactions?cursor=c2&limit=100': { body: { items: [], nextCursor: null } },
+      'GET /finance/transactions?cursor=c2&limit=100': { body: { items: [], nextCursor: null } },
     });
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Próxima página →' }));
     expect(await screen.findByText('Esta página não tem movimentos.')).toBeTruthy();
     expect(screen.queryByText('Sem transações.')).toBeNull();
-    expect(calls.some((c) => c.path === '/transactions?cursor=c2&limit=100')).toBe(true);
+    expect(calls.some((c) => c.path === '/finance/transactions?cursor=c2&limit=100')).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: '← Primeira página' }));
     expect(await screen.findByText('Primeiro fictício')).toBeTruthy();
@@ -130,21 +130,21 @@ describe('lista de transações', () => {
   it('a alteração de pesquisa volta à primeira página', async () => {
     const calls = mockApi({
       ...baseRoutes([tx({ id: 'e1', description: 'Primeiro fictício' })], 'c2'),
-      'GET /transactions?cursor=c2&limit=100': { body: { items: [], nextCursor: null } },
-      'GET /transactions?search=Mer&limit=100': { body: { items: [], nextCursor: null } },
+      'GET /finance/transactions?cursor=c2&limit=100': { body: { items: [], nextCursor: null } },
+      'GET /finance/transactions?search=Mer&limit=100': { body: { items: [], nextCursor: null } },
     });
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Próxima página →' }));
     await screen.findByText('Esta página não tem movimentos.');
     fireEvent.change(screen.getByLabelText('Pesquisar'), { target: { value: 'Mer' } });
-    await waitFor(() => expect(calls.some((c) => c.path === '/transactions?search=Mer&limit=100')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/transactions?search=Mer&limit=100')).toBe(true));
   });
 
   it('um despesa com reembolso mostra o valor reembolsado e abre o painel de reembolsos', async () => {
     mockApi({
       ...baseRoutes([tx({ id: 'e1', description: 'Jantar fictício', amount: '80.000000', refundLinked: '30.000000' })]),
-      'GET /transactions/e1/refunds': { body: { refunds: [] } },
+      'GET /finance/transactions/e1/refunds': { body: { refunds: [] } },
     });
     renderPage();
 
@@ -180,11 +180,14 @@ describe('lista de transações', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
     const link = screen.getByRole('link', { name: 'Descarregar CSV' });
     const from = `${todayIso().slice(0, 8)}01`;
-    expect(link.getAttribute('href')).toBe(`/api/v1/reports/export/transactions?from=${from}&to=${todayIso()}&mode=simple`);
+    expect(link.getAttribute('href')).toBe(`/api/v1/finance/reports/export/transactions?from=${from}&to=${todayIso()}&mode=simple`);
   });
 
   it('exportação: a pesquisa e o tipo acompanham o ficheiro e o modo contabilístico muda o formato', async () => {
-    mockApi({ ...baseRoutes([]), 'GET /transactions?search=Mer&kind=EXPENSE&limit=100': { body: { items: [], nextCursor: null } } });
+    mockApi({
+      ...baseRoutes([]),
+      'GET /finance/transactions?search=Mer&kind=EXPENSE&limit=100': { body: { items: [], nextCursor: null } },
+    });
     renderPage();
 
     await screen.findByText('Sem transações.');
@@ -218,8 +221,8 @@ describe('lista de transações', () => {
     it('muda a categoria, pede a proposta de regra e só cria a regra com confirmação', async () => {
       const calls = mockApi({
         ...baseRoutes([coffee]),
-        'PATCH /transactions/t1/category': { body: {} },
-        'GET /transactions/t1/rule-proposal': {
+        'PATCH /finance/transactions/t1/category': { body: {} },
+        'GET /finance/transactions/t1/rule-proposal': {
           body: {
             proposal: {
               matchType: 'STARTS_WITH',
@@ -231,7 +234,7 @@ describe('lista de transações', () => {
             },
           },
         },
-        'POST /categorization/rules': { status: 201, body: {} },
+        'POST /finance/categorization/rules': { status: 201, body: {} },
       });
       renderPage();
 
@@ -251,8 +254,8 @@ describe('lista de transações', () => {
     it('«Agora não» fecha a proposta sem criar regra', async () => {
       const calls = mockApi({
         ...baseRoutes([coffee]),
-        'PATCH /transactions/t1/category': { body: {} },
-        'GET /transactions/t1/rule-proposal': {
+        'PATCH /finance/transactions/t1/category': { body: {} },
+        'GET /finance/transactions/t1/rule-proposal': {
           body: {
             proposal: {
               matchType: 'STARTS_WITH',
@@ -276,8 +279,8 @@ describe('lista de transações', () => {
     it('a contagem é indicativa quando é truncada e avisa de regra conflituante', async () => {
       mockApi({
         ...baseRoutes([coffee]),
-        'PATCH /transactions/t1/category': { body: {} },
-        'GET /transactions/t1/rule-proposal': {
+        'PATCH /finance/transactions/t1/category': { body: {} },
+        'GET /finance/transactions/t1/rule-proposal': {
           body: {
             proposal: {
               matchType: 'STARTS_WITH',
@@ -300,20 +303,20 @@ describe('lista de transações', () => {
     it('sem proposta, a alteração não abre nada', async () => {
       const calls = mockApi({
         ...baseRoutes([coffee]),
-        'PATCH /transactions/t1/category': { body: {} },
-        'GET /transactions/t1/rule-proposal': { body: { proposal: null } },
+        'PATCH /finance/transactions/t1/category': { body: {} },
+        'GET /finance/transactions/t1/rule-proposal': { body: { proposal: null } },
       });
       renderPage();
 
       fireEvent.change(await screen.findByLabelText('Categoria de Café fictício'), { target: { value: 'exp-cafe' } });
-      await waitFor(() => expect(calls.some((c) => c.path === '/transactions/t1/rule-proposal')).toBe(true));
+      await waitFor(() => expect(calls.some((c) => c.path === '/finance/transactions/t1/rule-proposal')).toBe(true));
       expect(screen.queryByRole('heading', { name: 'Criar regra para o futuro?' })).toBeNull();
     });
 
     it('uma recusa ao mudar a categoria aparece no ecrã e não cria proposta', async () => {
       mockApi({
         ...baseRoutes([coffee]),
-        'PATCH /transactions/t1/category': {
+        'PATCH /finance/transactions/t1/category': {
           status: 422,
           body: { type: 'x', title: 'Categoria inválida', status: 422, detail: 'Categoria de outro tipo' },
         },

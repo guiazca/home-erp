@@ -31,7 +31,8 @@ const row = (id: string, description: string, date: string, over: Record<string,
   ...over,
 });
 
-const gets = (calls: FetchCall[]) => calls.filter((c) => c.method === 'GET' && c.path.startsWith('/transactions')).map((c) => c.path);
+const gets = (calls: FetchCall[]) =>
+  calls.filter((c) => c.method === 'GET' && c.path.startsWith('/finance/transactions')).map((c) => c.path);
 
 describe('PRF-001: transaction list beyond the first 100 rows', () => {
   // The audit case: 100 future instalments sort first and hide what was already spent.
@@ -41,15 +42,15 @@ describe('PRF-001: transaction list beyond the first 100 rows', () => {
     }),
   );
   const spent = [row('s1', 'Supermercado de novembro', '2026-11-20'), row('s2', 'Farmácia', '2026-11-18')];
-  const base = { 'GET /accounts': { body: [] }, 'GET /categories/flat': { body: [] }, 'GET /cards': { body: [] } };
+  const base = { 'GET /finance/accounts': { body: [] }, 'GET /finance/categories/flat': { body: [] }, 'GET /finance/cards': { body: [] } };
 
   const renderList = () => renderWithClient(<TransactionsPage me={ME} />);
 
   it('reaches what was spent behind 100 future instalments, then returns to the first page', async () => {
     const calls = mockApi({
       ...base,
-      'GET /transactions?limit=100': { body: { items: future, nextCursor: 'f99' } },
-      'GET /transactions?cursor=f99&limit=100': { body: { items: spent, nextCursor: null } },
+      'GET /finance/transactions?limit=100': { body: { items: future, nextCursor: 'f99' } },
+      'GET /finance/transactions?cursor=f99&limit=100': { body: { items: spent, nextCursor: null } },
     });
     renderList();
 
@@ -61,7 +62,7 @@ describe('PRF-001: transaction list beyond the first 100 rows', () => {
     expect(await screen.findByText('Supermercado de novembro')).toBeTruthy();
     expect(screen.getByText('Farmácia')).toBeTruthy();
     expect(screen.queryByText('Prestação futura 0')).toBeNull();
-    expect(gets(calls)).toContain('/transactions?cursor=f99&limit=100');
+    expect(gets(calls)).toContain('/finance/transactions?cursor=f99&limit=100');
     // Last page: no next button.
     expect(screen.queryByRole('button', { name: /Próxima página/ })).toBeNull();
 
@@ -73,9 +74,9 @@ describe('PRF-001: transaction list beyond the first 100 rows', () => {
   it('searching after paging asks the API from the start, over every row', async () => {
     const calls = mockApi({
       ...base,
-      'GET /transactions?limit=100': { body: { items: future, nextCursor: 'f99' } },
-      'GET /transactions?cursor=f99&limit=100': { body: { items: spent, nextCursor: null } },
-      'GET /transactions?search=Farm&limit=100': { body: { items: [spent[1]], nextCursor: null } },
+      'GET /finance/transactions?limit=100': { body: { items: future, nextCursor: 'f99' } },
+      'GET /finance/transactions?cursor=f99&limit=100': { body: { items: spent, nextCursor: null } },
+      'GET /finance/transactions?search=Farm&limit=100': { body: { items: [spent[1]], nextCursor: null } },
     });
     renderList();
     fireEvent.click(await screen.findByRole('button', { name: /Próxima página/ }));
@@ -85,16 +86,16 @@ describe('PRF-001: transaction list beyond the first 100 rows', () => {
 
     expect(await screen.findByText('Farmácia')).toBeTruthy();
     expect(screen.queryByText('Supermercado de novembro')).toBeNull();
-    expect(gets(calls).at(-1)).toBe('/transactions?search=Farm&limit=100');
+    expect(gets(calls).at(-1)).toBe('/finance/transactions?search=Farm&limit=100');
     expect(gets(calls).some((p) => p.includes('search=Farm') && p.includes('cursor='))).toBe(false);
   });
 
   it('changing the type filter after paging drops the cursor', async () => {
     const calls = mockApi({
       ...base,
-      'GET /transactions?limit=100': { body: { items: future, nextCursor: 'f99' } },
-      'GET /transactions?cursor=f99&limit=100': { body: { items: spent, nextCursor: null } },
-      'GET /transactions?kind=INCOME&limit=100': {
+      'GET /finance/transactions?limit=100': { body: { items: future, nextCursor: 'f99' } },
+      'GET /finance/transactions?cursor=f99&limit=100': { body: { items: spent, nextCursor: null } },
+      'GET /finance/transactions?kind=INCOME&limit=100': {
         body: { items: [row('i1', 'Salário', '2026-11-25', { kind: 'INCOME' })], nextCursor: null },
       },
     });
@@ -105,16 +106,16 @@ describe('PRF-001: transaction list beyond the first 100 rows', () => {
     fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'INCOME' } });
 
     expect(await screen.findByText('Salário')).toBeTruthy();
-    expect(gets(calls).at(-1)).toBe('/transactions?kind=INCOME&limit=100');
+    expect(gets(calls).at(-1)).toBe('/finance/transactions?kind=INCOME&limit=100');
     expect(screen.queryByRole('button', { name: /Primeira página/ })).toBeNull();
   });
 
   it('a later page that came back empty says so and still leads back to the first page', async () => {
     mockApi({
       ...base,
-      'GET /transactions?limit=100': { body: { items: future, nextCursor: 'f99' } },
+      'GET /finance/transactions?limit=100': { body: { items: future, nextCursor: 'f99' } },
       // Rows cancelled meanwhile: the next page is empty.
-      'GET /transactions?cursor=f99&limit=100': { body: { items: [], nextCursor: null } },
+      'GET /finance/transactions?cursor=f99&limit=100': { body: { items: [], nextCursor: null } },
     });
     renderList();
     fireEvent.click(await screen.findByRole('button', { name: /Próxima página/ }));
@@ -170,16 +171,16 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
     findings: [],
   });
   const base = {
-    'GET /contracts': { body: [contract] },
-    'GET /providers': { body: [provider] },
-    'GET /categories/flat': { body: [] },
+    'GET /finance/contracts': { body: [contract] },
+    'GET /finance/providers': { body: [provider] },
+    'GET /finance/categories/flat': { body: [] },
     'GET /people': { body: [] },
-    'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
-    'GET /contracts/c1/bills': {
+    'GET /finance/contracts/c1/history': { body: { items: [], nextCursor: null } },
+    'GET /finance/contracts/c1/bills': {
       body: { items: [{ id: 'b1', periodEnd: '2026-03-31', totalAmount: '39.900000', currency: 'EUR' }], nextCursor: null },
     },
-    'GET /bills/b1/settlement': { body: { billId: 'b1', currency: 'EUR', pending: '0.000000', adjustments: [] } },
-    'POST /bills/b1/payments': { status: 201, body: {} },
+    'GET /finance/bills/b1/settlement': { body: { billId: 'b1', currency: 'EUR', pending: '0.000000', adjustments: [] } },
+    'POST /finance/bills/b1/payments': { status: 201, body: {} },
   };
 
   const openBill = async () => {
@@ -190,14 +191,14 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
     return screen.findByLabelText<HTMLSelectElement>('Ligar um débito a esta fatura');
   };
   const linkButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Ligar débito' });
-  const posts = (calls: FetchCall[]) => calls.filter((c) => c.method === 'POST' && c.path === '/bills/b1/payments');
+  const posts = (calls: FetchCall[]) => calls.filter((c) => c.method === 'POST' && c.path === '/finance/bills/b1/payments');
 
   it('reaches an expense older than the 200 most recent and links exactly that one', async () => {
     const calls = mockApi({
       ...base,
-      'GET /bills/b1/audit': { body: audit() },
-      'GET /transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: 'd199' } },
-      'GET /transactions?kind=EXPENSE&limit=200&cursor=d199': { body: { items: [old], nextCursor: null } },
+      'GET /finance/bills/b1/audit': { body: audit() },
+      'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: 'd199' } },
+      'GET /finance/transactions?kind=EXPENSE&limit=200&cursor=d199': { body: { items: [old], nextCursor: null } },
     });
     await openBill();
     await screen.findByRole('option', { name: /Despesa recente 0/ });
@@ -205,7 +206,7 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Próxima página/ }));
     await screen.findByRole('option', { name: /Internet de março/ });
-    expect(gets(calls)).toContain('/transactions?kind=EXPENSE&limit=200&cursor=d199');
+    expect(gets(calls)).toContain('/finance/transactions?kind=EXPENSE&limit=200&cursor=d199');
 
     fireEvent.change(screen.getByLabelText('Ligar um débito a esta fatura'), { target: { value: 'd200' } });
     fireEvent.click(linkButton());
@@ -217,9 +218,9 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
   it('finds that expense by searching and links it', async () => {
     const calls = mockApi({
       ...base,
-      'GET /bills/b1/audit': { body: audit() },
-      'GET /transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: 'd199' } },
-      'GET /transactions?kind=EXPENSE&limit=200&search=mar%C3%A7o': { body: { items: [old], nextCursor: null } },
+      'GET /finance/bills/b1/audit': { body: audit() },
+      'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: 'd199' } },
+      'GET /finance/transactions?kind=EXPENSE&limit=200&search=mar%C3%A7o': { body: { items: [old], nextCursor: null } },
     });
     await openBill();
     await screen.findByRole('option', { name: /Despesa recente 0/ });
@@ -227,7 +228,7 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Pesquisar débitos' }), { target: { value: 'março' } });
     await screen.findByRole('option', { name: /Internet de março/ });
     expect(screen.queryByRole('option', { name: /Despesa recente 0/ })).toBeNull();
-    expect(gets(calls).at(-1)).toBe('/transactions?kind=EXPENSE&limit=200&search=mar%C3%A7o');
+    expect(gets(calls).at(-1)).toBe('/finance/transactions?kind=EXPENSE&limit=200&search=mar%C3%A7o');
 
     fireEvent.change(screen.getByLabelText('Ligar um débito a esta fatura'), { target: { value: 'd200' } });
     fireEvent.click(linkButton());
@@ -238,10 +239,10 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
   it('changing page or search clears the choice: nothing hidden can be linked', async () => {
     const calls = mockApi({
       ...base,
-      'GET /bills/b1/audit': { body: audit() },
-      'GET /transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: 'd199' } },
-      'GET /transactions?kind=EXPENSE&limit=200&cursor=d199': { body: { items: [old], nextCursor: null } },
-      'GET /transactions?kind=EXPENSE&limit=200&search=Despesa': { body: { items: recent.slice(0, 3), nextCursor: null } },
+      'GET /finance/bills/b1/audit': { body: audit() },
+      'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: 'd199' } },
+      'GET /finance/transactions?kind=EXPENSE&limit=200&cursor=d199': { body: { items: [old], nextCursor: null } },
+      'GET /finance/transactions?kind=EXPENSE&limit=200&search=Despesa': { body: { items: recent.slice(0, 3), nextCursor: null } },
     });
     const select = await openBill();
     await screen.findByRole('option', { name: /Despesa recente 5 ·/ });
@@ -267,7 +268,7 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
     const calls = mockApi({
       ...base,
       // First read: d9 linked. After unlinking it, another tab had linked d5 meanwhile.
-      'GET /bills/b1/audit': () => {
+      'GET /finance/bills/b1/audit': () => {
         auditCalls += 1;
         const p = (id: string) => ({
           transactionId: id,
@@ -279,8 +280,8 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
         });
         return { body: audit(auditCalls === 1 ? [p('d9')] : [p('d5')]) };
       },
-      'DELETE /bills/b1/payments/d9': { status: 204 },
-      'GET /transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: null } },
+      'DELETE /finance/bills/b1/payments/d9': { status: 204 },
+      'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: null } },
     });
     const select = await openBill();
     await screen.findByRole('option', { name: /Despesa recente 5 ·/ });
@@ -299,11 +300,11 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
   it('a page with no debit in the contract currency says so and still offers the next page', async () => {
     mockApi({
       ...base,
-      'GET /bills/b1/audit': { body: audit() },
-      'GET /transactions?kind=EXPENSE&limit=200': {
+      'GET /finance/bills/b1/audit': { body: audit() },
+      'GET /finance/transactions?kind=EXPENSE&limit=200': {
         body: { items: recent.map((t) => ({ ...t, currency: 'BRL' })), nextCursor: 'd199' },
       },
-      'GET /transactions?kind=EXPENSE&limit=200&cursor=d199': { body: { items: [old], nextCursor: null } },
+      'GET /finance/transactions?kind=EXPENSE&limit=200&cursor=d199': { body: { items: [old], nextCursor: null } },
     });
     await openBill();
 

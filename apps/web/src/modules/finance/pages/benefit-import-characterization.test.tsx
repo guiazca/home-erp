@@ -49,9 +49,9 @@ const RECORDS = [
 
 const open = (routes: Record<string, unknown> = {}) => {
   const calls = mockApi({
-    'GET /categories/flat': { body: [{ id: 'out', parentId: 'root', name: 'Compras', path: 'Casa › Compras', type: 'EXPENSE' }] },
-    'POST /imports': { body: { batchId: 'b-1', warnings: [], skippedLines: [], physicalLines: 5, records: RECORDS } },
-    'POST /imports/b-1/confirm': { body: { imported: 2, skipped: 0, errors: [] } },
+    'GET /finance/categories/flat': { body: [{ id: 'out', parentId: 'root', name: 'Compras', path: 'Casa › Compras', type: 'EXPENSE' }] },
+    'POST /finance/imports': { body: { batchId: 'b-1', warnings: [], skippedLines: [], physicalLines: 5, records: RECORDS } },
+    'POST /finance/imports/b-1/confirm': { body: { imported: 2, skipped: 0, errors: [] } },
     ...routes,
   });
   const onClose = vi.fn();
@@ -70,7 +70,9 @@ const preview = async () => {
 
 const confirmButton = () => screen.getByRole<HTMLButtonElement>('button', { name: /^Importar \d+ linha/ });
 const confirmBodies = (calls: FetchCall[]) =>
-  calls.filter((c) => c.path === '/imports/b-1/confirm').map((c) => (c.body as { selections: Array<Record<string, unknown>> }).selections);
+  calls
+    .filter((c) => c.path === '/finance/imports/b-1/confirm')
+    .map((c) => (c.body as { selections: Array<Record<string, unknown>> }).selections);
 
 describe('benefit import: the file step', () => {
   it('shows the title, the hint and the mapping fields after a file is chosen', async () => {

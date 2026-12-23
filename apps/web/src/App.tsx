@@ -201,7 +201,7 @@ export function App() {
 
   const { data: counts, isError: countsError } = useQuery<InboxCounts>({
     queryKey: ['inbox-counts'],
-    queryFn: () => api.get<InboxCounts>('/inbox/counts'),
+    queryFn: () => api.get<InboxCounts>('/finance/inbox/counts'),
     enabled: Boolean(me),
   });
 

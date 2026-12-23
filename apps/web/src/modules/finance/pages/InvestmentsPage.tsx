@@ -62,12 +62,12 @@ function PortfoliosSection({ writable }: { writable: boolean }) {
 
   const portfolioList = useQuery<InvestmentPortfolio[]>({
     queryKey: ['investments', 'portfolios'],
-    queryFn: () => api.get<InvestmentPortfolio[]>('/investments/portfolios'),
+    queryFn: () => api.get<InvestmentPortfolio[]>('/finance/investments/portfolios'),
   });
   const portfolios = portfolioList.data;
   const { data: institutions, error: institutionsError } = useQuery<InstitutionOption[]>({
     queryKey: ['investments', 'institutions'],
-    queryFn: () => api.get<InstitutionOption[]>('/investments/institutions'),
+    queryFn: () => api.get<InstitutionOption[]>('/finance/investments/institutions'),
   });
 
   const visible = (portfolios ?? []).filter((p) => showArchived || p.status === 'ACTIVE');
@@ -171,7 +171,7 @@ function PortfolioRow({
   const queryClient = useQueryClient();
   const archived = portfolio.status !== 'ACTIVE';
   const toggle = useMutation({
-    mutationFn: () => api.post(`/investments/portfolios/${portfolio.id}/${archived ? 'reactivate' : 'archive'}`),
+    mutationFn: () => api.post(`/finance/investments/portfolios/${portfolio.id}/${archived ? 'reactivate' : 'archive'}`),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['investments', 'portfolios'] }),
   });
   const [asking, setAsking] = useState(false);
@@ -237,12 +237,12 @@ function PortfolioForm({
   const save = useMutation({
     mutationFn: () =>
       portfolio
-        ? api.patch(`/investments/portfolios/${portfolio.id}`, {
+        ? api.patch(`/finance/investments/portfolios/${portfolio.id}`, {
             name: name.trim(),
             institutionId: institutionId || null,
             ...(holder !== (portfolio.holderPersonId ?? '') ? { holderPersonId: holder || null } : {}),
           })
-        : api.post('/investments/portfolios', {
+        : api.post('/finance/investments/portfolios', {
             name: name.trim(),
             ...(institutionId ? { institutionId } : {}),
             ...(holder ? { holderPersonId: holder } : {}),
@@ -315,7 +315,7 @@ function AssetsSection({ locale, writable }: { locale: string; writable: boolean
 
   const assetList = useQuery<InvestmentAsset[]>({
     queryKey: ['investments', 'assets'],
-    queryFn: () => api.get<InvestmentAsset[]>('/investments/assets'),
+    queryFn: () => api.get<InvestmentAsset[]>('/finance/investments/assets'),
   });
   const assets = assetList.data;
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['investments', 'assets'] });
@@ -430,7 +430,7 @@ function AssetRow({
   const queryClient = useQueryClient();
   const archived = asset.status !== 'ACTIVE';
   const toggle = useMutation({
-    mutationFn: () => api.post(`/investments/assets/${asset.id}/${archived ? 'reactivate' : 'archive'}`),
+    mutationFn: () => api.post(`/finance/investments/assets/${asset.id}/${archived ? 'reactivate' : 'archive'}`),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['investments', 'assets'] }),
   });
   const [asking, setAsking] = useState(false);
@@ -497,7 +497,7 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
     mutationFn: () => {
       if (asset) {
         // Editar: só campos descritivos; null limpa o campo.
-        return api.patch(`/investments/assets/${asset.id}`, {
+        return api.patch(`/finance/investments/assets/${asset.id}`, {
           name: name.trim(),
           ...(fixedIncome
             ? {
@@ -509,7 +509,7 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
             : {}),
         });
       }
-      return api.post('/investments/assets', {
+      return api.post('/finance/investments/assets', {
         assetClass,
         name: name.trim(),
         ...(code.trim() ? { code: code.trim() } : {}),

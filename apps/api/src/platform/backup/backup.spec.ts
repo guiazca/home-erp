@@ -157,7 +157,7 @@ describe('manutenção', () => {
   it('com a bandeira presente devolve 503 a tudo, exceto saúde e estado', () => {
     fs.writeFileSync(flag, JSON.stringify({ since: '2026-11-22T03:00:00Z', phase: 'Restauro' }));
     const mw = new MaintenanceMiddleware(new MaintenanceService(flag));
-    for (const p of ['/api/v1/accounts', '/api/v1/auth/login', '/api/v1/backup/status', '/api/v1/transactions']) {
+    for (const p of ['/api/v1/finance/accounts', '/api/v1/auth/login', '/api/v1/backup/status', '/api/v1/finance/transactions']) {
       const r = res();
       const next = vi.fn();
       mw.use({ originalUrl: p } as never, r as never, next);
@@ -175,7 +175,7 @@ describe('manutenção', () => {
     fs.rmSync(flag, { force: true });
     const mw = new MaintenanceMiddleware(new MaintenanceService(flag));
     const next = vi.fn();
-    mw.use({ originalUrl: '/api/v1/accounts?x=1' } as never, res() as never, next);
+    mw.use({ originalUrl: '/api/v1/finance/accounts?x=1' } as never, res() as never, next);
     expect(next).toHaveBeenCalled();
   });
 

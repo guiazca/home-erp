@@ -50,11 +50,11 @@ const contract = {
 };
 
 const routes = (over: Record<string, unknown> = {}) => ({
-  'GET /contracts': { body: [contract] },
-  'GET /providers': { body: [provider] },
-  'GET /categories/flat': { body: [] },
+  'GET /finance/contracts': { body: [contract] },
+  'GET /finance/providers': { body: [provider] },
+  'GET /finance/categories/flat': { body: [] },
   'GET /people': { body: [] },
-  'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
+  'GET /finance/contracts/c1/history': { body: { items: [], nextCursor: null } },
   ...over,
 });
 
@@ -62,7 +62,7 @@ const rowOf = (text: string) => screen.getByText(text).closest('tr')!;
 
 describe('ContractsPage: a failed read is an error, never an empty screen', () => {
   it('shows the server reason when the contracts cannot be loaded', async () => {
-    mockApi(routes({ 'GET /contracts': FAILED }));
+    mockApi(routes({ 'GET /finance/contracts': FAILED }));
     renderWithClient(<ContractsPage me={ME} />);
 
     expect((await screen.findByRole('alert')).textContent).toContain('Falha fictícia do servidor.');
@@ -70,7 +70,7 @@ describe('ContractsPage: a failed read is an error, never an empty screen', () =
   });
 
   it('shows the error when the suppliers cannot be loaded, even though the contracts loaded', async () => {
-    mockApi(routes({ 'GET /providers': FAILED }));
+    mockApi(routes({ 'GET /finance/providers': FAILED }));
     renderWithClient(<ContractsPage me={ME} />);
 
     expect((await screen.findByRole('alert')).textContent).toContain('Falha fictícia do servidor.');
@@ -80,7 +80,7 @@ describe('ContractsPage: a failed read is an error, never an empty screen', () =
 
 describe('ContractsPage: the empty screen says what to do next', () => {
   it('asks for a supplier first when there are no contracts and no suppliers', async () => {
-    mockApi(routes({ 'GET /contracts': { body: [] }, 'GET /providers': { body: [] } }));
+    mockApi(routes({ 'GET /finance/contracts': { body: [] }, 'GET /finance/providers': { body: [] } }));
     renderWithClient(<ContractsPage me={ME} />);
 
     expect(await screen.findByText('Ainda não há contratos.')).toBeTruthy();
@@ -88,7 +88,7 @@ describe('ContractsPage: the empty screen says what to do next', () => {
   });
 
   it('invites a first contract once a supplier exists', async () => {
-    mockApi(routes({ 'GET /contracts': { body: [] } }));
+    mockApi(routes({ 'GET /finance/contracts': { body: [] } }));
     renderWithClient(<ContractsPage me={ME} />);
 
     expect(await screen.findByText('Crie um contrato para conferir o que lhe cobram.')).toBeTruthy();
@@ -99,7 +99,7 @@ describe('ContractsPage: contract rows', () => {
   it('marks a terminated contract, names its category, and dims the row', async () => {
     mockApi(
       routes({
-        'GET /contracts': { body: [{ ...contract, isActive: false, category: { id: 'k1', name: 'Telecomunicações' } }] },
+        'GET /finance/contracts': { body: [{ ...contract, isActive: false, category: { id: 'k1', name: 'Telecomunicações' } }] },
       }),
     );
     renderWithClient(<ContractsPage me={ME} />);
@@ -112,14 +112,14 @@ describe('ContractsPage: contract rows', () => {
   });
 
   it('shows a variable price as «Variável» instead of an amount', async () => {
-    mockApi(routes({ 'GET /contracts': { body: [{ ...contract, priceType: 'VARIABLE', expectedToday: null }] } }));
+    mockApi(routes({ 'GET /finance/contracts': { body: [{ ...contract, priceType: 'VARIABLE', expectedToday: null }] } }));
     renderWithClient(<ContractsPage me={ME} />);
 
     expect(await screen.findByText('Variável')).toBeTruthy();
   });
 
   it('shows «—» for a fixed price that has no expected value yet', async () => {
-    mockApi(routes({ 'GET /contracts': { body: [{ ...contract, expectedToday: null }] } }));
+    mockApi(routes({ 'GET /finance/contracts': { body: [{ ...contract, expectedToday: null }] } }));
     renderWithClient(<ContractsPage me={ME} />);
 
     await screen.findByText('Internet');
@@ -128,7 +128,7 @@ describe('ContractsPage: contract rows', () => {
 
   it('warns when an active discount ends within 60 days', async () => {
     const soon = addIsoDays(todayIso(), 10);
-    mockApi(routes({ 'GET /contracts': { body: [{ ...contract, discountAmount: '5.000000', promoEndsOn: soon }] } }));
+    mockApi(routes({ 'GET /finance/contracts': { body: [{ ...contract, discountAmount: '5.000000', promoEndsOn: soon }] } }));
     renderWithClient(<ContractsPage me={ME} />);
 
     await screen.findByText('Internet');
@@ -140,7 +140,7 @@ describe('ContractsPage: contract rows', () => {
 
   it('does not warn about a discount that ends after 60 days', async () => {
     const later = addIsoDays(todayIso(), 90);
-    mockApi(routes({ 'GET /contracts': { body: [{ ...contract, discountAmount: '5.000000', promoEndsOn: later }] } }));
+    mockApi(routes({ 'GET /finance/contracts': { body: [{ ...contract, discountAmount: '5.000000', promoEndsOn: later }] } }));
     renderWithClient(<ContractsPage me={ME} />);
 
     await screen.findByText('Internet');
@@ -151,7 +151,7 @@ describe('ContractsPage: contract rows', () => {
     const soon = addIsoDays(todayIso(), 10);
     mockApi(
       routes({
-        'GET /contracts': { body: [{ ...contract, isActive: false, discountAmount: '5.000000', promoEndsOn: soon }] },
+        'GET /finance/contracts': { body: [{ ...contract, isActive: false, discountAmount: '5.000000', promoEndsOn: soon }] },
       }),
     );
     renderWithClient(<ContractsPage me={ME} />);
@@ -165,9 +165,9 @@ describe('ContractsPage: suppliers', () => {
   it('shows an archived supplier as archived, and reactivates it with isActive set back to true', async () => {
     const calls = mockApi(
       routes({
-        'GET /providers': { body: [archivedProvider] },
-        'GET /contracts': { body: [] },
-        'PATCH /providers/p2': { body: archivedProvider },
+        'GET /finance/providers': { body: [archivedProvider] },
+        'GET /finance/contracts': { body: [] },
+        'PATCH /finance/providers/p2': { body: archivedProvider },
       }),
     );
     renderWithClient(<ContractsPage me={ME} />);
@@ -178,12 +178,12 @@ describe('ContractsPage: suppliers', () => {
     expect(row.className).toBe('row--archived');
 
     fireEvent.click(within(row).getByRole('button', { name: 'Reativar' }));
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/providers/p2')).toBe(true));
-    expect(calls.find((c) => c.method === 'PATCH' && c.path === '/providers/p2')!.body).toEqual({ isActive: true });
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/finance/providers/p2')).toBe(true));
+    expect(calls.find((c) => c.method === 'PATCH' && c.path === '/finance/providers/p2')!.body).toEqual({ isActive: true });
   });
 
   it('says when a supplier has no changes recorded', async () => {
-    mockApi(routes({ 'GET /providers/p1/history': { body: { items: [], nextCursor: null } } }));
+    mockApi(routes({ 'GET /finance/providers/p1/history': { body: { items: [], nextCursor: null } } }));
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Fornecedores' }));
@@ -194,7 +194,7 @@ describe('ContractsPage: suppliers', () => {
   });
 
   it('shows the server reason when the history cannot be read, not «no changes»', async () => {
-    mockApi(routes({ 'GET /providers/p1/history': FAILED }));
+    mockApi(routes({ 'GET /finance/providers/p1/history': FAILED }));
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Fornecedores' }));
@@ -208,7 +208,7 @@ describe('ContractsPage: suppliers', () => {
   it('names creation and archiving in the history, and shows an action it does not know as it came', async () => {
     mockApi(
       routes({
-        'GET /providers/p1/history': {
+        'GET /finance/providers/p1/history': {
           body: {
             items: [
               { action: 'provider.created', occurredAt: '2026-12-01T09:00:00.000Z', changedFields: [] },
@@ -235,7 +235,7 @@ describe('ContractsPage: the price history of a contract', () => {
   it('lists each price by its start date, with the discount, tolerance and correction wording', async () => {
     mockApi(
       routes({
-        'GET /contracts': {
+        'GET /finance/contracts': {
           body: [
             {
               ...contract,
@@ -292,11 +292,11 @@ describe('ContractsPage: a debit without a bill has no bill settlement to ask ab
   it('audits the debit without requesting any bill settlement', async () => {
     const calls = mockApi({
       ...routes(),
-      'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
-      'GET /transactions?kind=EXPENSE&limit=200': {
+      'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
+      'GET /finance/transactions?kind=EXPENSE&limit=200': {
         body: { items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '49.900000', currency: 'EUR' }] },
       },
-      'GET /contracts/c1/debits/t1/audit': {
+      'GET /finance/contracts/c1/debits/t1/audit': {
         body: {
           currency: 'EUR',
           contracted: '39.900000',
@@ -323,15 +323,15 @@ describe('ContractsPage: a debit without a bill has no bill settlement to ask ab
 
 describe('ContractsPage: a variable price clears the fixed amounts on save', () => {
   it('sends no contracted or discount amount when the contract is switched to variable price', async () => {
-    const calls = mockApi({ ...routes(), 'PATCH /contracts/c1': { status: 204 } });
+    const calls = mockApi({ ...routes(), 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     fireEvent.change(screen.getByLabelText('Natureza'), { target: { value: 'VARIABLE' } });
     fireEvent.submit(screen.getByLabelText('Nome do contrato').closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/contracts/c1')).toBe(true));
-    expect(calls.find((c) => c.method === 'PATCH' && c.path === '/contracts/c1')!.body).toMatchObject({
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/finance/contracts/c1')).toBe(true));
+    expect(calls.find((c) => c.method === 'PATCH' && c.path === '/finance/contracts/c1')!.body).toMatchObject({
       priceType: 'VARIABLE',
       contractedAmount: null,
       discountAmount: null,
@@ -341,7 +341,7 @@ describe('ContractsPage: a variable price clears the fixed amounts on save', () 
 
 describe('ContractsPage: the supplier history button says whether it is open', () => {
   it('reports aria-expanded false when closed and true once the history is open', async () => {
-    mockApi(routes({ 'GET /providers/p1/history': { body: { items: [], nextCursor: null } } }));
+    mockApi(routes({ 'GET /finance/providers/p1/history': { body: { items: [], nextCursor: null } } }));
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Fornecedores' }));

@@ -14,11 +14,13 @@ afterEach(() => {
 describe('statement import without an account', () => {
   it('does not send the analysis and says which field is missing', async () => {
     const calls = mockApi({
-      'GET /accounts': { body: [{ id: 'a1', name: 'Conta Teste', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' }] },
-      'GET /categories/flat': { body: [] },
-      'GET /imports': { body: { items: [], nextCursor: null } },
-      'GET /cards': { body: [] },
-      'POST /imports': { status: 400, body: { title: 'Valor inválido', status: 400 } },
+      'GET /finance/accounts': {
+        body: [{ id: 'a1', name: 'Conta Teste', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' }],
+      },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/imports': { body: { items: [], nextCursor: null } },
+      'GET /finance/cards': { body: [] },
+      'POST /finance/imports': { status: 400, body: { title: 'Valor inválido', status: 400 } },
     });
     renderWithClient(<ImportPage me={ME} />);
     await screen.findByRole('option', { name: 'Conta Teste (EUR)' });
@@ -32,7 +34,7 @@ describe('statement import without an account', () => {
     expect(screen.getByText('Escolha a conta do extrato.')).toBeTruthy();
     expect((analyse as HTMLButtonElement).disabled).toBe(true);
     fireEvent.submit(analyse.closest('form')!);
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/imports')).toBe(false));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/imports')).toBe(false));
     expect(screen.queryByText('Valor inválido')).toBeNull();
   });
 });

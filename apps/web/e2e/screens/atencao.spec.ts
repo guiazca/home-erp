@@ -42,12 +42,12 @@ function brDate(iso: string): string {
 
 /** Creates a benefit card with a balance that expires in `daysUntilExpiry` days; the starting state only. */
 async function seedExpiringBalance(page: Page, cardName: string, daysUntilExpiry: number): Promise<void> {
-  const created = await page.request.post('/api/v1/benefit-cards', {
+  const created = await page.request.post('/api/v1/finance/benefit-cards', {
     data: { name: cardName, currency: 'EUR', country: 'PT', openingBalance: '0.00', openingBalanceDate: daysFromToday(-30) },
   });
   expect(created.ok()).toBeTruthy();
   const { id } = (await created.json()) as { id: string };
-  const topUp = await page.request.post(`/api/v1/benefit-cards/${id}/top-ups`, {
+  const topUp = await page.request.post(`/api/v1/finance/benefit-cards/${id}/top-ups`, {
     data: {
       amount: '20.00',
       date: daysFromToday(-1),
@@ -60,12 +60,12 @@ async function seedExpiringBalance(page: Page, cardName: string, daysUntilExpiry
 
 /** Creates a provider and an unpaid bill due in `daysAhead` days; the starting state only. */
 async function seedBillDueIn(page: Page, daysAhead: number, totalAmount: string): Promise<void> {
-  const provider = await page.request.post('/api/v1/providers', {
+  const provider = await page.request.post('/api/v1/finance/providers', {
     data: { name: 'Fornecedor sintético da atenção', serviceType: 'electricity', country: 'PT' },
   });
   expect(provider.ok()).toBeTruthy();
   const providerId = ((await provider.json()) as { id: string }).id;
-  const bill = await page.request.post('/api/v1/bills', {
+  const bill = await page.request.post('/api/v1/finance/bills', {
     data: {
       providerId,
       periodStart: daysFromToday(-40),
@@ -81,12 +81,12 @@ async function seedBillDueIn(page: Page, daysAhead: number, totalAmount: string)
 
 /** A supplier and a contract of it: the alerts of rules on this contract form one group. */
 async function seedContract(page: Page): Promise<string> {
-  const provider = await page.request.post('/api/v1/providers', {
+  const provider = await page.request.post('/api/v1/finance/providers', {
     data: { name: 'Fornecedor do grupo da atenção', serviceType: 'telecom', country: 'PT' },
   });
   expect(provider.ok()).toBeTruthy();
   const providerId = ((await provider.json()) as { id: string }).id;
-  const contract = await page.request.post('/api/v1/contracts', {
+  const contract = await page.request.post('/api/v1/finance/contracts', {
     data: { providerId, name: 'Contrato do grupo sintético', currency: 'EUR', startDate: TODAY, contractedAmount: '30.00' },
   });
   expect(contract.ok(), `contract: ${contract.status()} ${await contract.text()}`).toBeTruthy();
@@ -101,7 +101,7 @@ function itemFor(page: Page, cardName: string) {
 /** Presses «Verificar agora» and waits for the server to finish the checks. */
 async function runChecks(page: Page): Promise<void> {
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/inbox/run-checks') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/inbox/run-checks') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Verificar agora', exact: true }).click(),
   ]);
 }
@@ -109,7 +109,10 @@ async function runChecks(page: Page): Promise<void> {
 test('sem itens, a Atenção diz que nada precisa de atenção e tem o botão de verificação', async ({ page }) => {
   await registerAccount(page, ACCOUNT);
 
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/inbox') && r.ok()), goToScreen(page, 'Precisa de atenção')]);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/finance/inbox') && r.ok()),
+    goToScreen(page, 'Precisa de atenção'),
+  ]);
   await expect(page.getByRole('heading', { level: 1, name: 'Precisa de atenção' })).toBeVisible();
   await expect(page.getByText('O que o sistema encontrou e ainda não foi resolvido.', { exact: true })).toBeVisible();
   await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();
@@ -129,7 +132,7 @@ test('«Verificar agora» corre as verificações e a lista continua vazia se na
 
 test('a verificação que falha não apaga a lista nem mostra sucesso', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/inbox/run-checks', (route) =>
+  await page.route('**/api/v1/finance/inbox/run-checks', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -141,12 +144,12 @@ test('a verificação que falha não apaga a lista nem mostra sucesso', async ({
   await expect(page.getByRole('heading', { level: 1, name: 'Precisa de atenção' })).toBeVisible();
   await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Verificar agora', exact: true })).toBeEnabled();
-  await page.unroute('**/api/v1/inbox/run-checks');
+  await page.unroute('**/api/v1/finance/inbox/run-checks');
 });
 
 test('uma falha ao carregar a fila é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/inbox*', (route) =>
+  await page.route('**/api/v1/finance/inbox*', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -156,12 +159,12 @@ test('uma falha ao carregar a fila é dita, não mostra um ecrã vazio', async (
   await page.goto('/atencao');
   await expect(page.getByRole('alert')).toContainText('Falha fictícia do servidor.');
   await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toHaveCount(0);
-  await page.unroute('**/api/v1/inbox*');
+  await page.unroute('**/api/v1/finance/inbox*');
 });
 
 test('uma falha nos prazos a cumprir é dita na secção, sem esconder a fila', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/calendar/alerts*', (route) =>
+  await page.route('**/api/v1/finance/calendar/alerts*', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -171,7 +174,7 @@ test('uma falha nos prazos a cumprir é dita na secção, sem esconder a fila', 
   await goToScreen(page, 'Precisa de atenção');
   await expect(page.getByText('Não foi possível carregar os prazos a cumprir.', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();
-  await page.unroute('**/api/v1/calendar/alerts*');
+  await page.unroute('**/api/v1/finance/calendar/alerts*');
 });
 
 test('uma fatura a vencer em 2 dias aparece em «Prazos a cumprir», com o valor e a ligação à origem', async ({ page }) => {
@@ -217,7 +220,7 @@ test('«Adiar 7 dias» tira o item da lista; uma nova verificação não o volta
   await expect(item).toBeVisible();
 
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/inbox\/[^/]+\/snooze$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/inbox\/[^/]+\/snooze$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
     item.getByRole('button', { name: 'Adiar 7 dias', exact: true }).click(),
   ]);
   await expect(itemFor(page, 'Cartão validade A')).toHaveCount(0);
@@ -238,14 +241,14 @@ test('«Resolvido» tira o item da lista, e «Ignorar» tira o seguinte', async 
   await expect(itemFor(page, 'Cartão validade C')).toBeVisible();
 
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/inbox\/[^/]+\/resolve$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/inbox\/[^/]+\/resolve$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
     itemFor(page, 'Cartão validade B').getByRole('button', { name: 'Resolvido', exact: true }).click(),
   ]);
   await expect(itemFor(page, 'Cartão validade B')).toHaveCount(0);
   await expect(itemFor(page, 'Cartão validade C')).toBeVisible();
 
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/inbox\/[^/]+\/resolve$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/inbox\/[^/]+\/resolve$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
     itemFor(page, 'Cartão validade C').getByRole('button', { name: 'Ignorar', exact: true }).click(),
   ]);
   await expect(itemFor(page, 'Cartão validade C')).toHaveCount(0);
@@ -280,7 +283,7 @@ test('quem só pode ler vê os itens, sem o botão de verificar nem as ações',
  * the test then works on the item through the screen.
  */
 async function seedDivergence(page: Page, ruleName: string, contractId?: string): Promise<void> {
-  const created = await page.request.post('/api/v1/recurring', {
+  const created = await page.request.post('/api/v1/finance/recurring', {
     data: {
       ...(contractId ? { contractId } : {}),
       name: ruleName,
@@ -296,7 +299,7 @@ async function seedDivergence(page: Page, ruleName: string, contractId?: string)
   });
   expect(created.ok()).toBeTruthy();
   const ruleId = ((await created.json()) as { id: string }).id;
-  const rules = (await (await page.request.get('/api/v1/recurring')).json()) as {
+  const rules = (await (await page.request.get('/api/v1/finance/recurring')).json()) as {
     id: string;
     nextCharges: { id: string }[];
   }[];
@@ -306,7 +309,7 @@ async function seedDivergence(page: Page, ruleName: string, contractId?: string)
   const accountId = await createAccount(page, `Conta da divergência ${ruleName}`);
   const groceries = await findCategoryId(page, 'Supermercado');
   const description = `Cobrança de ${ruleName}`;
-  const expense = await page.request.post('/api/v1/transactions/expense', {
+  const expense = await page.request.post('/api/v1/finance/transactions/expense', {
     data: {
       accountId,
       categoryId: groceries,
@@ -318,13 +321,13 @@ async function seedDivergence(page: Page, ruleName: string, contractId?: string)
     },
   });
   expect(expense.ok(), `expense: ${expense.status()} ${await expense.text()}`).toBeTruthy();
-  const transactions = (await (await page.request.get('/api/v1/transactions?limit=100')).json()) as {
+  const transactions = (await (await page.request.get('/api/v1/finance/transactions?limit=100')).json()) as {
     items: { id: string; description: string }[];
   };
   const transactionId = transactions.items.find((t) => t.description === description)?.id;
   expect(transactionId).toBeTruthy();
 
-  const matched = await page.request.post(`/api/v1/recurring/charges/${chargeId}/match`, { data: { transactionId } });
+  const matched = await page.request.post(`/api/v1/finance/recurring/charges/${chargeId}/match`, { data: { transactionId } });
   expect(matched.ok()).toBeTruthy();
 }
 
@@ -351,7 +354,7 @@ test('uma divergência mostra a evidência, aceita um motivo e o servidor devolv
   await item.getByLabel('Qual é o motivo?', { exact: true }).selectOption('HIGHER_CONSUMPTION');
   await item.getByLabel(/^Explicação/).fill('Consumo sintético acima do habitual');
   const [answerResponse] = await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/inbox\/[^/]+\/answer$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/inbox\/[^/]+\/answer$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
     save.click(),
   ]);
   // A reason other than «Não sei» resolves the discrepancy, so the server answers RESOLVED with the reason kept,
@@ -389,12 +392,12 @@ test('«Carregar mais» traz a página seguinte quando a fila tem mais de 50 ite
   const runId = Date.now();
   for (let i = 1; i <= 51; i += 1) {
     const name = `Cartão em lote ${String(i).padStart(2, '0')}`;
-    const created = await page.request.post('/api/v1/benefit-cards', {
+    const created = await page.request.post('/api/v1/finance/benefit-cards', {
       data: { name, currency: 'EUR', country: 'PT', openingBalance: '0.00', openingBalanceDate: daysFromToday(-30) },
     });
     expect(created.ok()).toBeTruthy();
     const { id } = (await created.json()) as { id: string };
-    const topUp = await page.request.post(`/api/v1/benefit-cards/${id}/top-ups`, {
+    const topUp = await page.request.post(`/api/v1/finance/benefit-cards/${id}/top-ups`, {
       data: { amount: '5.00', date: daysFromToday(-1), validUntil: daysFromToday(5), idempotencyKey: `lote-${runId}-${i}` },
     });
     expect(topUp.ok(), `top-up: ${topUp.status()} ${await topUp.text()}`).toBeTruthy();
@@ -403,13 +406,13 @@ test('«Carregar mais» traz a página seguinte quando a fila tem mais de 50 ite
   await runChecks(page);
 
   // Earlier tests of this file may leave open items too: the total of open items is read from the server.
-  const total = ((await (await page.request.get('/api/v1/inbox?limit=200')).json()) as { items: unknown[] }).items.length;
+  const total = ((await (await page.request.get('/api/v1/finance/inbox?limit=200')).json()) as { items: unknown[] }).items.length;
   expect(total).toBeGreaterThan(50);
 
   const button = page.getByRole('button', { name: 'Carregar mais', exact: true });
   await expect(button).toBeVisible();
   await expect(page.locator('article.card')).toHaveCount(50);
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/inbox?cursor=') && r.ok()), button.click()]);
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/finance/inbox?cursor=') && r.ok()), button.click()]);
   await expect(page.locator('article.card')).toHaveCount(total);
   await expect(button).toHaveCount(0);
 });
@@ -439,7 +442,7 @@ test('uma resposta a um grupo de divergências aplica-se a todos os alertas seme
   await first.getByLabel('Qual é o motivo?', { exact: true }).selectOption('HIGHER_CONSUMPTION');
   await first.getByRole('checkbox', { name: /^Aplicar também aos outros 2 alertas semelhantes$/ }).check();
   const [answerResponse] = await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/inbox\/[^/]+\/answer$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/inbox\/[^/]+\/answer$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
     first.getByRole('button', { name: 'Guardar motivo', exact: true }).click(),
   ]);
   expect(await answerResponse.json()).toMatchObject({ answer: 'HIGHER_CONSUMPTION', status: 'RESOLVED' });

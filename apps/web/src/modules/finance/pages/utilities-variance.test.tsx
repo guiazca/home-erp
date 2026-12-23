@@ -38,12 +38,12 @@ const comparison = (over: Partial<BillVariance>): BillVariance => ({
 
 async function compare(body: BillVariance) {
   mockApi({
-    'GET /providers': {
+    'GET /finance/providers': {
       body: [
         { id: 'p1', name: 'Luz', serviceType: 'electricity', country: null, notes: null, isActive: true, contractCount: 0, billCount: 2 },
       ],
     },
-    'GET /bills/history/p1': {
+    'GET /finance/bills/history/p1': {
       body: [bill('b1', '09', '20.000000'), bill('b2', '10', '50.000000')].map((b) => ({
         ...b,
         averageUnitPrice: null,
@@ -52,7 +52,7 @@ async function compare(body: BillVariance) {
         hasSettlement: false,
       })),
     },
-    'GET /bills/b2/variance': { body },
+    'GET /finance/bills/b2/variance': { body },
   });
   renderWithClient(<UtilitiesPage me={ME} />);
   fireEvent.change(await screen.findByLabelText('Fatura'), { target: { value: 'b2' } });

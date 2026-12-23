@@ -7,13 +7,13 @@ const reply = (status: number) => () =>
 describe('erp-client: um 400 não se confunde com «API indisponível»', () => {
   it('num GET, um 400 é um pedido inválido (sem mensagem da API)', async () => {
     const client = createErpClient('https://api.exemplo.pt/api/v1', reply(400));
-    const err = await client.get('/calendar', 't').catch((e: unknown) => e);
+    const err = await client.get('/finance/calendar', 't').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ErpBadRequestError);
     expect((err as Error).message).not.toContain('interno');
   });
 
   it('num POST, um 400 continua a ser «dados recusados» (nada foi guardado)', async () => {
     const client = createErpClient('https://api.exemplo.pt/api/v1', reply(400));
-    await expect(client.post('/documents/inbox/qr', 't', {})).rejects.toBeInstanceOf(ErpRejectedError);
+    await expect(client.post('/finance/documents/inbox/qr', 't', {})).rejects.toBeInstanceOf(ErpRejectedError);
   });
 });

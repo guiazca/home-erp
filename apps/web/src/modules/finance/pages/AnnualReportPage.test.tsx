@@ -32,7 +32,7 @@ describe('AnnualReportPage year field (UI-017)', () => {
 describe('AnnualReportPage views (issue #7)', () => {
   it('asks the server for the year of the chosen currency', async () => {
     const year = todayIso().slice(0, 4);
-    const path = `/reports/annual?year=${year}&currency=BRL`;
+    const path = `/finance/reports/annual?year=${year}&currency=BRL`;
     const calls = mockApi({
       [`GET ${path}`]: {
         body: {
@@ -45,7 +45,7 @@ describe('AnnualReportPage views (issue #7)', () => {
           conversionPolicy: 'x',
         },
       },
-      [`GET /reports/annual?year=${year}`]: {
+      [`GET /finance/reports/annual?year=${year}`]: {
         body: {
           baseCurrency: 'EUR',
           year: Number(year),
@@ -56,8 +56,10 @@ describe('AnnualReportPage views (issue #7)', () => {
           conversionPolicy: 'x',
         },
       },
-      'GET /accounts': { body: [{ id: 'a1', name: 'Conta Ficticia', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', status: 'ACTIVE' }] },
-      'GET /categories/flat': { body: [] },
+      'GET /finance/accounts': {
+        body: [{ id: 'a1', name: 'Conta Ficticia', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', status: 'ACTIVE' }],
+      },
+      'GET /finance/categories/flat': { body: [] },
     });
     renderWithClient(<AnnualReportPage me={ME} />);
 

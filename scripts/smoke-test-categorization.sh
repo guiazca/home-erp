@@ -46,31 +46,31 @@ P=$(call "$JAR" POST /imports "$BODY")
 check "linha que corresponde traz a categoria sugerida" "$EXP1" "$(echo "$P" | jqv "o.records[0].suggestedCategoryId")"
 check "linha sem regra não traz sugestão" "" "$(echo "$P" | jqv "o.records[1].suggestedCategoryId")"
 SEL=$(node -e 'const r=JSON.parse(process.argv[1]).records;console.log(JSON.stringify({selections:r.map(x=>({recordId:x.id,categoryId:process.argv[2]}))}))' "$P" "$EXP1")
-call "$JAR" POST "/imports/$(echo "$P" | jqv "o.batchId")/confirm" "$SEL" >/dev/null
-TXS=$(call "$JAR" GET '/transactions?limit=50')
+call "$JAR" POST "/finance/imports/$(echo "$P" | jqv "o.batchId")/confirm" "$SEL" >/dev/null
+TXS=$(call "$JAR" GET '/finance/transactions?limit=50')
 TX=$(echo "$TXS" | jqv "o.items.find(t=>t.description.startsWith('OUTRO')).id")
 
 echo "3. Corrigir a categoria + proposta de regra"
-check "recategorizar" "200" "$(code "$JAR" PATCH "/transactions/$TX/category" "$(json categoryId "$EXP2")")"
-check "categoria alterada" "$EXP2" "$(call "$JAR" GET '/transactions?limit=50' | jqv "o.items.find(t=>t.id==='$TX').category.id")"
-check "montante intacto" "5.000000" "$(call "$JAR" GET '/transactions?limit=50' | jqv "o.items.find(t=>t.id==='$TX').amount")"
-check "categoria de receita numa despesa rejeitada" "400" "$(code "$JAR" PATCH "/transactions/$TX/category" "$(json categoryId "$INC")")"
-PROP=$(call "$JAR" GET "/transactions/$TX/rule-proposal")
+check "recategorizar" "200" "$(code "$JAR" PATCH "/finance/transactions/$TX/category" "$(json categoryId "$EXP2")")"
+check "categoria alterada" "$EXP2" "$(call "$JAR" GET '/finance/transactions?limit=50' | jqv "o.items.find(t=>t.id==='$TX').category.id")"
+check "montante intacto" "5.000000" "$(call "$JAR" GET '/finance/transactions?limit=50' | jqv "o.items.find(t=>t.id==='$TX').amount")"
+check "categoria de receita numa despesa rejeitada" "400" "$(code "$JAR" PATCH "/finance/transactions/$TX/category" "$(json categoryId "$INC")")"
+PROP=$(call "$JAR" GET "/finance/transactions/$TX/rule-proposal")
 check "proposta de padrão" "outro sitio" "$(echo "$PROP" | jqv "o.proposal.pattern")"
 check "proposta não cria regra sozinha" "1" "$(call "$JAR" GET /categorization/rules | jqv "o.length")"
 check "confirmação humana cria a regra" "1" "$(call "$JAR" POST /categorization/rules "$(json pattern "outro sitio" matchType STARTS_WITH categoryId "$EXP2")" | jqv "o.id?1:0")"
-check "já coberta: sem nova proposta" "" "$(call "$JAR" GET "/transactions/$TX/rule-proposal" | jqv "o.proposal")"
-check "desativar regra" "204" "$(code "$JAR" PATCH "/categorization/rules/$RULE" "$(json isActive false)")"
+check "já coberta: sem nova proposta" "" "$(call "$JAR" GET "/finance/transactions/$TX/rule-proposal" | jqv "o.proposal")"
+check "desativar regra" "204" "$(code "$JAR" PATCH "/finance/categorization/rules/$RULE" "$(json isActive false)")"
 P=$(call "$JAR" POST /imports "$BODY")
 check "regra desativada não sugere" "" "$(echo "$P" | jqv "o.records[0].suggestedCategoryId")"
 
 echo "4. Isolamento entre households"
 check "outro household não vê regras" "0" "$(call "$JAR2" GET /categorization/rules | jqv "o.length")"
-check "não altera regra alheia" "404" "$(code "$JAR2" PATCH "/categorization/rules/$RULE" "$(json isActive true)")"
-check "não apaga regra alheia" "404" "$(code "$JAR2" DELETE "/categorization/rules/$RULE")"
-check "não recategoriza transação alheia" "404" "$(code "$JAR2" PATCH "/transactions/$TX/category" "$(json categoryId "$OTHER_CAT")")"
-check "não vê proposta de transação alheia" "404" "$(code "$JAR2" GET "/transactions/$TX/rule-proposal")"
-check "apagar regra própria" "204" "$(code "$JAR" DELETE "/categorization/rules/$RULE")"
+check "não altera regra alheia" "404" "$(code "$JAR2" PATCH "/finance/categorization/rules/$RULE" "$(json isActive true)")"
+check "não apaga regra alheia" "404" "$(code "$JAR2" DELETE "/finance/categorization/rules/$RULE")"
+check "não recategoriza transação alheia" "404" "$(code "$JAR2" PATCH "/finance/transactions/$TX/category" "$(json categoryId "$OTHER_CAT")")"
+check "não vê proposta de transação alheia" "404" "$(code "$JAR2" GET "/finance/transactions/$TX/rule-proposal")"
+check "apagar regra própria" "204" "$(code "$JAR" DELETE "/finance/categorization/rules/$RULE")"
 
 echo
 if [[ $fail -eq 0 ]]; then printf '%s%d verificações passaram, 0 falhas%s\n' "$GRN" "$pass" "$NC"; exit 0

@@ -71,8 +71,8 @@ const balances: BalanceReport = {
 function routes(extra: Record<string, { status?: number; body?: unknown }> = {}) {
   return {
     'GET /people': { body: people },
-    [`GET /reports/monthly?month=${MONTH}`]: { body: report() },
-    [`GET /reports/balances?month=${MONTH}`]: { body: balances },
+    [`GET /finance/reports/monthly?month=${MONTH}`]: { body: report() },
+    [`GET /finance/reports/balances?month=${MONTH}`]: { body: balances },
     ...extra,
   };
 }
@@ -106,7 +106,7 @@ describe('relatório mensal: moedas e categorias', () => {
   });
 
   it('sem movimentos numa moeda, diz isso em vez de mostrar zeros', async () => {
-    mockApi(routes({ [`GET /reports/monthly?month=${MONTH}`]: { body: report({ byCurrency: [] }) } }));
+    mockApi(routes({ [`GET /finance/reports/monthly?month=${MONTH}`]: { body: report({ byCurrency: [] }) } }));
     renderWithClient(<ReportPage me={ME} />);
 
     expect(await screen.findByText('Sem movimentos neste mês.')).toBeTruthy();
@@ -115,7 +115,7 @@ describe('relatório mensal: moedas e categorias', () => {
   it('movimentos sem valor na moeda base ficam de fora e o aviso diz que o total não é completo', async () => {
     mockApi(
       routes({
-        [`GET /reports/monthly?month=${MONTH}`]: {
+        [`GET /finance/reports/monthly?month=${MONTH}`]: {
           body: report({
             unconvertedCount: 2,
             unconverted: [{ currency: 'USD', income: '10.00', expenses: '25.00' }],
@@ -134,7 +134,7 @@ describe('relatório mensal: moedas e categorias', () => {
   it('as conversões com taxa manual mostram a taxa com vírgula e a data no formato português', async () => {
     mockApi(
       routes({
-        [`GET /reports/monthly?month=${MONTH}`]: {
+        [`GET /finance/reports/monthly?month=${MONTH}`]: {
           body: report({
             ratesUsed: [
               { fromCurrency: 'BRL', toCurrency: 'EUR', rate: '0.1650', referenceDate: '2026-03-05', source: 'Banco', movements: 2 },
@@ -171,7 +171,7 @@ describe('relatório mensal: pessoas', () => {
   it('escolher uma pessoa pede o relatório dessa pessoa ao servidor', async () => {
     const calls = mockApi(
       routes({
-        [`GET /reports/monthly?month=${MONTH}&holderPersonId=p1`]: { body: report({ byCurrency: [eur] }) },
+        [`GET /finance/reports/monthly?month=${MONTH}&holderPersonId=p1`]: { body: report({ byCurrency: [eur] }) },
       }),
     );
     renderWithClient(<ReportPage me={ME} />);
@@ -185,14 +185,14 @@ describe('relatório mensal: pessoas', () => {
 
 describe('relatório mensal: vistas por conta, categoria e moeda (issue #7)', () => {
   it('asks the server for the report of the chosen account, category and currency', async () => {
-    const path = `/reports/monthly?month=${MONTH}&accountId=a1&categoryId=c1&currency=BRL`;
+    const path = `/finance/reports/monthly?month=${MONTH}&accountId=a1&categoryId=c1&currency=BRL`;
     const calls = mockApi(
       routes({
         [`GET ${path}`]: { body: report({ byCurrency: [brl] }) },
-        'GET /accounts': {
+        'GET /finance/accounts': {
           body: [{ id: 'a1', name: 'Conta Ficticia', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', status: 'ACTIVE' }],
         },
-        'GET /categories/flat': { body: [{ id: 'c1', name: 'Lazer', path: 'Lazer', type: 'EXPENSE', parentId: null }] },
+        'GET /finance/categories/flat': { body: [{ id: 'c1', name: 'Lazer', path: 'Lazer', type: 'EXPENSE', parentId: null }] },
       }),
     );
     renderWithClient(<ReportPage me={ME} />);

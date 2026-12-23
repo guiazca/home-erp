@@ -46,13 +46,13 @@ const contract = {
 };
 
 const routes = (over: Record<string, unknown> = {}) => ({
-  'GET /contracts': { body: [contract] },
-  'GET /providers': { body: [provider] },
-  'GET /categories/flat': { body: [] },
+  'GET /finance/contracts': { body: [contract] },
+  'GET /finance/providers': { body: [provider] },
+  'GET /finance/categories/flat': { body: [] },
   'GET /people': { body: [] },
-  'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
-  'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
-  'GET /transactions?kind=EXPENSE&limit=200': { body: { items: [], nextCursor: null } },
+  'GET /finance/contracts/c1/history': { body: { items: [], nextCursor: null } },
+  'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
+  'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: [], nextCursor: null } },
   ...over,
 });
 
@@ -77,11 +77,11 @@ describe('ContractsPage: the page waits for every list it needs', () => {
   it('keeps showing the loading text while the suppliers are still on their way', async () => {
     const calls = mockApi({
       ...routes(),
-      'GET /providers': () => new Promise(() => {}),
+      'GET /finance/providers': () => new Promise(() => {}),
     });
     renderWithClient(<ContractsPage me={ME} />);
 
-    await waitFor(() => expect(calls.some((c) => c.path === '/contracts')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/contracts')).toBe(true));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.getByText('A carregar…')).toBeTruthy();
     expect(screen.queryByText('Internet')).toBeNull();
@@ -102,20 +102,20 @@ describe('ContractsPage: the selected contract is marked as pressed', () => {
 
 describe('ContractsPage: an edit keeps the active state and the lock-in preset of the contract', () => {
   it('sends isActive as it is stored', async () => {
-    const calls = mockApi({ ...routes(), 'PATCH /contracts/c1': { status: 204 } });
+    const calls = mockApi({ ...routes(), 'PATCH /finance/contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     fireEvent.submit(screen.getByLabelText('Nome do contrato').closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/contracts/c1')).toBe(true));
-    expect(calls.find((c) => c.method === 'PATCH' && c.path === '/contracts/c1')!.body).toMatchObject({ isActive: true });
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/finance/contracts/c1')).toBe(true));
+    expect(calls.find((c) => c.method === 'PATCH' && c.path === '/finance/contracts/c1')!.body).toMatchObject({ isActive: true });
   });
 
   it('shows a 12-month lock-in as the 12-month preset, with its stored end date', async () => {
     mockApi(
       routes({
-        'GET /contracts': { body: [{ ...contract, lockInUntil: '2027-01-01', lockInMonths: 12 }] },
+        'GET /finance/contracts': { body: [{ ...contract, lockInUntil: '2027-01-01', lockInMonths: 12 }] },
       }),
     );
     renderWithClient(<ContractsPage me={ME} />);
@@ -130,13 +130,13 @@ describe('ContractsPage: a debit audit shows a dash when nothing was billed', ()
   it('shows the dash for the billed amount, not a formatted zero', async () => {
     mockApi(
       routes({
-        'GET /transactions?kind=EXPENSE&limit=200': {
+        'GET /finance/transactions?kind=EXPENSE&limit=200': {
           body: {
             items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '39.900000', currency: 'EUR' }],
             nextCursor: null,
           },
         },
-        'GET /contracts/c1/debits/t1/audit': {
+        'GET /finance/contracts/c1/debits/t1/audit': {
           body: { ...billAudit({ billed: null, debited: '39.900000' }) },
         },
       }),
@@ -164,13 +164,13 @@ describe('ContractsPage: a payment that was made from a larger debit says so', (
     });
     mockApi(
       routes({
-        'GET /contracts/c1/bills': {
+        'GET /finance/contracts/c1/bills': {
           body: {
             items: [{ id: 'b1', periodEnd: '2026-10-31', totalAmount: '39.900000', currency: 'EUR', periodStart: '2026-10-01' }],
             nextCursor: null,
           },
         },
-        'GET /bills/b1/audit': {
+        'GET /finance/bills/b1/audit': {
           body: billAudit({
             payments: [
               payment({ transactionId: 'p1', description: 'Pagamento parcial', debitTotal: '49.900000' }),
@@ -197,19 +197,19 @@ describe('ContractsPage: linking a debit needs a readable share as well as a deb
   it('stays disabled while the share cannot be read, even with a debit chosen', async () => {
     mockApi(
       routes({
-        'GET /contracts/c1/bills': {
+        'GET /finance/contracts/c1/bills': {
           body: {
             items: [{ id: 'b1', periodEnd: '2026-10-31', totalAmount: '39.900000', currency: 'EUR', periodStart: '2026-10-01' }],
             nextCursor: null,
           },
         },
-        'GET /transactions?kind=EXPENSE&limit=200': {
+        'GET /finance/transactions?kind=EXPENSE&limit=200': {
           body: {
             items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '39.900000', currency: 'EUR' }],
             nextCursor: null,
           },
         },
-        'GET /bills/b1/audit': { body: billAudit() },
+        'GET /finance/bills/b1/audit': { body: billAudit() },
       }),
     );
     renderWithClient(<ContractsPage me={ME} />);
@@ -230,9 +230,9 @@ describe('ContractsPage: the supplier panel stays open after the first supplier 
   it('keeps the supplier form on screen once the list refreshes with the new supplier', async () => {
     let saved = false;
     const calls = mockApi({
-      ...routes({ 'GET /contracts': { body: [] } }),
-      'GET /providers': () => ({ body: saved ? [provider] : [] }),
-      'POST /providers': () => {
+      ...routes({ 'GET /finance/contracts': { body: [] } }),
+      'GET /finance/providers': () => ({ body: saved ? [provider] : [] }),
+      'POST /finance/providers': () => {
         saved = true;
         return { status: 201, body: provider };
       },
@@ -242,7 +242,7 @@ describe('ContractsPage: the supplier panel stays open after the first supplier 
     fireEvent.change(await screen.findByLabelText('Nome do novo fornecedor'), { target: { value: 'Telecom Ficticia' } });
     fireEvent.submit(screen.getByLabelText('Nome do novo fornecedor').closest('form')!);
 
-    await waitFor(() => expect(calls.filter((c) => c.method === 'GET' && c.path === '/providers').length).toBeGreaterThan(1));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'GET' && c.path === '/finance/providers').length).toBeGreaterThan(1));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.getByLabelText('Nome do novo fornecedor')).toBeTruthy();
   });

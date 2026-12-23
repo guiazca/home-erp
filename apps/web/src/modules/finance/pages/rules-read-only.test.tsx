@@ -23,8 +23,8 @@ const rule = {
 
 const open = (me: Me) => {
   mockApi({
-    'GET /categorization/rules': { body: [rule] },
-    'GET /categories/flat': { body: [{ id: 'k1', name: 'Compras', type: 'EXPENSE', parentId: 'p', path: 'Casa / Compras' }] },
+    'GET /finance/categorization/rules': { body: [rule] },
+    'GET /finance/categories/flat': { body: [{ id: 'k1', name: 'Compras', type: 'EXPENSE', parentId: 'p', path: 'Casa / Compras' }] },
   });
   renderWithClient(<RulesPage me={me} />);
 };

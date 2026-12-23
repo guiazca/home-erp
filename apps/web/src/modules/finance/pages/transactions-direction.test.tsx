@@ -28,10 +28,10 @@ const row = (id: string, kind: string, description: string, accounts: Array<{ na
 describe('account arrow in the transactions list', () => {
   it('a card payment reads from the bank to the card', async () => {
     mockApi({
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
-      'GET /cards': { body: [] },
-      'GET /transactions?limit=100': {
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/cards': { body: [] },
+      'GET /finance/transactions?limit=100': {
         body: {
           items: [
             row('p', 'CARD_PAYMENT', 'Pagamento de fatura — Visa fictício', [

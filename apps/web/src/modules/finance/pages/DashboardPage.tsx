@@ -35,11 +35,11 @@ export function DashboardPage({ me }: { me: Me }) {
   const queryString = query.toString();
   const summary = useQuery<DashboardSummary>({
     queryKey: ['dashboard', month, accountId, categoryId],
-    queryFn: () => api.get<DashboardSummary>(`/dashboard/summary${queryString ? `?${queryString}` : ''}`),
+    queryFn: () => api.get<DashboardSummary>(`/finance/dashboard/summary${queryString ? `?${queryString}` : ''}`),
   });
   const categories = useQuery<Category[]>({
     queryKey: ['categories', 'flat'],
-    queryFn: () => api.get<Category[]>('/categories/flat'),
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
 
   const { data } = summary;

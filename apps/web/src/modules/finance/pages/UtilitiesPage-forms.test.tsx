@@ -15,12 +15,12 @@ const unknownType = { id: 'p4', name: 'Tipo Raro Fictício', serviceType: 'solar
 const contract = { id: 'ct1', name: 'Contrato Fictício', currency: 'EUR', provider: { id: 'p1', name: 'Fornecedor Ficticio' } };
 
 const providerRoutes = (list: unknown[]) => ({
-  'GET /providers': { body: list },
-  'GET /bills/history/p1': { body: [] },
-  'GET /bills/list/p1?limit=20': { body: { items: [], nextCursor: null } },
-  'GET /bills/history/p3': { body: [] },
-  'GET /bills/list/p3?limit=20': { body: { items: [], nextCursor: null } },
-  'GET /contracts': { body: [contract] },
+  'GET /finance/providers': { body: list },
+  'GET /finance/bills/history/p1': { body: [] },
+  'GET /finance/bills/list/p1?limit=20': { body: { items: [], nextCursor: null } },
+  'GET /finance/bills/history/p3': { body: [] },
+  'GET /finance/bills/list/p3?limit=20': { body: { items: [], nextCursor: null } },
+  'GET /finance/contracts': { body: [contract] },
 });
 
 describe('utilities: a user with no supplier is asked to create one', () => {
@@ -37,13 +37,15 @@ describe('utilities: creating a supplier', () => {
     let created = false;
     const calls = mockApi({
       ...providerRoutes([]),
-      'GET /providers': () => ({ body: created ? [{ id: 'p2', name: 'Fornecedor Novo', serviceType: 'electricity', country: 'PT' }] : [] }),
-      'POST /providers': () => {
+      'GET /finance/providers': () => ({
+        body: created ? [{ id: 'p2', name: 'Fornecedor Novo', serviceType: 'electricity', country: 'PT' }] : [],
+      }),
+      'POST /finance/providers': () => {
         created = true;
         return { status: 201, body: { id: 'p2', name: 'Fornecedor Novo', serviceType: 'electricity', country: 'PT' } };
       },
-      'GET /bills/history/p2': { body: [] },
-      'GET /bills/list/p2?limit=20': { body: { items: [], nextCursor: null } },
+      'GET /finance/bills/history/p2': { body: [] },
+      'GET /finance/bills/list/p2?limit=20': { body: { items: [], nextCursor: null } },
     });
     renderWithClient(<UtilitiesPage me={ME} />);
 
@@ -51,8 +53,8 @@ describe('utilities: creating a supplier', () => {
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Fornecedor Novo' } });
     fireEvent.submit(screen.getByLabelText('Nome').closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/providers')).toBe(true));
-    expect(calls.find((c) => c.method === 'POST' && c.path === '/providers')!.body).toEqual({
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/providers')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/finance/providers')!.body).toEqual({
       name: 'Fornecedor Novo',
       serviceType: 'electricity',
       country: 'PT',
@@ -64,7 +66,7 @@ describe('utilities: creating a supplier', () => {
   it('leaves the country out when it is cleared', async () => {
     const calls = mockApi({
       ...providerRoutes([]),
-      'POST /providers': { status: 201, body: provider },
+      'POST /finance/providers': { status: 201, body: provider },
     });
     renderWithClient(<UtilitiesPage me={ME} />);
 
@@ -73,14 +75,14 @@ describe('utilities: creating a supplier', () => {
     fireEvent.change(screen.getByLabelText('País'), { target: { value: '' } });
     fireEvent.submit(screen.getByLabelText('Nome').closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/providers')).toBe(true));
-    expect(calls.find((c) => c.method === 'POST' && c.path === '/providers')!.body).not.toHaveProperty('country');
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/providers')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/finance/providers')!.body).not.toHaveProperty('country');
   });
 
   it('shows the server reason when the supplier is refused, and keeps the form open', async () => {
     mockApi({
       ...providerRoutes([]),
-      'POST /providers': {
+      'POST /finance/providers': {
         status: 422,
         body: { type: 'x', title: 'Nome repetido', status: 422, detail: 'Já existe um fornecedor com esse nome fictício.' },
       },
@@ -114,7 +116,7 @@ describe('utilities: the supplier list names each service in words', () => {
 
     fireEvent.change(await screen.findByLabelText('Fornecedor'), { target: { value: 'p3' } });
 
-    await waitFor(() => expect(calls.some((c) => c.path === '/bills/list/p3?limit=20')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/bills/list/p3?limit=20')).toBe(true));
   });
 });
 
@@ -122,7 +124,7 @@ describe('utilities: registering a bill', () => {
   const openBill = async () => {
     const calls = mockApi({
       ...providerRoutes([provider]),
-      'POST /bills': { status: 201, body: { id: 'b1' } },
+      'POST /finance/bills': { status: 201, body: { id: 'b1' } },
     });
     renderWithClient(<UtilitiesPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Registar fatura' }));
@@ -146,8 +148,8 @@ describe('utilities: registering a bill', () => {
     fireEvent.change(screen.getByLabelText('Impostos (EUR, opcional)'), { target: { value: '10' } });
     fireEvent.submit(screen.getByLabelText('Início do período').closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/bills')).toBe(true));
-    const body = calls.find((c) => c.method === 'POST' && c.path === '/bills')!.body as Record<string, unknown>;
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/bills')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST' && c.path === '/finance/bills')!.body as Record<string, unknown>;
     expect(body).toMatchObject({
       providerId: 'p1',
       contractId: 'ct1',
@@ -169,8 +171,8 @@ describe('utilities: registering a bill', () => {
     fireEvent.change(screen.getByLabelText('Total'), { target: { value: '50' } });
     fireEvent.submit(screen.getByLabelText('Início do período').closest('form')!);
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/bills')).toBe(true));
-    const body = calls.find((c) => c.method === 'POST' && c.path === '/bills')!.body as Record<string, unknown>;
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/finance/bills')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST' && c.path === '/finance/bills')!.body as Record<string, unknown>;
     expect(body).not.toHaveProperty('contractId');
     expect(body).not.toHaveProperty('consumption');
     expect(body).not.toHaveProperty('readingKind');
@@ -180,7 +182,10 @@ describe('utilities: registering a bill', () => {
   it('shows the server reason when the bill is refused', async () => {
     mockApi({
       ...providerRoutes([provider]),
-      'POST /bills': { status: 422, body: { type: 'x', title: 'Fatura inválida', status: 422, detail: 'Período fictício sobreposto.' } },
+      'POST /finance/bills': {
+        status: 422,
+        body: { type: 'x', title: 'Fatura inválida', status: 422, detail: 'Período fictício sobreposto.' },
+      },
     });
     renderWithClient(<UtilitiesPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Registar fatura' }));

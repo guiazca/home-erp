@@ -40,10 +40,10 @@ describe('CalendarPage', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
     const routes = {
-      'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
-      'GET /calendar?from=2025-12-21&to=2027-01-25': { body: response },
+      'GET /finance/calendar?from=2026-11-01&to=2026-11-30': { body: response },
+      'GET /finance/calendar?from=2025-12-21&to=2027-01-25': { body: response },
       'GET /people': { body: [] },
-      'PUT /calendar/events/e1/occurrences/2026-11-30': { body: { id: 'e1' } },
+      'PUT /finance/calendar/events/e1/occurrences/2026-11-30': { body: { id: 'e1' } },
     };
     const calls = mockApi(routes);
     renderWithClient(<CalendarPage me={ME} />);
@@ -60,7 +60,7 @@ describe('CalendarPage', () => {
 
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
     expect(calls.find((c) => c.method === 'PUT')!.body).toEqual({ status: 'PAID' });
-    expect(calls.filter((c) => c.path.startsWith('/transactions'))).toHaveLength(0);
+    expect(calls.filter((c) => c.path.startsWith('/finance/transactions'))).toHaveLength(0);
   });
 });
 
@@ -70,12 +70,12 @@ describe('filtering by account or card', () => {
     vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
     const accounts = [{ id: 'a1', name: 'Cartão Ficticio', currency: 'EUR', status: 'ACTIVE', kind: 'LIABILITY', type: 'CREDIT_CARD' }];
     const calls = mockApi({
-      'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
-      'GET /calendar?from=2025-12-21&to=2027-01-25': { body: response },
-      'GET /calendar?from=2026-11-01&to=2026-11-30&accountId=a1': { body: { ...response, events: [] } },
-      'GET /calendar?from=2025-12-21&to=2027-01-25&accountId=a1': { body: { ...response, events: [] } },
+      'GET /finance/calendar?from=2026-11-01&to=2026-11-30': { body: response },
+      'GET /finance/calendar?from=2025-12-21&to=2027-01-25': { body: response },
+      'GET /finance/calendar?from=2026-11-01&to=2026-11-30&accountId=a1': { body: { ...response, events: [] } },
+      'GET /finance/calendar?from=2025-12-21&to=2027-01-25&accountId=a1': { body: { ...response, events: [] } },
       'GET /people': { body: [] },
-      'GET /accounts': { body: accounts },
+      'GET /finance/accounts': { body: accounts },
     });
     renderWithClient(<CalendarPage me={ME} />);
 
@@ -88,8 +88,8 @@ describe('filtering by account or card', () => {
 
 describe('removing a manual event (#281)', () => {
   const routesFor = (extra: Record<string, unknown>) => ({
-    'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
-    'GET /calendar?from=2025-12-21&to=2027-01-25': { body: response },
+    'GET /finance/calendar?from=2026-11-01&to=2026-11-30': { body: response },
+    'GET /finance/calendar?from=2025-12-21&to=2027-01-25': { body: response },
     'GET /people': { body: [] },
     ...extra,
   });
@@ -101,7 +101,7 @@ describe('removing a manual event (#281)', () => {
   it('removes the event only after a confirmation step', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
-    const calls = mockApi(routesFor({ 'DELETE /calendar/events/e1': { status: 204 } }));
+    const calls = mockApi(routesFor({ 'DELETE /finance/calendar/events/e1': { status: 204 } }));
     renderWithClient(<CalendarPage me={ME} />);
     await openDetail();
 
@@ -110,7 +110,7 @@ describe('removing a manual event (#281)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar remoção' }));
 
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
-    expect(calls.find((c) => c.method === 'DELETE')!.path).toBe('/calendar/events/e1');
+    expect(calls.find((c) => c.method === 'DELETE')!.path).toBe('/finance/calendar/events/e1');
   });
 
   it('when a paid occurrence refuses the removal, offers to end the series', async () => {
@@ -119,8 +119,8 @@ describe('removing a manual event (#281)', () => {
     const detail = 'Este evento tem ocorrências pagas e não pode ser removido. Pode terminar a série.';
     const calls = mockApi(
       routesFor({
-        'DELETE /calendar/events/e1': { status: 409, body: { title: 'Conflito', status: 409, detail } },
-        'POST /calendar/events/e1/end-series': { body: {} },
+        'DELETE /finance/calendar/events/e1': { status: 409, body: { title: 'Conflito', status: 409, detail } },
+        'POST /finance/calendar/events/e1/end-series': { body: {} },
       }),
     );
     renderWithClient(<CalendarPage me={ME} />);
@@ -130,7 +130,7 @@ describe('removing a manual event (#281)', () => {
 
     expect(await screen.findByText(detail)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Terminar a série' }));
-    await waitFor(() => expect(calls.some((c) => c.path === '/calendar/events/e1/end-series')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/calendar/events/e1/end-series')).toBe(true));
   });
 
   it('is not offered to a member who can only read', async () => {
@@ -188,7 +188,7 @@ function stubCalendarWithOneEvent() {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
-      const answer = String(url).includes('/calendar') ? body : [];
+      const answer = String(url).includes('/finance/calendar') ? body : [];
       return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
     }),
   );
@@ -222,7 +222,7 @@ describe('an expected charge offers matching only to people who may write (#152)
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string) => {
-        const answer = String(url).includes('/calendar') ? body : [];
+        const answer = String(url).includes('/finance/calendar') ? body : [];
         return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
       }),
     );
@@ -239,8 +239,8 @@ describe('calendar event form takes the focus when opened (UI-013)', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
     mockApi({
-      'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
-      'GET /calendar?from=2025-12-21&to=2027-01-25': { body: response },
+      'GET /finance/calendar?from=2026-11-01&to=2026-11-30': { body: response },
+      'GET /finance/calendar?from=2025-12-21&to=2027-01-25': { body: response },
       'GET /people': { body: [] },
     });
     renderWithClient(<CalendarPage me={ME} />);
@@ -274,15 +274,15 @@ describe('the twelve-month projection (issue #2)', () => {
       ],
     };
     mockApi({
-      'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
-      'GET /calendar?from=2025-12-21&to=2027-01-25': { body: response },
-      'GET /calendar/projection?from=2026-11-01&to=2027-10-31': { body: projection },
+      'GET /finance/calendar?from=2026-11-01&to=2026-11-30': { body: response },
+      'GET /finance/calendar?from=2025-12-21&to=2027-01-25': { body: response },
+      'GET /finance/calendar/projection?from=2026-11-01&to=2027-10-31': { body: projection },
       'GET /people': { body: [] },
-      'GET /accounts': {
+      'GET /finance/accounts': {
         body: [{ id: 'a1', name: 'Cartão Ficticio', currency: 'EUR', status: 'ACTIVE', kind: 'LIABILITY', type: 'CREDIT_CARD' }],
       },
-      'GET /categories/flat': { body: [] },
-      'GET /contracts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/contracts': { body: [] },
     });
     renderWithClient(<CalendarPage me={ME} />);
 

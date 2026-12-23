@@ -33,7 +33,7 @@ export async function finishConfirmation(
   while (status.state === 'RUNNING') {
     options.onProgress?.(status);
     await sleep(interval);
-    status = await fetchStatus(`/imports/${batchId}/confirmation`);
+    status = await fetchStatus(`/finance/imports/${batchId}/confirmation`);
   }
   if (status.state === 'DONE' && status.result) return status.result;
   const problem = {

@@ -25,12 +25,12 @@ export function CardsPage({ me }: { me: Me }) {
 
   const cardsQuery = useQuery<CardSummary[]>({
     queryKey: ['cards'],
-    queryFn: () => api.get<CardSummary[]>('/cards'),
+    queryFn: () => api.get<CardSummary[]>('/finance/cards'),
   });
   const { data: cards, isLoading } = cardsQuery;
   const accountsQuery = useQuery<Account[]>({
     queryKey: ['accounts'],
-    queryFn: () => api.get<Account[]>('/accounts'),
+    queryFn: () => api.get<Account[]>('/finance/accounts'),
     select: (list) => list.filter((a) => a.status === 'ACTIVE'),
   });
   const { data: accounts } = accountsQuery;
@@ -45,7 +45,7 @@ export function CardsPage({ me }: { me: Me }) {
 
   const create = useMutation({
     mutationFn: () =>
-      api.post('/cards', {
+      api.post('/finance/cards', {
         name,
         currency,
         // eslint-disable-next-line no-restricted-syntax -- dia do mês, não é montante

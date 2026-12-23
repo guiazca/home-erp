@@ -33,8 +33,8 @@ const baseReport = {
 describe('report and rate presentation (UI-020, part)', () => {
   it('shows ISO dates and decimal rates in the Portuguese format on the monthly report', async () => {
     mockApi({
-      [`GET /reports/monthly?month=${currentMonth()}-15`]: { body: baseReport },
-      [`GET /reports/balances?month=${currentMonth()}-15`]: {
+      [`GET /finance/reports/monthly?month=${currentMonth()}-15`]: { body: baseReport },
+      [`GET /finance/reports/balances?month=${currentMonth()}-15`]: {
         body: { baseCurrency: 'EUR', byCurrency: [], accounts: [], unconvertedCount: 0, transferCandidateCount: 0 },
       },
     });
@@ -47,7 +47,7 @@ describe('report and rate presentation (UI-020, part)', () => {
 
   it('shows ISO dates and decimal rates in the Portuguese format on the annual report', async () => {
     const year = Number(todayIso().slice(0, 4));
-    mockApi({ [`GET /reports/annual?year=${year}`]: { body: { ...baseReport, year, expensesByCategory: [] } } });
+    mockApi({ [`GET /finance/reports/annual?year=${year}`]: { body: { ...baseReport, year, expensesByCategory: [] } } });
     renderWithClient(<AnnualReportPage me={ME} />);
     expect(await screen.findByText(/1 BRL = 0,165 EUR/)).toBeTruthy();
     expect(screen.queryByText(/2026-03-05/)).toBeNull();
@@ -55,7 +55,7 @@ describe('report and rate presentation (UI-020, part)', () => {
 
   it('shows ISO dates and decimal rates in the Portuguese format on the rates page', async () => {
     mockApi({
-      'GET /exchange-rates': {
+      'GET /finance/exchange-rates': {
         body: { items: [{ id: 'r1', ...RATE, note: null, createdAt: '2026-03-05T10:00:00Z' }], nextCursor: null },
       },
     });

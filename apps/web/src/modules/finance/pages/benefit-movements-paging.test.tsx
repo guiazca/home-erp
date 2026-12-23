@@ -62,10 +62,10 @@ const movements = Array.from({ length: 120 }, (_, i) => movement(i));
 describe('Cartão alimentação — histórico paginado no ecrã', () => {
   it('mostra 50 movimentos e "Mostrar mais" revela os seguintes até ao fim', async () => {
     mockApi({
-      'GET /benefit-cards': { body: overview },
+      'GET /finance/benefit-cards': { body: overview },
       'GET /people': { body: [] },
-      'GET /benefit-cards/c1/movements': { body: { cardId: 'c1', currency: 'EUR', movements } },
-      'GET /benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
+      'GET /finance/benefit-cards/c1/movements': { body: { cardId: 'c1', currency: 'EUR', movements } },
+      'GET /finance/benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
     });
     renderWithClient(<BenefitCardsPage me={ME} />);
 

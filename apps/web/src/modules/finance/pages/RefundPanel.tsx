@@ -47,13 +47,13 @@ export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactio
 
   const detail = useQuery<RefundDetail>({
     queryKey: ['refunds', transactionId],
-    queryFn: () => api.get<RefundDetail>(`/transactions/${transactionId}/refunds`),
+    queryFn: () => api.get<RefundDetail>(`/finance/transactions/${transactionId}/refunds`),
   });
   const refresh = () => {
     for (const key of AFFECTED) void queryClient.invalidateQueries({ queryKey: [key] });
   };
   const unlink = useMutation({
-    mutationFn: (v: { id: string; reason: string }) => api.post(`/refunds/links/${v.id}/unlink`, { reason: v.reason }),
+    mutationFn: (v: { id: string; reason: string }) => api.post(`/finance/refunds/links/${v.id}/unlink`, { reason: v.reason }),
     onSuccess: refresh,
   });
 
@@ -223,7 +223,7 @@ function Distribution({
   const candidates = useQuery<RefundCandidates>({
     queryKey: ['refund-candidates', creditId, search],
     queryFn: () =>
-      api.get<RefundCandidates>(`/refunds/candidates?creditId=${creditId}${search ? `&search=${encodeURIComponent(search)}` : ''}`),
+      api.get<RefundCandidates>(`/finance/refunds/candidates?creditId=${creditId}${search ? `&search=${encodeURIComponent(search)}` : ''}`),
   });
 
   const setAmount = (item: RefundCandidate, value: string) => {
@@ -234,7 +234,7 @@ function Distribution({
 
   const link = useMutation({
     mutationFn: () =>
-      api.post('/refunds/links', {
+      api.post('/finance/refunds/links', {
         creditTransactionId: creditId,
         allocations: filled.map(([expenseTransactionId, amount]) => {
           const { currency, eligible } = chosen[expenseTransactionId]!;

@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 const MONTH = currentMonth();
-const STATUS_URL = `GET /budgets/status?month=${MONTH}-15`;
+const STATUS_URL = `GET /finance/budgets/status?month=${MONTH}-15`;
 
 const categories: Category[] = [
   { id: 'main-food', name: 'Alimentação', type: 'EXPENSE', parentId: null, path: 'Alimentação' },
@@ -57,7 +57,7 @@ const status: BudgetStatus = {
 
 function renderPage() {
   mockApi({
-    'GET /categories/flat': { body: categories },
+    'GET /finance/categories/flat': { body: categories },
     [STATUS_URL]: { body: status },
   });
   return renderWithClient(<BudgetPage me={ME} />);

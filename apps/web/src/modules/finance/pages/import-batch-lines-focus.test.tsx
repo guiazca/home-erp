@@ -26,11 +26,11 @@ const BATCH = {
 
 function renderPage() {
   mockApi({
-    'GET /accounts': { body: [] },
-    'GET /categories/flat': { body: [] },
-    'GET /cards': { body: [] },
-    'GET /imports': { body: { items: [BATCH], nextCursor: null } },
-    'GET /imports/b-1/preview': {
+    'GET /finance/accounts': { body: [] },
+    'GET /finance/categories/flat': { body: [] },
+    'GET /finance/cards': { body: [] },
+    'GET /finance/imports': { body: { items: [BATCH], nextCursor: null } },
+    'GET /finance/imports/b-1/preview': {
       body: {
         account: { currency: 'EUR' },
         records: [

@@ -71,7 +71,12 @@ const upload = (session: Session, path: string, body: Buffer, type: string, name
 
 describe('upload', () => {
   it('stores the original with its hash, size and real type, and returns metadata only', async () => {
-    const res = await upload(owner, `/contracts/${contractId}/attachments?label=Contrato%20assinado`, PDF, 'application/pdf').expect(201);
+    const res = await upload(
+      owner,
+      `/finance/contracts/${contractId}/attachments?label=Contrato%20assinado`,
+      PDF,
+      'application/pdf',
+    ).expect(201);
 
     expect(res.body).toMatchObject({ mimeType: 'application/pdf', sizeBytes: PDF.length, sha256: sha(PDF), label: 'Contrato assinado' });
     expect(res.body.id).toMatch(/^[0-9a-f-]{36}$/);
@@ -92,22 +97,22 @@ describe('upload', () => {
   });
 
   it('accepts a PNG on a bill', async () => {
-    const res = await upload(owner, `/bills/${billId}/attachments`, PNG, 'image/png', 'foto.png').expect(201);
+    const res = await upload(owner, `/finance/bills/${billId}/attachments`, PNG, 'image/png', 'foto.png').expect(201);
     expect(res.body).toMatchObject({ mimeType: 'image/png', sha256: sha(PNG) });
   });
 
   it('refuses content that is not the declared type', async () => {
     const html = Buffer.from('<html><script>alert(1)</script></html>');
-    await upload(owner, `/contracts/${contractId}/attachments`, html, 'application/pdf').expect(400);
-    await upload(owner, `/contracts/${contractId}/attachments`, PNG, 'application/pdf').expect(400);
+    await upload(owner, `/finance/contracts/${contractId}/attachments`, html, 'application/pdf').expect(400);
+    await upload(owner, `/finance/contracts/${contractId}/attachments`, PNG, 'application/pdf').expect(400);
   });
 
   it('refuses a type it does not accept, an empty body and a missing name', async () => {
-    await upload(owner, `/contracts/${contractId}/attachments`, Buffer.from('x'), 'text/html').expect(415);
-    await upload(owner, `/contracts/${contractId}/attachments`, Buffer.alloc(0), 'application/pdf').expect(400);
+    await upload(owner, `/finance/contracts/${contractId}/attachments`, Buffer.from('x'), 'text/html').expect(415);
+    await upload(owner, `/finance/contracts/${contractId}/attachments`, Buffer.alloc(0), 'application/pdf').expect(400);
     await t
       .http()
-      .post(`/api/v1/contracts/${contractId}/attachments`)
+      .post(`/api/v1/finance/contracts/${contractId}/attachments`)
       .set('Cookie', owner.cookie)
       .set('Content-Type', 'application/pdf')
       .send(PDF)
@@ -116,7 +121,7 @@ describe('upload', () => {
 
   it('refuses a file over the size limit', async () => {
     const big = Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(10 * 1024 * 1024)]);
-    const res = await upload(owner, `/contracts/${contractId}/attachments`, big, 'application/pdf');
+    const res = await upload(owner, `/finance/contracts/${contractId}/attachments`, big, 'application/pdf');
     expect(res.status).toBe(413);
   });
 });
@@ -179,8 +184,8 @@ describe('households never see each other’s attachments (negative tests)', () 
   });
 
   it('another household cannot attach a file to the contract or the bill', async () => {
-    await upload(other, `/contracts/${contractId}/attachments`, PDF, 'application/pdf').expect(404);
-    await upload(other, `/bills/${billId}/attachments`, PDF, 'application/pdf').expect(404);
+    await upload(other, `/finance/contracts/${contractId}/attachments`, PDF, 'application/pdf').expect(404);
+    await upload(other, `/finance/bills/${billId}/attachments`, PDF, 'application/pdf').expect(404);
     expect(await t.prisma.attachment.count({ where: { contractId } })).toBe(1);
   });
 

@@ -35,7 +35,10 @@ test('sem transferências por emparelhar, a Conciliação diz isso', async ({ pa
     page.getByRole('button', { name: 'Criar conta' }).click(),
   ]);
 
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/transfers/candidates') && r.ok()), page.goto('/conciliacao')]);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/finance/transfers/candidates') && r.ok()),
+    page.goto('/conciliacao'),
+  ]);
   await expect(page.getByRole('heading', { level: 1, name: 'Emparelhar transferências' })).toBeVisible();
   await expect(page.getByText(/^Período analisado:/)).toBeVisible();
   await expect(page.getByText('Não há transferências por emparelhar neste período.', { exact: true })).toBeVisible();
@@ -50,7 +53,7 @@ test('uma falha ao carregar os candidatos é dita, não mostra um ecrã vazio', 
     page.getByRole('button', { name: 'Entrar', exact: true }).click(),
   ]);
 
-  await page.route('**/api/v1/transfers/candidates*', (route) =>
+  await page.route('**/api/v1/finance/transfers/candidates*', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -60,7 +63,7 @@ test('uma falha ao carregar os candidatos é dita, não mostra um ecrã vazio', 
   await page.goto('/conciliacao');
   await expect(page.getByRole('alert')).toContainText('Falha fictícia do servidor.');
   await expect(page.getByText('Não há transferências por emparelhar neste período.', { exact: true })).toHaveCount(0);
-  await page.unroute('**/api/v1/transfers/candidates*');
+  await page.unroute('**/api/v1/finance/transfers/candidates*');
 });
 
 test('um débito e um crédito iguais em contas diferentes aparecem como par; cancelar não liga nada', async ({ page }) => {
@@ -72,7 +75,10 @@ test('um débito e um crédito iguais em contas diferentes aparecem como par; ca
   await recordExpense(page, { accountId: from, categoryId: groceries, amount: '80.00', description: 'Saída sintética para par' });
   await recordIncome(page, { accountId: to, categoryId: salary, amount: '80.00', description: 'Entrada sintética para par' });
 
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/transfers/candidates') && r.ok()), page.goto('/conciliacao')]);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/finance/transfers/candidates') && r.ok()),
+    page.goto('/conciliacao'),
+  ]);
   const pair = page.locator('.card').filter({ hasText: 'Saída sintética para par' });
   await expect(pair).toContainText('Entrada sintética para par');
   await expect(pair).toContainText('Conta de saída sintética');
@@ -98,7 +104,7 @@ test('emparelhar liga os dois movimentos numa transferência e a lista de candid
 
   await pair.getByRole('button', { name: 'Confirmar: é uma transferência', exact: true }).click();
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/transfers/pair') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/transfers/pair') && r.request().method() === 'POST' && r.ok()),
     pair.getByRole('button', { name: 'Emparelhar', exact: true }).click(),
   ]);
   await expect(page.getByText('Não há transferências por emparelhar neste período.', { exact: true })).toBeVisible();
@@ -113,7 +119,7 @@ test('uma falha ao emparelhar é dita junto à página e não desfaz a lista', a
   const salary = await findCategoryId(page, 'Salário');
   await recordExpense(page, { accountId: from, categoryId: groceries, amount: '15.00', description: 'Saída com erro para par' });
   await recordIncome(page, { accountId: to, categoryId: salary, amount: '15.00', description: 'Entrada com erro para par' });
-  await page.route('**/api/v1/transfers/pair', (route) =>
+  await page.route('**/api/v1/finance/transfers/pair', (route) =>
     route.fulfill({
       status: 422,
       contentType: 'application/json',
@@ -127,20 +133,20 @@ test('uma falha ao emparelhar é dita junto à página e não desfaz a lista', a
   await pair.getByRole('button', { name: 'Emparelhar', exact: true }).click();
   await expect(page.getByText('Falha fictícia ao emparelhar.', { exact: true })).toBeVisible();
   await expect(pair).toContainText('Entrada com erro para par');
-  await page.unroute('**/api/v1/transfers/pair');
+  await page.unroute('**/api/v1/finance/transfers/pair');
 });
 
 test('um par em moedas diferentes, na taxa registada para o dia, é proposto e emparelha-se', async ({ page }) => {
   await loginAs(page, ACCOUNT);
   const today = new Date().toISOString().slice(0, 10);
   // Reference rate for the day: 1 EUR = 2,00 USD. The pair below implies exactly that rate, so it is proposed.
-  const rate = await page.request.post('/api/v1/exchange-rates', {
+  const rate = await page.request.post('/api/v1/finance/exchange-rates', {
     data: { fromCurrency: 'EUR', toCurrency: 'USD', rate: '2.00', referenceDate: today, source: 'Fonte sintética de câmbio' },
   });
   expect(rate.ok(), await rate.text()).toBeTruthy();
 
   const from = await createAccount(page, 'Conta de saída em euros sintética');
-  const usd = await page.request.post('/api/v1/accounts', {
+  const usd = await page.request.post('/api/v1/finance/accounts', {
     data: { name: 'Conta de entrada em dólares sintética', kind: 'ASSET', type: 'CHECKING', currency: 'USD' },
   });
   expect(usd.ok()).toBeTruthy();
@@ -148,17 +154,20 @@ test('um par em moedas diferentes, na taxa registada para o dia, é proposto e e
   const groceries = await findCategoryId(page, 'Supermercado');
   const salary = await findCategoryId(page, 'Salário');
   await recordExpense(page, { accountId: from, categoryId: groceries, amount: '100.00', description: 'Saída em câmbio sintética' });
-  const income = await page.request.post('/api/v1/transactions/income', {
+  const income = await page.request.post('/api/v1/finance/transactions/income', {
     data: { accountId: to, categoryId: salary, amount: '200.00', currency: 'USD', date: today, description: 'Entrada em câmbio sintética' },
   });
   expect(income.ok(), await income.text()).toBeTruthy();
 
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/transfers/candidates') && r.ok()), page.goto('/conciliacao')]);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/finance/transfers/candidates') && r.ok()),
+    page.goto('/conciliacao'),
+  ]);
   const pair = page.locator('.card').filter({ hasText: 'Saída em câmbio sintética' });
   await expect(pair).toContainText('Entrada em câmbio sintética');
   await pair.getByRole('button', { name: 'Confirmar: é uma transferência', exact: true }).click();
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/transfers/pair') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/transfers/pair') && r.request().method() === 'POST' && r.ok()),
     pair.getByRole('button', { name: 'Emparelhar', exact: true }).click(),
   ]);
   // Other pairs of earlier tests may remain in the list; this one must leave it.

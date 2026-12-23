@@ -50,7 +50,7 @@ describe('CorrectExpenseForm: what is prefilled and what is sent', () => {
 
   it('sends the date, category and merchant the person changed, trimming the merchant', async () => {
     const calls = mockApi({
-      'POST /transactions/t1/correct': { body: { id: 't9', cancelledId: 't1', correlationId: 'c' } },
+      'POST /finance/transactions/t1/correct': { body: { id: 't9', cancelledId: 't1', correlationId: 'c' } },
     });
     const { onDone } = render();
 
@@ -61,13 +61,13 @@ describe('CorrectExpenseForm: what is prefilled and what is sent', () => {
     fireEvent.submit(screen.getByLabelText(/Motivo da correção/).closest('form')!);
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
-    const body = calls.find((c) => c.path === '/transactions/t1/correct')!.body as Record<string, unknown>;
+    const body = calls.find((c) => c.path === '/finance/transactions/t1/correct')!.body as Record<string, unknown>;
     expect(body).toMatchObject({ categoryId: 'cat2', date: '2026-11-12', merchantName: 'Loja Ficticia' });
   });
 
   it('omits the merchant when the field is left blank', async () => {
     const calls = mockApi({
-      'POST /transactions/t1/correct': { body: { id: 't9', cancelledId: 't1', correlationId: 'c' } },
+      'POST /finance/transactions/t1/correct': { body: { id: 't9', cancelledId: 't1', correlationId: 'c' } },
     });
     const { onDone } = render();
 
@@ -75,14 +75,14 @@ describe('CorrectExpenseForm: what is prefilled and what is sent', () => {
     fireEvent.submit(screen.getByLabelText(/Motivo da correção/).closest('form')!);
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
-    const body = calls.find((c) => c.path === '/transactions/t1/correct')!.body as Record<string, unknown>;
+    const body = calls.find((c) => c.path === '/finance/transactions/t1/correct')!.body as Record<string, unknown>;
     expect('merchantName' in body).toBe(false);
   });
 });
 
 describe('CorrectExpenseForm: what a failed correction says', () => {
   it('treats a 409 as an uncertain result and blocks a blind second save', async () => {
-    mockApi({ 'POST /transactions/t1/correct': { status: 409, body: { type: 'x', title: 'Conflito', status: 409 } } });
+    mockApi({ 'POST /finance/transactions/t1/correct': { status: 409, body: { type: 'x', title: 'Conflito', status: 409 } } });
     render();
     fillReason();
     fireEvent.submit(screen.getByLabelText(/Motivo da correção/).closest('form')!);
@@ -93,7 +93,10 @@ describe('CorrectExpenseForm: what a failed correction says', () => {
 
   it('shows another server failure as an error, not as an uncertain result', async () => {
     mockApi({
-      'POST /transactions/t1/correct': { status: 500, body: { type: 'x', title: 'Falha interna', status: 500, detail: 'Falha fictícia.' } },
+      'POST /finance/transactions/t1/correct': {
+        status: 500,
+        body: { type: 'x', title: 'Falha interna', status: 500, detail: 'Falha fictícia.' },
+      },
     });
     render();
     fillReason();

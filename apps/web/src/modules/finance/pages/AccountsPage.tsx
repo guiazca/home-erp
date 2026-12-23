@@ -20,7 +20,7 @@ export function AccountsPage({ me }: { me: Me }) {
 
   const accountsQuery = useQuery<Account[]>({
     queryKey: ['accounts'],
-    queryFn: () => api.get<Account[]>('/accounts'),
+    queryFn: () => api.get<Account[]>('/finance/accounts'),
   });
   const { data: accounts, isLoading } = accountsQuery;
 
@@ -35,7 +35,7 @@ export function AccountsPage({ me }: { me: Me }) {
 
   const create = useMutation({
     mutationFn: () =>
-      api.post('/accounts', {
+      api.post('/finance/accounts', {
         name,
         kind: 'ASSET',
         type,
@@ -229,7 +229,7 @@ function AccountRow({
   const people = usePeople();
 
   const toggle = useMutation({
-    mutationFn: () => api.post(`/accounts/${account.id}/${archived ? 'reactivate' : 'archive'}`),
+    mutationFn: () => api.post(`/finance/accounts/${account.id}/${archived ? 'reactivate' : 'archive'}`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['accounts'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -309,7 +309,7 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
 
   const save = useMutation({
     mutationFn: () =>
-      api.patch(`/accounts/${account.id}`, {
+      api.patch(`/finance/accounts/${account.id}`, {
         name: name.trim(),
         notes,
         institutionName: institutionName.trim() || null,

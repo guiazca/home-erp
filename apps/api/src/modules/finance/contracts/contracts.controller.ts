@@ -68,7 +68,7 @@ export class UpdateContractDto {
   @IsOptional() @IsUrl(DOCUMENT_URL) @Length(1, 2048) documentUrl?: string | null;
 }
 
-@Controller('contracts')
+@Controller('finance/contracts')
 export class ContractsController {
   constructor(
     private readonly contracts: ContractsService,
@@ -134,7 +134,7 @@ export class LinkPaymentDto {
 }
 
 /** Bill-level audit: contract × bill × the bank debits linked to the bill. */
-@Controller('bills')
+@Controller('finance/bills')
 export class BillAuditController {
   constructor(private readonly audit: ContractAuditService) {}
 

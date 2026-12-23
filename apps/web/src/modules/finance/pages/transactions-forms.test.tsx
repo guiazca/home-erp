@@ -76,11 +76,11 @@ const cards: CardSummary[] = [
   },
 ];
 
-const emptyList = { 'GET /transactions?limit=100': { body: { items: [], nextCursor: null } } };
+const emptyList = { 'GET /finance/transactions?limit=100': { body: { items: [], nextCursor: null } } };
 const base = {
-  'GET /accounts': { body: accounts },
-  'GET /categories/flat': { body: categories },
-  'GET /cards': { body: cards },
+  'GET /finance/accounts': { body: accounts },
+  'GET /finance/categories/flat': { body: categories },
+  'GET /finance/cards': { body: cards },
   ...emptyList,
 };
 
@@ -107,7 +107,7 @@ describe('despesa', () => {
   });
 
   it('um cartão como origem envia cardId, não accountId, na moeda do cartão e com a data de hoje', async () => {
-    const calls = mockApi({ ...base, 'POST /transactions/expense': { status: 201, body: {} } });
+    const calls = mockApi({ ...base, 'POST /finance/transactions/expense': { status: 201, body: {} } });
     renderPage();
     await openForm('Despesa');
 
@@ -147,7 +147,7 @@ describe('despesa', () => {
   });
 
   it('a compra em moeda estrangeira envia o valor faturado na moeda do cartão e o valor original à parte', async () => {
-    const calls = mockApi({ ...base, 'POST /transactions/expense': { status: 201, body: {} } });
+    const calls = mockApi({ ...base, 'POST /finance/transactions/expense': { status: 201, body: {} } });
     renderPage();
     await openForm('Despesa');
 
@@ -196,7 +196,7 @@ describe('despesa', () => {
     let attempts = 0;
     const calls = mockApi({
       ...base,
-      'POST /transactions/expense': () => {
+      'POST /finance/transactions/expense': () => {
         attempts += 1;
         // A primeira tentativa perde a ligação; a segunda chega.
         if (attempts === 1) throw new TypeError('Failed to fetch');
@@ -228,7 +228,7 @@ describe('despesa', () => {
   it('um 409 deixa o resultado incerto: não se pode gravar outra vez às cegas', async () => {
     mockApi({
       ...base,
-      'POST /transactions/expense': { status: 409, body: { type: 'x', title: 'Conflito', status: 409 } },
+      'POST /finance/transactions/expense': { status: 409, body: { type: 'x', title: 'Conflito', status: 409 } },
     });
     renderPage();
     await openForm('Despesa');
@@ -247,7 +247,7 @@ describe('despesa', () => {
   it('uma recusa por categoria mostra a mensagem traduzida para o utilizador', async () => {
     mockApi({
       ...base,
-      'POST /transactions/expense': {
+      'POST /finance/transactions/expense': {
         status: 422,
         body: { type: 'x', title: 'Validação', status: 422, detail: 'A categoria pertence a outro tipo de movimento' },
       },
@@ -285,7 +285,7 @@ describe('receita', () => {
   });
 
   it('envia a conta, a categoria e o valor na moeda da conta', async () => {
-    const calls = mockApi({ ...base, 'POST /transactions/income': { status: 201, body: {} } });
+    const calls = mockApi({ ...base, 'POST /finance/transactions/income': { status: 201, body: {} } });
     renderPage();
     await openForm('Receita');
 
@@ -336,7 +336,7 @@ describe('transferência', () => {
   });
 
   it('entre moedas pede o valor recebido e envia-o com a moeda de destino', async () => {
-    const calls = mockApi({ ...base, 'POST /transactions/transfer': { status: 201, body: {} } });
+    const calls = mockApi({ ...base, 'POST /finance/transactions/transfer': { status: 201, body: {} } });
     renderPage();
     await openForm('Transferência');
 
@@ -358,7 +358,7 @@ describe('transferência', () => {
   });
 
   it('escolher um cartão como destino mostra o pagamento do cartão, não uma transferência', async () => {
-    mockApi({ ...base, 'GET /cards/card1/statements': { body: [] } });
+    mockApi({ ...base, 'GET /finance/cards/card1/statements': { body: [] } });
     renderPage();
     await openForm('Transferência');
 
@@ -371,7 +371,7 @@ describe('transferência', () => {
 
 describe('compra parcelada', () => {
   it('sem cartões, avisa para criar um antes de preencher', async () => {
-    mockApi({ ...base, 'GET /cards': { body: [] } });
+    mockApi({ ...base, 'GET /finance/cards': { body: [] } });
     renderPage();
     await openForm('Parcelado');
 
@@ -392,7 +392,7 @@ describe('compra parcelada', () => {
   });
 
   it('envia a compra uma vez, com a 1.ª fatura só se for indicada', async () => {
-    const calls = mockApi({ ...base, 'POST /transactions/installment-purchase': { status: 201, body: {} } });
+    const calls = mockApi({ ...base, 'POST /finance/transactions/installment-purchase': { status: 201, body: {} } });
     renderPage();
     await openForm('Parcelado');
 

@@ -75,7 +75,7 @@ export class RevokeAdjustmentDto {
   @IsString() @Length(1, 500) reason!: string;
 }
 
-@Controller('bills')
+@Controller('finance/bills')
 export class BillsController {
   private readonly logger = new Logger(BillsController.name);
 

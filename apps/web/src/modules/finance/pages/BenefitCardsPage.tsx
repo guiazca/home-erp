@@ -167,7 +167,7 @@ export function BenefitCardsPage({ me }: { me: Me }) {
 
   const overview = useQuery<BenefitOverview>({
     queryKey: ['benefit-cards', personId],
-    queryFn: () => api.get<BenefitOverview>(`/benefit-cards${personId ? `?holderPersonId=${personId}` : ''}`),
+    queryFn: () => api.get<BenefitOverview>(`/finance/benefit-cards${personId ? `?holderPersonId=${personId}` : ''}`),
   });
   const people = usePeople();
 
@@ -340,7 +340,7 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
     mutationFn: () => {
       const day = expectedDay ? Number.parseInt(expectedDay, 10) : null;
       if (card) {
-        return api.patch(`/benefit-cards/${card.id}`, {
+        return api.patch(`/finance/benefit-cards/${card.id}`, {
           name,
           issuerName: issuerName.trim() || null,
           lastFour: lastFour || null,
@@ -355,7 +355,7 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
             : {}),
         });
       }
-      return api.post('/benefit-cards', {
+      return api.post('/finance/benefit-cards', {
         name,
         currency: currency.toUpperCase(),
         country: country || undefined,
@@ -482,14 +482,14 @@ function CardDetail({
   const active = card.status === 'ACTIVE';
   const history = useQuery<{ movements: BenefitMovement[] }>({
     queryKey: ['benefit-movements', card.id],
-    queryFn: () => api.get<{ movements: BenefitMovement[] }>(`/benefit-cards/${card.id}/movements`),
+    queryFn: () => api.get<{ movements: BenefitMovement[] }>(`/finance/benefit-cards/${card.id}/movements`),
   });
   const toggle = useMutation({
-    mutationFn: () => api.post(`/benefit-cards/${card.id}/${active ? 'archive' : 'reactivate'}`),
+    mutationFn: () => api.post(`/finance/benefit-cards/${card.id}/${active ? 'archive' : 'reactivate'}`),
     onSuccess: refresh,
   });
   const cancel = useMutation({
-    mutationFn: (v: { id: string; reason: string }) => api.del(`/transactions/${v.id}`, { reason: v.reason }),
+    mutationFn: (v: { id: string; reason: string }) => api.del(`/finance/transactions/${v.id}`, { reason: v.reason }),
     onSuccess: refresh,
   });
   const [confirming, setConfirming] = useState<{ type: 'toggle' } | { type: 'cancel'; movement: BenefitMovement } | null>(null);
@@ -669,11 +669,11 @@ function TopUpSources({
   const refresh = useRefresh();
   const matches = useQuery<TopUpMatchesData>({
     queryKey: ['benefit-top-up-matches', card.id],
-    queryFn: () => api.get<TopUpMatchesData>(`/benefit-cards/${card.id}/top-up-matches`),
+    queryFn: () => api.get<TopUpMatchesData>(`/finance/benefit-cards/${card.id}/top-up-matches`),
   });
   const decide = useMutation({
     mutationFn: (v: { topUpId: string; bankTransactionId: string; decision: 'CONFIRMED' | 'REJECTED' }) =>
-      api.post(`/benefit-cards/${card.id}/top-up-links`, v),
+      api.post(`/finance/benefit-cards/${card.id}/top-up-links`, v),
     onSuccess: refresh,
   });
 
@@ -762,7 +762,7 @@ function TopUpForm({ card, onDone }: { card: BenefitCard; onDone: () => void }) 
   const [description, setDescription] = useState('');
   const [validUntil, setValidUntil] = useState('');
   const save = useMovement(
-    `/benefit-cards/${card.id}/top-ups`,
+    `/finance/benefit-cards/${card.id}/top-ups`,
     () => ({
       amount: toApiDecimal(amount, amountRule(card.currency)),
       date,
@@ -816,15 +816,15 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
   const [otherAccountId, setOtherAccount] = useState('');
   const [otherAmount, setOtherAmount] = useState('');
 
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
-  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts') });
+  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
+  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
   const expenseCategories = (categories.data ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);
   const otherAccounts = (accounts.data ?? []).filter(
     (a) => a.kind === 'ASSET' && a.type !== MEAL_BENEFIT && a.status === 'ACTIVE' && a.currency === card.currency,
   );
 
   const save = useMovement(
-    `/benefit-cards/${card.id}/purchases`,
+    `/finance/benefit-cards/${card.id}/purchases`,
     () => ({
       amount: toApiDecimal(amount, amountRule(card.currency)),
       date,
@@ -997,7 +997,7 @@ function ReversalForm({ card, purchase, onDone }: { card: BenefitCard; purchase:
   const remaining = amountFieldText(purchase.reversibleAmount, card.currency);
   const [date, setDate] = useState(todayIso());
   const save = useMovement(
-    `/benefit-cards/${card.id}/purchases/${purchase.transactionId}/reversals`,
+    `/finance/benefit-cards/${card.id}/purchases/${purchase.transactionId}/reversals`,
     () => ({ amount: toApiDecimal(amount, amountRule(card.currency), remaining), date }),
     onDone,
   );

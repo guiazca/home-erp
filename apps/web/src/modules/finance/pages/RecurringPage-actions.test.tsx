@@ -32,20 +32,20 @@ const rule = {
 };
 
 const routes = (over: Record<string, unknown> = {}) => ({
-  'GET /recurring': { body: [rule] },
-  'GET /accounts': { body: [] },
-  'GET /categories/flat': { body: [] },
-  'GET /contracts': { body: [] },
+  'GET /finance/recurring': { body: [rule] },
+  'GET /finance/accounts': { body: [] },
+  'GET /finance/categories/flat': { body: [] },
+  'GET /finance/contracts': { body: [] },
   'GET /people': { body: [] },
   ...over,
 });
 
 const patches = (calls: { method: string; path: string; body: unknown }[]) =>
-  calls.filter((c) => c.method === 'PATCH' && c.path === '/recurring/r1');
+  calls.filter((c) => c.method === 'PATCH' && c.path === '/finance/recurring/r1');
 
 describe('recurring rules: pausing and resuming', () => {
   it('pauses an active rule with a PATCH that turns it off', async () => {
-    const calls = mockApi({ ...routes(), 'PATCH /recurring/r1': { body: {} } });
+    const calls = mockApi({ ...routes(), 'PATCH /finance/recurring/r1': { body: {} } });
     renderWithClient(<RecurringPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Pausar' }));
@@ -56,8 +56,8 @@ describe('recurring rules: pausing and resuming', () => {
 
   it('resumes a paused rule with a PATCH that turns it back on', async () => {
     const calls = mockApi({
-      ...routes({ 'GET /recurring': { body: [{ ...rule, isActive: false }] } }),
-      'PATCH /recurring/r1': { body: {} },
+      ...routes({ 'GET /finance/recurring': { body: [{ ...rule, isActive: false }] } }),
+      'PATCH /finance/recurring/r1': { body: {} },
     });
     renderWithClient(<RecurringPage me={ME} />);
 
@@ -70,7 +70,10 @@ describe('recurring rules: pausing and resuming', () => {
   it('shows the server reason when pausing fails, and leaves the rule as it was', async () => {
     mockApi({
       ...routes(),
-      'PATCH /recurring/r1': { status: 409, body: { type: 'x', title: 'Conflito', status: 409, detail: 'Regra bloqueada fictícia.' } },
+      'PATCH /finance/recurring/r1': {
+        status: 409,
+        body: { type: 'x', title: 'Conflito', status: 409, detail: 'Regra bloqueada fictícia.' },
+      },
     });
     renderWithClient(<RecurringPage me={ME} />);
 
@@ -83,7 +86,7 @@ describe('recurring rules: pausing and resuming', () => {
 
 describe('recurring rules: editing clears what the user emptied', () => {
   it('sends the optional links and the expected amount as null when they are emptied', async () => {
-    const calls = mockApi({ ...routes(), 'PATCH /recurring/r1': { body: {} } });
+    const calls = mockApi({ ...routes(), 'PATCH /finance/recurring/r1': { body: {} } });
     renderWithClient(<RecurringPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
@@ -106,7 +109,10 @@ describe('recurring rules: editing clears what the user emptied', () => {
   it('shows the server reason when the save is refused', async () => {
     mockApi({
       ...routes(),
-      'PATCH /recurring/r1': { status: 422, body: { type: 'x', title: 'Dados inválidos', status: 422, detail: 'Dia inválido fictício.' } },
+      'PATCH /finance/recurring/r1': {
+        status: 422,
+        body: { type: 'x', title: 'Dados inválidos', status: 422, detail: 'Dia inválido fictício.' },
+      },
     });
     renderWithClient(<RecurringPage me={ME} />);
 

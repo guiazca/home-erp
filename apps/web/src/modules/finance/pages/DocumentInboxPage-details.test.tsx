@@ -27,10 +27,10 @@ const CARD = { id: ID(92), name: 'Cartão fictício' };
 const CATEGORY = { id: ID(93), name: 'Saúde', type: 'EXPENSE', parentId: null };
 
 const base = (inbox: unknown, extra: Record<string, unknown> = {}) => ({
-  'GET /documents/inbox': { body: inbox },
-  'GET /accounts': { body: [ACCOUNT] },
-  'GET /cards': { body: [] },
-  'GET /categories/flat': { body: [CATEGORY] },
+  'GET /finance/documents/inbox': { body: inbox },
+  'GET /finance/accounts': { body: [ACCOUNT] },
+  'GET /finance/cards': { body: [] },
+  'GET /finance/categories/flat': { body: [CATEGORY] },
   ...extra,
 });
 
@@ -40,7 +40,7 @@ describe('DocumentInboxPage: paging the queue', () => {
       base(
         { items: [doc(1)], nextCursor: 'c2' },
         {
-          'GET /documents/inbox?cursor=c2': { body: { items: [doc(2)], nextCursor: null } },
+          'GET /finance/documents/inbox?cursor=c2': { body: { items: [doc(2)], nextCursor: null } },
         },
       ),
     );
@@ -65,7 +65,7 @@ describe('DocumentInboxPage: empty and failed queues', () => {
   it('shows the server error when the queue cannot be read', async () => {
     mockApi({
       ...base(null),
-      'GET /documents/inbox': { status: 500, body: { title: 'Falha interna', status: 500, detail: 'Falha fictícia na fila.' } },
+      'GET /finance/documents/inbox': { status: 500, body: { title: 'Falha interna', status: 500, detail: 'Falha fictícia na fila.' } },
     });
     renderWithClient(<DocumentInboxPage me={ME} />);
 
@@ -87,8 +87,8 @@ describe('DocumentInboxPage: what a document carries and what is sent', () => {
       base(
         { items: [doc(1)], nextCursor: null },
         {
-          'GET /cards': { body: [CARD] },
-          [`POST /documents/inbox/${ID(1)}/approve`]: { body: { transactionId: 't1' } },
+          'GET /finance/cards': { body: [CARD] },
+          [`POST /finance/documents/inbox/${ID(1)}/approve`]: { body: { transactionId: 't1' } },
         },
       ),
     );
@@ -107,7 +107,10 @@ describe('DocumentInboxPage: what a document carries and what is sent', () => {
 
   it('keeps the currency in upper case', async () => {
     const calls = mockApi(
-      base({ items: [doc(1)], nextCursor: null }, { [`POST /documents/inbox/${ID(1)}/approve`]: { body: { transactionId: 't1' } } }),
+      base(
+        { items: [doc(1)], nextCursor: null },
+        { [`POST /finance/documents/inbox/${ID(1)}/approve`]: { body: { transactionId: 't1' } } },
+      ),
     );
     renderWithClient(<DocumentInboxPage me={ME} />);
     await screen.findByText(/FT SINT\/1/);
@@ -128,7 +131,7 @@ describe('DocumentInboxPage: what a document carries and what is sent', () => {
       base(
         { items: [doc(1)], nextCursor: null },
         {
-          [`POST /documents/inbox/${ID(1)}/approve`]: {
+          [`POST /finance/documents/inbox/${ID(1)}/approve`]: {
             status: 422,
             body: { title: 'Não importável', status: 422, detail: 'Categoria inválida fictícia.' },
           },
@@ -150,7 +153,7 @@ describe('DocumentInboxPage: what a document carries and what is sent', () => {
       base(
         { items: [doc(1)], nextCursor: null },
         {
-          [`POST /documents/inbox/${ID(1)}/reject`]: {
+          [`POST /finance/documents/inbox/${ID(1)}/reject`]: {
             status: 409,
             body: { title: 'Conflito', status: 409, detail: 'Documento já tratado fictício.' },
           },

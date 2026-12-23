@@ -33,7 +33,7 @@ describe('finishConfirmation (#157)', () => {
     });
     expect(result).toEqual(RESULT);
     expect(fetchStatus).toHaveBeenCalledTimes(3);
-    expect(fetchStatus).toHaveBeenCalledWith('/imports/b1/confirmation');
+    expect(fetchStatus).toHaveBeenCalledWith('/finance/imports/b1/confirmation');
     expect(progress).toEqual([0, 4, 9]);
   });
 

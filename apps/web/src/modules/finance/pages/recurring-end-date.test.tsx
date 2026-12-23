@@ -32,9 +32,9 @@ const base = {
 };
 
 const routes = {
-  'GET /accounts': { body: [] },
-  'GET /categories/flat': { body: [] },
-  'GET /contracts': { body: [] },
+  'GET /finance/accounts': { body: [] },
+  'GET /finance/categories/flat': { body: [] },
+  'GET /finance/contracts': { body: [] },
   'GET /people': { body: [] },
 };
 
@@ -42,7 +42,7 @@ describe('recurring rule end date', () => {
   it('says when a rule ends, and says nothing for an open-ended rule', async () => {
     mockApi({
       ...routes,
-      'GET /recurring': {
+      'GET /finance/recurring': {
         body: [
           { ...base, endDate: '2026-06-30' },
           { ...base, id: 'r2', name: 'Ginásio Ficticio', endDate: null },
@@ -56,7 +56,7 @@ describe('recurring rule end date', () => {
   });
 
   it('offers how the rule is paid only once an end date is set', async () => {
-    mockApi({ ...routes, 'GET /recurring': { body: [] } });
+    mockApi({ ...routes, 'GET /finance/recurring': { body: [] } });
     renderWithClient(<RecurringPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Nova recorrência' }));
@@ -70,8 +70,8 @@ describe('recurring rule end date', () => {
   it('pre-fills the final charge of a bill paid at the end, and shows the last charge', async () => {
     mockApi({
       ...routes,
-      'GET /recurring': { body: [base] },
-      'GET /recurring/end-preview?startDate=2026-01-05&frequency=MONTHLY&endDate=2026-06-30&billingTiming=ARREARS&dayOfMonth=5&expectedAmount=15.99':
+      'GET /finance/recurring': { body: [base] },
+      'GET /finance/recurring/end-preview?startDate=2026-01-05&frequency=MONTHLY&endDate=2026-06-30&billingTiming=ARREARS&dayOfMonth=5&expectedAmount=15.99':
         {
           body: { lastChargeDate: '2026-07-05', estimatedAmount: '11.19' },
         },
@@ -87,7 +87,7 @@ describe('recurring rule end date', () => {
   });
 
   it('the edit form shows the end date the rule has', async () => {
-    mockApi({ ...routes, 'GET /recurring': { body: [{ ...base, endDate: '2026-06-30' }] } });
+    mockApi({ ...routes, 'GET /finance/recurring': { body: [{ ...base, endDate: '2026-06-30' }] } });
     renderWithClient(<RecurringPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));

@@ -69,11 +69,11 @@ const people = [{ id: 'p1', displayName: 'Pessoa Fictícia', relationship: null,
 
 const open = (me: Me) => {
   mockApi({
-    'GET /cards': { body: [card] },
-    'GET /accounts': { body: accounts },
+    'GET /finance/cards': { body: [card] },
+    'GET /finance/accounts': { body: accounts },
     'GET /people': { body: people },
-    'GET /cards/c1/statements': { body: [statement] },
-    'GET /cards/c1/unassigned-movements': { body: unassigned },
+    'GET /finance/cards/c1/statements': { body: [statement] },
+    'GET /finance/cards/c1/unassigned-movements': { body: unassigned },
   });
   renderWithClient(<CardsPage me={me} />);
 };

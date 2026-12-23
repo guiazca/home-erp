@@ -16,9 +16,9 @@ const provider = { id: 'p1', name: 'Fornecedor Ficticio', serviceType: 'electric
 
 const open = (me: Me) => {
   mockApi({
-    'GET /providers': { body: [provider] },
-    'GET /bills/history/p1': { body: [] },
-    'GET /contracts': { body: [] },
+    'GET /finance/providers': { body: [provider] },
+    'GET /finance/bills/history/p1': { body: [] },
+    'GET /finance/contracts': { body: [] },
   });
   renderWithClient(<UtilitiesPage me={me} />);
 };

@@ -59,7 +59,7 @@ export function CardPaymentForm({
 
   const statements = useQuery<Statement[]>({
     queryKey: ['statements', card.id],
-    queryFn: () => api.get<Statement[]>(`/cards/${card.id}/statements`),
+    queryFn: () => api.get<Statement[]>(`/finance/cards/${card.id}/statements`),
   });
   // Oldest first. The list is only offered; the amounts come from the server.
   const owing = (statements.data ?? []).filter((s) => signOf(s.outstanding) > 0).reverse();
@@ -75,11 +75,13 @@ export function CardPaymentForm({
     queryKey: ['card-payment-candidates', fromAccountId, apiAmount, date],
     enabled: Boolean(fromAccountId && apiAmount && date),
     queryFn: () =>
-      api.get<BankCandidate[]>(`/transactions/card-payment-candidates?fromAccountId=${fromAccountId}&amount=${apiAmount}&date=${date}`),
+      api.get<BankCandidate[]>(
+        `/finance/transactions/card-payment-candidates?fromAccountId=${fromAccountId}&amount=${apiAmount}&date=${date}`,
+      ),
   });
   const pay = useMutation({
     mutationFn: () =>
-      api.post('/transactions/card-payment', {
+      api.post('/finance/transactions/card-payment', {
         cardId: card.id,
         fromAccountId,
         amount: toApiDecimal(amount, amountRule(card.currency), prefilled),

@@ -24,20 +24,20 @@ afterAll(async () => {
 
 describe('sessão e guard global', () => {
   it('recusa uma rota protegida sem sessão, com 401 e sem detalhe interno', async () => {
-    const res = await t.http().get('/api/v1/accounts').expect(401);
+    const res = await t.http().get('/api/v1/finance/accounts').expect(401);
     expect(JSON.stringify(res.body)).not.toMatch(/stack|at .*\.ts:/);
   });
 
   it('recusa um token de sessão que não existe', async () => {
     await t
       .http()
-      .get('/api/v1/accounts')
+      .get('/api/v1/finance/accounts')
       .set('Cookie', `home_erp_session=${'x'.repeat(48)}`)
       .expect(401);
   });
 
   it('recusa um cookie demasiado curto para ser um token', async () => {
-    await t.http().get('/api/v1/accounts').set('Cookie', 'home_erp_session=curto').expect(401);
+    await t.http().get('/api/v1/finance/accounts').set('Cookie', 'home_erp_session=curto').expect(401);
   });
 
   it('o registo devolve a sessão, a casa e o papel de dono, sem permissão só de leitura', async () => {
@@ -156,9 +156,9 @@ describe('papel só de leitura', () => {
     const me = await t.http().get('/api/v1/auth/me').set('Cookie', viewer.cookie).expect(200);
     expect(me.body.readOnly).toBe(true);
 
-    await t.http().get('/api/v1/accounts').set('Cookie', viewer.cookie).expect(200);
+    await t.http().get('/api/v1/finance/accounts').set('Cookie', viewer.cookie).expect(200);
 
-    const refused = await t.http().post('/api/v1/accounts').set('Cookie', viewer.cookie).send({}).expect(403);
+    const refused = await t.http().post('/api/v1/finance/accounts').set('Cookie', viewer.cookie).send({}).expect(403);
     expect(refused.body.detail).toContain('só de leitura');
 
     await t.http().post('/api/v1/auth/logout').set('Cookie', viewer.cookie).expect(204);

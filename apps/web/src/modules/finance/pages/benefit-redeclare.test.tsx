@@ -12,8 +12,8 @@ afterEach(() => {
 
 const open = () => {
   const calls = mockApi({
-    'GET /categories/flat': { body: [{ id: 'out', parentId: 'root', name: 'Compras', path: 'Casa › Compras', type: 'EXPENSE' }] },
-    'POST /imports': {
+    'GET /finance/categories/flat': { body: [{ id: 'out', parentId: 'root', name: 'Compras', path: 'Casa › Compras', type: 'EXPENSE' }] },
+    'POST /finance/imports': {
       body: {
         batchId: 'b-1',
         warnings: [],
@@ -32,7 +32,7 @@ const open = () => {
         ],
       },
     },
-    'POST /imports/b-1/confirm': {
+    'POST /finance/imports/b-1/confirm': {
       body: {
         imported: 0,
         skipped: 1,
@@ -60,7 +60,9 @@ const preview = async () => {
   await screen.findByRole('heading', { name: 'Confirmar importação' });
 };
 const bodies = (calls: FetchCall[]) =>
-  calls.filter((c) => c.path === '/imports/b-1/confirm').map((c) => (c.body as { selections: Array<Record<string, unknown>> }).selections);
+  calls
+    .filter((c) => c.path === '/finance/imports/b-1/confirm')
+    .map((c) => (c.body as { selections: Array<Record<string, unknown>> }).selections);
 const send = async (calls: FetchCall[], times: number) => {
   const button = () => screen.getByRole<HTMLButtonElement>('button', { name: /^Importar 1 linha/ });
   await waitFor(() => expect(button().disabled).toBe(false));

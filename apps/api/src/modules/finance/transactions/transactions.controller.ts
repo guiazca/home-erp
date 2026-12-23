@@ -144,7 +144,7 @@ export class RecategorizeDto {
   @IsUUID() categoryId!: string;
 }
 
-@Controller('transactions')
+@Controller('finance/transactions')
 export class TransactionsController {
   private readonly logger = new Logger(TransactionsController.name);
 

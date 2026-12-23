@@ -31,7 +31,7 @@ export function InstallmentForm({
 
   const mutation = useMutation({
     mutationFn: () =>
-      api.post('/transactions/installment-purchase', {
+      api.post('/finance/transactions/installment-purchase', {
         cardId,
         categoryId,
         totalAmount: toApiDecimal(totalAmount, amountRule(cardCurrency ?? defaultCurrency)),

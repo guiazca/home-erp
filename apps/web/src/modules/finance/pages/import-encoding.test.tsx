@@ -44,8 +44,8 @@ const analyse = async (calls: FetchCall[], button: string) => {
 describe('benefit card import: file encoding', () => {
   const open = () => {
     const calls = mockApi({
-      'GET /categories/flat': { body: [] },
-      'POST /imports': { status: 400, body: { title: 'Recusado', status: 400 } },
+      'GET /finance/categories/flat': { body: [] },
+      'POST /finance/imports': { status: 400, body: { title: 'Recusado', status: 400 } },
     });
     const card = { id: 'b1', name: 'Refeição Teste', currency: 'EUR' } as BenefitCard;
     renderWithClient(<BenefitImport me={ME} card={card} movements={[]} onClose={() => {}} />);
@@ -90,11 +90,13 @@ describe('benefit card import: file encoding', () => {
 describe('statement import: file encoding', () => {
   const open = async () => {
     const calls = mockApi({
-      'GET /accounts': { body: [{ id: 'a1', name: 'Conta Teste', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' }] },
-      'GET /categories/flat': { body: [] },
-      'GET /imports': { body: { items: [], nextCursor: null } },
-      'GET /cards': { body: [] },
-      'POST /imports': { status: 400, body: { title: 'Recusado', status: 400 } },
+      'GET /finance/accounts': {
+        body: [{ id: 'a1', name: 'Conta Teste', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' }],
+      },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/imports': { body: { items: [], nextCursor: null } },
+      'GET /finance/cards': { body: [] },
+      'POST /finance/imports': { status: 400, body: { title: 'Recusado', status: 400 } },
     });
     renderWithClient(<ImportPage me={ME} />);
     await screen.findByRole('option', { name: 'Conta Teste (EUR)' });

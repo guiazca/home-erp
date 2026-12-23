@@ -33,11 +33,11 @@ const record = (extra: Record<string, unknown>) => ({
 
 const open = (account: { id: string; name: string }, line: Record<string, unknown>, result: unknown) => {
   const calls = mockApi({
-    'GET /accounts': { body: account.id === 'a2' ? [account, BANK] : [account] },
-    'GET /categories/flat': { body: CATEGORIES },
-    'GET /imports': { body: { items: [], nextCursor: null } },
-    'GET /cards': { body: account.id === 'a2' ? [{ id: 'card-1', accountId: 'a2', currency: 'EUR' }] : [] },
-    'POST /imports': {
+    'GET /finance/accounts': { body: account.id === 'a2' ? [account, BANK] : [account] },
+    'GET /finance/categories/flat': { body: CATEGORIES },
+    'GET /finance/imports': { body: { items: [], nextCursor: null } },
+    'GET /finance/cards': { body: account.id === 'a2' ? [{ id: 'card-1', accountId: 'a2', currency: 'EUR' }] : [] },
+    'POST /finance/imports': {
       body: {
         batchId: 'b-1',
         headers: [],
@@ -46,7 +46,7 @@ const open = (account: { id: string; name: string }, line: Record<string, unknow
         summary: { total: 1, exactDuplicates: 0, probableDuplicates: 0, withErrors: 0, importable: 1 },
       },
     },
-    'POST /imports/b-1/confirm': { body: result },
+    'POST /finance/imports/b-1/confirm': { body: result },
   });
   renderWithClient(<ImportPage me={ME} />);
   return calls;
@@ -64,7 +64,9 @@ const preview = async (account: { id: string; name: string }) => {
 
 const confirmButton = () => screen.getByRole<HTMLButtonElement>('button', { name: /^Importar \d+ lan/ });
 const bodies = (calls: FetchCall[]) =>
-  calls.filter((c) => c.path === '/imports/b-1/confirm').map((c) => (c.body as { selections: Array<Record<string, unknown>> }).selections);
+  calls
+    .filter((c) => c.path === '/finance/imports/b-1/confirm')
+    .map((c) => (c.body as { selections: Array<Record<string, unknown>> }).selections);
 const send = async (calls: FetchCall[], times: number) => {
   await waitFor(() => expect(confirmButton().disabled).toBe(false));
   fireEvent.click(confirmButton());

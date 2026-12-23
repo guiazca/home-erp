@@ -14,12 +14,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const routes = { 'GET /exchange-rates': { body: { items: [], nextCursor: null } } };
+const routes = { 'GET /finance/exchange-rates': { body: { items: [], nextCursor: null } } };
 
 /** Types a rate, submits the form, and returns the rate the API was sent (or null when nothing was sent). */
 async function submitRate(text: string) {
   cleanup();
-  const calls = mockApi({ ...routes, 'POST /exchange-rates': { status: 201, body: { id: 'r1' } } });
+  const calls = mockApi({ ...routes, 'POST /finance/exchange-rates': { status: 201, body: { id: 'r1' } } });
   renderWithClient(<RatesPage me={ME} />);
   fireEvent.change(screen.getByLabelText('Taxa (1 BRL = ? EUR)'), { target: { value: text } });
   fireEvent.change(screen.getByLabelText('Fonte'), { target: { value: 'Fonte ficticia' } });

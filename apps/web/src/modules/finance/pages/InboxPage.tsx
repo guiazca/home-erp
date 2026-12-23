@@ -46,7 +46,7 @@ function AnswerForm({ item, onSaved }: { item: InboxItem; onSaved: () => void })
   const groupSize = item.group?.size ?? 1;
   const save = useMutation({
     mutationFn: () =>
-      api.patch(`/inbox/${item.id}/answer`, {
+      api.patch(`/finance/inbox/${item.id}/answer`, {
         answer,
         note: note.trim() || undefined,
         // Sent only when the person chose it; the server decides which alerts form the group.
@@ -123,7 +123,7 @@ function DeadlineAlerts({ locale }: { locale: string }) {
   const { t } = useTranslation('inbox');
   const alerts = useQuery({
     queryKey: ['calendar-alerts'],
-    queryFn: () => api.get<{ days: number; items: DeadlineAlertItem[] }>('/calendar/alerts'),
+    queryFn: () => api.get<{ days: number; items: DeadlineAlertItem[] }>('/finance/calendar/alerts'),
   });
   if (alerts.isError) return <p className="small muted">{t('deadlines.loadError')}</p>;
   if (!alerts.data || alerts.data.items.length === 0) return null;
@@ -163,7 +163,7 @@ export function InboxPage({ me }: { me: Me }) {
     queryKey: ['inbox'],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      api.get<{ items: InboxItem[]; nextCursor: string | null }>(pageParam ? `/inbox?cursor=${pageParam}` : '/inbox'),
+      api.get<{ items: InboxItem[]; nextCursor: string | null }>(pageParam ? `/finance/inbox?cursor=${pageParam}` : '/finance/inbox'),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
@@ -173,18 +173,18 @@ export function InboxPage({ me }: { me: Me }) {
   };
 
   const runChecks = useMutation({
-    mutationFn: () => api.post('/inbox/run-checks', {}),
+    mutationFn: () => api.post('/finance/inbox/run-checks', {}),
     onSuccess: invalidate,
   });
 
   const resolve = useMutation({
-    mutationFn: ({ id, action }: { id: string; action: 'RESOLVED' | 'DISMISSED' }) => api.patch(`/inbox/${id}/resolve`, { action }),
+    mutationFn: ({ id, action }: { id: string; action: 'RESOLVED' | 'DISMISSED' }) => api.patch(`/finance/inbox/${id}/resolve`, { action }),
     onSuccess: invalidate,
   });
 
   const snooze = useMutation({
     mutationFn: (id: string) => {
-      return api.patch(`/inbox/${id}/snooze`, { until: addIsoDays(todayIso(), 7) });
+      return api.patch(`/finance/inbox/${id}/snooze`, { until: addIsoDays(todayIso(), 7) });
     },
     onSuccess: invalidate,
   });

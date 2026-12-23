@@ -29,10 +29,12 @@ const sent = async (calls: ReturnType<typeof mockApi>, key: string) => {
 describe('UI-002: «1.234» is one thousand two hundred and thirty-four', () => {
   it('on a bill: total, consumption and readings', async () => {
     const calls = mockApi({
-      'GET /providers': { body: [{ id: 'p1', name: 'Fornecedor Ficticio', serviceType: 'electricity', country: 'PT', isActive: true }] },
-      'GET /bills/history/p1': { body: [] },
-      'GET /contracts': { body: [] },
-      'POST /bills': { status: 201, body: {} },
+      'GET /finance/providers': {
+        body: [{ id: 'p1', name: 'Fornecedor Ficticio', serviceType: 'electricity', country: 'PT', isActive: true }],
+      },
+      'GET /finance/bills/history/p1': { body: [] },
+      'GET /finance/contracts': { body: [] },
+      'POST /finance/bills': { status: 201, body: {} },
     });
     renderWithClient(<UtilitiesPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Registar fatura' }));
@@ -43,7 +45,7 @@ describe('UI-002: «1.234» is one thousand two hundred and thirty-four', () => 
     type('Leitura anterior', '10 000,5');
     type('Leitura atual', '12.500,5');
     submit('Registar fatura');
-    expect(await sent(calls, 'POST /bills')).toMatchObject({
+    expect(await sent(calls, 'POST /finance/bills')).toMatchObject({
       totalAmount: '1234',
       consumption: '2500',
       previousReading: '10000.5',
@@ -53,25 +55,25 @@ describe('UI-002: «1.234» is one thousand two hundred and thirty-four', () => 
 
   it('on a recurrence', async () => {
     const calls = mockApi({
-      'GET /recurring': { body: [] },
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
-      'GET /contracts': { body: [] },
+      'GET /finance/recurring': { body: [] },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/contracts': { body: [] },
       'GET /people': { body: [] },
-      'POST /recurring': { status: 201, body: {} },
+      'POST /finance/recurring': { status: 201, body: {} },
     });
     renderWithClient(<RecurringPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Nova recorrência' }));
     type('Nome', 'Renda Ficticia');
     type('Valor esperado (EUR)', '1.234');
     submit('Criar recorrência');
-    expect(await sent(calls, 'POST /recurring')).toMatchObject({ expectedAmount: '1234' });
+    expect(await sent(calls, 'POST /finance/recurring')).toMatchObject({ expectedAmount: '1234' });
   });
 
   it('when settling money returned on a bill: the dialog says what is sent', async () => {
     const calls = mockApi({
-      'GET /bills/b1/settlement': { body: { billId: 'b1', currency: 'EUR', pending: '2000.000000', adjustments: [] } },
-      'POST /bills/b1/adjustments': { status: 201, body: {} },
+      'GET /finance/bills/b1/settlement': { body: { billId: 'b1', currency: 'EUR', pending: '2000.000000', adjustments: [] } },
+      'POST /finance/bills/b1/adjustments': { status: 201, body: {} },
     });
     renderWithClient(<BillSettlement billId="b1" locale="pt-PT" writable />);
     await screen.findByLabelText('Valor a regularizar (EUR)');
@@ -80,12 +82,12 @@ describe('UI-002: «1.234» is one thousand two hundred and thirty-four', () => 
     fireEvent.click(screen.getByRole('button', { name: 'O fornecedor reduziu a fatura' }));
     expect(screen.getByRole('dialog').textContent).toContain(formatMoney('1234', 'EUR'));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
-    expect(await sent(calls, 'POST /bills/b1/adjustments')).toMatchObject({ amount: '1234' });
+    expect(await sent(calls, 'POST /finance/bills/b1/adjustments')).toMatchObject({ amount: '1234' });
   });
 
   it('refuses more decimals than the currency has, without rounding', async () => {
     mockApi({
-      'GET /bills/b1/settlement': { body: { billId: 'b1', currency: 'EUR', pending: '5.000000', adjustments: [] } },
+      'GET /finance/bills/b1/settlement': { body: { billId: 'b1', currency: 'EUR', pending: '5.000000', adjustments: [] } },
     });
     renderWithClient(<BillSettlement billId="b1" locale="pt-PT" writable />);
     await screen.findByLabelText('Valor a regularizar (EUR)');
@@ -112,30 +114,34 @@ describe('UI-027: editing without movements', () => {
   };
 
   it('an account saves without retyping the opening balance, and does not resend it', async () => {
-    const calls = mockApi({ 'GET /accounts': { body: [account] }, 'GET /people': { body: [] }, 'PATCH /accounts/a1': { body: {} } });
+    const calls = mockApi({
+      'GET /finance/accounts': { body: [account] },
+      'GET /people': { body: [] },
+      'PATCH /finance/accounts/a1': { body: {} },
+    });
     renderWithClient(<AccountsPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     expect(input('Saldo inicial').value).toBe('1000,00');
     expect(input('Saldo inicial').validity.valid).toBe(true);
     type('Nome', 'Conta Renomeada');
     submit('Guardar');
-    const body = await sent(calls, 'PATCH /accounts/a1');
+    const body = await sent(calls, 'PATCH /finance/accounts/a1');
     expect(body).toMatchObject({ name: 'Conta Renomeada' });
     expect(body).not.toHaveProperty('openingBalance');
   });
 
   it('a stored sub-cent balance does not block the other fields and is not rewritten', async () => {
     const calls = mockApi({
-      'GET /accounts': { body: [{ ...account, openingBalance: '1000.005000' }] },
+      'GET /finance/accounts': { body: [{ ...account, openingBalance: '1000.005000' }] },
       'GET /people': { body: [] },
-      'PATCH /accounts/a1': { body: {} },
+      'PATCH /finance/accounts/a1': { body: {} },
     });
     renderWithClient(<AccountsPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     expect(input('Saldo inicial').value).toBe('1000,005');
     expect(input('Saldo inicial').validity.valid).toBe(true);
     submit('Guardar');
-    expect(await sent(calls, 'PATCH /accounts/a1')).not.toHaveProperty('openingBalance');
+    expect(await sent(calls, 'PATCH /finance/accounts/a1')).not.toHaveProperty('openingBalance');
   });
 
   it('a meal card saves without retyping the opening balance', async () => {
@@ -157,10 +163,10 @@ describe('UI-027: editing without movements', () => {
       validityAlertDays: 30,
     };
     const calls = mockApi({
-      'GET /benefit-cards': { body: { cards: [card], totalsByCurrency: [], monthByCategory: [] } },
+      'GET /finance/benefit-cards': { body: { cards: [card], totalsByCurrency: [], monthByCategory: [] } },
       'GET /people': { body: [] },
-      'GET /benefit-cards/m1/movements': { body: { movements: [] } },
-      'PATCH /benefit-cards/m1': { body: {} },
+      'GET /finance/benefit-cards/m1/movements': { body: { movements: [] } },
+      'PATCH /finance/benefit-cards/m1': { body: {} },
     });
     renderWithClient(<BenefitCardsPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Refeição Ficticia' }));
@@ -169,7 +175,7 @@ describe('UI-027: editing without movements', () => {
     expect(input('Saldo inicial').validity.valid).toBe(true);
     type('Nome', 'Refeição Renomeada');
     submit('Guardar');
-    const body = await sent(calls, 'PATCH /benefit-cards/m1');
+    const body = await sent(calls, 'PATCH /finance/benefit-cards/m1');
     expect(body).toMatchObject({ name: 'Refeição Renomeada' });
     expect(body).not.toHaveProperty('openingBalance');
   });
@@ -178,7 +184,7 @@ describe('UI-027: editing without movements', () => {
 describe('a calendar series is not ended with an amount that cannot be read', () => {
   it('disables the button and sends nothing', async () => {
     const calls = mockApi({
-      'GET /calendar/events/ev1': {
+      'GET /finance/calendar/events/ev1': {
         body: {
           id: 'ev1',
           title: 'Série Fictícia',
@@ -238,10 +244,10 @@ describe('a historical sub-cent residue can be reversed from the screen', () => 
       otherPayments: [],
     };
     const calls = mockApi({
-      'GET /benefit-cards': { body: { cards: [card], totalsByCurrency: [], monthByCategory: [] } },
+      'GET /finance/benefit-cards': { body: { cards: [card], totalsByCurrency: [], monthByCategory: [] } },
       'GET /people': { body: [] },
-      'GET /benefit-cards/m1/movements': { body: { movements: [purchase] } },
-      'POST /benefit-cards/m1/purchases/t1/reversals': { status: 201, body: {} },
+      'GET /finance/benefit-cards/m1/movements': { body: { movements: [purchase] } },
+      'POST /finance/benefit-cards/m1/purchases/t1/reversals': { status: 201, body: {} },
     });
     renderWithClient(<BenefitCardsPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Refeição Ficticia' }));
@@ -252,7 +258,7 @@ describe('a historical sub-cent residue can be reversed from the screen', () => 
     type('Valor (EUR)', '4,005');
     expect(input('Valor (EUR)').validity.valid).toBe(true);
     submit('Registar estorno');
-    expect(await sent(calls, 'POST /benefit-cards/m1/purchases/t1/reversals')).toMatchObject({ amount: '4.005' });
+    expect(await sent(calls, 'POST /finance/benefit-cards/m1/purchases/t1/reversals')).toMatchObject({ amount: '4.005' });
   });
 });
 

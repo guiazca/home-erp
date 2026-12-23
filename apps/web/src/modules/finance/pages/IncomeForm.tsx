@@ -32,7 +32,7 @@ export function IncomeForm({
 
   const mutation = useMutation({
     mutationFn: () =>
-      api.post('/transactions/income', {
+      api.post('/finance/transactions/income', {
         accountId,
         categoryId,
         amount: toApiDecimal(amount, amountRule(accountCurrency ?? defaultCurrency)),

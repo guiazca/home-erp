@@ -52,7 +52,7 @@ export class ListAssetsQuery {
   @IsOptional() @IsString() @Length(1, 60) q?: string;
 }
 
-@Controller('investments')
+@Controller('finance/investments')
 export class InvestmentsController {
   constructor(
     private readonly portfolios: PortfoliosService,

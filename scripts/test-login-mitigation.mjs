@@ -165,10 +165,10 @@ async function against(mitigation) {
   const routes = [
     '/api/v1/auth/login',
     '/api/v1/auth/logout',
-    '/api/v1/transactions/expense',
-    '/api/v1/imports',
+    '/api/v1/finance/transactions/expense',
+    '/api/v1/finance/imports',
     '/api/v1/there-is-no-such-route',
-    '/api/v1/accounts',
+    '/api/v1/finance/accounts',
   ];
   const methods = ['POST', 'PUT', 'PATCH', 'DELETE', 'PROPFIND'];
   const mixed = await burst(30, (i) =>
@@ -193,7 +193,7 @@ async function against(mitigation) {
   await settle();
   const busy = request(base, 'POST', '/api/v1/slow', { body: '{}' });
   await sleep(400);
-  const refused = await answer(base, 'POST', '/api/v1/transactions/expense', '{}');
+  const refused = await answer(base, 'POST', '/api/v1/finance/transactions/expense', '{}');
   await busy;
   let problem = null;
   try {
@@ -221,19 +221,19 @@ async function against(mitigation) {
 
   section(`${mitigation}: ordinary use`);
   await settle();
-  const reads = await burst(12, (i) => request(base, ['GET', 'HEAD', 'OPTIONS'][i % 3], '/api/v1/accounts'));
+  const reads = await burst(12, (i) => request(base, ['GET', 'HEAD', 'OPTIONS'][i % 3], '/api/v1/finance/accounts'));
   s = await stats(base);
   check('reads are never limited', [], only(reads, [404]));
   check('and run side by side', true, s.maxReads > 1);
   const inTurn = [];
   for (let i = 0; i < 4; i++) {
-    inTurn.push(await request(base, 'POST', '/api/v1/transactions/expense', { body: '{}' }));
+    inTurn.push(await request(base, 'POST', '/api/v1/finance/transactions/expense', { body: '{}' }));
     await sleep(100);
   }
   check('writes one after the other all pass', [404, 404, 404, 404], inTurn);
   const writing = request(base, 'POST', '/api/v1/slow', { body: '{}' });
   await sleep(400);
-  check('a read passes while a write is in progress', 404, await request(base, 'GET', '/api/v1/accounts'));
+  check('a read passes while a write is in progress', 404, await request(base, 'GET', '/api/v1/finance/accounts'));
   await writing;
 
   if (mitigation === 'xff-0.3.0') {

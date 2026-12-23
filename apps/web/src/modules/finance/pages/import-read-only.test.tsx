@@ -11,10 +11,12 @@ afterEach(() => {
 
 const READER = { ...ME, role: 'VIEWER', readOnly: true };
 const ROUTES = {
-  'GET /accounts': { body: [{ id: 'a1', name: 'Conta Teste', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' }] },
-  'GET /categories/flat': { body: [] },
-  'GET /imports': { body: { items: [], nextCursor: null } },
-  'GET /cards': { body: [] },
+  'GET /finance/accounts': {
+    body: [{ id: 'a1', name: 'Conta Teste', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' }],
+  },
+  'GET /finance/categories/flat': { body: [] },
+  'GET /finance/imports': { body: { items: [], nextCursor: null } },
+  'GET /finance/cards': { body: [] },
 };
 
 describe('ImportPage for a read-only member (UI-RO-01, #152)', () => {

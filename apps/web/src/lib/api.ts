@@ -796,7 +796,7 @@ export interface RecurringRule {
   category: string | null;
   account: string | null;
   nextCharges: RecurringCharge[];
-  /** Discarded charges: history that stays. The list is paged: GET /recurring/:id/dismissed-charges. */
+  /** Discarded charges: history that stays. The list is paged: GET /finance/recurring/:id/dismissed-charges. */
   dismissedCount: number;
 }
 

@@ -47,12 +47,12 @@ const cutConnection = (suffix: string, afterServer = false) => {
 
 const routes = (confirm: { status?: number; body?: unknown } = { body: { imported: 1, skipped: 0, errors: [], skippedLines: [] } }) =>
   mockApi({
-    'GET /accounts': { body: [ACCOUNT] },
-    'GET /categories/flat': { body: [CATEGORY] },
-    'GET /imports': { body: { items: [], nextCursor: null } },
-    'GET /cards': { body: [] },
-    'POST /imports': { body: PREVIEW },
-    'POST /imports/b-1/confirm': confirm,
+    'GET /finance/accounts': { body: [ACCOUNT] },
+    'GET /finance/categories/flat': { body: [CATEGORY] },
+    'GET /finance/imports': { body: { items: [], nextCursor: null } },
+    'GET /finance/cards': { body: [] },
+    'POST /finance/imports': { body: PREVIEW },
+    'POST /finance/imports/b-1/confirm': confirm,
   });
 
 const upload = async () => {
@@ -68,7 +68,7 @@ const upload = async () => {
 describe('statement import: communication failures are shown, never as success', () => {
   it('a failed analysis shows the communication error', async () => {
     routes();
-    cutConnection('/imports');
+    cutConnection('/finance/imports');
     await upload();
     expect((await screen.findByRole('alert')).textContent).toContain(LOST);
   });
@@ -119,6 +119,6 @@ describe('statement import: communication failures are shown, never as success',
     fireEvent.click(screen.getByRole('button', { name: /^Importar \d+ lan/ }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Esta importação já foi confirmada.'));
     expect(screen.queryByText(/Importadas:/)).toBeNull();
-    expect(calls.filter((c) => c.path === '/imports/b-1/confirm').length).toBeGreaterThanOrEqual(1);
+    expect(calls.filter((c) => c.path === '/finance/imports/b-1/confirm').length).toBeGreaterThanOrEqual(1);
   });
 });

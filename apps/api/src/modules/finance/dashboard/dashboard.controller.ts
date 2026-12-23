@@ -360,7 +360,7 @@ function scopedTransaction(scope: RefundScope): Prisma.TransactionWhereInput[] {
   return scope.accountId ? [{ postings: { some: { accountId: scope.accountId } } }] : [];
 }
 
-@Controller('dashboard')
+@Controller('finance/dashboard')
 export class DashboardController {
   constructor(private readonly dashboard: DashboardService) {}
 

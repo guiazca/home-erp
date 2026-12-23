@@ -65,7 +65,7 @@ const summary: DashboardSummary = {
 
 describe('DashboardPage', () => {
   it('shows one month total per currency and flags installments already inside a statement', async () => {
-    mockApi({ 'GET /dashboard/summary': { body: summary } });
+    mockApi({ 'GET /finance/dashboard/summary': { body: summary } });
     renderWithClient(<DashboardPage me={ME} />);
 
     expect(await screen.findByText('Despesas do mês BRL')).toBeTruthy();
@@ -97,7 +97,7 @@ describe('DashboardPage', () => {
         status,
       },
     }));
-    mockApi({ 'GET /dashboard/summary': { body: { ...summary, cards } } });
+    mockApi({ 'GET /finance/dashboard/summary': { body: { ...summary, cards } } });
     renderWithClient(<DashboardPage me={ME} />);
 
     await screen.findByText('Card OPEN');
@@ -133,7 +133,7 @@ describe('DashboardPage', () => {
         status: 'PARTIALLY_PAID',
       },
     };
-    mockApi({ 'GET /dashboard/summary': { body: { ...summary, cards: [card] } } });
+    mockApi({ 'GET /finance/dashboard/summary': { body: { ...summary, cards: [card] } } });
     renderWithClient(<DashboardPage me={ME} />);
 
     const row = (await screen.findByText('Visa Ficticio')).closest('tr')!;
@@ -156,7 +156,7 @@ describe('DashboardPage monthly trend', () => {
   ];
 
   it('draws one chart per currency, labelled for screen readers, with the values in a table', async () => {
-    mockApi({ 'GET /dashboard/summary': { body: { ...summary, monthlyTrend: trend } } });
+    mockApi({ 'GET /finance/dashboard/summary': { body: { ...summary, monthlyTrend: trend } } });
     renderWithClient(<DashboardPage me={ME} />);
 
     expect(await screen.findByText('Evolução dos últimos 6 meses')).toBeTruthy();
@@ -173,7 +173,7 @@ describe('DashboardPage monthly trend', () => {
   });
 
   it('says so when there are no movements in the window', async () => {
-    mockApi({ 'GET /dashboard/summary': { body: { ...summary, monthlyTrend: [{ month: '2026-10', byCurrency: [] }] } } });
+    mockApi({ 'GET /finance/dashboard/summary': { body: { ...summary, monthlyTrend: [{ month: '2026-10', byCurrency: [] }] } } });
     renderWithClient(<DashboardPage me={ME} />);
 
     expect(await screen.findByText('Ainda não há movimentos nos últimos 6 meses.')).toBeTruthy();
@@ -184,7 +184,7 @@ describe('DashboardPage monthly trend', () => {
 describe('DashboardPage balance evolution', () => {
   it('shows the month-end balances of the chosen currency', async () => {
     mockApi({
-      'GET /dashboard/summary': {
+      'GET /finance/dashboard/summary': {
         body: { ...summary, balanceTrend: [{ month: '2026-11', byCurrency: [{ currency: 'EUR', balance: '1060.000000' }] }] },
       },
     });
@@ -197,7 +197,7 @@ describe('DashboardPage balance evolution', () => {
 
 describe('DashboardPage filters', () => {
   it('shows only the chosen currency, never mixing the two', async () => {
-    mockApi({ 'GET /dashboard/summary': { body: summary } });
+    mockApi({ 'GET /finance/dashboard/summary': { body: summary } });
     renderWithClient(<DashboardPage me={ME} />);
 
     expect(await screen.findByText('Despesas do mês BRL')).toBeTruthy();
@@ -209,33 +209,33 @@ describe('DashboardPage filters', () => {
 
   it('asks the server for the chosen month and returns to the current month on request', async () => {
     const calls = mockApi({
-      'GET /dashboard/summary': { body: summary },
-      'GET /dashboard/summary?month=2026-10': { body: { ...summary, period: { from: '2026-10-01', to: '2026-10-31' } } },
+      'GET /finance/dashboard/summary': { body: summary },
+      'GET /finance/dashboard/summary?month=2026-10': { body: { ...summary, period: { from: '2026-10-01', to: '2026-10-31' } } },
     });
     renderWithClient(<DashboardPage me={ME} />);
 
     await screen.findByText('Despesas do mês BRL');
     fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '2026-10' } });
-    await waitFor(() => expect(calls.some((c) => c.path === '/dashboard/summary?month=2026-10')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/dashboard/summary?month=2026-10')).toBe(true));
     fireEvent.click(await screen.findByRole('button', { name: 'Mês em curso' }));
     expect(screen.queryByRole('button', { name: 'Mês em curso' })).toBeNull();
   });
 
   it('asks the server for the chosen account and category, and clears them together', async () => {
     const calls = mockApi({
-      'GET /dashboard/summary': { body: summary },
-      'GET /dashboard/summary?accountId=a': { body: summary },
-      'GET /dashboard/summary?accountId=a&categoryId=c1': { body: summary },
-      'GET /categories/flat': { body: [{ id: 'c1', name: 'Luz', type: 'EXPENSE', parentId: null, path: 'Casa / Luz' }] },
+      'GET /finance/dashboard/summary': { body: summary },
+      'GET /finance/dashboard/summary?accountId=a': { body: summary },
+      'GET /finance/dashboard/summary?accountId=a&categoryId=c1': { body: summary },
+      'GET /finance/categories/flat': { body: [{ id: 'c1', name: 'Luz', type: 'EXPENSE', parentId: null, path: 'Casa / Luz' }] },
     });
     renderWithClient(<DashboardPage me={ME} />);
 
     await screen.findByText('Despesas do mês BRL');
     fireEvent.change(screen.getByLabelText('Conta'), { target: { value: 'a' } });
-    await waitFor(() => expect(calls.some((c) => c.path === '/dashboard/summary?accountId=a')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/dashboard/summary?accountId=a')).toBe(true));
     await screen.findByRole('option', { name: 'Casa / Luz' });
     fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'c1' } });
-    await waitFor(() => expect(calls.some((c) => c.path === '/dashboard/summary?accountId=a&categoryId=c1')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/dashboard/summary?accountId=a&categoryId=c1')).toBe(true));
 
     fireEvent.click(await screen.findByRole('button', { name: 'Limpar conta e categoria' }));
     expect(screen.getByLabelText('Conta')).toHaveProperty('value', '');

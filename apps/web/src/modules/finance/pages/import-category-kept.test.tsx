@@ -35,12 +35,12 @@ const PREVIEW = {
 
 const openPreview = async () => {
   const calls = mockApi({
-    'GET /accounts': { body: [ACCOUNT] },
-    'GET /categories/flat': { body: [CATEGORY, CATEGORY_2] },
-    'GET /imports': { body: [] },
-    'GET /cards': { body: [] },
-    'POST /imports': { body: PREVIEW },
-    'POST /imports/b-1/confirm': { body: { imported: 1, skipped: 0, errors: [], skippedLines: [] } },
+    'GET /finance/accounts': { body: [ACCOUNT] },
+    'GET /finance/categories/flat': { body: [CATEGORY, CATEGORY_2] },
+    'GET /finance/imports': { body: [] },
+    'GET /finance/cards': { body: [] },
+    'POST /finance/imports': { body: PREVIEW },
+    'POST /finance/imports/b-1/confirm': { body: { imported: 1, skipped: 0, errors: [], skippedLines: [] } },
   });
   renderWithClient(<ImportPage me={ME} />);
   await screen.findByRole('option', { name: 'Conta Teste (EUR)' });
@@ -60,8 +60,8 @@ const choose = (n: number, id: string) => fireEvent.change(categoryOf(n), { targ
 const confirmButton = () => screen.getByRole<HTMLButtonElement>('button', { name: /^Importar \d+ lan/ });
 const sent = async (calls: FetchCall[]) => {
   fireEvent.click(confirmButton());
-  await waitFor(() => expect(calls.some((c) => c.path === '/imports/b-1/confirm')).toBe(true));
-  return (calls.find((c) => c.path === '/imports/b-1/confirm')!.body as { selections: Array<Record<string, unknown>> }).selections;
+  await waitFor(() => expect(calls.some((c) => c.path === '/finance/imports/b-1/confirm')).toBe(true));
+  return (calls.find((c) => c.path === '/finance/imports/b-1/confirm')!.body as { selections: Array<Record<string, unknown>> }).selections;
 };
 
 describe('statement import: the chosen category survives untick and re-tick', () => {

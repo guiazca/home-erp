@@ -70,9 +70,9 @@ const assetFundoArquivado: InvestmentAsset = {
 
 function routes(over: Record<string, unknown> = {}) {
   return {
-    'GET /investments/portfolios': { body: [portfolioActive] },
-    'GET /investments/institutions': { body: institutions },
-    'GET /investments/assets': { body: [assetAcao, assetCdb] },
+    'GET /finance/investments/portfolios': { body: [portfolioActive] },
+    'GET /finance/investments/institutions': { body: institutions },
+    'GET /finance/investments/assets': { body: [assetAcao, assetCdb] },
     'GET /people': { body: people },
     ...over,
   };
@@ -91,7 +91,7 @@ function assetClassField() {
 
 describe('carteiras', () => {
   it('sem carteiras, diz isso e sugere uma por corretora ou banco', async () => {
-    mockApi(routes({ 'GET /investments/portfolios': { body: [] }, 'GET /investments/assets': { body: [] } }));
+    mockApi(routes({ 'GET /finance/investments/portfolios': { body: [] }, 'GET /finance/investments/assets': { body: [] } }));
     renderPage();
 
     expect(await screen.findByText('Ainda não há carteiras.')).toBeTruthy();
@@ -102,7 +102,7 @@ describe('carteiras', () => {
     let fail = false;
     mockApi({
       ...routes(),
-      'GET /investments/portfolios': () =>
+      'GET /finance/investments/portfolios': () =>
         fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [portfolioActive] },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -126,7 +126,8 @@ describe('carteiras', () => {
     let fail = false;
     mockApi({
       ...routes(),
-      'GET /investments/assets': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [assetAcao] }),
+      'GET /finance/investments/assets': () =>
+        fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [assetAcao] },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -146,7 +147,7 @@ describe('carteiras', () => {
   });
 
   it('as arquivadas ficam escondidas até marcar «Mostrar arquivadas», e o rótulo concorda com o género (feminino)', async () => {
-    mockApi(routes({ 'GET /investments/portfolios': { body: [portfolioActive, portfolioArchived] } }));
+    mockApi(routes({ 'GET /finance/investments/portfolios': { body: [portfolioActive, portfolioArchived] } }));
     renderPage();
 
     expect(await screen.findByText('Carteira Principal')).toBeTruthy();
@@ -158,7 +159,7 @@ describe('carteiras', () => {
   });
 
   it('o nome é obrigatório, e o formulário só envia o que foi preenchido', async () => {
-    const calls = mockApi({ ...routes(), 'POST /investments/portfolios': { status: 201, body: portfolioActive } });
+    const calls = mockApi({ ...routes(), 'POST /finance/investments/portfolios': { status: 201, body: portfolioActive } });
     renderPage();
 
     await screen.findByText('Carteira Principal');
@@ -177,7 +178,7 @@ describe('carteiras', () => {
   });
 
   it('com instituição e titular escolhidos, envia-os; a moeda não é enviada (é sempre BRL)', async () => {
-    const calls = mockApi({ ...routes(), 'POST /investments/portfolios': { status: 201, body: portfolioActive } });
+    const calls = mockApi({ ...routes(), 'POST /finance/investments/portfolios': { status: 201, body: portfolioActive } });
     renderPage();
 
     await screen.findByText('Carteira Principal');
@@ -195,7 +196,7 @@ describe('carteiras', () => {
   });
 
   it('editar: limpar a instituição envia null; sem mexer no titular, não o envia', async () => {
-    const calls = mockApi({ ...routes(), 'PATCH /investments/portfolios/pf1': { body: portfolioActive } });
+    const calls = mockApi({ ...routes(), 'PATCH /finance/investments/portfolios/pf1': { body: portfolioActive } });
     renderPage();
 
     const portfolioRow = (await screen.findByText('Carteira Principal')).closest('tr') as HTMLElement;
@@ -211,7 +212,7 @@ describe('carteiras', () => {
   });
 
   it('arquivar pede confirmação; «Voltar» não arquiva', async () => {
-    const calls = mockApi({ ...routes(), 'POST /investments/portfolios/pf1/archive': { body: {} } });
+    const calls = mockApi({ ...routes(), 'POST /finance/investments/portfolios/pf1/archive': { body: {} } });
     renderPage();
 
     const portfolioRow = (await screen.findByText('Carteira Principal')).closest('tr') as HTMLElement;
@@ -223,13 +224,13 @@ describe('carteiras', () => {
 
     fireEvent.click(within(portfolioRow).getByRole('button', { name: 'Arquivar' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Arquivar' }));
-    await waitFor(() => expect(calls.some((c) => c.path === '/investments/portfolios/pf1/archive')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/investments/portfolios/pf1/archive')).toBe(true));
   });
 
   it('a recusa da API ao criar aparece no formulário', async () => {
     mockApi({
       ...routes(),
-      'POST /investments/portfolios': {
+      'POST /finance/investments/portfolios': {
         status: 409,
         body: { type: 'x', title: 'Duplicada', status: 409, detail: 'Já existe uma carteira com este nome' },
       },
@@ -247,7 +248,7 @@ describe('carteiras', () => {
 
 describe('ativos', () => {
   it('sem ativos, sugere as classes que se podem cadastrar', async () => {
-    mockApi(routes({ 'GET /investments/assets': { body: [] } }));
+    mockApi(routes({ 'GET /finance/investments/assets': { body: [] } }));
     renderPage();
 
     expect(await screen.findByText('Ainda não há ativos.')).toBeTruthy();
@@ -273,7 +274,7 @@ describe('ativos', () => {
   });
 
   it('um ativo de bolsa exige o código (ticker) e não mostra campos de renda fixa', async () => {
-    mockApi(routes({ 'POST /investments/assets': { status: 201, body: assetAcao } }));
+    mockApi(routes({ 'POST /finance/investments/assets': { status: 201, body: assetAcao } }));
     renderPage();
 
     await screen.findByText('Petrobras Fictícia');
@@ -285,7 +286,7 @@ describe('ativos', () => {
   });
 
   it('criar ação envia classe, código e nome, sem campos de renda fixa', async () => {
-    const calls = mockApi(routes({ 'POST /investments/assets': { status: 201, body: assetAcao } }));
+    const calls = mockApi(routes({ 'POST /finance/investments/assets': { status: 201, body: assetAcao } }));
     renderPage();
 
     await screen.findByText('Petrobras Fictícia');
@@ -299,7 +300,7 @@ describe('ativos', () => {
   });
 
   it('renda fixa: mostra emissor, vencimento, indexador e taxa, e envia-os; o código é opcional', async () => {
-    const calls = mockApi(routes({ 'POST /investments/assets': { status: 201, body: assetCdb } }));
+    const calls = mockApi(routes({ 'POST /finance/investments/assets': { status: 201, body: assetCdb } }));
     renderPage();
 
     await screen.findByText('Petrobras Fictícia');
@@ -327,7 +328,7 @@ describe('ativos', () => {
   });
 
   it('editar: classe e código ficam bloqueados; limpar um campo de renda fixa envia null', async () => {
-    const calls = mockApi(routes({ 'PATCH /investments/assets/a2': { body: assetCdb } }));
+    const calls = mockApi(routes({ 'PATCH /finance/investments/assets/a2': { body: assetCdb } }));
     renderPage();
 
     await screen.findByText('CDB Fictício');
@@ -353,8 +354,8 @@ describe('ativos', () => {
   it('arquivado concorda com o género masculino e pode ser reativado', async () => {
     const calls = mockApi(
       routes({
-        'GET /investments/assets': { body: [assetAcao, assetFundoArquivado] },
-        'POST /investments/assets/a3/reactivate': { body: {} },
+        'GET /finance/investments/assets': { body: [assetAcao, assetFundoArquivado] },
+        'POST /finance/investments/assets/a3/reactivate': { body: {} },
       }),
     );
     renderPage();
@@ -366,6 +367,6 @@ describe('ativos', () => {
     const row = screen.getByText('Fundo Antigo').closest('tr') as HTMLElement;
     fireEvent.click(within(row).getByRole('button', { name: 'Reativar' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reativar' }));
-    await waitFor(() => expect(calls.some((c) => c.path === '/investments/assets/a3/reactivate')).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === '/finance/investments/assets/a3/reactivate')).toBe(true));
   });
 });

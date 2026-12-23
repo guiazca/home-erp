@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 const MONTH = currentMonth();
-const STATUS_URL = `GET /budgets/status?month=${MONTH}-15`;
+const STATUS_URL = `GET /finance/budgets/status?month=${MONTH}-15`;
 
 const categories: Category[] = [
   { id: 'main-food', name: 'Alimentação', type: 'EXPENSE', parentId: null, path: 'Alimentação' },
@@ -62,7 +62,7 @@ function status(byCurrency: BudgetCurrencyStatus[]): BudgetStatus {
 }
 
 const baseRoutes = {
-  'GET /categories/flat': { body: categories },
+  'GET /finance/categories/flat': { body: categories },
 };
 
 describe('BudgetPage', () => {
@@ -227,14 +227,14 @@ describe('BudgetPage', () => {
     const calls = mockApi({
       ...baseRoutes,
       [STATUS_URL]: { body: status([]) },
-      [`GET /budgets/status?month=${previous}-15`]: { body: status([]) },
+      [`GET /finance/budgets/status?month=${previous}-15`]: { body: status([]) },
     });
     renderWithClient(<BudgetPage me={ME} />);
 
     await screen.findByText('Sem limites nem despesas neste mês.');
     fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
 
-    await waitFor(() => expect(calls.some((c) => c.path === `/budgets/status?month=${previous}-15`)).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === `/finance/budgets/status?month=${previous}-15`)).toBe(true));
     expect(screen.getByRole('button', { name: 'Mês atual' })).toBeTruthy();
   });
 
@@ -256,7 +256,7 @@ describe('BudgetPage', () => {
     const calls = mockApi({
       ...baseRoutes,
       [STATUS_URL]: { body: status([]) },
-      'PUT /budgets/limits': { body: {} },
+      'PUT /finance/budgets/limits': { body: {} },
     });
     renderWithClient(<BudgetPage me={ME} />);
 
@@ -283,7 +283,7 @@ describe('BudgetPage', () => {
     const calls = mockApi({
       ...baseRoutes,
       [STATUS_URL]: { body: status([]) },
-      'PUT /budgets/limits': { body: {} },
+      'PUT /finance/budgets/limits': { body: {} },
     });
     renderWithClient(<BudgetPage me={ME} />);
 
@@ -302,7 +302,7 @@ describe('BudgetPage', () => {
     mockApi({
       ...baseRoutes,
       [STATUS_URL]: { body: status([]) },
-      'PUT /budgets/limits': {
+      'PUT /finance/budgets/limits': {
         status: 422,
         body: { type: 'x', title: 'Limite inválido', status: 422, detail: 'O limite tem de ser positivo.' },
       },
@@ -323,7 +323,7 @@ describe('BudgetPage', () => {
     const calls = mockApi({
       ...baseRoutes,
       [STATUS_URL]: { body: status([currency()]) },
-      'PUT /budgets/limits': { body: {} },
+      'PUT /finance/budgets/limits': { body: {} },
     });
     renderWithClient(<BudgetPage me={ME} />);
 
@@ -343,7 +343,7 @@ describe('BudgetPage', () => {
     const calls = mockApi({
       ...baseRoutes,
       [STATUS_URL]: { body: status([currency()]) },
-      [`DELETE /budgets/limits?month=${MONTH}-15&categoryId=c-groceries&currency=EUR`]: { status: 204 },
+      [`DELETE /finance/budgets/limits?month=${MONTH}-15&categoryId=c-groceries&currency=EUR`]: { status: 204 },
     });
     renderWithClient(<BudgetPage me={ME} />);
 

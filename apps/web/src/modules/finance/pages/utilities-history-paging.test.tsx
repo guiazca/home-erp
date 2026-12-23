@@ -28,13 +28,13 @@ const rows = () => document.querySelectorAll('tbody tr').length;
 
 function providerRoutes(extra: Parameters<typeof mockApi>[0]) {
   return {
-    'GET /providers': {
+    'GET /finance/providers': {
       body: [
         { id: 'p1', name: 'Luz', serviceType: 'electricity', country: null, notes: null, isActive: true, contractCount: 0, billCount: 25 },
       ],
     },
     // The 36-bill window, kept for comparison and chart.
-    'GET /bills/history/p1': { body: Array.from({ length: 25 }, (_, i) => bill(i + 1)) },
+    'GET /finance/bills/history/p1': { body: Array.from({ length: 25 }, (_, i) => bill(i + 1)) },
     ...extra,
   };
 }
@@ -45,8 +45,8 @@ describe('bill list paged by cursor (DE-12)', () => {
     const page2 = Array.from({ length: 5 }, (_, i) => bill(i + 21));
     const calls = mockApi(
       providerRoutes({
-        'GET /bills/list/p1?limit=20': { body: { items: page1, nextCursor: 'b020' } },
-        'GET /bills/list/p1?limit=20&cursor=b020': { body: { items: page2, nextCursor: null } },
+        'GET /finance/bills/list/p1?limit=20': { body: { items: page1, nextCursor: 'b020' } },
+        'GET /finance/bills/list/p1?limit=20&cursor=b020': { body: { items: page2, nextCursor: null } },
       }),
     );
     renderWithClient(<UtilitiesPage me={ME} />);
@@ -57,7 +57,7 @@ describe('bill list paged by cursor (DE-12)', () => {
 
     await waitFor(() => expect(rows()).toBe(25));
     expect(screen.queryByRole('button', { name: 'Mostrar mais' })).toBeNull();
-    expect(calls.some((c) => c.path === '/bills/list/p1?limit=20&cursor=b020')).toBe(true);
+    expect(calls.some((c) => c.path === '/finance/bills/list/p1?limit=20&cursor=b020')).toBe(true);
   });
 
   it('a failed next page keeps the rows on screen and offers a retry', async () => {
@@ -65,8 +65,8 @@ describe('bill list paged by cursor (DE-12)', () => {
     let failNext = true;
     mockApi(
       providerRoutes({
-        'GET /bills/list/p1?limit=20': { body: { items: page1, nextCursor: 'b020' } },
-        'GET /bills/list/p1?limit=20&cursor=b020': () =>
+        'GET /finance/bills/list/p1?limit=20': { body: { items: page1, nextCursor: 'b020' } },
+        'GET /finance/bills/list/p1?limit=20&cursor=b020': () =>
           failNext ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: { items: [bill(21)], nextCursor: null } },
       }),
     );
@@ -87,13 +87,13 @@ describe('bill list paged by cursor (DE-12)', () => {
 
   it('says there are no bills when the provider has none', async () => {
     mockApi({
-      'GET /providers': {
+      'GET /finance/providers': {
         body: [
           { id: 'p1', name: 'Luz', serviceType: 'electricity', country: null, notes: null, isActive: true, contractCount: 0, billCount: 0 },
         ],
       },
-      'GET /bills/history/p1': { body: [] },
-      'GET /bills/list/p1?limit=20': { body: { items: [], nextCursor: null } },
+      'GET /finance/bills/history/p1': { body: [] },
+      'GET /finance/bills/list/p1?limit=20': { body: { items: [], nextCursor: null } },
     });
     renderWithClient(<UtilitiesPage me={ME} />);
     await screen.findByRole('heading', { name: 'Luz' });
@@ -135,9 +135,9 @@ describe('settlement state in the bill list (review of DE-12)', () => {
     });
     const calls = mockApi(
       providerRoutes({
-        'GET /bills/list/p1?limit=20': () => ({ body: { items: [listRow()], nextCursor: null } }),
-        'GET /bills/b001/settlement': () => ({ body: settlement() }),
-        'POST /bills/b001/adjustments': () => {
+        'GET /finance/bills/list/p1?limit=20': () => ({ body: { items: [listRow()], nextCursor: null } }),
+        'GET /finance/bills/b001/settlement': () => ({ body: settlement() }),
+        'POST /finance/bills/b001/adjustments': () => {
           settled = true;
           return { status: 201, body: {} };
         },

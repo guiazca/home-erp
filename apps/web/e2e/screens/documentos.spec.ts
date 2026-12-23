@@ -50,7 +50,7 @@ async function adminPage(page: Page) {
 
 /** Sends a synthetic QR to the inbox through the same API the reader uses. */
 async function submitQr(page: Page, documentNumber: string, gross: string): Promise<void> {
-  const response = await page.request.post('/api/v1/documents/inbox/qr', { data: { raw: syntheticQr(documentNumber, gross) } });
+  const response = await page.request.post('/api/v1/finance/documents/inbox/qr', { data: { raw: syntheticQr(documentNumber, gross) } });
   expect(response.ok(), `submitQr: ${response.status()} ${await response.text()}`).toBeTruthy();
 }
 
@@ -92,7 +92,7 @@ test('importar como despesa tira o documento da caixa e a despesa aparece em Tra
   await item.getByLabel('Conta ou cartão', { exact: true }).selectOption({ label: 'Conta: Conta do QR dois' });
   await item.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Supermercado' });
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/documents\/inbox\/[^/]+\/approve$/.test(r.url()) && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/documents\/inbox\/[^/]+\/approve$/.test(r.url()) && r.ok()),
     item.getByRole('button', { name: 'Importar como despesa', exact: true }).click(),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-2' })).toHaveCount(0);
@@ -109,7 +109,7 @@ test('rejeitar retira o documento da caixa e não cria despesa', async ({ page }
   const item = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-3' }) });
   await expect(item).toBeVisible();
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/documents\/inbox\/[^/]+\/reject$/.test(r.url()) && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/documents\/inbox\/[^/]+\/reject$/.test(r.url()) && r.ok()),
     item.getByRole('button', { name: 'Rejeitar', exact: true }).click(),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-3' })).toHaveCount(0);
@@ -121,7 +121,7 @@ test('rejeitar retira o documento da caixa e não cria despesa', async ({ page }
 test('uma falha ao carregar a caixa é dita, não mostra «nenhum documento»', async ({ page }) => {
   await adminPage(page);
   // The only stub in this file: it forces the server failure that the screen has to report.
-  await page.route('**/api/v1/documents/inbox**', (route) =>
+  await page.route('**/api/v1/finance/documents/inbox**', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',

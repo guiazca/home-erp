@@ -42,12 +42,12 @@ export function CalendarPage({ me }: { me: Me }) {
   /** An event id, or 'new'. */
   const [editing, setEditing] = useState<string | null>(null);
   const people = usePeople();
-  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts') });
+  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
 
   const query = (from: string, to: string) => {
     const params = new URLSearchParams({ from, to });
     for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
-    return `/calendar?${params.toString()}`;
+    return `/finance/calendar?${params.toString()}`;
   };
   const range = monthRange(month);
   const monthView = useQuery<CalendarResponse>({
@@ -328,7 +328,7 @@ function EventDetail({
   const [newDate, setNewDate] = useState(event.date);
   const occurrence = useMutation({
     mutationFn: (body: { status?: 'PAID' | 'CANCELLED' | null; movedTo?: string | null }) =>
-      api.put(`/calendar/events/${event.manual!.eventId}/occurrences/${event.manual!.nominalDate}`, body),
+      api.put(`/finance/calendar/events/${event.manual!.eventId}/occurrences/${event.manual!.nominalDate}`, body),
     onSuccess: () => {
       refresh();
       onClose();
@@ -336,14 +336,14 @@ function EventDetail({
   });
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
   const remove = useMutation({
-    mutationFn: () => api.del(`/calendar/events/${event.manual!.eventId}`),
+    mutationFn: () => api.del(`/finance/calendar/events/${event.manual!.eventId}`),
     onSuccess: () => {
       refresh();
       onClose();
     },
   });
   const endSeries = useMutation({
-    mutationFn: () => api.post(`/calendar/events/${event.manual!.eventId}/end-series`),
+    mutationFn: () => api.post(`/finance/calendar/events/${event.manual!.eventId}/end-series`),
     onSuccess: () => {
       refresh();
       onClose();
@@ -474,12 +474,12 @@ export function MatchCharge({ me, event, onDone }: { me: Me; event: CalendarEven
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       api.get<{ items: Transaction[]; nextCursor: string | null }>(
-        pageParam ? `/transactions?limit=200&cursor=${pageParam}` : '/transactions?limit=200',
+        pageParam ? `/finance/transactions?limit=200&cursor=${pageParam}` : '/finance/transactions?limit=200',
       ),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const match = useMutation({
-    mutationFn: () => api.post(`/recurring/charges/${event.expectedChargeId}/match`, { transactionId }),
+    mutationFn: () => api.post(`/finance/recurring/charges/${event.expectedChargeId}/match`, { transactionId }),
     onSuccess: () => {
       refresh();
       onDone();
@@ -533,7 +533,7 @@ interface ManualEvent {
 export function EventForm({ me, eventId, onDone }: { me: Me; eventId: string | null; onDone: () => void }) {
   const existing = useQuery<ManualEvent>({
     queryKey: ['calendar-event', eventId],
-    queryFn: () => api.get<ManualEvent>(`/calendar/events/${eventId}`),
+    queryFn: () => api.get<ManualEvent>(`/finance/calendar/events/${eventId}`),
     enabled: eventId !== null,
     staleTime: 0,
   });
@@ -577,8 +577,8 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
         personId: f.personId || empty,
       };
       return eventId
-        ? api.patch(`/calendar/events/${eventId}`, { ...body, ...(cancelSeries ? { isCancelled: true } : {}) })
-        : api.post('/calendar/events', { ...body, idempotencyKey });
+        ? api.patch(`/finance/calendar/events/${eventId}`, { ...body, ...(cancelSeries ? { isCancelled: true } : {}) })
+        : api.post('/finance/calendar/events', { ...body, idempotencyKey });
     },
     onSuccess: () => {
       refresh();
@@ -671,9 +671,9 @@ interface ProjectionRowView {
 function ProjectionSection({ locale, month, personId, accountId }: { locale: string; month: string; personId: string; accountId: string }) {
   const { t } = useTranslation('calendar');
   const people = usePeople();
-  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts') });
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
-  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/contracts') });
+  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
+  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
+  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/finance/contracts') });
   const from = monthRange(month).from;
   const to = monthRange(shiftMonth(month, 11)).to;
   const params = new URLSearchParams({ from, to });
@@ -681,7 +681,7 @@ function ProjectionSection({ locale, month, personId, accountId }: { locale: str
   if (accountId) params.set('accountId', accountId);
   const projection = useQuery<{ rows: ProjectionRowView[] }>({
     queryKey: ['calendar', 'projection', from, to, personId, accountId],
-    queryFn: () => api.get<{ rows: ProjectionRowView[] }>(`/calendar/projection?${params.toString()}`),
+    queryFn: () => api.get<{ rows: ProjectionRowView[] }>(`/finance/calendar/projection?${params.toString()}`),
   });
   const name = (list: { id: string; name: string }[] | undefined, id: string | null) =>
     id === null ? '—' : (list?.find((x) => x.id === id)?.name ?? '…');

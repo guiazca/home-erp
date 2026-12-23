@@ -30,11 +30,11 @@ describe('budget after changing transactions', () => {
       installment: null,
     };
     const calls = mockApi({
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
-      'GET /cards': { body: [] },
-      'GET /transactions?limit=100': { body: { items: [row], nextCursor: null } },
-      'DELETE /transactions/t1': { body: {} },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/cards': { body: [] },
+      'GET /finance/transactions?limit=100': { body: { items: [row], nextCursor: null } },
+      'DELETE /finance/transactions/t1': { body: {} },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 }, mutations: { retry: false } } });
     client.setQueryData(['budget', '2026-12'], { currencies: ['EUR'] });

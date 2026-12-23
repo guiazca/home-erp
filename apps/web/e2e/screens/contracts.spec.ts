@@ -41,7 +41,7 @@ test('o formulário de contrato mostra as condições e a fidelização calcula 
   await page.goto('/contratos');
   await page.getByLabel('Nome do novo fornecedor').fill(PROVIDER);
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/providers') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/providers') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar fornecedor', exact: true }).click(),
   ]);
 
@@ -87,7 +87,7 @@ function isoDays(offset: number): string {
 
 test('um contrato criado no ecrã aparece na lista com o desconto e o link do documento', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.request.post('/api/v1/providers', { data: { name: 'Fornecedor de internet sintético' } });
+  await page.request.post('/api/v1/finance/providers', { data: { name: 'Fornecedor de internet sintético' } });
   await goToScreen(page, 'Contratos');
 
   await page.getByRole('button', { name: 'Novo contrato', exact: true }).click();
@@ -97,7 +97,7 @@ test('um contrato criado no ecrã aparece na lista com o desconto e o link do do
   await page.getByLabel('Desconto por período', { exact: true }).fill('5,00');
   await page.getByLabel('Ligação ao documento', { exact: true }).fill('https://example.com/contrato-sintetico.pdf');
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/contracts') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/contracts') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar contrato', exact: true }).click(),
   ]);
 
@@ -124,7 +124,7 @@ test('editar o preço de um contrato pede a data em que passa a valer; o histór
   await expect(page.getByLabel('Novo preço válido a partir de', { exact: true })).toBeVisible();
   await page.getByLabel('Novo preço válido a partir de', { exact: true }).fill(isoDays(1));
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/contracts\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/contracts\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
 
@@ -157,14 +157,14 @@ test('«Conferir cobranças» abre a secção do contrato, com o aviso de que as
 
 test('um contrato de valor variável mostra «Variável» em vez de um montante', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.request.post('/api/v1/providers', { data: { name: 'Fornecedor de variável sintético' } });
+  await page.request.post('/api/v1/finance/providers', { data: { name: 'Fornecedor de variável sintético' } });
   await goToScreen(page, 'Contratos');
   await page.getByRole('button', { name: 'Novo contrato', exact: true }).click();
   await page.getByLabel('Fornecedor', { exact: true }).selectOption({ label: 'Fornecedor de variável sintético' });
   await page.getByLabel('Nome do contrato', { exact: true }).fill('Energia sintética');
   await page.getByLabel('Natureza', { exact: true }).selectOption('VARIABLE');
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/contracts') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/contracts') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar contrato', exact: true }).click(),
   ]);
   await expect(page.getByRole('row').filter({ hasText: 'Energia sintética' })).toContainText('Variável');

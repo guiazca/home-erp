@@ -18,7 +18,7 @@ export function StatementList({
   const { t } = useTranslation('forms');
   const statementsQuery = useQuery<Statement[]>({
     queryKey: ['statements', card.id],
-    queryFn: () => api.get<Statement[]>(`/cards/${card.id}/statements`),
+    queryFn: () => api.get<Statement[]>(`/finance/cards/${card.id}/statements`),
   });
   const { data: statements, isLoading } = statementsQuery;
 

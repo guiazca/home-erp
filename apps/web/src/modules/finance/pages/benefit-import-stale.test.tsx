@@ -40,8 +40,8 @@ describe('cached categories in the benefit import (#135)', () => {
     let fail = false;
     const food = { id: 'cat1', type: 'EXPENSE', parentId: 'p1', path: 'Alimentação' };
     mockApi({
-      'GET /categories/flat': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [food] }),
-      'POST /imports': { body: preview },
+      'GET /finance/categories/flat': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [food] }),
+      'POST /finance/imports': { body: preview },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(

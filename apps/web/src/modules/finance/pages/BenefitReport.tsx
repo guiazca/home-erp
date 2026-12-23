@@ -13,7 +13,8 @@ export function BenefitReport({ me, personId }: { me: Me; personId: string }) {
   const [month, setMonth] = useState(currentMonth());
   const query = useQuery<BenefitReportData>({
     queryKey: ['benefit-report', month, personId],
-    queryFn: () => api.get<BenefitReportData>(`/benefit-cards/report?month=${month}-15${personId ? `&holderPersonId=${personId}` : ''}`),
+    queryFn: () =>
+      api.get<BenefitReportData>(`/finance/benefit-cards/report?month=${month}-15${personId ? `&holderPersonId=${personId}` : ''}`),
   });
   const money = (value: string, currency: string) => formatMoney(value, currency, locale);
 

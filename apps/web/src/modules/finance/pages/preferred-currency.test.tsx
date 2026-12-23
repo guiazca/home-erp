@@ -15,10 +15,10 @@ afterEach(() => {
 const PREFERS_BRL: Me = { ...ME, preferences: { country: null, language: null, currency: 'BRL', timezone: null, startPage: null } };
 
 const routes = {
-  'GET /accounts': { body: [] },
-  'GET /cards': { body: [] },
+  'GET /finance/accounts': { body: [] },
+  'GET /finance/cards': { body: [] },
   'GET /people': { body: [] },
-  'POST /cards': { status: 201, body: {} },
+  'POST /finance/cards': { status: 201, body: {} },
 };
 
 const currencyField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Moeda' });

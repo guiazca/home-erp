@@ -21,8 +21,8 @@ describe('FiscalObligationsPanel', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-23T12:00:00Z'));
     const calls = mockApi({
-      'GET /calendar/fiscal-catalogue': { body: catalogue },
-      'POST /calendar/events': { body: { id: 'e-imi', replayed: false } },
+      'GET /finance/calendar/fiscal-catalogue': { body: catalogue },
+      'POST /finance/calendar/events': { body: { id: 'e-imi', replayed: false } },
     });
     renderWithClient(<FiscalObligationsPanel />);
 
@@ -34,12 +34,12 @@ describe('FiscalObligationsPanel', () => {
 
     await waitFor(() => expect(within(imi).getByText('Adicionado ao calendário')).not.toBeNull());
     const post = calls.find((c) => c.method === 'POST');
-    expect(post?.path).toBe('/calendar/events');
+    expect(post?.path).toBe('/finance/calendar/events');
     expect(post?.body).toMatchObject({ title: 'IMI', startDate: '2027-05-01', kind: 'TAX', idempotencyKey: 'fiscal-pt-imi-2027-05-01' });
   });
 
   it('keeps the add button off while the obligation has no month and no date was chosen', async () => {
-    mockApi({ 'GET /calendar/fiscal-catalogue': { body: catalogue } });
+    mockApi({ 'GET /finance/calendar/fiscal-catalogue': { body: catalogue } });
     renderWithClient(<FiscalObligationsPanel />);
 
     const irs = (await screen.findByText('IRS (declaração Modelo 3)')).closest('li') as HTMLElement;

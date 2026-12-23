@@ -24,7 +24,7 @@ const item = {
   subject: null,
   evidence: { explanation: 'Valor real diferente do esperado' },
 };
-const ROUTES = { 'GET /inbox': { body: { items: [item], nextCursor: null } } };
+const ROUTES = { 'GET /finance/inbox': { body: { items: [item], nextCursor: null } } };
 
 describe('InboxPage for a read-only member (UI-RO-01, #152)', () => {
   it('shows the item but no resolve, snooze, dismiss or check actions', async () => {

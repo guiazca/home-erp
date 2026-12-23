@@ -98,7 +98,7 @@ BAL2=$(api GET /accounts | jqv "(o.find(a=>a.name==='Poupança')||{}).balance")
 check "origem debitada" "7572.550000" "$BAL1"
 check "destino creditado" "10500.000000" "$BAL2"
 
-DASH=$(api GET '/dashboard/summary?month=2026-08-15')
+DASH=$(api GET '/finance/dashboard/summary?month=2026-08-15')
 check "transferência NÃO conta como despesa" "127.450000" "$(echo "$DASH" | jqv "o.month.expense")"
 check "transferência NÃO conta como receita" "3200.000000" "$(echo "$DASH" | jqv "o.month.income")"
 
@@ -113,7 +113,7 @@ api POST /transactions/expense "{\"cardId\":\"$CARD_ID\",\"categoryId\":\"$CAT_S
 # Compra depois do fecho → fatura seguinte
 api POST /transactions/expense "{\"cardId\":\"$CARD_ID\",\"categoryId\":\"$CAT_SUPER\",\"amount\":\"40.00\",\"currency\":\"EUR\",\"date\":\"2026-08-26\",\"description\":\"Compra pós-fecho\"}" >/dev/null
 
-STMTS=$(api GET "/cards/$CARD_ID/statements")
+STMTS=$(api GET "/finance/cards/$CARD_ID/statements")
 check "fatura de agosto fecha a 25" "2026-08-25" "$(echo "$STMTS" | jqv "(o.find(s=>s.closingDate==='2026-08-25')||{}).closingDate")"
 check "fatura de agosto vence a 08/09" "2026-09-08" "$(echo "$STMTS" | jqv "(o.find(s=>s.closingDate==='2026-08-25')||{}).dueDate")"
 check "compra de 10/08 na fatura de agosto" "85.400000" "$(echo "$STMTS" | jqv "(o.find(s=>s.closingDate==='2026-08-25')||{}).totalAmount")"
@@ -133,7 +133,7 @@ check "10 parcelas criadas" "10" "$(echo "$PLAN" | jqv "o.installments")"
 PLAN2=$(api POST /transactions/installment-purchase "{\"cardId\":\"$CARD_ID\",\"categoryId\":\"$CAT_ELETRO\",\"totalAmount\":\"1000.00\",\"installmentCount\":3,\"currency\":\"EUR\",\"purchaseDate\":\"2026-08-12\",\"description\":\"Telemóvel\"}")
 check "3 parcelas criadas" "3" "$(echo "$PLAN2" | jqv "o.installments")"
 
-TX=$(api GET '/transactions?limit=200')
+TX=$(api GET '/finance/transactions?limit=200')
 P1=$(echo "$TX" | jqv "(o.items.find(t=>t.description==='Telemóvel (1/3)')||{}).amount")
 P3=$(echo "$TX" | jqv "(o.items.find(t=>t.description==='Telemóvel (3/3)')||{}).amount")
 check "parcela 1/3 de 1000,00" "333.330000" "$P1"
@@ -142,21 +142,21 @@ check "parcela 3/3 leva o cêntimo residual" "333.340000" "$P3"
 # --- 6. Pagamento de fatura -------------------------------------------------
 echo
 echo "7. Pagamento de fatura — sem dupla contagem"
-DASH_BEFORE=$(api GET '/dashboard/summary?month=2026-09-15')
+DASH_BEFORE=$(api GET '/finance/dashboard/summary?month=2026-09-15')
 EXP_BEFORE=$(echo "$DASH_BEFORE" | jqv "o.month.expense")
 
 STMT_AUG=$(echo "$STMTS" | jqv "(o.find(s=>s.closingDate==='2026-08-25')||{}).id")
-STMTS2=$(api GET "/cards/$CARD_ID/statements")
+STMTS2=$(api GET "/finance/cards/$CARD_ID/statements")
 STMT_AUG=$(echo "$STMTS2" | jqv "(o.find(s=>s.closingDate==='2026-08-25')||{}).id")
 AUG_TOTAL=$(echo "$STMTS2" | jqv "(o.find(s=>s.closingDate==='2026-08-25')||{}).totalAmount")
 
 api POST /transactions/card-payment "{\"cardId\":\"$CARD_ID\",\"fromAccountId\":\"$ACC1_ID\",\"amount\":\"$AUG_TOTAL\",\"date\":\"2026-09-08\",\"statementId\":\"$STMT_AUG\"}" >/dev/null
 
-DASH_AFTER=$(api GET '/dashboard/summary?month=2026-09-15')
+DASH_AFTER=$(api GET '/finance/dashboard/summary?month=2026-09-15')
 EXP_AFTER=$(echo "$DASH_AFTER" | jqv "o.month.expense")
 check "pagamento da fatura NÃO cria segunda despesa" "$EXP_BEFORE" "$EXP_AFTER"
 
-STMTS3=$(api GET "/cards/$CARD_ID/statements")
+STMTS3=$(api GET "/finance/cards/$CARD_ID/statements")
 check "fatura marcada como paga" "PAID" "$(echo "$STMTS3" | jqv "(o.find(s=>s.closingDate==='2026-08-25')||{}).status")"
 
 # --- 7. Isolamento entre households ----------------------------------------

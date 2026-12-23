@@ -49,7 +49,7 @@ const fill = (account?: string) => {
 
 describe('IncomeForm: the money is sent in the currency of the account it lands in', () => {
   it('uses the default currency while no account is chosen', async () => {
-    const calls = mockApi({ 'POST /transactions/income': { status: 201, body: {} } });
+    const calls = mockApi({ 'POST /finance/transactions/income': { status: 201, body: {} } });
     render();
     fill();
 
@@ -58,7 +58,7 @@ describe('IncomeForm: the money is sent in the currency of the account it lands 
   });
 
   it('uses the currency of the chosen account', async () => {
-    const calls = mockApi({ 'POST /transactions/income': { status: 201, body: {} } });
+    const calls = mockApi({ 'POST /finance/transactions/income': { status: 201, body: {} } });
     render();
     fill('a-brl');
 
@@ -67,7 +67,7 @@ describe('IncomeForm: the money is sent in the currency of the account it lands 
   });
 
   it('calls onDone once the income is saved', async () => {
-    mockApi({ 'POST /transactions/income': { status: 201, body: {} } });
+    mockApi({ 'POST /finance/transactions/income': { status: 201, body: {} } });
     const onDone = render();
     fill('a-bank');
 
@@ -77,7 +77,7 @@ describe('IncomeForm: the money is sent in the currency of the account it lands 
 
 describe('IncomeForm: a failed save says what it knows about the result', () => {
   it('treats a 409 as an uncertain result and blocks a blind second save', async () => {
-    mockApi({ 'POST /transactions/income': { status: 409, body: { type: 'x', title: 'Conflito', status: 409 } } });
+    mockApi({ 'POST /finance/transactions/income': { status: 409, body: { type: 'x', title: 'Conflito', status: 409 } } });
     render();
     fill('a-bank');
 
@@ -87,7 +87,10 @@ describe('IncomeForm: a failed save says what it knows about the result', () => 
 
   it('shows another server failure as an error, not as an uncertain result', async () => {
     mockApi({
-      'POST /transactions/income': { status: 500, body: { type: 'x', title: 'Falha interna', status: 500, detail: 'Falha fictícia.' } },
+      'POST /finance/transactions/income': {
+        status: 500,
+        body: { type: 'x', title: 'Falha interna', status: 500, detail: 'Falha fictícia.' },
+      },
     });
     render();
     fill('a-bank');

@@ -14,10 +14,10 @@ const CSV_HEADER = 'data;descricao;valor\n15/08/2026;';
 
 const openPage = (routes: Record<string, unknown> = {}) => {
   mockApi({
-    'GET /accounts': { body: [ACCOUNT] },
-    'GET /categories/flat': { body: [] },
-    'GET /imports': { body: { items: [], nextCursor: null } },
-    'GET /cards': { body: [] },
+    'GET /finance/accounts': { body: [ACCOUNT] },
+    'GET /finance/categories/flat': { body: [] },
+    'GET /finance/imports': { body: { items: [], nextCursor: null } },
+    'GET /finance/cards': { body: [] },
     ...routes,
   });
   renderWithClient(<ImportPage me={ME} />);
@@ -52,7 +52,7 @@ describe('import file: a file that is not UTF-8 is read as Windows-1252 and says
 
 describe('import file: the analyse button says it is working', () => {
   it('shows «A analisar…» while the file is being analysed, and the button is disabled', async () => {
-    openPage({ 'POST /imports': () => new Promise(() => {}) });
+    openPage({ 'POST /finance/imports': () => new Promise(() => {}) });
     await chooseAccountAndFile(new TextEncoder().encode(`${CSV_HEADER}Café;-1\n`));
 
     fireEvent.submit((await screen.findByRole('button', { name: 'Analisar ficheiro' })).closest('form')!);

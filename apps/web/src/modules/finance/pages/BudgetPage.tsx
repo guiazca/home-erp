@@ -71,12 +71,12 @@ export function BudgetPage({ me }: { me: Me }) {
 
   const budget = useQuery<BudgetStatus>({
     queryKey: ['budget', month],
-    queryFn: () => api.get<BudgetStatus>(`/budgets/status?month=${month}-15`),
+    queryFn: () => api.get<BudgetStatus>(`/finance/budgets/status?month=${month}-15`),
   });
   const status = budget.data;
   const { data: categories, error: categoriesError } = useQuery<Category[]>({
     queryKey: ['categories'],
-    queryFn: () => api.get<Category[]>('/categories/flat'),
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
 
   const refresh = () => {
@@ -270,7 +270,7 @@ function LineCard({
 
   const save = useMutation({
     mutationFn: () =>
-      api.put('/budgets/limits', {
+      api.put('/finance/budgets/limits', {
         month: `${month}-15`,
         categoryId: line.categoryId,
         currency,
@@ -282,7 +282,7 @@ function LineCard({
     },
   });
   const remove = useMutation({
-    mutationFn: () => api.del(`/budgets/limits?month=${month}-15&categoryId=${line.categoryId}&currency=${currency}`),
+    mutationFn: () => api.del(`/finance/budgets/limits?month=${month}-15&categoryId=${line.categoryId}&currency=${currency}`),
     onSuccess: onChanged,
   });
   const problem = (save.error ?? remove.error) instanceof ApiError ? ((save.error ?? remove.error) as ApiError).problem : null;
@@ -404,7 +404,7 @@ function LimitForm({
 
   const save = useMutation({
     mutationFn: () =>
-      api.put('/budgets/limits', {
+      api.put('/finance/budgets/limits', {
         month: `${month}-15`,
         categoryId,
         currency,

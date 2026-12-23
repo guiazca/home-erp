@@ -47,12 +47,12 @@ const contract = {
 
 function renderPage() {
   mockApi({
-    'GET /contracts': { body: [contract] },
-    'GET /providers': { body: [provider] },
-    'GET /categories/flat': { body: [] },
+    'GET /finance/contracts': { body: [contract] },
+    'GET /finance/providers': { body: [provider] },
+    'GET /finance/categories/flat': { body: [] },
     'GET /people': { body: [] },
-    'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
-    'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
+    'GET /finance/contracts/c1/history': { body: { items: [], nextCursor: null } },
+    'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
   });
   return renderWithClient(<ContractsPage me={ME} />);
 }

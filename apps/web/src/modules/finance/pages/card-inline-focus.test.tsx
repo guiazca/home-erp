@@ -43,14 +43,14 @@ const card: CardSummary = {
 
 function renderWithCard() {
   mockApi({
-    'GET /cards': { body: [card] },
-    'GET /accounts': { body: [bank] },
+    'GET /finance/cards': { body: [card] },
+    'GET /finance/accounts': { body: [bank] },
     'GET /people': {
       body: [{ id: 'p1', displayName: 'Pessoa Fictícia', relationship: null, isActive: true, hasLogin: false, isMe: true, role: null }],
     },
-    'GET /cards/c1/statements': { body: [] },
-    'GET /transactions': { body: { items: [], nextCursor: null } },
-    'GET /categories/flat': { body: [] },
+    'GET /finance/cards/c1/statements': { body: [] },
+    'GET /finance/transactions': { body: { items: [], nextCursor: null } },
+    'GET /finance/categories/flat': { body: [] },
   });
   return renderWithClient(<CardsPage me={ME} />);
 }

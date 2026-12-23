@@ -26,10 +26,10 @@ describe('installment label on the transactions list', () => {
       installment: { sequence: 3, total: 3, planDescription: 'Cadeira ficticia' },
     };
     mockApi({
-      'GET /accounts': { body: [] },
-      'GET /categories/flat': { body: [] },
-      'GET /cards': { body: [] },
-      'GET /transactions?limit=100': { body: { items: [row], nextCursor: null } },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/cards': { body: [] },
+      'GET /finance/transactions?limit=100': { body: { items: [row], nextCursor: null } },
     });
     renderWithClient(<TransactionsPage me={ME} />);
 

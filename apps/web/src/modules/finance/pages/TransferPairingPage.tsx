@@ -26,7 +26,7 @@ export function TransferPairingPage({ me }: { me: Me }) {
     error: loadError,
   } = useQuery<TransferCandidates>({
     queryKey: ['transfer-candidates'],
-    queryFn: () => api.get<TransferCandidates>('/transfers/candidates'),
+    queryFn: () => api.get<TransferCandidates>('/finance/transfers/candidates'),
   });
   const [error, setError] = useState<string | null>(null);
   // Pair waiting for the explicit confirmation (UI-019): nothing is sent before it.
@@ -37,7 +37,7 @@ export function TransferPairingPage({ me }: { me: Me }) {
 
   const pair = useMutation({
     mutationFn: (v: { debit: string; credit: string; statementId?: string; allowExcess?: boolean }) =>
-      api.post('/transfers/pair', {
+      api.post('/finance/transfers/pair', {
         debitTransactionId: v.debit,
         creditTransactionId: v.credit,
         statementId: v.statementId,

@@ -33,7 +33,7 @@ const series = (over: Record<string, unknown> = {}) => ({
 });
 
 const render = (body: unknown, status = 200) => {
-  mockApi({ 'GET /bills/consumption/p1': { status, body } });
+  mockApi({ 'GET /finance/bills/consumption/p1': { status, body } });
   return renderWithClient(<ConsumptionPanel providerId="p1" locale="pt-PT" />);
 };
 

@@ -55,10 +55,10 @@ const movement = (over: Record<string, unknown> = {}) => ({
 });
 
 const baseRoutes = (cards: BenefitOverview['cards'], movements: unknown[] = []) => ({
-  'GET /benefit-cards': { body: overviewWith(cards) },
+  'GET /finance/benefit-cards': { body: overviewWith(cards) },
   'GET /people': { body: [] },
-  'GET /benefit-cards/c1/movements': { body: { movements } },
-  'GET /benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
+  'GET /finance/benefit-cards/c1/movements': { body: { movements } },
+  'GET /finance/benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
 });
 
 const find = (calls: FetchCall[], method: string, path: string) => calls.find((c) => c.method === method && c.path === path);
@@ -90,7 +90,7 @@ describe('benefit cards list: what the screen says when there is nothing or the 
           },
         ],
       },
-      'GET /benefit-cards?holderPersonId=p1': { body: overviewWith([]) },
+      'GET /finance/benefit-cards?holderPersonId=p1': { body: overviewWith([]) },
     });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
@@ -98,11 +98,11 @@ describe('benefit cards list: what the screen says when there is nothing or the 
     fireEvent.change(screen.getByLabelText('Ver cartões de'), { target: { value: 'p1' } });
 
     expect(await screen.findByText('Esta pessoa não tem cartões.')).toBeTruthy();
-    expect(find(calls, 'GET', '/benefit-cards?holderPersonId=p1')).toBeDefined();
+    expect(find(calls, 'GET', '/finance/benefit-cards?holderPersonId=p1')).toBeDefined();
   });
 
   it('shows the server reason when the cards cannot be read, not an empty list', async () => {
-    mockApi({ ...baseRoutes([]), 'GET /benefit-cards': FAILED });
+    mockApi({ ...baseRoutes([]), 'GET /finance/benefit-cards': FAILED });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
     expect((await screen.findByRole('alert')).textContent).toContain('Falha fictícia do servidor.');
@@ -122,7 +122,7 @@ describe('benefit cards list: what the screen says when there is nothing or the 
 
 describe('archive and reactivate a card, with a confirmation first', () => {
   it('asks before archiving, and archives only when confirmed', async () => {
-    const calls = mockApi({ ...baseRoutes([card()]), 'POST /benefit-cards/c1/archive': { status: 200, body: {} } });
+    const calls = mockApi({ ...baseRoutes([card()]), 'POST /finance/benefit-cards/c1/archive': { status: 200, body: {} } });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: /Refeição A/ }));
@@ -131,14 +131,14 @@ describe('archive and reactivate a card, with a confirmation first', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Arquivar «Refeição A»?')).toBeTruthy();
     expect(within(dialog).getByText('Deixa de aceitar movimentos; o saldo e o histórico mantêm-se.')).toBeTruthy();
-    expect(find(calls, 'POST', '/benefit-cards/c1/archive')).toBeUndefined();
+    expect(find(calls, 'POST', '/finance/benefit-cards/c1/archive')).toBeUndefined();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Arquivar' }));
-    await waitFor(() => expect(find(calls, 'POST', '/benefit-cards/c1/archive')).toBeDefined());
+    await waitFor(() => expect(find(calls, 'POST', '/finance/benefit-cards/c1/archive')).toBeDefined());
   });
 
   it('leaves the card as it is when the archive is cancelled', async () => {
-    const calls = mockApi({ ...baseRoutes([card()]), 'POST /benefit-cards/c1/archive': { status: 200, body: {} } });
+    const calls = mockApi({ ...baseRoutes([card()]), 'POST /finance/benefit-cards/c1/archive': { status: 200, body: {} } });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: /Refeição A/ }));
@@ -146,13 +146,13 @@ describe('archive and reactivate a card, with a confirmation first', () => {
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Voltar' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(find(calls, 'POST', '/benefit-cards/c1/archive')).toBeUndefined();
+    expect(find(calls, 'POST', '/finance/benefit-cards/c1/archive')).toBeUndefined();
   });
 
   it('reactivates an archived card, after confirming', async () => {
     const calls = mockApi({
       ...baseRoutes([card({ status: 'ARCHIVED' })]),
-      'POST /benefit-cards/c1/reactivate': { status: 200, body: {} },
+      'POST /finance/benefit-cards/c1/reactivate': { status: 200, body: {} },
     });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
@@ -162,7 +162,7 @@ describe('archive and reactivate a card, with a confirmation first', () => {
     expect(within(dialog).getByText('Reativar «Refeição A»?')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reativar' }));
 
-    await waitFor(() => expect(find(calls, 'POST', '/benefit-cards/c1/reactivate')).toBeDefined());
+    await waitFor(() => expect(find(calls, 'POST', '/finance/benefit-cards/c1/reactivate')).toBeDefined());
   });
 });
 
@@ -170,7 +170,7 @@ describe('cancel a movement: a reason is required and is sent with the cancellat
   it('keeps «Anular movimento» disabled until a reason is written, then sends it', async () => {
     const calls = mockApi({
       ...baseRoutes([card()], [movement()]),
-      'DELETE /transactions/t1': { status: 204, body: null },
+      'DELETE /finance/transactions/t1': { status: 204, body: null },
     });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
@@ -186,8 +186,8 @@ describe('cancel a movement: a reason is required and is sent with the cancellat
     expect(confirm.disabled).toBe(false);
     fireEvent.click(confirm);
 
-    await waitFor(() => expect(find(calls, 'DELETE', '/transactions/t1')).toBeDefined());
-    expect(find(calls, 'DELETE', '/transactions/t1')!.body).toEqual({ reason: 'Lançado por engano' });
+    await waitFor(() => expect(find(calls, 'DELETE', '/finance/transactions/t1')).toBeDefined());
+    expect(find(calls, 'DELETE', '/finance/transactions/t1')!.body).toEqual({ reason: 'Lançado por engano' });
   });
 
   it('shows a cancelled movement as cancelled, and a reversal under its own name', async () => {
@@ -240,7 +240,7 @@ describe('rejecting a bank transfer as the source of a top-up', () => {
   it('sends the rejection for that exact transfer, and shows it as rejected', async () => {
     const calls = mockApi({
       ...baseRoutes([card()], [movement({ transactionId: 't1' })]),
-      'GET /benefit-cards/c1/top-up-matches': {
+      'GET /finance/benefit-cards/c1/top-up-matches': {
         body: {
           cardId: 'c1',
           currency: 'EUR',
@@ -261,15 +261,15 @@ describe('rejecting a bank transfer as the source of a top-up', () => {
           ],
         },
       },
-      'POST /benefit-cards/c1/top-up-links': { status: 201, body: { id: 'l2', status: 'REJECTED' } },
+      'POST /finance/benefit-cards/c1/top-up-links': { status: 201, body: { id: 'l2', status: 'REJECTED' } },
     });
     renderWithClient(<BenefitCardsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: /Refeição A/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Rejeitar' }));
 
-    await waitFor(() => expect(find(calls, 'POST', '/benefit-cards/c1/top-up-links')).toBeDefined());
-    expect(find(calls, 'POST', '/benefit-cards/c1/top-up-links')!.body).toEqual({
+    await waitFor(() => expect(find(calls, 'POST', '/finance/benefit-cards/c1/top-up-links')).toBeDefined());
+    expect(find(calls, 'POST', '/finance/benefit-cards/c1/top-up-links')!.body).toEqual({
       topUpId: 't1',
       bankTransactionId: 'b1',
       decision: 'REJECTED',
@@ -279,7 +279,7 @@ describe('rejecting a bank transfer as the source of a top-up', () => {
   it('shows a rejected suggestion as rejected, with no further rejection to make', async () => {
     mockApi({
       ...baseRoutes([card()], [movement({ transactionId: 't1' })]),
-      'GET /benefit-cards/c1/top-up-matches': {
+      'GET /finance/benefit-cards/c1/top-up-matches': {
         body: {
           cardId: 'c1',
           currency: 'EUR',
