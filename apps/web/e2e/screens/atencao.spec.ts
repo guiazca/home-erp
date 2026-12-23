@@ -79,6 +79,20 @@ async function seedBillDueIn(page: Page, daysAhead: number, totalAmount: string)
   expect(bill.ok()).toBeTruthy();
 }
 
+/** A supplier and a contract of it: the alerts of rules on this contract form one group. */
+async function seedContract(page: Page): Promise<string> {
+  const provider = await page.request.post('/api/v1/providers', {
+    data: { name: 'Fornecedor do grupo da atenção', serviceType: 'telecom', country: 'PT' },
+  });
+  expect(provider.ok()).toBeTruthy();
+  const providerId = ((await provider.json()) as { id: string }).id;
+  const contract = await page.request.post('/api/v1/contracts', {
+    data: { providerId, name: 'Contrato do grupo sintético', currency: 'EUR', startDate: TODAY, contractedAmount: '30.00' },
+  });
+  expect(contract.ok(), `contract: ${contract.status()} ${await contract.text()}`).toBeTruthy();
+  return ((await contract.json()) as { id: string }).id;
+}
+
 /** The inbox item whose title names this card. */
 function itemFor(page: Page, cardName: string) {
   return page.locator('article.card').filter({ hasText: cardName });
@@ -265,9 +279,10 @@ test('quem só pode ler vê os itens, sem o botão de verificar nem as ações',
  * records a discrepancy (+100%, above the 10% tolerance) with its evidence. Starting state only;
  * the test then works on the item through the screen.
  */
-async function seedDivergence(page: Page, ruleName: string): Promise<void> {
+async function seedDivergence(page: Page, ruleName: string, contractId?: string): Promise<void> {
   const created = await page.request.post('/api/v1/recurring', {
     data: {
+      ...(contractId ? { contractId } : {}),
       name: ruleName,
       frequency: 'MONTHLY',
       dayOfMonth: Number(TODAY.slice(8)),
@@ -403,3 +418,31 @@ test('«Carregar mais» traz a página seguinte quando a fila tem mais de 50 ite
 // expense, as the seed does) and the answer kinds that need a note («Outro motivo»).
 // A discrepancy comes from the bill analysis of a real variance, and a second page needs more items
 // than these tests create. Both are open items for the screen, not claimed as covered.
+
+test('uma resposta a um grupo de divergências aplica-se a todos os alertas semelhantes, de uma vez', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  const contractId = await seedContract(page);
+  await seedDivergence(page, 'Grupo sintético A', contractId);
+  await seedDivergence(page, 'Grupo sintético B', contractId);
+
+  await goToScreen(page, 'Precisa de atenção');
+  const first = itemFor(page, 'Grupo sintético A');
+  const second = itemFor(page, 'Grupo sintético B');
+  await expect(first.getByText('Divergência', { exact: true })).toBeVisible();
+  await expect(second.getByText('Divergência', { exact: true })).toBeVisible();
+
+  // The evidence names the supplier and the contract that form the group.
+  await first.getByRole('button', { name: 'Ver evidência', exact: true }).click();
+  await expect(first.getByRole('row').filter({ hasText: 'Fornecedor do grupo da atenção' })).toBeVisible();
+  await expect(first.getByRole('row').filter({ hasText: 'Contrato do grupo sintético' })).toBeVisible();
+  // Only the item the person answers offers the group choice; the other alert is answered with it.
+  await first.getByLabel('Qual é o motivo?', { exact: true }).selectOption('HIGHER_CONSUMPTION');
+  await first.getByRole('checkbox', { name: /^Aplicar também aos outros 2 alertas semelhantes$/ }).check();
+  const [answerResponse] = await Promise.all([
+    page.waitForResponse((r) => /\/api\/v1\/inbox\/[^/]+\/answer$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    first.getByRole('button', { name: 'Guardar motivo', exact: true }).click(),
+  ]);
+  expect(await answerResponse.json()).toMatchObject({ answer: 'HIGHER_CONSUMPTION', status: 'RESOLVED' });
+  await expect(itemFor(page, 'Grupo sintético A')).toHaveCount(0);
+  await expect(itemFor(page, 'Grupo sintético B')).toHaveCount(0);
+});

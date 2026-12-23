@@ -175,3 +175,76 @@ test('quem só pode ler não vê criar contrato, criar fornecedor nem editar', a
   await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Arquivar', exact: true })).toHaveCount(0);
 });
+
+test('o histórico do fornecedor diz o que mudou, pelo nome do campo, sem mostrar o valor novo', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await seedProvider(page, 'Fornecedor com histórico');
+  await goToScreen(page, 'Contratos');
+  await openProviders(page);
+
+  const row = page.getByRole('row').filter({ hasText: 'Fornecedor com histórico' });
+  await row.getByRole('button', { name: 'Histórico', exact: true }).click();
+  await expect(row.getByRole('button', { name: 'Histórico', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(row.getByText('Fornecedor criado', { exact: false })).toBeVisible();
+
+  await row.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByLabel('Nome (a editar)').fill('Nome novo confidencial');
+  await Promise.all([
+    page.waitForResponse((r) => /\/api\/v1\/providers\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+  ]);
+
+  // The row now has the new name; open its history again if the save closed it.
+  const renamed = page.getByRole('row').filter({ hasText: 'Nome novo confidencial' });
+  const toggle = renamed.getByRole('button', { name: 'Histórico', exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await expect(renamed.getByText('Dados alterados (nome', { exact: false })).toBeVisible();
+  await expect(renamed.getByText('Fornecedor criado', { exact: false })).toBeVisible();
+  // Field names only, never the values: the new name must not appear in the history entries.
+  await expect(page.getByRole('listitem').filter({ hasText: 'Dados alterados' })).not.toContainText('Nome novo confidencial');
+});
+
+// Renaming a supplier records only the name as changed. The entry reads
+// «<date> — Dados alterados (nome)», so the match is on the field list, not the whole text.
+test('renomear um fornecedor regista só o campo nome como alterado', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await seedProvider(page, 'Fornecedor só com nome');
+  await goToScreen(page, 'Contratos');
+  await openProviders(page);
+  const row = page.getByRole('row').filter({ hasText: 'Fornecedor só com nome' });
+  await row.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByLabel('Nome (a editar)').fill('Fornecedor só renomeado');
+  await Promise.all([
+    page.waitForResponse((r) => /\/api\/v1\/providers\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+  ]);
+  const renamed = page.getByRole('row').filter({ hasText: 'Fornecedor só renomeado' });
+  const toggle = renamed.getByRole('button', { name: 'Histórico', exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  const entry = renamed.getByText('Dados alterados', { exact: false });
+  await expect(entry).toHaveCount(1);
+  await expect(entry).toContainText('Dados alterados (nome)');
+  await expect(entry).not.toContainText(/tipo de serviço|país|notas|estado/);
+});
+
+test('editar o tipo de serviço e o país de um fornecedor guarda-os; o país fica em maiúsculas', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await seedProvider(page, 'Fornecedor a classificar');
+  await goToScreen(page, 'Contratos');
+  await openProviders(page);
+  const row = page.getByRole('row').filter({ hasText: 'Fornecedor a classificar' });
+  await row.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByLabel('Tipo de serviço', { exact: true }).fill('Eletricidade sintética');
+  await page.getByLabel('País (2 letras)', { exact: true }).fill('br');
+  await Promise.all([
+    page.waitForResponse((r) => /\/api\/v1\/providers\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+  ]);
+
+  const saved = page.getByRole('row').filter({ hasText: 'Fornecedor a classificar' });
+  // The row does not show the service type: the value is checked when the form opens again.
+  await saved.getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(page.getByLabel('Tipo de serviço', { exact: true })).toHaveValue('Eletricidade sintética');
+  await expect(page.getByLabel('País (2 letras)', { exact: true })).toHaveValue('BR');
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+});

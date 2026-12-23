@@ -52,7 +52,13 @@ describe('supplier history', () => {
     });
     await providers.update(h, created.id, { name: 'Fornecedor Reenvio', serviceType: 'Internet', country: 'PT', notes: 'nota nova' });
     // Uma gravação sem nenhuma alteração regista a edição, sem campos.
-    await providers.update(h, created.id, { name: 'Fornecedor Reenvio', serviceType: 'Internet', country: 'PT', notes: 'nota nova', isActive: true });
+    await providers.update(h, created.id, {
+      name: 'Fornecedor Reenvio',
+      serviceType: 'Internet',
+      country: 'PT',
+      notes: 'nota nova',
+      isActive: true,
+    });
 
     const page = await providers.history(h, created.id);
     expect(page.items.map((e) => e.action)).toEqual(['provider.updated', 'provider.updated', 'provider.updated', 'provider.created']);

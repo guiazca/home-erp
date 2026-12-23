@@ -129,3 +129,38 @@ test('uma falha ao emparelhar é dita junto à página e não desfaz a lista', a
   await expect(pair).toContainText('Entrada com erro para par');
   await page.unroute('**/api/v1/transfers/pair');
 });
+
+test('um par em moedas diferentes, na taxa registada para o dia, é proposto e emparelha-se', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  const today = new Date().toISOString().slice(0, 10);
+  // Reference rate for the day: 1 EUR = 2,00 USD. The pair below implies exactly that rate, so it is proposed.
+  const rate = await page.request.post('/api/v1/exchange-rates', {
+    data: { fromCurrency: 'EUR', toCurrency: 'USD', rate: '2.00', referenceDate: today, source: 'Fonte sintética de câmbio' },
+  });
+  expect(rate.ok(), await rate.text()).toBeTruthy();
+
+  const from = await createAccount(page, 'Conta de saída em euros sintética');
+  const usd = await page.request.post('/api/v1/accounts', {
+    data: { name: 'Conta de entrada em dólares sintética', kind: 'ASSET', type: 'CHECKING', currency: 'USD' },
+  });
+  expect(usd.ok()).toBeTruthy();
+  const to = ((await usd.json()) as { id: string }).id;
+  const groceries = await findCategoryId(page, 'Supermercado');
+  const salary = await findCategoryId(page, 'Salário');
+  await recordExpense(page, { accountId: from, categoryId: groceries, amount: '100.00', description: 'Saída em câmbio sintética' });
+  const income = await page.request.post('/api/v1/transactions/income', {
+    data: { accountId: to, categoryId: salary, amount: '200.00', currency: 'USD', date: today, description: 'Entrada em câmbio sintética' },
+  });
+  expect(income.ok(), await income.text()).toBeTruthy();
+
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/transfers/candidates') && r.ok()), page.goto('/conciliacao')]);
+  const pair = page.locator('.card').filter({ hasText: 'Saída em câmbio sintética' });
+  await expect(pair).toContainText('Entrada em câmbio sintética');
+  await pair.getByRole('button', { name: 'Confirmar: é uma transferência', exact: true }).click();
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/transfers/pair') && r.request().method() === 'POST' && r.ok()),
+    pair.getByRole('button', { name: 'Emparelhar', exact: true }).click(),
+  ]);
+  // Other pairs of earlier tests may remain in the list; this one must leave it.
+  await expect(page.getByText('Saída em câmbio sintética')).toHaveCount(0);
+});
