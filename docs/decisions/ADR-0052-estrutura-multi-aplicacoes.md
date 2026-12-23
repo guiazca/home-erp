@@ -1,13 +1,13 @@
 # ADR-0052 — Organização definitiva: plataforma e aplicações num só monólito, amarradas por uma chave
 
-| Campo | Valor |
-| --- | --- |
-| **Estado** | Proposto (23/12/2026). A integração do PR que traz este ADR vale como aceitação. |
-| **Data** | 2026-12-23 |
-| **Gate** | Fora de Gate (arquitetura transversal) |
-| **Aprovador** | — (pedido do proprietário a 23/12/2026: definir já a organização definitiva de um sistema com várias aplicações, sem ficar preso ao que o repositório tem hoje) |
-| **Substitui** | O catálogo de módulos de [01-module-boundaries](../architecture/01-module-boundaries.md) e os alvos 2 e 3 da [proposta #103](../plans/22-organizacao-do-monorepo-proposta.md). Não substitui nenhum ADR. |
-| **Substituído por** | — |
+| Campo               | Valor                                                                                                                                                                                                    |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Estado**          | Proposto (23/12/2026). A integração do PR que traz este ADR vale como aceitação.                                                                                                                         |
+| **Data**            | 2026-12-23                                                                                                                                                                                               |
+| **Gate**            | Fora de Gate (arquitetura transversal)                                                                                                                                                                   |
+| **Aprovador**       | — (pedido do proprietário a 23/12/2026: definir já a organização definitiva de um sistema com várias aplicações, sem ficar preso ao que o repositório tem hoje)                                          |
+| **Substitui**       | O catálogo de módulos de [01-module-boundaries](../architecture/01-module-boundaries.md) e os alvos 2 e 3 da [proposta #103](../plans/22-organizacao-do-monorepo-proposta.md). Não substitui nenhum ADR. |
+| **Substituído por** | —                                                                                                                                                                                                        |
 
 ## Contexto
 
@@ -60,11 +60,11 @@ repositórios nem vários serviços.
 
 ### 1. Três níveis, com nomes fixos
 
-| Nível | O que é | Exemplos |
-| --- | --- | --- |
-| **Plataforma** | O que todas as aplicações usam e nenhuma possui | identidade, agregado, pessoas, acessos, registo de aplicações, tarefas, credenciais, armazenamento, backup, auditoria, sistema |
-| **Aplicação** | Um produto que o utilizador escolhe no seletor | Financeiro, Central de e-mails, Seguidor de preços |
-| **Módulo** | Uma pasta NestJS dentro de uma aplicação ou da plataforma | `cards`, `ledger`, `people` |
+| Nível          | O que é                                                   | Exemplos                                                                                                                       |
+| -------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Plataforma** | O que todas as aplicações usam e nenhuma possui           | identidade, agregado, pessoas, acessos, registo de aplicações, tarefas, credenciais, armazenamento, backup, auditoria, sistema |
+| **Aplicação**  | Um produto que o utilizador escolhe no seletor            | Financeiro, Central de e-mails, Seguidor de preços                                                                             |
+| **Módulo**     | Uma pasta NestJS dentro de uma aplicação ou da plataforma | `cards`, `ledger`, `people`                                                                                                    |
 
 «Módulo», no uso corrente do proprietário, corresponde aqui a **aplicação**. O
 Financeiro é uma aplicação como as outras.
@@ -74,19 +74,19 @@ Financeiro é uma aplicação como as outras.
 Cada aplicação tem uma **chave** estável, em inglês e em kebab-case. Não muda depois
 de existir em dados. Tudo o que pertence à aplicação deriva dela:
 
-| O quê | Regra | Exemplo para `price-tracking` |
-| --- | --- | --- |
-| Código da API | `apps/api/src/modules/<chave>/` | `apps/api/src/modules/price-tracking/` |
-| Código da interface | `apps/web/src/modules/<chave>/` | `apps/web/src/modules/price-tracking/` |
-| Rotas da API | `/api/v1/<chave>/...` | `/api/v1/price-tracking/items` |
-| Esquema PostgreSQL | a chave em snake_case | `price_tracking.items` |
-| Ficheiro do Prisma | `apps/api/prisma/<chave>.prisma` | `apps/api/prisma/price-tracking.prisma` |
-| Modelos do Prisma | prefixo em PascalCase | `PriceTrackingItem` |
-| Textos | `<chave>.json` e `errors-<chave>.json` | `price-tracking.json` |
-| Testes de integração | `apps/api/test/integration/<chave>/` | `.../price-tracking/items.itest.ts` |
-| Testes E2E | `apps/web/e2e/<chave>/` | `.../price-tracking/lista.spec.ts` |
-| Ferramentas MCP | prefixo com a chave em snake_case | `price_tracking_list_items` |
-| Permissões, ativação, tarefas | identificadas pela chave | `price-tracking` |
+| O quê                         | Regra                                  | Exemplo para `price-tracking`           |
+| ----------------------------- | -------------------------------------- | --------------------------------------- |
+| Código da API                 | `apps/api/src/modules/<chave>/`        | `apps/api/src/modules/price-tracking/`  |
+| Código da interface           | `apps/web/src/modules/<chave>/`        | `apps/web/src/modules/price-tracking/`  |
+| Rotas da API                  | `/api/v1/<chave>/...`                  | `/api/v1/price-tracking/items`          |
+| Esquema PostgreSQL            | a chave em snake_case                  | `price_tracking.items`                  |
+| Ficheiro do Prisma            | `apps/api/prisma/<chave>.prisma`       | `apps/api/prisma/price-tracking.prisma` |
+| Modelos do Prisma             | prefixo em PascalCase                  | `PriceTrackingItem`                     |
+| Textos                        | `<chave>.json` e `errors-<chave>.json` | `price-tracking.json`                   |
+| Testes de integração          | `apps/api/test/integration/<chave>/`   | `.../price-tracking/items.itest.ts`     |
+| Testes E2E                    | `apps/web/e2e/<chave>/`                | `.../price-tracking/lista.spec.ts`      |
+| Ferramentas MCP               | prefixo com a chave em snake_case      | `price_tracking_list_items`             |
+| Permissões, ativação, tarefas | identificadas pela chave               | `price-tracking`                        |
 
 O caminho que o utilizador vê no browser pode ser em português (`/precos`). A chave
 não se traduz.
@@ -142,12 +142,12 @@ README.md
 
 As 38 pastas planas passam para a árvore acima. Classificação:
 
-| Destino | Pastas atuais |
-| --- | --- |
-| `platform/` | `auth`, `oauth`, `people`, `instance`, `backup`, `maintenance`, `system`, `health`, `storage`, `http`, `config`, `prisma`, `cli`, `types` |
-| `modules/finance/` | `accounts`, `ledger`, `transactions`, `transfers`, `cards`, `benefit-cards`, `bills`, `budgets`, `categories`, `categorization`, `contracts`, `providers`, `recurring`, `refunds`, `imports`, `investments`, `exchange-rates`, `dashboard`, `reports`, `calendar` |
-| `shared/` | `shared` (fica) |
-| A confirmar na execução | `attachments`, `documents`, `inbox`, `visibility` |
+| Destino                 | Pastas atuais                                                                                                                                                                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform/`             | `auth`, `oauth`, `people`, `instance`, `backup`, `maintenance`, `system`, `health`, `storage`, `http`, `config`, `prisma`, `cli`, `types`                                                                                                                         |
+| `modules/finance/`      | `accounts`, `ledger`, `transactions`, `transfers`, `cards`, `benefit-cards`, `bills`, `budgets`, `categories`, `categorization`, `contracts`, `providers`, `recurring`, `refunds`, `imports`, `investments`, `exchange-rates`, `dashboard`, `reports`, `calendar` |
+| `shared/`               | `shared` (fica)                                                                                                                                                                                                                                                   |
+| A confirmar na execução | `attachments`, `documents`, `inbox`, `visibility`                                                                                                                                                                                                                 |
 
 Na interface, `pages/` divide-se em `shell/`, `platform/` e `modules/finance/`. As
 rotas da API do Financeiro passam a `/api/v1/finance/...`; a interface, o servidor MCP
@@ -244,13 +244,13 @@ teste que lê o esquema do Prisma.
 
 ### 10. Pontos de registo: uma linha por aplicação
 
-| Ficheiro | O que se acrescenta |
-| --- | --- |
-| `apps/api/src/app.module.ts` | o módulo raiz da aplicação |
+| Ficheiro                         | O que se acrescenta                           |
+| -------------------------------- | --------------------------------------------- |
+| `apps/api/src/app.module.ts`     | o módulo raiz da aplicação                    |
 | `apps/web/src/shell/registry.ts` | a chave e o carregamento sob pedido das rotas |
-| `packages/i18n/src/index.ts` | os dois ficheiros de textos |
-| `apps/api/prisma/schema.prisma` | o nome do esquema, na lista |
-| `apps/api/prisma/core.prisma` | a relação inversa em `Household`, por tabela |
+| `packages/i18n/src/index.ts`     | os dois ficheiros de textos                   |
+| `apps/api/prisma/schema.prisma`  | o nome do esquema, na lista                   |
+| `apps/api/prisma/core.prisma`    | a relação inversa em `Household`, por tabela  |
 
 Sempre no fim da lista, sem reordenar.
 

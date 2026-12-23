@@ -17,15 +17,15 @@ proprietário e issue própria ([backlog de ideias](23-ideias-backlog.md)).
 
 Um worker por linha. Cada um trabalha na sua worktree e na sua branch.
 
-| Aplicação | Chave | Pastas do worker | Issue de origem | Depende de |
-| --- | --- | --- | --- | --- |
-| Central de e-mails | `mail` | `apps/api/src/modules/mail`, `apps/web/src/modules/mail` | [#4](https://github.com/guiazca/home-erp/issues/4) | Plataforma; registo de aplicações |
-| Downloader de vídeos | `video-downloads` | `apps/api/src/modules/video-downloads`, `apps/web/src/modules/video-downloads` | [#25](https://github.com/guiazca/home-erp/issues/25) | Plataforma; validação legal pelo proprietário |
-| Seguidor de preços | `price-tracking` | `apps/api/src/modules/price-tracking`, `apps/web/src/modules/price-tracking` | [#26](https://github.com/guiazca/home-erp/issues/26) | Plataforma; âmbito por detalhar |
-| Monitor de jogos e promoções | `game-deals` | `apps/api/src/modules/game-deals`, `apps/web/src/modules/game-deals` | [#34](https://github.com/guiazca/home-erp/issues/34) | Plataforma; decisão sobre o motor comum com `price-tracking` |
-| Perfil e seletor de módulos | (plataforma) | `apps/api/src/platform/app-registry`; perfil em `apps/api/src/platform/people` e `apps/web/src/platform/pages/ProfilePage.tsx` (já existem) | [#29](https://github.com/guiazca/home-erp/issues/29), [#30](https://github.com/guiazca/home-erp/issues/30) | Identidade, papéis ([ADR-0035](../decisions/ADR-0035-papeis-do-agregado.md)) |
-| Gestão de estado do frontend | — | nenhuma pasta | [#155](https://github.com/guiazca/home-erp/issues/155) | — |
-| MCP com ChatGPT | — | `apps/mcp-server`, `apps/api/src/platform/oauth` (já existem) | [#65](https://github.com/guiazca/home-erp/issues/65) | [ADR-0034](../decisions/ADR-0034-acesso-mcp-somente-leitura.md), [ADR-0038](../decisions/ADR-0038-escrita-mcp-por-permissao.md), [ADR-0051](../decisions/ADR-0051-mcp-remoto-oauth-para-clientes-de-ia.md) |
+| Aplicação                    | Chave             | Pastas do worker                                                                                                                            | Issue de origem                                                                                            | Depende de                                                                                                                                                                                                 |
+| ---------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Central de e-mails           | `mail`            | `apps/api/src/modules/mail`, `apps/web/src/modules/mail`                                                                                    | [#4](https://github.com/guiazca/home-erp/issues/4)                                                         | Plataforma; registo de aplicações                                                                                                                                                                          |
+| Downloader de vídeos         | `video-downloads` | `apps/api/src/modules/video-downloads`, `apps/web/src/modules/video-downloads`                                                              | [#25](https://github.com/guiazca/home-erp/issues/25)                                                       | Plataforma; validação legal pelo proprietário                                                                                                                                                              |
+| Seguidor de preços           | `price-tracking`  | `apps/api/src/modules/price-tracking`, `apps/web/src/modules/price-tracking`                                                                | [#26](https://github.com/guiazca/home-erp/issues/26)                                                       | Plataforma; âmbito por detalhar                                                                                                                                                                            |
+| Monitor de jogos e promoções | `game-deals`      | `apps/api/src/modules/game-deals`, `apps/web/src/modules/game-deals`                                                                        | [#34](https://github.com/guiazca/home-erp/issues/34)                                                       | Plataforma; decisão sobre o motor comum com `price-tracking`                                                                                                                                               |
+| Perfil e seletor de módulos  | (plataforma)      | `apps/api/src/platform/app-registry`; perfil em `apps/api/src/platform/people` e `apps/web/src/platform/pages/ProfilePage.tsx` (já existem) | [#29](https://github.com/guiazca/home-erp/issues/29), [#30](https://github.com/guiazca/home-erp/issues/30) | Identidade, papéis ([ADR-0035](../decisions/ADR-0035-papeis-do-agregado.md))                                                                                                                               |
+| Gestão de estado do frontend | —                 | nenhuma pasta                                                                                                                               | [#155](https://github.com/guiazca/home-erp/issues/155)                                                     | —                                                                                                                                                                                                          |
+| MCP com ChatGPT              | —                 | `apps/mcp-server`, `apps/api/src/platform/oauth` (já existem)                                                                               | [#65](https://github.com/guiazca/home-erp/issues/65)                                                       | [ADR-0034](../decisions/ADR-0034-acesso-mcp-somente-leitura.md), [ADR-0038](../decisions/ADR-0038-escrita-mcp-por-permissao.md), [ADR-0051](../decisions/ADR-0051-mcp-remoto-oauth-para-clientes-de-ia.md) |
 
 Todas as issues indicadas estão fechadas: foram transferidas para o backlog de ideias. Um
 worker precisa de uma issue nova, aberta com orientação do proprietário.
@@ -51,38 +51,38 @@ worker precisa de uma issue nova, aberta com orientação do proprietário.
 
 Regra geral: **uma linha por aplicação, no fim da lista, sem reordenar**. Rebase antes do PR.
 
-| Ficheiro | Quem lhe toca | Regra |
-| --- | --- | --- |
-| `apps/api/src/app.module.ts` | todas as aplicações | Uma linha de importação e uma no array |
-| `apps/web/src/shell/registry.ts` | todas as aplicações | Ainda não existe: nasce no passo 3 da secção 4 |
-| `apps/web/src/App.tsx` | só o worker do registo de aplicações | Passa a ler o registo. As aplicações não lhe tocam |
-| `packages/i18n/src/index.ts` | todas as aplicações | Duas linhas: `<chave>.json` e `errors-<chave>.json` |
-| `apps/api/prisma/schema.prisma` | aplicações com tabelas | Só o nome do esquema na lista. Modelos vão para `<chave>.prisma` |
-| `apps/api/prisma/core.prisma` | aplicações com tabelas | Ainda não existe: nasce no passo 1. Só a relação inversa em `Household` |
-| `apps/api/prisma/migrations/` | aplicações com tabelas | Só aditivas, com a chave no nome. Nunca alterar uma já aplicada |
-| `apps/web/src/lib/api.ts` | ninguém | O cliente de cada aplicação fica na pasta dela |
-| `apps/web/src/ui/` | quem promover um componente | Só componentes usados por duas aplicações, com história |
-| `apps/mcp-server/src/tools.ts` | aplicações com ferramentas MCP | Prefixo da chave; lista de permissões do ADR-0034 |
-| `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | ninguém sem aprovação | Dependências e pacotes novos exigem aprovação (AGENTS.md) |
-| `.github/workflows/ci.yml`, `scripts/ci-scope.sh` | ninguém sem aprovação | As pastas novas ficam dentro de `apps/api` e `apps/web`, que o CI já cobre |
-| `eslint.config.mjs` | só o worker das fronteiras | Passo 2 da secção 4 |
-| `docs/plans/00-roadmap.md` | cada worker | Só a linha da sua aplicação |
+| Ficheiro                                                | Quem lhe toca                        | Regra                                                                      |
+| ------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------- |
+| `apps/api/src/app.module.ts`                            | todas as aplicações                  | Uma linha de importação e uma no array                                     |
+| `apps/web/src/shell/registry.ts`                        | todas as aplicações                  | Ainda não existe: nasce no passo 3 da secção 4                             |
+| `apps/web/src/App.tsx`                                  | só o worker do registo de aplicações | Passa a ler o registo. As aplicações não lhe tocam                         |
+| `packages/i18n/src/index.ts`                            | todas as aplicações                  | Duas linhas: `<chave>.json` e `errors-<chave>.json`                        |
+| `apps/api/prisma/schema.prisma`                         | aplicações com tabelas               | Só o nome do esquema na lista. Modelos vão para `<chave>.prisma`           |
+| `apps/api/prisma/core.prisma`                           | aplicações com tabelas               | Ainda não existe: nasce no passo 1. Só a relação inversa em `Household`    |
+| `apps/api/prisma/migrations/`                           | aplicações com tabelas               | Só aditivas, com a chave no nome. Nunca alterar uma já aplicada            |
+| `apps/web/src/lib/api.ts`                               | ninguém                              | O cliente de cada aplicação fica na pasta dela                             |
+| `apps/web/src/ui/`                                      | quem promover um componente          | Só componentes usados por duas aplicações, com história                    |
+| `apps/mcp-server/src/tools.ts`                          | aplicações com ferramentas MCP       | Prefixo da chave; lista de permissões do ADR-0034                          |
+| `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | ninguém sem aprovação                | Dependências e pacotes novos exigem aprovação (AGENTS.md)                  |
+| `.github/workflows/ci.yml`, `scripts/ci-scope.sh`       | ninguém sem aprovação                | As pastas novas ficam dentro de `apps/api` e `apps/web`, que o CI já cobre |
+| `eslint.config.mjs`                                     | só o worker das fronteiras           | Passo 2 da secção 4                                                        |
+| `docs/plans/00-roadmap.md`                              | cada worker                          | Só a linha da sua aplicação                                                |
 
 ---
 
 ## 3. Comandos
 
-| Objetivo | Comando |
-| --- | --- |
-| Instalar | `pnpm install` |
-| Base de dados de desenvolvimento | `pnpm db:up`, `pnpm db:migrate`, `pnpm db:seed` |
-| API: testes, tipos, lint | `pnpm --filter @home-erp/api test`, `... typecheck`, `... lint` |
-| API: integração (PostgreSQL) | ver `apps/api/INTEGRATION_TESTS.md` |
-| Web: testes, tipos, lint | `pnpm --filter @home-erp/web test`, `... typecheck`, `... lint` |
-| Web: Storybook | `pnpm --filter @home-erp/web storybook` |
-| Web: E2E | `pnpm test:e2e` |
-| MCP: testes | `pnpm --filter @home-erp/mcp-server test` |
-| Tudo antes do PR | `pnpm check:quick`, depois `pnpm build` |
+| Objetivo                         | Comando                                                         |
+| -------------------------------- | --------------------------------------------------------------- |
+| Instalar                         | `pnpm install`                                                  |
+| Base de dados de desenvolvimento | `pnpm db:up`, `pnpm db:migrate`, `pnpm db:seed`                 |
+| API: testes, tipos, lint         | `pnpm --filter @home-erp/api test`, `... typecheck`, `... lint` |
+| API: integração (PostgreSQL)     | ver `apps/api/INTEGRATION_TESTS.md`                             |
+| Web: testes, tipos, lint         | `pnpm --filter @home-erp/web test`, `... typecheck`, `... lint` |
+| Web: Storybook                   | `pnpm --filter @home-erp/web storybook`                         |
+| Web: E2E                         | `pnpm test:e2e`                                                 |
+| MCP: testes                      | `pnpm --filter @home-erp/mcp-server test`                       |
+| Tudo antes do PR                 | `pnpm check:quick`, depois `pnpm build`                         |
 
 `pnpm lint` na raiz falhou nesta worktree a 23/12/2026 (1120 erros), com o lint por pacote
 limpo. A causa não foi investigada. Usa o lint por pacote, que é o que o CI corre.
@@ -93,15 +93,15 @@ limpo. A causa não foi investigada. Usa o lint por pacote, que é o que o CI co
 
 É a do [ADR-0052](../decisions/ADR-0052-estrutura-multi-aplicacoes.md), ponto 11. Um PR por passo.
 
-| Passo | Trabalho | Quem |
-| --- | --- | --- |
-| 0 | Aceitar ou corrigir o ADR-0052 | Proprietário |
-| 1 | Dados: vários ficheiros e esquemas no Prisma, com prova nas migrations e nos ensaios de backup | Um worker, sozinho |
-| 2 | Fronteiras: regras de lint e lista de exceções | Um worker, sozinho |
-| 3 | Registo de aplicações: manifesto, ativação, guard, `shell/registry.ts`, seletor (#29) | Um worker, sozinho |
-| 4 | Tarefas em segundo plano e credenciais | Quando a primeira aplicação precisar |
-| 5 | Aplicações novas | Em paralelo, depois dos passos 1 a 3 |
-| 6 | Financeiro e plataforma para a árvore definitiva | Um movimento por PR, numa janela com poucos PR abertos |
+| Passo | Trabalho                                                                                       | Quem                                                   |
+| ----- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 0     | Aceitar ou corrigir o ADR-0052                                                                 | Proprietário                                           |
+| 1     | Dados: vários ficheiros e esquemas no Prisma, com prova nas migrations e nos ensaios de backup | Um worker, sozinho                                     |
+| 2     | Fronteiras: regras de lint e lista de exceções                                                 | Um worker, sozinho                                     |
+| 3     | Registo de aplicações: manifesto, ativação, guard, `shell/registry.ts`, seletor (#29)          | Um worker, sozinho                                     |
+| 4     | Tarefas em segundo plano e credenciais                                                         | Quando a primeira aplicação precisar                   |
+| 5     | Aplicações novas                                                                               | Em paralelo, depois dos passos 1 a 3                   |
+| 6     | Financeiro e plataforma para a árvore definitiva                                               | Um movimento por PR, numa janela com poucos PR abertos |
 
 Hoje, a regra de lint da API bloqueia importações legítimas a partir de `modules/` (por exemplo
 `../../shared/money`). Por isso o passo 2 vem antes de qualquer código de aplicação.
