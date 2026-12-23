@@ -239,3 +239,32 @@ test('uma falha ao carregar as recorrências é dita, não mostra um ecrã vazio
   await expect(page.getByText('Falha fictícia do servidor.', { exact: true })).toBeVisible();
   await expect(page.getByText('Ainda não há recorrências.', { exact: true })).toHaveCount(0);
 });
+
+/** An ISO date (YYYY-MM-DD) the given number of days after today. */
+function daysAhead(days: number): string {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+test('uma assinatura cancelada com data de fim mostra a última cobrança e quando termina', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await goToScreen(page, 'Recorrências');
+  await page.getByRole('button', { name: 'Nova recorrência', exact: true }).click();
+  await page.getByLabel('Nome', { exact: true }).fill('Assinatura cancelada sintética');
+  await page.getByLabel('Valor esperado (EUR)', { exact: true }).fill('9,99');
+  await page.getByLabel('Primeira data', { exact: true }).fill(TODAY);
+  await page.getByLabel('Data de fim (opcional, ex.: subscrição cancelada)', { exact: true }).fill(daysAhead(90));
+
+  // The end date asks how the last charge is paid and shows the last charge the rule will make.
+  await expect(page.getByLabel('Forma de pagamento', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Última cobrança: /)).toBeVisible();
+
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/recurring') && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('button', { name: 'Criar recorrência', exact: true }).click(),
+  ]);
+  const listRow = page.getByRole('row').filter({ hasText: 'Assinatura cancelada sintética' }).filter({ hasText: 'Mensal' });
+  await expect(listRow.getByText(/^Termina em /)).toBeVisible();
+  await expect(listRow.getByText('Ativa', { exact: true })).toBeVisible();
+});

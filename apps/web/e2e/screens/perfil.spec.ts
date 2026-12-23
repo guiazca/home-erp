@@ -80,3 +80,46 @@ test('uma falha ao carregar o perfil é dita, não mostra um ecrã vazio', async
   await expect(page.getByText('Falha fictícia do servidor.', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Preferências pessoais' })).toHaveCount(0);
 });
+
+// Last in the file: it changes the password the other tests above log in with.
+test('mudar a palavra-passe: a atual errada é recusada; com a certa, a outra sessão termina e a nova entra', async ({ page, browser }) => {
+  const newPassword = 'nova-palavra-passe-456';
+  await loginAs(page, ACCOUNT);
+  // A second session of the same person, opened before the change: it must end with it.
+  const other = await browser.newContext({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
+  const otherPage = await other.newPage();
+  await loginAs(otherPage, ACCOUNT);
+
+  await goToScreen(page, 'O meu perfil');
+  await page.getByLabel('Palavra-passe atual').fill('errada-sintetica-123');
+  await page.getByLabel('Nova palavra-passe').fill(newPassword);
+  await page.getByLabel('Repetir a nova').fill(newPassword);
+  await page.getByRole('button', { name: 'Mudar palavra-passe', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'A palavra-passe atual não está correta.' })).toBeVisible();
+
+  await page.getByLabel('Palavra-passe atual').fill(ACCOUNT.password);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/password') && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('button', { name: 'Mudar palavra-passe', exact: true }).click(),
+  ]);
+  await expect(page.getByText(/^Palavra-passe alterada\. Outras sessões terminadas: /)).toBeVisible();
+
+  // The other session no longer works.
+  await otherPage.reload();
+  await expect(otherPage.getByText('Entrar na sua casa', { exact: true })).toBeVisible();
+  await other.close();
+
+  // This session ends from the menu, then the old password is refused and the new one works.
+  await page.getByRole('button', { name: 'Terminar sessão', exact: true }).click();
+  await expect(page.getByText('Entrar na sua casa', { exact: true })).toBeVisible();
+  await page.getByLabel('Email').fill(ACCOUNT.email);
+  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Credenciais inválidas.' })).toBeVisible();
+  await page.getByLabel('Palavra-passe').fill(newPassword);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
+    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
+  ]);
+  await expect(page.getByLabel('Palavra-passe')).toBeHidden();
+});
