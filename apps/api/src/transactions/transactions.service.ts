@@ -45,6 +45,9 @@ const BANK_MATCH_WINDOW_MS = 5 * 86_400_000;
 /** Most recent movements counted when proposing a rule (a suggestion, not a listing). */
 const SIMILAR_ANALYSIS_LIMIT = 2000;
 
+/** The input of a card or account expense. */
+type ExpenseInput = Parameters<TransactionsService['createExpense']>[1];
+
 @Injectable()
 export class TransactionsService {
   constructor(
@@ -118,74 +121,79 @@ export class TransactionsService {
       if (existing) return existing;
     }
 
-    return this.replayOnKeyRace(
-      () =>
-        this.prisma.$transaction(async (tx) => {
-          let payingAccountId = input.accountId;
-          let cardStatementId: string | undefined;
+    return this.replayOnKeyRace(() => this.prisma.$transaction((tx) => this.createExpenseInTx(tx, householdId, input, actorId)), replay);
+  }
 
-          await this.assertCategoryType(tx, householdId, input.categoryId, 'EXPENSE');
-          if (input.accountId) {
-            await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
-            // A charge posted to a card's own account belongs to a statement too.
-            cardStatementId = await this.cards.statementForAccount(tx, householdId, input.accountId, input.date);
-          }
+  /** The write of an expense, inside the caller's transaction. Corrections use it too. */
+  private async createExpenseInTx(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    input: ExpenseInput,
+    actorId?: string,
+  ): Promise<{ id: string; cardStatementId?: string }> {
+    const original = this.originalOf(input);
+    let payingAccountId = input.accountId;
+    let cardStatementId: string | undefined;
 
-          if (input.cardId) {
-            const card = await tx.card.findFirst({
-              where: { id: input.cardId, householdId },
-              select: { accountId: true, currency: true },
-            });
-            if (!card) throw new NotFoundException({ messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
-            if (card.currency.toUpperCase() !== input.currency.toUpperCase()) {
-              throw new BadRequestException({
-                messageCode: 'TRANSACTION_PURCHASE_CURRENCY_NOT_CARD_CURRENCY',
-                messageParams: { currency: input.currency.toUpperCase(), cardCurrency: card.currency },
-              });
-            }
-            payingAccountId = card.accountId;
-            // A alocação à fatura acontece no domínio.
-            cardStatementId = await this.cards.resolveStatement(input.cardId, input.date, tx);
-          }
+    await this.assertCategoryType(tx, householdId, input.categoryId, 'EXPENSE');
+    if (input.accountId) {
+      await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
+      // A charge posted to a card's own account belongs to a statement too.
+      cardStatementId = await this.cards.statementForAccount(tx, householdId, input.accountId, input.date);
+    }
 
-          const merchantId = input.merchantName ? await this.upsertMerchant(tx, householdId, input.merchantName) : undefined;
+    if (input.cardId) {
+      const card = await tx.card.findFirst({
+        where: { id: input.cardId, householdId },
+        select: { accountId: true, currency: true },
+      });
+      if (!card) throw new NotFoundException({ messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
+      if (card.currency.toUpperCase() !== input.currency.toUpperCase()) {
+        throw new BadRequestException({
+          messageCode: 'TRANSACTION_PURCHASE_CURRENCY_NOT_CARD_CURRENCY',
+          messageParams: { currency: input.currency.toUpperCase(), cardCurrency: card.currency },
+        });
+      }
+      payingAccountId = card.accountId;
+      // A alocação à fatura acontece no domínio.
+      cardStatementId = await this.cards.resolveStatement(input.cardId, input.date, tx);
+    }
 
-          const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
+    const merchantId = input.merchantName ? await this.upsertMerchant(tx, householdId, input.merchantName) : undefined;
 
-          const id = await this.ledger.createTransaction(
-            {
-              householdId,
-              kind: 'EXPENSE',
-              description: input.description,
-              date: input.date,
-              notes: input.notes,
-              tags: input.tags,
-              merchantId,
-              cardStatementId,
-              actorId,
-              idempotencyKey: namespacedKey,
-              originalAmount: original?.amount,
-              originalCurrency: original?.currency,
-              postings: [
-                {
-                  accountId: payingAccountId,
-                  amount: negate(input.amount).toString(),
-                  currency: input.currency,
-                },
-                { categoryId: input.categoryId, amount: input.amount, currency: input.currency },
-              ],
-            },
-            tx,
-          );
+    const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
 
-          if (cardStatementId) {
-            await this.cards.recalculateStatement(cardStatementId, tx);
-          }
-
-          return { id, cardStatementId };
-        }),
-      replay,
+    const id = await this.ledger.createTransaction(
+      {
+        householdId,
+        kind: 'EXPENSE',
+        description: input.description,
+        date: input.date,
+        notes: input.notes,
+        tags: input.tags,
+        merchantId,
+        cardStatementId,
+        actorId,
+        idempotencyKey: namespacedKey,
+        originalAmount: original?.amount,
+        originalCurrency: original?.currency,
+        postings: [
+          {
+            accountId: payingAccountId,
+            amount: negate(input.amount).toString(),
+            currency: input.currency,
+          },
+          { categoryId: input.categoryId, amount: input.amount, currency: input.currency },
+        ],
+      },
+      tx,
     );
+
+    if (cardStatementId) {
+      await this.cards.recalculateStatement(cardStatementId, tx);
+    }
+
+    return { id, cardStatementId };
   }
 
   async createIncome(
@@ -1213,6 +1221,7 @@ export class TransactionsService {
     existing: Prisma.TransactionGetPayload<{ include: { postings: true } }>,
     reason: string,
     actorId?: string,
+    correlationId?: string,
   ) {
     const id = existing.id;
     if (existing.status === 'CANCELLED') {
@@ -1276,6 +1285,7 @@ export class TransactionsService {
         entityId: id,
         reason,
         changedFields: ['status'],
+        correlationId,
       },
     });
 
@@ -1284,6 +1294,74 @@ export class TransactionsService {
     }
 
     return updated;
+  }
+
+  /**
+   * Corrige uma despesa lançada numa conta bancária (issue #7: correções rastreáveis).
+   * Não reescreve o movimento: cancela-o com o motivo (revisão e auditoria) e lança o
+   * corrigido, na mesma transação. Os dois eventos de auditoria partilham `correlationId`.
+   * Fora do âmbito desta versão, recusa-se: cartões, parcelas, faturas, reembolsos,
+   * transferências e benefícios. Esses continuam pelo cancelamento e novo lançamento.
+   */
+  async correct(householdId: string, id: string, input: ExpenseInput & { reason: string }, actorId?: string) {
+    if (input.cardId) throw new BadRequestException({ messageCode: 'TRANSACTION_CORRECTION_NOT_SUPPORTED' });
+    assertCurrencyPrecision(input.amount, input.currency, 'amount');
+    const { reason, ...expense } = input;
+    const correlationId = newId();
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const existing = await tx.transaction.findFirst({
+        where: { id, householdId },
+        include: { postings: true },
+      });
+      if (!existing) throw new NotFoundException({ messageCode: 'TRANSACTION_NOT_FOUND' });
+      await this.assertCorrectable(tx, householdId, existing);
+
+      await this.cancelInTx(tx, householdId, existing, reason, actorId, correlationId);
+      const created = await this.createExpenseInTx(tx, householdId, expense, actorId);
+
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'transaction.corrected',
+          entityType: 'Transaction',
+          entityId: created.id,
+          reason,
+          // Names of the fields given, never their values (invariant I6).
+          changedFields: Object.keys(expense).filter((k) => expense[k as keyof typeof expense] !== undefined),
+          correlationId,
+        },
+      });
+      return { id: created.id, cancelledId: id, correlationId };
+    });
+  }
+
+  private async assertCorrectable(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    existing: Prisma.TransactionGetPayload<{ include: { postings: true } }>,
+  ) {
+    const outOfScope =
+      existing.kind !== 'EXPENSE' ||
+      existing.status === 'CANCELLED' ||
+      existing.cardStatementId !== null ||
+      existing.installmentId !== null ||
+      existing.billId !== null ||
+      existing.reversalOfId !== null ||
+      existing.benefitValidUntil !== null;
+    if (outOfScope) throw new BadRequestException({ messageCode: 'TRANSACTION_CORRECTION_NOT_SUPPORTED' });
+
+    const refunds = await tx.refundLink.count({ where: { householdId, expenseTransactionId: existing.id } });
+    if (refunds > 0) throw new BadRequestException({ messageCode: 'TRANSACTION_CORRECTION_NOT_SUPPORTED' });
+
+    const accountIds = existing.postings.map((p) => p.accountId).filter((a): a is string => a !== null);
+    const accounts = await tx.financialAccount.findMany({ where: { householdId, id: { in: accountIds } }, select: { type: true } });
+    if (accounts.some((a) => a.type === 'CREDIT_CARD' || a.type === 'MEAL_BENEFIT')) {
+      throw new BadRequestException({ messageCode: 'TRANSACTION_CORRECTION_NOT_SUPPORTED' });
+    }
   }
 
   /** O movimento tem de ser na moeda da conta onde é lançado (nunca uma moeda diferente em silêncio). */
