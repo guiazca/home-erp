@@ -43,7 +43,13 @@ async function subjectsOf(label: string) {
       currency: 'EUR',
     },
   });
-  const bank = await accounts.create(H.householdId, { name: `Banco ${label}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '100' });
+  const bank = await accounts.create(H.householdId, {
+    name: `Banco ${label}`,
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency: 'EUR',
+    openingBalance: '100',
+  });
   const tx = await transactions.createExpense(H.householdId, {
     accountId: bank.id,
     categoryId: H.expenseCategoryId,
@@ -54,7 +60,16 @@ async function subjectsOf(label: string) {
   });
   const ruleId = newId();
   await prisma.recurringRule.create({
-    data: { id: ruleId, householdId: H.householdId, name: `Renda ${label}`, frequency: 'MONTHLY', dayOfMonth: 5, currency: 'EUR', expectedAmount: '10', startDate: day('2026-01-01') },
+    data: {
+      id: ruleId,
+      householdId: H.householdId,
+      name: `Renda ${label}`,
+      frequency: 'MONTHLY',
+      dayOfMonth: 5,
+      currency: 'EUR',
+      expectedAmount: '10',
+      startDate: day('2026-01-01'),
+    },
   });
   const chargeId = newId();
   await prisma.expectedCharge.create({
