@@ -180,3 +180,19 @@ test('um cartão de crédito com compra mostra fecho, vencimento e dívida na se
   await expect(cards.getByRole('columnheader', { name: 'Em aberto', exact: true })).toBeVisible();
   await expect(cards.getByRole('columnheader', { name: 'Vencimento', exact: true })).toBeVisible();
 });
+
+test('no ecrã estreito, Escape dentro do menu fecha-o e devolve o foco ao botão «Menu»', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  await page.setViewportSize({ width: 480, height: 800 });
+  await page.goto('/');
+  const toggle = page.getByRole('button', { name: 'Menu', exact: true });
+  await toggle.click();
+  const nav = page.getByRole('navigation', { name: 'Principal', exact: true });
+  await expect(nav).toBeVisible();
+  // Escape is read inside the menu: the keyboard user moves into it first.
+  await page.keyboard.press('Tab');
+  await expect(nav.getByRole('link').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+});
