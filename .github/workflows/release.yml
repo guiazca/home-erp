@@ -94,6 +94,12 @@ jobs:
       # migrations on an empty database, schema drift and the integration tests.
       - name: Integration tests, migrations and schema drift
         run: bash scripts/ci-integration.sh
+      # The backup agent's suites (issue #208), on the same commit: a failure here stops
+      # the publication. The image is built from the commit and used only by these suites.
+      - name: Backup-agent integration suites
+        run: |
+          docker build -f deploy/Dockerfile.backup-agent -t home-erp-backup-agent:release .
+          AGENT_IMAGE=home-erp-backup-agent:release bash scripts/ci-backup.sh
 
   publish:
     name: Construir e publicar imagens (linux/amd64)

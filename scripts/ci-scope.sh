@@ -4,6 +4,7 @@
 #   storybook  the Storybook static build runs (components, stories, Storybook config)
 #   be         back-end checks run (apps/api: lint, typecheck, unit tests; other packages)
 #   database   the PostgreSQL integration tests run (apps/api, or everything)
+#   backup     the backup-agent integration suite runs (scripts/ci-backup.sh, needs Docker)
 #   all        everything runs (a shared file changed, or the scope is unknown)
 #   scripts/ci-scope.sh <base commit>
 # Anything unknown runs everything: a first push, a manual run, a base that is
@@ -15,10 +16,11 @@ fe=false
 storybook=false
 be=false
 database=false
+backup=false
 all=false
 
 emit() {
-  printf 'fe=%s\nstorybook=%s\nbe=%s\ndatabase=%s\nall=%s\n' "$fe" "$storybook" "$be" "$database" "$all"
+  printf 'fe=%s\nstorybook=%s\nbe=%s\ndatabase=%s\nbackup=%s\nall=%s\n' "$fe" "$storybook" "$be" "$database" "$backup" "$all"
 }
 
 everything() {
@@ -26,6 +28,7 @@ everything() {
   storybook=true
   be=true
   database=true
+  backup=true
   all=true
   emit
   exit 0
@@ -109,8 +112,17 @@ while IFS= read -r file; do
       database=true
       ;;
     # Other back-end apps: their unit tests run in the back-end job, without the database.
-    apps/mcp-server/* | apps/backup-agent/*)
+    apps/mcp-server/*)
       be=true
+      ;;
+    # The backup agent: its unit tests, and the suite that runs it against real Docker and PostgreSQL.
+    apps/backup-agent/* | deploy/Dockerfile.backup-agent)
+      be=true
+      backup=true
+      ;;
+    # Backup and restore rehearsals: the suite that runs them is the backup job.
+    scripts/test-backup-* | scripts/test-restore-* | scripts/test-bkp* | scripts/test-upgrade.mjs | scripts/test-boot-guard.mjs | scripts/test-archive-members.sh)
+      backup=true
       ;;
     # Design system: components, stories, Storybook configuration and the styles they render.
     apps/web/src/ui/* | apps/web/src/styles.css)
