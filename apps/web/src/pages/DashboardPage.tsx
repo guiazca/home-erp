@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
@@ -21,17 +21,24 @@ const STATEMENT_TONE: Record<string, 'positive' | 'warning' | 'negative' | 'neut
 export function DashboardPage({ me }: { me: Me }) {
   const { t } = useTranslation('dashboard');
   const locale = me.household.locale;
+  // Período (AAAA-MM; vazio = mês em curso) e moeda: filtram a apresentação, nunca somam moedas.
+  const [month, setMonth] = useState('');
+  const [currency, setCurrency] = useState('');
   const summary = useQuery<DashboardSummary>({
-    queryKey: ['dashboard'],
-    queryFn: () => api.get<DashboardSummary>('/dashboard/summary'),
+    queryKey: ['dashboard', month],
+    queryFn: () => api.get<DashboardSummary>(`/dashboard/summary${month ? `?month=${month}` : ''}`),
   });
 
   const { data } = summary;
   if (!data) return <QueryState query={summary}>{() => null}</QueryState>;
 
-  const currencies = Object.keys(data.balancesByCurrency);
+  const inCurrency = (code: string) => !currency || code === currency;
+  const currencies = Object.keys(data.balancesByCurrency).filter(inCurrency);
   const hasData = data.accounts.length > 0;
-  const months = data.month.byCurrency.length ? data.month.byCurrency : [{ ...data.month, currency: data.baseCurrency }];
+  const months = (data.month.byCurrency.length ? data.month.byCurrency : [{ ...data.month, currency: data.baseCurrency }]).filter((m) =>
+    inCurrency(m.currency),
+  );
+  const offeredCurrencies = [...new Set([...Object.keys(data.balancesByCurrency), ...data.month.byCurrency.map((m) => m.currency)])].sort();
 
   return (
     <>
@@ -40,6 +47,31 @@ export function DashboardPage({ me }: { me: Me }) {
         <span className="muted small">
           {formatDateShort(data.period.from, locale)} — {formatDateShort(data.period.to, locale)}
         </span>
+      </div>
+
+      <div className="form-row filters-row">
+        <div className="field">
+          <label htmlFor="dash-month">{t('filters.month')}</label>
+          <input id="dash-month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="dash-currency">{t('filters.currency')}</label>
+          <select id="dash-currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            <option value="">{t('filters.allCurrencies')}</option>
+            {offeredCurrencies.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+        </div>
+        {month && (
+          <div className="field" style={{ justifyContent: 'flex-end' }}>
+            <button type="button" className="btn btn--secondary" onClick={() => setMonth('')}>
+              {t('filters.currentMonth')}
+            </button>
+          </div>
+        )}
       </div>
 
       {!hasData && (
@@ -62,15 +94,17 @@ export function DashboardPage({ me }: { me: Me }) {
             ))}
 
             {/* Benefícios: valor de uso condicionado, à parte do dinheiro. */}
-            {Object.entries(data.benefitsByCurrency ?? {}).map(([currency, total]) => (
-              <div className="card" key={`benefit-${currency}`}>
-                <div className="stat__label">{t('benefitCards', { currency })}</div>
-                <div className="stat__value">{formatMoney(total, currency, locale)}</div>
-                <div className="stat__hint">
-                  <Link to="/beneficios">{t('notInBalance')}</Link>
+            {Object.entries(data.benefitsByCurrency ?? {})
+              .filter(([code]) => inCurrency(code))
+              .map(([code, total]) => (
+                <div className="card" key={`benefit-${code}`}>
+                  <div className="stat__label">{t('benefitCards', { currency: code })}</div>
+                  <div className="stat__value">{formatMoney(total, code, locale)}</div>
+                  <div className="stat__hint">
+                    <Link to="/beneficios">{t('notInBalance')}</Link>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
 
             {/* O mês, um total por moeda: EUR e BRL nunca se somam. */}
             {months.map((month) => {
@@ -110,7 +144,10 @@ export function DashboardPage({ me }: { me: Me }) {
           {data.monthlyTrend && data.monthlyTrend.length > 0 && (
             <section className="card">
               <h2>{t('trend.title')}</h2>
-              <MonthlyTrendChart months={data.monthlyTrend} locale={locale} />
+              <MonthlyTrendChart
+                months={data.monthlyTrend.map((m) => ({ ...m, byCurrency: m.byCurrency.filter((c) => inCurrency(c.currency)) }))}
+                locale={locale}
+              />
             </section>
           )}
 
@@ -119,11 +156,13 @@ export function DashboardPage({ me }: { me: Me }) {
             <section className="card">
               <div className="spread dashboard-upcoming-head">
                 <h2 className="flush">{t('upcoming.title')}</h2>
-                {Object.entries(data.upcoming.totalByCurrency).map(([currency, total]) => (
-                  <Badge key={currency} tone="warning">
-                    {formatMoney(total, currency, locale)}
-                  </Badge>
-                ))}
+                {Object.entries(data.upcoming.totalByCurrency)
+                  .filter(([code]) => inCurrency(code))
+                  .map(([code, total]) => (
+                    <Badge key={code} tone="warning">
+                      {formatMoney(total, code, locale)}
+                    </Badge>
+                  ))}
               </div>
 
               {Boolean(data.upcoming.withoutAmount) && (
@@ -181,12 +220,14 @@ export function DashboardPage({ me }: { me: Me }) {
                 <div className="table-wrap">
                   <table>
                     <tbody>
-                      {data.topCategories.map((category) => (
-                        <tr key={`${category.categoryId}-${category.currency}`}>
-                          <td>{category.name}</td>
-                          <td className="num">{formatMoney(category.amount, category.currency, locale)}</td>
-                        </tr>
-                      ))}
+                      {data.topCategories
+                        .filter((c) => inCurrency(c.currency))
+                        .map((category) => (
+                          <tr key={`${category.categoryId}-${category.currency}`}>
+                            <td>{category.name}</td>
+                            <td className="num">{formatMoney(category.amount, category.currency, locale)}</td>
+                          </tr>
+                        ))}
                     </tbody>
                   </table>
                 </div>

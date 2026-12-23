@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { DashboardPage } from './DashboardPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
 import type { DashboardSummary } from '../lib/api';
@@ -178,5 +178,32 @@ describe('DashboardPage monthly trend', () => {
 
     expect(await screen.findByText('Ainda não há movimentos nos últimos 6 meses.')).toBeTruthy();
     expect(screen.queryByRole('img', { name: /Receitas e despesas/ })).toBeNull();
+  });
+});
+
+describe('DashboardPage filters', () => {
+  it('shows only the chosen currency, never mixing the two', async () => {
+    mockApi({ 'GET /dashboard/summary': { body: summary } });
+    renderWithClient(<DashboardPage me={ME} />);
+
+    expect(await screen.findByText('Despesas do mês BRL')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Moeda'), { target: { value: 'EUR' } });
+    expect(screen.queryByText('Despesas do mês BRL')).toBeNull();
+    // With one currency the label drops its suffix; the value is what proves the EUR figure is shown.
+    expect(screen.getAllByText(/40,00\s*€/).length).toBeGreaterThan(0);
+  });
+
+  it('asks the server for the chosen month and returns to the current month on request', async () => {
+    const calls = mockApi({
+      'GET /dashboard/summary': { body: summary },
+      'GET /dashboard/summary?month=2026-10': { body: { ...summary, period: { from: '2026-10-01', to: '2026-10-31' } } },
+    });
+    renderWithClient(<DashboardPage me={ME} />);
+
+    await screen.findByText('Despesas do mês BRL');
+    fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '2026-10' } });
+    await waitFor(() => expect(calls.some((c) => c.path === '/dashboard/summary?month=2026-10')).toBe(true));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mês em curso' }));
+    expect(screen.queryByRole('button', { name: 'Mês em curso' })).toBeNull();
   });
 });
