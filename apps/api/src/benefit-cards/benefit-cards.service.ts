@@ -630,7 +630,7 @@ export class BenefitCardsService {
    * Read-only: for each top-up of this card, the bank movements that could be its
    * source (issue #288). Candidates are bank-side TRANSFER outflows in the same
    * currency, from accounts that are not benefit cards and that the viewer can see
-   * (ADR-0046), within the match window. Each suggestion carries the decision a
+   * (ADR-0050), within the match window. Each suggestion carries the decision a
    * person already took, if any. Nothing is written here.
    */
   async topUpMatches(householdId: string, id: string, viewer: Viewer) {
@@ -965,7 +965,7 @@ export class BenefitCardsService {
     });
   }
 
-  /** Cartão alimentação visível ao utilizador; oculto = 404 (ADR-0046). */
+  /** Cartão alimentação visível ao utilizador; oculto = 404 (ADR-0050). */
   async assertVisibleCard(householdId: string, id: string, viewer: Viewer): Promise<void> {
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const card = await this.prisma.financialAccount.findFirst({

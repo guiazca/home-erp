@@ -77,7 +77,7 @@ export class CalendarService {
     });
     // "Today" is the household's civil date, not the server's UTC date.
     const today = todayIn(household.timezone, now);
-    // Obligations tied to a hidden account or card are left out for this viewer (ADR-0046).
+    // Obligations tied to a hidden account or card are left out for this viewer (ADR-0050).
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const window = { householdId, from, to, today, hidden };
 
@@ -140,7 +140,7 @@ export class CalendarService {
     const today = todayIn(household.timezone, now);
     const from = addDays(today, -ALERT_LOOKBACK_DAYS);
     const to = addDays(today, days);
-    // The viewer decides which holders' money is listed: an alert never shows a hidden account (ADR-0046).
+    // The viewer decides which holders' money is listed: an alert never shows a hidden account (ADR-0050).
     const { events } = await this.events(householdId, { from, to }, now, viewer);
     return { today: formatIso(today), days, items: deadlineAlerts(events, formatIso(today), days) };
   }
@@ -809,7 +809,7 @@ export class CalendarService {
 
 interface Window {
   householdId: string;
-  /** Accounts the viewer cannot see (ADR-0046). */
+  /** Accounts the viewer cannot see (ADR-0050). */
   hidden: string[];
   from: Date;
   to: Date;

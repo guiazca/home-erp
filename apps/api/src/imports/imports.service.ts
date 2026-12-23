@@ -352,7 +352,7 @@ export class ImportsService implements OnModuleInit {
     return buildPreview({ prisma: this.prisma, storage: this.storage }, householdId, batchId, accountId, normalized);
   }
 
-  /** Lote visível se a conta a que pertence for visível (ADR-0046). */
+  /** Lote visível se a conta a que pertence for visível (ADR-0050). */
   async assertBatchVisible(householdId: string, batchId: string, viewer: Viewer): Promise<void> {
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const batch = await this.prisma.importBatch.findFirst({

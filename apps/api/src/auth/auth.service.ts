@@ -44,7 +44,7 @@ export interface AuthenticatedContext {
   householdId: string;
   role: string;
   sessionId: string;
-  /** Pessoa ligada ao membro (ADR-0046). Usada para ver contas de que é titular. */
+  /** Pessoa ligada ao membro (ADR-0050). Usada para ver contas de que é titular. */
   personId?: string | null;
   /** Credencial de API só de leitura (ADR-0034). Ausente nas sessões do browser. */
   apiReadOnly?: boolean;

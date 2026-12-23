@@ -70,7 +70,7 @@ export const SHARED_ONLY_VIEW: Viewer = { role: 'VIEWER', personId: null };
 
 /**
  * Movimentos que tocam numa conta oculta, em qualquer das ids dadas, são 404.
- * Usado antes de ler ou escrever por id (ADR-0046).
+ * Usado antes de ler ou escrever por id (ADR-0050).
  */
 export async function assertTransactionsVisible(
   prisma: Pick<PrismaClient, 'financialAccount' | 'posting'>,

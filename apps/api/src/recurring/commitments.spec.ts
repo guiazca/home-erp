@@ -209,7 +209,7 @@ describe('committedCharges: what is promised and not yet paid', () => {
     }
   });
 
-  it('leaves out an obligation paid from an account the viewer cannot see (ADR-0046)', async () => {
+  it('leaves out an obligation paid from an account the viewer cannot see (ADR-0050)', async () => {
     const db = fakeDb([
       rule({ id: 'hidden-rule', accountId: 'acc-hidden', charges: [charge('c1', '2026-03-10')] }),
       rule({ id: 'shared-rule', accountId: 'acc-shared', expectedAmount: dec('7'), charges: [charge('c2', '2026-03-10')] }),

@@ -237,7 +237,7 @@ export class TransferPairingService {
    * originais (com revisão e auditoria; nada é apagado). Tudo numa só transação
    * de base de dados.
    */
-  /** Movimentos de um emparelhamento têm de ser visíveis ao utilizador (ADR-0046). */
+  /** Movimentos de um emparelhamento têm de ser visíveis ao utilizador (ADR-0050). */
   assertPairVisible(householdId: string, ids: string[], viewer: Viewer): Promise<void> {
     return assertTransactionsVisible(this.prisma, householdId, ids, viewer);
   }

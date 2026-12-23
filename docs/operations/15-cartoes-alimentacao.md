@@ -33,8 +33,8 @@ cada carregamento, as transferências bancárias da mesma moeda, com o mesmo mon
 exato e até 3 dias de diferença (`TOP_UP_MATCH_WINDOW_DAYS`). Duas situações:
 `SAME_LOAD_AS_TRANSFER`, em que a transferência do banco já carregou o cartão
 (lançar também o carregamento contaria o saldo duas vezes), e
-`POSSIBLE_BANK_SOURCE`, saída bancária sem ligação ao cartão. Só mostra movimentos
-das contas que o utilizador pode ver ([ADR-0046](../decisions/ADR-0046-visibilidade-contas-cartoes-por-titular.md)).
+`POSSIBLE_BANK_SOURCE`, saída bancária sem ligação ao cartão. Mostra movimentos de todas
+as contas do agregado ([ADR-0050](../decisions/ADR-0050-visibilidade-global-do-agregado.md)).
 Um carregamento do empregador sem movimento bancário devolve lista vazia, o caso normal.
 
 **Decisão de uma pessoa.** No ecrã `/beneficios`, a secção «Origem dos carregamentos» de cada cartão mostra as sugestões e permite confirmar ou rejeitar. Por baixo, `POST /:id/top-up-links` com `{ topUpId, bankTransactionId,
@@ -56,7 +56,7 @@ anulação: a ligação só o assinala.
 | 3 | Compra de €65 (€40 + €25) conta €65 uma vez | Integração, smoke HTTP e browser |
 | 4 | Estorno de €15 corrige saldo e despesa, com histórico | Integração, smoke HTTP e browser |
 | 5 | Repetição não duplica | Registo manual (chave de idempotência) e importação CSV (mesmo ficheiro, exportações sobrepostas e confirmações simultâneas), em integração e HTTP |
-| 6 | Titulares e households sem fuga de dados | Isolamento entre households testado (404). Visibilidade por titular aplicada ([ADR-0046](../decisions/ADR-0046-visibilidade-contas-cartoes-por-titular.md)): um membro sem a titularidade não vê o cartão de outra pessoa, nem os movimentos, faturas e totais que dependem dele. Testes negativos em `test/integration/holder-visibility.itest.ts` |
+| 6 | Titulares e households sem fuga de dados | Isolamento entre households testado (404). Visibilidade global do agregado ([ADR-0050](../decisions/ADR-0050-visibilidade-global-do-agregado.md)): todos os membros veem o cartão e os movimentos. Teste em `test/integration/global-visibility.itest.ts` |
 
 ## Evidência de 26/11/2026
 
@@ -70,7 +70,7 @@ anulação: a ligação só o assinala.
 ## Lacunas
 
 1. Um segundo titular **com login** depende de um convite do administrador.
-2. Visibilidade por titular aplicada ([ADR-0046](../decisions/ADR-0046-visibilidade-contas-cartoes-por-titular.md)). Os avisos de validade na caixa de entrada usam só os cartões partilhados.
+2. Visibilidade global do agregado ([ADR-0050](../decisions/ADR-0050-visibilidade-global-do-agregado.md)). Os avisos de validade na caixa de entrada usam só os cartões partilhados.
 3. Só CSV e sem integração com emissores. **Decisão (issue #288):** não há integração por emissor no repositório, e não se presume acesso automático. Levantamento feito a 19/12/2026: não se encontrou API pública e oficial para consulta de saldo ou extrato de portador nos emissores Edenred (Ticket), Pluxee (ex-Sodexo) e Alelo. O que existe é o app de cada emissor e, na Edenred, um portal de APIs corporativas sem API de saldo de benefício. A Alelo oferece um extrato eletrónico para estabelecimentos (conciliação de recebíveis), não para o portador. Sem uma via oficial verificada e aprovação do proprietário, não se liga nenhum serviço externo. Reabrir só com uma fonte oficial que descreva a API e o acesso. A validade dos saldos é indicada pelo utilizador em cada carregamento (issue #287, [ADR-0039](../decisions/ADR-0039-validade-saldo-cartoes-alimentacao.md)); não vem do CSV nem do emissor, e o aviso chega só a «Precisa de atenção».
 4. A deduplicação reconhece linhas iguais (data, valor e descrição) ou o
    identificador do banco; se o emissor mudar o texto, a linha parece nova. Um

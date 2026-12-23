@@ -73,7 +73,7 @@ function presentStatement(s: CardStatement, today: Date) {
 export class CardsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Cartão visível ao utilizador; oculto = 404 (ADR-0046). */
+  /** Cartão visível ao utilizador; oculto = 404 (ADR-0050). */
   async assertCardVisible(householdId: string, cardId: string, viewer: Viewer): Promise<void> {
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const card = await this.prisma.card.findFirst({

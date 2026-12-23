@@ -57,7 +57,7 @@ export class RecurringService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Recorrência visível ao utilizador; oculta = 404 (ADR-0046). */
+  /** Recorrência visível ao utilizador; oculta = 404 (ADR-0050). */
   async assertRuleVisible(householdId: string, ruleId: string, viewer: Viewer): Promise<void> {
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const rule = await this.prisma.recurringRule.findFirst({
@@ -909,7 +909,7 @@ export class RecurringService {
   }
 }
 
-/** Recorrências de contas ocultas ficam de fora para este utilizador (ADR-0046). */
+/** Recorrências de contas ocultas ficam de fora para este utilizador (ADR-0050). */
 export function visibleRulesWhere(hidden: readonly string[]): Prisma.RecurringRuleWhereInput {
   if (hidden.length === 0) return {};
   return { OR: [{ accountId: null }, { accountId: { notIn: [...hidden] } }] };

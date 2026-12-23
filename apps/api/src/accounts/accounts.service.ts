@@ -124,7 +124,7 @@ export class AccountsService {
     return totals;
   }
 
-  /** Conta visível ao utilizador. Oculta = 404, sem revelar que existe (ADR-0046). */
+  /** Conta visível ao utilizador. Oculta = 404, sem revelar que existe (ADR-0050). */
   async findVisible(householdId: string, id: string, viewer: Viewer) {
     const account = await this.prisma.financialAccount.findFirst({
       where: { id, householdId, ...visibleAccountsWhere(viewer) },

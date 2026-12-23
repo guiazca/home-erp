@@ -681,7 +681,7 @@ describe('issue #288: confirming or rejecting a bank source (ADR-0017)', () => {
     expect(await prisma.benefitTopUpLink.count({ where: { householdId: H.householdId } })).toBe(0);
   });
 
-  it('never links across households, and hides bank movements the viewer cannot see (ADR-0046)', async () => {
+  it('never links across households, and hides bank movements the viewer cannot see (ADR-0050)', async () => {
     const A = await makeHousehold(prisma, 'BEN-LINK-4A');
     const B = await makeHousehold(prisma, 'BEN-LINK-4B');
     const cardA = await card(A.householdId);
