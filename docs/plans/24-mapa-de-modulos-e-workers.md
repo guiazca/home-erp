@@ -115,3 +115,8 @@ Hoje, a regra de lint da API bloqueia importações legítimas a partir de `modu
 - Issue nova para cada aplicação que avançar.
 - Requisitos legais do Downloader de vídeos.
 - Âmbito do Seguidor de preços (produtos, passagens de avião).
+
+## 6. Como pedir uma aplicação
+
+Um pedido novo começa por um briefing em [modelo de briefing](25-modelo-de-briefing-de-modulo.md).
+O proprietário responde às secções de limites e riscos antes de qualquer worker começar.
