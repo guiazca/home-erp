@@ -64,3 +64,8 @@ test('uma palavra-passe errada mostra o erro do servidor; a conta criada entra',
   await expect(fresh.getByLabel('Palavra-passe')).toBeHidden();
   await context.close();
 });
+
+test('a página de entrada mostra o logótipo da marca', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('img', { name: 'Home ERP', exact: true })).toBeVisible();
+});
