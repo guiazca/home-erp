@@ -29,6 +29,47 @@ export interface AppConfig {
   sessionMaxAgeMs: number;
   /** Expiração por inatividade. */
   sessionIdleMs: number;
+  /**
+   * Origem pública do servidor de autorização (ADR-0051), ex.: https://api.exemplo.org.
+   * Sem ela, os endpoints OAuth não existem. Só https, ou http para loopback.
+   */
+  oauthIssuerUrl?: string;
+  /** URL canónico do MCP remoto, que os clientes enviam como `resource`. Ex.: https://mcp.exemplo.org/mcp. */
+  oauthResourceUrl?: string;
+  /** Origem da web, para a página de consentimento. */
+  publicWebUrl: string;
+}
+
+/** Origem sem caminho, query nem fragmento. Https, ou http só para loopback. */
+function publicOriginOrThrow(name: string, raw: string): string {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error(`${name} tem de ser um URL absoluto.`);
+  }
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  const schemeOk = url.protocol === 'https:' || (url.protocol === 'http:' && loopback);
+  if (!schemeOk || url.search || url.hash || url.username || url.password) {
+    throw new Error(`${name} tem de ser https (ou http para loopback), sem credenciais, query ou fragmento.`);
+  }
+  return url.origin;
+}
+
+/** OAuth para clientes de IA (ADR-0051). Ativo só quando o emissor e o recurso estão definidos. */
+function oauthSettings(): { oauthIssuerUrl?: string; oauthResourceUrl?: string } {
+  const issuer = process.env.OAUTH_ISSUER_URL?.trim();
+  const resource = process.env.OAUTH_RESOURCE_URL?.trim();
+  if (!issuer && !resource) return {};
+  if (!issuer || !resource) {
+    throw new Error('OAUTH_ISSUER_URL e OAUTH_RESOURCE_URL têm de ser definidos em conjunto.');
+  }
+  const resourceUrl = new URL(resource);
+  if (resourceUrl.pathname !== '/mcp') throw new Error('OAUTH_RESOURCE_URL tem de terminar em /mcp.');
+  return {
+    oauthIssuerUrl: publicOriginOrThrow('OAUTH_ISSUER_URL', issuer),
+    oauthResourceUrl: `${publicOriginOrThrow('OAUTH_RESOURCE_URL', resource)}/mcp`,
+  };
 }
 
 function required(name: string, locale: string): string {
@@ -81,5 +122,7 @@ export function loadConfig(): AppConfig {
       .filter(Boolean),
     sessionMaxAgeMs: 1000 * 60 * 60 * 24 * 30, // 30 dias
     sessionIdleMs: 1000 * 60 * 60 * 24 * 7, // 7 dias
+    ...oauthSettings(),
+    publicWebUrl: publicOriginOrThrow('PUBLIC_WEB_URL', process.env.PUBLIC_WEB_URL?.trim() || 'http://localhost:5173'),
   };
 }

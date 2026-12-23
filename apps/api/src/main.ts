@@ -33,7 +33,7 @@ async function bootstrap(): Promise<void> {
   // cabeçalho quando houver reverse proxy à frente.
   app.set('trust proxy', config.trustProxy.includes(',') ? config.trustProxy.split(',').map((v) => v.trim()) : config.trustProxy);
 
-  app.setGlobalPrefix('api/v1', { exclude: ['health/live', 'health/ready'] });
+  app.setGlobalPrefix('api/v1', { exclude: ['health/live', 'health/ready', '.well-known/oauth-authorization-server'] });
 
   // Não anunciar a framework.
   app.disable('x-powered-by');

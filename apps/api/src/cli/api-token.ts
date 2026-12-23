@@ -77,6 +77,9 @@ export async function revokeApiTokens(prisma: Db, email: string): Promise<number
     where: { userId: user.id, apiReadOnly: true, revokedAt: null },
     select: { id: true },
   });
+  // Refresh tokens of OAuth clients (ADR-0051) must not outlive this revocation, even
+  // when no access session is still active.
+  await prisma.oAuthGrant.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
   if (active.length === 0) return 0;
   if (!householdId) throw new Error('A conta não tem nenhum household associado.');
   await prisma.$transaction(async (tx) => {
