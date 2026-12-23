@@ -8,7 +8,10 @@
     "paidWith": "Pago com",
     "cardOption": "{{name}} (cartão)",
     "date": "Data",
-    "merchant": "Estabelecimento"
+    "merchant": "Estabelecimento",
+    "originalAmount": "Valor original",
+    "originalCurrency": "Moeda original",
+    "originalHint": "Opcional, só para informação: o valor faturado pelo cartão é o que conta para a fatura."
   },
   "income": {
     "title": "Nova receita",
