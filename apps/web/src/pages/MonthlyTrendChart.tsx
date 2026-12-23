@@ -31,9 +31,7 @@ function plotValue(amount: string): number {
 
 function monthLabel(month: string, locale: string): string {
   const [year, monthNumber] = month.split('-').map(Number);
-  return new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(
-    new Date(Date.UTC(year!, monthNumber! - 1, 1)),
-  );
+  return new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(year!, monthNumber! - 1, 1)));
 }
 
 /**
