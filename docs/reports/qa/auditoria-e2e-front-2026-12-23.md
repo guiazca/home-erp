@@ -21,7 +21,7 @@ Escrito para: o proprietário e quem mantém a suite de ecrãs (`apps/web/e2e/sc
 | --- | --- | --- | --- | --- |
 | Antes (com consentimento do Prisma) | 189 | 1 | 0 | 0 |
 | Antes, sem consentimento | 0 | — | 26 | 1 (o guarda do Prisma recusa o reset) |
-| Depois | 206 | 0 | 0 | 0 |
+| Depois | 214 | 0 | 0 | 0 |
 
 A suite completa correu em 6,7 min (`pnpm e2e`). Não há `fixme`: o defeito de auditoria
 de fornecedores foi corrigido (PR #559) e o teste correspondente ficou ativo.
@@ -74,13 +74,21 @@ o erro de palavras-passe diferentes): agora está em `perfil.spec.ts`.
 
 ## Fora de âmbito ou por decidir
 
-- Não cobertas nesta passagem (funcionalidades recentes sem E2E): #525 confirmação de
-  importação em segundo plano (só para lotes grandes; falta escolher o tamanho do
-  ficheiro); #502 contexto de divergência na caixa de atenção; #494 logótipo na
-  página de entrada; #449/#460 idioma da instalação; #482 nome da conta em branco
-  recusado; #517 taxa implícita de transferência entre moedas; #483 texto decimal
-  exato de percentagens e quantidades; #522/#524 foco do teclado (UI-013); PDF de
-  extrato (commit a1c08277, precisa de um PDF sintético).
+- Funcionalidades recentes com cobertura E2E nesta passagem: confirmação de importação em
+  segundo plano (#525, com resposta simulada, ver abaixo), contexto de divergência e resposta
+  a um grupo (#502), logótipo na entrada (#494), idioma da instalação (#449/#460), nome de
+  conta em branco (#482, já coberto), taxa de transferência entre moedas (#517), texto
+  decimal exato (#483), foco do teclado (#522/#524) e PDF de extrato com camada de texto (#511).
+- Confirmação em segundo plano (#525): uma confirmação real demora mais de 20 s, que é o
+  tempo que o servidor espera antes de responder com o estado. O teste simula o POST e o
+  GET de estado, e verifica o que a página mostra («A importar… 1 de 2» e depois o resultado,
+  sem repetir o envio). O protocolo do servidor fica coberto pelos testes de integração da API.
+- Taxa de transferência entre moedas (#517): a interface só propõe pares cuja taxa implícita
+  está dentro da tolerância. A recusa de um par fora da taxa só acontece por chamada direta à
+  API e não é alcançável pelo ecrã; fica coberta pelos testes de integração, não por E2E.
+- Idioma da instalação (#449/#460): o campo de criação só aparece numa instância vazia, por
+  isso é verificado no primeiro teste de `login.spec.ts`. A alteração do idioma nos
+  utilizadores não tem teste E2E.
 - Backup: a configuração real de um agente de backup não existe no ambiente de
   desenvolvimento. O estado configurado é simulado por `page.route`, e o botão
   «Backup agora» não é clicado.
@@ -91,8 +99,8 @@ o erro de palavras-passe diferentes): agora está em `perfil.spec.ts`.
 - Specs quase só de visibilidade, que não foram reescritos: `login.spec.ts` (4
   verificações), `relatorio-anual.spec.ts`, `configuracoes-utilizadores.spec.ts` e
   `dashboard.spec.ts` (um clique).
-- Não verificado: que os testes novos **falham** quando o defeito é plantado. A regra
-  do projeto pede esta prova para testes novos; não foi feita.
+- Não verificado: que os testes novos **falham** quando o defeito é plantado, exceto o de
+  renomear fornecedor (ver abaixo). A regra do projeto pede esta prova para testes novos.
 - Um teste novo de `contratos.spec.ts` (ao apagar a asserção da linha da lista) passou
   só depois de se retirar uma asserção errada: a linha da lista não mostra o tipo de
   serviço. A verificação é feita reabrindo a edição.
