@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './app';
-import { issueApiToken } from '../../../src/cli/api-token';
+import { issueApiToken } from '../../../src/platform/cli/api-token';
 
 /**
  * Rotas HTTP da caixa de documentos (controller): entradas inválidas que o controller
@@ -27,13 +27,13 @@ afterAll(async () => {
 
 describe('caixa de documentos: entradas do controller', () => {
   it('ignores an invalid cursor and a non-positive limit, answering the first page', async () => {
-    const res = await t.http().get('/api/v1/documents/inbox?cursor=nao-e-uuid&limit=0').set('Cookie', a.cookie);
+    const res = await t.http().get('/api/v1/finance/documents/inbox?cursor=nao-e-uuid&limit=0').set('Cookie', a.cookie);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ items: [], nextCursor: null });
   });
 
   it('accepts a valid limit', async () => {
-    const res = await t.http().get('/api/v1/documents/inbox?limit=5').set('Cookie', a.cookie);
+    const res = await t.http().get('/api/v1/finance/documents/inbox?limit=5').set('Cookie', a.cookie);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.items)).toBe(true);
   });
@@ -41,20 +41,20 @@ describe('caixa de documentos: entradas do controller', () => {
   it('answers not found for an approve or reject id that is not a UUID', async () => {
     const approve = await t
       .http()
-      .post('/api/v1/documents/inbox/nao-e-uuid/approve')
+      .post('/api/v1/finance/documents/inbox/nao-e-uuid/approve')
       .set('Cookie', a.cookie)
       .send({ categoryId: RANDOM, currency: 'EUR', accountId: RANDOM });
     expect(approve.status).toBe(404);
     expect(approve.body).toMatchObject({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
 
-    const reject = await t.http().post('/api/v1/documents/inbox/nao-e-uuid/reject').set('Cookie', a.cookie);
+    const reject = await t.http().post('/api/v1/finance/documents/inbox/nao-e-uuid/reject').set('Cookie', a.cookie);
     expect(reject.status).toBe(404);
   });
 
   it('refuses an approval that names both an account and a card, or neither', async () => {
     const both = await t
       .http()
-      .post(`/api/v1/documents/inbox/${RANDOM}/approve`)
+      .post(`/api/v1/finance/documents/inbox/${RANDOM}/approve`)
       .set('Cookie', a.cookie)
       .send({ categoryId: RANDOM, currency: 'EUR', accountId: RANDOM, cardId: RANDOM });
     expect(both.status).toBe(400);
@@ -62,7 +62,7 @@ describe('caixa de documentos: entradas do controller', () => {
 
     const neither = await t
       .http()
-      .post(`/api/v1/documents/inbox/${RANDOM}/approve`)
+      .post(`/api/v1/finance/documents/inbox/${RANDOM}/approve`)
       .set('Cookie', a.cookie)
       .send({ categoryId: RANDOM, currency: 'EUR' });
     expect(neither.status).toBe(400);
@@ -71,7 +71,7 @@ describe('caixa de documentos: entradas do controller', () => {
 
   it('lets a submission credential send a QR, recorded as an AI submission', async () => {
     const token = await issueApiToken(t.prisma, a.email, 7, { inbox: true });
-    const res = await t.http().post('/api/v1/documents/inbox/qr').set('Authorization', `Bearer ${token}`).send({ raw: RAW });
+    const res = await t.http().post('/api/v1/finance/documents/inbox/qr').set('Authorization', `Bearer ${token}`).send({ raw: RAW });
     expect(res.status).toBeLessThan(300);
 
     const audit = await t.prisma.auditEvent.findFirst({
@@ -83,18 +83,18 @@ describe('caixa de documentos: entradas do controller', () => {
 
   it('refuses a submission credential that was not issued with the inbox flag', async () => {
     const token = await issueApiToken(t.prisma, a.email, 7);
-    const res = await t.http().post('/api/v1/documents/inbox/qr').set('Authorization', `Bearer ${token}`).send({ raw: RAW });
+    const res = await t.http().post('/api/v1/finance/documents/inbox/qr').set('Authorization', `Bearer ${token}`).send({ raw: RAW });
     expect(res.status).toBe(403);
   });
 
   it('keeps a read-only credential away from the pending pile and from approvals', async () => {
     const token = await issueApiToken(t.prisma, a.email, 7, { inbox: true });
-    const list = await t.http().get('/api/v1/documents/inbox').set('Authorization', `Bearer ${token}`);
+    const list = await t.http().get('/api/v1/finance/documents/inbox').set('Authorization', `Bearer ${token}`);
     expect(list.status).toBeGreaterThanOrEqual(400);
 
     const approve = await t
       .http()
-      .post(`/api/v1/documents/inbox/${RANDOM}/approve`)
+      .post(`/api/v1/finance/documents/inbox/${RANDOM}/approve`)
       .set('Authorization', `Bearer ${token}`)
       .send({ categoryId: RANDOM, currency: 'EUR', accountId: RANDOM });
     expect(approve.status).toBeGreaterThanOrEqual(400);

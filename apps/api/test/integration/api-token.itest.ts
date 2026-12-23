@@ -2,12 +2,12 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
-import { AuthService } from '../../src/auth/auth.service';
-import { CredentialThrottle } from '../../src/auth/credential-throttle';
-import { InvitesService } from '../../src/auth/invites.service';
-import { InstanceService } from '../../src/instance/instance.service';
-import { issueApiToken, revokeApiTokens, runApiTokenCommand, MAX_API_TOKEN_DAYS } from '../../src/cli/api-token';
-import { hashToken } from '../../src/auth/auth.service';
+import { AuthService } from '../../src/platform/auth/auth.service';
+import { CredentialThrottle } from '../../src/platform/auth/credential-throttle';
+import { InvitesService } from '../../src/platform/auth/invites.service';
+import { InstanceService } from '../../src/platform/instance/instance.service';
+import { issueApiToken, revokeApiTokens, runApiTokenCommand, MAX_API_TOKEN_DAYS } from '../../src/platform/cli/api-token';
+import { hashToken } from '../../src/platform/auth/auth.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma } = connect();

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
-import { DocumentInboxService } from '../../src/documents/document-inbox.service';
+import { DocumentInboxService } from '../../src/modules/finance/documents/document-inbox.service';
 import { newId } from '../../src/shared/id';
 
 // Synthetic QR: every value is invented.

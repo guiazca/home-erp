@@ -1,19 +1,19 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
-import { validationExceptionFactory } from './http/validation-errors';
+import { validationExceptionFactory } from './platform/http/validation-errors';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
-import { ProblemDetailsFilter } from './http/problem-details.filter';
-import { sameOriginGuard } from './http/same-origin.middleware';
-import { rejectNulBytes } from './http/nul-byte.middleware';
-import { rejectExcessiveNesting } from './http/json-depth.middleware';
-import { loadConfig } from './config/env';
-import { setActiveLocale } from './http/error-catalog';
-import { loadBuildInfo } from './system/build-info';
-import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from './attachments/attachment-types';
+import { ProblemDetailsFilter } from './platform/http/problem-details.filter';
+import { sameOriginGuard } from './platform/http/same-origin.middleware';
+import { rejectNulBytes } from './platform/http/nul-byte.middleware';
+import { rejectExcessiveNesting } from './platform/http/json-depth.middleware';
+import { loadConfig } from './platform/config/env';
+import { setActiveLocale } from './shared/error-catalog';
+import { loadBuildInfo } from './platform/system/build-info';
+import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from './platform/attachments/attachment-types';
 
 async function bootstrap(): Promise<void> {
   const config = loadConfig();

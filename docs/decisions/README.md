@@ -65,6 +65,7 @@ um ADR é obrigatório.
 | [0049](ADR-0049-desemparelhamento-reversivel-e-proveniencia.md) | Emparelhamento com registo próprio de pares, reversão por evento compensatório e snapshot completo (issue #112)                                                                                                            | Proposto (22/12/2026)                             | Fora de Gate (integridade financeira; decisão de modelo)    |
 | [0050](ADR-0050-visibilidade-global-do-agregado.md)             | Visibilidade global do agregado: todos os membros veem todas as contas, cartões e movimentos (substitui o ADR-0046)                                                                                                        | Aceite (23/12/2026)                               | Gate 2 (autorização)                                        |
 | [0051](ADR-0051-mcp-remoto-oauth-para-clientes-de-ia.md)        | MCP remoto com autorização OAuth 2.1 para ChatGPT e Claude, reutilizando as sessões só de leitura do ADR-0034 (altera o ponto 8, só loopback)                                                                              | Aceite (23/12/2026)                               | Gate 10 (exposição pública por decidir)                     |
+| [0052](ADR-0052-estrutura-multi-aplicacoes.md) | Organização definitiva: plataforma e aplicações num só monólito; uma chave por aplicação amarra pastas, rotas, esquema PostgreSQL, textos e testes; fronteiras no lint; ativação lógica; worker único | **Proposto** (23/12/2026) | Fora de Gate (arquitetura transversal) |
 
 ## Template
 

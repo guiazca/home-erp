@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { BenefitCardsService } from '../../src/benefit-cards/benefit-cards.service';
-import { ImportsService } from '../../src/imports/imports.service';
-import { FilesystemStorage } from '../../src/storage/filesystem-storage';
-import { ReportsService } from '../../src/reports/reports.service';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
-import { PeopleService } from '../../src/people/people.service';
+import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
+import { ImportsService } from '../../src/modules/finance/imports/imports.service';
+import { FilesystemStorage } from '../../src/platform/storage/filesystem-storage';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
+import { PeopleService } from '../../src/platform/people/people.service';
 
 const { prisma, ledger, accounts, transactions, cards } = connect();
 const benefits = new BenefitCardsService(prisma, ledger, accounts);

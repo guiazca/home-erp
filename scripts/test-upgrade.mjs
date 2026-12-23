@@ -26,9 +26,10 @@ const BASE = `http://127.0.0.1:${WEB_PORT}`;
 const { section, check, done } = createChecker(`atualização ${OLD} → ${NEW}, restauro e rollback`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const DC = ['compose', '-p', PROJECT, '-f', 'deploy/compose.prod.yaml'];
+// Projeto Compose em uso: o da instalação, e depois o do rollback (volume novo).
+let ACTIVE = PROJECT;
 const dc = (version, ...args) =>
-  execFileSync('docker', [...DC, ...args], {
+  execFileSync('docker', ['compose', '-p', ACTIVE, '-f', 'deploy/compose.prod.yaml', ...args], {
     encoding: 'utf8',
     env: { ...process.env, HOME_ERP_VERSION: version },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -50,30 +51,36 @@ const scalar = (q) => sql(q);
 const migrations = () => scalar('select count(*) from _prisma_migrations where finished_at is not null and rolled_back_at is null');
 
 /** Everything that existed before the upgrade, in a form that must never change. */
-const fingerprint = () => ({
+const fingerprintOf = (sql) => ({
   postings: sql(
-    `select count(*), coalesce(sum(amount),0), md5(coalesce(string_agg(id::text||'|'||"transactionId"::text||'|'||coalesce("accountId"::text,'')||'|'||coalesce("categoryId"::text,'')||'|'||amount::text||'|'||currency, ',' order by id),'')) from postings`,
+    `select count(*), coalesce(sum(amount),0), md5(coalesce(string_agg(id::text||'|'||"transactionId"::text||'|'||coalesce("accountId"::text,'')||'|'||coalesce("categoryId"::text,'')||'|'||amount::text||'|'||currency, ',' order by id),'')) from finance.postings`,
   ),
   transactions: sql(
-    `select count(*), md5(coalesce(string_agg(id::text||kind::text||status::text||date::text||description, ',' order by id),'')) from transactions`,
+    `select count(*), md5(coalesce(string_agg(id::text||kind::text||status::text||date::text||description, ',' order by id),'')) from finance.transactions`,
   ),
   balances: sql(
-    `select md5(coalesce(string_agg(a.id::text||':'||(a."openingBalance" + coalesce((select sum(p.amount) from postings p join transactions t on t.id=p."transactionId" where p."accountId"=a.id and p.currency=a.currency and t.status<>'CANCELLED'),0))::text, ',' order by a.id),'')) from financial_accounts a`,
+    `select md5(coalesce(string_agg(a.id::text||':'||(a."openingBalance" + coalesce((select sum(p.amount) from finance.postings p join finance.transactions t on t.id=p."transactionId" where p."accountId"=a.id and p.currency=a.currency and t.status<>'CANCELLED'),0))::text, ',' order by a.id),'')) from finance.financial_accounts a`,
   ),
   accounts: sql(
-    `select md5(coalesce(string_agg(id::text||name||type::text||currency||coalesce("ownerMembershipId"::text,'-'), ',' order by id),'')) from financial_accounts`,
+    `select md5(coalesce(string_agg(id::text||name||type::text||currency||coalesce("ownerMembershipId"::text,'-'), ',' order by id),'')) from finance.financial_accounts`,
   ),
-  bills: sql(`select count(*), coalesce(sum("totalAmount"),0) from bills`),
+  bills: sql(`select count(*), coalesce(sum("totalAmount"),0) from finance.bills`),
   contracts: sql(
-    `select md5(coalesce(string_agg(id::text||name||coalesce("contractedAmount"::text,'-')||currency, ',' order by id),'')) from contracts`,
+    `select md5(coalesce(string_agg(id::text||name||coalesce("contractedAmount"::text,'-')||currency, ',' order by id),'')) from finance.contracts`,
   ),
-  files: sql(`select count(*), md5(coalesce(string_agg(sha256, ',' order by id),'')) from file_objects`),
+  files: sql(`select count(*), md5(coalesce(string_agg(sha256, ',' order by id),'')) from core.file_objects`),
   // Only the columns the old version has: the carry columns are new.
   statements: sql(
-    `select count(*), md5(coalesce(string_agg(id::text||"totalAmount"::text||"paidAmount"::text||status::text, ',' order by id),'')) from card_statements where "closingDate" >= '2026-10-01'`,
+    `select count(*), md5(coalesce(string_agg(id::text||"totalAmount"::text||"paidAmount"::text||status::text, ',' order by id),'')) from finance.card_statements where "closingDate" >= '2026-10-01'`,
   ),
-  unbalanced: sql(`select count(*) from (select "transactionId", currency from postings group by 1,2 having sum(amount) <> 0) x`),
+  unbalanced: sql(`select count(*) from (select "transactionId", currency from finance.postings group by 1,2 having sum(amount) <> 0) x`),
 });
+// Antes da separação de schemas (versão antiga) as tabelas estão em `public`.
+// Na versão antiga as tabelas estão em `public`.
+const sqlOld = (q) => sql(q.replace(/\b(core|finance)\./g, 'public.'));
+const fingerprint = (legacy = false) => fingerprintOf((q) => sql(legacy ? q.replace(/\b(core|finance)\./g, 'public.') : q));
+// Tabelas do schema core (plataforma); as restantes são do finance.
+const CORE_TABLES = ['people', 'household_invites', 'user_preferences', 'password_reset_tokens'];
 const NEW_TABLES = [
   'people',
   'household_invites',
@@ -93,7 +100,12 @@ const newData = () =>
   Object.fromEntries(
     NEW_TABLES.map((t) => {
       const row = ENDED_BY_RESTORE.includes(t) ? `(to_jsonb(x) - 'revokedAt')::text` : 'x::text';
-      return [t, sql(`select count(*), md5(coalesce(string_agg(${row}, ',' order by ${row}),'')) from ${t} x`)];
+      return [
+        t,
+        sql(
+          `select count(*), md5(coalesce(string_agg(${row}, ',' order by ${row}),'')) from ${CORE_TABLES.includes(t) ? 'core' : 'finance'}.${t} x`,
+        ),
+      ];
     }),
   );
 
@@ -121,36 +133,40 @@ const must = async (promise, label) => {
 // ---------------------------------------------------------------------------
 section(`1. Instalação ${OLD} com dados`);
 await up(OLD);
-const admin = createClient(BASE);
+const admin = createClient(BASE, { legacyFinance: true });
 const email = uniqueEmail('upg');
 await must(admin.post('/auth/register', { email, password: PASSWORD, displayName: 'Admin Ficticio' }), 'registo');
-const other = createClient(BASE);
+const other = createClient(BASE, { legacyFinance: true });
 await must(other.post('/auth/register', { email: uniqueEmail('upg-outro'), password: PASSWORD, displayName: 'Outra Casa' }), 'registo 2');
-const member = (await must(admin.get('/auth/members'), 'membros'))[0].membershipId;
-const categories = await must(admin.get('/categories/flat'), 'categorias');
+const memberRow = (await must(admin.get('/auth/members'), 'membros'))[0];
+// A pessoa do membro é o titular das contas. Até à 0.3.0 a conta guardava o id do membro
+// (`ownerMembershipId`); a partir da 1.0.0 usa `holderPersonId`, com o id da pessoa.
+const member = memberRow.personId;
+const holderField = OLD === '0.3.0' ? { ownerMembershipId: memberRow.membershipId } : { holderPersonId: member };
+const categories = await must(admin.get('/finance/categories/flat'), 'categorias');
 const expense = categories.find((c) => c.type === 'EXPENSE' && c.parentId).id;
 const owned = (
   await must(
-    admin.post('/accounts', {
+    admin.post('/finance/accounts', {
       name: 'Conta com titular',
       kind: 'ASSET',
       type: 'CHECKING',
       currency: 'EUR',
       openingBalance: '1000.00',
-      ownerMembershipId: member,
+      ...holderField,
     }),
     'conta',
   )
 ).id;
 const brl = (
   await must(
-    admin.post('/accounts', { name: 'Conta BRL', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', openingBalance: '500.00' }),
+    admin.post('/finance/accounts', { name: 'Conta BRL', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', openingBalance: '500.00' }),
     'conta brl',
   )
 ).id;
 for (let i = 1; i <= 6; i++)
   await must(
-    admin.post('/transactions/expense', {
+    admin.post('/finance/transactions/expense', {
       accountId: i % 2 ? owned : brl,
       categoryId: expense,
       amount: `${i}.15`,
@@ -160,9 +176,9 @@ for (let i = 1; i <= 6; i++)
     }),
     'despesa',
   );
-const card = (await must(admin.post('/cards', { name: 'Cartao', currency: 'EUR', closingDay: 20, dueDay: 28 }), 'cartao')).id;
+const card = (await must(admin.post('/finance/cards', { name: 'Cartao', currency: 'EUR', closingDay: 20, dueDay: 28 }), 'cartao')).id;
 await must(
-  admin.post('/transactions/installment-purchase', {
+  admin.post('/finance/transactions/installment-purchase', {
     cardId: card,
     categoryId: expense,
     totalAmount: '300.00',
@@ -173,10 +189,10 @@ await must(
   }),
   'parcelas',
 );
-const provider = (await must(admin.post('/providers', { name: 'Fornecedor Ficticio' }), 'fornecedor')).id;
+const provider = (await must(admin.post('/finance/providers', { name: 'Fornecedor Ficticio' }), 'fornecedor')).id;
 const bill = (
   await must(
-    admin.post('/bills', {
+    admin.post('/finance/bills', {
       providerId: provider,
       periodStart: '2026-09-01',
       periodEnd: '2026-09-30',
@@ -190,7 +206,7 @@ const bill = (
 ).id;
 const csv = 'Data;Descricao;Montante\n15-10-2026;LINHA FICTICIA;-12,00';
 const imported = await must(
-  admin.post('/imports', {
+  admin.post('/finance/imports', {
     accountId: owned,
     filename: 'e.csv',
     content: csv,
@@ -199,19 +215,33 @@ const imported = await must(
   'importação',
 );
 await must(
-  admin.post(`/imports/${imported.batchId}/confirm`, { selections: [{ recordId: imported.records[0].id, categoryId: expense }] }),
+  admin.post(`/finance/imports/${imported.batchId}/confirm`, { selections: [{ recordId: imported.records[0].id, categoryId: expense }] }),
   'confirmação',
 );
 // 0.3.0 has no API for contracts or for linking a debit to a bill: written directly.
-const householdId = sql(`select "householdId" from financial_accounts where id = '${owned}'`);
-sql(
-  `insert into contracts (id, "householdId", "providerId", name, "contractedAmount", currency, "startDate", "updatedAt") values (gen_random_uuid(), '${householdId}', '${provider}', 'Contrato antigo', 39.90, 'EUR', '2026-01-01', now())`,
+const householdId = sqlOld(`select "householdId" from finance.financial_accounts where id = '${owned}'`);
+sqlOld(
+  `insert into finance.contracts (id, "householdId", "providerId", name, "contractedAmount", currency, "startDate", "updatedAt") values (gen_random_uuid(), '${householdId}', '${provider}', 'Contrato antigo', 39.90, 'EUR', '2026-01-01', now())`,
 );
-const linkedTx = sql(`select id from transactions where "householdId" = '${householdId}' and description = 'Compra 1'`);
-sql(`update transactions set "billId" = '${bill}' where id = '${linkedTx}'`);
-const balancesBefore = (await must(admin.get('/accounts'), 'saldos')).map((a) => [a.id, a.balance]).sort();
-const before = fingerprint();
+const linkedTx = sqlOld(`select id from finance.transactions where "householdId" = '${householdId}' and description = 'Compra 1'`);
+sqlOld(`update finance.transactions set "billId" = '${bill}' where id = '${linkedTx}'`);
+const balancesBefore = (await must(admin.get('/finance/accounts'), 'saldos')).map((a) => [a.id, a.balance]).sort();
+const before = fingerprint(true);
 check('livro equilibrado antes', '0', before.unbalanced);
+// A partir da 1.0.0 o titular e a pessoa do membro são dados da API, não iguais aos ids dos
+// membros: compara-se o estado antes e depois da atualização. A 0.3.0 não tem estas colunas.
+const membersPersonsBefore =
+  OLD === '0.3.0'
+    ? null
+    : sqlOld(
+        `select md5(coalesce(string_agg(id::text||':'||coalesce("personId"::text,'-'),',' order by id),'')) from household_memberships`,
+      );
+const holdersBefore =
+  OLD === '0.3.0'
+    ? null
+    : sqlOld(
+        `select md5(coalesce(string_agg(id::text||':'||coalesce("holderPersonId"::text,'-'),',' order by id),'')) from financial_accounts`,
+      );
 const oldMigrations = migrations();
 const oldBackup = await backup(admin);
 check(`backup na ${OLD}`, 'succeeded', oldBackup.status);
@@ -231,43 +261,67 @@ const upgraded = createClient(BASE);
 check('login com a mesma palavra-passe', 200, (await upgraded.post('/auth/login', { email, password: PASSWORD })).status);
 const after = fingerprint();
 for (const key of Object.keys(before)) check(`${key}: inalterado`, before[key], after[key]);
-check('saldos pela API iguais', balancesBefore, (await upgraded.get('/accounts')).json.map((a) => [a.id, a.balance]).sort());
-check(
-  'cada membro passou a pessoa com o mesmo id',
-  '0',
-  scalar(
-    `select count(*) from household_memberships m left join people p on p.id = m.id and p."householdId" = m."householdId" where p.id is null or m."personId" is distinct from m.id`,
-  ),
-);
-check('uma pessoa por membro', scalar('select count(*) from household_memberships'), scalar('select count(*) from people'));
-check(
-  'titulares copiados sem exceção',
-  '0',
-  scalar(`select count(*) from financial_accounts where "holderPersonId" is distinct from "ownerMembershipId"`),
-);
-check('a conta mantém o titular na API', member, (await upgraded.get('/accounts')).json.find((a) => a.id === owned).holderPersonId);
-check(
-  'a ligação débito-fatura foi convertida com o valor',
-  `${linkedTx}|${bill}|1.150000`,
-  scalar(`select "transactionId", "billId", amount from bill_payments`),
-);
-check(
-  'contrato antigo: um preço desde o início, com os valores que tinha',
-  '1|2026-01-01|39.900000',
-  scalar(
-    `select count(*), min("effectiveFrom"), min("contractedAmount") from contract_price_versions where "contractId" in (select id from contracts)`,
-  ),
-);
+check('saldos pela API iguais', balancesBefore, (await upgraded.get('/finance/accounts')).json.map((a) => [a.id, a.balance]).sort());
+if (OLD === '0.3.0') {
+  check(
+    'cada membro passou a pessoa com o mesmo id',
+    '0',
+    scalar(
+      `select count(*) from core.household_memberships m left join core.people p on p.id = m.id and p."householdId" = m."householdId" where p.id is null or m."personId" is distinct from m.id`,
+    ),
+  );
+} else {
+  check(
+    'pessoas dos membros mantêm-se após a atualização',
+    membersPersonsBefore,
+    scalar(
+      `select md5(coalesce(string_agg(id::text||':'||coalesce("personId"::text,'-'),',' order by id),'')) from core.household_memberships`,
+    ),
+  );
+}
+check('uma pessoa por membro', scalar('select count(*) from core.household_memberships'), scalar('select count(*) from core.people'));
+if (OLD === '0.3.0') {
+  check(
+    'titulares copiados sem exceção',
+    '0',
+    scalar(`select count(*) from finance.financial_accounts where "holderPersonId" is distinct from "ownerMembershipId"`),
+  );
+} else {
+  check(
+    'titulares das contas mantêm-se após a atualização',
+    holdersBefore,
+    scalar(
+      `select md5(coalesce(string_agg(id::text||':'||coalesce("holderPersonId"::text,'-'),',' order by id),'')) from finance.financial_accounts`,
+    ),
+  );
+}
+check('a conta mantém o titular na API', member, (await upgraded.get('/finance/accounts')).json.find((a) => a.id === owned).holderPersonId);
+if (OLD === '0.3.0') {
+  check(
+    'a ligação débito-fatura foi convertida com o valor',
+    `${linkedTx}|${bill}|1.150000`,
+    scalar(`select "transactionId", "billId", amount from finance.bill_payments`),
+  );
+}
+if (OLD === '0.3.0') {
+  check(
+    'contrato antigo: um preço desde o início, com os valores que tinha',
+    '1|2026-01-01|39.900000',
+    scalar(
+      `select count(*), min("effectiveFrom"), min("contractedAmount") from finance.contract_price_versions where "contractId" in (select id from finance.contracts)`,
+    ),
+  );
+}
 check(
   'contrato antigo: valor fixo, sem desconto nem tolerância',
   'FIXED|t|0.000000',
-  scalar(`select "priceType", "discountAmount" is null, "toleranceAmount" from contracts`),
+  scalar(`select "priceType", "discountAmount" is null, "toleranceAmount" from finance.contracts`),
 );
 
 section('3. Funcionalidades novas sobre os dados atualizados');
 const meal = (
   await must(
-    upgraded.post('/benefit-cards', {
+    upgraded.post('/finance/benefit-cards', {
       name: 'Refeicao',
       currency: 'EUR',
       openingBalance: '20.00',
@@ -278,10 +332,10 @@ const meal = (
     'cartão alimentação',
   )
 ).id;
-await must(upgraded.post(`/benefit-cards/${meal}/top-ups`, { amount: '150', date: '2026-11-05' }), 'carregamento');
+await must(upgraded.post(`/finance/benefit-cards/${meal}/top-ups`, { amount: '150', date: '2026-11-05' }), 'carregamento');
 const purchase = (
   await must(
-    upgraded.post(`/benefit-cards/${meal}/purchases`, {
+    upgraded.post(`/finance/benefit-cards/${meal}/purchases`, {
       amount: '40',
       date: '2026-11-08',
       description: 'Mercado',
@@ -291,11 +345,11 @@ const purchase = (
     'compra',
   )
 ).id;
-await must(upgraded.post(`/benefit-cards/${meal}/purchases/${purchase}/reversals`, { amount: '5', date: '2026-11-09' }), 'estorno');
-const contract = (await upgraded.get('/contracts')).json[0].id;
+await must(upgraded.post(`/finance/benefit-cards/${meal}/purchases/${purchase}/reversals`, { amount: '5', date: '2026-11-09' }), 'estorno');
+const contract = (await upgraded.get('/finance/contracts')).json[0].id;
 const debit = (
   await must(
-    upgraded.post('/transactions/expense', {
+    upgraded.post('/finance/transactions/expense', {
       accountId: owned,
       categoryId: expense,
       amount: '49.90',
@@ -309,23 +363,23 @@ const debit = (
 check(
   'auditoria do contrato antigo deteta a diferença',
   '10.000000',
-  (await upgraded.post(`/contracts/${contract}/debits/${debit}/audit`)).json.findings[0].delta,
+  (await upgraded.post(`/finance/contracts/${contract}/debits/${debit}/audit`)).json.findings[0].delta,
 );
 const person = (await must(upgraded.post('/people', { displayName: 'Dependente Ficticio' }), 'pessoa')).id;
 await must(upgraded.post('/invites', { personId: person }), 'convite');
 await must(upgraded.patch('/profile', { preferences: { startPage: '/calendario' } }), 'perfil');
 const event = (
-  await must(upgraded.post('/calendar/events', { title: 'IRS ficticio', startDate: '2027-06-30', frequency: 'ANNUAL' }), 'evento')
+  await must(upgraded.post('/finance/calendar/events', { title: 'IRS ficticio', startDate: '2027-06-30', frequency: 'ANNUAL' }), 'evento')
 ).id;
-await must(upgraded.put(`/calendar/events/${event}/occurrences/2027-06-30`, { status: 'PAID' }), 'ocorrência');
+await must(upgraded.put(`/finance/calendar/events/${event}/occurrences/2027-06-30`, { status: 'PAID' }), 'ocorrência');
 // Refunds over expenses that already existed before the upgrade.
-const income = (await upgraded.get('/categories/flat')).json.find((c) => c.type === 'INCOME' && c.parentId).id;
-const oldExpenses = (await upgraded.get('/transactions?limit=100&search=Compra')).json.items.filter((t) =>
+const income = (await upgraded.get('/finance/categories/flat')).json.find((c) => c.type === 'INCOME' && c.parentId).id;
+const oldExpenses = (await upgraded.get('/finance/transactions?limit=100&search=Compra')).json.items.filter((t) =>
   /^Compra [35]$/.test(t.description),
 );
 const money = (
   await must(
-    upgraded.post('/transactions/income', {
+    upgraded.post('/finance/transactions/income', {
       accountId: owned,
       categoryId: income,
       amount: '10.00',
@@ -338,27 +392,27 @@ const money = (
 ).id;
 const beforeLinks = fingerprint();
 const made = await must(
-  upgraded.post('/refunds/links', {
+  upgraded.post('/finance/refunds/links', {
     creditTransactionId: money,
     allocations: oldExpenses.map((t) => ({ expenseTransactionId: t.id, amount: '2.00' })),
   }),
   'ligação',
 );
-await must(upgraded.post(`/refunds/links/${made.linkIds[1]}/unlink`, { reason: 'ensaio' }), 'desligar');
+await must(upgraded.post(`/finance/refunds/links/${made.linkIds[1]}/unlink`, { reason: 'ensaio' }), 'desligar');
 check('ligar e desligar não muda postings, transações nem saldos', JSON.stringify(beforeLinks), JSON.stringify(fingerprint()));
 const refundState = async (client) => {
-  const d = (await client.get(`/transactions/${money}/refunds`)).json;
+  const d = (await client.get(`/finance/transactions/${money}/refunds`)).json;
   return [d.linked, d.unidentified, d.links.map((l) => l.active)];
 };
 check('uma ligação ativa e uma desfeita', ['2.000000', '8.000000', [true, false]], await refundState(upgraded));
 
 // Access (ADR-0020): the server command creates a single-use recovery link.
-const printed = dc(NEW, 'exec', '-T', 'api', 'node', 'dist/cli/reset-password.js', email);
+const printed = dc(NEW, 'exec', '-T', 'api', 'node', 'dist/platform/cli/reset-password.js', email);
 check('o comando de recuperação cria uma ligação', true, /#recuperar=[A-Za-z0-9_-]{20,}/.test(printed));
 // Bill settlement (ADR-0022): a paid bill, money returned, part of it decided.
 const water = (
   await must(
-    upgraded.post('/bills', {
+    upgraded.post('/finance/bills', {
       providerId: provider,
       periodStart: '2026-10-01',
       periodEnd: '2026-10-31',
@@ -372,7 +426,7 @@ const water = (
 ).id;
 const waterDebit = (
   await must(
-    upgraded.post('/transactions/expense', {
+    upgraded.post('/finance/transactions/expense', {
       accountId: owned,
       categoryId: expense,
       amount: '50.00',
@@ -383,10 +437,10 @@ const waterDebit = (
     'débito 2',
   )
 ).id;
-await must(upgraded.post(`/bills/${water}/payments`, { transactionId: waterDebit }), 'ligar débito');
+await must(upgraded.post(`/finance/bills/${water}/payments`, { transactionId: waterDebit }), 'ligar débito');
 const returnedMoney = (
   await must(
-    upgraded.post('/transactions/income', {
+    upgraded.post('/finance/transactions/income', {
       accountId: owned,
       categoryId: income,
       amount: '20.00',
@@ -398,21 +452,21 @@ const returnedMoney = (
   )
 ).id;
 await must(
-  upgraded.post('/refunds/links', {
+  upgraded.post('/finance/refunds/links', {
     creditTransactionId: returnedMoney,
     allocations: [{ expenseTransactionId: waterDebit, amount: '20.00' }],
   }),
   'ligação 2',
 );
-await must(upgraded.post(`/bills/${water}/adjustments`, { kind: 'REOPENED', amount: '5.00' }), 'decisão');
+await must(upgraded.post(`/finance/bills/${water}/adjustments`, { kind: 'REOPENED', amount: '5.00' }), 'decisão');
 const billState = async (client) => {
-  const s = (await client.get(`/bills/${water}/settlement`)).json;
+  const s = (await client.get(`/finance/bills/${water}/settlement`)).json;
   return [s.paid, s.outstanding, s.pending];
 };
 check('fatura: 5 de novo em dívida e 15 por regularizar', ['45.000000', '5.000000', '15.000000'], await billState(upgraded));
 // Card credit (ADR-0021): a refund above the cycle becomes credit for the next one.
 await must(
-  upgraded.post('/transactions/card-refund', {
+  upgraded.post('/finance/transactions/card-refund', {
     cardId: card,
     categoryId: income,
     amount: '150.00',
@@ -423,7 +477,7 @@ await must(
   'devolução no cartão',
 );
 const cardState = async (client) =>
-  (await client.get(`/cards/${card}/statements`)).json
+  (await client.get(`/finance/cards/${card}/statements`)).json
     .map((s) => [s.closingDate, s.outstanding, s.creditApplied, s.creditCarriedForward])
     .reverse();
 const cardBeforeBackup = await cardState(upgraded);
@@ -439,7 +493,7 @@ check(
 
 section('4. Backup e restauro na versão nova');
 const stateAtBackup = { ledger: fingerprint(), extra: newData() };
-const mealBalance = async (client) => (await client.get('/accounts')).json.find((a) => a.id === meal).balance;
+const mealBalance = async (client) => (await client.get('/finance/accounts')).json.find((a) => a.id === meal).balance;
 // 20 opening + 150 top-up - (40 total - 15 paid by other means) + 5 refund.
 check('saldo do cartão alimentação antes do backup', '150.000000', await mealBalance(upgraded));
 const newBackup = await backup(upgraded);
@@ -448,9 +502,9 @@ const verify = await upgraded.post(`/backup/backups/${newBackup.name}/verify`, {
 check('verificação', 'succeeded', (await waitJob(upgraded, verify.json.id)).status);
 const rehearsal = await upgraded.post(`/backup/backups/${newBackup.name}/rehearse`, {});
 check('ensaio de restauro isolado', 'succeeded', (await waitJob(upgraded, rehearsal.json.id)).status);
-await upgraded.post(`/benefit-cards/${meal}/top-ups`, { amount: '999', date: '2026-11-20' });
+await upgraded.post(`/finance/benefit-cards/${meal}/top-ups`, { amount: '999', date: '2026-11-20' });
 await upgraded.post('/people', { displayName: 'Depois do backup' });
-await upgraded.post('/calendar/events', { title: 'Depois do backup', startDate: '2027-01-01' });
+await upgraded.post('/finance/calendar/events', { title: 'Depois do backup', startDate: '2027-01-01' });
 check('o estado mudou depois do backup', false, JSON.stringify(newData()) === JSON.stringify(stateAtBackup.extra));
 const restore = await upgraded.post(`/backup/backups/${newBackup.name}/restore`, {
   confirm: `RESTAURAR ${newBackup.name}`,
@@ -470,12 +524,12 @@ const stateRestored = { ledger: fingerprint(), extra: newData() };
 for (const key of Object.keys(stateAtBackup.ledger)) check(`restaurado: ${key}`, stateAtBackup.ledger[key], stateRestored.ledger[key]);
 for (const table of NEW_TABLES) check(`restaurado: ${table}`, stateAtBackup.extra[table], stateRestored.extra[table]);
 check('saldo do cartão alimentação restaurado', '150.000000', await mealBalance(restored));
-check('o restauro fecha o registo público', 'f', scalar('select "registrationOpen" from instance_settings where id = 1'));
+check('o restauro fecha o registo público', 'f', scalar('select "registrationOpen" from core.instance_settings where id = 1'));
 check(
   'o restauro não deixa convites nem recuperações pendentes',
   '0|0',
   sql(
-    `select (select count(*) from household_invites where "revokedAt" is null and "acceptedAt" is null), (select count(*) from password_reset_tokens where "revokedAt" is null and "usedAt" is null)`,
+    `select (select count(*) from core.household_invites where "revokedAt" is null and "acceptedAt" is null), (select count(*) from core.password_reset_tokens where "revokedAt" is null and "usedAt" is null)`,
   ),
 );
 check('ligações de reembolso restauradas', ['2.000000', '8.000000', [true, false]], await refundState(restored));
@@ -483,14 +537,35 @@ check('regularização da fatura restaurada', ['45.000000', '5.000000', '15.0000
 check('saldo a favor do cartão restaurado', cardBeforeBackup, await cardState(restored));
 
 section(`5. Rollback para ${OLD} com o backup anterior à atualização`);
-dc(NEW, 'stop', 'web', 'api', 'backup-agent');
-const recover = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', oldBackup.name, '--allow-older-schema'], {
-  input: `RESTAURAR ${oldBackup.name}\n`,
-  encoding: 'utf8',
-  env: { ...process.env, HOME_ERP_VERSION: OLD },
-  timeout: 400_000,
-});
-check('recover.sh com as imagens antigas', 0, recover.status);
+// Procedimento documentado: a versão antiga num PostgreSQL com volume novo, restaurando o
+// backup feito antes da atualização. A base migrada não é tocada pela imagem antiga.
+dc(NEW, 'stop');
+const ROLLBACK = `${PROJECT}-rb`;
+if (execFileSync('docker', ['volume', 'ls', '-q', '--filter', `name=^${ROLLBACK}-pgdata$`], { encoding: 'utf8' }).trim()) {
+  console.error(`Recusado: o volume ${ROLLBACK}-pgdata já existe.`);
+  process.exit(2);
+}
+ACTIVE = ROLLBACK;
+dc(OLD, 'up', '-d', '--wait', '--wait-timeout', '300', 'postgres');
+const recover = spawnSync(
+  'bash',
+  [
+    'deploy/scripts/recover.sh',
+    'default',
+    oldBackup.name,
+    // O volume é novo e vazio: não há estado atual a guardar. O backup de segurança do
+    // estado vazio falharia (a lógica antiga espera a tabela users).
+    '--allow-empty-target',
+    '--skip-safety-backup',
+  ],
+  {
+    input: `RESTAURAR ${oldBackup.name}\n`,
+    encoding: 'utf8',
+    env: { ...process.env, HOME_ERP_VERSION: OLD, COMPOSE_PROJECT_NAME: ROLLBACK },
+    timeout: 400_000,
+  },
+);
+check('recover.sh com a versão antiga, num volume novo', 0, recover.status);
 if (recover.status !== 0) console.log((recover.stdout + recover.stderr).split('\n').slice(-25).join('\n'));
 await up(OLD);
 check('o esquema voltou ao da versão antiga', oldMigrations, migrations());
@@ -498,17 +573,17 @@ check(
   'as tabelas novas já não existem',
   '0',
   scalar(
-    `select count(*) from information_schema.tables where table_schema='public' and table_name in (${NEW_TABLES.map((t) => `'${t}'`).join(',')})`,
+    `select count(*) from information_schema.tables where table_schema in ('core','finance') and table_name in (${NEW_TABLES.map((t) => `'${t}'`).join(',')})`,
   ),
 );
-const rolledBack = createClient(BASE);
+const rolledBack = createClient(BASE, { legacyFinance: true });
 check(`login na ${OLD} após o rollback`, 200, (await rolledBack.post('/auth/login', { email, password: PASSWORD })).status);
-const back = fingerprint();
+const back = fingerprint(true);
 for (const key of Object.keys(before)) check(`rollback: ${key} como antes da atualização`, before[key], back[key]);
 check(
   `a API ${OLD} responde com os saldos de antes`,
   balancesBefore,
-  (await rolledBack.get('/accounts')).json.map((a) => [a.id, a.balance]).sort(),
+  (await rolledBack.get('/finance/accounts')).json.map((a) => [a.id, a.balance]).sort(),
 );
 
 section(`6. Nova atualização para ${NEW}`);

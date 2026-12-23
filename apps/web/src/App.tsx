@@ -1,5 +1,5 @@
-import { OAuthConsentPage } from './pages/OAuthConsentPage';
-import { ResetPasswordPage, resetTokenFromUrl } from './pages/ResetPasswordPage';
+import { OAuthConsentPage } from './platform/pages/OAuthConsentPage';
+import { ResetPasswordPage, resetTokenFromUrl } from './platform/pages/ResetPasswordPage';
 import { setHouseholdTimeZone } from './lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -8,31 +8,31 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { Alert, NavMenu, problemMessage } from './ui';
 import { ThemeSelect } from './theme/ThemeSelect';
 import { BrandLogo } from './ui/BrandLogo';
-import { FamilyPage } from './pages/FamilyPage';
-import { CalendarPage } from './pages/CalendarPage';
-import { ProfilePage, START_PAGE_KEYS } from './pages/ProfilePage';
+import { FamilyPage } from './platform/pages/FamilyPage';
+import { CalendarPage } from './modules/finance/pages/CalendarPage';
+import { ProfilePage, START_PAGE_KEYS } from './platform/pages/ProfilePage';
 import { api, ApiError, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
-import { LoginPage } from './pages/LoginPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { AccountsPage } from './pages/AccountsPage';
-import { ContractsPage } from './pages/ContractsPage';
-import { DocumentInboxPage } from './pages/DocumentInboxPage';
-import { BenefitCardsPage } from './pages/BenefitCardsPage';
-import { InvestmentsPage } from './pages/InvestmentsPage';
-import { TransactionsPage } from './pages/TransactionsPage';
-import { CardsPage } from './pages/CardsPage';
-import { InboxPage } from './pages/InboxPage';
-import { ImportPage } from './pages/ImportPage';
-import { BudgetPage } from './pages/BudgetPage';
-import { ReportPage } from './pages/ReportPage';
-import { RatesPage } from './pages/RatesPage';
-import { RulesPage } from './pages/RulesPage';
-import { AnnualReportPage } from './pages/AnnualReportPage';
-import { TransferPairingPage } from './pages/TransferPairingPage';
-import { BackupPage } from './pages/BackupPage';
-import { UsersSettingsPage } from './pages/UsersSettingsPage';
-import { RecurringPage } from './pages/RecurringPage';
-import { UtilitiesPage } from './pages/UtilitiesPage';
+import { LoginPage } from './platform/pages/LoginPage';
+import { DashboardPage } from './modules/finance/pages/DashboardPage';
+import { AccountsPage } from './modules/finance/pages/AccountsPage';
+import { ContractsPage } from './modules/finance/pages/ContractsPage';
+import { DocumentInboxPage } from './modules/finance/pages/DocumentInboxPage';
+import { BenefitCardsPage } from './modules/finance/pages/BenefitCardsPage';
+import { InvestmentsPage } from './modules/finance/pages/InvestmentsPage';
+import { TransactionsPage } from './modules/finance/pages/TransactionsPage';
+import { CardsPage } from './modules/finance/pages/CardsPage';
+import { InboxPage } from './modules/finance/pages/InboxPage';
+import { ImportPage } from './modules/finance/pages/ImportPage';
+import { BudgetPage } from './modules/finance/pages/BudgetPage';
+import { ReportPage } from './modules/finance/pages/ReportPage';
+import { RatesPage } from './modules/finance/pages/RatesPage';
+import { RulesPage } from './modules/finance/pages/RulesPage';
+import { AnnualReportPage } from './modules/finance/pages/AnnualReportPage';
+import { TransferPairingPage } from './modules/finance/pages/TransferPairingPage';
+import { BackupPage } from './platform/pages/BackupPage';
+import { UsersSettingsPage } from './platform/pages/UsersSettingsPage';
+import { RecurringPage } from './modules/finance/pages/RecurringPage';
+import { UtilitiesPage } from './modules/finance/pages/UtilitiesPage';
 
 /**
  * Restauro em curso: a API recusa tudo com 503 e o ecrã normal não faz sentido
@@ -201,7 +201,7 @@ export function App() {
 
   const { data: counts, isError: countsError } = useQuery<InboxCounts>({
     queryKey: ['inbox-counts'],
-    queryFn: () => api.get<InboxCounts>('/inbox/counts'),
+    queryFn: () => api.get<InboxCounts>('/finance/inbox/counts'),
     enabled: Boolean(me),
   });
 

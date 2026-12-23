@@ -34,7 +34,7 @@ afterAll(async () => {
 async function accountOf(s: Session): Promise<string> {
   const res = await t
     .http()
-    .post('/api/v1/accounts')
+    .post('/api/v1/finance/accounts')
     .set('Cookie', s.cookie)
     .send({
       name: 'Conta de importação',
@@ -51,7 +51,7 @@ async function accountOf(s: Session): Promise<string> {
 async function createBatch(s: Session, accountId: string, content = CSV): Promise<string> {
   const res = await t
     .http()
-    .post('/api/v1/imports')
+    .post('/api/v1/finance/imports')
     .set('Cookie', s.cookie)
     .send({
       accountId,
@@ -68,8 +68,8 @@ describe('importação CSV', () => {
     const accountId = await accountOf(a);
     const batchId = await createBatch(a, accountId);
 
-    await t.http().get('/api/v1/imports?limit=5').set('Cookie', a.cookie).expect(200);
-    const preview = await t.http().get(`/api/v1/imports/${batchId}/preview?limit=10`).set('Cookie', a.cookie).expect(200);
+    await t.http().get('/api/v1/finance/imports?limit=5').set('Cookie', a.cookie).expect(200);
+    const preview = await t.http().get(`/api/v1/finance/imports/${batchId}/preview?limit=10`).set('Cookie', a.cookie).expect(200);
     expect(JSON.stringify(preview.body)).toContain('Supermercado sintético');
 
     const records = await t.prisma.importedRecord.findMany({
@@ -87,7 +87,7 @@ describe('importação CSV', () => {
       categoryId: r.id === records[0]!.id ? expense.id : income.id,
     }));
 
-    await t.http().post(`/api/v1/imports/${batchId}/confirm`).set('Cookie', a.cookie).send({ selections }).expect(201);
+    await t.http().post(`/api/v1/finance/imports/${batchId}/confirm`).set('Cookie', a.cookie).send({ selections }).expect(201);
 
     // Cada linha confirmada gera no máximo um movimento, ligado à linha de origem.
     const movements = await t.prisma.transaction.count({
@@ -122,11 +122,11 @@ describe('importação CSV', () => {
       importedRecordId: { in: records.map((r) => r.id) },
     };
 
-    await t.http().post(`/api/v1/imports/${batchId}/confirm`).set('Cookie', a.cookie).send({ selections }).expect(201);
+    await t.http().post(`/api/v1/finance/imports/${batchId}/confirm`).set('Cookie', a.cookie).send({ selections }).expect(201);
     const first = await t.prisma.transaction.count({ where: linked });
     expect(first).toBe(records.length);
 
-    await t.http().post(`/api/v1/imports/${batchId}/confirm`).set('Cookie', a.cookie).send({ selections }).expect(400);
+    await t.http().post(`/api/v1/finance/imports/${batchId}/confirm`).set('Cookie', a.cookie).send({ selections }).expect(400);
     const second = await t.prisma.transaction.count({ where: linked });
     expect(second).toBe(first);
   });
@@ -135,7 +135,7 @@ describe('importação CSV', () => {
     const accountId = await accountOf(a);
     await t
       .http()
-      .post('/api/v1/imports')
+      .post('/api/v1/finance/imports')
       .set('Cookie', a.cookie)
       .send({
         accountId,
@@ -146,15 +146,20 @@ describe('importação CSV', () => {
       .expect(400);
 
     const batchId = await createBatch(a, accountId);
-    await t.http().post(`/api/v1/imports/${batchId}/confirm`).set('Cookie', a.cookie).send({ selections: 'nao-e-lista' }).expect(400);
+    await t
+      .http()
+      .post(`/api/v1/finance/imports/${batchId}/confirm`)
+      .set('Cookie', a.cookie)
+      .send({ selections: 'nao-e-lista' })
+      .expect(400);
   });
 
   it('a outra casa não vê a pré-visualização nem confirma um lote alheio (I1)', async () => {
     const accountId = await accountOf(a);
     const batchId = await createBatch(a, accountId);
 
-    await t.http().get(`/api/v1/imports/${batchId}/preview`).set('Cookie', b.cookie).expect(404);
-    await t.http().post(`/api/v1/imports/${batchId}/confirm`).set('Cookie', b.cookie).send({ selections: [] }).expect(404);
+    await t.http().get(`/api/v1/finance/imports/${batchId}/preview`).set('Cookie', b.cookie).expect(404);
+    await t.http().post(`/api/v1/finance/imports/${batchId}/confirm`).set('Cookie', b.cookie).send({ selections: [] }).expect(404);
   });
 });
 
@@ -163,7 +168,7 @@ describe('erros do filtro de problemas (rota real)', () => {
     const accountId = await accountOf(a);
     const res = await t
       .http()
-      .post('/api/v1/imports')
+      .post('/api/v1/finance/imports')
       .set('Cookie', a.cookie)
       .send({
         accountId,
@@ -176,7 +181,7 @@ describe('erros do filtro de problemas (rota real)', () => {
   });
 
   it('nenhum erro devolvido ao cliente contém pilha de execução', async () => {
-    const res = await t.http().post('/api/v1/transactions/expense').set('Cookie', a.cookie).send({ amount: 1 }).expect(400);
+    const res = await t.http().post('/api/v1/finance/transactions/expense').set('Cookie', a.cookie).send({ amount: 1 }).expect(400);
     expect(JSON.stringify(res.body)).not.toMatch(/\n\s+at |\.ts:\d+/);
   });
 });

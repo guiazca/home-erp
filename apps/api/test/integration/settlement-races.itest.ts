@@ -6,9 +6,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { refusalOf, refusalText } from './refusal-text';
 import { connect, makeHousehold, fixedAmount } from './helpers';
-import { ContractAuditService } from '../../src/contracts/contract-audit.service';
-import { BillAdjustmentsService } from '../../src/contracts/bill-adjustments.service';
-import { ContractsService } from '../../src/contracts/contracts.service';
+import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
+import { BillAdjustmentsService } from '../../src/modules/finance/contracts/bill-adjustments.service';
+import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions, refunds } = connect();
@@ -90,12 +90,12 @@ type World = Awaited<ReturnType<typeof returned>>;
 async function invariant(w: World) {
   const [returnedNow] = await prisma.$queryRaw<Array<{ amount: string }>>`
     SELECT COALESCE(SUM(r.amount), 0)::text AS amount
-    FROM transaction_refund_links r
-    JOIN transactions c ON c.id = r."creditTransactionId"
-    JOIN bill_payments p ON p."transactionId" = r."expenseTransactionId" AND p."billId" = ${w.billId}::uuid
+    FROM finance.transaction_refund_links r
+    JOIN finance.transactions c ON c.id = r."creditTransactionId"
+    JOIN finance.bill_payments p ON p."transactionId" = r."expenseTransactionId" AND p."billId" = ${w.billId}::uuid
     WHERE r."householdId" = ${w.h}::uuid AND r."unlinkedAt" IS NULL AND c.status <> 'CANCELLED'`;
   const [decided] = await prisma.$queryRaw<Array<{ amount: string }>>`
-    SELECT COALESCE(SUM(amount), 0)::text AS amount FROM bill_adjustments
+    SELECT COALESCE(SUM(amount), 0)::text AS amount FROM finance.bill_adjustments
     WHERE "householdId" = ${w.h}::uuid AND "billId" = ${w.billId}::uuid AND "revokedAt" IS NULL`;
   return { returned: fixedAmount(returnedNow!.amount, 2), decided: fixedAmount(decided!.amount, 2) };
 }

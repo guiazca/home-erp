@@ -45,7 +45,7 @@ async function alertOf(householdId: string): Promise<string> {
   return item.id;
 }
 
-describe('PATCH /inbox/:id/answer: regras da resposta a uma divergência', () => {
+describe('PATCH /finance/inbox/:id/answer: regras da resposta a uma divergência', () => {
   const ANSWERS = ['CONTRACT_CHANGE', 'HIGHER_CONSUMPTION', 'UNDUE_CHARGE', 'PERIOD_SETTLEMENT', 'EXCEPTIONAL_EXPENSE', 'OTHER'] as const;
 
   for (const answer of ANSWERS) {
@@ -54,7 +54,7 @@ describe('PATCH /inbox/:id/answer: regras da resposta a uma divergência', () =>
 
       const res = await t
         .http()
-        .patch(`/api/v1/inbox/${id}/answer`)
+        .patch(`/api/v1/finance/inbox/${id}/answer`)
         .set('Cookie', a.cookie)
         .send({ answer, note: 'Texto sintético' })
         .expect(200);
@@ -66,7 +66,12 @@ describe('PATCH /inbox/:id/answer: regras da resposta a uma divergência', () =>
   it('«Não sei» regista o motivo e mantém o alerta aberto', async () => {
     const id = await alertOf(a.householdId);
 
-    const res = await t.http().patch(`/api/v1/inbox/${id}/answer`).set('Cookie', a.cookie).send({ answer: 'DONT_KNOW' }).expect(200);
+    const res = await t
+      .http()
+      .patch(`/api/v1/finance/inbox/${id}/answer`)
+      .set('Cookie', a.cookie)
+      .send({ answer: 'DONT_KNOW' })
+      .expect(200);
 
     expect(res.body).toMatchObject({ id, answer: 'DONT_KNOW', status: 'OPEN', applied: 1 });
     const row = await t.prisma.reviewItem.findUniqueOrThrow({ where: { id } });
@@ -77,7 +82,7 @@ describe('PATCH /inbox/:id/answer: regras da resposta a uma divergência', () =>
   it('«Outro» sem texto é recusado e nada muda', async () => {
     const id = await alertOf(a.householdId);
 
-    await t.http().patch(`/api/v1/inbox/${id}/answer`).set('Cookie', a.cookie).send({ answer: 'OTHER' }).expect(400);
+    await t.http().patch(`/api/v1/finance/inbox/${id}/answer`).set('Cookie', a.cookie).send({ answer: 'OTHER' }).expect(400);
 
     const row = await t.prisma.reviewItem.findUniqueOrThrow({ where: { id } });
     expect(row).toMatchObject({ status: 'OPEN', answer: null });
@@ -87,14 +92,14 @@ describe('PATCH /inbox/:id/answer: regras da resposta a uma divergência', () =>
     const id = await alertOf(a.householdId);
     await t
       .http()
-      .patch(`/api/v1/inbox/${id}/answer`)
+      .patch(`/api/v1/finance/inbox/${id}/answer`)
       .set('Cookie', a.cookie)
       .send({ answer: 'UNDUE_CHARGE', note: 'Primeira resposta' })
       .expect(200);
 
     await t
       .http()
-      .patch(`/api/v1/inbox/${id}/answer`)
+      .patch(`/api/v1/finance/inbox/${id}/answer`)
       .set('Cookie', a.cookie)
       .send({ answer: 'CONTRACT_CHANGE', note: 'Segunda resposta, sem facto novo' })
       .expect(400);
@@ -108,7 +113,7 @@ describe('PATCH /inbox/:id/answer: regras da resposta a uma divergência', () =>
 
     await t
       .http()
-      .patch(`/api/v1/inbox/${id}/answer`)
+      .patch(`/api/v1/finance/inbox/${id}/answer`)
       .set('Cookie', a.cookie)
       .send({ answer: 'PERIOD_SETTLEMENT', note: 'Acerto do período anterior' })
       .expect(200);
@@ -126,7 +131,7 @@ describe('PATCH /inbox/:id/answer: regras da resposta a uma divergência', () =>
 
     await t
       .http()
-      .patch(`/api/v1/inbox/${id}/answer`)
+      .patch(`/api/v1/finance/inbox/${id}/answer`)
       .set('Cookie', a.cookie)
       .send({ answer: 'HIGHER_CONSUMPTION', note: 'Consumo maior' })
       .expect(200);

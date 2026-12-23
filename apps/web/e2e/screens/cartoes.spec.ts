@@ -47,7 +47,7 @@ test('sem cartões, a lista diz isso; o utilizador cria um cartão com limite e 
   await page.getByLabel('Nome', { exact: true }).fill(CARD);
   await page.getByLabel('Limite', { exact: true }).fill('1000,00');
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/cards') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/cards') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar cartão', exact: true }).click(),
   ]);
 
@@ -67,7 +67,7 @@ test('sem cartões, a lista diz isso; o utilizador cria um cartão com limite e 
 test('uma compra no cartão aumenta a dívida e aparece nas faturas', async ({ page }) => {
   await loginAs(page, ACCOUNT);
   const groceries = await findCategoryId(page, 'Supermercado');
-  const cards = await page.request.get('/api/v1/cards');
+  const cards = await page.request.get('/api/v1/finance/cards');
   const [card] = (await cards.json()) as { id: string }[];
   expect(card).toBeDefined();
   await recordExpense(page, { cardId: card!.id, categoryId: groceries, amount: '50.00', description: 'Compra sintética no cartão' });
@@ -118,7 +118,7 @@ test('arquivar um cartão pede confirmação e reativá-lo volta a pô-lo ativo'
   await expect(archive).toBeVisible();
   await expect(archive).toContainText('Deixa de aceitar novas compras.');
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/cards\/[^/]+\/archive$/.test(r.url()) && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/cards\/[^/]+\/archive$/.test(r.url()) && r.ok()),
     archive.getByRole('button', { name: 'Arquivar', exact: true }).click(),
   ]);
   await expect(section.getByText('Arquivado', { exact: true })).toBeVisible();
@@ -129,7 +129,7 @@ test('arquivar um cartão pede confirmação e reativá-lo volta a pô-lo ativo'
   const reactivate = page.getByRole('dialog', { name: `Reativar o cartão "${CARD}"?` });
   await expect(reactivate).toBeVisible();
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/cards\/[^/]+\/reactivate$/.test(r.url()) && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/cards\/[^/]+\/reactivate$/.test(r.url()) && r.ok()),
     reactivate.getByRole('button', { name: 'Reativar', exact: true }).click(),
   ]);
   await expect(section.getByText('Arquivado', { exact: true })).toHaveCount(0);
@@ -157,7 +157,7 @@ test('quem só pode ler não vê ações de criar, pagar nem arquivar', async ({
 
 test('uma falha ao carregar os cartões é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/cards', (route) =>
+  await page.route('**/api/v1/finance/cards', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',

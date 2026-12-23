@@ -45,13 +45,13 @@ psql_in() { docker exec -w /work "$NAME" psql -X -q -At -v ON_ERROR_STOP=1 -U re
 # Base restaurada (fictícia): só o administrador do backup e a sua conta.
 schema() {
   psql_in -c "
-    create table users (id uuid primary key, \"passwordHash\" text, \"hashVersion\" int, \"isActive\" boolean, \"createdAt\" timestamptz default now());
-    create table instance_settings (id int primary key, \"adminUserId\" uuid references users(id), \"registrationOpen\" boolean);
-    create table household_memberships (id uuid primary key, \"householdId\" uuid, \"userId\" uuid, role text);
-    create table audit_events (id uuid primary key, \"householdId\" uuid, \"actorType\" text, action text, \"entityType\" text, \"entityId\" text, reason text);
-    insert into users (id, \"passwordHash\", \"hashVersion\", \"isActive\") values ('$BACKUP_ADMIN', 'hash-do-backup', 1, true);
-    insert into instance_settings (id, \"adminUserId\", \"registrationOpen\") values (1, '$BACKUP_ADMIN', true);
-    insert into household_memberships (id, \"householdId\", \"userId\", role) values (gen_random_uuid(), '$HOUSEHOLD', '$BACKUP_ADMIN', 'OWNER');"
+    create schema core; create table core.users (id uuid primary key, \"passwordHash\" text, \"hashVersion\" int, \"isActive\" boolean, \"createdAt\" timestamptz default now());
+    create table core.instance_settings (id int primary key, \"adminUserId\" uuid references core.users(id), \"registrationOpen\" boolean);
+    create table core.household_memberships (id uuid primary key, \"householdId\" uuid, \"userId\" uuid, role text);
+    create table core.audit_events (id uuid primary key, \"householdId\" uuid, \"actorType\" text, action text, \"entityType\" text, \"entityId\" text, reason text);
+    insert into core.users (id, \"passwordHash\", \"hashVersion\", \"isActive\") values ('$BACKUP_ADMIN', 'hash-do-backup', 1, true);
+    insert into core.instance_settings (id, \"adminUserId\", \"registrationOpen\") values (1, '$BACKUP_ADMIN', true);
+    insert into core.household_memberships (id, \"householdId\", \"userId\", role) values (gen_random_uuid(), '$HOUSEHOLD', '$BACKUP_ADMIN', 'OWNER');"
 }
 
 # Estado ATUAL (o que vai ser substituído): administrador criado depois do backup.
@@ -66,8 +66,8 @@ run_reconcile() {
   docker exec -w /work "$NAME" psql -X -q -v ON_ERROR_STOP=1 --single-transaction -U reconcile -d restored -f /scripts/reconcile-access.sql
 }
 
-admin_now() { psql_in -c "select \"adminUserId\" from instance_settings where id = 1"; }
-reg_open() { psql_in -c "select \"registrationOpen\" from instance_settings where id = 1"; }
+admin_now() { psql_in -c "select \"adminUserId\" from core.instance_settings where id = 1"; }
+reg_open() { psql_in -c "select \"registrationOpen\" from core.instance_settings where id = 1"; }
 
 echo "== Cenário A: o administrador atual não existe no backup (caso que falhava)"
 start_db; schema; current_state "$CURRENT_ADMIN"

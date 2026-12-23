@@ -43,7 +43,7 @@ const sql = (q) =>
   dc('exec', '-T', 'postgres', 'sh', '-c', `psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "${q.replace(/"/g, '\\"')}"`).trim();
 const counts = () =>
   sql(
-    'select (select count(*) from transactions), (select count(*) from postings), (select count(*) from file_objects), (select count(*) from financial_accounts)',
+    'select (select count(*) from finance.transactions), (select count(*) from finance.postings), (select count(*) from core.file_objects), (select count(*) from finance.financial_accounts)',
   );
 const agentSh = (script, env = {}) =>
   spawnSync(
@@ -63,7 +63,7 @@ const agentEnv = {
 };
 const filesBad = () =>
   agentSh(
-    `psql -X -At -F' ' -c 'select "householdId" || chr(47) || "storageKey", sha256 from file_objects' | while read -r p s; do [ "$(sha256sum "/data/files/$p" 2>/dev/null | cut -d' ' -f1)" = "$s" ] || echo BAD; done | wc -l`,
+    `psql -X -At -F' ' -c 'select "householdId" || chr(47) || "storageKey", sha256 from core.file_objects' | while read -r p s; do [ "$(sha256sum "/data/files/$p" 2>/dev/null | cut -d' ' -f1)" = "$s" ] || echo BAD; done | wc -l`,
     agentEnv,
   ).stdout.trim();
 
@@ -75,9 +75,9 @@ let r = await A.post('/auth/register', { email: EMAIL_A, password: PASSWORD, dis
 if (r.status !== 200 && r.status !== 201) throw new Error(`registo: ${r.status} ${r.text}`);
 // O administrador da instância está em instance_settings. Se a stack de teste já tinha
 // utilizadores (execução anterior), passa o nosso a administrador (só na base de TESTE).
-sql(`update instance_settings set "adminUserId" = (select id from users where email = '${EMAIL_A}')`);
+sql(`update core.instance_settings set "adminUserId" = (select id from core.users where email = '${EMAIL_A}')`);
 r = await B.post('/auth/register', { email: uniqueEmail('outro'), password: PASSWORD, displayName: 'Outro' });
-const firstUserCheck = sql('select count(*) from users');
+const firstUserCheck = sql('select count(*) from core.users');
 
 /** The API stays in maintenance for a while after a restore, until its connections serve again. */
 const waitForService = async () => {
@@ -96,7 +96,7 @@ const waitForService = async () => {
 const signIn = () => A.post('/auth/login', { email: EMAIL_A, password: PASSWORD });
 let endedByRestore = 0;
 const signInIfEnded = async () => {
-  if ((await A.get('/accounts')).status !== 401) return;
+  if ((await A.get('/finance/accounts')).status !== 401) return;
   endedByRestore++;
   await signIn();
 };
@@ -182,10 +182,10 @@ section('1. Autorização e superfície de ataque');
 section('2. Dados fictícios (contas, transações e um extrato importado)');
 let N0;
 {
-  const cats = (await A.get('/categories/flat')).json;
+  const cats = (await A.get('/finance/categories/flat')).json;
   const exp = cats.find((c) => c.type === 'EXPENSE' && c.parentId);
   const acc = (
-    await A.post('/accounts', {
+    await A.post('/finance/accounts', {
       name: 'Conta de teste',
       kind: 'ASSET',
       type: 'CHECKING',
@@ -195,7 +195,7 @@ let N0;
     })
   ).json.id;
   for (let i = 1; i <= 5; i++)
-    await A.post('/transactions/expense', {
+    await A.post('/finance/transactions/expense', {
       accountId: acc,
       categoryId: exp.id,
       amount: `${i}.50`,
@@ -205,7 +205,7 @@ let N0;
     });
   const csv =
     'Data;Descricao;Debito;Credito\n15/08/2026;COMPRA TESTE;45,20;\n16/08/2026;PAG TESTE;13,99;\n17/08/2026;RECEBIDO TESTE;;250,00';
-  const imp = await A.post('/imports', {
+  const imp = await A.post('/finance/imports', {
     accountId: acc,
     filename: 'extrato-teste.csv',
     content: csv,
@@ -215,7 +215,7 @@ let N0;
   const sel = imp.json.records
     .filter((x) => x.errors.length === 0 && x.verdict === 'NEW')
     .map((x) => ({ recordId: x.id, categoryId: String(x.amount).startsWith('-') ? exp.id : income.id }));
-  const conf = await A.post(`/imports/${imp.json.batchId}/confirm`, { selections: sel });
+  const conf = await A.post(`/finance/imports/${imp.json.batchId}/confirm`, { selections: sel });
   check('extrato importado', 3, conf.json?.imported);
   N0 = counts();
   const [tx, , files] = N0.split('|').map(Number);
@@ -382,11 +382,11 @@ section('7. Backups corrompidos e manifestos adulterados');
 section('8. Restauro completo com escritas bloqueadas');
 {
   const expected = counts(); // estado de B1 == estado atual (nada mudou desde o backup)
-  const cats = (await A.get('/categories/flat')).json;
+  const cats = (await A.get('/finance/categories/flat')).json;
   const exp = cats.find((c) => c.type === 'EXPENSE' && c.parentId);
-  const acc = (await A.get('/accounts')).json[0].id;
+  const acc = (await A.get('/finance/accounts')).json[0].id;
   for (let i = 0; i < 3; i++)
-    await A.post('/transactions/expense', {
+    await A.post('/finance/transactions/expense', {
       accountId: acc,
       categoryId: exp.id,
       amount: '9.99',
@@ -410,9 +410,9 @@ section('8. Restauro completo com escritas bloqueadas');
     const m = (await B.raw('GET', '/maintenance')).json;
     if (m?.active) {
       sawMaintenance = true;
-      const blocked = await A.get('/accounts');
+      const blocked = await A.get('/finance/accounts');
       if (blocked.status === 503) sawBlocked = true;
-      const w = await A.post('/transactions/expense', {
+      const w = await A.post('/finance/transactions/expense', {
         accountId: acc,
         categoryId: exp.id,
         amount: '1.00',
@@ -449,9 +449,9 @@ section('8. Restauro completo com escritas bloqueadas');
     ),
   );
   check('a sessão anterior ao restauro terminou: foi preciso entrar de novo', true, endedByRestore >= 1);
-  check('depois de entrar de novo, a API responde', 200, (await A.get('/accounts')).status);
-  check('o backup não deixa sessões antigas ativas', '1', sql('select count(*) from sessions where "revokedAt" is null'));
-  const w = await A.post('/transactions/expense', {
+  check('depois de entrar de novo, a API responde', 200, (await A.get('/finance/accounts')).status);
+  check('o backup não deixa sessões antigas ativas', '1', sql('select count(*) from core.sessions where "revokedAt" is null'));
+  const w = await A.post('/finance/transactions/expense', {
     accountId: acc,
     categoryId: exp.id,
     amount: '2.00',
@@ -501,7 +501,7 @@ section('9. Falha depois da troca: rollback automático');
     200,
     await (async () => {
       await waitForService();
-      return (await A.get('/accounts')).status;
+      return (await A.get('/finance/accounts')).status;
     })(),
   );
 }
@@ -561,9 +561,9 @@ section('12. Recuperação independente (API e serviço de backup parados)');
 {
   const bx = (await runBackup()).job?.backupName;
   const c0 = counts();
-  const cats = (await A.get('/categories/flat')).json;
-  const acc = (await A.get('/accounts')).json[0].id;
-  await A.post('/transactions/expense', {
+  const cats = (await A.get('/finance/categories/flat')).json;
+  const acc = (await A.get('/finance/accounts')).json[0].id;
+  await A.post('/finance/transactions/expense', {
     accountId: acc,
     categoryId: cats.find((c) => c.type === 'EXPENSE' && c.parentId).id,
     amount: '7.77',
@@ -614,15 +614,15 @@ section('12. Recuperação independente (API e serviço de backup parados)');
   dc('start', 'backup-agent', 'api', 'web');
   for (let i = 0; i < 60; i++) {
     try {
-      if ((await A.get('/accounts')).status !== 503) break;
+      if ((await A.get('/finance/accounts')).status !== 503) break;
     } catch {
       /* a arrancar */
     }
     await sleep(1000);
   }
-  check('depois de recuperar, a sessão anterior já não serve', 401, (await A.get('/accounts')).status);
+  check('depois de recuperar, a sessão anterior já não serve', 401, (await A.get('/finance/accounts')).status);
   await signIn();
-  check('depois de entrar de novo, a API responde', 200, (await A.get('/accounts')).status);
+  check('depois de entrar de novo, a API responde', 200, (await A.get('/finance/accounts')).status);
   check('o serviço de backup volta a responder', 200, (await A.get('/backup/status')).status);
   check(
     'o histórico do serviço sobreviveu',
@@ -803,14 +803,14 @@ section('13. Compatibilidade entre backup e sistema de destino');
   for (const n of [legacy, tampered, newer]) fs.rmSync(dirOf(n), { recursive: true, force: true });
   for (let i = 0; i < 40; i++) {
     try {
-      if ((await A.get('/accounts')).status !== 503) break;
+      if ((await A.get('/finance/accounts')).status !== 503) break;
     } catch {
       /* a recuperar */
     }
     await sleep(1000);
   }
   await signInIfEnded();
-  check('a API responde no fim', 200, (await A.get('/accounts')).status);
+  check('a API responde no fim', 200, (await A.get('/finance/accounts')).status);
 }
 
 // ---------------------------------------------------------------------------
@@ -844,7 +844,7 @@ section('14. Acessos depois de um restauro (D12)');
   for (let i = 0; i < 90 && (await B.raw('GET', '/maintenance').catch(() => ({ json: { active: true } }))).json?.active; i++)
     await sleep(1000);
   check('restauro concluído', 'succeeded', (await waitJob(restore.json.id)).status);
-  check('o administrador entra com a palavra-passe atual', 200, (await A.get('/accounts')).status);
+  check('o administrador entra com a palavra-passe atual', 200, (await A.get('/finance/accounts')).status);
   check('o acesso retirado depois do backup continua retirado', 401, await revoked.login());
   check('… e aparece como retirado, para o administrador rever', true, Boolean((await member(revoked.email))?.revokedAt));
   check('a passagem a só leitura mantém-se', 'VIEWER', (await member(reader.email))?.role);
@@ -855,25 +855,25 @@ section('14. Acessos depois de um restauro (D12)');
   check(
     'o bloqueio fica na auditoria',
     true,
-    Number(sql("select count(*) from audit_events where action = 'restore.access_blocked'")) >= 1,
+    Number(sql("select count(*) from core.audit_events where action = 'restore.access_blocked'")) >= 1,
   );
   await A.post(`/members/${(await member(revoked.email)).membershipId}/restore`, {});
   check('depois de revisto pelo administrador, o acesso volta', 200, await revoked.login());
 
   // The current state cannot be read: everyone but the administrator is blocked.
   const second = (await runBackup()).job?.backupName;
-  sql('alter table household_memberships rename to hm_hidden_by_test');
+  sql('alter table core.household_memberships rename to hm_hidden_by_test');
   const env = { ...agentEnv, MAINTENANCE_FILE: '/data/agent/maintenance.json' };
   const blind = agentSh(`/opt/home-erp/scripts/restore-live.sh /backups/default/${second} --maintenance`, env);
   check('restauro com o estado atual ilegível conclui', 0, blind.status);
   check('… e avisa', true, /não foi possível ler os acessos atuais/.test(blind.stdout + blind.stderr));
   await waitForService();
   await signIn();
-  check('o administrador entra', 200, (await A.get('/accounts')).status);
+  check('o administrador entra', 200, (await A.get('/finance/accounts')).status);
   check('todos os outros ficam bloqueados', [401, 401], [await revoked.login(), await reader.login(NEW_PASSWORD)]);
-  const listed = dc('exec', '-T', 'api', 'node', 'dist/cli/restore-access.js');
+  const listed = dc('exec', '-T', 'api', 'node', 'dist/platform/cli/restore-access.js');
   check('o comando do servidor lista os bloqueados', true, listed.includes(revoked.email) && listed.includes(reader.email));
-  dc('exec', '-T', 'api', 'node', 'dist/cli/restore-access.js', revoked.email);
+  dc('exec', '-T', 'api', 'node', 'dist/platform/cli/restore-access.js', revoked.email);
   check('… e repõe um acesso revisto', 200, await revoked.login());
   check('… sem repor os outros', 401, await reader.login(PASSWORD));
 
@@ -893,7 +893,7 @@ section('14. Acessos depois de um restauro (D12)');
   dc('start', 'backup-agent', 'api', 'web');
   for (let i = 0; i < 60; i++) {
     try {
-      if ((await A.get('/accounts')).status !== 503) break;
+      if ((await A.get('/finance/accounts')).status !== 503) break;
     } catch {
       /* starting */
     }
@@ -901,7 +901,7 @@ section('14. Acessos depois de um restauro (D12)');
   }
   await sleep(1500);
   await signIn();
-  check('o administrador entra na base recuperada', 200, (await A.get('/accounts')).status);
+  check('o administrador entra na base recuperada', 200, (await A.get('/finance/accounts')).status);
   check('sem estado anterior, os restantes ficam por rever', 401, await revoked.login());
 }
 
@@ -918,7 +918,7 @@ section('15. BKP-009: Mudança de administrador entre backup e restauro');
   check('Admin A registado', true, [200, 201].includes(r.status));
 
   // Update instance admin to Admin A (simulating first user = admin)
-  sql(`update instance_settings set "adminUserId" = (select id from users where email = '${emailA}')`);
+  sql(`update core.instance_settings set "adminUserId" = (select id from core.users where email = '${emailA}')`);
 
   // Create a backup with Admin A as admin
   const backupBeforeChange = (await runBackup()).job?.backupName;
@@ -931,8 +931,8 @@ section('15. BKP-009: Mudança de administrador entre backup e restauro');
   check('Admin B registado', true, [200, 201].includes(r.status));
 
   // Promote Admin B to admin
-  const adminBId = sql(`select id from users where email = '${emailB}'`);
-  sql(`update instance_settings set "adminUserId" = '${adminBId}'`);
+  const adminBId = sql(`select id from core.users where email = '${emailB}'`);
+  sql(`update core.instance_settings set "adminUserId" = '${adminBId}'`);
 
   // Verify Admin B is admin
   r = await adminB.get('/backup/status');
@@ -961,7 +961,7 @@ section('15. BKP-009: Mudança de administrador entre backup e restauro');
   check('BKP-009 FIX: Admin A não fica com acesso de admin novamente', 403, r.status);
 
   // Verify in database that Admin B is the admin
-  const currentAdmin = sql(`select "adminUserId" from instance_settings where id = 1`);
+  const currentAdmin = sql(`select "adminUserId" from core.instance_settings where id = 1`);
   check('BKP-009 FIX: Admin B é o admin na base de dados', adminBId, currentAdmin);
 }
 

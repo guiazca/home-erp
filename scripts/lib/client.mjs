@@ -1,8 +1,10 @@
 // Cliente mínimo para os testes de auditoria: cookie jar + asserções. Sem dependências.
-export function createClient(base) {
+export function createClient(base, { legacyFinance = false } = {}) {
   let cookie = '';
   async function raw(method, path, body, extraHeaders = {}) {
-    const res = await fetch(`${base}/api/v1${path}`, {
+    // Versões antes de /api/v1/finance expõem os recursos financeiros na raiz.
+    const route = legacyFinance ? path.replace(/^\/finance\//, '/') : path;
+    const res = await fetch(`${base}/api/v1${route}`, {
       method,
       headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...extraHeaders },
       body: body !== undefined ? JSON.stringify(body) : undefined,

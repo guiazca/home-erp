@@ -21,7 +21,7 @@ const B = await newUser('audit-b');
 
 const mkAcc = async (c, name, currency, opening = '1000.00') =>
   (
-    await c.post('/accounts', {
+    await c.post('/finance/accounts', {
       name,
       kind: 'ASSET',
       type: 'CHECKING',
@@ -30,56 +30,56 @@ const mkAcc = async (c, name, currency, opening = '1000.00') =>
       openingBalanceDate: '2026-09-30',
     })
   ).json.id;
-const cats = (await A.get('/categories/flat')).json;
+const cats = (await A.get('/finance/categories/flat')).json;
 const EXP = cats.filter((x) => x.type === 'EXPENSE' && x.parentId);
 const INC = cats.find((x) => x.type === 'INCOME' && x.parentId);
-const catsB = (await B.get('/categories/flat')).json;
+const catsB = (await B.get('/finance/categories/flat')).json;
 const EXP_B = catsB.find((x) => x.type === 'EXPENSE' && x.parentId);
 
 const eur = await mkAcc(A, 'Corrente EUR', 'EUR', '5000.00');
 const eur2 = await mkAcc(A, 'Poupança EUR', 'EUR', '0.00');
 const brl = await mkAcc(A, 'BB BRL', 'BRL', '1000.00');
-const bal = async (c, id) => Number((await c.get('/accounts')).json.find((a) => a.id === id).balance);
+const bal = async (c, id) => Number((await c.get('/finance/accounts')).json.find((a) => a.id === id).balance);
 
 // ---------------------------------------------------------------------------
 section('1. Autenticação e sessão');
 {
   const anon = createClient(BASE);
   const paths = [
-    '/accounts',
-    '/accounts/totals',
-    '/categories',
-    '/categories/flat',
-    '/transactions',
-    '/cards',
-    '/recurring',
-    '/budgets',
-    '/budgets/status',
-    '/reports/monthly',
-    '/reports/balances',
-    '/reports/annual',
-    '/reports/export/transactions',
-    '/inbox',
-    '/inbox/counts',
-    '/imports',
-    '/dashboard/summary',
-    '/exchange-rates',
-    '/categorization/rules',
-    '/transfers/candidates',
-    '/providers',
-    '/benefit-cards',
-    '/contracts',
+    '/finance/accounts',
+    '/finance/accounts/totals',
+    '/finance/categories',
+    '/finance/categories/flat',
+    '/finance/transactions',
+    '/finance/cards',
+    '/finance/recurring',
+    '/finance/budgets',
+    '/finance/budgets/status',
+    '/finance/reports/monthly',
+    '/finance/reports/balances',
+    '/finance/reports/annual',
+    '/finance/reports/export/transactions',
+    '/finance/inbox',
+    '/finance/inbox/counts',
+    '/finance/imports',
+    '/finance/dashboard/summary',
+    '/finance/exchange-rates',
+    '/finance/categorization/rules',
+    '/finance/transfers/candidates',
+    '/finance/providers',
+    '/finance/benefit-cards',
+    '/finance/contracts',
     '/people',
     '/profile',
     '/invites',
-    '/calendar?from=2026-01-01&to=2026-01-31',
+    '/finance/calendar?from=2026-01-01&to=2026-01-31',
     '/auth/me',
     '/auth/members',
   ];
   const codes = [];
   for (const p of paths) codes.push((await anon.get(p)).status);
   check(`${paths.length} rotas sem sessão devolvem 401`, [...new Set(codes)], [401]);
-  check('POST sem sessão devolve 401', 401, (await anon.post('/accounts', { name: 'x' })).status);
+  check('POST sem sessão devolve 401', 401, (await anon.post('/finance/accounts', { name: 'x' })).status);
 
   const em = uniqueEmail('reg');
   check(
@@ -126,7 +126,7 @@ section('1. Autenticação e sessão');
 // ---------------------------------------------------------------------------
 section('2. Erros e validação de entrada');
 {
-  const r = await A.post('/accounts', {
+  const r = await A.post('/finance/accounts', {
     name: 'x',
     kind: 'ASSET',
     type: 'CHECKING',
@@ -143,8 +143,8 @@ section('2. Erros e validação de entrada');
     ['nome vazio', { name: '', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '0' }],
     ['tipo inexistente', { name: 'x', kind: 'ASSET', type: 'NADA', currency: 'EUR', openingBalance: '0' }],
   ])
-    check(`conta: ${label}`, 400, (await A.post('/accounts', body)).status);
-  const big = await A.raw('POST', '/accounts', { name: 'x'.repeat(2_000_000) });
+    check(`conta: ${label}`, 400, (await A.post('/finance/accounts', body)).status);
+  const big = await A.raw('POST', '/finance/accounts', { name: 'x'.repeat(2_000_000) });
   check('payload > 1 MB é recusado', 413, big.status);
   check(
     'JSON malformado = 400',
@@ -152,9 +152,9 @@ section('2. Erros e validação de entrada');
     (await fetch(`${BASE}/api/v1/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{nao json' }))
       .status,
   );
-  const nf = await A.get('/accounts/00000000-0000-4000-8000-000000000000');
+  const nf = await A.get('/finance/accounts/00000000-0000-4000-8000-000000000000');
   check('recurso inexistente = 404', 404, nf.status);
-  check('id que não é UUID = 400', 400, (await A.get('/accounts/abc')).status);
+  check('id que não é UUID = 400', 400, (await A.get('/finance/accounts/abc')).status);
 }
 
 // ---------------------------------------------------------------------------
@@ -179,23 +179,23 @@ section('3. Despesas, receitas, edição e anulação');
     ['sem conta nem cartão', { accountId: undefined }],
     ['conta e cartão ao mesmo tempo', { cardId: '00000000-0000-4000-8000-000000000001' }],
   ])
-    check(`despesa: ${label}`, 400, (await A.post('/transactions/expense', exp(over))).status);
+    check(`despesa: ${label}`, 400, (await A.post('/finance/transactions/expense', exp(over))).status);
   check(
     'despesa com categoria inexistente',
     404,
-    (await A.post('/transactions/expense', exp({ categoryId: '00000000-0000-4000-8000-000000000002' }))).status,
+    (await A.post('/finance/transactions/expense', exp({ categoryId: '00000000-0000-4000-8000-000000000002' }))).status,
   );
-  const zero = await A.post('/transactions/expense', exp({ amount: '0.00' }));
+  const zero = await A.post('/finance/transactions/expense', exp({ amount: '0.00' }));
   check('despesa de valor zero é recusada', true, zero.status >= 400);
-  const wrongCcy = await A.post('/transactions/expense', exp({ currency: 'USD' }));
+  const wrongCcy = await A.post('/finance/transactions/expense', exp({ currency: 'USD' }));
   check('despesa em USD numa conta EUR é recusada', true, wrongCcy.status >= 400);
-  const cat = await A.post('/transactions/expense', exp({ categoryId: INC.id }));
+  const cat = await A.post('/finance/transactions/expense', exp({ categoryId: INC.id }));
   check('despesa com categoria de receita é recusada', true, cat.status >= 400);
 
   const before = await bal(A, eur);
-  const e1 = (await A.post('/transactions/expense', exp({ amount: '123.45' }))).json.id;
+  const e1 = (await A.post('/finance/transactions/expense', exp({ amount: '123.45' }))).json.id;
   check('despesa reduz o saldo', money(before - 123.45), money(await bal(A, eur)));
-  const i1 = await A.post('/transactions/income', {
+  const i1 = await A.post('/finance/transactions/income', {
     accountId: eur,
     categoryId: INC.id,
     amount: '2000.00',
@@ -205,31 +205,31 @@ section('3. Despesas, receitas, edição e anulação');
   });
   check('receita criada', 201, i1.status);
   check('receita aumenta o saldo', money(before - 123.45 + 2000), money(await bal(A, eur)));
-  check('anulação sem motivo', 400, (await A.del(`/transactions/${e1}`, {})).status);
-  check('anulação com motivo', 200, (await A.del(`/transactions/${e1}`, { reason: 'Lançada por engano' })).status);
+  check('anulação sem motivo', 400, (await A.del(`/finance/transactions/${e1}`, {})).status);
+  check('anulação com motivo', 200, (await A.del(`/finance/transactions/${e1}`, { reason: 'Lançada por engano' })).status);
   check('anular repõe o saldo', money(before + 2000), money(await bal(A, eur)));
-  const again = await A.del(`/transactions/${e1}`, { reason: 'Segunda vez' });
+  const again = await A.del(`/finance/transactions/${e1}`, { reason: 'Segunda vez' });
   check('anular duas vezes não duplica o efeito', money(before + 2000), money(await bal(A, eur)));
   check('anulação repetida é 4xx ou idempotente', true, again.status === 200 || again.status === 409 || again.status === 400);
-  const list = (await A.get('/transactions?limit=100')).json.items;
+  const list = (await A.get('/finance/transactions?limit=100')).json.items;
   check('anulada deixa de aparecer como ativa', 0, list.filter((x) => x.id === e1 && x.status !== 'CANCELLED').length);
-  check('filtro por texto', 1, (await A.get('/transactions?search=Salário')).json.items.length);
+  check('filtro por texto', 1, (await A.get('/finance/transactions?search=Salário')).json.items.length);
   check(
     'filtro por tipo',
     true,
-    (await A.get('/transactions?kind=INCOME')).json.items.every((x) => x.kind === 'INCOME'),
+    (await A.get('/finance/transactions?kind=INCOME')).json.items.every((x) => x.kind === 'INCOME'),
   );
-  check('limit inválido = 400', 400, (await A.get('/transactions?limit=100000')).status);
-  const acc = await A.patch(`/accounts/${eur2}`, { name: 'Poupança renomeada' });
+  check('limit inválido = 400', 400, (await A.get('/finance/transactions?limit=100000')).status);
+  const acc = await A.patch(`/finance/accounts/${eur2}`, { name: 'Poupança renomeada' });
   check('editar conta', true, acc.status === 200 || acc.status === 204);
-  check('nome atualizado', 'Poupança renomeada', (await A.get(`/accounts/${eur2}`)).json.name);
+  check('nome atualizado', 'Poupança renomeada', (await A.get(`/finance/accounts/${eur2}`)).json.name);
 }
 
 // ---------------------------------------------------------------------------
 section('4. Cartões, faturas e parcelamentos');
 let card;
 {
-  const c = await A.post('/cards', {
+  const c = await A.post('/finance/cards', {
     name: 'Visa sintético',
     currency: 'EUR',
     closingDay: 10,
@@ -239,13 +239,13 @@ let card;
   });
   check('cartão criado', 201, c.status);
   card = c.json.id;
-  check('dia de fecho inválido', 400, (await A.post('/cards', { name: 'x', currency: 'EUR', closingDay: 32, dueDay: 20 })).status);
+  check('dia de fecho inválido', 400, (await A.post('/finance/cards', { name: 'x', currency: 'EUR', closingDay: 32, dueDay: 20 })).status);
   check(
     'últimos 4 dígitos inválidos',
     400,
-    (await A.post('/cards', { name: 'x', currency: 'EUR', closingDay: 5, dueDay: 20, lastFour: '12' })).status,
+    (await A.post('/finance/cards', { name: 'x', currency: 'EUR', closingDay: 5, dueDay: 20, lastFour: '12' })).status,
   );
-  const p1 = await A.post('/transactions/expense', {
+  const p1 = await A.post('/finance/transactions/expense', {
     cardId: card,
     categoryId: EXP[0].id,
     amount: '100.00',
@@ -254,7 +254,7 @@ let card;
     description: 'Compra no cartão',
   });
   check('compra no cartão', 201, p1.status);
-  const p2 = await A.post('/transactions/expense', {
+  const p2 = await A.post('/finance/transactions/expense', {
     cardId: card,
     categoryId: EXP[0].id,
     amount: '50.00',
@@ -262,17 +262,17 @@ let card;
     date: '2026-10-11',
     description: 'Compra após o fecho',
   });
-  const st = (await A.get(`/cards/${card}/statements`)).json;
+  const st = (await A.get(`/finance/cards/${card}/statements`)).json;
   const byClose = (d) => st.find((s) => s.closingDate === d);
   check('compra de 5/10 entra na fatura que fecha a 10/10', '100.00', money(byClose('2026-10-10').totalAmount));
   check('compra de 11/10 entra na fatura seguinte (fecha 10/11)', '50.00', money(byClose('2026-11-10').totalAmount));
-  const cardsList = (await A.get('/cards')).json.find((x) => x.id === card);
+  const cardsList = (await A.get('/finance/cards')).json.find((x) => x.id === card);
   check('dívida atual do cartão', '150.00', money(cardsList.currentDebt));
   check('limite disponível', '1850.00', money(cardsList.availableLimit));
   const accBefore = await bal(A, eur);
   const stId = byClose('2026-10-10').id;
   check('compra no cartão não mexe no saldo da conta', money(accBefore), money(await bal(A, eur)));
-  const pay = await A.post('/transactions/card-payment', {
+  const pay = await A.post('/finance/transactions/card-payment', {
     cardId: card,
     fromAccountId: eur,
     amount: '40.00',
@@ -281,13 +281,13 @@ let card;
   });
   check('pagamento parcial da fatura', 201, pay.status);
   check('pagamento sai da conta', money(accBefore - 40), money(await bal(A, eur)));
-  const st2 = (await A.get(`/cards/${card}/statements`)).json.find((s) => s.id === stId);
+  const st2 = (await A.get(`/finance/cards/${card}/statements`)).json.find((s) => s.id === stId);
   check('fatura: pago 40', '40.00', money(st2.paidAmount));
   check('fatura: em dívida 60', '60.00', money(st2.outstanding));
-  const rep = (await A.get('/reports/monthly?month=2026-10-15')).json;
+  const rep = (await A.get('/finance/reports/monthly?month=2026-10-15')).json;
   const eurRep = rep.byCurrency.find((x) => x.currency === 'EUR');
   check('pagamento da fatura não conta como despesa (despesas de outubro = compras + 3 do cartão)', true, Number(eurRep.expenses) < 1000);
-  const over = await A.post('/transactions/card-payment', {
+  const over = await A.post('/finance/transactions/card-payment', {
     cardId: card,
     fromAccountId: eur,
     amount: '99999.00',
@@ -298,11 +298,12 @@ let card;
   check(
     'pagamento com conta de outra moeda',
     true,
-    (await A.post('/transactions/card-payment', { cardId: card, fromAccountId: brl, amount: '10.00', date: '2026-10-21' })).status >= 400,
+    (await A.post('/finance/transactions/card-payment', { cardId: card, fromAccountId: brl, amount: '10.00', date: '2026-10-21' }))
+      .status >= 400,
   );
 
   const inst = (n, total, over = {}) =>
-    A.post('/transactions/installment-purchase', {
+    A.post('/finance/transactions/installment-purchase', {
       cardId: card,
       categoryId: EXP[1].id,
       totalAmount: total,
@@ -314,7 +315,7 @@ let card;
     });
   const i3 = await inst(3, '100.00', { purchaseDate: '2027-08-20' });
   check('compra parcelada 3x', 3, i3.json?.installments);
-  const all = (await A.get(`/cards/${card}/statements`)).json;
+  const all = (await A.get(`/finance/cards/${card}/statements`)).json;
   const parcels = all.filter((s) => ['2027-09-10', '2027-10-10', '2027-11-10'].includes(s.closingDate)).map((s) => Number(s.totalAmount));
   check('parcelas de 100/3 somam exatamente 100.00', '100.00', money(parcels.reduce((a, b) => a + b, 0)));
   check('parcelas 33.34 + 33.33 + 33.33', [33.33, 33.33, 33.34], parcels.sort());
@@ -322,8 +323,8 @@ let card;
   const closesOf = async (purchaseDate, n = 2) => {
     const r = await inst(n, '60.00', { purchaseDate, description: `Ciclo ${purchaseDate}` });
     if (r.status !== 201) return [`HTTP ${r.status}`];
-    const sts = (await A.get(`/cards/${card}/statements`)).json;
-    const det = await Promise.all(sts.map((s) => A.get(`/cards/statements/${s.id}`)));
+    const sts = (await A.get(`/finance/cards/${card}/statements`)).json;
+    const det = await Promise.all(sts.map((s) => A.get(`/finance/cards/statements/${s.id}`)));
     return det
       .filter((d) => d.json.transactions.some((t) => t.installment?.planDescription === `Ciclo ${purchaseDate}`))
       .map((d) => d.json.closingDate)
@@ -342,8 +343,8 @@ let card;
     await (async () => {
       const r = await inst(2, '60.00', { purchaseDate: '2027-05-02', firstStatementMonth: '2027-06', description: 'Ciclo ajustado' });
       if (r.status !== 201) return [`HTTP ${r.status}`];
-      const sts = (await A.get(`/cards/${card}/statements`)).json;
-      const det = await Promise.all(sts.map((s) => A.get(`/cards/statements/${s.id}`)));
+      const sts = (await A.get(`/finance/cards/${card}/statements`)).json;
+      const det = await Promise.all(sts.map((s) => A.get(`/finance/cards/statements/${s.id}`)));
       return det
         .filter((d) => d.json.transactions.some((t) => t.installment?.planDescription === 'Ciclo ajustado'))
         .map((d) => d.json.closingDate)
@@ -354,13 +355,14 @@ let card;
   check(
     'pagamento sem fatura acima da dívida recusado',
     400,
-    (await A.post('/transactions/card-payment', { cardId: card, fromAccountId: eur, amount: '99999.00', date: '2026-10-21' })).status,
+    (await A.post('/finance/transactions/card-payment', { cardId: card, fromAccountId: eur, amount: '99999.00', date: '2026-10-21' }))
+      .status,
   );
   check('parcelas = 0 recusadas', 400, (await inst(0, '100.00')).status);
   check('parcelas = 121 recusadas', 400, (await inst(121, '100.00')).status);
   check('1 parcela', true, (await inst(1, '10.00')).status === 201);
   check('parcelado: valor inválido', 400, (await inst(3, 'abc')).status);
-  const lim = (await A.get('/cards')).json.find((x) => x.id === card);
+  const lim = (await A.get('/finance/cards')).json.find((x) => x.id === card);
   check('dívida do cartão = compras 150 − pago 40 + parcelas 110 + 3 ciclos de 60 + ajuste de 60', '460.00', money(lim.currentDebt));
 }
 
@@ -370,9 +372,9 @@ section('5. Recorrências, contas de serviços e comparação de consumo');
   check(
     'frequência inválida',
     400,
-    (await A.post('/recurring', { name: 'x', currency: 'EUR', frequency: 'DIARIA', startDate: '2026-10-01' })).status,
+    (await A.post('/finance/recurring', { name: 'x', currency: 'EUR', frequency: 'DIARIA', startDate: '2026-10-01' })).status,
   );
-  const rec = await A.post('/recurring', {
+  const rec = await A.post('/finance/recurring', {
     name: 'Ginásio',
     categoryId: EXP[2].id,
     accountId: eur,
@@ -383,13 +385,13 @@ section('5. Recorrências, contas de serviços e comparação de consumo');
     startDate: '2026-10-01',
   });
   check('recorrência criada', 201, rec.status);
-  const lst = (await A.get('/recurring')).json.find((x) => x.id === rec.json.id);
+  const lst = (await A.get('/finance/recurring')).json.find((x) => x.id === rec.json.id);
   check('próximas cobranças geradas', 6, lst.nextCharges.length === 3 ? 6 : lst.nextCharges.length);
-  check('gerar duas vezes não duplica', 0, (await A.post(`/recurring/${rec.json.id}/generate`)).json.created);
-  const prov = await A.post('/providers', { name: 'EDP sintética', serviceType: 'ELECTRICITY', country: 'PT' });
+  check('gerar duas vezes não duplica', 0, (await A.post(`/finance/recurring/${rec.json.id}/generate`)).json.created);
+  const prov = await A.post('/finance/providers', { name: 'EDP sintética', serviceType: 'ELECTRICITY', country: 'PT' });
   check('fornecedor criado', 201, prov.status);
   const bill = (period, total, kwh) =>
-    A.post('/bills', {
+    A.post('/finance/bills', {
       providerId: prov.json.id,
       periodStart: `${period}-01`,
       periodEnd: `${period}-28`,
@@ -412,7 +414,7 @@ section('5. Recorrências, contas de serviços e comparação de consumo');
     'fatura com período invertido',
     true,
     (
-      await A.post('/bills', {
+      await A.post('/finance/bills', {
         providerId: prov.json.id,
         periodStart: '2026-10-28',
         periodEnd: '2026-10-01',
@@ -423,25 +425,25 @@ section('5. Recorrências, contas de serviços e comparação de consumo');
       })
     ).status >= 400,
   );
-  const hist = (await A.get(`/bills/history/${prov.json.id}`)).json;
+  const hist = (await A.get(`/finance/bills/history/${prov.json.id}`)).json;
   check('histórico: preço médio por kWh', ['0.200000', '0.200000', '0.400000'], hist.map((h) => h.averageUnitPrice).sort());
-  const an = await A.post(`/bills/${b3.json.id}/analyse`);
+  const an = await A.post(`/finance/bills/${b3.json.id}/analyse`);
   check('análise da fatura com preço unitário a dobrar', true, an.status === 201 && an.json.discrepancies >= 1);
-  const v = await A.get(`/bills/${b3.json.id}/variance`);
+  const v = await A.get(`/finance/bills/${b3.json.id}/variance`);
   check('variação consultável', 200, v.status);
   check('variação: diferença e variação % do consumo', ['0.000000', '0.00'], [v.json.consumptionDelta, v.json.consumptionDeltaPercent]);
-  const vs = await A.get(`/bills/${b3.json.id}/variance?previousBillId=${b1.json.id}`);
+  const vs = await A.get(`/finance/bills/${b3.json.id}/variance?previousBillId=${b1.json.id}`);
   check('comparação com uma fatura escolhida (não só a anterior)', b1.json.id, vs.json.previous?.id);
 
   // 0.2.0: editar, pausar e reativar recorrências sem duplicar cobranças.
   const rid = rec.json.id;
-  const charges = async () => (await A.get('/recurring')).json.find((x) => x.id === rid);
+  const charges = async () => (await A.get('/finance/recurring')).json.find((x) => x.id === rid);
   const before = (await charges()).nextCharges.map((c) => c.dueDate);
   check(
     'recorrência duplicada recusada (409)',
     409,
     (
-      await A.post('/recurring', {
+      await A.post('/finance/recurring', {
         name: 'ginásio',
         categoryId: EXP[2].id,
         accountId: eur,
@@ -456,85 +458,97 @@ section('5. Recorrências, contas de serviços e comparação de consumo');
   check(
     'frequência DAILY recusada (não suportada)',
     400,
-    (await A.post('/recurring', { name: 'Diária', currency: 'EUR', frequency: 'DAILY', startDate: '2026-10-01' })).status,
+    (await A.post('/finance/recurring', { name: 'Diária', currency: 'EUR', frequency: 'DAILY', startDate: '2026-10-01' })).status,
   );
-  await A.patch(`/recurring/${rid}`, { name: 'Ginásio Clube' });
+  await A.patch(`/finance/recurring/${rid}`, { name: 'Ginásio Clube' });
   check(
     'editar só o nome não toca nas cobranças',
     before,
     (await charges()).nextCharges.map((c) => c.dueDate),
   );
-  const paused = await A.patch(`/recurring/${rid}`, { isActive: false });
+  const paused = await A.patch(`/finance/recurring/${rid}`, { isActive: false });
   check('pausar', false, paused.json?.isActive);
   const p = await charges();
   check('pausada: sem cobranças esperadas', [false, 0], [p.isActive, p.nextCharges.length]);
-  check('pausada: gerar não cria cobranças', 0, (await A.post(`/recurring/${rid}/generate`)).json.created);
-  const resumed = await A.patch(`/recurring/${rid}`, { isActive: true });
+  check('pausada: gerar não cria cobranças', 0, (await A.post(`/finance/recurring/${rid}/generate`)).json.created);
+  const resumed = await A.patch(`/finance/recurring/${rid}`, { isActive: true });
   check('reativar', true, resumed.json?.isActive);
   const r1 = (await charges()).nextCharges.map((c) => c.dueDate);
   check('reativada: cobranças regeneradas sem duplicados', true, r1.length >= 3 && new Set(r1).size === r1.length);
-  await A.patch(`/recurring/${rid}`, { dayOfMonth: 20 });
+  await A.patch(`/finance/recurring/${rid}`, { dayOfMonth: 20 });
   const r2 = (await charges()).nextCharges.map((c) => c.dueDate);
   check(
     'mudar o dia regenera sem misturar datas antigas e novas',
     true,
     r2.length >= 3 && new Set(r2).size === r2.length && r2.every((d) => d.endsWith('-20')),
   );
-  check('valor esperado inválido recusado', 400, (await A.patch(`/recurring/${rid}`, { expectedAmount: 'abc' })).status);
-  check('categoria de outro household recusada', 404, (await A.patch(`/recurring/${rid}`, { categoryId: EXP_B.id })).status);
-  check('B não edita recorrência de A (404)', 404, (await B.patch(`/recurring/${rid}`, { isActive: false })).status);
-  check('B não vê a recorrência de A', 0, (await B.get('/recurring')).json.length);
+  check('valor esperado inválido recusado', 400, (await A.patch(`/finance/recurring/${rid}`, { expectedAmount: 'abc' })).status);
+  check('categoria de outro household recusada', 404, (await A.patch(`/finance/recurring/${rid}`, { categoryId: EXP_B.id })).status);
+  check('B não edita recorrência de A (404)', 404, (await B.patch(`/finance/recurring/${rid}`, { isActive: false })).status);
+  check('B não vê a recorrência de A', 0, (await B.get('/finance/recurring')).json.length);
 }
 
 // ---------------------------------------------------------------------------
 section('6. Orçamentos');
 {
   const up = (planned, categoryId = EXP[0].id, currency = 'EUR') =>
-    A.put('/budgets/limits', { month: '2026-10-15', categoryId, currency, plannedAmount: planned });
+    A.put('/finance/budgets/limits', { month: '2026-10-15', categoryId, currency, plannedAmount: planned });
   check('limite criado', 200, (await up('200.00')).status);
   check('limite atualizado para o mesmo mês', 200, (await up('300.00')).status);
-  const s = (await A.get('/budgets/status?month=2026-10-15')).json;
+  const s = (await A.get('/finance/budgets/status?month=2026-10-15')).json;
   const eur = s.byCurrency.find((c) => c.currency === 'EUR');
   check('só um limite por categoria e moeda (valor atualizado)', '300.00', money(eur.lines[0].planned));
   check('gasto da categoria = despesas ativas (anuladas excluídas)', true, Number(eur.lines[0].spent) >= 0);
   check('valor planeado inválido', 400, (await up('abc')).status);
   check('limite zero recusado', 400, (await up('0')).status);
   check('categoria de outro household', 404, (await up('10.00', EXP_B.id)).status);
-  check('B não vê o limite de A', true, !(await B.get('/budgets/status?month=2026-10-15')).json.byCurrency.some((c) => c.lines.length > 0));
+  check(
+    'B não vê o limite de A',
+    true,
+    !(await B.get('/finance/budgets/status?month=2026-10-15')).json.byCurrency.some((c) => c.lines.length > 0),
+  );
   check(
     'B não elimina o limite de A (404)',
     404,
-    (await B.del(`/budgets/limits?month=2026-10-15&categoryId=${EXP[0].id}&currency=EUR`)).status,
+    (await B.del(`/finance/budgets/limits?month=2026-10-15&categoryId=${EXP[0].id}&currency=EUR`)).status,
   );
-  check('A elimina o seu limite', 200, (await A.del(`/budgets/limits?month=2026-10-15&categoryId=${EXP[0].id}&currency=EUR`)).status);
+  check(
+    'A elimina o seu limite',
+    200,
+    (await A.del(`/finance/budgets/limits?month=2026-10-15&categoryId=${EXP[0].id}&currency=EUR`)).status,
+  );
 }
 
 // ---------------------------------------------------------------------------
 section('7. Caixa de entrada financeira');
 {
-  const run = await A.post('/inbox/run-checks');
+  const run = await A.post('/finance/inbox/run-checks');
   check('verificações correm', 201, run.status);
   // Desde a paginação por cursor (DE-12) a Inbox devolve { items, nextCursor }.
-  const page = (await A.get('/inbox')).json;
+  const page = (await A.get('/finance/inbox')).json;
   const open = page.items ?? [];
   check('lista legível', true, Array.isArray(page.items));
-  const counts = (await A.get('/inbox/counts')).json;
+  const counts = (await A.get('/finance/inbox/counts')).json;
   check('contagem coerente com a lista', open.length, counts.open);
   if (open.length) {
     check(
       'resolver item',
       true,
-      [200, 204].includes((await A.patch(`/inbox/${open[0].id}/resolve`, { action: 'RESOLVED', resolution: 'visto' })).status),
+      [200, 204].includes((await A.patch(`/finance/inbox/${open[0].id}/resolve`, { action: 'RESOLVED', resolution: 'visto' })).status),
     );
-    check('ação inválida', 400, (await A.patch(`/inbox/${open[0].id}/resolve`, { action: 'XPTO' })).status);
+    check('ação inválida', 400, (await A.patch(`/finance/inbox/${open[0].id}/resolve`, { action: 'XPTO' })).status);
   }
-  check('adiar com data inválida', 400, (await A.patch('/inbox/00000000-0000-4000-8000-000000000003/snooze', { until: 'amanhã' })).status);
+  check(
+    'adiar com data inválida',
+    400,
+    (await A.patch('/finance/inbox/00000000-0000-4000-8000-000000000003/snooze', { until: 'amanhã' })).status,
+  );
 }
 
 // ---------------------------------------------------------------------------
 section('8. Exportação CSV');
 {
-  await A.post('/transactions/expense', {
+  await A.post('/finance/transactions/expense', {
     accountId: eur,
     categoryId: EXP[0].id,
     amount: '9.99',
@@ -542,7 +556,7 @@ section('8. Exportação CSV');
     date: '2026-10-07',
     description: '=HYPERLINK("http://x","clica")',
   });
-  await A.post('/transactions/expense', {
+  await A.post('/finance/transactions/expense', {
     accountId: eur,
     categoryId: EXP[0].id,
     amount: '1.00',
@@ -550,7 +564,7 @@ section('8. Exportação CSV');
     date: '2026-10-07',
     description: 'Com, vírgula e "aspas"',
   });
-  const r = await A.get('/reports/export/transactions?month=2026-10-15');
+  const r = await A.get('/finance/reports/export/transactions?month=2026-10-15');
   check('tipo text/csv', true, (r.headers.get('content-type') ?? '').startsWith('text/csv'));
   check('descarregado como anexo', true, (r.headers.get('content-disposition') ?? '').includes('attachment'));
   const lines = r.text.split('\r\n');
@@ -560,18 +574,18 @@ section('8. Exportação CSV');
   check(
     'outro household exporta CSV vazio',
     1,
-    (await B.get('/reports/export/transactions?month=2026-10-15')).text.trim().split('\r\n').length,
+    (await B.get('/finance/reports/export/transactions?month=2026-10-15')).text.trim().split('\r\n').length,
   );
   // 0.2.0: exportação simples (uma linha por transação) e filtros.
   const Q = 'from=2026-10-01&to=2026-10-31';
-  const led = (await A.get(`/reports/export/transactions?${Q}&mode=ledger`)).text.trim().split('\r\n');
-  const sim = (await A.get(`/reports/export/transactions?${Q}&mode=simple`)).text.trim().split('\r\n');
+  const led = (await A.get(`/finance/reports/export/transactions?${Q}&mode=ledger`)).text.trim().split('\r\n');
+  const sim = (await A.get(`/finance/reports/export/transactions?${Q}&mode=simple`)).text.trim().split('\r\n');
   check(
     'simples: cabeçalho com destino de transferências e tarifa',
     'date,kind,status,description,account,category,amount,currency,to_account,to_amount,to_currency,fee_amount,fee_category',
     sim[0],
   );
-  const txCount = (await A.get(`/transactions?${Q}&limit=200`)).json.items.length;
+  const txCount = (await A.get(`/finance/transactions?${Q}&limit=200`)).json.items.length;
   check('simples: uma linha por transação', txCount, sim.length - 1);
   check('contabilístico: uma linha por lançamento (≥ simples)', true, led.length - 1 >= sim.length - 1);
   const commaLine = sim.find((l) => l.includes('aspas')) ?? '';
@@ -589,7 +603,7 @@ section('8. Exportação CSV');
   check(
     'filtro por tipo',
     true,
-    (await A.get(`/reports/export/transactions?${Q}&mode=simple&kind=INCOME`)).text
+    (await A.get(`/finance/reports/export/transactions?${Q}&mode=simple&kind=INCOME`)).text
       .trim()
       .split('\r\n')
       .slice(1)
@@ -598,22 +612,23 @@ section('8. Exportação CSV');
   check(
     'filtro por pesquisa',
     2,
-    (await A.get(`/reports/export/transactions?${Q}&mode=simple&search=${encodeURIComponent('vírgula')}`)).text.trim().split('\r\n').length,
+    (await A.get(`/finance/reports/export/transactions?${Q}&mode=simple&search=${encodeURIComponent('vírgula')}`)).text.trim().split('\r\n')
+      .length,
   );
   const accB = await mkAcc(B, 'Conta de B', 'EUR');
   check(
     'filtro por conta de outro household não devolve nada',
     1,
-    (await A.get(`/reports/export/transactions?${Q}&mode=simple&accountId=${accB}`)).text.trim().split('\r\n').length,
+    (await A.get(`/finance/reports/export/transactions?${Q}&mode=simple&accountId=${accB}`)).text.trim().split('\r\n').length,
   );
   check(
     'B não vê dados de A em modo simples',
     1,
-    (await B.get(`/reports/export/transactions?${Q}&mode=simple`)).text.trim().split('\r\n').length,
+    (await B.get(`/finance/reports/export/transactions?${Q}&mode=simple`)).text.trim().split('\r\n').length,
   );
-  check('intervalo invertido recusado', 400, (await A.get('/reports/export/transactions?from=2026-11-01&to=2026-10-01')).status);
-  check('modo inválido recusado', 400, (await A.get('/reports/export/transactions?mode=xml')).status);
-  check('só from, sem to, recusado', 400, (await A.get('/reports/export/transactions?from=2026-10-01')).status);
+  check('intervalo invertido recusado', 400, (await A.get('/finance/reports/export/transactions?from=2026-11-01&to=2026-10-01')).status);
+  check('modo inválido recusado', 400, (await A.get('/finance/reports/export/transactions?mode=xml')).status);
+  check('só from, sem to, recusado', 400, (await A.get('/finance/reports/export/transactions?from=2026-10-01')).status);
   check(
     'cada linha traz a sua moeda',
     true,
@@ -624,18 +639,18 @@ section('8. Exportação CSV');
 // ---------------------------------------------------------------------------
 section('9. Dashboard e consistência de totais');
 {
-  const d = (await A.get('/dashboard/summary?month=2026-10-15')).json;
-  const accs = (await A.get('/accounts')).json;
+  const d = (await A.get('/finance/dashboard/summary?month=2026-10-15')).json;
+  const accs = (await A.get('/finance/accounts')).json;
   for (const cur of ['EUR', 'BRL']) {
     const sum = accs.filter((a) => a.currency === cur && a.kind === 'ASSET').reduce((s, a) => s + Number(a.balance), 0);
     check(`saldo do dashboard ${cur} = soma das contas`, money(sum), money(d.balancesByCurrency[cur]));
   }
-  const tot = (await A.get('/accounts/totals')).json;
+  const tot = (await A.get('/finance/accounts/totals')).json;
   // /accounts/totals usa o saldo de HOJE de cada conta (só movimentos com data até hoje).
   // O dashboard usa o saldo total, que inclui movimentos futuros; por isso não é a base certa aqui.
   const hojeEur = accs.filter((a) => a.currency === 'EUR' && a.type !== 'MEAL_BENEFIT').reduce((s, a) => s + Number(a.currentBalance), 0);
-  check('/accounts/totals EUR = soma do saldo de hoje das contas EUR', money(hojeEur), money(tot.EUR));
-  const m = (await A.get('/reports/monthly?month=2026-10-15')).json;
+  check('/finance/accounts/totals EUR = soma do saldo de hoje das contas EUR', money(hojeEur), money(tot.EUR));
+  const m = (await A.get('/finance/reports/monthly?month=2026-10-15')).json;
   const eurRep = m.byCurrency.find((x) => x.currency === 'EUR');
   check('despesas do dashboard (EUR) = relatório mensal (EUR)', money(d.month.expense), money(eurRep.expenses));
   const catSum = eurRep.expensesByCategory.reduce((s, c) => s + Number(c.total), 0);
@@ -648,51 +663,56 @@ section('10. Isolamento entre households (todas as áreas)');
 {
   const ids = {};
   ids.account = eur;
-  ids.provider = (await A.get('/providers')).json[0]?.id;
+  ids.provider = (await A.get('/finance/providers')).json[0]?.id;
   ids.card = card;
-  const statements = (await A.get(`/cards/${card}/statements`)).json;
+  const statements = (await A.get(`/finance/cards/${card}/statements`)).json;
   ids.statement = statements[0].id;
-  ids.tx = (await A.get('/transactions?limit=5')).json.items[0].id;
-  ids.rule = (await A.post('/categorization/rules', { pattern: 'compra sintetica', categoryId: EXP[0].id })).json.id;
-  ids.rec = (await A.get('/recurring')).json[0].id;
-  const bills = (await A.get(`/bills/history/${ids.provider}`)).json;
+  ids.tx = (await A.get('/finance/transactions?limit=5')).json.items[0].id;
+  ids.rule = (await A.post('/finance/categorization/rules', { pattern: 'compra sintetica', categoryId: EXP[0].id })).json.id;
+  ids.rec = (await A.get('/finance/recurring')).json[0].id;
+  const bills = (await A.get(`/finance/bills/history/${ids.provider}`)).json;
   ids.bill = bills[0].id;
   const code = async (p) => (await B.get(p)).status;
-  check('GET conta alheia', 404, await code(`/accounts/${ids.account}`));
+  check('GET conta alheia', 404, await code(`/finance/accounts/${ids.account}`));
   check(
     'GET faturas de cartão alheio',
     true,
-    [404, 200].includes(await code(`/cards/${ids.card}/statements`)) &&
-      (await B.get(`/cards/${ids.card}/statements`)).json?.length !== statements.length,
+    [404, 200].includes(await code(`/finance/cards/${ids.card}/statements`)) &&
+      (await B.get(`/finance/cards/${ids.card}/statements`)).json?.length !== statements.length,
   );
-  check('GET fatura de cartão alheia', 404, await code(`/cards/statements/${ids.statement}`));
+  check('GET fatura de cartão alheia', 404, await code(`/finance/cards/statements/${ids.statement}`));
   check(
     'GET histórico de fornecedor alheio',
     true,
-    ((await B.get(`/bills/history/${ids.provider}`)).json ?? []).length === 0 || (await code(`/bills/history/${ids.provider}`)) === 404,
+    ((await B.get(`/finance/bills/history/${ids.provider}`)).json ?? []).length === 0 ||
+      (await code(`/finance/bills/history/${ids.provider}`)) === 404,
   );
-  check('GET variação de fatura alheia', 404, await code(`/bills/${ids.bill}/variance`));
-  check('PATCH conta alheia', 404, (await B.patch(`/accounts/${ids.account}`, { name: 'invadida' })).status);
-  check('DELETE transação alheia', 404, (await B.del(`/transactions/${ids.tx}`, { reason: 'tentativa' })).status);
-  check('PATCH categoria de transação alheia', 404, (await B.patch(`/transactions/${ids.tx}/category`, { categoryId: EXP_B.id })).status);
-  check('PATCH regra alheia', 404, (await B.patch(`/categorization/rules/${ids.rule}`, { isActive: false })).status);
-  check('gerar cobranças de recorrência alheia', 404, (await B.post(`/recurring/${ids.rec}/generate`)).status);
-  check('analisar fatura alheia', 404, (await B.post(`/bills/${ids.bill}/analyse`)).status);
+  check('GET variação de fatura alheia', 404, await code(`/finance/bills/${ids.bill}/variance`));
+  check('PATCH conta alheia', 404, (await B.patch(`/finance/accounts/${ids.account}`, { name: 'invadida' })).status);
+  check('DELETE transação alheia', 404, (await B.del(`/finance/transactions/${ids.tx}`, { reason: 'tentativa' })).status);
+  check(
+    'PATCH categoria de transação alheia',
+    404,
+    (await B.patch(`/finance/transactions/${ids.tx}/category`, { categoryId: EXP_B.id })).status,
+  );
+  check('PATCH regra alheia', 404, (await B.patch(`/finance/categorization/rules/${ids.rule}`, { isActive: false })).status);
+  check('gerar cobranças de recorrência alheia', 404, (await B.post(`/finance/recurring/${ids.rec}/generate`)).status);
+  check('analisar fatura alheia', 404, (await B.post(`/finance/bills/${ids.bill}/analyse`)).status);
   check(
     'listas do outro household estão vazias',
     [0, 0, 0, 0, 0],
     [
-      (await B.get('/transactions')).json.items.length,
-      (await B.get('/cards')).json.length,
-      (await B.get('/recurring')).json.length,
-      (await B.get('/providers')).json.length,
-      (await B.get('/categorization/rules')).json.length,
+      (await B.get('/finance/transactions')).json.items.length,
+      (await B.get('/finance/cards')).json.length,
+      (await B.get('/finance/recurring')).json.length,
+      (await B.get('/finance/providers')).json.length,
+      (await B.get('/finance/categorization/rules')).json.length,
     ],
   );
   const tryCreate = async (label, r) => check(`criar usando recurso alheio: ${label}`, true, r.status >= 400 && r.status < 500);
   await tryCreate(
     'despesa na conta de A',
-    await B.post('/transactions/expense', {
+    await B.post('/finance/transactions/expense', {
       accountId: ids.account,
       categoryId: EXP_B.id,
       amount: '1.00',
@@ -703,7 +723,7 @@ section('10. Isolamento entre households (todas as áreas)');
   );
   await tryCreate(
     'despesa com categoria de A',
-    await B.post('/transactions/expense', {
+    await B.post('/finance/transactions/expense', {
       accountId: await mkAcc(B, 'B', 'EUR'),
       categoryId: EXP[0].id,
       amount: '1.00',
@@ -714,7 +734,7 @@ section('10. Isolamento entre households (todas as áreas)');
   );
   await tryCreate(
     'transferência a partir da conta de A',
-    await B.post('/transactions/transfer', {
+    await B.post('/finance/transactions/transfer', {
       fromAccountId: ids.account,
       toAccountId: await mkAcc(B, 'B2', 'EUR'),
       amount: '1.00',
@@ -725,11 +745,11 @@ section('10. Isolamento entre households (todas as áreas)');
   );
   await tryCreate(
     'cartão com conta de pagamento de A',
-    await B.post('/cards', { name: 'x', currency: 'EUR', closingDay: 5, dueDay: 20, paymentAccountId: ids.account }),
+    await B.post('/finance/cards', { name: 'x', currency: 'EUR', closingDay: 5, dueDay: 20, paymentAccountId: ids.account }),
   );
   await tryCreate(
     'compra no cartão de A',
-    await B.post('/transactions/expense', {
+    await B.post('/finance/transactions/expense', {
       cardId: ids.card,
       categoryId: EXP_B.id,
       amount: '1.00',
@@ -740,7 +760,7 @@ section('10. Isolamento entre households (todas as áreas)');
   );
   await tryCreate(
     'pagamento do cartão de A',
-    await B.post('/transactions/card-payment', {
+    await B.post('/finance/transactions/card-payment', {
       cardId: ids.card,
       fromAccountId: await mkAcc(B, 'B3', 'EUR'),
       amount: '1.00',
@@ -749,11 +769,17 @@ section('10. Isolamento entre households (todas as áreas)');
   );
   await tryCreate(
     'recorrência com conta de A',
-    await B.post('/recurring', { name: 'x', accountId: ids.account, currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-10-01' }),
+    await B.post('/finance/recurring', {
+      name: 'x',
+      accountId: ids.account,
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: '2026-10-01',
+    }),
   );
   await tryCreate(
     'fatura de fornecedor de A',
-    await B.post('/bills', {
+    await B.post('/finance/bills', {
       providerId: ids.provider,
       periodStart: '2026-10-01',
       periodEnd: '2026-10-28',
@@ -765,7 +791,7 @@ section('10. Isolamento entre households (todas as áreas)');
   );
   await tryCreate(
     'conta com titular de outro household',
-    await B.post('/accounts', {
+    await B.post('/finance/accounts', {
       name: 'x',
       kind: 'ASSET',
       type: 'CHECKING',
@@ -774,12 +800,12 @@ section('10. Isolamento entre households (todas as áreas)');
       holderPersonId: (await A.get('/auth/members')).json[0].personId,
     }),
   );
-  const bImp = await B.get(`/imports/${ids.tx}/preview`);
+  const bImp = await B.get(`/finance/imports/${ids.tx}/preview`);
   check('pré-visualização de importação alheia', true, bImp.status === 404 || bImp.status === 400);
   check(
     'saldo de A inalterado pelas tentativas de B',
     true,
-    Number((await A.get('/accounts')).json.find((a) => a.id === ids.account).balance) === (await bal(A, ids.account)),
+    Number((await A.get('/finance/accounts')).json.find((a) => a.id === ids.account).balance) === (await bal(A, ids.account)),
   );
 }
 

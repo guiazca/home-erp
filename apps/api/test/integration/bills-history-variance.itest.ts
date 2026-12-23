@@ -6,9 +6,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
-import { BillsService } from '../../src/bills/bills.service';
-import { ContractsService } from '../../src/contracts/contracts.service';
-import { ContractAuditService } from '../../src/contracts/contract-audit.service';
+import { BillsService } from '../../src/modules/finance/bills/bills.service';
+import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
+import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
 import { newId } from '../../src/shared/id';
 import { formatIso } from '../../src/shared/dates';
 

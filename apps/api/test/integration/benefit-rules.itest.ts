@@ -4,10 +4,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { refusalOf } from './refusal-text';
 import { connect, makeHousehold, sumAmounts } from './helpers';
-import { BenefitCardsService } from '../../src/benefit-cards/benefit-cards.service';
-import { DashboardService } from '../../src/dashboard/dashboard.controller';
-import { CalendarService } from '../../src/calendar/calendar.service';
-import { RecurringService } from '../../src/recurring/recurring.service';
+import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
+import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
+import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
 import { householdToday } from '../../src/shared/household-today';
 import { formatIso } from '../../src/shared/dates';
 import { newId } from '../../src/shared/id';

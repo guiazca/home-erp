@@ -5,11 +5,11 @@
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { AuthService, hashToken, type AuthenticatedContext } from '../../src/auth/auth.service';
-import { CredentialThrottle } from '../../src/auth/credential-throttle';
-import { InvitesService } from '../../src/auth/invites.service';
-import { InstanceService } from '../../src/instance/instance.service';
-import { OAuthError, OAuthService } from '../../src/oauth/oauth.service';
+import { AuthService, hashToken, type AuthenticatedContext } from '../../src/platform/auth/auth.service';
+import { CredentialThrottle } from '../../src/platform/auth/credential-throttle';
+import { InvitesService } from '../../src/platform/auth/invites.service';
+import { InstanceService } from '../../src/platform/instance/instance.service';
+import { OAuthError, OAuthService } from '../../src/platform/oauth/oauth.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma } = connect();
@@ -271,7 +271,7 @@ describe('OAuth for remote MCP clients (ADR-0051)', () => {
 
 describe('revoking the owner credentials also ends OAuth grants (ADR-0051)', () => {
   it('a refresh token stops working after the CLI revokes the user credentials, even with no live access token', async () => {
-    const { revokeApiTokens } = await import('../../src/cli/api-token');
+    const { revokeApiTokens } = await import('../../src/platform/cli/api-token');
     const h = await makeHousehold(prisma, 'OAuthCliRevoke');
     const userId = await makeUser(h.householdId, 'clirevoke');
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });

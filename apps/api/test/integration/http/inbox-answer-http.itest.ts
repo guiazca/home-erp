@@ -52,13 +52,13 @@ async function alertOf(householdId: string): Promise<string> {
   return item.id;
 }
 
-describe('PATCH /inbox/:id/answer', () => {
+describe('PATCH /finance/inbox/:id/answer', () => {
   it('rejeita um applyToGroup que não é booleano e nada muda', async () => {
     const id = await alertOf(a.householdId);
 
     await t
       .http()
-      .patch(`/api/v1/inbox/${id}/answer`)
+      .patch(`/api/v1/finance/inbox/${id}/answer`)
       .set('Cookie', a.cookie)
       .send({ answer: 'UNDUE_CHARGE', applyToGroup: 'sim' })
       .expect(400);
@@ -70,7 +70,7 @@ describe('PATCH /inbox/:id/answer', () => {
 
     const res = await t
       .http()
-      .patch(`/api/v1/inbox/${id}/answer`)
+      .patch(`/api/v1/finance/inbox/${id}/answer`)
       .set('Cookie', a.cookie)
       .send({ answer: 'UNDUE_CHARGE', note: 'Cobrança já contestada' })
       .expect(200);
@@ -83,7 +83,7 @@ describe('PATCH /inbox/:id/answer', () => {
 
     await t
       .http()
-      .patch(`/api/v1/inbox/${id}/answer`)
+      .patch(`/api/v1/finance/inbox/${id}/answer`)
       .set('Cookie', b.cookie)
       .send({ answer: 'UNDUE_CHARGE', applyToGroup: true })
       .expect(404);

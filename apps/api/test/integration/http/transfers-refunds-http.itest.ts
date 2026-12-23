@@ -31,7 +31,7 @@ async function categoryOf(s: Session, type: 'EXPENSE' | 'INCOME'): Promise<strin
 async function accountOf(s: Session, name: string): Promise<string> {
   const res = await t
     .http()
-    .post('/api/v1/accounts')
+    .post('/api/v1/finance/accounts')
     .set('Cookie', s.cookie)
     .send({ name, kind: 'ASSET', type: 'CHECKING', currency: 'EUR' })
     .expect(201);
@@ -41,7 +41,7 @@ async function accountOf(s: Session, name: string): Promise<string> {
 async function expense(s: Session, accountId: string, amount: string, date: string, description: string): Promise<string> {
   const res = await t
     .http()
-    .post('/api/v1/transactions/expense')
+    .post('/api/v1/finance/transactions/expense')
     .set('Cookie', s.cookie)
     .send({ accountId, categoryId: await categoryOf(s, 'EXPENSE'), amount, currency: 'EUR', date, description })
     .expect(201);
@@ -51,7 +51,7 @@ async function expense(s: Session, accountId: string, amount: string, date: stri
 async function income(s: Session, accountId: string, amount: string, date: string, description: string): Promise<string> {
   const res = await t
     .http()
-    .post('/api/v1/transactions/income')
+    .post('/api/v1/finance/transactions/income')
     .set('Cookie', s.cookie)
     .send({ accountId, categoryId: await categoryOf(s, 'INCOME'), amount, currency: 'EUR', date, description })
     .expect(201);
@@ -65,12 +65,16 @@ describe('transferências entre contas próprias', () => {
     const debit = await expense(a, contaA, '200.00', '2026-03-10', 'Transferência para poupança');
     const credit = await income(a, contaB, '200.00', '2026-03-10', 'Transferência de corrente');
 
-    const candidates = await t.http().get('/api/v1/transfers/candidates?from=2026-03-01&to=2026-03-31').set('Cookie', a.cookie).expect(200);
+    const candidates = await t
+      .http()
+      .get('/api/v1/finance/transfers/candidates?from=2026-03-01&to=2026-03-31')
+      .set('Cookie', a.cookie)
+      .expect(200);
     expect(JSON.stringify(candidates.body)).toContain(debit);
 
     const paired = await t
       .http()
-      .post('/api/v1/transfers/pair')
+      .post('/api/v1/finance/transfers/pair')
       .set('Cookie', a.cookie)
       .send({ debitTransactionId: debit, creditTransactionId: credit })
       .expect((res) => expect([200, 201]).toContain(res.status));
@@ -79,7 +83,7 @@ describe('transferências entre contas próprias', () => {
 
     await t
       .http()
-      .post(`/api/v1/transfers/${transferId}/unpair`)
+      .post(`/api/v1/finance/transfers/${transferId}/unpair`)
       .set('Cookie', a.cookie)
       .send({ reason: 'Enganei-me na conta' })
       .expect((res) => expect([200, 201, 204]).toContain(res.status));
@@ -90,7 +94,7 @@ describe('transferências entre contas próprias', () => {
     // Desfazer outra vez é um conflito, não um segundo efeito.
     const again = await t
       .http()
-      .post(`/api/v1/transfers/${transferId}/unpair`)
+      .post(`/api/v1/finance/transfers/${transferId}/unpair`)
       .set('Cookie', a.cookie)
       .send({ reason: 'Outra vez' })
       .expect(409);
@@ -105,7 +109,7 @@ describe('transferências entre contas próprias', () => {
 
     const semCategoria = await t
       .http()
-      .post('/api/v1/transfers/pair')
+      .post('/api/v1/finance/transfers/pair')
       .set('Cookie', a.cookie)
       .send({ debitTransactionId: debit, creditTransactionId: credit, feeAmount: '5.00' })
       .expect(400);
@@ -113,7 +117,7 @@ describe('transferências entre contas próprias', () => {
 
     const semValor = await t
       .http()
-      .post('/api/v1/transfers/pair')
+      .post('/api/v1/finance/transfers/pair')
       .set('Cookie', a.cookie)
       .send({ debitTransactionId: debit, creditTransactionId: credit, feeCategoryId: await categoryOf(a, 'EXPENSE') })
       .expect(400);
@@ -121,7 +125,7 @@ describe('transferências entre contas próprias', () => {
   });
 
   it('o motivo de desemparelhar é obrigatório e tem tamanho mínimo', async () => {
-    await t.http().post(`/api/v1/transfers/${randomUUID()}/unpair`).set('Cookie', a.cookie).send({ reason: 'x' }).expect(400);
+    await t.http().post(`/api/v1/finance/transfers/${randomUUID()}/unpair`).set('Cookie', a.cookie).send({ reason: 'x' }).expect(400);
   });
 
   it('a casa B não emparelha, nem desfaz, uma transferência da casa A (404, nada é alterado)', async () => {
@@ -132,13 +136,13 @@ describe('transferências entre contas próprias', () => {
 
     await t
       .http()
-      .post('/api/v1/transfers/pair')
+      .post('/api/v1/finance/transfers/pair')
       .set('Cookie', b.cookie)
       .send({ debitTransactionId: debit, creditTransactionId: credit })
       .expect(404);
     await t
       .http()
-      .get('/api/v1/transfers/candidates?from=2026-03-01&to=2026-03-31')
+      .get('/api/v1/finance/transfers/candidates?from=2026-03-01&to=2026-03-31')
       .set('Cookie', b.cookie)
       .expect((res) => expect(JSON.stringify(res.body)).not.toContain(debit));
   });
@@ -152,7 +156,7 @@ describe('reembolsos', () => {
 
     const linked = await t
       .http()
-      .post('/api/v1/refunds/links')
+      .post('/api/v1/finance/refunds/links')
       .set('Cookie', a.cookie)
       .send({ creditTransactionId: devolucao, allocations: [{ expenseTransactionId: compra, amount: '50.00' }] })
       .expect((res) => expect([200, 201]).toContain(res.status));
@@ -160,12 +164,12 @@ describe('reembolsos', () => {
     expect(linkId).toBeTruthy();
     expect(linked.body.credit).toMatchObject({ received: '50.000000', linked: '50.000000', unidentified: '0.000000' });
 
-    const detail = await t.http().get(`/api/v1/transactions/${compra}/refunds`).set('Cookie', a.cookie).expect(200);
+    const detail = await t.http().get(`/api/v1/finance/transactions/${compra}/refunds`).set('Cookie', a.cookie).expect(200);
     expect(JSON.stringify(detail.body)).toContain(devolucao);
 
     await t
       .http()
-      .post(`/api/v1/refunds/links/${linkId}/unlink`)
+      .post(`/api/v1/finance/refunds/links/${linkId}/unlink`)
       .set('Cookie', a.cookie)
       .send({ reason: 'Devolução anulada' })
       .expect((res) => expect([200, 201, 204]).toContain(res.status));
@@ -178,11 +182,11 @@ describe('reembolsos', () => {
 
     await t
       .http()
-      .post('/api/v1/refunds/links')
+      .post('/api/v1/finance/refunds/links')
       .set('Cookie', a.cookie)
       .send({ creditTransactionId: devolucao, allocations: [{ expenseTransactionId: compra, amount: '90.00' }] })
       .expect(400);
-    const detail = await t.http().get(`/api/v1/transactions/${compra}/refunds`).set('Cookie', a.cookie).expect(200);
+    const detail = await t.http().get(`/api/v1/finance/transactions/${compra}/refunds`).set('Cookie', a.cookie).expect(200);
     expect(JSON.stringify(detail.body)).not.toContain(devolucao);
   });
 
@@ -193,14 +197,14 @@ describe('reembolsos', () => {
 
     await t
       .http()
-      .post('/api/v1/refunds/links')
+      .post('/api/v1/finance/refunds/links')
       .set('Cookie', b.cookie)
       .send({ creditTransactionId: devolucao, allocations: [{ expenseTransactionId: compra, amount: '40.00' }] })
       .expect(404);
-    await t.http().get(`/api/v1/transactions/${compra}/refunds`).set('Cookie', b.cookie).expect(404);
+    await t.http().get(`/api/v1/finance/transactions/${compra}/refunds`).set('Cookie', b.cookie).expect(404);
     await t
       .http()
-      .post(`/api/v1/refunds/links/${randomUUID()}/unlink`)
+      .post(`/api/v1/finance/refunds/links/${randomUUID()}/unlink`)
       .set('Cookie', b.cookie)
       .send({ reason: 'Tentativa alheia' })
       .expect(404);

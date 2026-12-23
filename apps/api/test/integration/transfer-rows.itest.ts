@@ -1,8 +1,8 @@
 /** FIN-001 and FIN-003: what a transfer looks like in the list and in the simple export. Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { ReportsService } from '../../src/reports/reports.service';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
 
 const { prisma, accounts, transactions } = connect();
 const reports = new ReportsService(prisma, new ExchangeRatesService(prisma));

@@ -36,7 +36,7 @@ async function createEvent(page: Page, title: string, options: { date?: string; 
   await page.getByLabel('Data (ou primeira data)').fill(options.date ?? TODAY_ISO);
   if (options.repeat) await page.getByLabel('Repetição', { exact: true }).selectOption(options.repeat);
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/calendar/events') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/calendar/events') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
 }
@@ -60,7 +60,7 @@ test('o utilizador escreve um evento e vê-o no calendário', async ({ page }) =
   await page.getByLabel('Título', { exact: true }).fill(EVENT);
   await page.getByLabel('Data (ou primeira data)').fill(new Date().toISOString().slice(0, 10));
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/calendar/events') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/calendar/events') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
   await expect(page.getByRole('button', { name: new RegExp(EVENT) }).first()).toBeVisible();
@@ -68,7 +68,7 @@ test('o utilizador escreve um evento e vê-o no calendário', async ({ page }) =
 
 test('uma falha ao carregar o calendário é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/calendar?*', (route) =>
+  await page.route('**/api/v1/finance/calendar?*', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -98,7 +98,7 @@ test('marcar como concluído tira o evento da lista por resolver; os meses mudam
   await expect(detailOf(page, EVENT)).toBeVisible();
   await Promise.all([
     page.waitForResponse(
-      (r) => /\/api\/v1\/calendar\/events\/[^/]+\/occurrences\//.test(r.url()) && r.request().method() === 'PUT' && r.ok(),
+      (r) => /\/api\/v1\/finance\/calendar\/events\/[^/]+\/occurrences\//.test(r.url()) && r.request().method() === 'PUT' && r.ok(),
     ),
     detailOf(page, EVENT).getByRole('button', { name: 'Marcar como concluído', exact: true }).click(),
   ]);
@@ -154,7 +154,9 @@ test('remover um evento pede confirmação; «Não remover» mantém-no e a remo
 
   await detailOf(page, 'Evento para remover').getByRole('button', { name: 'Remover evento', exact: true }).click();
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/calendar\/events\/[^/]+$/.test(r.url()) && r.request().method() === 'DELETE' && r.ok()),
+    page.waitForResponse(
+      (r) => /\/api\/v1\/finance\/calendar\/events\/[^/]+$/.test(r.url()) && r.request().method() === 'DELETE' && r.ok(),
+    ),
     detailOf(page, 'Evento para remover').getByRole('button', { name: 'Confirmar remoção', exact: true }).click(),
   ]);
   await expect(detailOf(page, 'Evento para remover')).toHaveCount(0);
@@ -175,7 +177,7 @@ test('uma série mensal abre a edição da série com a repetição, e termina a
   await expect(page.getByLabel('Repetição', { exact: true })).toHaveValue('MONTHLY');
 
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/calendar\/events\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/calendar\/events\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
     page.getByRole('button', { name: 'Terminar a série', exact: true }).click(),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: 'Editar evento', exact: true })).toHaveCount(0);
@@ -215,7 +217,9 @@ test('a projeção dos próximos 12 meses segue a conta escolhida no filtro e di
   await expect(projection.getByText('Sem compromissos nos próximos 12 meses para estes filtros.', { exact: true })).toBeVisible();
 
   await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/calendar/projection') && r.url().includes(`accountId=${accountId}`) && r.ok()),
+    page.waitForResponse(
+      (r) => r.url().includes('/api/v1/finance/calendar/projection') && r.url().includes(`accountId=${accountId}`) && r.ok(),
+    ),
     filters.getByLabel('Conta ou cartão', { exact: true }).selectOption({ label: 'Conta da projeção sintética' }),
   ]);
   await expect(projection.getByText('Sem compromissos nos próximos 12 meses para estes filtros.', { exact: true })).toBeVisible();

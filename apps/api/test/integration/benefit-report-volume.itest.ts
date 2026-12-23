@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { BenefitCardsService } from '../../src/benefit-cards/benefit-cards.service';
+import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, accounts } = connect();
@@ -26,13 +26,13 @@ const VOLUME = 34_000;
 async function seed(householdId: string, accountId: string, categoryId: string, count: number, date: string) {
   const tag = `prf002-${newId()}`;
   await prisma.$executeRaw`
-    INSERT INTO transactions (id, "householdId", kind, description, date, tags, "updatedAt")
+    INSERT INTO finance.transactions (id, "householdId", kind, description, date, tags, "updatedAt")
     SELECT gen_random_uuid(), ${householdId}::uuid, 'EXPENSE', 'volume', ${date}::date, ARRAY[${tag}], now()
     FROM generate_series(1, ${count}::int)`;
   await prisma.$executeRaw`
-    INSERT INTO postings (id, "transactionId", "accountId", "categoryId", amount, currency)
+    INSERT INTO finance.postings (id, "transactionId", "accountId", "categoryId", amount, currency)
     SELECT gen_random_uuid(), t.id, l.account, l.category, l.amount, 'EUR'
-    FROM transactions t,
+    FROM finance.transactions t,
       (VALUES (${accountId}::uuid, NULL::uuid, -1::numeric), (NULL::uuid, ${categoryId}::uuid, 1::numeric)) AS l(account, category, amount)
     WHERE t."householdId" = ${householdId}::uuid AND ${tag} = ANY(t.tags)`;
 }

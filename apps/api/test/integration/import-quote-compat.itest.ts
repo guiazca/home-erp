@@ -7,8 +7,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { ImportsService } from '../../src/imports/imports.service';
-import { fingerprint } from '../../src/imports/csv-parser';
+import { ImportsService } from '../../src/modules/finance/imports/imports.service';
+import { fingerprint } from '../../src/modules/finance/imports/csv-parser';
 import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();

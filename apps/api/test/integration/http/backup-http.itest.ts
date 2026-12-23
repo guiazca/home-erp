@@ -9,7 +9,7 @@
  * Nenhuma cópia real é criada, lida ou restaurada. Dados fictícios.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BackupService } from '../../../src/backup/backup.service';
+import { BackupService } from '../../../src/platform/backup/backup.service';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './app';
 
 const AGENT_URL = 'http://backup-agent.test';

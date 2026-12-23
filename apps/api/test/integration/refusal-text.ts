@@ -1,4 +1,4 @@
-import { refusalMessage } from '../../src/http/error-catalog';
+import { refusalMessage } from '../../src/shared/error-catalog';
 
 /**
  * The text a refused call shows the person, read from the catalog by messageCode

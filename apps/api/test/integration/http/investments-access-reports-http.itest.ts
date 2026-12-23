@@ -31,20 +31,20 @@ describe('investimentos (cadastro)', () => {
   it('cria carteira e ativo, altera-os, arquiva e reativa, e lista por estado', async () => {
     const portfolio = await t
       .http()
-      .post('/api/v1/investments/portfolios')
+      .post('/api/v1/finance/investments/portfolios')
       .set('Cookie', a.cookie)
       .send({ name: 'Carteira sintética' })
       .expect(201);
     const pid = portfolio.body.id as string;
 
-    await t.http().get('/api/v1/investments/institutions').set('Cookie', a.cookie).expect(200);
-    await t.http().get('/api/v1/investments/portfolios?status=ACTIVE').set('Cookie', a.cookie).expect(200);
-    await t.http().get(`/api/v1/investments/portfolios/${pid}`).set('Cookie', a.cookie).expect(200);
-    await t.http().patch(`/api/v1/investments/portfolios/${pid}`).set('Cookie', a.cookie).send({ name: 'Carteira v2' }).expect(200);
+    await t.http().get('/api/v1/finance/investments/institutions').set('Cookie', a.cookie).expect(200);
+    await t.http().get('/api/v1/finance/investments/portfolios?status=ACTIVE').set('Cookie', a.cookie).expect(200);
+    await t.http().get(`/api/v1/finance/investments/portfolios/${pid}`).set('Cookie', a.cookie).expect(200);
+    await t.http().patch(`/api/v1/finance/investments/portfolios/${pid}`).set('Cookie', a.cookie).send({ name: 'Carteira v2' }).expect(200);
 
     const asset = await t
       .http()
-      .post('/api/v1/investments/assets')
+      .post('/api/v1/finance/investments/assets')
       .set('Cookie', a.cookie)
       .send({
         assetClass: 'CDB',
@@ -56,39 +56,49 @@ describe('investimentos (cadastro)', () => {
       .expect(201);
     const aid = asset.body.id as string;
 
-    await t.http().get('/api/v1/investments/assets?class=CDB&status=ACTIVE&q=sint').set('Cookie', a.cookie).expect(200);
-    await t.http().get(`/api/v1/investments/assets/${aid}`).set('Cookie', a.cookie).expect(200);
-    await t.http().patch(`/api/v1/investments/assets/${aid}`).set('Cookie', a.cookie).send({ rateNote: '100% do CDI' }).expect(200);
-    await t.http().post(`/api/v1/investments/assets/${aid}/archive`).set('Cookie', a.cookie).expect(201);
-    await t.http().post(`/api/v1/investments/assets/${aid}/reactivate`).set('Cookie', a.cookie).expect(201);
-    await t.http().post(`/api/v1/investments/portfolios/${pid}/archive`).set('Cookie', a.cookie).expect(201);
-    await t.http().post(`/api/v1/investments/portfolios/${pid}/reactivate`).set('Cookie', a.cookie).expect(201);
+    await t.http().get('/api/v1/finance/investments/assets?class=CDB&status=ACTIVE&q=sint').set('Cookie', a.cookie).expect(200);
+    await t.http().get(`/api/v1/finance/investments/assets/${aid}`).set('Cookie', a.cookie).expect(200);
+    await t.http().patch(`/api/v1/finance/investments/assets/${aid}`).set('Cookie', a.cookie).send({ rateNote: '100% do CDI' }).expect(200);
+    await t.http().post(`/api/v1/finance/investments/assets/${aid}/archive`).set('Cookie', a.cookie).expect(201);
+    await t.http().post(`/api/v1/finance/investments/assets/${aid}/reactivate`).set('Cookie', a.cookie).expect(201);
+    await t.http().post(`/api/v1/finance/investments/portfolios/${pid}/archive`).set('Cookie', a.cookie).expect(201);
+    await t.http().post(`/api/v1/finance/investments/portfolios/${pid}/reactivate`).set('Cookie', a.cookie).expect(201);
   });
 
   it('recusa uma classe de ativo desconhecida', async () => {
-    await t.http().post('/api/v1/investments/assets').set('Cookie', a.cookie).send({ assetClass: 'BITCOIN', name: 'Inválido' }).expect(400);
+    await t
+      .http()
+      .post('/api/v1/finance/investments/assets')
+      .set('Cookie', a.cookie)
+      .send({ assetClass: 'BITCOIN', name: 'Inválido' })
+      .expect(400);
   });
 
   it('a outra casa não lê, altera nem arquiva carteiras e ativos desta casa (I1)', async () => {
     const portfolio = await t
       .http()
-      .post('/api/v1/investments/portfolios')
+      .post('/api/v1/finance/investments/portfolios')
       .set('Cookie', a.cookie)
       .send({ name: 'Carteira privada' })
       .expect(201);
     const asset = await t
       .http()
-      .post('/api/v1/investments/assets')
+      .post('/api/v1/finance/investments/assets')
       .set('Cookie', a.cookie)
       .send({ assetClass: 'ETF', code: 'ETFSINT', name: 'ETF privado' })
       .expect(201);
 
-    await t.http().get(`/api/v1/investments/portfolios/${portfolio.body.id}`).set('Cookie', b.cookie).expect(404);
-    await t.http().patch(`/api/v1/investments/portfolios/${portfolio.body.id}`).set('Cookie', b.cookie).send({ name: 'x' }).expect(404);
-    await t.http().post(`/api/v1/investments/portfolios/${portfolio.body.id}/archive`).set('Cookie', b.cookie).expect(404);
-    await t.http().get(`/api/v1/investments/assets/${asset.body.id}`).set('Cookie', b.cookie).expect(404);
-    await t.http().patch(`/api/v1/investments/assets/${asset.body.id}`).set('Cookie', b.cookie).send({ name: 'x' }).expect(404);
-    await t.http().post(`/api/v1/investments/assets/${asset.body.id}/archive`).set('Cookie', b.cookie).expect(404);
+    await t.http().get(`/api/v1/finance/investments/portfolios/${portfolio.body.id}`).set('Cookie', b.cookie).expect(404);
+    await t
+      .http()
+      .patch(`/api/v1/finance/investments/portfolios/${portfolio.body.id}`)
+      .set('Cookie', b.cookie)
+      .send({ name: 'x' })
+      .expect(404);
+    await t.http().post(`/api/v1/finance/investments/portfolios/${portfolio.body.id}/archive`).set('Cookie', b.cookie).expect(404);
+    await t.http().get(`/api/v1/finance/investments/assets/${asset.body.id}`).set('Cookie', b.cookie).expect(404);
+    await t.http().patch(`/api/v1/finance/investments/assets/${asset.body.id}`).set('Cookie', b.cookie).send({ name: 'x' }).expect(404);
+    await t.http().post(`/api/v1/finance/investments/assets/${asset.body.id}/archive`).set('Cookie', b.cookie).expect(404);
   });
 });
 
@@ -172,18 +182,30 @@ describe('membros, acessos e convites', () => {
 
 describe('relatórios', () => {
   it('devolve o mensal, os saldos, o anual e as exportações (CSV simples e contabilística, JSON)', async () => {
-    await t.http().get('/api/v1/reports/monthly?month=2026-03-01').set('Cookie', a.cookie).expect(200);
-    await t.http().get('/api/v1/reports/balances').set('Cookie', a.cookie).expect(200);
-    await t.http().get('/api/v1/reports/annual?year=2026').set('Cookie', a.cookie).expect(200);
-    await t.http().get('/api/v1/reports/export/transactions?from=2026-01-01&to=2026-12-31&mode=simple').set('Cookie', a.cookie).expect(200);
-    await t.http().get('/api/v1/reports/export/transactions?from=2026-01-01&to=2026-12-31&mode=ledger').set('Cookie', a.cookie).expect(200);
-    await t.http().get('/api/v1/reports/export/transactions.json?from=2026-01-01&to=2026-12-31').set('Cookie', a.cookie).expect(200);
-    await t.http().get('/api/v1/reports/export/annual?year=2026').set('Cookie', a.cookie).expect(200);
+    await t.http().get('/api/v1/finance/reports/monthly?month=2026-03-01').set('Cookie', a.cookie).expect(200);
+    await t.http().get('/api/v1/finance/reports/balances').set('Cookie', a.cookie).expect(200);
+    await t.http().get('/api/v1/finance/reports/annual?year=2026').set('Cookie', a.cookie).expect(200);
+    await t
+      .http()
+      .get('/api/v1/finance/reports/export/transactions?from=2026-01-01&to=2026-12-31&mode=simple')
+      .set('Cookie', a.cookie)
+      .expect(200);
+    await t
+      .http()
+      .get('/api/v1/finance/reports/export/transactions?from=2026-01-01&to=2026-12-31&mode=ledger')
+      .set('Cookie', a.cookie)
+      .expect(200);
+    await t
+      .http()
+      .get('/api/v1/finance/reports/export/transactions.json?from=2026-01-01&to=2026-12-31')
+      .set('Cookie', a.cookie)
+      .expect(200);
+    await t.http().get('/api/v1/finance/reports/export/annual?year=2026').set('Cookie', a.cookie).expect(200);
   });
 
   it('recusa um mês civil inválido e um ano fora do intervalo', async () => {
-    await t.http().get('/api/v1/reports/monthly?month=2026-13').set('Cookie', a.cookie).expect(400);
-    await t.http().get('/api/v1/reports/annual?year=1999').set('Cookie', a.cookie).expect(400);
+    await t.http().get('/api/v1/finance/reports/monthly?month=2026-13').set('Cookie', a.cookie).expect(400);
+    await t.http().get('/api/v1/finance/reports/annual?year=1999').set('Cookie', a.cookie).expect(400);
   });
 });
 

@@ -33,7 +33,7 @@ test('o utilizador cria uma carteira e vê-a na lista', async ({ page }) => {
   await page.getByRole('button', { name: 'Nova carteira', exact: true }).click();
   await page.getByLabel('Nome', { exact: true }).fill(PORTFOLIO);
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/investments/portfolios') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/investments/portfolios') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
   await expect(page.getByRole('cell', { name: new RegExp(PORTFOLIO) }).first()).toBeVisible();
@@ -58,7 +58,7 @@ test('quem só pode ler não vê ações de criar carteira nem de criar ativo', 
 
 test('uma falha ao carregar as carteiras é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/investments/portfolios', (route) =>
+  await page.route('**/api/v1/finance/investments/portfolios', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -89,7 +89,7 @@ test('um ativo de renda fixa cria-se, aparece na lista e sai com o filtro de out
   await form.getByLabel('Vencimento', { exact: true }).fill(isoDays(365));
   await form.getByLabel('Indexador (texto)', { exact: true }).fill('CDI');
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/investments/assets') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/investments/assets') && r.request().method() === 'POST' && r.ok()),
     form.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
 
@@ -110,7 +110,9 @@ test('uma carteira edita-se, arquiva-se com confirmação e volta a ativar-se a 
   const form = page.locator('form').filter({ hasText: 'Editar carteira' });
   await form.getByLabel('Nome', { exact: true }).fill('Carteira renomeada');
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/investments\/portfolios\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse(
+      (r) => /\/api\/v1\/finance\/investments\/portfolios\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok(),
+    ),
     form.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
   await expect(page.getByRole('row').filter({ hasText: 'Carteira renomeada' })).toBeVisible();
@@ -120,7 +122,7 @@ test('uma carteira edita-se, arquiva-se com confirmação e volta a ativar-se a 
   await expect(dialog.getByText('Arquivar a carteira "Carteira renomeada"?', { exact: true })).toBeVisible();
   await Promise.all([
     page.waitForResponse(
-      (r) => /\/api\/v1\/investments\/portfolios\/[^/]+\/archive$/.test(r.url()) && r.request().method() === 'POST' && r.ok(),
+      (r) => /\/api\/v1\/finance\/investments\/portfolios\/[^/]+\/archive$/.test(r.url()) && r.request().method() === 'POST' && r.ok(),
     ),
     dialog.getByRole('button', { name: 'Arquivar', exact: true }).click(),
   ]);
@@ -133,7 +135,7 @@ test('uma carteira edita-se, arquiva-se com confirmação e volta a ativar-se a 
   await expect(page.getByRole('dialog').getByText('Reativar a carteira "Carteira renomeada"?', { exact: true })).toBeVisible();
   await Promise.all([
     page.waitForResponse(
-      (r) => /\/api\/v1\/investments\/portfolios\/[^/]+\/reactivate$/.test(r.url()) && r.request().method() === 'POST' && r.ok(),
+      (r) => /\/api\/v1\/finance\/investments\/portfolios\/[^/]+\/reactivate$/.test(r.url()) && r.request().method() === 'POST' && r.ok(),
     ),
     page.getByRole('dialog').getByRole('button', { name: 'Reativar', exact: true }).click(),
   ]);

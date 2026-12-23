@@ -74,15 +74,9 @@ export default tseslint.config(
       '@typescript-eslint/no-unsafe-call': 'warn',
 
       // Silenciar o compilador exige justificação escrita.
-      '@typescript-eslint/ban-ts-comment': [
-        'error',
-        { 'ts-expect-error': 'allow-with-description', 'ts-ignore': true },
-      ],
+      '@typescript-eslint/ban-ts-comment': ['error', { 'ts-expect-error': 'allow-with-description', 'ts-ignore': true }],
 
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
-      ],
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
 
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       eqeqeq: ['error', 'always', { null: 'ignore' }],
@@ -97,8 +91,7 @@ export default tseslint.config(
         'error',
         {
           name: 'parseFloat',
-          message:
-            'parseFloat não entra em cálculo monetário. Usar toDecimal de shared/money. Ver ADR-0013.',
+          message: 'parseFloat não entra em cálculo monetário. Usar toDecimal de shared/money. Ver ADR-0013.',
         },
       ],
       'no-restricted-properties': [
@@ -106,31 +99,26 @@ export default tseslint.config(
         {
           object: 'Math',
           property: 'round',
-          message:
-            'Math.round não arredonda dinheiro corretamente. Usar roundToCurrency de shared/money.',
+          message: 'Math.round não arredonda dinheiro corretamente. Usar roundToCurrency de shared/money.',
         },
       ],
     },
   },
 
   // --- Backend --------------------------------------------------------------
+  // Fronteiras entre partes da API (ADR-0052, ponto 5). A regra antiga
+  // (`../*/*/*`) deixou de fazer sentido com módulos em modules/<aplicação>/.
+  // Dentro de uma aplicação os módulos podem importar-se entre si.
   {
-    files: ['apps/api/src/**/*.ts'],
-    languageOptions: {
-      globals: { ...globals.node },
-    },
+    files: ['apps/api/src/platform/**/*.ts'],
     rules: {
-      // Fronteiras entre módulos. Um módulo fala com outro pela sua interface
-      // pública, nunca alcançando o interior. Ver ADR-0001 e
-      // docs/architecture/01-module-boundaries.md.
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              group: ['../*/*/*'],
-              message:
-                'Importação para dentro de outro módulo. Usar a interface pública que o módulo exporta.',
+              group: ['**/modules/**'],
+              message: 'A plataforma não depende de aplicações. Ver ADR-0052, ponto 5.',
             },
           ],
         },
@@ -149,8 +137,13 @@ export default tseslint.config(
           paths: [
             {
               name: '@prisma/client',
-              message:
-                'shared/ é código de domínio e não pode depender do Prisma. Ver ADR-0005.',
+              message: 'shared/ é código de domínio e não pode depender do Prisma. Ver ADR-0005.',
+            },
+          ],
+          patterns: [
+            {
+              group: ['**/platform/**', '**/modules/**'],
+              message: 'shared/ não depende de plataforma nem de aplicações. Ver ADR-0052, ponto 5.',
             },
           ],
         },
@@ -197,8 +190,7 @@ export default tseslint.config(
         },
         {
           selector: "CallExpression[callee.property.name='toFixed']",
-          message:
-            'toFixed() não formata na interface: use formatMoney, formatQuantity, formatPercent ou toFieldText. Ver lib/format.ts.',
+          message: 'toFixed() não formata na interface: use formatMoney, formatQuantity, formatPercent ou toFieldText. Ver lib/format.ts.',
         },
       ],
 
@@ -209,8 +201,42 @@ export default tseslint.config(
           patterns: [
             {
               group: ['@prisma/client', '**/apps/api/**'],
-              message:
-                'O frontend fala com o backend pelo contrato da API, nunca importando o seu código. Ver ADR-0008.',
+              message: 'O frontend fala com o backend pelo contrato da API, nunca importando o seu código. Ver ADR-0008.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // Fronteiras na interface (ADR-0052, ponto 9). As aplicações não se importam
+  // entre si; o design system e os utilitários não conhecem aplicações.
+  {
+    files: ['apps/web/src/platform/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@prisma/client', '**/apps/api/**', '**/modules/**'],
+              message: 'A plataforma não depende de aplicações nem do código da API. Ver ADR-0052, ponto 9.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/web/src/ui/**/*.{ts,tsx}', 'apps/web/src/lib/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@prisma/client', '**/apps/api/**', '**/modules/**', '**/platform/**'],
+              message: 'ui/ e lib/ são partilhados: não importam aplicações nem a plataforma. Ver ADR-0052, ponto 9.',
             },
           ],
         },

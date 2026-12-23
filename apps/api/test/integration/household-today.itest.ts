@@ -4,20 +4,20 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { DashboardService } from '../../src/dashboard/dashboard.controller';
-import { CalendarService } from '../../src/calendar/calendar.service';
-import { ReportsController } from '../../src/reports/reports.controller';
-import { ReportsService } from '../../src/reports/reports.service';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
-import { BudgetsController } from '../../src/budgets/budgets.controller';
-import { BudgetsService } from '../../src/budgets/budgets.service';
-import { RecurringService } from '../../src/recurring/recurring.service';
-import { InboxService } from '../../src/inbox/inbox.controller';
-import { ContractsService } from '../../src/contracts/contracts.service';
-import { ContractAuditService } from '../../src/contracts/contract-audit.service';
-import { BenefitCardsController } from '../../src/benefit-cards/benefit-cards.controller';
-import { BenefitCardsService } from '../../src/benefit-cards/benefit-cards.service';
-import { TransferPairingService } from '../../src/transfers/transfer-pairing.service';
+import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
+import { ReportsController } from '../../src/modules/finance/reports/reports.controller';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
+import { BudgetsController } from '../../src/modules/finance/budgets/budgets.controller';
+import { BudgetsService } from '../../src/modules/finance/budgets/budgets.service';
+import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
+import { InboxService } from '../../src/modules/finance/inbox/inbox.controller';
+import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
+import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
+import { BenefitCardsController } from '../../src/modules/finance/benefit-cards/benefit-cards.controller';
+import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
+import { TransferPairingService } from '../../src/modules/finance/transfers/transfer-pairing.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();

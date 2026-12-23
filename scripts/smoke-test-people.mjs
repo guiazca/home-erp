@@ -23,7 +23,7 @@ const child = await admin.post('/people', { displayName: 'Filho Ficticio', relat
 check('criar pessoa sem login = 201', 201, child.status);
 check('campo desconhecido (userId) = 400', 400, (await admin.post('/people', { displayName: 'X', userId: 'abc' })).status);
 const account = (
-  await admin.post('/accounts', {
+  await admin.post('/finance/accounts', {
     name: 'Poupança do filho',
     kind: 'ASSET',
     type: 'SAVINGS',
@@ -31,7 +31,11 @@ const account = (
     holderPersonId: child.json.id,
   })
 ).json.id;
-check('titular sem login numa conta', child.json.id, (await admin.get('/accounts')).json.find((a) => a.id === account).holderPersonId);
+check(
+  'titular sem login numa conta',
+  child.json.id,
+  (await admin.get('/finance/accounts')).json.find((a) => a.id === account).holderPersonId,
+);
 const patched = await admin.patch('/profile', {
   displayName: 'Admin Novo',
   preferences: { language: 'pt-BR', startPage: '/calendario', timezone: 'Europe/Lisbon' },
@@ -70,7 +74,7 @@ check('é a mesma pessoa, com o histórico', child.json.id, (await member.get('/
 check(
   'vê os dados da casa (visibilidade familiar)',
   true,
-  (await member.get('/accounts')).json.some((a) => a.id === account),
+  (await member.get('/finance/accounts')).json.some((a) => a.id === account),
 );
 check(
   'o convite não serve duas vezes = 404',
@@ -102,7 +106,7 @@ check(
 );
 const foreign = [
   await other.patch(`/people/${child.json.id}`, { relationship: 'x' }),
-  await other.post('/accounts', { name: 'x', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: child.json.id }),
+  await other.post('/finance/accounts', { name: 'x', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: child.json.id }),
 ];
 check('acessos alheios = 404', [404], [...new Set(foreign.map((r) => r.status))]);
 

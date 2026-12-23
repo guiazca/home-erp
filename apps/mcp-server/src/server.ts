@@ -102,7 +102,7 @@ export function createMcpHandler(options: HandlerOptions) {
     // client refreshes or re-authorizes. Without OAuth the behaviour stays as it was.
     if (oauth) {
       try {
-        await erp.get('/accounts/totals', token);
+        await erp.get('/finance/accounts/totals', token);
       } catch (error) {
         if (error instanceof ErpUnauthorizedError) {
           audit({ ts: now(), event: 'mcp.refused', outcome: 'refused', reason: 'token' });

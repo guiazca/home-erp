@@ -143,7 +143,7 @@ describe('OAuth over HTTP (ADR-0051)', () => {
     expect(tokens.body).toMatchObject({ token_type: 'Bearer', scope: 'home-erp:read' });
 
     // The MCP route the credential is allowed to use (ADR-0034).
-    const accounts = await t.http().get('/api/v1/accounts').set('Authorization', `Bearer ${tokens.body.access_token}`).expect(200);
+    const accounts = await t.http().get('/api/v1/finance/accounts').set('Authorization', `Bearer ${tokens.body.access_token}`).expect(200);
     expect(Array.isArray(accounts.body)).toBe(true);
 
     // A route the credential is not allowed to use is still closed.

@@ -12,7 +12,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { ImportsService, type PreviewRecord } from '../../src/imports/imports.service';
+import { ImportsService, type PreviewRecord } from '../../src/modules/finance/imports/imports.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();

@@ -7,7 +7,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { ImportsService } from '../../src/imports/imports.service';
+import { ImportsService } from '../../src/modules/finance/imports/imports.service';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const storage = {

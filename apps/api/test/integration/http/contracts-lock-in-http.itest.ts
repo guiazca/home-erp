@@ -27,7 +27,7 @@ afterAll(async () => {
 async function providerOf(s: Session): Promise<string> {
   const res = await t
     .http()
-    .post('/api/v1/providers')
+    .post('/api/v1/finance/providers')
     .set('Cookie', s.cookie)
     .send({ name: `Operador ${randomUUID().slice(0, 8)}`, serviceType: 'INTERNET', country: 'PT' })
     .expect(201);
@@ -37,14 +37,14 @@ async function providerOf(s: Session): Promise<string> {
 async function contractOf(s: Session, body: Record<string, unknown>): Promise<{ id: string }> {
   const res = await t
     .http()
-    .post('/api/v1/contracts')
+    .post('/api/v1/finance/contracts')
     .set('Cookie', s.cookie)
     .send({ providerId: await providerOf(s), name: 'Plano fidelizado', currency: 'EUR', startDate: '2026-01-01', ...body });
   return res.body as { id: string };
 }
 
 async function readBack(s: Session, id: string) {
-  const list = await t.http().get('/api/v1/contracts').set('Cookie', s.cookie).expect(200);
+  const list = await t.http().get('/api/v1/finance/contracts').set('Cookie', s.cookie).expect(200);
   return (list.body as Array<Record<string, unknown>>).find((c) => c.id === id)!;
 }
 
@@ -69,7 +69,7 @@ describe('fidelização: duração e data final', () => {
   it('a data final e a duração não se aceitam juntas: nenhuma das duas se perde em silêncio', async () => {
     const res = await t
       .http()
-      .post('/api/v1/contracts')
+      .post('/api/v1/finance/contracts')
       .set('Cookie', a.cookie)
       .send({
         providerId: await providerOf(a),
@@ -86,7 +86,7 @@ describe('fidelização: duração e data final', () => {
   it('a duração acima do máximo (120 meses) é recusada pela validação', async () => {
     await t
       .http()
-      .post('/api/v1/contracts')
+      .post('/api/v1/finance/contracts')
       .set('Cookie', a.cookie)
       .send({ providerId: await providerOf(a), name: 'Demasiado', currency: 'EUR', startDate: '2026-01-01', lockInMonths: 121 })
       .expect(400);
@@ -97,10 +97,10 @@ describe('fidelização: alterar e limpar', () => {
   it('alterar a duração recalcula a data final, e null limpa as duas', async () => {
     const created = await contractOf(a, { lockInMonths: 12 });
 
-    await t.http().patch(`/api/v1/contracts/${created.id}`).set('Cookie', a.cookie).send({ lockInMonths: 24 }).expect(204);
+    await t.http().patch(`/api/v1/finance/contracts/${created.id}`).set('Cookie', a.cookie).send({ lockInMonths: 24 }).expect(204);
     expect(await readBack(a, created.id)).toMatchObject({ lockInUntil: '2027-12-31', lockInMonths: 24 });
 
-    await t.http().patch(`/api/v1/contracts/${created.id}`).set('Cookie', a.cookie).send({ lockInMonths: null }).expect(204);
+    await t.http().patch(`/api/v1/finance/contracts/${created.id}`).set('Cookie', a.cookie).send({ lockInMonths: null }).expect(204);
     expect(await readBack(a, created.id)).toMatchObject({ lockInUntil: null, lockInMonths: null });
   });
 
@@ -108,7 +108,7 @@ describe('fidelização: alterar e limpar', () => {
     const created = await contractOf(a, { lockInMonths: 12 });
     const res = await t
       .http()
-      .patch(`/api/v1/contracts/${created.id}`)
+      .patch(`/api/v1/finance/contracts/${created.id}`)
       .set('Cookie', a.cookie)
       .send({ lockInMonths: 6, lockInUntil: '2026-06-30' })
       .expect(400);
@@ -118,7 +118,7 @@ describe('fidelização: alterar e limpar', () => {
 
   it('a casa B não altera a fidelização de um contrato da casa A (404)', async () => {
     const created = await contractOf(a, { lockInMonths: 12 });
-    await t.http().patch(`/api/v1/contracts/${created.id}`).set('Cookie', b.cookie).send({ lockInMonths: 1 }).expect(404);
+    await t.http().patch(`/api/v1/finance/contracts/${created.id}`).set('Cookie', b.cookie).send({ lockInMonths: 1 }).expect(404);
     expect(await readBack(a, created.id)).toMatchObject({ lockInUntil: '2026-12-31', lockInMonths: 12 });
   });
 });

@@ -43,7 +43,7 @@ test('com conta escolhida, o CSV sintético avança para o passo seguinte', asyn
   await loginAs(page, ACCOUNT);
 
   // Create a current account through the API the page itself uses; the session cookie is shared.
-  const created = await page.request.post('/api/v1/accounts', {
+  const created = await page.request.post('/api/v1/finance/accounts', {
     data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
   expect(created.ok()).toBeTruthy();
@@ -65,10 +65,10 @@ test('com conta escolhida, o CSV sintético avança para o passo seguinte', asyn
 
 test('uma falha ao enviar o ficheiro é dita na mesma página, sem voltar ao primeiro passo', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.request.post('/api/v1/accounts', {
+  await page.request.post('/api/v1/finance/accounts', {
     data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
-  await page.route('**/api/v1/imports', (route) => {
+  await page.route('**/api/v1/finance/imports', (route) => {
     if (route.request().method() !== 'POST') return route.continue();
     return route.fulfill({
       status: 500,
@@ -104,7 +104,7 @@ async function uploadSyntheticCsv(page: Page) {
 
 test('um CSV sem layout reconhecido pede o mapeamento das colunas', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.request.post('/api/v1/accounts', {
+  await page.request.post('/api/v1/finance/accounts', {
     data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
   await uploadSyntheticCsv(page);
@@ -118,7 +118,7 @@ test('um CSV sem layout reconhecido pede o mapeamento das colunas', async ({ pag
 
 test('o mapeamento leva à pré-visualização e Recomeçar volta ao primeiro passo', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.request.post('/api/v1/accounts', {
+  await page.request.post('/api/v1/finance/accounts', {
     data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
   await uploadSyntheticCsv(page);
@@ -128,7 +128,7 @@ test('o mapeamento leva à pré-visualização e Recomeçar volta ao primeiro pa
   await page.getByLabel('Valor', { exact: true }).selectOption({ label: 'Valor' });
 
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/imports') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/imports') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Analisar ficheiro', exact: true }).click(),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: '3. Rever antes de gravar' })).toBeVisible();
@@ -187,7 +187,7 @@ function statementFor(tag: string): string {
 
 async function prepareOfxImport(page: Page, tag = ''): Promise<void> {
   await loginAs(page, ACCOUNT);
-  const created = await page.request.post('/api/v1/accounts', {
+  const created = await page.request.post('/api/v1/finance/accounts', {
     data: { name: `Conta OFX ${tag}sintética`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
   expect(created.ok()).toBeTruthy();
@@ -223,7 +223,7 @@ async function prepareOfxImport(page: Page, tag = ''): Promise<void> {
 test('um extrato OFX é reconhecido, analisado e importado para a conta escolhida', async ({ page }) => {
   await prepareOfxImport(page);
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/imports\/[^/]+\/confirm$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/imports\/[^/]+\/confirm$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: /^Importar 2 lançamentos$/ }).click(),
   ]);
   await expect(page.getByText(/Importadas: 2\./)).toBeVisible();
@@ -242,12 +242,12 @@ test('uma confirmação em segundo plano mostra o progresso e o resultado, sem r
   const running = (done: number) => ({ state: 'RUNNING', total: 2, done, error: null, result: null });
   let polls = 0;
   const posts: string[] = [];
-  await page.route(/\/api\/v1\/imports\/[^/]+\/confirm$/, (route) => {
+  await page.route(/\/api\/v1\/finance\/imports\/[^/]+\/confirm$/, (route) => {
     if (route.request().method() !== 'POST') return route.continue();
     posts.push(route.request().url());
     return route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify(running(0)) });
   });
-  await page.route(/\/api\/v1\/imports\/[^/]+\/confirmation$/, (route) => {
+  await page.route(/\/api\/v1\/finance\/imports\/[^/]+\/confirmation$/, (route) => {
     polls += 1;
     const body = polls < 3 ? running(1) : { state: 'DONE', total: 2, done: 2, error: null, result: { imported: 2, skipped: 0 } };
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
@@ -257,8 +257,8 @@ test('uma confirmação em segundo plano mostra o progresso e o resultado, sem r
   await expect(page.getByRole('button', { name: 'A importar… 1 de 2', exact: true })).toBeVisible();
   await expect(page.getByText(/Importadas: 2\./)).toBeVisible();
   expect(posts).toHaveLength(1);
-  await page.unroute(/\/api\/v1\/imports\/[^/]+\/confirm$/);
-  await page.unroute(/\/api\/v1\/imports\/[^/]+\/confirmation$/);
+  await page.unroute(/\/api\/v1\/finance\/imports\/[^/]+\/confirm$/);
+  await page.unroute(/\/api\/v1\/finance\/imports\/[^/]+\/confirmation$/);
 });
 
 /**
@@ -297,7 +297,7 @@ function syntheticStatementPdf(lines: string[]): Buffer {
 
 test('um extrato PDF com camada de texto é reconhecido e importado para a conta escolhida', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  const created = await page.request.post('/api/v1/accounts', {
+  const created = await page.request.post('/api/v1/finance/accounts', {
     data: { name: 'Conta PDF sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
   expect(created.ok()).toBeTruthy();
@@ -326,7 +326,7 @@ test('um extrato PDF com camada de texto é reconhecido e importado para a conta
   await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).selectOption(salary);
 
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/imports\/[^/]+\/confirm$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/imports\/[^/]+\/confirm$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: /^Importar 2 lançamentos$/ }).click(),
   ]);
   await expect(page.getByText(/Importadas: 2\./)).toBeVisible();

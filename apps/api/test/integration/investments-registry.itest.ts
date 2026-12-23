@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
-import { PortfoliosService } from '../../src/investments/portfolios.service';
-import { AssetsService } from '../../src/investments/assets.service';
+import { PortfoliosService } from '../../src/modules/finance/investments/portfolios.service';
+import { AssetsService } from '../../src/modules/finance/investments/assets.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma } = connect();

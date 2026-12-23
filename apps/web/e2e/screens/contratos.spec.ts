@@ -26,7 +26,7 @@ test.beforeAll(() => {
 
 /** Creates a provider through the API the screen uses; the starting state only. */
 async function seedProvider(page: Page, name: string): Promise<string> {
-  const response = await page.request.post('/api/v1/providers', { data: { name } });
+  const response = await page.request.post('/api/v1/finance/providers', { data: { name } });
   expect(response.ok()).toBeTruthy();
   return ((await response.json()) as { id: string }).id;
 }
@@ -48,7 +48,7 @@ test('o utilizador cria um fornecedor e vê o aviso para criar contrato', async 
 
   await page.getByLabel('Nome do novo fornecedor').fill(PROVIDER);
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/providers') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/providers') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar fornecedor', exact: true }).click(),
   ]);
   await expect(page.getByText(PROVIDER, { exact: false }).first()).toBeVisible();
@@ -58,7 +58,7 @@ test('o utilizador cria um fornecedor e vê o aviso para criar contrato', async 
 
 test('uma falha ao carregar os contratos é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/contracts', (route) =>
+  await page.route('**/api/v1/finance/contracts', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -92,7 +92,7 @@ test.describe('fornecedores', () => {
     await expect(page.getByLabel('Nome (a editar)')).toHaveValue('Fornecedor a renomear');
     await page.getByLabel('Nome (a editar)').fill('Fornecedor renomeado');
     await Promise.all([
-      page.waitForResponse((r) => /\/api\/v1\/providers\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+      page.waitForResponse((r) => /\/api\/v1\/finance\/providers\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
       page.getByRole('button', { name: 'Guardar', exact: true }).click(),
     ]);
     await expect(page.getByRole('row').filter({ hasText: 'Fornecedor renomeado' })).toBeVisible();
@@ -119,9 +119,9 @@ test.describe('fornecedores', () => {
   test('arquivar um fornecedor desativa «Novo contrato»; reativá-lo volta a ativar', async ({ page }) => {
     await loginAs(page, ACCOUNT);
     // Earlier tests left active providers behind: archive them so only this one decides the button.
-    const existing = (await (await page.request.get('/api/v1/providers')).json()) as { id: string; isActive: boolean }[];
+    const existing = (await (await page.request.get('/api/v1/finance/providers')).json()) as { id: string; isActive: boolean }[];
     for (const p of existing.filter((p) => p.isActive)) {
-      await page.request.patch(`/api/v1/providers/${p.id}`, { data: { isActive: false } });
+      await page.request.patch(`/api/v1/finance/providers/${p.id}`, { data: { isActive: false } });
     }
     await seedProvider(page, 'Fornecedor a arquivar');
     await goToScreen(page, 'Contratos');
@@ -190,7 +190,7 @@ test('o histórico do fornecedor diz o que mudou, pelo nome do campo, sem mostra
   await row.getByRole('button', { name: 'Editar', exact: true }).click();
   await page.getByLabel('Nome (a editar)').fill('Nome novo confidencial');
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/providers\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/providers\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
 
@@ -215,7 +215,7 @@ test('renomear um fornecedor regista só o campo nome como alterado', async ({ p
   await row.getByRole('button', { name: 'Editar', exact: true }).click();
   await page.getByLabel('Nome (a editar)').fill('Fornecedor só renomeado');
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/providers\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/providers\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
   const renamed = page.getByRole('row').filter({ hasText: 'Fornecedor só renomeado' });
@@ -237,7 +237,7 @@ test('editar o tipo de serviço e o país de um fornecedor guarda-os; o país fi
   await page.getByLabel('Tipo de serviço', { exact: true }).fill('Eletricidade sintética');
   await page.getByLabel('País (2 letras)', { exact: true }).fill('br');
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/providers\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/providers\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
 

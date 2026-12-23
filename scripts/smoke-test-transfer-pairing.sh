@@ -39,18 +39,18 @@ D3=$(expense "$BB" 1000.00 BRL 2026-10-25 "TED PARA PORTUGAL")
 C3=$(income "$MIL" 158.00 EUR 2026-10-27 "TRANSF DO BRASIL")
 
 echo "1. Candidatos"
-R=$(call "$JAR" GET '/transfers/candidates?from=2026-10-01&to=2026-10-31')
+R=$(call "$JAR" GET '/finance/transfers/candidates?from=2026-10-01&to=2026-10-31')
 check "sem taxa: só os pares em EUR (clara + 2 ambíguas)" "3" "$(echo "$R" | jqv "o.candidates.length")"
 check "câmbio ausente: nota explicativa" "1" "$(echo "$R" | jqv "o.crossCurrencyNote?1:0")"
 check "par ambíguo sinalizado" "2" "$(echo "$R" | jqv "o.candidates.filter(c=>c.ambiguous).length")"
 check "par claro não é ambíguo" "false" "$(echo "$R" | jqv "o.candidates.find(c=>c.debit.transactionId==='$D1').ambiguous")"
 call "$JAR" POST /exchange-rates "$(json fromCurrency BRL toCurrency EUR rate 0.16 referenceDate 2026-10-20 source "valor sintético de teste")" >/dev/null
-R=$(call "$JAR" GET '/transfers/candidates?from=2026-10-01&to=2026-10-31')
+R=$(call "$JAR" GET '/finance/transfers/candidates?from=2026-10-01&to=2026-10-31')
 check "com taxa de relatório: aparece o par BRL/EUR" "1" "$(echo "$R" | jqv "o.candidates.filter(c=>c.crossCurrency).length")"
 check "taxa efetiva implícita 0.158" "0.1580" "$(num "$(echo "$R" | jqv "o.candidates.find(c=>c.crossCurrency).impliedRate")")"
 
 echo "2. Antes de confirmar nada muda"
-check "antes: as 4 entradas em EUR contam como receita (200+50+50+158)" "458.0000" "$(num "$(call "$JAR" GET '/reports/monthly?month=2026-10-15' | jqv "o.byCurrency.find(c=>c.currency==='EUR').income")")"
+check "antes: as 4 entradas em EUR contam como receita (200+50+50+158)" "458.0000" "$(num "$(call "$JAR" GET '/finance/reports/monthly?month=2026-10-15' | jqv "o.byCurrency.find(c=>c.currency==='EUR').income")")"
 
 echo "3. Confirmação humana"
 check "regras: contas iguais recusadas" "400" "$(code "$JAR" POST /transfers/pair "$(json debitTransactionId "$D1" creditTransactionId "$D1")")"
@@ -68,17 +68,17 @@ check "Conta dele: 1000 − 200 − 50" "750.0000" "$(num "$(bal "$A")")"
 check "Conta dela: 1000 + 200 + 50 + 50" "1300.0000" "$(num "$(bal "$B")")"
 check "BB: 1000 − 1000" "0.0000" "$(num "$(bal "$BB")")"
 check "Millennium: 1000 + 158" "1158.0000" "$(num "$(bal "$MIL")")"
-TXS=$(call "$JAR" GET '/transactions?limit=100')
+TXS=$(call "$JAR" GET '/finance/transactions?limit=100')
 check "2 transferências criadas" "2" "$(echo "$TXS" | jqv "o.items.filter(t=>t.kind==='TRANSFER').length")"
 check "originais canceladas (não listadas como ativas)" "0" "$(echo "$TXS" | jqv "o.items.filter(t=>['$D1','$C1','$D3','$C3'].includes(t.id)&&t.status!=='CANCELLED').length")"
-R=$(call "$JAR" GET '/reports/monthly?month=2026-10-15')
+R=$(call "$JAR" GET '/finance/reports/monthly?month=2026-10-15')
 check "EUR receitas só as não emparelhadas (50+50)" "100.0000" "$(num "$(echo "$R" | jqv "o.byCurrency.find(c=>c.currency==='EUR').income")")"
 check "EUR despesas só a não emparelhada (50)" "50.0000" "$(num "$(echo "$R" | jqv "o.byCurrency.find(c=>c.currency==='EUR').expenses")")"
 check "BRL sem despesa (a TED é transferência)" "" "$(echo "$R" | jqv "(o.byCurrency.find(c=>c.currency==='BRL')||{}).expenses")"
-check "par já tratado deixa de ser candidato" "2" "$(call "$JAR" GET '/transfers/candidates?from=2026-10-01&to=2026-10-31' | jqv "o.candidates.length")"
+check "par já tratado deixa de ser candidato" "2" "$(call "$JAR" GET '/finance/transfers/candidates?from=2026-10-01&to=2026-10-31' | jqv "o.candidates.length")"
 
 echo "5. Isolamento"
-check "outro household não vê candidatos" "0" "$(call "$JAR2" GET '/transfers/candidates?from=2026-10-01&to=2026-10-31' | jqv "o.candidates.length")"
+check "outro household não vê candidatos" "0" "$(call "$JAR2" GET '/finance/transfers/candidates?from=2026-10-01&to=2026-10-31' | jqv "o.candidates.length")"
 check "outro household não emparelha transações alheias" "404" "$(code "$JAR2" POST /transfers/pair "$(json debitTransactionId "$D2" creditTransactionId "$C2a")")"
 
 echo

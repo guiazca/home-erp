@@ -1,10 +1,10 @@
 /** Regressions from the functional audit of 26/11: recurring charges. Synthetic data only. */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { RecurringService } from '../../src/recurring/recurring.service';
-import { ChargeTopUp } from '../../src/recurring/charge-top-up';
-import { MaintenanceService } from '../../src/maintenance/maintenance.service';
-import { CalendarService } from '../../src/calendar/calendar.service';
+import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
+import { ChargeTopUp } from '../../src/modules/finance/recurring/charge-top-up';
+import { MaintenanceService } from '../../src/platform/maintenance/maintenance.service';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions } = connect();

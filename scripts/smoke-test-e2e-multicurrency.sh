@@ -69,8 +69,8 @@ echo "1. Millennium BCP (EUR)"
 P=$(api POST /imports "$(body "$EUR_ACC" "$MIL" "$MIL_MAP")")
 check "2 movimentos" "2" "$(echo "$P" | jqv "o.summary.total")"
 check "saldo confere (sem avisos)" "0" "$(echo "$P" | jqv "o.warnings.length")"
-check "nada gravado antes de confirmar" "0" "$(api GET '/transactions?limit=100' | jqv "o.items.length")"
-check "confirmados" "2" "$(api POST "/imports/$(echo "$P" | jqv "o.batchId")/confirm" "$(select_all "$P")" | jqv "o.imported")"
+check "nada gravado antes de confirmar" "0" "$(api GET '/finance/transactions?limit=100' | jqv "o.items.length")"
+check "confirmados" "2" "$(api POST "/finance/imports/$(echo "$P" | jqv "o.batchId")/confirm" "$(select_all "$P")" | jqv "o.imported")"
 P2=$(api POST /imports "$(body "$EUR_ACC" "$MIL" "$MIL_MAP")")
 check "reimportação: tudo duplicado" "2" "$(echo "$P2" | jqv "o.summary.exactDuplicates")"
 
@@ -78,16 +78,16 @@ echo "2. Banco do Brasil e Bradesco (BRL)"
 P=$(api POST /imports "$(body "$BB_ACC" "$BB" "$GENERIC")")
 check "BB reconhecido" "BANCO_DO_BRASIL" "$(echo "$P" | jqv "o.detectedBank.code")"
 check "Pix repetido (documentos diferentes) não é duplicado" "3" "$(echo "$P" | jqv "o.summary.importable")"
-check "BB confirmados" "3" "$(api POST "/imports/$(echo "$P" | jqv "o.batchId")/confirm" "$(select_all "$P")" | jqv "o.imported")"
+check "BB confirmados" "3" "$(api POST "/finance/imports/$(echo "$P" | jqv "o.batchId")/confirm" "$(select_all "$P")" | jqv "o.imported")"
 P=$(api POST /imports "$(body "$BR_ACC" "$BR" "$GENERIC")")
 check "Bradesco reconhecido" "BRADESCO" "$(echo "$P" | jqv "o.detectedBank.code")"
-check "Bradesco confirmados" "2" "$(api POST "/imports/$(echo "$P" | jqv "o.batchId")/confirm" "$(select_all "$P")" | jqv "o.imported")"
+check "Bradesco confirmados" "2" "$(api POST "/finance/imports/$(echo "$P" | jqv "o.batchId")/confirm" "$(select_all "$P")" | jqv "o.imported")"
 ACCS=$(api GET /accounts)
 bal() { echo "$ACCS" | jqv "(o.find(a=>a.id==='$1')||{}).balance"; }
 check "saldo Millennium" "2496.7100" "$(num "$(bal "$EUR_ACC")")"
 check "saldo BB" "1030.8800" "$(num "$(bal "$BB_ACC")")"
 check "saldo Bradesco" "4000.0000" "$(num "$(bal "$BR_ACC")")"
-check "7 transações" "7" "$(api GET '/transactions?limit=100' | jqv "o.items.length")"
+check "7 transações" "7" "$(api GET '/finance/transactions?limit=100' | jqv "o.items.length")"
 
 echo "3. Transferências entre contas próprias (não são despesa nem receita)"
 TR1=$(code POST /transactions/transfer "{\"fromAccountId\":\"$EUR_ACC\",\"toAccountId\":\"$EUR2_ACC\",\"amount\":\"200.00\",\"currency\":\"EUR\",\"date\":\"2026-10-10\",\"description\":\"Reserva\"}")
@@ -99,12 +99,12 @@ ACCS=$(api GET /accounts)
 check "saldo Millennium após transferências (2496.71 − 200 + 100)" "2396.7100" "$(num "$(bal "$EUR_ACC")")"
 check "saldo BB após câmbio (1030.88 − 600)" "430.8800" "$(num "$(bal "$BB_ACC")")"
 check "saldo Poupança EUR" "200.0000" "$(num "$(bal "$EUR2_ACC")")"
-TXS=$(api GET '/transactions?limit=100')
+TXS=$(api GET '/finance/transactions?limit=100')
 check "transferência BRL→EUR lista 2 contas (sem repetições)" "2" "$(echo "$TXS" | jqv "o.items.find(t=>t.description==='Câmbio BR-PT').accounts.length")"
-check "dashboard: maiores categorias com moeda própria" "BRL,EUR" "$(api GET '/dashboard/summary?month=2026-10-15' | jqv "o.topCategories.map(c=>c.currency).sort().join(',')")"
+check "dashboard: maiores categorias com moeda própria" "BRL,EUR" "$(api GET '/finance/dashboard/summary?month=2026-10-15' | jqv "o.topCategories.map(c=>c.currency).sort().join(',')")"
 
 echo "4. Relatório de outubro por moeda (sem taxa de câmbio)"
-R=$(api GET '/reports/monthly?month=2026-10-15')
+R=$(api GET '/finance/reports/monthly?month=2026-10-15')
 cur() { echo "$R" | jqv "(o.byCurrency.find(c=>c.currency==='$1')||{}).$2"; }
 check "EUR receitas" "1500.0000" "$(num "$(cur EUR income)")"
 check "EUR despesas" "3.2900" "$(num "$(cur EUR expenses)")"
@@ -114,7 +114,7 @@ check "transferências fora dos totais" "2" "$(echo "$R" | jqv "o.byCurrency.len
 check "total base só EUR (BRL por converter)" "3.2900" "$(num "$(echo "$R" | jqv "o.expenses")")"
 check "5 movimentos BRL por converter" "5" "$(echo "$R" | jqv "o.unconvertedCount")"
 check "valores não convertidos em BRL" "2515.0200" "$(num "$(echo "$R" | jqv "o.unconverted[0].expenses")")"
-BAL=$(api GET '/reports/balances?month=2026-10-15')
+BAL=$(api GET '/finance/reports/balances?month=2026-10-15')
 check "saldos separados por moeda (2 moedas)" "2" "$(echo "$BAL" | jqv "o.byCurrency.length")"
 
 echo "5. Taxa manual de relatório"
@@ -122,16 +122,16 @@ check "taxa sem fonte é rejeitada" "400" "$(code POST /exchange-rates '{"fromCu
 check "moedas iguais rejeitadas" "400" "$(code POST /exchange-rates '{"fromCurrency":"EUR","toCurrency":"EUR","rate":"1","referenceDate":"2026-10-01","source":"teste sintético"}')"
 check "taxa zero rejeitada" "400" "$(code POST /exchange-rates '{"fromCurrency":"BRL","toCurrency":"EUR","rate":"0","referenceDate":"2026-10-01","source":"teste sintético"}')"
 check "taxa válida registada" "201" "$(code POST /exchange-rates '{"fromCurrency":"BRL","toCurrency":"EUR","rate":"0.16","referenceDate":"2026-10-01","source":"valor sintético de teste"}')"
-R=$(api GET '/reports/monthly?month=2026-10-15')
+R=$(api GET '/finance/reports/monthly?month=2026-10-15')
 check "despesas convertidas = 3.29 + 2515.02 × 0.16" "405.6932" "$(num "$(echo "$R" | jqv "o.expenses")")"
 check "nada por converter" "0" "$(echo "$R" | jqv "o.unconvertedCount")"
 check "taxa usada indicada com fonte" "valor sintético de teste" "$(echo "$R" | jqv "o.ratesUsed[0].source")"
 check "totais por moeda inalterados" "2515.0200" "$(num "$(cur BRL expenses)")"
-R=$(api GET '/reports/monthly?month=2026-12-15')
+R=$(api GET '/finance/reports/monthly?month=2026-12-15')
 check "mês sem taxa válida (>31 dias) não converte" "0" "$(echo "$R" | jqv "o.ratesUsed.length")"
 
 echo "5b. Relatório anual por moeda"
-Y=$(api GET '/reports/annual?year=2026')
+Y=$(api GET '/finance/reports/annual?year=2026')
 ycur() { echo "$Y" | jqv "(o.byCurrency.find(c=>c.currency==='$1')||{}).$2"; }
 check "anual EUR receitas" "1500.0000" "$(num "$(ycur EUR income)")"
 check "anual BRL despesas" "2515.0200" "$(num "$(ycur BRL expenses)")"
@@ -141,12 +141,12 @@ check "anual: taxa usada indicada" "1" "$(echo "$Y" | jqv "o.ratesUsed.length")"
 check "membros: nome sem email" "1" "$(api GET /auth/members | jqv "o.length===1&&!('email' in o[0])?1:0")"
 
 echo "6. Filtro por pessoa"
-R=$(api GET "/reports/monthly?month=2026-10-15&holderPersonId=$(uuidgen | tr A-Z a-z)")
+R=$(api GET "/finance/reports/monthly?month=2026-10-15&holderPersonId=$(uuidgen | tr A-Z a-z)")
 check "titular sem contas: totais a zero" "0" "$(echo "$R" | jqv "o.byCurrency.length")"
 
 echo "7. Isolamento entre households"
 check "outro household não vê taxas" "0" "$(api2 GET /exchange-rates | jqv "o.items.length")"
-check "outro household não vê movimentos no relatório" "0" "$(api2 GET '/reports/monthly?month=2026-10-15' | jqv "o.byCurrency.length")"
+check "outro household não vê movimentos no relatório" "0" "$(api2 GET '/finance/reports/monthly?month=2026-10-15' | jqv "o.byCurrency.length")"
 check "outro household não importa para a minha conta" "404" "$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR2" -X POST "$API/imports" -H 'Content-Type: application/json' -d "$(body "$BB_ACC" "$BB" "$GENERIC")")"
 
 echo

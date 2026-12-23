@@ -1,0 +1,421 @@
+// Platform: identity, households, sessions, audit, outbox and storage (schema "core").
+
+model Household {
+  id   String @id @db.Uuid
+  name String
+
+  /// Moeda de consolidação para dashboards e relatórios. Configurável.
+  baseCurrency String @default("EUR") @db.Char(3)
+  timezone     String @default("Europe/Lisbon")
+  locale       String @default("pt-PT")
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  memberships           HouseholdMembership[]
+  people                Person[]
+  invites               HouseholdInvite[]
+  billPayments          BillPayment[]
+  billAdjustments       BillAdjustment[]
+  refundLinks           RefundLink[]
+  transferPairs         TransferPair[]
+  passwordResets        PasswordResetToken[]
+  calendarEvents        CalendarEvent[]
+  institutions          Institution[]
+  accounts              FinancialAccount[]
+  categories            Category[]
+  merchants             Merchant[]
+  transactions          Transaction[]
+  cards                 Card[]
+  plans                 InstallmentPlan[]
+  recurring             RecurringRule[]
+  providers             Provider[]
+  contracts             Contract[]
+  bills                 Bill[]
+  importBatches         ImportBatch[]
+  budgets               Budget[]
+  investmentPortfolios  InvestmentPortfolio[]
+  investmentAssets      InvestmentAsset[]
+  reportingRates        ReportingRate[]
+  documentInboxItems    DocumentInboxItem[]
+  discrepancies         Discrepancy[]
+  reviewItems           ReviewItem[]
+  files                 FileObject[]
+  auditEvents           AuditEvent[]
+  benefitTopUpLinks     BenefitTopUpLink[]
+  contractPriceVersions ContractPriceVersion[]
+  importedRecordLinks   ImportedRecordLink[]
+
+  @@map("households")
+  @@schema("core")
+}
+
+model User {
+  id           String  @id @db.Uuid
+  email        String  @unique
+  passwordHash String
+  displayName  String
+  /// Versão dos parâmetros de hashing, para permitir rehash sem perder sessões.
+  hashVersion  Int     @default(1)
+  isActive     Boolean @default(true)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  memberships     HouseholdMembership[]
+  sessions        Session[]
+  instanceAdminOf InstanceSettings[]    @relation("InstanceAdmin")
+  preferences     UserPreference?
+  passwordResets  PasswordResetToken[]
+
+  @@map("users")
+  @@schema("core")
+}
+
+model HouseholdMembership {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+  userId      String @db.Uuid
+  /// OWNER and MEMBER may change data; VIEWER (and any other value) only reads. ADMIN was removed (ADR-0035).
+  role        String @default("OWNER")
+
+  /// Set when access to THIS household is withdrawn. The row, the person and the
+  /// history stay; the user keeps any other household.
+  revokedAt   DateTime? @db.Timestamptz(6)
+  revokedById String?   @db.Uuid
+
+  /// The person this login is, in this household.
+  personId String? @unique @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  household     Household          @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  person        Person?            @relation(fields: [personId], references: [id], onDelete: SetNull)
+  ownedAccounts FinancialAccount[]
+
+  @@unique([householdId, userId])
+  @@index([userId])
+  @@map("household_memberships")
+  @@schema("core")
+}
+
+model Person {
+  id           String  @id @db.Uuid
+  householdId  String  @db.Uuid
+  displayName  String
+  /// Free description such as "child" or "spouse". Grants nothing.
+  relationship String?
+  isActive     Boolean @default(true)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household            Household             @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  membership           HouseholdMembership?
+  invites              HouseholdInvite[]
+  heldAccounts         FinancialAccount[]    @relation("AccountHolder")
+  heldContracts        Contract[]            @relation("ContractHolder")
+  responsibleContracts Contract[]            @relation("ContractResponsible")
+  responsibleRecurring RecurringRule[]
+  responsibleFor       Transaction[]
+  calendarEvents       CalendarEvent[]
+  heldPortfolios       InvestmentPortfolio[]
+
+  @@index([householdId, isActive])
+  @@map("people")
+  @@schema("core")
+}
+
+model HouseholdInvite {
+  id          String  @id @db.Uuid
+  householdId String  @db.Uuid
+  tokenHash   String  @unique
+  /// Existing person without login that the new user will be.
+  personId    String? @db.Uuid
+  /// When set, only this address can accept.
+  email       String?
+  role        String  @default("MEMBER")
+  createdById String  @db.Uuid
+
+  expiresAt    DateTime  @db.Timestamptz(6)
+  acceptedAt   DateTime? @db.Timestamptz(6)
+  acceptedById String?   @db.Uuid
+  revokedAt    DateTime? @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  person    Person?   @relation(fields: [personId], references: [id], onDelete: SetNull)
+
+  @@index([householdId])
+  @@map("household_invites")
+  @@schema("core")
+}
+
+model UserPreference {
+  userId    String  @id @db.Uuid
+  country   String? @db.Char(2)
+  /// Formatting locale (numbers and dates). The interface itself is pt-PT only.
+  language  String?
+  /// Preferred currency suggested in new forms.
+  currency  String? @db.Char(3)
+  timezone  String?
+  startPage String?
+
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+  @@schema("core")
+}
+
+model PasswordResetToken {
+  id          String  @id @db.Uuid
+  userId      String  @db.Uuid
+  /// Household of the administrator who issued it; audit only.
+  householdId String? @db.Uuid
+  tokenHash   String  @unique
+  /// Null when issued from the server command line.
+  createdById String? @db.Uuid
+
+  expiresAt DateTime  @db.Timestamptz(6)
+  usedAt    DateTime? @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  household Household? @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([householdId])
+  @@map("password_reset_tokens")
+  @@schema("core")
+}
+
+model Session {
+  id        String  @id @db.Uuid
+  userId    String  @db.Uuid
+  /// Apenas o HASH do token. O token opaco nunca é persistido. Invariante I3.
+  tokenHash String  @unique
+  userAgent String?
+  ipAddress String?
+
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  lastSeenAt DateTime  @default(now()) @db.Timestamptz(6)
+  /// Expiração absoluta. A expiração por inatividade deriva de lastSeenAt.
+  expiresAt  DateTime  @db.Timestamptz(6)
+  revokedAt  DateTime? @db.Timestamptz(6)
+
+  /// Credencial da API para clientes de IA (ADR-0034). Nunca recebe cookie e só
+  /// aceita leituras, qualquer que seja o papel do utilizador.
+  apiReadOnly    Boolean @default(false)
+  /// Household da credencial, fixado na emissão. Sem ele, uma credencial de leitura
+  /// não é aceite. Revogar esse acesso termina a credencial, mesmo que o utilizador
+  /// mantenha outro household.
+  apiHouseholdId String? @db.Uuid
+  /// Credencial de leitura que também pode submeter QR à pilha de documentos (ADR-0037).
+  /// Só tem efeito com `apiReadOnly`, e só na rota de submissão marcada.
+  apiSubmitInbox Boolean @default(false)
+  /// Concessão OAuth (ADR-0051) que emitiu este token de acesso. Revogar a concessão
+  /// revoga esta sessão. Nulo para as credenciais da CLI e para sessões do browser.
+  oauthGrantId   String? @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([oauthGrantId])
+  @@map("sessions")
+  @@schema("core")
+}
+
+model OAuthClient {
+  id           String   @id @db.Uuid
+  /// Identificador público devolvido no registo.
+  clientId     String   @unique
+  clientName   String
+  redirectUris String[]
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("oauth_clients")
+  @@schema("core")
+}
+
+model OAuthCode {
+  id            String    @id @db.Uuid
+  codeHash      String    @unique
+  clientId      String
+  userId        String    @db.Uuid
+  householdId   String    @db.Uuid
+  redirectUri   String
+  resource      String
+  codeChallenge String
+  /// Preenchido na troca do código: permite revogar a concessão se o código voltar a ser usado.
+  grantId       String?   @db.Uuid
+  expiresAt     DateTime  @db.Timestamptz(6)
+  usedAt        DateTime? @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("oauth_codes")
+  @@schema("core")
+}
+
+model OAuthGrant {
+  id          String    @id @db.Uuid
+  clientId    String
+  userId      String    @db.Uuid
+  householdId String    @db.Uuid
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  revokedAt   DateTime? @db.Timestamptz(6)
+
+  refreshTokens OAuthRefreshToken[]
+
+  @@index([userId])
+  @@map("oauth_grants")
+  @@schema("core")
+}
+
+model OAuthRefreshToken {
+  id        String    @id @db.Uuid
+  grantId   String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(6)
+  usedAt    DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  grant OAuthGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+  @@index([grantId])
+  @@map("oauth_refresh_tokens")
+  @@schema("core")
+}
+
+model FileObject {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+
+  /// Nome físico NUNCA derivado do nome enviado. Invariante I10.
+  storageKey   String  @unique
+  originalName String
+  mimeDeclared String
+  mimeDetected String?
+  sizeBytes    Int
+  /// SHA-256 para deduplicação e integridade.
+  sha256       String
+  /// Codificação em que o texto foi lido (extratos): UTF-8 ou Windows-1252. Nulo nos ficheiros anteriores.
+  textEncoding String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  household     Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  attachments   Attachment[]
+  importBatches ImportBatch[]
+
+  @@index([householdId])
+  @@index([sha256])
+  @@map("file_objects")
+  @@schema("core")
+}
+
+model Attachment {
+  id     String @id @db.Uuid
+  fileId String @db.Uuid
+
+  transactionId String? @db.Uuid
+  billId        String? @db.Uuid
+  contractId    String? @db.Uuid
+
+  label String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  file        FileObject   @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  bill        Bill?        @relation(fields: [billId], references: [id], onDelete: Cascade)
+  contract    Contract?    @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId])
+  @@index([billId])
+  @@index([contractId])
+  @@map("attachments")
+  @@schema("core")
+}
+
+model AuditEvent {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+
+  actorType ActorType
+  actorId   String?   @db.Uuid
+
+  action     String
+  entityType String
+  entityId   String @db.Uuid
+
+  /// Nomes dos campos alterados. Valores sensíveis REDIGIDOS. Invariante I6.
+  changedFields String[] @default([])
+  reason        String?
+
+  correlationId  String? @db.Uuid
+  idempotencyKey String?
+
+  occurredAt DateTime @default(now()) @db.Timestamptz(6)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([householdId, occurredAt(sort: Desc)])
+  @@index([entityType, entityId])
+  @@map("audit_events")
+  @@schema("core")
+}
+
+model OutboxEvent {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+
+  eventType String
+  payload   Json
+
+  attempts      Int       @default(0)
+  maxAttempts   Int       @default(5)
+  processedAt   DateTime? @db.Timestamptz(6)
+  failedAt      DateTime? @db.Timestamptz(6)
+  lastError     String?
+  nextAttemptAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  correlationId String? @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([processedAt, nextAttemptAt])
+  @@map("outbox_events")
+  @@schema("core")
+}
+
+model InstanceSettings {
+  id               Int      @id @default(1)
+  registrationOpen Boolean  @default(true)
+  adminUserId      String?  @db.Uuid
+  /// Idioma da instalação (ADR-0048): escolhido pelo administrador no primeiro acesso.
+  language         String   @default("pt-PT") @db.VarChar(10)
+  updatedAt        DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  adminUser User? @relation("InstanceAdmin", fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@map("instance_settings")
+  @@schema("core")
+}
+
+model CredentialFailure {
+  id         String   @id @db.Uuid
+  accountKey String?  @db.Char(64)
+  addressKey String   @db.Char(64)
+  failedAt   DateTime @db.Timestamptz(6)
+
+  @@index([failedAt])
+  @@index([accountKey])
+  @@map("credential_failures")
+  @@schema("core")
+}

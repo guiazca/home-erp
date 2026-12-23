@@ -1,5 +1,5 @@
 import { ValidateBy, ValidateIf, type ValidationOptions } from 'class-validator';
-import { textOrCode } from '../http/error-catalog';
+import { textOrCode } from './error-catalog';
 
 /**
  * For PATCH fields that may be omitted but never cleared. `@IsOptional()` also

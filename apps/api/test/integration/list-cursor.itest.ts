@@ -2,7 +2,7 @@
 import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { TransactionsService } from '../../src/transactions/transactions.service';
+import { TransactionsService } from '../../src/modules/finance/transactions/transactions.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions, ledger, cards, refunds } = connect();
@@ -93,7 +93,7 @@ describe('the cursor row leaves the filter between two pages (FIN-005)', () => {
     const { h, ids } = await tiedMovements();
     // The column keeps microseconds; these rows differ only below the millisecond.
     for (const [i, id] of ids.entries()) {
-      await prisma.$executeRaw`UPDATE transactions SET "createdAt" = TIMESTAMPTZ '2026-03-10 12:00:00+00' + ${i} * INTERVAL '1 microsecond' WHERE id = ${id}::uuid AND "householdId" = ${h}::uuid`;
+      await prisma.$executeRaw`UPDATE finance.transactions SET "createdAt" = TIMESTAMPTZ '2026-03-10 12:00:00+00' + ${i} * INTERVAL '1 microsecond' WHERE id = ${id}::uuid AND "householdId" = ${h}::uuid`;
     }
     const newestFirst = [...ids].reverse();
     const first = await page(h, { limit: 5 });
@@ -138,7 +138,7 @@ describe('the cursor limits the rows read from the database (PRF-007)', () => {
     const first = await service.list(h, { role: 'OWNER', personId: null }, { limit: 2 });
     queries.length = 0;
     await service.list(h, { role: 'OWNER', personId: null }, { limit: 2, cursor: first.nextCursor! });
-    const listQuery = queries.find((q) => /FROM "public"\."transactions"/.test(q) && /ORDER BY/.test(q));
+    const listQuery = queries.find((q) => /FROM "finance"\."transactions"/.test(q) && /ORDER BY/.test(q));
     expect(listQuery).toMatch(/\bLIMIT\b/);
   });
 
@@ -149,7 +149,7 @@ describe('the cursor limits the rows read from the database (PRF-007)', () => {
     await transactions.cancel(h, first.nextCursor!, 'cancelled between pages');
     queries.length = 0;
     await service.list(h, { role: 'OWNER', personId: null }, { limit: 2, cursor: first.nextCursor! });
-    const listQuery = queries.find((q) => /FROM "public"\."transactions"/.test(q) && /ORDER BY/.test(q));
+    const listQuery = queries.find((q) => /FROM "finance"\."transactions"/.test(q) && /ORDER BY/.test(q));
     expect(listQuery).toMatch(/\bLIMIT\b/);
   });
 });

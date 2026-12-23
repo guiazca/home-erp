@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
-import { BudgetsService } from '../../src/budgets/budgets.service';
+import { BudgetsService } from '../../src/modules/finance/budgets/budgets.service';
 
 const { prisma, accounts, cards, transactions, ledger } = connect();
 const budgets = new BudgetsService(prisma);

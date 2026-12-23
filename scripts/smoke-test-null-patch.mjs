@@ -7,29 +7,29 @@ const BASE = process.argv[2] ?? 'http://127.0.0.1:3333';
 const { section, check, done } = createChecker('PATCH com null nunca devolve 5xx');
 const c = createClient(BASE);
 await c.post('/auth/register', { email: uniqueEmail('null'), password: PASSWORD, displayName: 'Null' });
-const cats = (await c.get('/categories/flat')).json;
+const cats = (await c.get('/finance/categories/flat')).json;
 const expense = cats.find((x) => x.type === 'EXPENSE' && x.parentId).id;
 const make = async (path, body) => {
   const r = await c.post(path, body);
   if (r.status >= 300) throw new Error(`${path} ${r.status} ${r.text}`);
   return r.json.id;
 };
-const account = await make('/accounts', { name: 'Conta', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' });
-const card = await make('/cards', { name: 'Cartao', currency: 'EUR', closingDay: 20, dueDay: 28 });
-const benefit = await make('/benefit-cards', { name: 'Refeicao', currency: 'EUR' });
-const provider = await make('/providers', { name: 'Fornecedor' });
-const contract = await make('/contracts', { providerId: provider, name: 'Contrato', currency: 'EUR', startDate: '2026-01-01' });
-const recurring = await make('/recurring', {
+const account = await make('/finance/accounts', { name: 'Conta', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' });
+const card = await make('/finance/cards', { name: 'Cartao', currency: 'EUR', closingDay: 20, dueDay: 28 });
+const benefit = await make('/finance/benefit-cards', { name: 'Refeicao', currency: 'EUR' });
+const provider = await make('/finance/providers', { name: 'Fornecedor' });
+const contract = await make('/finance/contracts', { providerId: provider, name: 'Contrato', currency: 'EUR', startDate: '2026-01-01' });
+const recurring = await make('/finance/recurring', {
   name: 'Renda',
   currency: 'EUR',
   frequency: 'MONTHLY',
   startDate: '2026-01-01',
   expectedAmount: '10.00',
 });
-const rule = await make('/categorization/rules', { matchType: 'CONTAINS', pattern: 'abc', categoryId: expense });
-const portfolio = await make('/investments/portfolios', { name: 'Carteira' });
-const asset = await make('/investments/assets', { assetClass: 'CDB', name: 'CDB ficticio' });
-const expenseTx = await make('/transactions/expense', {
+const rule = await make('/finance/categorization/rules', { matchType: 'CONTAINS', pattern: 'abc', categoryId: expense });
+const portfolio = await make('/finance/investments/portfolios', { name: 'Carteira' });
+const asset = await make('/finance/investments/assets', { assetClass: 'CDB', name: 'CDB ficticio' });
+const expenseTx = await make('/finance/transactions/expense', {
   accountId: account,
   categoryId: expense,
   amount: '1.00',
@@ -38,14 +38,14 @@ const expenseTx = await make('/transactions/expense', {
   description: 'x',
 });
 
-const event = await make('/calendar/events', { title: 'Evento', startDate: '2026-12-01' });
+const event = await make('/finance/calendar/events', { title: 'Evento', startDate: '2026-12-01' });
 const person = await make('/people', { displayName: 'Pessoa' });
 
 const routes = [
   [`/people/${person}`, ['displayName', 'relationship', 'isActive']],
   ['/profile', ['displayName', 'preferences']],
   [
-    `/calendar/events/${event}`,
+    `/finance/calendar/events/${event}`,
     [
       'title',
       'startDate',
@@ -60,14 +60,14 @@ const routes = [
       'isCancelled',
     ],
   ],
-  [`/accounts/${account}`, ['name', 'notes', 'openingBalance', 'holderPersonId', 'iban', 'institutionId', 'institutionName']],
-  [`/cards/${card}`, ['name', 'lastFour', 'creditLimit', 'issuerCountry', 'paymentAccountId', 'institutionId']],
+  [`/finance/accounts/${account}`, ['name', 'notes', 'openingBalance', 'holderPersonId', 'iban', 'institutionId', 'institutionName']],
+  [`/finance/cards/${card}`, ['name', 'lastFour', 'creditLimit', 'issuerCountry', 'paymentAccountId', 'institutionId']],
   [
-    `/benefit-cards/${benefit}`,
+    `/finance/benefit-cards/${benefit}`,
     ['name', 'notes', 'openingBalance', 'issuerName', 'lastFour', 'holderPersonId', 'expectedTopUpAmount', 'expectedTopUpDay'],
   ],
   [
-    `/contracts/${contract}`,
+    `/finance/contracts/${contract}`,
     [
       'providerId',
       'name',
@@ -89,9 +89,9 @@ const routes = [
       'notes',
     ],
   ],
-  [`/providers/${provider}`, ['name', 'serviceType', 'country', 'notes', 'isActive']],
+  [`/finance/providers/${provider}`, ['name', 'serviceType', 'country', 'notes', 'isActive']],
   [
-    `/recurring/${recurring}`,
+    `/finance/recurring/${recurring}`,
     [
       'name',
       'categoryId',
@@ -105,11 +105,11 @@ const routes = [
       'isActive',
     ],
   ],
-  [`/categorization/rules/${rule}`, ['name', 'matchType', 'pattern', 'categoryId', 'priority', 'isActive']],
-  [`/categories/${expense}`, ['name', 'isArchived']],
-  [`/investments/portfolios/${portfolio}`, ['name', 'institutionId']],
-  [`/investments/assets/${asset}`, ['name', 'code', 'issuer', 'maturityDate', 'indexer', 'rateNote']],
-  [`/transactions/${expenseTx}/category`, ['categoryId']],
+  [`/finance/categorization/rules/${rule}`, ['name', 'matchType', 'pattern', 'categoryId', 'priority', 'isActive']],
+  [`/finance/categories/${expense}`, ['name', 'isArchived']],
+  [`/finance/investments/portfolios/${portfolio}`, ['name', 'institutionId']],
+  [`/finance/investments/assets/${asset}`, ['name', 'code', 'issuer', 'maturityDate', 'indexer', 'rateNote']],
+  [`/finance/transactions/${expenseTx}/category`, ['categoryId']],
 ];
 
 for (const [path, fields] of routes) {

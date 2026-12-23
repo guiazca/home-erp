@@ -33,7 +33,7 @@ afterAll(async () => {
 
 describe('manutenção cobre todas as rotas', () => {
   it('uma rota da API responde 503 durante o restauro, mesmo sem sessão', async () => {
-    await t.http().get('/api/v1/dashboard/summary').expect(503);
+    await t.http().get('/api/v1/finance/dashboard/summary').expect(503);
   });
 
   it('caminhos da API que não existem também respondem 503, e não 404', async () => {
