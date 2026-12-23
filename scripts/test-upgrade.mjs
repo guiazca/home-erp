@@ -26,9 +26,10 @@ const BASE = `http://127.0.0.1:${WEB_PORT}`;
 const { section, check, done } = createChecker(`atualização ${OLD} → ${NEW}, restauro e rollback`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const DC = ['compose', '-p', PROJECT, '-f', 'deploy/compose.prod.yaml'];
+// Projeto Compose em uso: o da instalação, e depois o do rollback (volume novo).
+let ACTIVE = PROJECT;
 const dc = (version, ...args) =>
-  execFileSync('docker', [...DC, ...args], {
+  execFileSync('docker', ['compose', '-p', ACTIVE, '-f', 'deploy/compose.prod.yaml', ...args], {
     encoding: 'utf8',
     env: { ...process.env, HOME_ERP_VERSION: version },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -536,14 +537,35 @@ check('regularização da fatura restaurada', ['45.000000', '5.000000', '15.0000
 check('saldo a favor do cartão restaurado', cardBeforeBackup, await cardState(restored));
 
 section(`5. Rollback para ${OLD} com o backup anterior à atualização`);
-dc(NEW, 'stop', 'web', 'api', 'backup-agent');
-const recover = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', oldBackup.name, '--allow-older-schema'], {
-  input: `RESTAURAR ${oldBackup.name}\n`,
-  encoding: 'utf8',
-  env: { ...process.env, HOME_ERP_VERSION: OLD },
-  timeout: 400_000,
-});
-check('recover.sh com as imagens antigas', 0, recover.status);
+// Procedimento documentado: a versão antiga num PostgreSQL com volume novo, restaurando o
+// backup feito antes da atualização. A base migrada não é tocada pela imagem antiga.
+dc(NEW, 'stop');
+const ROLLBACK = `${PROJECT}-rb`;
+if (execFileSync('docker', ['volume', 'ls', '-q', '--filter', `name=^${ROLLBACK}-pgdata$`], { encoding: 'utf8' }).trim()) {
+  console.error(`Recusado: o volume ${ROLLBACK}-pgdata já existe.`);
+  process.exit(2);
+}
+ACTIVE = ROLLBACK;
+dc(OLD, 'up', '-d', '--wait', '--wait-timeout', '300', 'postgres');
+const recover = spawnSync(
+  'bash',
+  [
+    'deploy/scripts/recover.sh',
+    'default',
+    oldBackup.name,
+    // O volume é novo e vazio: não há estado atual a guardar. O backup de segurança do
+    // estado vazio falharia (a lógica antiga espera a tabela users).
+    '--allow-empty-target',
+    '--skip-safety-backup',
+  ],
+  {
+    input: `RESTAURAR ${oldBackup.name}\n`,
+    encoding: 'utf8',
+    env: { ...process.env, HOME_ERP_VERSION: OLD, COMPOSE_PROJECT_NAME: ROLLBACK },
+    timeout: 400_000,
+  },
+);
+check('recover.sh com a versão antiga, num volume novo', 0, recover.status);
 if (recover.status !== 0) console.log((recover.stdout + recover.stderr).split('\n').slice(-25).join('\n'));
 await up(OLD);
 check('o esquema voltou ao da versão antiga', oldMigrations, migrations());
