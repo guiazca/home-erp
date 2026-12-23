@@ -209,6 +209,41 @@ export default tseslint.config(
     },
   },
 
+  // Fronteiras na interface (ADR-0052, ponto 9). As aplicações não se importam
+  // entre si; o design system e os utilitários não conhecem aplicações.
+  {
+    files: ['apps/web/src/platform/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@prisma/client', '**/apps/api/**', '**/modules/**'],
+              message: 'A plataforma não depende de aplicações nem do código da API. Ver ADR-0052, ponto 9.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/web/src/ui/**/*.{ts,tsx}', 'apps/web/src/lib/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@prisma/client', '**/apps/api/**', '**/modules/**', '**/platform/**'],
+              message: 'ui/ e lib/ são partilhados: não importam aplicações nem a plataforma. Ver ADR-0052, ponto 9.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   // Testes da interface podem ler valores do DOM com Number(); a regra é para o código que se mostra.
   {
     files: ['apps/web/src/**/*.test.{ts,tsx}'],
