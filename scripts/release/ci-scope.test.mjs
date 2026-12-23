@@ -37,10 +37,10 @@ function scopeOf(files, baseOverride, baseFiles = {}) {
 }
 
 // The scope is written as one `name=value` pair per key, in this order.
-const KEYS = ['fe', 'storybook', 'be', 'database', 'all'];
+const KEYS = ['fe', 'storybook', 'be', 'database', 'backup', 'all'];
 const scope = (flags) => KEYS.map((key) => `${key}=${flags[key] ? 'true' : 'false'}`).join(' ');
 const NOTHING = {};
-const EVERYTHING = { fe: true, storybook: true, be: true, database: true, all: true };
+const EVERYTHING = { fe: true, storybook: true, be: true, database: true, backup: true, all: true };
 
 test('documentation only: nothing runs', () => {
   assert.equal(scopeOf(['docs/a.md', 'README.md', 'apps/web/src/ui/README.md', 'docs/x/y.png']), scope(NOTHING));
@@ -67,7 +67,28 @@ test('an API change runs the back end and the integration tests', () => {
 
 test('the other back-end apps run the back-end job, without the database', () => {
   assert.equal(scopeOf(['apps/mcp-server/src/tools.ts']), scope({ be: true }));
-  assert.equal(scopeOf(['apps/backup-agent/src/main.ts']), scope({ be: true }));
+});
+
+test('a backup-agent change runs its unit tests and the backup integration suite, not the PostgreSQL one', () => {
+  assert.equal(scopeOf(['apps/backup-agent/src/main.ts']), scope({ be: true, backup: true }));
+  assert.equal(scopeOf(['deploy/Dockerfile.backup-agent']), scope({ be: true, backup: true }));
+});
+
+test('a backup or restore rehearsal runs the backup integration suite only', () => {
+  for (const file of [
+    'scripts/test-backup-consistency.mjs',
+    'scripts/test-restore-recovery.mjs',
+    'scripts/test-restore-cleanup.mjs',
+    'scripts/test-backup-manifest.sh',
+    'scripts/test-bkp021-order.sh',
+    'scripts/test-upgrade.mjs',
+  ]) {
+    assert.equal(scopeOf(['docs/a.md', file]), scope({ backup: true }), file);
+  }
+});
+
+test('the backup suite script itself is CI infrastructure: everything runs', () => {
+  assert.equal(scopeOf(['scripts/ci-backup.sh']), scope(EVERYTHING));
 });
 
 test('a shared package runs everything, since its consumers are not known here', () => {
