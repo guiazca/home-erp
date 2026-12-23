@@ -14,6 +14,18 @@ export interface ProviderInput {
 }
 
 /** Household suppliers. They are archived, never deleted: contracts and bills point at them. */
+type ProviderData = Partial<Record<'name' | 'serviceType' | 'country' | 'notes' | 'isActive', unknown>>;
+
+/**
+ * Names of the fields whose value really changes. A field sent with the same value
+ * is not a change, so it is not recorded (invariant I6: names only, never values).
+ */
+export function changedProviderFields(existing: Record<string, unknown>, data: ProviderData): string[] {
+  return Object.entries(data)
+    .filter(([key, value]) => value !== undefined && value !== existing[key])
+    .map(([key]) => key);
+}
+
 @Injectable()
 export class ProvidersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -81,9 +93,7 @@ export class ProvidersService {
           action: toggled ? (input.isActive ? 'provider.reactivated' : 'provider.archived') : 'provider.updated',
           entityType: 'Provider',
           entityId: id,
-          changedFields: Object.entries(data)
-            .filter(([, v]) => v !== undefined)
-            .map(([k]) => k),
+          changedFields: changedProviderFields(existing, data),
         },
       });
     });
