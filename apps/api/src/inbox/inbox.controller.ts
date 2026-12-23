@@ -17,6 +17,7 @@ import { UUID_RE, newId } from '../shared/id';
 import { toMoneyString } from '../shared/money';
 import { IsCivilDate } from '../shared/validation';
 import { divergenceReadModels, type DivergenceSource } from './divergence-context';
+import { ownSubjectKeys, visibleSubject } from './subject-scope';
 
 /**
  * Financial Inbox.
@@ -118,6 +119,8 @@ export class InboxService {
     // Context and group are read from the stored records. The group size counts the open
     // alerts the viewer can see, across pages, so the question is asked once per group.
     const { models, sizes } = await this.divergenceReads(householdId, viewer, today, page);
+    // The subject reference is stored without a foreign key: show it only if this household owns it.
+    const ownSubjects = await ownSubjectKeys(this.prisma, householdId, page);
 
     const items = page.map((item) => ({
       context: models.get(item.id)?.context ?? null,
@@ -134,7 +137,7 @@ export class InboxService {
       answeredAt: item.answeredAt ? item.answeredAt.toISOString() : null,
       snoozedUntil: item.snoozedUntil ? formatIso(item.snoozedUntil) : null,
       createdAt: item.createdAt.toISOString(),
-      subject: item.subjectType ? { type: item.subjectType, id: item.subjectId } : null,
+      subject: visibleSubject(item, ownSubjects),
       // A evidência é obrigatória para o item poder ser accionado.
       evidence: item.discrepancy
         ? {
