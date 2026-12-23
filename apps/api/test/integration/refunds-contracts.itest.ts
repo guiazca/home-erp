@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { refusalOf } from './refusal-text';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, fixedAmount } from './helpers';
 import { RefundsService } from '../../src/refunds/refunds.service';
 import { ContractAuditService } from '../../src/contracts/contract-audit.service';
 import { CalendarService } from '../../src/calendar/calendar.service';
@@ -208,7 +208,7 @@ describe('service bills with linked refunds', () => {
 describe('bill reduced or owed again (decision C7-C)', () => {
   const adjustments = new BillAdjustmentsService(prisma);
   const state = (b: Awaited<ReturnType<typeof adjustments.detail>>) =>
-    [b.billTotal, b.billed, b.paid, b.outstanding, b.pending].map((v) => Number(v).toFixed(2));
+    [b.billTotal, b.billed, b.paid, b.outstanding, b.pending].map((v) => fixedAmount(v, 2));
 
   /** A bill of 50 paid by a debit of 50, 20 of which came back. */
   async function returned(label: string) {

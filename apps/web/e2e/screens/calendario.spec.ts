@@ -3,6 +3,7 @@ import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
+import { createAccount } from './seed.helper';
 
 // Screen test: Calendário (CalendarPage).
 // Starts from an empty development database. The first user is created through
@@ -201,4 +202,21 @@ test('quem só pode ler vê o calendário sem «Novo evento» nem ações sobre 
   await expect(detailOf(page, 'Série de leitura')).toBeVisible();
   await expect(detailOf(page, 'Série de leitura').getByRole('button', { name: 'Marcar como concluído', exact: true })).toHaveCount(0);
   await expect(detailOf(page, 'Série de leitura').getByRole('button', { name: 'Remover evento', exact: true })).toHaveCount(0);
+});
+
+test('a projeção dos próximos 12 meses segue a conta escolhida no filtro e diz quando não há compromissos', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  const accountId = await createAccount(page, 'Conta da projeção sintética');
+  await goToScreen(page, 'Calendário');
+
+  const projection = page.getByRole('region', { name: 'Compromissos dos próximos 12 meses', exact: true });
+  await expect(projection).toBeVisible();
+  const filters = page.getByRole('group', { name: 'Filtros', exact: true });
+  await expect(projection.getByText('Sem compromissos nos próximos 12 meses para estes filtros.', { exact: true })).toBeVisible();
+
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/calendar/projection') && r.url().includes(`accountId=${accountId}`) && r.ok()),
+    filters.getByLabel('Conta ou cartão', { exact: true }).selectOption({ label: 'Conta da projeção sintética' }),
+  ]);
+  await expect(projection.getByText('Sem compromissos nos próximos 12 meses para estes filtros.', { exact: true })).toBeVisible();
 });

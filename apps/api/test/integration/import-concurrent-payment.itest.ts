@@ -1,8 +1,9 @@
 /**
  * IMP-009: Linha do banco e linha do cartão confirmadas juntas tiram o dinheiro duas vezes.
  *
- * RED test: When a bank line is imported as an expense AND the same payment is imported
- * as a card payment simultaneously, the money should leave the account only once.
+ * Regression: when a bank line is imported as an expense AND the same payment is imported
+ * as a card payment simultaneously, the money must leave the account only once. Fixed in PR #80;
+ * this test keeps the invariant from coming back.
  *
  * The problem occurs because:
  * 1. importCardPayment locks accountId (source) and cardAccount
@@ -92,9 +93,9 @@ async function world(label: string) {
 }
 
 describe('concurrent bank line and card payment (IMP-009)', () => {
-  it('REDtest: a 100 EUR bank debit and a 100 EUR card payment do not double-debit', async () => {
+  it('a 100 EUR bank debit and a 100 EUR card payment confirmed together debit the bank once', async () => {
     for (let round = 0; round < 10; round++) {
-      const W = await world(`IMP-009-RED-${round}`);
+      const W = await world(`IMP-009-${round}`);
 
       // Load a bank debit (expense line)
       const bankBatch = await W.load(W.bank, '2026-11-24,Card payment,-100.00');
@@ -108,12 +109,11 @@ describe('concurrent bank line and card payment (IMP-009)', () => {
         imports.confirm(W.householdId, cardBatch.batchId, [W.payLine(cardBatch.records[0]!)]),
       ]);
 
-      // KEY INVARIANT: Money should leave the bank account exactly once,
-      // not twice (one from bank debit + one from card payment source)
+      // Invariant: the money leaves the bank account exactly once, never twice
+      // (once for the bank debit and once for the card payment source).
       const debitsOut = await W.movedOut(W.bank, '-100');
 
-      // This is the RED test failure condition for IMP-009:
-      // Currently this might be 2 (the bug), should be 1 (fix)
+      // Before the fix this count was 2; after it, 1.
       expect(debitsOut).toBe(1);
 
       // Also verify that one import succeeded and one failed with error

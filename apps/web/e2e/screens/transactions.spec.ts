@@ -371,3 +371,29 @@ test('uma compra com cartão em moeda estrangeira regista o valor faturado e o v
   await expect(page.getByText('Compra sintética no Brasil', { exact: true })).toBeVisible();
   await expect(page.getByText(/18,50\s*€/).first()).toBeVisible();
 });
+
+test('corrigir uma despesa: o corrigido entra no lugar do errado, que fica no histórico com o motivo', async ({ page }) => {
+  await registerAndLogin(page);
+  const accountId = await createAccount(page, 'Conta de correção sintética');
+  const groceries = await findCategoryId(page, 'Supermercado');
+  await recordExpense(page, { accountId, categoryId: groceries, amount: '12.50', description: 'Compra a corrigir' });
+
+  await page.goto('/transacoes');
+  const row = page.getByRole('row').filter({ hasText: 'Compra a corrigir' });
+  await expect(row).toContainText(/12,50\s*€/);
+  await row.getByRole('button', { name: /^Corrigir Compra a corrigir/ }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Corrigir «Compra a corrigir»' })).toBeVisible();
+
+  await page.getByLabel('Valor (EUR)', { exact: true }).fill('15,00');
+  await page.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Restaurantes' });
+  await page.getByLabel('Motivo da correção (pelo menos 3 caracteres)', { exact: true }).fill('Valor lido errado');
+  await Promise.all([
+    page.waitForResponse((r) => /\/api\/v1\/transactions\/[^/]+\/correct$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+  ]);
+  await expect(page.getByRole('heading', { level: 2, name: 'Corrigir «Compra a corrigir»' })).toHaveCount(0);
+
+  // The corrected expense takes the place of the wrong one: the list shows the new amount and no longer the old one.
+  await expect(page.getByRole('row').filter({ hasText: 'Compra a corrigir' }).filter({ hasText: '15,00' })).toHaveCount(1);
+  await expect(page.getByRole('row').filter({ hasText: 'Compra a corrigir' }).filter({ hasText: '12,50' })).toHaveCount(0);
+});

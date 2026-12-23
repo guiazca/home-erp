@@ -1,8 +1,9 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
-import { describe, expect, it, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, expect, it, afterAll, beforeEach } from 'vitest';
+import { assertDisposableDatabaseUrl } from './database-guard';
 
 /**
  * O seed de desenvolvimento (`pnpm db:seed`) corre o processo real `prisma/seed.ts`
@@ -11,13 +12,13 @@ import { describe, expect, it, beforeAll, afterAll, beforeEach } from 'vitest';
  * numa segunda execução, nunca substitui um administrador real e não se entrega
  * numa base com outros utilizadores. Em produção, o seed recusa-se a correr.
  *
- * Exige TEST_DATABASE_URL (base descartável, nome terminado em `_it`) já migrada.
+ * Exige TEST_DATABASE_URL (base descartável, local, nome terminado em `_it`) já migrada, e o
+ * cliente Prisma já gerado (`pnpm db:generate`; o CI gera-o antes dos testes). Este ficheiro
+ * não o regenera: regenerar a meio de uma suite partilhada faz outros ficheiros falharem ao carregar o motor.
  */
 
 const apiRoot = resolve(__dirname, '../..');
-const url = process.env.TEST_DATABASE_URL;
-if (!url) throw new Error('Defina TEST_DATABASE_URL (base descartável, ex.: homeerp_it).');
-if (!/\/[^/?]*_it(\?|$)/.test(url)) throw new Error('TEST_DATABASE_URL tem de apontar a uma base terminada em _it.');
+const url = assertDisposableDatabaseUrl(process.env.TEST_DATABASE_URL);
 
 const DEMO_EMAIL = 'demo@home-erp.local';
 const REAL_ADMIN_EMAIL = 'administrador-real@example.test';
@@ -60,11 +61,6 @@ function runSeed(env: NodeJS.ProcessEnv = {}): number {
   });
   return result.status ?? -1;
 }
-
-beforeAll(() => {
-  // O cliente Prisma gerado tem de existir para o seed arrancar.
-  execFileSync('pnpm', ['exec', 'prisma', 'generate'], { cwd: apiRoot, stdio: 'ignore' });
-});
 
 beforeEach(async () => {
   await reset();

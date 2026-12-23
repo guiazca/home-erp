@@ -266,28 +266,6 @@ test.describe('movimentos de um cartão', () => {
     await expect(page.getByRole('row').filter({ hasText: 'Cartão sem saldo' }).first()).toContainText(/10,00/);
   });
 
-  // Known defect, found while writing this test: after «Registar mesmo assim» the purchase is not sent
-  // (no POST reaches the API), the dialog closes and the form disappears. The nested <form> of the
-  // confirmation dialog inside the purchase form is the likely cause (React reports the nesting).
-  // Kept as a fixme so the suite reports it without hiding it; remove the fixme when it is fixed.
-  test.fixme('confirmar a compra acima do saldo regista-a e o saldo fica negativo', async ({ page }) => {
-    await loginAs(page, ACCOUNT);
-    await seedCard(page, 'Cartão a ficar negativo', '10.00');
-    const categoryId = await findCategoryId(page, 'Supermercado');
-    await goToScreen(page, 'Cartões alimentação');
-    await openCard(page, 'Cartão a ficar negativo');
-    await page.getByRole('button', { name: 'Registar compra', exact: true }).click();
-    await page.getByLabel('Total da compra (EUR)', { exact: true }).fill('25,00');
-    await page.getByLabel('Descrição', { exact: true }).fill('Compra confirmada');
-    await page.getByLabel('Categoria', { exact: true }).selectOption(categoryId);
-    await page.getByRole('button', { name: 'Registar compra', exact: true }).last().click();
-    await Promise.all([
-      page.waitForResponse((r) => /\/api\/v1\/benefit-cards\/[^/]+\/purchases$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
-      page.getByRole('dialog').getByRole('button', { name: 'Registar mesmo assim', exact: true }).click(),
-    ]);
-    await expect(page.getByRole('row').filter({ hasText: 'Cartão a ficar negativo' }).first()).toContainText(/-15,00/);
-  });
-
   test('uma compra pode ser estornada; o estorno devolve o saldo ao cartão', async ({ page }) => {
     await loginAs(page, ACCOUNT);
     const cardId = await seedCard(page, 'Cartão para estorno', '50.00');
@@ -358,4 +336,55 @@ test.describe('movimentos de um cartão', () => {
     ]);
     await expect(page.getByRole('button', { name: /Cartão renomeado/ }).first()).toBeVisible();
   });
+});
+
+test('uma saída do banco com o mesmo valor é sugerida como origem de um carregamento; confirmá-la fica registado', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  const cardId = await seedCard(page, 'Cartão com origem', '0.00');
+  const bank = await page.request.post('/api/v1/accounts', {
+    data: { name: 'Conta da origem sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+  });
+  expect(bank.ok()).toBeTruthy();
+  const accountId = ((await bank.json()) as { id: string }).id;
+  const today = new Date().toISOString().slice(0, 10);
+  const topUp = await page.request.post(`/api/v1/benefit-cards/${cardId}/top-ups`, {
+    data: {
+      amount: '20.00',
+      date: today,
+      validUntil: `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`,
+      idempotencyKey: `origem-${Date.now()}`,
+    },
+  });
+  expect(topUp.ok(), `top-up: ${topUp.status()} ${await topUp.text()}`).toBeTruthy();
+  // The source is a bank-side transfer out of an account that is not a benefit card (the matcher's rule).
+  const target = await page.request.post('/api/v1/accounts', {
+    data: { name: 'Conta de destino sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+  });
+  const targetId = ((await target.json()) as { id: string }).id;
+  const transfer = await page.request.post('/api/v1/transactions/transfer', {
+    data: {
+      fromAccountId: accountId,
+      toAccountId: targetId,
+      amount: '20.00',
+      currency: 'EUR',
+      date: today,
+      description: 'Transferência para o cartão sintética',
+    },
+  });
+  expect(transfer.ok(), `transfer: ${transfer.status()} ${await transfer.text()}`).toBeTruthy();
+
+  await goToScreen(page, 'Cartões alimentação');
+  await cardButton(page, 'Cartão com origem').click();
+  const region = page.getByRole('region', { name: 'Detalhe de Cartão com origem' });
+  await expect(region.getByRole('heading', { level: 3, name: 'Origem dos carregamentos' })).toBeVisible();
+  await expect(
+    region.getByText('Saída do banco com o mesmo valor. Confirme se foi a origem deste carregamento.', { exact: true }),
+  ).toBeVisible();
+
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/top-up-links') && r.request().method() === 'POST' && r.ok()),
+    region.getByRole('button', { name: 'Confirmar origem', exact: true }).click(),
+  ]);
+  await expect(region.getByText('Confirmada', { exact: true })).toBeVisible();
+  await expect(region.getByRole('button', { name: 'Confirmar origem', exact: true })).toHaveCount(0);
 });

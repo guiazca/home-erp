@@ -38,6 +38,35 @@ describe('supplier history', () => {
     expect(JSON.stringify(page)).not.toContain('Fornecedor Renomeado');
   });
 
+  it('a form that resends unchanged values records only the field that really changed', async () => {
+    const h = await household();
+    const created = await providers.create(h, { name: 'Fornecedor Reenvio', serviceType: 'Internet', country: 'PT', notes: 'nota' });
+    // Como um formulário completo: todos os campos, sem alteração exceto as notas.
+    // O país em minúsculas normaliza para o valor já guardado, por isso não conta.
+    await providers.update(h, created.id, {
+      name: 'Fornecedor Reenvio',
+      serviceType: 'Internet',
+      country: 'pt',
+      notes: ' nota ',
+      isActive: true,
+    });
+    await providers.update(h, created.id, { name: 'Fornecedor Reenvio', serviceType: 'Internet', country: 'PT', notes: 'nota nova' });
+    // Uma gravação sem nenhuma alteração regista a edição, sem campos.
+    await providers.update(h, created.id, {
+      name: 'Fornecedor Reenvio',
+      serviceType: 'Internet',
+      country: 'PT',
+      notes: 'nota nova',
+      isActive: true,
+    });
+
+    const page = await providers.history(h, created.id);
+    expect(page.items.map((e) => e.action)).toEqual(['provider.updated', 'provider.updated', 'provider.updated', 'provider.created']);
+    expect(page.items[0]!.changedFields).toEqual([]);
+    expect(page.items[1]!.changedFields).toEqual(['notes']);
+    expect(page.items[2]!.changedFields).toEqual([]);
+  });
+
   it('pages through the events with a cursor and no event is repeated or lost', async () => {
     const h = await household();
     const created = await providers.create(h, { name: 'Muitas Alterações' });

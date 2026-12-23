@@ -46,8 +46,11 @@ test('sem limites, o orçamento diz isso; «Novo limite» abre o formulário e �
 
   await page.getByRole('button', { name: 'Novo limite', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Novo limite mensal' })).toBeVisible();
+  // The keyboard user is in the form (its title), and «Cancelar» gives the focus back to «Novo limite».
+  await expect(page.getByRole('heading', { level: 2, name: 'Novo limite mensal' })).toBeFocused();
   await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Novo limite mensal' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Novo limite', exact: true })).toBeFocused();
 });
 
 test('o utilizador define um limite pelo formulário e vê-o com o gasto e o disponível', async ({ page }) => {
@@ -106,6 +109,8 @@ test('o utilizador altera um limite e depois elimina-o, com confirmação', asyn
   await expect(line).toBeVisible();
 
   await line.getByRole('button', { name: 'Editar limite', exact: true }).click();
+  // The edit form takes the focus: the keyboard user types the new limit without a click.
+  await expect(page.getByLabel('Novo limite (EUR)')).toBeFocused();
   await page.getByLabel('Novo limite (EUR)').fill('200,00');
   await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/v1/budgets/limits') && r.request().method() === 'PUT' && r.ok()),
@@ -113,6 +118,8 @@ test('o utilizador altera um limite e depois elimina-o, com confirmação', asyn
   ]);
   await expect(line).toContainText(/de\s+200,00\s*€/);
   await expect(line).toContainText('Dentro do limite');
+  // Leaving the form returns the focus to the line's «Editar limite».
+  await expect(line.getByRole('button', { name: 'Editar limite', exact: true })).toBeFocused();
 
   await line.getByRole('button', { name: 'Eliminar limite', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: /Eliminar o limite de ".*Café" \(EUR\)\?/ });
