@@ -45,6 +45,7 @@ jobs:
       storybook: ${{ steps.scope.outputs.storybook }}
       be: ${{ steps.scope.outputs.be }}
       database: ${{ steps.scope.outputs.database }}
+      backup: ${{ steps.scope.outputs.backup }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -191,12 +192,36 @@ jobs:
       - name: Integration tests on PostgreSQL
         run: bash scripts/ci-integration.sh "${{ matrix.shard }}"
 
+  # The backup agent's integration suite (issue #208): the real backup, restore and
+  # cleanup mechanisms against Docker and a disposable PostgreSQL, on synthetic data.
+  # Only when the scope says the backup mechanisms changed. The same script runs in
+  # the release verification (scripts/ci-backup.sh).
+  backup:
+    name: Integration tests — Backup-agent
+    needs: scope
+    if: needs.scope.outputs.backup == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Build the backup-agent image under test
+        run: docker build -f deploy/Dockerfile.backup-agent -t home-erp-backup-agent:ci .
+      - name: Backup-agent suites
+        env:
+          AGENT_IMAGE: home-erp-backup-agent:ci
+        run: bash scripts/ci-backup.sh
+
   # The one check branch protection requires. It passes when every job the change
   # needed passed, and it fails when any of them failed or was cancelled. A job that
   # was not needed is skipped, and that is fine.
   verify:
     name: Verify
-    needs: [scope, fe, storybook, be, integration]
+    needs: [scope, fe, storybook, be, integration, backup]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -212,6 +237,8 @@ jobs:
           BE_NEEDED: ${{ needs.scope.outputs.be }}
           INTEGRATION: ${{ needs.integration.result }}
           INTEGRATION_NEEDED: ${{ needs.scope.outputs.database }}
+          BACKUP: ${{ needs.backup.result }}
+          BACKUP_NEEDED: ${{ needs.scope.outputs.backup }}
         run: |
           status=0
           if [[ "$SCOPE" != success ]]; then
@@ -234,4 +261,5 @@ jobs:
           check "Storybook" "$STORYBOOK" "$STORYBOOK_NEEDED"
           check "Back end" "$BE" "$BE_NEEDED"
           check "Integration" "$INTEGRATION" "$INTEGRATION_NEEDED"
+          check "Backup-agent" "$BACKUP" "$BACKUP_NEEDED"
           exit "$status"
