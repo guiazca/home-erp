@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
-import { api, type DashboardSummary, type Me } from '../lib/api';
+import { api, type Category, type DashboardSummary, type Me } from '../lib/api';
 import { STATEMENT_STATUS_LABELS, formatDateShort, formatMoney, isNegative, signOf } from '../lib/format';
 import { hasValue } from '../lib/refunds';
 import { Badge, QueryState } from '../ui';
@@ -24,9 +24,21 @@ export function DashboardPage({ me }: { me: Me }) {
   // Período (AAAA-MM; vazio = mês em curso) e moeda: filtram a apresentação, nunca somam moedas.
   const [month, setMonth] = useState('');
   const [currency, setCurrency] = useState('');
+  // Conta e categoria restringem os fluxos, a tendência e as categorias (a API decide); saldos e cartões não.
+  const [accountId, setAccountId] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const query = new URLSearchParams();
+  if (month) query.set('month', month);
+  if (accountId) query.set('accountId', accountId);
+  if (categoryId) query.set('categoryId', categoryId);
+  const queryString = query.toString();
   const summary = useQuery<DashboardSummary>({
-    queryKey: ['dashboard', month],
-    queryFn: () => api.get<DashboardSummary>(`/dashboard/summary${month ? `?month=${month}` : ''}`),
+    queryKey: ['dashboard', month, accountId, categoryId],
+    queryFn: () => api.get<DashboardSummary>(`/dashboard/summary${queryString ? `?${queryString}` : ''}`),
+  });
+  const categories = useQuery<Category[]>({
+    queryKey: ['categories', 'flat'],
+    queryFn: () => api.get<Category[]>('/categories/flat'),
   });
 
   const { data } = summary;
@@ -65,10 +77,46 @@ export function DashboardPage({ me }: { me: Me }) {
             ))}
           </select>
         </div>
+        <div className="field">
+          <label htmlFor="dash-account">{t('filters.account')}</label>
+          <select id="dash-account" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+            <option value="">{t('filters.allAccounts')}</option>
+            {data.accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="dash-category">{t('filters.category')}</label>
+          <select id="dash-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            <option value="">{t('filters.allCategories')}</option>
+            {(categories.data ?? []).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.path}
+              </option>
+            ))}
+          </select>
+        </div>
         {month && (
           <div className="field" style={{ justifyContent: 'flex-end' }}>
             <button type="button" className="btn btn--secondary" onClick={() => setMonth('')}>
               {t('filters.currentMonth')}
+            </button>
+          </div>
+        )}
+        {(accountId || categoryId) && (
+          <div className="field" style={{ justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => {
+                setAccountId('');
+                setCategoryId('');
+              }}
+            >
+              {t('filters.clearScope')}
             </button>
           </div>
         )}

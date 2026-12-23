@@ -1,7 +1,7 @@
 import { householdToday } from '../shared/household-today';
 import { cardDebt, statementOutstanding, statementStatus } from '../cards/statement-math';
 import { Controller, Get, Injectable, Query } from '@nestjs/common';
-import { IsOptional } from 'class-validator';
+import { IsOptional, IsUUID } from 'class-validator';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccountsService } from '../accounts/accounts.service';
@@ -13,7 +13,7 @@ import type { AuthenticatedContext } from '../auth/auth.service';
 import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { addDays, addMonths, endOfMonth, formatIso, startOfMonth } from '../shared/dates';
-import { refundsByCategory, totalPerCurrency } from '../refunds/refund-reads';
+import { refundsByCategory, totalPerCurrency, type RefundScope } from '../refunds/refund-reads';
 import { IsCivilMonthOrDate } from '../shared/validation';
 import { activeLocale } from '../http/error-catalog';
 
@@ -33,7 +33,11 @@ export class DashboardService {
     private readonly calendar: CalendarService,
   ) {}
 
-  async summary(householdId: string, viewer: Viewer, reference?: Date) {
+  /**
+   * `scope` narrows the flows, the monthly trend and the top categories to one account
+   * and/or one category. Balances, cards and upcoming commitments are not narrowed.
+   */
+  async summary(householdId: string, viewer: Viewer, reference?: Date, scope: RefundScope = {}) {
     const now = reference ?? (await householdToday(this.prisma, householdId));
     const monthStart = startOfMonth(now);
     const monthEnd = endOfMonth(now);
@@ -45,11 +49,11 @@ export class DashboardService {
 
     const [balances, monthFlows, upcoming, cards, topCategories, monthlyTrend] = await Promise.all([
       this.accounts.listWithBalances(householdId, viewer),
-      this.monthFlows(householdId, household.baseCurrency, monthStart, monthEnd, viewer),
+      this.monthFlows(householdId, household.baseCurrency, monthStart, monthEnd, viewer, scope),
       this.upcomingCommitments(householdId, now, viewer),
       this.cardSummary(householdId, viewer),
-      this.topCategories(householdId, monthStart, monthEnd, viewer),
-      this.monthlyTrend(householdId, household.baseCurrency, monthStart, viewer),
+      this.topCategories(householdId, monthStart, monthEnd, viewer, scope),
+      this.monthlyTrend(householdId, household.baseCurrency, monthStart, viewer, scope),
     ]);
 
     // Saldos agregados por moeda. NUNCA somados entre moedas sem conversão.
@@ -82,11 +86,11 @@ export class DashboardService {
    * Usa as mesmas regras de `monthFlows`: visibilidade, reembolsos e transferências.
    * Cada moeda fica separada; nada é somado entre moedas.
    */
-  private async monthlyTrend(householdId: string, baseCurrency: string, monthStart: Date, viewer: Viewer) {
+  private async monthlyTrend(householdId: string, baseCurrency: string, monthStart: Date, viewer: Viewer, scope: RefundScope) {
     const months = [5, 4, 3, 2, 1, 0].map((back) => startOfMonth(addMonths(monthStart, -back)));
     return Promise.all(
       months.map(async (from) => {
-        const flows = await this.monthFlows(householdId, baseCurrency, from, endOfMonth(from), viewer);
+        const flows = await this.monthFlows(householdId, baseCurrency, from, endOfMonth(from), viewer, scope);
         return {
           month: formatIso(from).slice(0, 7),
           byCurrency: flows.byCurrency.map(({ currency, income, expense }) => ({ currency, income, expense })),
@@ -102,14 +106,15 @@ export class DashboardService {
    * `expense` e `net` referem-se apenas aos movimentos na moeda base — não são
    * uma consolidação. A conversão, com taxas explícitas, vive nos relatórios.
    */
-  private async monthFlows(householdId: string, baseCurrency: string, from: Date, to: Date, viewer: Viewer) {
+  private async monthFlows(householdId: string, baseCurrency: string, from: Date, to: Date, viewer: Viewer, scope: RefundScope = {}) {
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const rows = await this.prisma.posting.findMany({
       where: {
-        categoryId: { not: null },
+        categoryId: scope.categoryId ?? { not: null },
         transaction: {
           householdId,
           ...noHiddenPostings(hidden),
+          AND: scopedTransaction(scope),
           status: { not: 'CANCELLED' },
           // A benefit top-up is neither free income nor expense.
           kind: { not: 'BENEFIT_LOAD' },
@@ -133,11 +138,14 @@ export class DashboardService {
     }
 
     // The linked part of a credit is not income: it reduces the expense (ADR-0019).
-    for (const [currency, linked] of totalPerCurrency(await refundsByCategory(this.prisma, householdId, from, to, hidden))) {
+    // Under an account filter, only a credit inside that account was in the income rows above.
+    const linked = await refundsByCategory(this.prisma, householdId, from, to, hidden, scope);
+    const linkedIncome = new Map(totalPerCurrency(linked.filter((r) => r.creditCounted)));
+    for (const [currency, amount] of totalPerCurrency(linked)) {
       const total = totals.get(currency) ?? { income: '0', expense: '0', refunds: '0' };
-      total.income = toMoneyString(subtract(total.income, linked));
-      total.expense = toMoneyString(subtract(total.expense, linked));
-      total.refunds = toMoneyString(add(total.refunds, linked));
+      total.income = toMoneyString(subtract(total.income, linkedIncome.get(currency) ?? '0'));
+      total.expense = toMoneyString(subtract(total.expense, amount));
+      total.refunds = toMoneyString(add(total.refunds, amount));
       totals.set(currency, total);
     }
 
@@ -227,15 +235,21 @@ export class DashboardService {
     });
   }
 
-  private async topCategories(householdId: string, from: Date, to: Date, viewer: Viewer) {
+  private async topCategories(householdId: string, from: Date, to: Date, viewer: Viewer, scope: RefundScope = {}) {
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     // Per currency: BRL and EUR are never added together.
     const rows = await this.prisma.posting.groupBy({
       by: ['categoryId', 'currency'],
       where: {
-        categoryId: { not: null },
+        categoryId: scope.categoryId ?? { not: null },
         category: { type: 'EXPENSE' },
-        transaction: { householdId, status: { not: 'CANCELLED' }, date: { gte: from, lte: to }, ...noHiddenPostings(hidden) },
+        transaction: {
+          householdId,
+          status: { not: 'CANCELLED' },
+          date: { gte: from, lte: to },
+          ...noHiddenPostings(hidden),
+          AND: scopedTransaction(scope),
+        },
       },
       _sum: { amount: true },
     });
@@ -247,7 +261,7 @@ export class DashboardService {
         { categoryId: r.categoryId!, currency: r.currency, amount: toMoneyString((r._sum.amount ?? new Prisma.Decimal(0)).toString()) },
       ]),
     );
-    for (const r of await refundsByCategory(this.prisma, householdId, from, to, hidden)) {
+    for (const r of await refundsByCategory(this.prisma, householdId, from, to, hidden, scope)) {
       const k = `${r.currency}|${r.categoryId}`;
       net.set(k, { categoryId: r.categoryId, currency: r.currency, amount: toMoneyString(subtract(net.get(k)?.amount ?? '0', r.amount)) });
     }
@@ -279,6 +293,13 @@ export class DashboardService {
 
 export class SummaryQuery {
   @IsOptional() @IsCivilMonthOrDate() month?: string;
+  @IsOptional() @IsUUID() accountId?: string;
+  @IsOptional() @IsUUID() categoryId?: string;
+}
+
+/** A transaction counts for the account filter when one of its postings is on that account. */
+function scopedTransaction(scope: RefundScope): Prisma.TransactionWhereInput[] {
+  return scope.accountId ? [{ postings: { some: { accountId: scope.accountId } } }] : [];
 }
 
 @Controller('dashboard')
@@ -287,6 +308,9 @@ export class DashboardController {
 
   @Get('summary')
   summary(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: SummaryQuery) {
-    return this.dashboard.summary(householdId, auth, query.month ? new Date(query.month) : undefined);
+    return this.dashboard.summary(householdId, auth, query.month ? new Date(query.month) : undefined, {
+      accountId: query.accountId,
+      categoryId: query.categoryId,
+    });
   }
 }
