@@ -8,7 +8,14 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { ErpAccessError, ErpBadRequestError, ErpRejectedError, ErpUnavailableError, type ErpClient } from './erp-client';
+import {
+  ErpAccessError,
+  ErpBadRequestError,
+  ErpRejectedError,
+  ErpUnauthorizedError,
+  ErpUnavailableError,
+  type ErpClient,
+} from './erp-client';
 import type { OAuthConfig } from './config';
 import { TOOLS } from './tools';
 
@@ -89,6 +96,21 @@ export function createMcpHandler(options: HandlerOptions) {
     } catch (error) {
       const tooLarge = error instanceof RangeError;
       return sendJson(res, tooLarge ? 413 : 400, { error: tooLarge ? 'Pedido demasiado grande.' : 'JSON inválido.' });
+    }
+
+    // With OAuth, a token the API no longer accepts is an HTTP 401 with the challenge, so the
+    // client refreshes or re-authorizes. Without OAuth the behaviour stays as it was.
+    if (oauth) {
+      try {
+        await erp.get('/accounts/totals', token);
+      } catch (error) {
+        if (error instanceof ErpUnauthorizedError) {
+          audit({ ts: now(), event: 'mcp.refused', outcome: 'refused', reason: 'token' });
+          res.setHeader('www-authenticate', `Bearer resource_metadata="${oauth.resourceMetadataUrl}", scope="${READ_SCOPE}"`);
+          return sendJson(res, 401, { error: 'Credencial recusada.' });
+        }
+        // Any other failure is reported by the tool call itself, as before.
+      }
     }
 
     const server = buildServer(erp, token, audit);

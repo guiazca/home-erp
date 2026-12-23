@@ -10,6 +10,9 @@ export class ErpAccessError extends Error {
   }
 }
 
+/** The API did not accept the token itself (401): expired, revoked or malformed. */
+export class ErpUnauthorizedError extends ErpAccessError {}
+
 /** The API refused the data sent (400): nothing was stored. The API's own text is not repeated. */
 export class ErpRejectedError extends Error {
   constructor() {
@@ -73,7 +76,8 @@ export function createErpClient(baseUrl: string, fetchImpl: typeof fetch = fetch
       throw new ErpUnavailableError('ligação');
     }
 
-    if (response.status === 401 || response.status === 403) throw new ErpAccessError();
+    if (response.status === 401) throw new ErpUnauthorizedError();
+    if (response.status === 403) throw new ErpAccessError();
     if (response.status === 400) {
       if (method === 'POST') throw new ErpRejectedError();
       throw new ErpBadRequestError('a API não aceitou os parâmetros');
