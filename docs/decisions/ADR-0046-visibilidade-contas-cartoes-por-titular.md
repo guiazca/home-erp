@@ -1,13 +1,13 @@
 # ADR-0046 — Visibilidade de contas e cartões pessoais por titular
 
-| Campo | Valor |
-| --- | --- |
-| **Estado** | Aceite (por delegação do proprietário, 19/12/2026) |
-| **Data** | 2026-12-19 |
-| **Gate** | 2 (autorização) |
-| **Aprovador** | Proprietário, que pediu para resolver a lacuna sem decisões adicionais suas (19/12/2026). Qualquer alteração à política precisa de nova decisão. |
-| **Substitui** | — |
-| **Substituído por** | — |
+| Campo               | Valor                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Estado**          | Substituído pelo [ADR-0050](ADR-0050-visibilidade-global-do-agregado.md) (23/12/2026)                                                            |
+| **Data**            | 2026-12-19                                                                                                                                       |
+| **Gate**            | 2 (autorização)                                                                                                                                  |
+| **Aprovador**       | Proprietário, que pediu para resolver a lacuna sem decisões adicionais suas (19/12/2026). Qualquer alteração à política precisa de nova decisão. |
+| **Substitui**       | —                                                                                                                                                |
+| **Substituído por** | [ADR-0050](ADR-0050-visibilidade-global-do-agregado.md)                                                                                          |
 
 ## Contexto
 

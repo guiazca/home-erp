@@ -988,9 +988,13 @@ export class TransactionsService {
   // -------------------------------------------------------------------------
 
   /**
-   * Movimento que toca numa conta oculta é 404, como se não existisse (ADR-0046).
+   * Movimento de outro agregado, ou inexistente, é 404. Com visibilidade global
+   * (ADR-0050) nenhum movimento do agregado fica oculto, por isso o teste de
+   * pertença ao agregado tem de acontecer aqui e não só no filtro por titular.
    */
   async assertVisible(householdId: string, transactionId: string, viewer: Viewer): Promise<void> {
+    const owned = await this.prisma.transaction.count({ where: { id: transactionId, householdId } });
+    if (owned === 0) throw new NotFoundException({ messageCode: 'TRANSACTION_MOVEMENT_NOT_FOUND' });
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     if (hidden.length === 0) return;
     const touched = await this.prisma.posting.count({
