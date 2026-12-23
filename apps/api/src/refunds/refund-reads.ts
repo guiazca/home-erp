@@ -28,7 +28,7 @@ const countedIn = (
     status: { not: 'CANCELLED' },
     ...(scope.accountId ? { postings: { some: { accountId: scope.accountId } } } : {}),
   },
-  // A link with either side on a hidden account is left out for this viewer (ADR-0046).
+  // A link with either side on a hidden account is left out for this viewer (ADR-0050).
   AND: hidden.length === 0 ? [] : [{ credit: noHiddenPostings(hidden) }, { expense: noHiddenPostings(hidden) }],
 });
 

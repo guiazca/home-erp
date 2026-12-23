@@ -25,7 +25,7 @@ export async function committedCharges(
   hidden: readonly string[],
 ): Promise<Commitment[]> {
   const { schedules: allSchedules, replacedBy } = await loadSchedules(db, householdId, period);
-  // Obligations paid from an account the viewer cannot see are left out (ADR-0046).
+  // Obligations paid from an account the viewer cannot see are left out (ADR-0050).
   const schedules = allSchedules.filter((s) => !s.rule.accountId || !hidden.includes(s.rule.accountId));
   const due = schedules.flatMap(({ rule, charges }) =>
     [...charges].flatMap(([date, charge]) => {

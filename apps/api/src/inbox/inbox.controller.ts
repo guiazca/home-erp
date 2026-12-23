@@ -37,7 +37,7 @@ export class InboxService {
     private readonly benefits?: BenefitCardsService,
   ) {}
 
-  /** Pendência visível ao utilizador; oculta = 404 (ADR-0046). */
+  /** Pendência visível ao utilizador; oculta = 404 (ADR-0050). */
   async assertItemVisible(householdId: string, id: string, viewer: Viewer): Promise<void> {
     const vis = await this.visibilityWhere(householdId, viewer);
     const item = await this.prisma.reviewItem.findFirst({ where: { id, householdId, AND: [vis] }, select: { id: true } });
@@ -46,7 +46,7 @@ export class InboxService {
 
   /**
    * Pendências cujo assunto é uma conta ou um movimento oculto para o utilizador ficam de fora
-   * (ADR-0046). Pendências sem assunto e de obrigações do agregado continuam visíveis.
+   * (ADR-0050). Pendências sem assunto e de obrigações do agregado continuam visíveis.
    */
   private async visibilityWhere(householdId: string, viewer: Viewer): Promise<Prisma.ReviewItemWhereInput> {
     if (seesEveryHolder(viewer)) return {};
@@ -548,7 +548,7 @@ export class InboxController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AnswerDto,
   ) {
-    // An alert about a hidden account is not answerable from here (ADR-0046): 404, as for resolve.
+    // An alert about a hidden account is not answerable from here (ADR-0050): 404, as for resolve.
     await this.inbox.assertItemVisible(householdId, id, auth);
     return this.inbox.answer(householdId, id, dto.answer, dto.note, auth.userId, {
       viewer: auth,

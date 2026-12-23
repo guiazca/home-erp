@@ -164,7 +164,7 @@ export class RefundsService {
     };
   }
 
-  /** Movimentos de uma ligação de reembolso têm de ser visíveis (ADR-0046). */
+  /** Movimentos de uma ligação de reembolso têm de ser visíveis (ADR-0050). */
   assertVisibleIn(householdId: string, ids: string[], viewer: Viewer): Promise<void> {
     return assertTransactionsVisible(this.prisma, householdId, ids, viewer);
   }

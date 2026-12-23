@@ -46,7 +46,7 @@
 ### 1.2 Impacto nos invariantes
 
 - **I8 (imutabilidade financeira).** Hoje o emparelhamento cumpre a letra de I8: cancela com revisão (`transactionRevision`), motivo e auditoria, sem apagar. Um desemparelhamento que reponha os originais seria um **novo evento** (estado `CANCELLED` → `CLEARED`, com ligação ao evento anterior, motivo e autor). Não pode ser uma edição de `status`.
-- **I1/I2.** Qualquer caminho de reversão tem de filtrar por `householdId` e cumprir a visibilidade por titular ([ADR-0046](../decisions/ADR-0046-visibilidade-contas-cartoes-por-titular.md)). Testes negativos de isolamento são obrigatórios.
+- **I1/I2.** Qualquer caminho de reversão tem de filtrar por `householdId` e cumprir a visibilidade do agregado ([ADR-0050](../decisions/ADR-0050-visibilidade-global-do-agregado.md)). Testes negativos de isolamento são obrigatórios.
 - **Concorrência.** A reversão tem de seguir a ordem de bloqueios já usada (ver [ADR-0027](../decisions/ADR-0027-recurring-lock-order.md) e [ADR-0032](../decisions/ADR-0032-ordem-de-bloqueios-recuperacao-e-acesso.md)).
 
 ### 1.3 Riscos

@@ -291,7 +291,7 @@ export async function getPreview(
   viewer: Viewer,
   filters: { limit?: number; cursor?: string } = {},
 ) {
-  // A batch of a hidden account is not found, as if it did not exist (ADR-0046).
+  // A batch of a hidden account is not found, as if it did not exist (ADR-0050).
   const hidden = await hiddenAccountIds(ports.prisma, householdId, viewer);
   const batch = await ports.prisma.importBatch.findFirst({
     where: { id: batchId, householdId, ...visibleByAccountField(hidden) },

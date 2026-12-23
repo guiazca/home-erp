@@ -1003,7 +1003,7 @@ export class TransactionsService {
     if (touched > 0) throw new NotFoundException({ messageCode: 'TRANSACTION_MOVEMENT_NOT_FOUND' });
   }
 
-  /** Contas usadas numa escrita (conta, cartão, origem, destino): todas visíveis (ADR-0046). */
+  /** Contas usadas numa escrita (conta, cartão, origem, destino): todas visíveis (ADR-0050). */
   async assertPaymentSourcesVisible(
     householdId: string,
     src: { accountId?: string; cardId?: string; fromAccountId?: string; toAccountId?: string },
@@ -1043,7 +1043,7 @@ export class TransactionsService {
     },
   ) {
     const limit = Math.min(filters.limit ?? 50, 200);
-    // Movements that touch an account the viewer cannot see are not listed at all (ADR-0046).
+    // Movements that touch an account the viewer cannot see are not listed at all (ADR-0050).
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
 
     const where: Prisma.TransactionWhereInput = {
