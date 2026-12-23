@@ -25,7 +25,11 @@ check('montante como number = 400', 400, (await A.c.post('/finance/contracts', {
 check('tolerância negativa = 400', 400, (await A.c.post('/finance/contracts', { ...base, toleranceAmount: '-1' })).status);
 check('desconto maior do que o valor = 400', 400, (await A.c.post('/finance/contracts', { ...base, discountAmount: '99' })).status);
 check('data com hora = 400', 400, (await A.c.post('/finance/contracts', { ...base, startDate: '2026-01-01T10:00:00Z' })).status);
-check('montante que não cabe na coluna = 400', 400, (await A.c.post('/finance/contracts', { ...base, contractedAmount: '9'.repeat(20) })).status);
+check(
+  'montante que não cabe na coluna = 400',
+  400,
+  (await A.c.post('/finance/contracts', { ...base, contractedAmount: '9'.repeat(20) })).status,
+);
 const created = await A.c.post('/finance/contracts', { ...base, categoryId: A.expense, customerRef: 'REF-FICTICIA-4321' });
 check('criar contrato = 201', 201, created.status);
 const contract = created.json.id;
@@ -34,8 +38,9 @@ check('referência de cliente mascarada', '****4321', view.customerRef);
 check('valor esperado hoje', '39.900000', view.expectedToday);
 
 section('2. Cenário obrigatório: contratado 39,90, debitado 49,90');
-const bank = (await A.c.post('/finance/accounts', { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '500.00' }))
-  .json.id;
+const bank = (
+  await A.c.post('/finance/accounts', { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '500.00' })
+).json.id;
 const expense = async (amount) =>
   (
     await A.c.post('/finance/transactions/expense', {

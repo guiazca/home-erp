@@ -13,7 +13,13 @@ async function household(label) {
   const flat = (await c.get('/finance/categories/flat')).json;
   const category = (type) => flat.find((x) => x.type === type && x.parentId).id;
   const account = (
-    await c.post('/finance/accounts', { name: 'Banco Ficticio', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000.00' })
+    await c.post('/finance/accounts', {
+      name: 'Banco Ficticio',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      openingBalance: '1000.00',
+    })
   ).json.id;
   const spend = async (amount, date = '2026-11-02', description = 'Compra ficticia') =>
     (

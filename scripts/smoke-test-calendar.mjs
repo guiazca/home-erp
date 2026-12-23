@@ -45,7 +45,13 @@ const card = (
     expectedTopUpDay: new Date(Date.now() + 40 * 86_400_000).getUTCDate(),
   })
 ).json.id;
-await A.post('/finance/recurring', { name: 'Ginasio', currency: 'BRL', frequency: 'MONTHLY', startDate: inDays(10), expectedAmount: '90.00' });
+await A.post('/finance/recurring', {
+  name: 'Ginasio',
+  currency: 'BRL',
+  frequency: 'MONTHLY',
+  startDate: inDays(10),
+  expectedAmount: '90.00',
+});
 let events = (await view(A)).events;
 check('três origens presentes', ['BENEFIT_TOPUP', 'MANUAL', 'RECURRING'], [...new Set(events.map((e) => e.source))].sort());
 check('sem identificadores repetidos', events.length, new Set(events.map((e) => e.id)).size);

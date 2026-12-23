@@ -35,8 +35,9 @@ check(
 );
 
 section('2. Dois cartões, saldos separados do banco');
-const bank = (await A.c.post('/finance/accounts', { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000.00' }))
-  .json.id;
+const bank = (
+  await A.c.post('/finance/accounts', { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000.00' })
+).json.id;
 const created = await A.c.post('/finance/benefit-cards', {
   name: 'Refeição 1',
   currency: 'EUR',
@@ -61,7 +62,11 @@ const first = await A.c.post(`/finance/benefit-cards/${card}/top-ups`, load);
 const again = await A.c.post(`/finance/benefit-cards/${card}/top-ups`, load);
 check('repetição devolve o mesmo movimento', first.json.id, again.json.id);
 check('saldo após carregamento', '300.000000', await balance(card));
-check('mesma chave com outro valor = 409', 409, (await A.c.post(`/finance/benefit-cards/${card}/top-ups`, { ...load, amount: '1.00' })).status);
+check(
+  'mesma chave com outro valor = 409',
+  409,
+  (await A.c.post(`/finance/benefit-cards/${card}/top-ups`, { ...load, amount: '1.00' })).status,
+);
 let report = (await A.c.get('/finance/reports/monthly')).json;
 check('carregamento não é receita', '0.000000', report.income);
 
@@ -93,7 +98,8 @@ check('histórico: 3 movimentos', 3, history.length);
 check('saldo corrido mais recente = saldo do cartão', '275.000000', history[0].balanceAfter);
 
 section('4. O saldo do cartão não é dinheiro livre');
-const tx = (path, body) => A.c.post(`/finance/transactions/${path}`, { currency: 'EUR', amount: '10.00', date: today, description: 'x', ...body });
+const tx = (path, body) =>
+  A.c.post(`/finance/transactions/${path}`, { currency: 'EUR', amount: '10.00', date: today, description: 'x', ...body });
 check('receita no cartão = 400', 400, (await tx('income', { accountId: card, categoryId: A.income })).status);
 check('transferência para o banco = 400', 400, (await tx('transfer', { fromAccountId: card, toAccountId: bank })).status);
 check('carregamento próprio banco → cartão = 201', 201, (await tx('transfer', { fromAccountId: bank, toAccountId: card2 })).status);
@@ -149,14 +155,21 @@ check('saldo igual', money(Number(beforeImport) + 14), money(await balance(card2
 check(
   'benefitKind inválido = 400',
   400,
-  (await A.c.post(`/finance/imports/00000000-0000-4000-8000-000000000000/confirm`, { selections: [{ recordId: card, benefitKind: 'INCOME' }] }))
-    .status,
+  (
+    await A.c.post(`/finance/imports/00000000-0000-4000-8000-000000000000/confirm`, {
+      selections: [{ recordId: card, benefitKind: 'INCOME' }],
+    })
+  ).status,
 );
 check('B não vê o relatório de A', 0, (await B.c.get('/finance/benefit-cards/report')).json.cards.length);
 
 section('7. Arquivo e reativação');
 check('arquivar = 201', 201, (await A.c.post(`/finance/benefit-cards/${card}/archive`)).status);
-check('cartão arquivado recusa movimentos', 400, (await A.c.post(`/finance/benefit-cards/${card}/top-ups`, { amount: '1', date: today })).status);
+check(
+  'cartão arquivado recusa movimentos',
+  400,
+  (await A.c.post(`/finance/benefit-cards/${card}/top-ups`, { amount: '1', date: today })).status,
+);
 check('reativar = 201', 201, (await A.c.post(`/finance/benefit-cards/${card}/reactivate`)).status);
 
 done();

@@ -31,7 +31,11 @@ const account = (
     holderPersonId: child.json.id,
   })
 ).json.id;
-check('titular sem login numa conta', child.json.id, (await admin.get('/finance/accounts')).json.find((a) => a.id === account).holderPersonId);
+check(
+  'titular sem login numa conta',
+  child.json.id,
+  (await admin.get('/finance/accounts')).json.find((a) => a.id === account).holderPersonId,
+);
 const patched = await admin.patch('/profile', {
   displayName: 'Admin Novo',
   preferences: { language: 'pt-BR', startPage: '/calendario', timezone: 'Europe/Lisbon' },

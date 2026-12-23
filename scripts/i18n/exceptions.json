@@ -1,354 +1,354 @@
 [
   {
-    "file": "apps/api/src/benefit-cards/benefit-cards.service.ts",
+    "file": "apps/api/src/modules/finance/benefit-cards/benefit-cards.service.ts",
     "line": 27,
     "text": "Carregamentos de benefícios",
     "reason": "Nome da categoria de sistema gravado na base de dados e procurado por nome (ADR-0017). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/contracts/debit-alerts.ts",
+    "file": "apps/api/src/modules/finance/contracts/debit-alerts.ts",
     "line": 16,
     "text": "Fechado automaticamente: a divergência deixou de se aplicar.",
     "reason": "Valor gravado na base de dados em resolution pelos fechos antigos. A reabertura compara com ele (contract-audit.service.ts), por isso nunca se traduz nem se edita. Sai desta lista só depois de uma migração de dados."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 24,
     "text": "Prestação",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 24,
     "text": "Condomínio",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 24,
     "text": "Água",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 24,
     "text": "Gás",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 24,
     "text": "Manutenção",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 27,
     "text": "Alimentação",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 31,
     "text": "Café",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 38,
     "text": "Combustível",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 38,
     "text": "Transportes públicos",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 38,
     "text": "Manutenção",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 41,
     "text": "Saúde",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 45,
     "text": "Farmácia",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 45,
     "text": "Seguro de saúde",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 48,
     "text": "Educação",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 52,
     "text": "Formação",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 55,
     "text": "Telecomunicações",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 59,
     "text": "Telemóvel",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 59,
     "text": "Televisão",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 66,
     "text": "Ginásio",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 73,
     "text": "Automóvel",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 73,
     "text": "Habitação",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 87,
     "text": "Vestuário",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 87,
     "text": "Eletrónica",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 94,
     "text": "Taxas bancárias",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 108,
     "text": "Salário",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/auth/default-categories.ts",
+    "file": "apps/api/src/platform/auth/default-categories.ts",
     "line": 108,
     "text": "Subsídios",
     "reason": "Nome de categoria por omissão, gravado na base de dados ao criar a casa. Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/api-token.ts",
+    "file": "apps/api/src/platform/cli/api-token.ts",
     "line": 32,
     "text": "Não há nenhuma conta ativa com acesso a um household com esse email.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/api-token.ts",
+    "file": "apps/api/src/platform/cli/api-token.ts",
     "line": 36,
     "text": "Só um papel com escrita pode receber credencial de submissão (--inbox).",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/api-token.ts",
+    "file": "apps/api/src/platform/cli/api-token.ts",
     "line": 61,
     "text": "Credencial só de leitura",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/api-token.ts",
+    "file": "apps/api/src/platform/cli/api-token.ts",
     "line": 61,
     "text": " com submissão à pilha de documentos",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/api-token.ts",
+    "file": "apps/api/src/platform/cli/api-token.ts",
     "line": 74,
     "text": "Não há nenhuma conta com esse email.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/api-token.ts",
+    "file": "apps/api/src/platform/cli/api-token.ts",
     "line": 84,
     "text": "A conta não tem nenhum household associado.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/api-token.ts",
+    "file": "apps/api/src/platform/cli/api-token.ts",
     "line": 122,
     "text": "Guarde este token agora: não volta a ser mostrado.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/preflight.ts",
+    "file": "apps/api/src/platform/cli/preflight.ts",
     "line": 13,
     "text": "está em falta",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/preflight.ts",
+    "file": "apps/api/src/platform/cli/preflight.ts",
     "line": 14,
     "text": "existe mas não tem tabelas",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/preflight.ts",
+    "file": "apps/api/src/platform/cli/preflight.ts",
     "line": 15,
     "text": "não tem nenhum utilizador",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/preflight.ts",
-    "line": 52,
+    "file": "apps/api/src/platform/cli/preflight.ts",
+    "line": 62,
     "text": "PARADO: esta instalação já tinha dados e a base de dados ",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/preflight.ts",
-    "line": 53,
+    "file": "apps/api/src/platform/cli/preflight.ts",
+    "line": 63,
     "text": "Nada foi criado, migrado nem alterado, e o registo não abre.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/preflight.ts",
-    "line": 54,
+    "file": "apps/api/src/platform/cli/preflight.ts",
+    "line": 64,
     "text": "Não apague volumes. Os dados podem estar noutra base no mesmo PostgreSQL (por exemplo <base>_pre_restore_<data>) ou num backup.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/preflight.ts",
-    "line": 55,
+    "file": "apps/api/src/platform/cli/preflight.ts",
+    "line": 65,
     "text": "Pare já o serviço de backup (stop backup-agent): um backup desta base pode apagar conjuntos bons pela retenção.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/preflight.ts",
-    "line": 56,
+    "file": "apps/api/src/platform/cli/preflight.ts",
+    "line": 66,
     "text": "Para recuperar, siga «Arranque recusado» em docs/operations/09-backup-e-restauracao.md.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/preflight.ts",
-    "line": 63,
+    "file": "apps/api/src/platform/cli/preflight.ts",
+    "line": 73,
     "text": "AVISO: não foi possível registar a instalação em ",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/preflight.ts",
-    "line": 69,
+    "file": "apps/api/src/platform/cli/preflight.ts",
+    "line": 79,
     "text": "PARADO: não foi possível verificar o estado da instalação; nada foi criado nem migrado.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/reset-password.ts",
+    "file": "apps/api/src/platform/cli/reset-password.ts",
     "line": 27,
     "text": "Não há nenhuma conta com acesso para esse email.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/reset-password.ts",
+    "file": "apps/api/src/platform/cli/reset-password.ts",
     "line": 34,
     "text": "Abra, no endereço do Home ERP:\n  /#recuperar=",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/reset-password.ts",
+    "file": "apps/api/src/platform/cli/reset-password.ts",
     "line": 34,
     "text": "\nVálida até ",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/reset-password.ts",
+    "file": "apps/api/src/platform/cli/reset-password.ts",
     "line": 34,
     "text": ", uma única vez.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/restore-access.ts",
+    "file": "apps/api/src/platform/cli/restore-access.ts",
     "line": 26,
     "text": " — sem acesso a: ",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/restore-access.ts",
+    "file": "apps/api/src/platform/cli/restore-access.ts",
     "line": 29,
     "text": "Não há acessos bloqueados.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/restore-access.ts",
+    "file": "apps/api/src/platform/cli/restore-access.ts",
     "line": 34,
     "text": "Não há nenhuma conta com esse email.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/cli/restore-access.ts",
+    "file": "apps/api/src/platform/cli/restore-access.ts",
     "line": 57,
     "text": "Acesso reposto. Confirme o nível de permissão em Família → Acessos.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/imports/brazil-banks.ts",
+    "file": "apps/api/src/modules/finance/imports/brazil-banks.ts",
     "line": 40,
     "text": "Descrição",
     "reason": "Cabeçalho de extrato usado para reconhecer o ficheiro: dado de entrada, não texto de ecrã."
   },
   {
-    "file": "apps/api/src/imports/brazil-banks.ts",
+    "file": "apps/api/src/modules/finance/imports/brazil-banks.ts",
     "line": 40,
     "text": "Referência",
     "reason": "Cabeçalho de extrato usado para reconhecer o ficheiro: dado de entrada, não texto de ecrã."
   },
   {
-    "file": "apps/api/src/imports/brazil-banks.ts",
+    "file": "apps/api/src/modules/finance/imports/brazil-banks.ts",
     "line": 44,
     "text": "Descrição",
     "reason": "Cabeçalho de extrato usado para reconhecer o ficheiro: dado de entrada, não texto de ecrã."
   },
   {
-    "file": "apps/api/src/imports/brazil-banks.ts",
+    "file": "apps/api/src/modules/finance/imports/brazil-banks.ts",
     "line": 46,
     "text": "Referência",
     "reason": "Cabeçalho de extrato usado para reconhecer o ficheiro: dado de entrada, não texto de ecrã."
   },
   {
-    "file": "apps/api/src/imports/millennium-bcp.ts",
+    "file": "apps/api/src/modules/finance/imports/millennium-bcp.ts",
     "line": 13,
     "text": "Data lançamento",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
-    "file": "apps/api/src/imports/millennium-bcp.ts",
+    "file": "apps/api/src/modules/finance/imports/millennium-bcp.ts",
     "line": 14,
     "text": "Descrição",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
@@ -366,43 +366,43 @@
     "reason": "Só para o programador (não chega ao ecrã). Decisão do dono: textos de desenvolvimento ficam fora do catálogo."
   },
   {
-    "file": "apps/web/src/pages/ImportPage.tsx",
+    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
     "line": 169,
     "text": "Descrição",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
-    "file": "apps/web/src/pages/ImportPage.tsx",
+    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
     "line": 400,
     "text": "Data lançamento",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
-    "file": "apps/web/src/pages/ImportPage.tsx",
+    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
     "line": 427,
     "text": "Data lançamento",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
-    "file": "apps/web/src/pages/ImportPage.tsx",
+    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
     "line": 428,
     "text": "Descrição",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
-    "file": "apps/web/src/pages/ImportPage.tsx",
+    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
     "line": 439,
     "text": "débito",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
-    "file": "apps/web/src/pages/ImportPage.tsx",
+    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
     "line": 439,
     "text": "saída",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
-    "file": "apps/web/src/pages/ImportPage.tsx",
+    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
     "line": 440,
     "text": "crédito",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
@@ -444,13 +444,13 @@
     "reason": "Só para o programador (não chega ao ecrã). Decisão do dono: textos de desenvolvimento ficam fora do catálogo."
   },
   {
-    "file": "apps/api/src/imports/brazil-banks.ts",
+    "file": "apps/api/src/modules/finance/imports/brazil-banks.ts",
     "line": 407,
     "text": "Banco do Brasil",
     "reason": "Nome de banco usado para reconhecer extratos, não é texto de interface. Decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/web/src/pages/import-detection.ts",
+    "file": "apps/web/src/modules/finance/pages/import-detection.ts",
     "line": 13,
     "text": "Banco do Brasil",
     "reason": "Nome de banco usado para reconhecer extratos, não é texto de interface. Decisão do dono (21/12/2026)."
@@ -462,7 +462,7 @@
     "reason": "Mensagem de arranque para o programador (descrição do Swagger), não é interface. Decisão do dono (21/12/2026)."
   },
   {
-    "file": "apps/api/src/prisma/prisma.service.ts",
+    "file": "apps/api/src/platform/prisma/prisma.service.ts",
     "line": 22,
     "text": "Ligado ao PostgreSQL",
     "reason": "Mensagem de log para o programador, não é interface. Decisão do dono (21/12/2026)."

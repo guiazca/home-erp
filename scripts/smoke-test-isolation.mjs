@@ -98,7 +98,14 @@ async function household(label, secret) {
   const receive = async (amount = '10.00', date = '2026-11-10', accountId = w.account) =>
     (
       await ok(
-        c.post('/finance/transactions/income', { accountId, categoryId: w.income, amount, currency: 'EUR', date, description: tag('entrada') }),
+        c.post('/finance/transactions/income', {
+          accountId,
+          categoryId: w.income,
+          amount,
+          currency: 'EUR',
+          date,
+          description: tag('entrada'),
+        }),
         'entrada',
       )
     ).id;
@@ -125,7 +132,10 @@ async function household(label, secret) {
   w.refundExpense = linked;
   w.refundLink = (
     await ok(
-      c.post('/finance/refunds/links', { creditTransactionId: w.refundCredit, allocations: [{ expenseTransactionId: linked, amount: '5.00' }] }),
+      c.post('/finance/refunds/links', {
+        creditTransactionId: w.refundCredit,
+        allocations: [{ expenseTransactionId: linked, amount: '5.00' }],
+      }),
       'ligação',
     )
   ).linkIds[0];
@@ -207,7 +217,8 @@ async function household(label, secret) {
   const dismissable = (await ok(c.get('/finance/recurring'), 'recorrências')).find((r) => r.id === w.dismissedRule);
   // The rule list carries its next charges as `nextCharges`.
   w.dismissedCharge = (dismissable?.nextCharges ?? [])[0]?.id ?? null;
-  if (w.dismissedCharge) await ok(c.post(`/finance/recurring/charges/${w.dismissedCharge}/dismiss`, { reason: 'tomado' }), 'descartar cobrança');
+  if (w.dismissedCharge)
+    await ok(c.post(`/finance/recurring/charges/${w.dismissedCharge}/dismiss`, { reason: 'tomado' }), 'descartar cobrança');
   w.benefit = (
     await ok(c.post('/finance/benefit-cards', { name: tag('refeicao'), currency: 'EUR', openingBalance: '500.00' }), 'cartão alimentação')
   ).id;
@@ -330,8 +341,14 @@ const BY_PATH = {
   'POST /benefit-cards/:id/reactivate': [`/finance/benefit-cards/${A.benefit}/reactivate`, {}],
   'GET /benefit-cards/:id/movements': [`/finance/benefit-cards/${A.benefit}/movements`],
   'POST /benefit-cards/:id/top-ups': [`/finance/benefit-cards/${A.benefit}/top-ups`, money],
-  'POST /benefit-cards/:id/purchases': [`/finance/benefit-cards/${A.benefit}/purchases`, { ...money, description: 'x', categoryId: B.expense }],
-  'POST /benefit-cards/:id/purchases/:purchaseId/reversals': [`/finance/benefit-cards/${B.benefit}/purchases/${A.purchase}/reversals`, money],
+  'POST /benefit-cards/:id/purchases': [
+    `/finance/benefit-cards/${A.benefit}/purchases`,
+    { ...money, description: 'x', categoryId: B.expense },
+  ],
+  'POST /benefit-cards/:id/purchases/:purchaseId/reversals': [
+    `/finance/benefit-cards/${B.benefit}/purchases/${A.purchase}/reversals`,
+    money,
+  ],
   'GET /bills/history/:providerId': [`/finance/bills/history/${A.provider}`],
   'GET /bills/list/:providerId': [`/finance/bills/list/${A.provider}`],
   'GET /bills/:id/variance': [`/finance/bills/${A.bill}/variance`],
@@ -352,7 +369,10 @@ const BY_PATH = {
   'POST /bills/:id/adjustments': [`/finance/bills/${A.bill}/adjustments`, { kind: 'REOPENED', amount: '1.00' }],
   'POST /bills/:id/adjustments/:adjustmentId/revoke': [`/finance/bills/${A.bill}/adjustments/${NIL}/revoke`, { reason: 'x' }],
   'GET /cards/:id/unassigned-movements': [`/finance/cards/${A.card}/unassigned-movements`],
-  'POST /cards/:id/unassigned-movements/:transactionId/assign': [`/finance/cards/${A.card}/unassigned-movements/${A.cardPurchase}/assign`, {}],
+  'POST /cards/:id/unassigned-movements/:transactionId/assign': [
+    `/finance/cards/${A.card}/unassigned-movements/${A.cardPurchase}/assign`,
+    {},
+  ],
   'PATCH /categories/:id': [`/finance/categories/${A.category}`, { name: 'tomado' }],
   'PATCH /categorization/rules/:id': [`/finance/categorization/rules/${A.rule}`, { name: 'tomado' }],
   'DELETE /categorization/rules/:id': [`/finance/categorization/rules/${A.rule}`],
@@ -633,7 +653,11 @@ await reference('importação', ['account'], (i) => [
 await reference(
   'ligar reembolso',
   ['refundCredit', 'tx'],
-  (i) => ['POST', '/finance/refunds/links', { creditTransactionId: i.refundCredit, allocations: [{ expenseTransactionId: i.tx, amount: '1.00' }] }],
+  (i) => [
+    'POST',
+    '/finance/refunds/links',
+    { creditTransactionId: i.refundCredit, allocations: [{ expenseTransactionId: i.tx, amount: '1.00' }] },
+  ],
   async () => ({ refundCredit: await B.receive('1.00'), tx: await B.spend('1.00') }),
 );
 await reference('devolução no cartão', ['card', 'income', 'cardPurchase'], (i) => [
@@ -889,7 +913,9 @@ if (!(await A.c.get('/instance')).json.isInstanceAdmin) {
     const key = `GET ${r.path}`;
     const path =
       BY_PATH[key]?.[0] ??
-      (r.path.startsWith('/finance/refunds/candidates') ? `/finance/refunds/candidates?creditId=${A.credit}` : r.path.replace(/:[A-Za-z]+/g, NIL));
+      (r.path.startsWith('/finance/refunds/candidates')
+        ? `/finance/refunds/candidates?creditId=${A.credit}`
+        : r.path.replace(/:[A-Za-z]+/g, NIL));
     const res = await reader.get(path);
     if (res.status >= 500) broken.push(`${key} → ${res.status}`);
   }

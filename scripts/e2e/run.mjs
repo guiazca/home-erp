@@ -328,7 +328,9 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
     const card = (await req('GET', '/finance/cards')).find((c) => c.name === 'Visa Ficticia');
     return { card, statements: await req('GET', '/finance/cards/' + card.id + '/statements') };
   `);
-  const incomeCategory = await api(`return (await req('GET', '/finance/categories/flat')).find((c) => c.type === 'INCOME' && c.parentId).path;`);
+  const incomeCategory = await api(
+    `return (await req('GET', '/finance/categories/flat')).find((c) => c.type === 'INCOME' && c.parentId).path;`,
+  );
   await b.goto(`${BASE}/cartoes`);
   await b.click('Registar devolução');
   await b.fill('Valor devolvido (EUR)', '130,00');

@@ -298,7 +298,8 @@ let card;
   check(
     'pagamento com conta de outra moeda',
     true,
-    (await A.post('/finance/transactions/card-payment', { cardId: card, fromAccountId: brl, amount: '10.00', date: '2026-10-21' })).status >= 400,
+    (await A.post('/finance/transactions/card-payment', { cardId: card, fromAccountId: brl, amount: '10.00', date: '2026-10-21' }))
+      .status >= 400,
   );
 
   const inst = (n, total, over = {}) =>
@@ -354,7 +355,8 @@ let card;
   check(
     'pagamento sem fatura acima da dívida recusado',
     400,
-    (await A.post('/finance/transactions/card-payment', { cardId: card, fromAccountId: eur, amount: '99999.00', date: '2026-10-21' })).status,
+    (await A.post('/finance/transactions/card-payment', { cardId: card, fromAccountId: eur, amount: '99999.00', date: '2026-10-21' }))
+      .status,
   );
   check('parcelas = 0 recusadas', 400, (await inst(0, '100.00')).status);
   check('parcelas = 121 recusadas', 400, (await inst(121, '100.00')).status);
@@ -500,13 +502,21 @@ section('6. Orçamentos');
   check('valor planeado inválido', 400, (await up('abc')).status);
   check('limite zero recusado', 400, (await up('0')).status);
   check('categoria de outro household', 404, (await up('10.00', EXP_B.id)).status);
-  check('B não vê o limite de A', true, !(await B.get('/finance/budgets/status?month=2026-10-15')).json.byCurrency.some((c) => c.lines.length > 0));
+  check(
+    'B não vê o limite de A',
+    true,
+    !(await B.get('/finance/budgets/status?month=2026-10-15')).json.byCurrency.some((c) => c.lines.length > 0),
+  );
   check(
     'B não elimina o limite de A (404)',
     404,
     (await B.del(`/finance/budgets/limits?month=2026-10-15&categoryId=${EXP[0].id}&currency=EUR`)).status,
   );
-  check('A elimina o seu limite', 200, (await A.del(`/finance/budgets/limits?month=2026-10-15&categoryId=${EXP[0].id}&currency=EUR`)).status);
+  check(
+    'A elimina o seu limite',
+    200,
+    (await A.del(`/finance/budgets/limits?month=2026-10-15&categoryId=${EXP[0].id}&currency=EUR`)).status,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -528,7 +538,11 @@ section('7. Caixa de entrada financeira');
     );
     check('ação inválida', 400, (await A.patch(`/finance/inbox/${open[0].id}/resolve`, { action: 'XPTO' })).status);
   }
-  check('adiar com data inválida', 400, (await A.patch('/finance/inbox/00000000-0000-4000-8000-000000000003/snooze', { until: 'amanhã' })).status);
+  check(
+    'adiar com data inválida',
+    400,
+    (await A.patch('/finance/inbox/00000000-0000-4000-8000-000000000003/snooze', { until: 'amanhã' })).status,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -598,7 +612,8 @@ section('8. Exportação CSV');
   check(
     'filtro por pesquisa',
     2,
-    (await A.get(`/finance/reports/export/transactions?${Q}&mode=simple&search=${encodeURIComponent('vírgula')}`)).text.trim().split('\r\n').length,
+    (await A.get(`/finance/reports/export/transactions?${Q}&mode=simple&search=${encodeURIComponent('vírgula')}`)).text.trim().split('\r\n')
+      .length,
   );
   const accB = await mkAcc(B, 'Conta de B', 'EUR');
   check(
@@ -669,12 +684,17 @@ section('10. Isolamento entre households (todas as áreas)');
   check(
     'GET histórico de fornecedor alheio',
     true,
-    ((await B.get(`/finance/bills/history/${ids.provider}`)).json ?? []).length === 0 || (await code(`/finance/bills/history/${ids.provider}`)) === 404,
+    ((await B.get(`/finance/bills/history/${ids.provider}`)).json ?? []).length === 0 ||
+      (await code(`/finance/bills/history/${ids.provider}`)) === 404,
   );
   check('GET variação de fatura alheia', 404, await code(`/finance/bills/${ids.bill}/variance`));
   check('PATCH conta alheia', 404, (await B.patch(`/finance/accounts/${ids.account}`, { name: 'invadida' })).status);
   check('DELETE transação alheia', 404, (await B.del(`/finance/transactions/${ids.tx}`, { reason: 'tentativa' })).status);
-  check('PATCH categoria de transação alheia', 404, (await B.patch(`/finance/transactions/${ids.tx}/category`, { categoryId: EXP_B.id })).status);
+  check(
+    'PATCH categoria de transação alheia',
+    404,
+    (await B.patch(`/finance/transactions/${ids.tx}/category`, { categoryId: EXP_B.id })).status,
+  );
   check('PATCH regra alheia', 404, (await B.patch(`/finance/categorization/rules/${ids.rule}`, { isActive: false })).status);
   check('gerar cobranças de recorrência alheia', 404, (await B.post(`/finance/recurring/${ids.rec}/generate`)).status);
   check('analisar fatura alheia', 404, (await B.post(`/finance/bills/${ids.bill}/analyse`)).status);
@@ -749,7 +769,13 @@ section('10. Isolamento entre households (todas as áreas)');
   );
   await tryCreate(
     'recorrência com conta de A',
-    await B.post('/finance/recurring', { name: 'x', accountId: ids.account, currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-10-01' }),
+    await B.post('/finance/recurring', {
+      name: 'x',
+      accountId: ids.account,
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: '2026-10-01',
+    }),
   );
   await tryCreate(
     'fatura de fornecedor de A',
