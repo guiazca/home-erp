@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import { refusalOf } from './refusal-text';
+import { assertDisposableDatabaseUrl } from './database-guard';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '../../src/prisma/prisma.service';
 
@@ -14,7 +15,9 @@ import { PrismaService } from '../../src/prisma/prisma.service';
  * never those of other files running at the same time.
  */
 const APP_NAME = `reconnect-${randomUUID()}`;
-const own = new URL(process.env.TEST_DATABASE_URL!);
+// Mesma guarda que connect(): este ficheiro termina ligações, por isso o alvo tem de ser descartável.
+const TEST_URL = assertDisposableDatabaseUrl(process.env.TEST_DATABASE_URL);
+const own = new URL(TEST_URL);
 own.searchParams.set('application_name', APP_NAME);
 // Prisma reads DATABASE_URL while it starts: it points at this file's own client for the
 // whole file, and the previous value comes back in afterAll.
@@ -23,7 +26,7 @@ process.env.DATABASE_URL = own.toString();
 const prisma = new PrismaService();
 
 // A second client, with one connection, plays the restore that terminates the others.
-const single = new URL(process.env.TEST_DATABASE_URL!);
+const single = new URL(TEST_URL);
 single.searchParams.set('connection_limit', '1');
 const restore = new PrismaClient({ datasourceUrl: single.toString() });
 

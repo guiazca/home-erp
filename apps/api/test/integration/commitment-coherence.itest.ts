@@ -4,7 +4,7 @@
  * synthetic data only. "Today" is pinned.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, fixedAmount } from './helpers';
 import { RecurringService } from '../../src/recurring/recurring.service';
 import { CalendarService } from '../../src/calendar/calendar.service';
 import { BudgetsService } from '../../src/budgets/budgets.service';
@@ -101,9 +101,9 @@ async function world(label: string) {
     const status = await budgets.status(h, day('2026-11-01'), { role: 'OWNER', personId: null });
     const l = status.byCurrency[0]!.lines[0]!;
     return {
-      spent: Number(l.spent).toFixed(2),
-      committed: Number(l.committed).toFixed(2),
-      available: Number(l.availableAfterCommitted).toFixed(2),
+      spent: fixedAmount(l.spent, 2),
+      committed: fixedAmount(l.committed, 2),
+      available: fixedAmount(l.availableAfterCommitted, 2),
     };
   };
   const events = async (from: string, to: string) =>

@@ -4,7 +4,7 @@
  * P2028 (transaction past Prisma's limit). Synthetic data only; disposable `_it` base.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, sumAmounts } from './helpers';
 
 const { prisma, cards, transactions } = connect();
 
@@ -41,7 +41,7 @@ describe('simultaneous installment purchases on one card (PRF-003)', () => {
     expect(plans).toHaveLength(6);
     for (const plan of plans) {
       expect(plan.installments).toHaveLength(120);
-      expect(plan.installments.reduce((s, i) => s + Number(i.amount), 0).toFixed(2)).toBe('1200.00');
+      expect(sumAmounts(plan.installments.map((i) => i.amount)).toFixed(2)).toBe('1200.00');
     }
   }, 300_000);
 });

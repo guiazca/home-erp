@@ -35,16 +35,8 @@ Total;;;;;
       const records = readCsv(csv, ';');
       const statement = detectBrazilStatement(records);
 
-      expect(statement).toBeDefined();
-
-      if (statement) {
-        // Should have a warning about the line after "Total"
-        const warningAboutDataAfterTotal = statement.balanceWarnings.find(
-          (warning) => warning.code === 'IMPORT_WARNING_AFTER_TABLE_MOVEMENTS',
-        );
-
-        expect(warningAboutDataAfterTotal).toBeDefined();
-      }
+      // The statement is read, and the line after "Total" is reported, not dropped in silence.
+      expect(statement?.balanceWarnings.map((warning) => warning.code)).toContain('IMPORT_WARNING_AFTER_TABLE_MOVEMENTS');
     });
   });
 

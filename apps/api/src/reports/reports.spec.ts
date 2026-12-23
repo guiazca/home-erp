@@ -235,7 +235,10 @@ describe('ReportsService person filter', () => {
     const m1 = await service.monthly('h', new Date('2026-11-15'), { role: 'OWNER', personId: null }, 'm1');
     expect(Number(all.expenses)).toBe(40);
     expect(Number(m1.expenses)).toBe(10);
-    expect(prisma.transaction.findMany.mock.calls[0]).toBeDefined();
+    // Every transaction read of the report is scoped to the household asked for (I1).
+    expect(prisma.transaction.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ householdId: 'h' }) }),
+    );
   });
 });
 

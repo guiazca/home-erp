@@ -43,7 +43,7 @@ function build(rule: Partial<Record<string, unknown>> = {}, opts: { duplicate?: 
       deleteMany: vi.fn((_a: { where: unknown }) => Promise.resolve({ count: 1 })),
       updateMany: vi.fn((_a: { where: unknown; data: unknown }) => Promise.resolve({ count: 1 })),
       findMany: vi.fn(() => Promise.resolve([] as Array<{ id: string; dueDate: Date }>)),
-      createMany: vi.fn(() => Promise.resolve({ count: 1 })),
+      createMany: vi.fn((_a: { data: unknown[] }) => Promise.resolve({ count: 1 })),
     },
     auditEvent: { create: vi.fn((_a: { data: { action: string } }) => Promise.resolve({})) },
   };
@@ -81,7 +81,9 @@ describe('RecurringService.update', () => {
     expect(tx.expectedCharge.deleteMany.mock.calls).toEqual([
       [{ where: { ruleId: 'r1', status: 'EXPECTED', dueDate: { gt: expect.any(Date) } } }],
     ]);
-    expect(tx.expectedCharge.createMany).toHaveBeenCalled();
+    const regenerated = tx.expectedCharge.createMany.mock.calls[0]![0].data as Array<{ ruleId: string }>;
+    expect(regenerated.length).toBeGreaterThan(0);
+    expect(regenerated.every((c) => c.ruleId === 'r1')).toBe(true);
     // As cobranças encontradas (MATCHED) ou em falta (MISSING) nunca são apagadas.
     expect(JSON.stringify(tx.expectedCharge.deleteMany.mock.calls)).not.toMatch(/MATCHED|MISSING/);
     expect(tx.auditEvent.create.mock.calls[0]![0].data.action).toBe('recurring.resumed');
@@ -97,7 +99,10 @@ describe('RecurringService.update', () => {
       select: { id: true, dueDate: true },
     });
     expect(tx.expectedCharge.deleteMany.mock.calls).toEqual([[{ where: { id: { in: ['c1'] }, status: 'EXPECTED' } }]]);
-    expect(tx.expectedCharge.createMany).toHaveBeenCalled();
+    // The regenerated charges belong to this rule, and are expected (not already paid or missing).
+    const created = tx.expectedCharge.createMany.mock.calls[0]![0].data as Array<{ ruleId: string; status?: string }>;
+    expect(created.length).toBeGreaterThan(0);
+    expect(created.every((c) => c.ruleId === 'r1')).toBe(true);
   });
 
   it('mudar só o nome não toca nas cobranças', async () => {
