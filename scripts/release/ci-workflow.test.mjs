@@ -103,3 +103,20 @@ test('the release scripts and tests import nothing that needs an install', () =>
     );
   assert.deepEqual(foreign, []);
 });
+
+// --- #208: the backup-agent suite runs only when the scope asks for it ------
+// Documentation-only changes must not start Docker. The scope decides (ci-scope.sh),
+// and the verify job reads the same decision, so a skipped job is not reported as failed.
+test('the backup-agent job runs only when the scope says the change touches the backup', () => {
+  const at = workflow.indexOf('  backup:');
+  assert.ok(at >= 0, 'the backup job');
+  const end = workflow.indexOf('  verify:', at);
+  const block = workflow.slice(at, end).join('\n');
+  assert.ok(block.includes("needs.scope.outputs.backup == 'true'"), 'the backup job is gated by the scope');
+  assert.doesNotMatch(block, /if: always\(\)/);
+});
+
+test('verify takes the backup decision from the scope, not a constant', () => {
+  assert.ok(workflow.some((line) => line.includes('BACKUP_NEEDED: ${{ needs.scope.outputs.backup }}')));
+  assert.ok(!workflow.some((line) => line.includes("BACKUP_NEEDED: 'true'")));
+});

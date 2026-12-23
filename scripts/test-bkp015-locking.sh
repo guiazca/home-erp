@@ -43,24 +43,40 @@ unset HOME_ERP_LOCK_HELD
   fi
 )
 
-# Test 2: Second lock acquisition fails (non-blocking)
+# Test 2: a second operation is refused while the first one still holds the lock.
+# The holder stays alive in the background (`exec sleep` replaces its shell, so
+# killing it also closes the lock's file descriptor).
 (
   cd "$DEPLOY_DIR"
   source scripts/lib.sh
   export OPERATION_LOCK="$LOCK_FILE"
-  if lock_operation >/dev/null 2>&1; then
-    echo "✗ Test 2 FAILED: Second lock acquisition should have failed"
-    exit 1
-  else
-    # Check for the expected error code 75
-    if [[ $? -eq 75 ]]; then
-      echo "✓ Test 2: Second lock acquisition correctly failed with code 75"
-    else
-      echo "✗ Test 2 FAILED: Expected exit code 75"
-      exit 1
-    fi
-  fi
-) || [[ $? -eq 75 ]]
+  unset HOME_ERP_LOCK_HELD
+  lock_operation || exit 1
+  exec sleep 30
+) &
+HOLDER=$!
+sleep 0.5
+
+if (
+  cd "$DEPLOY_DIR"
+  source scripts/lib.sh
+  export OPERATION_LOCK="$LOCK_FILE"
+  unset HOME_ERP_LOCK_HELD
+  lock_operation
+) >/dev/null 2>&1; then
+  code=0
+else
+  code=$?
+fi
+kill "$HOLDER" 2>/dev/null || true
+wait "$HOLDER" 2>/dev/null || true
+
+if [[ "$code" -eq 75 ]]; then
+  echo "✓ Test 2: Second lock acquisition correctly failed with code 75"
+else
+  echo "✗ Test 2 FAILED: second acquisition returned $code, expected 75"
+  exit 1
+fi
 
 # Test 3: Lock file has restrictive permissions
 if [[ -e "$LOCK_FILE" ]]; then
