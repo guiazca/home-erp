@@ -252,3 +252,51 @@ export function projectionRows(events: CalendarEvent[]): ProjectionRow[] {
         (a.contractId ?? '').localeCompare(b.contractId ?? ''),
     );
 }
+
+/**
+ * Expected money in and out per month and currency (issue #533). Same lines as
+ * `projectionRows`: cancelled, information and non-counting lines are left out.
+ * Amounts are planned figures, so `net` is `incoming - outgoing` in one currency
+ * only. Lines without a figure are counted, never added as zero.
+ */
+export interface MonthlyTotal {
+  /** YYYY-MM of the event date. */
+  month: string;
+  currency: string;
+  /** Sum of expected income lines with a figure. */
+  incoming: string;
+  /** Income lines with no known figure. */
+  incomingWithoutAmount: number;
+  /** Sum of expected outgoing lines with a figure (the `planned` of the rows). */
+  outgoing: string;
+  /** `incoming - outgoing`. Partial when `incomingWithoutAmount` is above zero. */
+  net: string;
+}
+
+export function monthlyTotals(events: CalendarEvent[]): MonthlyTotal[] {
+  const totals = new Map<string, { month: string; currency: string; incoming: Decimal; withoutAmount: number; outgoing: Decimal }>();
+  for (const e of events) {
+    if (!e.countsInTotal || !e.currency) continue;
+    if (e.direction === 'NONE' || e.status === 'CANCELLED' || e.status === 'INFO') continue;
+    const month = e.date.slice(0, 7);
+    const key = `${month}|${e.currency}`;
+    const entry = totals.get(key) ?? { month, currency: e.currency, incoming: new Decimal(0), withoutAmount: 0, outgoing: new Decimal(0) };
+    if (e.direction === 'IN') {
+      if (e.amount !== null) entry.incoming = entry.incoming.plus(e.amount);
+      else entry.withoutAmount += 1;
+    } else if (e.amount !== null) {
+      entry.outgoing = entry.outgoing.plus(e.amount);
+    }
+    totals.set(key, entry);
+  }
+  return [...totals.values()]
+    .map(({ month, currency, incoming, withoutAmount, outgoing }) => ({
+      month,
+      currency,
+      incoming: toMoneyString(incoming),
+      incomingWithoutAmount: withoutAmount,
+      outgoing: toMoneyString(outgoing),
+      net: toMoneyString(incoming.minus(outgoing)),
+    }))
+    .sort((a, b) => a.month.localeCompare(b.month) || a.currency.localeCompare(b.currency));
+}
