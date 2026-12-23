@@ -1,13 +1,17 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
-import { loginAs } from './auth.helper';
+import { loginAs, registerAccount } from './auth.helper';
+import { goToScreen } from './navigation.helper';
+import { createAccount } from './seed.helper';
 
-// Screen test: Documentos por rever (DocumentInboxPage).
-// Starts from an empty development database. The first user is created through
-// the app's own registration. A document in the inbox comes from the QR or AI intake,
-// which this screen does not own, so the inbox response is a synthetic one (page.route).
+// Screen test: Documentos por rever (DocumentInboxPage, /documentos).
+// Documents reach the inbox from the QR intake (POST /documents/inbox/qr). That intake is not on this
+// screen, so the starting state is a synthetic QR fiscal sent through the API, as the reader would send
+// it. Everything the user does afterwards (look at the item, import it as an expense, reject it) is done
+// on the screen. Only the server-error case stubs the response, to force the failure. Synthetic data only.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -17,81 +21,106 @@ const ACCOUNT = {
   password: 'palavra-passe-de-teste-123',
 };
 
-const SYNTHETIC_DOCUMENT = {
-  id: 'doc-sintetico-1',
-  documentType: 'FT',
-  documentDate: '2026-12-01',
-  documentNumber: 'FT 2026/SINTETICO-1',
-  issuerNif: '999999990',
-  grossTotal: '12.50',
-  warnings: [],
-  createdAt: '2026-12-01T10:00:00.000Z',
-};
+/** A synthetic QR fiscal (the reader's format, with invented NIFs and numbers). */
+function syntheticQr(documentNumber: string, gross: string): string {
+  const tax = (Number(gross) * 0.2).toFixed(2);
+  const base = (Number(gross) - Number(tax)).toFixed(2);
+  return (
+    `A:999999990*B:999999990*C:PT*D:FT*E:N*F:20261201*G:${documentNumber}*H:SINTETICO-0001*` +
+    `I1:PT*I7:${base}*I8:${tax}*N:${tax}*O:${gross}*Q:kLp0*R:9999`
+  );
+}
+
+let accountReady = false;
 
 test.beforeAll(() => {
   resetDevelopmentDatabase();
+  accountReady = false;
 });
 
-test('sem documentos, a caixa diz que não há nada por rever', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
-  await page.getByLabel('O seu nome').fill(ACCOUNT.name);
-  await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
-    page.getByRole('button', { name: 'Criar conta' }).click(),
-  ]);
+/** Registers the household once per file, then logs in on later tests. */
+async function adminPage(page: Page) {
+  if (accountReady) {
+    await loginAs(page, ACCOUNT);
+  } else {
+    await registerAccount(page, ACCOUNT);
+    accountReady = true;
+  }
+}
 
-  await page.goto('/documentos');
+/** Sends a synthetic QR to the inbox through the same API the reader uses. */
+async function submitQr(page: Page, documentNumber: string, gross: string): Promise<void> {
+  const response = await page.request.post('/api/v1/documents/inbox/qr', { data: { raw: syntheticQr(documentNumber, gross) } });
+  expect(response.ok(), `submitQr: ${response.status()} ${await response.text()}`).toBeTruthy();
+}
+
+test('sem documentos, a página diz que não há nada por rever', async ({ page }) => {
+  await adminPage(page);
+  await goToScreen(page, 'Documentos por rever');
   await expect(page.getByRole('heading', { level: 1, name: 'Documentos por rever' })).toBeVisible();
   await expect(page.getByText('Nenhum documento por rever.', { exact: true })).toBeVisible();
 });
 
-test('um documento por rever mostra os dados e só se importa com conta, categoria e moeda', async ({ page }) => {
-  await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/documents/inbox**', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ items: [SYNTHETIC_DOCUMENT], nextCursor: null }),
-    }),
-  );
-  await page.goto('/documentos');
-  await expect(page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-1' })).toBeVisible();
-  await expect(page.getByText(/NIF do emissor 999999990/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Importar como despesa' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Rejeitar' })).toBeVisible();
+test('um QR lido aparece na caixa com os dados e só se importa com conta e categoria', async ({ page }) => {
+  await adminPage(page);
+  await createAccount(page, 'Conta do QR um');
+  await submitQr(page, 'FT 2026/SINTETICO-1', '12.50');
+
+  await goToScreen(page, 'Documentos por rever');
+  const item = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-1' }) });
+  await expect(item).toBeVisible();
+  await expect(item.getByText('NIF do emissor 999999990', { exact: false })).toBeVisible();
+  await expect(item.getByText('12,50', { exact: false })).toBeVisible();
+
+  const approve = item.getByRole('button', { name: 'Importar como despesa', exact: true });
+  await expect(approve).toBeDisabled();
+  await item.getByLabel('Conta ou cartão', { exact: true }).selectOption({ label: 'Conta: Conta do QR um' });
+  await expect(approve).toBeDisabled();
+  await item.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Supermercado' });
+  await expect(approve).toBeEnabled();
+  await expect(item.getByRole('button', { name: 'Rejeitar', exact: true })).toBeEnabled();
 });
 
-test('rejeitar retira o documento da caixa', async ({ page }) => {
-  await loginAs(page, ACCOUNT);
-  let rejected = false;
-  await page.route('**/api/v1/documents/inbox**', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ items: rejected ? [] : [SYNTHETIC_DOCUMENT], nextCursor: null }),
-    }),
-  );
-  await page.route('**/api/v1/documents/inbox/doc-sintetico-1/reject', (route) => {
-    rejected = true;
-    return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
-  });
-  await page.goto('/documentos');
-  await expect(page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-1' })).toBeVisible();
+test('importar como despesa tira o documento da caixa e a despesa aparece em Transações', async ({ page }) => {
+  await adminPage(page);
+  await createAccount(page, 'Conta do QR dois');
+  await submitQr(page, 'FT 2026/SINTETICO-2', '12.50');
+
+  await goToScreen(page, 'Documentos por rever');
+  const item = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-2' }) });
+  await expect(item).toBeVisible();
+  await item.getByLabel('Conta ou cartão', { exact: true }).selectOption({ label: 'Conta: Conta do QR dois' });
+  await item.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Supermercado' });
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/documents/inbox/doc-sintetico-1/reject') && r.ok()),
-    page.getByRole('button', { name: 'Rejeitar' }).click(),
+    page.waitForResponse((r) => /\/api\/v1\/documents\/inbox\/[^/]+\/approve$/.test(r.url()) && r.ok()),
+    item.getByRole('button', { name: 'Importar como despesa', exact: true }).click(),
   ]);
-  await expect(page.getByText('Nenhum documento por rever.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-2' })).toHaveCount(0);
+
+  await goToScreen(page, 'Transações');
+  await expect(page.getByRole('table')).toContainText('12,50');
 });
 
-test('uma falha ao carregar a caixa é dita, não mostra um ecrã vazio', async ({ page }) => {
-  await loginAs(page, ACCOUNT);
+test('rejeitar retira o documento da caixa e não cria despesa', async ({ page }) => {
+  await adminPage(page);
+  await submitQr(page, 'FT 2026/SINTETICO-3', '7.80');
+
+  await goToScreen(page, 'Documentos por rever');
+  const item = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-3' }) });
+  await expect(item).toBeVisible();
+  await Promise.all([
+    page.waitForResponse((r) => /\/api\/v1\/documents\/inbox\/[^/]+\/reject$/.test(r.url()) && r.ok()),
+    item.getByRole('button', { name: 'Rejeitar', exact: true }).click(),
+  ]);
+  await expect(page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-3' })).toHaveCount(0);
+
+  await goToScreen(page, 'Transações');
+  await expect(page.getByRole('table')).not.toContainText('7,80');
+});
+
+test('uma falha ao carregar a caixa é dita, não mostra «nenhum documento»', async ({ page }) => {
+  await adminPage(page);
+  // The only stub in this file: it forces the server failure that the screen has to report.
   await page.route('**/api/v1/documents/inbox**', (route) =>
     route.fulfill({
       status: 500,
@@ -99,7 +128,7 @@ test('uma falha ao carregar a caixa é dita, não mostra um ecrã vazio', async 
       body: JSON.stringify({ title: 'Erro', status: 500, detail: 'Falha fictícia do servidor.' }),
     }),
   );
-  await page.goto('/documentos');
-  await expect(page.getByText('Falha fictícia do servidor.', { exact: true })).toBeVisible();
+  await goToScreen(page, 'Documentos por rever');
+  await expect(page.getByRole('alert').filter({ hasText: 'Falha fictícia do servidor.' })).toBeVisible();
   await expect(page.getByText('Nenhum documento por rever.', { exact: true })).toHaveCount(0);
 });

@@ -25,7 +25,8 @@ afterAll(async () => {
 });
 
 async function providerOf(s: Session): Promise<string> {
-  const res = await t.http()
+  const res = await t
+    .http()
     .post('/api/v1/providers')
     .set('Cookie', s.cookie)
     .send({ name: `Operador ${randomUUID().slice(0, 8)}`, serviceType: 'INTERNET', country: 'PT' })
@@ -34,7 +35,8 @@ async function providerOf(s: Session): Promise<string> {
 }
 
 async function contractOf(s: Session, body: Record<string, unknown>): Promise<{ id: string }> {
-  const res = await t.http()
+  const res = await t
+    .http()
     .post('/api/v1/contracts')
     .set('Cookie', s.cookie)
     .send({ providerId: await providerOf(s), name: 'Plano fidelizado', currency: 'EUR', startDate: '2026-01-01', ...body });
@@ -65,16 +67,25 @@ describe('fidelização: duração e data final', () => {
   });
 
   it('a data final e a duração não se aceitam juntas: nenhuma das duas se perde em silêncio', async () => {
-    const res = await t.http()
+    const res = await t
+      .http()
       .post('/api/v1/contracts')
       .set('Cookie', a.cookie)
-      .send({ providerId: await providerOf(a), name: 'Dupla', currency: 'EUR', startDate: '2026-01-01', lockInMonths: 6, lockInUntil: '2026-06-30' })
+      .send({
+        providerId: await providerOf(a),
+        name: 'Dupla',
+        currency: 'EUR',
+        startDate: '2026-01-01',
+        lockInMonths: 6,
+        lockInUntil: '2026-06-30',
+      })
       .expect(400);
     expect(res.body).toMatchObject({ messageCode: 'CONTRACT_LOCK_IN_EXCLUSIVE' });
   });
 
   it('a duração acima do máximo (120 meses) é recusada pela validação', async () => {
-    await t.http()
+    await t
+      .http()
       .post('/api/v1/contracts')
       .set('Cookie', a.cookie)
       .send({ providerId: await providerOf(a), name: 'Demasiado', currency: 'EUR', startDate: '2026-01-01', lockInMonths: 121 })
@@ -95,7 +106,8 @@ describe('fidelização: alterar e limpar', () => {
 
   it('alterar a duração e a data final no mesmo pedido é recusado, e o contrato fica como estava', async () => {
     const created = await contractOf(a, { lockInMonths: 12 });
-    const res = await t.http()
+    const res = await t
+      .http()
       .patch(`/api/v1/contracts/${created.id}`)
       .set('Cookie', a.cookie)
       .send({ lockInMonths: 6, lockInUntil: '2026-06-30' })

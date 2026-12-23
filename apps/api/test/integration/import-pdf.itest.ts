@@ -65,7 +65,12 @@ const upload = (accountId: string, pdf: Buffer) =>
   });
 
 const account = () =>
-  accounts.create(H.householdId, { name: `Conta PDF ${Math.random().toString(36).slice(2, 6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR' });
+  accounts.create(H.householdId, {
+    name: `Conta PDF ${Math.random().toString(36).slice(2, 6)}`,
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency: 'EUR',
+  });
 
 describe('extrato em PDF com camada de texto', () => {
   it('as linhas de movimento viram registos com data, descrição e montante exatos', async () => {
