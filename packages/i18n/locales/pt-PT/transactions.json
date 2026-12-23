@@ -60,5 +60,20 @@
   },
   "errors": {
     "categoryChange": "Erro ao mudar a categoria."
+  },
+  "correct": {
+    "rowButton": "Corrigir",
+    "rowAria": "Corrigir {{description}} de {{date}}",
+    "title": "Corrigir «{{description}}»",
+    "hint": "O movimento errado é anulado com o motivo e o corrigido é lançado no lugar dele. Os dois ficam no histórico. As notas e as etiquetas do original não são copiadas.",
+    "amount": "Valor ({{currency}})",
+    "date": "Data",
+    "description": "Descrição",
+    "category": "Categoria",
+    "chooseCategory": "Escolha uma categoria",
+    "merchant": "Estabelecimento",
+    "reasonLabel": "Motivo da correção (pelo menos 3 caracteres)",
+    "cancel": "Desistir",
+    "networkError": "Sem ligação ao servidor. A correção pode não ter sido lançada: confirme antes de tentar de novo."
   }
 }

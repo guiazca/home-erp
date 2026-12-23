@@ -177,19 +177,33 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
   const [editing, setEditing] = useState<ProviderFull | null>(null);
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
+  const [serviceType, setServiceType] = useState('');
+  const [country, setCountry] = useState('');
   const nameField = useRef<HTMLInputElement>(null);
   const reset = () => {
     setEditing(null);
     setName('');
     setNotes('');
+    setServiceType('');
+    setCountry('');
     // The cancel button leaves the page with the focus: the name field is where the next step is.
     nameField.current?.focus();
   };
   const save = useMutation({
     mutationFn: () =>
       editing
-        ? api.patch(`/providers/${editing.id}`, { name, notes: notes || null })
-        : api.post('/providers', { name, notes: notes || undefined }),
+        ? api.patch(`/providers/${editing.id}`, {
+            name,
+            notes: notes || null,
+            serviceType: serviceType || null,
+            country: country ? country.toUpperCase() : null,
+          })
+        : api.post('/providers', {
+            name,
+            notes: notes || undefined,
+            serviceType: serviceType || undefined,
+            country: country || undefined,
+          }),
     onSuccess: () => {
       onSaved();
       reset();
@@ -201,7 +215,7 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
     onSuccess: refresh,
   });
 
-  const dirty = useIsDirty([name, notes]);
+  const dirty = useIsDirty([name, notes, serviceType, country]);
   return (
     <section className="card" style={{ marginBottom: 'var(--space-4)' }}>
       <h2>{t('providers.title')}</h2>
@@ -223,6 +237,21 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
             <div className="field">
               <label htmlFor="sup-notes">{t('providers.notes')}</label>
               <input id="sup-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
+            </div>
+            <div className="field">
+              <label htmlFor="sup-service">{t('providers.serviceType')}</label>
+              <input id="sup-service" value={serviceType} onChange={(e) => setServiceType(e.target.value)} maxLength={40} />
+            </div>
+            <div className="field">
+              <label htmlFor="sup-country">{t('providers.country')}</label>
+              <input
+                id="sup-country"
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                maxLength={2}
+                pattern="[A-Za-z]{2}"
+                title={t('providers.countryHint')}
+              />
             </div>
             <div className="field" style={{ justifyContent: 'flex-end' }}>
               <div className="row">
@@ -259,6 +288,8 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
                             setEditing(p);
                             setName(p.name);
                             setNotes(p.notes ?? '');
+                            setServiceType(p.serviceType ?? '');
+                            setCountry(p.country ?? '');
                             nameField.current?.focus();
                           }}
                         >

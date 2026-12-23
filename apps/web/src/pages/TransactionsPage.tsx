@@ -8,6 +8,7 @@ import { canWrite } from '../lib/permissions';
 import { Alert, Badge, Button, ConfirmDialog, EmptyState, ErrorAlert, QueryState, Select, SelectField, TextField } from '../ui';
 import { RefundCell } from './RefundCell';
 import { ExpenseForm } from './ExpenseForm';
+import { CorrectExpenseForm, canCorrect } from './CorrectExpenseForm';
 import { IncomeForm } from './IncomeForm';
 import { TransferForm } from './TransferForm';
 import { InstallmentForm } from './InstallmentForm';
@@ -105,6 +106,7 @@ export function TransactionsPage({ me }: { me: Me }) {
 
   // Cancelling keeps the record and its history; the server refuses what would break links.
   const [cancelling, setCancelling] = useState<Transaction | null>(null);
+  const [correcting, setCorrecting] = useState<Transaction | null>(null);
   const cancel = useMutation({
     mutationFn: (v: { id: string; reason: string }) => api.del(`/transactions/${v.id}`, { reason: v.reason }),
     onSuccess: () => {
@@ -176,6 +178,28 @@ export function TransactionsPage({ me }: { me: Me }) {
 
       <ErrorAlert error={accountsError ?? categoriesError ?? cardsError} />
       <ErrorAlert error={cancel.error} />
+      {correcting && (
+        <CorrectExpenseForm
+          transaction={correcting}
+          categories={expenseCategories}
+          onCancel={() => setCorrecting(null)}
+          onDone={() => {
+            setCorrecting(null);
+            for (const key of [
+              'statements',
+              'calendar',
+              'report-monthly',
+              'report-balances',
+              'bill-settlement',
+              'contract-audit',
+              'inbox',
+            ]) {
+              void queryClient.invalidateQueries({ queryKey: [key] });
+            }
+            invalidate();
+          }}
+        />
+      )}
       {cancelling && (
         <ConfirmDialog
           title={t('cancel.title', { description: cancelling.description })}
@@ -344,6 +368,16 @@ export function TransactionsPage({ me }: { me: Me }) {
                       )}
                     </td>
                     <td>
+                      {canWrite(me) && canCorrect(tx) && (
+                        <Button
+                          variant="secondary"
+                          className="small"
+                          onClick={() => setCorrecting(tx)}
+                          aria-label={t('correct.rowAria', { description: tx.description, date: formatDate(tx.date, locale) })}
+                        >
+                          {t('correct.rowButton')}
+                        </Button>
+                      )}
                       {canWrite(me) && (
                         <Button
                           variant="secondary"
