@@ -12,8 +12,12 @@ ENV CI=true
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/package.json
+# The web imports the shared catalogue (@home-erp/i18n, workspace:*): its manifest
+# must be in place for the install, and its source for the build.
+COPY packages/i18n/package.json packages/i18n/package.json
 RUN pnpm install --frozen-lockfile --filter @home-erp/web...
 COPY apps/web apps/web
+COPY packages/i18n packages/i18n
 RUN pnpm --filter @home-erp/web build
 
 FROM ${NGINX_IMAGE} AS runtime
