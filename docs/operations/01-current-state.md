@@ -136,6 +136,7 @@ Variação de julho para agosto: +23,50 (+24,53%)
 ## O que NÃO existe
 
 - Autenticação de dois fatores (tarefa futura, decidida a 26/11/2026)
+- Acesso remoto ao MCP pelo ChatGPT e Claude: o código existe (ADR-0051, [runbook](26-conectores-mcp-remotos.md)), mas o serviço não está exposto nem testado nas plataformas
 - Importação OFX, XLSX, CAMT ou MT940 — só CSV
 - Conciliação geral de movimentos importados contra lançamentos existentes (a importação só sugere ligação)
 - Anexos de QR fiscais: os originais dos QR não são guardados (os anexos de contratos e faturas existem na API, sem ecrã)

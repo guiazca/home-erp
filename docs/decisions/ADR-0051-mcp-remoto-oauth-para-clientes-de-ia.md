@@ -153,3 +153,16 @@ Incrementos, cada um com testes antes da correção:
 - Ligação do ChatGPT: https://developers.openai.com/plugins/deploy/connect-chatgpt
 - Túneis MCP seguros: https://developers.openai.com/api/docs/guides/secure-mcp-tunnels
 - ADR-0034, ADR-0037, ADR-0038, ADR-0050.
+
+## Estado da implementação (23/12/2026)
+
+- Feito: metadados e desafio 401 no servidor MCP (PR #573); servidor de autorização na
+  API, com migração aditiva, PKCE S256, rotação com deteção de reutilização, revogação
+  e revogação em cascata a partir da CLI; ecrã de consentimento na web; 401 HTTP quando
+  a API recusa o token.
+- Testes: MCP 63 unitários; API 1456 unitários; integração 1079 contra PostgreSQL
+  descartável em loopback; web com os três testes do ecrã de consentimento.
+- Fluxo validado em processos reais, em loopback, com dados sintéticos.
+- Por fazer: limite de taxa no registo; teste real com ChatGPT e Claude; MCP Inspector;
+  exposição pública (decisão do proprietário). Ver
+  [o runbook](../operations/26-conectores-mcp-remotos.md).
