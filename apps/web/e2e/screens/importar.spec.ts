@@ -136,3 +136,84 @@ test('o mapeamento leva à pré-visualização e Recomeçar volta ao primeiro pa
   await page.getByRole('button', { name: 'Recomeçar', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2, name: '1. Escolher conta e ficheiro' })).toBeVisible();
 });
+
+// Synthetic OFX statement in euros: invented payees, amounts and ids. Not a real bank export.
+const SYNTHETIC_OFX = [
+  'OFXHEADER:100',
+  'DATA:OFXSGML',
+  'VERSION:102',
+  'SECURITY:NONE',
+  'ENCODING:USASCII',
+  'CHARSET:1252',
+  'COMPRESSION:NONE',
+  'OLDFILEUID:NONE',
+  'NEWFILEUID:NONE',
+  '',
+  '<OFX>',
+  '<BANKMSGSRSV1><STMTTRNRS><STMTRS>',
+  '<CURDEF>EUR',
+  '<BANKACCTFROM><BANKID>000<ACCTID>FICT-0001<ACCTTYPE>CHECKING</BANKACCTFROM>',
+  '<BANKTRANLIST>',
+  '<DTSTART>20261201<DTEND>20261231',
+  '<STMTTRN>',
+  '<TRNTYPE>DEBIT',
+  '<DTPOSTED>20261205120000[-0:GMT]',
+  '<TRNAMT>-18.40',
+  '<FITID>FIT-OFX-1',
+  '<NAME>Loja OFX sintetica',
+  '<MEMO>Compra OFX sintetica',
+  '</STMTTRN>',
+  '<STMTTRN>',
+  '<TRNTYPE>CREDIT',
+  '<DTPOSTED>20261210',
+  '<TRNAMT>250.00',
+  '<FITID>FIT-OFX-2',
+  '<MEMO>Transferencia OFX sintetica',
+  '</STMTTRN>',
+  '</BANKTRANLIST>',
+  '</STMTRS></STMTTRNRS></BANKMSGSRSV1>',
+  '</OFX>',
+  '',
+].join('\r\n');
+
+test('um extrato OFX é reconhecido, analisado e importado para a conta escolhida', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  const created = await page.request.post('/api/v1/accounts', {
+    data: { name: 'Conta OFX sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+  });
+  expect(created.ok()).toBeTruthy();
+
+  await page.goto('/importar');
+  await page.getByLabel('Conta', { exact: true }).selectOption({ label: 'Conta OFX sintética (EUR)' });
+  await page.getByLabel('Ficheiro CSV').setInputFiles({
+    name: 'extrato-sintetico.ofx',
+    mimeType: 'application/x-ofx',
+    buffer: Buffer.from(SYNTHETIC_OFX, 'latin1'),
+  });
+  // The format is recognised from the content: no column mapping is asked.
+  await expect(page.getByRole('heading', { level: 2, name: /^2\. Extrato reconhecido: / })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: '2. Indicar o que é cada coluna' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Analisar ficheiro', exact: true }).click();
+  // The preview lists the two new lines, none selected: nothing is imported until each is chosen.
+  await expect(page.getByRole('row').filter({ hasText: 'Loja OFX sintetica' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Importar 0 lançamentos', exact: true })).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Importar linha 2', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Importar linha 3', exact: true }).check();
+  await expect(page.getByRole('status').filter({ hasText: /^2 de 2 linhas selecionadas/ })).toBeVisible();
+  // A selected line needs its category: the button stays disabled until both have one.
+  await page.getByRole('combobox', { name: 'Categoria da linha 2', exact: true }).selectOption({ label: 'Alimentação / Supermercado' });
+  const salary = await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).locator('option', { hasText: 'Salário' }).getAttribute('value');
+  expect(salary).toBeTruthy();
+  await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).selectOption(salary!);
+
+  await Promise.all([
+    page.waitForResponse((r) => /\/api\/v1\/imports\/[^/]+\/confirm$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('button', { name: /^Importar 2 lançamentos$/ }).click(),
+  ]);
+  await expect(page.getByText(/Importadas: 2\./)).toBeVisible();
+
+  await page.goto('/transacoes');
+  await expect(page.getByRole('row').filter({ hasText: 'Loja OFX sintetica' })).toContainText(/18,40\s*€/);
+  await expect(page.getByRole('row').filter({ hasText: 'Transferencia OFX sintetica' })).toContainText(/250,00\s*€/);
+});
