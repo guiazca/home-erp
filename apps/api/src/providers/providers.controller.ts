@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { IsBoolean, IsOptional, IsString, Length, Matches } from 'class-validator';
 import { ProvidersService } from './providers.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { IsOptionalNotNull } from '../shared/validation';
+import { PageQueryDto } from '../shared/page-query.dto';
 
 export class CreateProviderDto {
   @IsString() @Length(1, 120) name!: string;
@@ -42,5 +43,10 @@ export class ProvidersController {
     @Body() dto: UpdateProviderDto,
   ) {
     return this.providers.update(householdId, id, dto, auth.userId);
+  }
+
+  @Get(':id/history')
+  history(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string, @Query() page: PageQueryDto) {
+    return this.providers.history(householdId, id, page);
   }
 }

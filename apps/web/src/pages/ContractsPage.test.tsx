@@ -223,4 +223,28 @@ describe('ContractsPage supplier form', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/providers')).toBe(true));
     expect(calls.find((c) => c.method === 'POST' && c.path === '/providers')!.body).toEqual({ name: 'Banco Ficticio' });
   });
+
+  it('shows the supplier history with the names of the changed fields and no values, and reads the next page', async () => {
+    const calls = mockApi({
+      ...routes,
+      'GET /providers/p1/history': {
+        body: {
+          items: [{ action: 'provider.updated', occurredAt: '2026-12-20T10:00:00.000Z', changedFields: ['name', 'notes'] }],
+          nextCursor: 'e1',
+        },
+      },
+    });
+    renderWithClient(<ContractsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Fornecedores' }));
+    const row = screen.getAllByRole('row').find((r) => r.textContent?.includes('fatura(s)'))!;
+    fireEvent.click(within(row).getByRole('button', { name: 'Histórico' }));
+
+    await within(row).findByText(/Dados alterados \(nome, notas\)/);
+    // Only the names of the fields: the entry says what changed, not the values.
+    const entry = within(row).getAllByRole('listitem')[0]!;
+    expect(entry.textContent).toBe('20/12/2026 — Dados alterados (nome, notas)');
+    expect(within(row).getByRole('button', { name: 'Mostrar mais alterações' })).toBeTruthy();
+    expect(calls.some((c) => c.method === 'GET' && c.path === '/providers/p1/history')).toBe(true);
+  });
 });

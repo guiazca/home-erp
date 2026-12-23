@@ -37,6 +37,7 @@ function useRefresh() {
       'contract-bills',
       'contract-audit',
       'contract-history',
+      'provider-history',
       'inbox',
       'inbox-counts',
       'budget',
@@ -179,6 +180,7 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
   const [notes, setNotes] = useState('');
   const [serviceType, setServiceType] = useState('');
   const [country, setCountry] = useState('');
+  const [historyOf, setHistoryOf] = useState<string | null>(null);
   const nameField = useRef<HTMLInputElement>(null);
   const reset = () => {
     setEditing(null);
@@ -300,6 +302,16 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
                         </Button>
                       </div>
                     )}
+                    <div className="row" style={{ marginTop: 'var(--space-1)' }}>
+                      <Button
+                        variant="secondary"
+                        aria-expanded={historyOf === p.id}
+                        onClick={() => setHistoryOf(historyOf === p.id ? null : p.id)}
+                      >
+                        {t('providers.history.open')}
+                      </Button>
+                    </div>
+                    {historyOf === p.id && <ProviderHistory providerId={p.id} />}
                   </td>
                 </tr>
               ))}
@@ -308,6 +320,69 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
         </div>
       )}
     </section>
+  );
+}
+
+/** Audit actions of a supplier, with their label key. Any other action is shown as it comes. */
+const PROVIDER_ACTION_KEYS: Record<string, string> = {
+  'provider.created': 'created',
+  'provider.updated': 'updated',
+  'provider.archived': 'archived',
+  'provider.reactivated': 'reactivated',
+};
+const PROVIDER_FIELDS = new Set(['name', 'serviceType', 'country', 'notes', 'isActive']);
+
+interface ProviderHistoryEvent {
+  action: string;
+  occurredAt: string;
+  changedFields: string[];
+}
+
+/** Audit trail of one supplier, page by page (DE-12). Shows the names of the changed fields, never their values. */
+function ProviderHistory({ providerId }: { providerId: string }) {
+  const { t } = useTranslation('contracts');
+  const history = useInfiniteQuery({
+    queryKey: ['provider-history', providerId],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      api.get<{ items: ProviderHistoryEvent[]; nextCursor: string | null }>(
+        pageParam ? `/providers/${providerId}/history?cursor=${pageParam}` : `/providers/${providerId}/history`,
+      ),
+    getNextPageParam: (last) => last.nextCursor,
+  });
+  const events = history.data?.pages.flatMap((p) => p.items) ?? [];
+  if (history.isLoading) return <div className="small muted">{t('loading')}</div>;
+  if (history.isError) return <ErrorAlert error={history.error} />;
+  if (events.length === 0) return <div className="small muted">{t('providers.history.empty')}</div>;
+  return (
+    <div style={{ marginTop: 'var(--space-2)' }}>
+      <ul className="small muted">
+        {events.map((e, i) => (
+          // The list only grows at the end, so the position is a stable key.
+          <li key={i}>
+            {formatDate(e.occurredAt.slice(0, 10))} —{' '}
+            {PROVIDER_ACTION_KEYS[e.action] ? t(`providers.history.actions.${PROVIDER_ACTION_KEYS[e.action]}`) : e.action}
+            {e.changedFields.length > 0 && (
+              <>
+                {' '}
+                (
+                {e.changedFields
+                  .filter((f) => PROVIDER_FIELDS.has(f))
+                  .map((f) => t(`providers.history.fields.${f}`))
+                  .join(', ')}
+                )
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+      {history.hasNextPage && (
+        <Button variant="secondary" className="small" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
+          {t('history.more')}
+        </Button>
+      )}
+      <ErrorAlert error={history.error} />
+    </div>
   );
 }
 
