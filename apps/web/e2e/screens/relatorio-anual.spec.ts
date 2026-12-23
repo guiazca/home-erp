@@ -129,3 +129,34 @@ test('um ano fora de 2000 a 2100 não pede o relatório; o CSV descarrega o ano 
   expect((await download).suggestedFilename()).toMatch(/\.csv$/);
   await page.unroute('**/api/v1/reports/annual*');
 });
+
+test('o filtro de conta muda os totais do ano e envia a conta à API', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  // Amounts unique to this test, so the year total of the other tests does not interfere.
+  const accountA = await createAccount(page, 'Conta A do relatório anual sintética');
+  const accountB = await createAccount(page, 'Conta B do relatório anual sintética');
+  const salary = await findCategoryId(page, 'Salário');
+  const groceries = await findCategoryId(page, 'Supermercado');
+  await recordIncome(page, { accountId: accountA, categoryId: salary, amount: '210.00', description: 'Receita A sintética' });
+  await recordExpense(page, { accountId: accountA, categoryId: groceries, amount: '45.00', description: 'Despesa A sintética' });
+  await recordIncome(page, { accountId: accountB, categoryId: salary, amount: '330.00', description: 'Receita B sintética' });
+
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/reports/annual') && r.ok()), page.goto('/relatorio-anual')]);
+  const eur = page.locator('section.card').filter({ has: page.getByRole('heading', { level: 2, name: 'EUR', exact: true }) });
+  const account = page.getByLabel('Conta ou cartão');
+
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes(`accountId=${accountA}`) && r.ok()),
+    account.selectOption({ label: 'Conta A do relatório anual sintética' }),
+  ]);
+  await expect(eur.locator('.stat__value').first()).toContainText(/210,00\s*€/);
+  await expect(eur.locator('.stat__value').nth(3)).toContainText(/45,00\s*€/);
+
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes(`accountId=${accountB}`) && r.ok()),
+    account.selectOption({ label: 'Conta B do relatório anual sintética' }),
+  ]);
+  await expect(eur.locator('.stat__value').first()).toContainText(/330,00\s*€/);
+  await expect(eur.locator('.stat__value').nth(3)).toContainText(/0,00\s*€/);
+  await expect(page.getByRole('link', { name: 'Descarregar CSV do ano' })).toHaveAttribute('href', new RegExp(`accountId=${accountB}`));
+});
