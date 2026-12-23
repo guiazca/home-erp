@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { guess, headerColumns, NO_DECLARATION } from './benefit-import-model';
 
 describe('headerColumns: names of a CSV header, whichever delimiter the bank used', () => {
+  it('has no columns in an empty file, and reads the first line only', () => {
+    expect(headerColumns('')).toEqual([]);
+    expect(headerColumns('Data;Valor\n15/08/2026;-1,00')).toEqual(['Data', 'Valor']);
+  });
+
   it('splits on semicolons', () => {
     expect(headerColumns('Data;Descrição;Valor')).toEqual(['Data', 'Descrição', 'Valor']);
   });
