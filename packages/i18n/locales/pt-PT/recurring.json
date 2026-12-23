@@ -23,6 +23,7 @@
   "all": {
     "title": "Todas as recorrências",
     "empty": "Ainda não há recorrências.",
+    "endsOn": "Termina em {{date}}",
     "examples": "Ex.: renda, ginásio, seguros, subscrições, contas de serviços.",
     "name": "Nome",
     "frequency": "Frequência",
@@ -56,6 +57,7 @@
     "frequency": "Frequência",
     "dayOfMonth": "Dia do mês",
     "startDate": "Primeira data",
+    "endDate": "Data de fim (opcional, ex.: subscrição cancelada)",
     "expected": "Valor esperado ({{currency}})",
     "variablePlaceholder": "Variável",
     "amountPlaceholder": "0,00",

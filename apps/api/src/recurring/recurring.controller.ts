@@ -1,6 +1,6 @@
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, ValidateIf } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurringService } from './recurring.service';
 import { UUID_RE } from '../shared/id';
@@ -9,6 +9,8 @@ import type { AuthenticatedContext } from '../auth/auth.service';
 
 // DAILY não é suportado pelo cálculo de vencimentos (cairia num calendário mensal): recusado.
 const FREQUENCIES = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'] as const;
+// Como em calendário: `null` é um valor válido (remover), por isso a validação só se aplica quando não é null.
+const notNull = (_o: unknown, v: unknown) => v !== null;
 
 export class CreateRecurringDto {
   @IsString() @Length(1, 120) name!: string;
@@ -22,6 +24,8 @@ export class CreateRecurringDto {
   @IsEnum(FREQUENCIES) frequency!: (typeof FREQUENCIES)[number];
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(31) dayOfMonth?: number;
   @IsCivilDate() startDate!: string;
+  /** Last day a charge may fall on. Omitted = open-ended. */
+  @IsOptional() @IsCivilDate() endDate?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(60) toleranceDays?: number;
   @IsOptional() @Matches(/^\d{1,4}(\.\d{1,2})?$/) variancePercent?: string;
 }
@@ -37,6 +41,8 @@ export class UpdateRecurringDto {
   @IsOptionalNotNull() @IsBoolean() isVariable?: boolean;
   @IsOptionalNotNull() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(31) dayOfMonth?: number;
+  /** `null` removes the end date. */
+  @IsOptional() @ValidateIf(notNull) @IsCivilDate() endDate?: string | null;
   @IsOptionalNotNull() @Type(() => Number) @IsInt() @Min(0) @Max(60) toleranceDays?: number;
   @IsOptionalNotNull() @Matches(/^\d{1,4}(\.\d{1,2})?$/) variancePercent?: string;
   @IsOptionalNotNull() @IsBoolean() isActive?: boolean;
@@ -81,7 +87,11 @@ export class RecurringController {
   @Post()
   async create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateRecurringDto) {
     await this.recurring.assertAccountsVisible(householdId, dto.accountId, auth);
-    return this.recurring.create(householdId, { ...dto, startDate: new Date(dto.startDate) }, auth.userId);
+    return this.recurring.create(
+      householdId,
+      { ...dto, startDate: new Date(dto.startDate), endDate: dto.endDate ? new Date(dto.endDate) : undefined },
+      auth.userId,
+    );
   }
 
   @Patch(':id')
@@ -93,7 +103,8 @@ export class RecurringController {
   ) {
     await this.recurring.assertRuleVisible(householdId, id, auth);
     if (dto.accountId) await this.recurring.assertAccountsVisible(householdId, dto.accountId, auth);
-    return this.recurring.update(householdId, id, dto, auth.userId);
+    const endDate = dto.endDate === undefined ? undefined : dto.endDate === null ? null : new Date(dto.endDate);
+    return this.recurring.update(householdId, id, { ...dto, endDate }, auth.userId);
   }
 
   @Post(':id/generate')

@@ -184,6 +184,7 @@ export function RecurringPage({ me }: { me: Me }) {
                     <td>{r.isActive && next ? formatDate(next.dueDate, locale) : '—'}</td>
                     <td>
                       <Badge tone={r.isActive ? 'positive' : 'neutral'}>{r.isActive ? t('all.active') : t('all.paused')}</Badge>
+                      {r.endDate && <div className="small muted">{t('all.endsOn', { date: formatDate(r.endDate, locale) })}</div>}
                     </td>
                     <td>
                       {writable && (
@@ -274,6 +275,7 @@ function RuleForm({
   // eslint-disable-next-line no-restricted-syntax -- dia do mês, não é montante
   const [day, setDay] = useState(String(rule?.dayOfMonth ?? Number(todayIso().slice(8))));
   const [startDate, setStart] = useState(rule?.startDate ?? todayIso());
+  const [endDate, setEnd] = useState(rule?.endDate ?? '');
   const [categoryId, setCategory] = useState(rule?.categoryId ?? '');
   const [accountId, setAccount] = useState(rule?.accountId ?? '');
   const [contractId, setContract] = useState(rule?.contractId ?? '');
@@ -306,12 +308,15 @@ function RuleForm({
           accountId: accountId || null,
           contractId: contractId || null,
           responsiblePersonId: responsiblePersonId || null,
+          // Empty removes the end date: the rule is open-ended again.
+          endDate: endDate || null,
         });
       }
       return api.post('/recurring', {
         ...common,
         currency,
         startDate,
+        endDate: endDate || undefined,
         isVariable: variable || !amount,
         expectedAmount: variable || !amount ? undefined : toApiDecimal(amount, amountRule(currency)),
         categoryId: categoryId || undefined,
@@ -351,6 +356,7 @@ function RuleForm({
         </SelectField>
         {!weekly && <TextField label={t('form.dayOfMonth')} type="number" min={1} max={31} value={day} onChange={setDay} required />}
         {!rule && <TextField label={t('form.startDate')} type="date" value={startDate} onChange={setStart} required />}
+        <TextField label={t('form.endDate')} type="date" value={endDate} onChange={setEnd} />
       </div>
       <div className="form-row">
         <div className="field">

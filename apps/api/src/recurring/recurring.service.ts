@@ -94,6 +94,7 @@ export class RecurringService {
       contractId: rule.contractId,
       responsiblePersonId: rule.responsiblePersonId,
       startDate: formatIso(rule.startDate),
+      endDate: rule.endDate ? formatIso(rule.endDate) : null,
       toleranceDays: rule.toleranceDays,
       variancePercent: rule.variancePercent.toString(),
       isActive: rule.isActive,
@@ -156,6 +157,8 @@ export class RecurringService {
       frequency: Frequency;
       dayOfMonth?: number;
       startDate: Date;
+      /** Last day a charge may fall on. Empty = open-ended. */
+      endDate?: Date;
       toleranceDays?: number;
       variancePercent?: string;
     },
@@ -184,6 +187,10 @@ export class RecurringService {
     const name = input.name.trim();
     if (!name) throw new BadRequestException({ messageCode: 'RECURRING_NAME_REQUIRED' });
 
+    if (input.endDate && input.endDate < input.startDate) {
+      throw new BadRequestException({ messageCode: 'RECURRING_END_BEFORE_START' });
+    }
+
     const ruleId = newId();
     // One transaction: two identical requests take turns, and a rule never
     // exists without its charges (CON-002).
@@ -211,6 +218,7 @@ export class RecurringService {
           frequency: input.frequency,
           dayOfMonth: input.dayOfMonth ?? toCivil(input.startDate).day,
           startDate: input.startDate,
+          endDate: input.endDate ?? null,
           toleranceDays: input.toleranceDays ?? 5,
           variancePercent: new Prisma.Decimal(input.variancePercent ?? '10'),
         },
@@ -319,6 +327,8 @@ export class RecurringService {
       toleranceDays?: number;
       variancePercent?: string;
       isActive?: boolean;
+      /** `null` removes the end date: the rule is open-ended again. */
+      endDate?: Date | null;
     },
     actorId?: string,
   ) {
@@ -365,6 +375,11 @@ export class RecurringService {
         (input.frequency !== undefined && input.frequency !== current.frequency) ||
         (input.dayOfMonth !== undefined && input.dayOfMonth !== current.dayOfMonth);
       const toggled = nowActive !== current.isActive;
+      const endDate = input.endDate === undefined ? current.endDate : input.endDate;
+      if (endDate && endDate < current.startDate) {
+        throw new BadRequestException({ messageCode: 'RECURRING_END_BEFORE_START' });
+      }
+      const endChanged = input.endDate !== undefined && (input.endDate?.getTime() ?? null) !== (current.endDate?.getTime() ?? null);
 
       const today = await householdToday(tx, householdId);
       // What was owed while the rule ran as it was is recorded before it changes.
@@ -391,6 +406,7 @@ export class RecurringService {
               : {}),
           ...(input.frequency !== undefined ? { frequency } : {}),
           ...(input.dayOfMonth !== undefined ? { dayOfMonth: input.dayOfMonth } : {}),
+          ...(input.endDate !== undefined ? { endDate: input.endDate } : {}),
           ...(input.toleranceDays !== undefined ? { toleranceDays: input.toleranceDays } : {}),
           ...(input.variancePercent !== undefined ? { variancePercent: new Prisma.Decimal(input.variancePercent) } : {}),
           isActive: nowActive,
@@ -408,6 +424,11 @@ export class RecurringService {
           });
         }
         if (scheduleChanged) await this.reschedule(tx, current.frequency, updated, today);
+      }
+      // A charge that falls after the new end is not owed. One already due stays as a record (D10).
+      if (endChanged && input.endDate) {
+        const cutoff = input.endDate > today ? input.endDate : today;
+        await tx.expectedCharge.deleteMany({ where: { ruleId: id, status: 'EXPECTED', dueDate: { gt: cutoff } } });
       }
       // No catch-up here: the periods of a pause are not owed.
       if (nowActive) await this.materialise(tx, updated, today, { catchUp: false });

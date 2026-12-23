@@ -4,6 +4,7 @@
   "RECURRING_CATEGORY_NOT_FOUND": "Categoria não encontrada.",
   "RECURRING_ACCOUNT_NOT_FOUND": "Conta não encontrada.",
   "RECURRING_NAME_REQUIRED": "Indique um nome.",
+  "RECURRING_END_BEFORE_START": "A data de fim não pode ser anterior à primeira data.",
   "RECURRING_CONTRACT_NOT_FOUND": "Contrato não encontrado.",
   "RECURRING_CONTRACT_CHANGED_CONCURRENTLY": "O contrato foi alterado entretanto. Atualize e tente de novo.",
   "RECURRING_DUPLICATE_ACTIVE": "Já existe uma recorrência ativa com o mesmo nome, frequência, moeda e conta.",
