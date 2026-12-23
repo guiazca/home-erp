@@ -1,0 +1,192 @@
+/**
+ * OAuth for remote MCP clients over HTTP (ADR-0051): routes, guards, redirects and
+ * the RFC 6749 error shape, through the real app. Synthetic data only.
+ */
+import { createHash } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { openRegistration, signUp, startApp, type Session, type TestApp } from './http/app';
+
+const RESOURCE = 'https://mcp.example.test/mcp';
+const ISSUER = 'https://api.example.test';
+const WEB = 'https://erp.example.test';
+const REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
+const VERIFIER = 'Vq3-Xa_9Kb2Lm7Pc4Rt8Ws1Yz5Hn6Jd0Fg2Ev4Tu8Ip';
+const CHALLENGE = createHash('sha256').update(VERIFIER).digest('base64url');
+
+let t: TestApp;
+let owner: Session;
+
+beforeAll(async () => {
+  vi.stubEnv('OAUTH_ISSUER_URL', ISSUER);
+  vi.stubEnv('OAUTH_RESOURCE_URL', RESOURCE);
+  vi.stubEnv('PUBLIC_WEB_URL', WEB);
+  t = await startApp();
+  await openRegistration(t.prisma);
+  await t.prisma.oAuthRefreshToken.deleteMany();
+  await t.prisma.oAuthCode.deleteMany();
+  await t.prisma.oAuthGrant.deleteMany();
+  await t.prisma.oAuthClient.deleteMany();
+  owner = await signUp(t, 'OAuth Http Dono');
+});
+
+afterAll(async () => {
+  vi.unstubAllEnvs();
+  await t.close();
+});
+
+async function registerClient(): Promise<string> {
+  const res = await t
+    .http()
+    .post('/api/v1/oauth/register')
+    .send({ client_name: 'Cliente sintético', redirect_uris: [REDIRECT] })
+    .expect(201);
+  return res.body.client_id as string;
+}
+
+function authorizeQuery(clientId: string, overrides: Record<string, string> = {}): string {
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: REDIRECT,
+    response_type: 'code',
+    code_challenge: CHALLENGE,
+    code_challenge_method: 'S256',
+    state: 'estado-sintetico',
+    resource: RESOURCE,
+    scope: 'home-erp:read',
+    ...overrides,
+  });
+  return params.toString();
+}
+
+describe('OAuth over HTTP (ADR-0051)', () => {
+  it('publishes RFC 8414 metadata at the root, outside the API prefix, with PKCE S256 only', async () => {
+    const res = await t.http().get('/.well-known/oauth-authorization-server').expect(200);
+    expect(res.body).toMatchObject({
+      issuer: ISSUER,
+      authorization_endpoint: `${ISSUER}/api/v1/oauth/authorize`,
+      token_endpoint: `${ISSUER}/api/v1/oauth/token`,
+      code_challenge_methods_supported: ['S256'],
+      authorization_response_iss_parameter_supported: true,
+    });
+  });
+
+  it('sends the browser to the consent screen for a valid request', async () => {
+    const clientId = await registerClient();
+    const res = await t
+      .http()
+      .get(`/api/v1/oauth/authorize?${authorizeQuery(clientId)}`)
+      .expect(302);
+    const location = new URL(res.headers.location as string);
+    expect(location.origin + location.pathname).toBe(`${WEB}/oauth/consent`);
+    expect(location.searchParams.get('code_challenge')).toBe(CHALLENGE);
+  });
+
+  it('answers an untrusted redirect with a JSON error, never a redirect', async () => {
+    const clientId = await registerClient();
+    const res = await t
+      .http()
+      .get(`/api/v1/oauth/authorize?${authorizeQuery(clientId, { redirect_uri: 'https://evil.example.test/cb' })}`)
+      .expect(400);
+    expect(res.body.error).toBe('invalid_request');
+    expect(res.headers.location).toBeUndefined();
+  });
+
+  it('sends a plain-PKCE error back to the client it trusts', async () => {
+    const clientId = await registerClient();
+    const res = await t
+      .http()
+      .get(`/api/v1/oauth/authorize?${authorizeQuery(clientId, { code_challenge_method: 'plain' })}`)
+      .expect(302);
+    const location = new URL(res.headers.location as string);
+    expect(location.origin + location.pathname).toBe(REDIRECT);
+    expect(location.searchParams.get('error')).toBe('invalid_request');
+    expect(location.searchParams.get('state')).toBe('estado-sintetico');
+  });
+
+  it('keeps the consent data and the decision behind the owner session', async () => {
+    const clientId = await registerClient();
+    await t
+      .http()
+      .get(`/api/v1/oauth/authorization-request?${authorizeQuery(clientId)}`)
+      .expect(401);
+    await t.http().post('/api/v1/oauth/authorization-request/decision').send({ decision: 'approve' }).expect(401);
+
+    const res = await t
+      .http()
+      .get(`/api/v1/oauth/authorization-request?${authorizeQuery(clientId)}`)
+      .set('Cookie', owner.cookie)
+      .expect(200);
+    expect(res.body).toEqual({ clientName: 'Cliente sintético', scope: 'home-erp:read' });
+  });
+
+  it('approves with a JSON body, then exchanges the code with a form-encoded token request', async () => {
+    const clientId = await registerClient();
+    const decided = await t
+      .http()
+      .post('/api/v1/oauth/authorization-request/decision')
+      .set('Cookie', owner.cookie)
+      .send({ ...Object.fromEntries(new URLSearchParams(authorizeQuery(clientId))), decision: 'approve' })
+      .expect(200);
+    const code = new URL(decided.body.redirectTo as string).searchParams.get('code');
+    expect(code).toBeTruthy();
+
+    const form = new URLSearchParams({
+      grant_type: 'authorization_code',
+      code: code as string,
+      client_id: clientId,
+      redirect_uri: REDIRECT,
+      code_verifier: VERIFIER,
+      resource: RESOURCE,
+    });
+    const tokens = await t.http().post('/api/v1/oauth/token').type('form').send(form.toString()).expect(200);
+    expect(tokens.headers['cache-control']).toBe('no-store');
+    expect(tokens.body).toMatchObject({ token_type: 'Bearer', scope: 'home-erp:read' });
+
+    // The MCP route the credential is allowed to use (ADR-0034).
+    const accounts = await t.http().get('/api/v1/accounts').set('Authorization', `Bearer ${tokens.body.access_token}`).expect(200);
+    expect(Array.isArray(accounts.body)).toBe(true);
+
+    // A route the credential is not allowed to use is still closed.
+    await t.http().get('/api/v1/auth/me').set('Authorization', `Bearer ${tokens.body.access_token}`).expect(403);
+  });
+
+  it('refuses a bad token exchange with an RFC 6749 error body and no-store', async () => {
+    const clientId = await registerClient();
+    const res = await t
+      .http()
+      .post('/api/v1/oauth/token')
+      .type('form')
+      .send(
+        new URLSearchParams({
+          grant_type: 'authorization_code',
+          code: 'x'.repeat(43),
+          client_id: clientId,
+          redirect_uri: REDIRECT,
+          code_verifier: VERIFIER,
+          resource: RESOURCE,
+        }).toString(),
+      )
+      .expect(400);
+    expect(res.body).toEqual({ error: 'invalid_grant', error_description: expect.any(String) });
+    expect(res.headers['cache-control']).toBe('no-store');
+  });
+
+  it('answers revocation with 200 whatever the token is', async () => {
+    await t
+      .http()
+      .post('/api/v1/oauth/revoke')
+      .type('form')
+      .send(new URLSearchParams({ token: 'y'.repeat(43) }).toString())
+      .expect(200);
+  });
+
+  it('refuses an unsupported grant type, and a malformed registration', async () => {
+    const grant = await t.http().post('/api/v1/oauth/token').type('form').send('grant_type=password').expect(400);
+    expect(grant.body.error).toBe('unsupported_grant_type');
+    await t
+      .http()
+      .post('/api/v1/oauth/register')
+      .send({ redirect_uris: ['http://example.test/cb'] })
+      .expect(400);
+  });
+});

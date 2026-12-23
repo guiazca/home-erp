@@ -7,6 +7,7 @@ import inbox from '../locales/pt-PT/inbox.json';
 import calendar from '../locales/pt-PT/calendar.json';
 import utilities from '../locales/pt-PT/utilities.json';
 import backup from '../locales/pt-PT/backup.json';
+import oauth from '../locales/pt-PT/oauth.json';
 import benefits from '../locales/pt-PT/benefits.json';
 import contracts from '../locales/pt-PT/contracts.json';
 import documents from '../locales/pt-PT/documents.json';
@@ -101,6 +102,7 @@ export const resources = {
     calendar,
     utilities,
     backup,
+    oauth,
     benefits,
     contracts,
     shell,

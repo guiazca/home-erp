@@ -232,37 +232,37 @@ model Household {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
-  memberships          HouseholdMembership[]
-  people               Person[]
-  invites              HouseholdInvite[]
-  billPayments         BillPayment[]
-  billAdjustments BillAdjustment[]
-  refundLinks          RefundLink[]
-  transferPairs        TransferPair[]
-  passwordResets       PasswordResetToken[]
-  calendarEvents       CalendarEvent[]
-  institutions         Institution[]
-  accounts             FinancialAccount[]
-  categories           Category[]
-  merchants            Merchant[]
-  transactions         Transaction[]
-  cards                Card[]
-  plans                InstallmentPlan[]
-  recurring            RecurringRule[]
-  providers            Provider[]
-  contracts            Contract[]
-  bills                Bill[]
-  importBatches        ImportBatch[]
-  budgets              Budget[]
-  investmentPortfolios InvestmentPortfolio[]
-  investmentAssets     InvestmentAsset[]
-  reportingRates       ReportingRate[]
-  documentInboxItems   DocumentInboxItem[]
-  discrepancies        Discrepancy[]
-  reviewItems          ReviewItem[]
-  files                FileObject[]
-  auditEvents          AuditEvent[]
-  benefitTopUpLinks    BenefitTopUpLink[]
+  memberships           HouseholdMembership[]
+  people                Person[]
+  invites               HouseholdInvite[]
+  billPayments          BillPayment[]
+  billAdjustments       BillAdjustment[]
+  refundLinks           RefundLink[]
+  transferPairs         TransferPair[]
+  passwordResets        PasswordResetToken[]
+  calendarEvents        CalendarEvent[]
+  institutions          Institution[]
+  accounts              FinancialAccount[]
+  categories            Category[]
+  merchants             Merchant[]
+  transactions          Transaction[]
+  cards                 Card[]
+  plans                 InstallmentPlan[]
+  recurring             RecurringRule[]
+  providers             Provider[]
+  contracts             Contract[]
+  bills                 Bill[]
+  importBatches         ImportBatch[]
+  budgets               Budget[]
+  investmentPortfolios  InvestmentPortfolio[]
+  investmentAssets      InvestmentAsset[]
+  reportingRates        ReportingRate[]
+  documentInboxItems    DocumentInboxItem[]
+  discrepancies         Discrepancy[]
+  reviewItems           ReviewItem[]
+  files                 FileObject[]
+  auditEvents           AuditEvent[]
+  benefitTopUpLinks     BenefitTopUpLink[]
   contractPriceVersions ContractPriceVersion[]
   importedRecordLinks   ImportedRecordLink[]
 
@@ -430,7 +430,7 @@ model Session {
 
   /// Credencial da API para clientes de IA (ADR-0034). Nunca recebe cookie e só
   /// aceita leituras, qualquer que seja o papel do utilizador.
-  apiReadOnly Boolean @default(false)
+  apiReadOnly    Boolean @default(false)
   /// Household da credencial, fixado na emissão. Sem ele, uma credencial de leitura
   /// não é aceite. Revogar esse acesso termina a credencial, mesmo que o utilizador
   /// mantenha outro household.
@@ -438,12 +438,82 @@ model Session {
   /// Credencial de leitura que também pode submeter QR à pilha de documentos (ADR-0037).
   /// Só tem efeito com `apiReadOnly`, e só na rota de submissão marcada.
   apiSubmitInbox Boolean @default(false)
+  /// Concessão OAuth (ADR-0051) que emitiu este token de acesso. Revogar a concessão
+  /// revoga esta sessão. Nulo para as credenciais da CLI e para sessões do browser.
+  oauthGrantId   String? @db.Uuid
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
+  @@index([oauthGrantId])
   @@map("sessions")
+}
+
+// ===========================================================================
+// Autorização OAuth para clientes de IA (ADR-0051)
+// ===========================================================================
+
+/// Cliente registado por registo dinâmico (RFC 7591). Público: sem segredo.
+model OAuthClient {
+  id           String   @id @db.Uuid
+  /// Identificador público devolvido no registo.
+  clientId     String   @unique
+  clientName   String
+  redirectUris String[]
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("oauth_clients")
+}
+
+/// Código de autorização de uso único. Só o hash é guardado.
+model OAuthCode {
+  id            String    @id @db.Uuid
+  codeHash      String    @unique
+  clientId      String
+  userId        String    @db.Uuid
+  householdId   String    @db.Uuid
+  redirectUri   String
+  resource      String
+  codeChallenge String
+  /// Preenchido na troca do código: permite revogar a concessão se o código voltar a ser usado.
+  grantId       String?   @db.Uuid
+  expiresAt     DateTime  @db.Timestamptz(6)
+  usedAt        DateTime? @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("oauth_codes")
+}
+
+/// Concessão de um cliente a um utilizador, para um household. Agrupa os tokens de renovação.
+model OAuthGrant {
+  id          String    @id @db.Uuid
+  clientId    String
+  userId      String    @db.Uuid
+  householdId String    @db.Uuid
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  revokedAt   DateTime? @db.Timestamptz(6)
+
+  refreshTokens OAuthRefreshToken[]
+
+  @@index([userId])
+  @@map("oauth_grants")
+}
+
+/// Token de renovação opaco, guardado só como hash. Cada uso marca-o como usado (rotação).
+model OAuthRefreshToken {
+  id        String    @id @db.Uuid
+  grantId   String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(6)
+  usedAt    DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  grant OAuthGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+  @@index([grantId])
+  @@map("oauth_refresh_tokens")
 }
 
 // ===========================================================================
@@ -681,17 +751,17 @@ model Transaction {
   refundsGiven    RefundLink[]          @relation("RefundCredit")
   /// Links where this transaction is the expense being refunded.
   refundsReceived RefundLink[]          @relation("RefundExpense")
-  pairsAsDebit    TransferPair[]       @relation("PairDebit")
-  pairsAsCredit   TransferPair[]       @relation("PairCredit")
-  pairsAsTransfer TransferPair[]       @relation("PairTransfer")
+  pairsAsDebit    TransferPair[]        @relation("PairDebit")
+  pairsAsCredit   TransferPair[]        @relation("PairCredit")
+  pairsAsTransfer TransferPair[]        @relation("PairTransfer")
   revisions       TransactionRevision[]
   attachments     Attachment[]
   matches         ReconciliationMatch[]
-  importedLinks ImportedRecordLink[]
+  importedLinks   ImportedRecordLink[]
   /// Carregamento de cartão alimentação ligado a uma transferência (issue #288).
-  topUpLinks    BenefitTopUpLink[] @relation("TopUpLink")
+  topUpLinks      BenefitTopUpLink[]    @relation("TopUpLink")
   /// Transferência bancária ligada a um carregamento (issue #288).
-  bankLinks     BenefitTopUpLink[] @relation("BankLink")
+  bankLinks       BenefitTopUpLink[]    @relation("BankLink")
 
   @@index([householdId, date(sort: Desc)])
   @@index([householdId, kind])
@@ -808,13 +878,13 @@ model CardStatement {
 
   /// Total calculado a partir das transações alocadas. Materializado para
   /// desempenho, sempre recalculável a partir das Postings.
-  totalAmount Decimal @default(0) @db.Decimal(20, 6)
-  paidAmount  Decimal @default(0) @db.Decimal(20, 6)
+  totalAmount          Decimal @default(0) @db.Decimal(20, 6)
+  paidAmount           Decimal @default(0) @db.Decimal(20, 6)
   /// Credit balance received from earlier statements, and the part used here.
   /// Derived from the whole chain of the card (see cards/statement-math.ts).
   creditBroughtForward Decimal @default(0) @db.Decimal(20, 6)
   creditApplied        Decimal @default(0) @db.Decimal(20, 6)
-  currency    String  @db.Char(3)
+  currency             String  @db.Char(3)
 
   status StatementStatus @default(OPEN)
 
@@ -916,12 +986,12 @@ model RecurringRule {
   currency       String   @db.Char(3)
   isVariable     Boolean  @default(false)
 
-  frequency  Frequency
+  frequency     Frequency
   /// Dia do mês em que costuma ocorrer, quando aplicável.
-  dayOfMonth Int?
-  startDate  DateTime  @db.Date
+  dayOfMonth    Int?
+  startDate     DateTime      @db.Date
   /// Data de cancelamento (ou de fim). Nenhuma cobrança cai depois dela, salvo a última parcial de `ARREARS`.
-  endDate    DateTime? @db.Date
+  endDate       DateTime?     @db.Date
   /// Como se paga quando termina a meio do ciclo (ver `end-plan.ts`).
   billingTiming BillingTiming @default(ADVANCE)
 
@@ -954,10 +1024,10 @@ model ExpectedCharge {
   expectedAmount Decimal? @db.Decimal(20, 6)
   currency       String   @db.Char(3)
 
-  status ExpectedChargeStatus @default(EXPECTED)
+  status        ExpectedChargeStatus @default(EXPECTED)
   /// Set when a person says this charge will not arrive (D17). The row stays.
-  dismissedAt   DateTime? @db.Timestamptz(6)
-  dismissedById String?   @db.Uuid
+  dismissedAt   DateTime?            @db.Timestamptz(6)
+  dismissedById String?              @db.Uuid
   dismissReason String?
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
@@ -1036,8 +1106,8 @@ model Contract {
   autoRenew        Boolean   @default(false)
   noticePeriodDays Int?
 
-  isActive Boolean @default(true)
-  notes    String?
+  isActive    Boolean @default(true)
+  notes       String?
   /// Link (http/https) to the contract document kept elsewhere (issue #276).
   /// The file is never copied into the Home ERP; the target authorises the reader.
   documentUrl String? @db.VarChar(2048)
@@ -1045,14 +1115,14 @@ model Contract {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
-  household   Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
-  provider    Provider        @relation(fields: [providerId], references: [id], onDelete: Restrict)
-  category    Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  holder      Person?         @relation("ContractHolder", fields: [holderPersonId], references: [id], onDelete: SetNull)
-  responsible Person?         @relation("ContractResponsible", fields: [responsiblePersonId], references: [id], onDelete: SetNull)
-  bills       Bill[]
-  recurring   RecurringRule[]
-  attachments Attachment[]
+  household     Household              @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  provider      Provider               @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  category      Category?              @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  holder        Person?                @relation("ContractHolder", fields: [holderPersonId], references: [id], onDelete: SetNull)
+  responsible   Person?                @relation("ContractResponsible", fields: [responsiblePersonId], references: [id], onDelete: SetNull)
+  bills         Bill[]
+  recurring     RecurringRule[]
+  attachments   Attachment[]
   priceVersions ContractPriceVersion[]
 
   @@index([householdId, isActive])
@@ -1080,9 +1150,9 @@ model Bill {
 
   /// Leituras de contador, quando a fatura as traz. Nulas em faturas parciais —
   /// o sistema degrada a análise em vez de inventar.
-  previousReading Decimal? @db.Decimal(20, 6)
-  currentReading  Decimal? @db.Decimal(20, 6)
-  consumption     Decimal? @db.Decimal(20, 6)
+  previousReading Decimal?     @db.Decimal(20, 6)
+  currentReading  Decimal?     @db.Decimal(20, 6)
+  consumption     Decimal?     @db.Decimal(20, 6)
   consumptionUnit String?
   /// Leituras reais ou estimadas pelo fornecedor (issue #285). Nulo = desconhecido.
   readingKind     ReadingKind?
@@ -1092,13 +1162,13 @@ model Bill {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
-  household     Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
-  provider      Provider      @relation(fields: [providerId], references: [id], onDelete: Restrict)
-  contract      Contract?     @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  household     Household        @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  provider      Provider         @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  contract      Contract?        @relation(fields: [contractId], references: [id], onDelete: SetNull)
   lines         BillLine[]
   transactions  Transaction[]
   payments      BillPayment[]
-  adjustments BillAdjustment[]
+  adjustments   BillAdjustment[]
   attachments   Attachment[]
   discrepancies Discrepancy[]
 
@@ -1287,9 +1357,9 @@ model ImportedRecord {
   /// Impressão digital para deteção de duplicados sem externalId.
   fingerprint String?
 
-  isDuplicate   Boolean @default(false)
-  duplicateOfId String? @db.Uuid
-  isImported    Boolean @default(false)
+  isDuplicate   Boolean            @default(false)
+  duplicateOfId String?            @db.Uuid
+  isImported    Boolean            @default(false)
   /// Motivo da última confirmação que não importou a linha (TRC-008). Linhas
   /// anteriores a esta coluna ficam sem motivo: não se reconstitui o que não foi guardado.
   refusal       ImportLineRefusal?
@@ -1297,9 +1367,9 @@ model ImportedRecord {
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
-  batch       ImportBatch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  batch       ImportBatch         @relation(fields: [batchId], references: [id], onDelete: Cascade)
   transaction Transaction?
-  link ImportedRecordLink?
+  link        ImportedRecordLink?
 
   @@index([batchId])
   @@index([fingerprint])
@@ -1346,7 +1416,7 @@ model BenefitTopUpLink {
   bankTransactionId String @db.Uuid
 
   /// Tipo de sugestão no momento da decisão (ver TopUpMatchKind).
-  matchKind String @db.VarChar(40)
+  matchKind String                 @db.VarChar(40)
   status    BenefitTopUpLinkStatus
 
   decidedBy String?  @db.Uuid
@@ -1854,26 +1924,26 @@ model CredentialFailure {
 /// Documento submetido à pilha de revisão. Guarda só os campos lidos do QR e nunca o
 /// texto bruto. Não cria movimentos: a revisão e a importação são decisões do utilizador.
 model DocumentInboxItem {
-  id                String   @id @db.Uuid
-  householdId       String   @db.Uuid
-  status            String   @default("PENDING") @db.VarChar(16)
-  source            String   @default("QR_FISCAL") @db.VarChar(16)
+  id                String    @id @db.Uuid
+  householdId       String    @db.Uuid
+  status            String    @default("PENDING") @db.VarChar(16)
+  source            String    @default("QR_FISCAL") @db.VarChar(16)
   /// SHA-256 do texto do QR (sem espaços exteriores). Um mesmo documento não entra duas vezes.
-  contentHash       String   @db.Char(64)
-  issuerNif         String   @db.Char(9)
-  customerNif       String   @db.Char(9)
-  documentType      String   @db.VarChar(4)
-  documentStatus    String   @db.Char(1)
-  documentDate      DateTime @db.Date
-  documentNumber    String   @db.VarChar(60)
-  atcud             String   @db.VarChar(100)
-  totalTaxes        Decimal  @db.Decimal(20, 6)
-  grossTotal        Decimal  @db.Decimal(20, 6)
-  hashFour          String   @db.Char(4)
-  certificateNumber String   @db.VarChar(20)
+  contentHash       String    @db.Char(64)
+  issuerNif         String    @db.Char(9)
+  customerNif       String    @db.Char(9)
+  documentType      String    @db.VarChar(4)
+  documentStatus    String    @db.Char(1)
+  documentDate      DateTime  @db.Date
+  documentNumber    String    @db.VarChar(60)
+  atcud             String    @db.VarChar(100)
+  totalTaxes        Decimal   @db.Decimal(20, 6)
+  grossTotal        Decimal   @db.Decimal(20, 6)
+  hashFour          String    @db.Char(4)
+  certificateNumber String    @db.VarChar(20)
   /// Avisos da leitura (campos opcionais em falta), tal como foram calculados na submissão.
   warnings          String[]
-  createdByUserId   String   @db.Uuid
+  createdByUserId   String    @db.Uuid
   createdByActor    ActorType @default(HUMAN)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
@@ -1909,9 +1979,9 @@ model TransferPair {
 
   household Household   @relation(fields: [householdId], references: [id], onDelete: Cascade)
   // NoAction: the application never hard deletes a transaction (same as refund links).
-  debit    Transaction @relation("PairDebit", fields: [debitTransactionId], references: [id], onDelete: NoAction)
-  credit   Transaction @relation("PairCredit", fields: [creditTransactionId], references: [id], onDelete: NoAction)
-  transfer Transaction @relation("PairTransfer", fields: [transferTransactionId], references: [id], onDelete: NoAction)
+  debit     Transaction @relation("PairDebit", fields: [debitTransactionId], references: [id], onDelete: NoAction)
+  credit    Transaction @relation("PairCredit", fields: [creditTransactionId], references: [id], onDelete: NoAction)
+  transfer  Transaction @relation("PairTransfer", fields: [transferTransactionId], references: [id], onDelete: NoAction)
 
   @@index([householdId])
   @@index([transferTransactionId])
