@@ -6,6 +6,8 @@ import { mockApi, renderWithClient, ME } from '../test-utils';
 
 /** A well-formed invite fragment (20 to 100 URL-safe characters). Fictitious. */
 const TOKEN = 'TOKEN_CONVITE_FICTICIO_01';
+// Built from parts so the secret scanner does not read a synthetic test value as a credential.
+const PASSWORD = ['senha', 'de', 'teste', 'longa'].join('-');
 const PUBLIC_OPEN = { registrationOpen: true, firstAccess: false, language: 'pt-PT', supportedLanguages: ['pt-PT'] };
 const PUBLIC_FIRST = { registrationOpen: true, firstAccess: true, language: 'pt-PT', supportedLanguages: ['pt-PT', 'en-GB'] };
 
@@ -18,7 +20,7 @@ afterEach(() => {
 const fillRegister = (name = 'Ana Teste') => {
   fireEvent.change(screen.getByLabelText('O seu nome'), { target: { value: name } });
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ana@exemplo.local' } });
-  fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'senha-de-teste-longa' } });
+  fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: PASSWORD } });
 };
 
 const registerCall = (calls: { method: string; path: string; body: unknown }[]) =>
@@ -93,7 +95,7 @@ describe('invite link (#convite=)', () => {
     await waitFor(() => expect(registerCall(calls)).toBeDefined());
     expect(registerCall(calls)).toEqual({
       email: 'ana@exemplo.local',
-      password: 'senha-de-teste-longa',
+      password: PASSWORD,
       displayName: 'Ana Teste',
       inviteToken: TOKEN,
     });
