@@ -11,7 +11,10 @@ const PAY = '00000000-0000-4000-8000-0000000000c3';
 
 function make(card: { status: string; householdId: string }, pay?: { status: string; kind: string }) {
   const tx = {
-    card: { update: vi.fn((_a: { data: Record<string, unknown> }) => ({})), updateMany: vi.fn(() => ({ count: 1 })) },
+    card: {
+      update: vi.fn((_a: { data: Record<string, unknown> }) => ({})),
+      updateMany: vi.fn((_a: { where: Record<string, unknown> }) => ({ count: 1 })),
+    },
     financialAccount: { update: vi.fn() },
     auditEvent: { create: vi.fn() },
   };
@@ -31,7 +34,8 @@ describe('Cards: edit, archive, reactivate', () => {
   it('archives the card and its liability account together, with audit', async () => {
     const { service, tx } = make({ status: 'ACTIVE', householdId: H });
     await service.archive(H, CARD);
-    expect(tx.card.updateMany).toHaveBeenCalled();
+    // The card write is scoped to the household and to this card, not only issued.
+    expect(tx.card.updateMany.mock.calls[0]![0].where).toMatchObject({ id: CARD, householdId: H });
     expect(tx.financialAccount.update.mock.calls[0]![0]).toMatchObject({ where: { id: ACC }, data: { status: 'ARCHIVED' } });
     expect(tx.auditEvent.create.mock.calls[0]![0].data.action).toBe('card.archived');
   });
