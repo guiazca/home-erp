@@ -5,15 +5,15 @@ import { api } from '../lib/api';
 import { todayIso } from '../lib/format';
 import { Button, ErrorAlert, SelectField, TextField } from '../ui';
 
-/** Reference obligation from GET /calendar/fiscal-catalogue. The server owns the data. */
+/**
+ * Structural reference from GET /calendar/fiscal-catalogue. The server owns the ids and
+ * months; the names, notes and official links are texts in the catalogue (ADR-0036).
+ */
 interface Obligation {
   id: string;
   country: 'BR' | 'PT';
-  name: string;
   scope: 'NATIONAL' | 'STATE' | 'MUNICIPAL';
   approxMonth: number | null;
-  note: string;
-  sourceUrl: string | null;
   checkedOn: string;
 }
 
@@ -22,8 +22,16 @@ interface Obligation {
  * ordinary manual event the user can edit, so the proposed date is only a starting point.
  */
 export function FiscalObligationsPanel() {
-  const { t } = useTranslation('calendar');
+  const { t, i18n } = useTranslation('calendar');
   const queryClient = useQueryClient();
+  const texts = (o: Obligation) => {
+    const sourceKey = `fiscal.obligations.${o.id}.sourceUrl`;
+    return {
+      name: t(`fiscal.obligations.${o.id}.name`),
+      note: t(`fiscal.obligations.${o.id}.note`),
+      sourceUrl: i18n.exists(`fiscal.obligations.${o.id}.sourceUrl`, { ns: 'calendar' }) ? t(sourceKey) : null,
+    };
+  };
   const nextYear = new Date(`${todayIso()}T00:00:00Z`).getUTCFullYear() + 1;
   const [country, setCountry] = useState<Obligation['country']>('PT');
   const [year, setYear] = useState(String(nextYear));
@@ -39,10 +47,10 @@ export function FiscalObligationsPanel() {
   const add = useMutation({
     mutationFn: ({ o, startDate }: { o: Obligation; startDate: string }) =>
       api.post<{ id: string; replayed: boolean }>('/calendar/events', {
-        title: o.name,
+        title: texts(o).name,
         startDate,
         kind: 'TAX',
-        description: `${o.note} ${t('fiscal.approxNote')}`,
+        description: `${texts(o).note} ${t('fiscal.approxNote')}`,
         idempotencyKey: `fiscal-${o.id}-${startDate}`,
       }),
     onSuccess: (res, { o }) => {
@@ -83,13 +91,14 @@ export function FiscalObligationsPanel() {
         {rows.map((o) => {
           const date = dates[o.id] ?? proposedDate(o);
           const state = outcome[o.id];
+          const txt = texts(o);
           return (
             <li key={o.id} style={{ borderTop: '1px solid var(--border, #ddd)', padding: '0.75rem 0' }}>
-              <strong>{o.name}</strong> <span className="small muted">· {t(`fiscal.scope.${o.scope}`)}</span>
+              <strong>{txt.name}</strong> <span className="small muted">· {t(`fiscal.scope.${o.scope}`)}</span>
               <p className="small" style={{ margin: '0.25rem 0' }}>
-                {o.note}{' '}
-                {o.sourceUrl && (
-                  <a href={o.sourceUrl} target="_blank" rel="noreferrer">
+                {txt.note}{' '}
+                {txt.sourceUrl && (
+                  <a href={txt.sourceUrl} target="_blank" rel="noreferrer">
                     {t('fiscal.source')}
                   </a>
                 )}

@@ -11,27 +11,9 @@ afterEach(() => {
 });
 
 const catalogue = [
-  {
-    id: 'pt-irs',
-    country: 'PT',
-    name: 'IRS (declaração Modelo 3)',
-    scope: 'NATIONAL',
-    approxMonth: null,
-    note: 'Prazo a confirmar.',
-    sourceUrl: null,
-    checkedOn: '2026-12-23',
-  },
-  {
-    id: 'pt-imi',
-    country: 'PT',
-    name: 'IMI',
-    scope: 'NATIONAL',
-    approxMonth: 5,
-    note: 'Pagamento em maio.',
-    sourceUrl: null,
-    checkedOn: '2026-12-23',
-  },
-  { id: 'br-iptu', country: 'BR', name: 'IPTU', scope: 'MUNICIPAL', approxMonth: 1, note: 'Município.', sourceUrl: null, checkedOn: '2026-12-23' },
+  { id: 'pt-irs', country: 'PT', scope: 'NATIONAL', approxMonth: null, checkedOn: '2026-12-23' },
+  { id: 'pt-imi', country: 'PT', scope: 'NATIONAL', approxMonth: 5, checkedOn: '2026-12-23' },
+  { id: 'br-iptu', country: 'BR', scope: 'MUNICIPAL', approxMonth: 1, checkedOn: '2026-12-23' },
 ];
 
 describe('FiscalObligationsPanel', () => {
@@ -45,7 +27,7 @@ describe('FiscalObligationsPanel', () => {
     renderWithClient(<FiscalObligationsPanel />);
 
     const imi = (await screen.findByText('IMI')).closest('li') as HTMLElement;
-    expect((within(imi).getByLabelText('Data') as HTMLInputElement).value).toBe('2027-05-01');
+    expect(within(imi).getByLabelText<HTMLInputElement>('Data').value).toBe('2027-05-01');
     expect(screen.queryByText('Município.')).toBeNull();
 
     fireEvent.click(within(imi).getByRole('button', { name: 'Adicionar ao calendário' }));
@@ -61,7 +43,7 @@ describe('FiscalObligationsPanel', () => {
     renderWithClient(<FiscalObligationsPanel />);
 
     const irs = (await screen.findByText('IRS (declaração Modelo 3)')).closest('li') as HTMLElement;
-    expect((within(irs).getByRole('button', { name: 'Adicionar ao calendário' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(irs).getByRole<HTMLButtonElement>('button', { name: 'Adicionar ao calendário' }).disabled).toBe(true);
     expect(within(irs).getByText('Sem mês verificado: escolha a data.')).not.toBeNull();
   });
 });

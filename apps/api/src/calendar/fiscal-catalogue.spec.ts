@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FISCAL_CATALOGUE, FISCAL_COUNTRIES } from './fiscal-catalogue';
 
-describe('fiscal catalogue (reference data, no amounts)', () => {
+describe('fiscal catalogue (reference data, no amounts, no display text)', () => {
   it('has unique, lower-case ids that the idempotency key can use', () => {
     const ids = FISCAL_CATALOGUE.map((o) => o.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -16,10 +16,10 @@ describe('fiscal catalogue (reference data, no amounts)', () => {
     }
   });
 
-  it('says what is not confirmed: every entry has a note and a check date', () => {
+  it('has a check date for every entry and no free text', () => {
     for (const o of FISCAL_CATALOGUE) {
-      expect(o.note.length).toBeGreaterThan(20);
       expect(o.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Object.keys(o).sort()).toEqual(['approxMonth', 'checkedOn', 'country', 'id', 'scope']);
     }
   });
 });
