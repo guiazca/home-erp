@@ -145,7 +145,9 @@ describe('visibilidade global do agregado (ADR-0050)', () => {
       currency: 'EUR',
       closingDay: 5,
       dueDay: 15,
-      holderPersonId: w.brunoAccount && (await prisma.financialAccount.findUniqueOrThrow({ where: { id: w.brunoAccount } })).holderPersonId,
+      holderPersonId:
+        (w.brunoAccount && (await prisma.financialAccount.findUniqueOrThrow({ where: { id: w.brunoAccount } })).holderPersonId) ??
+        undefined,
     });
     expect((await cards.list(w.h.householdId, w.anaViewer)).map((c) => c.name)).toContain('Cartão do Bruno');
     await expect(cards.assertCardVisible(w.h.householdId, brunoCard.id, w.anaViewer)).resolves.toBeUndefined();
