@@ -22,7 +22,7 @@ const ACCOUNT = {
 
 const VIEWER: ViewerAccount = {
   email: 'backup.leitura@example.com',
-  password: 'palavra-passe-leitura-123',
+  password: 'palavra-passe-leitura-dummy-123',
   displayName: 'Leitor de backup',
 };
 

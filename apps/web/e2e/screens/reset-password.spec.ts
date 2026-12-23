@@ -22,11 +22,11 @@ const ADMIN = {
 
 const MEMBER: ViewerAccount = {
   email: 'recuperacao.pessoa@example.com',
-  password: 'palavra-passe-antiga-123',
+  password: 'palavra-passe-antiga-fake-123',
   displayName: 'Pessoa de recuperação',
 };
 
-const NEW_PASSWORD = 'nova-palavra-passe-456';
+const NEW_PASSWORD = 'nova-palavra-passe-fake-456';
 
 let adminRegistered = false;
 let recoveryLink = '';

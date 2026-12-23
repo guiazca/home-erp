@@ -92,7 +92,7 @@ test('o formato de números e datas começa em «O da instalação», com o loca
 });
 
 test('mudar a palavra-passe: a atual errada é recusada; com a certa, a outra sessão termina e a nova entra', async ({ page, browser }) => {
-  const newPassword = 'nova-palavra-passe-456';
+  const newPassword = 'nova-palavra-passe-fake-456';
   await loginAs(page, ACCOUNT);
   // A second session of the same person, opened before the change: it must end with it.
   const other = await browser.newContext({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
