@@ -1,8 +1,8 @@
 # Mapa de módulos e workers paralelos
 
-**Estado:** preparação. Este documento descreve onde cada módulo novo vai viver, quem o
-coordena e que ficheiros são partilhados. **Não há código de funcionalidade novo.** Os
-diretórios e pacotes ainda não existem, exceto onde indicado como «já existe».
+**Estado:** estrutura inicial criada. Cada módulo tem a pasta e um `README.md` com objetivo,
+limites, comandos e ficheiros partilhados. **Não há código de funcionalidade, rotas nem testes
+novos**, porque não há lógica a testar. Exceções: Video Downloader (secção 3.2) não tem pasta.
 
 **Regras que valem para todos os workers:** [AGENTS.md](../../AGENTS.md), [ADR-0007](../decisions/ADR-0007-pnpm-workspaces-monorepo.md)
 (monorepo pnpm), [ADR-0044](../decisions/ADR-0044-gestao-de-estado-no-frontend.md) (estado do
@@ -117,11 +117,18 @@ fazê-lo em commits pequenos e rebasear antes do PR.
 
 ---
 
-## 5. Próximos passos antes de iniciar workers
+## 5. Estrutura criada e o que falta
 
-1. Confirmar com o proprietário a localização de Central de e-mails, Video Downloader, Seguidor de preços, Monitor de jogos e o seletor de módulos (secção 3).
-2. Abrir issues para os módulos sem issue (Video Downloader; seletor de módulos).
-3. Confirmar quem conclui a branch `feat/mcp-remote-chatgpt` antes de iniciar o módulo 3.7.
-4. Só depois criar a estrutura de diretórios e pacotes de cada módulo, cada um num PR próprio com testes.
+**Criado:**
 
-**O que este documento não faz:** não cria diretórios, pacotes, rotas, testes nem configuração. Essas partes dependem das decisões da secção 5.
+- `apps/api/src/mailbox`, `price-tracking`, `game-deals`, `module-registry`
+- `apps/web/src/pages/email`, `precos`, `jogos`
+
+Cada pasta tem apenas `README.md`. Não há rotas, endpoints, testes nem alterações em `app.module.ts`, `App.tsx` ou `packages/i18n`.
+
+**Falta decidir:**
+
+1. Video Downloader: não tem issue nem âmbito legal definido. Sem pasta até o proprietário definir.
+2. Issues para o seletor de módulos e para o Video Downloader.
+3. Quem conclui a branch `feat/mcp-remote-chatgpt` antes do módulo 3.7.
+4. Quando um módulo tiver lógica, o worker associado cria o pacote, as rotas e os testes no seu próprio PR.
