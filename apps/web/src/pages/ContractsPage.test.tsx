@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { ContractsPage } from './ContractsPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
 
@@ -191,5 +191,36 @@ describe('ContractsPage', () => {
     renderWithClient(<ContractsPage me={ME} />);
     await screen.findByText('Internet');
     expect(screen.queryByRole('link', { name: 'Abrir contrato' })).toBeNull();
+  });
+});
+
+describe('ContractsPage supplier form', () => {
+  it('edits the service type and country, sending the country in capitals', async () => {
+    const calls = mockApi({ ...routes, 'PATCH /providers/p1': { status: 200, body: provider } });
+    renderWithClient(<ContractsPage me={ME} />);
+
+    // The supplier section opens from its button; the row is the one with the invoice count, not the contract's.
+    fireEvent.click(await screen.findByRole('button', { name: 'Fornecedores' }));
+    const row = screen.getAllByRole('row').find((r) => r.textContent?.includes('fatura(s)'))!;
+    fireEvent.click(within(row).getByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Tipo de serviço'), { target: { value: 'Telecomunicações' } });
+    fireEvent.change(screen.getByLabelText('País (2 letras)'), { target: { value: 'pt' } });
+    fireEvent.submit(screen.getByLabelText('Nome (a editar)').closest('form')!);
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/providers/p1')).toBe(true));
+    const body = calls.find((c) => c.method === 'PATCH' && c.path === '/providers/p1')!.body;
+    expect(body).toEqual({ name: 'Telecom Ficticia', notes: null, serviceType: 'Telecomunicações', country: 'PT' });
+  });
+
+  it('creates a supplier without empty optional fields', async () => {
+    const calls = mockApi({ ...routes, 'POST /providers': { status: 201, body: provider } });
+    renderWithClient(<ContractsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Fornecedores' }));
+    fireEvent.change(await screen.findByLabelText('Nome do novo fornecedor'), { target: { value: 'Banco Ficticio' } });
+    fireEvent.submit(screen.getByLabelText('Nome do novo fornecedor').closest('form')!);
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/providers')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/providers')!.body).toEqual({ name: 'Banco Ficticio' });
   });
 });

@@ -37,7 +37,10 @@
     "archived": "Arquivado",
     "counts": "{{contracts}} contrato(s) · {{bills}} fatura(s)",
     "archive": "Arquivar",
-    "reactivate": "Reativar"
+    "reactivate": "Reativar",
+    "serviceType": "Tipo de serviço",
+    "country": "País (2 letras)",
+    "countryHint": "Duas letras, por exemplo PT ou BR."
   },
   "form": {
     "editTitle": "Editar contrato",
