@@ -6,7 +6,7 @@
   "description": "Private self-hosted ERP for personal and family management",
   "packageManager": "pnpm@10.25.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",

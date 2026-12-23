@@ -6,7 +6,7 @@
 # initdb e pg_ctl na MESMA versão da base de dados). O Node vem da imagem
 # oficial `node` (ambas são Debian bookworm). Não há Docker CLI nem socket.
 
-ARG NODE_IMAGE=node:22-bookworm-slim
+ARG NODE_IMAGE=node:24-bookworm-slim
 ARG PG_IMAGE=postgres:17-bookworm
 
 FROM ${NODE_IMAGE} AS build
