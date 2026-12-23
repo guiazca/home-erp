@@ -89,6 +89,20 @@ o 9 não se aplica: não há interruptor de módulo), 23 verificações HTTP.
 - O estado vencido de recorrências usa a data nominal; a tolerância só afeta o
   aviso «cobrança em falta» da Inbox.
 
+## Obrigações fiscais anuais (23/12/2026, #533)
+
+- Catálogo de referência por país (Brasil e Portugal) em
+  `apps/api/src/calendar/fiscal-catalogue.ts`, servido por `GET /calendar/fiscal-catalogue`.
+  Inclui IRPF, IPVA e IPTU (Brasil), e IRS, IMI e IUC (Portugal). Não tem valores nem regras de cálculo.
+- O utilizador escolhe o país e ativa a obrigação. A ativação cria um evento manual do tipo
+  imposto (`TAX`) com a data proposta, que pode alterar antes de a guardar e depois no evento.
+- A data proposta é aproximada: é o mês verificado (dia 1), e não há mês quando a fonte não o
+  confirma. Cada entrada diz o que falta confirmar e a data em que foi comparada com a fonte.
+- Não há ligação a APIs externas. IPVA e IPTU variam por estado e município, por isso o
+  utilizador confirma a data.
+- Depende do calendário fiscal oficial de cada ano; enquanto não estiver publicado, a
+  entrada diz isso.
+
 ## Alterações de 19/12/2026
 
 - Prazos a cumprir (C5, issue #28): `GET /calendar/alerts?days=` (por omissão 7,

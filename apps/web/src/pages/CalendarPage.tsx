@@ -22,6 +22,7 @@ import { amountFieldText, amountRule, readField, toApiDecimal } from '../lib/amo
 import { PersonSelect, personName, usePeople } from '../lib/people';
 import { Button, DataTable, ErrorAlert, FormCard, Loading, MoneyField, SelectField, StatCard, TextField, useIsDirty } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
+import { FiscalObligationsPanel } from './FiscalObligationsPanel';
 
 /**
  * Calendário financeiro. A API calcula os eventos, os estados e os totais a
@@ -146,6 +147,7 @@ export function CalendarPage({ me }: { me: Me }) {
         />
       </div>
 
+      <FiscalObligationsPanel />
       <ProjectionSection locale={locale} month={month} personId={filters.personId} accountId={filters.accountId} />
 
       {selected && (

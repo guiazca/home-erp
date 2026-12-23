@@ -129,5 +129,59 @@
     "planned": "Previsto",
     "committed": "Por pagar",
     "realized": "Pago"
+  },
+  "fiscal": {
+    "title": "Obrigações fiscais anuais",
+    "hint": "Escolha o país e ative os impostos que quer ver no calendário. As datas são aproximadas: confirme a data exata na fatura ou no portal oficial e altere-a depois no evento.",
+    "country": "País",
+    "year": "Ano",
+    "date": "Data",
+    "add": "Adicionar ao calendário",
+    "added": "Adicionado ao calendário",
+    "existing": "Já estava no calendário",
+    "loading": "A carregar as obrigações…",
+    "noMonth": "Sem mês verificado: escolha a data.",
+    "approxNote": "Data aproximada: confirme a data exata e altere-a se for diferente.",
+    "source": "Fonte oficial",
+    "checkedOn": "Verificado em {{date}}",
+    "scope": {
+      "NATIONAL": "Nacional",
+      "STATE": "Estadual",
+      "MUNICIPAL": "Municipal"
+    },
+    "countries": {
+      "BR": "Brasil",
+      "PT": "Portugal"
+    },
+    "obligations": {
+      "br-irpf": {
+        "name": "IRPF (Imposto de Renda Pessoa Física)",
+        "note": "A entrega de 2026 abriu a 23/03 e fechou a 29/05. O calendário de 2027 ainda não foi publicado; confirme na Receita Federal.",
+        "sourceUrl": "https://agenciagov.ebc.com.br/noticias/202603/receita-federal-anuncia-regras-para-declaracao-do-imposto-de-renda-da-pessoa-fisica-2026"
+      },
+      "br-ipva": {
+        "name": "IPVA",
+        "note": "Cada estado define o calendário, e em alguns depende do final da placa. Confirme na Secretaria da Fazenda do seu estado."
+      },
+      "br-iptu": {
+        "name": "IPTU",
+        "note": "Cada município define o calendário. Confirme no carnê ou na prefeitura."
+      },
+      "pt-irs": {
+        "name": "IRS (declaração Modelo 3)",
+        "note": "Prazo da entrega a confirmar no Portal das Finanças.",
+        "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
+      },
+      "pt-imi": {
+        "name": "IMI",
+        "note": "Pagamento em maio. Acima de 100 € pode ser em duas ou três prestações (até novembro), conforme o valor do imposto anual. Confirme no Portal das Finanças.",
+        "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
+      },
+      "pt-iuc": {
+        "name": "IUC (imposto sobre veículos)",
+        "note": "Data a confirmar no Portal das Finanças.",
+        "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
+      }
+    }
   }
 }
