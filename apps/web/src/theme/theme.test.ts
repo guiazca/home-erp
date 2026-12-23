@@ -93,5 +93,36 @@ describe('completude em runtime', () => {
       expect(await themeGaps('alto-contraste')).toEqual(['--brand-ice']);
       central.remove();
     });
+
+    it('ignores declarations that live in another theme’s block', async () => {
+      central.textContent = ':root { --brand-navy: #000; --brand-ice: #fff; --slate-50: #f8fafc; }';
+      document.head.appendChild(central);
+      mountThemeLink('alto', ":root[data-theme='outro'] { --brand-navy: #111; }");
+      const { themeGaps } = await import('./theme');
+      expect(await themeGaps('alto')).toEqual(['--brand-ice', '--brand-navy', '--slate-50']);
+      central.remove();
+    });
+
+    it('reports nothing for a reserved id, or when no theme link is mounted', async () => {
+      mountThemeLink('dark', ":root[data-theme='dark'] { --brand-ice: #fff; }");
+      const { themeGaps } = await import('./theme');
+      expect(await themeGaps('dark')).toEqual([]);
+      expect(await themeGaps('ausente')).toEqual([]);
+    });
+
+    it('says every central primitive is missing when the stylesheet fails to load', async () => {
+      central.textContent = ':root { --brand-navy: #000; --brand-ice: #fff; --slate-50: #f8fafc; }';
+      document.head.appendChild(central);
+      const link = document.createElement('link');
+      link.setAttribute('data-home-erp-theme', 'partido');
+      document.head.appendChild(link);
+      const { themeGaps } = await import('./theme');
+
+      const gaps = themeGaps('partido');
+      link.dispatchEvent(new Event('error'));
+
+      expect(await gaps).toEqual(['--brand-ice', '--brand-navy', '--slate-50']);
+      central.remove();
+    });
   });
 });

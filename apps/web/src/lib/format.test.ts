@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatMoney, formatQuantity, formatRate, isNegative, formatPercent, signOf } from './format';
+import { formatDate, formatDateShort, formatMoney, formatQuantity, formatRate, isNegative, formatPercent, signOf } from './format';
 
 // O Intl usa espaços não separáveis; normalizam-se para comparar texto legível.
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
@@ -47,14 +47,37 @@ describe('formatMoney', () => {
 });
 
 describe('formatDate', () => {
-  it('does not shift the day with the local timezone', () => {
-    expect(formatDate('2026-03-01', 'en-GB')).toContain('1');
-    expect(formatDate('2026-12-31', 'en-GB')).toContain('31');
+  it('does not shift the day with the local timezone, and keeps the month name in its place', () => {
+    expect(plain(formatDate('2026-03-01', 'en-GB'))).toBe('01 Mar 2026');
+    expect(plain(formatDate('2026-12-31', 'en-GB'))).toBe('31 Dec 2026');
+    expect(plain(formatDate('2026-02-28', 'en-GB'))).toBe('28 Feb 2026');
   });
 
   it('returns invalid input unchanged instead of "Invalid Date"', () => {
     expect(formatDate('not-a-date')).toBe('not-a-date');
     expect(formatDate('')).toBe('');
+  });
+
+  it('returns a date with a missing or zero part unchanged, never a shifted one', () => {
+    expect(formatDate('2026-00-05', 'en-GB')).toBe('2026-00-05');
+    expect(formatDate('2026-03-', 'en-GB')).toBe('2026-03-');
+    expect(formatDate('-03-05', 'en-GB')).toBe('-03-05');
+  });
+});
+
+describe('formatDateShort', () => {
+  it('writes day and month without the year, with the month in its own place', () => {
+    expect(plain(formatDateShort('2026-03-05', 'en-GB'))).toBe('05 Mar');
+    expect(plain(formatDateShort('2026-11-30', 'en-GB'))).toBe('30 Nov');
+  });
+
+  it('returns a date with a missing part unchanged', () => {
+    expect(formatDateShort('2026-13-', 'en-GB')).toBe('2026-13-');
+    expect(formatDateShort('', 'en-GB')).toBe('');
+  });
+
+  it('returns a date without a year unchanged, even when day and month are present', () => {
+    expect(formatDateShort('-03-05', 'en-GB')).toBe('-03-05');
   });
 });
 

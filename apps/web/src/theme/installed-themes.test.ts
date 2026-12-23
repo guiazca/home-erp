@@ -53,6 +53,11 @@ describe('o próprio contrato apanha defeitos (fixtures)', () => {
   it('apanha um bloco com o id errado', () => {
     expect(checkTheme('exemplo', wrap(full, 'outro'), required, defined).join(' ')).toMatch(/falta o bloco/);
   });
+  it('apanha uma variável declarada duas vezes no mesmo tema', () => {
+    expect(checkTheme('exemplo', wrap(full + '\n--brand-ice: #000000;'), required, defined).join(' ')).toMatch(
+      /--brand-ice: definido 2 vezes/,
+    );
+  });
   it('apanha uma variável que não é primitiva', () => {
     expect(checkTheme('exemplo', wrap(full + '\n--color-bg: #000000;'), required, defined).join(' ')).toMatch(/só primitivos/);
   });

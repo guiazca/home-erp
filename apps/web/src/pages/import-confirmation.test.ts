@@ -37,6 +37,19 @@ describe('finishConfirmation (#157)', () => {
     expect(progress).toEqual([0, 4, 9]);
   });
 
+  it('does not treat a DONE status without a result as success', async () => {
+    const fetchStatus = vi.fn().mockResolvedValueOnce(status({ state: 'DONE', result: null, error: null }));
+    const error = await finishConfirmation(status({}), 'b1', fetchStatus, noWait).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).problem.messageCode).toBe('IMPORT_CONFIRMATION_FAILED');
+  });
+
+  it('falls back to the generic code when a failed confirmation names none', async () => {
+    const fetchStatus = vi.fn().mockResolvedValueOnce(status({ state: 'FAILED', error: null }));
+    const error = await finishConfirmation(status({}), 'b1', fetchStatus, noWait).catch((e: unknown) => e);
+    expect((error as ApiError).problem.messageCode).toBe('IMPORT_CONFIRMATION_FAILED');
+  });
+
   it('shows a failed background confirmation as a timeout, so the person checks before repeating', async () => {
     const fetchStatus = vi.fn().mockResolvedValueOnce(status({ state: 'FAILED', error: 'IMPORT_CONFIRMATION_INTERRUPTED' }));
     const error = await finishConfirmation(status({}), 'b1', fetchStatus, noWait).catch((e: unknown) => e);
