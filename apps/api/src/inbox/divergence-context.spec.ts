@@ -215,10 +215,10 @@ describe('divergenceReadModels: the context an alert is read with', () => {
       alert('x3', {}, { evidence: { expectedChargeId: 'chg-h2' } }),
     ]);
 
-    expect(out.get('x1')!.context).toMatchObject({ bill: { id: 'bill-h2' }, provider: null, contract: null, period: null });
+    expect(out.get('x1')!.context).toMatchObject({ bill: null, provider: null, contract: null, period: null });
     expect(out.get('x2')!.context).toMatchObject({ transaction: null, period: null });
     expect(out.get('x3')!.context).toMatchObject({ period: null, contract: null });
-    // The bill id is echoed but nothing of the other household's bill is read into the context.
+    // The foreign bill id is not echoed back, and nothing of that bill is read into the context.
     expect(out.get('x1')!.context.amounts.billed).toBeNull();
   });
 
