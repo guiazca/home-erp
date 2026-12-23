@@ -257,3 +257,75 @@ test('uma confirmação em segundo plano mostra o progresso e o resultado, sem r
   await page.unroute(/\/api\/v1\/imports\/[^/]+\/confirm$/);
   await page.unroute(/\/api\/v1\/imports\/[^/]+\/confirmation$/);
 });
+
+/**
+ * A one-font PDF with a text layer, written by hand so the test has no binary fixture. Every
+ * line is one text line of the page; the lines must be plain ASCII so the byte offsets hold.
+ */
+function syntheticStatementPdf(lines: string[]): Buffer {
+  const escape = (text: string) => text.replace(/[()\\]/g, '\\$&');
+  const content = [
+    'BT',
+    '/F1 12 Tf',
+    '14 TL',
+    '50 760 Td',
+    ...lines.flatMap((line, index) => (index === 0 ? [`(${escape(line)}) Tj`] : ['T*', `(${escape(line)}) Tj`])),
+    'ET',
+  ].join('\n');
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 4 0 R >> >> >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [];
+  objects.forEach((body, index) => {
+    offsets.push(pdf.length);
+    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(pdf, 'latin1');
+}
+
+test('um extrato PDF com camada de texto é reconhecido e importado para a conta escolhida', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  const created = await page.request.post('/api/v1/accounts', {
+    data: { name: 'Conta PDF sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+  });
+  expect(created.ok()).toBeTruthy();
+
+  await page.goto('/importar');
+  await page.getByLabel('Conta', { exact: true }).selectOption({ label: 'Conta PDF sintética (EUR)' });
+  await page.getByLabel('Ficheiro CSV').setInputFiles({
+    name: 'extrato-sintetico.pdf',
+    mimeType: 'application/pdf',
+    buffer: syntheticStatementPdf(['2026-12-05 Loja PDF sintetica -18.40', '2026-12-10 Transferencia PDF sintetica 250.00']),
+  });
+  // The text layer is read like an OFX: no column mapping is asked.
+  await expect(page.getByRole('heading', { level: 2, name: /^2\. Extrato reconhecido: / })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: '2. Indicar o que é cada coluna' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Analisar ficheiro', exact: true }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'Loja PDF sintetica' })).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Importar linha 2', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Importar linha 3', exact: true }).check();
+  await page.getByRole('combobox', { name: 'Categoria da linha 2', exact: true }).selectOption({ label: 'Alimentação / Supermercado' });
+  const salary = await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).locator('option', { hasText: 'Salário' }).getAttribute('value');
+  expect(salary).toBeTruthy();
+  await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).selectOption(salary!);
+
+  await Promise.all([
+    page.waitForResponse((r) => /\/api\/v1\/imports\/[^/]+\/confirm$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('button', { name: /^Importar 2 lançamentos$/ }).click(),
+  ]);
+  await expect(page.getByText(/Importadas: 2\./)).toBeVisible();
+
+  await page.goto('/transacoes');
+  await expect(page.getByRole('row').filter({ hasText: 'Loja PDF sintetica' })).toContainText(/18,40\s*€/);
+  await expect(page.getByRole('row').filter({ hasText: 'Transferencia PDF sintetica' })).toContainText(/250,00\s*€/);
+});
