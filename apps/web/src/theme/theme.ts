@@ -105,7 +105,10 @@ export function themeGaps(id: string, doc: Document = document): Promise<string[
     for (const sheet of Array.from(doc.styleSheets)) {
       if (sheet.ownerNode !== link) continue;
       for (const rule of Array.from(sheet.cssRules)) {
-        if (!(rule instanceof CSSStyleRule) || rule.selectorText !== `:root[data-theme='${id}']`) continue;
+        // CSSOM serialises the attribute value with double quotes, whatever quotes the sheet used.
+        if (!(rule instanceof CSSStyleRule) || rule.selectorText.replace(/["']/g, '') !== `:root[data-theme=${id}]`) {
+          continue;
+        }
         for (const prop of Array.from(rule.style)) declared.add(prop);
       }
     }
