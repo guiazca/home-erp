@@ -199,13 +199,13 @@
   },
   {
     "file": "apps/api/src/cli/api-token.ts",
-    "line": 81,
+    "line": 84,
     "text": "A conta não tem nenhum household associado.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/cli/api-token.ts",
-    "line": 119,
+    "line": 122,
     "text": "Guarde este token agora: não volta a ser mostrado.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },

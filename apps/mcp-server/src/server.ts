@@ -8,7 +8,15 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { ErpAccessError, ErpBadRequestError, ErpRejectedError, ErpUnavailableError, type ErpClient } from './erp-client';
+import {
+  ErpAccessError,
+  ErpBadRequestError,
+  ErpRejectedError,
+  ErpUnauthorizedError,
+  ErpUnavailableError,
+  type ErpClient,
+} from './erp-client';
+import type { OAuthConfig } from './config';
 import { TOOLS } from './tools';
 
 export interface AuditLine {
@@ -28,17 +36,36 @@ export interface HandlerOptions {
   /** Exact `Origin` values a browser may send. Empty: no browser origin is accepted. */
   allowedOrigins: string[];
   audit: (line: AuditLine) => void;
+  /** Present only with a public URL (ADR-0051): publishes the metadata and points 401s to it. */
+  oauth?: OAuthConfig;
 }
 
 const PATH = '/mcp';
+const METADATA_PATH = '/.well-known/oauth-protected-resource';
+const READ_SCOPE = 'home-erp:read';
 const MAX_BODY_BYTES = 256 * 1024;
 const GENERIC_FAILURE = 'Erro interno do servidor MCP.';
 
 export function createMcpHandler(options: HandlerOptions) {
-  const { erp, allowedOrigins, audit } = options;
+  const { erp, allowedOrigins, audit, oauth } = options;
 
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url ?? '/', 'http://localhost');
+
+    // Public metadata (RFC 9728): no credential and no Origin check, it carries no data.
+    if (url.pathname === METADATA_PATH && oauth) {
+      if (req.method !== 'GET') {
+        res.setHeader('allow', 'GET');
+        return sendJson(res, 405, { error: 'Use GET.' });
+      }
+      return sendJson(res, 200, {
+        resource: oauth.resource,
+        authorization_servers: [oauth.authorizationServer],
+        scopes_supported: [READ_SCOPE],
+        bearer_methods_supported: ['header'],
+      });
+    }
+
     if (url.pathname !== PATH) return sendJson(res, 404, { error: 'Não encontrado.' });
 
     const origin = req.headers.origin;
@@ -56,7 +83,10 @@ export function createMcpHandler(options: HandlerOptions) {
     const token = bearerToken(req.headers.authorization);
     if (!token) {
       audit({ ts: now(), event: 'mcp.refused', outcome: 'refused', reason: 'credential' });
-      res.setHeader('www-authenticate', 'Bearer realm="home-erp-mcp"');
+      res.setHeader(
+        'www-authenticate',
+        oauth ? `Bearer resource_metadata="${oauth.resourceMetadataUrl}", scope="${READ_SCOPE}"` : 'Bearer realm="home-erp-mcp"',
+      );
       return sendJson(res, 401, { error: 'Credencial necessária.' });
     }
 
@@ -66,6 +96,21 @@ export function createMcpHandler(options: HandlerOptions) {
     } catch (error) {
       const tooLarge = error instanceof RangeError;
       return sendJson(res, tooLarge ? 413 : 400, { error: tooLarge ? 'Pedido demasiado grande.' : 'JSON inválido.' });
+    }
+
+    // With OAuth, a token the API no longer accepts is an HTTP 401 with the challenge, so the
+    // client refreshes or re-authorizes. Without OAuth the behaviour stays as it was.
+    if (oauth) {
+      try {
+        await erp.get('/accounts/totals', token);
+      } catch (error) {
+        if (error instanceof ErpUnauthorizedError) {
+          audit({ ts: now(), event: 'mcp.refused', outcome: 'refused', reason: 'token' });
+          res.setHeader('www-authenticate', `Bearer resource_metadata="${oauth.resourceMetadataUrl}", scope="${READ_SCOPE}"`);
+          return sendJson(res, 401, { error: 'Credencial recusada.' });
+        }
+        // Any other failure is reported by the tool call itself, as before.
+      }
     }
 
     const server = buildServer(erp, token, audit);

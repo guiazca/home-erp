@@ -177,11 +177,16 @@ describe('SessionGuard: what is open without a session', () => {
       'GET HealthController.ready',
       'GET InstanceController.publicState',
       'GET MaintenanceController.status',
+      'GET OAuthController.authorize',
+      'GET OAuthMetadataController.metadata',
       'GET SystemController.version',
       'POST AccessController.reset',
       'POST AuthController.login',
       'POST AuthController.register',
       'POST InvitesController.preview',
+      'POST OAuthController.register',
+      'POST OAuthController.revoke',
+      'POST OAuthController.token',
     ]);
   });
 

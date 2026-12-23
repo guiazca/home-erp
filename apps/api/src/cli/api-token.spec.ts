@@ -22,6 +22,7 @@ function prismaWith(opts: {
     tx,
     user: { findUnique: vi.fn().mockResolvedValue(user) },
     session: { findMany: vi.fn().mockResolvedValue(opts.active ?? []) },
+    oAuthGrant: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
     $transaction: vi.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
   };
 }

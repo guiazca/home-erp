@@ -50,7 +50,7 @@ export async function startApp(): Promise<TestApp> {
   app.useBodyParser('json', { limit: '1mb' });
   app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
   app.useBodyParser('raw', { type: [...ALLOWED_ATTACHMENT_TYPES], limit: MAX_ATTACHMENT_BYTES });
-  app.setGlobalPrefix('api/v1', { exclude: ['health/live', 'health/ready'] });
+  app.setGlobalPrefix('api/v1', { exclude: ['health/live', 'health/ready', '.well-known/oauth-authorization-server'] });
   app.disable('x-powered-by');
   app.use(cookieParser());
   app.use(sameOriginGuard(['http://localhost:5173']));

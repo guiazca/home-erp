@@ -10,6 +10,8 @@ import { PrismaFailureStore } from './prisma-failure-store';
 import { MembersService } from './members.service';
 import { PasswordService } from './password.service';
 import { AccessController } from './access.controller';
+import { OAuthService } from '../oauth/oauth.service';
+import { OAuthController, OAuthMetadataController } from '../oauth/oauth.controller';
 
 @Module({
   providers: [
@@ -20,8 +22,9 @@ import { AccessController } from './access.controller';
     MembersService,
     PasswordService,
     { provide: FAILURE_STORE, useClass: PrismaFailureStore },
+    OAuthService,
   ],
-  controllers: [AuthController, InvitesController, AccessController],
+  controllers: [AuthController, InvitesController, AccessController, OAuthController, OAuthMetadataController],
   exports: [AuthService],
 })
 export class AuthModule {}
