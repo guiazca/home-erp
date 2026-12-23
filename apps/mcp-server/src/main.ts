@@ -11,6 +11,7 @@ const config = loadConfig(process.env);
 const handler = createMcpHandler({
   erp: createErpClient(config.apiUrl),
   allowedOrigins: config.allowedOrigins,
+  oauth: config.oauth,
   audit: (line) => process.stderr.write(`${JSON.stringify(line)}\n`),
 });
 

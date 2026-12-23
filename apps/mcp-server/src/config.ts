@@ -1,15 +1,63 @@
 /**
- * Runtime configuration from the environment. Loopback only: the service is not
- * exposed externally in this phase (issue #65, ADR-0034).
+ * Runtime configuration from the environment. The process always listens on
+ * loopback. A public URL (ADR-0051) is reached through a TLS reverse proxy or
+ * tunnel that the owner chooses; this code does not open a public port.
  */
+export interface OAuthConfig {
+  /** The MCP endpoint's canonical URL, sent by clients as the `resource` parameter. */
+  resource: string;
+  /** Where the protected resource metadata is published (RFC 9728). */
+  resourceMetadataUrl: string;
+  /** The authorization server that issues tokens for this resource (ADR-0051). */
+  authorizationServer: string;
+}
+
 export interface McpConfig {
   apiUrl: string;
   host: string;
   port: number;
   allowedOrigins: string[];
+  /** Set only when a public URL is configured (ADR-0051). Absent: loopback, Bearer only. */
+  oauth?: OAuthConfig;
 }
 
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1']);
+
+function publicOrigin(raw: string): URL {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error('MCP_PUBLIC_URL tem de ser um URL absoluto https (só a origem, sem caminho).');
+  }
+  const bareOrigin = (parsed.pathname === '/' || parsed.pathname === '') && !parsed.search && !parsed.hash;
+  if (parsed.protocol !== 'https:' || !bareOrigin) {
+    throw new Error('MCP_PUBLIC_URL tem de ser um URL https só com a origem, sem caminho, query ou fragmento.');
+  }
+  return parsed;
+}
+
+function loadOAuth(env: NodeJS.ProcessEnv): OAuthConfig | undefined {
+  if (!env.MCP_PUBLIC_URL) return undefined;
+  const origin = publicOrigin(env.MCP_PUBLIC_URL);
+
+  let authorizationServer: URL | undefined;
+  try {
+    authorizationServer = env.MCP_AUTHORIZATION_SERVER ? new URL(env.MCP_AUTHORIZATION_SERVER) : undefined;
+  } catch {
+    authorizationServer = undefined;
+  }
+  if (!authorizationServer || authorizationServer.protocol !== 'https:') {
+    throw new Error('MCP_AUTHORIZATION_SERVER tem de ser um URL https quando MCP_PUBLIC_URL está definido.');
+  }
+
+  const base = origin.origin;
+  return {
+    resource: `${base}/mcp`,
+    resourceMetadataUrl: `${base}/.well-known/oauth-protected-resource`,
+    authorizationServer: authorizationServer.origin,
+  };
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv): McpConfig {
   const host = env.MCP_HOST ?? '127.0.0.1';
@@ -36,6 +84,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): McpConfig {
     throw new Error('HOME_ERP_API_URL em http só é aceite para loopback (127.0.0.1, localhost ou ::1); use https.');
   }
 
+  const oauth = loadOAuth(env);
+
   return {
     apiUrl,
     host,
@@ -44,5 +94,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): McpConfig {
       .split(',')
       .map((o) => o.trim())
       .filter(Boolean),
+    ...(oauth ? { oauth } : {}),
   };
 }
