@@ -29,7 +29,8 @@ export const NO_DECLARATION = { separateMovement: false, notRecordedMovement: fa
 
 /** Column names of a CSV header line, using whichever of ; , or tab appears most. */
 export function headerColumns(content: string): string[] {
-  const line = content.replace(/^\uFEFF/, '').split(/\r?\n/)[0] ?? '';
+  // split always returns at least one element, even for an empty string.
+  const line = content.replace(/^\uFEFF/, '').split(/\r?\n/)[0]!;
   const delimiter = [';', ',', '\t'].sort((a, b) => line.split(b).length - line.split(a).length)[0]!;
   return line
     .split(delimiter)
