@@ -161,3 +161,14 @@ sem publicação externa, e com ADR quando a decisão for tomada.
   R4 à espera de resposta do proprietário. Sem alterações ao código.
   - Próxima área: R5 quando um lote puder tocar `apps/web/src/ui/README.md`; sem resposta a R4 e
     sem histórico completo, a reconciliação fica como está.
+- **23/12/2026.** Contagem de histórias ([08](../design-system/08-reconciliacao-pos-19-12.md),
+  secção 4), sobre `origin/main` `69de74b`, com histórico completo (568 commits, só leitura).
+  Nota de correção ao registo de 19/12, que fica como foi escrito:
+  - O número **41** do registo de 19/12 **não se reproduz**. Medido com `export const` por
+    commit: 57 exportações em 20 ficheiros no commit da instalação do Storybook (`8779636`) e no
+    último commit de 19/12 (`8e83769`). Hoje: **72** em 24 ficheiros.
+  - Os 15 acréscimos entraram a 20/12 (quatro ficheiros, #371 e #327). Estado atual das histórias:
+    72 exportações, todas `: Story`. A origem do 41 não foi identificada.
+  - Sem alterações ao código. Não foram executados testes nem o Storybook.
+  - Próxima área: R4 e R5 continuam à espera (resposta do proprietário e lote que toque `ui/README.md`).
+    Sem resposta, não há nova análise documental com valor imediato; a próxima execução confirma primeiro.

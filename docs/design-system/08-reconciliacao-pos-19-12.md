@@ -1,6 +1,7 @@
 # Reconciliação da documentação com o código (após 19/12/2026)
 
 **Data da medição:** 21/12/2026, sobre `origin/main` `5157550`.
+**Atualização 23/12/2026:** secção 4 (contagem de histórias) resolvida com histórico completo, sobre `origin/main` `69de74b`.
 **Âmbito:** confrontar as afirmações da documentação da Component Library e do
 Storybook com o estado real do código. Não altera código, dependências nem configuração.
 Não corre testes nem o Storybook: a medição foi feita por leitura, `grep` e histórico Git.
@@ -50,23 +51,30 @@ componente fica para revisão num lote próprio.
 
 ## 4. Números que não batem
 
-- **Histórias:** o registo de 19/12 (plano 16) diz **41 histórias**. Medido hoje: **72**
-  exportações `export const` em `apps/web/src/ui/stories/**/*.stories.tsx`. A diferença
-  pode vir de contar histórias ou de contar ficheiros, mas nenhum documento o explica.
-  Medido a 22/12 com o mesmo método: 72 exportações, todas tipadas como `Story`, em 24
-  ficheiros, com um `Meta` por ficheiro. O clone desta execução é superficial (50 commits)
-  e não permite recontar a 19/12; o número 41 fica por confirmar, e o plano 16 não se
-  corrige sem essa contagem.
+- **Histórias: resolvido em 23/12 com histórico completo (568 commits, só leitura).** O
+  registo de 19/12 (plano 16) diz **41 histórias**, e esse número **não se reproduz** em nenhum
+  ponto medido. Contagem de `export const` em `apps/web/src/ui/stories/**/*.stories.tsx`:
+
+  | Ponto medido | Commit | Ficheiros | Exportações |
+  | --- | --- | --- | --- |
+  | Instalação do Storybook (#301, 19/12, 12:38 UTC) | `8779636` | 20 | 57 |
+  | Último commit de 19/12 | `8e83769` | 20 | 57 |
+  | `origin/main` desta medição (23/12) | `69de74b` | 24 | 72 |
+
+  Os 15 acréscimos vêm de quatro ficheiros criados a 20/12: `campos/caixa-selecao` (4),
+  `campos/campos-data` (4) e `primitivos/estado-etiqueta` (5), em `c1494bb` (#371), e
+  `padroes/alteracoes-nao-guardadas` (2), em `c90e16b` (#327). As 72 exportações são todas do
+  tipo `: Story`. Conclusão: a contagem de 19/12 é **57** e a atual é **72**. A origem do 41
+  não foi identificada. O plano 16 mantém a entrada original e recebe uma nota de correção.
 
 ## 5. Próxima execução
 
-**Estado a 22/12:** R1, R2 e R3 já estavam corrigidos nos documentos 16 e no README da
-pasta. R6 foi corrigido no lote de 22/12 (documentos 01 e 17). Por aplicar: R5 (`ui/README.md`,
-dentro da aplicação, fica para um lote que possa tocar esse ficheiro); R4 espera resposta do
-proprietário; a contagem da secção 4 fica por confirmar com histórico completo.
+**Estado a 23/12:** R1, R2, R3 e R6 corrigidos (documentos 16, 01, 17 e README da pasta).
+A contagem de histórias está resolvida (secção 4). Por aplicar: R5 (`ui/README.md`, dentro da
+aplicação; fica para um lote que possa tocar esse ficheiro); R4 espera resposta do proprietário.
 
-1. Responder a R4 (secção 3) e, com histórico completo, confirmar a contagem de histórias.
-3. Só depois, retomar o addon de acessibilidade (S5). É dependência estrutural: exige
+1. Responder a R4 (secção 3).
+2. Só depois, retomar o addon de acessibilidade (S5). É dependência estrutural: exige
    aprovação prévia do proprietário, e não entra sem ela.
 
 ## 6. Limitações desta medição
