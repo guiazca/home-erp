@@ -100,6 +100,13 @@ enum RateSource {
   PROVIDER // obtido de um serviço de câmbio
 }
 
+enum BillingTiming {
+  /// Paga-se no início do ciclo (assinaturas). Cancelar para na data.
+  ADVANCE
+  /// Paga-se no fim do ciclo (contas de consumo). A última cobrança é a proporcional.
+  ARREARS
+}
+
 enum Frequency {
   DAILY
   WEEKLY
@@ -913,7 +920,10 @@ model RecurringRule {
   /// Dia do mês em que costuma ocorrer, quando aplicável.
   dayOfMonth Int?
   startDate  DateTime  @db.Date
+  /// Data de cancelamento (ou de fim). Nenhuma cobrança cai depois dela, salvo a última parcial de `ARREARS`.
   endDate    DateTime? @db.Date
+  /// Como se paga quando termina a meio do ciclo (ver `end-plan.ts`).
+  billingTiming BillingTiming @default(ADVANCE)
 
   /// Dias de tolerância antes de marcar como MISSING.
   toleranceDays   Int     @default(5)

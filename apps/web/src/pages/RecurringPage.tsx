@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Account, type Category, type Me, type RecurringFrequency, type RecurringRule } from '../lib/api';
@@ -184,6 +184,7 @@ export function RecurringPage({ me }: { me: Me }) {
                     <td>{r.isActive && next ? formatDate(next.dueDate, locale) : '—'}</td>
                     <td>
                       <Badge tone={r.isActive ? 'positive' : 'neutral'}>{r.isActive ? t('all.active') : t('all.paused')}</Badge>
+                      {r.endDate && <div className="small muted">{t('all.endsOn', { date: formatDate(r.endDate, locale) })}</div>}
                     </td>
                     <td>
                       {writable && (
@@ -274,6 +275,12 @@ function RuleForm({
   // eslint-disable-next-line no-restricted-syntax -- dia do mês, não é montante
   const [day, setDay] = useState(String(rule?.dayOfMonth ?? Number(todayIso().slice(8))));
   const [startDate, setStart] = useState(rule?.startDate ?? todayIso());
+  const [endDate, setEnd] = useState(rule?.endDate ?? '');
+  // Paid at the start of the cycle (stops on the date) or at its end (the last charge is partial).
+  const [billingTiming, setBilling] = useState<'ADVANCE' | 'ARREARS'>(rule?.billingTiming ?? 'ADVANCE');
+  const [estimate, setEstimate] = useState('');
+  // Once the owner corrects the pre-filled amount, the API's estimate stops overwriting it.
+  const [estimateEdited, setEstimateEdited] = useState(false);
   const [categoryId, setCategory] = useState(rule?.categoryId ?? '');
   const [accountId, setAccount] = useState(rule?.accountId ?? '');
   const [contractId, setContract] = useState(rule?.contractId ?? '');
@@ -286,6 +293,29 @@ function RuleForm({
   const accountCurrency = accounts.find((a) => a.id === accountId)?.currency;
   const currency = rule?.currency ?? accountCurrency ?? me.household.baseCurrency;
   const weekly = frequency === 'WEEKLY' || frequency === 'BIWEEKLY';
+
+  // The last charge and its pre-filled amount are worked out by the API, from the same schedule the rule is saved with.
+  const scheduleStart = rule?.startDate ?? startDate;
+  const previewParams = new URLSearchParams({ startDate: scheduleStart, frequency, endDate, billingTiming });
+  if (!weekly) previewParams.set('dayOfMonth', day);
+  if (!variable && amount) previewParams.set('expectedAmount', toApiDecimal(amount, amountRule(currency), storedAmount));
+  const preview = useQuery<{ lastChargeDate: string; estimatedAmount: string | null }>({
+    queryKey: ['recurring-end-preview', previewParams.toString()],
+    queryFn: () =>
+      api.get<{ lastChargeDate: string; estimatedAmount: string | null }>(`/recurring/end-preview?${previewParams.toString()}`),
+    enabled: Boolean(endDate) && Boolean(scheduleStart),
+  });
+  const computedEstimate = preview.data?.estimatedAmount ?? null;
+  useEffect(() => {
+    if (!estimateEdited) setEstimate(computedEstimate ? amountFieldText(computedEstimate, currency) : '');
+  }, [computedEstimate, currency, estimateEdited]);
+  // The corrected estimate goes with a partial final charge only.
+  const endFields = endDate
+    ? {
+        billingTiming,
+        endEstimate: billingTiming === 'ARREARS' && estimate ? toApiDecimal(estimate, amountRule(currency)) : undefined,
+      }
+    : undefined;
 
   const save = useMutation({
     mutationFn: () => {
@@ -306,12 +336,17 @@ function RuleForm({
           accountId: accountId || null,
           contractId: contractId || null,
           responsiblePersonId: responsiblePersonId || null,
+          // Empty removes the end date: the rule is open-ended again.
+          endDate: endDate || null,
+          ...endFields,
         });
       }
       return api.post('/recurring', {
         ...common,
         currency,
         startDate,
+        endDate: endDate || undefined,
+        ...endFields,
         isVariable: variable || !amount,
         expectedAmount: variable || !amount ? undefined : toApiDecimal(amount, amountRule(currency)),
         categoryId: categoryId || undefined,
@@ -351,6 +386,34 @@ function RuleForm({
         </SelectField>
         {!weekly && <TextField label={t('form.dayOfMonth')} type="number" min={1} max={31} value={day} onChange={setDay} required />}
         {!rule && <TextField label={t('form.startDate')} type="date" value={startDate} onChange={setStart} required />}
+        <TextField label={t('form.endDate')} type="date" value={endDate} onChange={setEnd} />
+        {endDate && (
+          <SelectField label={t('form.billingTiming')} value={billingTiming} onChange={(v) => setBilling(v as 'ADVANCE' | 'ARREARS')}>
+            <option value="ADVANCE">{t('form.billingAdvance')}</option>
+            <option value="ARREARS">{t('form.billingArrears')}</option>
+          </SelectField>
+        )}
+        {preview.data && (
+          <p className="small muted" style={{ alignSelf: 'end' }}>
+            {t('form.endPreview', { date: formatDate(preview.data.lastChargeDate, me.household.locale) })}
+          </p>
+        )}
+        {endDate && billingTiming === 'ARREARS' && (
+          <div className="field">
+            <label htmlFor="rc-estimate">{t('form.endEstimate', { currency })}</label>
+            <DecimalInput
+              id="rc-estimate"
+              value={estimate}
+              placeholder={t('form.amountPlaceholder')}
+              onChange={(v) => {
+                setEstimateEdited(true);
+                setEstimate(v);
+              }}
+              rule={amountRule(currency)}
+              prefilled={computedEstimate ? amountFieldText(computedEstimate, currency) : ''}
+            />
+          </div>
+        )}
       </div>
       <div className="form-row">
         <div className="field">
