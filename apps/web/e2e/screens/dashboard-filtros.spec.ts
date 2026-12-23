@@ -135,7 +135,9 @@ test('a evolução dos saldos mostra o fim de cada mês da moeda, com os valores
   await page.goto('/');
   await goToScreen(page, 'Dashboard');
 
-  const evolution = page.locator('section.card').filter({ has: page.getByRole('heading', { level: 2, name: 'Evolução dos saldos (fim de cada mês)' }) });
+  const evolution = page
+    .locator('section.card')
+    .filter({ has: page.getByRole('heading', { level: 2, name: 'Evolução dos saldos (fim de cada mês)' }) });
   await expect(evolution).toBeVisible();
   // The chart is an image with the summary as its name: currency, first and last month.
   await expect(evolution.getByRole('img', { name: /^Saldo de EUR, de .+ a .+, no fim de cada mês\.$/ })).toBeVisible();
@@ -153,7 +155,14 @@ test('com uma conta em dólares, o filtro de moeda mostra só essa moeda', async
   const usdId = ((await usd.json()) as { id: string }).id;
   const salary = await findCategoryId(page, 'Salário');
   const income = await page.request.post('/api/v1/transactions/income', {
-    data: { accountId: usdId, categoryId: salary, amount: '40.00', currency: 'USD', date: TODAY, description: 'Salário em dólares sintético' },
+    data: {
+      accountId: usdId,
+      categoryId: salary,
+      amount: '40.00',
+      currency: 'USD',
+      date: TODAY,
+      description: 'Salário em dólares sintético',
+    },
   });
   expect(income.ok(), `income USD: ${income.status()} ${await income.text()}`).toBeTruthy();
 
@@ -173,7 +182,9 @@ test('a evolução dos últimos 6 meses mostra receitas e despesas por mês, em 
   const trend = page.locator('section.card').filter({ has: page.getByRole('heading', { level: 2, name: 'Evolução dos últimos 6 meses' }) });
   await expect(trend).toBeVisible();
   // One figure per currency: the EUR chart is the one with this summary.
-  const figure = trend.locator('figure').filter({ has: page.getByRole('img', { name: /^Receitas e despesas de EUR, de .+ a .+, por mês\.$/ }) });
+  const figure = trend
+    .locator('figure')
+    .filter({ has: page.getByRole('img', { name: /^Receitas e despesas de EUR, de .+ a .+, por mês\.$/ }) });
   await expect(figure).toBeVisible();
 
   await figure.locator('summary', { hasText: 'Ver valores em tabela' }).click();

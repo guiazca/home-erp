@@ -250,5 +250,7 @@ test('o consumo com muitos algarismos mostra-se exato, sem arredondar pelo camin
   await goToScreen(page, 'Contas de serviços');
   await selectProvider(page, providerId);
   const panel = page.locator('section.consumo-section').filter({ has: page.getByRole('heading', { level: 2, name: 'Consumo por dia' }) });
-  await expect(panel.getByRole('cell', { name: /^12[\s\u00a0\u202f]345[\s\u00a0\u202f]678[\s\u00a0\u202f]901[\s\u00a0\u202f]234,567\s*kWh$/ })).toBeVisible();
+  await expect(
+    panel.getByRole('cell', { name: /^12[\s\u00a0\u202f]345[\s\u00a0\u202f]678[\s\u00a0\u202f]901[\s\u00a0\u202f]234,567\s*kWh$/ }),
+  ).toBeVisible();
 });

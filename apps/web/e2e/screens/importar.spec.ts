@@ -212,7 +212,10 @@ async function prepareOfxImport(page: Page, tag = ''): Promise<void> {
   await expect(page.getByRole('status').filter({ hasText: /^2 de 2 linhas selecionadas/ })).toBeVisible();
   // A selected line needs its category: the button stays disabled until both have one.
   await page.getByRole('combobox', { name: 'Categoria da linha 2', exact: true }).selectOption({ label: 'Alimentação / Supermercado' });
-  const salary = await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).locator('option', { hasText: 'Salário' }).getAttribute('value');
+  const salary = await page
+    .getByRole('combobox', { name: 'Categoria da linha 3', exact: true })
+    .locator('option', { hasText: 'Salário' })
+    .getAttribute('value');
   expect(salary).toBeTruthy();
   await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).selectOption(salary!);
 }
@@ -315,7 +318,10 @@ test('um extrato PDF com camada de texto é reconhecido e importado para a conta
   await page.getByRole('checkbox', { name: 'Importar linha 2', exact: true }).check();
   await page.getByRole('checkbox', { name: 'Importar linha 3', exact: true }).check();
   await page.getByRole('combobox', { name: 'Categoria da linha 2', exact: true }).selectOption({ label: 'Alimentação / Supermercado' });
-  const salary = await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).locator('option', { hasText: 'Salário' }).getAttribute('value');
+  const salary = await page
+    .getByRole('combobox', { name: 'Categoria da linha 3', exact: true })
+    .locator('option', { hasText: 'Salário' })
+    .getAttribute('value');
   expect(salary).toBeTruthy();
   await page.getByRole('combobox', { name: 'Categoria da linha 3', exact: true }).selectOption(salary!);
 
