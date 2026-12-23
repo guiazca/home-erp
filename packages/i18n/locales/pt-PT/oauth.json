@@ -1,0 +1,14 @@
+{
+  "consent": {
+    "title": "Autorizar cliente de IA",
+    "intro": "O cliente {{client}} quer aceder aos dados do seu household.",
+    "scopeRead": "Consultar contas, cartões, movimentos, orçamento e calendário, só em leitura. Não cria, altera nem apaga nada.",
+    "scopeLabel": "Permissão pedida",
+    "approve": "Autorizar",
+    "deny": "Recusar",
+    "loading": "A carregar o pedido…",
+    "needLogin": "Inicie sessão no Home ERP para autorizar este cliente.",
+    "invalidRequest": "Este pedido de autorização não é válido ou já expirou. Inicie a ligação de novo a partir do cliente.",
+    "done": "A redirecionar de volta para o cliente…"
+  }
+}

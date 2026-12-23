@@ -1,3 +1,4 @@
+import { OAuthConsentPage } from './pages/OAuthConsentPage';
 import { ResetPasswordPage, resetTokenFromUrl } from './pages/ResetPasswordPage';
 import { setHouseholdTimeZone } from './lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -390,6 +391,7 @@ export function App() {
           <Route path="/recorrencias" element={<RecurringPage me={view} />} />
           <Route path="/familia" element={<FamilyPage me={view} />} />
           <Route path="/calendario" element={<CalendarPage me={view} />} />
+          <Route path="/oauth/consent" element={<OAuthConsentPage />} />
           <Route path="/perfil" element={<ProfilePage me={me} />} />
           <Route path="/servicos" element={<UtilitiesPage me={view} />} />
           <Route path="/contratos" element={<ContractsPage me={view} />} />
