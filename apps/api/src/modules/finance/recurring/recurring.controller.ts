@@ -156,7 +156,7 @@ export class RecurringController {
     @Body() dto: MatchChargeDto,
   ) {
     await this.recurring.assertChargeVisible(householdId, chargeId, auth);
-    return this.recurring.matchCharge(householdId, chargeId, dto.transactionId);
+    return this.recurring.matchCharge(householdId, chargeId, dto.transactionId, auth.userId);
   }
 
   @Post('charges/:chargeId/dismiss')

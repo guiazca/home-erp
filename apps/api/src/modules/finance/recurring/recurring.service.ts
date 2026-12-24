@@ -789,6 +789,7 @@ export class RecurringService {
     householdId: string,
     chargeId: string,
     transactionId: string,
+    actorId?: string,
   ): Promise<{ matched: boolean; variancePercent: string | null }> {
     let variancePercent: string | null = null;
 
@@ -834,6 +835,18 @@ export class RecurringService {
       await tx.transaction.update({
         where: { id: transactionId },
         data: { expectedChargeId: chargeId },
+      });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'recurring.charge.matched',
+          entityType: 'ExpectedCharge',
+          entityId: chargeId,
+          changedFields: ['expectedChargeId'],
+        },
       });
       await closeMissingAlert(tx, householdId, chargeId);
 
