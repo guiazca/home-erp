@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest';
+import { RobotsCache, type FetchDeps, type RawResponse } from '../extraction';
+import { InMemoryPriceTrackingRepository } from './in-memory-repository';
+import { PriceTrackingService } from './price-tracking.service';
+
+const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
+const HOUSE_B = '0190b0a0-0000-7000-8000-00000000000b';
+const PAGE = 'https://shop.example.eu/produto/1';
+
+function body(text: string): ReadableStream<Uint8Array> {
+  return new ReadableStream<Uint8Array>({
+    start(c) {
+      c.enqueue(new TextEncoder().encode(text));
+      c.close();
+    },
+  });
+}
+
+const productPage = (price: string, currency = 'EUR') =>
+  `<html><head><script type="application/ld+json">${JSON.stringify({
+    '@type': 'Product',
+    name: 'Auscultador',
+    image: 'https://shop.example.eu/a.jpg',
+    offers: { '@type': 'Offer', price, priceCurrency: currency, availability: 'https://schema.org/InStock' },
+  })}</script></head></html>`;
+
+function world(pages: Record<string, () => RawResponse>) {
+  const calls: string[] = [];
+  const fetchDeps: FetchDeps = {
+    resolve: () => Promise.resolve(['93.184.216.34']),
+    transport: (url) => {
+      calls.push(url);
+      const make = pages[url] ?? (url.endsWith('/robots.txt') ? () => ({ status: 404, headers: {}, body: null }) : undefined);
+      if (!make) return Promise.reject(new Error(`sem rota ${url}`));
+      return Promise.resolve(make());
+    },
+  };
+  const repo = new InMemoryPriceTrackingRepository();
+  let n = 0;
+  const service = new PriceTrackingService({
+    repo,
+    fetch: fetchDeps,
+    robots: new RobotsCache(),
+    now: () => new Date('2026-12-24T08:00:00Z'),
+    newId: () => `id-${++n}`,
+  });
+  return { service, repo, calls };
+}
+
+const ok = (text: string): RawResponse => ({ status: 200, headers: {}, body: body(text) });
+
+describe('PriceTrackingService.addItem', () => {
+  it('creates the item and records the first observation', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok(productPage('24.90')) });
+    const result = await service.addItem(HOUSE_A, PAGE);
+    expect(result).toMatchObject({ status: 'created', item: { name: 'Auscultador', lastPrice: '24.9', currency: 'EUR' } });
+    expect(repo.observations).toHaveLength(1);
+    expect(repo.observations[0]).toMatchObject({ price: '24.9', currency: 'EUR', householdId: HOUSE_A });
+  });
+
+  it('returns the existing item for the same URL without fetching again', async () => {
+    const { service, calls } = world({ [PAGE]: () => ok(productPage('24.90')) });
+    await service.addItem(HOUSE_A, PAGE);
+    const before = calls.length;
+    const second = await service.addItem(HOUSE_A, PAGE);
+    expect(second.status).toBe('existing');
+    expect(calls.length).toBe(before);
+  });
+
+  it('rejects a private address before any request', async () => {
+    const { service, calls } = world({});
+    await expect(service.addItem(HOUSE_A, 'http://192.168.0.10/produto')).resolves.toEqual({ status: 'rejected', reason: 'host' });
+    expect(calls).toEqual([]);
+  });
+
+  it('rejects a page that robots.txt disallows, and stores nothing', async () => {
+    const { service, repo } = world({
+      'https://shop.example.eu/robots.txt': () => ({ status: 200, headers: {}, body: body('User-agent: *\nDisallow: /produto') }),
+      [PAGE]: () => ok(productPage('24.90')),
+    });
+    await expect(service.addItem(HOUSE_A, PAGE)).resolves.toEqual({ status: 'rejected', reason: 'disallowed' });
+    expect(repo.items.size).toBe(0);
+  });
+
+  it('stores the item without a price when the page has no price, and says why', async () => {
+    const { service } = world({ [PAGE]: () => ok('<html><title>Em breve</title></html>') });
+    await expect(service.addItem(HOUSE_A, PAGE)).resolves.toEqual({ status: 'rejected', reason: 'no-product-data' });
+  });
+});
+
+describe('PriceTrackingService.refreshItem', () => {
+  it('alerts once when the price first reaches the target', async () => {
+    let price = '60.00';
+    const { service, repo } = world({ [PAGE]: () => ok(productPage(price)) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    await service.setTarget(HOUSE_A, added.item.id, '50.00', 'EUR');
+
+    price = '49.90';
+    const first = await service.refreshItem(HOUSE_A, added.item.id);
+    expect(first).toMatchObject({ ok: true, alerted: true });
+    price = '48.00';
+    const second = await service.refreshItem(HOUSE_A, added.item.id);
+    expect(second).toMatchObject({ ok: true, alerted: false });
+    expect(repo.alerts).toHaveLength(1);
+    expect(repo.observations).toHaveLength(3);
+  });
+
+  it('keeps the last price and records the reason when a later check is refused', async () => {
+    let refused = false;
+    const { service, repo } = world({
+      [PAGE]: () => (refused ? { status: 429, headers: {}, body: null } : ok(productPage('24.90'))),
+    });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    refused = true;
+    const result = await service.refreshItem(HOUSE_A, added.item.id);
+    expect(result).toEqual({ ok: false, reason: 'rate-limited' });
+    const stored = repo.items.get(added.item.id);
+    expect(stored).toMatchObject({ lastPrice: '24.9', lastFailureReason: 'rate-limited' });
+  });
+
+  it('does not touch another household\u2019s item', async () => {
+    const { service, repo, calls } = world({ [PAGE]: () => ok(productPage('24.90')) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    const before = calls.length;
+    await expect(service.refreshItem(HOUSE_B, added.item.id)).resolves.toBeNull();
+    await expect(service.setTarget(HOUSE_B, added.item.id, '10.00', 'EUR')).resolves.toBeNull();
+    expect(calls.length).toBe(before);
+    expect(repo.items.get(added.item.id)?.targetPrice).toBeNull();
+  });
+});
+
+describe('PriceTrackingService.setTarget and listItems', () => {
+  it('rejects a target that is not a clear amount', async () => {
+    const { service } = world({ [PAGE]: () => ok(productPage('24.90')) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    await expect(service.setTarget(HOUSE_A, added.item.id, '-5', 'EUR')).resolves.toEqual({ status: 'invalid', reason: 'target-price' });
+    await expect(service.setTarget(HOUSE_A, added.item.id, '20,50', 'eur')).resolves.toEqual({ status: 'invalid', reason: 'target-currency' });
+  });
+
+  it('lists only the household\u2019s own items', async () => {
+    const other = 'https://loja-b.example.eu/p/9';
+    const { service } = world({
+      [PAGE]: () => ok(productPage('24.90')),
+      'https://loja-b.example.eu/p/9': () => ok(productPage('9.00')),
+    });
+    await service.addItem(HOUSE_A, PAGE);
+    await service.addItem(HOUSE_B, other);
+    const listed = await service.listItems(HOUSE_A);
+    expect(listed.map((i) => i.sourceUrl)).toEqual([PAGE]);
+  });
+});

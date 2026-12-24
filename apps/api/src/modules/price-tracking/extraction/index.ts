@@ -18,4 +18,5 @@ export {
   type RobotsVerdict,
   type Transport,
   type Resolve,
+  type RawResponse,
 } from './fetcher';
