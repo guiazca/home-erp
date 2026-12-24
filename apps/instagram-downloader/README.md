@@ -38,3 +38,15 @@ O descarregamento de conteúdos do Instagram pode violar os termos de utilizaç�
 plataforma e os direitos de autor. Não se implementam mecanismos para contornar DRM,
 autenticação, restrições do autor ou marcas de água. Qualquer mecanismo de download
 exige decisão explícita do proprietário antes de ser usado ou distribuído.
+
+## Docker
+
+A imagem instala o yt-dlp numa versão fixa (`YT_DLP_VERSION` no `Dockerfile`) e o ffmpeg,
+sem alterar o `package.json`.
+
+```bash
+docker build -t home-erp/instagram-downloader:dev apps/instagram-downloader
+docker run --rm home-erp/instagram-downloader:dev
+```
+
+Esta imagem ainda não expõe um serviço HTTP: o comando por defeito só corre os testes.
