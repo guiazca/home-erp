@@ -1,4 +1,5 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { likeLiteral } from '../../shared/like';
 import { canWrite } from '../auth/access-roles';
 import { supportedLocales } from '../../shared/error-catalog';
 import { PrismaService } from '../prisma/prisma.service';
@@ -124,6 +125,17 @@ export class ProfileService {
         ? (await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { displayName: true } })).displayName
         : undefined;
       if (displayName && displayName !== previousName) {
+        // The same rule as a new person: no other active person of the household has this name (L3-01).
+        const taken = await tx.person.findFirst({
+          where: {
+            householdId,
+            isActive: true,
+            displayName: { equals: likeLiteral(displayName), mode: 'insensitive' },
+            OR: [{ membership: { is: null } }, { membership: { is: { userId: { not: userId } } } }],
+          },
+          select: { id: true },
+        });
+        if (taken) throw new ConflictException({ messageCode: 'PERSON_NAME_TAKEN' });
         await tx.user.update({ where: { id: userId }, data: { displayName } });
         // The family sees the same name wherever this person appears.
         await tx.person.updateMany({
