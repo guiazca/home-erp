@@ -14,6 +14,7 @@ model Household {
 
   memberships           HouseholdMembership[]
   people                Person[]
+  mailAccounts          MailAccount[]
   invites               HouseholdInvite[]
   billPayments          BillPayment[]
   billAdjustments       BillAdjustment[]
@@ -121,6 +122,7 @@ model Person {
   responsibleFor       Transaction[]
   calendarEvents       CalendarEvent[]
   heldPortfolios       InvestmentPortfolio[]
+  mailAccounts         MailAccount[]
 
   @@index([householdId, isActive])
   @@map("people")
