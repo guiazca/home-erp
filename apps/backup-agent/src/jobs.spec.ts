@@ -539,13 +539,12 @@ describe('servidor HTTP', () => {
 });
 
 describe('audit of 26/11', () => {
-  it('skips a scheduled backup while writes are blocked, but never a manual one', async () => {
+  it('skips a scheduled and a manual backup while writes are blocked (L6-01)', async () => {
     const { jobs, calls, cfg } = setup(() => ({ code: 0, result: { name: NAME, bytes: '1' } }));
     fs.writeFileSync(cfg.maintenanceFile, JSON.stringify({ since: new Date().toISOString(), phase: 'Restauro', jobId: 'cli' }));
     expect(() => jobs.startBackup('schedule')).toThrow(/manutenção/);
+    expect(() => jobs.startBackup('manual')).toThrow(/manutenção/);
     expect(calls).toEqual([]);
-    jobs.startBackup('manual');
-    await jobs.idle();
   });
 
   it('keeps writes blocked when the live restore is killed', async () => {
@@ -745,5 +744,28 @@ describe('a safety backup marked as incomplete', () => {
     await context.jobs.idle();
     expect(job.backupName).toBe(NAME);
     expect(context.store.readLog(job.id)).toContain(`Backup de segurança criado: ${SAFETY}`);
+  });
+});
+
+describe('manutenção: bloqueio e falha fechada (senior review L6-01, L6-02)', () => {
+  it('a manual backup is refused while the system is in maintenance, as a scheduled one is', () => {
+    const { jobs, cfg, calls } = setup();
+    fs.writeFileSync(cfg.maintenanceFile, JSON.stringify({ since: 'x', phase: 'Restauro', jobId: 'j1' }));
+
+    expect(() => jobs.startBackup('manual')).toThrow(InvalidRequestError);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('an unreadable maintenance file blocks, it does not read as "no maintenance"', () => {
+    const { jobs, cfg } = setup();
+    fs.writeFileSync(cfg.maintenanceFile, '{"since": "trunc');
+
+    expect(jobs.maintenance()).not.toBeNull();
+    expect(() => jobs.startBackup('schedule')).toThrow(InvalidRequestError);
+  });
+
+  it('a missing maintenance file means no maintenance', () => {
+    const { jobs } = setup();
+    expect(jobs.maintenance()).toBeNull();
   });
 });

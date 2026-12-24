@@ -80,11 +80,17 @@ export class JobManager {
 
   // -- Manutenção (bloqueio de escritas na API) -----------------------------
 
+  /**
+   * Fails closed: only a missing file means "no maintenance". An unreadable or corrupt file
+   * (truncated mid-write, permissions) blocks, because the state it guards may be half restored
+   * (senior review L6-02). Clearing it is an explicit operator action.
+   */
   maintenance(): Maintenance | null {
     try {
       return JSON.parse(fs.readFileSync(this.cfg.maintenanceFile, 'utf8')) as Maintenance;
-    } catch {
-      return null;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      return { since: 'desconhecido', phase: 'ficheiro de manutenção ilegível', jobId: 'unreadable' };
     }
   }
 
@@ -181,10 +187,14 @@ export class JobManager {
   }
 
   startBackup(trigger: 'manual' | 'schedule', destinationId = this.store.config.destinationId): Job {
-    // While writes are blocked the state may be half restored: a scheduled backup
-    // of it could pass verification and push the good ones out of retention.
-    if (trigger === 'schedule' && this.maintenance()) {
-      throw new InvalidRequestError('Backup agendado ignorado: o sistema está em manutenção.');
+    // While writes are blocked the state may be half restored: a backup of it, manual or
+    // scheduled, could pass verification and push the good ones out of retention (L6-01).
+    if (this.maintenance()) {
+      throw new InvalidRequestError(
+        trigger === 'schedule'
+          ? 'Backup agendado ignorado: o sistema está em manutenção.'
+          : 'Backup recusado: o sistema está em manutenção; resolva a situação anterior primeiro.',
+      );
     }
     const dest = this.destination(destinationId);
     const job = this.begin('backup', trigger, dest.id);
