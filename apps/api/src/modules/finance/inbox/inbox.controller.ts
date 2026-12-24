@@ -438,7 +438,41 @@ export class InboxService {
    * até UNCATEGORIZED_RUN_LIMIT itens por verificação. Lê em lotes por cursor, para
    * que nenhuma transação fique de fora por já ter um item (as primeiras do lote).
    */
+  /**
+   * Fecha os alertas «Por categorizar» cujo movimento já foi categorizado ou anulado
+   * (senior review, 01b FIN-39). Corre a cada verificação.
+   */
+  private async closeSettledUncategorized(householdId: string): Promise<number> {
+    const open = await this.prisma.reviewItem.findMany({
+      where: { householdId, kind: 'UNCATEGORIZED', status: { in: ['OPEN', 'SNOOZED'] } },
+      select: { id: true, subjectId: true },
+    });
+    if (open.length === 0) return 0;
+    const subjects = open.map((item) => item.subjectId).filter((id): id is string => id !== null);
+    const stillUncategorized = new Set(
+      (
+        await this.prisma.transaction.findMany({
+          where: {
+            householdId,
+            id: { in: subjects },
+            status: { not: 'CANCELLED' },
+            postings: { none: { categoryId: { not: null } } },
+          },
+          select: { id: true },
+        })
+      ).map((t) => t.id),
+    );
+    const settled = open.filter((item) => item.subjectId === null || !stillUncategorized.has(item.subjectId)).map((item) => item.id);
+    if (settled.length === 0) return 0;
+    await this.prisma.reviewItem.updateMany({
+      where: { householdId, id: { in: settled }, status: { in: ['OPEN', 'SNOOZED'] } },
+      data: { status: 'RESOLVED', resolvedAt: new Date(), resolution: textOrCode('INBOX_UNCATEGORIZED_SETTLED') },
+    });
+    return settled.length;
+  }
+
   private async flagUncategorized(householdId: string): Promise<number> {
+    await this.closeSettledUncategorized(householdId);
     let created = 0;
     let after: string | undefined;
     while (created < UNCATEGORIZED_RUN_LIMIT) {
@@ -464,7 +498,6 @@ export class InboxService {
               householdId,
               kind: 'UNCATEGORIZED',
               subjectId: { in: batch.map((tx) => tx.id) },
-              status: { in: ['OPEN', 'SNOOZED'] },
             },
             select: { subjectId: true },
           })
@@ -478,8 +511,9 @@ export class InboxService {
         // Check and insert under the household lock, so two runs cannot both flag the same movement (FIN-17).
         const inserted = await this.prisma.$transaction(async (db) => {
           await db.$queryRaw`SELECT id FROM core.households WHERE id = ${householdId}::uuid FOR UPDATE`;
+          // Any status counts: a dismissed or resolved alert is not raised again for the same movement.
           const already = await db.reviewItem.findFirst({
-            where: { householdId, kind: 'UNCATEGORIZED', subjectId: tx.id, status: { in: ['OPEN', 'SNOOZED'] } },
+            where: { householdId, kind: 'UNCATEGORIZED', subjectId: tx.id },
             select: { id: true },
           });
           if (already) return false;

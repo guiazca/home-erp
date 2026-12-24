@@ -8,5 +8,6 @@
   "INBOX_ALERT_CHANGED": "Este alerta foi alterado entretanto. Atualize e tente de novo.",
   "INBOX_BENEFIT_VALIDITY_LEGACY_TITLE": "Saldo alimentação a expirar em {{validUntil}}: {{cardName}}",
   "INBOX_UNCATEGORIZED_TITLE": "Por categorizar: {{description}}",
-  "INBOX_UNCATEGORIZED_DESCRIPTION": "Transação de {{date}} sem categoria."
+  "INBOX_UNCATEGORIZED_DESCRIPTION": "Transação de {{date}} sem categoria.",
+  "INBOX_UNCATEGORIZED_SETTLED": "Movimento categorizado ou anulado."
 }
