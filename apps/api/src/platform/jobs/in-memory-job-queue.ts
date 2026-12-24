@@ -1,0 +1,48 @@
+import { MAX_ATTEMPTS, retryDelayMs } from './retry-policy';
+
+export type JobStatus = 'queued' | 'running' | 'done' | 'dead';
+export type Job = { id: string; kind: string; payload: unknown; runAfter: Date; attempts: number; status: JobStatus; lastError: string | null };
+
+/** Reference queue for tests. The PostgreSQL adapter must keep the same rules. */
+export class InMemoryJobQueue {
+  private readonly jobs = new Map<string, Job>();
+  private seq = 0;
+
+  enqueue(input: { kind: string; payload: unknown; runAfter: Date }): string {
+    const id = `job-${++this.seq}`;
+    this.jobs.set(id, { id, ...input, attempts: 0, status: 'queued', lastError: null });
+    return id;
+  }
+
+  /** Oldest due job, moved to running. Returns null when nothing is due. */
+  claimNext(now: Date): Job | null {
+    const due = [...this.jobs.values()]
+      .filter((j) => j.status === 'queued' && j.runAfter.getTime() <= now.getTime())
+      .sort((a, b) => a.runAfter.getTime() - b.runAfter.getTime())[0];
+    if (!due) return null;
+    due.status = 'running';
+    due.attempts += 1;
+    return due;
+  }
+
+  complete(id: string): void {
+    const job = this.jobs.get(id);
+    if (job) job.status = 'done';
+  }
+
+  fail(id: string, error: string, now: Date): void {
+    const job = this.jobs.get(id);
+    if (!job) return;
+    job.lastError = error;
+    if (job.attempts >= MAX_ATTEMPTS) {
+      job.status = 'dead';
+      return;
+    }
+    job.status = 'queued';
+    job.runAfter = new Date(now.getTime() + retryDelayMs(job.attempts));
+  }
+
+  status(id: string): JobStatus | undefined {
+    return this.jobs.get(id)?.status;
+  }
+}
