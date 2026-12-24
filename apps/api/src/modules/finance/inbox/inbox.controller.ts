@@ -179,15 +179,13 @@ export class InboxService {
     if (!item) throw new NotFoundException({ messageCode: 'INBOX_ITEM_NOT_FOUND' });
 
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.reviewItem.update({
-        where: { id },
-        data: {
-          status: action,
-          resolvedAt: new Date(),
-          resolvedBy: actorId,
-          resolution,
-        },
+      // Conditional on the state: an item already resolved or dismissed is not closed again.
+      const { count } = await tx.reviewItem.updateMany({
+        where: { id, householdId, status: { in: ['OPEN', 'SNOOZED'] } },
+        data: { status: action, resolvedAt: new Date(), resolvedBy: actorId, resolution },
       });
+      if (count === 0) throw new ConflictException({ messageCode: 'INBOX_ITEM_NOT_OPEN' });
+      const updated = await tx.reviewItem.findUniqueOrThrow({ where: { id } });
       await tx.auditEvent.create({
         data: {
           id: newId(),
@@ -324,13 +322,21 @@ export class InboxService {
     return [id, ...members];
   }
 
-  async snooze(householdId: string, id: string, until: Date) {
+  async snooze(householdId: string, id: string, until: Date, actorId: string) {
     const item = await this.prisma.reviewItem.findFirst({ where: { id, householdId } });
     if (!item) throw new NotFoundException({ messageCode: 'INBOX_ITEM_NOT_FOUND' });
 
-    return this.prisma.reviewItem.update({
-      where: { id },
-      data: { status: 'SNOOZED', snoozedUntil: until },
+    // Only an open or already snoozed item can be snoozed: a closed one must not reappear as open.
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.reviewItem.updateMany({
+        where: { id, householdId, status: { in: ['OPEN', 'SNOOZED'] } },
+        data: { status: 'SNOOZED', snoozedUntil: until },
+      });
+      if (count === 0) throw new ConflictException({ messageCode: 'INBOX_ITEM_NOT_OPEN' });
+      await tx.auditEvent.create({
+        data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action: 'inbox.snoozed', entityType: 'ReviewItem', entityId: id },
+      });
+      return tx.reviewItem.findUniqueOrThrow({ where: { id } });
     });
   }
 
@@ -564,6 +570,6 @@ export class InboxController {
     @Body() dto: SnoozeDto,
   ) {
     await this.inbox.assertItemVisible(householdId, id, auth);
-    return this.inbox.snooze(householdId, id, new Date(dto.until));
+    return this.inbox.snooze(householdId, id, new Date(dto.until), auth.userId);
   }
 }
