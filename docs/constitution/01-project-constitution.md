@@ -38,8 +38,7 @@ Não entram por antecipação: microserviços, Kubernetes, Redis, brokers de
 mensagens, object storage, motores de pesquisa, GraphQL, ferramentas de build de
 monorepo, camadas de cache, feature flags ou abstrações de plugin.
 
-Cada uma destas pode entrar mais tarde. Entra quando houver evidência objetiva de
-que a ausência dela é um problema medido, e essa evidência fica registada num ADR.
+Cada uma destas pode entrar mais tarde quando resolver um problema real. A justificação fica no PR ou na documentação técnica; um ADR é opcional para decisões arquiteturais duradouras.
 
 ## Artigo 4 — Primazia dos dados
 
@@ -93,10 +92,11 @@ O trabalho organiza-se por módulos com prioridades e dependências técnicas, d
 em [00-roadmap.md](../plans/00-roadmap.md). O roadmap orienta; não impõe uma
 sequência. Vários módulos podem avançar em paralelo, em branches separadas.
 
-O proprietário decide as regras de negócio materialmente indefinidas, as decisões
-estruturais, a autorização de dados reais, a integração de PR e as integrações
-externas. Nenhuma funcionalidade é dada como concluída porque o código compila: a
-conclusão exige testes executados com output e documentação atualizada.
+Uma tarefa ou mandato do proprietário autoriza as escolhas técnicas e de produto necessárias dentro do seu âmbito, incluindo novas funcionalidades, dependências, rotas, tabelas e implementação de integrações. Não exige ADR nem aprovação por etapa. Na falta de um detalhe reversível, decide-se e regista-se a hipótese relevante no PR.
+
+O proprietário reserva para si as decisões de alto impacto sem base suficiente, a redução de garantias de segurança, os dados reais, as operações externas sensíveis, os custos, a produção e as demais operações reservadas no AGENTS.md. O merge pode ser autorizado individualmente ou por mandato permanente. As prioridades, gates históricos e aprovações de processo antigas não bloqueiam tarefas atribuídas. Esta política de autonomia prevalece sobre exigências anteriores de processo, sem reduzir os invariantes de segurança ou a política de dados.
+
+Nenhuma funcionalidade é dada como concluída porque o código compila: a conclusão exige evidência de testes e documentação atualizada.
 
 ## Artigo 9 — Reversibilidade
 
