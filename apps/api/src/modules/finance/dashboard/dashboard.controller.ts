@@ -114,15 +114,17 @@ export class DashboardService {
       months.map(async (from) => {
         const end = endOfMonth(from);
         const cutoff = end.getTime() > today.getTime() ? today : end;
-        const open = accounts.filter((a) => a.openingBalanceDate.getTime() <= cutoff.getTime());
         const sums = await this.prisma.posting.groupBy({
           by: ['accountId', 'currency'],
           where: {
-            accountId: { in: open.map((a) => a.id) },
+            accountId: { in: accounts.map((a) => a.id) },
             transaction: { status: { not: 'CANCELLED' }, date: { lte: cutoff } },
           },
           _sum: { amount: true },
         });
+        // Same rule as the reports and the account list: opened by the cut-off, or already moved by it.
+        const moved = new Set(sums.map((s) => s.accountId));
+        const open = accounts.filter((a) => a.openingBalanceDate.getTime() <= cutoff.getTime() || moved.has(a.id));
         const totals: Record<string, string> = {};
         for (const account of open) {
           const movement = sums.find((s) => s.accountId === account.id && s.currency === account.currency);
