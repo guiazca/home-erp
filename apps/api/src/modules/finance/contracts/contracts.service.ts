@@ -7,6 +7,7 @@ import { newId } from '../../../shared/id';
 import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { formatIso, parseIso } from '../../../shared/dates';
 import { toDecimal, toMoneyString } from '../../../shared/money';
+import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { textOrCode } from '../../../shared/error-catalog';
 import { assertPerson } from '../../../platform/people/assert-person';
 import { AUDIT_RULE, expectedPrice } from './three-level-audit';
@@ -90,6 +91,13 @@ export function assertDiscount(contracted: string | null, discount: string | nul
 
 /** The dates and the discount as they will be once `input` is applied to `current`. */
 function assertCoherent(current: Contract, input: ContractInput): void {
+  for (const [field, value] of [
+    ['contractedAmount', input.contractedAmount],
+    ['discountAmount', input.discountAmount],
+    ['toleranceAmount', input.toleranceAmount],
+  ] as const) {
+    if (value) assertCurrencyPrecision(value, current.currency, field);
+  }
   const start = input.startDate ?? formatIso(current.startDate);
   const end = input.endDate === undefined ? (current.endDate ? formatIso(current.endDate) : null) : input.endDate;
   assertDateOrder(start, end);
@@ -202,6 +210,11 @@ export class ContractsService {
   ) {
     assertDateOrder(input.startDate, input.endDate);
     assertDiscount(input.contractedAmount || null, input.discountAmount || null);
+    // A person types these amounts: never more decimals than the currency has (D8, FIN-37).
+    const cur = input.currency.toUpperCase();
+    if (input.contractedAmount) assertCurrencyPrecision(input.contractedAmount, cur, 'contractedAmount');
+    if (input.discountAmount) assertCurrencyPrecision(input.discountAmount, cur, 'discountAmount');
+    if (input.toleranceAmount) assertCurrencyPrecision(input.toleranceAmount, cur, 'toleranceAmount');
     const lockInUntil = resolveLockInUntil(input, input.startDate);
     await this.assertProvider(householdId, input.providerId);
     if (input.categoryId) await this.assertCategory(householdId, input.categoryId);
