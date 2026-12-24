@@ -219,3 +219,25 @@ o comportamento (WEB-01-03). Detalhe no [documento do dia 3](03-web.md).
 - **Dia 4 (estado de ADR):** ADR-0036 aparece como aceite em alguns documentos e como proposto (aceitação pendente) noutro; ADR-0044 com revisão de 23/12 e trabalho por fazer; ADR-0043 diz WCAG 2.1 e o design system diz 2.2; Storybook no CI com indicações contraditórias. A decidir pelo proprietário.
 - **Divergências do dia 1b que o dia 3 não confirma:** FIN-29 (o lote 04 verifica que a API preenche `realized` com os movimentos pagos); FIN-93 (o ADR-0047 §2 prevê os campos como opcionais, por isso não é defeito claro).
 - **Dias 1 e 2:** IMP-R01 e IMP-R04 não aparecem nos ficheiros do frontend lidos; o efeito no ecrã continua por verificar.
+
+## Verificação pós-3 (24/12/2026)
+
+Verificação de leitura, sem execução de testes, contra `origin/main` em `8c52a256` (o commit revisto; `origin/main` não avançou desde o dia 1). Worktree de leitura própria, fora da árvore principal.
+
+- **Verificado (confirmado por leitura, caminho e linha conferidos em `origin/main`):**
+  - **WEB-02-01** — `apps/web/src/lib/format.ts`: `formatDate` e `formatDateShort` criam `Date.UTC(...)` mas formatam sem `timeZone: 'UTC'`, por isso o dia sai um dia antes a oeste de UTC.
+  - **WEB-03-01** — `modules/finance/pages/BudgetPage.tsx:266-267` (`storedLimit` e `value` em `useState` sem o mês); `:234` usa `key={line.categoryId}` sem o mês; `:147` chaveia `CurrencySection` só por moeda.
+  - **WEB-03-02** — `modules/finance/pages/BenefitCardsPage.tsx:954-963` (`cardShare`, com `return '0'` em `:958`), `:966` (`subtractDecimal`), `:982-989` (`wouldOverdraw`, `overdrawnBalance`).
+  - **WEB-04-01** — `modules/finance/pages/CalendarPage.tsx:154-158`: `<EventDetail>` sem `key`; `:328`, `:337` e `:470` guardam estado local.
+  - **WEB-06-01** — `FiscalObligationsPanel.tsx:39` (`outcome` indexado só por `o.id`), `:80` (`setDates({})` sem limpar `outcome`).
+  - **WEB-06-02** — `DocumentInboxPage.tsx:97` (`useState('EUR')`) e `:108-112` (envia `currency` sem derivar do destino escolhido).
+  - **WEB-07-01** — `RatesPage.tsx:75`: o erro só é mostrado se for `ApiError`, sem `onError` na mutação de criação.
+  - **WEB-08-01** — `TransactionsPage.tsx:107-114`: `createRule` sem `onError`.
+  - **WEB-10-01** — `modules/finance/pages/import-confirmation.ts:33-37`: `fetchStatus` é `await`ado sem `try`, o erro de rede propaga-se em cru. O impacto em dinheiro continua **plausível**, não reproduzido.
+  - **WEB-13-01** — `platform/pages/LoginPage.tsx:91` e `:99`: erros de convite e de autenticação mostram `detail ?? title` do servidor.
+- **Corrigido:** nada. Os caminhos, as linhas e as afirmações conferidos não exigiram alteração ao `03-web.md`. Pequenas diferenças de linha (1 a 2 linhas em alguns achados, p. ex. `CalendarPage` e `LoginPage`) não alteram o facto descrito e ficam como estão.
+- **Ficou por verificar:**
+  - Os achados médios e baixos e a contagem de 295 achados (a contagem não foi recontada; há 273 títulos `#### WEB-` e o resto está em listas).
+  - O efeito de WEB-02-01 com um fuso real a oeste de UTC, e a reprodução de WEB-03-01 com cache em execução.
+  - O aspeto visual e o comportamento no browser (nada foi visto).
+  - Nenhuma suite de testes foi executada, por ordem do plano.
