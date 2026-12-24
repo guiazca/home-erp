@@ -84,9 +84,9 @@ export class BackupController {
   @Post('backups')
   async run(@Auth() ctx: AuthenticatedContext) {
     await this.backup.assertAdmin(ctx);
-    const job = await this.backup.call<{ id: string }>('POST', '/v1/backups');
-    await this.backup.audit(ctx.householdId, ctx.userId, 'backup.started');
-    return job;
+    // Recorded BEFORE the job starts: if the record cannot be written, no backup runs (L2-03).
+    await this.backup.audit(ctx.householdId, ctx.userId, 'backup.started', undefined, { required: true });
+    return this.backup.call<{ id: string }>('POST', '/v1/backups');
   }
 
   @HttpCode(202)
@@ -112,7 +112,7 @@ export class BackupController {
       throw new ForbiddenException({ messageCode: 'BACKUP_PASSWORD_WRONG' });
     }
     // Registo ANTES: o restauro substitui a base de dados, e com ela este registo.
-    await this.backup.audit(ctx.householdId, ctx.userId, 'backup.restore_requested', ctx.householdId);
+    await this.backup.audit(ctx.householdId, ctx.userId, 'backup.restore_requested', ctx.householdId, { required: true });
     return this.backup.call('POST', `/v1/backups/${name}/restore`, {
       destinationId: dto.destinationId,
       confirm: dto.confirm,

@@ -71,7 +71,18 @@ export class BackupService {
     return data as T;
   }
 
-  async audit(householdId: string, actorId: string, action: string, entityId?: string): Promise<void> {
+  /**
+   * Writes the audit event. By default a failure is logged and the operation goes on. With
+   * `required`, the operation is refused instead: a backup start or a restore must not happen
+   * without its record (senior review L2-03, decision recorded in the PR).
+   */
+  async audit(
+    householdId: string,
+    actorId: string,
+    action: string,
+    entityId?: string,
+    options: { required?: boolean } = {},
+  ): Promise<void> {
     try {
       await this.prisma.auditEvent.create({
         data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'Backup', entityId: entityId ?? householdId },
@@ -79,6 +90,7 @@ export class BackupService {
     } catch (e) {
       const { error, code } = loggableError(e);
       this.logger.warn(`audit_failed ${action}: ${code ? `${error} ${code}` : error}`);
+      if (options.required) throw new ServiceUnavailableException({ messageCode: 'BACKUP_AUDIT_UNAVAILABLE' });
     }
   }
 }
