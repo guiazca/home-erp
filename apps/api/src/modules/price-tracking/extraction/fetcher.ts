@@ -6,7 +6,7 @@ export const MAX_BODY_BYTES = 2 * 1024 * 1024;
 export const REQUEST_TIMEOUT_MS = 10_000;
 export const USER_AGENT = 'HomeERP-PriceTracker/1.0 (self-hosted; contacto do proprietário)';
 /** Product token used to read robots.txt. Keep in step with USER_AGENT. */
-export const ROBOTS_TOKEN = 'HomeERPPriceTracker';
+export const ROBOTS_PRODUCT_NAME = 'HomeERPPriceTracker';
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const ROBOTS_TTL_MS = 24 * 60 * 60 * 1000;
@@ -155,7 +155,7 @@ export async function checkRobots(pageUrl: string, deps: FetchDeps, cache: Robot
   if (entry.unavailable) return { allowed: false, reason: 'robots-unavailable' };
   if (entry.text === null) return { allowed: true };
   const path = `${url.pathname}${url.search}`;
-  return isPathAllowed(entry.text, ROBOTS_TOKEN, path) ? { allowed: true } : { allowed: false, reason: 'disallowed' };
+  return isPathAllowed(entry.text, ROBOTS_PRODUCT_NAME, path) ? { allowed: true } : { allowed: false, reason: 'disallowed' };
 }
 
 /** Default transport: plain fetch with redirects handled by safeFetch, never by the runtime. */
