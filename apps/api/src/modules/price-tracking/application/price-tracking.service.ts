@@ -10,7 +10,7 @@ import {
   safeFetch,
   validateTargetUrl,
 } from '../extraction';
-import type { PriceTrackingRepository, TrackedItem } from './ports';
+import type { NewObservation, PriceTrackingRepository, TrackedItem } from './ports';
 
 export type ServiceDeps = {
   repo: PriceTrackingRepository;
@@ -22,7 +22,19 @@ export type ServiceDeps = {
 
 export type AddResult =
   | { status: 'created' | 'existing'; item: TrackedItem }
-  | { status: 'rejected'; reason: 'invalid' | 'scheme' | 'credentials' | 'port' | 'host' | 'disallowed' | 'robots-unavailable' | 'no-product-data' | FetchFailureReason };
+  | {
+      status: 'rejected';
+      reason:
+        | 'invalid'
+        | 'scheme'
+        | 'credentials'
+        | 'port'
+        | 'host'
+        | 'disallowed'
+        | 'robots-unavailable'
+        | 'no-product-data'
+        | FetchFailureReason;
+    };
 
 export type RefreshResult = { ok: true; alerted: boolean; price: string } | { ok: false; reason: string };
 
@@ -151,8 +163,20 @@ export class PriceTrackingService {
     return { ok: true, alerted: decision.alert, price: data.price };
   }
 
+  /** Null when the item does not exist for this household. */
+  async listObservations(householdId: string, itemId: string): Promise<NewObservation[] | null> {
+    const item = await this.deps.repo.findItem(householdId, itemId);
+    if (!item) return null;
+    return this.deps.repo.listObservations(householdId, itemId);
+  }
+
   /** Null when the item does not exist for this household. Pass nulls to clear the target. */
-  async setTarget(householdId: string, itemId: string, targetPrice: string | null, targetCurrency: string | null): Promise<TargetResult | null> {
+  async setTarget(
+    householdId: string,
+    itemId: string,
+    targetPrice: string | null,
+    targetCurrency: string | null,
+  ): Promise<TargetResult | null> {
     const item = await this.deps.repo.findItem(householdId, itemId);
     if (!item) return null;
 
