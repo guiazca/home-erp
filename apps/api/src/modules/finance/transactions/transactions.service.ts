@@ -1353,10 +1353,15 @@ export class TransactionsService {
       existing.status === 'CANCELLED' ||
       existing.cardStatementId !== null ||
       existing.installmentId !== null ||
-      existing.billId !== null ||
       existing.reversalOfId !== null ||
-      existing.benefitValidUntil !== null;
+      existing.benefitValidUntil !== null ||
+      existing.expectedChargeId !== null;
     if (outOfScope) throw new BadRequestException({ messageCode: 'TRANSACTION_CORRECTION_NOT_SUPPORTED' });
+
+    // Bill settlement lives in `bill_payments` (Transaction.billId is no longer written).
+    // Correcting the movement would silently unpay the bill, so it is refused, not carried over.
+    const billPayments = await tx.billPayment.count({ where: { householdId, transactionId: existing.id } });
+    if (billPayments > 0) throw new BadRequestException({ messageCode: 'TRANSACTION_CORRECTION_NOT_SUPPORTED' });
 
     const refunds = await tx.refundLink.count({ where: { householdId, expenseTransactionId: existing.id } });
     if (refunds > 0) throw new BadRequestException({ messageCode: 'TRANSACTION_CORRECTION_NOT_SUPPORTED' });
