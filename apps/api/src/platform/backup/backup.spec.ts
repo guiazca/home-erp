@@ -66,6 +66,15 @@ describe('BackupService.call', () => {
     expect(JSON.stringify((err as HttpException).getResponse())).not.toContain('10.0.0.5');
   });
 
+  it('recusa uma resposta do serviço maior que o limite, sem a ler por inteiro (senior review, 02 L2-09)', async () => {
+    process.env.BACKUP_AGENT_URL = 'http://agent:4444';
+    process.env.BACKUP_AGENT_TOKEN = 'tok'.repeat(12);
+    const s = svc();
+    const huge = JSON.stringify({ data: 'x'.repeat(2 * 1024 * 1024) });
+    s.fetchImpl = () => Promise.resolve(new Response(huge, { status: 200 }));
+    await expect(s.call('GET', '/v1/status')).rejects.toMatchObject({ status: 502 });
+  });
+
   it('propaga 409 do serviço com a mensagem; um 401 do serviço nunca vira 401 para o utilizador', async () => {
     process.env.BACKUP_AGENT_URL = 'http://agent:4444';
     process.env.BACKUP_AGENT_TOKEN = 'tok'.repeat(12);
