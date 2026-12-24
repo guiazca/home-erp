@@ -9,6 +9,7 @@ nenhum código, teste ou configuração foi alterado por esta revisão.
 | Dia | Data | Área | Estado | Documento |
 | --- | --- | --- | --- | --- |
 | 1 | 24/12/2026 | Finanças e cálculo monetário; importação | **Feito** | [01-financas-e-importacao.md](01-financas-e-importacao.md) |
+| 1b | 24/12/2026 | Finanças e importação: complemento de cobertura (investimentos, ficheiros em falta, schema e migrations, testes e ADR lidos por inteiro) | **Feito** | [01b-financas-e-importacao-complemento.md](01b-financas-e-importacao-complemento.md) |
 | 2 | 25/12/2026 | Autenticação, autorização, isolamento entre households, backup e restauro (inclui `apps/backup-agent`) | Por fazer | — |
 | 3 | 26/12/2026 | `apps/web` e `packages/i18n` | Por fazer | — |
 | 4 | 27/12/2026 | Qualidade transversal dos testes e E2E, infraestrutura/CI/Docker/scripts, `apps/mcp-server`, estrutura e arquitetura, consolidação | Por fazer | — |
@@ -18,6 +19,7 @@ nenhum código, teste ou configuração foi alterado por esta revisão.
 | Dia | `origin/main` |
 | --- | --- |
 | 1 | `8c52a2562464823aa13803e32012f82124831105` |
+| 1b | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1) |
 
 Cada dia revê a `main` desse dia. Se a `main` avançar entre dias, os achados de dias
 anteriores referem-se ao commit indicado na tabela.
@@ -63,6 +65,41 @@ maioria de severidade média ou baixa.
 A lista completa do que foi lido, lido em parte, não lido e não verificado está na
 secção 6 do [documento do dia 1](01-financas-e-importacao.md).
 
+## Resumo do dia 1b
+
+Execução extra de 24/12/2026 para fechar o que o dia 1 deixou por ler. 352 ficheiros (código,
+schema, migrations, testes e ADR) em 13 lotes, cada um lido por inteiro por um subagente, no
+máximo dois em paralelo. **352 de 352 lidos por inteiro.** Nada foi executado nem alterado.
+
+Nenhum achado crítico. Dois achados altos novos, ambos relidos no código pela sessão principal:
+
+- **FIN-29** — a projeção a doze meses do calendário nunca mostra o que foi pago (`realized`
+  sempre zero) e as linhas pagas saem de `planned`, `incoming` e `outgoing`.
+- **FIN-30** — aprovar um documento da pilha (QR fiscal) não é atómico: pode ficar a despesa
+  lançada com o documento rejeitado.
+
+No total, 212 achados novos: 102 de finanças (FIN-29 a FIN-130, dos quais 12 de schema e
+migrations), 1 de investimentos (INV-01), 12 de importação, armazenamento e trabalhos em segundo
+plano (IMP-R19 a IMP-R30) e 97 sobre testes (FIN-T08 a FIN-T85, INV-T01, IMP-T09 a IMP-T26). Entre
+os médios: cancelar uma transferência emparelhada não tem volta (FIN-31), totais anuais de consumo
+que somam moedas diferentes (FIN-36), validade do saldo de benefício calculada ao contrário do
+ADR-0039 (FIN-40), o seed apaga todos os agregados de que a conta de demonstração é membro
+(FIN-41), 28 `CHECK` que só existem em SQL (FIN-120), e vários testes de isolamento que não
+conseguem falhar porque usam um id inexistente (FIN-T20, FIN-T49, FIN-T77).
+
+O complemento corrige ou precisa o dia 1 em FIN-14, FIN-22, FIN-24, IMP-R18 e IMP-T07; nenhum
+achado do dia 1 foi contradito. O texto do dia 1 não foi alterado.
+
+## O que ainda ficou por cobrir depois do dia 1b
+
+- Da lista de trabalho de finanças e importação, nada: todos os ficheiros foram lidos por inteiro.
+- Os ficheiros que o dia 1 declarou lidos por inteiro não foram relidos de forma sistemática.
+- A sessão principal só releu no código FIN-29 a FIN-32 e FIN-41; os restantes achados são
+  «confirmado» ou «plausível» pelo subagente que os encontrou.
+- Nada foi executado: nenhum achado foi reproduzido.
+- As migrations e os testes fora de finanças (autenticação, OAuth, backup, instância, e-mail,
+  `price-tracking`, `game-deals`) ficam para os dias 2 e 4; o frontend para o dia 3.
+
 ## Pontos passados para os dias seguintes
 
 - **Dia 2:** se escritas por token de API ou MCP ficam registadas na auditoria de
@@ -72,3 +109,12 @@ secção 6 do [documento do dia 1](01-financas-e-importacao.md).
 - **Dia 4:** se o smoke de isolamento corre em CI; acesso direto de finanças a
   tabelas do núcleo (`household`, `auditEvent`); estilo de specs com mock que
   reimplementam a consulta.
+- **Do dia 1b para o dia 2:** `core.audit_events` depende de um enum do esquema `finance` e
+  `core.attachments` tem chaves para `finance` (FIN-119); leitura de anexos por finanças sem filtro
+  de agregado próprio (FIN-48); `logFailure` regista `error.message` (FIN-46).
+- **Do dia 1b para o dia 3:** o ecrã do calendário mostra a coluna «Realizado» que a API nunca
+  preenche (FIN-29); o formulário de despesa já envia o valor original, ao contrário do que o
+  ADR-0047 diz (FIN-93).
+- **Do dia 1b para o dia 4:** `test/integration/http/app.ts` já divergiu de `main.ts` (FIN-T80); a
+  guarda da base de testes é opcional por ficheiro (FIN-T82); o ADR-0011 está aceite sem código
+  (IMP-R19); o `current-state` ainda diz que não há importação OFX.

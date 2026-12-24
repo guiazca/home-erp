@@ -1,5 +1,9 @@
 # Dia 1 — Finanças e importação
 
+> **Complemento:** o que este documento deixou por ler foi coberto no dia 1b, em
+> [01b-financas-e-importacao-complemento.md](01b-financas-e-importacao-complemento.md), que também
+> corrige ou precisa os achados FIN-14, FIN-22, FIN-24, IMP-R18 e IMP-T07.
+
 **Data:** 24/12/2026
 **Commit revisto:** `origin/main` em `8c52a2562464823aa13803e32012f82124831105`
 **Natureza:** relatório de revisão. Nenhum código, teste ou configuração foi alterado.
