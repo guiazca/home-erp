@@ -8,6 +8,13 @@ import { assertPerson } from '../../../platform/people/assert-person';
 import { likeLiteral } from '../../../shared/like';
 import { addDays, formatIso, toCivil } from '../../../shared/dates';
 import { isCurrentPeriod, nextDueDates, samePeriod } from './due-dates';
+import { closeMissingAlert } from './charge-alerts';
+import { chargeKey, loadSchedules } from './bill-substitution';
+import { moneyDigits, percentText, toMoneyString } from '../../../shared/money';
+import { assertCurrencyPrecision } from '../../../shared/money-input';
+import { textOrCode } from '../../../shared/error-catalog';
+import { actorTypeOf } from '../../../shared/audit-actor';
+
 import { dueOnOrAfter, planEnd, type BillingTiming, type Schedule } from './end-plan';
 
 /** The schedule a rule's charges follow. */
@@ -29,13 +36,6 @@ function cutoffOf(rule: {
   if (!rule.endDate) return null;
   return rule.billingTiming === 'ARREARS' ? dueOnOrAfter(scheduleOf(rule), rule.endDate) : rule.endDate;
 }
-
-import { closeMissingAlert } from './charge-alerts';
-import { chargeKey, loadSchedules } from './bill-substitution';
-import { moneyDigits, percentText, toMoneyString } from '../../../shared/money';
-import { assertCurrencyPrecision } from '../../../shared/money-input';
-import { textOrCode } from '../../../shared/error-catalog';
-import { actorTypeOf } from '../../../shared/audit-actor';
 
 /** Charges kept ahead of today. */
 const OCCURRENCES_AHEAD = 6;
@@ -346,7 +346,7 @@ export class RecurringService {
   async update(
     householdId: string,
     id: string,
-    rawInput: {
+    input: {
       name?: string;
       categoryId?: string | null;
       accountId?: string | null;
@@ -370,8 +370,7 @@ export class RecurringService {
     const rule = await this.prisma.recurringRule.findFirst({ where: { id, householdId } });
     if (!rule) throw new NotFoundException({ messageCode: 'RECURRING_NOT_FOUND' });
 
-    if (rawInput.endEstimate) assertCurrencyPrecision(rawInput.endEstimate, rule.currency, 'endEstimate');
-    const input = rawInput;
+    if (input.endEstimate) assertCurrencyPrecision(input.endEstimate, rule.currency, 'endEstimate');
 
     if (input.categoryId) {
       const c = await this.prisma.category.findFirst({ where: { id: input.categoryId, householdId }, select: { id: true } });

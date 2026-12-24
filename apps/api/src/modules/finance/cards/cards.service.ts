@@ -1,3 +1,4 @@
+import { snapshotOf } from '../transactions/transaction-snapshot';
 import { householdToday } from '../../../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type CardStatement } from '@prisma/client';
@@ -665,7 +666,7 @@ export class CardsService {
           id: newId(),
           transactionId,
           revision: revisions + 1,
-          previousState: { cardStatementId: null },
+          previousState: snapshotOf(movement),
           reason: textOrCode('CARD_MOVEMENT_STATEMENT_AUDIT'),
           actorType: actorTypeOf(actorId),
           actorId,

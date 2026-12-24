@@ -1,3 +1,4 @@
+import { RATE_MAX_AGE_DAYS } from './rate-policy';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
@@ -77,7 +78,7 @@ export class ExchangeRatesService {
     const rows = await this.prisma.reportingRate.findMany({
       where: {
         householdId,
-        referenceDate: { gte: new Date(from.getTime() - 31 * 86_400_000), lte: to },
+        referenceDate: { gte: new Date(from.getTime() - RATE_MAX_AGE_DAYS * 86_400_000), lte: to },
       },
     });
     return rows.map((r) => ({
