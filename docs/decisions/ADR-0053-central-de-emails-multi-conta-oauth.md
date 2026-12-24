@@ -46,7 +46,7 @@ pode ter várias contas, de titulares diferentes ou do mesmo. Exemplos da issue:
 outra pessoa do agregado.
 
 - O titular é o único que pode ligar, renovar e desligar a conta. O `OWNER` não o faz por ele.
-- Nenhuma conta é lida sem consentimento ativo do titular. Ver ponto 3.
+- Nenhuma conta é lida nem alterada sem consentimento ativo do titular. Ver ponto 3.
 - O registo da conta guarda o identificador do fornecedor, um rótulo escolhido pelo titular e o estado da ligação.
   Não guarda o conteúdo das mensagens.
 
@@ -84,7 +84,7 @@ Quando a ação chegar:
 - Toda a tabela privada tem `household_id` e `account_id`. Toda a consulta filtra por ambos.
 - Por omissão, só o titular lê a caixa da sua conta. Cada conta tem uma **flag de visibilidade ao `OWNER`**
   (`owner_visible`), definida pelo titular no momento da ligação. Com a flag ativa, o `OWNER` do agregado
-  pode ler essa conta. Sem a flag, nem o `OWNER` a vê.
+  pode ler e gerir essa conta (limpeza, lixeira e cancelamento de subscrições), sempre por clique do utilizador. Sem a flag, nem o `OWNER` a vê.
 - A flag é uma escolha explícita e individual do titular, nunca herdada do papel. Pode ser alterada pelo titular
   a qualquer momento, e cada alteração fica registada na auditoria. Membros `MEMBER` e `VIEWER` não recebem acesso
   por esta flag.
@@ -128,7 +128,7 @@ pode alterar qualquer uma no PR, antes da aceitação deste ADR.
 1. **Cifragem dos tokens.** AES-256-GCM com a biblioteca `node:crypto` da própria
    plataforma. Chave de instância fora da base de dados. Nenhuma dependência nova.
 2. **Visibilidade.** Por omissão, só o titular lê a sua caixa. Flag `owner_visible`, definida
-   pelo titular na ligação, permite ao `OWNER` do agregado ler essa conta. Decidido pelo
+   pelo titular na ligação, permite ao `OWNER` do agregado ler e gerir essa conta. Decidido pelo
    proprietário a 24/12/2026. Continua a ser obrigatório um teste negativo de isolamento
    entre agregados, e um teste de que `MEMBER` e `VIEWER` não leem a conta com a flag ativa.
 3. **Âmbito OAuth.** Só leitura de metadados, sem corpo das mensagens. A verificação
