@@ -1,5 +1,5 @@
 /**
- * Mail account access rules (ADR-0053, points 1 and 5). Pure functions: no I/O,
+ * Mail account access rules (ADR-0055, points 1 and 5). Pure functions: no I/O,
  * no Prisma types. Fails closed: anything not explicitly allowed is denied.
  */
 
