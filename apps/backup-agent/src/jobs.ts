@@ -100,7 +100,14 @@ export class JobManager {
       return;
     }
     const tmp = `${this.cfg.maintenanceFile}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(m), { mode: 0o644 });
+    // Synced before the rename: a marker cut short by a power failure would read as unreadable (senior review, 02 L6-04).
+    const fd = fs.openSync(tmp, 'w', 0o644);
+    try {
+      fs.writeFileSync(fd, JSON.stringify(m));
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
     fs.renameSync(tmp, this.cfg.maintenanceFile);
   }
 

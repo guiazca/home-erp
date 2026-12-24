@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Store, type BackupConfig } from './state';
 
 const defaults: BackupConfig = {
@@ -96,5 +96,30 @@ describe('Store: registo de cada operação', () => {
     } finally {
       fs.chmodSync(path.join(dir, 'logs'), 0o700);
     }
+  });
+});
+
+describe('Store: durabilidade da escrita (senior review, 02 L6-04)', () => {
+  it('syncs the new state to disk before it replaces the old file, so a power cut cannot leave it truncated', () => {
+    const dir = tmp();
+    const store = new Store(dir, defaults);
+    const order: string[] = [];
+    const realSync = fs.fsyncSync;
+    const realRename = fs.renameSync;
+    const sync = vi.spyOn(fs, 'fsyncSync').mockImplementation((fd) => {
+      order.push('fsync');
+      realSync(fd);
+    });
+    const rename = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      order.push('rename');
+      realRename(from, to);
+    });
+    try {
+      store.setConfig({ ...defaults, retention: { keepLast: 5 } });
+    } finally {
+      sync.mockRestore();
+      rename.mockRestore();
+    }
+    expect(order).toEqual(['fsync', 'rename']);
   });
 });

@@ -193,6 +193,31 @@ describe('JobManager', () => {
       expect(fs.existsSync(cfg.maintenanceFile)).toBe(false);
     });
 
+    it('syncs the maintenance marker before it replaces the old one (senior review, 02 L6-04)', async () => {
+      const { jobs, cfg } = setup((c) => okBackup(c));
+      const order: string[] = [];
+      const realSync = fs.fsyncSync;
+      const realRename = fs.renameSync;
+      const sync = vi.spyOn(fs, 'fsyncSync').mockImplementation((fd) => {
+        order.push('fsync');
+        realSync(fd);
+      });
+      const rename = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+        order.push(to === cfg.maintenanceFile ? 'rename-marker' : 'rename-other');
+        realRename(from, to);
+      });
+      try {
+        jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+        await jobs.idle();
+      } finally {
+        sync.mockRestore();
+        rename.mockRestore();
+      }
+      const marker = order.indexOf('rename-marker');
+      expect(marker).toBeGreaterThan(0);
+      expect(order[marker - 1]).toBe('fsync');
+    });
+
     it('sem rollback (código 3): needs_attention com as escritas bloqueadas até limpeza explícita', async () => {
       const { jobs, cfg } = setup((c) => (c.script === 'restore-live.sh' ? { code: 3 } : okBackup(c)));
       const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
@@ -539,7 +564,7 @@ describe('servidor HTTP', () => {
 });
 
 describe('audit of 26/11', () => {
-  it('skips a scheduled and a manual backup while writes are blocked (L6-01)', async () => {
+  it('skips a scheduled and a manual backup while writes are blocked (L6-01)', () => {
     const { jobs, calls, cfg } = setup(() => ({ code: 0, result: { name: NAME, bytes: '1' } }));
     fs.writeFileSync(cfg.maintenanceFile, JSON.stringify({ since: new Date().toISOString(), phase: 'Restauro', jobId: 'cli' }));
     expect(() => jobs.startBackup('schedule')).toThrow(/manutenção/);
