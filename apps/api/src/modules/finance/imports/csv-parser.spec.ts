@@ -7,6 +7,7 @@ import {
   normalizeDescription,
   parseAmount,
   parseCsv,
+  dateFormatContradiction,
   readCsv,
   parseDate,
   toRows,
@@ -379,5 +380,22 @@ describe('swallowed movements and hostile headers (REM-004 review)', () => {
       expect(result[0]!.errors.length).toBeGreaterThan(0);
       expect(result[0]!.date).toBeNull();
     });
+  });
+});
+
+describe('the declared day and month order (senior review, 01 IMP-R06)', () => {
+  const mapping = { date: 'd', description: 't', amount: 'amt', dateFormat: 'DMY' as const };
+  it('finds the first line whose date only reads in the other order', () => {
+    // "04/13/2026" cannot be a day-first date: the file is not what it says it is.
+    const rows = [
+      { lineNumber: 2, raw: { d: '03/04/2026', t: 'a', amt: '1' } },
+      { lineNumber: 3, raw: { d: '04/13/2026', t: 'b', amt: '1' } },
+    ];
+    expect(dateFormatContradiction(rows as never, mapping)).toBe(3);
+  });
+
+  it('finds nothing when every date reads in the declared order', () => {
+    const rows = [{ lineNumber: 2, raw: { d: '13/04/2026', t: 'a', amt: '1' } }];
+    expect(dateFormatContradiction(rows as never, mapping)).toBeNull();
   });
 });

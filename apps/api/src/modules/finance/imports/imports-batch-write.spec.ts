@@ -14,7 +14,7 @@ const STATEMENT = [
  */
 describe('ImportsService.createBatch writes a large statement in bulk (IMP-R03)', () => {
   it('inserts the records with createMany and gives the transaction an explicit time limit', async () => {
-    const createMany = vi.fn(() => Promise.resolve({ count: 0 }));
+    const createMany = vi.fn((_args: { data: unknown[] }) => Promise.resolve({ count: 0 }));
     const create = vi.fn(() => Promise.resolve({}));
     const tx = {
       fileObject: { create: vi.fn(() => Promise.resolve({})) },

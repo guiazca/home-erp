@@ -25,7 +25,15 @@ import { LedgerService } from '../ledger/ledger.service';
 import { newId } from '../../../shared/id';
 import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { negate } from '../../../shared/money';
-import { columnProblem, fingerprint, normalizeRows, toRows, type ColumnMapping, type NormalizedRecord } from './csv-parser';
+import {
+  columnProblem,
+  dateFormatContradiction,
+  fingerprint,
+  normalizeRows,
+  toRows,
+  type ColumnMapping,
+  type NormalizedRecord,
+} from './csv-parser';
 import { checkStatement, statementCurrency } from './millennium-bcp';
 import { refusedLinesWarnings, skippedLines, type SkippedLine } from './line-accounting';
 import { BRAZIL_BANK_LABEL, brazilWarnings } from './brazil-banks';
@@ -209,6 +217,11 @@ export class ImportsService implements OnModuleInit {
       });
     }
 
+    // A file whose dates contradict the declared day/month order is not read at all (senior review, 01 IMP-R06).
+    const contradicting = dateFormatContradiction(rows, mapping);
+    if (contradicting !== null) {
+      throw new BadRequestException({ messageCode: 'IMPORT_DATE_FORMAT_CONTRADICTS', messageParams: { line: contradicting } });
+    }
     const normalized = normalizeRows(rows, mapping, account.id, account.currency);
 
     // Hash do ficheiro: reimportar o mesmo ficheiro é detetável de imediato.
