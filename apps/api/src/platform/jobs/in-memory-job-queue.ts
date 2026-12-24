@@ -1,7 +1,15 @@
 import { MAX_ATTEMPTS, retryDelayMs } from './retry-policy';
 
 export type JobStatus = 'queued' | 'running' | 'done' | 'dead';
-export type Job = { id: string; kind: string; payload: unknown; runAfter: Date; attempts: number; status: JobStatus; lastError: string | null };
+export type Job = {
+  id: string;
+  kind: string;
+  payload: unknown;
+  runAfter: Date;
+  attempts: number;
+  status: JobStatus;
+  lastError: string | null;
+};
 
 /** Reference queue for tests. The PostgreSQL adapter must keep the same rules. */
 export class InMemoryJobQueue {

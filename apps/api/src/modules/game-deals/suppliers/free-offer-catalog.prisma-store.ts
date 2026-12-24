@@ -17,15 +17,8 @@ export interface CatalogRow {
 
 /** The subset of the Prisma delegate this store uses. The real client satisfies it. */
 export interface CatalogDelegate {
-  updateMany(args: {
-    where: { supplier: string; active: boolean; key: { notIn: string[] } };
-    data: { active: boolean };
-  }): Promise<unknown>;
-  upsert(args: {
-    where: { key: string };
-    create: CatalogRow;
-    update: Partial<CatalogRow>;
-  }): Promise<unknown>;
+  updateMany(args: { where: { supplier: string; active: boolean; key: { notIn: string[] } }; data: { active: boolean } }): Promise<unknown>;
+  upsert(args: { where: { key: string }; create: CatalogRow; update: Partial<CatalogRow> }): Promise<unknown>;
   findMany(args: { where: { active: boolean } }): Promise<CatalogRow[]>;
 }
 

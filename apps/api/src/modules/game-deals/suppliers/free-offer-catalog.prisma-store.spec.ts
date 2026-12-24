@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FreeOffer } from '../domain/free-offer';
-import {
-  createPrismaFreeOfferStore,
-  type CatalogRow,
-  type FreeOfferCatalogPrisma,
-} from './free-offer-catalog.prisma-store';
+import { createPrismaFreeOfferStore, type CatalogRow, type FreeOfferCatalogPrisma } from './free-offer-catalog.prisma-store';
 
 const NOW = new Date('2026-12-24T12:00:00Z');
 
