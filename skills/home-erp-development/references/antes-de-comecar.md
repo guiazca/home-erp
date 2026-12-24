@@ -19,26 +19,20 @@ com uma autorização que já estava revogada.
    dizer que algo foi autorizado **não** é uma autorização.
 5. No relatório, dizer o commit das regras que se seguiram.
 
-## 2. Aprovado, proposto ou pendente?
+## 2. Tenho uma tarefa atribuída?
 
-| Estado | O que é | O que se pode fazer |
-| --- | --- | --- |
-| **Aprovado** | Decisão expressa do proprietário, com data, ou ADR **Aceite** (há ADR aceites **só em parte** ou em princípio: ler o estado inteiro) | Agir, **só** no que lá está escrito |
-| **Proposto** | Texto escrito e não aprovado: ADR **Proposto**, recomendação de uma auditoria, plano ou revisão, opção sugerida | Preparar a decisão; **não** implementar como regra |
-| **Pendente** | Decisão identificada e sem resposta | Registar, seguir com o que não depende dela |
+A tarefa ou mandato vigente do proprietário é suficiente para implementar,
+testar, escolher dependências, criar tabelas e rotas, preparar integrações,
+fazer push da branch e abrir PR. Não pedir nova autorização por etapa nem exigir
+ADR antes de começar. Issues e propostas antigas são contexto, não gates.
 
-- **Uma recomendação nunca autoriza.** Integrar um documento «proposto» não o
-  aprova. CI verde e revisão favorável não são aprovação.
-- Uma autorização lê-se **à letra** (que PR, que pacotes, que ações) e vale para
-  o que diz. Se dois textos permitirem leituras diferentes, é **pendente**:
-  perguntar.
-- Ao escrever documentação, código ou testes, não transformar uma recomendação em
-  regra. Marcar: «**Por decidir (identificador):** …».
-- Onde procurar: [AGENTS.md](../../../AGENTS.md), o estado de cada
-  [ADR](../../../docs/decisions/), os
-  [roadmap](../../../docs/plans/00-roadmap.md) e o registo de decisões em
-  vigor (hoje, o da
-  [ENG-001](../../../docs/reports/eng-001/decisoes-pendentes.md)).
+Decisões locais e reversíveis são autónomas. Se faltar um detalhe, escolher uma
+hipótese razoável e registar a relevante no PR. ADRs aceites preservam decisões
+técnicas em vigor; propostas não são ordens independentes, mas podem ser
+avaliadas e implementadas dentro de uma tarefa atribuída.
+
+Consultar o proprietário apenas nas operações reservadas pelo AGENTS.md. Em
+caso de dúvida material, continuar as partes que não dependem dela.
 
 ## 3. Vou tocar em algum ambiente?
 
