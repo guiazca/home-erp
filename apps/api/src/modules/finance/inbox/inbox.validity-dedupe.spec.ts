@@ -23,7 +23,12 @@ function makeService(existing: boolean) {
     reviewItem: { findFirst, create },
     $transaction: (fn: (t: unknown) => Promise<unknown>) => fn({ reviewItem: { findFirst, create }, $queryRaw: () => Promise.resolve([]) }),
   };
-  const service = new InboxService(prisma as unknown as PrismaService, {} as RecurringService, undefined, benefits as unknown as BenefitCardsService);
+  const service = new InboxService(
+    prisma as unknown as PrismaService,
+    {} as RecurringService,
+    undefined,
+    benefits as unknown as BenefitCardsService,
+  );
   return { service, findFirst, create };
 }
 

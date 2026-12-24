@@ -65,7 +65,15 @@ export class ProvidersService {
         },
       });
       await tx.auditEvent.create({
-        data: { id: newId(), householdId, actorType: actorTypeOf(actorId), actorId, action: 'provider.created', entityType: 'Provider', entityId: id },
+        data: {
+          id: newId(),
+          householdId,
+          actorType: actorTypeOf(actorId),
+          actorId,
+          action: 'provider.created',
+          entityType: 'Provider',
+          entityId: id,
+        },
       });
       return provider;
     });

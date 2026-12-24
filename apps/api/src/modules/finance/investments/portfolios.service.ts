@@ -157,7 +157,16 @@ export class PortfoliosService {
     actorId?: string,
   ) {
     return tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: actorTypeOf(actorId), actorId, action, entityType: 'InvestmentPortfolio', entityId, changedFields },
+      data: {
+        id: newId(),
+        householdId,
+        actorType: actorTypeOf(actorId),
+        actorId,
+        action,
+        entityType: 'InvestmentPortfolio',
+        entityId,
+        changedFields,
+      },
     });
   }
 }

@@ -405,7 +405,17 @@ export class RefundsService {
     changedFields: string[],
   ) {
     await tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: actorTypeOf(actorId), actorId, action, entityType: 'RefundLink', entityId, reason, changedFields },
+      data: {
+        id: newId(),
+        householdId,
+        actorType: actorTypeOf(actorId),
+        actorId,
+        action,
+        entityType: 'RefundLink',
+        entityId,
+        reason,
+        changedFields,
+      },
     });
   }
 }

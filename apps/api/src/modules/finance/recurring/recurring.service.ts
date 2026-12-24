@@ -586,7 +586,14 @@ export class RecurringService {
    */
   private async syncFinalCharge(tx: Prisma.TransactionClient, rule: RecurringRule, estimateOverride?: string): Promise<void> {
     if (!rule.endDate || rule.billingTiming !== 'ARREARS') return;
-    const plan = planEnd(scheduleOf(rule), rule.endDate, 'ARREARS', rule.expectedAmount?.toString() ?? null, estimateOverride, rule.currency);
+    const plan = planEnd(
+      scheduleOf(rule),
+      rule.endDate,
+      'ARREARS',
+      rule.expectedAmount?.toString() ?? null,
+      estimateOverride,
+      rule.currency,
+    );
     if (plan.estimate === null) return;
     const amount = new Prisma.Decimal(plan.estimate);
     await tx.expectedCharge.createMany({

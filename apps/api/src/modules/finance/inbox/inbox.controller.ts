@@ -335,7 +335,15 @@ export class InboxService {
       });
       if (count === 0) throw new ConflictException({ messageCode: 'INBOX_ITEM_NOT_OPEN' });
       await tx.auditEvent.create({
-        data: { id: newId(), householdId, actorType: actorTypeOf(actorId), actorId, action: 'inbox.snoozed', entityType: 'ReviewItem', entityId: id },
+        data: {
+          id: newId(),
+          householdId,
+          actorType: actorTypeOf(actorId),
+          actorId,
+          action: 'inbox.snoozed',
+          entityType: 'ReviewItem',
+          entityId: id,
+        },
       });
       return tx.reviewItem.findUniqueOrThrow({ where: { id } });
     });
