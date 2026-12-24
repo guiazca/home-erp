@@ -21,6 +21,9 @@ import {
 /** Faturas lidas para o histórico de consumo de um fornecedor. Mais do que isto mostra-se como truncado. */
 export const CONSUMPTION_BILL_LIMIT = 500;
 
+/** Variance over the previous bill, in percent, above which an alert is raised. Per-category later (FIN-15). */
+export const VARIANCE_ALERT_THRESHOLD_PERCENT = '15';
+
 /**
  * Faturas de consumo.
  *
@@ -653,8 +656,7 @@ export class BillsService {
     if (bill.totalAmount.isNegative()) return { discrepancies: 0 };
 
     const percent = toDecimal(comparison.totalDeltaPercent);
-    // Limiar por omissão. Configurável por categoria numa fase posterior.
-    const threshold = toDecimal('15');
+    const threshold = toDecimal(VARIANCE_ALERT_THRESHOLD_PERCENT);
 
     if (percent.abs().lessThanOrEqualTo(threshold)) {
       return { discrepancies: 0 };
@@ -665,14 +667,14 @@ export class BillsService {
 
     const discrepancyId = newId();
 
-    await this.prisma.$transaction(async (tx) => {
+    const raised = await this.prisma.$transaction(async (tx) => {
       // One alert per bill and rule. The row lock serialises concurrent analyses;
       // an existing alert (even resolved or dismissed) is never raised again.
       await tx.$queryRaw`SELECT id FROM finance.bills WHERE id = ${billId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const existing = await tx.discrepancy.count({
         where: { householdId, billId, detectedByRule: 'bill-variance-decomposition' },
       });
-      if (existing > 0) return;
+      if (existing > 0) return false;
 
       await tx.discrepancy.create({
         data: {
@@ -723,8 +725,10 @@ export class BillsService {
           discrepancyId,
         },
       });
+      return true;
     });
 
-    return { discrepancies: 1 };
+    // Reports what was raised, not what was analysed: an alert that already existed is not a new one.
+    return { discrepancies: raised ? 1 : 0 };
   }
 }
