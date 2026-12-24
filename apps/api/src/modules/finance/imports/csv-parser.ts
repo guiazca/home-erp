@@ -1,3 +1,4 @@
+import { minorUnits } from '../../../shared/money';
 import { createHash } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 import { errorText } from '../../../shared/error-catalog';
@@ -471,6 +472,11 @@ function readCell(
   }
   if (read.currency && !(SYMBOLS[read.currency] ?? [read.currency]).includes(currency)) {
     return { problem: reason('IMPORT_REASON_AMOUNT_OTHER_CURRENCY', { readCurrency: read.currency, column, currency }) };
+  }
+  // More decimals than the currency has is the strongest sign of a wrong separator (senior review, 01 IMP-R05).
+  const decimals = read.amount.split('.')[1]?.length ?? 0;
+  if (decimals > minorUnits(currency)) {
+    return { problem: reason('IMPORT_REASON_AMOUNT_TOO_PRECISE', { shown: cell, column, currency, places: minorUnits(currency) }) };
   }
   return read;
 }

@@ -53,5 +53,6 @@
   "IMPORT_REASON_CARD_PAYMENT_CONFIRMED": "Pagamento de fatura confirmado na importação.",
   "IMPORT_LEGACY_REASON": "{{text}}",
   "IMPORT_REFUSAL_UNKNOWN": "Esta linha não pôde ser importada.",
-  "IMPORT_REASON_SAME_MOVEMENT_OTHER_IDENTIFIER": "Movimento igual ao já importado com outro identificador ({{other}}); confirme se é outro movimento."
+  "IMPORT_REASON_SAME_MOVEMENT_OTHER_IDENTIFIER": "Movimento igual ao já importado com outro identificador ({{other}}); confirme se é outro movimento.",
+  "IMPORT_REASON_AMOUNT_TOO_PRECISE": "O valor {{shown}} (coluna {{column}}) tem mais casas decimais do que a moeda {{currency}}, que tem {{places}}. Confirme o separador decimal do ficheiro."
 }

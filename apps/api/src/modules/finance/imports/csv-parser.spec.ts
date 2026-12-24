@@ -355,6 +355,15 @@ describe('swallowed movements and hostile headers (REM-004 review)', () => {
       }
     });
 
+    it('refuses an amount with more decimals than its currency: a thousands separator read as a decimal one (senior review, 01 IMP-R05)', () => {
+      // "-1.234" in a file declared with "." is most likely "-1.234 thousands" written by a bank in another format.
+      const mapping = { date: 'd', description: 't', amount: 'amt', decimalSeparator: '.' as const };
+      const rows = [{ lineNumber: 2, raw: { d: '2026-11-01', t: 'Café', amt: '-1.234' } }];
+      const result = normalizeRows(rows, mapping, 'acc', 'EUR');
+      expect(result[0]!.errors).toHaveLength(1);
+      expect(result[0]!.amount).toBeNull();
+    });
+
     it('accepts valid amounts matching the declared decimal separator (IMP-005 countercase)', () => {
       const mapping = { date: 'd', description: 't', amount: 'amt', decimalSeparator: ',' as const };
       const rows = [{ lineNumber: 2, raw: { d: '2026-11-01', t: 'Café', amt: '-12,50' } }];
