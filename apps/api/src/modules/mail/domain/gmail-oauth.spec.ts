@@ -10,7 +10,7 @@ import {
 
 /** Synthetic client values only. No real Google client id or secret is used here (ADR-0055, point 9). */
 const CLIENT_ID = 'synthetic-client-id.apps.example';
-const CLIENT_SECRET = 'synthetic-client-secret';
+const CLIENT_SECRET = 'fake-cs';
 const REDIRECT_URI = 'http://localhost:3000/api/v1/mail/oauth/gmail/callback';
 
 describe('createPkcePair (ADR-0055, point 3)', () => {
@@ -84,8 +84,8 @@ describe('exchangeGmailCode (ADR-0055, point 3)', () => {
 
   it('posts the code with the verifier and returns the tokens', async () => {
     const post = vi.fn().mockResolvedValue({
-      access_token: 'synthetic-access',
-      refresh_token: 'synthetic-refresh',
+      access_token: 'fake-acc',
+      refresh_token: 'fake-ref',
       expires_in: 3600,
       scope: GMAIL_METADATA_SCOPE,
       token_type: 'Bearer',
@@ -97,7 +97,7 @@ describe('exchangeGmailCode (ADR-0055, point 3)', () => {
       'https://oauth2.googleapis.com/token',
       expect.objectContaining({ code: 'synthetic-code', code_verifier: grant.codeVerifier, grant_type: 'authorization_code' }),
     );
-    expect(tokens).toEqual({ accessToken: 'synthetic-access', refreshToken: 'synthetic-refresh', expiresInSeconds: 3600 });
+    expect(tokens).toEqual({ accessToken: 'fake-acc', refreshToken: 'fake-ref', expiresInSeconds: 3600 });
   });
 
   it('rejects a grant whose scope is wider than the metadata scope', async () => {
