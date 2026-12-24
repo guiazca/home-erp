@@ -1,0 +1,36 @@
+// Game deals application: public catalogue of free offers from suppliers (schema "game_deals").
+//
+// The catalogue holds public store data, so it has no householdId. Private data of this
+// application (wishlists, notifications) will be separate models with householdId and
+// their own isolation tests.
+
+enum FreeOfferKind {
+  PERMANENT
+  TEMPORARY
+  TRIAL
+
+  @@map("free_offer_kind")
+  @@schema("game_deals")
+}
+
+/// Free offer as last seen from a supplier. `active` is false once the supplier stops listing it.
+model FreeOfferCatalogEntry {
+  /// Stable key built from supplier and supplier id, e.g. "epic:<id>".
+  key        String         @id @db.VarChar(200)
+  supplier   String         @db.VarChar(50)
+  supplierId String         @db.VarChar(200)
+  title      String         @db.VarChar(300)
+  url        String         @db.VarChar(1000)
+  kind       FreeOfferKind
+  startsAt   DateTime?      @db.Timestamptz(6)
+  endsAt     DateTime?      @db.Timestamptz(6)
+  active     Boolean        @default(true)
+  lastSeenAt DateTime       @db.Timestamptz(6)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([supplier, active])
+  @@map("free_offer_catalog_entries")
+  @@schema("game_deals")
+}
