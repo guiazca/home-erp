@@ -19,6 +19,7 @@ import { ruleContent, readStatement, storedLineErrors } from './import-reading';
 import { CONVERTED_MAPPING, convertStatement } from './statement-rows';
 import { detectStatementFormat } from './statement-format';
 import { standingCopies } from './import-ledger-guards';
+import { RULE_ORDER } from '../categorization/rule-order';
 import { hiddenAccountIds, visibleByAccountField, type Viewer } from '../../../platform/visibility/holder-visibility';
 
 /** What the preview reads: the database and the stored file. */
@@ -97,7 +98,7 @@ export async function buildPreview(
   const rules = await ports.prisma.categorizationRule.findMany({
     where: { householdId, isActive: true },
     include: { category: { select: { id: true, name: true, type: true } } },
-    orderBy: { priority: 'asc' },
+    orderBy: RULE_ORDER,
   });
 
   const results: PreviewRecord[] = [];

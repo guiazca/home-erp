@@ -22,6 +22,7 @@ import { hiddenAccountIds, noHiddenPostings, type Viewer } from '../../../platfo
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { transferLegs } from '../../../shared/transfer-legs';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { RULE_ORDER } from '../categorization/rule-order';
 
 /** Same window the import uses to match a bank line with a recorded movement (five days each side). */
 const BANK_MATCH_WINDOW_MS = 5 * 86_400_000;
@@ -1594,7 +1595,7 @@ export class TransactionsService {
 
     const rules = await this.prisma.categorizationRule.findMany({
       where: { householdId, isActive: true },
-      orderBy: { priority: 'asc' },
+      orderBy: RULE_ORDER,
       select: { id: true, name: true, matchType: true, pattern: true, categoryId: true },
     });
     const covering = firstMatchingRule(rules, transaction.description);
