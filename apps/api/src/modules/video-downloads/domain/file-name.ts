@@ -1,0 +1,26 @@
+/** Produces a file name that is safe on common filesystems, from an untrusted title. */
+
+const MAX_LENGTH = 120;
+const FALLBACK = 'download';
+const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i;
+
+export function sanitizeFileName(raw: string): string {
+  // Control characters, path separators and characters reserved by common filesystems.
+  // eslint-disable-next-line no-control-regex
+  let name = raw.replace(/[\u0000-\u001f\u007f\\/:*?"<>|]/g, '_').replace(/\.\.+/g, '.');
+  name = name.trim().replace(/^[._\s]+/, '');
+  if (name === '') return FALLBACK;
+
+  const dot = name.lastIndexOf('.');
+  const hasExt = dot > 0 && dot < name.length - 1 && name.length - dot <= 10;
+  const ext = hasExt ? name.slice(dot) : '';
+  let base = hasExt ? name.slice(0, dot) : name;
+  base = base.replace(/[\s.]+$/, '');
+  // Remove the characters the first pass turned into '_' only at the edges of the base name.
+  if (base === '') return FALLBACK;
+  if (WINDOWS_RESERVED.test(base)) base = `_${base}`;
+
+  const full = `${base}${ext}`;
+  if (full.length <= MAX_LENGTH) return full;
+  return `${base.slice(0, MAX_LENGTH - ext.length)}${ext}`;
+}

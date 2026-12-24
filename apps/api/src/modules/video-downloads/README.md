@@ -1,7 +1,7 @@
 # Downloader de vídeos (API)
 
 **Chave:** `video-downloads` · **Issue de origem:** [#25](https://github.com/guiazca/home-erp/issues/25) (fechada; texto em [backlog de ideias](../../../../../docs/plans/23-ideias-backlog.md))
-**Estado:** só esta pasta. Sem código, rotas, tabelas ou textos.
+**Estado:** primeiro incremento de domínio em `domain/` (validação de URL de origem com política de fornecedores e bloqueio de endereços privados, nomes de ficheiro seguros, máquina de estados de tarefas, seleção de formato). Sem rotas, tabelas, fila, adaptadores de download, textos i18n nem interface. A ferramenta externa (yt-dlp) não está adicionada: exige aprovação do proprietário.
 
 **Objetivo:** descarregar vídeos quando o utilizador tem direitos ou autorização para o fazer, com fila, progresso e histórico.
 
