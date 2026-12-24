@@ -5,7 +5,7 @@ import type { CalendarService } from '../calendar/calendar.service';
 import type { AccountsService } from '../accounts/accounts.service';
 
 vi.mock('../../../platform/visibility/holder-visibility', () => ({
-  hiddenAccountIds: vi.fn(async () => []),
+  hiddenAccountIds: vi.fn(() => Promise.resolve([])),
 }));
 
 /**
@@ -15,9 +15,9 @@ vi.mock('../../../platform/visibility/holder-visibility', () => ({
  */
 describe('dashboard upcoming commitments use the real instant for "today" (FIN-08)', () => {
   it('passes the actual instant to the calendar, not the civil midnight', async () => {
-    const events = vi.fn(async (..._args: unknown[]) => ({ events: [] }));
+    const events = vi.fn((..._args: unknown[]) => Promise.resolve({ events: [] }));
     const prisma = {
-      household: { findUniqueOrThrow: vi.fn(async () => ({ timezone: 'America/Sao_Paulo' })) },
+      household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ timezone: 'America/Sao_Paulo' })) },
     } as unknown as PrismaService;
     const service = new DashboardService(prisma, {} as AccountsService, { events } as unknown as CalendarService);
 

@@ -7,6 +7,7 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
 import { newId } from '../../../shared/id';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 @Injectable()
 export class CategoriesService {
@@ -116,7 +117,7 @@ export class CategoriesService {
     actorId?: string,
   ) {
     return tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'Category', entityId, changedFields },
+      data: { id: newId(), householdId, actorType: actorTypeOf(actorId), actorId, action, entityType: 'Category', entityId, changedFields },
     });
   }
 }

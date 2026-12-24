@@ -18,6 +18,7 @@ import { toMoneyString } from '../../../shared/money';
 import { IsCivilDate } from '../../../shared/validation';
 import { divergenceReadModels, type DivergenceSource } from './divergence-context';
 import { ownSubjectKeys, visibleSubject } from './subject-scope';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /**
  * Financial Inbox.
@@ -190,7 +191,7 @@ export class InboxService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: `inbox.${action.toLowerCase()}`,
           entityType: 'ReviewItem',
@@ -258,7 +259,7 @@ export class InboxService {
           data: {
             id: newId(),
             householdId,
-            actorType: 'HUMAN',
+            actorType: actorTypeOf(actorId),
             actorId,
             action: 'inbox.answered',
             entityType: 'ReviewItem',
@@ -334,7 +335,7 @@ export class InboxService {
       });
       if (count === 0) throw new ConflictException({ messageCode: 'INBOX_ITEM_NOT_OPEN' });
       await tx.auditEvent.create({
-        data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action: 'inbox.snoozed', entityType: 'ReviewItem', entityId: id },
+        data: { id: newId(), householdId, actorType: actorTypeOf(actorId), actorId, action: 'inbox.snoozed', entityType: 'ReviewItem', entityId: id },
       });
       return tx.reviewItem.findUniqueOrThrow({ where: { id } });
     });

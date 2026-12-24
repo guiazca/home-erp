@@ -3,6 +3,7 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import type { RateRow } from './rate-policy';
 import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 @Injectable()
 export class ExchangeRatesService {
@@ -39,7 +40,7 @@ export class ExchangeRatesService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'exchange_rate.created',
           entityType: 'ReportingRate',

@@ -19,6 +19,7 @@ import {
   type AmountsRow,
 } from './refund-amounts';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 export interface Allocation {
   expenseTransactionId: string;
@@ -404,7 +405,7 @@ export class RefundsService {
     changedFields: string[],
   ) {
     await tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'RefundLink', entityId, reason, changedFields },
+      data: { id: newId(), householdId, actorType: actorTypeOf(actorId), actorId, action, entityType: 'RefundLink', entityId, reason, changedFields },
     });
   }
 }

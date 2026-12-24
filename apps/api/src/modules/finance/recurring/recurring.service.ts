@@ -35,6 +35,7 @@ import { chargeKey, loadSchedules } from './bill-substitution';
 import { moneyDigits, percentText, toMoneyString } from '../../../shared/money';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { textOrCode } from '../../../shared/error-catalog';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /** Charges kept ahead of today. */
 const OCCURRENCES_AHEAD = 6;
@@ -259,7 +260,7 @@ export class RecurringService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'recurring.created',
           entityType: 'RecurringRule',
@@ -490,7 +491,7 @@ export class RecurringService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: toggled ? (nowActive ? 'recurring.resumed' : 'recurring.paused') : 'recurring.updated',
           entityType: 'RecurringRule',
@@ -545,7 +546,7 @@ export class RecurringService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'recurring.charge_dismissed',
           entityType: 'ExpectedCharge',
@@ -840,7 +841,7 @@ export class RecurringService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'recurring.charge.matched',
           entityType: 'ExpectedCharge',

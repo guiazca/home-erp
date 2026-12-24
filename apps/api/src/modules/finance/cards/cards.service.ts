@@ -10,6 +10,7 @@ import { formatIso, resolveStatementCycle, type StatementCycle } from '../../../
 import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { textOrCode } from '../../../shared/error-catalog';
 import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../../../platform/visibility/holder-visibility';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /** What putting one movement on the statement of its date would change, statement by statement. */
 function previewAssignment(card: { closingDay: number; dueDay: number }, statements: CardStatement[], date: Date, effect: Prisma.Decimal) {
@@ -224,7 +225,7 @@ export class CardsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'card.created',
           entityType: 'Card',
@@ -295,7 +296,7 @@ export class CardsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'card.updated',
           entityType: 'Card',
@@ -345,7 +346,7 @@ export class CardsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action,
           entityType: 'Card',
@@ -659,7 +660,7 @@ export class CardsService {
           revision: revisions + 1,
           previousState: { cardStatementId: null },
           reason: textOrCode('CARD_MOVEMENT_STATEMENT_AUDIT'),
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
         },
       });
@@ -669,7 +670,7 @@ export class CardsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'transaction.statement_assigned',
           entityType: 'Transaction',

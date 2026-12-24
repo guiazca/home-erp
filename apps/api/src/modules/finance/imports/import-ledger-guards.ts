@@ -3,6 +3,7 @@ import { newId } from '../../../shared/id';
 import type { fileDuplicateRule, StandingCopy } from './duplicate-rule';
 import { holdsLineOf, standingLines } from './imported-lines';
 import { ruleContent } from './import-reading';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 export type FileRule = ReturnType<typeof fileDuplicateRule>;
 
@@ -33,7 +34,7 @@ export async function countLine(
     data: {
       id: newId(),
       householdId,
-      actorType: 'HUMAN',
+      actorType: actorTypeOf(actorId),
       actorId,
       action: 'import.line_confirmed',
       entityType: 'ImportBatch',
@@ -113,7 +114,7 @@ export async function auditDeclaration(
     data: {
       id: newId(),
       householdId,
-      actorType: 'HUMAN',
+      actorType: actorTypeOf(actorId),
       actorId,
       action: overridden ? 'import.duplicate_overridden' : 'import.duplicate_declared',
       entityType: 'ImportBatch',

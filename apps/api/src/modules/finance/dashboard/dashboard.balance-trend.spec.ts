@@ -5,7 +5,7 @@ import type { CalendarService } from '../calendar/calendar.service';
 import type { AccountsService } from '../accounts/accounts.service';
 
 vi.mock('../../../platform/visibility/holder-visibility', () => ({
-  hiddenAccountIds: vi.fn(async () => []),
+  hiddenAccountIds: vi.fn(() => Promise.resolve([])),
   visibleAccountsWhere: vi.fn(() => undefined),
 }));
 
@@ -17,15 +17,17 @@ describe('balance trend includes accounts with movements before their opening da
   it('counts an account opened later when it already had movements by the cut-off', async () => {
     const CHECKING = 'acc-moved';
     const prisma = {
-      household: { findUniqueOrThrow: vi.fn(async () => ({ timezone: 'UTC' })) },
+      household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ timezone: 'UTC' })) },
       financialAccount: {
-        findMany: vi.fn(async () => [
-          // Opened on 20 Dec, but with imported history from October: must count for October.
-          { id: CHECKING, currency: 'EUR', openingBalance: { toString: () => '0' }, openingBalanceDate: new Date('2026-12-20') },
-        ]),
+        findMany: vi.fn(() =>
+          Promise.resolve([
+            // Opened on 20 Dec, but with imported history from October: must count for October.
+            { id: CHECKING, currency: 'EUR', openingBalance: { toString: () => '0' }, openingBalanceDate: new Date('2026-12-20') },
+          ]),
+        ),
       },
       posting: {
-        groupBy: vi.fn(async () => [{ accountId: CHECKING, currency: 'EUR', _sum: { amount: { toString: () => '150' } } }]),
+        groupBy: vi.fn(() => Promise.resolve([{ accountId: CHECKING, currency: 'EUR', _sum: { amount: { toString: () => '150' } } }])),
       },
     };
     const service = new DashboardService(prisma as unknown as PrismaService, {} as AccountsService, {} as CalendarService);

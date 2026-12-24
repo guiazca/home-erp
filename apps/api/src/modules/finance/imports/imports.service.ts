@@ -58,6 +58,7 @@ import {
   withoutQuotes,
   type StatementEncoding,
 } from './import-reading';
+import { actorTypeOf } from '../../../shared/audit-actor';
 export type { DuplicateVerdict, PreviewLinkCandidate, PreviewRecord, StatementEncoding };
 
 /**
@@ -825,7 +826,7 @@ export class ImportsService implements OnModuleInit {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'import.confirmed',
           entityType: 'ImportBatch',

@@ -8,15 +8,16 @@ const PARENT = '00000000-0000-4000-8000-0000000000b1';
 
 /** `parent` is what the parent lookup returns; `sameName` is an existing root with the requested name. */
 function makeService(opts: { parent?: Record<string, unknown> | null; sameName?: boolean }) {
-  const categoryCreate = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: 'new', ...data }));
+  const categoryCreate = vi.fn(({ data }: { data: Record<string, unknown> }) => Promise.resolve({ id: 'new', ...data }));
   const tx = { category: { create: categoryCreate }, auditEvent: { create: vi.fn() } };
   const findFirst = vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+    await Promise.resolve();
     if ('id' in where) return opts.parent ?? null;
     return opts.sameName ? { id: 'other' } : null;
   });
   const prisma = {
     category: { findFirst },
-    $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
+    $transaction: (fn: (t: typeof tx) => Promise<unknown>) => Promise.resolve(fn(tx)),
   };
   return { service: new CategoriesService(prisma as unknown as PrismaService), categoryCreate };
 }
@@ -26,7 +27,9 @@ const goodParent = { id: PARENT, type: 'EXPENSE', parentId: null, isArchived: fa
 describe('CategoriesService.create validation (FIN-18)', () => {
   it('refuses a child whose type differs from its parent', async () => {
     const { service, categoryCreate } = makeService({ parent: goodParent });
-    await expect(service.create(H, { name: 'Salário extra', type: 'INCOME', parentId: PARENT })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create(H, { name: 'Salário extra', type: 'INCOME', parentId: PARENT })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     expect(categoryCreate).not.toHaveBeenCalled();
   });
 

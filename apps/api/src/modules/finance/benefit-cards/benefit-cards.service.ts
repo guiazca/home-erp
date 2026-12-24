@@ -12,6 +12,7 @@ import { add, negate, toDecimal, toMoneyString, moneyText } from '../../../share
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { hiddenAccountIds, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { validityOfBalance, type ValidityBucket, type ValiditySummary } from './benefit-expiry';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /** Days before a benefit balance's validity ends when the card asks for attention (issue #287). */
 export const VALIDITY_ALERT_DAYS = 30;
@@ -785,7 +786,7 @@ export class BenefitCardsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(viewer.userId),
           actorId: viewer.userId,
           action: `benefit_top_up_link.${input.decision.toLowerCase()}`,
           entityType: 'Transaction',

@@ -21,6 +21,7 @@ import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits
 import { hiddenAccountIds, noHiddenPostings, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { transferLegs } from '../../../shared/transfer-legs';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /** Same window the import uses to match a bank line with a recorded movement (five days each side). */
 const BANK_MATCH_WINDOW_MS = 5 * 86_400_000;
@@ -776,7 +777,7 @@ export class TransactionsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'card_payment.separate_movement_declared',
           entityType: 'Transaction',
@@ -971,7 +972,7 @@ export class TransactionsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'installment_plan.created',
           entityType: 'InstallmentPlan',
@@ -1247,7 +1248,7 @@ export class TransactionsService {
         revision: revisionCount + 1,
         previousState: snapshotOf(existing),
         reason,
-        actorType: 'HUMAN',
+        actorType: actorTypeOf(actorId),
         actorId,
       },
     });
@@ -1282,7 +1283,7 @@ export class TransactionsService {
       data: {
         id: newId(),
         householdId,
-        actorType: 'HUMAN',
+        actorType: actorTypeOf(actorId),
         actorId,
         action: 'transaction.cancelled',
         entityType: 'Transaction',
@@ -1328,7 +1329,7 @@ export class TransactionsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'transaction.corrected',
           entityType: 'Transaction',
@@ -1509,7 +1510,7 @@ export class TransactionsService {
           revision: revisionCount + 1,
           previousState: { postingId: posting.id, categoryId: previous.categoryId },
           reason: 'recategorized',
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
         },
       });
@@ -1518,7 +1519,7 @@ export class TransactionsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'transaction.recategorized',
           entityType: 'Transaction',
@@ -1549,7 +1550,7 @@ export class TransactionsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'transaction.responsible_changed',
           entityType: 'Transaction',

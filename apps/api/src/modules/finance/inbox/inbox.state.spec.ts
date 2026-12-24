@@ -9,17 +9,20 @@ const ACTOR = '00000000-0000-4000-8000-0000000000a1';
 
 /** An item that is already closed: the conditional write finds nothing to change. */
 function closedItem() {
-  const update = vi.fn(async () => ({ id: ITEM }));
-  const updateMany = vi.fn(async () => ({ count: 0 }));
-  const auditCreate = vi.fn(async () => ({}));
-  const tx = { reviewItem: { update, updateMany, findUnique: vi.fn(async () => ({ id: ITEM })) }, auditEvent: { create: auditCreate } };
+  const update = vi.fn(() => Promise.resolve({ id: ITEM }));
+  const updateMany = vi.fn(() => Promise.resolve({ count: 0 }));
+  const auditCreate = vi.fn(() => Promise.resolve({}));
+  const tx = {
+    reviewItem: { update, updateMany, findUnique: vi.fn(() => Promise.resolve({ id: ITEM })) },
+    auditEvent: { create: auditCreate },
+  };
   const prisma = {
     reviewItem: {
-      findFirst: vi.fn(async () => ({ id: ITEM, status: 'RESOLVED' })),
+      findFirst: vi.fn(() => Promise.resolve({ id: ITEM, status: 'RESOLVED' })),
       update,
       updateMany,
     },
-    $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
+    $transaction: (fn: (t: typeof tx) => Promise<unknown>) => Promise.resolve(fn(tx)),
   };
   const service = new InboxService(prisma as unknown as PrismaService, {} as never);
   return { service, update, updateMany, auditCreate };
@@ -36,6 +39,8 @@ describe('inbox state changes are conditional (FIN-06)', () => {
     const { service, update, updateMany } = closedItem();
     await expect(service.snooze(H, ITEM, new Date('2027-01-10T00:00:00.000Z'), ACTOR)).rejects.toBeInstanceOf(ConflictException);
     expect(update).not.toHaveBeenCalled();
-    expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ status: { in: ['OPEN', 'SNOOZED'] } }) }));
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ status: { in: ['OPEN', 'SNOOZED'] } }) }),
+    );
   });
 });

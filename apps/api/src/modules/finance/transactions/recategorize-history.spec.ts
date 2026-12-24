@@ -13,33 +13,40 @@ const OLD_CAT = '00000000-0000-4000-8000-0000000000o1';
 const NEW_CAT = '00000000-0000-4000-8000-0000000000n1';
 
 function makeService(status: string) {
-  const revisionCreate = vi.fn(async (_args: { data: Record<string, unknown> }) => ({}));
-  const auditCreate = vi.fn(async (_args: { data: Record<string, unknown> }) => ({}));
+  const revisionCreate = vi.fn((_args: { data: Record<string, unknown> }) => Promise.resolve({}));
+  const auditCreate = vi.fn((_args: { data: Record<string, unknown> }) => Promise.resolve({}));
   const tx = {
-    $queryRaw: vi.fn(async () => []),
+    $queryRaw: vi.fn(() => Promise.resolve([])),
     posting: {
-      findUniqueOrThrow: vi.fn(async () => ({ categoryId: OLD_CAT, category: { name: 'Antiga' } })),
-      update: vi.fn(async () => ({})),
+      findUniqueOrThrow: vi.fn(() => Promise.resolve({ categoryId: OLD_CAT, category: { name: 'Antiga' } })),
+      update: vi.fn(() => Promise.resolve({})),
     },
-    transaction: { count: vi.fn(async () => 0) },
-    transactionRevision: { count: vi.fn(async () => 0), create: revisionCreate },
+    transaction: { count: vi.fn(() => Promise.resolve(0)) },
+    transactionRevision: { count: vi.fn(() => Promise.resolve(0)), create: revisionCreate },
     auditEvent: { create: auditCreate },
   };
   const prisma = {
     transaction: {
-      findFirst: vi.fn(async () => ({
-        id: TX,
-        kind: 'EXPENSE',
-        status,
-        postings: [{ id: POSTING, categoryId: OLD_CAT }],
-      })),
+      findFirst: vi.fn(() =>
+        Promise.resolve({
+          id: TX,
+          kind: 'EXPENSE',
+          status,
+          postings: [{ id: POSTING, categoryId: OLD_CAT }],
+        }),
+      ),
     },
     category: {
-      findFirst: vi.fn(async () => ({ id: NEW_CAT, name: 'Nova', type: 'EXPENSE', isArchived: false })),
+      findFirst: vi.fn(() => Promise.resolve({ id: NEW_CAT, name: 'Nova', type: 'EXPENSE', isArchived: false })),
     },
-    $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
+    $transaction: (fn: (t: typeof tx) => Promise<unknown>) => Promise.resolve(fn(tx)),
   };
-  const service = new TransactionsService(prisma as unknown as PrismaService, {} as LedgerService, {} as CardsService, {} as RefundsService);
+  const service = new TransactionsService(
+    prisma as unknown as PrismaService,
+    {} as LedgerService,
+    {} as CardsService,
+    {} as RefundsService,
+  );
   return { service, revisionCreate, auditCreate };
 }
 

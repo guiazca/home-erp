@@ -23,6 +23,7 @@ import {
   type PairCandidate,
   type PairItem,
 } from './transfer-pairing';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 const DAY_MS = 86_400_000;
 /**
@@ -430,7 +431,7 @@ export class TransferPairingService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'transfer.paired',
           entityType: 'Transaction',
@@ -503,7 +504,7 @@ export class TransferPairingService {
             revision: revisionCount + 1,
             previousState: snapshotOf(original),
             reason,
-            actorType: 'HUMAN',
+            actorType: actorTypeOf(actorId),
             actorId,
           },
         });
@@ -528,7 +529,7 @@ export class TransferPairingService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'transfer.unpaired',
           entityType: 'Transaction',

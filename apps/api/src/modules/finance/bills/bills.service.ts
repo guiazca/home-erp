@@ -17,6 +17,7 @@ import {
   type ReadingKind,
   type SeriesBill,
 } from './consumption-series';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /** Faturas lidas para o histórico de consumo de um fornecedor. Mais do que isto mostra-se como truncado. */
 export const CONSUMPTION_BILL_LIMIT = 500;
@@ -281,7 +282,7 @@ export class BillsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'bill.created',
           entityType: 'Bill',

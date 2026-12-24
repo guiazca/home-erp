@@ -3,6 +3,7 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import { normalizeDescription } from '../imports/csv-parser';
 import { MATCH_TYPES } from './rule-matcher';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 export interface RuleInput {
   name?: string;
@@ -58,7 +59,7 @@ export class CategorizationService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'categorization_rule.created',
           entityType: 'CategorizationRule',
@@ -95,7 +96,7 @@ export class CategorizationService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'categorization_rule.updated',
           entityType: 'CategorizationRule',
@@ -115,7 +116,7 @@ export class CategorizationService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'categorization_rule.deleted',
           entityType: 'CategorizationRule',

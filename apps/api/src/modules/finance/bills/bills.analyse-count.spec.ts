@@ -8,19 +8,21 @@ import type { PrismaService } from '../../../platform/prisma/prisma.service';
  */
 function makeService(existingAlerts: number) {
   const tx = {
-    $queryRaw: vi.fn(async () => []),
-    discrepancy: { count: vi.fn(async () => existingAlerts), create: vi.fn(async () => ({})) },
-    reviewItem: { create: vi.fn(async () => ({})) },
+    $queryRaw: vi.fn(() => Promise.resolve([])),
+    discrepancy: { count: vi.fn(() => Promise.resolve(existingAlerts)), create: vi.fn(() => Promise.resolve({})) },
+    reviewItem: { create: vi.fn(() => Promise.resolve({})) },
   };
   const prisma = {
     bill: {
-      findFirstOrThrow: vi.fn(async () => ({
-        totalAmount: { isNegative: () => false },
-        provider: { name: 'Fornecedor Sintetico' },
-        currency: 'EUR',
-      })),
+      findFirstOrThrow: vi.fn(() =>
+        Promise.resolve({
+          totalAmount: { isNegative: () => false },
+          provider: { name: 'Fornecedor Sintetico' },
+          currency: 'EUR',
+        }),
+      ),
     },
-    $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
+    $transaction: (fn: (t: typeof tx) => Promise<unknown>) => Promise.resolve(fn(tx)),
   };
   const service = new BillsService(prisma as unknown as PrismaService);
   // A variance of 40 % is above the threshold, so the alert path is taken.

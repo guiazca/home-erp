@@ -12,7 +12,7 @@ const CATEGORY = '00000000-0000-4000-8000-0000000000c1';
 /** The guard that every new movement goes through, given one category row. */
 function guard(category: { type: string; isArchived: boolean }) {
   const service = new TransactionsService({} as PrismaService, {} as LedgerService, {} as CardsService, {} as RefundsService);
-  const tx = { category: { findFirst: vi.fn(async () => category) } };
+  const tx = { category: { findFirst: vi.fn(() => Promise.resolve(category)) } };
   const check = (service as unknown as { assertCategoryType: (...a: unknown[]) => Promise<void> }).assertCategoryType.bind(service);
   return () => check(tx, H, CATEGORY, 'EXPENSE');
 }

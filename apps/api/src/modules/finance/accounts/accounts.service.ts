@@ -8,6 +8,7 @@ import { assertPerson } from '../../../platform/people/assert-person';
 import { likeLiteral } from '../../../shared/like';
 import { add, toDecimal, toMoneyString } from '../../../shared/money';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 export interface AccountBalance {
   id: string;
@@ -242,7 +243,7 @@ export class AccountsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'account.created',
           entityType: 'FinancialAccount',
@@ -351,7 +352,7 @@ export class AccountsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'account.updated',
           entityType: 'FinancialAccount',
@@ -406,7 +407,7 @@ export class AccountsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action,
           entityType: 'FinancialAccount',

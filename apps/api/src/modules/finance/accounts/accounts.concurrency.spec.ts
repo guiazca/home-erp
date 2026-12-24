@@ -9,20 +9,28 @@ const SAVED_AT = new Date('2026-12-24T10:00:00.000Z');
 
 /** A household account whose stored updatedAt is SAVED_AT; `lock` records the row lock taken inside the transaction. */
 function makeService() {
-  const lock = vi.fn(async () => []);
+  const lock = vi.fn(() => Promise.resolve([]));
   const accountUpdate = vi.fn(({ data }: { data: Record<string, unknown> }) => ({ id: ACCOUNT, ...data }));
   const tx = {
     $queryRaw: lock,
     financialAccount: {
       update: accountUpdate,
-      findFirst: vi.fn(async () => ({ updatedAt: SAVED_AT })),
+      findFirst: vi.fn(() => Promise.resolve({ updatedAt: SAVED_AT })),
     },
     auditEvent: { create: vi.fn() },
   };
-  const row = { id: ACCOUNT, householdId: HOUSEHOLD, type: 'CHECKING', holderPersonId: null, currency: 'EUR', openingBalance: '0', updatedAt: SAVED_AT };
+  const row = {
+    id: ACCOUNT,
+    householdId: HOUSEHOLD,
+    type: 'CHECKING',
+    holderPersonId: null,
+    currency: 'EUR',
+    openingBalance: '0',
+    updatedAt: SAVED_AT,
+  };
   const prisma = {
-    financialAccount: { findFirst: vi.fn(async () => row) },
-    $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
+    financialAccount: { findFirst: vi.fn(() => Promise.resolve(row)) },
+    $transaction: (fn: (t: typeof tx) => Promise<unknown>) => Promise.resolve(fn(tx)),
   };
   return { service: new AccountsService(prisma as unknown as PrismaService), lock, accountUpdate };
 }

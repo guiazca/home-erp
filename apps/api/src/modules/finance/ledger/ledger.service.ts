@@ -3,6 +3,7 @@ import { Prisma, type TransactionKind, type TransactionStatus, type Provenance }
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import { add, moneyDigits, toDecimal, toMoneyString } from '../../../shared/money';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /**
  * O primitivo contabilístico.
@@ -118,7 +119,7 @@ export class LedgerService {
         data: {
           id: newId(),
           householdId: input.householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(input.actorId),
           actorId: input.actorId,
           action: `transaction.created.${input.kind.toLowerCase()}`,
           entityType: 'Transaction',
@@ -200,7 +201,7 @@ export class LedgerService {
       data: inputs.map((input, i) => ({
         id: newId(),
         householdId: input.householdId,
-        actorType: 'HUMAN',
+        actorType: actorTypeOf(input.actorId),
         actorId: input.actorId,
         action: `transaction.created.${input.kind.toLowerCase()}`,
         entityType: 'Transaction',

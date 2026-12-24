@@ -13,6 +13,7 @@ import { AUDIT_RULE, expectedPrice } from './three-level-audit';
 import { toTerms } from './contract-terms';
 import { lockInMonthsOf, resolveLockInUntil } from './lock-in';
 import { ContractAuditService } from './contract-audit.service';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 export interface ContractInput {
   providerId?: string;
@@ -242,7 +243,7 @@ export class ContractsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'contract.created',
           entityType: 'Contract',
@@ -320,7 +321,7 @@ export class ContractsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'contract.updated',
           entityType: 'Contract',

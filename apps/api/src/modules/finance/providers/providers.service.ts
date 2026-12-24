@@ -4,6 +4,7 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import { likeLiteral } from '../../../shared/like';
 import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 export interface ProviderInput {
   name?: string;
@@ -64,7 +65,7 @@ export class ProvidersService {
         },
       });
       await tx.auditEvent.create({
-        data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action: 'provider.created', entityType: 'Provider', entityId: id },
+        data: { id: newId(), householdId, actorType: actorTypeOf(actorId), actorId, action: 'provider.created', entityType: 'Provider', entityId: id },
       });
       return provider;
     });
@@ -88,7 +89,7 @@ export class ProvidersService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: toggled ? (input.isActive ? 'provider.reactivated' : 'provider.archived') : 'provider.updated',
           entityType: 'Provider',
