@@ -24,7 +24,7 @@ const OUTRO_AGREGADO = {
   name: 'Outro utilizador sintético',
   household: 'Outro agregado sintético',
   email: 'outro.agregado.teste@example.com',
-  password: 'palavra-passe-de-teste-456',
+  password: 'palavra-passe-dummy-456',
 };
 
 const ACCOUNT_NAME = 'Conta da jornada';
