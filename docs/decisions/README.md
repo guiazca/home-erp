@@ -65,6 +65,8 @@ Ver [Protocolo de Mudança](../constitution/05-change-protocol.md) para os crit�
 | [0052](ADR-0052-estrutura-multi-aplicacoes.md) | Organização definitiva: plataforma e aplicações num só monólito; uma chave por aplicação amarra pastas, rotas, esquema PostgreSQL, textos e testes; fronteiras no lint; ativação lógica; worker único | **Proposto** (23/12/2026) | Fora de Gate (arquitetura transversal) |
 | [0053](ADR-0053-seguidor-de-precos.md) | Seguidor de preços: extração por dados públicos, controlos de rede e limites de loja | Aceite (24/12/2026) | 5C |
 | [0054](ADR-0054-estado-frontend-em-multi-aplicacoes.md)         | Estado no frontend com várias aplicações: manter a arquitetura do ADR-0044; chaves de consulta com prefixo de aplicação; fuso horário do agregado documentado como dívida                                                  | Proposto (24/12/2026)                             | Fora de Gate (complementa ADR-0044 e ADR-0052)              |
+| [0055](ADR-0055-central-de-emails-multi-conta-oauth.md)         | Central de e-mails: várias contas por agregado, OAuth próprio por conta, leitura antes de ação e isolamento por titular                                                                                                    | **Proposto** (24/12/2026)                         | A definir (autorização a serviço externo)                   |
+
 
 
 ## Template
