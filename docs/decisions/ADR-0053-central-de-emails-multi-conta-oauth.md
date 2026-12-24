@@ -82,13 +82,14 @@ Quando a ação chegar:
 ### 5. Isolamento entre agregados, titulares e contas
 
 - Toda a tabela privada tem `household_id` e `account_id`. Toda a consulta filtra por ambos.
-- Quem pode **ler** a caixa de uma conta, para além do titular, **não está decidido** (decisão por defeito 2). Há
-  uma tensão registada: o [ADR-0050](ADR-0050-visibilidade-global-do-agregado.md), aceite a 23/12/2026, torna
-  global ao agregado a visibilidade de contas, cartões e movimentos **financeiros**. Não cobre explicitamente
-  caixas de correio. A issue #4, por sua vez, exige que ninguém leia a caixa de outra pessoa sem autorização
-  adequada. Este ADR não escolhe entre as duas leituras.
-- Seja qual for a resposta, o consentimento OAuth para ligar a conta é sempre do titular, e a visibilidade
-  do `OWNER` não é herdada automaticamente da ligação.
+- Por omissão, só o titular lê a caixa da sua conta. Cada conta tem uma **flag de visibilidade ao `OWNER`**
+  (`owner_visible`), definida pelo titular no momento da ligação. Com a flag ativa, o `OWNER` do agregado
+  pode ler essa conta. Sem a flag, nem o `OWNER` a vê.
+- A flag é uma escolha explícita e individual do titular, nunca herdada do papel. Pode ser alterada pelo titular
+  a qualquer momento, e cada alteração fica registada na auditoria. Membros `MEMBER` e `VIEWER` não recebem acesso
+  por esta flag.
+- Esta regra é mais restrita que o [ADR-0050](ADR-0050-visibilidade-global-do-agregado.md), que torna global a
+  visibilidade de contas **financeiras**. Não substitui esse ADR; aplica-se só às contas de correio.
 - Uma vista unificada, quando existir, é opcional, mostra a conta de origem em cada linha e é ativada pelo titular.
 - Cada seleção, estatística e ação de limpeza mostra a conta ou as contas afetadas.
 - Testes negativos de isolamento são obrigatórios: outro agregado, outro membro sem partilha, `VIEWER`, e conta
@@ -126,11 +127,10 @@ pode alterar qualquer uma no PR, antes da aceitação deste ADR.
 
 1. **Cifragem dos tokens.** AES-256-GCM com a biblioteca `node:crypto` da própria
    plataforma. Chave de instância fora da base de dados. Nenhuma dependência nova.
-2. **Visibilidade entre membros.** Só o titular lê a sua caixa, salvo partilha explícita.
-   Esta escolha contraria a regra global do ADR-0050 para contas financeiras. Por isso
-   fica marcada para confirmação do proprietário, e não é tratada como definitiva. Se o
-   proprietário escolher a visibilidade global, este ponto muda sem alterar o resto.
-   Em qualquer caso é obrigatório um teste negativo de isolamento entre agregados.
+2. **Visibilidade.** Por omissão, só o titular lê a sua caixa. Flag `owner_visible`, definida
+   pelo titular na ligação, permite ao `OWNER` do agregado ler essa conta. Decidido pelo
+   proprietário a 24/12/2026. Continua a ser obrigatório um teste negativo de isolamento
+   entre agregados, e um teste de que `MEMBER` e `VIEWER` não leem a conta com a flag ativa.
 3. **Âmbito OAuth.** Só leitura de metadados, sem corpo das mensagens. A verificação
    formal do fornecedor, se for exigida, é um passo de configuração fora do código e não
    bloqueia a escrita do código.
