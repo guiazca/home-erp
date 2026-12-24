@@ -37,9 +37,7 @@ export interface FreeOffer {
   endsAt: Date | null;
 }
 
-export type ClassificationResult =
-  | { status: 'free'; offer: FreeOffer }
-  | { status: 'rejected'; reason: RejectionReason };
+export type ClassificationResult = { status: 'free'; offer: FreeOffer } | { status: 'rejected'; reason: RejectionReason };
 
 export function classifySupplierOffer(offer: SupplierOffer, now: Date): ClassificationResult {
   if (offer.finalPriceCents !== 0n) {

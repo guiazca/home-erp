@@ -115,8 +115,6 @@ describe('synthetic Epic fixtures', () => {
   it('classifies the fixture set into the expected statuses', () => {
     const results = syntheticEpicOffers.map((item) => classifySupplierOffer(item.offer, NOW));
 
-    expect(results.map((r) => (r.status === 'free' ? r.offer.kind : r.reason))).toEqual(
-      syntheticEpicOffers.map((item) => item.expected),
-    );
+    expect(results.map((r) => (r.status === 'free' ? r.offer.kind : r.reason))).toEqual(syntheticEpicOffers.map((item) => item.expected));
   });
 });
