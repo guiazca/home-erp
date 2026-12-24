@@ -28,11 +28,14 @@ function field(value: string | null): string {
   return /[";\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-/** OFX lines that are exceptions are written with an empty amount, so the importer refuses them. */
+/**
+ * OFX lines with a problem keep every field that was readable: only the unreadable one is left
+ * empty, so the importer refuses the line on that field and the person still sees the value
+ * (senior review, 01 IMP-R09).
+ */
 export function ofxToCsv(statement: OfxStatement): string {
   const rows = statement.lines.map((line) => {
-    const clean = line.problems.length === 0;
-    return [field(clean ? line.date : null), field(line.description), field(clean ? line.amount : null), field(line.externalId)].join(';');
+    return [field(line.date), field(line.description), field(line.amount), field(line.externalId)].join(';');
   });
   return [HEADER, ...rows].join('\n');
 }
@@ -49,7 +52,9 @@ export function readOfxStatement(text: string): OfxStatement {
  * places and a dot. Anything else (headers, totals, pages, multi-line entries) is
  * not guessed at, and the whole file is refused so that nothing is lost silently.
  */
-const PDF_TRANSACTION = /^(\d{4}-\d{2}-\d{2})\s+(.+?)\s+([+-]?\d+\.\d{2})$/;
+// The description starts and ends with a non-blank and is bounded, so no two parts of the pattern
+// can match the same blanks: a line of blanks is refused in linear time (senior review, 01 IMP-R11).
+const PDF_TRANSACTION = /^(\d{4}-\d{2}-\d{2})\s+([^\s](?:.{0,400}?[^\s])?)\s+([+-]?\d+\.\d{2})$/;
 
 export function pdfTextToCsv(text: string): string {
   const lines = text.split(/\r\n|\r|\n/);
