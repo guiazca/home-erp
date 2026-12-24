@@ -17,4 +17,18 @@ describe('AuthService.listMembers', () => {
     expect(members).toEqual([{ membershipId: 'm1', personId: 'p1', displayName: 'Pessoa Exemplo', role: 'OWNER' }]);
     expect((findMany.mock.calls[0] as unknown as [{ where: { householdId: string } }])[0].where).toEqual({ householdId: 'h1' });
   });
+  it('another household sees none of these members, because the query filters by household (senior review, 02 L1-11)', async () => {
+    const rows = [{ id: 'm1', householdId: 'h1', personId: 'p1', role: 'OWNER', user: { displayName: 'Pessoa Exemplo' } }];
+    const findMany = vi.fn((args: { where: { householdId: string } }) =>
+      Promise.resolve(rows.filter((r) => r.householdId === args.where.householdId)),
+    );
+    const service = new AuthService(
+      { householdMembership: { findMany } } as unknown as PrismaService,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    await expect(service.listMembers('h2')).resolves.toEqual([]);
+    await expect(service.listMembers('h1')).resolves.toHaveLength(1);
+  });
 });
