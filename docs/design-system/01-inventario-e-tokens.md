@@ -96,32 +96,30 @@ pelos tokens semânticos; os componentes não a referenciam diretamente.
 
 Observações medidas:
 
-- **Tema escuro sem seletor manual.** Só existe `:root:not([data-theme='light'])`
-  sob `prefers-color-scheme: dark`. Não há `[data-theme='dark']`, nem interruptor
-  na aplicação. Quem quer o tema claro com o sistema escuro não tem como o pedir.
+- **Seletor de tema.** O tema segue o sistema (`color-scheme`). `ThemeSelect`,
+  montado em `App.tsx`, permite forçar o claro ou o escuro através de
+  `:root[data-theme='light']` e `:root[data-theme='dark']` em `styles.css`.
 - **Valores literais no tema escuro.** `--color-surface-sunken` (`#0b1220`),
-  `--color-accent` (`#2dd4bf`), `--color-positive`, `--color-negative`,
-  `--color-warning` e `--color-info` são hexadecimais, não referências à escala
-  slate. Não é um defeito, mas dificulta alterar a paleta de forma coerente.
-- **Token referido e não definido.** `--color-surface-muted` aparece só como
-  alternativa em `styles.css:443`, dentro de `var(--color-warning-subtle,
-  var(--color-surface-muted, #fff7e0))`. Hoje é inofensivo porque
-  `--color-warning-subtle` existe, mas a cadeia de alternativas é código morto
-  e engana quem a lê.
+  `--color-positive`, `--color-negative`, `--color-warning` e `--color-info` são
+  hexadecimais, não referências à escala slate. `--color-accent` já usa
+  `--brand-teal` no tema escuro. Não é um defeito, mas dificulta alterar a paleta
+  de forma coerente.
+- **Token referido e não definido (resolvido).** `--color-surface-muted` já não
+  aparece em `styles.css`. A cadeia de alternativas que o referia foi removida.
 - **Contraste verificado automaticamente.** `ui/contrast.test.ts` calcula
   WCAG 2.1 para 36 pares de tokens, nos dois temas. Não cobre todos os pares
   possíveis, só os que a interface combina de facto.
 
 ### 2.2 Espaçamento
 
-`--space-1` (0.25rem) a `--space-6` (2rem) e `--space-8` (3rem). Não existe
-`--space-7`: a escala salta de 2rem para 3rem.
+`--space-1` (0.25rem) a `--space-8` (3rem), com `--space-7` (2.5rem) incluído.
 
 Medido: só 2 valores em píxeis fora de tokens nas propriedades de espaçamento
-(`margin: -1px` em `styles.css:509`, para o texto só para leitores de ecrã, e
-`gap: 2px` em `styles.css:781`). **O problema de espaçamento não está no CSS, está
-nas páginas:** os 231 `style={{…}}` usam sobretudo margens e, segundo a auditoria
-de 26/11, existem classes de layout `stack`, `row` e `spread` que os substituem.
+(`margin: -1px` em `styles.css:681`, para o texto só para leitores de ecrã, e
+`gap: 2px` em `styles.css:984`; números de linha verificados a 23/12/2026, não a
+05/12). **O problema de espaçamento não está no CSS, está nas páginas:**
+os 231 `style={{…}}` usam sobretudo margens e, segundo a auditoria de 26/11, existem
+classes de layout `stack`, `row` e `spread` que os substituem.
 Essa correspondência não foi reverificada nesta medição.
 
 ### 2.3 Tipografia

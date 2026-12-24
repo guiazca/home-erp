@@ -69,6 +69,7 @@ model User {
   sessions        Session[]
   instanceAdminOf InstanceSettings[]    @relation("InstanceAdmin")
   preferences     UserPreference?
+  avatar          UserAvatar?
   passwordResets  PasswordResetToken[]
 
   @@map("users")
@@ -420,5 +421,18 @@ model CredentialFailure {
   @@index([failedAt])
   @@index([accountKey])
   @@map("credential_failures")
+  @@schema("core")
+}
+
+/// Avatar opcional do utilizador (ficheiro pequeno, validado pelo conteúdo).
+model UserAvatar {
+  userId    String   @id @db.Uuid
+  mimeType  String   @db.VarChar(20)
+  bytes     Bytes    @db.ByteA
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_avatars")
   @@schema("core")
 }

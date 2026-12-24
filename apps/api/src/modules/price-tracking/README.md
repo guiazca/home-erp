@@ -7,6 +7,8 @@
 
 **Limites:** consulta a lojas só por páginas públicas, com `robots.txt`, limites de frequência e sem contornar CAPTCHAs ou autenticação (ADR-0053). Impedimentos de uma loja ficam registados no seu adaptador. Montantes em decimal, nunca `number`.
 
+**Desenvolvimento:** dentro da tarefa atribuída, implementar URLs de produtos, preço-alvo, histórico, alertas e adaptadores de fontes. Usar APIs públicas e dados estruturados (JSON-LD/Schema.org), ou scraping responsável de páginas públicas quando permitido; respeitar termos, robots.txt, frequência e controlos de acesso. Não exigir afiliação ou aprovação individual de cada loja para escrever código. Se uma fonte estiver bloqueada, documentar e continuar com outras ou mocks. Credenciais reais e custos seguem AGENTS.md. Montantes em decimal, nunca `number`.
+
 **Regras da estrutura** ([ADR-0052](../../../../../docs/decisions/ADR-0052-estrutura-multi-aplicacoes.md)):
 
 - Rotas em `/api/v1/price-tracking/...`; tabelas no esquema PostgreSQL `price_tracking`; modelos em `apps/api/prisma/price-tracking.prisma`.

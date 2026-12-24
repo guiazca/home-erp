@@ -223,13 +223,11 @@ teste que lê o esquema do Prisma.
   (`platform/jobs`) guarda a fila em PostgreSQL e executa-a num processo worker,
   arrancado do mesmo código (`worker.ts`). Uma falha numa tarefa nunca reverte um
   lançamento financeiro.
-- A biblioteca da fila é escolhida em ADR próprio, quando a primeira aplicação
-  precisar.
+- A biblioteca da fila é escolhida quando a primeira aplicação precisar, com justificação proporcional no PR.
 - Credenciais de serviços externos (tokens OAuth, chaves) ficam em
   `platform/credentials`, cifradas, por agregado e por titular. Nenhuma aplicação
   guarda tokens nas suas tabelas, e nenhum token vai para os logs.
-- Cada serviço externo fica atrás de uma porta, na infraestrutura da aplicação. Ligar
-  um serviço externo continua a exigir autorização do proprietário (AGENTS.md).
+- Cada serviço externo fica atrás de uma porta, na infraestrutura da aplicação. A implementação de integrações dentro de uma tarefa atribuída é autónoma; operações externas sensíveis seguem o AGENTS.md.
 
 ### 9. Processos e pacotes
 
@@ -265,7 +263,7 @@ porque tocam em ficheiros que todos usam.
 3. **Registo de aplicações:** manifesto, ativação, guard, `shell/registry.ts`, seletor
    (#29).
 4. **Tarefas e credenciais:** quando a primeira aplicação precisar.
-5. **Aplicações novas:** em paralelo, depois dos passos 1 a 3.
+5. **Aplicações novas:** em paralelo; desenvolver desde já e integrar quando as dependências técnicas necessárias estiverem prontas. A sequência é orientação técnica, não um gate de aprovação.
 6. **Financeiro e plataforma para a árvore definitiva:** pastas da API, pastas da
    interface, rotas e esquemas, um movimento por PR, numa janela com poucos PR
    abertos. Não bloqueia o passo 5.

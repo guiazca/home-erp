@@ -15,12 +15,32 @@ documento diz o que configurar quando o proprietário decidir a exposição púb
   de leitura. O proprietário aprova ou recusa.
 - Os 12 ferramentas MCP existentes, sem regras novas. Continuam só de leitura.
 
+## Expor o serviço (requisitos, qualquer proxy ou túnel)
+
+O projeto não impõe nenhum fornecedor. Para o ChatGPT ou o Claude alcançarem o serviço,
+quem expõe (proxy reverso, túnel ou outra forma) tem de cumprir estes requisitos:
+
+1. **HTTPS público** para o servidor OAuth (a API) e para o servidor MCP, cada um com
+   o seu nome. O certificado é da responsabilidade de quem expõe.
+2. **Encaminhar só o necessário**: `/.well-known/*`, `/api/v1/oauth/*` e `/mcp` na
+   origem certa. O resto da API não deve ter rota pública.
+3. **Não pôr uma autenticação na frente destas rotas.** Os clientes de IA não iniciam
+   sessão num portal. A proteção está no próprio OAuth (PKCE, consentimento do
+   proprietário, tokens de 1 hora, revogação).
+4. **Limite de taxa** é aplicado pela aplicação (`/register`, `/token` e `/revoke`,
+   por endereço). Um limite extra no proxy é recomendado, não obrigatório.
+5. **Endereço do cliente**: a aplicação lê o endereço do pedido com `trust proxy`
+   (`TRUST_PROXY` na API). Sem isso, todos os pedidos parecem vir do proxy e o limite
+   de taxa conta tudo junto.
+6. Preencher as variáveis de ambiente com os URLs públicos que o proxy expõe.
+
+O processo MCP continua a escutar só em loopback. Quem expõe liga o proxy a esse
+endereço.
+
 ## O que não existe
 
 - Exposição pública do serviço. O servidor MCP escuta em loopback. Um URL público exige
   um proxy TLS ou túnel escolhido pelo proprietário (ADR-0051, ponto 9).
-- Limite de taxa no registo de clientes (`POST /api/v1/oauth/register`). O limite de 500
-  clientes é um teto, não uma proteção.
 - Teste real com ChatGPT e Claude. Ver «Limitações».
 
 ## Variáveis de ambiente
@@ -63,6 +83,7 @@ não constam da documentação consultada. Confirmar com uma conta real antes de
 
 ## Limitações (com evidência)
 
+- **Limite de taxa**: por endereço, em memória. Reinicia com o processo. Não é partilhado entre várias instâncias (o projeto corre numa só).
 - **Teste real com ChatGPT e Claude: não feito.** Exige URL público HTTPS, ainda não
   decidido, e uma conta de cada plataforma.
 - **MCP Inspector: não corrido.** Não foi instalado nem executado nesta fase.
