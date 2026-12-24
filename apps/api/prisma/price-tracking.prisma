@@ -1,0 +1,97 @@
+// Seguidor de preços (schema "price_tracking"). ADR-0053, ADR-0052.
+//   - Montantes em Decimal(20,6). ADR-0013. Nunca float.
+//   - Identificadores UUIDv7 gerados pela aplicação. ADR-0012.
+//   - Histórico de preços apenas de inserção: uma verificação acrescenta, nunca reescreve.
+//   - Toda a tabela privada tem householdId. Invariante I1.
+
+enum PriceTrackingAvailability {
+  IN_STOCK
+  OUT_OF_STOCK
+  PRE_ORDER
+  UNKNOWN
+
+  @@schema("price_tracking")
+}
+
+enum PriceTrackingItemStatus {
+  ACTIVE
+  PAUSED
+
+  @@schema("price_tracking")
+}
+
+enum PriceTrackingAlertReason {
+  TARGET_REACHED
+
+  @@schema("price_tracking")
+}
+
+model PriceTrackingItem {
+  id          String  @id @db.Uuid
+  householdId String  @db.Uuid
+  /// URL normalizado do produto, tal como foi aceite por validateTargetUrl.
+  sourceUrl   String
+  /// Identificador do adaptador que extraiu os dados (ex.: "structured-data").
+  storeKey    String
+  name        String?
+  imageUrl    String?
+  currency    String? @db.Char(3)
+  /// Último preço observado. Nulo enquanto nenhuma extração o confirmou.
+  lastPrice   Decimal? @db.Decimal(20, 6)
+  availability PriceTrackingAvailability @default(UNKNOWN)
+  status      PriceTrackingItemStatus    @default(ACTIVE)
+  /// Preço-alvo definido pelo utilizador, na moeda do produto.
+  targetPrice Decimal? @db.Decimal(20, 6)
+  targetCurrency String? @db.Char(3)
+  lastCheckedAt     DateTime? @db.Timestamptz(6)
+  /// Motivo estruturado da última falha de extração; nulo quando a última extração correu bem.
+  lastFailureReason String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household    Household                 @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  observations PriceTrackingObservation[]
+  alerts       PriceTrackingAlert[]
+
+  @@unique([householdId, sourceUrl])
+  @@index([householdId, status])
+  @@map("items")
+  @@schema("price_tracking")
+}
+
+model PriceTrackingObservation {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+  itemId      String @db.Uuid
+  price       Decimal @db.Decimal(20, 6)
+  currency    String  @db.Char(3)
+  availability PriceTrackingAvailability
+  checkedAt   DateTime @db.Timestamptz(6)
+
+  household Household        @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  item      PriceTrackingItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, checkedAt])
+  @@index([householdId])
+  @@map("observations")
+  @@schema("price_tracking")
+}
+
+model PriceTrackingAlert {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+  itemId      String @db.Uuid
+  reason      PriceTrackingAlertReason
+  price       Decimal @db.Decimal(20, 6)
+  currency    String  @db.Char(3)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  readAt      DateTime? @db.Timestamptz(6)
+
+  household Household        @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  item      PriceTrackingItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([householdId, readAt])
+  @@map("alerts")
+  @@schema("price_tracking")
+}

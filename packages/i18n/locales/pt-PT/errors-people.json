@@ -6,5 +6,9 @@
   "PERSON_NAME_EMPTY": "O nome não pode estar vazio.",
   "PERSON_NAME_TAKEN": "Já existe uma pessoa com este nome. Use um nome que as distinga.",
   "PERSON_NAME_READ_ONLY": "O seu acesso é só de leitura: o nome é alterado por quem gere a casa.",
-  "PERSON_TIMEZONE_UNKNOWN": "Fuso horário desconhecido (use, por exemplo, Europe/Lisbon)."
+  "PERSON_TIMEZONE_UNKNOWN": "Fuso horário desconhecido (use, por exemplo, Europe/Lisbon).",
+  "PROFILE_START_PAGE_NOT_AVAILABLE": "Essa página inicial não está disponível para o seu papel neste agregado.",
+  "PROFILE_AVATAR_TOO_LARGE": "A imagem tem de ter até 256 KB.",
+  "PROFILE_AVATAR_TYPE_NOT_ALLOWED": "Escolha um ficheiro PNG, JPEG ou WebP.",
+  "PROFILE_AVATAR_NOT_FOUND": "Ainda não tem imagem de perfil."
 }

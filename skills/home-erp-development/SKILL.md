@@ -36,11 +36,7 @@ referências orientam; não são obstáculos.
 | acrescenta ou altera testes, guardas ou CI | [qualidade-dos-testes](references/classes/qualidade-dos-testes.md) |
 | arranca contentores, bases ou *stacks* | [ambientes-desenvolvimento](references/classes/ambientes-desenvolvimento.md) |
 
-**Estas referências não decidem regras de negócio.** Trazem técnicas e sinais.
-Onde uma direção depende de uma decisão em aberto, está marcada «**Por decidir**».
-Uma **regra de negócio ou comportamento novo** sem aprovação registada é pendente,
-mesmo sem marca ([antes de começar](references/antes-de-comecar.md)). Corrigir um
-defeito para cumprir uma regra já escrita **não** é pendente.
+**Autonomia:** estas referências orientam e não impõem autorizações adicionais. Uma tarefa ou mandato vigente permite definir comportamento novo, escolher a solução técnica e implementar. Se faltar um detalhe reversível, assumir a opção mais simples e anotar o que importa no PR. Só escalar decisões materialmente sensíveis ou reservadas pelo AGENTS.md; continuar o restante trabalho.
 
 ## Seis perguntas antes de dar por pronto
 

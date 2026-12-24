@@ -156,7 +156,15 @@ describe('SessionGuard: read-only access (ADR-0020)', () => {
       }
     }
     // A new entry here is a security decision: it must be reviewed, not just added.
-    expect(allowed.sort()).toEqual(['AccessController.change', 'AuthController.logout', 'ProfileController.update']);
+    // ProfileController.setAvatar and clearAvatar: a read-only user manages only their own
+    // picture, as they already manage their own preferences (ProfileController.update).
+    expect(allowed.sort()).toEqual([
+      'AccessController.change',
+      'AuthController.logout',
+      'ProfileController.clearAvatar',
+      'ProfileController.setAvatar',
+      'ProfileController.update',
+    ]);
   });
 
   it('on the real routes, a read-only user may call every non-public read', async () => {

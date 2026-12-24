@@ -5,7 +5,7 @@
 
 **Objetivo:** ligar várias contas de e-mail ao mesmo agregado, cada uma com autorização própria do titular, e ajudar a limpar e organizar a caixa.
 
-**Limites:** não ligar a Gmail nem Outlook, não pedir nem guardar tokens, não ler, mover ou apagar e-mails sem nova autorização do proprietário. Ninguém lê a caixa de outra pessoa sem consentimento dela.
+**Desenvolvimento:** implementar conectores Gmail/Outlook, OAuth, gestão e armazenamento seguro de credenciais, com mocks e dados sintéticos, dentro da tarefa atribuída. A ligação a contas reais e a leitura, movimentação ou eliminação de e-mails reais exigem autorização e consentimento aplicáveis. Ninguém lê a caixa de outra pessoa sem consentimento dela.
 
 **Regras da estrutura** ([ADR-0052](../../../../../docs/decisions/ADR-0052-estrutura-multi-aplicacoes.md)):
 

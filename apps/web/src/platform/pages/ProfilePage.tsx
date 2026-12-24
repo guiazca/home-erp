@@ -5,10 +5,14 @@ import { Trans, useTranslation } from 'react-i18next';
 import { api, type Me, type Preferences } from '../../lib/api';
 import { supportedLanguages } from '../../lib/installation';
 import { FormCard, QueryState, SelectField, TextField, UnsavedChangesGuard } from '../../ui';
+import { AvatarSection } from './AvatarSection';
 
 interface Profile {
   user: { email: string; displayName: string };
   preferences: Preferences;
+  hasAvatar: boolean;
+  /** First screens this user may choose; the server decides, from the role. */
+  startPages: string[];
 }
 
 /** Start pages the user can pick, by path. The label is a key of the «profile» catalog. */
@@ -22,6 +26,7 @@ export const START_PAGE_KEYS: Record<string, string> = {
   '/orcamento': 'startPage.budget',
   '/relatorio': 'startPage.monthlyReport',
   '/contratos': 'startPage.contracts',
+  '/importar': 'startPage.import',
 };
 
 export function ProfilePage({ me }: { me: Me }) {
@@ -32,7 +37,14 @@ export function ProfilePage({ me }: { me: Me }) {
       <div className="page-header">
         <h1>{t('title')}</h1>
       </div>
-      <QueryState query={profile}>{(data) => <ProfileForm me={me} profile={data} />}</QueryState>
+      <QueryState query={profile}>
+        {(data) => (
+          <>
+            <AvatarSection hasAvatar={data.hasAvatar} />
+            <ProfileForm me={me} profile={data} />
+          </>
+        )}
+      </QueryState>
       <ChangePassword />
     </>
   );
@@ -137,11 +149,11 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
           />
           <SelectField label={t('startPage.label')} value={f.startPage} onChange={set('startPage')}>
             <option value="">{t('startPage.dashboard')}</option>
-            {Object.entries(START_PAGE_KEYS)
-              .filter(([path]) => path !== '/')
-              .map(([path, key]) => (
+            {profile.startPages
+              .filter((path) => path !== '/')
+              .map((path) => (
                 <option key={path} value={path}>
-                  {t(key)}
+                  {t(START_PAGE_KEYS[path] ?? 'startPage.dashboard')}
                 </option>
               ))}
           </SelectField>

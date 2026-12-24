@@ -73,7 +73,7 @@ TypeScript no frontend e no backend. Reduz mudança de contexto, duplicação de
 modelos e número de ecossistemas a manter atualizados.
 
 Outra linguagem só entra num componente isolado, com fronteira de processo clara e
-mediante ADR que demonstre necessidade — por exemplo, processamento documental ou
+com justificação no PR ou na documentação técnica que demonstre necessidade — por exemplo, processamento documental ou
 IA que não tenha equivalente razoável em TypeScript.
 
 ## 6. PostgreSQL até doer
@@ -106,8 +106,7 @@ O que nunca entra em log está definido em
 Antes de adotar uma dependência estrutural, a pergunta é "quanto custa tirar isto
 daqui em dois anos", não "quão rápido isto me põe a andar hoje".
 
-Dependências com lock-in alto exigem ADR. Dependências fáceis de substituir podem
-entrar por decisão simples.
+Dependências podem entrar por decisão técnica dentro da tarefa. As de lock-in alto exigem uma justificação proporcional ao impacto no PR; um ADR é opcional.
 
 ## 10. Frontend sem estado de negócio duplicado
 
