@@ -31,9 +31,12 @@ export interface OfxStatement {
   lines: OfxLine[];
 }
 
-export type OfxReadResult = { ok: true; statement: OfxStatement } | { ok: false; code: 'IMPORT_OFX_NO_TRANSACTIONS' };
+export type OfxReadResult =
+  { ok: true; statement: OfxStatement } | { ok: false; code: 'IMPORT_OFX_NO_TRANSACTIONS' | 'IMPORT_OFX_MULTIPLE_STATEMENTS' };
 
 const TRANSACTION = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/g;
+/** Opening tags of bank (STMTRS) and credit-card (CCSTMTRS) statements. */
+const STATEMENT_OPEN = /<(?:CC)?STMTRS>/g;
 
 /** Value of a leaf tag inside `block`, trimmed; null when absent or empty. */
 function leaf(block: string, tag: string): string | null {
@@ -73,6 +76,9 @@ export function parseOfxAmount(value: string | null): string | null {
 export function readOfx(text: string): OfxReadResult {
   const blocks = [...text.matchAll(TRANSACTION)].map((m) => m[1] ?? '');
   if (blocks.length === 0) return { ok: false, code: 'IMPORT_OFX_NO_TRANSACTIONS' };
+  // One file, one account and one currency: several statements would be merged into a single
+  // account. Refused whole, so that no movement is put in the wrong account silently.
+  if ([...text.matchAll(STATEMENT_OPEN)].length > 1) return { ok: false, code: 'IMPORT_OFX_MULTIPLE_STATEMENTS' };
 
   const currencyRaw = leaf(text, 'CURDEF');
   const accountId = leaf(text, 'ACCTID');

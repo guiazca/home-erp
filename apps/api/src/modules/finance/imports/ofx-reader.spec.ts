@@ -167,6 +167,25 @@ describe('readOfx', () => {
       code: 'IMPORT_OFX_NO_TRANSACTIONS',
     });
   });
+
+  // IMP-R02: two statements (two accounts, or one account in two currencies) must not be merged
+  // into one account. Refused as a whole, because no single account can receive them.
+  it('refuses a file with more than one statement instead of merging them into one account', () => {
+    const second = SGML_BODY.replace('FICT-0001', 'FICT-0002');
+    const twoStatements = SGML_HEADER + SGML_BODY + '\n' + second;
+    expect(readOfx(twoStatements)).toEqual({
+      ok: false,
+      code: 'IMPORT_OFX_MULTIPLE_STATEMENTS',
+    });
+  });
+
+  it('refuses a credit-card file with a bank statement in the same text', () => {
+    const card = SGML_BODY.replace('<STMTRS>', '<CCSTMTRS>').replace('</STMTTRNRS>', '</CCSTMTTRNRS>');
+    expect(readOfx(SGML_HEADER + SGML_BODY + '\n' + card)).toEqual({
+      ok: false,
+      code: 'IMPORT_OFX_MULTIPLE_STATEMENTS',
+    });
+  });
 });
 
 describe('OFX value parsers', () => {
