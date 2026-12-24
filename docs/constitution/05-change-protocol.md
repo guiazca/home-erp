@@ -25,7 +25,7 @@ A classificação orienta a revisão e os testes, não cria autorizações adici
 3. Consultar apenas decisões e documentação relevantes
 4. Criar branch curta a partir de main
 5. Implementar com testes
-6. Correr lint, typecheck, testes e secret scan
+6. Correr as verificações aplicáveis ao diff, conforme risco e cobertura; secret scan
 7. Abrir pull request, mesmo trabalhando sozinho
 8. Rever o próprio diff como se fosse de outra pessoa
 9. Squash merge para main com autorização vigente e CI verde
@@ -80,9 +80,7 @@ que continuem válidas.
 
 `Proposto` → `Aceite` → (`Substituído por ADR-XXXX` | `Rejeitado` | `Descontinuado`)
 
-Um ADR aceite **não é editado** para mudar a decisão. Cria-se um novo ADR que o
-substitui, e o antigo passa a `Substituído`, com ligação para o novo. O histórico
-de decisões é tão importante quanto a decisão atual.
+Preservar o histórico de um ADR aceite. Se uma decisão mudar, registar a substituição no PR, na documentação técnica ou num novo ADR, e ligar o registo anterior à decisão que o substitui. Não é necessário criar outro ADR apenas para formalizar a alteração.
 
 ## 7. Migrations
 
