@@ -107,7 +107,12 @@ describe('revokeApiTokens', () => {
   });
 
   it('revokes every active credential of the user and audits each one', async () => {
-    const prisma = prismaWith({ active: [{ id: 's1' }, { id: 's2' }] });
+    const prisma = prismaWith({
+      active: [
+        { id: 's1', apiHouseholdId: 'household-1' },
+        { id: 's2', apiHouseholdId: 'household-1' },
+      ] as never,
+    });
     await expect(revokeApiTokens(prisma as never, EMAIL)).resolves.toBe(2);
     expect(prisma.tx.session.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ['s1', 's2'] } },
@@ -119,6 +124,23 @@ describe('revokeApiTokens', () => {
       action: 'api_token.revoked',
       entityId: 's2',
     });
+  });
+
+  it('audits each revocation in the household the credential belongs to, not the first membership (L2-02)', async () => {
+    // Household A was left (revoked) and sorts first; the credential belongs to B.
+    const prisma = prismaWith({
+      user: {
+        id: 'user-1',
+        isActive: true,
+        memberships: [
+          { householdId: 'household-A', role: 'OWNER' },
+          { householdId: 'household-B', role: 'OWNER' },
+        ],
+      },
+      active: [{ id: 's1', apiHouseholdId: 'household-B' } as never],
+    });
+    await expect(revokeApiTokens(prisma as never, EMAIL)).resolves.toBe(1);
+    expect(prisma.tx.auditEvent.create.mock.calls[0]![0].data).toMatchObject({ householdId: 'household-B' });
   });
 
   it('refuses to revoke when the account has no household, leaving the credentials active', async () => {
