@@ -1,22 +1,13 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { canWrite } from '../auth/access-roles';
 import { supportedLocales } from '../../shared/error-catalog';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../../shared/id';
 import { isTimeZone } from '../../shared/today';
+import { AVATAR_MAX_BYTES, detectAvatarType, type AvatarType } from './avatar';
+import { START_PAGES, startPagesFor } from './start-pages';
 
-/** Pages a user may choose to land on. A preference never grants access to anything. */
-export const START_PAGES = [
-  '/',
-  '/atencao',
-  '/calendario',
-  '/transacoes',
-  '/contas',
-  '/beneficios',
-  '/orcamento',
-  '/relatorio',
-  '/contratos',
-] as const;
+export { START_PAGES };
 /** A preference for number and date formatting may only name a language the installation has (ADR-0048). */
 export const LANGUAGES = supportedLocales();
 
@@ -55,8 +46,17 @@ export class ProfileService {
     };
   }
 
+  /** The role the user holds in this household, or `null` when they are not a member. */
+  private async roleOf(userId: string, householdId: string): Promise<string | null> {
+    const membership = await this.prisma.householdMembership.findFirst({
+      where: { userId, householdId },
+      select: { role: true },
+    });
+    return membership?.role ?? null;
+  }
+
   async get(userId: string, householdId: string) {
-    const [user, membership, preferences] = await Promise.all([
+    const [user, membership, preferences, avatar] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
         select: { id: true, email: true, displayName: true },
@@ -66,8 +66,18 @@ export class ProfileService {
         select: { role: true, person: { select: { id: true, displayName: true } } },
       }),
       this.preferences(userId),
+      this.prisma.userAvatar.findUnique({ where: { userId }, select: { userId: true } }),
     ]);
-    return { user, person: membership?.person ?? null, role: membership?.role ?? null, preferences };
+    const role = membership?.role ?? null;
+    return {
+      user,
+      person: membership?.person ?? null,
+      role,
+      preferences,
+      hasAvatar: avatar !== null,
+      /** Pages this user may pick as their first screen; the server enforces the same list. */
+      startPages: startPagesFor(role).map((p) => p.path),
+    };
   }
 
   /** Sending the current name unchanged is not a rename. */
@@ -93,6 +103,11 @@ export class ProfileService {
     const p = input.preferences ?? {};
     if (p.timezone && !isTimeZone(p.timezone)) {
       throw new BadRequestException({ messageCode: 'PERSON_TIMEZONE_UNKNOWN' });
+    }
+    // A first screen is only a preference: the role decides which screens may be chosen.
+    if (p.startPage) {
+      const allowed = startPagesFor(await this.roleOf(userId, householdId)).some((s) => s.path === p.startPage);
+      if (!allowed) throw new BadRequestException({ messageCode: 'PROFILE_START_PAGE_NOT_AVAILABLE' });
     }
     const data = {
       country: p.country === undefined ? undefined : p.country?.toUpperCase() || null,
@@ -138,5 +153,60 @@ export class ProfileService {
       });
     });
     return this.get(userId, householdId);
+  }
+
+  /** Stores the caller's own avatar after checking its content. Replaces any previous one. */
+  async setAvatar(userId: string, householdId: string, bytes: Buffer): Promise<{ hasAvatar: true }> {
+    if (bytes.length === 0 || bytes.length > AVATAR_MAX_BYTES) {
+      throw new BadRequestException({ messageCode: 'PROFILE_AVATAR_TOO_LARGE' });
+    }
+    const mimeType: AvatarType | null = detectAvatarType(bytes);
+    if (!mimeType) throw new BadRequestException({ messageCode: 'PROFILE_AVATAR_TYPE_NOT_ALLOWED' });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.userAvatar.upsert({
+        where: { userId },
+        create: { userId, mimeType, bytes: new Uint8Array(bytes) },
+        update: { mimeType, bytes: new Uint8Array(bytes) },
+      });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId: userId,
+          action: 'profile.avatar_updated',
+          entityType: 'User',
+          entityId: userId,
+          changedFields: ['avatar'],
+        },
+      });
+    });
+    return { hasAvatar: true };
+  }
+
+  async clearAvatar(userId: string, householdId: string): Promise<{ hasAvatar: false }> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.userAvatar.deleteMany({ where: { userId } });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId: userId,
+          action: 'profile.avatar_removed',
+          entityType: 'User',
+          entityId: userId,
+          changedFields: ['avatar'],
+        },
+      });
+    });
+    return { hasAvatar: false };
+  }
+
+  /** The caller's own avatar only: the user id comes from the session, never from the URL. */
+  async avatar(userId: string): Promise<{ mimeType: string; bytes: Buffer }> {
+    const row = await this.prisma.userAvatar.findUnique({ where: { userId } });
+    if (!row) throw new NotFoundException({ messageCode: 'PROFILE_AVATAR_NOT_FOUND' });
+    return { mimeType: row.mimeType, bytes: Buffer.from(row.bytes) };
   }
 }

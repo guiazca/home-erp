@@ -17,7 +17,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  schemas  = ["core", "finance", "mail"]
+  schemas  = ["core", "finance", "price_tracking", "game_deals", "mail"]
 }
 
 // ===========================================================================

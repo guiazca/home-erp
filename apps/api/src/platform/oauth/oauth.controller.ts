@@ -68,6 +68,8 @@ export class OAuthController {
   @Post('register')
   async register(@Req() req: Request, @Res() res: Response): Promise<void> {
     if (!this.oauth.enabled) return sendNotFound(res);
+    const rate = this.oauth.checkRate('register', req.ip ?? 'unknown');
+    if (!rate.allowed) return sendRateLimited(res, rate.retryAfterSeconds);
     try {
       const client = await this.oauth.register((req.body ?? {}) as { client_name?: unknown; redirect_uris?: unknown });
       res.status(201).json(client);
@@ -136,8 +138,10 @@ export class OAuthController {
   @Public()
   @Post('token')
   @HttpCode(200)
-  async token(@Body() body: Record<string, unknown>, @Res() res: Response): Promise<void> {
+  async token(@Body() body: Record<string, unknown>, @Req() req: Request, @Res() res: Response): Promise<void> {
     if (!this.oauth.enabled) return sendNotFound(res);
+    const rate = this.oauth.checkRate('token', req.ip ?? 'unknown');
+    if (!rate.allowed) return sendRateLimited(res, rate.retryAfterSeconds);
     noStore(res);
     try {
       res.json(await this.oauth.token(body ?? {}));
@@ -150,8 +154,10 @@ export class OAuthController {
   @Public()
   @Post('revoke')
   @HttpCode(200)
-  async revoke(@Body() body: Record<string, unknown>, @Res() res: Response): Promise<void> {
+  async revoke(@Body() body: Record<string, unknown>, @Req() req: Request, @Res() res: Response): Promise<void> {
     if (!this.oauth.enabled) return sendNotFound(res);
+    const rate = this.oauth.checkRate('revoke', req.ip ?? 'unknown');
+    if (!rate.allowed) return sendRateLimited(res, rate.retryAfterSeconds);
     noStore(res);
     try {
       await this.oauth.revoke(body?.token);
@@ -160,6 +166,11 @@ export class OAuthController {
     }
     res.status(200).end();
   }
+}
+
+function sendRateLimited(res: Response, retryAfterSeconds: number | undefined): void {
+  res.setHeader('Retry-After', String(retryAfterSeconds ?? 60));
+  res.status(429).json({ error: 'rate_limited', error_description: 'Too many requests. Try again later.' });
 }
 
 function sendNotFound(res: Response): void {

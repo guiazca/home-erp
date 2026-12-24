@@ -1,0 +1,51 @@
+import type { Availability } from '../extraction';
+
+export type TrackedItem = {
+  id: string;
+  householdId: string;
+  sourceUrl: string;
+  storeKey: string;
+  name: string | null;
+  imageUrl: string | null;
+  currency: string | null;
+  lastPrice: string | null;
+  availability: Availability;
+  targetPrice: string | null;
+  targetCurrency: string | null;
+  lastCheckedAt: Date | null;
+  lastFailureReason: string | null;
+  createdAt: Date;
+};
+
+export type NewObservation = {
+  id: string;
+  householdId: string;
+  itemId: string;
+  price: string;
+  currency: string;
+  availability: Availability;
+  checkedAt: Date;
+};
+
+export type NewAlert = {
+  id: string;
+  householdId: string;
+  itemId: string;
+  price: string;
+  currency: string;
+  createdAt: Date;
+};
+
+/**
+ * Persistence port. Every method takes the household explicitly and must filter by it.
+ * Implementations never return a row that belongs to another household.
+ */
+export interface PriceTrackingRepository {
+  listItems(householdId: string): Promise<TrackedItem[]>;
+  findItem(householdId: string, itemId: string): Promise<TrackedItem | null>;
+  findItemBySourceUrl(householdId: string, sourceUrl: string): Promise<TrackedItem | null>;
+  insertItem(item: TrackedItem): Promise<void>;
+  updateItem(householdId: string, itemId: string, patch: Partial<TrackedItem>): Promise<void>;
+  insertObservation(observation: NewObservation): Promise<void>;
+  insertAlert(alert: NewAlert): Promise<void>;
+}

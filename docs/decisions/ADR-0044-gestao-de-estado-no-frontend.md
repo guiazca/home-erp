@@ -174,3 +174,65 @@ interna. Pode ser a solução de curto prazo se a migração for recusada (ver
 - Não foram introduzidas dependências. Nenhum ficheiro de aplicação foi alterado
   por este ADR.
 - Segue o template em [adr-template.md](adr-template.md).
+
+## Revisão de 23/12/2026
+
+Revisão feita sobre `origin/main` (commit `ca812d7f`), sem alterar a decisão acima.
+Confirma-se a decisão; registam-se o estado de implementação e dois problemas concretos.
+
+### Estado verificado
+
+- **Implementado:** `main.tsx` usa `createBrowserRouter` e `RouterProvider`.
+  `test-utils.tsx` usa `createMemoryRouter`. O componente
+  `ui/patterns/UnsavedChangesGuard.tsx` chama `useBlocker` e `beforeunload`, e tem
+  testes unitários e história de Storybook.
+- **Consumidores:** `UnsavedChangesGuard` é usado em 16 ficheiros e `useIsDirty`
+  em 18, com a primeira renderização como linha de base.
+- **Estado global de cliente:** continua inexistente. Não há `createContext`,
+  `useContext`, `useReducer`, Zustand, Redux, Jotai, Valtio nem SWR no código de
+  `apps/web/src` nem nas dependências de `apps/web/package.json`.
+- **Estado persistido no cliente:** só a preferência de tema, em `localStorage`,
+  através de `readStoredTheme` e `storeTheme` (`theme/theme.ts`), com tratamento de
+  erro para modo privado. É um caso isolado e não justifica um store.
+- **Dados do servidor:** TanStack Query, com cerca de 55 chaves distintas,
+  183 ocorrências de `queryKey` e 74 chamadas a `invalidateQueries`. Verificou-se por script que os literais usados em invalidações,
+  `setQueryData` e `getQueryData` correspondem a uma `queryKey` definida; chaves
+  passadas em variáveis não foram verificadas.
+
+### Problemas concretos
+
+1. **Linha de base do `useIsDirty` nunca se renova após gravar.** A linha de base é
+   o primeiro render. Num formulário que se mantém montado após um envio com sucesso,
+   os campos que não são repostos e que foram alterados pela pessoa continuam
+   diferentes da linha de base. A navegação seguinte pede confirmação mesmo com tudo
+   gravado. Exemplo verificado por leitura: `pages/RatesPage.tsx`, que repõe `rate` e
+   `source` após gravar, mas não `fromCurrency`, `toCurrency` nem `referenceDate`.
+   Não encontrei, por pesquisa, teste que cubra este percurso (pesquisa não exaustiva). O comentário de `useIsDirty` já
+   indica a solução (desmontar o formulário ou guardar a sua própria linha de base),
+   mas nenhum caller a aplica de forma uniforme.
+   **Não corrigido nesta revisão:** a correção exige decidir a API partilhada (por
+   exemplo, devolver uma função `markSaved` ou aceitar uma linha de base explícita),
+   o que altera cerca de 20 ficheiros. Fica como tarefa própria.
+
+2. **Chaves de consulta escritas à mão (183 ocorrências).** Não há um módulo
+   de fábrica de chaves. Hoje não há divergência, mas uma chave renomeada numa
+   consulta sem a respetiva invalidação deixa dados obsoletos sem erro de compilação.
+   Remédio barato e sem dependência: um módulo `lib/query-keys.ts` com funções
+   tipadas por recurso. Não foi feito nesta revisão, por ser uma alteração transversal.
+
+### Critérios de «Quando reconsiderar»
+
+Nenhum dos três critérios se verifica: não há estado de cliente partilhado entre
+módulos, nem coordenação de várias árvores de formulários com lógica duplicada
+comprovada, nem falha do `useBlocker` no caso de logout ou expiração (esses
+percursos não mudam a rota, como indica o comentário de `UnsavedChangesGuard`).
+
+### Recomendação
+
+Manter a decisão. Não adotar biblioteca de estado. Tratar os dois problemas acima
+como trabalho próprio, por esta ordem: primeiro a linha de base do `useIsDirty`, com
+teste de regressão antes da correção (é um defeito de UX com risco de perda de
+confiança, não de dados), depois o módulo de chaves de consulta.
+
+Não foi feita prova de conceito nem medição de bundle ou de renderizações nesta
+revisão. Os números acima são contagens por pesquisa de texto e script no código.
