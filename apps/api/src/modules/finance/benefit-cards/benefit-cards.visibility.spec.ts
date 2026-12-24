@@ -8,7 +8,7 @@ vi.mock('../../../platform/visibility/holder-visibility', () => ({
 
 /** Only the reads assertVisibleCard makes; the card lookup is recorded so the test can inspect it. */
 function serviceWithCard(found: boolean) {
-  const findFirst = vi.fn(async () => (found ? { id: 'card-1' } : null));
+  const findFirst = vi.fn(async (_args: { where: unknown }) => (found ? { id: 'card-1' } : null));
   const prisma = { financialAccount: { findFirst } };
   const service = new BenefitCardsService(prisma as never, {} as never, {} as never);
   return { service, findFirst };
