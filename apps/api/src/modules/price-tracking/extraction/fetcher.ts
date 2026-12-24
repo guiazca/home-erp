@@ -4,7 +4,7 @@ import { isPrivateAddress, validateTargetUrl, type UrlRejection } from './safe-u
 export const MAX_REDIRECTS = 3;
 export const MAX_BODY_BYTES = 2 * 1024 * 1024;
 export const REQUEST_TIMEOUT_MS = 10_000;
-export const USER_AGENT = 'HomeERP-PriceTracker/1.0 (self-hosted; contacto do proprietário)';
+export const USER_AGENT = 'HomeERP-PriceTracker/1.0 (self-hosted; contact: owner)';
 /** Product token used to read robots.txt. Keep in step with USER_AGENT. */
 export const ROBOTS_PRODUCT_NAME = 'HomeERPPriceTracker';
 
