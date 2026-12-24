@@ -12,6 +12,7 @@ import { add, toDecimal, toMoneyString, moneyText } from '../../../shared/money'
 import { todayIn } from '../../../shared/today';
 import { hiddenAccountIds, visibleCardsWhere, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { occurrences, type Repeat } from './occurrences';
+import { manualOccurrenceDates } from './manual-dates';
 import {
   monthlyTotals,
   projectionRows,
@@ -527,20 +528,8 @@ export class CalendarService {
       },
       include: { overrides: true },
     });
-    // An occurrence moved from outside the window must still be found.
     return events.flatMap((e) => {
-      const overrides = new Map(e.overrides.map((o) => [formatIso(o.nominalDate), o]));
-      const nominal = new Set(
-        occurrences({ start: e.startDate, repeat: e.frequency as Repeat | null, until: e.endDate, from, to }).map(formatIso),
-      );
-      for (const o of e.overrides) {
-        if (o.movedTo && o.movedTo >= from && o.movedTo <= to) nominal.add(formatIso(o.nominalDate));
-      }
-      return [...nominal].flatMap((key): CalendarEvent[] => {
-        const o = overrides.get(key);
-        const date = o?.movedTo ?? new Date(`${key}T00:00:00.000Z`);
-        if (date < from || date > to) return [];
-        // A cancelled series keeps what the user had marked and hides the rest.
+      return manualOccurrenceDates(e, e.overrides, from, to).flatMap(({ key, date, override: o }): CalendarEvent[] => {
         if (e.isCancelled && !o?.status) return [];
         const status: Status =
           o?.status === 'PAID'
