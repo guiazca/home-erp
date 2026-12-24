@@ -1,11 +1,8 @@
 # Registo de Decisões
 
-Cada decisão estrutural do projeto tem um ADR. Um ADR aceite **não é editado para
-mudar a decisão** — cria-se um novo ADR que o substitui, e o antigo passa a
-`Substituído`, com ligação para o novo.
+ADRs são registos opcionais de decisões arquiteturais duradouras. Não são gates, autorizações nem pré-requisitos para implementar tarefas. Para decisões locais, basta o PR ou a documentação técnica existente. Preservar o histórico dos ADRs aceites e ligar a decisão que os substitua, seja ela um ADR ou um PR documentado.
 
-Ver [Protocolo de Mudança](../constitution/05-change-protocol.md) para saber quando
-um ADR é obrigatório.
+Ver [Protocolo de Mudança](../constitution/05-change-protocol.md) para os critérios de proporcionalidade.
 
 ## Estados
 
