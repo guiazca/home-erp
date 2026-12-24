@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canManageMailAccount, canReadMailAccount, type MailAccountAccess } from './mail-access';
 
-/** Synthetic data only: no real mailbox, person or household is used here (ADR-0053, point 6). */
+/** Synthetic data only: no real mailbox, person or household is used here (ADR-0055, point 6). */
 const HOUSEHOLD = 'hh-synthetic-1';
 const OTHER_HOUSEHOLD = 'hh-synthetic-2';
 const HOLDER = 'person-holder';
@@ -22,7 +22,7 @@ const actor = (overrides: Partial<{ householdId: string; role: string; personId:
   ...overrides,
 });
 
-describe('canReadMailAccount (ADR-0053, point 5)', () => {
+describe('canReadMailAccount (ADR-0055, point 5)', () => {
   it('lets the holder read their own connected account', () => {
     expect(canReadMailAccount(actor({ personId: HOLDER }), account())).toBe(true);
   });
@@ -67,7 +67,7 @@ describe('canReadMailAccount (ADR-0053, point 5)', () => {
   });
 });
 
-describe('canManageMailAccount (ADR-0053, point 1)', () => {
+describe('canManageMailAccount (ADR-0055, point 1)', () => {
   it('allows only the holder to connect, renew or disconnect', () => {
     expect(canManageMailAccount(actor({ personId: HOLDER }), account())).toBe(true);
   });

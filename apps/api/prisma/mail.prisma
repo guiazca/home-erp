@@ -1,5 +1,5 @@
 // Central de e-mails: connected mailboxes and their metadata (schema "mail").
-// ADR-0053. Only metadata is stored here. OAuth tokens live in the platform
+// ADR-0055. Only metadata is stored here. OAuth tokens live in the platform
 // encrypted store, never in these tables. Every row is scoped by householdId.
 
 enum MailProvider {
@@ -19,7 +19,7 @@ enum MailAccountStatus {
 model MailAccount {
   id                 String            @id @db.Uuid
   householdId        String            @db.Uuid
-  /// Titular: the only person who connects, renews or disconnects the account (ADR-0053, point 1).
+  /// Titular: the only person who connects, renews or disconnects the account (ADR-0055, point 1).
   holderPersonId     String            @db.Uuid
   provider           MailProvider
   /// Label chosen by the titular.
@@ -27,7 +27,7 @@ model MailAccount {
   /// Provider identifier of the mailbox. Not a secret.
   providerAccountRef String?
   status             MailAccountStatus @default(CONNECTED)
-  /// Set by the titular at connection time: lets the household OWNER read and manage this account (ADR-0053, point 5).
+  /// Set by the titular at connection time: lets the household OWNER read and manage this account (ADR-0055, point 5).
   ownerVisible       Boolean           @default(false)
 
   connectedAt    DateTime  @default(now()) @db.Timestamptz(6)
