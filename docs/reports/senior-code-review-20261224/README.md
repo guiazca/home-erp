@@ -10,7 +10,7 @@ nenhum código, teste ou configuração foi alterado por esta revisão.
 | --- | --- | --- | --- | --- |
 | 1 | 24/12/2026 | Finanças e cálculo monetário; importação | **Feito** | [01-financas-e-importacao.md](01-financas-e-importacao.md) |
 | 1b | 24/12/2026 | Finanças e importação: complemento de cobertura (investimentos, ficheiros em falta, schema e migrations, testes e ADR lidos por inteiro) | **Feito** | [01b-financas-e-importacao-complemento.md](01b-financas-e-importacao-complemento.md) |
-| 2 | 25/12/2026 | Autenticação, autorização, isolamento entre households, backup e restauro (inclui `apps/backup-agent`) | Por fazer | — |
+| 2 | 24/12/2026 | Autenticação, autorização, isolamento entre households, segredos, logs e erros, backup e restauro (inclui `apps/backup-agent`) | **Feito** | [02-autenticacao-isolamento-e-backup.md](02-autenticacao-isolamento-e-backup.md) |
 | 3 | 26/12/2026 | `apps/web` e `packages/i18n` | Por fazer | — |
 | 4 | 27/12/2026 | Qualidade transversal dos testes e E2E, infraestrutura/CI/Docker/scripts, `apps/mcp-server`, estrutura e arquitetura, consolidação | Por fazer | — |
 
@@ -20,6 +20,7 @@ nenhum código, teste ou configuração foi alterado por esta revisão.
 | --- | --- |
 | 1 | `8c52a2562464823aa13803e32012f82124831105` |
 | 1b | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1) |
+| 2 | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1; `origin/main` não avançou durante a leitura) |
 
 Cada dia revê a `main` desse dia. Se a `main` avançar entre dias, os achados de dias
 anteriores referem-se ao commit indicado na tabela.
@@ -136,3 +137,28 @@ Verificação de leitura, sem execução de testes, contra `origin/main` em `8c5
   - Os achados de finanças e importação que o complemento marca como «plausível», e a lista de 212 achados e as contagens do README (não recontadas).
   - O comportamento exato de `leaf` como primeiro match (não lido em execução; a leitura do regex sugere primeiro match).
   - Nenhuma suite de testes foi executada, por ordem.
+
+## Resumo do dia 2
+
+Autenticação, autorização, isolamento, segredos, logs e erros, backup e restauro (`apps/api/src/platform` e `apps/backup-agent`), com as ADR da área e a constituição. Leitura de 166 ficheiros de código, testes e configuração em seis lotes, cada um lido por inteiro, e 19 ficheiros de documentação (ADR, constituição, padrão de engenharia, skills de revisão e segurança, `AGENTS.md`, estado atual). **Nada foi executado nem alterado.**
+
+Nenhum achado crítico. Quatro altos, todos verificados por leitura pela sessão principal, exceto o último (plausível):
+
+- **L6-01** — o backup manual não passa pela guarda de manutenção que só existe para o agendado; com `--prune`, pode empurrar backups bons para fora da retenção depois de um restauro em `needs_attention`.
+- **L6-02** — `maintenance()` do backup-agent trata qualquer erro de leitura como «sem manutenção» (falha aberta).
+- **L6-03** — `restore-concurrency.spec.ts` tem dez testes que são `expect(true).toBe(true)` e declaram cobertura de BKP-015 e BKP-021.
+- **L4-06** — a guarda da base de testes valida o `hostname` mas ignora a query string; a suíte faz `TRUNCATE` (plausível, comportamento do driver não verificado).
+
+Médios de isolamento e autorização: L2-02 (auditoria de revogação de credencial gravada no household errado), L3-07 (restauro de acesso reativa pertenças revogadas), D-03 e D-04 (OWNER único não garantido; administrador pode assumir o OWNER), D-05 (12 rotas de leitura contra as 8 autorizadas pelo ADR-0034).
+
+Descartado: o alto que o agente de documentação propôs (D-01, «sem `TRUST_PROXY` em produção») está errado: `deploy/compose.prod.yaml:58` define `TRUST_PROXY: loopback,uniquelocal`. Fica um resíduo baixo sobre o valor por omissão.
+
+## O que ficou por cobrir no dia 2
+
+- **Isolamento no resto da API**: os módulos financeiros de domínio (contratos, faturas, cartões, calendário, investimentos, categorização, benefícios, fornecedores, `price-tracking`, `game-deals`) não foram lidos neste dia. O requisito «`household_id` em todas as leituras e escritas da API» não está cumprido por leitura integral.
+- **Scripts de backup e restauro** (`deploy/scripts/backup.sh`, `restore-live.sh`, `restore-isolated.sh`, `lib.sh`, `recover.sh`): só consultados por pesquisa; os achados que dependem deles estão marcados como plausíveis.
+- **Migrations** de autenticação, OAuth e papéis: não lidas neste dia.
+- **Ficheiros de skills referidos** (`skills/home-erp-development/references/classes/seguranca-permissoes.md`, `aprendizagem.md`) e `docs/operations/26-conectores-mcp-remotos.md`: fora da lista.
+- **Frontend**: fora deste dia (dia 3).
+- **Execução**: nenhuma suite executada; a qualidade dos testes foi avaliada por leitura.
+- Os achados baixos L4-07 a L4-15, L5-08 a L5-17 e L6-07 a L6-09 vêm dos relatórios dos subagentes e não foram verificados linha a linha pela sessão principal.
