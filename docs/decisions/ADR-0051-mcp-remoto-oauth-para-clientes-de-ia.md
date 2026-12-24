@@ -163,6 +163,8 @@ Incrementos, cada um com testes antes da correção:
 - Testes: MCP 63 unitários; API 1456 unitários; integração 1079 contra PostgreSQL
   descartável em loopback; web com os três testes do ecrã de consentimento.
 - Fluxo validado em processos reais, em loopback, com dados sintéticos.
-- Por fazer: limite de taxa no registo; teste real com ChatGPT e Claude; MCP Inspector;
-  exposição pública (decisão do proprietário). Ver
+- Limite de taxa por endereço nos endpoints públicos (registo 20 por hora; token e revogação
+  60 por minuto), em memória.
+- Por fazer: teste real com ChatGPT e Claude; MCP Inspector; exposição pública (decisão do
+  proprietário, por qualquer meio que cumpra os requisitos do runbook).
   [o runbook](../operations/26-conectores-mcp-remotos.md).
