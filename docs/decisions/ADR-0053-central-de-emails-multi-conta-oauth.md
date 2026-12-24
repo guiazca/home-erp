@@ -4,7 +4,7 @@
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Estado**          | Proposto (24/12/2026). Não vinculativo até aceitação do proprietário. Nenhum código, migration ou ligação a serviço externo depende deste ADR antes disso. |
 | **Data**            | 2026-12-24                                                                                                                                                 |
-| **Gate**            | A definir: abertura de autorização a serviço externo e tratamento de dados pessoais reais. Ver «Decisões em aberto».                                       |
+| **Gate**            | A definir: abertura de autorização a serviço externo e tratamento de dados pessoais reais. Ver «Decisões por defeito».                                     |
 | **Aprovador**       | — (pendente). O proprietário autorizou, a 24/12/2026, a escrita deste ADR e a abertura do PR, sem merge.                                                   |
 | **Substitui**       | —                                                                                                                                                          |
 | **Substituído por** | —                                                                                                                                                          |
@@ -35,7 +35,7 @@ conta, não pelo `OWNER`.
 
 O que não se sabe: o modelo de verificação e de âmbito (scopes) exigido pelo fornecedor para a leitura de correio,
 o custo de manutenção de um cliente OAuth próprio, e se o proprietário quer ver os e-mails de outros membros numa
-vista comum. Estas questões estão nas «Decisões em aberto».
+vista comum. Estas questões estão nas «Decisões por defeito».
 
 ## Decisão
 
@@ -62,7 +62,7 @@ futura, sem alterar o núcleo. Esta interface não é um contrato público da AP
   autoriza no ecrã do fornecedor; o Home ERP não recebe palavras-passe.
 - Antes de redirecionar, a interface mostra ao titular o que vai ser lido, para que serve e o que **não** vai ser feito.
 - O desligamento revoga o token no fornecedor, apaga o token guardado e marca a conta como desligada. Os metadados
-  já importados são apagados com a conta, salvo decisão em aberto 4.
+  já importados são apagados com a conta, salvo decisão por defeito 4.
 - O token de acesso e o de atualização ficam cifrados, na plataforma, com chave fora da base de dados. Nunca aparecem
   em logs, respostas da API nem testes. Ver ponto 9.
 
@@ -82,7 +82,7 @@ Quando a ação chegar:
 ### 5. Isolamento entre agregados, titulares e contas
 
 - Toda a tabela privada tem `household_id` e `account_id`. Toda a consulta filtra por ambos.
-- Quem pode **ler** a caixa de uma conta, para além do titular, **não está decidido** (decisão em aberto 2). Há
+- Quem pode **ler** a caixa de uma conta, para além do titular, **não está decidido** (decisão por defeito 2). Há
   uma tensão registada: o [ADR-0050](ADR-0050-visibilidade-global-do-agregado.md), aceite a 23/12/2026, torna
   global ao agregado a visibilidade de contas, cartões e movimentos **financeiros**. Não cobre explicitamente
   caixas de correio. A issue #4, por sua vez, exige que ninguém leia a caixa de outra pessoa sem autorização
@@ -116,30 +116,33 @@ consentimento específico. Este ADR não cria nenhuma dependência do Financeiro
 As credenciais do cliente OAuth (identificador e segredo da aplicação no fornecedor) e a chave de cifragem dos tokens
 são segredos da instância. Vivem fora do repositório, em variáveis de ambiente ou ficheiro ignorado pelo Git. Nenhum
 segredo vai para o repositório, para `.env` versionado ou para exemplos. A escolha do mecanismo de cifragem é uma
-decisão em aberto (ponto 1).
+decisão por defeito (ponto 1).
 
-## Decisões em aberto
+## Decisões por defeito (24/12/2026)
 
-Estas questões não estão decididas. Não devem ser assumidas por quem implementar. Precisam de resposta do proprietário
-antes da fase de ligação.
+O proprietário pediu que não houvesse bloqueio. Cada ponto abaixo fica com a escolha
+mais conservadora, para que a implementação possa avançar sem perguntas. O proprietário
+pode alterar qualquer uma no PR, antes da aceitação deste ADR.
 
-1. **Cifragem dos tokens.** Usar uma chave de instância com cifragem autenticada (ex.: AES-GCM) implementada com
-   a biblioteca padrão do Node, ou adotar uma dependência dedicada. Adotar dependência é decisão estrutural.
-2. **Visibilidade entre membros.** Duas opções, sem escolha assumida:
-   - **A.** Visibilidade global do agregado, como no ADR-0050 para contas financeiras: todos os membros leem as contas
-     ligadas. O consentimento OAuth continua a ser do titular.
-   - **B.** Só o titular lê a sua caixa, salvo partilha explícita. Isto contraria a regra global do ADR-0050 e exige
-     um ADR de substituição parcial se for escolhido para o Financeiro também.
-     Ambas as opções exigem um teste negativo de isolamento entre agregados, que é obrigatório em qualquer caso.
-3. **Âmbito OAuth da leitura.** Qual o âmbito mínimo que o fornecedor aceita para listar metadados sem ler corpos, e se
-   esse âmbito exige verificação formal do fornecedor antes de uso com contas reais. A verificação atrasa a fase de
-   ligação e pode exigir uma aplicação pública no fornecedor. Não foi verificado nesta redação.
-4. **Retenção após desligamento.** Apagar imediatamente os metadados importados, ou manter um período de retenção.
-5. **Cliente HTTP e biblioteca do fornecedor.** Usar SDK oficial do fornecedor ou chamadas HTTP diretas. SDK é nova
-   dependência estrutural.
-6. **Execução das sincronizações.** Depende da implementação do outbox do ADR-0011, que ainda não existe.
-7. **Ativação pública.** Ligar a contas reais, mesmo em ambiente de desenvolvimento, exige ordem expressa do
-   proprietário. Este ADR não a dá.
+1. **Cifragem dos tokens.** AES-256-GCM com a biblioteca `node:crypto` da própria
+   plataforma. Chave de instância fora da base de dados. Nenhuma dependência nova.
+2. **Visibilidade entre membros.** Só o titular lê a sua caixa, salvo partilha explícita.
+   Esta escolha contraria a regra global do ADR-0050 para contas financeiras. Por isso
+   fica marcada para confirmação do proprietário, e não é tratada como definitiva. Se o
+   proprietário escolher a visibilidade global, este ponto muda sem alterar o resto.
+   Em qualquer caso é obrigatório um teste negativo de isolamento entre agregados.
+3. **Âmbito OAuth.** Só leitura de metadados, sem corpo das mensagens. A verificação
+   formal do fornecedor, se for exigida, é um passo de configuração fora do código e não
+   bloqueia a escrita do código.
+4. **Retenção após desligamento.** Os metadados importados são apagados ao desligar a
+   conta.
+5. **Cliente HTTP e bibliotecas.** Novas bibliotecas são permitidas pela ordem do
+   proprietário de 24/12/2026. Nenhuma é necessária nesta fase. Se for preciso um SDK
+   do fornecedor, é escolhido na implementação e registado no PR desse código.
+6. **Execução das sincronizações.** Só depois do outbox do ADR-0011. Até lá, nenhuma
+   sincronização corre.
+7. **Contas reais.** Continuam proibidas sem ordem expressa do proprietário para cada
+   ativação. Os testes usam apenas contas e mensagens fictícias.
 
 ## Alternativas consideradas
 
@@ -155,7 +158,7 @@ serviços externos. Recusada.
 ### Alternativa C — Acesso de leitura pelo `OWNER` a todas as contas por omissão
 
 Pode ser lido como uma extensão do ADR-0050, mas cria leitura da caixa de outra pessoa sem o consentimento dela.
-Não é adotada como padrão nesta redação. Continua a ser a opção A da decisão em aberto 2, se o proprietário a escolher.
+Não é adotada como padrão nesta redação. Continua a ser a opção A da decisão por defeito 2, se o proprietário a escolher.
 
 ### Alternativa D — Apagar mensagens diretamente, sem lixeira
 
@@ -191,6 +194,6 @@ Mais rápido de começar, mas força refactor quando Outlook chegar. Recusada.
 ## Quando reconsiderar
 
 - O fornecedor deixar de aceitar o âmbito de metadados pedido, ou exigir acesso amplo.
-- O proprietário decidir partilhar a caixa entre membros por omissão (decisão em aberto 2).
+- O proprietário decidir partilhar a caixa entre membros por omissão (decisão por defeito 2).
 - Surgir a necessidade de classificação por IA ou de integração com o Financeiro (pontos 7 e 8).
 - A implementação de Outlook exigir mudanças no adaptador do ponto 2.
