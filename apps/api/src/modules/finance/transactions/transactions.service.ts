@@ -328,6 +328,9 @@ export class TransactionsService {
         await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
         let linkAmount: Prisma.Decimal | undefined;
         if (input.purchaseTransactionId) {
+          // The purchase is locked before the statement: a cancellation takes the same order
+          // (purchase, then statement), so the two cannot deadlock (senior review, 01 FIN-07).
+          await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${input.purchaseTransactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
           const purchase = await tx.transaction.findFirst({
             where: { id: input.purchaseTransactionId, householdId, postings: { some: { accountId: card.accountId } } },
             select: AMOUNTS_SELECT,

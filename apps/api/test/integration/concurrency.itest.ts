@@ -241,4 +241,29 @@ describe('mixed load on a single statement (deadlock stress)', () => {
     });
     expect(cancelled).toBe(1);
   });
+  it('a card refund racing the cancellation of its purchase never deadlocks (senior review, 01 FIN-07)', async () => {
+    const { card, statementId } = await cardWithStatement('100.00');
+    const purchase = await prisma.transaction.findFirstOrThrow({
+      where: { householdId: H.householdId, cardStatementId: statementId, kind: 'EXPENSE' },
+      select: { id: true },
+    });
+
+    const refund = transactions.recordCardRefund(H.householdId, {
+      cardId: card.id,
+      categoryId: H.incomeCategoryId,
+      amount: '40.00',
+      date: nextDate(),
+      description: 'Reembolso concorrente',
+      purchaseTransactionId: purchase.id,
+      idempotencyKey: `refund-${purchase.id}`,
+    });
+    const cancel = transactions.cancel(H.householdId, purchase.id, 'Cancelamento concorrente');
+    const results = await Promise.allSettled([refund, cancel]);
+
+    for (const r of results) {
+      if (r.status === 'rejected') {
+        expect(String(r.reason?.message ?? r.reason)).not.toMatch(/deadlock|40P01|P2028/i);
+      }
+    }
+  });
 });
