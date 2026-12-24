@@ -156,7 +156,7 @@ export class ProfileService {
           entityType: 'User',
           entityId: userId,
           changedFields: [
-            ...(displayName ? ['displayName'] : []),
+            ...(displayName && displayName !== previousName ? ['displayName'] : []),
             ...Object.entries(data)
               .filter(([, v]) => v !== undefined)
               .map(([k]) => k),
