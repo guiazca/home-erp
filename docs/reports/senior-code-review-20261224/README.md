@@ -118,3 +118,21 @@ achado do dia 1 foi contradito. O texto do dia 1 não foi alterado.
 - **Do dia 1b para o dia 4:** `test/integration/http/app.ts` já divergiu de `main.ts` (FIN-T80); a
   guarda da base de testes é opcional por ficheiro (FIN-T82); o ADR-0011 está aceite sem código
   (IMP-R19); o `current-state` ainda diz que não há importação OFX.
+
+## Verificação pós-1b (24/12/2026)
+
+Verificação de leitura, sem execução de testes, contra `origin/main` em `8c52a256`
+(o commit revisto indicado acima).
+
+- **Verificado (confirmado por leitura, linhas e nomes conferidos):**
+  - **FIN-01** — `transactions.service.ts:1346-1362` (`assertCorrectable`, guard de `billId` em `:1356`), comentário em `:1303-1309`, `releaseCharge` em `:1267`, `bill-settlement.ts:92-95` (`activePayments`), `contract-audit.service.ts:135-170` (`linkPayment`, só cria `billPayment`).
+  - **FIN-29** — `calendar.service.ts:96-97` e `:119-127`; `events.ts:79-85`, `:201-202`, `:227-229`, `:279-280`; ADR-0033 linhas 79-80 confirmam o aviso sobre `countsInTotal`.
+  - **FIN-30** — `document-inbox.service.ts:118-167` (`approve`, com `createExpense` antes do `updateMany`) e `:170-188` (`reject`, sem transação).
+  - **IMP-R01** — `import-preview.ts:418-456` (`rereadErrors`) e `:323-326`; `imports.service.ts:177` (`CONVERTED_MAPPING`), `:265` (`mimeDeclared: 'text/csv'`), `:277` (`format: 'csv'`); `import-reading.ts:99-108`.
+  - **IMP-R02** — `ofx-reader.ts:36`, `:74-78` (todos os `STMTTRN`, `CURDEF` e `ACCTID` lidos no ficheiro inteiro); `ACCTID` é documentado como «não comparado com nenhuma conta» (`:29`). Os fixtures OFX de integração têm um só bloco `STMTRS`.
+- **Corrigido:** nada. Não encontrei erros de linhas, nomes ou afirmações nos achados verificados, pelo que nenhum texto dos relatórios foi alterado.
+- **Ficou por verificar:**
+  - O efeito de IMP-R01 no ecrã (`GET /finance/imports/:id/preview`) e a reação do frontend, que o relatório já marca como não visto; continua «não executado».
+  - Os achados de finanças e importação que o complemento marca como «plausível», e a lista de 212 achados e as contagens do README (não recontadas).
+  - O comportamento exato de `leaf` como primeiro match (não lido em execução; a leitura do regex sugere primeiro match).
+  - Nenhuma suite de testes foi executada, por ordem.
