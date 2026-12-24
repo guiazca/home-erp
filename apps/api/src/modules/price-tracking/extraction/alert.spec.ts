@@ -32,14 +32,23 @@ describe('decideTargetAlert', () => {
   });
 
   it('never compares different currencies, because there is no exchange rate here', () => {
-    expect(decideTargetAlert({ ...base, currentPrice: '10.00', currentCurrency: 'USD' })).toEqual({ alert: false, why: 'currency-mismatch' });
+    expect(decideTargetAlert({ ...base, currentPrice: '10.00', currentCurrency: 'USD' })).toEqual({
+      alert: false,
+      why: 'currency-mismatch',
+    });
   });
 
   it('treats a previous price in another currency as no previous price', () => {
-    expect(decideTargetAlert({ ...base, previousPrice: '40.00', previousCurrency: 'USD' })).toEqual({ alert: true, reason: 'TARGET_REACHED' });
+    expect(decideTargetAlert({ ...base, previousPrice: '40.00', previousCurrency: 'USD' })).toEqual({
+      alert: true,
+      reason: 'TARGET_REACHED',
+    });
   });
 
   it('compares exactly, with no floating point rounding', () => {
-    expect(decideTargetAlert({ ...base, targetPrice: '0.30', previousPrice: '0.40', currentPrice: '0.30' })).toEqual({ alert: true, reason: 'TARGET_REACHED' });
+    expect(decideTargetAlert({ ...base, targetPrice: '0.30', previousPrice: '0.40', currentPrice: '0.30' })).toEqual({
+      alert: true,
+      reason: 'TARGET_REACHED',
+    });
   });
 });

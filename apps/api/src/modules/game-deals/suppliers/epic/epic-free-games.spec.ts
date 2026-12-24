@@ -77,10 +77,7 @@ describe('fetchEpicFreeGames', () => {
   });
 
   it('returns an empty list when the catalog has no elements', async () => {
-    const result = await fetchEpicFreeGames(
-      fetcherReturning({ data: { Catalog: { searchStore: { elements: [] } } } }),
-      NOW,
-    );
+    const result = await fetchEpicFreeGames(fetcherReturning({ data: { Catalog: { searchStore: { elements: [] } } } }), NOW);
 
     expect(result).toEqual({ status: 'ok', offers: [] });
   });
