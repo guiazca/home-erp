@@ -15,7 +15,7 @@ beforeAll(() => {
  * Cadastro controlado: o primeiro utilizador é o administrador da instância
  * (atribuído sob um lock de transação), e depois de fechado ninguém se regista.
  */
-function build(opts: { users: number; registrationOpen: boolean; emailTaken?: boolean }) {
+function build(opts: { users: number; registrationOpen: boolean; emailTaken?: boolean }, throttle = new CredentialThrottle()) {
   const order: string[] = [];
   const tx = {
     $executeRaw: vi.fn((..._a: unknown[]) => {
@@ -50,7 +50,7 @@ function build(opts: { users: number; registrationOpen: boolean; emailTaken?: bo
     instanceSettings: tx.instanceSettings,
   } as unknown as PrismaService;
   const instance = new InstanceService(prisma);
-  return { service: new AuthService(prisma, instance, {} as never, new CredentialThrottle()), tx, order };
+  return { service: new AuthService(prisma, instance, {} as never, throttle), tx, order };
 }
 const input = { email: 'novo@exemplo.local', password: 'dummy-palavra-passe-longa', displayName: 'Novo' };
 
@@ -154,6 +154,16 @@ describe('registration without an invitation is limited (audit of 26/11)', () =>
     const closed = build({ users: 1, registrationOpen: false });
     await expect(closed.service.register(input, '10.0.0.9')).rejects.toBeInstanceOf(ForbiddenException);
     expect(closed.order).toEqual([]);
+  });
+
+  it('a registration refused because registration is closed is not a credential guess: it does not use up the address budget (senior review, 02 L1-01)', async () => {
+    const throttle = new CredentialThrottle();
+    const { service } = build({ users: 1, registrationOpen: false }, throttle);
+    for (let i = 0; i < 30; i++) {
+      await expect(service.register(input, '10.0.0.11')).rejects.toBeInstanceOf(ForbiddenException);
+    }
+    // The same address can still sign in: its budget was not spent on refused registrations.
+    await expect(throttle.begin('10.0.0.11', 'login|alguem@exemplo.local')).resolves.toBeDefined();
   });
 
   it('successful registrations are never locked out', async () => {
