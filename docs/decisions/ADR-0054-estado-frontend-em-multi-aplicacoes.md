@@ -1,4 +1,4 @@
-# ADR-0053 — Estado no frontend com várias aplicações: manter a arquitetura e fixar três regras
+# ADR-0054 — Estado no frontend com várias aplicações: manter a arquitetura e fixar três regras
 
 | Campo               | Valor                                                                                                                                |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |

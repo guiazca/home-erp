@@ -14,6 +14,7 @@ model Household {
 
   memberships           HouseholdMembership[]
   people                Person[]
+  mailAccounts          MailAccount[]
   invites               HouseholdInvite[]
   billPayments          BillPayment[]
   billAdjustments       BillAdjustment[]
@@ -45,6 +46,9 @@ model Household {
   benefitTopUpLinks     BenefitTopUpLink[]
   contractPriceVersions ContractPriceVersion[]
   importedRecordLinks   ImportedRecordLink[]
+  priceTrackingItems        PriceTrackingItem[]
+  priceTrackingObservations PriceTrackingObservation[]
+  priceTrackingAlerts       PriceTrackingAlert[]
 
   @@map("households")
   @@schema("core")
@@ -66,6 +70,7 @@ model User {
   sessions        Session[]
   instanceAdminOf InstanceSettings[]    @relation("InstanceAdmin")
   preferences     UserPreference?
+  avatar          UserAvatar?
   passwordResets  PasswordResetToken[]
 
   @@map("users")
@@ -121,6 +126,7 @@ model Person {
   responsibleFor       Transaction[]
   calendarEvents       CalendarEvent[]
   heldPortfolios       InvestmentPortfolio[]
+  mailAccounts         MailAccount[]
 
   @@index([householdId, isActive])
   @@map("people")
@@ -417,5 +423,18 @@ model CredentialFailure {
   @@index([failedAt])
   @@index([accountKey])
   @@map("credential_failures")
+  @@schema("core")
+}
+
+/// Avatar opcional do utilizador (ficheiro pequeno, validado pelo conteúdo).
+model UserAvatar {
+  userId    String   @id @db.Uuid
+  mimeType  String   @db.VarChar(20)
+  bytes     Bytes    @db.ByteA
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_avatars")
   @@schema("core")
 }

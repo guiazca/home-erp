@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { extractProduct } from './structured-data';
+
+const page = (head: string, body = '') => `<!doctype html><html><head>${head}</head><body>${body}</body></html>`;
+
+const ldJson = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
+
+describe('extractProduct', () => {
+  it('reads a schema.org Product with a single Offer', () => {
+    const html = page(
+      ldJson({
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: 'Auscultador',
+        image: 'https://shop.example/img/a.jpg',
+        offers: { '@type': 'Offer', price: '24.90', priceCurrency: 'eur', availability: 'https://schema.org/InStock' },
+      }),
+    );
+    expect(extractProduct(html)).toEqual({
+      name: 'Auscultador',
+      imageUrl: 'https://shop.example/img/a.jpg',
+      price: '24.9',
+      currency: 'EUR',
+      availability: 'IN_STOCK',
+      source: 'json-ld',
+    });
+  });
+
+  it('finds the Product inside @graph and a typed array', () => {
+    const html = page(
+      ldJson({
+        '@context': 'https://schema.org',
+        '@graph': [
+          { '@type': ['WebSite'], name: 'Loja' },
+          {
+            '@type': ['Product', 'ProductGroup'],
+            name: 'Caneca',
+            image: ['https://shop.example/c1.jpg', 'https://shop.example/c2.jpg'],
+            offers: [{ '@type': 'Offer', price: 9, priceCurrency: 'EUR', availability: 'OutOfStock' }],
+          },
+        ],
+      }),
+    );
+    const product = extractProduct(html);
+    expect(product).toMatchObject({ name: 'Caneca', imageUrl: 'https://shop.example/c1.jpg', price: '9', currency: 'EUR', availability: 'OUT_OF_STOCK' });
+  });
+
+  it('uses lowPrice from an AggregateOffer', () => {
+    const html = page(
+      ldJson({
+        '@type': 'Product',
+        name: 'Cabo',
+        offers: { '@type': 'AggregateOffer', lowPrice: '3,50', highPrice: '9', priceCurrency: 'EUR' },
+      }),
+    );
+    expect(extractProduct(html)).toMatchObject({ price: '3.5', currency: 'EUR' });
+  });
+
+  it('ignores invalid JSON-LD blocks and falls back to meta tags', () => {
+    const html = page(
+      '<script type="application/ld+json">{ invalid</script>' +
+        '<meta property="og:title" content="Teclado">' +
+        '<meta property="og:image" content="https://shop.example/t.jpg">' +
+        '<meta property="product:price:amount" content="59.00">' +
+        '<meta property="product:price:currency" content="EUR">' +
+        '<meta property="og:availability" content="out of stock">',
+    );
+    expect(extractProduct(html)).toEqual({
+      name: 'Teclado',
+      imageUrl: 'https://shop.example/t.jpg',
+      price: '59',
+      currency: 'EUR',
+      availability: 'OUT_OF_STOCK',
+      source: 'meta',
+    });
+  });
+
+  it('reads itemprop price when nothing structured exists', () => {
+    const html = page('', '<span itemprop="price" content="12.00">12,00 €</span><meta itemprop="priceCurrency" content="EUR">');
+    expect(extractProduct(html)).toMatchObject({ price: '12', currency: 'EUR', source: 'meta' });
+  });
+
+  it('returns no price rather than a guessed one', () => {
+    const html = page(ldJson({ '@type': 'Product', name: 'Sem preço', offers: { '@type': 'Offer', price: 'consultar' } }));
+    const product = extractProduct(html);
+    expect(product?.price).toBeNull();
+    expect(product?.name).toBe('Sem preço');
+  });
+
+  it('returns null when the page has no product data', () => {
+    expect(extractProduct(page('<title>Notícias</title>', '<p>Olá</p>'))).toBeNull();
+  });
+});
