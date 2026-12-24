@@ -109,3 +109,8 @@ Hoje, a regra de lint da API bloqueia importações legítimas a partir de `modu
 Os workers resolvem as dependências técnicas e detalhes reversíveis dentro do mandato.
 Registam no PR os riscos, hipóteses e limitações concretas. As operações reservadas
 seguem o AGENTS.md; não são necessárias novas autorizações de processo.
+
+## 6. Como pedir uma aplicação
+
+Um pedido novo começa por um briefing em [modelo de briefing](25-modelo-de-briefing-de-modulo.md).
+O proprietário responde às secções de limites e riscos antes de qualquer worker começar.
