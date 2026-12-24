@@ -72,9 +72,19 @@ describe('canManageMailAccount (ADR-0053, point 1)', () => {
     expect(canManageMailAccount(actor({ personId: HOLDER }), account())).toBe(true);
   });
 
-  it('does not let OWNER manage someone else’s account, even with owner_visible on', () => {
+  it('lets OWNER manage someone else’s account when the titular set owner_visible (owner decision, 24/12)', () => {
     const visible = account({ ownerVisible: true });
-    expect(canManageMailAccount(actor({ role: 'OWNER', personId: null }), visible)).toBe(false);
+    expect(canManageMailAccount(actor({ role: 'OWNER', personId: null }), visible)).toBe(true);
+  });
+
+  it('denies OWNER management when owner_visible is off', () => {
+    expect(canManageMailAccount(actor({ role: 'OWNER', personId: null }), account())).toBe(false);
+  });
+
+  it('never lets MEMBER or VIEWER manage, even with owner_visible on', () => {
+    const visible = account({ ownerVisible: true });
+    expect(canManageMailAccount(actor({ role: 'MEMBER' }), visible)).toBe(false);
+    expect(canManageMailAccount(actor({ role: 'VIEWER' }), visible)).toBe(false);
   });
 
   it('denies management of a disconnected account and of another household', () => {

@@ -27,7 +27,7 @@ model MailAccount {
   /// Provider identifier of the mailbox. Not a secret.
   providerAccountRef String?
   status             MailAccountStatus @default(CONNECTED)
-  /// Set by the titular at connection time: lets the household OWNER read this account (ADR-0053, point 5).
+  /// Set by the titular at connection time: lets the household OWNER read and manage this account (ADR-0053, point 5).
   ownerVisible       Boolean           @default(false)
 
   connectedAt    DateTime  @default(now()) @db.Timestamptz(6)
