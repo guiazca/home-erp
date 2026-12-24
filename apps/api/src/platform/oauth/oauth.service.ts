@@ -20,6 +20,7 @@ import {
   resolveScope,
 } from './oauth-rules';
 import { randomBytes } from 'node:crypto';
+import { FixedWindowLimiter, type LimitResult } from './oauth-rate-limit';
 
 // Clients are re-registered on every reconnect, so the cap is a bound on abuse, not a quota.
 // Rate limiting of the registration endpoint is still open (see ADR-0051).
@@ -67,8 +68,20 @@ type Tx = Parameters<Parameters<PrismaService['$transaction']>[0]>[0];
 @Injectable()
 export class OAuthService {
   private readonly config = loadConfig();
+  // Public endpoints, per client address (ADR-0051). Registration is the one an
+  // attacker would use to fill the table, so it has the tightest window.
+  private readonly limits = {
+    register: new FixedWindowLimiter(20, 60 * 60 * 1000),
+    token: new FixedWindowLimiter(60, 60 * 1000),
+    revoke: new FixedWindowLimiter(60, 60 * 1000),
+  };
 
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Counts one request on a public OAuth endpoint for this address. */
+  checkRate(route: keyof OAuthService['limits'], key: string): LimitResult {
+    return this.limits[route].hit(key);
+  }
 
   /** The issuer and the resource must both be configured; otherwise the feature is off. */
   get enabled(): boolean {

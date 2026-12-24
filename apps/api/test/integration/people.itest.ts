@@ -293,6 +293,56 @@ describe('people, holders and responsibility', () => {
   });
 });
 
+describe('profile avatar and start pages by role', () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52]);
+
+  it('stores an avatar only for its owner, checked by content, and removes it on request', async () => {
+    const invite = await invites.create(admin, {});
+    const owner = await auth.register({ email: email('avatar'), password: PASSWORD, displayName: 'Avatar', inviteToken: invite.token });
+    const other = await auth.register({
+      email: email('outro'),
+      password: PASSWORD,
+      displayName: 'Outro',
+      inviteToken: (await invites.create(admin, {})).token,
+    });
+
+    expect(await profile.setAvatar(owner.userId, owner.householdId, PNG)).toEqual({ hasAvatar: true });
+    expect((await profile.get(owner.userId, owner.householdId)).hasAvatar).toBe(true);
+    expect((await profile.get(other.userId, other.householdId)).hasAvatar).toBe(false);
+    expect(await profile.avatar(owner.userId)).toEqual({ mimeType: 'image/png', bytes: PNG });
+    await expect(profile.avatar(other.userId)).rejects.toBeInstanceOf(NotFoundException);
+
+    await expect(profile.setAvatar(owner.userId, owner.householdId, Buffer.from('%PDF-1.4'))).rejects.toBeInstanceOf(BadRequestException);
+    expect((await profile.get(owner.userId, owner.householdId)).hasAvatar).toBe(true);
+
+    expect(await profile.clearAvatar(owner.userId, owner.householdId)).toEqual({ hasAvatar: false });
+    expect((await profile.get(owner.userId, owner.householdId)).hasAvatar).toBe(false);
+  });
+
+  it('offers and accepts an import start page only to members who can write', async () => {
+    const viewer = await auth.register({
+      email: email('leitor'),
+      password: PASSWORD,
+      displayName: 'Leitor',
+      inviteToken: (await invites.create(admin, { role: 'VIEWER' })).token,
+    });
+    const member = await auth.register({
+      email: email('membro'),
+      password: PASSWORD,
+      displayName: 'Membro',
+      inviteToken: (await invites.create(admin, {})).token,
+    });
+
+    expect((await profile.get(viewer.userId, viewer.householdId)).startPages).not.toContain('/importar');
+    expect((await profile.get(member.userId, member.householdId)).startPages).toContain('/importar');
+    await expect(profile.update(viewer.userId, viewer.householdId, { preferences: { startPage: '/importar' } })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await profile.update(member.userId, member.householdId, { preferences: { startPage: '/importar' } });
+    expect((await profile.get(member.userId, member.householdId)).preferences.startPage).toBe('/importar');
+  });
+});
+
 describe('profile and preferences', () => {
   it('belong to each user alone; renaming follows the person; preferences change no money', async () => {
     const invite = await invites.create(admin, {});

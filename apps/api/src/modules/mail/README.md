@@ -1,7 +1,7 @@
 # Central de e-mails (API)
 
 **Chave:** `mail` · **Issue de origem:** [#4](https://github.com/guiazca/home-erp/issues/4) (fechada; texto em [backlog de ideias](../../../../../docs/plans/23-ideias-backlog.md))
-**Estado:** só esta pasta. Sem código, rotas, tabelas ou textos.
+**Estado:** primeiro incremento. Existem a política de acesso (`domain/mail-access.ts`) e o modelo `MailAccount` no esquema `mail` (migration `20261224100000_mail_accounts`). Sem rotas, OAuth, fornecedores ou textos ainda. Regra de acesso: o titular gere sempre; o OWNER lê e gere só com `ownerVisible` (decisão do proprietário, 24/12/2026). Decisões em [ADR-0055](../../../../../docs/decisions/ADR-0055-central-de-emails-multi-conta-oauth.md) (PR #589, por aceitar formalmente).
 
 **Objetivo:** ligar várias contas de e-mail ao mesmo agregado, cada uma com autorização própria do titular, e ajudar a limpar e organizar a caixa.
 
