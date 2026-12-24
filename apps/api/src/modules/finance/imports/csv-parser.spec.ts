@@ -391,11 +391,11 @@ describe('the declared day and month order (senior review, 01 IMP-R06)', () => {
       { lineNumber: 2, raw: { d: '03/04/2026', t: 'a', amt: '1' } },
       { lineNumber: 3, raw: { d: '04/13/2026', t: 'b', amt: '1' } },
     ];
-    expect(dateFormatContradiction(rows as never, mapping)).toBe(3);
+    expect(dateFormatContradiction(rows, mapping)).toBe(3);
   });
 
   it('finds nothing when every date reads in the declared order', () => {
     const rows = [{ lineNumber: 2, raw: { d: '13/04/2026', t: 'a', amt: '1' } }];
-    expect(dateFormatContradiction(rows as never, mapping)).toBeNull();
+    expect(dateFormatContradiction(rows, mapping)).toBeNull();
   });
 });

@@ -39,7 +39,7 @@ describe('ImportsService.createBatch writes a large statement in bulk (IMP-R03)'
     });
 
     expect(create).not.toHaveBeenCalled();
-    const written = createMany.mock.calls.reduce((sum, [args]) => sum + (args as { data: unknown[] }).data.length, 0);
+    const written = createMany.mock.calls.reduce((sum, [args]) => sum + args.data.length, 0);
     expect(written).toBe(ROWS);
     const options = transaction.mock.calls[0]![1];
     expect(options?.timeout).toBeGreaterThanOrEqual(60_000);
