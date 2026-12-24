@@ -43,12 +43,12 @@ function daysFromToday(days: number): string {
 
 /** Creates a provider and a bill due in `daysAhead` days, through the API the other screens use; the starting state only. */
 async function seedBillDueIn(page: Page, daysAhead: number, totalAmount: string): Promise<void> {
-  const provider = await page.request.post('/api/v1/providers', {
+  const provider = await page.request.post('/api/v1/finance/providers', {
     data: { name: 'Fornecedor sintético do painel', serviceType: 'electricity', country: 'PT' },
   });
   expect(provider.ok()).toBeTruthy();
   const providerId = ((await provider.json()) as { id: string }).id;
-  const bill = await page.request.post('/api/v1/bills', {
+  const bill = await page.request.post('/api/v1/finance/bills', {
     data: {
       providerId,
       periodStart: daysFromToday(-40),
@@ -64,7 +64,7 @@ async function seedBillDueIn(page: Page, daysAhead: number, totalAmount: string)
 
 /** Creates a benefit card with an opening balance through the API the benefit screen uses; the starting state only. */
 async function seedBenefitCard(page: Page, name: string, openingBalance: string): Promise<void> {
-  const response = await page.request.post('/api/v1/benefit-cards', {
+  const response = await page.request.post('/api/v1/finance/benefit-cards', {
     data: { name, currency: 'EUR', country: 'PT', openingBalance, openingBalanceDate: TODAY },
   });
   expect(response.ok()).toBeTruthy();
@@ -72,7 +72,7 @@ async function seedBenefitCard(page: Page, name: string, openingBalance: string)
 
 /** Creates a credit card closing on day 25 and due on day 8; the starting state only. */
 async function seedCreditCard(page: Page, name: string): Promise<string> {
-  const response = await page.request.post('/api/v1/cards', {
+  const response = await page.request.post('/api/v1/finance/cards', {
     data: { name, currency: 'EUR', closingDay: 25, dueDay: 8, creditLimit: '1000.00' },
   });
   expect(response.ok()).toBeTruthy();
@@ -125,7 +125,7 @@ test('com movimentos, mostra saldo, receitas, despesas, resultado e maiores cate
 
 test('uma falha ao carregar o resumo é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/dashboard/summary*', (route) =>
+  await page.route('**/api/v1/finance/dashboard/summary*', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',

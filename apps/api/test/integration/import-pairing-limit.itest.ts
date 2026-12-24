@@ -8,8 +8,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { refusalOf } from './refusal-text';
 import { BadRequestException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
-import { TransferPairingService } from '../../src/transfers/transfer-pairing.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
+import { TransferPairingService } from '../../src/modules/finance/transfers/transfer-pairing.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions } = connect();

@@ -88,20 +88,20 @@ lock_operation() {
 }
 
 # Contagens usadas para comparar a base original com a restaurada.
-COUNT_SQL="select 'users', count(*) from users
- union all select 'households', count(*) from households
- union all select 'financial_accounts', count(*) from financial_accounts
- union all select 'transactions', count(*) from transactions
- union all select 'postings', count(*) from postings
- union all select 'import_batches', count(*) from import_batches
- union all select 'file_objects', count(*) from file_objects
+COUNT_SQL="select 'users', count(*) from core.users
+ union all select 'households', count(*) from core.households
+ union all select 'financial_accounts', count(*) from finance.financial_accounts
+ union all select 'transactions', count(*) from finance.transactions
+ union all select 'postings', count(*) from finance.postings
+ union all select 'import_batches', count(*) from finance.import_batches
+ union all select 'file_objects', count(*) from core.file_objects
  order by 1"
 
 # Migrations Prisma concluídas (esquema) — base da verificação de compatibilidade.
 MIG_SQL="select migration_name from _prisma_migrations where finished_at is not null and rolled_back_at is null order by migration_name"
 UNFIN_SQL="select count(*) from _prisma_migrations where finished_at is null and rolled_back_at is null"
 
-FILES_SQL='select "householdId" || chr(47) || "storageKey", sha256 from file_objects'
+FILES_SQL='select "householdId" || chr(47) || "storageKey", sha256 from core.file_objects'
 
 # Ficheiros temporários de restauro nunca entram num backup. Nem a marca da
 # instalação (instance/installation.ts na API): diz que *esta* instalação já teve
@@ -186,9 +186,9 @@ db_state() {
 # Number of users in a database (0: it holds no installation). Fails if it cannot tell.
 user_count() {
   local table
-  table="$(app_psql "$1" -c "select to_regclass('public.users') is not null")" || return 2
+  table="$(app_psql "$1" -c "select to_regclass('core.users') is not null")" || return 2
   [[ "$table" == t ]] || { echo 0; return 0; }
-  app_psql "$1" -c 'select count(*) from users' || return 2
+  app_psql "$1" -c 'select count(*) from core.users' || return 2
 }
 
 # A swap marks both databases before renaming them: the copy it sets aside and the

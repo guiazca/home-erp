@@ -4,8 +4,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { DashboardService } from '../../src/dashboard/dashboard.controller';
-import { CalendarService } from '../../src/calendar/calendar.service';
+import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions } = connect();

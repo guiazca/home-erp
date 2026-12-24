@@ -3,8 +3,8 @@
  * restart, which a new CredentialThrottle over the same database stands for.
  */
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { CredentialThrottle } from '../../src/auth/credential-throttle';
-import { PrismaFailureStore } from '../../src/auth/prisma-failure-store';
+import { CredentialThrottle } from '../../src/platform/auth/credential-throttle';
+import { PrismaFailureStore } from '../../src/platform/auth/prisma-failure-store';
 import { connect } from './helpers';
 
 const { prisma } = connect();

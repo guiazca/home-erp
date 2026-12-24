@@ -1,23 +1,23 @@
 /** Regressions for the second independent review (26/11/2026). Synthetic data only. */
-import { CredentialThrottle } from '../../src/auth/credential-throttle';
+import { CredentialThrottle } from '../../src/platform/auth/credential-throttle';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
-import { BenefitCardsService } from '../../src/benefit-cards/benefit-cards.service';
-import { ImportsService } from '../../src/imports/imports.service';
-import { FilesystemStorage } from '../../src/storage/filesystem-storage';
-import { CalendarService } from '../../src/calendar/calendar.service';
-import { RecurringService } from '../../src/recurring/recurring.service';
-import { ProvidersService } from '../../src/providers/providers.service';
-import { ContractsService } from '../../src/contracts/contracts.service';
-import { ContractAuditService } from '../../src/contracts/contract-audit.service';
-import { BillsService } from '../../src/bills/bills.service';
-import { InvitesService } from '../../src/auth/invites.service';
-import { AuthService } from '../../src/auth/auth.service';
-import { InstanceService } from '../../src/instance/instance.service';
+import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
+import { ImportsService } from '../../src/modules/finance/imports/imports.service';
+import { FilesystemStorage } from '../../src/platform/storage/filesystem-storage';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
+import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
+import { ProvidersService } from '../../src/modules/finance/providers/providers.service';
+import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
+import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
+import { BillsService } from '../../src/modules/finance/bills/bills.service';
+import { InvitesService } from '../../src/platform/auth/invites.service';
+import { AuthService } from '../../src/platform/auth/auth.service';
+import { InstanceService } from '../../src/platform/instance/instance.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, accounts, transactions, cards } = connect();

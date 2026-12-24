@@ -4,8 +4,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { RecurringService } from '../../src/recurring/recurring.service';
-import { InboxService } from '../../src/inbox/inbox.controller';
+import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
+import { InboxService } from '../../src/modules/finance/inbox/inbox.controller';
 import { newId } from '../../src/shared/id';
 
 const { prisma } = connect();

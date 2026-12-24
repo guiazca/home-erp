@@ -9,7 +9,7 @@
  *   - Nada aqui depende da data real em que o código corre.
  */
 
-import { textOrCode } from '../http/error-catalog';
+import { textOrCode } from './error-catalog';
 
 export type CivilDate = { year: number; month: number; day: number };
 

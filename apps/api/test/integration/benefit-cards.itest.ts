@@ -4,15 +4,15 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
-import type { Viewer } from '../../src/visibility/holder-visibility';
+import type { Viewer } from '../../src/platform/visibility/holder-visibility';
 import { connect, makeHousehold } from './helpers';
-import { BenefitCardsService, TOP_UP_CATEGORY } from '../../src/benefit-cards/benefit-cards.service';
-import { DashboardService } from '../../src/dashboard/dashboard.controller';
-import { CalendarService } from '../../src/calendar/calendar.service';
-import { ReportsService } from '../../src/reports/reports.service';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
-import { BudgetsService } from '../../src/budgets/budgets.service';
-import { TransferPairingService } from '../../src/transfers/transfer-pairing.service';
+import { BenefitCardsService, TOP_UP_CATEGORY } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
+import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
+import { BudgetsService } from '../../src/modules/finance/budgets/budgets.service';
+import { TransferPairingService } from '../../src/modules/finance/transfers/transfer-pairing.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
@@ -458,12 +458,12 @@ describe('card registry, forecast and atomicity', () => {
       `CREATE OR REPLACE FUNCTION it_fail_audit() RETURNS trigger AS $$ BEGIN IF NEW."householdId" = '${H.householdId}' THEN RAISE EXCEPTION 'forced failure'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`,
     );
     await prisma.$executeRawUnsafe(
-      `CREATE TRIGGER it_fail_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION it_fail_audit()`,
+      `CREATE TRIGGER it_fail_audit BEFORE INSERT ON core.audit_events FOR EACH ROW EXECUTE FUNCTION it_fail_audit()`,
     );
     try {
       await expect(buy(H.householdId, id, H.expenseCategoryId, '5')).rejects.toThrow();
     } finally {
-      await prisma.$executeRawUnsafe(`DROP TRIGGER it_fail_audit ON audit_events`);
+      await prisma.$executeRawUnsafe(`DROP TRIGGER it_fail_audit ON core.audit_events`);
       await prisma.$executeRawUnsafe(`DROP FUNCTION it_fail_audit()`);
     }
     expect(await prisma.transaction.count({ where: { householdId: H.householdId } })).toBe(0);

@@ -5,15 +5,16 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
-import { ContractsService } from '../../src/contracts/contracts.service';
-import { ContractAuditService } from '../../src/contracts/contract-audit.service';
-import { RecurringService } from '../../src/recurring/recurring.service';
-import { CalendarService } from '../../src/calendar/calendar.service';
-import { DashboardService } from '../../src/dashboard/dashboard.controller';
-import { ReportsService } from '../../src/reports/reports.service';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
+import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
+import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
+import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
+import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
 import { householdToday } from '../../src/shared/household-today';
 import { newId } from '../../src/shared/id';
+import { replayMigrationSql } from './migration-replay';
 
 const { prisma, accounts, transactions } = connect();
 const contracts = new ContractsService(prisma);
@@ -331,8 +332,9 @@ describe('the price migration backfills existing contracts (D13)', () => {
     const expected = (await contracts.list(w.h))[0]!.priceHistory;
     await prisma.contractPriceVersion.deleteMany({ where: { contractId: id } });
     const sql = readFileSync(join(__dirname, '../../prisma/migrations/20261126280000_contract_price_versions/migration.sql'), 'utf8');
-    await prisma.$executeRawUnsafe(
-      `${sql.slice(sql.indexOf('INSERT INTO "contract_price_versions"')).replace(/;\s*$/, '')} WHERE "id" = '${id}'`,
+    await replayMigrationSql(
+      prisma,
+      `${sql.slice(sql.indexOf('INSERT INTO "contract_price_versions"')).replace('INSERT INTO "contract_price_versions"', 'INSERT INTO "finance"."contract_price_versions"').replace(/;\s*$/, '')} WHERE "id" = '${id}'`,
     );
     expect((await contracts.list(w.h))[0]!.priceHistory).toEqual(expected);
   });

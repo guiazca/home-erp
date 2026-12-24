@@ -26,7 +26,7 @@ test.beforeAll(() => {
 
 /** Creates an electricity provider through the API the screen uses; the starting state only. */
 async function seedProvider(page: Page, name: string): Promise<string> {
-  const response = await page.request.post('/api/v1/providers', {
+  const response = await page.request.post('/api/v1/finance/providers', {
     data: { name, serviceType: 'electricity', country: 'PT' },
   });
   expect(response.ok()).toBeTruthy();
@@ -40,7 +40,7 @@ async function selectProvider(page: Page, providerId: string): Promise<void> {
 
 /** Records a bill of a provider through the API; the starting state only. */
 async function seedBill(page: Page, providerId: string, totalAmount: string): Promise<void> {
-  const response = await page.request.post('/api/v1/bills', {
+  const response = await page.request.post('/api/v1/finance/bills', {
     data: {
       providerId,
       periodStart: '2024-01-01',
@@ -64,7 +64,7 @@ test('o utilizador cria um fornecedor e vê as suas faturas vazias', async ({ pa
   await page.getByRole('button', { name: 'Novo fornecedor', exact: true }).click();
   await page.getByLabel('Nome', { exact: true }).fill(PROVIDER);
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/providers') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/providers') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar fornecedor', exact: true }).click(),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: PROVIDER })).toBeVisible();
@@ -73,7 +73,7 @@ test('o utilizador cria um fornecedor e vê as suas faturas vazias', async ({ pa
 
 test('uma falha ao carregar os fornecedores é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/providers', (route) =>
+  await page.route('**/api/v1/finance/providers', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -141,7 +141,7 @@ test.describe('faturas', () => {
     await page.getByLabel('Vencimento', { exact: true }).fill('2024-04-20');
     await page.getByLabel('Total', { exact: true }).fill('87,40');
     await Promise.all([
-      page.waitForResponse((r) => r.url().endsWith('/api/v1/bills') && r.request().method() === 'POST' && r.ok()),
+      page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/bills') && r.request().method() === 'POST' && r.ok()),
       page.getByRole('button', { name: 'Registar fatura', exact: true }).last().click(),
     ]);
     await expect(page.getByText('Ainda não há faturas deste fornecedor.', { exact: true })).toHaveCount(0);
@@ -160,7 +160,7 @@ test.describe('faturas', () => {
     // Count the requests that would create a bill: a missing total must send none of them.
     const billPosts: string[] = [];
     page.on('request', (request) => {
-      if (request.url().endsWith('/api/v1/bills') && request.method() === 'POST') billPosts.push(request.url());
+      if (request.url().endsWith('/api/v1/finance/bills') && request.method() === 'POST') billPosts.push(request.url());
     });
     await page.getByRole('button', { name: 'Registar fatura', exact: true }).last().click();
     await page.waitForLoadState('networkidle');
@@ -187,7 +187,7 @@ test.describe('faturas', () => {
     const providerId = await seedProvider(page, 'Fornecedor com falha de lista');
     await seedBill(page, providerId, '40.00');
     let fail = true;
-    await page.route('**/api/v1/bills/list/**', (route) => {
+    await page.route('**/api/v1/finance/bills/list/**', (route) => {
       if (!fail) return route.continue();
       return route.fulfill({
         status: 500,
@@ -200,7 +200,7 @@ test.describe('faturas', () => {
     await expect(page.getByText('Não foi possível carregar as faturas.', { exact: false })).toBeVisible();
     fail = false;
     await Promise.all([
-      page.waitForResponse((r) => r.url().includes('/api/v1/bills/list/') && r.ok()),
+      page.waitForResponse((r) => r.url().includes('/api/v1/finance/bills/list/') && r.ok()),
       page.getByRole('button', { name: 'Tentar novamente', exact: true }).click(),
     ]);
     await expect(page.getByRole('row').filter({ hasText: /40,00/ }).first()).toBeVisible();
@@ -231,7 +231,7 @@ test('o consumo com muitos algarismos mostra-se exato, sem arredondar pelo camin
   await loginAs(page, ACCOUNT);
   const providerId = await seedProvider(page, 'Fornecedor de consumo sintético');
   // 17 significant digits in the consumption shown in the table: a JavaScript number cannot hold them exactly.
-  const response = await page.request.post('/api/v1/bills', {
+  const response = await page.request.post('/api/v1/finance/bills', {
     data: {
       providerId,
       periodStart: '2024-01-01',

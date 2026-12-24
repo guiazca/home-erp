@@ -1,5 +1,5 @@
 import { Decimal } from 'decimal.js';
-import { textOrCode } from '../http/error-catalog';
+import { textOrCode } from './error-catalog';
 
 /**
  * Aritmética monetária.

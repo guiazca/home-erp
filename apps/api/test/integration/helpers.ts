@@ -1,9 +1,9 @@
-import { PrismaService } from '../../src/prisma/prisma.service';
-import { LedgerService } from '../../src/ledger/ledger.service';
-import { CardsService } from '../../src/cards/cards.service';
-import { AccountsService } from '../../src/accounts/accounts.service';
-import { TransactionsService } from '../../src/transactions/transactions.service';
-import { RefundsService } from '../../src/refunds/refunds.service';
+import { PrismaService } from '../../src/platform/prisma/prisma.service';
+import { LedgerService } from '../../src/modules/finance/ledger/ledger.service';
+import { CardsService } from '../../src/modules/finance/cards/cards.service';
+import { AccountsService } from '../../src/modules/finance/accounts/accounts.service';
+import { TransactionsService } from '../../src/modules/finance/transactions/transactions.service';
+import { RefundsService } from '../../src/modules/finance/refunds/refunds.service';
 import { newId } from '../../src/shared/id';
 import { assertDisposableDatabaseUrl } from './database-guard';
 import { Prisma } from '@prisma/client';

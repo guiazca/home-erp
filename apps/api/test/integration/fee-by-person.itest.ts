@@ -1,8 +1,8 @@
 /** FIN-002: who a transfer fee belongs to in the person view. Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { ReportsService } from '../../src/reports/reports.service';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions } = connect();

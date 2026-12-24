@@ -2,11 +2,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
-import { ReportsService } from '../../src/reports/reports.service';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
-import { BudgetsService } from '../../src/budgets/budgets.service';
-import { DashboardService } from '../../src/dashboard/dashboard.controller';
-import { CalendarService } from '../../src/calendar/calendar.service';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
+import { BudgetsService } from '../../src/modules/finance/budgets/budgets.service';
+import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, cards, transactions } = connect();

@@ -79,12 +79,12 @@ BILL_CUR=$(api POST /bills "{
   ]}")
 BILL_CUR_ID=$(echo "$BILL_CUR" | jqv "o.id")
 
-check "consumo derivado das leituras" "289" "$(api GET "/bills/history/$PROVIDER_ID" | jqv "(o.find(b=>b.periodEnd==='2026-05-31')||{}).consumption")"
+check "consumo derivado das leituras" "289" "$(api GET "/finance/bills/history/$PROVIDER_ID" | jqv "(o.find(b=>b.periodEnd==='2026-05-31')||{}).consumption")"
 
 # --- 2. Decomposição da variação --------------------------------------------
 echo
 echo "2. Decomposição: quanto foi consumo, quanto foi tarifa"
-VAR=$(api GET "/bills/$BILL_CUR_ID/variance")
+VAR=$(api GET "/finance/bills/$BILL_CUR_ID/variance")
 
 check "variação total" "23.500000" "$(echo "$VAR" | jqv "o.totalDelta")"
 check "variação percentual" "24.53" "$(echo "$VAR" | jqv "o.totalDeltaPercent")"
@@ -127,7 +127,7 @@ BILL_NO_READ=$(api POST /bills "{
   \"totalAmount\":\"140.00\",\"currency\":\"EUR\"}")
 BILL_NO_READ_ID=$(echo "$BILL_NO_READ" | jqv "o.id")
 
-VAR2=$(api GET "/bills/$BILL_NO_READ_ID/variance")
+VAR2=$(api GET "/finance/bills/$BILL_NO_READ_ID/variance")
 check "sem leituras não inventa efeito de consumo" "" "$(echo "$VAR2" | jqv "o.consumptionEffect")"
 check "sem leituras não inventa efeito de preço" "" "$(echo "$VAR2" | jqv "o.priceEffect")"
 check "declara as duas limitações" "2" "$(echo "$VAR2" | jqv "o.limitations.length")"
@@ -136,7 +136,7 @@ echo "      limitação: $(echo "$VAR2" | jqv "o.limitations[0]")"
 # --- 4. Divergência e Financial Inbox ---------------------------------------
 echo
 echo "4. Divergência detetada e enviada para a Inbox"
-ANALYSE=$(api POST "/bills/$BILL_CUR_ID/analyse" '{}')
+ANALYSE=$(api POST "/finance/bills/$BILL_CUR_ID/analyse" '{}')
 check "divergência registada" "1" "$(echo "$ANALYSE" | jqv "o.discrepancies")"
 
 INBOX=$(api GET /inbox)
@@ -156,7 +156,7 @@ BILL_SMALL=$(api POST /bills "{
   \"issueDate\":\"2026-08-02\",\"dueDate\":\"2026-08-15\",
   \"totalAmount\":\"144.00\",\"currency\":\"EUR\"}")
 BILL_SMALL_ID=$(echo "$BILL_SMALL" | jqv "o.id")
-ANALYSE2=$(api POST "/bills/$BILL_SMALL_ID/analyse" '{}')
+ANALYSE2=$(api POST "/finance/bills/$BILL_SMALL_ID/analyse" '{}')
 check "variação de 2,9% não gera alerta" "0" "$(echo "$ANALYSE2" | jqv "o.discrepancies")"
 
 # --- 6. Recorrências e ausência ---------------------------------------------
@@ -174,7 +174,7 @@ CHARGES=$(echo "$RECURRING" | jqv "(o.find(r=>r.name==='Internet')||{nextCharges
 check "cobranças esperadas geradas" "3" "$CHARGES"
 
 # Gerar de novo tem de ser idempotente.
-GEN=$(api POST "/recurring/$RULE_ID/generate" '{}')
+GEN=$(api POST "/finance/recurring/$RULE_ID/generate" '{}')
 check "geração é idempotente" "0" "$(echo "$GEN" | jqv "o.created")"
 
 # --- 7. Contagens da Inbox --------------------------------------------------
@@ -185,7 +185,7 @@ check "1 item em aberto" "1" "$(echo "$COUNTS" | jqv "o.open")"
 check "1 de severidade alta" "1" "$(echo "$COUNTS" | jqv "o.high")"
 
 ITEM_ID=$(echo "$INBOX" | jqv "o.items[0].id")
-api PATCH "/inbox/$ITEM_ID/resolve" '{"action":"RESOLVED","resolution":"Confirmado com o fornecedor."}' >/dev/null
+api PATCH "/finance/inbox/$ITEM_ID/resolve" '{"action":"RESOLVED","resolution":"Confirmado com o fornecedor."}' >/dev/null
 check "após resolver, fila vazia" "0" "$(api GET /inbox/counts | jqv "o.open")"
 
 # --- Resultado --------------------------------------------------------------

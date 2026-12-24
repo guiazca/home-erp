@@ -66,7 +66,7 @@ export const TOOLS: ToolDefinition[] = [
     description: 'Lista as contas do household com o saldo de cada uma e os totais por moeda.',
     inputSchema: {},
     run: async (erp, token) => {
-      const [accounts, totals] = await Promise.all([erp.get('/accounts', token), erp.get('/accounts/totals', token)]);
+      const [accounts, totals] = await Promise.all([erp.get('/finance/accounts', token), erp.get('/finance/accounts/totals', token)]);
       return { accounts: view.projectAccounts(accounts), totalsByCurrency: view.projectTotals(totals) };
     },
   },
@@ -76,7 +76,7 @@ export const TOOLS: ToolDefinition[] = [
     description: 'Lista as categorias ativas do household, com o nome da categoria-mãe quando existe.',
     inputSchema: {},
     run: single(
-      () => '/categories/flat',
+      () => '/finance/categories/flat',
       () => undefined,
       view.projectCategories,
     ),
@@ -95,7 +95,7 @@ export const TOOLS: ToolDefinition[] = [
       limit: LIMIT.optional(),
       cursor: CURSOR.optional(),
     },
-    run: single(() => '/transactions', movementQuery, view.projectMovements),
+    run: single(() => '/finance/transactions', movementQuery, view.projectMovements),
   },
   {
     name: 'list_income_expenses',
@@ -109,7 +109,7 @@ export const TOOLS: ToolDefinition[] = [
       cursor: CURSOR.optional(),
     },
     run: single(
-      () => '/transactions',
+      () => '/finance/transactions',
       (args) => ({ ...movementQuery(args), kind: args.kind as string }),
       view.projectMovements,
     ),
@@ -120,7 +120,7 @@ export const TOOLS: ToolDefinition[] = [
     description: 'Lista os cartões de crédito com limite, dívida atual e limite disponível.',
     inputSchema: {},
     run: single(
-      () => '/cards',
+      () => '/finance/cards',
       () => undefined,
       view.projectCards,
     ),
@@ -131,7 +131,7 @@ export const TOOLS: ToolDefinition[] = [
     description: 'Lista as faturas de um cartão (datas, totais, pago, em aberto e estado).',
     inputSchema: { cardId: UUID },
     run: single(
-      (args) => `/cards/${args.cardId as string}/statements`,
+      (args) => `/finance/cards/${args.cardId as string}/statements`,
       () => undefined,
       view.projectStatements,
     ),
@@ -147,7 +147,7 @@ export const TOOLS: ToolDefinition[] = [
         .optional(),
     },
     run: single(
-      () => '/budgets/status',
+      () => '/finance/budgets/status',
       (args) => ({ month: args.month ? `${args.month as string}-01` : undefined }),
       view.projectBudgetStatus,
     ),
@@ -158,7 +158,7 @@ export const TOOLS: ToolDefinition[] = [
     description: 'Lista os contratos ativos e inativos, com o fornecedor, o preço esperado hoje e o número de cobranças.',
     inputSchema: {},
     run: single(
-      () => '/contracts',
+      () => '/finance/contracts',
       () => undefined,
       view.projectContracts,
     ),
@@ -177,7 +177,7 @@ export const TOOLS: ToolDefinition[] = [
       if (days === null || days < 1 || days > CALENDAR_MAX_DAYS) {
         throw new ErpBadRequestError(`o intervalo tem de ir de uma data a outra posterior, com no máximo ${CALENDAR_MAX_DAYS} dias`);
       }
-      return view.projectCalendar(await erp.get('/calendar', token, { from, to }));
+      return view.projectCalendar(await erp.get('/finance/calendar', token, { from, to }));
     },
   },
   {
@@ -186,7 +186,7 @@ export const TOOLS: ToolDefinition[] = [
     description: 'Lista as regras recorrentes do household (contas e cobranças previstas), com o valor esperado e as próximas cobranças.',
     inputSchema: {},
     run: single(
-      () => '/recurring',
+      () => '/finance/recurring',
       () => undefined,
       view.projectRecurring,
     ),
@@ -199,8 +199,8 @@ export const TOOLS: ToolDefinition[] = [
     run: async (erp, token, args) => {
       const query = { status: args.status as string | undefined };
       const [portfolios, assets] = await Promise.all([
-        erp.get('/investments/portfolios', token, query),
-        erp.get('/investments/assets', token, query),
+        erp.get('/finance/investments/portfolios', token, query),
+        erp.get('/finance/investments/assets', token, query),
       ]);
       return { portfolios: view.projectPortfolios(portfolios), assets: view.projectAssets(assets) };
     },
@@ -212,6 +212,6 @@ export const TOOLS: ToolDefinition[] = [
       'Envia o texto de um QR de uma fatura portuguesa para a pilha de documentos por rever do household. Não cria despesas, movimentos nem pagamentos: o utilizador revê e decide depois. Repetir o mesmo documento não o duplica.',
     inputSchema: { raw: z.string().min(1).max(2000) },
     write: true,
-    run: async (erp, token, args) => view.projectInboxReceipt(await erp.post('/documents/inbox/qr', token, { raw: args.raw })),
+    run: async (erp, token, args) => view.projectInboxReceipt(await erp.post('/finance/documents/inbox/qr', token, { raw: args.raw })),
   },
 ];

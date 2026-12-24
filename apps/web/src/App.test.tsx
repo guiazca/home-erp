@@ -49,10 +49,10 @@ function signedIn(extra: Record<string, Reply | (() => Reply)> = {}) {
   const routes: Record<string, Reply | (() => Reply)> = {
     'GET /maintenance': { body: { active: false } },
     'GET /auth/me': { body: ME },
-    'GET /inbox/counts': { body: { open: 0, high: 0 } },
+    'GET /finance/inbox/counts': { body: { open: 0, high: 0 } },
     'GET /instance': { body: { registrationOpen: false, isInstanceAdmin: false } },
     'GET /instance/public': { body: { registrationOpen: false } },
-    'GET /accounts': { body: [account] },
+    'GET /finance/accounts': { body: [account] },
     'GET /people': { body: [] },
     'POST /auth/logout': { status: 204 },
     ...extra,
@@ -148,7 +148,7 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
   };
 
   it('is noticed at the next request', async () => {
-    const { routes } = signedIn({ 'GET /transactions?limit=100': { body: [] } });
+    const { routes } = signedIn({ 'GET /finance/transactions?limit=100': { body: [] } });
     openApp();
     await screen.findByText(ACCOUNT_NAME);
 
@@ -165,8 +165,8 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
     await screen.findByText(ACCOUNT_NAME);
 
     endOnServer(routes);
-    routes['POST /accounts'] = unauthorized;
-    await expect(api.post('/accounts', {})).rejects.toMatchObject({ status: 401 });
+    routes['POST /finance/accounts'] = unauthorized;
+    await expect(api.post('/finance/accounts', {})).rejects.toMatchObject({ status: 401 });
 
     await expectLeft();
   });
@@ -180,7 +180,7 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
       'fetch',
       vi.fn(() => Promise.resolve(new Response('<html><body>401</body></html>', { status: 401 }))),
     );
-    await expect(api.get('/accounts')).rejects.toThrow();
+    await expect(api.get('/finance/accounts')).rejects.toThrow();
 
     await expectLeft();
   });
@@ -191,7 +191,7 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
     await screen.findByText(ACCOUNT_NAME);
     endOnServer(routes);
 
-    await Promise.allSettled([api.get('/accounts'), api.get('/accounts'), api.post('/accounts', {})]);
+    await Promise.allSettled([api.get('/finance/accounts'), api.get('/finance/accounts'), api.post('/finance/accounts', {})]);
 
     await expectLeft();
   });
@@ -199,12 +199,12 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
   // Loading the page again on any 401 would loop for as long as one route kept
   // answering it while the session is good.
   it('stays when one route answers 401 and the session is still good', async () => {
-    const { calls } = signedIn({ 'GET /transactions?limit=100': unauthorized });
+    const { calls } = signedIn({ 'GET /finance/transactions?limit=100': unauthorized });
     openApp();
     await screen.findByText(ACCOUNT_NAME);
     const asked = calls.filter((c) => c.path === '/auth/me').length;
 
-    await expect(api.get('/transactions?limit=100')).rejects.toMatchObject({ status: 401 });
+    await expect(api.get('/finance/transactions?limit=100')).rejects.toMatchObject({ status: 401 });
     await settle();
 
     expect(calls.filter((c) => c.path === '/auth/me').length).toBeGreaterThan(asked);
@@ -220,7 +220,7 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
       answerLate = () => resolve(new Response(JSON.stringify([account]), { status: 200 }));
     });
     const server = globalThis.fetch;
-    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url.endsWith('/accounts') ? held : server(url, init)));
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url.endsWith('/finance/accounts') ? held : server(url, init)));
     openApp();
     await screen.findByRole('button', { name: 'Terminar sessão' });
 
@@ -238,7 +238,7 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
 
   it('keeps the user signed in when the server only refuses the action (403)', async () => {
     signedIn({
-      'POST /accounts': {
+      'POST /finance/accounts': {
         status: 403,
         body: { type: 'about:blank', title: 'Forbidden', status: 403, detail: 'O seu acesso é só de leitura.' },
       },
@@ -246,7 +246,7 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
     openApp();
     await screen.findByText(ACCOUNT_NAME);
 
-    await expect(api.post('/accounts', {})).rejects.toMatchObject({ status: 403 });
+    await expect(api.post('/finance/accounts', {})).rejects.toMatchObject({ status: 403 });
     await settle();
     expect(screen.getByText(ACCOUNT_NAME)).toBeTruthy();
     expect(replace).not.toHaveBeenCalled();
@@ -381,7 +381,7 @@ describe('what a signed-out browser may still show', () => {
   });
 
   it('the notifications counter says when its count could not be read', async () => {
-    signedIn({ 'GET /inbox/counts': { status: 500, body: { title: 'Erro', status: 500, detail: 'Falha fictícia do servidor.' } } });
+    signedIn({ 'GET /finance/inbox/counts': { status: 500, body: { title: 'Erro', status: 500, detail: 'Falha fictícia do servidor.' } } });
     openApp();
     await screen.findByText(ACCOUNT_NAME);
     expect(await screen.findByLabelText('Contagem de itens por rever indisponível')).toBeTruthy();

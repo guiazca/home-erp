@@ -8,7 +8,7 @@ if (existsSync('.env')) process.loadEnvFile('.env');
 // The seed moved here from package.json#prisma, which Prisma 7 removes. The
 // datasource URL is still read from DATABASE_URL by the schema.
 export default defineConfig({
-  schema: 'prisma/schema.prisma',
+  schema: 'prisma',
   migrations: {
     path: 'prisma/migrations',
     seed: 'tsx prisma/seed.ts',

@@ -81,7 +81,7 @@ check "data DMY interpretada" "2026-08-15" "$(echo "$IMPORT" | jqv "(o.records.f
 check "descrição com vírgula preservada" "COMPRA CONTINENTE, LISBOA" "$(echo "$IMPORT" | jqv "(o.records.find(r=>r.lineNumber===2)||{}).description")"
 
 # Nada foi criado ainda.
-check "nenhuma transação criada antes de confirmar" "0" "$(api GET '/transactions?limit=100' | jqv "o.items.length")"
+check "nenhuma transação criada antes de confirmar" "0" "$(api GET '/finance/transactions?limit=100' | jqv "o.items.length")"
 check "saldo intacto antes de confirmar" "1000.000000" "$(api GET /accounts | jqv "o[0].balance")"
 
 echo
@@ -91,9 +91,9 @@ const recs = JSON.parse(process.argv[1]).records, cat = process.argv[2], income 
 const ok = recs.filter(r => r.errors.length === 0 && r.verdict === "NEW");
 console.log(JSON.stringify({ selections: ok.map(r => ({ recordId: r.id, categoryId: r.amount.startsWith("-") ? cat : income })) }));' "$IMPORT" "$CAT" "$INCOME_CAT")
 
-CONFIRM=$(api POST "/imports/$BATCH_ID/confirm" "$SELECTIONS")
+CONFIRM=$(api POST "/finance/imports/$BATCH_ID/confirm" "$SELECTIONS")
 check "4 transações importadas" "4" "$(echo "$CONFIRM" | jqv "o.imported")"
-check "transações visíveis" "4" "$(api GET '/transactions?limit=100' | jqv "o.items.length")"
+check "transações visíveis" "4" "$(api GET '/finance/transactions?limit=100' | jqv "o.items.length")"
 
 # 1000 - 45.20 - 13.99 + 250 - 60 = 1130.81
 check "saldo após importação" "1130.810000" "$(api GET /accounts | jqv "o[0].balance")"
@@ -107,9 +107,9 @@ check "nenhuma importável" "0" "$(echo "$IMPORT2" | jqv "o.summary.importable")
 check "motivo do duplicado explicado" "sim" "$(echo "$IMPORT2" | jqv "(o.records.find(r=>r.lineNumber===2)||{}).duplicateReason ? 'sim':'nao'")"
 
 # Confirmar sem selecionar nada não cria nada.
-CONFIRM2=$(api POST "/imports/$BATCH2_ID/confirm" '{"selections":[]}')
+CONFIRM2=$(api POST "/finance/imports/$BATCH2_ID/confirm" '{"selections":[]}')
 check "confirmação vazia não cria transações" "0" "$(echo "$CONFIRM2" | jqv "o.imported")"
-check "continua com 4 transações" "4" "$(api GET '/transactions?limit=100' | jqv "o.items.length")"
+check "continua com 4 transações" "4" "$(api GET '/finance/transactions?limit=100' | jqv "o.items.length")"
 check "saldo inalterado" "1130.810000" "$(api GET /accounts | jqv "o[0].balance")"
 
 echo

@@ -2,15 +2,15 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
-import { BenefitCardsService } from '../../src/benefit-cards/benefit-cards.service';
-import { TransferPairingService } from '../../src/transfers/transfer-pairing.service';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
-import { ContractsService } from '../../src/contracts/contracts.service';
-import { ContractAuditService } from '../../src/contracts/contract-audit.service';
-import { ProvidersService } from '../../src/providers/providers.service';
-import { BillsService } from '../../src/bills/bills.service';
-import { DashboardService } from '../../src/dashboard/dashboard.controller';
-import { CalendarService } from '../../src/calendar/calendar.service';
+import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
+import { TransferPairingService } from '../../src/modules/finance/transfers/transfer-pairing.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
+import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
+import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
+import { ProvidersService } from '../../src/modules/finance/providers/providers.service';
+import { BillsService } from '../../src/modules/finance/bills/bills.service';
+import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, cards, accounts, transactions } = connect();

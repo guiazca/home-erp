@@ -1,9 +1,9 @@
 /** Invitations (issue #7): single use, expiry, and creation only by the instance administrator. Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { InvitesService } from '../../src/auth/invites.service';
-import { CredentialThrottle } from '../../src/auth/credential-throttle';
-import { InstanceService } from '../../src/instance/instance.service';
+import { InvitesService } from '../../src/platform/auth/invites.service';
+import { CredentialThrottle } from '../../src/platform/auth/credential-throttle';
+import { InstanceService } from '../../src/platform/instance/instance.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma } = connect();

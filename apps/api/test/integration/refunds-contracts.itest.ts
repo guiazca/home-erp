@@ -5,12 +5,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { refusalOf } from './refusal-text';
 import { connect, makeHousehold, fixedAmount } from './helpers';
-import { RefundsService } from '../../src/refunds/refunds.service';
-import { ContractAuditService } from '../../src/contracts/contract-audit.service';
-import { CalendarService } from '../../src/calendar/calendar.service';
+import { RefundsService } from '../../src/modules/finance/refunds/refunds.service';
+import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
 import { newId } from '../../src/shared/id';
-import { BillAdjustmentsService } from '../../src/contracts/bill-adjustments.service';
-import { BenefitCardsService } from '../../src/benefit-cards/benefit-cards.service';
+import { BillAdjustmentsService } from '../../src/modules/finance/contracts/bill-adjustments.service';
+import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
 
 const { prisma, ledger, accounts, transactions } = connect();
 const refunds = new RefundsService(prisma);

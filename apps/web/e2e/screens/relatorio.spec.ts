@@ -34,7 +34,7 @@ test('o relatório mensal sem movimentos diz isso e tem o filtro de pessoa', asy
     page.getByRole('button', { name: 'Criar conta' }).click(),
   ]);
 
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/reports/monthly') && r.ok()), page.goto('/relatorio')]);
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/finance/reports/monthly') && r.ok()), page.goto('/relatorio')]);
   await expect(page.getByRole('heading', { level: 1, name: 'Relatório mensal' })).toBeVisible();
   await expect(page.getByLabel('Pessoa')).toHaveValue('');
   await expect(page.getByRole('option', { name: 'Todos (consolidado)' })).toHaveCount(1);
@@ -43,7 +43,7 @@ test('o relatório mensal sem movimentos diz isso e tem o filtro de pessoa', asy
 
 test('uma falha ao carregar o relatório é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/reports/monthly*', (route) =>
+  await page.route('**/api/v1/finance/reports/monthly*', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -59,17 +59,17 @@ test('com uma despesa registada, o relatório mostra as categorias e o total', a
   await loginAs(page, ACCOUNT);
 
   // Seed one account and one expense through the API the pages use; the session cookie is shared.
-  const account = await page.request.post('/api/v1/accounts', {
+  const account = await page.request.post('/api/v1/finance/accounts', {
     data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
   expect(account.ok()).toBeTruthy();
   const accountId = (await account.json()).id as string;
 
-  const categories = await page.request.get('/api/v1/categories/flat');
+  const categories = await page.request.get('/api/v1/finance/categories/flat');
   const expense = (await categories.json()).find((c: { type: string; parentId: string | null }) => c.type === 'EXPENSE' && c.parentId);
   expect(expense).toBeTruthy();
 
-  const created = await page.request.post('/api/v1/transactions/expense', {
+  const created = await page.request.post('/api/v1/finance/transactions/expense', {
     data: {
       accountId,
       categoryId: expense.id,
@@ -82,7 +82,7 @@ test('com uma despesa registada, o relatório mostra as categorias e o total', a
   });
   expect(created.ok()).toBeTruthy();
 
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/reports/monthly') && r.ok()), page.goto('/relatorio')]);
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/finance/reports/monthly') && r.ok()), page.goto('/relatorio')]);
   await expect(page.getByRole('heading', { level: 1, name: 'Relatório mensal' })).toBeVisible();
   await expect(page.getByText('Sem movimentos neste mês.', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 2, name: 'Totais por moeda' })).toBeVisible();

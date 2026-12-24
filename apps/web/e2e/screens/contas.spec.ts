@@ -35,7 +35,7 @@ test.beforeAll(() => {
 
 /** Creates an account through the API the page itself uses; the session cookie is shared. */
 async function seedAccount(page: Page, data: Record<string, unknown>): Promise<string> {
-  const created = await page.request.post('/api/v1/accounts', {
+  const created = await page.request.post('/api/v1/finance/accounts', {
     data: { kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalanceDate: TODAY, ...data },
   });
   expect(created.ok()).toBeTruthy();
@@ -45,11 +45,11 @@ async function seedAccount(page: Page, data: Record<string, unknown>): Promise<s
 
 /** Records one expense on an account, dated `date`. */
 async function seedExpense(page: Page, accountId: string, date: string, key: string) {
-  const categories = await page.request.get('/api/v1/categories/flat');
+  const categories = await page.request.get('/api/v1/finance/categories/flat');
   const list = (await categories.json()) as Array<{ id: string; type: string; parentId: string | null }>;
   const expense = list.find((c) => c.type === 'EXPENSE' && c.parentId);
   if (!expense) throw new Error('Sem categoria de despesa na base de testes.');
-  const created = await page.request.post('/api/v1/transactions/expense', {
+  const created = await page.request.post('/api/v1/finance/transactions/expense', {
     data: {
       accountId,
       categoryId: expense.id,
@@ -80,7 +80,7 @@ test('o utilizador cria, edita e arquiva uma conta', async ({ page }) => {
   await page.getByLabel('Nome', { exact: true }).fill('Conta sintética');
   await page.getByLabel('Instituição', { exact: true }).fill('Banco sintético');
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/accounts') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/accounts') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar conta', exact: true }).click(),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: 'Ativos' })).toBeVisible();
@@ -96,7 +96,7 @@ test('o utilizador cria, edita e arquiva uma conta', async ({ page }) => {
   await page.getByLabel('Nome', { exact: true }).fill('Conta sintética renomeada');
   await page.getByLabel('Notas', { exact: true }).fill('Nota sintética');
   await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/accounts/') && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => r.url().includes('/api/v1/finance/accounts/') && r.request().method() === 'PATCH' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: 'Editar conta' })).toHaveCount(0);
@@ -118,7 +118,7 @@ test('o utilizador cria, edita e arquiva uma conta', async ({ page }) => {
 
 test('uma falha ao carregar as contas é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/accounts', (route) =>
+  await page.route('**/api/v1/finance/accounts', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -159,7 +159,7 @@ test.describe('formulário de criação', () => {
     await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
     await page.getByLabel('Nome', { exact: true }).fill('   ');
     await Promise.all([
-      page.waitForResponse((r) => r.url().endsWith('/api/v1/accounts') && r.request().method() === 'POST' && r.status() >= 400),
+      page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/accounts') && r.request().method() === 'POST' && r.status() >= 400),
       page.getByRole('button', { name: 'Criar conta', exact: true }).click(),
     ]);
     await expect(page.getByRole('alert')).toContainText('O nome não pode estar vazio.');
@@ -209,7 +209,7 @@ test.describe('editar conta', () => {
     ).toBeVisible();
     await balance.fill('250,00');
     await Promise.all([
-      page.waitForResponse((r) => r.url().includes('/api/v1/accounts/') && r.request().method() === 'PATCH' && r.ok()),
+      page.waitForResponse((r) => r.url().includes('/api/v1/finance/accounts/') && r.request().method() === 'PATCH' && r.ok()),
       page.getByRole('button', { name: 'Guardar', exact: true }).click(),
     ]);
     await expect(rowOf(page, 'Conta sem movimentos')).toContainText('250,00');
@@ -241,12 +241,12 @@ test.describe('editar conta', () => {
     // timestamp must move by more than that: wait past it before the other change lands.
     await page.waitForTimeout(1100);
     // Another change lands first: the stored account moves on, so this form is now stale.
-    const other = await page.request.patch(`/api/v1/accounts/${accountId}`, { data: { notes: 'Alteração noutro lugar' } });
+    const other = await page.request.patch(`/api/v1/finance/accounts/${accountId}`, { data: { notes: 'Alteração noutro lugar' } });
     expect(other.ok()).toBeTruthy();
 
     await page.getByLabel('Nome', { exact: true }).fill('Conta em conflito, versão local');
     await Promise.all([
-      page.waitForResponse((r) => r.url().includes('/api/v1/accounts/') && r.request().method() === 'PATCH' && r.status() === 409),
+      page.waitForResponse((r) => r.url().includes('/api/v1/finance/accounts/') && r.request().method() === 'PATCH' && r.status() === 409),
       page.getByRole('button', { name: 'Guardar', exact: true }).click(),
     ]);
     await expect(page.getByText('Dados desatualizados:', { exact: false })).toBeVisible();
@@ -293,7 +293,7 @@ test.describe('arquivar e reativar', () => {
   test('uma conta arquivada volta a ficar ativa', async ({ page }) => {
     await loginAs(page, ACCOUNT);
     const accountId = await seedAccount(page, { name: 'Conta a reativar' });
-    const archived = await page.request.post(`/api/v1/accounts/${accountId}/archive`);
+    const archived = await page.request.post(`/api/v1/finance/accounts/${accountId}/archive`);
     expect(archived.ok()).toBeTruthy();
     await goToScreen(page, 'Contas');
     await rowOf(page, 'Conta a reativar').getByRole('button', { name: 'Reativar', exact: true }).click();
@@ -317,7 +317,7 @@ test('editar a instituição e as notas da conta: guarda, e continuam depois de 
   await page.getByLabel('Instituição', { exact: true }).fill('Banco editado');
   await page.getByLabel('Notas', { exact: true }).fill('Nota editada');
   await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/accounts/') && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => r.url().includes('/api/v1/finance/accounts/') && r.request().method() === 'PATCH' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: 'Editar conta' })).toHaveCount(0);
@@ -354,13 +354,13 @@ test('um leitor vê as contas, não vê ações de escrita e o servidor recusa c
   await expect(rowOf(viewer, 'Conta visível ao leitor').getByRole('button', { name: 'Arquivar', exact: true })).toHaveCount(0);
 
   // The server decides, not the screen: the same write from the viewer's session is refused.
-  const refused = await viewer.request.post('/api/v1/accounts', {
+  const refused = await viewer.request.post('/api/v1/finance/accounts', {
     data: { name: 'Conta do leitor', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
   expect(refused.status()).toBe(403);
 
   // And the owner's list shows nothing was created.
-  const accounts = await page.request.get('/api/v1/accounts');
+  const accounts = await page.request.get('/api/v1/finance/accounts');
   const names = ((await accounts.json()) as { name: string }[]).map((a) => a.name);
   expect(names).not.toContain('Conta do leitor');
 });

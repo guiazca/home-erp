@@ -27,7 +27,7 @@ test.beforeAll(() => {
 
 /** Creates a benefit card through the API the screen uses; the starting state only. */
 async function seedCard(page: Page, name: string, openingBalance = '0.00'): Promise<string> {
-  const response = await page.request.post('/api/v1/benefit-cards', {
+  const response = await page.request.post('/api/v1/finance/benefit-cards', {
     data: { name, currency: 'EUR', country: 'PT', openingBalance, openingBalanceDate: new Date().toISOString().slice(0, 10) },
   });
   expect(response.ok()).toBeTruthy();
@@ -51,7 +51,7 @@ test('o utilizador cria um cartão alimentação e vê-o na lista', async ({ pag
   await expect(page.getByRole('heading', { level: 2, name: 'Novo cartão alimentação' })).toBeVisible();
   await page.getByLabel('Nome', { exact: true }).fill(CARD);
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/benefit-cards') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/benefit-cards') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar cartão', exact: true }).click(),
   ]);
   await expect(page.getByRole('button', { name: new RegExp(CARD) }).first()).toBeVisible();
@@ -60,7 +60,7 @@ test('o utilizador cria um cartão alimentação e vê-o na lista', async ({ pag
 
 test('uma falha ao carregar os cartões é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/benefit-cards*', (route) =>
+  await page.route('**/api/v1/finance/benefit-cards*', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -126,7 +126,9 @@ test.describe('cartão existente', () => {
     await page.getByRole('button', { name: 'Registar carregamento', exact: true }).click();
     await page.getByLabel('Valor (EUR)', { exact: true }).fill('25,00');
     await Promise.all([
-      page.waitForResponse((r) => /\/api\/v1\/benefit-cards\/[^/]+\/top-?ups?$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+      page.waitForResponse(
+        (r) => /\/api\/v1\/finance\/benefit-cards\/[^/]+\/top-?ups?$/.test(r.url()) && r.request().method() === 'POST' && r.ok(),
+      ),
       page.getByRole('button', { name: 'Registar carregamento', exact: true }).last().click(),
     ]);
     await expect(page.getByRole('row').filter({ hasText: 'Cartão a carregar' }).first()).toContainText(/35,00/);
@@ -182,7 +184,7 @@ test.describe('cartão existente', () => {
 // dialog used to sit inside the purchase form, so the purchase was never sent.
 test('confirmar a compra acima do saldo regista-a e o saldo fica negativo', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  const created = await page.request.post('/api/v1/benefit-cards', {
+  const created = await page.request.post('/api/v1/finance/benefit-cards', {
     data: {
       name: 'Cartão a ficar negativo',
       currency: 'EUR',
@@ -192,7 +194,7 @@ test('confirmar a compra acima do saldo regista-a e o saldo fica negativo', asyn
     },
   });
   expect(created.ok()).toBeTruthy();
-  const categories = (await (await page.request.get('/api/v1/categories/flat')).json()) as { id: string; name: string }[];
+  const categories = (await (await page.request.get('/api/v1/finance/categories/flat')).json()) as { id: string; name: string }[];
   const categoryId = categories.find((c) => c.name === 'Supermercado')?.id;
   expect(categoryId).toBeTruthy();
 
@@ -210,7 +212,9 @@ test('confirmar a compra acima do saldo regista-a e o saldo fica negativo', asyn
   await expect(page.getByRole('dialog').getByText('Esta compra deixa o saldo negativo', { exact: true })).toBeVisible();
 
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/benefit-cards\/[^/]+\/purchases$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse(
+      (r) => /\/api\/v1\/finance\/benefit-cards\/[^/]+\/purchases$/.test(r.url()) && r.request().method() === 'POST' && r.ok(),
+    ),
     page.getByRole('dialog').getByRole('button', { name: 'Registar mesmo assim', exact: true }).click(),
   ]);
   await expect(page.getByRole('row').filter({ hasText: 'Compra confirmada' }).first()).toBeVisible();
@@ -238,7 +242,9 @@ test.describe('movimentos de um cartão', () => {
     await page.getByLabel('Descrição', { exact: true }).fill('Compra sintética');
     await page.getByLabel('Categoria', { exact: true }).selectOption(categoryId);
     await Promise.all([
-      page.waitForResponse((r) => /\/api\/v1\/benefit-cards\/[^/]+\/purchases$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+      page.waitForResponse(
+        (r) => /\/api\/v1\/finance\/benefit-cards\/[^/]+\/purchases$/.test(r.url()) && r.request().method() === 'POST' && r.ok(),
+      ),
       page.getByRole('button', { name: 'Registar compra', exact: true }).last().click(),
     ]);
     await expect(page.getByRole('row').filter({ hasText: 'Compra sintética' }).first()).toContainText(/30,00/);
@@ -270,7 +276,7 @@ test.describe('movimentos de um cartão', () => {
     await loginAs(page, ACCOUNT);
     const cardId = await seedCard(page, 'Cartão para estorno', '50.00');
     const categoryId = await findCategoryId(page, 'Supermercado');
-    const created = await page.request.post(`/api/v1/benefit-cards/${cardId}/purchases`, {
+    const created = await page.request.post(`/api/v1/finance/benefit-cards/${cardId}/purchases`, {
       data: {
         amount: '20.00',
         date: new Date().toISOString().slice(0, 10),
@@ -298,7 +304,7 @@ test.describe('movimentos de um cartão', () => {
     await loginAs(page, ACCOUNT);
     const cardId = await seedCard(page, 'Cartão para anular', '40.00');
     const categoryId = await findCategoryId(page, 'Supermercado');
-    const created = await page.request.post(`/api/v1/benefit-cards/${cardId}/purchases`, {
+    const created = await page.request.post(`/api/v1/finance/benefit-cards/${cardId}/purchases`, {
       data: {
         amount: '10.00',
         date: new Date().toISOString().slice(0, 10),
@@ -316,7 +322,7 @@ test.describe('movimentos de um cartão', () => {
     await expect(dialog.getByText('Anular este movimento?', { exact: true })).toBeVisible();
     await dialog.getByLabel('Motivo', { exact: true }).fill('Registo feito por engano');
     await Promise.all([
-      page.waitForResponse((r) => /\/api\/v1\/transactions\/[^/]+$/.test(r.url()) && r.request().method() === 'DELETE' && r.ok()),
+      page.waitForResponse((r) => /\/api\/v1\/finance\/transactions\/[^/]+$/.test(r.url()) && r.request().method() === 'DELETE' && r.ok()),
       dialog.getByRole('button', { name: 'Anular movimento', exact: true }).click(),
     ]);
     await expect(page.getByText('Anulado', { exact: true })).toBeVisible();
@@ -331,7 +337,7 @@ test.describe('movimentos de um cartão', () => {
     await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
     await page.getByLabel('Nome', { exact: true }).fill('Cartão renomeado');
     await Promise.all([
-      page.waitForResponse((r) => /\/api\/v1\/benefit-cards\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+      page.waitForResponse((r) => /\/api\/v1\/finance\/benefit-cards\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
       page.getByRole('button', { name: 'Guardar', exact: true }).click(),
     ]);
     await expect(page.getByRole('button', { name: /Cartão renomeado/ }).first()).toBeVisible();
@@ -341,13 +347,13 @@ test.describe('movimentos de um cartão', () => {
 test('uma saída do banco com o mesmo valor é sugerida como origem de um carregamento; confirmá-la fica registado', async ({ page }) => {
   await loginAs(page, ACCOUNT);
   const cardId = await seedCard(page, 'Cartão com origem', '0.00');
-  const bank = await page.request.post('/api/v1/accounts', {
+  const bank = await page.request.post('/api/v1/finance/accounts', {
     data: { name: 'Conta da origem sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
   expect(bank.ok()).toBeTruthy();
   const accountId = ((await bank.json()) as { id: string }).id;
   const today = new Date().toISOString().slice(0, 10);
-  const topUp = await page.request.post(`/api/v1/benefit-cards/${cardId}/top-ups`, {
+  const topUp = await page.request.post(`/api/v1/finance/benefit-cards/${cardId}/top-ups`, {
     data: {
       amount: '20.00',
       date: today,
@@ -357,11 +363,11 @@ test('uma saída do banco com o mesmo valor é sugerida como origem de um carreg
   });
   expect(topUp.ok(), `top-up: ${topUp.status()} ${await topUp.text()}`).toBeTruthy();
   // The source is a bank-side transfer out of an account that is not a benefit card (the matcher's rule).
-  const target = await page.request.post('/api/v1/accounts', {
+  const target = await page.request.post('/api/v1/finance/accounts', {
     data: { name: 'Conta de destino sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
   const targetId = ((await target.json()) as { id: string }).id;
-  const transfer = await page.request.post('/api/v1/transactions/transfer', {
+  const transfer = await page.request.post('/api/v1/finance/transactions/transfer', {
     data: {
       fromAccountId: accountId,
       toAccountId: targetId,

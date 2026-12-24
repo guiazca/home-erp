@@ -27,7 +27,7 @@ test.beforeAll(() => {
 
 /** Creates a monthly rule with a fixed amount through the API the page itself uses. */
 async function seedRule(page: Page, name: string, amount = '30.00'): Promise<string> {
-  const created = await page.request.post('/api/v1/recurring', {
+  const created = await page.request.post('/api/v1/finance/recurring', {
     data: {
       name,
       frequency: 'MONTHLY',
@@ -63,7 +63,7 @@ test('o utilizador cria uma recorrência de valor fixo e vê a próxima cobranç
   await page.getByLabel('Nome', { exact: true }).fill('Ginásio sintético');
   await page.getByLabel('Valor esperado (EUR)', { exact: true }).fill('45,00');
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/recurring') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/recurring') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar recorrência', exact: true }).click(),
   ]);
 
@@ -84,7 +84,7 @@ test('uma recorrência de valor variável não pede montante e mostra «Variáve
   await page.getByLabel('Valor variável (ex.: eletricidade)', { exact: true }).check();
   await expect(page.getByLabel('Valor esperado (EUR)', { exact: true })).toBeDisabled();
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/recurring') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/recurring') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar recorrência', exact: true }).click(),
   ]);
   await expect(rowsOf(page, 'Eletricidade sintética').filter({ hasText: 'Variável' }).first()).toBeVisible();
@@ -144,7 +144,7 @@ test('editar altera o nome e o valor, e a edição explica o que se regenera', a
   await page.getByLabel('Nome', { exact: true }).fill('Seguro sintético renovado');
   await page.getByLabel('Valor esperado (EUR)', { exact: true }).fill('60,00');
   await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/recurring/') && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => r.url().includes('/api/v1/finance/recurring/') && r.request().method() === 'PATCH' && r.ok()),
     page.getByRole('button', { name: 'Guardar alterações', exact: true }).click(),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: 'Editar «Seguro sintético»' })).toHaveCount(0);
@@ -228,7 +228,7 @@ test('quem só pode ler não vê ações de criar, editar, pausar nem descartar'
 
 test('uma falha ao carregar as recorrências é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/recurring', (route) =>
+  await page.route('**/api/v1/finance/recurring', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -261,7 +261,7 @@ test('uma assinatura cancelada com data de fim mostra a última cobrança e quan
   await expect(page.getByText(/^Última cobrança: /)).toBeVisible();
 
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/recurring') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/recurring') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar recorrência', exact: true }).click(),
   ]);
   const listRow = page.getByRole('row').filter({ hasText: 'Assinatura cancelada sintética' }).filter({ hasText: 'Mensal' });

@@ -28,9 +28,9 @@ const prisma = new PrismaClient({ datasources: { db: { url } } });
 
 /** Repõe a base: sem utilizadores, e com a linha única de definições como a migration a deixa. */
 async function reset(): Promise<void> {
-  await prisma.$executeRawUnsafe('TRUNCATE users, households CASCADE');
+  await prisma.$executeRawUnsafe('TRUNCATE core.users, core.households CASCADE');
   await prisma.$executeRawUnsafe(
-    `INSERT INTO instance_settings (id, "registrationOpen", "adminUserId") VALUES (1, true, NULL)
+    `INSERT INTO core.instance_settings (id, "registrationOpen", "adminUserId") VALUES (1, true, NULL)
      ON CONFLICT (id) DO UPDATE SET "adminUserId" = NULL, "registrationOpen" = true`,
   );
 }

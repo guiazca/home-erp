@@ -4,9 +4,9 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { RecurringService } from '../../src/recurring/recurring.service';
-import { TransferPairingService } from '../../src/transfers/transfer-pairing.service';
-import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
+import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
+import { TransferPairingService } from '../../src/modules/finance/transfers/transfer-pairing.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
 import { addDays } from '../../src/shared/dates';
 import { newId } from '../../src/shared/id';
 

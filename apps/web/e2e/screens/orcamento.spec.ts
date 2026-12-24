@@ -67,7 +67,7 @@ test('o utilizador define um limite pelo formulário e vê-o com o gasto e o dis
   await page.getByLabel('Categoria de despesa', { exact: true }).selectOption(groceries);
   await page.getByLabel('Limite', { exact: true }).fill('300,00');
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/budgets/limits') && r.request().method() === 'PUT' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/budgets/limits') && r.request().method() === 'PUT' && r.ok()),
     page.getByRole('button', { name: 'Guardar limite', exact: true }).click(),
   ]);
 
@@ -113,7 +113,7 @@ test('o utilizador altera um limite e depois elimina-o, com confirmação', asyn
   await expect(page.getByLabel('Novo limite (EUR)')).toBeFocused();
   await page.getByLabel('Novo limite (EUR)').fill('200,00');
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/budgets/limits') && r.request().method() === 'PUT' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/budgets/limits') && r.request().method() === 'PUT' && r.ok()),
     line.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
   await expect(line).toContainText(/de\s+200,00\s*€/);
@@ -125,7 +125,7 @@ test('o utilizador altera um limite e depois elimina-o, com confirmação', asyn
   const dialog = page.getByRole('dialog', { name: /Eliminar o limite de ".*Café" \(EUR\)\?/ });
   await expect(dialog).toContainText('As despesas registadas não são alteradas');
   await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/budgets/limits') && r.request().method() === 'DELETE' && r.ok()),
+    page.waitForResponse((r) => r.url().includes('/api/v1/finance/budgets/limits') && r.request().method() === 'DELETE' && r.ok()),
     dialog.getByRole('button', { name: 'Eliminar', exact: true }).click(),
   ]);
   await expect(lineOf(page, 'Café')).toHaveCount(0);
@@ -140,7 +140,7 @@ test('mudar de mês pede ao servidor esse mês e «Mês atual» volta ao present
 
   const month = previousMonth();
   await Promise.all([
-    page.waitForResponse((r) => r.url().includes(`/api/v1/budgets/status?month=${month}-15`) && r.ok()),
+    page.waitForResponse((r) => r.url().includes(`/api/v1/finance/budgets/status?month=${month}-15`) && r.ok()),
     page.getByRole('button', { name: 'Mês anterior', exact: true }).click(),
   ]);
   await expect(page.getByLabel('Escolher mês')).toHaveValue(month);
@@ -169,7 +169,7 @@ test('quem só pode ler não vê «Novo limite», «Editar limite» nem «Elimin
 
 test('uma falha ao carregar o orçamento é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/budgets/status*', (route) =>
+  await page.route('**/api/v1/finance/budgets/status*', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -197,7 +197,7 @@ test('lançar uma despesa na página de transações atualiza o orçamento sem r
   await page.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Alimentação / Supermercado' });
   await page.getByLabel('Pago com', { exact: true }).selectOption({ label: 'Conta corrente sintética' });
   await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/transactions/expense') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().includes('/api/v1/finance/transactions/expense') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
 

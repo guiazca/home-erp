@@ -97,7 +97,7 @@ test('o painel de exportação abre e fecha', async ({ page }) => {
 test('uma falha ao carregar a lista é dita, não mostra «sem transações»', async ({ page }) => {
   await registerAndLogin(page);
 
-  await page.route('**/api/v1/transactions**', (route) =>
+  await page.route('**/api/v1/finance/transactions**', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
@@ -118,7 +118,7 @@ async function openExpenseForm(page: Page) {
 
 /** The first expense category of the household that is not the given one. */
 async function anotherExpenseCategory(page: Page, notThisId: string): Promise<string> {
-  const categories = await page.request.get('/api/v1/categories/flat');
+  const categories = await page.request.get('/api/v1/finance/categories/flat');
   const found = ((await categories.json()) as { id: string; type: string; parentId: string | null }[]).find(
     (c) => c.type === 'EXPENSE' && c.parentId && c.id !== notThisId,
   );
@@ -137,7 +137,7 @@ test('a despesa registada no formulário aparece na lista com o valor, a conta e
   await page.getByLabel('Categoria', { exact: true }).selectOption(groceries);
   await page.getByLabel('Pago com', { exact: true }).selectOption(accountId);
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/transactions/expense') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/transactions/expense') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
 
@@ -161,7 +161,7 @@ test('a receita registada no formulário entra na conta escolhida, com sinal pos
   await page.getByLabel('Categoria', { exact: true }).selectOption(salary);
   await page.getByLabel('Conta', { exact: true }).selectOption(accountId);
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/transactions/income') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/transactions/income') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
 
@@ -184,7 +184,7 @@ test('uma transferência entre contas próprias aparece como transferência, sem
   await page.getByLabel('Para', { exact: true }).selectOption(to);
   await page.getByLabel('Valor enviado (EUR)', { exact: true }).fill('100,00');
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/transactions/transfer') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/transactions/transfer') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
 
@@ -198,7 +198,7 @@ test('uma resposta 409 ao guardar diz que o resultado é incerto e bloqueia o en
   await registerAndLogin(page);
   const accountId = await createAccount(page, 'Conta com conflito sintética');
   const groceries = await findCategoryId(page, 'Supermercado');
-  await page.route('**/api/v1/transactions/expense', (route) =>
+  await page.route('**/api/v1/finance/transactions/expense', (route) =>
     route.fulfill({
       status: 409,
       contentType: 'application/json',
@@ -219,14 +219,14 @@ test('uma resposta 409 ao guardar diz que o resultado é incerto e bloqueia o en
   await expect(page.getByRole('button', { name: 'Resultado incerto', exact: true })).toBeDisabled();
   // The form stays open with the data: nothing was lost.
   await expect(page.getByLabel('Descrição', { exact: true })).toHaveValue('Despesa sintética em conflito');
-  await page.unroute('**/api/v1/transactions/expense');
+  await page.unroute('**/api/v1/finance/transactions/expense');
 });
 
 test('uma falha de rede ao guardar mantém o formulário com os dados', async ({ page }) => {
   await registerAndLogin(page);
   const accountId = await createAccount(page, 'Conta sem rede sintética');
   const groceries = await findCategoryId(page, 'Supermercado');
-  await page.route('**/api/v1/transactions/expense', (route) => route.abort('failed'));
+  await page.route('**/api/v1/finance/transactions/expense', (route) => route.abort('failed'));
 
   await openExpenseForm(page);
   await page.getByLabel('Valor', { exact: true }).fill('3,00');
@@ -239,7 +239,7 @@ test('uma falha de rede ao guardar mantém o formulário com os dados', async ({
   await expect(page.getByRole('heading', { level: 2, name: 'Nova despesa', exact: true })).toBeVisible();
   await expect(page.getByLabel('Descrição', { exact: true })).toHaveValue('Despesa sintética sem rede');
   await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toBeEnabled();
-  await page.unroute('**/api/v1/transactions/expense');
+  await page.unroute('**/api/v1/finance/transactions/expense');
 });
 
 test('trocar a categoria de uma despesa propõe uma regra, que se pode adiar ou criar', async ({ page }) => {
@@ -267,7 +267,7 @@ test('trocar a categoria de uma despesa propõe uma regra, que se pode adiar ou 
   await page.getByLabel('Categoria de Movimento sintético para recategorizar').selectOption(groceries);
   await expect(page.getByRole('heading', { name: 'Criar regra para o futuro?' })).toBeVisible();
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/categorization/rules') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/categorization/rules') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar regra', exact: true }).click(),
   ]);
   await expect(page.getByRole('heading', { name: 'Criar regra para o futuro?' })).toHaveCount(0);
@@ -275,19 +275,19 @@ test('trocar a categoria de uma despesa propõe uma regra, que se pode adiar ou 
 
 // Seeds one account and one expense category id through the API the pages use.
 async function seedAccountAndCategory(page: Page) {
-  const account = await page.request.post('/api/v1/accounts', {
+  const account = await page.request.post('/api/v1/finance/accounts', {
     data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
   expect(account.ok()).toBeTruthy();
   const accountId = (await account.json()).id as string;
-  const categories = await page.request.get('/api/v1/categories/flat');
+  const categories = await page.request.get('/api/v1/finance/categories/flat');
   const expense = (await categories.json()).find((c: { type: string; parentId: string | null }) => c.type === 'EXPENSE' && c.parentId);
   expect(expense).toBeTruthy();
   return { accountId, categoryId: expense.id as string };
 }
 
 async function seedExpense(page: Page, ids: { accountId: string; categoryId: string }, description: string, key: string) {
-  const created = await page.request.post('/api/v1/transactions/expense', {
+  const created = await page.request.post('/api/v1/finance/transactions/expense', {
     data: {
       accountId: ids.accountId,
       categoryId: ids.categoryId,
@@ -316,7 +316,7 @@ test('o utilizador anula um movimento com motivo', async ({ page }) => {
   await dialog.getByLabel('Motivo (pelo menos 3 caracteres)').fill('Engano sintético');
 
   await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/transactions/') && r.request().method() === 'DELETE' && r.ok()),
+    page.waitForResponse((r) => r.url().includes('/api/v1/finance/transactions/') && r.request().method() === 'DELETE' && r.ok()),
     dialog.getByRole('button', { name: 'Anular movimento' }).click(),
   ]);
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -330,7 +330,7 @@ test('a lista pagina quando há mais de cem movimentos', async ({ page }) => {
     await seedExpense(page, ids, `Movimento sintético ${i}`, `paginar-${Date.now()}-${i}`);
   }
 
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/transactions?') && r.ok()), page.goto('/transacoes')]);
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/finance/transactions?') && r.ok()), page.goto('/transacoes')]);
   await Promise.all([
     page.waitForResponse((r) => r.url().includes('cursor=') && r.ok()),
     page.getByRole('button', { name: 'Próxima página →' }).click(),
@@ -343,12 +343,12 @@ test('a lista pagina quando há mais de cem movimentos', async ({ page }) => {
 
 test('uma compra com cartão em moeda estrangeira regista o valor faturado e o valor original à parte', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  const categories = await page.request.get('/api/v1/categories/flat');
+  const categories = await page.request.get('/api/v1/finance/categories/flat');
   const expense = ((await categories.json()) as { id: string; type: string; parentId: string | null }[]).find(
     (c) => c.type === 'EXPENSE' && c.parentId,
   );
   expect(expense).toBeTruthy();
-  const card = await page.request.post('/api/v1/cards', {
+  const card = await page.request.post('/api/v1/finance/cards', {
     data: { name: 'Cartão EUR sintético', currency: 'EUR', closingDay: 20, dueDay: 28 },
   });
   expect(card.ok()).toBeTruthy();
@@ -363,7 +363,7 @@ test('uma compra com cartão em moeda estrangeira regista o valor faturado e o v
   await page.getByLabel('Valor original', { exact: true }).fill('100,5');
   await page.getByLabel('Moeda original', { exact: true }).fill('BRL');
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/transactions/expense') && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/transactions/expense') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
 
@@ -388,7 +388,9 @@ test('corrigir uma despesa: o corrigido entra no lugar do errado, que fica no hi
   await page.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Restaurantes' });
   await page.getByLabel('Motivo da correção (pelo menos 3 caracteres)', { exact: true }).fill('Valor lido errado');
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1\/transactions\/[^/]+\/correct$/.test(r.url()) && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse(
+      (r) => /\/api\/v1\/finance\/transactions\/[^/]+\/correct$/.test(r.url()) && r.request().method() === 'POST' && r.ok(),
+    ),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: 'Corrigir «Compra a corrigir»' })).toHaveCount(0);

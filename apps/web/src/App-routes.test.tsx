@@ -40,10 +40,10 @@ const signedIn = (extra: Record<string, unknown> = {}) =>
   mockApi({
     'GET /maintenance': { body: { active: false } },
     'GET /auth/me': { body: ME },
-    'GET /inbox/counts': { body: { open: 0, high: 0 } },
+    'GET /finance/inbox/counts': { body: { open: 0, high: 0 } },
     'GET /instance': { body: { registrationOpen: false, isInstanceAdmin: false } },
     'GET /instance/public': { body: { registrationOpen: false } },
-    'GET /accounts': { body: [ACCOUNT] },
+    'GET /finance/accounts': { body: [ACCOUNT] },
     'GET /people': { body: [] },
     ...extra,
   });
@@ -62,7 +62,7 @@ describe('start page: a signed-in user lands on the page they chose', () => {
   it('moves from the root to the chosen start page', async () => {
     signedIn({
       'GET /auth/me': { body: { ...ME, preferences: { startPage: '/atencao', language: null } } },
-      'GET /inbox/counts': { body: { open: 0, high: 0 } },
+      'GET /finance/inbox/counts': { body: { open: 0, high: 0 } },
     });
     openApp('/');
 
@@ -113,7 +113,7 @@ describe('navigation: the administrator sees the settings link and the attention
   });
 
   it('marks the attention count as high when any item is high priority', async () => {
-    signedIn({ 'GET /inbox/counts': { body: { open: 3, high: 1 } } });
+    signedIn({ 'GET /finance/inbox/counts': { body: { open: 3, high: 1 } } });
     openApp();
 
     const badge = await screen.findByLabelText('3 itens por rever');
@@ -122,7 +122,7 @@ describe('navigation: the administrator sees the settings link and the attention
   });
 
   it('marks the attention count as a warning when nothing is high priority', async () => {
-    signedIn({ 'GET /inbox/counts': { body: { open: 2, high: 0 } } });
+    signedIn({ 'GET /finance/inbox/counts': { body: { open: 2, high: 0 } } });
     openApp();
 
     const badge = await screen.findByLabelText('2 itens por rever');

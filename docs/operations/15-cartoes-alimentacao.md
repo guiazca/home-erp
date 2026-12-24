@@ -23,10 +23,10 @@ instalado em produção nem usado com dados reais.** Modelo e questões em abert
 | Saldos | Separados do banco no dashboard, nos totais, no relatório de saldos e no património líquido |
 | Regras | Sem receitas, sem saída por transferência, sem pagamento de faturas de cartão de crédito, fora do emparelhamento. Carregar do próprio banco é uma transferência normal |
 
-Ecrã `/beneficios`. API `/api/v1/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
+Ecrã `/beneficios`. API `/api/v1/finance/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
 `POST /:id/archive|reactivate`, `GET /:id/movements`, `POST /:id/top-ups`,
 `POST /:id/purchases`, `POST /:id/purchases/:txId/reversals`, `GET /:id/top-up-matches`, `POST /:id/top-up-links`).
-A anulação usa `DELETE /transactions/:id`.
+A anulação usa `DELETE /api/v1/finance/transactions/:id`.
 
 **Conciliação de carregamentos (issue #288).** `GET /:id/top-up-matches` sugere, para
 cada carregamento, as transferências bancárias da mesma moeda, com o mesmo montante

@@ -16,11 +16,8 @@ pendências de aprovação.
   ([04-data-policy](../constitution/04-data-policy.md)).
 - Produção e desenvolvimento são separados
   ([AGENTS.md](../../AGENTS.md)).
-- Uma tarefa atribuída pelo proprietário autoriza implementação, testes, commits,
-  push da branch e abertura de PR. Merge, produção e dados reais mantêm as suas
-  regras de autorização.
-- Uma regra de negócio materialmente indefinida pergunta-se ao proprietário, só
-  sobre essa regra.
+- Uma tarefa atribuída ou mandato vigente autoriza o desenvolvimento integral, incluindo as decisões técnicas e de produto reversíveis. Merge, produção e dados reais seguem o AGENTS.md.
+- Só escalar decisões materialmente sensíveis ou reservadas; não exigir ADR ou nova autorização por etapa. A orientação atual prevalece sobre restrições antigas de processo.
 
 ---
 

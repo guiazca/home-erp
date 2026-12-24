@@ -8,8 +8,8 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './http/app';
-import { STORAGE_PORT, type StoragePort } from '../../src/storage/storage.port';
-import { OrphanCollector } from '../../src/storage/orphan-collector';
+import { STORAGE_PORT, type StoragePort } from '../../src/platform/storage/storage.port';
+import { OrphanCollector } from '../../src/platform/storage/orphan-collector';
 
 const DAY = 24 * 60 * 60 * 1000;
 

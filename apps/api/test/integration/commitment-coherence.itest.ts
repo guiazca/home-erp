@@ -5,12 +5,12 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold, fixedAmount } from './helpers';
-import { RecurringService } from '../../src/recurring/recurring.service';
-import { CalendarService } from '../../src/calendar/calendar.service';
-import { BudgetsService } from '../../src/budgets/budgets.service';
-import { BillsService } from '../../src/bills/bills.service';
-import { ContractAuditService } from '../../src/contracts/contract-audit.service';
-import { ContractsService } from '../../src/contracts/contracts.service';
+import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
+import { BudgetsService } from '../../src/modules/finance/budgets/budgets.service';
+import { BillsService } from '../../src/modules/finance/bills/bills.service';
+import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
+import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions } = connect();

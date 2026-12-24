@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { FilesystemStorage } from '../../src/storage/filesystem-storage';
-import { OrphanCollector, type CollectorMaintenance } from '../../src/storage/orphan-collector';
+import { FilesystemStorage } from '../../src/platform/storage/filesystem-storage';
+import { OrphanCollector, type CollectorMaintenance } from '../../src/platform/storage/orphan-collector';
 import { newId } from '../../src/shared/id';
 
 const { prisma } = connect();

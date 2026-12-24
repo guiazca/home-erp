@@ -15,9 +15,9 @@ CREATE TEMP TABLE cur_admin (user_id uuid);
 
 DO $$
 DECLARE
-  has_settings boolean := to_regclass('public.instance_settings') IS NOT NULL;
+  has_settings boolean := to_regclass('core.instance_settings') IS NOT NULL;
   has_revocation boolean := EXISTS (SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'household_memberships' AND column_name = 'revokedAt');
+    WHERE table_schema = 'core' AND table_name = 'household_memberships' AND column_name = 'revokedAt');
   admin_id uuid;
   backup_admin_id uuid;
   current_admin_id uuid;
@@ -37,35 +37,35 @@ BEGIN
 
   -- Check if current admin exists in the restored database
   IF current_admin_id IS NOT NULL THEN
-    SELECT id INTO admin_id FROM users WHERE id = current_admin_id;
+    SELECT id INTO admin_id FROM core.users WHERE id = current_admin_id;
   END IF;
 
   -- Fallback to backup's admin when the current one is not in the backup
   IF admin_id IS NULL AND has_settings THEN
-    SELECT "adminUserId" INTO backup_admin_id FROM instance_settings WHERE id = 1;
-    IF backup_admin_id IS NOT NULL AND EXISTS (SELECT 1 FROM users WHERE id = backup_admin_id) THEN
+    SELECT "adminUserId" INTO backup_admin_id FROM core.instance_settings WHERE id = 1;
+    IF backup_admin_id IS NOT NULL AND EXISTS (SELECT 1 FROM core.users WHERE id = backup_admin_id) THEN
       admin_id := backup_admin_id;
     END IF;
   END IF;
 
   -- Last resort: first user ever created in the restored database
   IF admin_id IS NULL THEN
-    SELECT id INTO admin_id FROM users ORDER BY "createdAt", id LIMIT 1;
+    SELECT id INTO admin_id FROM core.users ORDER BY "createdAt", id LIMIT 1;
   END IF;
 
   -- Update instance settings with the determined admin
   IF has_settings AND admin_id IS NOT NULL THEN
     -- Public registration is always closed by a restore.
-    UPDATE instance_settings SET "adminUserId" = admin_id, "registrationOpen" = false WHERE id = 1;
+    UPDATE core.instance_settings SET "adminUserId" = admin_id, "registrationOpen" = false WHERE id = 1;
   END IF;
 
   -- Current passwords win: an old or leaked one does not come back to life. An
   -- account disabled on either side stays disabled.
-  UPDATE users u SET "passwordHash" = c.password_hash, "hashVersion" = c.hash_version, "isActive" = u."isActive" AND c.is_active
+  UPDATE core.users u SET "passwordHash" = c.password_hash, "hashVersion" = c.hash_version, "isActive" = u."isActive" AND c.is_active
   FROM cur_users c WHERE c.id = u.id;
 
   -- Read-only on either side stays read-only.
-  UPDATE household_memberships m SET role = 'VIEWER'
+  UPDATE core.household_memberships m SET role = 'VIEWER'
   FROM cur_members c
   WHERE c.household_id = m."householdId" AND c.user_id = m."userId" AND m."userId" IS DISTINCT FROM admin_id
     AND m.role = ANY (full_roles) AND NOT (c.role = ANY (full_roles));
@@ -75,23 +75,23 @@ BEGIN
     SELECT m.id, m."householdId" AS household_id, m."userId" AS user_id,
            c.revoked_at, c.revoked_by,
            CASE WHEN c.id IS NULL THEN 'unknown' ELSE 'revoked' END AS why
-    FROM household_memberships m
+    FROM core.household_memberships m
     LEFT JOIN cur_members c ON c.household_id = m."householdId" AND c.user_id = m."userId"
     WHERE m."userId" IS DISTINCT FROM admin_id AND (c.id IS NULL OR c.revoked_at IS NOT NULL);
 
   IF has_revocation THEN
     EXECUTE $q$
-      UPDATE household_memberships m
+      UPDATE core.household_memberships m
       SET "revokedAt" = COALESCE(m."revokedAt", b.revoked_at, now()), "revokedById" = COALESCE(m."revokedById", b.revoked_by)
       FROM to_block b WHERE b.id = m.id $q$;
     GET DIAGNOSTICS blocked = ROW_COUNT;
   ELSE
     -- The backup is older than per-household access: the whole account is disabled.
-    UPDATE users SET "isActive" = false WHERE id IN (SELECT user_id FROM to_block);
+    UPDATE core.users SET "isActive" = false WHERE id IN (SELECT user_id FROM to_block);
     GET DIAGNOSTICS blocked = ROW_COUNT;
   END IF;
 
-  INSERT INTO audit_events (id, "householdId", "actorType", action, "entityType", "entityId", reason)
+  INSERT INTO core.audit_events (id, "householdId", "actorType", action, "entityType", "entityId", reason)
   SELECT gen_random_uuid(), b.household_id, 'SYSTEM', 'restore.access_blocked', 'HouseholdMembership', b.id,
          CASE b.why WHEN 'revoked' THEN 'Restauro: o acesso estava retirado antes de restaurar e continua retirado.'
                     ELSE 'Restauro: não foi possível confirmar este acesso no estado anterior. Bloqueado até revisão pelo administrador.' END

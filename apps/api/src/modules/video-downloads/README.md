@@ -1,0 +1,23 @@
+# Downloader de vídeos (API)
+
+**Chave:** `video-downloads` · **Issue de origem:** [#25](https://github.com/guiazca/home-erp/issues/25) (fechada; texto em [backlog de ideias](../../../../../docs/plans/23-ideias-backlog.md))
+**Estado:** só esta pasta. Sem código, rotas, tabelas ou textos.
+
+**Objetivo:** descarregar vídeos quando o utilizador tem direitos ou autorização para o fazer, com fila, progresso e histórico.
+
+**Desenvolvimento:** implementar o fluxo, fila e adaptadores para fontes e conteúdo cujo download seja permitido. Verificar requisitos legais, licenças e termos aplicáveis antes de ativar cada fonte concreta; não bloquear o restante módulo por uma fonte indisponível. Não contornar DRM nem controlos de acesso. A execução da ferramenta externa pode vir a ser um processo próprio (ADR-0052, ponto 8).
+
+**Regras da estrutura** ([ADR-0052](../../../../../docs/decisions/ADR-0052-estrutura-multi-aplicacoes.md)):
+
+- Rotas em `/api/v1/video-downloads/...`; tabelas no esquema PostgreSQL `video_downloads`; modelos em `apps/api/prisma/video-downloads.prisma`.
+- Entrada pública em `index.ts` e manifesto em `manifest.ts`. Tarefas em segundo plano em `jobs/`, nunca dentro de um pedido HTTP.
+- Credenciais de serviços externos ficam na plataforma, não nas tabelas desta aplicação.
+- Testes de integração em `apps/api/test/integration/video-downloads/`.
+- Textos em `packages/i18n/locales/pt-PT/video-downloads.json` e `errors-video-downloads.json`.
+- Interface em `apps/web/src/modules/video-downloads/`.
+- Outras aplicações só importam de `index.ts` desta pasta. Esta aplicação não importa o interior de nenhuma outra.
+- Toda a tabela privada tem `household_id`; teste negativo de isolamento obrigatório.
+
+**Comandos:** `pnpm --filter @home-erp/api test`, `pnpm --filter @home-erp/api typecheck`, `pnpm --filter @home-erp/api lint`.
+
+**Ficheiros partilhados (uma linha, no fim):** `apps/api/src/app.module.ts`, `packages/i18n/src/index.ts`, `apps/api/prisma/*.prisma`, `apps/api/prisma/core.prisma`.

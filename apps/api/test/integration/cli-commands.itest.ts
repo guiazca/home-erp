@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrismaClient } from '@prisma/client';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './http/app';
-import { INSTALLATION_MARKER } from '../../src/instance/installation';
+import { INSTALLATION_MARKER } from '../../src/platform/instance/installation';
 
 /**
- * Comandos de servidor (`dist/cli/*` em produção), executados dentro do processo de
+ * Comandos de servidor (`dist/platform/cli/*` em produção), executados dentro do processo de
  * teste para que a cobertura os conte. Cada comando lê `process.argv` e o ambiente e
  * corre `main()` ao ser importado; aqui repõe-se o módulo, espiam-se as saídas e
  * confirma-se o efeito na base descartável. Nada é criado fora dela.
@@ -65,7 +65,7 @@ describe('restauro de acesso (cli/restore-access)', () => {
       data: { revokedAt: new Date() },
     });
 
-    await run('../../src/cli/restore-access', []);
+    await run('../../src/platform/cli/restore-access', []);
     await vi.waitFor(() => expect(stdout.join('')).toContain(other.email), {
       timeout: 5_000,
     });
@@ -83,7 +83,7 @@ describe('restauro de acesso (cli/restore-access)', () => {
       data: { isActive: false },
     });
 
-    await run('../../src/cli/restore-access', [target.email]);
+    await run('../../src/platform/cli/restore-access', [target.email]);
     await vi.waitFor(() => expect(stdout.join('')).toContain('Acesso reposto'), { timeout: 5_000 });
 
     const user = await t.prisma.user.findUniqueOrThrow({
@@ -108,7 +108,7 @@ describe('restauro de acesso (cli/restore-access)', () => {
   });
 
   it('um email sem conta termina com erro, sem alterar nada', async () => {
-    await run('../../src/cli/restore-access', ['ninguem@example.test']);
+    await run('../../src/platform/cli/restore-access', ['ninguem@example.test']);
     await vi.waitFor(() => expect(stderr.join('')).toContain('Não há nenhuma conta com esse email.'), { timeout: 5_000 });
     expect(process.exitCode).toBe(1);
   });
@@ -116,13 +116,13 @@ describe('restauro de acesso (cli/restore-access)', () => {
 
 describe('recuperação de palavra-passe (cli/reset-password)', () => {
   it('sem email, mostra o uso e sai com 2', async () => {
-    await run('../../src/cli/reset-password', []);
+    await run('../../src/platform/cli/reset-password', []);
     expect(stderr.join('')).toContain('Uso:');
     expect(process.exitCode).toBe(2);
   });
 
   it('um email sem conta com acesso sai com 1', async () => {
-    await run('../../src/cli/reset-password', ['ninguem.aqui@example.test']);
+    await run('../../src/platform/cli/reset-password', ['ninguem.aqui@example.test']);
     await vi.waitFor(() => expect(stderr.join('')).toContain('Não há nenhuma conta com acesso'), { timeout: 5_000 });
     expect(process.exitCode).toBe(1);
   });
@@ -134,7 +134,7 @@ describe('recuperação de palavra-passe (cli/reset-password)', () => {
       data: { isActive: false },
     });
 
-    await run('../../src/cli/reset-password', [off.email]);
+    await run('../../src/platform/cli/reset-password', [off.email]);
     await vi.waitFor(() => expect(stderr.join('')).toContain('Não há nenhuma conta com acesso'), { timeout: 5_000 });
     expect(
       await t.prisma.passwordResetToken.count({
@@ -148,7 +148,7 @@ describe('recuperação de palavra-passe (cli/reset-password)', () => {
       where: { userId: owner.userId },
     });
 
-    await run('../../src/cli/reset-password', [owner.email.toUpperCase()]);
+    await run('../../src/platform/cli/reset-password', [owner.email.toUpperCase()]);
     await vi.waitFor(() => expect(stdout.join('')).toContain('/#recuperar='), {
       timeout: 5_000,
     });
@@ -182,7 +182,7 @@ describe('arranque (cli/preflight)', () => {
 
   it('com utilizadores na base, arranca sem registar nem recusar', async () => {
     const disconnect = vi.spyOn(PrismaClient.prototype, '$disconnect');
-    await run('../../src/cli/preflight', []);
+    await run('../../src/platform/cli/preflight', []);
     await vi.waitFor(() => expect(disconnect).toHaveBeenCalled(), {
       timeout: 10_000,
     });
@@ -197,7 +197,7 @@ describe('arranque (cli/preflight)', () => {
     process.env.DATABASE_URL = real!.replace(/\/[^/?]+(\?|$)/, '/homeerp_cov_absent_it$1');
     writeFileSync(join(dir, INSTALLATION_MARKER), 'instalado\n');
     try {
-      await run('../../src/cli/preflight', []);
+      await run('../../src/platform/cli/preflight', []);
       await vi.waitFor(() => expect(stderr.join('')).toContain('PARADO'), {
         timeout: 10_000,
       });
@@ -212,11 +212,38 @@ describe('arranque (cli/preflight)', () => {
     const real = process.env.DATABASE_URL;
     process.env.DATABASE_URL = 'postgresql://nobody@127.0.0.1:9/nothing_it?connect_timeout=1';
     try {
-      await run('../../src/cli/preflight', []);
+      await run('../../src/platform/cli/preflight', []);
       await vi.waitFor(() => expect(stderr.join('')).toContain('PARADO: não foi possível verificar'), { timeout: 20_000 });
       expect(process.exitCode).toBe(1);
     } finally {
       process.env.DATABASE_URL = real;
+    }
+  }, 30_000);
+
+  it('uma base da versão anterior à separação de schemas (users em public) não é tratada como vazia', async () => {
+    // Antes da migração de schemas a tabela de utilizadores está em `public`. Com dados, o
+    // arranque tem de continuar a ser permitido: a migração move-a para `core`.
+    const real = process.env.DATABASE_URL;
+    const legacyName = 'homeerp_legacy_preflight_it';
+    await t.prisma.$executeRawUnsafe(`DROP DATABASE IF EXISTS ${legacyName}`);
+    await t.prisma.$executeRawUnsafe(`CREATE DATABASE ${legacyName}`);
+    const legacyUrl = real!.replace(/\/[^/?]+(\?|$)/, `/${legacyName}$1`);
+    const legacy = new PrismaClient({ datasources: { db: { url: legacyUrl } }, log: [] });
+    try {
+      await legacy.$executeRawUnsafe('CREATE TABLE public.users (id uuid PRIMARY KEY)');
+      await legacy.$executeRawUnsafe('INSERT INTO public.users (id) VALUES (gen_random_uuid())');
+      await legacy.$disconnect();
+      writeFileSync(join(dir, INSTALLATION_MARKER), 'instalado\n');
+      process.env.DATABASE_URL = legacyUrl;
+      const disconnect = vi.spyOn(PrismaClient.prototype, '$disconnect');
+      await run('../../src/platform/cli/preflight', []);
+      await vi.waitFor(() => expect(disconnect).toHaveBeenCalled(), { timeout: 10_000 });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(stderr.join('')).not.toContain('PARADO');
+      expect(process.exitCode).toBeUndefined();
+    } finally {
+      process.env.DATABASE_URL = real;
+      await t.prisma.$executeRawUnsafe(`DROP DATABASE IF EXISTS ${legacyName} WITH (FORCE)`);
     }
   }, 30_000);
 });

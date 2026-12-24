@@ -80,23 +80,23 @@ try {
   section('1. Migration: administrador de instalações existentes (backfill)');
   {
     // Simula uma base anterior à tabela: utilizadores já existentes e a linha ainda por criar.
-    psql(`delete from instance_settings`);
-    psql(`insert into users (id, email, "passwordHash", "displayName", "hashVersion", "isActive", "createdAt", "updatedAt") values
+    psql(`delete from core.instance_settings`);
+    psql(`insert into core.users (id, email, "passwordHash", "displayName", "hashVersion", "isActive", "createdAt", "updatedAt") values
       ('00000000-0000-7000-8000-000000000002', 'b@exemplo.local', 'x', 'B', 1, true, '2026-02-01', now()),
       ('00000000-0000-7000-8000-000000000001', 'a@exemplo.local', 'x', 'A', 1, true, '2026-01-01', now())`);
     const sqlText = execFileSync('cat', ['apps/api/prisma/migrations/20261122090000_instance_settings/migration.sql'], {
       encoding: 'utf8',
     });
-    psql(sqlText.slice(sqlText.indexOf('INSERT INTO "instance_settings"')));
+    psql(sqlText.slice(sqlText.indexOf('INSERT INTO "core.instance_settings"')));
     check(
       'o administrador é o utilizador mais antigo',
       '00000000-0000-7000-8000-000000000001',
-      psql('select "adminUserId" from instance_settings'),
+      psql('select "adminUserId" from core.instance_settings'),
     );
-    check('o cadastro mantém-se aberto numa instalação existente', 't', psql('select "registrationOpen" from instance_settings'));
-    psql('delete from instance_settings');
-    psql('delete from users');
-    psql('insert into instance_settings (id) values (1)');
+    check('o cadastro mantém-se aberto numa instalação existente', 't', psql('select "registrationOpen" from core.instance_settings'));
+    psql('delete from core.instance_settings');
+    psql('delete from core.users');
+    psql('insert into core.instance_settings (id) values (1)');
   }
 
   await startApi();
@@ -115,7 +115,7 @@ try {
   const views = await Promise.all(clients.map((c) => c.get('/instance')));
   check('exatamente UM administrador da instância', 1, views.filter((v) => v.json?.isInstanceAdmin === true).length);
   const adminIdx = views.findIndex((v) => v.json?.isInstanceAdmin);
-  const adminEmail = psql(`select email from users where id = (select "adminUserId" from instance_settings)`);
+  const adminEmail = psql(`select email from core.users where id = (select "adminUserId" from core.instance_settings)`);
   check('o administrador registado é um dos utilizadores criados', true, adminEmail.length > 0);
   const ADMIN = clients[adminIdx];
   const OTHER = clients[adminIdx === 0 ? 1 : 0];
@@ -130,7 +130,7 @@ try {
     403,
     (await OTHER.patch('/instance/registration', { open: false })).status,
   );
-  check('… e o cadastro continua aberto', 't', psql('select "registrationOpen" from instance_settings'));
+  check('… e o cadastro continua aberto', 't', psql('select "registrationOpen" from core.instance_settings'));
   check('corpo inválido recusado', 400, (await ADMIN.patch('/instance/registration', { open: 'sim' })).status);
   check('o administrador de household não gere backups', 403, (await OTHER.get('/backup/status')).status);
   check(
@@ -155,18 +155,18 @@ try {
     [403, 403, 403, 403, 403],
     blocked.map((r) => r.status),
   );
-  check('nenhum utilizador foi criado', '8', psql('select count(*) from users'));
+  check('nenhum utilizador foi criado', '8', psql('select count(*) from core.users'));
   check('a recusa não revela o administrador', false, /@|exemplo/.test(blocked[0].text));
   check(
     'utilizadores existentes continuam a entrar',
     200,
     (await createClient(BASE).post('/auth/login', { email: adminEmail, password: PASSWORD })).status,
   );
-  check('a sessão existente continua válida', 200, (await OTHER.get('/accounts')).status);
+  check('a sessão existente continua válida', 200, (await OTHER.get('/finance/accounts')).status);
   check(
     'a alteração ficou auditada',
     true,
-    Number(psql(`select count(*) from audit_events where action = 'instance.registration_closed'`)) === 1,
+    Number(psql(`select count(*) from core.audit_events where action = 'instance.registration_closed'`)) === 1,
   );
 
   // ---------------------------------------------------------------------
@@ -207,7 +207,11 @@ try {
       (await createClient(BASE).post('/auth/register', { email: uniqueEmail('reaberto'), password: PASSWORD, displayName: 'Novo' })).status,
     ),
   );
-  check('o administrador não mudou', adminEmail, psql(`select email from users where id = (select "adminUserId" from instance_settings)`));
+  check(
+    'o administrador não mudou',
+    adminEmail,
+    psql(`select email from core.users where id = (select "adminUserId" from core.instance_settings)`),
+  );
 } finally {
   if (api) api.kill('SIGTERM');
   try {

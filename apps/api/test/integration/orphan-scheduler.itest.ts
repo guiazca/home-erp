@@ -5,8 +5,8 @@
  * orphan-collection.itest.ts.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CollectionReport } from '../../src/storage/orphan-collector';
-import { OrphanCollectionScheduler } from '../../src/storage/orphan-collection-scheduler';
+import type { CollectionReport } from '../../src/platform/storage/orphan-collector';
+import { OrphanCollectionScheduler } from '../../src/platform/storage/orphan-collection-scheduler';
 
 const REPORT: CollectionReport = { scanned: 2, deleted: 1, failed: 0 };
 
