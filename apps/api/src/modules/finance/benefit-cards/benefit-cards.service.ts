@@ -767,6 +767,9 @@ export class BenefitCardsService {
             status: 'CONFIRMED',
             NOT: { topUpId: input.topUpId, bankTransactionId: input.bankTransactionId },
             OR: [{ topUpId: input.topUpId }, { bankTransactionId: input.bankTransactionId }],
+            // A link whose load or movement was cancelled no longer holds it (senior review, 01 FIN-05).
+            topUp: { status: { not: 'CANCELLED' } },
+            bankTransaction: { status: { not: 'CANCELLED' } },
           },
           select: { id: true },
         });
