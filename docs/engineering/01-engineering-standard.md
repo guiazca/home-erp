@@ -23,9 +23,7 @@ em vez de o repetirem.
 
 ## 1. Classes de risco
 
-A classe decide o que é obrigatório. **Na dúvida, aplica-se a mais alta.** Cruza
-com o [protocolo de mudança](../constitution/05-change-protocol.md), que continua
-a decidir quando há ADR.
+A classe decide o que é obrigatório. **O risco define a evidência necessária, não a autorização para desenvolver.** Usa o [protocolo de mudança](../constitution/05-change-protocol.md) para registar decisões relevantes, sem ADR obrigatório.
 
 | Classe | O que é |
 | --- | --- |
@@ -45,15 +43,14 @@ a decidir quando há ADR.
 | QA independente (secção 5) | — | — | — | **sim, se lacunas de cobertura** |
 | Revisão humana recomendada | — | — | — | P0 e P1 |
 | Rollback escrito | — | `revert` | sim | sim, **verificado** quando toca em dados ou deployment |
-| Aprovação do proprietário para integrar | sim | sim | sim | sim |
+| Autorização vigente para integrar (individual ou por mandato) | sim | sim | sim | sim |
 
 ## 2. Requisitos e critérios de aceitação
 
 Antes de implementar, o PR (ou o plano do pacote de trabalho) diz:
 
 1. **Requisito:** a regra em causa e onde está escrita (ADR, invariante, documento
-   ou identificador do catálogo). Se não estiver escrita, é uma **decisão por
-   tomar**: regista-se e espera-se pelo proprietário.
+   ou identificador do catálogo). Se não estiver escrita, define-se uma hipótese razoável dentro da tarefa e regista-se no PR quando relevante. Só se consulta o proprietário nos casos reservados pelo AGENTS.md; continua-se tudo o que não dependa dessa resposta.
 2. **Critérios de aceitação:** observáveis, no formato *dado / quando / então*,
    incluindo o caso de recusa e o que **não** pode mudar.
 3. **Fora do âmbito:** o que fica por corrigir.
@@ -263,14 +260,11 @@ revisão humana dos P0 e P1.
 
 | Papel | Pode | Não pode |
 | --- | --- | --- |
-| Implementador | commits na branch, push dela e PR, na tarefa atribuída pelo proprietário | aprovar o próprio trabalho, integrar |
+| Implementador | implementar integralmente a tarefa, commits, push e PR | substituir revisão independente, integrar fora de mandato |
 | Revisor / QA | ler, executar em ambiente próprio, escrever o veredicto | alterar a branch revista |
 | Proprietário | aprovar, integrar, aceitar riscos | — |
 
-**Nenhum agente integra um PR** sem uma ordem expressa do proprietário para esse
-PR. Como a conta do GitHub é só uma, a aprovação é o próprio *merge* feito pelo
-proprietário, ou a ordem escrita dele. **CI verde e revisão favorável não são
-aprovação.**
+O merge exige autorização vigente, individual ou por mandato permanente do proprietário, e CI verde com revisão proporcional ao risco. Não se pede autorização repetida para PRs já abrangidos. O implementador não aprova a própria revisão independente.
 
 ## 7. Branches e pull requests
 
@@ -284,8 +278,7 @@ aprovação.**
   automaticamente**: uma branch que guarde evidência nunca é a origem de um PR.
 - Sem `push --force` em branches publicadas. Para atualizar, junta-se a `main` na
   branch.
-- Antes de abrir o PR, a branch inclui a `main` atual e o CI correu sobre
-  esse estado.
+- Antes de integrar, a branch inclui a `main` exigida pelas regras do GitHub e o CI está verde. Pode abrir-se o PR antes para executar o CI e receber revisão.
 - Migrations: **um PR com migration aberto de cada vez**. Migrations aplicadas não
   se editam.
 - Documentos partilhados (`01-current-state.md`, `CHANGELOG.md`) atualizam-se no
@@ -332,14 +325,14 @@ Um pacote de trabalho está **concluído** quando **tudo** o que a sua classe ex
 
 1. Critérios de aceitação demonstrados, um a um.
 2. Teste de regressão que falhou antes e passa depois (ou justificação escrita).
-3. Lint, typecheck, testes, `release:check`, `test:release` e secret scan verdes.
+3. Verificações aplicáveis ao diff, conforme risco e cobertura, verdes. Não correr suites de release para uma alteração exclusivamente documental.
 4. CI verde no commit a integrar.
 5. Testes locais que o CI não cobre corridos, com saída.
 6. Revisão e, em R3, QA independente favoráveis **no commit final**.
 7. Documentação e `current-state` verdadeiros.
 8. Rollback escrito (verificado, quando a classe o exige).
 9. Ambientes criados para o trabalho removidos **e a remoção verificada**.
-10. **Integrado com aprovação do proprietário.**
+10. **Integrado com autorização vigente do proprietário.**
 
 Sem o ponto 10, está «pronto para aprovação», não «concluído». Compilar ou ter o
 CI verde não é concluir.
@@ -366,8 +359,7 @@ Não se repete a QA-001 inteira.
   objetivo, autorizações em vigor (com data), commits, testes corridos, o que
   falta, bloqueios e recursos criados. Deve bastar **sem a conversa anterior**.
 - Atualiza-se ao fim de cada passo verificável e antes de qualquer pausa.
-- Uma autorização vale para o que diz e para a ronda em que é dada. **Nunca se
-  deduz de uma recomendação.**
+- Um mandato vigente cobre as etapas necessárias à tarefa sem renovação por etapa. Uma recomendação isolada não equivale a uma tarefa atribuída.
 - Antes de começar: `git fetch`, ler as reservas e os PRs abertos.
 
 ## 13. Menor privilégio
@@ -375,9 +367,9 @@ Não se repete a QA-001 inteira.
 | Agente | Escrita no GitHub | Ambientes | Conectores externos |
 | --- | --- | --- | --- |
 | Rotina diária | push de `*/rot-*` e abrir PR | só a *sandbox* na cloud | nenhum necessário |
-| Implementador | push da sua branch e PR, na tarefa atribuída pelo proprietário | contentores descartáveis próprios, em *loopback* | nenhum |
+| Implementador | push da sua branch e PR, na tarefa atribuída pelo proprietário | ambientes de desenvolvimento isolados | investigação e integrações dentro do mandato; mocks e dados sintéticos |
 | Revisor e QA | nenhuma (o coordenador publica o veredicto) | os seus, com nomes e portas próprios | nenhum |
-| Todos | **sem** *merge*, release, push para a `main` ou deployment | **nunca** produção, `home-erp-postgres` nem o seu volume sem perguntar | só com autorização para a tarefa |
+| Todos | sem push direto na `main`; merge/release apenas com autorização vigente | **nunca** produção ou volumes reais sem autorização | operações externas sensíveis conforme AGENTS.md |
 
 - Uma proibição no *prompt* **não é** uma restrição. Onde houver mecanismo
   (conectores, `allowed_tools`, regras de permissão, credenciais), restringe-se aí.
