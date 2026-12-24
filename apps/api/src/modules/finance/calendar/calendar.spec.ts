@@ -276,6 +276,16 @@ describe('projection rows (issue #2)', () => {
     expect(rows.find((r) => r.currency === 'BRL')).toMatchObject({ planned: '99.000000' });
   });
 
+  it('a paid line is still shown as realized, not dropped from the projection (senior review FIN-29)', () => {
+    const [row] = projectionRows([withTerminalStatusFlags(line({ status: 'PAID', outstanding: '0.000000' }))]);
+    expect(row).toMatchObject({ planned: '10.000000', realized: '10.000000', committed: '0.000000' });
+  });
+
+  it('a partly paid line splits into what was paid (realized) and what is still owed (committed)', () => {
+    const [row] = projectionRows([withTerminalStatusFlags(line({ status: 'PARTIALLY_PAID', amount: '100.00', outstanding: '60.00' }))]);
+    expect(row).toMatchObject({ planned: '100.000000', realized: '40.000000', committed: '60.000000' });
+  });
+
   it('counts a still-to-pay line without a figure, and never invents a zero for it', () => {
     const [row] = projectionRows([line({ outstanding: null, amount: null, status: 'FORECAST' })]);
     expect(row).toMatchObject({ withoutAmount: 1, forecastCount: 1, committed: '0.000000', planned: '0.000000' });
@@ -340,5 +350,10 @@ describe('monthly totals: incoming, outgoing and net (issue #533)', () => {
         line({ id: 'd', direction: 'NONE', amount: null }),
       ]),
     ).toEqual([]);
+  });
+
+  it('a paid outgoing line still counts in the month outgoing total, as before the terminal flags (FIN-29)', () => {
+    const [total] = monthlyTotals([withTerminalStatusFlags(line({ direction: 'OUT', status: 'PAID', amount: '750.00', outstanding: '0.000000' }))]);
+    expect(total).toMatchObject({ outgoing: '750.000000' });
   });
 });
