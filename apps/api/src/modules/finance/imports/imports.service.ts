@@ -92,6 +92,11 @@ export interface ConfirmResult {
   skippedLines: Array<{ recordId: string; reason: Reason }>;
 }
 
+/** Rows written per statement. */
+const RECORD_BLOCK = 500;
+/** A large statement needs more than the default five seconds (IMP-R03). */
+const IMPORT_TRANSACTION = { timeout: 60_000 };
+
 @Injectable()
 export class ImportsService implements OnModuleInit {
   private readonly logger = new Logger(ImportsService.name);
@@ -262,30 +267,30 @@ export class ImportsService implements OnModuleInit {
           },
         });
 
-        for (const record of normalized) {
-          await tx.importedRecord.create({
-            data: {
-              id: newId(),
-              batchId,
-              // A linha original, preservada integralmente. Imutável.
-              rawData: record.raw,
-              lineNumber: record.lineNumber,
-              externalId: record.externalId && withoutQuotes(record.externalId),
-              parsedDate: record.date,
-              parsedAmount: record.amount ? new Prisma.Decimal(record.amount) : null,
-              parsedCurrency: record.currency,
-              parsedDescription: record.description,
-              // The stored text keeps its quotes; what is compared does not.
-              fingerprint: fingerprint({
-                accountId: account.id,
-                date: record.date,
-                amount: record.amount,
-                description: record.description && withoutQuotes(record.description),
-              }),
-            },
-          });
+        // One statement per block of rows, not one round trip per row (senior review, 01 IMP-R03).
+        const rows = normalized.map((record) => ({
+          id: newId(),
+          batchId,
+          // A linha original, preservada integralmente. Imutável.
+          rawData: record.raw,
+          lineNumber: record.lineNumber,
+          externalId: record.externalId && withoutQuotes(record.externalId),
+          parsedDate: record.date,
+          parsedAmount: record.amount ? new Prisma.Decimal(record.amount) : null,
+          parsedCurrency: record.currency,
+          parsedDescription: record.description,
+          // The stored text keeps its quotes; what is compared does not.
+          fingerprint: fingerprint({
+            accountId: account.id,
+            date: record.date,
+            amount: record.amount,
+            description: record.description && withoutQuotes(record.description),
+          }),
+        }));
+        for (let offset = 0; offset < rows.length; offset += RECORD_BLOCK) {
+          await tx.importedRecord.createMany({ data: rows.slice(offset, offset + RECORD_BLOCK) });
         }
-      });
+      }, IMPORT_TRANSACTION);
     } catch (error) {
       // Do not leave an orphan blob when the database write fails. A failed cleanup
       // is logged (message only) and must not hide the error that made the write fail.

@@ -102,6 +102,8 @@ export async function buildPreview(
   });
 
   const results: PreviewRecord[] = [];
+  // One lookup per line, not a scan of the whole statement for each stored record (IMP-R03).
+  const sourceByLine = new Map(normalized.map((n) => [n.lineNumber, n]));
   // Candidates are shared out after every line was read: one movement, one line.
   type Wanted = Parameters<typeof assignLinkCandidates>[0];
   const links: Wanted = [];
@@ -109,7 +111,7 @@ export async function buildPreview(
   const bankSide: Wanted = [];
 
   for (const record of stored) {
-    const source = normalized.find((n) => n.lineNumber === record.lineNumber);
+    const source = sourceByLine.get(record.lineNumber);
     const judgement = judge(record.id);
     let verdict: DuplicateVerdict = 'NEW';
     let why: Reason | null = judgement.identifierWarning;
