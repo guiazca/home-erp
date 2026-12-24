@@ -1,3 +1,4 @@
+import { toMoneyString } from '../../../shared/money';
 import { householdToday } from '../../../shared/household-today';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
@@ -177,7 +178,7 @@ export class ReportsService {
           description: t.description,
           account: p.account?.name ?? '',
           category: p.category?.name ?? '',
-          amount: p.amount.toString(),
+          amount: toMoneyString(p.amount.toString()),
           currency: p.currency,
         })),
       ),

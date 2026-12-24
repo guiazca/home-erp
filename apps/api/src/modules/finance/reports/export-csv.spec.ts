@@ -59,6 +59,32 @@ describe('ReportsService.exportTransactionsCsv', () => {
     expect(csv).toContain('Checking,,-40.000000,EUR');
     expect(csv).toContain(',,Electricity,40.000000,EUR');
   });
+
+  it('writes every amount in the same format, as the database returns decimals without trailing zeros (senior review, 01b FIN-35)', async () => {
+    // A real Prisma Decimal prints "-40", not "-40.000000".
+    const findMany = vi.fn().mockResolvedValue([
+      {
+        date: new Date('2026-11-10'),
+        kind: 'EXPENSE',
+        status: 'CLEARED',
+        description: 'Move',
+        postings: [
+          { amount: { toString: () => '-40' }, currency: 'EUR', account: { name: 'Checking' }, category: null },
+          { amount: { toString: () => '40' }, currency: 'EUR', account: null, category: { name: 'Electricity' } },
+        ],
+      },
+    ]);
+    const service = new ReportsService({ transaction: { findMany } } as unknown as PrismaService, {} as never);
+    const csv = await service.exportTransactionsCsv(
+      'hh-1',
+      new Date('2026-11-01'),
+      new Date('2026-11-30'),
+      {},
+      { role: 'OWNER', personId: null },
+    );
+    expect(csv).toContain('Move,Checking,,-40.000000,EUR');
+    expect(csv).toContain('Move,,Electricity,40.000000,EUR');
+  });
 });
 
 describe('buildAnnualCsv', () => {
