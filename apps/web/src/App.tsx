@@ -20,6 +20,7 @@ import { ContractsPage } from './modules/finance/pages/ContractsPage';
 import { DocumentInboxPage } from './modules/finance/pages/DocumentInboxPage';
 import { BenefitCardsPage } from './modules/finance/pages/BenefitCardsPage';
 import { InvestmentsPage } from './modules/finance/pages/InvestmentsPage';
+import { PriceTrackingPage } from './modules/price-tracking/PriceTrackingPage';
 import { TransactionsPage } from './modules/finance/pages/TransactionsPage';
 import { CardsPage } from './modules/finance/pages/CardsPage';
 import { InboxPage } from './modules/finance/pages/InboxPage';
@@ -339,6 +340,7 @@ export function App() {
           <Route path="/cartoes" element={<CardsPage me={view} />} />
           <Route path="/beneficios" element={<BenefitCardsPage me={view} />} />
           <Route path="/investimentos" element={<InvestmentsPage me={view} />} />
+          <Route path="/acompanhamento-precos" element={<PriceTrackingPage />} />
           <Route path="/recorrencias" element={<RecurringPage me={view} />} />
           <Route path="/familia" element={<FamilyPage me={view} />} />
           <Route path="/calendario" element={<CalendarPage me={view} />} />

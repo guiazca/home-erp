@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { PriceTrackingPage } from './PriceTrackingPage';
+import { mockApi, renderWithClient } from '../../test-utils';
+import type { TrackedItemView } from './api';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function item(over: Partial<TrackedItemView> = {}): TrackedItemView {
+  return {
+    id: '11111111-1111-4111-8111-111111111111',
+    sourceUrl: 'https://pt.aliexpress.com/item/1005000000000001.html',
+    name: 'Teclado mecânico',
+    imageUrl: null,
+    currency: 'EUR',
+    lastPrice: '39.900000',
+    availability: 'IN_STOCK',
+    targetPrice: '35.000000',
+    targetCurrency: 'EUR',
+    lastCheckedAt: '2026-12-24T10:00:00.000Z',
+    lastFailureReason: null,
+    ...over,
+  };
+}
+
+const HISTORY = '/price-tracking/items/11111111-1111-4111-8111-111111111111/observations';
+
+describe('PriceTrackingPage', () => {
+  it('lists the tracked items with price, target and last check', async () => {
+    mockApi({ 'GET /price-tracking/items': { body: { items: [item()] } } });
+    renderWithClient(<PriceTrackingPage />);
+
+    const row = await screen.findByRole('row', { name: /Teclado mecânico/ });
+    expect(within(row).getByText('39.900000 EUR')).toBeTruthy();
+    expect(within(row).getByText('35.000000 EUR')).toBeTruthy();
+  });
+
+  it('says so when nothing is being tracked', async () => {
+    mockApi({ 'GET /price-tracking/items': { body: { items: [] } } });
+    renderWithClient(<PriceTrackingPage />);
+
+    expect(await screen.findByText('Ainda não acompanha nenhum produto.')).toBeTruthy();
+  });
+
+  it('shows a failure message when the list cannot be loaded', async () => {
+    mockApi({ 'GET /price-tracking/items': { status: 500, body: { title: 'Erro', status: 500 } } });
+    renderWithClient(<PriceTrackingPage />);
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+
+  it('shows the price history of a chosen item, oldest first', async () => {
+    mockApi({
+      'GET /price-tracking/items': { body: { items: [item()] } },
+      [`GET ${HISTORY}`]: {
+        body: {
+          observations: [
+            { id: 'o1', price: '42.000000', currency: 'EUR', availability: 'IN_STOCK', checkedAt: '2026-12-20T10:00:00.000Z' },
+            { id: 'o2', price: '39.900000', currency: 'EUR', availability: 'IN_STOCK', checkedAt: '2026-12-24T10:00:00.000Z' },
+          ],
+        },
+      },
+    });
+    renderWithClient(<PriceTrackingPage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver histórico de Teclado mecânico' }));
+
+    const history = await screen.findByRole('table', { name: 'Histórico de preços' });
+    const prices = within(history)
+      .getAllByRole('row')
+      .slice(1)
+      .map((r) => r.textContent ?? '');
+    expect(prices[0]).toContain('42.000000 EUR');
+    expect(prices[1]).toContain('39.900000 EUR');
+  });
+
+  it('marks an item with no price yet as not checked, without inventing a number', async () => {
+    mockApi({ 'GET /price-tracking/items': { body: { items: [item({ lastPrice: null, lastCheckedAt: null })] } } });
+    renderWithClient(<PriceTrackingPage />);
+
+    const row = await screen.findByRole('row', { name: /Teclado mecânico/ });
+    // Price and last check both say "not checked": nothing is invented for either.
+    expect(within(row).getAllByText('Ainda não verificado')).toHaveLength(2);
+    expect(within(row).queryByText(/null/)).toBeNull();
+  });
+});
