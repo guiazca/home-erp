@@ -1,7 +1,8 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, StreamableFile } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsObject, IsOptional, IsString, Length, Matches, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsObject, IsOptional, IsString, Length, Matches, ValidateNested } from 'class-validator';
 import { AVATAR_MAX_BYTES } from './avatar';
+import { MAX_HIDDEN_MODULES, MODULE_ID_PATTERN } from './hidden-modules';
 import { PeopleService } from './people.service';
 import { LANGUAGES, ProfileService, START_PAGES } from './profile.service';
 import { Auth, HouseholdId, AllowedForReadOnly } from '../auth/session.guard';
@@ -25,6 +26,7 @@ export class PreferencesDto {
   @IsOptional() @IsCurrencyCode() currency?: string | null;
   @IsOptional() @IsString() @Length(1, 60) timezone?: string | null;
   @IsOptional() @IsIn(START_PAGES) startPage?: string | null;
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_HIDDEN_MODULES) @Matches(MODULE_ID_PATTERN, { each: true }) hiddenModules?: string[];
 }
 
 export class AvatarDto {

@@ -156,6 +156,8 @@ export interface Preferences {
   currency: string | null;
   timezone: string | null;
   startPage: string | null;
+  /** Menu modules the person hid. Presentation only: it never changes what the person may open. */
+  hiddenModules?: string[];
 }
 
 // Investimentos (incremento 1: só cadastro; sem valores nem posições).
