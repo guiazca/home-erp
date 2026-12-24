@@ -46,3 +46,11 @@ export async function loginAs(page: Page, credentials: Credentials): Promise<voi
     page.getByRole('button', { name: 'Entrar', exact: true }).click(),
   ]);
 }
+
+/**
+ * Ends the session from the shell and resolves once the entry screen is back.
+ */
+export async function signOut(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Terminar sessão', exact: true }).click();
+  await expect(page.getByText('Entrar na sua casa', { exact: true })).toBeVisible();
+}
