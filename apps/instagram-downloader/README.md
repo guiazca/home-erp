@@ -1,7 +1,9 @@
 # Instagram Video Downloader (em desenvolvimento)
 
-Estado real: **base inicial**. Só existe a validação de URLs do Instagram, com testes.
-Não há descarregamento, interface, documentação legal nem Docker ainda.
+Estado real: **base inicial**. Existem a validação de URLs do Instagram e o adaptador de
+descarregamento (yt-dlp, atrás de uma interface), ambos com testes. Ainda não há interface,
+documentação legal nem Docker. O adaptador não foi testado com conteúdo real do Instagram.
+Ver [ADR-0053](../../docs/decisions/ADR-0053-adaptador-de-descarregamento-instagram.md), proposto.
 
 ## O que existe
 
