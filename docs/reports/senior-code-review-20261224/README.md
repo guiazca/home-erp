@@ -11,7 +11,7 @@ nenhum código, teste ou configuração foi alterado por esta revisão.
 | 1 | 24/12/2026 | Finanças e cálculo monetário; importação | **Feito** | [01-financas-e-importacao.md](01-financas-e-importacao.md) |
 | 1b | 24/12/2026 | Finanças e importação: complemento de cobertura (investimentos, ficheiros em falta, schema e migrations, testes e ADR lidos por inteiro) | **Feito** | [01b-financas-e-importacao-complemento.md](01b-financas-e-importacao-complemento.md) |
 | 2 | 24/12/2026 | Autenticação, autorização, isolamento entre households, segredos, logs e erros, backup e restauro (inclui `apps/backup-agent`) | **Feito** | [02-autenticacao-isolamento-e-backup.md](02-autenticacao-isolamento-e-backup.md) |
-| 3 | 26/12/2026 | `apps/web` e `packages/i18n` | Por fazer | — |
+| 3 | 24/12/2026 | `apps/web` e `packages/i18n` (sem as specs E2E, que ficam para o dia 4) | **Feito** | [03-web.md](03-web.md) |
 | 4 | 27/12/2026 | Qualidade transversal dos testes e E2E, infraestrutura/CI/Docker/scripts, `apps/mcp-server`, estrutura e arquitetura, consolidação | Por fazer | — |
 
 ## Commit revisto
@@ -21,6 +21,7 @@ nenhum código, teste ou configuração foi alterado por esta revisão.
 | 1 | `8c52a2562464823aa13803e32012f82124831105` |
 | 1b | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1) |
 | 2 | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1; `origin/main` não avançou durante a leitura) |
+| 3 | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1; lido numa worktree só de leitura de `origin/main`, porque o branch de documentação está em `33697ae2`, atrás da `main`) |
 
 Cada dia revê a `main` desse dia. Se a `main` avançar entre dias, os achados de dias
 anteriores referem-se ao commit indicado na tabela.
@@ -178,3 +179,43 @@ Verificação de leitura, sem execução de testes, contra `origin/main` em `8c5
   - O comportamento do driver `pg` com `host=` na query (L4-06), e a reprodução de L6-01 e L6-02 em execução.
   - Os médios de isolamento e autorização não foram relidos nesta hora (L2-02, L3-07, D-03, D-04, D-05) nem os restantes altos, médios e baixos.
   - Nenhuma suite de testes foi executada, por ordem do plano.
+
+## Resumo do dia 3
+
+Frontend web e i18n de 24/12/2026 (`apps/web/src`, `apps/web` configuração e `packages/i18n`), sem as specs E2E
+(dia 4). 426 ficheiros de código, testes, stories, estilos e catálogo em 16 lotes, cada um lido por inteiro por um
+subagente, mais 28 documentos de regras lidos por inteiro. **426 de 426 ficheiros lidos por inteiro.** Nada foi
+executado nem alterado; nada foi visto no browser.
+
+Nenhum achado crítico. **Dez achados altos**, todos relidos no código pela sessão principal:
+
+- **WEB-02-01** — `lib/format.ts` L66-80: `formatDate` e `formatDateShort` formatam sem `timeZone: 'UTC'`; em fusos a oeste de UTC a data sai um dia antes.
+- **WEB-03-01** — `BudgetPage.tsx` L266-267: a edição de limite mantém o valor do mês anterior quando o mês seguinte está em cache; pode gravar o valor errado.
+- **WEB-03-02** — `BenefitCardsPage.tsx` L823-989: quota do cartão, validação de saldo e aritmética decimal no cliente, contra AGENTS.md.
+- **WEB-04-01** — `CalendarPage.tsx` L153-163: `EventDetail` sem `key`; o estado de remoção, de «Mover» e do movimento ligado passa de um evento para outro.
+- **WEB-06-01** — `FiscalObligationsPanel.tsx` L39, L78-81: o estado «Adicionado ao calendário» não depende do ano.
+- **WEB-06-02** — `DocumentInboxPage.tsx` L97, L108-112: aprovação de documento envia `EUR` fixo, mesmo com conta noutra moeda.
+- **WEB-07-01** — `RatesPage.tsx` L75, `RecurringPage.tsx` L62 e L360, `InvestmentsPage.tsx` L54: falhas de rede ao gravar são engolidas.
+- **WEB-08-01** — `TransactionsPage.tsx` L107-114: falha ao criar regra é silenciosa (sem `onError`).
+- **WEB-10-01** — `import-confirmation.ts` L33-37: um erro de rede no pedido de estado a meio da confirmação propaga-se em cru; impacto em dinheiro plausível, não reproduzido.
+- **WEB-13-01** — `LoginPage.tsx` L91, L99: erros de autenticação e de convite mostram texto do servidor em vez do catálogo.
+
+Médios e baixos: 97 médios e 188 baixos no total (295 achados), incluindo textos fora do catálogo, frases partidas
+em fragmentos (WEB-15-01), erros em bruto, falta de estados de carregamento e vazio, e testes que passam sem verificar
+o comportamento (WEB-01-03). Detalhe no [documento do dia 3](03-web.md).
+
+## O que ficou por cobrir no dia 3
+
+- As specs E2E de `apps/web/e2e/` ficam para o dia 4 (excluídas do âmbito de hoje).
+- A suite de testes não foi executada; a qualidade dos testes foi avaliada por leitura.
+- Os achados marcados «plausível» (vários na área de testes de componentes e nos que dependem de código de outro lote) não foram revistos um a um pela sessão principal.
+- A cobertura de todas as chaves de i18n contra o seu uso em `apps/web` foi só por grep, não exaustiva.
+- A adequação visual e a aparência de `styles.css` e dos componentes não foram avaliadas (sem browser).
+- Limitação de método: o controlo de rondas falhou (até quatro subagentes em simultâneo em alguns momentos, em vez de dois); os resultados não dependem disso, mas fica registado no documento.
+
+## Pontos para os dias seguintes
+
+- **Dia 4 (E2E e testes):** as specs E2E de `apps/web/e2e/` (fora de hoje). Confirmar os testes de regressão propostos (fuso, estado de edição, `key` do calendário) contra a estratégia de testes.
+- **Dia 4 (estado de ADR):** ADR-0036 aparece como aceite em alguns documentos e como proposto (aceitação pendente) noutro; ADR-0044 com revisão de 23/12 e trabalho por fazer; ADR-0043 diz WCAG 2.1 e o design system diz 2.2; Storybook no CI com indicações contraditórias. A decidir pelo proprietário.
+- **Divergências do dia 1b que o dia 3 não confirma:** FIN-29 (o lote 04 verifica que a API preenche `realized` com os movimentos pagos); FIN-93 (o ADR-0047 §2 prevê os campos como opcionais, por isso não é defeito claro).
+- **Dias 1 e 2:** IMP-R01 e IMP-R04 não aparecem nos ficheiros do frontend lidos; o efeito no ecrã continua por verificar.
