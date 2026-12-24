@@ -35,7 +35,8 @@
     "benefitCards": "Cartões alimentação",
     "budget": "Orçamento",
     "monthlyReport": "Relatório mensal",
-    "contracts": "Contratos"
+    "contracts": "Contratos",
+    "import": "Importar"
   },
   "password": {
     "title": "Mudar a palavra-passe",
@@ -47,5 +48,19 @@
     "newHint": "Mínimo de 12 caracteres.",
     "repeat": "Repetir a nova",
     "changed": "Palavra-passe alterada. Outras sessões terminadas: {{sessions}}."
+  },
+  "avatar": {
+    "title": "Imagem de perfil",
+    "hint": "Opcional. PNG, JPEG ou WebP, até 256 KB.",
+    "alt": "Imagem de perfil",
+    "none": "Sem imagem",
+    "choose": "Escolher imagem",
+    "remove": "Remover imagem",
+    "typeNotAllowed": "Escolha um ficheiro PNG, JPEG ou WebP.",
+    "tooLarge": "A imagem tem de ter até 256 KB.",
+    "uploadError": "Não foi possível guardar a imagem.",
+    "removeError": "Não foi possível remover a imagem.",
+    "saved": "Imagem guardada.",
+    "removed": "Imagem removida."
   }
 }

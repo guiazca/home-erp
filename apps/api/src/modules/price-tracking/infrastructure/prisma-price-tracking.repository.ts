@@ -1,0 +1,106 @@
+import type { Prisma } from '@prisma/client';
+import type { PrismaService } from '../../../platform/prisma/prisma.service';
+import type { NewAlert, NewObservation, PriceTrackingRepository, TrackedItem } from '../application/ports';
+import type { Availability } from '../extraction';
+
+type ItemRow = {
+  id: string;
+  householdId: string;
+  sourceUrl: string;
+  storeKey: string;
+  name: string | null;
+  imageUrl: string | null;
+  currency: string | null;
+  lastPrice: Prisma.Decimal | null;
+  availability: Availability;
+  targetPrice: Prisma.Decimal | null;
+  targetCurrency: string | null;
+  lastCheckedAt: Date | null;
+  lastFailureReason: string | null;
+  createdAt: Date;
+};
+
+function toItem(row: ItemRow): TrackedItem {
+  return {
+    id: row.id,
+    householdId: row.householdId,
+    sourceUrl: row.sourceUrl,
+    storeKey: row.storeKey,
+    name: row.name,
+    imageUrl: row.imageUrl,
+    currency: row.currency,
+    lastPrice: row.lastPrice?.toString() ?? null,
+    availability: row.availability,
+    targetPrice: row.targetPrice?.toString() ?? null,
+    targetCurrency: row.targetCurrency,
+    lastCheckedAt: row.lastCheckedAt,
+    lastFailureReason: row.lastFailureReason,
+    createdAt: row.createdAt,
+  };
+}
+
+/** Prisma adapter for the price tracker. Every read and write carries the household filter. */
+export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async listItems(householdId: string): Promise<TrackedItem[]> {
+    const rows = await this.prisma.priceTrackingItem.findMany({ where: { householdId }, orderBy: { createdAt: 'asc' } });
+    return rows.map(toItem);
+  }
+
+  async findItem(householdId: string, itemId: string): Promise<TrackedItem | null> {
+    const row = await this.prisma.priceTrackingItem.findFirst({ where: { id: itemId, householdId } });
+    return row ? toItem(row) : null;
+  }
+
+  async findItemBySourceUrl(householdId: string, sourceUrl: string): Promise<TrackedItem | null> {
+    const row = await this.prisma.priceTrackingItem.findFirst({ where: { householdId, sourceUrl } });
+    return row ? toItem(row) : null;
+  }
+
+  async insertItem(item: TrackedItem): Promise<void> {
+    await this.prisma.priceTrackingItem.create({
+      data: {
+        id: item.id,
+        householdId: item.householdId,
+        sourceUrl: item.sourceUrl,
+        storeKey: item.storeKey,
+        name: item.name,
+        imageUrl: item.imageUrl,
+        currency: item.currency,
+        lastPrice: item.lastPrice,
+        availability: item.availability,
+        targetPrice: item.targetPrice,
+        targetCurrency: item.targetCurrency,
+        lastCheckedAt: item.lastCheckedAt,
+        lastFailureReason: item.lastFailureReason,
+        createdAt: item.createdAt,
+      },
+    });
+  }
+
+  async updateItem(householdId: string, itemId: string, patch: Partial<TrackedItem>): Promise<void> {
+    const data: Prisma.PriceTrackingItemUncheckedUpdateManyInput = {};
+    if (patch.name !== undefined) data.name = patch.name;
+    if (patch.imageUrl !== undefined) data.imageUrl = patch.imageUrl;
+    if (patch.currency !== undefined) data.currency = patch.currency;
+    if (patch.lastPrice !== undefined) data.lastPrice = patch.lastPrice;
+    if (patch.availability !== undefined) data.availability = patch.availability;
+    if (patch.targetPrice !== undefined) data.targetPrice = patch.targetPrice;
+    if (patch.targetCurrency !== undefined) data.targetCurrency = patch.targetCurrency;
+    if (patch.lastCheckedAt !== undefined) data.lastCheckedAt = patch.lastCheckedAt;
+    if (patch.lastFailureReason !== undefined) data.lastFailureReason = patch.lastFailureReason;
+    // updateMany with the household in the filter: another household's row is never touched.
+    await this.prisma.priceTrackingItem.updateMany({ where: { id: itemId, householdId }, data });
+  }
+
+  async insertObservation(observation: NewObservation): Promise<void> {
+    await this.prisma.priceTrackingObservation.create({ data: observation });
+  }
+
+  async insertAlert(alert: NewAlert): Promise<void> {
+    await this.prisma.priceTrackingAlert.create({
+      data: { id: alert.id, householdId: alert.householdId, itemId: alert.itemId, reason: 'TARGET_REACHED', price: alert.price, currency: alert.currency, createdAt: alert.createdAt },
+    });
+  }
+}

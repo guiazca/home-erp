@@ -1,11 +1,11 @@
 # Central de e-mails (API)
 
 **Chave:** `mail` · **Issue de origem:** [#4](https://github.com/guiazca/home-erp/issues/4) (fechada; texto em [backlog de ideias](../../../../../docs/plans/23-ideias-backlog.md))
-**Estado:** só esta pasta. Sem código, rotas, tabelas ou textos.
+**Estado:** primeiro incremento. Existem a política de acesso (`domain/mail-access.ts`) e o modelo `MailAccount` no esquema `mail` (migration `20261224100000_mail_accounts`). Sem rotas, OAuth, fornecedores ou textos ainda. Regra de acesso: o titular gere sempre; o OWNER lê e gere só com `ownerVisible` (decisão do proprietário, 24/12/2026). Decisões em [ADR-0053](../../../../../docs/decisions/ADR-0053-central-de-emails-multi-conta-oauth.md) (PR #589, por aceitar formalmente).
 
 **Objetivo:** ligar várias contas de e-mail ao mesmo agregado, cada uma com autorização própria do titular, e ajudar a limpar e organizar a caixa.
 
-**Limites:** não ligar a Gmail nem Outlook, não pedir nem guardar tokens, não ler, mover ou apagar e-mails sem nova autorização do proprietário. Ninguém lê a caixa de outra pessoa sem consentimento dela.
+**Desenvolvimento:** implementar conectores Gmail/Outlook, OAuth, gestão e armazenamento seguro de credenciais, com mocks e dados sintéticos, dentro da tarefa atribuída. A ligação a contas reais e a leitura, movimentação ou eliminação de e-mails reais exigem autorização e consentimento aplicáveis. Ninguém lê a caixa de outra pessoa sem consentimento dela.
 
 **Regras da estrutura** ([ADR-0052](../../../../../docs/decisions/ADR-0052-estrutura-multi-aplicacoes.md)):
 

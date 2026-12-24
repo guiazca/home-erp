@@ -1,11 +1,8 @@
 # Registo de Decisões
 
-Cada decisão estrutural do projeto tem um ADR. Um ADR aceite **não é editado para
-mudar a decisão** — cria-se um novo ADR que o substitui, e o antigo passa a
-`Substituído`, com ligação para o novo.
+ADRs são registos opcionais de decisões arquiteturais duradouras. Não são gates, autorizações nem pré-requisitos para implementar tarefas. Para decisões locais, basta o PR ou a documentação técnica existente. Preservar o histórico dos ADRs aceites e ligar a decisão que os substitua, seja ela um ADR ou um PR documentado.
 
-Ver [Protocolo de Mudança](../constitution/05-change-protocol.md) para saber quando
-um ADR é obrigatório.
+Ver [Protocolo de Mudança](../constitution/05-change-protocol.md) para os critérios de proporcionalidade.
 
 ## Estados
 
@@ -65,8 +62,12 @@ um ADR é obrigatório.
 | [0049](ADR-0049-desemparelhamento-reversivel-e-proveniencia.md) | Emparelhamento com registo próprio de pares, reversão por evento compensatório e snapshot completo (issue #112)                                                                                                            | Proposto (22/12/2026)                             | Fora de Gate (integridade financeira; decisão de modelo)    |
 | [0050](ADR-0050-visibilidade-global-do-agregado.md)             | Visibilidade global do agregado: todos os membros veem todas as contas, cartões e movimentos (substitui o ADR-0046)                                                                                                        | Aceite (23/12/2026)                               | Gate 2 (autorização)                                        |
 | [0051](ADR-0051-mcp-remoto-oauth-para-clientes-de-ia.md)        | MCP remoto com autorização OAuth 2.1 para ChatGPT e Claude, reutilizando as sessões só de leitura do ADR-0034 (altera o ponto 8, só loopback)                                                                              | Aceite (23/12/2026)                               | Gate 10 (exposição pública por decidir)                     |
-| [0052](ADR-0052-estrutura-multi-aplicacoes.md)                  | Organização definitiva: plataforma e aplicações num só monólito; uma chave por aplicação amarra pastas, rotas, esquema PostgreSQL, textos e testes; fronteiras no lint; ativação lógica; worker único                      | **Proposto** (23/12/2026)                         | Fora de Gate (arquitetura transversal)                      |
-| [0053](ADR-0053-central-de-emails-multi-conta-oauth.md)         | Central de e-mails: várias contas por agregado, OAuth próprio por conta, leitura antes de ação e isolamento por titular                                                                                                    | **Proposto** (24/12/2026)                         | A definir (autorização a serviço externo)                   |
+| [0052](ADR-0052-estrutura-multi-aplicacoes.md) | Organização definitiva: plataforma e aplicações num só monólito; uma chave por aplicação amarra pastas, rotas, esquema PostgreSQL, textos e testes; fronteiras no lint; ativação lógica; worker único | **Proposto** (23/12/2026) | Fora de Gate (arquitetura transversal) |
+| [0053](ADR-0053-seguidor-de-precos.md) | Seguidor de preços: extração por dados públicos, controlos de rede e limites de loja | Aceite (24/12/2026) | 5C |
+| [0054](ADR-0054-estado-frontend-em-multi-aplicacoes.md)         | Estado no frontend com várias aplicações: manter a arquitetura do ADR-0044; chaves de consulta com prefixo de aplicação; fuso horário do agregado documentado como dívida                                                  | Proposto (24/12/2026)                             | Fora de Gate (complementa ADR-0044 e ADR-0052)              |
+| [0055](ADR-0055-central-de-emails-multi-conta-oauth.md)         | Central de e-mails: várias contas por agregado, OAuth próprio por conta, leitura antes de ação e isolamento por titular                                                                                                    | **Proposto** (24/12/2026)                         | A definir (autorização a serviço externo)                   |
+
+
 
 ## Template
 

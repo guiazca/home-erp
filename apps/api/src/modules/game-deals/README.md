@@ -1,11 +1,11 @@
 # Monitor de jogos e promoções (API)
 
 **Chave:** `game-deals` · **Issue de origem:** [#34](https://github.com/guiazca/home-erp/issues/34) (fechada; texto em [backlog de ideias](../../../../../docs/plans/23-ideias-backlog.md))
-**Estado:** só esta pasta. Sem código, rotas, tabelas ou textos.
+**Estado:** classificador de ofertas gratuitas (`domain/free-offer.ts`) e adaptador da Epic só de leitura (`suppliers/epic/`), com `fetch` injetado e testes com fixtures sintéticas. Sem persistência, agendamento, notificações, interface nem outras lojas ainda.
 
 **Objetivo:** acompanhar preços de jogos, promoções e ofertas gratuitas em lojas legítimas.
 
-**Limites:** domínio próprio, separado do seguidor de preços. A reutilização do motor de monitorização de `price-tracking` decide-se quando a segunda das duas aplicações precisar dele. Sem consulta a lojas sem autorização.
+**Limites:** domínio próprio, separado do seguidor de preços. A reutilização do motor de monitorização de `price-tracking` decide-se quando a segunda das duas aplicações precisar dele. Dentro da tarefa, implementar e testar adaptadores de APIs públicas ou páginas públicas quando permitido, com limites de frequência e respeito por termos e controlos de acesso. Uma fonte restrita não bloqueia as restantes.
 
 **Regras da estrutura** ([ADR-0052](../../../../../docs/decisions/ADR-0052-estrutura-multi-aplicacoes.md)):
 

@@ -1,4 +1,4 @@
-# ADR-0053 — Central de e-mails: várias contas por agregado, OAuth próprio por conta e leitura antes de ação
+# ADR-0055 — Central de e-mails: várias contas por agregado, OAuth próprio por conta e leitura antes de ação
 
 | Campo               | Valor                                                                                                                                                      |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
