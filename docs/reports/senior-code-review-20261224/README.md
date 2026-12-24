@@ -12,7 +12,7 @@ nenhum código, teste ou configuração foi alterado por esta revisão.
 | 1b | 24/12/2026 | Finanças e importação: complemento de cobertura (investimentos, ficheiros em falta, schema e migrations, testes e ADR lidos por inteiro) | **Feito** | [01b-financas-e-importacao-complemento.md](01b-financas-e-importacao-complemento.md) |
 | 2 | 24/12/2026 | Autenticação, autorização, isolamento entre households, segredos, logs e erros, backup e restauro (inclui `apps/backup-agent`) | **Feito** | [02-autenticacao-isolamento-e-backup.md](02-autenticacao-isolamento-e-backup.md) |
 | 3 | 24/12/2026 | `apps/web` e `packages/i18n` (sem as specs E2E, que ficam para o dia 4) | **Feito** | [03-web.md](03-web.md) |
-| 4 | 27/12/2026 | Qualidade transversal dos testes e E2E, infraestrutura/CI/Docker/scripts, `apps/mcp-server`, estrutura e arquitetura, consolidação | Por fazer | — |
+| 4 | 24/12/2026 (antecipado) | Qualidade transversal dos testes e E2E, infraestrutura/CI/Docker/scripts, `apps/mcp-server`, estrutura e arquitetura, consolidação | **Feito** | [04-testes-infraestrutura-e-estrutura.md](04-testes-infraestrutura-e-estrutura.md) (análise e achados dos 14 lotes); relatório final: [00-relatorio.md](00-relatorio.md) |
 
 ## Commit revisto
 
@@ -22,6 +22,7 @@ nenhum código, teste ou configuração foi alterado por esta revisão.
 | 1b | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1) |
 | 2 | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1; `origin/main` não avançou durante a leitura) |
 | 3 | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1; lido numa worktree só de leitura de `origin/main`, porque o branch de documentação está em `33697ae2`, atrás da `main`) |
+| 4 | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1; lido numa worktree só de leitura de `origin/main`) |
 
 Cada dia revê a `main` desse dia. Se a `main` avançar entre dias, os achados de dias
 anteriores referem-se ao commit indicado na tabela.
@@ -241,3 +242,16 @@ Verificação de leitura, sem execução de testes, contra `origin/main` em `8c5
   - O efeito de WEB-02-01 com um fuso real a oeste de UTC, e a reprodução de WEB-03-01 com cache em execução.
   - O aspeto visual e o comportamento no browser (nada foi visto).
   - Nenhuma suite de testes foi executada, por ordem do plano.
+
+## Relatório final
+
+**[00-relatorio.md](00-relatorio.md)** é o documento único e autossuficiente: resumo executivo com os 10 problemas mais importantes,
+avaliação por área, padrões recorrentes, estrutura e arquitetura, qualidade dos testes, melhorias ordenadas por benefício/esforço,
+cobertura e limitações, e os 1055 achados dos quatro dias com o texto original, por severidade e por área. Os diários e o `04-` são anexo de rastreio.
+
+## Resumo do dia 4
+
+Testes, E2E, infraestrutura (CI, Docker, Compose, scripts, configuração e dependências), `apps/mcp-server`, estrutura e arquitetura,
+e consolidação. 334 ficheiros em 14 lotes, todos lidos por inteiro por subagentes só de leitura. 423 achados: 1 crítico, 26 altos,
+147 médios, 249 baixos. Verificados na sessão principal: o crítico e vários altos (ver `04-`, secção «Verificação pela sessão principal»).
+Nada foi executado nem alterado.
