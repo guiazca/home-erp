@@ -1450,12 +1450,17 @@ export class TransactionsService {
       select: {
         id: true,
         kind: true,
+        status: true,
         postings: { select: { id: true, categoryId: true } },
       },
     });
     if (!transaction) throw new NotFoundException({ messageCode: 'TRANSACTION_NOT_FOUND' });
     if (transaction.kind !== 'EXPENSE' && transaction.kind !== 'INCOME') {
       throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_ONLY_EXPENSE_INCOME' });
+    }
+    // A cancelled movement is history: its category is not changed after the fact (FIN-04).
+    if (transaction.status === 'CANCELLED') {
+      throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_CANCELLED' });
     }
     const posting = transaction.postings.find((p) => p.categoryId !== null);
     if (!posting) throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_ENTRY_MISSING' });
@@ -1495,6 +1500,19 @@ export class TransactionsService {
       if (linked > 0) {
         throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_LOCKED_REFUND' });
       }
+      // A revision keeps the category it replaces, as cancellation does, so the history is rebuildable.
+      const revisionCount = await tx.transactionRevision.count({ where: { transactionId } });
+      await tx.transactionRevision.create({
+        data: {
+          id: newId(),
+          transactionId,
+          revision: revisionCount + 1,
+          previousState: { postingId: posting.id, categoryId: previous.categoryId },
+          reason: 'recategorized',
+          actorType: 'HUMAN',
+          actorId,
+        },
+      });
       await tx.posting.update({ where: { id: posting.id }, data: { categoryId: category.id } });
       await tx.auditEvent.create({
         data: {
@@ -1506,7 +1524,8 @@ export class TransactionsService {
           entityType: 'Transaction',
           entityId: transactionId,
           changedFields: ['categoryId'],
-          reason: `Categoria: ${previous.category?.name ?? '—'} → ${category.name}`,
+          // Identifiers first, so the event still says which categories it meant after a rename.
+          reason: `Categoria: ${previous.categoryId ?? '—'} (${previous.category?.name ?? '—'}) → ${category.id} (${category.name})`,
         },
       });
       return true;
