@@ -10,25 +10,25 @@ Define como uma alteração entra no projeto, desde a ideia até `main`.
 
 | Classe | Exemplos | Exige |
 | --- | --- | --- |
-| **Estrutural** | Framework, ORM, base de dados, autenticação, fronteiras de módulo, formato de contrato | ADR + decisão do proprietário |
+| **Estrutural** | Framework, ORM, base de dados, autenticação, fronteiras de módulo, formato de contrato | PR com justificação e revisão proporcionais; consultar o proprietário só nos casos reservados |
 | **Significativa** | Novo módulo, nova entidade, migration, novo endpoint público, dependência com lock-in | Pull request |
 | **Rotina** | Correção de bug, refatoração interna, teste, documentação, ajuste de interface | Pull request |
 | **Trivial** | Erro tipográfico, formatação | Commit direto na branch de trabalho |
 
-Na dúvida entre duas classes, aplica-se a mais exigente.
+A classificação orienta a revisão e os testes, não cria autorizações adicionais. Uma tarefa atribuída inclui as decisões necessárias para a executar.
 
 ## 2. Fluxo obrigatório
 
 ```
-1. Confirmar que a alteração respeita o roadmap e as dependências técnicas
+1. Confirmar o âmbito da tarefa e as dependências técnicas; o roadmap é orientação
 2. Confirmar que não viola invariantes de segurança
-3. Verificar ADRs existentes sobre o tema
+3. Consultar apenas decisões e documentação relevantes
 4. Criar branch curta a partir de main
 5. Implementar com testes
 6. Correr lint, typecheck, testes e secret scan
 7. Abrir pull request, mesmo trabalhando sozinho
 8. Rever o próprio diff como se fosse de outra pessoa
-9. Squash merge para main
+9. Squash merge para main com autorização vigente e CI verde
 10. Atualizar current-state e changelog quando o estado real mudar
 ```
 
@@ -63,19 +63,18 @@ Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `build`, `ci`
 
 A mensagem explica **porquê**. O diff já mostra o quê.
 
-## 5. Quando é obrigatório um ADR
+## 5. Registo de decisões arquiteturais
 
-- Adoção ou substituição de tecnologia estrutural.
-- Alteração de fronteiras entre módulos.
-- Alteração do modelo de autenticação ou de autorização.
-- Alteração do formato de contrato da API.
-- Alteração de estratégia de dados: identificadores, precisão, imutabilidade,
-  proveniência.
-- Adoção de dependência com custo de remoção elevado.
-- Rejeição consciente de uma alternativa que voltará a ser proposta.
+ADR é uma ferramenta de memória técnica, não um gate nem um pedido de autorização.
+Usar um ADR curto apenas quando for útil para explicar uma decisão duradoura,
+alternativas e consequências (por exemplo, uma mudança de base de dados ou de
+arquitetura transversal). A descrição do PR ou a documentação existente é
+suficiente nos restantes casos.
 
-Um ADR também se escreve para registar uma **rejeição**. Decisões rejeitadas com o
-motivo evitam rediscutir o mesmo tema todos os meses.
+Não exigir ADR para funcionalidade, regra local de produto, correção, dependência
+comum, endpoint, migration, tabela, testes, componente ou integração de um
+fornecedor. Justificar riscos relevantes no PR e preservar decisões anteriores
+que continuem válidas.
 
 ## 6. Ciclo de vida de um ADR
 
@@ -105,8 +104,7 @@ Antes de adicionar uma dependência:
 4. Que superfície de ataque acrescenta?
 5. Existe já no projeto algo que faça o mesmo?
 
-Dependências estruturais exigem ADR. Dependências facilmente substituíveis entram
-por decisão simples, mas continuam sujeitas à pergunta 5.
+A tarefa atribuída autoriza dependências necessárias. Justifica as de impacto elevado no PR; consulta o proprietário apenas se houver custo, compromisso externo ou substituição fundamental difícil de reverter.
 
 ## 9. Rollback
 
@@ -121,10 +119,10 @@ de ser aplicada.
 
 ## 10. O que exige decisão expressa do proprietário
 
-- Alterações estruturais.
-- Autorização para usar dados pessoais reais.
-- Política de dados médicos.
-- Destino dos backups e gestão da chave de cifra.
-- Qualquer integração externa.
-- Qualquer ligação a outros sistemas do proprietário.
-- Publicação ou alteração de visibilidade do repositório.
+A lista de operações reservadas está no [AGENTS.md](../../AGENTS.md). Não repetir
+nem ampliar essa lista em planos, skills ou ADRs.
+
+Uma tarefa ou mandato vigente autoriza o desenvolvimento integral, incluindo
+integrações e decisões reversíveis. Uma decisão importante em aberto impede
+apenas a operação que depende dela. Não exige nova aprovação para continuar o
+resto, criar um PR ou preparar uma proposta concreta de solução.
