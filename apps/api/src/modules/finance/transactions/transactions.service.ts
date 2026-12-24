@@ -1402,9 +1402,10 @@ export class TransactionsService {
   ): Promise<void> {
     const category = await tx.category.findFirst({
       where: { id: categoryId, householdId },
-      select: { type: true },
+      select: { type: true, isArchived: true },
     });
     if (!category) throw new NotFoundException({ messageCode: 'TRANSACTION_CATEGORY_NOT_FOUND' });
+    if (category.isArchived) throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_ARCHIVED' });
     if (category.type !== type) {
       throw new BadRequestException(
         type === 'EXPENSE'
@@ -1461,9 +1462,10 @@ export class TransactionsService {
 
     const category = await this.prisma.category.findFirst({
       where: { id: categoryId, householdId },
-      select: { id: true, name: true, type: true },
+      select: { id: true, name: true, type: true, isArchived: true },
     });
     if (!category) throw new NotFoundException({ messageCode: 'TRANSACTION_CATEGORY_NOT_FOUND' });
+    if (category.isArchived) throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_ARCHIVED' });
     if (category.type !== transaction.kind) {
       throw new BadRequestException(
         transaction.kind === 'EXPENSE'

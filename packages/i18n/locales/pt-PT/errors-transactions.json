@@ -22,6 +22,7 @@
   "TRANSACTION_NOT_FOUND": "Transação não encontrada.",
   "TRANSACTION_ALREADY_CANCELLED": "A transação já está cancelada.",
   "TRANSACTION_PURCHASE_HAS_REFUNDS": "Esta compra tem estornos ativos. Anule primeiro os estornos.",
+  "TRANSACTION_CATEGORY_ARCHIVED": "A categoria está arquivada. Escolha uma categoria ativa.",
   "TRANSACTION_CATEGORY_NOT_FOUND": "Categoria não encontrada.",
   "TRANSACTION_CATEGORY_ONLY_EXPENSE_INCOME": "Só despesas e receitas têm categoria.",
   "TRANSACTION_CATEGORY_ENTRY_MISSING": "A transação não tem lançamento de categoria.",
