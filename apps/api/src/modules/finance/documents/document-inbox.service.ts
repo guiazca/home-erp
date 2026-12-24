@@ -126,63 +126,69 @@ export class DocumentInboxService {
     });
     if (!item) throw new NotFoundException({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
 
-    const created = await this.transactions.createExpense(
-      householdId,
-      {
-        accountId: input.accountId,
-        cardId: input.cardId,
-        categoryId: input.categoryId,
-        amount: item.grossTotal.toString(),
-        currency: input.currency,
-        date: item.documentDate,
-        description: `Fatura ${item.documentNumber}`,
-        idempotencyKey: `inbox-${id}`,
-      },
-      actor.userId,
-    );
+    // One transaction: the document leaves PENDING, the expense and the audit commit together, or none
+    // does (FIN-30). A rejection or a second approval meanwhile makes the state change match nothing.
+    const created = await this.prisma.$transaction(async (tx) => {
+      const moved = await tx.documentInboxItem.updateMany({
+        where: { id, householdId, status: 'PENDING' },
+        data: { status: 'IMPORTED' },
+      });
+      if (moved.count === 0) throw new ConflictException({ messageCode: 'DOCUMENT_STATE_CHANGED_DURING_IMPORT' });
 
-    const moved = await this.prisma.documentInboxItem.updateMany({
-      where: { id, householdId, status: 'PENDING' },
-      data: { status: 'IMPORTED' },
-    });
-    if (moved.count === 0) {
-      // A despesa já existe (criada acima). Não se reverte em silêncio: o conflito é devolvido.
-      throw new ConflictException({ messageCode: 'DOCUMENT_STATE_CHANGED_DURING_IMPORT' });
-    }
-
-    // correlationId liga o documento ao movimento criado (sem alterar o esquema).
-    await this.prisma.auditEvent.create({
-      data: {
-        id: newId(),
+      const expense = await this.transactions.createExpenseInTx(
+        tx,
         householdId,
-        actorType: actor.actor,
-        actorId: actor.userId,
-        action: 'document_inbox.imported',
-        entityType: 'DocumentInboxItem',
-        entityId: id,
-        correlationId: created.id,
-      },
+        {
+          accountId: input.accountId,
+          cardId: input.cardId,
+          categoryId: input.categoryId,
+          amount: item.grossTotal.toString(),
+          currency: input.currency,
+          date: item.documentDate,
+          description: `Fatura ${item.documentNumber}`,
+          idempotencyKey: `inbox-${id}`,
+        },
+        actor.userId,
+      );
+
+      // correlationId liga o documento ao movimento criado (sem alterar o esquema).
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: actor.actor,
+          actorId: actor.userId,
+          action: 'document_inbox.imported',
+          entityType: 'DocumentInboxItem',
+          entityId: id,
+          correlationId: expense.id,
+        },
+      });
+      return expense;
     });
     return { transactionId: created.id };
   }
 
   /** Rejeição humana: o documento sai da pilha e não cria nada nas finanças. */
   async reject(householdId: string, actor: InboxActor, id: string): Promise<{ id: string; status: string }> {
-    const moved = await this.prisma.documentInboxItem.updateMany({
-      where: { id, householdId, status: 'PENDING' },
-      data: { status: 'REJECTED' },
-    });
-    if (moved.count === 0) throw new NotFoundException({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
-    await this.prisma.auditEvent.create({
-      data: {
-        id: newId(),
-        householdId,
-        actorType: actor.actor,
-        actorId: actor.userId,
-        action: 'document_inbox.rejected',
-        entityType: 'DocumentInboxItem',
-        entityId: id,
-      },
+    // The state change and its audit commit together (FIN-30).
+    await this.prisma.$transaction(async (tx) => {
+      const moved = await tx.documentInboxItem.updateMany({
+        where: { id, householdId, status: 'PENDING' },
+        data: { status: 'REJECTED' },
+      });
+      if (moved.count === 0) throw new NotFoundException({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: actor.actor,
+          actorId: actor.userId,
+          action: 'document_inbox.rejected',
+          entityType: 'DocumentInboxItem',
+          entityId: id,
+        },
+      });
     });
     return { id, status: 'REJECTED' };
   }

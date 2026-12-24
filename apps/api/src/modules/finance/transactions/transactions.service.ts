@@ -126,7 +126,8 @@ export class TransactionsService {
   }
 
   /** The write of an expense, inside the caller's transaction. Corrections use it too. */
-  private async createExpenseInTx(
+  /** Runs inside the caller's transaction, so other writes can commit with it (e.g. document approval, FIN-30). */
+  async createExpenseInTx(
     tx: Prisma.TransactionClient,
     householdId: string,
     input: ExpenseInput,

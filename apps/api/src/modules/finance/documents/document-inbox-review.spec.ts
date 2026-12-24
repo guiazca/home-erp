@@ -30,9 +30,13 @@ function fakes(opts: { item?: typeof PENDING_ITEM | null; updated?: number } = {
   const prisma = {
     documentInboxItem: { findFirst, updateMany },
     auditEvent: { create: audit },
+    // Approval is one transaction: the document state, the expense and the audit commit together (FIN-30).
+    $transaction: vi.fn((fn: (t: unknown) => Promise<unknown>) => fn(prisma)),
   };
   const createExpense = vi.fn((_h: string, _input: unknown, _actor?: string) => Promise.resolve({ id: TX }));
-  const transactions = { createExpense };
+  // Same spy for both: createExpenseInTx takes the transaction first, then the same arguments.
+  const createExpenseInTx = vi.fn((_tx: unknown, h: string, input: unknown, actor?: string) => createExpense(h, input, actor));
+  const transactions = { createExpense, createExpenseInTx };
   const service = new DocumentInboxService(prisma as unknown as PrismaService, transactions as unknown as TransactionsService);
   return { service, findFirst, updateMany, audit, createExpense };
 }
@@ -106,6 +110,15 @@ describe('DocumentInboxService — approve (human review, ADR-0038)', () => {
     expect(f.findFirst).toHaveBeenCalledWith({
       where: { id: ITEM, householdId: HOUSEHOLD, status: 'PENDING' },
     });
+  });
+
+  it('creates nothing when the document was rejected meanwhile: the state change comes first (FIN-30)', async () => {
+    const f = fakes({ updated: 0 });
+    await expect(
+      f.service.approve(HOUSEHOLD, { userId: USER, actor: 'HUMAN' }, ITEM, { accountId: ACCOUNT, categoryId: CATEGORY, currency: 'EUR' }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(f.createExpense).not.toHaveBeenCalled();
+    expect(f.audit).not.toHaveBeenCalled();
   });
 
   it('reports a conflict when the item stopped being pending during the import', async () => {
