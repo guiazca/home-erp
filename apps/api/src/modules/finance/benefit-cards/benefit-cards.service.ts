@@ -968,8 +968,9 @@ export class BenefitCardsService {
   /** Cartão alimentação visível ao utilizador; oculto = 404 (ADR-0050). */
   async assertVisibleCard(householdId: string, id: string, viewer: Viewer): Promise<void> {
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
+    // Both conditions on `id` live in one filter: a spread here would replace the requested id.
     const card = await this.prisma.financialAccount.findFirst({
-      where: { id, householdId, type: TYPE, ...(hidden.length ? { id: { notIn: hidden } } : {}) },
+      where: { householdId, type: TYPE, id: hidden.length ? { equals: id, notIn: hidden } : id },
       select: { id: true },
     });
     if (!card) throw new NotFoundException({ messageCode: 'BENEFIT_CARD_NOT_FOUND' });
