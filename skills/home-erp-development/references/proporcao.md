@@ -13,18 +13,19 @@ Na prática, nestas *skills*:
 - Se uma alteração simples revelar risco maior, **sobe de classe**.
 
 ## Decidir sem perguntar
-Decide-se e segue-se, **anotando no PR** o que foi decidido, quando **tudo** isto é
-verdade: é uma escolha técnica (nome, estrutura, forma de testar, mensagem de
-erro, refatoração local necessária), é fácil de reverter, cabe na autorização em
-vigor e não muda uma regra de negócio, o âmbito, os dados nem a segurança.
-**Corrigir um defeito para cumprir uma regra já escrita não é uma decisão nova**,
-mesmo que mude o que a pessoa vê.
+
+Dentro da tarefa atribuída ou do mandato vigente, decidir e seguir: desenho,
+dependências necessárias, comportamento reversível, modelos, migrations novas,
+endpoints, integrações, componentes e testes. Registar a hipótese relevante e
+os riscos no PR; ADR é opcional e só para decisões duradouras.
 
 ## Perguntar
-Quando se aplica o que o [AGENTS.md](../../../AGENTS.md) reserva ao proprietário,
-quando há regra de negócio ou comportamento **novo**, uma decisão identificada como
-pendente, algo difícil de reverter, ou dúvida sobre o alvo de uma operação. Ao
-perguntar, dizer a opção recomendada e **continuar o que não depende da resposta**.
+
+Só nas operações reservadas pelo AGENTS.md: dados reais, produção, custos,
+credenciais ou contas privadas, operações destrutivas, redução de garantias de
+segurança ou decisões materialmente sensíveis e difíceis de reverter. Uma
+restrição de processo antiga não prevalece sobre uma tarefa atribuída.
+Continuar o trabalho que não depende da resposta.
 
 ## Sem burocracia
 - O PR é o registo do trabalho: não repetir o mesmo noutro documento.
