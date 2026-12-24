@@ -162,3 +162,19 @@ Descartado: o alto que o agente de documentação propôs (D-01, «sem `TRUST_PR
 - **Frontend**: fora deste dia (dia 3).
 - **Execução**: nenhuma suite executada; a qualidade dos testes foi avaliada por leitura.
 - Os achados baixos L4-07 a L4-15, L5-08 a L5-17 e L6-07 a L6-09 vêm dos relatórios dos subagentes e não foram verificados linha a linha pela sessão principal.
+
+## Verificação pós-2 (24/12/2026)
+
+Verificação de leitura, sem execução de testes, contra `origin/main` em `8c52a256`
+(o commit revisto indicado acima; `origin/main` não avançou).
+
+- **Verificado (confirmado por leitura, linhas conferidas):**
+  - **L6-01** — `apps/backup-agent/src/jobs.ts:186` (a guarda `trigger === 'schedule' && this.maintenance()` só se aplica ao agendado) e `apps/backup-agent/src/server.ts:95` (`POST /v1/backups` chama `startBackup('manual')` sem guarda). Impacto na retenção: plausível, não reproduzido.
+  - **L6-02** — `apps/backup-agent/src/jobs.ts:83-89`: o `catch` devolve `null` para qualquer erro de leitura ou de JSON.
+  - **L6-03** — `apps/backup-agent/src/restore-concurrency.spec.ts:27-132`: dez `expect(true).toBe(true); // Placeholder`; o cabeçalho (linhas 4-5) e os `describe` (linhas 13, 14, 51) citam BKP-021 e BKP-015.
+  - **L4-06** — `apps/api/test/integration/database-guard.ts:30-37`: a guarda valida `hostname` (loopback) e o nome (`_it`) e não olha para a query string. O ficheiro `database-guard.spec.ts` existe e cobre um anfitrião remoto, mas não a query. Se o driver `pg` aceita `host=` na query e o usa, a ligação sai do loopback: continua **plausível**, porque o comportamento do driver não foi verificado.
+- **Corrigido:** nada. Os números de linha, os nomes e as afirmações dos quatro achados altos conferem com `origin/main`, pelo que nenhum texto do relatório `02-autenticacao-isolamento-e-backup.md` foi alterado.
+- **Ficou por verificar:**
+  - O comportamento do driver `pg` com `host=` na query (L4-06), e a reprodução de L6-01 e L6-02 em execução.
+  - Os médios de isolamento e autorização não foram relidos nesta hora (L2-02, L3-07, D-03, D-04, D-05) nem os restantes altos, médios e baixos.
+  - Nenhuma suite de testes foi executada, por ordem do plano.
