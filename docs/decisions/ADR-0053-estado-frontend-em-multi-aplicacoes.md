@@ -1,13 +1,13 @@
 # ADR-0053 — Estado no frontend com várias aplicações: manter a arquitetura e fixar três regras
 
-| Campo | Valor |
-| --- | --- |
-| **Estado** | Proposto (24/12/2026) |
-| **Data** | 2026-12-24 |
-| **Gate** | Fora de Gate (complementa [ADR-0044](ADR-0044-gestao-de-estado-no-frontend.md) e [ADR-0052](ADR-0052-estrutura-multi-aplicacoes.md)) |
-| **Aprovador** | — (avaliação pedida pelo proprietário a 23/12/2026, no âmbito dos novos módulos) |
-| **Substitui** | — |
-| **Substituído por** | — |
+| Campo               | Valor                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Estado**          | Proposto (24/12/2026)                                                                                                                |
+| **Data**            | 2026-12-24                                                                                                                           |
+| **Gate**            | Fora de Gate (complementa [ADR-0044](ADR-0044-gestao-de-estado-no-frontend.md) e [ADR-0052](ADR-0052-estrutura-multi-aplicacoes.md)) |
+| **Aprovador**       | — (avaliação pedida pelo proprietário a 23/12/2026, no âmbito dos novos módulos)                                                     |
+| **Substitui**       | —                                                                                                                                    |
+| **Substituído por** | —                                                                                                                                    |
 
 ## Contexto
 
