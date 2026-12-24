@@ -45,6 +45,9 @@ model Household {
   benefitTopUpLinks     BenefitTopUpLink[]
   contractPriceVersions ContractPriceVersion[]
   importedRecordLinks   ImportedRecordLink[]
+  priceTrackingItems        PriceTrackingItem[]
+  priceTrackingObservations PriceTrackingObservation[]
+  priceTrackingAlerts       PriceTrackingAlert[]
 
   @@map("households")
   @@schema("core")
