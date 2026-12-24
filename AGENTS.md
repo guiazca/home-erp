@@ -1,7 +1,6 @@
 # AGENTS.md
 
-Instruções para agentes de IA neste repositório. Em caso de conflito com um pedido
-pontual, apresenta o conflito ao proprietário em vez de o resolveres sozinho.
+Instruções para agentes de IA neste repositório. A orientação atual do proprietário e a política de autonomia abaixo prevalecem sobre restrições históricas de processo. Os invariantes de segurança, privacidade e integridade dos dados mantêm-se.
 
 ## Contexto
 
@@ -12,8 +11,7 @@ complexidade adicionada tem de ser mantida por essa pessoa durante anos.
 - Estado real: [docs/operations/01-current-state.md](docs/operations/01-current-state.md).
 - Módulos e prioridades: [docs/plans/00-roadmap.md](docs/plans/00-roadmap.md).
   O roadmap orienta; não bloqueia. Vários módulos podem avançar em paralelo.
-- Decisões estruturais: [docs/decisions/](docs/decisions/). Respeita-as ou propõe
-  formalmente a sua substituição.
+- Decisões estruturais: [docs/decisions/](docs/decisions/). Usa-as como referência para as decisões em vigor. Mudanças justificadas podem ser propostas no próprio PR.
 - Invariantes: [docs/constitution/03-security-invariants.md](docs/constitution/03-security-invariants.md).
 - Padrão de engenharia (vinculativo): [docs/engineering/01-engineering-standard.md](docs/engineering/01-engineering-standard.md).
 
@@ -25,16 +23,14 @@ proporcional ao risco → merge só com autorização vigente.**
 - **Ninguém faz commit direto na `main`**, incluindo documentação, reservas e registo
   diário. Branches: `feat/`, `fix/`, `docs/`, `chore/`, `refactor/`, `test/`, em
   kebab-case.
-- **Worktree obrigatória.** Nenhum agente troca de branch na árvore principal, nem
+- **Isolamento do trabalho local.** Quando se trabalha numa cópia local partilhada, a worktree é obrigatória. Nenhum agente troca de branch na árvore principal, nem
   faz commit nela. Cada tarefa usa uma worktree própria, fora da árvore principal:
   `git worktree add <pasta> -b <branch> origin/main`. A árvore principal fica no
   branch em que estava, e outras sessões podem estar a trabalhar nela.
-- **Tarefa atribuída pelo proprietário** (regra de 16/12/2026): autoriza implementação, testes, commits, push da branch e abertura de PR, sem confirmação por passo.
-- **Nenhum agente integra um PR** sem ordem expressa do proprietário para esse PR.
-  CI verde e revisão favorável não são aprovação.
-- Decisões técnicas de baixo risco são autónomas, sem registo obrigatório.
-- Não são necessárias aprovações adicionais para escolhas técnicas reversíveis e de
-  baixo risco. Não se criam fases, formulários, comités nem relatórios obrigatórios.
+- **Uma tarefa ou mandato atribuído pelo proprietário autoriza a sua execução integral:** investigação, escolhas técnicas e de produto razoáveis, código, dependências, tabelas, migrations novas, rotas, integrações, testes, commits, push e PR. Não pedir confirmação por etapa, ADR ou ficheiro. Uma atribuição por módulo cobre as entregas necessárias dentro desse módulo.
+- **Autonomia por defeito.** Quando faltar um detalhe reversível, escolher a solução mais simples, registar a hipótese relevante no PR e continuar. Não transformar uma lacuna documental num bloqueio.
+- Merge exige autorização vigente do proprietário, individual ou permanente para um conjunto de PRs; não voltar a pedir autorização que já existe. CI verde e revisão exigida continuam obrigatórios.
+- Não criar gates, fases, formulários, comités, ADRs ou relatórios como condição artificial para desenvolver. As restrições antigas de processo em issues, README, planos e skills não anulam um mandato atual.
 - Testes acompanham a alteração. Bugs críticos recebem teste de regressão antes da
   correção.
 
@@ -54,28 +50,40 @@ proporcional ao risco → merge só com autorização vigente.**
   desenvolvimento, para. Não tentes aceder a produção para verificar essa separação.
   Esta autorização não cobre eliminação de código, histórico Git nem repositórios.
 
+### Desenvolvimento e integrações
+
+Dentro da tarefa atribuída, é permitido pesquisar documentação, implementar e testar
+integrações por interfaces públicas, APIs oficiais, formatos abertos e recolha
+responsável de páginas públicas, incluindo scraping quando permitido. Não exigir
+API de afiliados, aprovação individual de cada fornecedor nem uma conta paga para
+implementar o motor ou testar com fixtures e mocks. Respeitar termos aplicáveis,
+direitos, limites, robots.txt e controlos de acesso; não contornar autenticação,
+DRM, CAPTCHAs ou bloqueios deliberados. Se uma fonte estiver indisponível ou
+restrita, documentar essa limitação e continuar as restantes partes.
+
+Implementar conectores não equivale a ligar contas reais. Não criar contas,
+aceitar contratos pagos, utilizar credenciais reais, enviar dados privados nem
+executar ações em serviços externos em nome do utilizador sem a autorização
+aplicável e, quando necessário, consentimento do titular.
+
 ### Fronteira de produção
 
-O Home ERP será instalado no futuro numa **máquina física separada, com Proxmox**,
-que é o ambiente de produção. Ainda não está autorizado a ser instalado aí. Não
-operes sobre essa máquina, serviços OnPromise/Proxmox, bases ou backups reais,
-credenciais, serviços externos, nem sobre recursos cuja identidade seja incerta.
+Produção (máquina física Proxmox/OnPromise), dados reais, credenciais e backups
+reais continuam fora do mandato de desenvolvimento. Usar ambientes isolados e
+dados sintéticos; se o alvo de uma operação destrutiva não estiver confirmado
+como desenvolvimento, parar essa operação.
 
 ## Exige aprovação explícita do proprietário
 
-- Criar, apagar ou renomear repositórios.
-- Push ou PR fora de uma tarefa atribuída pelo proprietário e fora das autorizações de rotina e de robô acima.
-- Criar releases ou tags.
-- Integrar (merge) qualquer PR sem ordem expressa para esse PR.
-- Instalar ferramentas no sistema do proprietário.
-- Adicionar dependências estruturais (framework, ORM, biblioteca de estado, design
-  system, runtime, base de dados, broker).
-- Alterações arquiteturais relevantes: fronteiras de módulo, autenticação e autorização, contratos da API, decisões que exigem ADR.
-- Alterar migrations já aplicadas.
-- Operações destrutivas fora dos dados de desenvolvimento acima.
-- Tocar em dados pessoais reais.
-- Alterar qualquer coisa fora deste repositório.
-- Ligar o projeto a serviços externos.
+- Criar, apagar ou renomear repositórios; alterar visibilidade; criar releases ou tags.
+- Merge sem autorização vigente; deployment ou operações em produção; operações destrutivas fora do desenvolvimento.
+- Usar dados pessoais reais, credenciais reais, contas externas privadas ou enviar dados privados a terceiros.
+- Assumir custos, subscrições, obrigações contratuais ou instalar ferramentas no sistema pessoal do proprietário.
+- Alterar materialmente uma regra de negócio de alto impacto sem base suficiente, reduzir garantias de segurança/privacidade/integridade, ou substituir uma tecnologia fundamental com impacto irreversível ou elevado custo de reversão.
+
+A aprovação pode ser dada para um conjunto de tarefas. Só se bloqueia a operação
+que necessita da decisão; o restante trabalho continua. Um ADR não é uma
+autorização: é uma forma opcional de registar uma decisão arquitetural duradoura.
 
 ## Nunca
 
@@ -122,8 +130,7 @@ ficheiro. Defeitos de padrões novos seguem a
 - Descreve o que é verdade, não o que se espera que venha a ser.
 - Separa estado atual de intenção futura, nunca no mesmo documento.
 - Atualiza o `current-state` quando o estado real mudar.
-- Uma decisão estrutural produz um ADR, não um parágrafo enterrado noutro ficheiro.
-  Escolhas triviais não precisam de ADR.
+- Regista decisões arquiteturais de impacto duradouro de forma breve no PR, na documentação técnica existente ou num ADR quando este acrescentar valor. Não exigir ADR para funcionalidades, correções, endpoints, tabelas, dependências comuns ou decisões locais.
 
 ## Honestidade nos relatórios
 

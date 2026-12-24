@@ -84,13 +84,13 @@ não se aplica marca-se como tal, não se ignora em silêncio.
 - [ ] Os testes acompanham a alteração.
 - [ ] Um bug corrigido tem teste de regressão.
 - [ ] Nenhuma abstração introduzida para um único caso de uso.
-- [ ] Nenhuma dependência nova sem justificação, ou com ADR se for estrutural.
+- [ ] Nenhuma dependência nova sem justificação, proporcional ao impacto.
 - [ ] Lint e typecheck limpos.
 
 ### Documentação
 
 - [ ] `current-state` reflete o estado real, se este mudou.
-- [ ] Decisão estrutural tem ADR.
+- [ ] Decisão duradoura documentada no PR, documentação técnica ou ADR, quando útil.
 - [ ] Changelog atualizado quando há alteração visível.
 
 ## Formato dos commits

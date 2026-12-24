@@ -189,4 +189,17 @@ describe('OAuth over HTTP (ADR-0051)', () => {
       .send({ redirect_uris: ['http://example.test/cb'] })
       .expect(400);
   });
+
+  it('limits client registration per address, and says when to try again', async () => {
+    let last: { status: number; headers: Record<string, string | string[] | undefined> } | undefined;
+    for (let i = 0; i < 25; i += 1) {
+      last = await t
+        .http()
+        .post('/api/v1/oauth/register')
+        .send({ client_name: 'Cliente sintético', redirect_uris: [REDIRECT] });
+      if (last.status === 429) break;
+    }
+    expect(last?.status).toBe(429);
+    expect(Number(last?.headers['retry-after'])).toBeGreaterThan(0);
+  });
 });
