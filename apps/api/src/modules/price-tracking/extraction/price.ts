@@ -1,0 +1,40 @@
+import { Decimal } from 'decimal.js';
+
+const MAX_PRICE = new Decimal('1000000000');
+
+// Only three shapes are accepted. Anything ambiguous is rejected, never guessed.
+const EUROPEAN_THOUSANDS = /^\d{1,3}(\.\d{3})+,\d+$/;
+const US_THOUSANDS = /^\d{1,3}(,\d{3})+\.\d+$/;
+const PLAIN = /^\d+([.,]\d+)?$/;
+
+/**
+ * Turns a raw price into a decimal string with a dot, or null when it is not a
+ * clear, non-negative amount. Never uses floating point arithmetic.
+ */
+export function normalizePrice(raw: string | number | null | undefined): string | null {
+  let text: string;
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw)) return null;
+    text = String(raw);
+  } else if (typeof raw === 'string') {
+    text = raw.trim();
+  } else {
+    return null;
+  }
+  if (text === '') return null;
+
+  let canonical: string;
+  if (EUROPEAN_THOUSANDS.test(text)) {
+    canonical = text.replace(/\./g, '').replace(',', '.');
+  } else if (US_THOUSANDS.test(text)) {
+    canonical = text.replace(/,/g, '');
+  } else if (PLAIN.test(text)) {
+    canonical = text.replace(',', '.');
+  } else {
+    return null;
+  }
+
+  const value = new Decimal(canonical);
+  if (!value.isFinite() || value.gt(MAX_PRICE)) return null;
+  return value.toString();
+}
