@@ -1240,6 +1240,8 @@ model ReviewItem {
   /// Referência polimórfica à entidade em causa.
   subjectType String?
   subjectId   String? @db.Uuid
+  /// Chave estável que identifica o alerta, independente do idioma do título (FIN-17).
+  dedupeKey   String?
 
   discrepancyId String? @unique @db.Uuid
 

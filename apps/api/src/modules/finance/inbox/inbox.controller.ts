@@ -1,7 +1,7 @@
 import { householdToday } from '../../../shared/household-today';
 import { Body, Controller, Get, Injectable, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { IsBoolean, IsEnum, IsIn, IsOptional, IsString, Length } from 'class-validator';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, ReviewItemStatus } from '@prisma/client';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { RecurringService } from '../recurring/recurring.service';
@@ -374,38 +374,53 @@ export class InboxService {
         currency: expiring.currency,
         validUntil: expiring.validUntil,
       });
-      // Alertas criados antes deste texto têm a data em formato ISO no título: também contam como existentes.
-      const legacyTitle = textOrCode('INBOX_BENEFIT_VALIDITY_LEGACY_TITLE', {
-        validUntil: expiring.validUntil,
-        cardName: expiring.cardName,
-      });
-      const existing = await this.prisma.reviewItem.findFirst({
-        where: {
-          householdId,
-          kind: 'BENEFIT_VALIDITY',
-          subjectId: expiring.cardId,
-          title: { in: [copy.title, legacyTitle] },
-          status: { in: ['OPEN', 'SNOOZED'] },
-        },
-        select: { id: true },
-      });
-      if (existing) continue;
+      // The key identifies the alert whatever the language of its title (FIN-17).
+      const dedupeKey = `benefit-validity:${expiring.cardId}:${expiring.validUntil}`;
+      const inserted = await this.prisma.$transaction(async (tx) => {
+        // Serialises the check and the insert for this household: two runs cannot both create it.
+        await tx.$queryRaw`SELECT id FROM core.households WHERE id = ${householdId}::uuid FOR UPDATE`;
+        const open: { in: ReviewItemStatus[] } = { in: ['OPEN', 'SNOOZED'] };
+        const existing = await tx.reviewItem.findFirst({
+          where: { householdId, kind: 'BENEFIT_VALIDITY', dedupeKey, status: open },
+          select: { id: true },
+        });
+        if (existing) return false;
+        // Alerts created before the key existed are recognised by their title, once.
+        const legacyTitle = textOrCode('INBOX_BENEFIT_VALIDITY_LEGACY_TITLE', {
+          validUntil: expiring.validUntil,
+          cardName: expiring.cardName,
+        });
+        const legacy = await tx.reviewItem.findFirst({
+          where: {
+            householdId,
+            kind: 'BENEFIT_VALIDITY',
+            dedupeKey: null,
+            subjectId: expiring.cardId,
+            title: { in: [copy.title, legacyTitle] },
+            status: open,
+          },
+          select: { id: true },
+        });
+        if (legacy) return false;
 
-      await this.prisma.reviewItem.create({
-        data: {
-          id: newId(),
-          householdId,
-          kind: 'BENEFIT_VALIDITY',
-          severity: 'MEDIUM',
-          title: copy.title,
-          description: copy.description,
-          financialImpact: expiring.amount,
-          currency: expiring.currency,
-          subjectType: 'FinancialAccount',
-          subjectId: expiring.cardId,
-        },
+        await tx.reviewItem.create({
+          data: {
+            id: newId(),
+            householdId,
+            kind: 'BENEFIT_VALIDITY',
+            severity: 'MEDIUM',
+            title: copy.title,
+            description: copy.description,
+            financialImpact: expiring.amount,
+            currency: expiring.currency,
+            subjectType: 'FinancialAccount',
+            subjectId: expiring.cardId,
+            dedupeKey,
+          },
+        });
+        return true;
       });
-      created += 1;
+      if (inserted) created += 1;
     }
     return created;
   }
@@ -452,19 +467,29 @@ export class InboxService {
         if (flagged.has(tx.id)) continue;
         if (created >= UNCATEGORIZED_RUN_LIMIT) break;
 
-        await this.prisma.reviewItem.create({
-          data: {
-            id: newId(),
-            householdId,
-            kind: 'UNCATEGORIZED',
-            severity: 'LOW',
-            title: textOrCode('INBOX_UNCATEGORIZED_TITLE', { description: tx.description }),
-            description: textOrCode('INBOX_UNCATEGORIZED_DESCRIPTION', { date: formatIso(tx.date) }),
-            subjectType: 'Transaction',
-            subjectId: tx.id,
-          },
+        // Check and insert under the household lock, so two runs cannot both flag the same movement (FIN-17).
+        const inserted = await this.prisma.$transaction(async (db) => {
+          await db.$queryRaw`SELECT id FROM core.households WHERE id = ${householdId}::uuid FOR UPDATE`;
+          const already = await db.reviewItem.findFirst({
+            where: { householdId, kind: 'UNCATEGORIZED', subjectId: tx.id, status: { in: ['OPEN', 'SNOOZED'] } },
+            select: { id: true },
+          });
+          if (already) return false;
+          await db.reviewItem.create({
+            data: {
+              id: newId(),
+              householdId,
+              kind: 'UNCATEGORIZED',
+              severity: 'LOW',
+              title: textOrCode('INBOX_UNCATEGORIZED_TITLE', { description: tx.description }),
+              description: textOrCode('INBOX_UNCATEGORIZED_DESCRIPTION', { date: formatIso(tx.date) }),
+              subjectType: 'Transaction',
+              subjectId: tx.id,
+            },
+          });
+          return true;
         });
-        created += 1;
+        if (inserted) created += 1;
       }
     }
     return created;
