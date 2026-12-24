@@ -1,8 +1,7 @@
 import { Decimal } from 'decimal.js';
 
 export type AlertDecision =
-  | { alert: true; reason: 'TARGET_REACHED' }
-  | { alert: false; why: 'no-target' | 'currency-mismatch' | 'above-target' | 'already-below' };
+  { alert: true; reason: 'TARGET_REACHED' } | { alert: false; why: 'no-target' | 'currency-mismatch' | 'above-target' | 'already-below' };
 
 export type TargetAlertInput = {
   targetPrice: string | null;

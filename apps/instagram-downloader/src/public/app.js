@@ -1,0 +1,92 @@
+const form = document.getElementById('resolve-form');
+const input = document.getElementById('url');
+const preview = document.getElementById('preview');
+const kindLine = document.getElementById('preview-kind');
+const link = document.getElementById('preview-link');
+const downloadButton = document.getElementById('download');
+const status = document.getElementById('status');
+
+const MESSAGES = {
+  'invalid-url': 'Este texto não é um link válido.',
+  'unsupported-scheme': 'O link tem de começar por https://.',
+  'unsupported-host': 'Só são aceites links de instagram.com.',
+  'unsupported-path': 'Este link não aponta para uma publicação, reel, vídeo ou story.',
+  'too-long': 'O link é demasiado longo.',
+  empty: 'Introduza um link.',
+  timeout: 'O descarregamento demorou demasiado. Tente novamente.',
+  'extractor-failed': 'Não foi possível obter este conteúdo. Pode ser privado, removido ou exigir sessão iniciada.',
+  unavailable: 'O serviço de descarregamento não está disponível neste momento.',
+  'too-large': 'Pedido demasiado grande.',
+  'invalid-json': 'Pedido inválido.',
+  'missing-url': 'Pedido inválido.',
+};
+
+const KIND_LABELS = { post: 'Publicação', reel: 'Reel', video: 'Vídeo', story: 'Story' };
+
+let current = null;
+
+function describeError(code) {
+  return MESSAGES[code] || 'Ocorreu um erro. Tente novamente.';
+}
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  status.textContent = 'A verificar o link…';
+  preview.hidden = true;
+  current = null;
+  try {
+    const response = await fetch('/api/resolve', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: input.value }),
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      status.textContent = describeError(body.error);
+      return;
+    }
+    current = body;
+    kindLine.textContent = KIND_LABELS[body.kind] || 'Conteúdo';
+    link.href = body.canonicalUrl;
+    link.textContent = body.canonicalUrl;
+    preview.hidden = false;
+    status.textContent = 'Link válido. Pode descarregar o conteúdo.';
+  } catch {
+    status.textContent = describeError('unavailable');
+  }
+});
+
+downloadButton.addEventListener('click', async () => {
+  if (!current) return;
+  downloadButton.disabled = true;
+  status.textContent = 'A descarregar… isto pode demorar alguns minutos.';
+  try {
+    const response = await fetch('/api/download', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: current.canonicalUrl }),
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      status.textContent = describeError(body.error);
+      return;
+    }
+    const disposition = response.headers.get('content-disposition') || '';
+    const match = disposition.match(/filename="([^"]+)"/);
+    const filename = match ? match[1] : 'download.mp4';
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+    status.textContent = 'Descarregamento concluído.';
+  } catch {
+    status.textContent = describeError('unavailable');
+  } finally {
+    downloadButton.disabled = false;
+  }
+});

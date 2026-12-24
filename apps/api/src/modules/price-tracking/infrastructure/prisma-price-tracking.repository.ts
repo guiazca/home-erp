@@ -100,7 +100,15 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
 
   async insertAlert(alert: NewAlert): Promise<void> {
     await this.prisma.priceTrackingAlert.create({
-      data: { id: alert.id, householdId: alert.householdId, itemId: alert.itemId, reason: 'TARGET_REACHED', price: alert.price, currency: alert.currency, createdAt: alert.createdAt },
+      data: {
+        id: alert.id,
+        householdId: alert.householdId,
+        itemId: alert.itemId,
+        reason: 'TARGET_REACHED',
+        price: alert.price,
+        currency: alert.currency,
+        createdAt: alert.createdAt,
+      },
     });
   }
 }

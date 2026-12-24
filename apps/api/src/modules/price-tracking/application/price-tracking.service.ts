@@ -22,7 +22,19 @@ export type ServiceDeps = {
 
 export type AddResult =
   | { status: 'created' | 'existing'; item: TrackedItem }
-  | { status: 'rejected'; reason: 'invalid' | 'scheme' | 'credentials' | 'port' | 'host' | 'disallowed' | 'robots-unavailable' | 'no-product-data' | FetchFailureReason };
+  | {
+      status: 'rejected';
+      reason:
+        | 'invalid'
+        | 'scheme'
+        | 'credentials'
+        | 'port'
+        | 'host'
+        | 'disallowed'
+        | 'robots-unavailable'
+        | 'no-product-data'
+        | FetchFailureReason;
+    };
 
 export type RefreshResult = { ok: true; alerted: boolean; price: string } | { ok: false; reason: string };
 
@@ -152,7 +164,12 @@ export class PriceTrackingService {
   }
 
   /** Null when the item does not exist for this household. Pass nulls to clear the target. */
-  async setTarget(householdId: string, itemId: string, targetPrice: string | null, targetCurrency: string | null): Promise<TargetResult | null> {
+  async setTarget(
+    householdId: string,
+    itemId: string,
+    targetPrice: string | null,
+    targetCurrency: string | null,
+  ): Promise<TargetResult | null> {
     const item = await this.deps.repo.findItem(householdId, itemId);
     if (!item) return null;
 

@@ -21,16 +21,7 @@ export type Resolve = (hostname: string) => Promise<string[]>;
 export type FetchDeps = { transport: Transport; resolve: Resolve; timeoutMs?: number };
 
 export type FetchFailureReason =
-  | UrlRejection
-  | 'dns'
-  | 'redirects'
-  | 'too-large'
-  | 'rate-limited'
-  | 'challenge'
-  | 'blocked'
-  | 'http-status'
-  | 'timeout'
-  | 'network';
+  UrlRejection | 'dns' | 'redirects' | 'too-large' | 'rate-limited' | 'challenge' | 'blocked' | 'http-status' | 'timeout' | 'network';
 
 export type FetchFailure = { ok: false; reason: FetchFailureReason; status?: number };
 export type FetchResult = { ok: true; status: number; url: string; text: string } | FetchFailure;
