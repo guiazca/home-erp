@@ -56,7 +56,7 @@ export class DashboardService {
     const [balances, monthFlows, upcoming, cards, topCategories, monthlyTrend, balanceTrend] = await Promise.all([
       this.accounts.listWithBalances(householdId, viewer),
       this.monthFlows(householdId, household.baseCurrency, monthStart, monthEnd, viewer, scope),
-      this.upcomingCommitments(householdId, now, viewer),
+      this.upcomingCommitments(householdId, now, viewer, reference ?? new Date()),
       this.cardSummary(householdId, viewer),
       this.topCategories(householdId, monthStart, monthEnd, viewer, scope),
       this.monthlyTrend(householdId, household.baseCurrency, monthStart, viewer, scope),
@@ -230,8 +230,9 @@ export class DashboardService {
    * both screens, so a settled bill, a discarded charge or an installment inside
    * a statement is treated the same way in each.
    */
-  private async upcomingCommitments(householdId: string, now: Date, viewer: Viewer) {
-    const calendar = await this.calendar.events(householdId, { from: now, to: addDays(now, UPCOMING_DAYS) }, now, viewer);
+  private async upcomingCommitments(householdId: string, now: Date, viewer: Viewer, instant: Date) {
+    // `now` is the civil day (midnight UTC) for the range; `instant` is the real moment, which the calendar converts to the household's zone.
+    const calendar = await this.calendar.events(householdId, { from: now, to: addDays(now, UPCOMING_DAYS) }, instant, viewer);
     const due = calendar.events.filter((e) => e.direction === 'OUT' && !['PAID', 'CANCELLED', 'INFO'].includes(e.status));
     const totals = totalsByCurrency(due);
 
