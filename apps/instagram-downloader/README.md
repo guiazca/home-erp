@@ -1,0 +1,38 @@
+# Instagram Video Downloader (em desenvolvimento)
+
+Estado real: **base inicial**. Só existe a validação de URLs do Instagram, com testes.
+Não há descarregamento, interface, documentação legal nem Docker ainda.
+
+## O que existe
+
+- `src/url.ts`: `parseInstagramUrl` aceita apenas URLs HTTPS de `instagram.com` com
+  caminhos de conteúdo público (`/p/`, `/reel/`, `/reels/`, `/tv/`, `/stories/<utilizador>/<id>`).
+  Devolve um URL canónico reconstruído a partir das partes validadas. O URL original
+  nunca segue para o downloader, por isso query strings, fragmentos e credenciais
+  são descartados.
+- `src/url.spec.ts`: testes que cobrem entradas inválidas, esquemas, hosts (incluindo
+  localhost, endereços internos e domínios que apenas contêm `instagram.com`) e caminhos.
+
+## Executar os testes
+
+```bash
+pnpm --filter @home-erp/instagram-downloader test
+```
+
+Não tem dependências de runtime nem de desenvolvimento: usa `node --test` com o
+suporte nativo a TypeScript do Node 24 (o `engines` do monorepo).
+
+## O que falta
+
+- Investigação técnica e jurídica registada num ADR próprio. Os termos atuais da Meta e do
+  Instagram ainda não foram consultados.
+- Mecanismo de download, atrás de um adaptador independente.
+- Interface mobile-first, histórico local e documentos legais.
+- Docker, CI específico e documentação de instalação self-hosted.
+
+## Limites
+
+O descarregamento de conteúdos do Instagram pode violar os termos de utilização da
+plataforma e os direitos de autor. Não se implementam mecanismos para contornar DRM,
+autenticação, restrições do autor ou marcas de água. Qualquer mecanismo de download
+exige decisão explícita do proprietário antes de ser usado ou distribuído.

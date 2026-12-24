@@ -1,0 +1,11 @@
+{
+  "name": "@home-erp/instagram-downloader",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "Validação de URLs do Instagram para a futura ferramenta de descarregamento. Ainda sem download nem interface.",
+  "scripts": {
+    "test": "node --test src/*.spec.ts"
+  }
+}
