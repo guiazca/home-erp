@@ -269,6 +269,11 @@ export class TransferPairingService {
       if (t.reversalOfId || (t.reversals?.length ?? 0) > 0) {
         throw new BadRequestException({ messageCode: 'TRANSFER_REFUND_NOT_PAIRABLE' });
       }
+      // A movement that settles a planned charge stays linked to it: releasing the link on pairing
+      // would leave the charge open after unpairing (senior review, 01b FIN-32).
+      if (t.expectedChargeId) {
+        throw new BadRequestException({ messageCode: 'TRANSFER_CHARGE_LINKED_NOT_PAIRABLE' });
+      }
       const accountPostings = t.postings.filter((p) => p.accountId !== null);
       if (accountPostings.length !== 1) throw new BadRequestException({ messageCode: 'TRANSFER_UNEXPECTED_POSTINGS' });
       const p = accountPostings[0]!;
