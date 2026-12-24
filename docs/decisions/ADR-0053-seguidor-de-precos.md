@@ -127,13 +127,27 @@ adaptador precisar dele, com decisão própria.
 
 ## Estado de implementação (24/12/2026)
 
-Entregue em `apps/api/src/modules/price-tracking/extraction/`, com testes unitários
-(69, a passar): normalização de preço em decimal, mapeamento de disponibilidade,
-extração por JSON-LD e metadados, regras de `robots.txt` e validação de URL e de
-endereços. Não entregue, e a seguir: esquema `price_tracking` e migrations, rotas
-`/api/v1/price-tracking/...`, fetcher com DNS e limites de tamanho, fila de tarefas na
-plataforma (requer ADR próprio da biblioteca de fila), interface, textos i18n e
-Storybook, e testes de integração com PostgreSQL.
+Entregue:
+
+- **Extração** em `apps/api/src/modules/price-tracking/extraction/`: normalização de
+  preço em decimal, disponibilidade em conjunto fechado, JSON-LD e metadados,
+  `robots.txt`, validação de URL e de endereços, decisão de alerta por preço-alvo e
+  fetcher com verificação de DNS, redireccionamentos, limite de corpo, desafios e
+  `robots.txt` em cache. O transporte e o DNS são injetados, para os testes não
+  tocarem na rede.
+- **Esquema `price_tracking`** em `apps/api/prisma/price-tracking.prisma`, com
+  `items`, `observations` (apenas de inserção) e `alerts`, todos com `householdId`.
+  A relação inversa está em `core.prisma`, uma por tabela, como o ADR-0052 pede.
+- **Migration aditiva** `20261224120000_price_tracking_init`, gerada por
+  `prisma migrate diff` a partir do esquema de `main`. Só contém `CREATE` e chaves
+  estrangeiras. Validada com `prisma validate`.
+
+Não entregue, e a seguir: rotas `/api/v1/price-tracking/...`, serviço que liga
+extração, persistência e alertas, worker e fila de tarefas (requer ADR próprio da
+biblioteca), interface, textos i18n, Storybook, e testes de integração com
+PostgreSQL. **Os testes de integração não correram:** neste ambiente não há Docker
+em execução nem PostgreSQL disponível, e o servidor local não arranca como root, que
+o AGENTS.md proíbe. A migration ainda não foi aplicada a uma base real.
 
 ## Reversibilidade
 
