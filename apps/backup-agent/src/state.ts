@@ -42,6 +42,9 @@ export class Store {
   private readonly file: string;
   private readonly logDir: string;
 
+  /** Where an unreadable state file was kept aside on this start, or null. */
+  recoveredFrom: string | null = null;
+
   constructor(
     private readonly dir: string,
     defaults: BackupConfig,
@@ -64,7 +67,10 @@ export class Store {
       parsed = JSON.parse(raw) as Partial<StateFile>;
     } catch {
       // Unreadable state (history, schedule, last slot): kept aside, never overwritten.
-      fs.renameSync(this.file, path.join(dir, `state.json.corrupt-${Date.now()}`));
+      const kept = path.join(dir, `state.json.corrupt-${Date.now()}`);
+      fs.renameSync(this.file, kept);
+      // Reported in the status: the schedule restarts off, and an operator must see why (L6-05).
+      this.recoveredFrom = kept;
       this.persist();
       return;
     }

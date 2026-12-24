@@ -43,6 +43,7 @@ export function createServer(cfg: AgentConfig, store: Store, jobs: JobManager): 
       destinations: destStatus(),
       running: jobs.running,
       maintenance: jobs.maintenance(),
+      stateRecoveredFrom: store.recoveredFrom,
       timezone: process.env.TZ ?? 'UTC',
       appVersion: cfg.appVersion,
     };

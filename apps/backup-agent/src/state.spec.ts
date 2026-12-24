@@ -36,6 +36,18 @@ describe('Store: configuração e operações', () => {
     expect(fs.readFileSync(path.join(dir, kept[0]!), 'utf8')).toBe('{ "config": isto-nao-e-json');
   });
 
+  it('a recovery from a corrupt state file is reported, not silent (L6-05): the schedule restarts off', () => {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, 'state.json'), '{ "config": isto-nao-e-json');
+    const s = new Store(dir, defaults);
+    expect(s.recoveredFrom).toMatch(/state\.json\.corrupt-\d+$/);
+  });
+
+  it('a clean start reports no recovery', () => {
+    const s = new Store(tmp(), defaults);
+    expect(s.recoveredFrom).toBeNull();
+  });
+
   it('um ficheiro de estado sem a lista de operações arranca com o histórico vazio', () => {
     const dir = tmp();
     fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ config: { destinationId: 'usb' } }));

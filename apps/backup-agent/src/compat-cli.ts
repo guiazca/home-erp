@@ -29,6 +29,12 @@ const need = (n: string): string => {
   return v;
 };
 
+/** A count from the shell. Number('') and Number('abc') are 0 and NaN: a missing check, not a zero (L5-01). */
+function count(raw: string, name: string): number {
+  if (!/^\d+$/.test(raw)) throw new Error(`valor inválido para --${name}: ${JSON.stringify(raw)}`);
+  return Number(raw);
+}
+
 try {
   const metaFile = need('metadata');
   const liveFile = need('live-migrations');
@@ -37,7 +43,7 @@ try {
   const backupVersion = arg('backup-version');
   const result = evaluateCompat({
     backupMigrations: lines(need('backup-migrations')),
-    backupUnfinished: Number(need('backup-unfinished')),
+    backupUnfinished: count(need('backup-unfinished'), 'backup-unfinished'),
     liveMigrations: liveFile === 'none' ? null : lines(liveFile),
     metadata:
       metaFile === 'none'
