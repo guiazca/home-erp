@@ -7,12 +7,10 @@ da issue e os comentários com decisões do proprietário e estimativas.
 
 ## Estado deste documento
 
-- Nada aqui é compromisso, prioridade ou autorização de implementação.
-- Nenhuma destas ideias deve ser iniciada sem nova orientação do proprietário, nem sem respeitar
-  o [roadmap](00-roadmap.md), as [decisões](../decisions/) e o [AGENTS.md](../../AGENTS.md).
-- Para avançar com uma ideia, é preciso orientação do proprietário e uma issue própria, com o contexto
-  desta secção.
-- Os itens são estimativas indicativas, feitas a partir do texto das issues e sem leitura do código.
+- O texto abaixo é histórico: preserva as ideias, os comentários e o contexto de quando foram registados.
+- Uma ideia isolada não constitui mandato; uma tarefa atribuída posteriormente autoriza a sua execução integral, segundo o [AGENTS.md](../../AGENTS.md). Não é obrigatório reabrir a issue, criar nova issue, obter novo ADR ou repetir autorizações de etapas.
+- Gates, prioridades, congelamentos e instruções para aguardar registados nas secções históricas não bloqueiam uma tarefa atribuída atual. Respeitar os invariantes de segurança e dados.
+- As estimativas são indicativas, feitas a partir do texto das issues e sem leitura do código.
 
 ## Índice
 
