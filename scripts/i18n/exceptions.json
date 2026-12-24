@@ -205,7 +205,7 @@
   },
   {
     "file": "apps/api/src/platform/cli/api-token.ts",
-    "line": 122,
+    "line": 125,
     "text": "Guarde este token agora: não volta a ser mostrado.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
@@ -295,25 +295,25 @@
   },
   {
     "file": "apps/api/src/platform/cli/restore-access.ts",
-    "line": 26,
+    "line": 27,
     "text": " — sem acesso a: ",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/platform/cli/restore-access.ts",
-    "line": 29,
+    "line": 30,
     "text": "Não há acessos bloqueados.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/platform/cli/restore-access.ts",
-    "line": 34,
+    "line": 35,
     "text": "Não há nenhuma conta com esse email.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/platform/cli/restore-access.ts",
-    "line": 57,
+    "line": 63,
     "text": "Acesso reposto. Confirme o nível de permissão em Família → Acessos.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
@@ -466,5 +466,11 @@
     "line": 22,
     "text": "Ligado ao PostgreSQL",
     "reason": "Mensagem de log para o programador, não é interface. Decisão do dono (21/12/2026)."
+  },
+  {
+    "file": "apps/api/src/platform/cli/api-token.ts",
+    "line": 87,
+    "text": "Há uma credencial sem household associado; nada foi revogado.",
+    "reason": "Mensagem do comando de operador (saída de terminal), como as restantes deste ficheiro, fora do catálogo de erros da API."
   }
 ]

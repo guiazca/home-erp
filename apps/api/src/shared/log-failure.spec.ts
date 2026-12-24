@@ -1,5 +1,4 @@
 import type { Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { logFailure } from './log-failure';
 
@@ -22,9 +21,10 @@ describe('logFailure', () => {
   });
   it('logs a Prisma error by class and code only: its message quotes the values of the query (senior review FIN-46)', () => {
     const { logger, error } = fakeLogger();
-    const failure = new Prisma.PrismaClientKnownRequestError('Unique constraint failed: VALOR-SENTINELA', {
+    // Same shape as a Prisma known-request error: its class name and code (no import, shared/ stays free of Prisma).
+    const failure = Object.assign(new Error('Unique constraint failed: VALOR-SENTINELA'), {
+      name: 'PrismaClientKnownRequestError',
       code: 'P2002',
-      clientVersion: '6.19.3',
     });
     logFailure(logger, 'failed')(failure);
     const logged = JSON.stringify(error.mock.calls);

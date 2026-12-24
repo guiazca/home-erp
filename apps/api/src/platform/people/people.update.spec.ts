@@ -7,11 +7,7 @@ const H = 'household-1';
 const ACTOR = 'user-admin';
 
 /** One person, optionally linked to a membership (userId, revokedAt). */
-function service(person: {
-  displayName: string;
-  isActive: boolean;
-  membership: { userId: string; revokedAt: Date | null } | null;
-}) {
+function service(person: { displayName: string; isActive: boolean; membership: { userId: string; revokedAt: Date | null } | null }) {
   const update = vi.fn(() => Promise.resolve({}));
   const tx = {
     person: { update, create: vi.fn() },
@@ -34,7 +30,7 @@ describe('PeopleService.update: a person whose access was withdrawn (senior revi
       membership: { userId: 'user-ana', revokedAt: new Date('2026-12-01T00:00:00Z') },
     });
 
-    await s.update(H, 'p1', { isActive: false } as never, ACTOR);
+    await s.update(H, 'p1', { isActive: false }, ACTOR);
 
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ isActive: false }) }));
   });
@@ -46,7 +42,7 @@ describe('PeopleService.update: a person whose access was withdrawn (senior revi
       membership: { userId: 'user-ana', revokedAt: null },
     });
 
-    await expect(s.update(H, 'p1', { isActive: false } as never, ACTOR)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(s.update(H, 'p1', { isActive: false }, ACTOR)).rejects.toBeInstanceOf(BadRequestException);
     expect(update).not.toHaveBeenCalled();
   });
 });

@@ -353,7 +353,9 @@ describe('monthly totals: incoming, outgoing and net (issue #533)', () => {
   });
 
   it('a paid outgoing line still counts in the month outgoing total, as before the terminal flags (FIN-29)', () => {
-    const [total] = monthlyTotals([withTerminalStatusFlags(line({ direction: 'OUT', status: 'PAID', amount: '750.00', outstanding: '0.000000' }))]);
+    const [total] = monthlyTotals([
+      withTerminalStatusFlags(line({ direction: 'OUT', status: 'PAID', amount: '750.00', outstanding: '0.000000' })),
+    ]);
     expect(total).toMatchObject({ outgoing: '750.000000' });
   });
 });
