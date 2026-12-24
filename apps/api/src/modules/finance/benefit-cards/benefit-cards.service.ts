@@ -250,6 +250,15 @@ export class BenefitCardsService {
       },
       select: { accountId: true, amount: true, transaction: { select: { benefitValidUntil: true } } },
     });
+    // Credits that are not loads (opening balance, transfers in, refunds, adjustments) have no validity.
+    const outsideCredits = await this.prisma.posting.findMany({
+      where: {
+        accountId: { in: ids },
+        amount: { gt: 0 },
+        transaction: { householdId, kind: { not: 'BENEFIT_LOAD' }, status: { not: 'CANCELLED' } },
+      },
+      select: { accountId: true, amount: true },
+    });
     const settings = new Map(rows.map((r) => [r.id, settingsOf(r.extraIdentifiers)]));
     const todayIso = formatIso(today);
     const validity = new Map<string, ValiditySummary>();
@@ -260,9 +269,16 @@ export class BenefitCardsService {
           amount: l.amount.toString(),
           validUntil: l.transaction.benefitValidUntil ? formatIso(l.transaction.benefitValidUntil) : null,
         }));
+      const outside = add('0', ...outsideCredits.filter((p) => p.accountId === card.id).map((p) => p.amount.toString()));
       validity.set(
         card.id,
-        validityOfBalance(loads, card.balance, todayIso, settings.get(card.id)?.validityAlertDays ?? VALIDITY_ALERT_DAYS),
+        validityOfBalance(
+          loads,
+          card.balance,
+          todayIso,
+          settings.get(card.id)?.validityAlertDays ?? VALIDITY_ALERT_DAYS,
+          outside,
+        ),
       );
     }
 

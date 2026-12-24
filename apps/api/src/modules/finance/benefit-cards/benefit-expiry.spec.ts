@@ -162,6 +162,13 @@ describe('validityOfBalance', () => {
     expect(report.withoutValidity).toBe('15');
   });
 
+  it('spends the dated loads before the value with no validity, as ADR-0039 §3 says (senior review, 01b FIN-40)', () => {
+    // Saldo inicial 100 sem validade, carregamento de 50 até 2027-01-10, compras de 100: sobram 50 sem validade.
+    const report = validityOfBalance([{ amount: '50.00', validUntil: '2027-01-10' }], '50.00', TODAY, 30, '100.00');
+    expect(report.scheduled).toEqual([]);
+    expect(report.withoutValidity).toBe('50');
+  });
+
   it('never fails on a negative balance; nothing is shown as expiring', () => {
     const report = validityOfBalance([{ amount: '10.00', validUntil: '2027-01-10' }], '-5.00', TODAY, 30);
     expect(report.scheduled).toEqual([]);
