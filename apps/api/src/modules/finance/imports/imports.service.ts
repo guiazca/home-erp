@@ -47,7 +47,7 @@ import { refusalMessage } from '../../../shared/error-catalog';
 import { reason, reasonOfRefusal, reasonText, storeReason, type Reason } from './reason';
 import { cardPaymentsFrom, importCardPayment } from './import-card-payments';
 import { checkStatementFile, type DetectedFormat } from './statement-format';
-import { CONVERTED_MAPPING, extractPdfText, ofxToCsv, pdfTextToCsv, readOfxStatement } from './statement-rows';
+import { CONVERTED_MAPPING, convertStatement } from './statement-rows';
 import { buildPreview, getPreview, type DuplicateVerdict, type PreviewLinkCandidate, type PreviewRecord } from './import-preview';
 import {
   MAX_PHYSICAL_LINES,
@@ -89,31 +89,6 @@ export interface ConfirmResult {
   errors: ImportLineError[];
   /** Nothing left to do: the line had already been imported. */
   skippedLines: Array<{ recordId: string; reason: Reason }>;
-}
-
-/**
- * The CSV an OFX or PDF statement turns into, or null for text that is already CSV.
- * OFX must declare the account's currency; a PDF has none of its own, so its amounts
- * take the account's currency and the review shows them before anything is posted.
- */
-async function convertStatement(
-  format: DetectedFormat,
-  statement: { bytes: Buffer; content: string },
-  accountCurrency: string,
-): Promise<{ content: string } | null> {
-  if (format === 'text' || format === 'binary') return null;
-  if (format === 'ofx') {
-    const ofx = readOfxStatement(statement.content);
-    if (ofx.currency === null) throw new BadRequestException({ messageCode: 'IMPORT_STATEMENT_CURRENCY_MISSING' });
-    if (ofx.currency !== accountCurrency.toUpperCase()) {
-      throw new BadRequestException({
-        messageCode: 'IMPORT_STATEMENT_CURRENCY_MISMATCH',
-        messageParams: { statementCurrency: ofx.currency, accountCurrency },
-      });
-    }
-    return { content: ofxToCsv(ofx) };
-  }
-  return { content: pdfTextToCsv(await extractPdfText(statement.bytes)) };
 }
 
 @Injectable()

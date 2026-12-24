@@ -16,6 +16,8 @@ import { assignLinkCandidates, type LedgerCandidate } from './reconciliation';
 import { duplicateRule, type FileLine } from './duplicate-rule';
 import { cardPaymentsFrom } from './import-card-payments';
 import { ruleContent, readStatement, storedLineErrors } from './import-reading';
+import { CONVERTED_MAPPING, convertStatement } from './statement-rows';
+import { detectStatementFormat } from './statement-format';
 import { standingCopies } from './import-ledger-guards';
 import { hiddenAccountIds, visibleByAccountField, type Viewer } from '../../../platform/visibility/holder-visibility';
 
@@ -432,9 +434,10 @@ export async function rereadErrors(
     select: { storageKey: true, sha256: true, textEncoding: true },
   });
   if (!file) return none;
+  let bytes: Buffer;
   let content: string;
   try {
-    const bytes = await ports.storage.get(householdId, file.storageKey);
+    bytes = await ports.storage.get(householdId, file.storageKey);
     if (createHash('sha256').update(bytes).digest('hex') !== file.sha256) return none;
     // Files stored before the encoding was kept are UTF-8 text.
     content = file.textEncoding ? new TextDecoder(file.textEncoding).decode(bytes) : bytes.toString('utf8');
@@ -444,8 +447,11 @@ export async function rereadErrors(
 
   // An old file the current reader rejects must not fail the preview either.
   try {
-    const mapping = batch.columnMapping as unknown as ColumnMapping;
-    const { records, table, brazil } = readStatement(content, mapping);
+    // OFX and PDF were converted to CSV when the batch was created (IMP-R01): the stored file is
+    // the original, so it is converted the same way again, and read with the converted mapping.
+    const converted = await convertStatement(detectStatementFormat(bytes), { bytes, content }, accountCurrency);
+    const mapping = converted ? CONVERTED_MAPPING : (batch.columnMapping as unknown as ColumnMapping);
+    const { records, table, brazil } = readStatement(converted ? converted.content : content, mapping);
     const rows = brazil ? brazil.rows : toRows(table ? table.records : records).rows;
     const lines = normalizeRows(rows, brazil ? brazil.mapping : mapping, batch.accountId!, accountCurrency);
     return new Map(lines.map((l) => [l.lineNumber, l.errors]));

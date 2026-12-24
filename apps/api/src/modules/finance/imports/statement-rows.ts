@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import type { ColumnMapping } from './csv-parser';
 import { readOfx } from './ofx-reader';
 import type { OfxStatement } from './ofx-reader';
+import type { DetectedFormat } from './statement-format';
 
 /**
  * Turns an OFX or PDF statement into the CSV the importer already reads (issue #282).
@@ -82,4 +83,29 @@ export async function extractPdfText(bytes: Buffer): Promise<string> {
   }
   if (text.trim() === '') throw new BadRequestException({ messageCode: 'IMPORT_PDF_NO_TEXT' });
   return text;
+}
+
+/**
+ * The CSV an OFX or PDF statement turns into, or null for text that is already CSV.
+ * OFX must declare the account's currency; a PDF has none of its own, so its amounts
+ * take the account's currency and the review shows them before anything is posted.
+ */
+export async function convertStatement(
+  format: DetectedFormat,
+  statement: { bytes: Buffer; content: string },
+  accountCurrency: string,
+): Promise<{ content: string } | null> {
+  if (format === 'text' || format === 'binary') return null;
+  if (format === 'ofx') {
+    const ofx = readOfxStatement(statement.content);
+    if (ofx.currency === null) throw new BadRequestException({ messageCode: 'IMPORT_STATEMENT_CURRENCY_MISSING' });
+    if (ofx.currency !== accountCurrency.toUpperCase()) {
+      throw new BadRequestException({
+        messageCode: 'IMPORT_STATEMENT_CURRENCY_MISMATCH',
+        messageParams: { statementCurrency: ofx.currency, accountCurrency },
+      });
+    }
+    return { content: ofxToCsv(ofx) };
+  }
+  return { content: pdfTextToCsv(await extractPdfText(statement.bytes)) };
 }
