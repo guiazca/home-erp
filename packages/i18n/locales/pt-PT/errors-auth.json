@@ -27,5 +27,6 @@
   "AUTH_INVITE_INVALID": "Este convite não é válido. Peça um novo a quem o convidou.",
   "AUTH_PERSON_ACCESS_REVOKED_RESTORE": "O acesso dessa pessoa foi retirado: restaure-o em vez de a convidar de novo.",
   "AUTH_RECOVERY_LINK_INVALID": "Ligação de recuperação inválida, já usada ou expirada. Peça uma nova.",
-  "AUTH_RECOVERY_ACCOUNT_SHARED": "Esta conta também pertence a outro agregado. A recuperação tem de ser feita pelo comando no servidor."
+  "AUTH_RECOVERY_ACCOUNT_SHARED": "Esta conta também pertence a outro agregado. A recuperação tem de ser feita pelo comando no servidor.",
+  "AUTH_TOO_MANY_FAILED_ATTEMPTS": "Demasiadas tentativas falhadas. Tente novamente dentro de {{minutes}} minuto(s)."
 }
