@@ -272,13 +272,7 @@ export class BenefitCardsService {
       const outside = add('0', ...outsideCredits.filter((p) => p.accountId === card.id).map((p) => p.amount.toString()));
       validity.set(
         card.id,
-        validityOfBalance(
-          loads,
-          card.balance,
-          todayIso,
-          settings.get(card.id)?.validityAlertDays ?? VALIDITY_ALERT_DAYS,
-          outside,
-        ),
+        validityOfBalance(loads, card.balance, todayIso, settings.get(card.id)?.validityAlertDays ?? VALIDITY_ALERT_DAYS, outside),
       );
     }
 
