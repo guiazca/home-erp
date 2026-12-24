@@ -42,8 +42,6 @@ describe('classifyOfferKind', () => {
   });
 
   it('keeps the first matching kind: subscription wins over trial and free-to-play', () => {
-    expect(classifyOfferKind(facts({ requiresSubscription: true, isTrial: true, isFreeToPlay: true }))).toBe(
-      'subscription',
-    );
+    expect(classifyOfferKind(facts({ requiresSubscription: true, isTrial: true, isFreeToPlay: true }))).toBe('subscription');
   });
 });
