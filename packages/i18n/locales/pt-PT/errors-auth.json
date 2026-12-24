@@ -1,5 +1,4 @@
 {
-  "AUTH_PASSWORD_TOO_SHORT_LITERAL": "A palavra-passe tem de ter pelo menos 12 caracteres.",
   "AUTH_EMAIL_TAKEN": "Já existe uma conta com este email.",
   "AUTH_PERSON_ALREADY_HAS_ACCESS": "Essa pessoa já tem acesso à aplicação.",
   "AUTH_INVALID_CREDENTIALS": "Credenciais inválidas.",

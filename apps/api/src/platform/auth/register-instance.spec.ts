@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { AuthService } from './auth.service';
 import { refusalMessage } from '../../shared/error-catalog';
@@ -94,8 +94,18 @@ describe('AuthService.register com cadastro controlado', () => {
 
   it('palavra-passe curta recusada antes de tocar na base', async () => {
     const { service, tx } = build({ users: 0, registrationOpen: true });
-    await expect(service.register({ ...input, password: 'curta' })).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.register({ ...input, password: 'curta' })).rejects.toBeInstanceOf(BadRequestException);
     expect(tx.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it('palavra-passe curta: 400 com o mesmo código da troca de palavra-passe (senior review, 02 L2-05)', async () => {
+    const { service } = build({ users: 0, registrationOpen: true });
+    const error = await service.register({ ...input, password: 'curta' }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect((error as BadRequestException).getResponse()).toMatchObject({
+      messageCode: 'AUTH_PASSWORD_TOO_SHORT',
+      messageParams: { min: 12 },
+    });
   });
 });
 

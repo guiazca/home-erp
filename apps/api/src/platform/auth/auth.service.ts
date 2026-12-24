@@ -95,7 +95,7 @@ export class AuthService {
     const email = input.email.trim().toLowerCase();
 
     if (input.password.length < MIN_PASSWORD_LENGTH) {
-      throw new ConflictException({ messageCode: 'AUTH_PASSWORD_TOO_SHORT_LITERAL' });
+      throw new BadRequestException({ messageCode: 'AUTH_PASSWORD_TOO_SHORT', messageParams: { min: MIN_PASSWORD_LENGTH } });
     }
     if (input.language !== undefined && !isSupportedLocale(input.language)) {
       throw new BadRequestException({ messageCode: 'INSTANCE_LANGUAGE_UNSUPPORTED' });
