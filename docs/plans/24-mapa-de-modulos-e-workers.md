@@ -8,8 +8,7 @@ funcionalidade, rotas, tabelas, textos nem testes novos.** As rotas financeiras 
 A estrutura segue o [ADR-0052](../decisions/ADR-0052-estrutura-multi-aplicacoes.md) (proposto):
 organização definitiva, com uma chave por aplicação. Lê-o antes de escrever código.
 
-Este documento não autoriza funcionalidades. Cada aplicação avança com orientação do
-proprietário e issue própria ([backlog de ideias](23-ideias-backlog.md)).
+Uma tarefa ou mandato por aplicação permite executar todas as suas entregas necessárias sem nova issue, ADR ou aprovação por etapa. O [backlog de ideias](23-ideias-backlog.md) é contexto histórico; seguem-se os limites do AGENTS.md.
 
 ---
 
@@ -20,22 +19,19 @@ Um worker por linha. Cada um trabalha na sua worktree e na sua branch.
 | Aplicação                    | Chave             | Pastas do worker                                                                                                                            | Issue de origem                                                                                            | Depende de                                                                                                                                                                                                 |
 | ---------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Central de e-mails           | `mail`            | `apps/api/src/modules/mail`, `apps/web/src/modules/mail`                                                                                    | [#4](https://github.com/guiazca/home-erp/issues/4)                                                         | Plataforma; registo de aplicações                                                                                                                                                                          |
-| Downloader de vídeos         | `video-downloads` | `apps/api/src/modules/video-downloads`, `apps/web/src/modules/video-downloads`                                                              | [#25](https://github.com/guiazca/home-erp/issues/25)                                                       | Plataforma; validação legal pelo proprietário                                                                                                                                                              |
-| Seguidor de preços           | `price-tracking`  | `apps/api/src/modules/price-tracking`, `apps/web/src/modules/price-tracking`                                                                | [#26](https://github.com/guiazca/home-erp/issues/26)                                                       | Plataforma; âmbito por detalhar                                                                                                                                                                            |
-| Monitor de jogos e promoções | `game-deals`      | `apps/api/src/modules/game-deals`, `apps/web/src/modules/game-deals`                                                                        | [#34](https://github.com/guiazca/home-erp/issues/34)                                                       | Plataforma; decisão sobre o motor comum com `price-tracking`                                                                                                                                               |
+| Downloader de vídeos         | `video-downloads` | `apps/api/src/modules/video-downloads`, `apps/web/src/modules/video-downloads`                                                              | [#25](https://github.com/guiazca/home-erp/issues/25)                                                       | Plataforma; fontes permitidas                                                                                                                                                              |
+| Seguidor de preços           | `price-tracking`  | `apps/api/src/modules/price-tracking`, `apps/web/src/modules/price-tracking`                                                                | [#26](https://github.com/guiazca/home-erp/issues/26)                                                       | Plataforma; adaptadores por fonte                                                                                                                                                                            |
+| Monitor de jogos e promoções | `game-deals`      | `apps/api/src/modules/game-deals`, `apps/web/src/modules/game-deals`                                                                        | [#34](https://github.com/guiazca/home-erp/issues/34)                                                       | Plataforma; reutilização quando útil                                                                                                                                               |
 | Perfil e seletor de módulos  | (plataforma)      | `apps/api/src/platform/app-registry`; perfil em `apps/api/src/platform/people` e `apps/web/src/platform/pages/ProfilePage.tsx` (já existem) | [#29](https://github.com/guiazca/home-erp/issues/29), [#30](https://github.com/guiazca/home-erp/issues/30) | Identidade, papéis ([ADR-0035](../decisions/ADR-0035-papeis-do-agregado.md))                                                                                                                               |
 | Gestão de estado do frontend | —                 | nenhuma pasta                                                                                                                               | [#155](https://github.com/guiazca/home-erp/issues/155)                                                     | —                                                                                                                                                                                                          |
 | MCP com ChatGPT              | —                 | `apps/mcp-server`, `apps/api/src/platform/oauth` (já existem)                                                                               | [#65](https://github.com/guiazca/home-erp/issues/65)                                                       | [ADR-0034](../decisions/ADR-0034-acesso-mcp-somente-leitura.md), [ADR-0038](../decisions/ADR-0038-escrita-mcp-por-permissao.md), [ADR-0051](../decisions/ADR-0051-mcp-remoto-oauth-para-clientes-de-ia.md) |
 
-Todas as issues indicadas estão fechadas: foram transferidas para o backlog de ideias. Um
-worker precisa de uma issue nova, aberta com orientação do proprietário.
+As issues de origem foram transferidas para o backlog de ideias. O worker pode avançar por pedido direto ou mandato vigente, sem nova issue obrigatória.
 
 ### Notas por linha
 
-- **Central de e-mails.** Sem ligação a Gmail ou Outlook, sem tokens e sem leitura de e-mails
-  até nova autorização.
-- **Downloader de vídeos.** Nenhum código antes de o proprietário validar os requisitos
-  legais, de licença e de termos de serviço.
+- **Central de e-mails.** Implementar conectores, OAuth e testes com contas fictícias ou mocks; ligar contas reais e ler e-mails só com autorização e consentimento do titular.
+- **Downloader de vídeos.** Implementar o fluxo e adaptadores para conteúdo permitido; verificar direitos e termos aplicáveis às fontes concretas, sem contornar DRM ou controlos de acesso. Uma fonte indisponível não bloqueia o módulo.
 - **Seguidor de preços e Monitor de jogos.** São duas aplicações. Se a segunda precisar do
   motor da primeira, decide-se nessa altura onde ele fica.
 - **Perfil e seletor.** O perfil já existe. O seletor é plataforma e é a base da ativação de
@@ -63,8 +59,8 @@ Regra geral: **uma linha por aplicação, no fim da lista, sem reordenar**. Reba
 | `apps/web/src/lib/api.ts`                               | ninguém                              | O cliente de cada aplicação fica na pasta dela                             |
 | `apps/web/src/ui/`                                      | quem promover um componente          | Só componentes usados por duas aplicações, com história                    |
 | `apps/mcp-server/src/tools.ts`                          | aplicações com ferramentas MCP       | Prefixo da chave; lista de permissões do ADR-0034                          |
-| `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | ninguém sem aprovação                | Dependências e pacotes novos exigem aprovação (AGENTS.md)                  |
-| `.github/workflows/ci.yml`, `scripts/ci-scope.sh`       | ninguém sem aprovação                | As pastas novas ficam dentro de `apps/api` e `apps/web`, que o CI já cobre |
+| `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | worker responsável pelo PR           | Dependências necessárias justificadas no PR; limites do AGENTS.md                  |
+| `.github/workflows/ci.yml`, `scripts/ci-scope.sh`       | worker responsável pelo PR           | Alterar quando necessário, sem enfraquecer os controlos de CI |
 | `eslint.config.mjs`                                     | só o worker das fronteiras           | Passo 2 da secção 4                                                        |
 | `docs/plans/00-roadmap.md`                              | cada worker                          | Só a linha da sua aplicação                                                |
 
@@ -95,26 +91,24 @@ limpo. A causa não foi investigada. Usa o lint por pacote, que é o que o CI co
 
 | Passo | Trabalho                                                                                       | Quem                                                   |
 | ----- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| 0     | Aceitar ou corrigir o ADR-0052                                                                 | Proprietário                                           |
+| 0     | Usar a estrutura atual e ajustar no PR quando necessário                                       | Worker responsável                                     |
 | 1     | Dados: vários ficheiros e esquemas no Prisma, com prova nas migrations e nos ensaios de backup | Um worker, sozinho                                     |
 | 2     | Fronteiras: regras de lint e lista de exceções                                                 | Um worker, sozinho                                     |
 | 3     | Registo de aplicações: manifesto, ativação, guard, `shell/registry.ts`, seletor (#29)          | Um worker, sozinho                                     |
 | 4     | Tarefas em segundo plano e credenciais                                                         | Quando a primeira aplicação precisar                   |
-| 5     | Aplicações novas                                                                               | Em paralelo, depois dos passos 1 a 3                   |
+| 5     | Aplicações novas                                                                               | Em paralelo; integrar quando as dependências técnicas estiverem prontas                   |
 | 6     | Financeiro e plataforma para a árvore definitiva                                               | Um movimento por PR, numa janela com poucos PR abertos |
 
 Hoje, a regra de lint da API bloqueia importações legítimas a partir de `modules/` (por exemplo
-`../../shared/money`). Por isso o passo 2 vem antes de qualquer código de aplicação.
+`../../shared/money`). Corrigir a limitação quando necessária, sem bloquear o restante desenvolvimento.
 
 ---
 
-## 5. O que falta decidir
+## 5. Decisões durante o desenvolvimento
 
-- Aceitação do ADR-0052, incluindo a dependência de desenvolvimento `eslint-plugin-boundaries`.
-- Destino de `attachments`, `documents`, `inbox` e `visibility` (plataforma ou Financeiro).
-- Issue nova para cada aplicação que avançar.
-- Requisitos legais do Downloader de vídeos.
-- Âmbito do Seguidor de preços (produtos, passagens de avião).
+Os workers resolvem as dependências técnicas e detalhes reversíveis dentro do mandato.
+Registam no PR os riscos, hipóteses e limitações concretas. As operações reservadas
+seguem o AGENTS.md; não são necessárias novas autorizações de processo.
 
 ## 6. Como pedir uma aplicação
 
