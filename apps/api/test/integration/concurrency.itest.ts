@@ -193,4 +193,52 @@ describe('mixed load on a single statement (deadlock stress)', () => {
       }
     }
   });
+  it('a bank expense paid by a card statement while it is cancelled is cancelled once (senior review, 01 FIN-23)', async () => {
+    const bank = await accounts.create(H.householdId, {
+      name: 'Banco concorrencia',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      openingBalance: '10000.00',
+    });
+    const card = await cards.create(H.householdId, {
+      name: 'Cartao concorrencia',
+      currency: 'EUR',
+      closingDay: 25,
+      dueDay: 5,
+      creditLimit: '5000.00',
+    } as never);
+    const purchase = await transactions.createExpense(H.householdId, {
+      cardId: card.id,
+      categoryId: H.expenseCategoryId,
+      amount: '60.00',
+      currency: 'EUR',
+      date: nextDate(),
+      description: 'Compra para concorrencia',
+    });
+    const debit = await transactions.createExpense(H.householdId, {
+      accountId: bank.id,
+      categoryId: H.expenseCategoryId,
+      amount: '60.00',
+      currency: 'EUR',
+      date: nextDate(),
+      description: 'Debito bancario',
+    });
+
+    const pay = transactions.payCardStatement(H.householdId, {
+      cardId: card.id,
+      fromAccountId: bank.id,
+      amount: '60.00',
+      date: nextDate(),
+      statementId: purchase.cardStatementId!,
+      linkToTransactionId: debit.id,
+    } as never);
+    const cancel = transactions.cancel(H.householdId, debit.id, 'Cancelamento concorrente');
+    await Promise.allSettled([pay, cancel]);
+
+    const cancelled = await prisma.auditEvent.count({
+      where: { householdId: H.householdId, action: 'transaction.cancelled', entityId: debit.id },
+    });
+    expect(cancelled).toBe(1);
+  });
 });

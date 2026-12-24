@@ -739,6 +739,14 @@ export class TransactionsService {
     const statementId = target?.id ?? (await this.cards.resolveLastClosedStatement(input.cardId, input.date, tx));
 
     if (bankExpense) {
+      // Locked and read again: a cancel that ran meanwhile locks only the transaction, not the
+      // account, so the expense may already be cancelled (senior review, 01 FIN-23).
+      const [current] = await tx.$queryRaw<
+        Array<{ status: string }>
+      >`SELECT status FROM finance.transactions WHERE id = ${bankExpense.id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      if (!current || current.status === 'CANCELLED') {
+        throw new BadRequestException({ messageCode: 'TRANSACTION_PAYMENT_EXPENSE_NOT_MATCHED' });
+      }
       // Cancelled, not deleted: the expense stays in the history with its reason.
       const expense = await tx.transaction.findUniqueOrThrow({ where: { id: bankExpense.id }, include: { postings: true } });
       await this.cancelInTx(tx, householdId, expense, textOrCode('TRANSACTION_CANCEL_CARD_PAYMENT_REASON', { card: card.name }), actorId);
