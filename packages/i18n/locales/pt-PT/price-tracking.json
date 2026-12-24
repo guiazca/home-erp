@@ -29,5 +29,15 @@
     "OUT_OF_STOCK": "Esgotado",
     "PRE_ORDER": "Pré-venda",
     "UNKNOWN": "Desconhecida"
+  },
+  "target": {
+    "set": "Definir preço-alvo",
+    "setFor": "Definir preço-alvo de {{name}}",
+    "inputLabel": "Preço-alvo de {{name}}",
+    "save": "Guardar preço-alvo",
+    "clear": "Remover preço-alvo",
+    "cancel": "Cancelar",
+    "saveError": "Não foi possível guardar o preço-alvo.",
+    "needsCheck": "Defina o preço-alvo depois da primeira verificação."
   }
 }

@@ -39,3 +39,12 @@ export const listObservations = async (itemId: string): Promise<PriceObservation
   const body = await api.get<{ observations: PriceObservation[] }>(`/price-tracking/items/${itemId}/observations`);
   return body.observations;
 };
+
+/** Corpo do PATCH de preço-alvo. Enviar `null` nos dois campos remove o alvo. */
+export interface SetTargetBody {
+  targetPrice: string | null;
+  targetCurrency: string | null;
+}
+
+export const setTarget = (itemId: string, body: SetTargetBody): Promise<void> =>
+  api.patch<void>(`/price-tracking/items/${itemId}/target`, body);

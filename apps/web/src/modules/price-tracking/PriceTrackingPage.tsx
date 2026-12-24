@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { listObservations, listTrackedItems, type TrackedItemView } from './api';
 import { ObservationsTable } from './ObservationsTable';
+import { TargetEditor } from './TargetEditor';
 
-/** Lista dos produtos acompanhados e o histórico do escolhido. Só leitura nesta fase. */
+/** Lista dos produtos acompanhados, o histórico do escolhido e a edição do preço-alvo. */
 export function PriceTrackingPage() {
   const { t } = useTranslation('priceTracking');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -60,6 +61,7 @@ export function PriceTrackingPage() {
 
 function ItemRow({ item, onHistory }: { item: TrackedItemView; onHistory: () => void }) {
   const { t } = useTranslation('priceTracking');
+  const [editing, setEditing] = useState(false);
   const name = item.name ?? t('unnamed');
   return (
     <tr>
@@ -70,7 +72,14 @@ function ItemRow({ item, onHistory }: { item: TrackedItemView; onHistory: () => 
       <td>
         <button type="button" onClick={onHistory} aria-label={t('viewHistory', { name })}>
           {t('history')}
-        </button>
+        </button>{' '}
+        {item.currency === null && <span>{t('target.needsCheck')}</span>}
+        {item.currency !== null && !editing && (
+          <button type="button" onClick={() => setEditing(true)} aria-label={t('target.setFor', { name })}>
+            {t('target.set')}
+          </button>
+        )}
+        {item.currency !== null && editing && <TargetEditor item={item} onDone={() => setEditing(false)} />}
       </td>
     </tr>
   );

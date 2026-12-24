@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { PriceTrackingPage } from './PriceTrackingPage';
 import { mockApi, renderWithClient } from '../../test-utils';
 import type { TrackedItemView } from './api';
@@ -28,6 +28,7 @@ function item(over: Partial<TrackedItemView> = {}): TrackedItemView {
 }
 
 const HISTORY = '/price-tracking/items/11111111-1111-4111-8111-111111111111/observations';
+const TARGET = '/price-tracking/items/11111111-1111-4111-8111-111111111111/target';
 
 describe('PriceTrackingPage', () => {
   it('lists the tracked items with price, target and last check', async () => {
@@ -86,5 +87,57 @@ describe('PriceTrackingPage', () => {
     // Price and last check both say "not checked": nothing is invented for either.
     expect(within(row).getAllByText('Ainda não verificado')).toHaveLength(2);
     expect(within(row).queryByText(/null/)).toBeNull();
+  });
+
+  it('sets the target with the item currency and refreshes the list', async () => {
+    const calls = mockApi({
+      'GET /price-tracking/items': { body: { items: [item({ targetPrice: null, targetCurrency: null })] } },
+      [`PATCH ${TARGET}`]: { status: 204 },
+    });
+    renderWithClient(<PriceTrackingPage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Definir preço-alvo de Teclado mecânico' }));
+    fireEvent.change(screen.getByLabelText('Preço-alvo de Teclado mecânico'), { target: { value: '35.50' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar preço-alvo' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    const patch = calls.find((c) => c.method === 'PATCH');
+    expect(patch?.body).toEqual({ targetPrice: '35.50', targetCurrency: 'EUR' });
+  });
+
+  it('clears the target by sending nulls for both fields', async () => {
+    const calls = mockApi({
+      'GET /price-tracking/items': { body: { items: [item()] } },
+      [`PATCH ${TARGET}`]: { status: 204 },
+    });
+    renderWithClient(<PriceTrackingPage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Definir preço-alvo de Teclado mecânico' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remover preço-alvo' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ targetPrice: null, targetCurrency: null });
+  });
+
+  it('shows the refusal when the API rejects the target value', async () => {
+    mockApi({
+      'GET /price-tracking/items': { body: { items: [item()] } },
+      [`PATCH ${TARGET}`]: { status: 400, body: { title: 'Pedido inválido', status: 400 } },
+    });
+    renderWithClient(<PriceTrackingPage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Definir preço-alvo de Teclado mecânico' }));
+    fireEvent.change(screen.getByLabelText('Preço-alvo de Teclado mecânico'), { target: { value: '20,50' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar preço-alvo' }));
+
+    expect(await screen.findByText('Não foi possível guardar o preço-alvo.')).toBeTruthy();
+  });
+
+  it('does not offer a target for an item that has no currency yet', async () => {
+    mockApi({ 'GET /price-tracking/items': { body: { items: [item({ currency: null, lastPrice: null })] } } });
+    renderWithClient(<PriceTrackingPage />);
+
+    expect(await screen.findByText('Defina o preço-alvo depois da primeira verificação.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Definir preço-alvo de Teclado mecânico' })).toBeNull();
   });
 });
