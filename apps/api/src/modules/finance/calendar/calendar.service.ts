@@ -660,7 +660,8 @@ export class CalendarService {
       const scheduleChanged = startDate.getTime() !== current.startDate.getTime() || frequency !== current.frequency;
       // Marked occurrences are identified by their nominal date: moving the
       // schedule under them would orphan that history.
-      if (scheduleChanged && current.overrides.length > 0) {
+      // Only overrides that carry a status or a move count; an empty one is not a reason (FIN-34).
+      if (scheduleChanged && current.overrides.some((o) => o.status !== null || o.movedTo !== null)) {
         throw new BadRequestException({ messageCode: 'CALENDAR_EVENT_HAS_OVERRIDES' });
       }
       const amount = input.amount === undefined ? (current.amount?.toString() ?? null) : input.amount;
@@ -782,12 +783,19 @@ export class CalendarService {
       });
       const status = input.status === undefined ? (previous?.status ?? null) : input.status;
       const movedTo = input.movedTo === undefined ? (previous?.movedTo ?? null) : input.movedTo;
-      await tx.calendarEventOverride.upsert({
-        where: { eventId_nominalDate: { eventId: id, nominalDate } },
-        create: { id: newId(), eventId: id, nominalDate, status, movedTo },
-        update: { status, movedTo },
-      });
-      if (!previous || previous.status !== status || previous.movedTo?.getTime() !== movedTo?.getTime()) {
+      // Back to open with no move: no override at all. An empty one would block changing the series
+      // for good (senior review, 01b FIN-34).
+      const empty = status === null && movedTo === null;
+      if (empty) {
+        if (previous) await tx.calendarEventOverride.delete({ where: { id: previous.id } });
+      } else {
+        await tx.calendarEventOverride.upsert({
+          where: { eventId_nominalDate: { eventId: id, nominalDate } },
+          create: { id: newId(), eventId: id, nominalDate, status, movedTo },
+          update: { status, movedTo },
+        });
+      }
+      if (previous ? previous.status !== status || previous.movedTo?.getTime() !== movedTo?.getTime() : !empty) {
         await this.audit(
           tx,
           householdId,

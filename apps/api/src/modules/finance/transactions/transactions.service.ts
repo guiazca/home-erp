@@ -1216,6 +1216,14 @@ export class TransactionsService {
         include: { postings: true },
       });
       if (!existing) throw new NotFoundException({ messageCode: 'TRANSACTION_NOT_FOUND' });
+      // The transfer of an active pair is undone through the pair, which puts the originals back (FIN-31).
+      if (existing.kind === 'TRANSFER') {
+        const paired = await tx.transferPair.findFirst({
+          where: { householdId, transferTransactionId: id, reversedAt: null },
+          select: { id: true },
+        });
+        if (paired) throw new BadRequestException({ messageCode: 'TRANSFER_CANCEL_WHILE_PAIRED' });
+      }
       return this.cancelInTx(tx, householdId, existing, reason, actorId);
     });
   }
