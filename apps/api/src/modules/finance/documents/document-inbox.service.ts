@@ -125,6 +125,12 @@ export class DocumentInboxService {
       where: { id, householdId, status: 'PENDING' },
     });
     if (!item) throw new NotFoundException({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
+    // Only a valid, positive, non-cancelled invoice becomes an expense. A credit note is a refund,
+    // a cancelled document owes nothing, and a non-positive total would post with the wrong sign
+    // (senior review FIN-43). Owner decision: the rule is strict until he says otherwise.
+    if (item.documentType === 'NC' || item.documentStatus === 'A' || item.grossTotal.lessThanOrEqualTo(0)) {
+      throw new BadRequestException({ messageCode: 'DOCUMENT_NOT_APPROVABLE' });
+    }
 
     // One transaction: the document leaves PENDING, the expense and the audit commit together, or none
     // does (FIN-30). A rejection or a second approval meanwhile makes the state change match nothing.

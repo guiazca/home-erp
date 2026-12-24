@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { DocumentInboxService } from './document-inbox.service';
@@ -18,6 +18,8 @@ const PENDING_ITEM = {
   householdId: HOUSEHOLD,
   status: 'PENDING',
   documentNumber: 'FT SINT/1',
+  documentType: 'FT',
+  documentStatus: 'N',
   issuerNif: '999999990',
   documentDate: new Date('2026-12-01T00:00:00Z'),
   grossTotal: new Prisma.Decimal('123.00'),
@@ -110,6 +112,22 @@ describe('DocumentInboxService — approve (human review, ADR-0038)', () => {
     expect(f.findFirst).toHaveBeenCalledWith({
       where: { id: ITEM, householdId: HOUSEHOLD, status: 'PENDING' },
     });
+  });
+
+  it('refuses a credit note, a cancelled document or a non-positive total: none of them is an expense (senior review FIN-43)', async () => {
+    const cases: Array<Partial<typeof PENDING_ITEM>> = [
+      { documentType: 'NC' },
+      { documentStatus: 'A' },
+      { grossTotal: new Prisma.Decimal('-123.00') },
+      { grossTotal: new Prisma.Decimal('0.00') },
+    ];
+    for (const item of cases) {
+      const f = fakes({ item: { ...PENDING_ITEM, ...item } });
+      await expect(
+        f.service.approve(HOUSEHOLD, { userId: USER, actor: 'HUMAN' }, ITEM, { accountId: ACCOUNT, categoryId: CATEGORY, currency: 'EUR' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(f.createExpense).not.toHaveBeenCalled();
+    }
   });
 
   it('creates nothing when the document was rejected meanwhile: the state change comes first (FIN-30)', async () => {
