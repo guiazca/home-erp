@@ -12,9 +12,24 @@ afterEach(() => {
 
 const emptyPreferences = { country: null, language: null, currency: null, timezone: null, startPage: null };
 
+const allStartPages = [
+  '/',
+  '/atencao',
+  '/calendario',
+  '/transacoes',
+  '/contas',
+  '/beneficios',
+  '/orcamento',
+  '/relatorio',
+  '/contratos',
+  '/importar',
+];
+
 const profile = {
   user: { email: 'teste@exemplo.local', displayName: 'Teste' },
   preferences: emptyPreferences,
+  hasAvatar: false,
+  startPages: allStartPages,
 };
 
 function profileRoutes(extra: Record<string, unknown> = {}) {
@@ -26,6 +41,17 @@ function fieldByLabel(label: string) {
 }
 
 describe('ProfilePage', () => {
+  it('oferece como página inicial só as que o servidor devolve para o papel do utilizador', async () => {
+    mockApi(profileRoutes({ 'GET /profile': { body: { ...profile, startPages: allStartPages.filter((p) => p !== '/importar') } } }));
+    renderWithDataRouter(<ProfilePage me={ME} />);
+
+    await screen.findByText('teste@exemplo.local');
+    const select = screen.getByLabelText<HTMLSelectElement>('Página inicial');
+    const options = Array.from(select.options, (o: HTMLOptionElement) => o.value);
+    expect(options).not.toContain('/importar');
+    expect(options).toContain('/transacoes');
+  });
+
   it('mostra o email de entrada e as preferências vazias com a referência do agregado', async () => {
     mockApi(profileRoutes());
     renderWithDataRouter(<ProfilePage me={ME} />);

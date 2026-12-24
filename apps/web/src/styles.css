@@ -1293,3 +1293,18 @@ button.link-button:hover:not(:disabled) {
 .cartao-faturas-pagar {
   padding: 0.125rem var(--space-2);
 }
+
+/* Avatar do perfil: forma redonda e corte central; cores vêm dos tokens do tema. */
+.avatar-section .avatar-preview img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+.avatar-section .avatar-none {
+  color: var(--muted, inherit);
+}
+.avatar-section .avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
