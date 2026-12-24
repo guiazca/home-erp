@@ -14,5 +14,9 @@
   "QR_GROSS_TOTAL": "Total com impostos (O) tem de ter duas casas decimais.",
   "QR_HASH_LENGTH": "Quatro caracteres do hash (Q) têm de ser 4.",
   "QR_CERTIFICATE_NUMBER": "Número do certificado (R) tem de ser numérico.",
-  "QR_NO_TAX_FIELDS": "Sem campos de IVA por taxa (I, J ou K): a base e o imposto não podem ser conferidos."
+  "QR_NO_TAX_FIELDS": "Sem campos de IVA por taxa (I, J ou K): a base e o imposto não podem ser conferidos.",
+  "QR_DOCUMENT_TYPE_LENGTH": "O tipo de documento (campo D) tem mais de 4 caracteres.",
+  "QR_DOCUMENT_STATUS_LENGTH": "O estado do documento (campo E) tem de ter 1 caráter.",
+  "QR_DOCUMENT_NUMBER_LENGTH": "O número do documento (campo G) tem mais de 60 caracteres.",
+  "QR_ATCUD_LENGTH": "O código ATCUD (campo H) tem mais de 100 caracteres."
 }

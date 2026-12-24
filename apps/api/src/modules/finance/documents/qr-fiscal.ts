@@ -81,6 +81,12 @@ export function parseQrFiscal(raw: string): QrParseResult {
   check('O', (v) => MONEY.test(v), msg('QR_GROSS_TOTAL'));
   check('Q', (v) => v.length === 4, msg('QR_HASH_LENGTH'));
   check('R', (v) => /^\d{1,4}$/.test(v), msg('QR_CERTIFICATE_NUMBER'));
+  // The stored columns have fixed sizes (document_inbox_items): a longer value would fail on write and
+  // answer 500 instead of 400 (senior review, 01b FIN-42).
+  check('D', (v) => v.length <= 4, msg('QR_DOCUMENT_TYPE_LENGTH'));
+  check('E', (v) => v.length === 1, msg('QR_DOCUMENT_STATUS_LENGTH'));
+  check('G', (v) => v.length <= 60, msg('QR_DOCUMENT_NUMBER_LENGTH'));
+  check('H', (v) => v.length <= 100, msg('QR_ATCUD_LENGTH'));
 
   // Os campos I..K trazem as bases e os impostos por espaço fiscal; sem nenhum, não há decomposição.
   if (!Object.keys(fields).some((c) => /^[IJK]\d$/.test(c))) {
