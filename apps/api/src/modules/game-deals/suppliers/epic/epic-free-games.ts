@@ -1,9 +1,4 @@
-import {
-  classifySupplierOffer,
-  dedupeFreeOffers,
-  type FreeOffer,
-  type SupplierOffer,
-} from '../../domain/free-offer';
+import { classifySupplierOffer, dedupeFreeOffers, type FreeOffer, type SupplierOffer } from '../../domain/free-offer';
 
 /**
  * Epic Games Store adapter: reads the current free-game promotions and maps them
@@ -22,9 +17,7 @@ const EPIC_PRODUCT_URL = 'https://store.epicgames.com/p/';
 
 export type FetchJson = (url: string) => Promise<unknown>;
 
-export type EpicFetchResult =
-  | { status: 'ok'; offers: FreeOffer[] }
-  | { status: 'unavailable'; reason: 'network' | 'invalid-payload' };
+export type EpicFetchResult = { status: 'ok'; offers: FreeOffer[] } | { status: 'unavailable'; reason: 'network' | 'invalid-payload' };
 
 type Json = Record<string, unknown>;
 
@@ -93,11 +86,7 @@ function toSupplierOffer(element: unknown, now: Date): SupplierOffer | null {
   };
 }
 
-export async function fetchEpicFreeGames(
-  fetchJson: FetchJson,
-  now: Date,
-  url: string = EPIC_FREE_GAMES_URL,
-): Promise<EpicFetchResult> {
+export async function fetchEpicFreeGames(fetchJson: FetchJson, now: Date, url: string = EPIC_FREE_GAMES_URL): Promise<EpicFetchResult> {
   let payload: unknown;
   try {
     payload = await fetchJson(url);

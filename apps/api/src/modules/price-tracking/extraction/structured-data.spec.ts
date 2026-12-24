@@ -42,7 +42,13 @@ describe('extractProduct', () => {
       }),
     );
     const product = extractProduct(html);
-    expect(product).toMatchObject({ name: 'Caneca', imageUrl: 'https://shop.example/c1.jpg', price: '9', currency: 'EUR', availability: 'OUT_OF_STOCK' });
+    expect(product).toMatchObject({
+      name: 'Caneca',
+      imageUrl: 'https://shop.example/c1.jpg',
+      price: '9',
+      currency: 'EUR',
+      availability: 'OUT_OF_STOCK',
+    });
   });
 
   it('uses lowPrice from an AggregateOffer', () => {

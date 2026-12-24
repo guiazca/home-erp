@@ -138,7 +138,10 @@ describe('PriceTrackingService.setTarget and listItems', () => {
     const added = await service.addItem(HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     await expect(service.setTarget(HOUSE_A, added.item.id, '-5', 'EUR')).resolves.toEqual({ status: 'invalid', reason: 'target-price' });
-    await expect(service.setTarget(HOUSE_A, added.item.id, '20,50', 'eur')).resolves.toEqual({ status: 'invalid', reason: 'target-currency' });
+    await expect(service.setTarget(HOUSE_A, added.item.id, '20,50', 'eur')).resolves.toEqual({
+      status: 'invalid',
+      reason: 'target-currency',
+    });
   });
 
   it('lists only the household\u2019s own items', async () => {

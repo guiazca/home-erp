@@ -17,7 +17,10 @@ function response(status: number, text = '', headers: Record<string, string> = {
   return { status, headers, body: body(text) };
 }
 
-function deps(routes: Record<string, RawResponse | (() => RawResponse)>, dnsMap: Record<string, string[]> = {}): FetchDeps & { calls: string[] } {
+function deps(
+  routes: Record<string, RawResponse | (() => RawResponse)>,
+  dnsMap: Record<string, string[]> = {},
+): FetchDeps & { calls: string[] } {
   const calls: string[] = [];
   return {
     calls,

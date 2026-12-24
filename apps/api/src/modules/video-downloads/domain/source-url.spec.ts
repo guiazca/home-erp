@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { validateSourceUrl, type SourceProvider } from './source-url';
+
+const enabled = new Set<SourceProvider>(['youtube']);
+
+describe('validateSourceUrl', () => {
+  it('accepts an https URL of an enabled provider', () => {
+    const r = validateSourceUrl('https://www.youtube.com/watch?v=abc123', enabled);
+    expect(r).toEqual({ ok: true, provider: 'youtube', url: 'https://www.youtube.com/watch?v=abc123' });
+  });
+
+  it('accepts the short youtu.be host', () => {
+    expect(validateSourceUrl('https://youtu.be/abc123', enabled)).toMatchObject({ ok: true, provider: 'youtube' });
+  });
+
+  it('rejects unparseable input', () => {
+    expect(validateSourceUrl('not a url', enabled)).toEqual({ ok: false, reason: 'invalid' });
+  });
+
+  it.each(['file:///etc/passwd', 'ftp://www.youtube.com/x', 'javascript:alert(1)'])('rejects non-http scheme %s', (raw) => {
+    expect(validateSourceUrl(raw, enabled)).toEqual({ ok: false, reason: 'scheme' });
+  });
+
+  it('rejects URLs with embedded credentials', () => {
+    expect(validateSourceUrl('https://user:pass@www.youtube.com/watch', enabled)).toEqual({
+      ok: false,
+      reason: 'credentials',
+    });
+  });
+
+  it('rejects non-default ports', () => {
+    expect(validateSourceUrl('https://www.youtube.com:8443/watch', enabled)).toEqual({ ok: false, reason: 'port' });
+  });
+
+  it.each([
+    'http://localhost/x',
+    'http://127.0.0.1/x',
+    'http://10.0.0.5/x',
+    'http://192.168.1.10/x',
+    'http://169.254.169.254/latest/meta-data',
+    'http://[::1]/x',
+    'http://[fd00::1]/x',
+  ])('rejects private or loopback host %s', (raw) => {
+    expect(validateSourceUrl(raw, enabled)).toEqual({ ok: false, reason: 'private-host' });
+  });
+
+  it('rejects hosts of providers that are not enabled', () => {
+    expect(validateSourceUrl('https://example.com/video.mp4', enabled)).toEqual({
+      ok: false,
+      reason: 'provider-disabled',
+    });
+  });
+
+  it('does not treat a lookalike suffix as the enabled provider', () => {
+    expect(validateSourceUrl('https://youtube.com.evil.test/watch', enabled)).toEqual({
+      ok: false,
+      reason: 'provider-disabled',
+    });
+  });
+
+  it('rejects everything when no provider is enabled', () => {
+    expect(validateSourceUrl('https://www.youtube.com/watch?v=a', new Set<SourceProvider>())).toEqual({
+      ok: false,
+      reason: 'provider-disabled',
+    });
+  });
+});
