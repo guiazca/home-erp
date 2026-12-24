@@ -64,6 +64,8 @@ Ver [Protocolo de Mudança](../constitution/05-change-protocol.md) para os crit�
 | [0051](ADR-0051-mcp-remoto-oauth-para-clientes-de-ia.md)        | MCP remoto com autorização OAuth 2.1 para ChatGPT e Claude, reutilizando as sessões só de leitura do ADR-0034 (altera o ponto 8, só loopback)                                                                              | Aceite (23/12/2026)                               | Gate 10 (exposição pública por decidir)                     |
 | [0052](ADR-0052-estrutura-multi-aplicacoes.md) | Organização definitiva: plataforma e aplicações num só monólito; uma chave por aplicação amarra pastas, rotas, esquema PostgreSQL, textos e testes; fronteiras no lint; ativação lógica; worker único | **Proposto** (23/12/2026) | Fora de Gate (arquitetura transversal) |
 | [0053](ADR-0053-seguidor-de-precos.md) | Seguidor de preços: extração por dados públicos, controlos de rede e limites de loja | Aceite (24/12/2026) | 5C |
+| [0054](ADR-0054-estado-frontend-em-multi-aplicacoes.md)         | Estado no frontend com várias aplicações: manter a arquitetura do ADR-0044; chaves de consulta com prefixo de aplicação; fuso horário do agregado documentado como dívida                                                  | Proposto (24/12/2026)                             | Fora de Gate (complementa ADR-0044 e ADR-0052)              |
+
 
 ## Template
 
