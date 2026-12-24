@@ -172,12 +172,16 @@ export class CardsService {
     if (input.paymentAccountId) {
       const pay = await this.prisma.financialAccount.findFirst({
         where: { id: input.paymentAccountId, householdId, type: { not: 'MEAL_BENEFIT' } },
-        select: { status: true, kind: true },
+        select: { status: true, kind: true, currency: true },
       });
       if (!pay) throw new NotFoundException({ messageCode: 'CARD_PAYMENT_ACCOUNT_NOT_FOUND' });
       // The same rules as update(): a bank or cash account, and not archived.
       if (pay.kind !== 'ASSET') throw new BadRequestException({ messageCode: 'CARD_PAYMENT_ACCOUNT_NOT_ASSET' });
       if (pay.status !== 'ACTIVE') throw new BadRequestException({ messageCode: 'CARD_PAYMENT_ACCOUNT_ARCHIVED' });
+      // A card statement is paid from an account in its own currency; a foreign one would be refused at payment time (FIN-24).
+      if (pay.currency.toUpperCase() !== input.currency.toUpperCase()) {
+        throw new BadRequestException({ messageCode: 'CARD_PAYMENT_ACCOUNT_CURRENCY_MISMATCH' });
+      }
     }
     if (input.institutionId) {
       const inst = await this.prisma.institution.findFirst({
@@ -270,6 +274,9 @@ export class CardsService {
       if (!pay) throw new NotFoundException({ messageCode: 'CARD_PAYMENT_ACCOUNT_NOT_FOUND' });
       if (pay.kind !== 'ASSET') throw new BadRequestException({ messageCode: 'CARD_PAYMENT_ACCOUNT_NOT_ASSET' });
       if (pay.status !== 'ACTIVE') throw new BadRequestException({ messageCode: 'CARD_PAYMENT_ACCOUNT_ARCHIVED' });
+      if (pay.currency.toUpperCase() !== card.currency.toUpperCase()) {
+        throw new BadRequestException({ messageCode: 'CARD_PAYMENT_ACCOUNT_CURRENCY_MISMATCH' });
+      }
     }
 
     const name = input.name?.trim();
