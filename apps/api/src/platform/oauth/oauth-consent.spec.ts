@@ -17,7 +17,7 @@ const HOUSEHOLD_NAMES: Record<string, string> = {
 function fakePrisma() {
   return {
     household: {
-      findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
+      findUnique: vi.fn(({ where }: { where: { id: string } }) => {
         const name = HOUSEHOLD_NAMES[where.id];
         return name === undefined ? null : { name };
       }),
@@ -26,7 +26,7 @@ function fakePrisma() {
 }
 
 function ownerOf(householdId: string): AuthenticatedContext {
-  return { userId: 'user-1', householdId, role: 'OWNER', personId: null, sessionId: 'session-1' } as AuthenticatedContext;
+  return { userId: 'user-1', householdId, role: 'OWNER', personId: null, sessionId: 'session-1' };
 }
 
 function serviceWith(prisma: ReturnType<typeof fakePrisma>) {
@@ -39,7 +39,7 @@ function serviceWith(prisma: ReturnType<typeof fakePrisma>) {
     codeChallenge: 'challenge',
     resource: 'https://mcp.example.test/mcp',
     scope: 'home-erp:read',
-  } as never);
+  });
   return service;
 }
 

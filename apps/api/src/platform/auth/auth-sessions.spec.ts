@@ -76,9 +76,9 @@ function fakeService() {
       return fields[key] === value;
     });
   };
-  const findMany = vi.fn(async ({ where }: { where: Record<string, unknown> }) => SESSIONS.filter((s) => matches(s, where)));
-  const findFirst = vi.fn(async ({ where }: { where: Record<string, unknown> }) => SESSIONS.find((s) => matches(s, where)) ?? null);
-  const updateMany = vi.fn(async ({ where, data }: { where: Record<string, unknown>; data: { revokedAt: Date } }) => {
+  const findMany = vi.fn(({ where }: { where: Record<string, unknown> }) => SESSIONS.filter((s) => matches(s, where)));
+  const findFirst = vi.fn(({ where }: { where: Record<string, unknown> }) => SESSIONS.find((s) => matches(s, where)) ?? null);
+  const updateMany = vi.fn(({ where, data }: { where: Record<string, unknown>; data: { revokedAt: Date } }) => {
     let count = 0;
     for (const s of SESSIONS) {
       if (matches(s, where)) {
