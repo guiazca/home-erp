@@ -381,6 +381,10 @@ export class BillsService {
     currentBillId: string,
     previousBillId?: string,
   ): Promise<VarianceBreakdown & { current: unknown; previous: unknown }> {
+    // A bill is never its own previous bill (senior review, 01 FIN-27).
+    if (previousBillId !== undefined && previousBillId === currentBillId) {
+      throw new BadRequestException({ messageCode: 'BILL_COMPARE_MISMATCH' });
+    }
     const current = await this.prisma.bill.findFirst({
       where: { id: currentBillId, householdId },
       include: { lines: true, provider: { select: { name: true } } },
@@ -405,7 +409,8 @@ export class BillsService {
             totalAmount: { gte: 0 },
           },
           include: { lines: true, provider: { select: { name: true } } },
-          orderBy: { periodEnd: 'desc' },
+          // The id breaks ties between bills of the same period end, so the choice is stable.
+          orderBy: [{ periodEnd: 'desc' }, { id: 'desc' }],
         });
 
     if (previousBillId) {
