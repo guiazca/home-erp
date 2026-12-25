@@ -176,6 +176,9 @@ export class LedgerService {
         idempotencyKey: input.idempotencyKey,
         reversalOfId: input.reversalOfId,
         benefitValidUntil: input.benefitValidUntil,
+        // Same fields as the single path (FIN-27): the original amount is not lost in batches.
+        originalAmount: input.originalAmount,
+        originalCurrency: input.originalCurrency?.toUpperCase(),
       })),
     });
 
