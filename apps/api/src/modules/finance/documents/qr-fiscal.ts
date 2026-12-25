@@ -52,7 +52,8 @@ export function parseQrFiscal(raw: string): QrParseResult {
   const text = raw.trim();
   if (text.length === 0) return { ok: false, errors: [msg('QR_EMPTY')] };
 
-  const fields: Record<string, string> = {};
+  // No prototype: `code in fields` must not see constructor, toString… (senior review 01b FIN-51).
+  const fields: Record<string, string> = Object.create(null) as Record<string, string>;
   for (const part of text.split('*')) {
     const at = part.indexOf(':');
     if (at <= 0) {
@@ -105,7 +106,7 @@ export function parseQrFiscal(raw: string): QrParseResult {
       documentType: fields.D!,
       documentStatus: fields.E!,
       documentDate: fields.F!,
-      documentNumber: fields.G ?? '',
+      documentNumber: fields.G!,
       atcud: fields.H!,
       totalTaxes: fields.N!,
       grossTotal: fields.O!,
