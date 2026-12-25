@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './app';
 
@@ -275,7 +276,27 @@ describe('cartões: extrato e atribuição', () => {
   });
 
   it('a outra casa não lê o extrato de um cartão alheio (I1)', async () => {
-    await t.http().get(`/api/v1/finance/cards/statements/${RANDOM}`).set('Cookie', b.cookie).expect(404);
+    // The statement exists in household A, so the 404 for B comes from the household scope, not from a missing id.
+    const card = await t
+      .http()
+      .post('/api/v1/finance/cards')
+      .set('Cookie', a.cookie)
+      .send({ name: 'Cartão alheio', currency: 'EUR', closingDay: 5, dueDay: 15 })
+      .expect(201);
+    const statement = await t.prisma.cardStatement.create({
+      data: {
+        id: randomUUID(),
+        cardId: card.body.id as string,
+        periodStart: new Date('2026-01-06'),
+        periodEnd: new Date('2026-02-05'),
+        closingDate: new Date('2026-02-05'),
+        dueDate: new Date('2026-02-15'),
+        currency: 'EUR',
+      },
+    });
+    expect(await t.prisma.cardStatement.findUnique({ where: { id: statement.id } })).not.toBeNull();
+    await t.http().get(`/api/v1/finance/cards/statements/${statement.id}`).set('Cookie', b.cookie).expect(404);
+    await t.http().get(`/api/v1/finance/cards/statements/${statement.id}`).set('Cookie', a.cookie).expect(200);
   });
 });
 
