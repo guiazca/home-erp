@@ -1,4 +1,6 @@
 export const MAX_ATTEMPTS = 5;
+/** Error kept on a job whose worker stopped without an answer. */
+export const LOST_WORKER = 'worker-lost';
 const BASE_MS = 60_000;
 const CAP_MS = 60 * 60_000;
 

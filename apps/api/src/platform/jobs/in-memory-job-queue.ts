@@ -1,12 +1,16 @@
-import { MAX_ATTEMPTS, retryDelayMs } from './retry-policy';
+import { LOST_WORKER, MAX_ATTEMPTS, retryDelayMs } from './retry-policy';
 
 export type JobStatus = 'queued' | 'running' | 'done' | 'dead';
+export type NewJob = { householdId: string; kind: string; payload: unknown; runAfter: Date };
 export type Job = {
   id: string;
+  householdId: string;
   kind: string;
   payload: unknown;
   runAfter: Date;
   attempts: number;
+  /** When the current run started; null while the job is not running. */
+  startedAt: Date | null;
   status: JobStatus;
   lastError: string | null;
 };
@@ -16,9 +20,9 @@ export class InMemoryJobQueue {
   private readonly jobs = new Map<string, Job>();
   private seq = 0;
 
-  enqueue(input: { kind: string; payload: unknown; runAfter: Date }): string {
+  enqueue(input: NewJob): string {
     const id = `job-${++this.seq}`;
-    this.jobs.set(id, { id, ...input, attempts: 0, status: 'queued', lastError: null });
+    this.jobs.set(id, { id, ...input, attempts: 0, startedAt: null, status: 'queued', lastError: null });
     return id;
   }
 
@@ -30,24 +34,39 @@ export class InMemoryJobQueue {
     if (!due) return null;
     due.status = 'running';
     due.attempts += 1;
+    due.startedAt = now;
     return due;
   }
 
   complete(id: string): void {
     const job = this.jobs.get(id);
-    if (job) job.status = 'done';
+    if (job?.status !== 'running') return;
+    job.status = 'done';
+    job.startedAt = null;
   }
 
   fail(id: string, error: string, now: Date): void {
     const job = this.jobs.get(id);
-    if (!job) return;
+    if (job?.status !== 'running') return;
+    this.giveBack(job, error, now, retryDelayMs(job.attempts));
+  }
+
+  /** Jobs left running by a worker that died: retried now, or dead after the last attempt. */
+  releaseStale(startedBefore: Date, now: Date): number {
+    const stale = [...this.jobs.values()].filter((j) => j.status === 'running' && j.startedAt !== null && j.startedAt < startedBefore);
+    for (const job of stale) this.giveBack(job, LOST_WORKER, now, 0);
+    return stale.length;
+  }
+
+  private giveBack(job: Job, error: string, now: Date, delayMs: number): void {
     job.lastError = error;
+    job.startedAt = null;
     if (job.attempts >= MAX_ATTEMPTS) {
       job.status = 'dead';
       return;
     }
     job.status = 'queued';
-    job.runAfter = new Date(now.getTime() + retryDelayMs(job.attempts));
+    job.runAfter = new Date(now.getTime() + delayMs);
   }
 
   status(id: string): JobStatus | undefined {
