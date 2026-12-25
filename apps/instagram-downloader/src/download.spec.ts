@@ -93,3 +93,50 @@ test('não expõe detalhes internos do erro ao chamador', async () => {
   assert.deepEqual(result, { ok: false, error: 'unavailable' });
   assert.ok(!JSON.stringify(result).includes('token'));
 });
+
+test('descarta caminhos devolvidos pelo yt-dlp que estejam fora da pasta de trabalho', async () => {
+  const calls: { args: string[]; timeoutMs: number }[] = [];
+  const downloader = new YtDlpDownloader({
+    run: fakeRunner({ code: 0, stdout: '/etc/passwd\n/tmp/ihd-test-work-other/x.mp4\n' }, calls),
+    createWorkDir: workDir,
+    timeoutMs: 60_000,
+  });
+
+  assert.deepEqual(await downloader.download(CANONICAL), { ok: false, error: 'extractor-failed' });
+});
+
+test('não aceita um caminho que só contém a pasta de trabalho sem a barra de separação', async () => {
+  const calls: { args: string[]; timeoutMs: number }[] = [];
+  const downloader = new YtDlpDownloader({
+    run: fakeRunner({ code: 0, stdout: '/tmp/ihd-test-work-evil/XyZ9.mp4\n' }, calls),
+    createWorkDir: workDir,
+    timeoutMs: 60_000,
+  });
+
+  assert.deepEqual(await downloader.download(CANONICAL), { ok: false, error: 'extractor-failed' });
+});
+
+test('devolve extractor-failed quando o yt-dlp sai com código 0 mas não indica nenhum ficheiro', async () => {
+  const calls: { args: string[]; timeoutMs: number }[] = [];
+  const downloader = new YtDlpDownloader({
+    run: fakeRunner({ code: 0, stdout: '\n   \n' }, calls),
+    createWorkDir: workDir,
+    timeoutMs: 60_000,
+  });
+
+  assert.deepEqual(await downloader.download(CANONICAL), { ok: false, error: 'extractor-failed' });
+});
+
+test('devolve unavailable, sem executar o yt-dlp, quando a pasta de trabalho não pode ser criada', async () => {
+  const calls: { args: string[]; timeoutMs: number }[] = [];
+  const downloader = new YtDlpDownloader({
+    run: fakeRunner({ code: 0, stdout: '/tmp/ihd-test-work/XyZ9.mp4\n' }, calls),
+    createWorkDir: async () => {
+      throw new Error('EACCES');
+    },
+    timeoutMs: 60_000,
+  });
+
+  assert.deepEqual(await downloader.download(CANONICAL), { ok: false, error: 'unavailable' });
+  assert.equal(calls.length, 0);
+});
