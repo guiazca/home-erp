@@ -56,6 +56,59 @@ export function buildBalanceSummary(postings: BalancePosting[], baseCurrency: st
   };
 }
 
+/**
+ * Database totals for one account and posting currency, opening balance included.
+ * Same meaning as the postings in `buildBalanceSummary`, without loading each posting.
+ */
+export interface BalanceTotal {
+  accountId: string;
+  accountName: string;
+  accountCurrency: string;
+  isBenefit: boolean;
+  currency: string;
+  /** Sum of every amount in `currency`. */
+  amount: string;
+  /** Sum of the stored base amounts (postings without one add nothing). */
+  storedBase: string;
+  /** Sum of the non-zero amounts that have no stored base amount. */
+  unbasedAmount: string;
+  /** Number of those non-zero amounts. */
+  unbasedCount: number;
+}
+
+/**
+ * Same result as `buildBalanceSummary` for the same postings, computed from
+ * per-account totals so the history is not loaded into memory.
+ */
+export function buildBalanceSummaryFromTotals(totals: BalanceTotal[], baseCurrency: string): BalanceSummary {
+  const accounts = new Map<string, { name: string; currency: string; balance: string }>();
+  let netWorth = toDecimal('0');
+  let unconvertedCount = 0;
+  for (const t of totals) {
+    // Counterpart legs of cross-currency transfers are not money in the account.
+    if (t.currency !== t.accountCurrency) continue;
+    const prev = accounts.get(t.accountId);
+    accounts.set(t.accountId, {
+      name: t.accountName,
+      currency: t.accountCurrency,
+      balance: toMoneyString(add(prev?.balance ?? '0', t.amount)),
+    });
+    netWorth = add(netWorth, t.storedBase);
+    if (t.currency === baseCurrency) netWorth = add(netWorth, t.unbasedAmount);
+    else unconvertedCount += t.unbasedCount;
+  }
+  const byCurrency = new Map<string, string>();
+  for (const a of accounts.values()) {
+    byCurrency.set(a.currency, toMoneyString(add(byCurrency.get(a.currency) ?? '0', a.balance)));
+  }
+  return {
+    byCurrency: [...byCurrency.entries()].sort(([x], [y]) => x.localeCompare(y)).map(([currency, balance]) => ({ currency, balance })),
+    accounts: [...accounts.entries()].map(([accountId, v]) => ({ accountId, ...v })),
+    netWorth: toMoneyString(netWorth),
+    unconvertedCount,
+  };
+}
+
 export interface TransferCandidatePosting {
   id: string;
   accountId: string;

@@ -14,7 +14,6 @@ import { moneyDigits, percentText, toMoneyString } from '../../../shared/money';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { textOrCode } from '../../../shared/error-catalog';
 import { actorTypeOf } from '../../../shared/audit-actor';
-
 import { dueOnOrAfter, planEnd, type BillingTiming, type Schedule } from './end-plan';
 
 /** The schedule a rule's charges follow. */
@@ -577,7 +576,6 @@ export class RecurringService {
     });
   }
 
-  /** The only writer of new charges. The caller holds the lock of the rule, or has just created it. */
   /**
    * Pre-fills the final charge of an `ARREARS` end with the days used. The charge is created if
    * it is not there yet. A full charge (cancelled on a due date, or a variable bill with no
@@ -614,6 +612,7 @@ export class RecurringService {
     });
   }
 
+  /** The only writer of new charges. The caller holds the lock of the rule, or has just created it. */
   private async materialise(
     tx: Prisma.TransactionClient,
     rule: RecurringRule,
@@ -912,7 +911,10 @@ export class RecurringService {
               householdId,
               kind: 'DISCREPANCY',
               severity: increased ? 'HIGH' : 'LOW',
-              title: `${charge.rule.name} ${increased ? 'subiu' : 'desceu'} ${percentText(percent.abs(), 0)}%`,
+              title: textOrCode(increased ? 'RECURRING_VARIANCE_TITLE_UP' : 'RECURRING_VARIANCE_TITLE_DOWN', {
+                name: charge.rule.name,
+                percent: percentText(percent.abs(), 0),
+              }),
               description: textOrCode('RECURRING_DISCREPANCY_VARIANCE_DESCRIPTION', {
                 expected: moneyDigits(charge.expectedAmount, charge.currency),
                 actual: moneyDigits(actual, charge.currency),

@@ -27,5 +27,7 @@
   "RECURRING_DISCREPANCY_VARIANCE_EXPLANATION": "Esperado {{expected}} {{currency}}, cobrado {{actual}} {{currency}}. Diferença de {{delta}} ({{percent}}%).",
   "RECURRING_DISCREPANCY_VARIANCE_TITLE_ABOVE": "{{name}} — valor acima do esperado",
   "RECURRING_DISCREPANCY_VARIANCE_TITLE_BELOW": "{{name}} — valor abaixo do esperado",
-  "RECURRING_DISCREPANCY_VARIANCE_DESCRIPTION": "Esperado {{expected}} {{currency}}, cobrado {{actual}} {{currency}}."
+  "RECURRING_DISCREPANCY_VARIANCE_DESCRIPTION": "Esperado {{expected}} {{currency}}, cobrado {{actual}} {{currency}}.",
+  "RECURRING_VARIANCE_TITLE_UP": "{{name}} subiu {{percent}}%",
+  "RECURRING_VARIANCE_TITLE_DOWN": "{{name}} desceu {{percent}}%"
 }

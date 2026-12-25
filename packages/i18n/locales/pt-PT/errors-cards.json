@@ -14,5 +14,6 @@
   "CARD_ARCHIVE_ONLY_ACTIVE": "Só um cartão ativo pode ser arquivado.",
   "CARD_REACTIVATE_ONLY_ARCHIVED": "Só um cartão arquivado pode ser reativado.",
   "CARD_STATEMENT_MISSING_FOR_CLOSING": "Fatura em falta para o fecho {{closingDate}}.",
-  "CARD_MOVEMENT_STATEMENT_AUDIT": "Associado a uma fatura do cartão"
+  "CARD_MOVEMENT_STATEMENT_AUDIT": "Associado a uma fatura do cartão",
+  "CARD_STATEMENT_ASSIGNMENT_CHANGE": "fatura {{closingDate}}: em aberto {{outstandingBefore}} → {{outstandingAfter}}, saldo a favor a transitar {{creditBefore}} → {{creditAfter}}"
 }
