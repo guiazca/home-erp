@@ -10,6 +10,10 @@ import { CredentialThrottle } from '../../src/platform/auth/credential-throttle'
 import { InvitesService } from '../../src/platform/auth/invites.service';
 import { InstanceService } from '../../src/platform/instance/instance.service';
 import { OAuthError, OAuthService } from '../../src/platform/oauth/oauth.service';
+import { revokeUserGrants } from '../../src/platform/oauth/revoke-user-grants';
+import { PasswordService } from '../../src/platform/auth/password.service';
+import { issueResetToken } from '../../src/platform/auth/password-reset';
+import { hashPassword } from '../../src/platform/auth/passwords';
 import { newId } from '../../src/shared/id';
 
 const { prisma } = connect();
@@ -21,6 +25,7 @@ const CHALLENGE = createHash('sha256').update(VERIFIER).digest('base64url');
 
 let oauth: OAuthService;
 let auth: AuthService;
+let passwords: PasswordService;
 
 beforeAll(async () => {
   await prisma.oAuthRefreshToken.deleteMany();
@@ -33,6 +38,7 @@ beforeAll(async () => {
   oauth = new OAuthService(prisma);
   const instance = new InstanceService(prisma);
   const throttle = new CredentialThrottle();
+  passwords = new PasswordService(prisma, instance, throttle);
   auth = new AuthService(prisma, instance, new InvitesService(prisma, instance, throttle), throttle);
 });
 
@@ -253,11 +259,7 @@ describe('OAuth for remote MCP clients (ADR-0051)', () => {
     expect(await auth.validateSession(issued.access_token)).toBeNull();
   });
 
-  // KNOWN GAP, not fixed here (senior review L5-06, ADR-0051 §7). ADR-0051 §7 says revoking the user's
-  // sessions also invalidates the associated OAuth grants. Today `revokeAllSessions` closes the access
-  // token, but the refresh token still issues new tokens. `it.fails` keeps the suite green while the gap
-  // exists and turns red once it is fixed: then change it to `it` and remove this comment.
-  it.fails('revoking all the user sessions also ends the OAuth grant, so a refresh token stops working (ADR-0051 §7)', async () => {
+  it('revoking all the user sessions also ends the OAuth grant, so a refresh token stops working (ADR-0051 §7)', async () => {
     const h = await makeHousehold(prisma, 'OAuthSessionRevokeGrant');
     const userId = await makeUser(h.householdId, 'sessionrevokegrant');
     const clientId = await registerClient();
@@ -270,6 +272,94 @@ describe('OAuth for remote MCP clients (ADR-0051)', () => {
       oauth.token({ grant_type: 'refresh_token', refresh_token: issued.refresh_token, client_id: clientId }),
       'invalid_grant',
     );
+  });
+
+  /** An authorized client: its tokens, and a check that its refresh token no longer works. */
+  async function connected(label: string, role = 'OWNER') {
+    const h = await makeHousehold(prisma, label);
+    const userId = await makeUser(h.householdId, label.toLowerCase(), role);
+    const clientId = await registerClient();
+    const issued = await oauth.token(tokenForm(await approve(userId, h.householdId, clientId), clientId));
+    const refresh = () => oauth.token({ grant_type: 'refresh_token', refresh_token: issued.refresh_token, client_id: clientId });
+    return { ...h, userId, clientId, issued, refresh };
+  }
+
+  it('changing the password ends the OAuth grant, with an audit event (ADR-0051 §7)', async () => {
+    const c = await connected('OAuthPwChange');
+    await prisma.user.update({ where: { id: c.userId }, data: { passwordHash: await hashPassword('dummy-old-password') } });
+    const sessionId = newId();
+    await prisma.session.create({
+      data: { id: sessionId, userId: c.userId, tokenHash: `hash-${sessionId}`, expiresAt: new Date(Date.now() + 60_000) },
+    });
+
+    await passwords.change(
+      { userId: c.userId, householdId: c.householdId, sessionId },
+      { currentPassword: 'dummy-old-password', newPassword: 'dummy-new-password' },
+    );
+
+    await expectOAuthError(c.refresh(), 'invalid_grant');
+    expect(await prisma.auditEvent.count({ where: { householdId: c.householdId, action: 'oauth.revoked' } })).toBe(1);
+    // The browser session that made the change stays open.
+    expect((await prisma.session.findUniqueOrThrow({ where: { id: sessionId } })).revokedAt).toBeNull();
+  });
+
+  it('a password reset ends the OAuth grant (ADR-0051 §7)', async () => {
+    const c = await connected('OAuthPwReset');
+    const { token } = await prisma.$transaction((tx) =>
+      issueResetToken(tx, { userId: c.userId, householdId: c.householdId, createdById: null }),
+    );
+    await passwords.reset(token, 'dummy-new-password');
+    await expectOAuthError(c.refresh(), 'invalid_grant');
+  });
+
+  it('revoking one user leaves the grants of another user alone', async () => {
+    const a = await connected('OAuthRevokeA');
+    const b = await connected('OAuthRevokeB');
+    await auth.revokeAllSessions(a.userId);
+    await expect(b.refresh()).resolves.toMatchObject({ access_token: expect.any(String) });
+  });
+
+  it('ending the grants of one household keeps those the same user gave in another', async () => {
+    const c = await connected('OAuthTwoHomes');
+    const other = await makeHousehold(prisma, 'OAuthTwoHomesB');
+    await prisma.householdMembership.create({ data: { id: newId(), householdId: other.householdId, userId: c.userId, role: 'MEMBER' } });
+    const kept = await oauth.token(tokenForm(await approve(c.userId, other.householdId, c.clientId), c.clientId));
+
+    await prisma.$transaction((tx) => revokeUserGrants(tx, c.userId, { reason: 'membership-ended', householdId: c.householdId }));
+
+    expect(await auth.validateSession(c.issued.access_token)).toBeNull();
+    await expectOAuthError(c.refresh(), 'invalid_grant');
+    expect(await auth.validateSession(kept.access_token)).toMatchObject({ householdId: other.householdId });
+  });
+
+  it('a code approved before the revocation can no longer be exchanged after it', async () => {
+    const h = await makeHousehold(prisma, 'OAuthPendingCode');
+    const userId = await makeUser(h.householdId, 'pendingcode');
+    const clientId = await registerClient();
+    const code = await approve(userId, h.householdId, clientId);
+    await auth.revokeAllSessions(userId);
+    await expectOAuthError(oauth.token(tokenForm(code, clientId)), 'invalid_grant');
+  });
+
+  it('a refresh that overlaps the revocation leaves no access token alive', async () => {
+    const c = await connected('OAuthRefreshRace');
+    let refreshing!: Promise<unknown>;
+    await prisma.$transaction(async (tx) => {
+      await revokeUserGrants(tx, c.userId, { reason: 'sessions-revoked' });
+      await tx.session.updateMany({ where: { userId: c.userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      // Starts while the revocation is not visible yet, so the refresh still reads a live grant.
+      refreshing = c.refresh().then(
+        () => 'issued',
+        (error: unknown) => error,
+      );
+      await vi.waitFor(async () => {
+        const waiting = await prisma.$queryRaw<unknown[]>`
+          SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%oauth_grants%'`;
+        expect(waiting.length).toBeGreaterThan(0);
+      });
+    });
+    expect(await refreshing).toBeInstanceOf(OAuthError);
+    expect(await prisma.session.count({ where: { userId: c.userId, revokedAt: null } })).toBe(0);
   });
 
   it('refuses to issue a grant to a user who lost access to the household before the exchange', async () => {

@@ -12,6 +12,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 - Perfil: cada pessoa escolhe os módulos que aparecem no seu menu (`PATCH /profile`, `preferences.hiddenModules`). Só mostra ou esconde entradas; não altera acesso nem dados.
 
+### Segurança
+
+- **Conectores OAuth (ADR-0051, ponto 7):** mudar ou repor a palavra-passe, retirar o acesso de um membro ou repor um acesso no servidor passa a terminar as autorizações dadas a clientes de IA. Antes, só o token de acesso fechava e o cliente voltava a entrar com o token de renovação, válido por 90 dias. Depois de uma destas ações, o ChatGPT ou o Claude têm de ser autorizados de novo.
+
 ## [1.3.0] — 2026-12-23
 
 ### Atenção

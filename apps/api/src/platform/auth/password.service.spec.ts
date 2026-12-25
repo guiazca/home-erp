@@ -25,6 +25,8 @@ const ACTOR = { userId: 'user-1', householdId: 'household-1', sessionId: 'sessio
 
 function build() {
   const tx = {
+    oAuthCode: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+    oAuthGrant: { updateManyAndReturn: vi.fn().mockResolvedValue([]) },
     user: {
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       update: vi.fn().mockResolvedValue({}),

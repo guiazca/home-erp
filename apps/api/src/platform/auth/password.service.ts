@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { InstanceService } from '../instance/instance.service';
 import { newId } from '../../shared/id';
+import { revokeUserGrants } from '../oauth/revoke-user-grants';
 import { CredentialThrottle } from './credential-throttle';
 import { CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from './passwords';
 import { hashResetToken, issueResetToken, lockResetsOf } from './password-reset';
@@ -115,9 +116,10 @@ export class PasswordService {
     return { reset: true };
   }
 
-  /** Ends sessions (all, or all but one) and cancels every unused recovery link. */
+  /** Ends the OAuth grants and the sessions (all, or all but one), and cancels every unused recovery link. */
   private async afterNewPassword(tx: Prisma.TransactionClient, userId: string, keepSessionId?: string): Promise<number> {
     const now = new Date();
+    await revokeUserGrants(tx, userId, { reason: 'password-changed' });
     const { count } = await tx.session.updateMany({
       where: { userId, revokedAt: null, ...(keepSessionId ? { id: { not: keepSessionId } } : {}) },
       data: { revokedAt: now },
