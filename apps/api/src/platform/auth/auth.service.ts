@@ -5,8 +5,10 @@ import {
   ConflictException,
   ForbiddenException,
   Logger,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { summarizeDevice, type DeviceSummary } from './session-device';
 import { isSupportedLocale, setActiveLocale } from '../../shared/error-catalog';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -436,6 +438,58 @@ export class AuthService {
     }
   }
 
+  /**
+   * The person's own live browser sessions, one per device (D-10). Read-only API
+   * credentials and OAuth tokens are not listed here: they are not devices. The
+   * list never carries a token, an address or the raw user agent.
+   */
+  async listSessions(userId: string, currentSessionId: string, now: Date = new Date()): Promise<SessionListItem[]> {
+    const rows = await this.prisma.session.findMany({
+      where: {
+        userId,
+        apiReadOnly: false,
+        revokedAt: null,
+        expiresAt: { gt: now },
+        lastSeenAt: { gt: new Date(now.getTime() - this.config.sessionIdleMs) },
+      },
+      orderBy: { lastSeenAt: 'desc' },
+      select: { id: true, userAgent: true, createdAt: true, lastSeenAt: true },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      device: summarizeDevice(row.userAgent),
+      createdAt: row.createdAt.toISOString(),
+      lastSeenAt: row.lastSeenAt.toISOString(),
+      current: row.id === currentSessionId,
+    }));
+  }
+
+  /**
+   * Ends one of the person's own browser sessions (D-10). Another person's session is
+   * "not found" from here, so ids cannot be probed. Ending the current session is the
+   * same as logging out, so the caller must confirm it explicitly.
+   */
+  async revokeSession(userId: string, sessionId: string, currentSessionId: string, confirmCurrent: boolean): Promise<void> {
+    const target = await this.prisma.session.findFirst({
+      where: { id: sessionId, userId, apiReadOnly: false, revokedAt: null },
+      select: { id: true },
+    });
+    if (!target) throw new NotFoundException({ messageCode: 'AUTH_SESSION_NOT_FOUND' });
+    if (sessionId === currentSessionId && !confirmCurrent) {
+      throw new ConflictException({ messageCode: 'AUTH_SESSION_CURRENT_CONFIRM' });
+    }
+    try {
+      await this.prisma.session.updateMany({
+        where: { id: sessionId, userId, apiReadOnly: false, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    } catch {
+      // Logged without the database error: it can carry query values.
+      this.logger.error(JSON.stringify({ msg: 'session_revoke_failed', sessionId }));
+      throw new ServiceUnavailableException({ messageCode: 'AUTH_SESSION_REVOKE_FAILED' });
+    }
+  }
+
   /** Revoga todas as sessões do utilizador e as concessões OAuth (ADR-0051 §7), após alterações sensíveis. */
   async revokeAllSessions(userId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
@@ -446,6 +500,15 @@ export class AuthService {
       });
     });
   }
+}
+
+/** One device in the sessions list (D-10). No token, address or raw user agent. */
+export interface SessionListItem {
+  id: string;
+  device: DeviceSummary;
+  createdAt: string;
+  lastSeenAt: string;
+  current: boolean;
 }
 
 export function generateSessionToken(): { token: string; tokenHash: string } {

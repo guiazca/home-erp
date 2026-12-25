@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, Res, HttpCode } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req, Res, HttpCode } from '@nestjs/common';
 import { IsEmail, IsOptional, IsString, Length, MaxLength } from 'class-validator';
 import type { Request, Response } from 'express';
 import { AuthService, type AuthenticatedContext } from './auth.service';
@@ -94,6 +94,29 @@ export class AuthController {
   async logout(@Auth() auth: AuthenticatedContext, @Res({ passthrough: true }) res: Response) {
     await this.authService.logout(auth.sessionId);
     res.clearCookie(SESSION_COOKIE, { path: '/' });
+  }
+
+  /** The person's own browser sessions, one per device (D-10). API credentials never reach here. */
+  @Get('sessions')
+  sessions(@Auth() auth: AuthenticatedContext) {
+    return this.authService.listSessions(auth.userId, auth.sessionId);
+  }
+
+  /**
+   * Ends one of the person's own sessions (D-10). Ending the current one also clears
+   * the cookie, and needs `confirmCurrent: true`, so it cannot happen by mistake.
+   */
+  @Post('sessions/:id/revoke')
+  @HttpCode(204)
+  @AllowedForReadOnly()
+  async revokeSession(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { confirmCurrent?: unknown } | undefined,
+    @Auth() auth: AuthenticatedContext,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.authService.revokeSession(auth.userId, id, auth.sessionId, body?.confirmCurrent === true);
+    if (id === auth.sessionId) res.clearCookie(SESSION_COOKIE, { path: '/' });
   }
 
   @Get('me')

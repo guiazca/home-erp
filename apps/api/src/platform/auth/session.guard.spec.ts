@@ -158,9 +158,12 @@ describe('SessionGuard: read-only access (ADR-0020)', () => {
     // A new entry here is a security decision: it must be reviewed, not just added.
     // ProfileController.setAvatar and clearAvatar: a read-only user manages only their own
     // picture, as they already manage their own preferences (ProfileController.update).
+    // AuthController.revokeSession (D-10): a read-only user ends only their own browser
+    // session, as they already end their own with logout; no household data is involved.
     expect(allowed.sort()).toEqual([
       'AccessController.change',
       'AuthController.logout',
+      'AuthController.revokeSession',
       'ProfileController.clearAvatar',
       'ProfileController.setAvatar',
       'ProfileController.update',

@@ -196,10 +196,15 @@ export class OAuthService {
     };
   }
 
-  /** What the consent screen shows. Never a token. */
-  async describe(params: AuthorizationParams) {
+  /**
+   * What the consent screen shows. Never a token. The household is the owner's session
+   * household, the same one `decide` will grant: it never comes from the request.
+   */
+  async describe(params: AuthorizationParams, auth: AuthenticatedContext) {
     const request = await this.validateAuthorization(params);
-    return { clientName: request.clientName, scope: request.scope };
+    const household = await this.prisma.household.findUnique({ where: { id: auth.householdId }, select: { name: true } });
+    if (!household) throw new OAuthError('access_denied', 403, 'The household of this session no longer exists.');
+    return { clientName: request.clientName, scope: request.scope, householdName: household.name };
   }
 
   /**
