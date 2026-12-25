@@ -173,7 +173,7 @@ describe('FIN-017: saldo de hoje e saldo previsto', () => {
     expect(totals.USD).toBe('275.000000');
   });
 
-  it('the opening balance counts in full whatever its date, and a movement on the opening date is counted once', async () => {
+  it('the opening balance counts from its opening date (FIN-47), and a movement on the opening date is counted once', async () => {
     const H = await world('FIN17-SALDO-INICIAL');
     const h = H.householdId;
     // Opening balance dated today: included, and a movement dated today is included once.
@@ -186,11 +186,12 @@ describe('FIN-017: saldo de hoje e saldo previsto', () => {
       date: day('2026-12-13'),
       description: 'Hoje',
     });
-    // Opening balance dated in the future: kept as entered (current behaviour; the date is not yet decided as a rule).
+    // Opening balance dated in the future, no movements yet (FIN-47): it counts from its opening date.
+    // Today's balance leaves it out; the all-time balance keeps it.
     const futuro = await eurAccount(h, '1000', '2027-01-01');
 
     freezeAt(TODAY_NOON_SP);
     expect(await balanceOf(h, hoje)).toEqual({ currentBalance: '900.000000', balance: '900.000000' });
-    expect(await balanceOf(h, futuro)).toEqual({ currentBalance: '1000.000000', balance: '1000.000000' });
+    expect(await balanceOf(h, futuro)).toEqual({ currentBalance: '0.000000', balance: '1000.000000' });
   });
 });
