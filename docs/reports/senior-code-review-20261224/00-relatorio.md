@@ -9,6 +9,7 @@ foram escritos e não são atualizados.
 - **Como foi validado:** leitura das alterações entre a revisão e esse commit, achado a achado. Um PR dizer que corrige
   um achado não bastou. **Nada foi executado** nesta validação: nem testes, nem scripts, nem a aplicação.
 - **Atualização de 25/12/2026, [#657](https://github.com/guiazca/home-erp/pull/657):** 10 achados fechados e um em parte. Aqui os testes foram executados.
+- **Atualização de 25/12/2026, [#662](https://github.com/guiazca/home-erp/pull/662):** os 28 altos que faltavam. Os testes foram executados, exceto `test-backup-restore.mjs`, que precisa da stack Docker completa.
 - **Regra usada:** se os ficheiros do achado não mudaram, ou se a correção não foi encontrada, o achado continua aberto.
 
 ---
@@ -20,16 +21,16 @@ foram escritos e não são atualizados.
 | Severidade     |    Total | Fechados | Parciais | Decisão: não alterar | Abertos |
 | -------------- | -------: | -------: | -------: | -------------------: | ------: |
 | crítico        |        1 |        1 |        0 |                    0 |       0 |
-| alto           |       46 |       18 |        0 |                    0 |      28 |
+| alto           |       46 |       46 |        0 |                    0 |       0 |
 | médio          |      350 |       56 |       16 |                    2 |     276 |
 | baixo          |      623 |       54 |       26 |                    2 |     541 |
 | sem severidade |       80 |        3 |        4 |                    0 |      73 |
-| **Soma**       | **1100** |  **132** |   **46** |                **4** | **918** |
+| **Soma**       | **1100** |  **160** |   **46** |                **4** | **890** |
 
-- **132 fechados**, na secção «Achados fechados», com o PR de cada um.
+- **160 fechados**, na secção «Achados fechados», com o PR de cada um.
 - **46 fechados em parte.** Continuam na lista, com uma nota do que falta.
 - **4 são decisões do proprietário** e saem da lista de trabalho.
-- **918 por corrigir**, entre eles 28 altos. O único crítico está fechado.
+- **890 por corrigir**. O único crítico e os 46 altos estão fechados.
 
 ### Os 10 problemas mais importantes da revisão: ponto de situação
 
@@ -48,36 +49,7 @@ foram escritos e não são atualizados.
 
 ### Altos ainda abertos
 
-| ID        | Achado                                                                                     |
-| --------- | ------------------------------------------------------------------------------------------ |
-| L07-03    | Teste de filtro de projeção não consegue falhar                                            |
-| L08-02    | «O painel reflete a conta» não verifica nenhum valor                                       |
-| L08-03    | Relatório mensal com despesa: o título promete o total, a asserção não o verifica          |
-| L12-02    | Cobertura de isolamento nunca passa: chaves de BY_PATH sem finance/                        |
-| L12-04    | transfer-pairing: resposta não-JSON conta como par confirmado                              |
-| L11-01    | Smoke de análise dá como verificado um campo ausente quando a API devolve erro             |
-| L11-02    | Asserções de isolamento passam vazias quando a conta ou o cartão não foram criados         |
-| L12-03    | null-patch: o cabeçalho promete recusa 4xx dos campos obrigatórios e o código não verifica |
-| L12-05    | import-brazil: secção 5 (relatório mensal) sem nenhuma asserção                            |
-| WEB-03-02 | Regras de dinheiro dos cartões de benefício decididas no cliente (`BenefitCardsPage.tsx`)  |
-| WEB-06-01 | estado «Adicionado» do IRS/IMI não depende do ano                                          |
-| WEB-06-02 | aprovação de documento usa EUR fixo, mesmo com conta ou cartão noutra moeda                |
-| L03-01    | Corpo da resposta sem timeout (o timer é limpo antes da leitura)                           |
-| L03-02    | Validação DNS não está ligada ao pedido real (rebinding / TOCTOU)                          |
-| L08-04    | Isolamento entre households ausente em specs que leem dados privados                       |
-| WEB-04-01 | estado do detalhe do calendário passa de um evento para outro                              |
-| WEB-07-01 | falhas de rede ao gravar são engolidas                                                     |
-| WEB-08-01 | Falha ao criar regra é silenciosa                                                          |
-| WEB-10-01 | erro num pedido de estado é lançado cru e a importação pode ser repetida                   |
-| WEB-13-01 | Texto de erro cru da API mostrado no ecrã de entrada (`LoginPage.tsx`)                     |
-| L13-01    | Retenção destrutiva num diretório de backups sem confirmação do alvo                       |
-| L05-01    | Mecanismo de descarregamento ligado ao servidor e à UI com ADR por aceitar                 |
-| L09-03    | Guarda de compatibilidade do restauro passa em silêncio no modo docker                     |
-| L12-01    | Scripts bash chamam rotas sem o prefixo finance/ (404 em quase todas as chamadas)          |
-| L10-19    | `audit-functional.mjs` aceita qualquer URL e escreve dados nela                            |
-| L13-11    | Teste de `bkp021` testa uma cópia da função, não a de produção                             |
-| L13-02    | Verificação de isolamento do contentor web passa quando o `docker exec` falha              |
-| INC-21    | Middlewares globais percorrem byte a byte corpos binários (anexos) antes da autenticação   |
+Nenhum. Os 28 que faltavam foram fechados no [#662](https://github.com/guiazca/home-erp/pull/662), com testes executados.
 
 ---
 
@@ -85,26 +57,27 @@ foram escritos e não são atualizados.
 
 | Área                                                   |    Total | Fechados | Parciais | Decisão: não alterar | Abertos |
 | ------------------------------------------------------ | -------: | -------: | -------: | -------------------: | ------: |
-| Scripts de smoke, backup e deploy (lotes 09 a 14)      |      189 |        7 |        1 |                    0 |     181 |
-| E2E (lotes 07 e 08)                                    |       68 |        0 |        0 |                    0 |      68 |
+| Scripts de smoke, backup e deploy (lotes 09 a 14)      |      189 |       19 |        1 |                    0 |     169 |
+| E2E (lotes 07 e 08)                                    |       68 |        4 |        0 |                    0 |      64 |
 | Autenticação, isolamento e backup                      |       86 |       60 |        7 |                    1 |      18 |
 | Finanças e investimentos                               |      131 |       40 |       15 |                    0 |      76 |
-| Web e i18n                                             |      273 |        2 |        1 |                    0 |     270 |
+| Web e i18n                                             |      273 |       10 |        1 |                    0 |     262 |
 | Importação e armazenamento                             |       30 |        5 |       11 |                    2 |      12 |
-| CI, Docker, migrations e módulos novos (lotes 01 a 04) |      120 |        6 |        0 |                    0 |     114 |
-| instagram-downloader e mcp-server (lotes 05 e 06)      |       46 |        1 |        1 |                    0 |      44 |
+| CI, Docker, migrations e módulos novos (lotes 01 a 04) |      120 |        8 |        0 |                    0 |     112 |
+| instagram-downloader e mcp-server (lotes 05 e 06)      |       46 |        2 |        1 |                    0 |      43 |
 | Testes de finanças e importação                        |      112 |        9 |        9 |                    1 |      93 |
-| Incremento de 25/12                                    |       45 |        2 |        1 |                    0 |      42 |
-| **Soma**                                               | **1100** |  **132** |   **46** |                **4** | **918** |
+| Incremento de 25/12                                    |       45 |        3 |        1 |                    0 |      41 |
+| **Soma**                                               | **1100** |  **160** |   **46** |                **4** | **890** |
 
 - **Finanças:** os três altos estão fechados. Ficam, entre os médios, a falta de chave de idempotência (FIN-02), linhas
   Prisma devolvidas pela API (FIN-03), faturas duplicadas (FIN-14) e três definições de «despesa do mês» (FIN-21).
 - **Importação:** os dois altos estão fechados. A importação continua a correr no processo da API (IMP-R08, IMP-R19).
 - **Autenticação, isolamento e backup:** é a área mais adiantada, com os quatro altos fechados.
-- **Web e i18n:** quase nada mudou. Dois dos dez altos estão fechados (WEB-02-01, WEB-03-01).
-- **Scripts de smoke, backup e deploy:** fechados o crítico e os outros achados do teste de restauro concorrente. Continua a ser onde há mais altos.
-- **E2E:** nenhum achado fechado.
-- **`instagram-downloader`:** o ADR-0053 do adaptador continua «proposto, não aceite» (L05-01). É uma decisão do proprietário.
+- **Web e i18n:** os dez altos estão fechados. Quase todos os médios e baixos continuam por fazer.
+- **Scripts de smoke, backup e deploy:** fechados o crítico e todos os altos.
+- **E2E:** fechados os quatro altos.
+- **`instagram-downloader`:** o ADR-0053 do adaptador continua «proposto, não aceite». É uma decisão do proprietário. Até lá, os
+  descarregamentos ficam desligados por omissão (L05-01, [#662](https://github.com/guiazca/home-erp/pull/662)).
 
 ---
 
@@ -143,7 +116,7 @@ Esta secção resume a análise de estrutura (ver também `04-`, secção «Acha
 - ADR-0043 diz WCAG 2.1 e o design system diz 2.2 (dia 3).
 - ADR-0017 desatualizado face ao que foi construído (FIN-90, dia 1b).
 - ADR-0011 aceite, mas só em parte no código: já existe uma fila em PostgreSQL, ainda sem utilizador (IMP-R19).
-- ADR-0053 (download de vídeo) proposto, não aceite, e já ligado ao código (L05-01, dia 4).
+- ADR-0053 (download de vídeo) proposto, não aceite. O código está desligado por omissão (L05-01, dia 4).
 
 ---
 
@@ -157,14 +130,14 @@ de cobertura (há bastante teste); é de asserção. Os padrões repetem-se em v
 - **Negativos de isolamento que não conseguem falhar:** `RANDOM` em vez de um registo real (L04, dia 4; FIN-T20,
   FIN-T49, FIN-T77, dia 1b). Retirar o filtro de `householdId` deixava estes testes verdes. **(Fechado, exceto FIN-T49.)**
 - **Verificações que passam sem valor:** `check()` com função em vez de valor (L14-01); comparação com `""` quando o campo
-  falta (L11, `smoke-test-analysis.sh`); saída vazia aceite como sucesso (L13-02); `expect(true)` (L6-03, dia 2). **(L14-01 e L6-03 estão fechados.)**
+  falta (L11, `smoke-test-analysis.sh`); saída vazia aceite como sucesso (L13-02); `expect(true)` (L6-03, dia 2). **(Fechado, nos quatro casos.)**
 - **E2E que olham para rótulos e não para valores:** `jornada.spec.ts:56-57` (L08-02); `relatorio.spec.ts:58` (L08-03).
-  Isolamento entre casas ausente na maioria das specs (L08-04).
+  Isolamento entre casas ausente na maioria das specs (L08-04). **(Fechado.)**
 - **Dependência de ordem:** specs de `transactions.spec.ts` dependem da ordem do ficheiro (L09); `importar.spec.ts` cria a
   mesma conta várias vezes na mesma base (L08-22).
 - **Esperas fixas:** `waitForTimeout(1100)` (L07-01).
 - **Mocks que reimplementam a consulta:** dia 1 (FIN-T01: `isBalanced` definida dentro do próprio spec, não o serviço real).
-- **Testes de script que testam uma cópia da função de produção** (L13-11, `test-bkp021-collision.sh`).
+- **Testes de script que testam uma cópia da função de produção** (L13-11, `test-bkp021-collision.sh`). **(Fechado.)**
 - **Guarda da base de testes** validava o `hostname` mas ignorava a query string (L4-06, L04-19). **(Fechado: os parâmetros são recusados.)**
 
 **O que está bem:** nos testes de finanças, o dia 1b cita `calendar.spec.ts` e parte de `annual-report.spec.ts` como
@@ -176,7 +149,8 @@ exemplos de valores exatos (strings decimais), que é o padrão a seguir; o `pla
 ## 5. Padrões recorrentes
 
 Um padrão é o mesmo erro em vários sítios. Cada um conta como um padrão, com a lista de ocorrências
-da revisão original. **Já fechados:** L6-03 e L14-01 (P1); L04-26, L04-27, FIN-T20 e FIN-T77 (P2); FIN-35, FIN-36 e WEB-02-01 (P4); L6-02, L01-01 e L14-04 (P6).
+da revisão original. **Já fechados:** L6-03, L14-01, L11-01 e L13-02 (P1); L04-26, L04-27, FIN-T20, FIN-T77 e L08-04 (P2); L08-02, L08-03 e L07-03 (P3);
+FIN-35, FIN-36 e WEB-02-01 (P4); L13-01 e L10-19 (P5); L6-02, L01-01, L09-03 e L14-04 (P6); WEB-13-01 (P9); L12-01 (P10).
 FIN-25 (P9) está fechado em parte.
 
 | #   | Padrão                                                                                                                | Ocorrências (ficheiro:linha ou ID)                                                                                                                                                    |
@@ -198,11 +172,9 @@ FIN-25 (P9) está fechado em parte.
 
 Ordenadas do melhor para o pior. Esforço baixo significa que cabe numa sessão.
 
-1. **Corrigir os verdes sem valor que faltam** (P1; L13-02, L11). Esforço baixo. Benefício alto: a suite de
-   scripts deixa de dar verde sem verificar. O `check()` partilhado está feito ([#657](https://github.com/guiazca/home-erp/pull/657)).
+1. **Feito** ([#657](https://github.com/guiazca/home-erp/pull/657), [#662](https://github.com/guiazca/home-erp/pull/662)): verdes sem valor nos scripts (P1; L13-02, L11-01, L11-02).
 2. **Feito** ([#607](https://github.com/guiazca/home-erp/pull/607)): registos reais da casa alheia nos testes de isolamento. Falta FIN-T49.
-3. **Guardar `run_compat` no modo docker, ou falhar explicitamente** (L09-03; L10). Esforço baixo. Impede restauros
-   marcados como ensaiados sem verificação.
+3. **Feito** ([#662](https://github.com/guiazca/home-erp/pull/662)): `run_compat` recusa no modo docker em vez de passar em silêncio (L09-03).
 4. **Feito** ([#607](https://github.com/guiazca/home-erp/pull/607)): FIN-01, FIN-29, FIN-30 e IMP-R02 corrigidos, com testes de regressão.
 5. **Feito** ([#657](https://github.com/guiazca/home-erp/pull/657)): a verificação da tag de imagem falha fechada (L01-01).
 6. **Feito** ([#657](https://github.com/guiazca/home-erp/pull/657)): datas em UTC e limite do orçamento por mês (WEB-02-01, WEB-03-01), com testes de regressão.
@@ -211,8 +183,7 @@ Ordenadas do melhor para o pior. Esforço baixo significa que cabe numa sessão.
 8. **Extrair a lógica do `inbox`, `dashboard` e `categories` para serviços** (E-01, E-02). Esforço médio.
 9. **ADR de camadas para finanças** (E-03): ou adotar a camada de infraestrutura ou fixar só a regra «sem Prisma no controlador».
    Decisão do proprietário, não automática.
-10. **Specs E2E de isolamento entre casas** para documentos, família, investimentos, orçamento, recorrências, relatórios,
-    serviços, regras e perfil (L08-04). Esforço alto. Benefício alto, porque hoje isto só se verifica numa spec.
+10. **Feito** ([#662](https://github.com/guiazca/home-erp/pull/662)): spec E2E de isolamento entre casas em onze áreas (L08-04).
 11. **Descartar `pnpm-lock.yaml` das leituras e fazer análise de dependências** (ver secção 9): esforço baixo, para
     responder à pergunta de versões desatualizadas.
 
@@ -233,7 +204,7 @@ Ordenadas do melhor para o pior. Esforço baixo significa que cabe numa sessão.
 
 ## 8. Achados por fechar — texto integral, por severidade e área
 
-974 achados: 931 aqui e 43 na secção final do incremento. O texto é o original. Os que estão fechados em parte têm uma
+946 achados: 904 aqui e 42 na secção final do incremento. O texto é o original. Os que estão fechados em parte têm uma
 nota «Estado a 25/12/2026» logo a seguir ao título. Os números de linha referem-se ao commit revisto e podem ter mudado.
 Os IDs `L01` a `L14` são do dia 4; `L1` a `L6` são do dia 2.
 
@@ -241,410 +212,9 @@ Os IDs `L01` a `L14` são do dia 4; `L1` a `L6` são do dia 2.
 
 O único crítico (L14-01) está fechado.
 
-## Achados de severidade alto — 27 por fechar
+## Achados de severidade alto — 0 por fechar
 
-### testes — 5
-
-#### [dia 4, lote 07] L07-03 — Teste de filtro de projeção não consegue falhar
-
-_Texto original (lote 7), sem alterações:_
-
-### L07-03 — Teste de filtro de projeção não consegue falhar
-
-- Ficheiro: apps/web/e2e/screens/calendario.spec.ts:209-226
-- Área: testes
-- Severidade: alto
-- Descrição: o nome diz "a projeção ... segue a conta escolhida no filtro", mas a asserção de 217 e a de 225 são exatamente a mesma (`Sem compromissos nos próximos 12 meses para estes filtros.`). O teste só verifica um pedido com `accountId=` (linhas 220-223) e que o texto vazio continua visível. Se o filtro fosse ignorado, o texto vazio continuaria igual.
-- Cenário de falha: a projeção deixa de respeitar a conta escolhida, e o teste continua verde.
-- Estado: confirmado (linhas 217 e 225 lidas).
-- Recomendação: criar um compromisso (fatura ou evento com valor) numa conta e noutra, e verificar que o filtro mostra só o da conta escolhida. Ou verificar o conteúdo da resposta.
-
-#### [dia 4, lote 08] L08-02 — «O painel reflete a conta» não verifica nenhum valor
-
-_Texto original (lote 8), sem alterações:_
-
-### L08-02 — «O painel reflete a conta» não verifica nenhum valor
-
-- Ficheiro: screens/jornada.spec.ts:56
-- Área: testes
-- Severidade: alto
-- Descrição concreta: o passo 4 diz «o painel reflete a conta», mas só verifica `getByText('Saldo total')` (linha 57). O rótulo está sempre no ecrã, independentemente do saldo. O saldo esperado (1000,00 − 12,50 = 987,50 €, ou o que a conta tiver) não é verificado.
-- Cenário de falha: o painel mostra saldo 0,00 ou não calcula a receita e o teste passa.
-- Estado: confirmado
-- Recomendação: assertar o valor do saldo total com o montante esperado, em formato de moeda, em vez de só o rótulo.
-
-#### [dia 4, lote 08] L08-03 — Relatório mensal com despesa: o título promete o total, a asserção não o verifica
-
-_Texto original (lote 8), sem alterações:_
-
-### L08-03 — Relatório mensal com despesa: o título promete o total, a asserção não o verifica
-
-- Ficheiro: screens/relatorio.spec.ts:58
-- Área: testes
-- Severidade: alto
-- Descrição concreta: o título é «com uma despesa registada, o relatório mostra as categorias e o total». A despesa é de 12,50 € (linha 79), mas as asserções (linhas 85-89) só verificam que os títulos «Totais por moeda» e «Despesas por categoria» existem e que não aparece «Sem movimentos». Nenhum valor (12,50 €) é verificado. Também não se verifica que a categoria escolhida aparece.
-- Cenário de falha: o relatório soma 0,00 €, ou atribui a despesa à categoria errada, e o teste passa.
-- Estado: confirmado
-- Recomendação: assertar 12,50 € no total da moeda e na linha da categoria escolhida (categoria escolhida por nome, não «a primeira EXPENSE com parentId»).
-
-#### [dia 4, lote 12] L12-02 — Cobertura de isolamento nunca passa: chaves de BY_PATH sem finance/
-
-_Texto original (lote 12), sem alterações:_
-
-### L12-02 — Cobertura de isolamento nunca passa: chaves de BY_PATH sem finance/
-
-- Ficheiro: scripts/smoke-test-isolation.mjs:40, 335, 421, 432
-- Área: testes
-- Severidade: alto
-- Descrição: o inventário gera `path = '/' + [c[1], m[2]]` (linha 40) a partir do `@Controller`, logo as rotas financeiras ficam `GET /finance/accounts/:id`. As chaves de BY_PATH são `'GET /accounts/:id'` (linha 335) e assim em quase todas as entradas (bills, cards, transactions, recurring, etc.). `withIds` (linha 417) passa a ter chaves com `finance/` sem entrada em BY_PATH: a check das linhas 418-422 lista-as todas como não cobertas. A check da linha 432 lista as chaves de BY_PATH como "rotas que já não existem".
-- Cenário de falha: a execução termina sempre com FAIL na cobertura, mesmo com as secções 2-5 corretas. O sinal fica ilegível e uma rota nova que devia estar coberta não se distingue de um desalinhamento de nome.
-- Estado: confirmado por leitura estática (linhas 40, 335, 421, 432 e os controllers `finance/...`); não executado.
-- Recomendação: normalizar as chaves com o mesmo prefixo do inventário (ou gerar BY_PATH a partir do mesmo caminho) e confirmar a cobertura.
-
-#### [dia 4, lote 12] L12-04 — transfer-pairing: resposta não-JSON conta como par confirmado
-
-_Texto original (lote 12), sem alterações:_
-
-### L12-04 — transfer-pairing: resposta não-JSON conta como par confirmado
-
-- Ficheiro: scripts/smoke-test-transfer-pairing.sh:58-61 (definição de jqv na linha 16)
-- Área: testes
-- Severidade: alto
-- Descrição: `jqv` imprime a string `ERRO_JSON` quando o corpo não é JSON (linha 16). As checks das linhas 59 e 61 usam `[[ -n "$T1" ]]`, verdadeiro para `ERRO_JSON`. A confirmação de um par passa com uma resposta 500 em texto simples. Não se verifica o código HTTP.
-- Cenário de falha: POST /transfers/pair devolve 500 com corpo não JSON → "par claro confirmado: 1" e "par BRL/EUR confirmado: 1" passam. Além disso o caminho está errado (L12-01: `/transfers/pair` na raiz).
-- Estado: confirmado.
-- Recomendação: usar `code()` para exigir 201 e nunca testar com `-n` a saída de jqv.
-
-### smoke — 4
-
-#### [dia 4, lote 11] L11-01 — Smoke de análise dá como verificado um campo ausente quando a API devolve erro
-
-_Texto original (lote 11), sem alterações:_
-
-### L11-01 — Smoke de análise dá como verificado um campo ausente quando a API devolve erro
-
-- Ficheiro: scripts/smoke-test-analysis.sh:131-132
-- Área: smoke
-- Severidade: alto
-- Descrição concreta: as duas asserções "sem leituras não inventa efeito de consumo/preço" esperam a string vazia. A função `jqv` deste script devolve `''` quando o valor é `undefined` ou `null`. Se `GET /finance/bills/$BILL_NO_READ_ID/variance` devolver um JSON de erro (404, 500 com corpo JSON), `o.consumptionEffect` é `undefined`, o resultado é `''` e a asserção passa. Só uma resposta que não seja JSON dá `ERRO_JSON` e falha.
-- Cenário de falha concreto: a rota de variação regride e responde 500 com `{"message": ...}`. Os dois checks ficam verdes e o smoke sai com 0 se as outras verificações também passarem. Um smoke que devia falhar com a API em erro passa.
-- Estado: confirmado (linhas 131-132 lidas; definição de `jqv` na linha 39).
-- Recomendação: exigir o código HTTP (201/200) antes de ler o campo, ou comparar com um valor explícito `null` apenas quando a resposta for 200 e o JSON contiver a chave. Não aceitar `''` como "ausente" sem verificar o status.
-
-#### [dia 4, lote 11] L11-02 — Asserções de isolamento passam vazias quando a conta ou o cartão não foram criados
-
-_Texto original (lote 11), sem alterações:_
-
-### L11-02 — Asserções de isolamento passam vazias quando a conta ou o cartão não foram criados
-
-- Ficheiro: scripts/smoke-test-account-card-management.sh:45-46, 69-71, 73, 76, 89-91
-- Área: smoke
-- Severidade: alto
-- Descrição concreta: `ACC` (linha 45) e `CARD` (linha 76) vêm de `jqv o.id` sem verificar o status da criação. Se a criação falhar, `ACC`/`CARD` ficam vazios e os pedidos seguintes vão para `/finance/accounts/` ou `/finance/cards//archive` (sem id). Na linha 73, `o.filter(a=>a.id==='')` devolve 0, que é exatamente o valor esperado por "B não vê contas de A". As asserções de isolamento (404 em PATCH/archive/reactivate, linhas 69-71, 89-91) não confirmam que o recurso existe, por isso podem passar por a rota não existir. A AGENTS exige testes negativos de isolamento; estes podem ficar verdes sem o recurso ter sido criado.
-- Cenário de falha concreto: a API recusa `POST /accounts` (por exemplo por uma regressão de validação). `ACC` fica vazio. "B não vê contas de A" passa com 0, e "B não edita" passa se a rota sem id responder 404. A isolação parece verificada sem a conta de A existir.
-- Estado: confirmado para a linha 73 (a lógica do filtro com id vazio dá 0). A resposta 404 das rotas sem id é plausível (inferida de como o NestJS trata rotas sem parâmetro), não verificada.
-- Recomendação: antes das asserções de isolamento, verificar `CODE` 201 da criação e que `ACC`/`CARD` não estão vazios (`[[ -n "$ACC" ]] || { fail; exit 1; }`). Confirmar também que o recurso de B recebe 404 com o id de A válido.
-
-#### [dia 4, lote 12] L12-03 — null-patch: o cabeçalho promete recusa 4xx dos campos obrigatórios e o código não verifica
-
-_Texto original (lote 12), sem alterações:_
-
-### L12-03 — null-patch: o cabeçalho promete recusa 4xx dos campos obrigatórios e o código não verifica
-
-- Ficheiro: scripts/smoke-test-null-patch.mjs:1-2, 118-124
-- Área: smoke
-- Severidade: alto
-- Descrição: o cabeçalho diz "A required field must be refused with 4xx". O ciclo só guarda `r.status >= 500` (linha 121) e considera "rota existe" qualquer estado diferente de 404 (linhas 122 e 124). Nenhum campo obrigatório é verificado quanto a 4xx. `reached` aceita também 401, 400 ou 403.
-- Cenário de falha: um PATCH que deixe um campo obrigatório a null (ex.: nome) responde 200 e a check "sem 5xx" continua verde.
-- Estado: confirmado.
-- Recomendação: manter por rota a lista de campos obrigatórios e exigir 4xx para eles; a check "a rota existe" deve exigir um código específico, não qualquer não-404.
-
-#### [dia 4, lote 12] L12-05 — import-brazil: secção 5 (relatório mensal) sem nenhuma asserção
-
-_Texto original (lote 12), sem alterações:_
-
-### L12-05 — import-brazil: secção 5 (relatório mensal) sem nenhuma asserção
-
-- Ficheiro: scripts/smoke-test-import-brazil.sh:83-85
-- Área: smoke
-- Severidade: alto
-- Descrição: a secção está anunciada como "Relatório mensal de outubro" mas só faz `echo "   $R" | cut -c1-400`. Não há check. Um 500 ou totais errados não mudam o código de saída.
-- Cenário de falha: GET /finance/reports/monthly devolve 500 → o script termina com código 0.
-- Estado: confirmado.
-- Recomendação: exigir HTTP 200 e os totais por moeda esperados, ou retirar a secção do cabeçalho.
-
-### Frontend, lote 03 — 1
-
-#### [dia 03] WEB-03-02 — **Ficheiro:** `BenefitCardsPage.tsx:823` (contas elegíveis para o pagamento misto), `:852` (`wouldOverdraw` decide o diá
-
-_Texto original (ficheiro 03-web.md, linha 901), sem alterações:_
-
-##### WEB-03-02 (alto, confirmado: a regra existe no cliente)
-
-**Ficheiro:** `BenefitCardsPage.tsx:823` (contas elegíveis para o pagamento misto), `:852` (`wouldOverdraw` decide o diálogo), `:954-963` (`cardShare`, com clamp a `'0'` em `:958`), `:966-979` (`subtractDecimal`, aritmética decimal própria), `:982-989` (`overdrawnBalance`, usado no texto «saldo após»).
-**Problema:** a quota do cartão, a validação de saldo e o filtro de contas elegíveis são regras financeiras no cliente. AGENTS.md (Nunca) proíbe regras de negócio no frontend, e ADR-0017 diz que a API aceita a compra acima do saldo e é ela que calcula o saldo. O cliente tem ainda uma aritmética decimal própria, que pode divergir da do servidor.
-**Cenário:** pagamento misto em que o outro meio excede o total: `cardShare` devolve `'0'` em vez de rejeitar, `wouldOverdraw` dá falso e nenhum aviso aparece. Com um saldo já alterado no servidor, `card.balance` vem de uma leitura anterior e o diálogo mostra um «saldo após» que não é o que a API vai gravar.
-**Recomendação:** a API devolve a quota e o aviso de saldo (pré-cálculo sem gravar) e o cliente só apresenta. Mover para a API o filtro de contas elegíveis. Remover `cardShare`, `subtractDecimal` e `overdrawnBalance` do cliente. Não li os testes fora deste lote (p. ex. `benefit-purchase-guards.test.tsx`), por isso não afirmo que a regra não tem cobertura.
-
-### Frontend, lote 06 — 2
-
-#### [dia 03] WEB-06-01 — estado «Adicionado» do IRS/IMI não depende do ano
-
-_Texto original (ficheiro 03-web.md, linha 1425), sem alterações:_
-
-##### WEB-06-01 (alto, confirmado): estado «Adicionado» do IRS/IMI não depende do ano
-
-- Ficheiro: `FiscalObligationsPanel.tsx`, L39 (`outcome` indexado só por `o.id`), L57 (`setOutcome`), L80 (`setDates({})` ao mudar o ano, mas sem limpar `outcome`), L93 e L118 (mostra o estado).
-- Problema: o estado de «Adicionado ao calendário» fica associado à obrigação e não à data nem ao ano. Ao mudar o ano, as datas são repostas, mas o estado mantém-se.
-- Cenário de falha: o utilizador adiciona o IMI de 2027 (linha mostra «Adicionado ao calendário») e muda o seletor para 2028. A linha do IMI continua a mostrar «Adicionado ao calendário», embora o evento de 2028 nunca tenha sido criado. O utilizador pode assumir que o lembrete fiscal existe e não o ter.
-- Recomendação: indexar `outcome` por `${o.id}-${startDate}` (ou limpar `outcome` em `onChange` do ano, L78-81). Acrescentar teste de troca de ano (ver WEB-06-27).
-- Teste: não coberto; o `.test.tsx` não exercita a troca de ano.
-
-#### [dia 03] WEB-06-02 — aprovação de documento usa EUR fixo, mesmo com conta ou cartão noutra moeda
-
-_Texto original (ficheiro 03-web.md, linha 1433), sem alterações:_
-
-##### WEB-06-02 (alto, confirmado): aprovação de documento usa EUR fixo, mesmo com conta ou cartão noutra moeda
-
-- Ficheiro: `DocumentInboxPage.tsx`, L97 (`useState('EUR')`), L108-112 (envia `currency` sem derivar da conta ou do cartão escolhido), L176 (campo manual).
-- Problema: ao contrário de `ExpenseForm.tsx` (L37-40, «a moeda é a da conta ou do cartão escolhido»), aqui a moeda não se deriva do destino. O campo de moeda começa em EUR e é enviado tal como está.
-- Cenário de falha: o utilizador escolhe uma conta em BRL, não altera o campo «Moeda» (EUR) e clica «Importar como despesa». O pedido `POST .../approve` envia `currency: 'EUR'` para uma conta em BRL. Se o servidor aceitar, a despesa fica registada na moeda errada.
-- Recomendação: derivar `currency` do destino escolhido (como em `ExpenseForm`), mostrar a moeda derivada e não editável, ou validar no servidor e mostrar o erro. Teste de regressão: conta BRL → corpo do pedido com `BRL`.
-- Nota: se o servidor já recusa a divergência, o efeito é só um erro mal explicado; a lógica de moeda no frontend continua errada e divergente de `ExpenseForm`.
-- Testes existentes: `DocumentInboxPage.test.tsx` L108-127 e `-details.test.tsx` L55-72 só testam `EUR` por omissão e `usd`→`USD`; nenhum testa conta não-EUR.
-
-### segurança — 2
-
-#### [dia 4, lote 03] L03-01 — Corpo da resposta sem timeout (o timer é limpo antes da leitura)
-
-_Texto original (lote 3), sem alterações:_
-
-### L03-01 — Corpo da resposta sem timeout (o timer é limpo antes da leitura)
-
-- Ficheiro: apps/api/src/modules/price-tracking/extraction/fetcher.ts:68
-- Área: segurança
-- Severidade: alto
-- Descrição concreta: o `setTimeout` que aborta o pedido é limpo no `finally` (linha 76) assim que `transport` devolve a resposta. A leitura do corpo (`readLimited`, linha 92) corre depois, sem timer nem abort. Só o limite de tamanho (2 MiB) existe.
-- Cenário de falha concreto: um servidor responde 200 e envia o corpo gota a gota (ou não fecha o stream). `readLimited` fica pendurado indefinidamente, bloqueando o pedido de `addItem`/`refreshItem` e, num worker, a fila de verificações.
-- Estado: confirmado (linhas 68, 76 e 92 verificadas)
-- Recomendação: manter o timeout ativo até ao fim da leitura do corpo (limpar o timer só depois de `readLimited`), ou aplicar um deadline total ao `safeFetch`. Adicionar teste com stream que nunca termina.
-
-#### [dia 4, lote 03] L03-02 — Validação DNS não está ligada ao pedido real (rebinding / TOCTOU)
-
-_Texto original (lote 3), sem alterações:_
-
-### L03-02 — Validação DNS não está ligada ao pedido real (rebinding / TOCTOU)
-
-- Ficheiro: apps/api/src/modules/price-tracking/extraction/fetcher.ts:61
-- Área: segurança
-- Severidade: alto
-- Descrição concreta: o hostname é resolvido e os endereços são verificados (linhas 61-65), mas `deps.transport(check.url, ...)` (linha 71) recebe apenas o URL. O runtime (fetch) volta a resolver o DNS quando faz o pedido. Um nome que responde com IP público na verificação e privado no pedido passa a barreira.
-- Cenário de falha concreto: um domínio controlado por um atacante alterna o registo A entre um IP público (verificação) e 169.254.169.254 ou 127.0.0.1 (pedido real). O servidor pedido ao ERP acede a um endereço interno.
-- Estado: confirmado na forma do código (linhas 61, 65 e 71); a exploração depende do comportamento de DNS e é plausível.
-- Recomendação: fazer o pedido diretamente ao IP validado (com cabeçalho Host e SNI/TLS corretos), ou usar um agente/lookup que rejeite endereços privados no momento da ligação.
-
-### E2E — 1
-
-#### [dia 4, lote 08] L08-04 — Isolamento entre households ausente em specs que leem dados privados
-
-_Texto original (lote 8), sem alterações:_
-
-### L08-04 — Isolamento entre households ausente em specs que leem dados privados
-
-- Ficheiro: screens/documentos.spec.ts:57 (também familia.spec.ts:26, importar.spec.ts:31, investimentos.spec.ts:26, orcamento.spec.ts:37, recorrencias.spec.ts:53, relatorio.spec.ts:23, relatorio-anual.spec.ts:26, servicos.spec.ts:57, regras.spec.ts:24, perfil.spec.ts:24)
-- Área: E2E
-- Severidade: alto
-- Descrição concreta: a regra do projeto exige teste negativo de isolamento entre households em código que lê dados privados. Só screens/jornada.spec.ts:69-80 tem essa verificação, e só para transações. Documentos por rever (faturas e QR fiscais), familia (pessoas e convites), investimentos, orçamentos, recorrências, relatórios e serviços lêem dados privados sem outro household a confirmar que não os vê. Documentos e reset-password.spec.ts (convite e recuperação de palavra-passe de um membro) são os casos mais sensíveis.
-- Cenário de falha: uma regressão que deixe um household ler os documentos ou as faturas de outro passa em todas estas specs.
-- Estado: confirmado (ausência verificada na leitura integral das specs)
-- Recomendação: um teste negativo por área de dados, no mesmo padrão de jornada.spec.ts:69-80, pelo menos para documentos, familia, servicos e investimentos.
-
-### Frontend, lote 04 — 1
-
-#### [dia 03] WEB-04-01 — estado do detalhe do calendário passa de um evento para outro
-
-_Texto original (ficheiro 03-web.md, linha 1041), sem alterações:_
-
-##### WEB-04-01 (alto, confirmado): estado do detalhe do calendário passa de um evento para outro
-
-- Ficheiro: `CalendarPage.tsx`, linhas 153-163 (`<EventDetail ... event={selected}>` sem `key`), 328 (`newDate` inicializado com `event.date` uma vez), 337 (`confirmingRemoval`), 406 (`disabled={!newDate || newDate === event.date}`), 447 (`MatchCharge` dentro de `EventDetail`), 470 (`transactionId` em `MatchCharge`).
-- Problema: `openEvent` (linhas 80-83) só troca `selected`. Como `EventDetail` não tem `key` e fica na mesma posição do árvore, o React reutiliza a instância e o estado local sobrevive à troca de evento. Nada é reposto.
-- Cenário 1 (remoção): o utilizador abre o evento manual A, carrega em «Remover evento» (fica «Confirmar remoção») e, sem fechar, clica no evento manual B na grelha. O painel mostra B já no passo de confirmação; um clique apaga B.
-- Cenário 2 (mover): abre A (o campo «Mover» fica com a data de A) e depois B. O botão «Mover» fica ativo (a data de A é diferente da de B) e, ao carregar, move B para a data de A.
-- Cenário 3 (ligar pagamento): A é uma cobrança esperada com movimento escolhido no seletor; ao abrir a cobrança B, o seletor continua com o movimento de A e «Ligar» associa esse movimento a B.
-- Recomendação: `key={selected.id}` em `EventDetail` (e no `MatchCharge`/`DiscardCharge`), ou repor o estado em `openEvent`. Teste de regressão: abrir A, alterar estado, abrir B, verificar que o estado está limpo. Os testes de `CalendarPage.test.tsx` não cobrem a troca de evento.
-
-### Frontend, lote 07 — 1
-
-#### [dia 03] WEB-07-01 — falhas de rede ao gravar são engolidas
-
-_Texto original (ficheiro 03-web.md, linha 1675), sem alterações:_
-
-##### WEB-07-01 (alto, confirmado): falhas de rede ao gravar são engolidas
-
-- `modules/finance/pages/RatesPage.tsx` L75: `const error = create.error instanceof ApiError ? create.error.problem : null;`. Um `NetworkError` não tem mensagem.
-- `modules/finance/pages/RecurringPage.tsx` L62: `toggleError` só trata `ApiError`. L360: `const error = save.error instanceof ApiError ? ... : null;`.
-- `modules/finance/pages/InvestmentsPage.tsx` L54: `problemOf` devolve `null` para qualquer erro que não seja `ApiError`. Usado em L192, L252, L451, L528.
-
-`NetworkError` e `ApiError` são classes distintas (`lib/api.ts` L29 e L39, ambas a estender `Error`). `IncomeForm.tsx` L71-72 trata o `NetworkError` à parte, o que mostra que o padrão existe, mas estes ecrãs não o usam.
-
-Cenário: o utilizador, sem rede, clica «Guardar» numa taxa de câmbio, numa recorrência ou num ativo. O botão volta ao estado normal, não aparece nenhuma mensagem e o registo não foi gravado. O utilizador pode supor que ficou guardado.
-
-Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pelo catálogo) em todos estes ecrãs. Escrever primeiro o teste de regressão (rede falha → aparece aviso e o formulário mantém os valores).
-
-### Frontend, lote 08 — 1
-
-#### [dia 03] WEB-08-01 — Falha ao criar regra é silenciosa
-
-_Texto original (ficheiro 03-web.md, linha 1910), sem alterações:_
-
-##### WEB-08-01 (alto, confirmado) Falha ao criar regra é silenciosa
-
-- Ficheiro: `TransactionsPage.tsx`, linhas 107-114 (mutação `createRule`) e 277 (único uso: `createRule.isPending`).
-- Problema: `createRule` não tem `onError` e `createRule.error` nunca é lido. O painel de proposta de regra fica aberto sem qualquer mensagem.
-- Cenário: o utilizador corrige uma categoria, aceita «Criar regra», o servidor recusa (por exemplo, regra duplicada, 422) ou a ligação falha → nada aparece; o utilizador não sabe se a regra foi criada.
-- Recomendação: tratar o erro com `ErrorAlert` (ou `problemMessage`) junto ao painel, e manter o painel aberto quando falha.
-
-### Frontend, lote 10 — 1
-
-#### [dia 03] WEB-10-01 — erro num pedido de estado é lançado cru e a importação pode ser repetida
-
-_Texto original (ficheiro 03-web.md, linha 2266), sem alterações:_
-
-##### WEB-10-01 (alto, confirmado no código; impacto plausível): erro num pedido de estado é lançado cru e a importação pode ser repetida
-
-- Ficheiro: `apps/web/src/modules/finance/pages/import-confirmation.ts`, linhas 33-37.
-- Problema: o comentário das linhas 18-22 diz que uma falha de confirmação em segundo plano é mostrada como timeout 504 «de propósito», porque algumas linhas podem já estar gravadas e a pessoa deve verificar antes de repetir. Mas o `await fetchStatus(...)` da linha 36 não tem try/catch. Um erro de rede ou um 5xx num pedido de estado a meio da confirmação propaga-se tal como veio, sem o código `IMPORT_CONFIRMATION_INTERRUPTED` nem o 504.
-- Cenário de falha: a pessoa confirma um lote grande; a meio, a ligação cai no pedido de `/finance/imports/{id}/confirmation`. O ecrã mostra um erro genérico ou cru, não o aviso «verifique antes de repetir». A pessoa carrega de novo em «Importar» e pode gravar as linhas já registadas (a deteção de duplicados só cobre parte dos casos, ver os testes de declaração em `import-declaration.test.tsx`).
-- Cobertura: `import-confirmation.test.ts` não tem nenhum caso em que `fetchStatus` rejeite. O comportamento de falha só é testado para o estado `FAILED` e para `DONE` sem resultado.
-- Recomendação: envolver o pedido de estado num try/catch que converta qualquer erro de rede ou 5xx no mesmo `ApiError` 504 com `IMPORT_CONFIRMATION_INTERRUPTED`. Acrescentar teste de regressão com `fetchStatus` a rejeitar na segunda chamada, antes de alterar o código.
-
-### Frontend, lote 13 — 1
-
-#### [dia 03] WEB-13-01 — **Ficheiro:** `LoginPage.tsx` linhas 91 e 99 (também a linha 67 que fixa `error`).
-
-_Texto original (ficheiro 03-web.md, linha 2701), sem alterações:_
-
-##### WEB-13-01 — alto — confirmado
-
-**Ficheiro:** `LoginPage.tsx` linhas 91 e 99 (também a linha 67 que fixa `error`).
-**Descrição:** o erro de autenticação e o erro de pré-visualização do convite mostram `problem.detail ?? problem.title` diretamente do servidor. Ignoram o `messageCode` do catálogo, que a API já envia (`lib/api.ts`, linha 21), e o helper partilhado `problemMessage` de `ui/feedback/messages.tsx`.
-**Problema:** viola ADR-0036 §3 e as regras 7 e 8 do projeto: o frontend deve traduzir pelo catálogo e nunca mostrar mensagens por omissão do servidor. Se o servidor responder com uma frase em inglês ou com detalhe interno, o utilizador vê esse texto.
-**Cenário:** utilizador tenta entrar com uma palavra-passe errada, e o servidor devolve `detail` sem `messageCode`. A caixa de alerta mostra a frase tal como veio. Com `messageCode` presente, a tradução do catálogo é ignorada.
-**Testes que fixam o comportamento:** `LoginPage.test.tsx` linha 37; `LoginPage-invite.test.tsx` linhas 68 e 189.
-**Recomendação:** usar `problemMessage(mutation.error)` (ou `ErrorAlert`) e remover a leitura direta de `detail`/`title`. Ajustar os três testes para validar o código de catálogo, não a frase do servidor.
-
-### backup — 1
-
-#### [dia 4, lote 13] L13-01 — Retenção destrutiva num diretório de backups sem confirmação do alvo
-
-_Texto original (lote 13), sem alterações:_
-
-### L13-01 — Retenção destrutiva num diretório de backups sem confirmação do alvo
-
-- Ficheiro: scripts/test-backup-restore.mjs:19, 21, 318, 330 (ver também deploy/compose.prod.yaml:113)
-- Área: backup
-- Severidade: alto
-- Descrição concreta: a única guarda do script é `COMPOSE_PROJECT_NAME` começar por `home-erp-test`. `BACKUP_HOST_DIR` é lido (linha 19) e usado como destino montado no contentor de backup, sem qualquer validação. A secção 6 aplica `retention: { keepLast: 2 }` (linha 318), o que faz a API apagar todos os conjuntos `scheduled-or-manual` exceto os 2 mais recentes e o último ensaiado. O próprio script assume que o diretório só contém os seus backups (linha 330 conta `home-erp-\d` no disco e espera exatamente 3). Em compose.prod.yaml o valor por omissão é `/srv/backups/home-erp`, ou seja, o destino real.
-- Cenário de falha concreto: o operador exporta `BACKUP_HOST_DIR` com o caminho dos backups reais (ou herda essa variável do shell) e corre o teste com um projeto de teste. A secção 6 apaga os backups reais agendados, exceto os dois mais recentes, sem qualquer pergunta de confirmação. O AGENTS.md exige confirmar o alvo antes de operações destrutivas.
-- Estado: confirmado
-- Recomendação: exigir que `BACKUP_HOST_DIR` esteja sob um prefixo de teste explícito (por exemplo, obrigar a um nome com `home-erp-test` no caminho) ou exigir uma variável de confirmação com o nome do diretório. Verificar também que o diretório está vazio ou contém apenas conjuntos de teste (datas 2099 ou nomes criados pelo próprio teste) antes da secção 6.
-
-### instagram-downloader — 1
-
-#### [dia 4, lote 05] L05-01 — Mecanismo de descarregamento ligado ao servidor e à UI com ADR por aceitar
-
-_Texto original (lote 5), sem alterações:_
-
-### L05-01 — Mecanismo de descarregamento ligado ao servidor e à UI com ADR por aceitar
-
-- Ficheiro: apps/instagram-downloader/README.md:39-40 (ver também docs/decisions/ADR-0053-adaptador-de-descarregamento-instagram.md:3)
-- Área: instagram-downloader
-- Severidade: alto
-- Descrição: o README diz que "qualquer mecanismo de download exige decisão explícita do proprietário antes de ser usado ou distribuído" e que os termos da Meta "ainda não foram consultados" (README:29-30). O ADR-0053 está em "Estado: proposto. Não aceite pelo proprietário." (linha 3). Mesmo assim, o repositório já tem o adaptador yt-dlp (src/download.ts), um servidor com rotas /api/resolve e /api/download (src/server.ts:84, 110, 123), uma UI que as chama (src/public/app.js:38, 64) e uma imagem Docker com yt-dlp e ffmpeg instalados (Dockerfile:11-14).
-- Cenário de falha: a imagem ou o servidor são montados e expostos sem a decisão do proprietário, porque o código não tem nenhum bloqueio que dependa do estado do ADR.
-- Estado: confirmado (linha do ADR e do README; ligações verificadas com grep).
-- Recomendação: remover ou desativar as rotas e a UI até o ADR ser aceite, ou registar explicitamente no README que o mecanismo é experimental e não distribuível. Levar a questão ao proprietário antes de avançar.
-
-### restauro — 1
-
-#### [dia 4, lote 09] L09-03 — Guarda de compatibilidade do restauro passa em silêncio no modo docker
-
-_Texto original (lote 9), sem alterações:_
-
-### L09-03 — Guarda de compatibilidade do restauro passa em silêncio no modo docker
-
-- Ficheiro: deploy/scripts/lib.sh:172
-- Área: restauro
-- Severidade: alto
-- Descrição: no ramo `else` (modo docker, operador no anfitrião), `run_compat()` apenas faz `echo` de que a verificação não está disponível e devolve o código de saída desse `echo` (0). No modo direto, a mesma função devolve código 4 quando o esquema é incompatível ou não comprovadamente seguro. A verificação de compatibilidade fica, portanto, em fail-open no modo docker.
-- Cenário de falha: um operador executa um restauro com `HOME_ERP_MODE=docker` (ou o modo por omissão) sobre um backup de esquema incompatível; se o chamador (restore-live.sh / restore-full.sh, não lidos por inteiro neste lote) tratar 0 como compatível, o restauro segue sem a verificação que o modo direto faria.
-- Estado: confirmado (linha 172 e valor de retorno verificados); impacto depende de como os restore-*.sh chamam run_compat, que não foi lido.
-- Recomendação: devolver erro (código 4 ou similar) no modo docker, ou recusar o restauro nesse modo com mensagem explícita; acrescentar teste que prove que a recusa acontece.
-
-### scripts — 1
-
-#### [dia 4, lote 12] L12-01 — Scripts bash chamam rotas sem o prefixo finance/ (404 em quase todas as chamadas)
-
-_Texto original (lote 12), sem alterações:_
-
-### L12-01 — Scripts bash chamam rotas sem o prefixo finance/ (404 em quase todas as chamadas)
-
-- Ficheiro: scripts/smoke-test-investments.sh:43 (também smoke-test-import.sh:46,48,72,85; smoke-test-categorization.sh:26,35,45; smoke-test-import-brazil.sh:28,30,44; smoke-test-e2e-multicurrency.sh:32,38,69,93,121; smoke-test-transfer-pairing.sh:22,47,56)
-- Área: scripts
-- Severidade: alto
-- Descrição: os controllers financeiros têm prefixo `finance/` (p.ex. `@Controller('finance/accounts')` em apps/api/src/modules/finance/accounts, `finance/investments` linha 55, `finance/categorization/rules` linha 26, `finance/transfers` linha 29, `finance/exchange-rates` linha 21). Não existe controller na raiz para accounts, imports, categories, transactions, exchange-rates, transfers, categorization ou investments. O único prefixo global é `api/v1` (apps/api/src/main.ts:36) e não há alias de compatibilidade. Os scripts .sh chamam `/accounts`, `/imports`, `/categories/flat`, `/transactions/transfer`, `/transfers/pair`, `/exchange-rates`, `/categorization/rules` e `/investments/*` sem `/finance`. Os .mjs usam `/finance/...` e não são afetados.
-- Cenário de falha: `POST /accounts` devolve 404; o `jqv` devolve vazio; IDs ficam vazios e todas as checks seguintes falham. Estes scripts nunca passam contra a API atual.
-- Estado: confirmado (grep dos controllers e de main.ts).
-- Recomendação: usar `/api/v1/finance/...` nos seis scripts; um único ponto de definição dos caminhos evita a divergência entre scripts.
-
-### segurança | E2E — 1
-
-#### [dia 4, lote 10] L10-19 — `audit-functional.mjs` aceita qualquer URL e escreve dados nela
-
-_Texto original (lote 10), sem alterações:_
-
-### L10-19 — `audit-functional.mjs` aceita qualquer URL e escreve dados nela
-
-- Ficheiro: scripts/audit-functional.mjs:8
-- Área: segurança | E2E
-- Severidade: alto
-- Descrição concreta: `BASE = process.argv[2] ?? 'http://127.0.0.1:3333'` sem nenhuma verificação de endereço local. O script regista utilizadores, cria contas, cartões, faturas e lançamentos, e faz tentativas de login. O `run.mjs` recusa explicitamente endereços que não sejam locais (run.mjs:13-16); este script não.
-- Cenário de falha: `node scripts/audit-functional.mjs https://<servidor>` (ou o host de produção futuro) cria dados financeiros e contas reais de teste e faz 24 tentativas de login falhadas contra um email criado pelo próprio script. Viola a fronteira de produção do AGENTS.md.
-- Estado: confirmado.
-- Recomendação: aplicar a mesma guarda de `run.mjs` (`^http://(127\.0\.0\.1|localhost):\d+$`) antes de qualquer pedido.
-
-### testes (backup) — 1
-
-#### [dia 4, lote 13] L13-11 — Teste de `bkp021` testa uma cópia da função, não a de produção
-
-_Texto original (lote 13), sem alterações:_
-
-### L13-11 — Teste de `bkp021` testa uma cópia da função, não a de produção
-
-- Ficheiro: scripts/test-bkp021-collision.sh:15-44 (cópia de `get_unique_stamp`); comentário 24-25; comentário 81 e asserção 82
-- Área: testes (backup)
-- Severidade: alto
-- Descrição concreta: o comentário das linhas 24-25 diz que a função é extraída de `restore-live.sh`, mas o ficheiro define `get_unique_stamp()` à mão (linhas 26-44) e nunca lê nem faz `source` de `restore-live.sh`. As três asserções passam sobre a cópia, por isso alterações ao `restore-live.sh` (regressões no BKP-021) não são detetadas. O mock `db_state` (linhas 15-22) só reconhece nomes com `colliding`, e nenhum teste usa esse nome, por isso esse ramo é código morto. O comentário da linha 81 diz «monotonically increasing», mas a asserção 82 só verifica que os três valores são diferentes.
-- Cenário de falha concreto: alguém corrige o `get_unique_stamp` de produção e introduz um erro na verificação de `.pre-restore-*`. Este teste continua verde, porque não usa o código alterado.
-- Estado: confirmado
-- Recomendação: extrair a função real com `sed` (como faz `bkp021-regression`) ou fazer `source` de uma biblioteca, e eliminar o mock não usado. Corrigir o comentário ou a asserção para dizer o que se verifica de facto.
-
-### testes (segurança) — 1
-
-#### [dia 4, lote 13] L13-02 — Verificação de isolamento do contentor web passa quando o `docker exec` falha
-
-_Texto original (lote 13), sem alterações:_
-
-### L13-02 — Verificação de isolamento do contentor web passa quando o `docker exec` falha
-
-- Ficheiro: scripts/test-backup-restore.mjs:143-148
-- Área: testes (segurança)
-- Severidade: alto
-- Descrição concreta: `spawnSync(...).stdout` é lido sem verificar `status`. Se `docker exec` falhar (contentor `web` parado, nome errado, `curl` ausente na imagem), o stdout é `''` e a condição `fromWeb === '000' || fromWeb === ''` é verdadeira. A asserção «o contentor web (exposto) não alcança o agente» passa sem ter executado nenhum pedido.
-- Cenário de falha concreto: o contentor web não tem `curl`, ou está parado por outro motivo. O teste reporta «ok» para a fronteira de rede entre o contentor exposto e o agente de backup, que é uma propriedade de segurança.
-- Estado: confirmado
-- Recomendação: tratar `status !== 0` como falha e exigir o código HTTP real (`000` é o único valor aceite e só quando `status === 0` e a saída é `000`). Acrescentar um controlo positivo: a mesma sonda a partir do contentor `api` tem de responder.
+Todos os altos estão fechados ([#607](https://github.com/guiazca/home-erp/pull/607), [#657](https://github.com/guiazca/home-erp/pull/657) e [#662](https://github.com/guiazca/home-erp/pull/662)).
 
 ## Achados de severidade médio — 282 por fechar
 
@@ -13644,7 +13214,7 @@ Lidos por inteiro: 10/10. Não lidos: nenhum.
 
 ## Achados fechados
 
-132 achados corrigidos: 122 confirmados por leitura do código em `0bdacf49`, e 10 no [#657](https://github.com/guiazca/home-erp/pull/657), com testes executados. O texto original de cada um está nos ficheiros diários.
+160 achados corrigidos: 122 confirmados por leitura do código em `0bdacf49`, e 38 com testes executados, 10 no [#657](https://github.com/guiazca/home-erp/pull/657) e 28 no [#662](https://github.com/guiazca/home-erp/pull/662). O texto original de cada um está nos ficheiros diários.
 
 ### Fechados, severidade crítico — 1
 
@@ -13652,7 +13222,7 @@ Lidos por inteiro: 10/10. Não lidos: nenhum.
 | ------ | ------------------------------------------------------------------- | ---------------------------------------------------- |
 | L14-01 | `check()` aprova sem avaliar quando é chamado só com label e função | [#657](https://github.com/guiazca/home-erp/pull/657) |
 
-### Fechados, severidade alto — 18
+### Fechados, severidade alto — 46
 
 | ID        | Achado                                                                                                                        | PR                                                   |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
@@ -13674,6 +13244,34 @@ Lidos por inteiro: 10/10. Não lidos: nenhum.
 | L14-05    | O teste de concorrência de bloqueio testa o `flock` do shell, não o produto                                                   | [#657](https://github.com/guiazca/home-erp/pull/657) |
 | WEB-02-01 | Formatação de datas no fuso do dispositivo                                                                                    | [#657](https://github.com/guiazca/home-erp/pull/657) |
 | WEB-03-01 | Editar o limite do orçamento depois de mudar de mês pode gravar o valor do mês anterior (`BudgetPage.tsx`)                    | [#657](https://github.com/guiazca/home-erp/pull/657) |
+| L07-03    | Teste de filtro de projeção não consegue falhar                                                                               | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L08-02    | «O painel reflete a conta» não verifica nenhum valor                                                                          | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L08-03    | Relatório mensal com despesa: o título promete o total, a asserção não o verifica                                             | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L12-02    | Cobertura de isolamento nunca passa: chaves de BY_PATH sem finance/                                                           | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L12-04    | transfer-pairing: resposta não-JSON conta como par confirmado                                                                 | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L11-01    | Smoke de análise dá como verificado um campo ausente quando a API devolve erro                                                | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L11-02    | Asserções de isolamento passam vazias quando a conta ou o cartão não foram criados                                            | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L12-03    | null-patch: o cabeçalho promete recusa 4xx dos campos obrigatórios e o código não verifica                                    | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L12-05    | import-brazil: secção 5 (relatório mensal) sem nenhuma asserção                                                               | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| WEB-03-02 | Regras de dinheiro dos cartões de benefício decididas no cliente (`BenefitCardsPage.tsx`)                                     | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| WEB-06-01 | estado «Adicionado» do IRS/IMI não depende do ano                                                                             | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| WEB-06-02 | aprovação de documento usa EUR fixo, mesmo com conta ou cartão noutra moeda                                                   | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L03-01    | Corpo da resposta sem timeout (o timer é limpo antes da leitura)                                                              | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L03-02    | Validação DNS não está ligada ao pedido real (rebinding / TOCTOU)                                                             | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L08-04    | Isolamento entre households ausente em specs que leem dados privados                                                          | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| WEB-04-01 | estado do detalhe do calendário passa de um evento para outro                                                                 | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| WEB-07-01 | falhas de rede ao gravar são engolidas                                                                                        | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| WEB-08-01 | Falha ao criar regra é silenciosa                                                                                             | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| WEB-10-01 | erro num pedido de estado é lançado cru e a importação pode ser repetida                                                      | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| WEB-13-01 | Texto de erro cru da API mostrado no ecrã de entrada (`LoginPage.tsx`)                                                        | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L13-01    | Retenção destrutiva num diretório de backups sem confirmação do alvo                                                          | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L05-01    | Mecanismo de descarregamento ligado ao servidor e à UI com ADR por aceitar                                                    | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L09-03    | Guarda de compatibilidade do restauro passa em silêncio no modo docker                                                        | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L12-01    | Scripts bash chamam rotas sem o prefixo finance/ (404 em quase todas as chamadas)                                             | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L10-19    | `audit-functional.mjs` aceita qualquer URL e escreve dados nela                                                               | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L13-11    | Teste de `bkp021` testa uma cópia da função, não a de produção                                                                | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| L13-02    | Verificação de isolamento do contentor web passa quando o `docker exec` falha                                                 | [#662](https://github.com/guiazca/home-erp/pull/662) |
+| INC-21    | Middlewares globais percorrem byte a byte corpos binários (anexos) antes da autenticação                                      | [#662](https://github.com/guiazca/home-erp/pull/662) |
 
 ### Fechados, severidade médio — 56
 
@@ -13927,7 +13525,7 @@ Ver secção 7. Os 80 achados sem severidade foram deixados nesse grupo, sem inf
 
 ## Incremento de 25/12/2026 — achados novos (INC-01 a INC-45)
 
-O incremento tinha 45 achados (1 alto, 10 médios, 34 baixos). **43 estão por fechar** e seguem abaixo; INC-20 e INC-36 estão na secção «Achados fechados». Estado: "confirmado" = verificado no código
+O incremento tinha 45 achados (1 alto, 10 médios, 34 baixos). **42 estão por fechar** e seguem abaixo; INC-20, INC-21 e INC-36 estão na secção «Achados fechados». Estado: "confirmado" = verificado no código
 lido; "plausível" = depende de algo fora do lote ou de execução, não medido.
 
 Numeração: lote 0 = INC-01 a INC-09; lote 1 = INC-10 a INC-20; lote 2 = INC-21 a INC-34; lote 3 = INC-35 a INC-45.
@@ -14058,13 +13656,6 @@ Numeração: lote 0 = INC-01 a INC-09; lote 1 = INC-10 a INC-20; lote 2 = INC-21
 - Recomendação: aceitar só `true` e `false`, falhar o arranque nos restantes, testar.
 
 ### Lote 2
-
-**INC-21 — Middlewares globais percorrem byte a byte corpos binários (anexos) antes da autenticação — alto — confirmado (iteração relida no código); impacto em memória e CPU plausível, não medido**
-
-- Onde: `apps/api/src/platform/http/nul-byte.middleware.ts:24-25`; o mesmo padrão em `json-depth.middleware.ts:18`. Ordem: `main.ts:30` instala o `raw` (PDF, PNG, JPEG até 10 MiB) antes de `rejectNulBytes` (`main.ts:43`), por isso `req.body` é um `Buffer`.
-- Descrição: `hasNulByte` faz `Object.entries(buffer)` e empilha chave e valor de cada byte: até cerca de 10 milhões de pares e 20 milhões de entradas. `json-depth` repete com `Object.values` e um tuplo por byte.
-- Cenário: um cliente sem sessão envia um `POST` de 10 MiB com `Content-Type: image/png` para qualquer rota. O pedido bloqueia o event loop e pode esgotar a memória do processo. Um anexo legítimo grande paga o mesmo custo.
-- Recomendação: ignorar `Buffer`/`ArrayBuffer.isView` nas duas travessias, com teste de regressão. O teste de integração `test/integration/http/app.ts:57` nem instala `rejectExcessiveNesting`, e o spec não cobre `Buffer`.
 
 **INC-22 — Erros 500 do OAuth engolidos sem registo — médio — confirmado**
 
