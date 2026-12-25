@@ -145,5 +145,6 @@ export function extractProduct(html: string, pageUrl?: string): ProductData | nu
     availability: (ld?.availability && ld.availability !== 'UNKNOWN' ? ld.availability : meta.availability) ?? 'UNKNOWN',
   };
   if (!merged.name && !merged.price && !merged.imageUrl) return null;
-  return { ...merged, source: ld ? 'json-ld' : 'meta' };
+  // The source names where the price came from, not where the first field did.
+  return { ...merged, source: ld?.price ? 'json-ld' : 'meta' };
 }

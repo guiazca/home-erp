@@ -24,3 +24,14 @@ describe('dueItemIds', () => {
     expect(dueItemIds(items, now, H, 2)).toHaveLength(2);
   });
 });
+
+describe('dueItemIds ordering of never-checked items', () => {
+  it('keeps two never-checked items in input order without NaN comparisons', () => {
+    const items = [
+      { id: 'first', lastCheckedAt: null, status: 'ACTIVE' as const },
+      { id: 'second', lastCheckedAt: null, status: 'ACTIVE' as const },
+      { id: 'checked', lastCheckedAt: new Date(now.getTime() - 30 * H), status: 'ACTIVE' as const },
+    ];
+    expect(dueItemIds(items, now, H)).toEqual(['first', 'second', 'checked']);
+  });
+});

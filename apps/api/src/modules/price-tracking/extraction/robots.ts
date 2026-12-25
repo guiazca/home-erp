@@ -46,10 +46,11 @@ function ruleMatches(pattern: string, path: string): boolean {
  * major crawlers read them.
  */
 export function isPathAllowed(robotsTxt: string, userAgent: string, path: string): boolean {
-  const ua = userAgent.toLowerCase();
+  // The product token is the first token of our user agent; groups match it exactly, never as a substring.
+  const token = (userAgent.trim().split(/[\s/]/)[0] ?? '').toLowerCase();
   const groups = parseGroups(robotsTxt);
 
-  const specific = groups.filter((g) => g.agents.some((a) => a !== '*' && a !== '' && ua.includes(a)));
+  const specific = groups.filter((g) => g.agents.some((a) => a !== '*' && a !== '' && a === token));
   const selected = specific.length > 0 ? specific : groups.filter((g) => g.agents.includes('*'));
   if (selected.length === 0) return true;
 
