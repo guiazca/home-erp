@@ -583,15 +583,12 @@ export class ImportsService implements OnModuleInit {
             where: { id: selection.recordId, batchId },
           });
 
-          // A copy that was discarded is not «already imported»: the person may still declare it as a
-          // separate movement, so the batch stays open for it (senior review, 01 IMP-R07).
-          let repeatedCopy = false;
           const done = (booked: boolean) => {
             if (booked) imported += 1;
             else
               skippedLines.push({
                 recordId: selection.recordId,
-                reason: reason(repeatedCopy ? 'IMPORT_REASON_REPEATED_NEEDS_CONFIRMATION' : 'IMPORT_REASON_ALREADY_IMPORTED'),
+                reason: reason('IMPORT_REASON_ALREADY_IMPORTED'),
               });
           };
           if (!record) throw new NotFoundException({ messageCode: 'IMPORT_LINE_NOT_FOUND' });
@@ -689,10 +686,7 @@ export class ImportsService implements OnModuleInit {
 
             const repeats = !(await this.acceptsLine(tx, householdId, batch.accountId!, batchId, target.currency, fileRule, record));
             // Exact duplicates are silently discarded; similar lines (D9) still require declaration.
-            if (repeats && !selection.separateMovement) {
-              repeatedCopy = true;
-              return false;
-            }
+            if (repeats && !selection.separateMovement) return false;
             // Claimed only now, once the line is known to book: a line discarded above must
             // not stay marked as imported. The import queue taken first serialises the
             // confirmations of the account, so no other one can claim it meanwhile.
@@ -848,9 +842,8 @@ export class ImportsService implements OnModuleInit {
     // an earlier one), since it can be corrected and retried, and not when nothing
     // was chosen.
     if (selections.length > 0) {
-      // A line refused or skipped, and not imported, keeps the batch open: it can be corrected or declared.
       const stillRefused = await this.prisma.importedRecord.count({
-        where: { batchId, refusal: { in: ['REFUSED', 'SKIPPED'] }, isImported: false },
+        where: { batchId, refusal: 'REFUSED', isImported: false },
       });
       await this.prisma.importBatch.update({
         where: { id: batchId },
