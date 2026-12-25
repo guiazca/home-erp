@@ -320,6 +320,27 @@ describe('BudgetPage', () => {
     expect(screen.getByRole('heading', { name: 'Novo limite mensal' })).toBeTruthy();
   });
 
+  it('uma recusa com código mostra o texto do catálogo, não o detail do servidor', async () => {
+    mockApi({
+      ...baseRoutes,
+      [STATUS_URL]: { body: status([]) },
+      'PUT /finance/budgets/limits': {
+        status: 403,
+        body: { type: 'x', title: 'Proibido', status: 403, detail: 'Texto em bruto do servidor', messageCode: 'AUTH_ACCESS_READ_ONLY' },
+      },
+    });
+    renderWithClient(<BudgetPage me={ME} />);
+
+    await screen.findByText('Sem limites nem despesas neste mês.');
+    fireEvent.click(screen.getByRole('button', { name: 'Novo limite' }));
+    fireEvent.change(screen.getByLabelText('Categoria de despesa'), { target: { value: 'c-groceries' } });
+    fireEvent.change(screen.getByLabelText('Limite'), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar limite' }));
+
+    expect(await screen.findByText('O seu acesso é só de leitura.')).toBeTruthy();
+    expect(screen.queryByText('Texto em bruto do servidor')).toBeNull();
+  });
+
   it('editar um limite começa com o valor guardado e envia o novo', async () => {
     const calls = mockApi({
       ...baseRoutes,

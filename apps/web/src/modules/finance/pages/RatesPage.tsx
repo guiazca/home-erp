@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import i18next from '../../../i18n';
-import { api, ApiError, type Me, type ReportingRate } from '../../../lib/api';
+import { api, type Me, type ReportingRate } from '../../../lib/api';
 import { formatDate, formatRate, todayIso } from '../../../lib/format';
 import { readDecimal, type DecimalReading } from '../../../lib/amount';
-import { Alert, Button, DateField, ErrorAlert, Loading, EmptyState, TextField, UnsavedChangesGuard, useIsDirty } from '../../../ui';
+import { Button, DateField, ErrorAlert, Loading, EmptyState, TextField, UnsavedChangesGuard, useIsDirty } from '../../../ui';
 import { canWrite } from '../../../lib/permissions';
 
 /** The API keeps a rate with up to 12 decimal places (rate-policy and the controller). */
@@ -72,7 +72,6 @@ export function RatesPage({ me }: { me: Me }) {
       setSource('');
     },
   });
-  const error = create.error instanceof ApiError ? create.error.problem : null;
 
   const dirty = useIsDirty([fromCurrency, toCurrency, rate, referenceDate, source]);
   return (
@@ -81,7 +80,7 @@ export function RatesPage({ me }: { me: Me }) {
         <h1>{t('title')}</h1>
       </div>
       <p className="muted small flush">{t('intro')}</p>
-      {error && <Alert>{error.detail ?? error.title}</Alert>}
+      <ErrorAlert error={create.error} />
       {writable && (
         <>
           <UnsavedChangesGuard dirty={dirty} />
@@ -127,14 +126,21 @@ export function RatesPage({ me }: { me: Me }) {
         </>
       )}
 
-      {isLoading ? (
-        <Loading label={t('loading')} />
-      ) : ratesQuery.isError ? (
-        <div className="card section-gap-sm">
+      {ratesQuery.isError && (rates ?? []).length > 0 && (
+        <div className="section-gap-sm">
           <ErrorAlert error={ratesQuery.error} />
         </div>
+      )}
+      {isLoading ? (
+        <Loading label={t('loading')} />
       ) : (rates ?? []).length === 0 ? (
-        <EmptyState title={t('empty.title')}>{t('empty.hint')}</EmptyState>
+        ratesQuery.isError ? (
+          <div className="card section-gap-sm">
+            <ErrorAlert error={ratesQuery.error} />
+          </div>
+        ) : (
+          <EmptyState title={t('empty.title')}>{t('empty.hint')}</EmptyState>
+        )
       ) : (
         <div className="card table-wrap section-gap-sm">
           <table>
