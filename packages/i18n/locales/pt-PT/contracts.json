@@ -116,6 +116,12 @@
     "alertsClosed": "{{count}} alerta(s) fechado(s).",
     "noChanges": "Sem alterações: nada é repetido."
   },
+  "unlinkDialog": {
+    "title": "Desligar este pagamento?",
+    "confirm": "Confirmar desligação",
+    "reason": "Motivo",
+    "body": "O valor volta a ficar por conciliar nesta fatura. A ligação fica registada no histórico, com este motivo."
+  },
   "partiesAndPrice": {
     "provider": "Fornecedor",
     "name": "Nome do contrato",

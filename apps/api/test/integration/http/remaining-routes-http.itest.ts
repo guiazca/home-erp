@@ -204,7 +204,12 @@ describe('ligações de auditoria, reembolso e recorrências', () => {
       .set('Cookie', a.cookie)
       .send({ transactionId: RANDOM, amount: '10.00' })
       .expect(404);
-    await t.http().delete(`/api/v1/finance/bills/${RANDOM}/payments/${RANDOM}`).set('Cookie', a.cookie).expect(404);
+    await t
+      .http()
+      .delete(`/api/v1/finance/bills/${RANDOM}/payments/${RANDOM}`)
+      .set('Cookie', a.cookie)
+      .send({ reason: 'engano' })
+      .expect(404);
   });
 
   it('o reembolso: ligar com movimentos inexistentes é recusado, desligar um id desconhecido dá 404', async () => {

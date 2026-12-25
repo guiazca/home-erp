@@ -173,15 +173,25 @@ export class ContractAuditService {
     });
   }
 
-  async unlinkPayment(householdId: string, billId: string, transactionId: string, actorId?: string) {
+  async unlinkPayment(householdId: string, billId: string, transactionId: string, reason: string, actorId?: string) {
+    const why = reason.trim();
     return this.prisma.$transaction(async (tx) => {
       await this.lockTransaction(tx, householdId, transactionId);
       const link = await tx.billPayment.findFirst({ where: { householdId, billId, transactionId } });
       if (!link) throw new NotFoundException({ messageCode: 'CONTRACT_DEBIT_NOT_LINKED' });
       await tx.billPayment.delete({ where: { id: link.id } });
       await revokeStaleAdjustments(tx, householdId, { transactionIds: [transactionId], billIds: [billId] }, actorId);
-      // The audit event keeps what was removed.
-      await this.auditLink(tx, householdId, billId, transactionId, toMoneyString(link.amount.toString()), 'bill.payment_unlinked', actorId);
+      // The audit event keeps what was removed, and why.
+      await this.auditLink(
+        tx,
+        householdId,
+        billId,
+        transactionId,
+        toMoneyString(link.amount.toString()),
+        'bill.payment_unlinked',
+        actorId,
+        why,
+      );
       return { linked: false, changed: true };
     });
   }
@@ -553,6 +563,7 @@ export class ContractAuditService {
     amount: string,
     action: string,
     actorId?: string,
+    why?: string,
   ) {
     await tx.auditEvent.create({
       data: {
@@ -563,7 +574,7 @@ export class ContractAuditService {
         action,
         entityType: 'Bill',
         entityId: billId,
-        reason: `transaction=${transactionId} amount=${amount}`,
+        reason: `transaction=${transactionId} amount=${amount}${why ? ` reason=${why}` : ''}`,
       },
     });
   }
