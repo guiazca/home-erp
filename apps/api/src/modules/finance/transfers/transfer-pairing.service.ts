@@ -23,6 +23,7 @@ import {
   type PairCandidate,
   type PairItem,
 } from './transfer-pairing';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 const DAY_MS = 86_400_000;
 /**
@@ -268,6 +269,11 @@ export class TransferPairingService {
       if (t.reversalOfId || (t.reversals?.length ?? 0) > 0) {
         throw new BadRequestException({ messageCode: 'TRANSFER_REFUND_NOT_PAIRABLE' });
       }
+      // A movement that settles a planned charge stays linked to it: releasing the link on pairing
+      // would leave the charge open after unpairing (senior review, 01b FIN-32).
+      if (t.expectedChargeId) {
+        throw new BadRequestException({ messageCode: 'TRANSFER_CHARGE_LINKED_NOT_PAIRABLE' });
+      }
       const accountPostings = t.postings.filter((p) => p.accountId !== null);
       if (accountPostings.length !== 1) throw new BadRequestException({ messageCode: 'TRANSFER_UNEXPECTED_POSTINGS' });
       const p = accountPostings[0]!;
@@ -310,7 +316,7 @@ export class TransferPairingService {
       ? toDecimal(capitalDebit.amount).isNegative() &&
         toDecimal(c.amount).isPositive() &&
         d.accountId !== c.accountId &&
-        Math.abs(d.date.getTime() - c.date.getTime()) <= 5 * DAY_MS
+        Math.abs(d.date.getTime() - c.date.getTime()) <= CROSS_CURRENCY_WINDOW_DAYS * DAY_MS
       : isPairable(capitalDebit, c);
     if (!pairable) {
       throw new BadRequestException({ messageCode: 'TRANSFER_NOT_PAIRABLE_RULES' });
@@ -430,7 +436,7 @@ export class TransferPairingService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'transfer.paired',
           entityType: 'Transaction',
@@ -503,7 +509,7 @@ export class TransferPairingService {
             revision: revisionCount + 1,
             previousState: snapshotOf(original),
             reason,
-            actorType: 'HUMAN',
+            actorType: actorTypeOf(actorId),
             actorId,
           },
         });
@@ -528,7 +534,7 @@ export class TransferPairingService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'transfer.unpaired',
           entityType: 'Transaction',

@@ -3,6 +3,7 @@ import { Prisma, type TransactionKind, type TransactionStatus, type Provenance }
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import { add, moneyDigits, toDecimal, toMoneyString } from '../../../shared/money';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /**
  * O primitivo contabilístico.
@@ -15,9 +16,11 @@ import { add, moneyDigits, toDecimal, toMoneyString } from '../../../shared/mone
  *   - cada linha toca exatamente uma conta ou uma categoria;
  *   - contas e categorias pertencem ao household do pedido (invariante I1).
  *
- * A base de dados tem CHECK constraints equivalentes. A duplicação é
- * deliberada: a aplicação dá mensagens úteis, a base de dados garante que nada
- * passa mesmo que um caminho novo se esqueça de validar.
+ * The database enforces only part of this: one target per line, a non-zero
+ * amount and upper-case currency codes (migration 20260808161500). The zero sum
+ * and the household membership exist only here. The check is kept in the
+ * application so the error is useful; the database still refuses the first three
+ * even if a new path forgets to validate.
  */
 
 export interface PostingInput {
@@ -118,7 +121,7 @@ export class LedgerService {
         data: {
           id: newId(),
           householdId: input.householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(input.actorId),
           actorId: input.actorId,
           action: `transaction.created.${input.kind.toLowerCase()}`,
           entityType: 'Transaction',
@@ -175,6 +178,9 @@ export class LedgerService {
         idempotencyKey: input.idempotencyKey,
         reversalOfId: input.reversalOfId,
         benefitValidUntil: input.benefitValidUntil,
+        // Same fields as the single path (FIN-27): the original amount is not lost in batches.
+        originalAmount: input.originalAmount,
+        originalCurrency: input.originalCurrency?.toUpperCase(),
       })),
     });
 
@@ -200,7 +206,7 @@ export class LedgerService {
       data: inputs.map((input, i) => ({
         id: newId(),
         householdId: input.householdId,
-        actorType: 'HUMAN',
+        actorType: actorTypeOf(input.actorId),
         actorId: input.actorId,
         action: `transaction.created.${input.kind.toLowerCase()}`,
         entityType: 'Transaction',

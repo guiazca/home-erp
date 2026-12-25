@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, NavMenu, problemMessage } from './ui';
 import { navGroupsFor } from './platform/modules/nav-groups';
+import { menuChoices } from './platform/modules/navigation';
 import { ThemeSelect } from './theme/ThemeSelect';
 import { BrandLogo } from './ui/BrandLogo';
 import { FamilyPage } from './platform/pages/FamilyPage';
@@ -284,7 +285,11 @@ export function App() {
   const view: Me = me.preferences?.language ? { ...me, household: { ...me.household, locale: me.preferences.language } } : me;
 
   const navGroups = navGroupsFor(
-    { readOnly: Boolean(me.readOnly), instanceAdmin: Boolean(instance?.isInstanceAdmin) },
+    {
+      readOnly: Boolean(me.readOnly),
+      instanceAdmin: Boolean(instance?.isInstanceAdmin),
+      hiddenModules: me.preferences?.hiddenModules,
+    },
     {
       attention:
         counts && counts.open > 0 ? (
@@ -340,12 +345,20 @@ export function App() {
           <Route path="/cartoes" element={<CardsPage me={view} />} />
           <Route path="/beneficios" element={<BenefitCardsPage me={view} />} />
           <Route path="/investimentos" element={<InvestmentsPage me={view} />} />
-          <Route path="/acompanhamento-precos" element={<PriceTrackingPage />} />
+          <Route path="/acompanhamento-precos" element={<PriceTrackingPage me={view} />} />
           <Route path="/recorrencias" element={<RecurringPage me={view} />} />
           <Route path="/familia" element={<FamilyPage me={view} />} />
           <Route path="/calendario" element={<CalendarPage me={view} />} />
           <Route path="/oauth/consent" element={<OAuthConsentPage />} />
-          <Route path="/perfil" element={<ProfilePage me={me} />} />
+          <Route
+            path="/perfil"
+            element={
+              <ProfilePage
+                me={me}
+                menuModules={menuChoices({ readOnly: Boolean(me.readOnly) }).map((m) => ({ id: m.id, label: t(m.labelKey) }))}
+              />
+            }
+          />
           <Route path="/servicos" element={<UtilitiesPage me={view} />} />
           <Route path="/contratos" element={<ContractsPage me={view} />} />
           <Route path="/documentos" element={<DocumentInboxPage me={view} />} />

@@ -1,49 +1,56 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { setTarget, type TrackedItemView } from './api';
+import { amountFieldText, amountRule, toApiDecimal } from '../../lib/amount';
+import { Button, ErrorAlert, MoneyField } from '../../ui';
+import { setTarget, type SetTargetBody, type TrackedItemView } from './api';
 
 /**
- * Edição do preço-alvo de um produto. O valor vai à API como texto, tal como foi escrito:
- * quem valida o formato é a API, não o ecrã.
+ * Edição do preço-alvo de um produto, na moeda do próprio produto. O valor lê-se pela regra
+ * comum dos montantes: a vírgula separa decimais e «1.234» são mil duzentos e trinta e quatro.
  */
-export function TargetEditor({ item, onDone }: { item: TrackedItemView; onDone: () => void }) {
+export function TargetEditor({ item, currency, onDone }: { item: TrackedItemView; currency: string; onDone: () => void }) {
   const { t } = useTranslation('priceTracking');
   const queryClient = useQueryClient();
-  const [value, setValue] = useState(item.targetPrice ?? '');
-  const name = item.name ?? t('unnamed');
+  // A target kept in another currency is not offered as if it were in this one.
+  const prefilled = item.targetCurrency === currency ? amountFieldText(item.targetPrice, currency) : '';
+  const [value, setValue] = useState(prefilled);
 
   const save = useMutation({
-    mutationFn: (body: { targetPrice: string | null; targetCurrency: string | null }) => setTarget(item.id, body),
+    mutationFn: (body: SetTargetBody) => setTarget(item.id, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['price-tracking', 'items'] });
       onDone();
     },
   });
 
-  const currency = item.currency as string;
-
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        save.mutate({ targetPrice: value.trim(), targetCurrency: currency });
+        save.mutate({ targetPrice: toApiDecimal(value, amountRule(currency), prefilled), targetCurrency: currency });
       }}
     >
-      <label>
-        {t('target.inputLabel', { name })}
-        <input inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} />
-      </label>{' '}
-      <button type="submit">{t('target.save')}</button>{' '}
+      <MoneyField
+        label={t('target.inputLabel', { name: item.name ?? t('unnamed') })}
+        currency={currency}
+        prefilled={prefilled}
+        value={value}
+        required
+        onChange={setValue}
+      />
+      <Button type="submit" busy={save.isPending} busyLabel={t('target.saving')}>
+        {t('target.save')}
+      </Button>{' '}
       {item.targetPrice && (
-        <button type="button" onClick={() => save.mutate({ targetPrice: null, targetCurrency: null })}>
+        <Button variant="secondary" disabled={save.isPending} onClick={() => save.mutate({ targetPrice: null, targetCurrency: null })}>
           {t('target.clear')}
-        </button>
+        </Button>
       )}{' '}
-      <button type="button" onClick={onDone}>
+      <Button variant="secondary" disabled={save.isPending} onClick={onDone}>
         {t('target.cancel')}
-      </button>
-      {save.isError && <p role="alert">{t('target.saveError')}</p>}
+      </Button>
+      <ErrorAlert error={save.error} />
     </form>
   );
 }

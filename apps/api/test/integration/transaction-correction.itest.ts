@@ -2,8 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
 import { newId } from '../../src/shared/id';
+import { ProvidersService } from '../../src/modules/finance/providers/providers.service';
 
 const { prisma, accounts, transactions } = connect();
+const providers = new ProvidersService(prisma);
 const viewer = { role: 'OWNER', personId: null } as const;
 
 beforeAll(async () => {
@@ -193,5 +195,51 @@ describe('transaction correction', () => {
     expect((await prisma.transaction.findUniqueOrThrow({ where: { id: original.id } })).status).not.toBe('CANCELLED');
     expect(await balanceOf(H.householdId, acc.id)).toBe('992.000000');
     expect(await balanceOf(Other.householdId, otherAcc.id)).toBe('1000.000000');
+  });
+  it('refuses to correct an expense that settles a bill, so the bill is never silently unpaid (FIN-01)', async () => {
+    const H = await makeHousehold(prisma, 'CORR-BILL');
+    const acc = await account(H.householdId, 'bill');
+    const provider = await providers.create(H.householdId, { name: 'Fornecedor CORR-BILL', serviceType: 'water' });
+    const billId = newId();
+    await prisma.bill.create({
+      data: {
+        id: billId,
+        householdId: H.householdId,
+        providerId: provider.id,
+        periodStart: day('2026-09-01'),
+        periodEnd: day('2026-09-30'),
+        issueDate: day('2026-10-02'),
+        dueDate: day('2026-10-15'),
+        totalAmount: '30.00',
+        currency: 'EUR',
+      },
+    });
+    const original = await transactions.createExpense(H.householdId, {
+      accountId: acc.id,
+      categoryId: H.expenseCategoryId,
+      amount: '30.00',
+      currency: 'EUR',
+      date: day('2026-11-13'),
+      description: 'Água',
+    });
+    await prisma.billPayment.create({
+      data: { id: newId(), householdId: H.householdId, billId, transactionId: original.id, amount: '30.00' },
+    });
+
+    await expect(
+      transactions.correct(H.householdId, original.id, {
+        accountId: acc.id,
+        categoryId: H.expenseCategoryId,
+        amount: '30.00',
+        currency: 'EUR',
+        date: day('2026-11-13'),
+        description: 'Água (corrigida)',
+        reason: 'Descrição',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    const still = await prisma.transaction.findUniqueOrThrow({ where: { id: original.id } });
+    expect(still.status).not.toBe('CANCELLED');
+    expect(await prisma.billPayment.count({ where: { billId } })).toBe(1);
   });
 });

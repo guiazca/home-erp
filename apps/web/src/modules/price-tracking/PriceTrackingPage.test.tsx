@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { PriceTrackingPage } from './PriceTrackingPage';
-import { mockApi, renderWithClient } from '../../test-utils';
+import { ME, mockApi, renderWithClient } from '../../test-utils';
 import type { TrackedItemView } from './api';
 
 afterEach(() => {
@@ -33,23 +33,23 @@ const TARGET = '/price-tracking/items/11111111-1111-4111-8111-111111111111/targe
 describe('PriceTrackingPage', () => {
   it('lists the tracked items with price, target and last check', async () => {
     mockApi({ 'GET /price-tracking/items': { body: { items: [item()] } } });
-    renderWithClient(<PriceTrackingPage />);
+    renderWithClient(<PriceTrackingPage me={ME} />);
 
     const row = await screen.findByRole('row', { name: /Teclado mecânico/ });
-    expect(within(row).getByText('39.900000 EUR')).toBeTruthy();
-    expect(within(row).getByText('35.000000 EUR')).toBeTruthy();
+    expect(within(row).getByText('39,90 €')).toBeTruthy();
+    expect(within(row).getByText('35,00 €')).toBeTruthy();
   });
 
   it('says so when nothing is being tracked', async () => {
     mockApi({ 'GET /price-tracking/items': { body: { items: [] } } });
-    renderWithClient(<PriceTrackingPage />);
+    renderWithClient(<PriceTrackingPage me={ME} />);
 
     expect(await screen.findByText('Ainda não acompanha nenhum produto.')).toBeTruthy();
   });
 
   it('shows a failure message when the list cannot be loaded', async () => {
     mockApi({ 'GET /price-tracking/items': { status: 500, body: { title: 'Erro', status: 500 } } });
-    renderWithClient(<PriceTrackingPage />);
+    renderWithClient(<PriceTrackingPage me={ME} />);
 
     expect(await screen.findByRole('alert')).toBeTruthy();
   });
@@ -66,7 +66,7 @@ describe('PriceTrackingPage', () => {
         },
       },
     });
-    renderWithClient(<PriceTrackingPage />);
+    renderWithClient(<PriceTrackingPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ver histórico de Teclado mecânico' }));
 
@@ -75,13 +75,13 @@ describe('PriceTrackingPage', () => {
       .getAllByRole('row')
       .slice(1)
       .map((r) => r.textContent ?? '');
-    expect(prices[0]).toContain('42.000000 EUR');
-    expect(prices[1]).toContain('39.900000 EUR');
+    expect(prices[0]).toContain('42,00\u00a0€');
+    expect(prices[1]).toContain('39,90\u00a0€');
   });
 
   it('marks an item with no price yet as not checked, without inventing a number', async () => {
     mockApi({ 'GET /price-tracking/items': { body: { items: [item({ lastPrice: null, lastCheckedAt: null })] } } });
-    renderWithClient(<PriceTrackingPage />);
+    renderWithClient(<PriceTrackingPage me={ME} />);
 
     const row = await screen.findByRole('row', { name: /Teclado mecânico/ });
     // Price and last check both say "not checked": nothing is invented for either.
@@ -94,15 +94,15 @@ describe('PriceTrackingPage', () => {
       'GET /price-tracking/items': { body: { items: [item({ targetPrice: null, targetCurrency: null })] } },
       [`PATCH ${TARGET}`]: { status: 204 },
     });
-    renderWithClient(<PriceTrackingPage />);
+    renderWithClient(<PriceTrackingPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Definir preço-alvo de Teclado mecânico' }));
-    fireEvent.change(screen.getByLabelText('Preço-alvo de Teclado mecânico'), { target: { value: '35.50' } });
+    fireEvent.change(screen.getByLabelText('Preço-alvo de Teclado mecânico'), { target: { value: '1.234,50' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar preço-alvo' }));
 
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     const patch = calls.find((c) => c.method === 'PATCH');
-    expect(patch?.body).toEqual({ targetPrice: '35.50', targetCurrency: 'EUR' });
+    expect(patch?.body).toEqual({ targetPrice: '1234.50', targetCurrency: 'EUR' });
   });
 
   it('clears the target by sending nulls for both fields', async () => {
@@ -110,7 +110,7 @@ describe('PriceTrackingPage', () => {
       'GET /price-tracking/items': { body: { items: [item()] } },
       [`PATCH ${TARGET}`]: { status: 204 },
     });
-    renderWithClient(<PriceTrackingPage />);
+    renderWithClient(<PriceTrackingPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Definir preço-alvo de Teclado mecânico' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remover preço-alvo' }));
@@ -122,22 +122,30 @@ describe('PriceTrackingPage', () => {
   it('shows the refusal when the API rejects the target value', async () => {
     mockApi({
       'GET /price-tracking/items': { body: { items: [item()] } },
-      [`PATCH ${TARGET}`]: { status: 400, body: { title: 'Pedido inválido', status: 400 } },
+      [`PATCH ${TARGET}`]: { status: 400, body: { title: 'Pedido inválido', status: 400, detail: 'Preço-alvo recusado.' } },
     });
-    renderWithClient(<PriceTrackingPage />);
+    renderWithClient(<PriceTrackingPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Definir preço-alvo de Teclado mecânico' }));
-    fireEvent.change(screen.getByLabelText('Preço-alvo de Teclado mecânico'), { target: { value: '20,50' } });
+    fireEvent.change(screen.getByLabelText('Preço-alvo de Teclado mecânico'), { target: { value: '0' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar preço-alvo' }));
 
-    expect(await screen.findByText('Não foi possível guardar o preço-alvo.')).toBeTruthy();
+    expect(await screen.findByText('Preço-alvo recusado.')).toBeTruthy();
   });
 
   it('does not offer a target for an item that has no currency yet', async () => {
     mockApi({ 'GET /price-tracking/items': { body: { items: [item({ currency: null, lastPrice: null })] } } });
-    renderWithClient(<PriceTrackingPage />);
+    renderWithClient(<PriceTrackingPage me={ME} />);
 
     expect(await screen.findByText('Defina o preço-alvo depois da primeira verificação.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Definir preço-alvo de Teclado mecânico' })).toBeNull();
+  });
+
+  it('does not offer the target to a read-only member', async () => {
+    mockApi({ 'GET /price-tracking/items': { body: { items: [item()] } } });
+    renderWithClient(<PriceTrackingPage me={{ ...ME, readOnly: true }} />);
+
+    await screen.findByRole('row', { name: /Teclado mecânico/ });
     expect(screen.queryByRole('button', { name: 'Definir preço-alvo de Teclado mecânico' })).toBeNull();
   });
 });

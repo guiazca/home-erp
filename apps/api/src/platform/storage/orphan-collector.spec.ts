@@ -34,7 +34,15 @@ function fakePrisma(households: Record<string, string[]>, households_: string[],
 
 /** Records what was written, and in what order relative to the deletes. */
 function fakeAudit(fail = false) {
-  const rows: Array<{ householdId: string; actorType: string; action: string; entityType: string; entityId: string; reason: string }> = [];
+  const rows: Array<{
+    id: string;
+    householdId: string;
+    actorType: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    reason: string;
+  }> = [];
   const auditEvent = {
     create: vi.fn(({ data }: { data: (typeof rows)[number] }) =>
       fail ? Promise.reject(new Error('db down')) : (rows.push(data), Promise.resolve(data)),
@@ -65,16 +73,19 @@ describe('OrphanCollector audit (#284)', () => {
     const report = await collector.run();
 
     expect(order).toEqual(['audit', 'delete']);
+    // Exact shape: the audit row carries only the identifiers and a fixed reason,
+    // never the blob name, its content or any file metadata.
     expect(audit.rows).toEqual([
-      expect.objectContaining({
+      {
+        id: expect.any(String),
         householdId: h,
         actorType: 'SYSTEM',
         action: 'storage.orphan_removed',
         entityType: 'StoredBlob',
         entityId: orphan,
-      }),
+        reason: 'blob without a file object',
+      },
     ]);
-    expect(JSON.stringify(audit.rows)).not.toMatch(/fatura|contrato|pdf/i);
     expect(report).toEqual({ scanned: 1, deleted: 1, failed: 0 });
   });
 

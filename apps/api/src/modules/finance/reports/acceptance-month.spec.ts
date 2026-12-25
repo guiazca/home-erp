@@ -53,16 +53,16 @@ describe('acceptance: synthetic family month', () => {
 
   it('has the expected EUR totals, excluding transfers, card payments and cancelled', () => {
     const eur = r.byCurrency.find((c) => c.currency === 'EUR')!;
-    expect(Number(eur.income)).toBe(3500);
-    expect(Number(eur.expenses)).toBeCloseTo(900 + 120.4 + 80.1 + 60 + 10.5 - 15, 2);
-    expect(Number(eur.net)).toBeCloseTo(3500 - 1156, 2);
+    expect(eur.income).toBe('3500.000000');
+    expect(eur.expenses).toBe('1156.000000');
+    expect(eur.net).toBe('2344.000000');
   });
 
   it('keeps BRL separate and never adds it to EUR', () => {
     const brl = r.byCurrency.find((c) => c.currency === 'BRL')!;
-    expect(Number(brl.expenses)).toBe(250);
+    expect(brl.expenses).toBe('250.000000');
     expect(r.unconvertedCount).toBe(1);
-    expect(Number(r.expenses)).toBeCloseTo(900 + 120.4 + 80.1 + 60 + 10.5 - 15, 2);
+    expect(r.expenses).toBe('1156.000000');
   });
 
   it('category totals equal the expense total and the person totals', () => {
@@ -73,6 +73,6 @@ describe('acceptance: synthetic family month', () => {
 
   it('daily flow ends at the monthly net', () => {
     const last = r.dailyFlow[r.dailyFlow.length - 1]!;
-    expect(Number(last.cumulativeNet)).toBeCloseTo(Number(r.net), 6);
+    expect(last.cumulativeNet).toBe(r.net);
   });
 });

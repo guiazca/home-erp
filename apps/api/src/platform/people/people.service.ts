@@ -56,16 +56,19 @@ export class PeopleService {
   async update(householdId: string, id: string, input: PersonInput, actorId: string) {
     const person = await this.prisma.person.findFirst({
       where: { id, householdId },
-      include: { membership: { select: { userId: true } } },
+      include: { membership: { select: { userId: true, revokedAt: true } } },
     });
     if (!person) throw new NotFoundException({ messageCode: 'PERSON_NOT_FOUND' });
 
-    const ownedByOther = person.membership !== null && person.membership.userId !== actorId;
+    // A membership that was revoked is not access: such a person is managed like any other
+    // (senior review L3-02).
+    const hasAccess = person.membership !== null && person.membership.revokedAt === null;
+    const ownedByOther = hasAccess && person.membership!.userId !== actorId;
     // The display name of someone with a login belongs to that user's profile.
     if (ownedByOther && input.displayName !== undefined && input.displayName.trim() !== person.displayName) {
       throw new BadRequestException({ messageCode: 'PERSON_NAME_CHANGE_ON_PROFILE' });
     }
-    if (person.membership !== null && input.isActive === false) {
+    if (hasAccess && input.isActive === false) {
       throw new BadRequestException({ messageCode: 'PERSON_WITH_ACCESS_NOT_ARCHIVABLE' });
     }
 

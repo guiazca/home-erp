@@ -71,7 +71,9 @@ echo "[restore] migrations registadas: $(iso_psql -c 'select count(*) from _pris
 echo "[restore] compatibilidade com o sistema de destino"
 if [[ "$MODE" == direct ]]; then
   iso_psql -c "$MIG_SQL" > "$WORK/backup.mig"
-  run_compat "$DIR" "$WORK/backup.mig" "$(iso_psql -c "$UNFIN_SQL")" "$WORK" || die "backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
+  # Contado antes de chamar a verificação (ver restore-live.sh): uma falha não pode virar «0 por concluir».
+  unfinished="$(iso_psql -c "$UNFIN_SQL")" || die "não foi possível contar as migrations por concluir do backup"
+  run_compat "$DIR" "$WORK/backup.mig" "$unfinished" "$WORK" || die "backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
 else
   run_compat
 fi

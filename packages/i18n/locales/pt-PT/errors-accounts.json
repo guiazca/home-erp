@@ -7,6 +7,7 @@
   "ACCOUNT_OPENING_BALANCE_LOCKED": "O saldo inicial só se altera enquanto a conta não tem movimentos.",
   "ACCOUNT_CARD_ARCHIVE_ON_CARD": "A conta de um cartão arquiva-se através do cartão.",
   "ACCOUNT_CHANGED_CONCURRENTLY": "A conta foi alterada entretanto. Atualize e tente de novo.",
+  "ACCOUNT_EXPECTED_UPDATED_AT_INVALID": "A versão enviada para a conta não é uma data válida. Recarregue a página e tente de novo.",
   "ACCOUNT_CHANGED_IN_OTHER_TAB": "Esta conta foi alterada noutro separador ou dispositivo. Recarregue a página para ver as alterações.",
   "ACCOUNT_ARCHIVE_ONLY_ACTIVE": "Só uma conta ativa pode ser arquivada.",
   "ACCOUNT_REACTIVATE_ONLY_ARCHIVED": "Só uma conta arquivada pode ser reativada."

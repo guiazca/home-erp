@@ -10,13 +10,14 @@ const EMAIL = 'Ana@Example.test';
 
 function prismaWith(opts: {
   user?: { id: string; isActive: boolean; memberships: Array<{ householdId: string; role: string }> } | null;
-  active?: Array<{ id: string }>;
+  active?: Array<{ id: string; apiHouseholdId?: string }>;
 }) {
   const user =
     opts.user === undefined ? { id: 'user-1', isActive: true, memberships: [{ householdId: 'household-1', role: 'OWNER' }] } : opts.user;
   const tx = {
     session: { create: vi.fn().mockResolvedValue({}), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     auditEvent: { create: vi.fn().mockResolvedValue({}) },
+    oAuthGrant: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
   };
   return {
     tx,
@@ -107,7 +108,12 @@ describe('revokeApiTokens', () => {
   });
 
   it('revokes every active credential of the user and audits each one', async () => {
-    const prisma = prismaWith({ active: [{ id: 's1' }, { id: 's2' }] });
+    const prisma = prismaWith({
+      active: [
+        { id: 's1', apiHouseholdId: 'household-1' },
+        { id: 's2', apiHouseholdId: 'household-1' },
+      ] as never,
+    });
     await expect(revokeApiTokens(prisma as never, EMAIL)).resolves.toBe(2);
     expect(prisma.tx.session.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ['s1', 's2'] } },
@@ -121,6 +127,23 @@ describe('revokeApiTokens', () => {
     });
   });
 
+  it('audits each revocation in the household the credential belongs to, not the first membership (L2-02)', async () => {
+    // Household A was left (revoked) and sorts first; the credential belongs to B.
+    const prisma = prismaWith({
+      user: {
+        id: 'user-1',
+        isActive: true,
+        memberships: [
+          { householdId: 'household-A', role: 'OWNER' },
+          { householdId: 'household-B', role: 'OWNER' },
+        ],
+      },
+      active: [{ id: 's1', apiHouseholdId: 'household-B' }],
+    });
+    await expect(revokeApiTokens(prisma as never, EMAIL)).resolves.toBe(1);
+    expect(prisma.tx.auditEvent.create.mock.calls[0]![0].data).toMatchObject({ householdId: 'household-B' });
+  });
+
   it('refuses to revoke when the account has no household, leaving the credentials active', async () => {
     const prisma = prismaWith({
       user: { id: 'user-1', isActive: true, memberships: [] },
@@ -128,5 +151,22 @@ describe('revokeApiTokens', () => {
     });
     await expect(revokeApiTokens(prisma as never, EMAIL)).rejects.toThrow('nenhum household associado');
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('a refused revocation leaves the OAuth grants untouched too (senior review 02 L2-06)', async () => {
+    const prisma = prismaWith({
+      user: { id: 'user-1', isActive: true, memberships: [] },
+      active: [{ id: 's1', apiHouseholdId: 'household-1' }],
+    });
+    await expect(revokeApiTokens(prisma as never, EMAIL)).rejects.toThrow('nenhum household associado');
+    expect(prisma.oAuthGrant.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('revokes the OAuth grants inside the same transaction as the credentials (senior review 02 L2-06)', async () => {
+    const prisma = prismaWith({ active: [{ id: 's1', apiHouseholdId: 'household-1' }] });
+    await revokeApiTokens(prisma as never, EMAIL);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.tx.oAuthGrant.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.oAuthGrant.updateMany).not.toHaveBeenCalled();
   });
 });

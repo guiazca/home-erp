@@ -193,6 +193,31 @@ describe('JobManager', () => {
       expect(fs.existsSync(cfg.maintenanceFile)).toBe(false);
     });
 
+    it('syncs the maintenance marker before it replaces the old one (senior review, 02 L6-04)', async () => {
+      const { jobs, cfg } = setup((c) => okBackup(c));
+      const order: string[] = [];
+      const realSync = fs.fsyncSync;
+      const realRename = fs.renameSync;
+      const sync = vi.spyOn(fs, 'fsyncSync').mockImplementation((fd) => {
+        order.push('fsync');
+        realSync(fd);
+      });
+      const rename = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+        order.push(to === cfg.maintenanceFile ? 'rename-marker' : 'rename-other');
+        realRename(from, to);
+      });
+      try {
+        jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+        await jobs.idle();
+      } finally {
+        sync.mockRestore();
+        rename.mockRestore();
+      }
+      const marker = order.indexOf('rename-marker');
+      expect(marker).toBeGreaterThan(0);
+      expect(order[marker - 1]).toBe('fsync');
+    });
+
     it('sem rollback (código 3): needs_attention com as escritas bloqueadas até limpeza explícita', async () => {
       const { jobs, cfg } = setup((c) => (c.script === 'restore-live.sh' ? { code: 3 } : okBackup(c)));
       const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
@@ -464,7 +489,7 @@ describe('servidor HTTP', () => {
     expect(ctx.store.config.lastScheduledSlot).not.toBeNull();
   });
 
-  it('lista de operações: limite inválido usa o padrão; um id desconhecido dá 404', async () => {
+  it('lista de operações: limite fora de 1 a 200 é recusado; um id desconhecido dá 404 (L6-07)', async () => {
     await call('POST', '/v1/backups', {});
     await ctx.jobs.idle();
     await call('POST', '/v1/backups', {});
@@ -472,8 +497,8 @@ describe('servidor HTTP', () => {
     const list = async (p: string): Promise<Array<{ id: string }>> =>
       (await fetch(base + p, { headers: { Authorization: `Bearer ${TOKEN}` } })).json() as Promise<Array<{ id: string }>>;
     expect(await list('/v1/jobs?limit=1')).toHaveLength(1);
-    expect(await list('/v1/jobs?limit=0')).toHaveLength(2);
-    expect(await list('/v1/jobs?limit=abc')).toHaveLength(2);
+    expect((await fetch(base + '/v1/jobs?limit=0', { headers: { Authorization: `Bearer ${TOKEN}` } })).status).toBe(400);
+    expect((await fetch(base + '/v1/jobs?limit=abc', { headers: { Authorization: `Bearer ${TOKEN}` } })).status).toBe(400);
     const [first] = await list('/v1/jobs');
     const detail = await call('GET', `/v1/jobs/${first?.id}`);
     expect(detail.status).toBe(200);
@@ -539,13 +564,12 @@ describe('servidor HTTP', () => {
 });
 
 describe('audit of 26/11', () => {
-  it('skips a scheduled backup while writes are blocked, but never a manual one', async () => {
+  it('skips a scheduled and a manual backup while writes are blocked (L6-01)', () => {
     const { jobs, calls, cfg } = setup(() => ({ code: 0, result: { name: NAME, bytes: '1' } }));
     fs.writeFileSync(cfg.maintenanceFile, JSON.stringify({ since: new Date().toISOString(), phase: 'Restauro', jobId: 'cli' }));
     expect(() => jobs.startBackup('schedule')).toThrow(/manutenção/);
+    expect(() => jobs.startBackup('manual')).toThrow(/manutenção/);
     expect(calls).toEqual([]);
-    jobs.startBackup('manual');
-    await jobs.idle();
   });
 
   it('keeps writes blocked when the live restore is killed', async () => {
@@ -745,5 +769,28 @@ describe('a safety backup marked as incomplete', () => {
     await context.jobs.idle();
     expect(job.backupName).toBe(NAME);
     expect(context.store.readLog(job.id)).toContain(`Backup de segurança criado: ${SAFETY}`);
+  });
+});
+
+describe('manutenção: bloqueio e falha fechada (senior review L6-01, L6-02)', () => {
+  it('a manual backup is refused while the system is in maintenance, as a scheduled one is', () => {
+    const { jobs, cfg, calls } = setup();
+    fs.writeFileSync(cfg.maintenanceFile, JSON.stringify({ since: 'x', phase: 'Restauro', jobId: 'j1' }));
+
+    expect(() => jobs.startBackup('manual')).toThrow(InvalidRequestError);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('an unreadable maintenance file blocks, it does not read as "no maintenance"', () => {
+    const { jobs, cfg } = setup();
+    fs.writeFileSync(cfg.maintenanceFile, '{"since": "trunc');
+
+    expect(jobs.maintenance()).not.toBeNull();
+    expect(() => jobs.startBackup('schedule')).toThrow(InvalidRequestError);
+  });
+
+  it('a missing maintenance file means no maintenance', () => {
+    const { jobs } = setup();
+    expect(jobs.maintenance()).toBeNull();
   });
 });

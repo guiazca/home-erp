@@ -10,6 +10,23 @@ let t: TestApp;
 let a: Session;
 let b: Session;
 
+async function createAccount(s: Session, name: string): Promise<string> {
+  const res = await t
+    .http()
+    .post('/api/v1/finance/accounts')
+    .set('Cookie', s.cookie)
+    .send({
+      name,
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      openingBalance: '500.00',
+      openingBalanceDate: '2026-01-01',
+    })
+    .expect(201);
+  return res.body.id as string;
+}
+
 beforeAll(async () => {
   t = await startApp();
   await openRegistration(t.prisma);
@@ -113,6 +130,8 @@ describe('membros, acessos e convites', () => {
     const bMembership = await t.prisma.householdMembership.findFirstOrThrow({
       where: { userId: b.userId },
     });
+    // The other household's membership must not appear in the listing (senior review L4-03).
+    expect(JSON.stringify(list.body)).not.toContain(bMembership.id);
     await t.http().patch(`/api/v1/members/${bMembership.id}`).set('Cookie', a.cookie).send({ role: 'VIEWER' }).expect(404);
     await t.http().post(`/api/v1/members/${bMembership.id}/revoke`).set('Cookie', a.cookie).send({}).expect(404);
     await t.http().post(`/api/v1/members/${bMembership.id}/password-reset`).set('Cookie', a.cookie).send({}).expect(404);
@@ -201,6 +220,29 @@ describe('relatórios', () => {
       .set('Cookie', a.cookie)
       .expect(200);
     await t.http().get('/api/v1/finance/reports/export/annual?year=2026').set('Cookie', a.cookie).expect(200);
+  });
+
+  it('as exportações trazem o movimento da própria casa e nunca o de outra (I1, senior review L4-04)', async () => {
+    const acc = await createAccount(a, 'Conta export A');
+    const expense = await t.prisma.category.findFirstOrThrow({ where: { householdId: a.householdId, type: 'EXPENSE' } });
+    const description = 'Movimento exportado sintético';
+    await t
+      .http()
+      .post('/api/v1/finance/transactions/expense')
+      .set('Cookie', a.cookie)
+      .send({ accountId: acc, categoryId: expense.id, amount: '12.50', currency: 'EUR', date: '2026-03-05', description })
+      .expect(201);
+
+    const range = 'from=2026-01-01&to=2026-12-31';
+    const csvA = await t.http().get(`/api/v1/finance/reports/export/transactions?${range}&mode=simple`).set('Cookie', a.cookie).expect(200);
+    const jsonA = await t.http().get(`/api/v1/finance/reports/export/transactions.json?${range}`).set('Cookie', a.cookie).expect(200);
+    expect(csvA.text).toContain(description);
+    expect(JSON.stringify(jsonA.body)).toContain(description);
+
+    const csvB = await t.http().get(`/api/v1/finance/reports/export/transactions?${range}&mode=simple`).set('Cookie', b.cookie).expect(200);
+    const jsonB = await t.http().get(`/api/v1/finance/reports/export/transactions.json?${range}`).set('Cookie', b.cookie).expect(200);
+    expect(csvB.text).not.toContain(description);
+    expect(JSON.stringify(jsonB.body)).not.toContain(description);
   });
 
   it('recusa um mês civil inválido e um ano fora do intervalo', async () => {
