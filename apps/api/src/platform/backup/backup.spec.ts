@@ -2,7 +2,7 @@ import { ForbiddenException, ServiceUnavailableException, HttpException } from '
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 import { BackupController } from './backup.controller';
 import { BackupService } from './backup.service';
 import { MaintenanceMiddleware } from '../maintenance/maintenance.middleware';
@@ -18,7 +18,7 @@ const ctx = (over: Partial<AuthenticatedContext> = {}): AuthenticatedContext => 
   sessionId: 's',
   ...over,
 });
-const prismaWith = (_adminId = 'u1') => ({ auditEvent: { create: vi.fn(() => Promise.resolve({})) } }) as unknown as PrismaService;
+const prismaWith = () => ({ auditEvent: { create: vi.fn(() => Promise.resolve({})) } }) as unknown as PrismaService;
 const svc = (adminId = 'u1') =>
   new BackupService(prismaWith(), { isAdmin: (id: string) => Promise.resolve(id === adminId) } as unknown as InstanceService);
 
@@ -139,7 +139,16 @@ describe('BackupController', () => {
 });
 
 describe('manutenção', () => {
-  const flag = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'maint-')), 'maintenance.json');
+  // Um diretório temporário por suite, removido no fim (senior review, 02 L2-15).
+  let dir = '';
+  let flag = '';
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'maint-'));
+    flag = path.join(dir, 'maintenance.json');
+  });
+  afterAll(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
   const res = () => {
     const r = {
       code: 0,
@@ -198,9 +207,8 @@ describe('manutenção', () => {
     // Enquanto as ligações são refeitas continua em manutenção.
     expect(svc.current(2000)).not.toBeNull();
     expect(disconnect).toHaveBeenCalledTimes(1);
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(svc.current(3000)).toBeNull();
+    // Espera determinística pela reposição das ligações, sem contar microtarefas.
+    await vi.waitFor(() => expect(svc.current(3000)).toBeNull());
     expect(disconnect).toHaveBeenCalledTimes(1);
   });
 });
