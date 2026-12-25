@@ -437,6 +437,8 @@ export interface PreviewRecord {
   description: string | null;
   externalId: string | null;
   verdict: 'EXACT' | 'PROBABLE' | 'NEW';
+  /** The server decides whether a bank line needs a declaration before it books (declaration-rule.ts). */
+  declarationRequired: boolean;
   duplicateReason: Reason | null;
   duplicateOfId: string | null;
   errors: Reason[];
@@ -453,6 +455,8 @@ export interface PreviewRecord {
   } | null;
   /** Positive lines of a credit card: the person says what each one is. */
   cardCredit?: {
+    /** A card credit that repeats needs a declaration only when chosen as a refund. */
+    refundDeclarationRequired: boolean;
     suggestion: { kind: 'REFUND' | 'PAYMENT'; reason: Reason } | null;
     existingPayment: { transactionId: string; daysApart: number; ambiguous: boolean } | null;
   } | null;

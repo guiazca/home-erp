@@ -20,6 +20,8 @@ const record = (n: number, verdict: string) => ({
   description: `Renda ${n}`,
   externalId: null,
   verdict,
+  // The server says which lines need a declaration (declaration-rule.ts); mirrors EXACT here.
+  declarationRequired: verdict === 'EXACT',
   duplicateReason: verdict === 'NEW' ? null : 'Parece repetida.',
   duplicateOfId: null,
   errors: [],
@@ -109,5 +111,36 @@ describe('statement import: a possible duplicate needs a declaration (IMP-010)',
     tick(3);
     choose(3);
     expect(await sent(calls)).toEqual([{ recordId: 'r3', categoryId: 'c1' }]);
+  });
+});
+
+describe('the declaration comes from the server, not from the verdict (WEB-06-05)', () => {
+  it('asks for a declaration on a line the server marks as needing one, whatever its verdict', async () => {
+    const calls = mockApi({
+      'GET /finance/accounts': { body: [ACCOUNT] },
+      'GET /finance/categories/flat': { body: [CATEGORY] },
+      'GET /finance/imports': { body: { items: [], nextCursor: null } },
+      'GET /finance/cards': { body: [] },
+      'POST /finance/imports': {
+        body: { ...PREVIEW, records: [{ ...record(2, 'NEW'), declarationRequired: true }], summary: { ...PREVIEW.summary, total: 1 } },
+      },
+      'POST /finance/imports/b-1/confirm': { body: { imported: 1, skipped: 0, errors: [], skippedLines: [] } },
+    });
+    renderWithClient(<ImportPage me={ME} />);
+    await screen.findByRole('option', { name: 'Conta Teste (EUR)' });
+    fireEvent.change(screen.getByLabelText('Conta'), { target: { value: 'a1' } });
+    fireEvent.change(screen.getByLabelText('Ficheiro CSV'), {
+      target: { files: [new File(['data;descricao;valor\n1;2;3\n'], 'a.csv')] },
+    });
+    fireEvent.submit((await screen.findByRole('button', { name: 'Analisar ficheiro' })).closest('form')!);
+    await screen.findByLabelText('Importar linha 2');
+    await screen.findAllByRole('option', { name: 'Casa › Compras' });
+
+    tick(2);
+    choose(2);
+
+    expect(await screen.findByLabelText(DECLARATION)).toBeTruthy();
+    expect(confirmButton().disabled).toBe(true);
+    expect(calls.some((c) => c.path === '/finance/imports/b-1/confirm')).toBe(false);
   });
 });
