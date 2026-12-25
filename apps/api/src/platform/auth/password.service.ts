@@ -72,6 +72,9 @@ export class PasswordService {
         throw new BadRequestException({ messageCode: 'AUTH_PASSWORD_USE_PROFILE' });
       }
       if (member.revokedAt) throw new BadRequestException({ messageCode: 'AUTH_ACCESS_REVOKED' });
+      // ADR-0035: the instance administrator also holds backup and restore; a link for an OWNER would let
+      // one person take over an owner's account and meet both conditions alone.
+      if (member.role === 'OWNER') throw new BadRequestException({ messageCode: 'AUTH_RECOVERY_OWNER_REFUSED' });
       if ((await tx.householdMembership.count({ where: { userId: member.userId, householdId: { not: actor.householdId } } })) > 0) {
         throw new BadRequestException({ messageCode: 'AUTH_RECOVERY_ACCOUNT_SHARED' });
       }
