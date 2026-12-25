@@ -338,6 +338,11 @@ export class OAuthService {
       });
       if (claimed.count !== 1) return { kind: 'reuse' as const };
       const grant = row.grant;
+      // Locks the grant until commit: a revocation that finished after the read above is seen
+      // here, and one still to come waits and then ends the session issued below.
+      const live = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM core.oauth_grants WHERE id = ${grant.id}::uuid AND "revokedAt" IS NULL FOR UPDATE`;
+      if (live.length !== 1) return { kind: 'invalid' as const };
       if (!(await activeMembership(tx, grant.userId, grant.householdId))) return { kind: 'invalid' as const };
 
       await tx.session.updateMany({

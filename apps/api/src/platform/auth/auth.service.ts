@@ -18,6 +18,7 @@ import { sha256Hex } from '../../shared/hash';
 import { loadConfig } from '../config/env';
 import { DEFAULT_CATEGORIES } from './default-categories';
 import { CredentialThrottle } from './credential-throttle';
+import { revokeUserGrants } from '../oauth/revoke-user-grants';
 import { CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from './passwords';
 
 /**
@@ -435,11 +436,14 @@ export class AuthService {
     }
   }
 
-  /** Revoga todas as sessões do utilizador — usado após alterações sensíveis. */
+  /** Revoga todas as sessões do utilizador e as concessões OAuth (ADR-0051 §7), após alterações sensíveis. */
   async revokeAllSessions(userId: string): Promise<void> {
-    await this.prisma.session.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      await revokeUserGrants(tx, userId, { reason: 'sessions-revoked' });
+      await tx.session.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
     });
   }
 }
