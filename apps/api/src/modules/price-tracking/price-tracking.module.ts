@@ -1,0 +1,28 @@
+import { Module } from '@nestjs/common';
+import { PrismaService } from '../../platform/prisma/prisma.service';
+import { newId } from '../../shared/id';
+import { PriceTrackingService } from './application/price-tracking.service';
+import { PriceTrackingController } from './price-tracking.controller';
+import { PrismaPriceTrackingRepository } from './infrastructure/prisma-price-tracking.repository';
+import { resolveHost } from './infrastructure/dns-resolver';
+import { RobotsCache, fetchTransport } from './extraction';
+
+@Module({
+  controllers: [PriceTrackingController],
+  providers: [
+    {
+      provide: PriceTrackingService,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) =>
+        new PriceTrackingService({
+          repo: new PrismaPriceTrackingRepository(prisma),
+          fetch: { transport: fetchTransport, resolve: resolveHost },
+          robots: new RobotsCache(),
+          now: () => new Date(),
+          newId,
+        }),
+    },
+  ],
+  exports: [PriceTrackingService],
+})
+export class PriceTrackingModule {}
