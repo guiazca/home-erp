@@ -208,19 +208,48 @@ test('quem só pode ler vê o calendário sem «Novo evento» nem ações sobre 
 
 test('a projeção dos próximos 12 meses segue a conta escolhida no filtro e diz quando não há compromissos', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  const accountId = await createAccount(page, 'Conta da projeção sintética');
+  const chosen = { name: 'Conta da projeção A', amount: '31.70', shown: /31,70/ };
+  const other = { name: 'Conta da projeção B', amount: '44.90', shown: /44,90/ };
+  const accountId = await createAccount(page, chosen.name);
+  const otherId = await createAccount(page, other.name);
+  await createAccount(page, 'Conta sem compromissos');
+  const seedCharge = async (name: string, amount: string, onAccount: string) => {
+    const response = await page.request.post('/api/v1/finance/recurring', {
+      data: {
+        name,
+        accountId: onAccount,
+        frequency: 'MONTHLY',
+        dayOfMonth: Number(TODAY_ISO.slice(8)),
+        currency: 'EUR',
+        startDate: TODAY_ISO,
+        expectedAmount: amount,
+      },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  };
+  await seedCharge('Compromisso A', chosen.amount, accountId);
+  await seedCharge('Compromisso B', other.amount, otherId);
   await goToScreen(page, 'Calendário');
 
   const projection = page.getByRole('region', { name: 'Compromissos dos próximos 12 meses', exact: true });
-  await expect(projection).toBeVisible();
+  const rowsOf = (account: { name: string; shown: RegExp }) =>
+    projection.getByRole('row').filter({ hasText: account.name }).filter({ hasText: account.shown });
   const filters = page.getByRole('group', { name: 'Filtros', exact: true });
-  await expect(projection.getByText('Sem compromissos nos próximos 12 meses para estes filtros.', { exact: true })).toBeVisible();
+  const chooseAccount = (label: string) => filters.getByLabel('Conta ou cartão', { exact: true }).selectOption({ label });
+  // Without a filter both accounts are there, so that a missing one below means the filter works.
+  await expect(rowsOf(chosen).first()).toBeVisible();
+  await expect(rowsOf(other).first()).toBeVisible();
 
   await Promise.all([
     page.waitForResponse(
       (r) => r.url().includes('/api/v1/finance/calendar/projection') && r.url().includes(`accountId=${accountId}`) && r.ok(),
     ),
-    filters.getByLabel('Conta ou cartão', { exact: true }).selectOption({ label: 'Conta da projeção sintética' }),
+    chooseAccount(chosen.name),
   ]);
+  await expect(rowsOf(other)).toHaveCount(0);
+  await expect(rowsOf(chosen).first()).toBeVisible();
+
+  await chooseAccount('Conta sem compromissos');
   await expect(projection.getByText('Sem compromissos nos próximos 12 meses para estes filtros.', { exact: true })).toBeVisible();
+  await expect(projection.getByRole('row')).toHaveCount(0);
 });

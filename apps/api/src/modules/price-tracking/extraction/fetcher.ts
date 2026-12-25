@@ -1,3 +1,8 @@
+import { request as httpRequest, type IncomingMessage } from 'node:http';
+import { request as httpsRequest } from 'node:https';
+import { isIP, type LookupFunction } from 'node:net';
+import { Readable, pipeline } from 'node:stream';
+import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 import { isPathAllowed } from './robots';
 import { isPrivateAddress, validateTargetUrl, type UrlRejection } from './safe-url';
 
@@ -13,8 +18,12 @@ const ROBOTS_TTL_MS = 24 * 60 * 60 * 1000;
 const ROBOTS_UNAVAILABLE_TTL_MS = 60 * 60 * 1000;
 
 export type RawResponse = { status: number; headers: Record<string, string>; body: ReadableStream<Uint8Array> | null };
-/** Performs one request without following redirects. Injected so tests never reach the network. */
-export type Transport = (url: string, signal: AbortSignal) => Promise<RawResponse>;
+/**
+ * Performs one request without following redirects, connecting only to `addresses`: the ones that were
+ * checked. Resolving the name again would let it answer with a private address the second time
+ * (DNS rebinding, senior review L03-02). Injected so tests never reach the network.
+ */
+export type Transport = (url: string, signal: AbortSignal, addresses: string[]) => Promise<RawResponse>;
 /** Returns every address a host name resolves to. */
 export type Resolve = (hostname: string) => Promise<string[]>;
 
@@ -26,13 +35,18 @@ export type FetchFailureReason =
 export type FetchFailure = { ok: false; reason: FetchFailureReason; status?: number };
 export type FetchResult = { ok: true; status: number; url: string; text: string } | FetchFailure;
 
-async function readLimited(stream: ReadableStream<Uint8Array> | null, max: number): Promise<string | null> {
+/** Reads the whole body; null when it is over `max`. Throws when `signal` aborts, even if the stream never ends. */
+async function readLimited(stream: ReadableStream<Uint8Array> | null, max: number, signal: AbortSignal): Promise<string | null> {
   if (!stream) return '';
   const reader = stream.getReader();
+  // Cancelling ends the pending read, so a stream that ignores the signal cannot hold the request.
+  signal.addEventListener('abort', () => void reader.cancel().catch(() => undefined), { once: true });
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {
+    signal.throwIfAborted();
     const { done, value } = await reader.read();
+    signal.throwIfAborted();
     if (done) break;
     total += value.byteLength;
     if (total > max) {
@@ -46,8 +60,8 @@ async function readLimited(stream: ReadableStream<Uint8Array> | null, max: numbe
 
 /**
  * Fetches one public page under the network rules of ADR-0053: every hop is validated,
- * every resolved address is checked, redirects are followed by hand, and the body is
- * size-limited. Challenges and refusals are reported, never worked around.
+ * every resolved address is checked and is the one connected to, redirects are followed by
+ * hand, and the body is size-limited. The time limit of each hop covers the body too. Challenges and refusals are reported, never worked around.
  */
 export async function safeFetch(rawUrl: string, deps: FetchDeps): Promise<FetchResult> {
   let current = rawUrl;
@@ -65,36 +79,34 @@ export async function safeFetch(rawUrl: string, deps: FetchDeps): Promise<FetchR
     if (addresses.length === 0 || addresses.some((ip) => isPrivateAddress(ip))) return { ok: false, reason: 'host' };
 
     const controller = new AbortController();
+    // Cleared only after the body: a server that sends it drop by drop must not hold the request (L03-01).
     const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? REQUEST_TIMEOUT_MS);
-    let res: RawResponse;
+    let res: RawResponse | undefined;
     try {
-      res = await deps.transport(check.url, controller.signal);
-    } catch (error) {
-      const aborted = error instanceof Error && error.name === 'AbortError';
-      return { ok: false, reason: aborted ? 'timeout' : 'network' };
+      res = await deps.transport(check.url, controller.signal, addresses);
+
+      if (REDIRECT_STATUSES.has(res.status)) {
+        const location = res.headers.location;
+        if (!location) return { ok: false, reason: 'http-status', status: res.status };
+        current = new URL(location, check.url).href;
+        continue;
+      }
+      if (res.status === 429) return { ok: false, reason: 'rate-limited', status: res.status };
+      if (res.headers['cf-mitigated'] === 'challenge') return { ok: false, reason: 'challenge', status: res.status };
+      if (res.status === 401 || res.status === 403) return { ok: false, reason: 'blocked', status: res.status };
+      if (res.status < 200 || res.status > 299) return { ok: false, reason: 'http-status', status: res.status };
+
+      const text = await readLimited(res.body, MAX_BODY_BYTES, controller.signal);
+      if (text === null) return { ok: false, reason: 'too-large', status: res.status };
+      return { ok: true, status: res.status, url: check.url, text };
+    } catch {
+      const reason = controller.signal.aborted ? 'timeout' : 'network';
+      return res ? { ok: false, reason, status: res.status } : { ok: false, reason };
     } finally {
       clearTimeout(timer);
+      // An unread body would keep its connection open. One already read, or locked, refuses this.
+      void res?.body?.cancel().catch(() => undefined);
     }
-
-    if (REDIRECT_STATUSES.has(res.status)) {
-      const location = res.headers.location;
-      if (!location) return { ok: false, reason: 'http-status', status: res.status };
-      current = new URL(location, check.url).href;
-      continue;
-    }
-    if (res.status === 429) return { ok: false, reason: 'rate-limited', status: res.status };
-    if (res.headers['cf-mitigated'] === 'challenge') return { ok: false, reason: 'challenge', status: res.status };
-    if (res.status === 401 || res.status === 403) return { ok: false, reason: 'blocked', status: res.status };
-    if (res.status < 200 || res.status > 299) return { ok: false, reason: 'http-status', status: res.status };
-
-    let text: string | null;
-    try {
-      text = await readLimited(res.body, MAX_BODY_BYTES);
-    } catch {
-      return { ok: false, reason: 'network', status: res.status };
-    }
-    if (text === null) return { ok: false, reason: 'too-large', status: res.status };
-    return { ok: true, status: res.status, url: check.url, text };
   }
   return { ok: false, reason: 'redirects' };
 }
@@ -152,16 +164,59 @@ export async function checkRobots(pageUrl: string, deps: FetchDeps, cache: Robot
   return isPathAllowed(entry.text, ROBOTS_PRODUCT_NAME, path) ? { allowed: true } : { allowed: false, reason: 'disallowed' };
 }
 
-/** Default transport: plain fetch with redirects handled by safeFetch, never by the runtime. */
-export const fetchTransport: Transport = async (url, signal) => {
-  const res = await fetch(url, {
-    redirect: 'manual',
-    signal,
-    headers: { 'user-agent': USER_AGENT, accept: 'text/html,application/xhtml+xml,application/json;q=0.9' },
+/** Answers every lookup with the addresses already checked, so the connection cannot go anywhere else. */
+function pinnedLookup(addresses: string[]): LookupFunction {
+  const entries = addresses.map((address) => ({ address, family: isIP(address) }));
+  return (_hostname, options, callback) => {
+    const [first] = entries;
+    if (!first) return callback(new Error('no address'), '', 0);
+    if (options.all) return callback(null, entries);
+    callback(null, first.address, first.family);
+  };
+}
+
+function decoded(res: IncomingMessage): Readable {
+  const encoding = res.headers['content-encoding']?.trim().toLowerCase();
+  const decoder =
+    encoding === 'gzip' || encoding === 'x-gzip'
+      ? createGunzip()
+      : encoding === 'deflate'
+        ? createInflate()
+        : encoding === 'br'
+          ? createBrotliDecompress()
+          : null;
+  // The error reaches whoever reads the decoder; the callback only keeps it from being unhandled.
+  return decoder ? pipeline(res, decoder, () => undefined) : res;
+}
+
+/**
+ * Default transport. The host name still goes in `Host` and in the TLS handshake, so the certificate is
+ * verified as usual; only the address is fixed. Redirects are handled by safeFetch. No connection is
+ * reused: a pooled one could belong to an earlier check.
+ */
+export const fetchTransport: Transport = (url, signal, addresses) =>
+  new Promise((resolve, reject) => {
+    const request = url.startsWith('https:') ? httpsRequest : httpRequest;
+    const req = request(
+      url,
+      {
+        signal,
+        agent: false,
+        lookup: pinnedLookup(addresses),
+        headers: {
+          'user-agent': USER_AGENT,
+          accept: 'text/html,application/xhtml+xml,application/json;q=0.9',
+          'accept-encoding': 'gzip, deflate, br',
+        },
+      },
+      (res) => {
+        const headers: Record<string, string> = {};
+        for (const [key, value] of Object.entries(res.headers)) {
+          if (value !== undefined) headers[key] = Array.isArray(value) ? value.join(', ') : value;
+        }
+        resolve({ status: res.statusCode ?? 0, headers, body: Readable.toWeb(decoded(res)) as ReadableStream<Uint8Array> });
+      },
+    );
+    req.on('error', reject);
+    req.end();
   });
-  const headers: Record<string, string> = {};
-  res.headers.forEach((value, key) => {
-    headers[key.toLowerCase()] = value;
-  });
-  return { status: res.status, headers, body: res.body };
-};

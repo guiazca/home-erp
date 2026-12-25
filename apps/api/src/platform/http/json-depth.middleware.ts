@@ -13,7 +13,8 @@ export function exceedsJsonDepth(value: unknown, max = MAX_JSON_DEPTH): boolean 
   const pending: Array<[unknown, number]> = [[value, 1]];
   while (pending.length > 0) {
     const [item, depth] = pending.pop() as [unknown, number];
-    if (item !== null && typeof item === 'object') {
+    // A binary body has no nesting: walked byte by byte it blocked the event loop (senior review INC-21).
+    if (item !== null && typeof item === 'object' && !ArrayBuffer.isView(item)) {
       if (depth > max) return true;
       for (const child of Object.values(item)) pending.push([child, depth + 1]);
     }

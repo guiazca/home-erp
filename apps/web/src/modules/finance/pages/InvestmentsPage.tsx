@@ -1,5 +1,4 @@
 import {
-  Alert,
   Button,
   ConfirmDialog,
   ErrorAlert,
@@ -16,7 +15,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   api,
-  ApiError,
   type InstitutionOption,
   type InvestmentAsset,
   type InvestmentAssetClass,
@@ -50,8 +48,6 @@ export function InvestmentsPage({ me }: { me: Me }) {
     </>
   );
 }
-
-const problemOf = (e: unknown) => (e instanceof ApiError ? e.problem : null);
 
 function PortfoliosSection({ writable }: { writable: boolean }) {
   const { t } = useTranslation('investments');
@@ -189,7 +185,6 @@ function PortfolioRow({
       {!archived && <p>{t('portfolios.archiveBody')}</p>}
     </ConfirmDialog>
   );
-  const problem = problemOf(toggle.error);
 
   return (
     <tr className={archived ? 'row--archived' : undefined}>
@@ -206,9 +201,9 @@ function PortfolioRow({
           </div>
         )}
         {confirmation}
-        {problem && (
+        {toggle.isError && (
           <div style={{ marginTop: 'var(--space-2)' }}>
-            <Alert>{problem.detail ?? problem.title}</Alert>
+            <ErrorAlert error={toggle.error} />
           </div>
         )}
       </td>
@@ -249,7 +244,6 @@ function PortfolioForm({
           }),
     onSuccess: onDone,
   });
-  const problem = problemOf(save.error);
 
   const dirty = useIsDirty([name, institutionId, holder]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -268,7 +262,7 @@ function PortfolioForm({
         <h3 ref={heading} tabIndex={-1} style={{ marginTop: 0 }}>
           {portfolio ? t('portfolios.form.editTitle') : t('portfolios.form.createTitle')}
         </h3>
-        {problem && <Alert>{problem.detail ?? problem.title}</Alert>}
+        <ErrorAlert error={save.error} />
         <div className="form-row">
           <TextField
             label={t('portfolios.form.name')}
@@ -448,7 +442,6 @@ function AssetRow({
       {!archived && <p>{t('assets.archiveBody')}</p>}
     </ConfirmDialog>
   );
-  const problem = problemOf(toggle.error);
 
   return (
     <tr className={archived ? 'row--archived' : undefined}>
@@ -468,9 +461,9 @@ function AssetRow({
           </div>
         )}
         {confirmation}
-        {problem && (
+        {toggle.isError && (
           <div style={{ marginTop: 'var(--space-2)' }}>
-            <Alert>{problem.detail ?? problem.title}</Alert>
+            <ErrorAlert error={toggle.error} />
           </div>
         )}
       </td>
@@ -525,7 +518,6 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
     },
     onSuccess: onDone,
   });
-  const problem = problemOf(save.error);
 
   const dirty = useIsDirty([assetClass, code, name, issuer, maturityDate, indexer, rateNote]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -544,7 +536,7 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
         <h3 ref={heading} tabIndex={-1} style={{ marginTop: 0 }}>
           {asset ? t('assets.form.editTitle') : t('assets.form.createTitle')}
         </h3>
-        {problem && <Alert>{problem.detail ?? problem.title}</Alert>}
+        <ErrorAlert error={save.error} />
         <div className="form-row">
           <SelectField
             label={t('assets.form.class')}

@@ -5,10 +5,15 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold, sumAmounts } from './helpers';
 import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
+import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
 import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
 import { newId } from '../../src/shared/id';
 
-const { prisma, accounts, transactions, refunds } = connect();
+const { prisma, ledger, accounts, transactions, refunds } = connect();
+const benefits = new BenefitCardsService(prisma, ledger, accounts);
+const reports = new ReportsService(prisma, new ExchangeRatesService(prisma));
 const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
 const OWNER = { role: 'OWNER', personId: null } as const;
 const REFERENCE = new Date('2026-11-15T00:00:00.000Z');
@@ -149,6 +154,68 @@ describe('dashboard filters by account and category', () => {
     const { monthlyTrend } = await dashboard.summary(H.householdId, OWNER, REFERENCE, { accountId: a.id });
     const november = monthlyTrend.find((m) => m.month === '2026-11')!;
     expect(november.byCurrency).toEqual([expect.objectContaining({ currency: 'EUR', expense: '55.000000', income: '0.000000' })]);
+  });
+
+  it('by account, a purchase paid from two accounts counts only the share of that account, as in the report', async () => {
+    const H = await makeHousehold(prisma, 'DSC-MIXED');
+    const bank = await account(H.householdId, 'Banco');
+    const meal = await benefits.create(H.householdId, {
+      name: `Cartão ${newId().slice(-6)}`,
+      currency: 'EUR',
+      openingBalance: '100',
+      openingBalanceDate: day('2026-01-01'),
+    });
+    const purchase = await benefits.purchase(H.householdId, meal.id, {
+      amount: '50',
+      categoryId: H.expenseCategoryId,
+      date: day('2026-11-10'),
+      description: 'Compra mista',
+      otherPayment: { accountId: bank.id, amount: '20' },
+    });
+    const read = async (accountId?: string) => {
+      const { month, topCategories, monthlyTrend } = await dashboard.summary(H.householdId, OWNER, REFERENCE, { accountId });
+      const report = await reports.monthly(H.householdId, REFERENCE, OWNER, undefined, { accountId });
+      expect(month.expense).toBe(report.expenses);
+      expect(month.refunds).toBe(report.refunds);
+      expect(topCategories.map((c) => c.amount)).toEqual([month.expense]);
+      expect(monthlyTrend.at(-1)!.byCurrency[0]!.expense).toBe(month.expense);
+      return month.expense;
+    };
+
+    expect([await read(), await read(bank.id), await read(meal.id)]).toEqual(['50.000000', '20.000000', '30.000000']);
+
+    // A refund of 10 comes off each account in proportion to what it paid.
+    const credit = await transactions.createIncome(H.householdId, {
+      accountId: bank.id,
+      categoryId: H.incomeCategoryId,
+      amount: '10.00',
+      currency: 'EUR',
+      date: day('2026-11-11'),
+      description: 'Devolução',
+    });
+    await refunds.link(H.householdId, {
+      creditTransactionId: credit.id,
+      allocations: [{ expenseTransactionId: purchase.id, amount: '10.00' }],
+    });
+    expect([await read(), await read(bank.id), await read(meal.id)]).toEqual(['40.000000', '16.000000', '24.000000']);
+  });
+
+  it('by account, a transfer fee counts only on the account that paid it', async () => {
+    const H = await makeHousehold(prisma, 'DSC-FEE');
+    const from = await account(H.householdId, 'Origem');
+    const to = await account(H.householdId, 'Destino');
+    await transactions.createTransfer(H.householdId, {
+      fromAccountId: from.id,
+      toAccountId: to.id,
+      amount: '100.00',
+      currency: 'EUR',
+      feeAmount: '2.00',
+      feeCategoryId: H.expenseCategoryId,
+      date: day('2026-11-10'),
+      description: 'Transferência com tarifa',
+    });
+    const expense = async (accountId?: string) => (await dashboard.summary(H.householdId, OWNER, REFERENCE, { accountId })).month.expense;
+    expect([await expense(), await expense(from.id), await expense(to.id)]).toEqual(['2.000000', '2.000000', '0.000000']);
   });
 
   it('an account of another household narrows to nothing and reveals nothing', async () => {

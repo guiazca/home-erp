@@ -21,7 +21,9 @@ export function hasNulByte(value: unknown): boolean {
     const item = pending.pop();
     if (typeof item === 'string') {
       if (UNSTORABLE.test(item)) return true;
-    } else if (item !== null && typeof item === 'object') {
+    } else if (item !== null && typeof item === 'object' && !ArrayBuffer.isView(item)) {
+      // A binary body (an attachment) is not text: walked entry by entry, 10 MiB held the event
+      // loop and the memory before any authentication (senior review INC-21).
       for (const [key, child] of Object.entries(item)) pending.push(key, child);
     }
   }

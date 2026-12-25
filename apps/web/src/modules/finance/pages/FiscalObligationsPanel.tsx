@@ -17,6 +17,8 @@ interface Obligation {
   checkedOn: string;
 }
 
+const outcomeKey = (o: Obligation, startDate: string) => `${o.id}-${startDate}`;
+
 /**
  * Activates annual tax reminders on the calendar (issue #533). Each activation is an
  * ordinary manual event the user can edit, so the proposed date is only a starting point.
@@ -36,6 +38,7 @@ export function FiscalObligationsPanel() {
   const [country, setCountry] = useState<Obligation['country']>('PT');
   const [year, setYear] = useState(String(nextYear));
   const [dates, setDates] = useState<Record<string, string>>({});
+  // By obligation and date: what was added for one year says nothing about another.
   const [outcome, setOutcome] = useState<Record<string, 'added' | 'existing'>>({});
 
   const catalogue = useQuery({
@@ -53,8 +56,8 @@ export function FiscalObligationsPanel() {
         description: `${texts(o).note} ${t('fiscal.approxNote')}`,
         idempotencyKey: `fiscal-${o.id}-${startDate}`,
       }),
-    onSuccess: (res, { o }) => {
-      setOutcome((prev) => ({ ...prev, [o.id]: res.replayed ? 'existing' : 'added' }));
+    onSuccess: (res, { o, startDate }) => {
+      setOutcome((prev) => ({ ...prev, [outcomeKey(o, startDate)]: res.replayed ? 'existing' : 'added' }));
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
     },
   });
@@ -90,7 +93,7 @@ export function FiscalObligationsPanel() {
       <ul style={{ listStyle: 'none', padding: 0, margin: '1rem 0 0' }}>
         {rows.map((o) => {
           const date = dates[o.id] ?? proposedDate(o);
-          const state = outcome[o.id];
+          const state = outcome[outcomeKey(o, date)];
           const txt = texts(o);
           return (
             <li key={o.id} style={{ borderTop: '1px solid var(--border, #ddd)', padding: '0.75rem 0' }}>

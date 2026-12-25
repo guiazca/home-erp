@@ -1,11 +1,15 @@
 # Instagram Video Downloader (em desenvolvimento)
 
-Estado real: **em desenvolvimento**. Existem a validação de URLs do Instagram, o adaptador
-de descarregamento (yt-dlp, atrás de uma interface), um servidor HTTP com endpoints
-`/api/resolve` e `/api/download`, uma interface simples (`src/public/`) e uma imagem Docker.
-Estes módulos têm testes. Ainda não há interface mobile-first refinada nem documentação legal.
-O adaptador não foi testado com conteúdo real do Instagram.
-Ver [ADR-0053](../../docs/decisions/ADR-0053-adaptador-de-descarregamento-instagram.md), proposto.
+Estado real: **base inicial**. Existem a validação de URLs do Instagram e o adaptador de
+descarregamento (yt-dlp, atrás de uma interface), ambos com testes, um servidor com uma página
+simples e uma imagem Docker. Não há documentação legal. O adaptador não foi testado com conteúdo
+real do Instagram.
+
+**O descarregamento vem desativado.** O
+[ADR-0053](../../docs/decisions/ADR-0053-adaptador-de-descarregamento-instagram.md) está proposto e
+não foi aceite pelo proprietário. Até lá, `/api/resolve` e `/api/download` respondem 503
+(`disabled`) e a página diz que está desativado. Só `INSTAGRAM_DOWNLOADER_ENABLED=true` o liga,
+para experiências locais; não é distribuível.
 
 ## O que existe
 
@@ -34,8 +38,8 @@ suporte nativo a TypeScript do Node 24 (o `engines` do monorepo).
 
 - Investigação técnica e jurídica registada num ADR próprio. Os termos atuais da Meta e do
   Instagram ainda não foram consultados.
-- Mecanismo de download, atrás de um adaptador independente.
-- Interface mobile-first refinada, histórico local e documentos legais.
+- Decisão do proprietário sobre o ADR-0053.
+- Interface mobile-first, histórico local e documentos legais.
 - CI específico e documentação de instalação self-hosted.
 
 ## Limites
@@ -55,7 +59,8 @@ docker build -t home-erp/instagram-downloader:dev apps/instagram-downloader
 docker run --rm -p 127.0.0.1:18088:8080 home-erp/instagram-downloader:dev
 ```
 
-Depois abre `http://127.0.0.1:18088`, cola o link e descarrega. O contentor arranca o
+Em `http://127.0.0.1:18088` a página abre com o descarregamento desativado (ver o início deste documento);
+para uma experiência local, acrescentar `-e INSTAGRAM_DOWNLOADER_ENABLED=true`. O contentor arranca o
 servidor na porta 8080 e liga-se a `0.0.0.0` dentro da imagem; o `-p` limita o acesso
 à própria máquina.
 

@@ -1,96 +1,44 @@
 #!/usr/bin/env bash
-# Test BKP-021: Timestamp collision detection
-# Verifies that get_unique_stamp() generates unique timestamps
-# even when collisions are detected.
+# Test BKP-021: timestamp collision detection on disk.
+# Runs the real get_unique_stamp() of deploy/scripts/restore-live.sh, extracted from
+# the file, against each directory a restore leaves behind. Database collisions and
+# PostgreSQL errors are covered by test-bkp021-regression.sh.
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DEPLOY_DIR="$SCRIPT_DIR/deploy"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEST_DIR="$(mktemp -d)"
+trap 'rm -rf "$TEST_DIR"' EXIT
 
-# Source lib.sh to get utility functions
-source "$DEPLOY_DIR/scripts/lib.sh"
-
-# Mock PostgreSQL functions for testing
-db_state() {
-  local db="$1"
-  if [[ "$db" == *"colliding"* ]]; then
-    return 0  # Database exists (collision)
-  fi
-  return 1  # Database doesn't exist
+die() { echo "ERROR: $*" >&2; exit 1; }
+# No database exists: every collision below comes from a directory.
+db_state() { return 1; }
+# A fixed clock, so that only the collision can change the stamp.
+date() {
+  case "$*" in
+    '-u +%Y%m%dT%H%M%SZ') echo 20261202T190000Z ;;
+    '-u +%Y%m%dT%H%M%S') echo 20261202T190000 ;;
+    *) command date "$@" ;;
+  esac
 }
 
-# Source restore-live.sh to get get_unique_stamp function
-# We need to extract just the function without executing the whole script
-get_unique_stamp() {
-  local base="$(date -u +%Y%m%dT%H%M%SZ)" attempt=0 testdb testdir
-  local stamp="$base"
-  while [[ $attempt -lt 1000 ]]; do
-    testdb="${DB}_restore_${stamp}"
-    testdir="$FILES_DIR/.restore-staging-$stamp"
-    # Check if the timestamp would cause a collision
-    if ! db_state "$testdb" >/dev/null 2>&1 && [[ ! -e "$testdir" ]] && [[ ! -e "$FILES_DIR/.pre-restore-$stamp" ]]; then
-      echo "$stamp"
-      return 0
-    fi
-    # Append microseconds to generate unique timestamp
-    attempt=$((attempt + 1))
-    local micro=$((attempt % 1000000))
-    stamp=$(date -u +%Y%m%dT%H%M%S)Z-${micro}
-  done
-  echo "ERROR: timeout" >&2
-  return 1
-}
+defs="$(sed -n '/^get_unique_stamp()/,/^}/p' "$ROOT/deploy/scripts/restore-live.sh")"
+[[ "$defs" == *'get_unique_stamp()'* ]] || die "get_unique_stamp() not found in restore-live.sh"
+eval "$defs"
 
-cleanup() {
-  rm -rf "$TEST_DIR"
-}
-trap cleanup EXIT
-
-echo "Testing BKP-021: Timestamp collision detection"
-
-# Test 1: Normal case - no collision
-export DB="homeerp"
-export FILES_DIR="$TEST_DIR/files"
+export DB=homeerp FILES_DIR="$TEST_DIR/files"
 mkdir -p "$FILES_DIR"
 
-STAMP1="$(get_unique_stamp)"
-echo "✓ Test 1 (no collision): Generated stamp: $STAMP1"
+expect() { # <label> <expected stamp>
+  local got; got="$(get_unique_stamp)"
+  if [[ "$got" == "$2" ]]; then echo "ok   $1: $got"
+  else echo "FAIL $1: expected $2, got $got"; exit 1; fi
+}
 
-# Test 2: Create a directory to simulate collision
-mkdir -p "$FILES_DIR/.restore-staging-$STAMP1"
-STAMP2="$(get_unique_stamp)"
-if [[ "$STAMP2" != "$STAMP1" ]]; then
-  echo "✓ Test 2 (directory collision): Generated different stamp: $STAMP2"
-else
-  echo "✗ Test 2 FAILED: Should have generated different stamp"
-  exit 1
-fi
-
-# Test 3: Create pre-restore directory to test that check too
-mkdir -p "$FILES_DIR/.pre-restore-$STAMP2"
-STAMP3="$(get_unique_stamp)"
-if [[ "$STAMP3" != "$STAMP2" ]]; then
-  echo "✓ Test 3 (pre-restore collision): Generated different stamp: $STAMP3"
-else
-  echo "✗ Test 3 FAILED: Should have generated different stamp"
-  exit 1
-fi
-
-# Test 4: Verify stamps are all different and monotonically increasing
-if [[ "$STAMP1" != "$STAMP2" ]] && [[ "$STAMP2" != "$STAMP3" ]] && [[ "$STAMP1" != "$STAMP3" ]]; then
-  echo "✓ Test 4 (uniqueness): All stamps are unique"
-  echo "  STAMP1=$STAMP1"
-  echo "  STAMP2=$STAMP2"
-  echo "  STAMP3=$STAMP3"
-else
-  echo "✗ Test 4 FAILED: Stamps are not all unique"
-  echo "  STAMP1=$STAMP1"
-  echo "  STAMP2=$STAMP2"
-  echo "  STAMP3=$STAMP3"
-  exit 1
-fi
-
-echo ""
-echo "All BKP-021 tests passed!"
+echo "Testing BKP-021: timestamp collision detection"
+expect "no collision keeps the plain stamp" 20261202T190000Z
+mkdir "$FILES_DIR/.restore-staging-20261202T190000Z"
+expect "a staging directory gives the next stamp" 20261202T190000Z-1
+mkdir "$FILES_DIR/.pre-restore-20261202T190000Z-1"
+expect "a pre-restore directory gives the one after" 20261202T190000Z-2
+echo "All BKP-021 collision tests passed."

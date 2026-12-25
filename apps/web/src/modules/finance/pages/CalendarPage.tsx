@@ -152,6 +152,8 @@ export function CalendarPage({ me }: { me: Me }) {
 
       {selected && (
         <EventDetail
+          // Another event is another panel: a removal being confirmed, a date or a chosen payment must not pass to it.
+          key={selected.id}
           me={me}
           event={selected}
           holder={personName(people.data, selected.personId, t('event.household'))}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, type Account, type Category, type CardSummary, type Me } from '../../../lib/api';
 import { formatDate, formatMoney } from '../../../lib/format';
 import { canWrite } from '../../../lib/permissions';
-import { Button, EmptyState, ErrorAlert, Loading, SelectField, TextField } from '../../../ui';
+import { Button, EmptyState, ErrorAlert, Loading, SelectField } from '../../../ui';
 
 /**
  * Pilha de documentos por rever (#231, ADR-0037 e ADR-0038). Aprovar cria uma despesa com
@@ -22,6 +22,9 @@ export interface DocumentInboxItem {
   warnings: string[];
   createdAt: string;
 }
+
+/** The Portuguese tax QR gives its totals in euros. The API refuses any other currency or destination. */
+const DOCUMENT_CURRENCY = 'EUR';
 
 interface InboxPage {
   items: DocumentInboxItem[];
@@ -59,8 +62,8 @@ export function DocumentInboxPage({ me }: { me: Me }) {
             key={item.id}
             item={item}
             writable={writable}
-            accounts={accounts.data ?? []}
-            cards={cards.data ?? []}
+            accounts={(accounts.data ?? []).filter((a) => a.currency === DOCUMENT_CURRENCY)}
+            cards={(cards.data ?? []).filter((c) => c.currency === DOCUMENT_CURRENCY)}
             categories={(categories.data ?? []).filter((c) => c.type === 'EXPENSE')}
             locale={me.household.locale}
           />
@@ -94,7 +97,6 @@ function DocumentRow({
   const queryClient = useQueryClient();
   const [target, setTarget] = useState(''); // "account:<id>" ou "card:<id>"
   const [categoryId, setCategoryId] = useState('');
-  const [currency, setCurrency] = useState('EUR');
   const [error, setError] = useState<unknown>(null);
 
   const refresh = () => {
@@ -108,7 +110,7 @@ function DocumentRow({
       return api.post(`/finance/documents/inbox/${item.id}/approve`, {
         ...(kind === 'account' ? { accountId: id } : { cardId: id }),
         categoryId,
-        currency,
+        currency: DOCUMENT_CURRENCY,
       });
     },
     onSuccess: () => {
@@ -128,7 +130,7 @@ function DocumentRow({
   });
 
   const busy = approve.isPending || reject.isPending;
-  const ready = target !== '' && categoryId !== '' && currency.trim().length === 3;
+  const ready = target !== '' && categoryId !== '';
 
   return (
     <li className="inbox-item">
@@ -139,7 +141,7 @@ function DocumentRow({
         {t('item.meta', {
           date: formatDate(item.documentDate, locale),
           nif: item.issuerNif,
-          total: formatMoney(item.grossTotal, 'EUR', locale),
+          total: formatMoney(item.grossTotal, DOCUMENT_CURRENCY, locale),
         })}
       </p>
       {item.warnings.length > 0 && (
@@ -152,7 +154,12 @@ function DocumentRow({
       {error !== null && <ErrorAlert error={error} />}
       {writable && (
         <div className="inbox-item__actions">
-          <SelectField label={t('item.accountOrCard')} value={target} onChange={setTarget}>
+          <SelectField
+            label={t('item.accountOrCard')}
+            value={target}
+            onChange={setTarget}
+            hint={t('item.currencyHint', { currency: DOCUMENT_CURRENCY })}
+          >
             <option value="">{t('item.choose')}</option>
             {accounts.map((a) => (
               <option key={a.id} value={`account:${a.id}`}>
@@ -173,7 +180,6 @@ function DocumentRow({
               </option>
             ))}
           </SelectField>
-          <TextField label={t('item.currency')} value={currency} onChange={(v) => setCurrency(v.toUpperCase())} maxLength={3} />
           <Button onClick={() => approve.mutate()} disabled={!ready || busy} busy={approve.isPending} busyLabel={t('item.saving')}>
             {t('item.approve')}
           </Button>

@@ -69,5 +69,9 @@ make_set "$WORK/sem-info"
 (cd "$WORK/sem-info" && for f in db.dump files.tar.gz counts.txt migrations.txt; do echo "$(sha "$f")  $f"; done > SHA256SUMS)
 check "meta=2 sem INFO.txt no manifesto é recusado" verify_refused "$WORK/sem-info"
 
+# 5. No modo docker a compatibilidade não é verificável: recusa (código 4), nunca «compatível» (L09-03).
+compat_code() { (set +e; HOME_ERP_MODE=docker; source "$ROOT/deploy/scripts/lib.sh"; set +e; run_compat a b 0 c >/dev/null 2>&1; echo $?); }
+check "run_compat no modo docker recusa com o código 4" test "$(compat_code)" = 4
+
 if [[ "$fail" == 0 ]]; then echo "RESULTADO: todas as verificações passaram"; else echo "RESULTADO: falhou"; fi
 exit "$fail"

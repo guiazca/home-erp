@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BenefitCardsPage } from './BenefitCardsPage';
 import { ME, mockApi, renderWithClient, withDataRouter } from '../../../test-utils';
 import type { BenefitOverview } from '../../../lib/benefits';
-import type { Account, Category } from '../../../lib/api';
+import type { Category } from '../../../lib/api';
 
 afterEach(() => {
   cleanup();
@@ -185,18 +185,12 @@ describe('BenefitCardsPage', () => {
 
   it('the mixed-payment account list keeps its accounts on screen but warns when refreshing them failed (#135)', async () => {
     let fail = false;
-    const bank = {
-      id: 'a1',
-      name: 'Conta Fictícia',
-      kind: 'ASSET',
-      type: 'CHECKING',
-      currency: 'EUR',
-      status: 'ACTIVE',
-    } as unknown as Account;
+    const bank = { id: 'a1', name: 'Conta Fictícia' };
     mockApi({
       ...routes,
       'GET /finance/categories/flat': { body: [] },
-      'GET /finance/accounts': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [bank] }),
+      'GET /finance/benefit-cards/c1/payment-accounts': () =>
+        fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [bank] },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(

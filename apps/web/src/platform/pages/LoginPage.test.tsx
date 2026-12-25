@@ -44,6 +44,39 @@ describe('LoginPage', () => {
     }
   });
 
+  // WEB-13-01: the sentence of the server was shown as it came, even with a catalogue code.
+  it('shows the text of the catalogue for the code of the problem, not the sentence of the server', async () => {
+    mockApi({
+      'GET /instance/public': { body: { registrationOpen: true } },
+      'POST /auth/login': {
+        status: 401,
+        body: { type: 'x', title: 'Unauthorized', status: 401, detail: 'internal detail', messageCode: 'AUTH_INVALID_CREDENTIALS' },
+      },
+    });
+    renderWithClient(<LoginPage />);
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@exemplo.local' } });
+    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'errada' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Credenciais inválidas.');
+    expect(alert.textContent).not.toContain('internal detail');
+  });
+
+  it('says that there is no connection, without marking the fields as wrong', async () => {
+    mockApi({
+      'GET /instance/public': { body: { registrationOpen: true } },
+      'POST /auth/login': () => Promise.reject(new TypeError('Failed to fetch')),
+    });
+    renderWithClient(<LoginPage />);
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@exemplo.local' } });
+    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'certa' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/contactar o servidor/);
+    expect(screen.getByLabelText('Email').getAttribute('aria-invalid')).toBeNull();
+  });
+
   it('warns when the invite token in the address is malformed, and keeps the normal login', async () => {
     window.location.hash = '#convite=token-invalido';
     mockApi({ 'GET /instance/public': { body: { registrationOpen: true } } });

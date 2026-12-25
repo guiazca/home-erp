@@ -37,7 +37,7 @@ const overview = (balance: string): BenefitOverview => ({
   monthByCategory: [],
 });
 
-function openPurchase(balance: string) {
+function openPurchase(balance: string, preview: { status?: number; body?: unknown } = {}) {
   const calls = mockApi({
     'GET /finance/benefit-cards': { body: overview(balance) },
     'GET /people': { body: [] },
@@ -47,6 +47,8 @@ function openPurchase(balance: string) {
     },
     'GET /finance/benefit-cards/c1/movements': { body: { movements: [] } },
     'GET /finance/benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
+    'GET /finance/benefit-cards/c1/payment-accounts': { body: [{ id: 'bank1', name: 'Conta Banco' }] },
+    'POST /finance/benefit-cards/c1/purchases/preview': preview,
     'POST /finance/benefit-cards/c1/purchases': { status: 201, body: {} },
   });
   renderWithClient(<BenefitCardsPage me={ME} />);
@@ -80,20 +82,45 @@ describe('purchase form guards on a meal benefit card', () => {
   });
 
   it('asks before a purchase that leaves the card balance negative, and saves only when confirmed', async () => {
-    const calls = openPurchase('120.000000');
+    // The card moved since the page was read: the question uses the numbers of the server, not 120 - 150.
+    const calls = openPurchase('120.000000', {
+      body: { cardAmount: '150.000000', balance: '100.000000', balanceAfter: '-50.000000', overdraws: true },
+    });
     const form = await fillPurchase({ amount: '150,00', category: true });
     fireEvent.submit(form);
     expect(await screen.findByText('Esta compra deixa o saldo negativo')).toBeTruthy();
+    expect(screen.getByRole('dialog').textContent).toMatch(/100,00.*-50,00/);
     expect(purchasesSent(calls)).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Registar mesmo assim' }));
     await waitFor(() => expect(purchasesSent(calls)).toHaveLength(1));
   });
 
   it('saves a purchase within the balance straight away, with no question', async () => {
-    const calls = openPurchase('120.000000');
+    const calls = openPurchase('120.000000', {
+      body: { cardAmount: '45.500000', balance: '120.000000', balanceAfter: '74.500000', overdraws: false },
+    });
     const form = await fillPurchase({ amount: '45,50', category: true });
     fireEvent.submit(form);
     await waitFor(() => expect(purchasesSent(calls)).toHaveLength(1));
     expect(screen.queryByText('Esta compra deixa o saldo negativo')).toBeNull();
+  });
+
+  // WEB-03-02: the page worked out the share itself, and took it as zero when the other payment was too high.
+  it('sends the other payment to the check, and shows the refusal of the server without saving', async () => {
+    const calls = openPurchase('120.000000', {
+      status: 400,
+      body: { title: 'Pedido inválido', status: 400, detail: 'Outro pagamento demasiado alto fictício.' },
+    });
+    const form = await fillPurchase({ amount: '20,00', category: true });
+    fireEvent.click(form.querySelector('#pu-mixed') as HTMLInputElement);
+    await screen.findByRole('option', { name: 'Conta Banco' });
+    fireEvent.change(form.querySelector('#pu-other-acc') as HTMLSelectElement, { target: { value: 'bank1' } });
+    fireEvent.change(form.querySelector('#pu-other-amount') as HTMLInputElement, { target: { value: '30,00' } });
+    fireEvent.submit(form);
+
+    expect(await screen.findByText('Outro pagamento demasiado alto fictício.')).toBeTruthy();
+    const preview = calls.find((c) => c.path.endsWith('/purchases/preview'))?.body as { amount: string; otherAmount: string };
+    expect([Number(preview.amount), Number(preview.otherAmount)]).toEqual([20, 30]);
+    expect(purchasesSent(calls)).toHaveLength(0);
   });
 });

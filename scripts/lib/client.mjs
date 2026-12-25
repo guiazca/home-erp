@@ -4,10 +4,16 @@ export function createClient(base, { legacyFinance = false } = {}) {
   async function raw(method, path, body, extraHeaders = {}) {
     // Versões antes de /api/v1/finance expõem os recursos financeiros na raiz.
     const route = legacyFinance ? path.replace(/^\/finance\//, '/') : path;
+    // Bytes travel as they are (attachments); anything else travels as JSON.
+    const binary = body instanceof Uint8Array;
     const res = await fetch(`${base}/api/v1${route}`, {
       method,
-      headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...extraHeaders },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      headers: {
+        ...(body !== undefined && !binary ? { 'Content-Type': 'application/json' } : {}),
+        ...(cookie ? { cookie } : {}),
+        ...extraHeaders,
+      },
+      body: body === undefined || binary ? body : JSON.stringify(body),
       redirect: 'manual',
     });
     const set = res.headers.getSetCookie?.() ?? [];

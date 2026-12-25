@@ -1,5 +1,17 @@
-import { describe, expect, it, vi } from 'vitest';
-import { MAX_BODY_BYTES, MAX_REDIRECTS, type FetchDeps, type RawResponse, safeFetch, checkRobots, RobotsCache } from './fetcher';
+import { createServer, type RequestListener } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { gzipSync } from 'node:zlib';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  MAX_BODY_BYTES,
+  MAX_REDIRECTS,
+  type FetchDeps,
+  type RawResponse,
+  safeFetch,
+  checkRobots,
+  fetchTransport,
+  RobotsCache,
+} from './fetcher';
 
 const PUBLIC = '93.184.216.34';
 const PRIVATE = '10.0.0.5';
@@ -100,6 +112,77 @@ describe('safeFetch', () => {
       transport: vi.fn(() => Promise.reject(new Error('ECONNRESET'))),
     };
     await expect(safeFetch('https://shop.example.eu/p', d)).resolves.toEqual({ ok: false, reason: 'network' });
+  });
+});
+
+// L03-01: the timer was cleared as soon as the headers arrived, and the body had no time limit.
+describe('the time limit covers the body', () => {
+  it('gives up on a body that never ends', async () => {
+    const cancel = vi.fn();
+    const endless = new ReadableStream<Uint8Array>({
+      start: (controller) => controller.enqueue(new TextEncoder().encode('<html>')),
+      cancel,
+    });
+    const d: FetchDeps = {
+      resolve: () => Promise.resolve([PUBLIC]),
+      transport: () => Promise.resolve({ status: 200, headers: {}, body: endless }),
+      timeoutMs: 20,
+    };
+    await expect(safeFetch('https://shop.example.eu/p', d)).resolves.toEqual({ ok: false, reason: 'timeout', status: 200 });
+    expect(cancel).toHaveBeenCalled();
+  });
+});
+
+// L03-02: the name was resolved again by the runtime, and could then answer with a private address.
+describe('the connection goes to the address that was checked', () => {
+  let close: () => void = () => undefined;
+  afterEach(() => close());
+
+  async function serve(listener: RequestListener): Promise<number> {
+    const server = createServer(listener);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    close = () => {
+      server.closeAllConnections();
+      server.close();
+    };
+    return (server.address() as AddressInfo).port;
+  }
+
+  it('hands the checked addresses to the transport, and resolves the name only once per hop', async () => {
+    const resolve = vi.fn(() => Promise.resolve([PUBLIC]));
+    const transport = vi.fn((_url: string, _signal: AbortSignal, _addresses: string[]) => Promise.resolve(response(200, 'ok')));
+    await safeFetch('https://shop.example.eu/p', { resolve, transport });
+    expect(transport.mock.calls[0]?.[2]).toEqual([PUBLIC]);
+    expect(resolve).toHaveBeenCalledTimes(1);
+  });
+
+  it('connects to that address whatever the name resolves to, and keeps the name in Host', async () => {
+    const port = await serve((req, res) => res.end(`host=${req.headers.host}`));
+    // `.invalid` never resolves (RFC 6761): the answer can only come from the given address.
+    const res = await fetchTransport(`http://shop.invalid:${port}/p`, new AbortController().signal, ['127.0.0.1']);
+    expect(res.status).toBe(200);
+    await expect(new Response(res.body).text()).resolves.toBe(`host=shop.invalid:${port}`);
+  });
+
+  it('decodes a compressed body, and does not follow a redirect by itself', async () => {
+    const port = await serve((req, res) => {
+      if (req.url === '/r') res.writeHead(302, { location: '/p' }).end();
+      else res.writeHead(200, { 'content-encoding': 'gzip' }).end(gzipSync('<html>preço</html>'));
+    });
+    const get = (path: string) => fetchTransport(`http://shop.invalid:${port}${path}`, new AbortController().signal, ['127.0.0.1']);
+    await expect(new Response((await get('/p')).body).text()).resolves.toBe('<html>preço</html>');
+    const redirect = await get('/r');
+    expect([redirect.status, redirect.headers.location]).toEqual([302, '/p']);
+  });
+
+  it('ends a real body sent drop by drop when the time is over', async () => {
+    const port = await serve((_req, res) => void res.write('<html>'));
+    const d: FetchDeps = {
+      resolve: () => Promise.resolve([PUBLIC]),
+      transport: (_url, signal) => fetchTransport(`http://shop.invalid:${port}/p`, signal, ['127.0.0.1']),
+      timeoutMs: 100,
+    };
+    await expect(safeFetch('http://shop.example.eu/p', d)).resolves.toEqual({ ok: false, reason: 'timeout', status: 200 });
   });
 });
 

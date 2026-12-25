@@ -1,19 +1,20 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, type Account, type Category, type Me } from '../../../lib/api';
+import { api, type Category, type Me } from '../../../lib/api';
 import { PersonSelect, personName, usePeople } from '../../../lib/people';
 import {
-  MEAL_BENEFIT,
   newIdempotencyKey,
   type BenefitCard,
   type BenefitMovement,
   type BenefitMovementPage,
   type BenefitOverview,
+  type PaymentAccount,
+  type PurchasePreview,
   type TopUpMatchesData,
   type TopUpSuggestion,
 } from '../../../lib/benefits';
-import { amountFieldText, amountRule, compareDecimal, toApiDecimal } from '../../../lib/amount';
+import { amountFieldText, amountRule, toApiDecimal } from '../../../lib/amount';
 import { KIND_LABELS, formatDate, formatMoney, isNegative, todayIso } from '../../../lib/format';
 import { StatusBadge } from '../../../lib/StatusBadge';
 import { BenefitImport } from './BenefitImport';
@@ -762,7 +763,8 @@ function useMovement(path: string, body: () => object, onDone: () => void) {
   const refresh = useRefresh();
   const [idempotencyKey] = useState(newIdempotencyKey);
   return useMutation({
-    mutationFn: () => api.post(path, { ...body(), idempotencyKey }),
+    // `checked` is the body the person was asked about: what is saved is what was confirmed.
+    mutationFn: (checked: object | void) => api.post(path, { ...(checked ?? body()), idempotencyKey }),
     onSuccess: () => {
       refresh();
       onDone();
@@ -832,43 +834,52 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
   const [otherAmount, setOtherAmount] = useState('');
 
   const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
-  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
+  // Which accounts may pay the rest is decided by the API.
+  const accounts = useQuery<PaymentAccount[]>({
+    queryKey: ['accounts', 'benefit-payment', card.id],
+    queryFn: () => api.get<PaymentAccount[]>(`/finance/benefit-cards/${card.id}/payment-accounts`),
+  });
   const expenseCategories = (categories.data ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);
-  const otherAccounts = (accounts.data ?? []).filter(
-    (a) => a.kind === 'ASSET' && a.type !== MEAL_BENEFIT && a.status === 'ACTIVE' && a.currency === card.currency,
-  );
 
-  const save = useMovement(
-    `/finance/benefit-cards/${card.id}/purchases`,
-    () => ({
-      amount: toApiDecimal(amount, amountRule(card.currency)),
-      date,
-      description,
-      categoryId,
-      otherPayment: mixed ? { accountId: otherAccountId, amount: toApiDecimal(otherAmount, amountRule(card.currency)) } : undefined,
-    }),
-    onDone,
-  );
+  const body = () => ({
+    amount: toApiDecimal(amount, amountRule(card.currency)),
+    date,
+    description,
+    categoryId,
+    otherPayment: mixed ? { accountId: otherAccountId, amount: toApiDecimal(otherAmount, amountRule(card.currency)) } : undefined,
+  });
+  const save = useMovement(`/finance/benefit-cards/${card.id}/purchases`, body, onDone);
+  // The card's balance is restricted value: a purchase above it is accepted by the server (ADR-0017),
+  // but the person must say so first. The server says what the card pays and what would be left.
+  const check = useMutation({
+    mutationFn: async () => {
+      const purchase = body();
+      const preview = await api.post<PurchasePreview>(`/finance/benefit-cards/${card.id}/purchases/preview`, {
+        amount: purchase.amount,
+        otherAmount: purchase.otherPayment?.amount,
+      });
+      return { purchase, preview };
+    },
+    onSuccess: (checked) => {
+      if (checked.preview.overdraws) setOverdraw(checked);
+      else save.mutate(checked.purchase);
+    },
+  });
 
   const dirty = useIsDirty([amount, date, description, categoryId, mixed, otherAccountId, otherAmount]);
 
   // Checked here, not by the browser: a `required` select blocks the submit with
   // a tooltip only, and the user never sees why nothing was saved.
   const [categoryMissing, setCategoryMissing] = useState(false);
-  const [confirmOverdraw, setConfirmOverdraw] = useState(false);
+  const [overdraw, setOverdraw] = useState<{ purchase: object; preview: PurchasePreview } | null>(null);
   const submit = () => {
     if (!categoryId) {
       setCategoryMissing(true);
       return;
     }
     setCategoryMissing(false);
-    // The card's balance is restricted value: a purchase above it is accepted by the
-    // server (ADR-0017), but the person must say so first.
-    if (wouldOverdraw(card, amount, mixed ? otherAmount : '')) {
-      setConfirmOverdraw(true);
-      return;
-    }
-    save.mutate();
+    save.reset();
+    check.mutate();
   };
 
   return (
@@ -878,8 +889,8 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
         title={t('purchase.title')}
         hint={t('purchase.hint')}
         submit={t('purchase.submit')}
-        pending={save.isPending}
-        error={save.error}
+        pending={check.isPending || save.isPending}
+        error={check.error ?? save.error}
         onSubmit={submit}
         onCancel={onDone}
       >
@@ -924,11 +935,11 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
         </Field>
         {mixed && (
           <>
-            {accounts.data && accounts.isError && <StaleDataAlert />}
+            {accounts.isError && (accounts.data ? <StaleDataAlert /> : <ErrorAlert error={accounts.error} />)}
             <Field id="pu-other-acc" label={t('purchase.otherAccount')}>
               <select id="pu-other-acc" value={otherAccountId} onChange={(e) => setOtherAccount(e.target.value)} required>
                 <option value="">{t('purchase.choose')}</option>
-                {otherAccounts.map((a) => (
+                {(accounts.data ?? []).map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
                   </option>
@@ -942,66 +953,27 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
         )}
       </Form>
       {/* Outside the purchase form: a dialog's own <form> must not be nested in it. */}
-      {confirmOverdraw && (
+      {overdraw && (
         <ConfirmDialog
           title={t('purchase.overdrawTitle')}
           confirmLabel={t('purchase.overdrawConfirm')}
           danger
-          onCancel={() => setConfirmOverdraw(false)}
+          onCancel={() => setOverdraw(null)}
           onConfirm={() => {
-            setConfirmOverdraw(false);
-            save.mutate();
+            setOverdraw(null);
+            save.mutate(overdraw.purchase);
           }}
         >
           <p>
             {t('purchase.overdrawBody', {
-              balance: formatMoney(card.balance, card.currency),
-              after: formatMoney(overdrawnBalance(card, amount, mixed ? otherAmount : ''), card.currency),
+              balance: formatMoney(overdraw.preview.balance, card.currency),
+              after: formatMoney(overdraw.preview.balanceAfter, card.currency),
             })}
           </p>
         </ConfirmDialog>
       )}
     </>
   );
-}
-
-/** The card's share of a purchase: the total, minus what another means of payment covers. */
-function cardShare(amount: string, otherAmount: string, currency: string): string | null {
-  try {
-    const total = toApiDecimal(amount, amountRule(currency));
-    const other = otherAmount.trim() ? toApiDecimal(otherAmount, amountRule(currency)) : '0';
-    if (compareDecimal(other, total) > 0) return '0';
-    return subtractDecimal(total, other);
-  } catch {
-    return null;
-  }
-}
-
-/** Exact subtraction on decimal strings (no `number`), two to twelve places. */
-function subtractDecimal(a: string, b: string): string {
-  const scale = 12;
-  const scaled = (t: string) => {
-    const neg = t.startsWith('-');
-    const [w = '0', f = ''] = t.replace(/^-/, '').split('.');
-    const v = BigInt((w || '0') + (f + '0'.repeat(scale)).slice(0, scale));
-    return neg ? -v : v;
-  };
-  const diff = scaled(a) - scaled(b);
-  const abs = diff < 0n ? -diff : diff;
-  const digits = abs.toString().padStart(scale + 1, '0');
-  const text = `${digits.slice(0, -scale)}.${digits.slice(-scale)}`.replace(/\.?0+$/, '');
-  return diff < 0n ? `-${text}` : text || '0';
-}
-
-/** True when the card's share of the purchase is more than its balance. */
-function wouldOverdraw(card: BenefitCard, amount: string, otherAmount: string): boolean {
-  const share = cardShare(amount, otherAmount, card.currency);
-  return share !== null && compareDecimal(share, card.balance) > 0;
-}
-
-function overdrawnBalance(card: BenefitCard, amount: string, otherAmount: string): string {
-  const share = cardShare(amount, otherAmount, card.currency) ?? '0';
-  return subtractDecimal(card.balance, share);
 }
 
 function ReversalForm({ card, purchase, onDone }: { card: BenefitCard; purchase: BenefitMovement; onDone: () => void }) {

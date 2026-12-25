@@ -16,11 +16,24 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Segurança
 
+- **Seguidor de preços:** o pedido a uma loja liga-se aos endereços já verificados (sem nova resolução de DNS a meio) e o tempo limite cobre também a leitura da resposta.
+- Ficheiros enviados deixam de ser percorridos byte a byte antes da autenticação.
 - **Conectores OAuth (ADR-0051, ponto 7):** mudar ou repor a palavra-passe, retirar o acesso de um membro ou repor um acesso no servidor passa a terminar as autorizações dadas a clientes de IA. Antes, só o token de acesso fechava e o cliente voltava a entrar com o token de renovação, válido por 90 dias. Depois de uma destas ações, o ChatGPT ou o Claude têm de ser autorizados de novo.
 
 ### Alterado
 
+- **Painel filtrado por conta:** uma compra paga com duas contas passa a contar só a parte da conta escolhida, e a tarifa de uma transferência só na conta que a pagou, como já acontece nos relatórios. Um reembolso dessa compra reparte-se na mesma proporção. Sem filtro, os valores não mudam.
 - **Movimentos do cartão alimentação** (`GET /finance/benefit-cards/:id/movements`): a resposta passa a vir por páginas (`limit`, `cursor`, `nextCursor`; 50 movimentos por omissão) em vez do histórico inteiro. Quem lê esta rota fora do ecrã tem de seguir `nextCursor`. `reversibleOnly=true` devolve só as compras ainda estornáveis. `GET /finance/benefit-cards/:id/top-up-matches` traz em cada correspondência a recarga (`topUp`).
+- **Documentos por rever:** um documento fiscal português só se regista em euros. O ecrã mostra só contas e cartões em EUR, e a API recusa outra moeda (`DOCUMENT_CURRENCY_FIXED`). Antes, 123,00 € podiam ficar gravados como 123,00 noutra moeda.
+- **Compra com cartão alimentação:** o valor tirado do cartão, o aviso de saldo insuficiente e as contas que podem pagar o resto passam a vir da API (`POST /finance/benefit-cards/:id/purchases/preview`, que não grava nada, e `GET /finance/benefit-cards/:id/payment-accounts`).
+- **`instagram-downloader`:** o descarregamento vem desativado, porque o ADR-0053 não foi aceite. Só `INSTAGRAM_DOWNLOADER_ENABLED=true` o liga.
+- **Ensaio de restauro no anfitrião:** o resultado passa a dizer que a compatibilidade do esquema não foi verificada nesse modo.
+
+### Corrigido
+
+- Falhas de rede ao gravar câmbios, recorrências, investimentos e regras passam a ser ditas no ecrã. O ecrã de entrada mostra a mensagem do catálogo em vez do texto da API.
+- Uma falha de rede ao consultar o estado de uma importação já não a apresenta como falhada, o que levava a repeti-la.
+- Calendário: o detalhe de um evento já não herda o estado do evento anterior, e «Adicionado» nas obrigações fiscais depende da data.
 
 ### Removido
 

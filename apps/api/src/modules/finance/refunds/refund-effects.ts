@@ -17,21 +17,32 @@ const scale = (value: string, part: string, whole: string) =>
   toMoneyString(toDecimal(value).times(part).dividedBy(whole).toDecimalPlaces(6));
 
 /**
+ * Splits a refund by the lines that paid the expense, in proportion to what each one paid.
+ * The last line takes the rounding remainder, so the parts add up exactly.
+ */
+export function splitByPayers(amount: string, paidAmounts: readonly string[]): string[] {
+  const paid = toMoneyString(negate(add(...paidAmounts)).toString());
+  let rest = toDecimal(amount);
+  return paidAmounts.map((line, index) => {
+    const share = index === paidAmounts.length - 1 ? toMoneyString(rest) : scale(negate(line).toString(), amount, paid);
+    rest = rest.minus(share);
+    return share;
+  });
+}
+
+/**
  * The refunded expense seen from the refund: a negative expense, dated like the
- * credit, in the category and on the accounts that paid the original. The last
- * paying line takes the rounding remainder so the parts add up exactly.
+ * credit, in the category and on the accounts that paid the original.
  */
 function asNegativeExpense(effect: RefundEffect, credit: ReportTransaction): ReportTransaction | null {
   const category = effect.expensePostings.find((p) => p.categoryId !== null);
   if (!category) return null;
   const paying = effect.expensePostings.filter((p) => p.accountId !== null && p.currency === effect.currency);
-  const paid = toMoneyString(negate(add(...paying.map((p) => p.amount)).toString()));
-  let rest = toDecimal(effect.amount);
-  const lines: ReportPosting[] = paying.map((line, index) => {
-    const share = index === paying.length - 1 ? toMoneyString(rest) : scale(negate(line.amount).toString(), effect.amount, paid);
-    rest = rest.minus(share);
-    return { ...line, amount: share, baseAmount: null };
-  });
+  const shares = splitByPayers(
+    effect.amount,
+    paying.map((p) => p.amount),
+  );
+  const lines: ReportPosting[] = paying.map((line, index) => ({ ...line, amount: shares[index]!, baseAmount: null }));
   // A base value stored on the credit follows it; otherwise the reporting rate of
   // the credit date applies later, like for any other movement of that day.
   const income = credit.postings.find((p) => p.categoryId !== null);

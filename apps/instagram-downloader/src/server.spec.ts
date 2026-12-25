@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtemp, writeFile, access } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,8 +9,8 @@ import { createServer, type Server } from 'node:http';
 import { createRequestHandler } from './server.ts';
 import type { MediaDownloader, DownloadResult } from './download.ts';
 
-async function start(downloader: MediaDownloader): Promise<{ server: Server; base: string }> {
-  const handler = createRequestHandler({ downloader, publicDir: join(import.meta.dirname, 'public') });
+async function start(downloader: MediaDownloader, downloadsEnabled = true): Promise<{ server: Server; base: string }> {
+  const handler = createRequestHandler({ downloader, publicDir: join(import.meta.dirname, 'public'), downloadsEnabled });
   const server = createServer(handler);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
   const address = server.address();
@@ -135,5 +137,46 @@ test('rotas desconhecidas e métodos errados não correm nada', async () => {
     assert.equal(downloader.calls.length, 0);
   } finally {
     await stop(server);
+  }
+});
+
+test('com o descarregamento desativado, nenhuma rota resolve ou descarrega, e a página pode dizê-lo', async () => {
+  const downloader = fakeDownloader({ ok: true, files: [] });
+  const { server, base } = await start(downloader, false);
+  try {
+    for (const path of ['/api/resolve', '/api/download']) {
+      const response = await fetch(`${base}${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ url: 'https://www.instagram.com/p/AbCdE/' }),
+      });
+      assert.equal(response.status, 503);
+      assert.deepEqual(await response.json(), { error: 'disabled' });
+    }
+    assert.deepEqual(await (await fetch(`${base}/api/status`)).json(), { downloadsEnabled: false });
+    assert.equal(downloader.calls.length, 0);
+  } finally {
+    await stop(server);
+  }
+});
+
+test('o servidor arranca com o descarregamento desativado e só o valor exato o liga', async () => {
+  for (const [value, expected] of [
+    [undefined, false],
+    ['1', false],
+    ['true', true],
+  ] as const) {
+    const env: NodeJS.ProcessEnv = { ...process.env, PORT: '18099', HOST: '127.0.0.1' };
+    delete env.INSTAGRAM_DOWNLOADER_ENABLED;
+    if (value !== undefined) env.INSTAGRAM_DOWNLOADER_ENABLED = value;
+    const child = spawn(process.execPath, [join(import.meta.dirname, 'main.ts')], { env, stdio: ['ignore', 'pipe', 'inherit'] });
+    try {
+      const [line] = (await once(child.stdout, 'data')) as [Buffer];
+      assert.match(line.toString(), expected ? /downloads enabled/ : /downloads disabled/);
+      assert.deepEqual(await (await fetch('http://127.0.0.1:18099/api/status')).json(), { downloadsEnabled: expected });
+    } finally {
+      child.kill('SIGKILL');
+      await once(child, 'exit');
+    }
   }
 });

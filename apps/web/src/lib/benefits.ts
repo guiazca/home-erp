@@ -52,6 +52,20 @@ export interface BenefitMovement {
   otherPayments: Array<{ accountName: string; amount: string }>;
 }
 
+/** An account that may pay the rest of a mixed purchase. */
+export interface PaymentAccount {
+  id: string;
+  name: string;
+}
+
+/** What a purchase would leave on the card, worked out by the API before it is recorded. */
+export interface PurchasePreview {
+  cardAmount: string;
+  balance: string;
+  balanceAfter: string;
+  overdraws: boolean;
+}
+
 /** A bank movement that could be the source of a top-up (issue #288). Only a suggestion. */
 export interface TopUpSuggestion {
   transactionId: string;
