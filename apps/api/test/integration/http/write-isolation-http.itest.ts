@@ -124,8 +124,10 @@ describe('reembolso de cartão: ids de outra casa no corpo do pedido', () => {
         purchaseTransactionId: purchaseA,
         idempotencyKey: `iso-${randomUUID()}`,
       })
+      // Exact status: a 400 from validation must not pass as isolation (senior review L4-01).
+      .expect(404)
       .expect((res) => {
-        expect([400, 404]).toContain(res.status);
+        expect(res.body).toMatchObject({ messageCode: 'TRANSACTION_PURCHASE_NOT_ON_CARD' });
       });
 
     expect(await t.prisma.transaction.count({ where: { householdId: b.householdId } })).toBe(before);
