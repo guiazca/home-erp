@@ -45,6 +45,13 @@ describe('chooseUnsubscribeTarget (safe cancellation, never follows links)', () 
     expect(chooseUnsubscribeTarget('<https://printer.local/u>')).toEqual({ kind: 'none', reason: 'no-safe-target' });
   });
 
+  it.each(['https://localhost./u', 'https://printer.local./u', 'https://nas.lan./u'])(
+    'refuses a local host written with a trailing dot: %s',
+    (url) => {
+      expect(chooseUnsubscribeTarget(`<${url}>`)).toEqual({ kind: 'none', reason: 'no-safe-target' });
+    },
+  );
+
   it('refuses https targets with embedded credentials or excessive length', () => {
     expect(chooseUnsubscribeTarget('<https://user:secret@news.example.test/u>')).toEqual({
       kind: 'none',

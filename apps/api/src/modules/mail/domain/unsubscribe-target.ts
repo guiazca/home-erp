@@ -57,7 +57,8 @@ const isSafeHttpsUrl = (url: string): boolean => {
   if (parsed.protocol !== 'https:') return false;
   if (parsed.username !== '' || parsed.password !== '') return false;
 
-  const host = parsed.hostname.toLowerCase();
+  // A trailing dot names the same host ("localhost." is localhost), so it must not hide it from the checks.
+  const host = parsed.hostname.toLowerCase().replace(/\.+$/, '');
   if (host === 'localhost' || IPV4_PATTERN.test(host) || host.includes(':')) return false;
   if (!host.includes('.')) return false;
   return !PRIVATE_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix));
