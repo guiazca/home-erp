@@ -5,7 +5,7 @@ import { api, ApiError, NetworkError, type Account, type Category } from '../../
 import { todayIso } from '../../../lib/format';
 import { amountRule, toApiDecimal } from '../../../lib/amount';
 import { generateIdempotencyKey } from '../../../lib/idempotency';
-import { DecimalInput } from '../../../ui';
+import { Alert, DecimalInput } from '../../../ui';
 import { FormShell } from './FormShell';
 
 export function IncomeForm({
@@ -27,6 +27,7 @@ export function IncomeForm({
   const [date, setDate] = useState(todayIso());
   const [idempotencyKey] = useState(() => generateIdempotencyKey());
   const [errorStatus, setErrorStatus] = useState<'idle' | 'pending' | 'error' | 'uncertain'>('idle');
+  const [accountMissing, setAccountMissing] = useState(false);
 
   const accountCurrency = accounts.find((a) => a.id === accountId)?.currency;
 
@@ -61,6 +62,12 @@ export function IncomeForm({
       dirty={dirty}
       focusOnMount
       onSubmit={() => {
+        // An income without an account has no currency to be recorded in: refuse it here, not at the server (WEB-07-10).
+        if (!accountId) {
+          setAccountMissing(true);
+          return;
+        }
+        setAccountMissing(false);
         setErrorStatus('pending');
         mutation.mutate();
       }}
@@ -74,6 +81,7 @@ export function IncomeForm({
       }
       status={errorStatus}
     >
+      {accountMissing && <Alert>{t('income.accountRequired')}</Alert>}
       <div className="form-row">
         <div className="field">
           <label htmlFor="i-amount">{t('income.amount')}</label>

@@ -24,7 +24,8 @@
       "PARTIALLY_PAID": "Recebido em parte",
       "OVERDUE": "Em atraso"
     },
-    "manualDone": "Concluído"
+    "manualDone": "Concluído",
+    "statusUnknown": "Estado desconhecido"
   },
   "contracts": {
     "audit": {
@@ -106,6 +107,7 @@
   },
   "api": {
     "connectionLost": "Ligação perdida. Verifique a sua rede e tente novamente.",
+    "requestFailed": "Não foi possível concluir o pedido. Tente novamente.",
     "status": {
       "504": "Servidor indisponível",
       "503": "Serviço em manutenção",

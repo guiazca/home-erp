@@ -1,3 +1,4 @@
+import { generateIdempotencyKey } from './idempotency';
 /** Contract of /benefit-cards. Amounts are decimal strings, never numbers. */
 
 export const MEAL_BENEFIT = 'MEAL_BENEFIT';
@@ -92,14 +93,8 @@ export interface TopUpMatchesData {
   }>;
 }
 
-/**
- * Idempotency key for one filled-in form: a double click or a retry after a
- * network error cannot record the movement twice. `getRandomValues` (unlike
- * `randomUUID`) also works over plain HTTP on the home network.
- */
-export function newIdempotencyKey(): string {
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
-}
+/** Idempotency key for one filled-in form (the shared generator, see `lib/idempotency`). */
+export const newIdempotencyKey = generateIdempotencyKey;
 
 export interface BenefitReportData {
   period: { from: string; to: string };

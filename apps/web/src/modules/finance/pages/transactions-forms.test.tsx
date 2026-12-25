@@ -128,7 +128,7 @@ describe('despesa', () => {
       description: 'Jantar fictício',
     });
     expect(body).not.toHaveProperty('accountId');
-    expect(String(body.idempotencyKey)).toMatch(/^key-/);
+    expect(String(body.idempotencyKey)).toMatch(/^[0-9a-f]{32}$/);
     expect(body).not.toHaveProperty('originalAmount');
     expect(body).not.toHaveProperty('originalCurrency');
   });

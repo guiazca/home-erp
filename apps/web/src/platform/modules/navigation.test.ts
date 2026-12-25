@@ -14,9 +14,10 @@ describe('module registry', () => {
     }
   });
 
-  it('keeps the navigation order: each group in the order its modules were registered', () => {
-    const groups = NAV_GROUP_ORDER.filter((g) => MODULES.some((m) => m.group === g));
-    expect(groups).toEqual(['today', 'money', 'commitments', 'analysis', 'home']);
+  it('gives every group a place in the navigation order, and no module a group that has no place', () => {
+    // The order is the one the menu renders in; a module in a group missing from it would never be shown (WEB-12-12).
+    expect(new Set(NAV_GROUP_ORDER).size).toBe(NAV_GROUP_ORDER.length);
+    for (const m of MODULES) expect(NAV_GROUP_ORDER).toContain(m.group);
   });
 });
 

@@ -6,7 +6,7 @@ import { todayIso } from '../../../lib/format';
 import { amountRule, toApiDecimal } from '../../../lib/amount';
 import { generateIdempotencyKey } from '../../../lib/idempotency';
 import { CardPaymentForm } from './CardPaymentForm';
-import { DecimalInput } from '../../../ui';
+import { DecimalInput, useIsDirty } from '../../../ui';
 import { FormShell } from './FormShell';
 
 export function TransferForm({
@@ -28,7 +28,7 @@ export function TransferForm({
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayIso());
   const [description, setDescription] = useState(() => t('form.defaultDescription'));
-  const [idempotencyKey] = useState(() => generateIdempotencyKey());
+  const [idempotencyKey, setIdempotencyKey] = useState(() => generateIdempotencyKey());
   const [errorStatus, setErrorStatus] = useState<'idle' | 'pending' | 'error' | 'uncertain'>('idle');
 
   // A card as destination is a card payment, not a transfer (C9).
@@ -37,16 +37,25 @@ export function TransferForm({
   const toAccount = accounts.find((a) => a.id === toAccountId);
   const crossCurrency = fromAccount && toAccount && fromAccount.currency !== toAccount.currency;
   const [receivedAmount, setReceivedAmount] = useState('');
+  // Both accounts must be chosen before anything is sent: the currency comes from the source account.
+  const canSend = fromAccount !== undefined && toAccount !== undefined;
+  // Choosing the destination account as the source would leave a stale destination behind (WEB-08-08).
+  const chooseFrom = (id: string) => {
+    setFrom(id);
+    if (id !== '' && id === toAccountId) setTo('');
+  };
+  // Every field that the person can change counts; the first render is the saved baseline (WEB-08-10).
+  const dirty = useIsDirty([fromAccountId, toAccountId, amount, receivedAmount, date, description]);
 
   const mutation = useMutation({
     mutationFn: () =>
       api.post('/finance/transactions/transfer', {
         fromAccountId,
         toAccountId,
-        amount: toApiDecimal(amount, amountRule(fromAccount?.currency ?? 'EUR')),
-        currency: fromAccount?.currency ?? 'EUR',
+        amount: toApiDecimal(amount, amountRule(fromAccount?.currency ?? '')),
+        currency: fromAccount?.currency ?? '',
         ...(crossCurrency
-          ? { receivedAmount: toApiDecimal(receivedAmount, amountRule(toAccount.currency)), receivedCurrency: toAccount?.currency }
+          ? { receivedAmount: toApiDecimal(receivedAmount, amountRule(toAccount.currency)), receivedCurrency: toAccount.currency }
           : {}),
         date,
         description,
@@ -60,6 +69,9 @@ export function TransferForm({
       if (error instanceof ApiError && error.status === 409) {
         setErrorStatus('uncertain');
       } else {
+        // A definite refusal (4xx) stored nothing: a corrected retry is a new request with a new key.
+        // A lost connection or a 5xx keeps the key, so a retry of the same request is not applied twice.
+        if (error instanceof ApiError && error.status >= 400 && error.status < 500) setIdempotencyKey(generateIdempotencyKey());
         setErrorStatus('error');
       }
     },
@@ -82,8 +94,6 @@ export function TransferForm({
     );
   }
 
-  const dirty =
-    fromAccountId !== '' || toAccountId !== '' || amount !== '' || receivedAmount !== '' || description !== t('form.defaultDescription');
   return (
     <FormShell
       title={t('form.title')}
@@ -91,6 +101,7 @@ export function TransferForm({
       focusOnMount
       hint={t('form.hint')}
       onSubmit={() => {
+        if (!canSend) return;
         setErrorStatus('pending');
         mutation.mutate();
       }}
@@ -107,7 +118,7 @@ export function TransferForm({
       <div className="form-row">
         <div className="field">
           <label htmlFor="t-from">{t('form.from')}</label>
-          <select id="t-from" value={fromAccountId} onChange={(e) => setFrom(e.target.value)} required>
+          <select id="t-from" value={fromAccountId} onChange={(e) => chooseFrom(e.target.value)} required>
             <option value="">{t('form.choose')}</option>
             {sources.map((a) => (
               <option key={a.id} value={a.id}>

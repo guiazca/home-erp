@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { generateIdempotencyKey, translateError } from './idempotency';
 
 describe('generateIdempotencyKey', () => {
@@ -11,8 +11,19 @@ describe('generateIdempotencyKey', () => {
     }
   });
 
-  it('começa pelo prefixo identificável key-', () => {
-    expect(generateIdempotencyKey().startsWith('key-')).toBe(true);
+  it('gera 128 bits aleatórios em hexadecimal (WEB-02-10: um só gerador, com entropia criptográfica)', () => {
+    const key = generateIdempotencyKey();
+    expect(key).toMatch(/^[0-9a-f]{32}$/);
+  });
+
+  it('usa o gerador criptográfico, não Math.random', () => {
+    const random = vi.spyOn(Math, 'random');
+    try {
+      generateIdempotencyKey();
+      expect(random).not.toHaveBeenCalled();
+    } finally {
+      random.mockRestore();
+    }
   });
 
   it('não repete chaves em gerações sucessivas', () => {

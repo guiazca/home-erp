@@ -26,7 +26,9 @@ export function ReportPage({ me }: { me: Me }) {
   const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
   const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
   // One request per combination of views; without views it is the consolidated report.
-  const views = new URLSearchParams({ month: `${month}-15` });
+  // The day is only a point inside the month: the server reads the month of it.
+  const REPORT_DAY = '15';
+  const views = new URLSearchParams({ month: `${month}-${REPORT_DAY}` });
   if (person) views.set('holderPersonId', person);
   if (account) views.set('accountId', account);
   if (category) views.set('categoryId', category);
@@ -39,8 +41,13 @@ export function ReportPage({ me }: { me: Me }) {
   const currencies = [...new Set([me.household.baseCurrency, ...(accounts.data ?? []).map((a) => a.currency)])].sort();
   const balances = useQuery<BalanceReport>({
     queryKey: ['report-balances', month, person],
-    queryFn: () => api.get<BalanceReport>(`/finance/reports/balances?month=${month}-15${person ? `&holderPersonId=${person}` : ''}`),
+    queryFn: () => {
+      const params = new URLSearchParams({ month: `${month}-${REPORT_DAY}` });
+      if (person) params.set('holderPersonId', person);
+      return api.get<BalanceReport>(`/finance/reports/balances?${params.toString()}`);
+    },
   });
+  const benefits = balances.data?.benefits;
   const nameOf = (personId: string | null) => personName(people.data, personId, t('sharedAccount'));
   const report = monthly.data;
   const isLoading = monthly.isLoading;
@@ -71,6 +78,7 @@ export function ReportPage({ me }: { me: Me }) {
             </SelectField>
             {people.isError && <Alert>{`${t('peopleError')} ${problemMessage(people.error) ?? ''}`.trim()}</Alert>}
           </div>
+          {accounts.isError && <ErrorAlert error={accounts.error} />}
           <SelectField label={t('account')} value={account} onChange={setAccount}>
             <option value="">{t('allAccounts')}</option>
             {(accounts.data ?? []).map((a) => (
@@ -79,6 +87,7 @@ export function ReportPage({ me }: { me: Me }) {
               </option>
             ))}
           </SelectField>
+          {categories.isError && <ErrorAlert error={categories.error} />}
           <SelectField label={t('category')} value={category} onChange={setCategory}>
             <option value="">{t('allCategories')}</option>
             {(categories.data ?? []).map((c) => (
@@ -165,11 +174,11 @@ export function ReportPage({ me }: { me: Me }) {
             </section>
           )}
 
-          {(balances.data?.benefits?.byCurrency.length ?? 0) > 0 && (
+          {benefits && benefits.byCurrency.length > 0 && (
             <section className="card">
               <h2>{t('benefits.title')}</h2>
               <div className="grid grid--stats">
-                {balances.data!.benefits!.byCurrency.map((b) => (
+                {benefits.byCurrency.map((b) => (
                   <div key={b.currency}>
                     <div className="stat__label">{b.currency}</div>
                     <div className="stat__value">{formatMoney(b.balance, b.currency, locale)}</div>

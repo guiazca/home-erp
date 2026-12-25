@@ -159,9 +159,9 @@ export function AccessSection({ writable }: { writable: boolean }) {
           reasonLabel={t('accessSection.reason')}
           onCancel={() => setRevoking(null)}
           onConfirm={(reason) => {
+            // The dialog closes only when the server accepts: a refused revoke keeps the reason written (WEB-12-17).
             const id = revoking.membershipId;
-            setRevoking(null);
-            revoke.mutate({ id, reason });
+            revoke.mutate({ id, reason }, { onSuccess: () => setRevoking(null) });
           }}
         >
           <p>{t('accessSection.revokeBody')}</p>

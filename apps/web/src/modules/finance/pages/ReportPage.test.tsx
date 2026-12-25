@@ -71,6 +71,9 @@ const balances: BalanceReport = {
 function routes(extra: Record<string, { status?: number; body?: unknown }> = {}) {
   return {
     'GET /people': { body: people },
+    // The filter lists answer too: a missing answer now shows as a failed list (WEB-08-12).
+    'GET /finance/accounts': { body: [] },
+    'GET /finance/categories/flat': { body: [] },
     [`GET /finance/reports/monthly?month=${MONTH}`]: { body: report() },
     [`GET /finance/reports/balances?month=${MONTH}`]: { body: balances },
     ...extra,
@@ -203,5 +206,27 @@ describe('relatório mensal: vistas por conta, categoria e moeda (issue #7)', ()
     fireEvent.change(screen.getByLabelText('Moeda'), { target: { value: 'BRL' } });
 
     await waitFor(() => expect(calls.some((c) => c.path === path)).toBe(true));
+  });
+});
+
+describe('relatório mensal: falhas das listas dos filtros (WEB-08-12)', () => {
+  it('shows why the account list is empty when it fails to load', async () => {
+    mockApi({
+      ...routes(),
+      'GET /finance/accounts': { status: 500, body: { type: 'x', title: 'Contas indisponíveis fictícias.', status: 500 } },
+    });
+    renderWithClient(<ReportPage me={ME} />);
+
+    expect(await screen.findByText('Contas indisponíveis fictícias.')).toBeTruthy();
+  });
+
+  it('shows why the category list is empty when it fails to load', async () => {
+    mockApi({
+      ...routes(),
+      'GET /finance/categories/flat': { status: 500, body: { type: 'x', title: 'Categorias indisponíveis fictícias.', status: 500 } },
+    });
+    renderWithClient(<ReportPage me={ME} />);
+
+    expect(await screen.findByText('Categorias indisponíveis fictícias.')).toBeTruthy();
   });
 });

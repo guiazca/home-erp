@@ -149,6 +149,9 @@ function DeadlineAlerts({ locale }: { locale: string }) {
   );
 }
 
+/** How long «Adiar» hides an alert. */
+const SNOOZE_DAYS = 7;
+
 export function InboxPage({ me }: { me: Me }) {
   const { t } = useTranslation('inbox');
   const locale = me.household.locale;
@@ -162,7 +165,9 @@ export function InboxPage({ me }: { me: Me }) {
     queryKey: ['inbox'],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      api.get<{ items: InboxItem[]; nextCursor: string | null }>(pageParam ? `/finance/inbox?cursor=${pageParam}` : '/finance/inbox'),
+      api.get<{ items: InboxItem[]; nextCursor: string | null }>(
+        pageParam ? `/finance/inbox?cursor=${encodeURIComponent(pageParam)}` : '/finance/inbox',
+      ),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
@@ -183,7 +188,7 @@ export function InboxPage({ me }: { me: Me }) {
 
   const snooze = useMutation({
     mutationFn: (id: string) => {
-      return api.patch(`/finance/inbox/${id}/snooze`, { until: addIsoDays(todayIso(), 7) });
+      return api.patch(`/finance/inbox/${id}/snooze`, { until: addIsoDays(todayIso(), SNOOZE_DAYS) });
     },
     onSuccess: invalidate,
   });
@@ -205,8 +210,9 @@ export function InboxPage({ me }: { me: Me }) {
         )}
       </div>
 
-      <ErrorAlert error={runChecks.error} />
       <DeadlineAlerts locale={locale} />
+
+      <ErrorAlert error={runChecks.error} />
 
       {items.length === 0 ? (
         <EmptyState title={t('empty.title')}>{t('empty.hint')}</EmptyState>
@@ -358,6 +364,8 @@ export function InboxPage({ me }: { me: Me }) {
               </article>
             );
           })}
+          {/* A page that fails to load keeps the items already shown, and says why the next ones did not come (WEB-07-12). */}
+          {inbox.isError && <ErrorAlert error={inbox.error} />}
           {inbox.hasNextPage && (
             <Button variant="secondary" disabled={inbox.isFetchingNextPage} onClick={() => void inbox.fetchNextPage()}>
               {t('loadMore')}

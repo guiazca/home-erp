@@ -196,9 +196,10 @@ describe('lista de transações', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
     fireEvent.change(screen.getByLabelText('Formato'), { target: { value: 'ledger' } });
 
+    // The search reaches the export once the typing pauses (the same debounce as the list).
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Descarregar CSV' }).getAttribute('href')).toContain('search=Mer'));
     const href = screen.getByRole('link', { name: 'Descarregar CSV' }).getAttribute('href') ?? '';
     expect(href).toContain('mode=ledger');
-    expect(href).toContain('search=Mer');
     expect(href).toContain('kind=EXPENSE');
   });
 
@@ -355,5 +356,20 @@ describe('lista de transações', () => {
       expect(screen.getByText('Categoria de outro tipo')).toBeTruthy();
       expect(screen.queryByRole('heading', { name: 'Criar regra para o futuro?' })).toBeNull();
     });
+  });
+
+  it('asks the server once for the search typed in a pause, not once per key (WEB-08-18)', async () => {
+    const calls = mockApi(baseRoutes([tx({ id: 'x1', description: 'Mercado fictício' })]));
+    renderPage();
+    await screen.findByText('Mercado fictício');
+
+    const box = screen.getByLabelText('Pesquisar');
+    fireEvent.change(box, { target: { value: 'm' } });
+    fireEvent.change(box, { target: { value: 'me' } });
+    fireEvent.change(box, { target: { value: 'mer' } });
+
+    await waitFor(() => expect(calls.some((c) => c.path.includes('search=mer'))).toBe(true));
+    expect(calls.some((c) => c.path.includes('search=m&') || c.path.endsWith('search=m'))).toBe(false);
+    expect(calls.some((c) => c.path.includes('search=me&') || c.path.endsWith('search=me'))).toBe(false);
   });
 });

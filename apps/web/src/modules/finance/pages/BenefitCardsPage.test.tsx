@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BenefitCardsPage } from './BenefitCardsPage';
 import { ME, mockApi, renderWithClient, withDataRouter } from '../../../test-utils';
 import type { BenefitOverview } from '../../../lib/benefits';
+import { currentMonth } from '../../../lib/format';
 import type { Category } from '../../../lib/api';
 
 afterEach(() => {
@@ -41,7 +42,7 @@ const overview: BenefitOverview = {
 const routes = {
   'GET /finance/benefit-cards': { body: overview },
   'GET /people': { body: [] },
-  [`GET /finance/benefit-cards/report?month=${new Date().toISOString().slice(0, 7)}-15`]: {
+  [`GET /finance/benefit-cards/report?month=${currentMonth()}-15`]: {
     body: {
       period: { from: '', to: '' },
       cards: [],

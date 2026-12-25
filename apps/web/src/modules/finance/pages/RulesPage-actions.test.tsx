@@ -44,6 +44,8 @@ describe('creating a categorization rule', () => {
       categoryId: 'k1',
     });
     await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Texto').value).toBe(''));
+    // The category of the saved rule is cleared too, so nothing is left unsaved on the page.
+    expect(screen.getByLabelText<HTMLSelectElement>('Categoria').value).toBe('');
   });
 
   it('shows the server refusal with its detail', async () => {
