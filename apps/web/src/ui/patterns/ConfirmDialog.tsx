@@ -79,8 +79,9 @@ export function ConfirmDialog({
           <Button type="submit" variant={danger ? 'danger' : 'primary'} busy={busy} disabled={reasonShort} busyLabel={t('confirming')}>
             {confirmLabel}
           </Button>
-          <Button variant="secondary" onClick={onCancel}>
-            Voltar
+          {/* Like Escape: nothing closes the dialog while the confirmation is being sent (WEB-14-01). */}
+          <Button variant="secondary" onClick={onCancel} disabled={busy}>
+            {t('back')}
           </Button>
         </div>
       </form>

@@ -60,9 +60,8 @@ export function notImportedLines<T extends Line>(
   leftOut: (line: T) => string,
   fileLines: SkippedFileLine[] = [],
 ): NotImported[] {
-  const refused = new Map(
-    (result.errors ?? []).map((e) => [e.recordId, i18next.t('outcome.refused', { ns: 'imports', message: e.message })]),
-  );
+  // The server's message is not shown: the text comes from the reason code, as for the skipped lines (WEB-11-01).
+  const refused = new Map((result.errors ?? []).map((e) => [e.recordId, reasonText(e.reason)]));
   const already = new Map((result.skippedLines ?? []).map((e) => [e.recordId, reasonText(e.reason)]));
   const fromRecords = records.flatMap((line): NotImported[] => {
     const reason = sentIds.has(line.id) ? (refused.get(line.id) ?? already.get(line.id)) : leftOut(line);

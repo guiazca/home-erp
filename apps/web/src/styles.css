@@ -1302,6 +1302,11 @@ button.link-button:hover:not(:disabled) {
 .avatar-section .avatar-none {
   color: var(--muted, inherit);
 }
+.avatar-section .avatar-actions:has(input[type='file']:focus-visible) > label.btn {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .avatar-section .avatar-actions {
   display: flex;
   flex-wrap: wrap;

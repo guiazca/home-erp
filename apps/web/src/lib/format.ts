@@ -168,6 +168,19 @@ export function todayIso(now: Date = new Date()): string {
 
 export const currentMonth = (now?: Date): string => todayIso(now).slice(0, 7);
 
+/**
+ * The civil date (YYYY-MM-DD) of an instant in the household's time zone. Slicing the ISO string takes the
+ * UTC date, which near midnight is another day for the household (WEB-13-05).
+ */
+export function civilDateOf(instant: string): string {
+  const date = new Date(instant);
+  try {
+    return civil(date, householdTimeZone);
+  } catch {
+    return civil(date);
+  }
+}
+
 const KIND_KEYS = ['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT', 'ADJUSTMENT', 'OPENING_BALANCE', 'BENEFIT_LOAD'] as const;
 const STATEMENT_STATUS_KEYS = ['OPEN', 'CLOSED', 'PAID', 'PARTIALLY_PAID', 'OVERDUE'] as const;
 

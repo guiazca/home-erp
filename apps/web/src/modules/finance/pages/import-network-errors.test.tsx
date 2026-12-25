@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { ImportPage } from './ImportPage';
 import { ME, mockApi, renderWithClient } from '../../../test-utils';
 
@@ -106,19 +106,15 @@ describe('statement import: communication failures are shown, never as success',
     expect(screen.queryByText(/Importadas:/)).toBeNull();
   });
 
-  it('when the server recorded the import and the answer was lost, repeating does not import again', async () => {
+  it('when the answer was lost, the import button stays off: the batch may already be recorded (WEB-11-03)', async () => {
     const calls = routes();
     await upload();
     await screen.findByLabelText('Importar linha 2');
     cutConnection('/confirm', true);
     fireEvent.click(screen.getByRole('button', { name: /^Importar \d+ lan/ }));
     await screen.findByRole('alert');
-    // The repeat reaches a batch the server already confirmed: it is refused, not booked again.
-    vi.unstubAllGlobals();
-    routes({ status: 400, body: { title: 'Pedido inválido', detail: 'Esta importação já foi confirmada.', status: 400 } });
-    fireEvent.click(screen.getByRole('button', { name: /^Importar \d+ lan/ }));
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Esta importação já foi confirmada.'));
-    expect(screen.queryByText(/Importadas:/)).toBeNull();
-    expect(calls.filter((c) => c.path === '/finance/imports/b-1/confirm').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /^Importar \d+ lan/ }).disabled).toBe(true);
+    // No second confirmation leaves the client while the outcome is unknown.
+    expect(calls.filter((c) => c.path === '/finance/imports/b-1/confirm')).toHaveLength(1);
   });
 });

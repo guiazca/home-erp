@@ -475,6 +475,8 @@ export function ImportPage({ me }: { me: Me }) {
   // A lost confirmation may still have been recorded: say so before the person repeats it.
   // A proxy timeout (408/502/504) is the same case: the server may still be working on it (PRF-004).
   const confirmOutcomeUnknown = !(confirm.error instanceof ApiError) || [408, 502, 504].includes(confirm.error.status);
+  // While the outcome is unknown the batch may already be recorded: the import button stays off until a new attempt (WEB-11-03).
+  const confirmUncertain = confirm.isError && confirmOutcomeUnknown;
   const error = analyse.error
     ? problemMessage(analyse.error)
     : confirm.error
@@ -834,6 +836,7 @@ export function ImportPage({ me }: { me: Me }) {
               onClick={() => confirm.mutate(selections())}
               disabled={
                 confirm.isPending ||
+                confirmUncertain ||
                 selectedCount === 0 ||
                 incompleteCardLines ||
                 undeclared.length > 0 ||

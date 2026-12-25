@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { FamilyPage } from './FamilyPage';
 import { ME, mockApi, renderWithClient, type FetchCall } from '../../test-utils';
+import { formatDate, setHouseholdTimeZone } from '../../lib/format';
 
 type Routes = Parameters<typeof mockApi>[0];
 
@@ -306,7 +307,7 @@ describe('invites (instance administrator)', () => {
 
     const pending = (await screen.findByText('pendente@exemplo.local')).closest('tr')!;
     expect(within(pending).getByText('Por usar')).toBeTruthy();
-    expect(within(pending).getByText('2026-12-30')).toBeTruthy();
+    expect(within(pending).getByText(formatDate('2026-12-30'))).toBeTruthy();
     expect(within(pending).getByText('Acesso total')).toBeTruthy();
 
     const used = screen.getByText('Eva Fictícia').closest('tr')!;
@@ -361,5 +362,38 @@ describe('invites (instance administrator)', () => {
     await screen.findByText('a@exemplo.local');
     expect(screen.queryByRole('button', { name: 'Criar convite' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Anular' })).toBeNull();
+  });
+
+  it('WEB-13-05: the validity date of an invite is the civil date in the household zone, not the UTC slice', async () => {
+    mockApi({
+      'GET /people': { body: [] },
+      ...ADMIN,
+      'GET /members': { body: [] },
+      'GET /invites': {
+        body: {
+          items: [
+            {
+              id: 'i1',
+              email: 'fuso@exemplo.local',
+              person: null,
+              expiresAt: '2026-01-02T00:30:00Z',
+              role: 'MEMBER',
+              status: 'PENDING',
+            },
+          ],
+          nextCursor: null,
+        },
+      },
+    });
+    setHouseholdTimeZone('America/Sao_Paulo');
+    try {
+      renderWithClient(<FamilyPage me={ME} />);
+      const row = (await screen.findByText('fuso@exemplo.local')).closest('tr')!;
+      // 2026-01-02T00:30Z is 1 January, 21:30, in Sao Paulo.
+      expect(within(row).getByText(formatDate('2026-01-01'))).toBeTruthy();
+      expect(within(row).queryByText('2026-01-02')).toBeNull();
+    } finally {
+      setHouseholdTimeZone(undefined);
+    }
   });
 });

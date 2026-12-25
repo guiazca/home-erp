@@ -104,7 +104,8 @@ describe('statement import: every line has a visible outcome (XIMP-002, IMP-011)
     const list = await confirmTwo();
     expect(screen.getByText(/Importadas: 1\. Não importadas: 6\./)).toBeTruthy();
     expect(within(list).getAllByRole('listitem')).toHaveLength(6);
-    expect(lineText(list, 3)).toContain('Recusada pelo servidor.');
+    expect(lineText(list, 3)).toContain('Esta linha não pôde ser importada.');
+    expect(lineText(list, 3)).not.toContain('Recusada pelo servidor.');
     expect(lineText(list, 4)).toContain('possível duplicado');
     expect(lineText(list, 4)).toContain('Existe um movimento do mesmo valor nesta conta em ±3 dias.');
     expect(lineText(list, 5)).toContain('duplicado');
@@ -143,7 +144,8 @@ describe('benefit card import: every line has a visible outcome (XIMP-002)', () 
 
     const list = await screen.findByRole('list', { name: 'Linhas não importadas' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(6);
-    expect(lineText(list, 3)).toContain('Recusada pelo servidor.');
+    expect(lineText(list, 3)).toContain('Esta linha não pôde ser importada.');
+    expect(lineText(list, 3)).not.toContain('Recusada pelo servidor.');
     expect(lineText(list, 4)).toContain('possível duplicado');
     expect(lineText(list, 9)).toContain('Aspas abertas');
   });

@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type BackupJob, type BackupSchedule, type BackupSet, type BackupStatus, type Me } from '../../lib/api';
-import { Alert, Button, UnsavedChangesGuard } from '../../ui';
+import { Alert, Button, ErrorAlert, problemMessage, UnsavedChangesGuard } from '../../ui';
 import { canWrite } from '../../lib/permissions';
 import { BackupJobsHistory } from './BackupJobsHistory';
 import { BackupRestoreForm } from './BackupRestoreForm';
 import { BackupScheduleForm } from './BackupScheduleForm';
 import { BackupSetsTable } from './BackupSetsTable';
-import { acksShownFor, formatDateTime, JOB_STATUS_BADGE, pad, problem } from './backup-display';
+import { acksShownFor, formatDateTime, JOB_STATUS_BADGE, pad } from './backup-display';
 
 export { acksShownFor } from './backup-display';
 
@@ -165,6 +165,15 @@ export function BackupPage({ me }: { me: Me }) {
     setAckLegacy(false);
     setAckNewer(false);
   };
+  // Cancelling discards what was typed: the page is no longer dirty and the password does not stay in memory.
+  const cancelRestore = () => {
+    setRestoring(null);
+    setConfirm('');
+    setPassword('');
+    setAckLegacy(false);
+    setAckNewer(false);
+    setAckUnverified(false);
+  };
   const toggleJob = (id: string) => setOpenJob(openJob === id ? null : id);
 
   if (status.isLoading) return <div className="empty">{t('loading')}</div>;
@@ -175,7 +184,7 @@ export function BackupPage({ me }: { me: Me }) {
       <>
         <PageHeader />
         <div className="card empty">
-          <p>{forbidden ? t('forbidden') : (problem(status.error, t('unexpected')) ?? t('unreachable'))}</p>
+          <p>{forbidden ? t('forbidden') : (problemMessage(status.error) ?? t('unreachable'))}</p>
           {!forbidden && (
             <p className="small">
               {t('containerHint', {
@@ -191,7 +200,9 @@ export function BackupPage({ me }: { me: Me }) {
 
   const st = status.data!;
   const shownAcks = acksShownFor(restoringSet, st.appVersion);
+  // The form's destination is not saved yet: the backup runs on the saved one, so the button follows that.
   const dest = st.destinations.find((d) => d.id === destId);
+  const savedDest = st.destinations.find((d) => d.id === st.config.destinationId);
   const running = st.running;
   const needsAttention = jobs.data?.find((j) => j.status === 'needs_attention') ?? null;
   const lastGood = jobs.data?.find((j) => j.kind === 'backup' && j.status === 'succeeded') ?? null;
@@ -207,8 +218,12 @@ export function BackupPage({ me }: { me: Me }) {
           <strong>{t('maintenance.title', { phase: st.maintenance.phase })}</strong>
           {needsAttention ? (
             <p style={{ margin: 'var(--space-2) 0' }}>
-              {needsAttention.error} {t('maintenance.recoveryStart', { doc: 'docs/operations/09-backup-e-restauracao.md' })} (
-              <code>deploy/scripts/recover.sh</code>){t('maintenance.recoveryEnd')}
+              <Trans
+                ns="backup"
+                i18nKey="maintenance.recovery"
+                values={{ error: needsAttention.error, doc: 'docs/operations/09-backup-e-restauracao.md' }}
+                components={{ code: <code /> }}
+              />
             </p>
           ) : (
             <span>{t('maintenance.inProgress')}</span>
@@ -231,18 +246,18 @@ export function BackupPage({ me }: { me: Me }) {
             </p>
           </div>
           {writable && (
-            <Button disabled={busy || !dest?.ok} busy={busy} busyLabel={t('now.running')} onClick={() => runNow.mutate()}>
+            <Button disabled={busy || !savedDest?.ok} busy={busy} busyLabel={t('now.running')} onClick={() => runNow.mutate()}>
               {t('now.action')}
             </Button>
           )}
         </div>
         {running && (
           <p className="small" role="status">
-            <span className={`badge ${JOB_STATUS_BADGE.running}`}>{t('now.inProgress')}</span> {t(`jobKind.${running.kind}`)}
-            {running.phase ? t('now.phase', { phase: running.phase }) : ''}
+            <span className={`badge ${JOB_STATUS_BADGE.running}`}>{t('now.inProgress')}</span>{' '}
+            {running.phase ? t('now.progress', { kind: t(`jobKind.${running.kind}`), phase: running.phase }) : t(`jobKind.${running.kind}`)}
           </p>
         )}
-        {problem(runNow.error, t('unexpected')) && <Alert>{problem(runNow.error, t('unexpected'))}</Alert>}
+        <ErrorAlert error={runNow.error} />
       </div>
 
       {/* ---------------- Destino e agendamento ---------------- */}
@@ -277,9 +292,8 @@ export function BackupPage({ me }: { me: Me }) {
         rehearse={rehearse}
         onRestore={toggleRestore}
       />
-      {(problem(verify.error, t('unexpected')) || problem(rehearse.error, t('unexpected'))) && (
-        <Alert>{problem(verify.error, t('unexpected')) ?? problem(rehearse.error, t('unexpected'))}</Alert>
-      )}
+      <ErrorAlert error={verify.error} />
+      <ErrorAlert error={rehearse.error} />
 
       {restoring && writable && (
         <BackupRestoreForm
@@ -299,7 +313,7 @@ export function BackupPage({ me }: { me: Me }) {
           setAckUnverified={setAckUnverified}
           restore={restore}
           busy={busy}
-          setRestoring={setRestoring}
+          onCancel={cancelRestore}
         />
       )}
 

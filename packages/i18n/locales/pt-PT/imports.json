@@ -51,7 +51,7 @@
       "label": "declaro que não é o movimento já registado",
       "text": "Declaro que não é o pagamento, a despesa ou outro movimento já registado com este valor."
     },
-    "ariaLabel": "Linha {{line}}: {{label}}",
+    "lineLabel": "Linha {{line}}:",
     "recordedNote": "A declaração fica registada."
   },
   "outcome": {
