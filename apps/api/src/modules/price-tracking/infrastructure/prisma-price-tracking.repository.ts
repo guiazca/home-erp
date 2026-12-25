@@ -112,11 +112,19 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
     if (patch.lastCheckedAt !== undefined) data.lastCheckedAt = patch.lastCheckedAt;
     if (patch.lastFailureReason !== undefined) data.lastFailureReason = patch.lastFailureReason;
     // updateMany with the household in the filter: another household's row is never touched.
-    await this.prisma.priceTrackingItem.updateMany({ where: { id: itemId, householdId }, data });
+    const result = await this.prisma.priceTrackingItem.updateMany({ where: { id: itemId, householdId }, data });
+    if (result.count !== 1) throw new Error('price-tracking item not found for this household');
   }
 
   async insertObservation(observation: NewObservation): Promise<void> {
+    await this.assertItemOwnedBy(observation.householdId, observation.itemId);
     await this.prisma.priceTrackingObservation.create({ data: observationData(observation) });
+  }
+
+  /** An observation must point at an item of the same household; the write itself carries no household filter. */
+  private async assertItemOwnedBy(householdId: string, itemId: string): Promise<void> {
+    const owned = await this.prisma.priceTrackingItem.findFirst({ where: { id: itemId, householdId }, select: { id: true } });
+    if (!owned) throw new Error('price-tracking item not found for this household');
   }
 
   async insertReportedObservation(observation: NewObservation, context: ReportContext): Promise<void> {

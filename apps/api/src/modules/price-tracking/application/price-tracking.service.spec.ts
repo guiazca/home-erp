@@ -67,6 +67,17 @@ describe('PriceTrackingService.addItem', () => {
     expect(calls.length).toBe(before);
   });
 
+  it('creates its own item when another household already tracks the same URL', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok(productPage('24.90')) });
+    await service.addItem(HOUSE_A, PAGE);
+    const second = await service.addItem(HOUSE_B, PAGE);
+    expect(second.status).toBe('created');
+    if (second.status !== 'created') return;
+    expect(second.item.householdId).toBe(HOUSE_B);
+    expect(await repo.listItems(HOUSE_A)).toHaveLength(1);
+    expect(await repo.listItems(HOUSE_B)).toHaveLength(1);
+  });
+
   it('rejects a private address before any request', async () => {
     const { service, calls } = world({});
     await expect(service.addItem(HOUSE_A, 'http://192.168.0.10/produto')).resolves.toEqual({ status: 'rejected', reason: 'host' });
