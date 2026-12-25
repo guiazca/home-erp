@@ -73,3 +73,16 @@ export function visibleModules(viewer: NavViewer, modules: readonly ModuleEntry[
     return true;
   });
 }
+
+/**
+ * Path the app should open at login when the person chose a start page, or null to keep
+ * the dashboard. A start page only applies while its module is visible to the person, so
+ * a module hidden in the profile is never opened by surprise. Presentation only: access is
+ * still decided by the server.
+ */
+export function startPathFor(startPage: string | null, viewer: NavViewer): string | null {
+  if (!startPage || startPage === '/') return null;
+  const entry = MODULES.find((m) => m.path === startPage);
+  if (!entry) return null;
+  return visibleModules(viewer).some((m) => m.id === entry.id) ? entry.path : null;
+}
