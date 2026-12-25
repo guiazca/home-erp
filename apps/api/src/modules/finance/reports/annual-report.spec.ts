@@ -156,16 +156,16 @@ describe('buildAnnualReport per currency', () => {
     );
     const eur = r.byCurrency.find((c) => c.currency === 'EUR')!;
     const brl = r.byCurrency.find((c) => c.currency === 'BRL')!;
-    expect(Number(eur.expenses)).toBe(100);
-    expect(Number(eur.income)).toBe(2000);
-    expect(Number(brl.expenses)).toBe(350);
-    expect(Number(brl.months[1]!.expenses)).toBe(300);
-    expect(Number(brl.months[2]!.expenses)).toBe(50);
-    expect(Number(brl.previousYear!.expenses)).toBe(70);
+    expect(eur.expenses).toBe('100.000000');
+    expect(eur.income).toBe('2000.000000');
+    expect(brl.expenses).toBe('350.000000');
+    expect(brl.months[1]!.expenses).toBe('300.000000');
+    expect(brl.months[2]!.expenses).toBe('50.000000');
+    expect(brl.previousYear!.expenses).toBe('70.000000');
     expect(eur.previousYear).toBeNull();
     // Base totals: only the movement with a base amount (8.00) + EUR ones.
-    expect(Number(r.expenses)).toBe(108);
+    expect(r.expenses).toBe('108.000000');
     expect(r.unconvertedCount).toBe(1);
-    expect(Number(r.unconverted[0]!.expenses)).toBe(300);
+    expect(r.unconverted[0]!.expenses).toBe('300.000000');
   });
 });

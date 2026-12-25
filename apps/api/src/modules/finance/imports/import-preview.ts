@@ -1,4 +1,4 @@
-import { BadRequestException, HttpException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, Logger, NotFoundException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { pageSize, toCursorPage } from '../../../shared/cursor-page';
@@ -22,6 +22,8 @@ import { RULE_ORDER } from '../categorization/rule-order';
 import { hiddenAccountIds, visibleByAccountField, type Viewer } from '../../../platform/visibility/holder-visibility';
 
 /** What the preview reads: the database and the stored file. */
+const rereadLogger = new Logger('ImportPreview');
+
 export interface PreviewPorts {
   prisma: PrismaService;
   storage: StoragePort;
@@ -503,11 +505,22 @@ export async function rereadErrors(
     select: { storageKey: true, sha256: true, textEncoding: true },
   });
   if (!file) return none;
+  // A stored original that cannot be read, or whose bytes no longer match the recorded
+  // checksum, leaves the lines unchecked. That is logged, so it is not mistaken for a clean file
+  // (senior review, IMP-R21). The log names the file id only, never its content.
   let bytes: Buffer;
-  let content: string;
   try {
     bytes = await ports.storage.get(householdId, file.storageKey);
-    if (createHash('sha256').update(bytes).digest('hex') !== file.sha256) return none;
+  } catch {
+    rereadLogger.warn(`Stored original of file ${batch.fileId} could not be read; its lines were not re-checked.`);
+    return none;
+  }
+  if (createHash('sha256').update(bytes).digest('hex') !== file.sha256) {
+    rereadLogger.warn(`Stored original of file ${batch.fileId} does not match its recorded checksum; its lines were not re-checked.`);
+    return none;
+  }
+  let content: string;
+  try {
     // Files stored before the encoding was kept are UTF-8 text.
     content = file.textEncoding ? new TextDecoder(file.textEncoding).decode(bytes) : bytes.toString('utf8');
   } catch {
