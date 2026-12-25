@@ -1,3 +1,4 @@
+import type { TransactionKind } from '@prisma/client';
 import { add, toDecimal, toMoneyString } from '../../../shared/money';
 import { householdToday } from '../../../shared/household-today';
 import { Injectable } from '@nestjs/common';
@@ -34,7 +35,7 @@ interface ExportOptions {
   accountId?: string;
   categoryId?: string;
   holderPersonId?: string;
-  kind?: string;
+  kind?: TransactionKind;
   search?: string;
 }
 
@@ -178,7 +179,7 @@ export class ReportsService {
         status: { not: 'CANCELLED' },
         date: { gte: from, lte: to },
         AND: [noHiddenPostings(hidden)],
-        ...(options.kind ? { kind: options.kind as 'EXPENSE' } : {}),
+        ...(options.kind ? { kind: options.kind } : {}),
         ...(options.search ? { description: { contains: options.search, mode: 'insensitive' as const } } : {}),
         ...postingFilter,
       },

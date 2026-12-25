@@ -5,8 +5,10 @@ import {
   ConflictException,
   ForbiddenException,
   Logger,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { summarizeDevice, type DeviceSummary } from './session-device';
 import { isSupportedLocale, setActiveLocale } from '../../shared/error-catalog';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -18,6 +20,8 @@ import { sha256Hex } from '../../shared/hash';
 import { loadConfig } from '../config/env';
 import { DEFAULT_CATEGORIES } from './default-categories';
 import { CredentialThrottle } from './credential-throttle';
+import { lockResetsOf } from './password-reset';
+import { revokeUserGrants } from '../oauth/revoke-user-grants';
 import { CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from './passwords';
 
 /**
@@ -51,6 +55,16 @@ export interface AuthenticatedContext {
   /** Credencial de leitura que também pode submeter à pilha de documentos (ADR-0037). */
   apiSubmitInbox?: boolean;
 }
+
+/**
+ * D-02 (owner decision, 25/12): a registration whose e-mail already has an account gets the
+ * same generic refusal as any other, so the answer does not reveal which addresses exist.
+ * It is still counted as a failed attempt by the throttle (see `register`).
+ */
+const EMAIL_TAKEN_REFUSAL = 'AUTH_REGISTRATION_FAILED';
+const emailTakenRefusal = (): BadRequestException => new BadRequestException({ messageCode: EMAIL_TAKEN_REFUSAL });
+const isEmailTakenRefusal = (error: unknown): boolean =>
+  error instanceof BadRequestException && (error.getResponse() as { messageCode?: unknown }).messageCode === EMAIL_TAKEN_REFUSAL;
 
 @Injectable()
 export class AuthService {
@@ -150,7 +164,7 @@ export class AuthService {
         // Numa aplicação familiar o registo é fechado; aqui é seguro ser
         // explícito. O login continua a não revelar existência de conta.
         if (await tx.user.findUnique({ where: { email }, select: { id: true } })) {
-          throw new ConflictException({ messageCode: 'AUTH_EMAIL_TAKEN' });
+          throw emailTakenRefusal();
         }
 
         await tx.user.create({
@@ -228,7 +242,7 @@ export class AuthService {
       // With a valid invitation, "this e-mail already has an account" would let its
       // holder test addresses one by one: that answer stays counted as a failure.
       // A taken email counts, with or without an invitation; other failures do not.
-      if (!(error instanceof ConflictException)) await attempt.cancelled();
+      if (!isEmailTakenRefusal(error)) await attempt.cancelled();
       throw error;
     }
     // Only after the transaction commits: a failed first access leaves the language as it was.
@@ -254,7 +268,7 @@ export class AuthService {
     // about which e-mail addresses have accounts.
     const invite = await this.invites.claim(tx, input.inviteToken, email, userId);
     if (await tx.user.findUnique({ where: { email }, select: { id: true } })) {
-      throw new ConflictException({ messageCode: 'AUTH_EMAIL_TAKEN' });
+      throw emailTakenRefusal();
     }
     await tx.user.create({
       data: { id: userId, email, passwordHash, displayName: input.displayName, hashVersion: CURRENT_HASH_VERSION },
@@ -316,6 +330,11 @@ export class AuthService {
     const sessionId = newId();
 
     await this.prisma.$transaction(async (tx) => {
+      // D-08 (owner decision, 25/12): the same per-user lock that withdrawing access takes
+      // (MembersService.revoke), taken first and held to the commit. Without it a withdrawal
+      // that commits between the read below and this session's insert is not seen here, and
+      // its sessions-ended sweep does not see the new session either.
+      await lockResetsOf(tx, user.id);
       // The password was verified outside this transaction. Under the row lock, a
       // change, recovery or withdrawal made meanwhile has already committed or
       // will end this session too: no session outlives the password that made it.
@@ -435,13 +454,77 @@ export class AuthService {
     }
   }
 
-  /** Revoga todas as sessões do utilizador — usado após alterações sensíveis. */
+  /**
+   * The person's own live browser sessions, one per device (D-10). Read-only API
+   * credentials and OAuth tokens are not listed here: they are not devices. The
+   * list never carries a token, an address or the raw user agent.
+   */
+  async listSessions(userId: string, currentSessionId: string, now: Date = new Date()): Promise<SessionListItem[]> {
+    const rows = await this.prisma.session.findMany({
+      where: {
+        userId,
+        apiReadOnly: false,
+        revokedAt: null,
+        expiresAt: { gt: now },
+        lastSeenAt: { gt: new Date(now.getTime() - this.config.sessionIdleMs) },
+      },
+      orderBy: { lastSeenAt: 'desc' },
+      select: { id: true, userAgent: true, createdAt: true, lastSeenAt: true },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      device: summarizeDevice(row.userAgent),
+      createdAt: row.createdAt.toISOString(),
+      lastSeenAt: row.lastSeenAt.toISOString(),
+      current: row.id === currentSessionId,
+    }));
+  }
+
+  /**
+   * Ends one of the person's own browser sessions (D-10). Another person's session is
+   * "not found" from here, so ids cannot be probed. Ending the current session is the
+   * same as logging out, so the caller must confirm it explicitly.
+   */
+  async revokeSession(userId: string, sessionId: string, currentSessionId: string, confirmCurrent: boolean): Promise<void> {
+    const target = await this.prisma.session.findFirst({
+      where: { id: sessionId, userId, apiReadOnly: false, revokedAt: null },
+      select: { id: true },
+    });
+    if (!target) throw new NotFoundException({ messageCode: 'AUTH_SESSION_NOT_FOUND' });
+    if (sessionId === currentSessionId && !confirmCurrent) {
+      throw new ConflictException({ messageCode: 'AUTH_SESSION_CURRENT_CONFIRM' });
+    }
+    try {
+      await this.prisma.session.updateMany({
+        where: { id: sessionId, userId, apiReadOnly: false, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    } catch {
+      // Logged without the database error: it can carry query values.
+      this.logger.error(JSON.stringify({ msg: 'session_revoke_failed', sessionId }));
+      throw new ServiceUnavailableException({ messageCode: 'AUTH_SESSION_REVOKE_FAILED' });
+    }
+  }
+
+  /** Revoga todas as sessões do utilizador e as concessões OAuth (ADR-0051 §7), após alterações sensíveis. */
   async revokeAllSessions(userId: string): Promise<void> {
-    await this.prisma.session.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      await revokeUserGrants(tx, userId, { reason: 'sessions-revoked' });
+      await tx.session.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
     });
   }
+}
+
+/** One device in the sessions list (D-10). No token, address or raw user agent. */
+export interface SessionListItem {
+  id: string;
+  device: DeviceSummary;
+  createdAt: string;
+  lastSeenAt: string;
+  current: boolean;
 }
 
 export function generateSessionToken(): { token: string; tokenHash: string } {

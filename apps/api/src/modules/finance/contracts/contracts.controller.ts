@@ -16,6 +16,11 @@ const FREQUENCIES = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 
 const PRICE_TYPES = ['FIXED', 'VARIABLE'] as const;
 const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
 
+/** Why a payment is unlinked from a bill. Required, as for refunds (FIN-27). */
+export class UnlinkPaymentDto {
+  @IsString() @Length(1, 500) @Matches(/\S/) reason!: string;
+}
+
 export class CreateContractDto {
   @IsUUID() providerId!: string;
   @IsString() @Length(1, 120) name!: string;
@@ -180,8 +185,9 @@ export class BillAuditController {
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Body() dto: UnlinkPaymentDto,
   ) {
-    const result = await this.audit.unlinkPayment(householdId, id, transactionId, auth.userId);
+    const result = await this.audit.unlinkPayment(householdId, id, transactionId, dto.reason, auth.userId);
     await this.reaudit(householdId, id);
     return result;
   }

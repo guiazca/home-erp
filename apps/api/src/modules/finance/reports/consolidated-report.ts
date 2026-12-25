@@ -132,7 +132,7 @@ function restrictToPayer(transactions: ReportTransaction[], paidBy: (p: ReportPo
 }
 
 /**
- * Person view: movements paid from accounts owned by that membership.
+ * Person view: movements paid from accounts owned by that holder (pessoa titular).
  * Joint accounts (no owner) belong to nobody here.
  */
 export function restrictToOwner(transactions: ReportTransaction[], personId: string): ReportTransaction[] {

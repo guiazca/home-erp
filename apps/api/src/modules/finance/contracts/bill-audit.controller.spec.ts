@@ -26,7 +26,13 @@ describe('re-audit after linking or unlinking a payment (senior review, 01b FIN-
 
   it('still returns the saved unlink when the re-audit fails afterwards', async () => {
     const { controller: c, audit } = controller(true);
-    await expect(c.unlink(H, AUTH, BILL, TX)).resolves.toEqual({ unlinked: true });
+    await expect(c.unlink(H, AUTH, BILL, TX, { reason: 'engano' })).resolves.toEqual({ unlinked: true });
     expect(audit.unlinkPayment).toHaveBeenCalledOnce();
+  });
+
+  it('passes the unlink reason on to the audit service (FIN-27)', async () => {
+    const { controller: c, audit } = controller(false);
+    await c.unlink(H, AUTH, BILL, TX, { reason: 'Pagamento lançado por engano' });
+    expect(audit.unlinkPayment).toHaveBeenCalledWith(H, BILL, TX, 'Pagamento lançado por engano', '00000000-0000-4000-8000-0000000000a1');
   });
 });

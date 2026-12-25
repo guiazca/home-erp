@@ -32,6 +32,7 @@ import { BackupModule } from './platform/backup/backup.module';
 import { SystemModule } from './platform/system/system.module';
 import { PriceTrackingModule } from './modules/price-tracking/price-tracking.module';
 import { MailModule } from './modules/mail';
+import { VideoDownloadsModule } from './modules/video-downloads/video-downloads.module';
 import { MaintenanceModule } from './platform/maintenance/maintenance.module';
 import { OrphanCollectionModule } from './platform/storage/orphan-collection.module';
 import { MaintenanceMiddleware } from './platform/maintenance/maintenance.middleware';
@@ -74,6 +75,7 @@ import { CorrelationMiddleware } from './platform/http/correlation.middleware';
     SystemModule,
     PriceTrackingModule,
     MailModule,
+    VideoDownloadsModule,
   ],
   providers: [
     // Guard GLOBAL: uma rota nova fica protegida por omissão. Expor exige um

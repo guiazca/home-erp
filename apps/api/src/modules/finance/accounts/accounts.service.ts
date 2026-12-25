@@ -87,6 +87,11 @@ export class AccountsService {
     const sumByAccount = ownCurrencySums(sums);
     const currentSumByAccount = ownCurrencySums(currentSums);
 
+    // FIN-47: the opening balance counts from the opening date, as on the dashboard and in the
+    // reports: an account opened by today, or already with postings up to today.
+    const movedByToday = new Set(currentSums.map((s) => s.accountId));
+    const countsByToday = (a: (typeof accounts)[number]) => a.openingBalanceDate.getTime() <= today.getTime() || movedByToday.has(a.id);
+
     return accounts.map((a) => ({
       id: a.id,
       name: a.name,
@@ -99,7 +104,9 @@ export class AccountsService {
       hasMovements: withMovements.has(a.id),
       holderPersonId: a.holderPersonId,
       balance: toMoneyString(add(a.openingBalance.toString(), (sumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString())),
-      currentBalance: toMoneyString(add(a.openingBalance.toString(), (currentSumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString())),
+      currentBalance: toMoneyString(
+        add(countsByToday(a) ? a.openingBalance.toString() : '0', (currentSumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString()),
+      ),
       status: a.status,
       notes: a.notes,
       sortOrder: a.sortOrder,

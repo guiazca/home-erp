@@ -2,6 +2,7 @@
   "consent": {
     "title": "Autorizar cliente de IA",
     "intro": "O cliente {{client}} quer aceder aos dados do seu household.",
+    "household": "O acesso será concedido aos dados da casa {{household}}.",
     "scopeRead": "Consultar contas, cartões, movimentos, orçamento e calendário, só em leitura. Não cria, altera nem apaga nada.",
     "scopeLabel": "Permissão pedida",
     "approve": "Autorizar",

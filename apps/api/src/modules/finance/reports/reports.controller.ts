@@ -1,6 +1,7 @@
 import { BadRequestException, Controller, Get, Header, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import { TransactionKind } from '@prisma/client';
 import { ReportsService } from './reports.service';
 import { endOfMonth, startOfMonth } from '../../../shared/dates';
 import { Auth, HouseholdId } from '../../../platform/auth/session.guard';
@@ -10,7 +11,7 @@ import { IsCivilDate, IsCivilMonthOrDate, IsCurrencyCode } from '../../../shared
 export class MonthlyReportQuery {
   /** Any day of the wanted month. Defaults to the current month. */
   @IsOptional() @IsCivilMonthOrDate() month?: string;
-  /** View filter: only movements of accounts owned by this membership. Never restricts access. */
+  /** View filter: only movements of accounts owned by this holder (pessoa titular). Never restricts access. */
   @IsOptional() @IsUUID() holderPersonId?: string;
   /** View filter: only movements paid from this account or card. */
   @IsOptional() @IsUUID() accountId?: string;
@@ -18,6 +19,14 @@ export class MonthlyReportQuery {
   @IsOptional() @IsUUID() categoryId?: string;
   /** View filter: only movements in this original currency (never converted into it). */
   @IsOptional() @IsCurrencyCode() currency?: string;
+}
+
+/** The month report's balances: only the month and the holder apply, so no other filter is accepted (FIN-60). */
+export class BalancesQuery {
+  /** Any day of the wanted month. Defaults to the current month. */
+  @IsOptional() @IsCivilMonthOrDate() month?: string;
+  /** View filter: only accounts owned by this holder (pessoa titular). Never restricts access. */
+  @IsOptional() @IsUUID() holderPersonId?: string;
 }
 
 export class ExportQuery {
@@ -30,14 +39,15 @@ export class ExportQuery {
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() categoryId?: string;
   @IsOptional() @IsUUID() holderPersonId?: string;
-  @IsOptional() @IsIn(['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT']) kind?: string;
+  /** Every kind the export writes, so each one can be filtered (FIN-60). */
+  @IsOptional() @IsIn(Object.values(TransactionKind)) kind?: TransactionKind;
   @IsOptional() @IsString() @Length(1, 100) search?: string;
 }
 
 export class AnnualReportQuery {
   /** Wanted year. Defaults to the current year. */
   @IsOptional() @Type(() => Number) @IsInt() @Min(2000) @Max(2100) year?: number;
-  /** View filters, as in the monthly report (issue #7). */
+  /** View filters (issue #7). Unlike the monthly report, there is no holder filter here. */
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() categoryId?: string;
   @IsOptional() @IsCurrencyCode() currency?: string;
@@ -88,7 +98,7 @@ export class ReportsController {
   }
 
   @Get('balances')
-  async balances(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: MonthlyReportQuery) {
+  async balances(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: BalancesQuery) {
     return this.reports.balances(householdId, await this.monthOf(householdId, query.month), auth, query.holderPersonId);
   }
 

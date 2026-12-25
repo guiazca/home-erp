@@ -1,8 +1,12 @@
 {
-  "AUTH_EMAIL_TAKEN": "Já existe uma conta com este email.",
+  "AUTH_REGISTRATION_FAILED": "Não foi possível concluir o registo com estes dados.",
+  "AUTH_LAST_OWNER": "A casa tem de manter pelo menos um proprietário (OWNER).",
   "AUTH_PERSON_ALREADY_HAS_ACCESS": "Essa pessoa já tem acesso à aplicação.",
   "AUTH_INVALID_CREDENTIALS": "Credenciais inválidas.",
   "AUTH_LOGOUT_FAILED": "Não foi possível terminar a sessão. Tente novamente.",
+  "AUTH_SESSION_NOT_FOUND": "Sessão não encontrada.",
+  "AUTH_SESSION_CURRENT_CONFIRM": "Para terminar a sessão atual, confirme que quer sair deste dispositivo.",
+  "AUTH_SESSION_REVOKE_FAILED": "Não foi possível terminar a sessão. Tente novamente.",
   "AUTH_INVITE_NOT_FOUND": "Convite pendente não encontrado.",
   "AUTH_INVITES_ADMIN_ONLY": "Apenas o administrador da instância pode gerir convites.",
   "AUTH_ACCESS_ALREADY_REVOKED": "O acesso desta pessoa já foi retirado.",

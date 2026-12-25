@@ -140,7 +140,7 @@ describe('contract × bill × bank', () => {
     expect(first.findings.map((f) => f.type)).toEqual(['PAYMENT_MISMATCH']);
     expect(first.alerts).toMatchObject({ created: 1 });
 
-    await audit.unlinkPayment(S.householdId, bill, wrong);
+    await audit.unlinkPayment(S.householdId, bill, wrong, 'engano');
     await audit.linkPayment(S.householdId, bill, right);
     const second = await audit.auditBill(S.householdId, bill, true);
     expect(second).toMatchObject({ status: 'CONFORMANT', alerts: { created: 0, closed: 1 } });
@@ -150,7 +150,7 @@ describe('contract × bill × bank', () => {
     });
 
     // The same wrong figures come back: the same alert reopens, no copy.
-    await audit.unlinkPayment(S.householdId, bill, right);
+    await audit.unlinkPayment(S.householdId, bill, right, 'engano');
     await audit.linkPayment(S.householdId, bill, wrong);
     expect((await audit.auditBill(S.householdId, bill, true)).alerts).toEqual({ created: 0, reopened: 1, closed: 0 });
     expect(await prisma.discrepancy.count({ where: { householdId: S.householdId } })).toBe(1);
@@ -169,7 +169,7 @@ describe('contract × bill × bank', () => {
 
     await audit.linkPayment(S.householdId, bill, wrong);
     expect((await audit.auditBill(S.householdId, bill, true)).alerts).toMatchObject({ created: 1 });
-    await audit.unlinkPayment(S.householdId, bill, wrong);
+    await audit.unlinkPayment(S.householdId, bill, wrong, 'engano');
     await audit.linkPayment(S.householdId, bill, right);
     expect((await audit.auditBill(S.householdId, bill, true)).alerts).toMatchObject({ closed: 1 });
 
@@ -179,7 +179,7 @@ describe('contract × bill × bank', () => {
       data: { resolution: 'Fechado automaticamente: a divergência deixou de se aplicar.' },
     });
 
-    await audit.unlinkPayment(S.householdId, bill, right);
+    await audit.unlinkPayment(S.householdId, bill, right, 'engano');
     await audit.linkPayment(S.householdId, bill, wrong);
     expect((await audit.auditBill(S.householdId, bill, true)).alerts).toEqual({ created: 0, reopened: 1, closed: 0 });
     expect(await S.openItems()).toHaveLength(1);
@@ -248,7 +248,7 @@ describe('isolation between households', () => {
       () => audit.auditDebit(h, B.contractId, txA, true),
       () => audit.linkPayment(h, billA, txB),
       () => audit.linkPayment(h, billB, txA),
-      () => audit.unlinkPayment(h, billA, txA),
+      () => audit.unlinkPayment(h, billA, txA, 'engano'),
       () => audit.billsOfContract(h, A.contractId),
       () => contracts.history(h, A.contractId),
       () => contracts.update(h, A.contractId, { name: 'x' }),

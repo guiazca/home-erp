@@ -147,7 +147,33 @@ describe('OAuth over HTTP (ADR-0051)', () => {
       .get(`/api/v1/oauth/authorization-request?${authorizeQuery(clientId)}`)
       .set('Cookie', owner.cookie)
       .expect(200);
-    expect(res.body).toEqual({ clientName: 'Cliente sintético', scope: 'home-erp:read' });
+    expect(res.body).toEqual({ clientName: 'Cliente sintético', scope: 'home-erp:read', householdName: 'Casa OAuth Http Dono' });
+  });
+
+  it('names only the household of the owner who is asked, never another household', async () => {
+    const other = await signUp(t, 'OAuth Outra Casa');
+    const clientId = await registerClient();
+    const mine = await t
+      .http()
+      .get(`/api/v1/oauth/authorization-request?${authorizeQuery(clientId)}`)
+      .set('Cookie', owner.cookie)
+      .expect(200);
+    const theirs = await t
+      .http()
+      .get(`/api/v1/oauth/authorization-request?${authorizeQuery(clientId)}`)
+      .set('Cookie', other.cookie)
+      .expect(200);
+
+    expect(mine.body.householdName).toBe('Casa OAuth Http Dono');
+    expect(theirs.body.householdName).toBe('Casa OAuth Outra Casa');
+    expect(JSON.stringify(mine.body)).not.toContain('Casa OAuth Outra Casa');
+    // A household named in the request is ignored: the session decides.
+    const spoofed = await t
+      .http()
+      .get(`/api/v1/oauth/authorization-request?${authorizeQuery(clientId)}&household_id=${other.householdId}`)
+      .set('Cookie', owner.cookie)
+      .expect(200);
+    expect(spoofed.body.householdName).toBe('Casa OAuth Http Dono');
   });
 
   it('approves with a JSON body, then exchanges the code with a form-encoded token request', async () => {

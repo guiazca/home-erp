@@ -92,6 +92,10 @@ export class SessionGuard implements CanActivate {
       return true;
     }
 
+    // D-07 (owner decision, 25/12): Bearer is only for API tokens. A browser session never travels
+    // as a Bearer token; it is refused here, fail-closed, instead of being accepted on that path.
+    if (credential.source === 'bearer') throw new UnauthorizedException({ messageCode: 'AUTH_SESSION_REQUIRED' });
+
     request.auth = auth;
 
     // Read-only access is enforced here, for every route: anything that is not a

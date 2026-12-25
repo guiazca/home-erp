@@ -32,4 +32,10 @@ describe('card payment account currency (FIN-24)', () => {
     await expect(service.create(H, input)).rejects.toBeInstanceOf(BadRequestException);
     expect(transaction).not.toHaveBeenCalled();
   });
+
+  it('accepts a payment account in the same currency as the card (BRL card, BRL account)', async () => {
+    const { service, transaction } = makeService('BRL');
+    await service.create(H, { ...input, name: 'Cartão Sintético BR', currency: 'BRL' });
+    expect(transaction).toHaveBeenCalledTimes(1);
+  });
 });

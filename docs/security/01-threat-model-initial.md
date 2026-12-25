@@ -50,7 +50,7 @@ membership, e permissões mais restritas para dados médicos.
 | Adivinhação ou reutilização de password | Argon2id, rate limiting, mensagens que não revelam existência de conta | 2 |
 | Roubo de token de sessão | Cookies `HttpOnly` e `Secure`, apenas hash em base de dados, expiração, revogação | 2 |
 | Fixação de sessão | Rotação após login e após alterações sensíveis | 2 |
-| CSRF | Proteção obrigatória, `SameSite` restritivo | 2 |
+| CSRF | Proteção obrigatória, `SameSite=Lax` no cookie de sessão, mais validação de origem | 2 |
 
 ### Tampering — alteração indevida
 

@@ -62,10 +62,20 @@ export interface TopUpSuggestion {
   decision: 'CONFIRMED' | 'REJECTED' | null;
 }
 
+/** One page of a card's movements, newest first (`nextCursor` is null on the last page). */
+export interface BenefitMovementPage {
+  movements: BenefitMovement[];
+  nextCursor: string | null;
+}
+
 export interface TopUpMatchesData {
   cardId: string;
   currency: string;
-  matches: Array<{ topUpId: string; suggestions: TopUpSuggestion[] }>;
+  matches: Array<{
+    topUpId: string;
+    topUp: { date: string; amount: string; currency: string } | null;
+    suggestions: TopUpSuggestion[];
+  }>;
 }
 
 /**

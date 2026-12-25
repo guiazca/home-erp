@@ -51,7 +51,8 @@ export class AssetsService {
     const name = input.name.trim();
     if (!name) throw new BadRequestException({ messageCode: 'INVESTMENT_NAME_EMPTY' });
     const errors = validateAssetFields(input);
-    if (errors.length > 0) throw new BadRequestException(issueText(errors));
+    if (errors.length > 0)
+      throw new BadRequestException({ messageCode: 'INVESTMENT_ASSET_RULES_BROKEN', messageParams: { details: issueText(errors) } });
 
     const id = newId();
     try {
@@ -95,7 +96,8 @@ export class AssetsService {
       rateNote: input.rateNote !== undefined ? input.rateNote : existing.rateNote,
     };
     const errors = validateAssetFields(merged);
-    if (errors.length > 0) throw new BadRequestException(issueText(errors));
+    if (errors.length > 0)
+      throw new BadRequestException({ messageCode: 'INVESTMENT_ASSET_RULES_BROKEN', messageParams: { details: issueText(errors) } });
 
     const data: Prisma.InvestmentAssetUncheckedUpdateInput = {};
     if (input.name !== undefined) {

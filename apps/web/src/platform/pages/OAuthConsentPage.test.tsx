@@ -29,7 +29,9 @@ function renderAt(search = `?${QUERY}`) {
 describe('OAuthConsentPage (ADR-0051)', () => {
   it('shows the client and the read-only scope, and sends the owner decision with the request parameters', async () => {
     const calls = mockApi({
-      [`GET /oauth/authorization-request?${QUERY}`]: { body: { clientName: 'Cliente sintético', scope: 'home-erp:read' } },
+      [`GET /oauth/authorization-request?${QUERY}`]: {
+        body: { clientName: 'Cliente sintético', scope: 'home-erp:read', householdName: 'Casa Sintética' },
+      },
       'POST /oauth/authorization-request/decision': { body: { redirectTo: 'https://claude.ai/cb?code=x' } },
     });
     const assign = vi.fn();
@@ -37,6 +39,7 @@ describe('OAuthConsentPage (ADR-0051)', () => {
 
     renderAt();
     expect(await screen.findByText(/Cliente sintético/)).toBeTruthy();
+    expect(screen.getByText(/Casa Sintética/)).toBeTruthy();
     expect(screen.getByText(/Não cria, altera nem apaga nada/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Autorizar' }));

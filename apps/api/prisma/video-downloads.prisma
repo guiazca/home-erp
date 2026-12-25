@@ -1,0 +1,34 @@
+// Video downloads application: download jobs of a household (private data, ADR-0052, schema "video_downloads").
+//
+// Every row carries householdId; reads and writes must filter by it. Credentials of external
+// services stay on the platform and never appear here. The source URL is public input, stored as typed
+// after validation; the file itself is not stored in the database.
+
+enum DownloadJobState {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+
+  @@map("download_job_state")
+  @@schema("video_downloads")
+}
+
+model DownloadJob {
+  id            String           @id @default(uuid()) @db.Uuid
+  householdId   String           @db.Uuid
+  sourceUrl     String           @db.VarChar(1000)
+  formatId      String           @db.VarChar(100)
+  state         DownloadJobState @default(QUEUED)
+  attempt       Int              @default(0)
+  bytes         BigInt           @default(0) @db.BigInt
+  failureReason String?          @db.VarChar(100)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([householdId, createdAt])
+  @@map("download_jobs")
+  @@schema("video_downloads")
+}

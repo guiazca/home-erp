@@ -158,9 +158,12 @@ describe('SessionGuard: read-only access (ADR-0020)', () => {
     // A new entry here is a security decision: it must be reviewed, not just added.
     // ProfileController.setAvatar and clearAvatar: a read-only user manages only their own
     // picture, as they already manage their own preferences (ProfileController.update).
+    // AuthController.revokeSession (D-10): a read-only user ends only their own browser
+    // session, as they already end their own with logout; no household data is involved.
     expect(allowed.sort()).toEqual([
       'AccessController.change',
       'AuthController.logout',
+      'AuthController.revokeSession',
       'ProfileController.clearAvatar',
       'ProfileController.setAvatar',
       'ProfileController.update',
@@ -254,10 +257,25 @@ describe('SessionGuard: API read-only credential (ADR-0034)', () => {
     await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
-  it('ignores the cookie when a bearer token is sent', async () => {
-    const { result, validateSession } = run(newRoute('GET'), { cookie: 'cookie-token-that-is-not-used-0000000', authorization: BEARER });
+  it('ignores the cookie when a bearer API token is sent', async () => {
+    const { result, validateSession } = run(allowedRoute('GET'), {
+      cookie: 'cookie-token-that-is-not-used-0000000',
+      authorization: BEARER,
+      apiReadOnly: true,
+    });
     await expect(result).resolves.toBe(true);
     expect(validateSession).toHaveBeenCalledWith(TOKEN);
+  });
+
+  it('refuses a browser session presented as a Bearer token (ADR-0034, D-07): Bearer is for API tokens only', async () => {
+    for (const role of ['OWNER', 'VIEWER']) {
+      const { result, validateSession } = run(newRoute('GET'), { cookie: undefined, authorization: BEARER, role });
+      await expect(result, role).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(validateSession).toHaveBeenCalledWith(TOKEN);
+    }
+    await expect(run(newRoute('POST'), { cookie: undefined, authorization: BEARER, role: 'OWNER' }).result).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
   });
 
   it('refuses a malformed Bearer header, even with a valid cookie, without asking the session store', async () => {
@@ -303,14 +321,10 @@ describe('SessionGuard: the read-only credential is limited to the routes the MC
       'AccountsController.list',
       'AccountsController.totals',
       'BudgetsController.status',
-      'CalendarController.events',
       'CardsController.list',
       'CardsController.statements',
       'CategoriesController.flat',
       'ContractsController.list',
-      'InvestmentsController.listAssets',
-      'InvestmentsController.listPortfolios',
-      'RecurringController.list',
       'TransactionsController.list',
     ]);
   });

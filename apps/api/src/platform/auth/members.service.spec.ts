@@ -40,6 +40,8 @@ function build(opts: { members: Member[]; admins?: string[]; activeSessions?: nu
   const admins = new Set(opts.admins ?? [ADMIN]);
   type Where = { id?: string; householdId?: string; userId?: string; revokedAt?: null };
   const tx = {
+    oAuthCode: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+    oAuthGrant: { updateManyAndReturn: vi.fn().mockResolvedValue([]) },
     $queryRaw: vi.fn(() => Promise.resolve([])),
     $executeRaw: vi.fn(() => Promise.resolve(0)),
     householdMembership: {
@@ -56,6 +58,16 @@ function build(opts: { members: Member[]; admins?: string[]; activeSessions?: nu
           .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
         return Promise.resolve(active[0] ? { ...active[0] } : null);
       }),
+      count: vi.fn((args: { where: { householdId: string; role?: string; revokedAt?: null } }) =>
+        Promise.resolve(
+          rows.filter(
+            (m) =>
+              m.householdId === args.where.householdId &&
+              (args.where.role === undefined || m.role === args.where.role) &&
+              (args.where.revokedAt === undefined || m.revokedAt === null),
+          ).length,
+        ),
+      ),
       update: vi.fn((args: { where: { id: string }; data: Partial<Member> }) => {
         const m = rows.find((x) => x.id === args.where.id)!;
         Object.assign(m, args.data);
@@ -126,6 +138,46 @@ describe('MembersService.list', () => {
     expect(Object.keys(row!).sort()).toEqual(
       ['displayName', 'email', 'isMe', 'membershipId', 'personId', 'readOnly', 'revokedAt', 'role'].sort(),
     );
+  });
+});
+
+describe('MembersService: the last OWNER of a household (D-03, owner decision 25/12)', () => {
+  // Fresh objects per test: the stand-in database writes into the rows it is given.
+  const lastOwner = () => member({ id: 'm-owner', userId: 'u-owner', householdId: H1, role: 'OWNER' });
+  // The administrator here is a plain MEMBER, so the OWNER below is the only one of the household.
+  const adminAsMember = () => member({ id: 'm-admin', userId: ADMIN, householdId: H1, role: 'MEMBER' });
+
+  it('refuses to demote the only OWNER of a household, and changes nothing', async () => {
+    const { service, tx } = build({ members: [adminAsMember(), lastOwner()] });
+    await expect(service.setRole(actor, 'm-owner', 'MEMBER')).rejects.toMatchObject({
+      response: { messageCode: 'AUTH_LAST_OWNER' },
+    });
+    expect(tx.householdMembership.update).not.toHaveBeenCalled();
+    expect(tx.auditEvent.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses to revoke the only OWNER of a household, and ends no session', async () => {
+    const { service, tx } = build({ members: [adminAsMember(), lastOwner()] });
+    await expect(service.revoke(actor, 'm-owner', 'saiu')).rejects.toMatchObject({
+      response: { messageCode: 'AUTH_LAST_OWNER' },
+    });
+    expect(tx.householdMembership.update).not.toHaveBeenCalled();
+    expect(tx.session.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('allows demoting an OWNER while another active OWNER remains', async () => {
+    const other = member({ id: 'm-owner-2', userId: 'u-owner-2', householdId: H1, role: 'OWNER' });
+    const { service } = build({ members: [adminAsMember(), lastOwner(), other] });
+    await expect(service.setRole(actor, 'm-owner', 'MEMBER')).resolves.toMatchObject({ changed: true });
+  });
+
+  it('does not count an OWNER of another household, nor a revoked one, as a remaining OWNER', async () => {
+    const otherHouseholdOwner = member({ id: 'm-x', userId: 'u-x', householdId: H2, role: 'OWNER' });
+    const revokedOwner = member({ id: 'm-r', userId: 'u-r', householdId: H1, role: 'OWNER', revokedAt: new Date() });
+    const { service } = build({ members: [adminAsMember(), lastOwner(), otherHouseholdOwner, revokedOwner] });
+    await expect(service.setRole(actor, 'm-owner', 'VIEWER')).rejects.toMatchObject({
+      response: { messageCode: 'AUTH_LAST_OWNER' },
+    });
   });
 });
 

@@ -1,6 +1,6 @@
 # Política de câmbio dos relatórios
 
-Estado: **em vigor no código** desde 2026-11-20 (`apps/api/src/exchange-rates/rate-policy.ts`). Descreve o que existe.
+Estado: **em vigor no código** desde 2026-11-20 (`apps/api/src/modules/finance/exchange-rates/rate-policy.ts`). Descreve o que existe.
 
 ## Duas coisas diferentes
 

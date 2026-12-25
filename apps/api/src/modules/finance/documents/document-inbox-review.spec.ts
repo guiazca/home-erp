@@ -130,6 +130,20 @@ describe('DocumentInboxService — approve (human review, ADR-0038)', () => {
     }
   });
 
+  it('still approves a normal, positive invoice or debit note (FIN-43 A is strict, not blanket)', async () => {
+    const cases: Array<Partial<typeof PENDING_ITEM>> = [
+      { documentType: 'FR', documentStatus: 'N' },
+      { documentType: 'ND', documentStatus: 'N' },
+    ];
+    for (const item of cases) {
+      const f = fakes({ item: { ...PENDING_ITEM, ...item } });
+      await expect(
+        f.service.approve(HOUSEHOLD, { userId: USER, actor: 'HUMAN' }, ITEM, { accountId: ACCOUNT, categoryId: CATEGORY, currency: 'EUR' }),
+      ).resolves.toEqual({ transactionId: TX });
+      expect(f.createExpense).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it('creates nothing when the document was rejected meanwhile: the state change comes first (FIN-30)', async () => {
     const f = fakes({ updated: 0 });
     await expect(

@@ -156,7 +156,7 @@ o caso em que uma instalação que já tinha dados perdia a base (BKP-010, decis
 antes, o arranque criava a base vazia e quem se registasse primeiro ficava
 administrador.
 
-Como decide (`apps/api/src/cli/preflight.ts` e `apps/api/src/instance/installation.ts`):
+Como decide (`apps/api/src/platform/cli/preflight.ts` e `apps/api/src/platform/instance/installation.ts`):
 
 - o **preflight** corre no contentor **antes** de `prisma migrate deploy` (`deploy/api-entrypoint.sh`) e só lê;
 - a **prova de instalação anterior** é o ficheiro `.home-erp-installation` no volume de ficheiros (`STORAGE_DIR`), escrito quando a instalação tem o primeiro utilizador. Qualquer outro conteúdo nesse volume também conta como prova, exceto `lost+found`;
@@ -192,7 +192,7 @@ Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» 
 | O quê | Onde | Resultado (data entre parênteses) |
 | --- | --- | --- |
 | Unitários do serviço (destinos, nomes, retenção, agendamento, sanitização, concorrência, fases do restauro, HTTP/token) | `apps/backup-agent` | 70 passam (22/11/2026) |
-| Unitários da API (admin da instância, proxy, manutenção, palavra-passe) | `apps/api/src/backup` | 17 passam (22/11/2026) |
+| Unitários da API (admin da instância, proxy, manutenção, palavra-passe) | `apps/api/src/platform/backup` | 17 passam (22/11/2026) |
 | Compatibilidade (puro) | `apps/backup-agent/src/compat.spec.ts` | 11 passam (22/11/2026) |
 | Integração em Docker isolado (`home-erp-test*`, dados fictícios) | `node scripts/test-backup-restore.mjs` | 161 verificações (26/11/2026; antes 136, em 22/11) (inclui a secção 13: compatível, antigo, versão mais recente, esquema mais recente/antigo, metadados adulterados, `recover.sh` com reconhecimentos) e o isolamento dos segredos do agente: autorização; backup, verificação, ensaio; caminhos inválidos; concorrência (409 e `flock`); retenção; 4 tipos de corrupção; restauro com manutenção observada (503); rollback após troca; interrupção (`kill -9`) a meio de um backup; agendamento sem browser; `recover.sh` com API e serviço parados |
 | Backup de um só instante, em Docker descartável | `node scripts/test-backup-consistency.mjs` | corre o `backup.sh` real em modo direto com escritas e importações injetadas depois do *dump* e do arquivo, e em contínuo; originais alterados e em falta; backup de segurança incompleto; cada backup com êxito é ensaiado |

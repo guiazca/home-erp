@@ -36,7 +36,7 @@ pnpm setup && pnpm dev
 - **Web**: `apps/web/src/modules/finance/pages/` e `apps/web/src/platform/pages/`.
 - **Rotas**: as financeiras estão em `/api/v1/finance/...`; as da plataforma mantêm-se em `/api/v1/...`. As rotas antigas de finanças devolvem 404.
 - **Schemas PostgreSQL**: `core` (plataforma) e `finance` (Finanças), pela migração `20261223220000_multi_schema_split`.
-- **Por fazer**: `mail`, `video-downloads`, `price-tracking` e `game-deals` existem só como pastas com README de placeholder. Não há código. O Video Downloader fica parado até haver validação jurídica (issue #25).
+- **Por fazer**: `mail`, `video-downloads` e `game-deals` têm só código de domínio e infraestrutura na API, sem rotas nem ecrãs. `price-tracking` tem rotas e um ecrã em `/acompanhamento-precos` (lista, histórico e preço-alvo), sem forma de adicionar produtos nem verificação periódica. O Video Downloader fica parado até haver validação jurídica (issue #25).
 - **Por decidir**: onde ficam `inbox`, `documents`, `attachments` e `visibility`. Continuam como estão no código.
 - **Atualização e rollback**: ensaiados a partir da 1.0.0 e da 1.2.0, com dados sintéticos e num Mac. O rollback restaura o backup anterior à atualização num PostgreSQL com volume novo, com a versão antiga. Não se usa o `recover.sh` antigo sobre a base migrada.
 
@@ -174,7 +174,7 @@ Uma rotina na cloud executa uma microtarefa por dia a partir de
 | Pré-visualização de importação sem paginação     | `POST /imports` ainda devolve e renderiza todas as linhas do lote. Paginar mexe na seleção e na confirmação atómica (IMP-014, ADR-0029): adiado por decisão do proprietário (08/12/2026). A página de linhas recalcula a análise do lote inteiro a cada página           |
 | Cobertura automatizada do frontend ainda parcial | Há páginas sem testes de componente; o teste de browser cobre carregamento, contraste e teclado, não todas as ações                                                                                                                                                      |
 | Colunas obsoletas                                | `financial_accounts.ownerMembershipId` e `transactions.billId` ficam na base, sem uso. `households.locale` deixou de ser lida com o [ADR-0048](../decisions/ADR-0048-idioma-da-instalacao.md) (a formatação usa o idioma da instalação); remover numa migration própria  |
-| Um só idioma com catálogo                        | Só pt-PT tem catálogo completo. Um segundo idioma exige o catálogo no `dist` (`scripts/copy-catalog.mjs`) além do pacote `packages/i18n` ([ADR-0048](../decisions/ADR-0048-idioma-da-instalacao.md))                                                                     |
+| Um só idioma com catálogo                        | Só pt-PT tem catálogo completo. Um segundo idioma exige o catálogo no `dist` (`apps/api/scripts/copy-catalog.mjs`) além do pacote `packages/i18n` ([ADR-0048](../decisions/ADR-0048-idioma-da-instalacao.md))                                                                     |
 | Orçamentos: melhorias futuras                    | Limites em categorias principais. Ver [12](12-orcamentos-mensais.md)                                                                                                                                                                                                     |
 
 Disco do Mac (volume de dados), medido a 26/11/2026: 58% usado, 180 GiB livres.

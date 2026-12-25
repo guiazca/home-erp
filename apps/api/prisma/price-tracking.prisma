@@ -4,6 +4,13 @@
 //   - Histórico de preços apenas de inserção: uma verificação acrescenta, nunca reescreve.
 //   - Toda a tabela privada tem householdId. Invariante I1.
 
+enum PriceTrackingObservationOrigin {
+  FETCH
+  AI
+
+  @@schema("price_tracking")
+}
+
 enum PriceTrackingAvailability {
   IN_STOCK
   OUT_OF_STOCK
@@ -68,10 +75,14 @@ model PriceTrackingObservation {
   currency    String  @db.Char(3)
   availability PriceTrackingAvailability
   checkedAt   DateTime @db.Timestamptz(6)
+  origin      PriceTrackingObservationOrigin @default(FETCH)
+  /// Chave de repetição de um preço comunicado por IA; nula nos preços lidos pelo sistema.
+  idempotencyKey String?
 
   household Household        @relation(fields: [householdId], references: [id], onDelete: Cascade)
   item      PriceTrackingItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
+  @@unique([householdId, idempotencyKey])
   @@index([itemId, checkedAt])
   @@index([householdId])
   @@map("observations")

@@ -196,7 +196,8 @@ describe('invitations', () => {
             .then(() => 201, status),
         );
       }
-      expect(probes[0]).toBe(409);
+      // D-02: a taken e-mail gets the generic refusal (400), counted by the throttle like any probe.
+      expect(probes[0]).toBe(400);
       expect(probes.at(-1)).toBe(429);
     } finally {
       await prisma.instanceSettings.update({ where: { id: 1 }, data: { registrationOpen: true, adminUserId: null } });

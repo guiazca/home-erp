@@ -5,6 +5,7 @@ import { InstanceService } from '../instance/instance.service';
 import { newId } from '../../shared/id';
 import { canWrite, type AssignableRole } from './access-roles';
 import { lockResetsOf } from './password-reset';
+import { revokeUserGrants } from '../oauth/revoke-user-grants';
 
 type Actor = { userId: string; householdId: string };
 
@@ -52,6 +53,7 @@ export class MembersService {
     return this.prisma.$transaction(async (tx) => {
       const member = await this.lockTarget(tx, actor, membershipId);
       if (member.role === role) return { membershipId, role, changed: false };
+      if (member.role === 'OWNER') await this.assertNotLastOwner(tx, member);
       await tx.householdMembership.update({ where: { id: membershipId }, data: { role } });
       await this.audit(tx, actor, 'member.role_changed', membershipId, `${member.role} → ${role}`, ['role']);
       return { membershipId, role, changed: true };
@@ -64,6 +66,7 @@ export class MembersService {
     return this.prisma.$transaction(async (tx) => {
       const member = await this.lockTarget(tx, actor, membershipId);
       if (member.revokedAt) throw new BadRequestException({ messageCode: 'AUTH_ACCESS_ALREADY_REVOKED' });
+      await this.assertNotLastOwner(tx, member);
       await lockResetsOf(tx, member.userId);
       const wasCurrent = (await this.currentMembership(tx, member.userId)) === membershipId;
       await tx.householdMembership.update({
@@ -72,6 +75,9 @@ export class MembersService {
       });
       // Sessions are not tied to a household: end them only if this was the one
       // they were using, so another household of the user is not disturbed.
+      // OAuth grants are tied to one: those of this household always end, so that a
+      // restored access never brings an old refresh token back.
+      await revokeUserGrants(tx, member.userId, { reason: 'membership-ended', householdId: actor.householdId });
       const sessions = wasCurrent ? await this.endSessions(tx, member.userId) : 0;
       // A recovery link issued here must not outlive the access.
       await tx.passwordResetToken.updateMany({
@@ -107,6 +113,19 @@ export class MembersService {
     return member;
   }
 
+  /**
+   * D-03 (owner decision, 25/12): a household keeps at least one active OWNER. Called before an
+   * OWNER is demoted or withdrawn. The household row is locked first, so two concurrent demotions
+   * of different OWNERs cannot both count the other one as remaining. Only the household's own
+   * memberships count. Migrating existing data to check this invariant is NOT done here.
+   */
+  private async assertNotLastOwner(tx: Prisma.TransactionClient, member: { householdId: string; role: string; revokedAt: Date | null }) {
+    if (member.role !== 'OWNER' || member.revokedAt) return;
+    await tx.$queryRaw`SELECT id FROM core.households WHERE id = ${member.householdId}::uuid FOR UPDATE`;
+    const owners = await tx.householdMembership.count({ where: { householdId: member.householdId, role: 'OWNER', revokedAt: null } });
+    if (owners <= 1) throw new BadRequestException({ messageCode: 'AUTH_LAST_OWNER' });
+  }
+
   private async currentMembership(tx: Prisma.TransactionClient, userId: string): Promise<string | undefined> {
     const first = await tx.householdMembership.findFirst({
       where: { userId, revokedAt: null },
@@ -117,6 +136,7 @@ export class MembersService {
   }
 
   private async endSessions(tx: Prisma.TransactionClient, userId: string): Promise<number> {
+    await revokeUserGrants(tx, userId, { reason: 'sessions-revoked' });
     const { count } = await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
     return count;
   }

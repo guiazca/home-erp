@@ -50,7 +50,7 @@ O proprietário decidiu (issue #449, 21/12/2026):
    `loadConfig`, lidos antes da base de dados. Um valor sem catálogo falha o
    arranque. Não altera o idioma da instalação, que vive na base de dados.
 5. **Idiomas possíveis.** São os que têm catálogo completo, definidos num único sítio
-   (`supportedLocales()` em `apps/api/src/http/error-catalog.ts`). Hoje só `pt-PT`.
+   (`supportedLocales()` em `apps/api/src/shared/error-catalog.ts`). Hoje só `pt-PT`.
    O seletor da instalação e o do perfil só os mostram. pt-BR e en-GB saem do perfil.
 6. **Formatação.** `me.household.locale` e `dashboard.locale` passam a devolver o
    idioma da instalação, e o web usa-o em `format.ts`, sem texto fixo novo. A coluna
@@ -107,7 +107,7 @@ só para os textos de arranque, que não podem ler a base de dados.
   `current-state` e na configuração.
 - `Household.locale` fica sem leitura. É uma coluna morta até uma migration própria.
 - Um segundo idioma exige também cópia do catálogo para o `dist` (hoje só pt-PT é
-  copiado por `scripts/copy-catalog.mjs`).
+  copiado por `apps/api/scripts/copy-catalog.mjs`).
 
 ### Riscos aceites
 

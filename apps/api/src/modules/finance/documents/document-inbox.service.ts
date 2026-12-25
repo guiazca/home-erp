@@ -30,7 +30,8 @@ export class DocumentInboxService {
   /** Submete o texto de um QR. Um documento repetido devolve o registo existente. */
   async submitQr(householdId: string, actor: InboxActor, raw: string): Promise<InboxSubmission> {
     const parsed = parseQrFiscal(raw);
-    if (!parsed.ok) throw new BadRequestException(parsed.errors);
+    if (!parsed.ok)
+      throw new BadRequestException({ messageCode: 'QR_FISCAL_INVALID', messageParams: { details: parsed.errors.join(' ') } });
 
     const contentHash = sha256Hex(raw.trim());
     const existing = await this.findByHash(householdId, contentHash);

@@ -278,7 +278,10 @@ describe('bill reduced or owed again (decision C7-C)', () => {
   for (const [label, undo] of [
     ['undoing the refund link', (w: Awaited<ReturnType<typeof returned>>) => refunds.unlink(w.h, w.back.linkId, 'engano')],
     ['cancelling the money received', (w: Awaited<ReturnType<typeof returned>>) => transactions.cancel(w.h, w.back.credit, 'engano')],
-    ['unlinking the debit from the bill', (w: Awaited<ReturnType<typeof returned>>) => audit.unlinkPayment(w.h, w.billId, w.debitId)],
+    [
+      'unlinking the debit from the bill',
+      (w: Awaited<ReturnType<typeof returned>>) => audit.unlinkPayment(w.h, w.billId, w.debitId, 'engano'),
+    ],
   ] as const) {
     it(`${label} withdraws a decision that lost its money, and says so`, async () => {
       const w = await returned('C7-STALE');

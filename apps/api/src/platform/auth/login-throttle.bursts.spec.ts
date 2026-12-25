@@ -28,6 +28,7 @@ async function service(): Promise<AuthServiceType> {
     },
     session: { create: () => Promise.resolve({}) },
     $queryRaw: () => Promise.resolve([]),
+    $executeRaw: () => Promise.resolve(0),
     $transaction: (fn: (tx: unknown) => unknown): unknown => fn(prisma),
   };
   return new AuthService(prisma as never, {} as never, {} as never, new CredentialThrottle());

@@ -196,10 +196,15 @@ export class OAuthService {
     };
   }
 
-  /** What the consent screen shows. Never a token. */
-  async describe(params: AuthorizationParams) {
+  /**
+   * What the consent screen shows. Never a token. The household is the owner's session
+   * household, the same one `decide` will grant: it never comes from the request.
+   */
+  async describe(params: AuthorizationParams, auth: AuthenticatedContext) {
     const request = await this.validateAuthorization(params);
-    return { clientName: request.clientName, scope: request.scope };
+    const household = await this.prisma.household.findUnique({ where: { id: auth.householdId }, select: { name: true } });
+    if (!household) throw new OAuthError('access_denied', 403, 'The household of this session no longer exists.');
+    return { clientName: request.clientName, scope: request.scope, householdName: household.name };
   }
 
   /**
@@ -289,6 +294,11 @@ export class OAuthService {
 
     const grantId = newId();
     const tokens = await this.prisma.$transaction(async (tx) => {
+      // Shared lock on the client row: a concurrent removal (oauth-client CLI) waits for this
+      // exchange, and a client already removed yields no grant at all (D-06).
+      const client = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM core.oauth_clients WHERE "clientId" = ${clientId} FOR SHARE`;
+      if (client.length !== 1) return null;
       const claimed = await tx.oAuthCode.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: new Date() } });
       if (claimed.count !== 1) return null;
       if (!(await activeMembership(tx, row.userId, row.householdId))) return null;
@@ -338,6 +348,11 @@ export class OAuthService {
       });
       if (claimed.count !== 1) return { kind: 'reuse' as const };
       const grant = row.grant;
+      // Locks the grant until commit: a revocation that finished after the read above is seen
+      // here, and one still to come waits and then ends the session issued below.
+      const live = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM core.oauth_grants WHERE id = ${grant.id}::uuid AND "revokedAt" IS NULL FOR UPDATE`;
+      if (live.length !== 1) return { kind: 'invalid' as const };
       if (!(await activeMembership(tx, grant.userId, grant.householdId))) return { kind: 'invalid' as const };
 
       await tx.session.updateMany({

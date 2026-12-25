@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type Account, type Category, type Me } from '../../../lib/api';
 import { PersonSelect, personName, usePeople } from '../../../lib/people';
@@ -8,6 +8,7 @@ import {
   newIdempotencyKey,
   type BenefitCard,
   type BenefitMovement,
+  type BenefitMovementPage,
   type BenefitOverview,
   type TopUpMatchesData,
   type TopUpSuggestion,
@@ -42,6 +43,7 @@ function useRefresh() {
     for (const key of [
       'benefit-cards',
       'benefit-movements',
+      'benefit-reversible',
       'benefit-top-up-matches',
       'benefit-report',
       'accounts',
@@ -480,9 +482,30 @@ function CardDetail({
   const locale = me.household.locale;
   const refresh = useRefresh();
   const active = card.status === 'ACTIVE';
-  const history = useQuery<{ movements: BenefitMovement[] }>({
+  const history = useInfiniteQuery({
     queryKey: ['benefit-movements', card.id],
-    queryFn: () => api.get<{ movements: BenefitMovement[] }>(`/finance/benefit-cards/${card.id}/movements`),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      api.get<BenefitMovementPage>(`/finance/benefit-cards/${card.id}/movements?limit=${MOVEMENTS_PAGE}${cursorQuery(pageParam)}`),
+    getNextPageParam: (last) => last.nextCursor,
+  });
+  const movements = history.data?.pages.flatMap((p) => p.movements) ?? [];
+  // The import needs every purchase that can still be reversed, not just the first page.
+  const reversible = useQuery<{ movements: BenefitMovement[] }>({
+    queryKey: ['benefit-reversible', card.id],
+    enabled: action?.type === 'import',
+    queryFn: async () => {
+      const all: BenefitMovement[] = [];
+      let cursor: string | null = null;
+      do {
+        const page: BenefitMovementPage = await api.get<BenefitMovementPage>(
+          `/finance/benefit-cards/${card.id}/movements?reversibleOnly=true&limit=${MOVEMENTS_PAGE}${cursorQuery(cursor)}`,
+        );
+        all.push(...page.movements);
+        cursor = page.nextCursor;
+      } while (cursor);
+      return { movements: all };
+    },
   });
   const toggle = useMutation({
     mutationFn: () => api.post(`/finance/benefit-cards/${card.id}/${active ? 'archive' : 'reactivate'}`),
@@ -493,8 +516,6 @@ function CardDetail({
     onSuccess: refresh,
   });
   const [confirming, setConfirming] = useState<{ type: 'toggle' } | { type: 'cancel'; movement: BenefitMovement } | null>(null);
-  // Only what is drawn is limited: the import still needs the full list to find reversible purchases.
-  const [shown, setShown] = useState(MOVEMENTS_STEP);
   const close = () => setAction(null);
 
   return (
@@ -557,8 +578,9 @@ function CardDetail({
       <div style={{ marginTop: 'var(--space-3)' }}>
         {writable && action?.type === 'edit' && <CardForm me={me} card={card} onDone={close} />}
         {writable && action?.type === 'topUp' && <TopUpForm card={card} onDone={close} />}
-        {writable && action?.type === 'import' && (
-          <BenefitImport me={me} card={card} movements={history.data?.movements ?? []} onClose={close} />
+        {writable && action?.type === 'import' && reversible.isError && <ErrorAlert error={reversible.error} />}
+        {writable && action?.type === 'import' && reversible.isSuccess && (
+          <BenefitImport me={me} card={card} movements={reversible.data.movements} onClose={close} />
         )}
         {writable && action?.type === 'purchase' && <PurchaseForm card={card} onDone={close} />}
         {writable && action?.type === 'reverse' && (
@@ -566,13 +588,13 @@ function CardDetail({
         )}
       </div>
 
-      {active && <TopUpSources card={card} movements={history.data?.movements ?? []} locale={locale} writable={writable} />}
+      {active && <TopUpSources card={card} locale={locale} writable={writable} />}
 
       {history.isLoading ? (
         <p className="empty small">{t('detail.loading')}</p>
       ) : history.isError ? (
         <ErrorAlert error={history.error} />
-      ) : history.data!.movements.length === 0 ? (
+      ) : movements.length === 0 ? (
         <p className="empty small">{t('detail.noMovements', { balance: formatMoney(card.openingBalance, card.currency, locale) })}</p>
       ) : (
         <div className="table-wrap">
@@ -584,7 +606,7 @@ function CardDetail({
               </tr>
             </thead>
             <tbody>
-              {history.data!.movements.slice(0, shown).map((m) => {
+              {movements.map((m) => {
                 const cancelled = m.status === 'CANCELLED';
                 const reversible = !cancelled && m.reversibleAmount !== '0.000000';
                 return (
@@ -630,9 +652,9 @@ function CardDetail({
               })}
             </tbody>
           </table>
-          {history.data!.movements.length > shown && (
+          {history.hasNextPage && (
             <div className="row" style={{ justifyContent: 'center', padding: 'var(--space-3)' }}>
-              <Button variant="secondary" onClick={() => setShown(shown + MOVEMENTS_STEP)}>
+              <Button variant="secondary" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
                 {t('detail.showMore')}
               </Button>
             </div>
@@ -643,7 +665,10 @@ function CardDetail({
   );
 }
 
-const MOVEMENTS_STEP = 50;
+const MOVEMENTS_PAGE = 50;
+
+/** The cursor part of a movements URL, when there is one. */
+const cursorQuery = (cursor: string | null | undefined) => (cursor ? `&cursor=${encodeURIComponent(cursor)}` : '');
 
 const KIND_HINT: Record<TopUpSuggestion['kind'], string> = {
   SAME_LOAD_AS_TRANSFER: 'topUpSources.sameLoad',
@@ -654,17 +679,7 @@ const KIND_HINT: Record<TopUpSuggestion['kind'], string> = {
  * Bank movements that may have funded a top-up, with the person's decision (issue #288).
  * Confirming or rejecting records a choice only: balances and transactions do not change.
  */
-function TopUpSources({
-  card,
-  movements,
-  locale,
-  writable,
-}: {
-  card: BenefitCard;
-  movements: BenefitMovement[];
-  locale: string;
-  writable: boolean;
-}) {
+function TopUpSources({ card, locale, writable }: { card: BenefitCard; locale: string; writable: boolean }) {
   const { t } = useTranslation('benefits');
   const refresh = useRefresh();
   const matches = useQuery<TopUpMatchesData>({
@@ -688,7 +703,7 @@ function TopUpSources({
       <p className="small muted">{t('topUpSources.hint')}</p>
       {decide.isError && <ErrorAlert error={decide.error} />}
       {withSuggestions.map((m) => {
-        const topUp = movements.find((x) => x.transactionId === m.topUpId);
+        const topUp = m.topUp;
         return (
           <div key={m.topUpId} style={{ marginTop: 'var(--space-2)' }}>
             <strong>

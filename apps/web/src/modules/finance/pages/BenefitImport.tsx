@@ -156,6 +156,7 @@ export function BenefitImport({
       for (const key of [
         'benefit-cards',
         'benefit-movements',
+        'benefit-reversible',
         'benefit-report',
         'dashboard',
         'transactions',
