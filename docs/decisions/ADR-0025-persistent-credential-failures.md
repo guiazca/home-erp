@@ -1,13 +1,13 @@
 # ADR-0025 — Os limites de autenticação sobrevivem a um reinício da API
 
-| Campo | Valor |
-| --- | --- |
-| **Estado** | **Proposto** (implementado em branch isolada; aguarda decisão do proprietário) |
-| **Data** | 2026-11-26 |
-| **Gate** | 2 (autenticação), no âmbito da exceção autorizada para a SEC-001 |
-| **Aprovador** | — |
-| **Substitui** | Se aceite: em [ADR-0020](ADR-0020-access-control.md), «Contagens em memória: um reinício da API limpa-as» |
-| **Substituído por** | — |
+| Campo               | Valor                                                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Estado**          | **Aceite** (25/12/2026), decisão do proprietário. Implementado em `origin/main` (PR #94)                  |
+| **Data**            | 2026-11-26                                                                                                |
+| **Gate**            | 2 (autenticação), no âmbito da exceção autorizada para a SEC-001                                          |
+| **Aprovador**       | Proprietário: decisão de 25/12/2026                                                                       |
+| **Substitui**       | Se aceite: em [ADR-0020](ADR-0020-access-control.md), «Contagens em memória: um reinício da API limpa-as» |
+| **Substituído por** | —                                                                                                         |
 
 ## Contexto
 
@@ -88,15 +88,15 @@ nesta consolidação: a evidência é leitura do código e do histórico.
 - **Migration:** `20261126300000_credential_failures`, tabela `credential_failures`
   sem `household_id`.
 
-| Ponto da decisão | Onde está | Cobertura |
-| --- | --- | --- |
-| 1. Decisão em memória, num passo síncrono, antes de qualquer espera | `credential-throttle.ts`, `begin()`: contagem e verificação do limite antes do primeiro `await` | `credential-throttle.spec.ts` e `login-throttle.bursts.spec.ts` |
-| 2. Gravar antes de verificar; falha fechada | `begin()`: se `store.add` falha, a contagem é desfeita e o erro sobe; o segredo nunca é verificado | `credential-throttle.persistence.spec.ts`: «fails closed…» e «the attempt is stored before the caller may check the secret» |
-| 3. Recarregar os últimos 10 minutos antes de aceitar pedidos | `onModuleInit()` chama `restore()`, que lê `since(agora − 10 min)` | «limits survive a restart…» (4 casos) |
-| 4. Chaves em SHA-256, sem endereços nem emails em claro | `hash()` em `credential-throttle.ts`; o modelo `CredentialFailure` só tem `accountKey`, `addressKey` (`Char(64)`) e `failedAt` | «stores no address and no e-mail in readable form» |
-| 5. Sucesso apaga a própria tentativa e desliga as da conta; o endereço continua a contar | `succeeded()` faz `remove(id)` e `forgetAccount(key)`; o endereço só perde esta tentativa | «a success clears the account and not the address, also after a restart» |
-| 6. Só tentativas avaliadas são gravadas; limpeza dos mais de 10 minutos na escrita seguinte | Pedidos bloqueados lançam 429 antes de `add`; `PrismaFailureStore.add` apaga as linhas anteriores a `failedAt − 10 min` | «the block still ends ten minutes…», «repeated restarts never add up…» |
-| 7. Falha na limpeza não estraga um login certo; aviso sem chaves | `settle()` apanha o erro e regista `credential_failure_cleanup_failed` | «a failure to clean up never breaks a successful sign-in» |
+| Ponto da decisão                                                                            | Onde está                                                                                                                      | Cobertura                                                                                                                   |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| 1. Decisão em memória, num passo síncrono, antes de qualquer espera                         | `credential-throttle.ts`, `begin()`: contagem e verificação do limite antes do primeiro `await`                                | `credential-throttle.spec.ts` e `login-throttle.bursts.spec.ts`                                                             |
+| 2. Gravar antes de verificar; falha fechada                                                 | `begin()`: se `store.add` falha, a contagem é desfeita e o erro sobe; o segredo nunca é verificado                             | `credential-throttle.persistence.spec.ts`: «fails closed…» e «the attempt is stored before the caller may check the secret» |
+| 3. Recarregar os últimos 10 minutos antes de aceitar pedidos                                | `onModuleInit()` chama `restore()`, que lê `since(agora − 10 min)`                                                             | «limits survive a restart…» (4 casos)                                                                                       |
+| 4. Chaves em SHA-256, sem endereços nem emails em claro                                     | `hash()` em `credential-throttle.ts`; o modelo `CredentialFailure` só tem `accountKey`, `addressKey` (`Char(64)`) e `failedAt` | «stores no address and no e-mail in readable form»                                                                          |
+| 5. Sucesso apaga a própria tentativa e desliga as da conta; o endereço continua a contar    | `succeeded()` faz `remove(id)` e `forgetAccount(key)`; o endereço só perde esta tentativa                                      | «a success clears the account and not the address, also after a restart»                                                    |
+| 6. Só tentativas avaliadas são gravadas; limpeza dos mais de 10 minutos na escrita seguinte | Pedidos bloqueados lançam 429 antes de `add`; `PrismaFailureStore.add` apaga as linhas anteriores a `failedAt − 10 min`        | «the block still ends ten minutes…», «repeated restarts never add up…»                                                      |
+| 7. Falha na limpeza não estraga um login certo; aviso sem chaves                            | `settle()` apanha o erro e regista `credential_failure_cleanup_failed`                                                         | «a failure to clean up never breaks a successful sign-in»                                                                   |
 
 Testes de integração contra PostgreSQL: `apps/api/test/integration/credential-failures.itest.ts`
 (não reexecutado nesta consolidação).

@@ -11,6 +11,7 @@ import { InvitesService } from '../../src/platform/auth/invites.service';
 import { InstanceService } from '../../src/platform/instance/instance.service';
 import { OAuthError, OAuthService } from '../../src/platform/oauth/oauth.service';
 import { revokeUserGrants } from '../../src/platform/oauth/revoke-user-grants';
+import { removeOAuthClient } from '../../src/platform/cli/oauth-client';
 import { PasswordService } from '../../src/platform/auth/password.service';
 import { issueResetToken } from '../../src/platform/auth/password-reset';
 import { hashPassword } from '../../src/platform/auth/passwords';
@@ -458,5 +459,47 @@ describe('revoking the owner credentials also ends OAuth grants (ADR-0051)', () 
       oauth.token({ grant_type: 'refresh_token', refresh_token: issued.refresh_token, client_id: clientId }),
       'invalid_grant',
     );
+  });
+});
+
+describe('removing an OAuth client from the CLI (ADR-0051, D-06)', () => {
+  it('after removal the client, its refresh tokens, its access tokens and new authorizations stop working', async () => {
+    const h = await makeHousehold(prisma, 'OAuthClientRemoved');
+    const userId = await makeUser(h.householdId, 'clientremoved');
+    const clientId = await registerClient();
+    const issued = await oauth.token(tokenForm(await approve(userId, h.householdId, clientId), clientId));
+    expect(await auth.validateSession(issued.access_token)).toMatchObject({ householdId: h.householdId });
+    const client = await prisma.oAuthClient.findUniqueOrThrow({ where: { clientId } });
+
+    const { grants } = await removeOAuthClient(prisma, clientId);
+    expect(grants).toBe(1);
+
+    expect(await prisma.oAuthClient.findUnique({ where: { id: client.id } })).toBeNull();
+    expect(await auth.validateSession(issued.access_token)).toBeNull();
+    await expectOAuthError(
+      oauth.token({ grant_type: 'refresh_token', refresh_token: issued.refresh_token, client_id: clientId }),
+      'invalid_grant',
+    );
+    await expectOAuthError(oauth.validateAuthorization(requestParams(clientId)), 'invalid_client');
+    const grant = await prisma.oAuthGrant.findFirstOrThrow({ where: { clientId, userId } });
+    expect(grant.revokedAt).not.toBeNull();
+    expect(await prisma.auditEvent.count({ where: { entityId: grant.id, action: 'oauth.revoked' } })).toBe(1);
+  });
+
+  it('a code approved before the removal cannot be exchanged after it, and no grant is created', async () => {
+    const h = await makeHousehold(prisma, 'OAuthClientRemovedCode');
+    const userId = await makeUser(h.householdId, 'clientremovedcode');
+    const clientId = await registerClient();
+    const code = await approve(userId, h.householdId, clientId);
+    const grantsBefore = await prisma.oAuthGrant.count({ where: { clientId } });
+
+    await removeOAuthClient(prisma, clientId);
+
+    await expectOAuthError(oauth.token(tokenForm(code, clientId)), 'invalid_grant');
+    expect(await prisma.oAuthGrant.count({ where: { clientId } })).toBe(grantsBefore);
+  });
+
+  it('refuses an unknown client id without touching any grant', async () => {
+    await expect(removeOAuthClient(prisma, 'cliente-inexistente-sintetico')).rejects.toThrow('Não há nenhum cliente OAuth');
   });
 });

@@ -69,6 +69,27 @@ describe('redirect URI allow-list', () => {
   });
 });
 
+describe('redirect exceptions registered in ADR-0051 (D-11)', () => {
+  it('accepts the ChatGPT connector path only with an id, and no query or fragment', () => {
+    expect(isAllowedRedirectUri('https://chatgpt.com/connector_platform_oauth_redirect?x=1')).toBe(false);
+    expect(isAllowedRedirectUri('https://chatgpt.com/connector/oauth/abc#x')).toBe(false);
+    expect(isAllowedRedirectUri('https://chatgpt.com/connector/oauth/abc?x=1')).toBe(false);
+  });
+
+  it('accepts the loopback callback only over http, on localhost or 127.0.0.1, at /oauth/callback', () => {
+    expect(isAllowedRedirectUri('https://localhost:6274/oauth/callback')).toBe(false);
+    expect(isAllowedRedirectUri('http://[::1]:6274/oauth/callback')).toBe(false);
+    expect(isAllowedRedirectUri('http://127.0.0.2:6274/oauth/callback')).toBe(false);
+    expect(isAllowedRedirectUri('http://localhost:6274/oauth/callback/')).toBe(false);
+  });
+
+  it('refuses a loopback callback with a query, a fragment or user information', () => {
+    expect(isAllowedRedirectUri('http://localhost:6274/oauth/callback?code=x')).toBe(false);
+    expect(isAllowedRedirectUri('http://localhost:6274/oauth/callback#x')).toBe(false);
+    expect(isAllowedRedirectUri('http://user:pass@localhost:6274/oauth/callback')).toBe(false);
+  });
+});
+
 describe('scope and lifetimes', () => {
   it('grants only the read scope, and defaults to it', () => {
     expect(resolveScope(undefined)).toBe(READ_SCOPE);

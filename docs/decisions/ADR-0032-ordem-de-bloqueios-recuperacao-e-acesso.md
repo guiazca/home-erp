@@ -1,13 +1,13 @@
 # ADR-0032 — Ordem de bloqueios entre ligações de recuperação, uso e retirada de acesso
 
-| Campo | Valor |
-| --- | --- |
-| **Estado** | Proposto |
-| **Data** | 2026-12-13 |
-| **Gate** | Fora de Gate: correção de defeitos de segurança durante o congelamento funcional (CON-019, #186; CON-010 já integrado) |
-| **Aprovador** | Pendente: proprietário |
-| **Substitui** | — |
-| **Substituído por** | — |
+| Campo               | Valor                                                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Estado**          | Aceite (25/12/2026)                                                                                                    |
+| **Data**            | 2026-12-13                                                                                                             |
+| **Gate**            | Fora de Gate: correção de defeitos de segurança durante o congelamento funcional (CON-019, #186; CON-010 já integrado) |
+| **Aprovador**       | Proprietário: decisão de 25/12/2026                                                                                    |
+| **Substitui**       | —                                                                                                                      |
+| **Substituído por** | —                                                                                                                      |
 
 ## Contexto
 
@@ -49,8 +49,8 @@ Esta ordem é verificada por testes de integração: a retirada espera pela emis
 
 ## Limitações conhecidas
 
-- As ligações emitidas pela linha de comando do servidor (`householdId` nulo) não são revogadas pela retirada, porque o filtro é por household. Não é um efeito da concorrência e fica por decidir: **Por decidir (CON-019-LC):** se a retirada deve revogar também as ligações sem household do mesmo utilizador.
-- A alteração de palavra-passe pelo próprio utilizador (`change`) não toma o bloqueio de advisory. Pela leitura do código, bloqueia a linha do utilizador e depois as sessões e as ligações, na mesma ordem da retirada; **não foi testada em concorrência** com a retirada nem com a emissão.
+- A linha de comando do servidor (`apps/api/src/platform/cli/reset-password.ts`) emite a ligação para o **primeiro household ativo** do utilizador (a pertença não revogada mais antiga), e nunca sem household. A retirada de acesso a esse household revoga-a, porque o filtro é por `householdId`. Uma retirada de acesso a outro household do mesmo utilizador não a revoga. Esta é a regra em vigor, decidida pelo proprietário a 25/12/2026 (CON-019-LC).
+- A alteração de palavra-passe pelo próprio utilizador (`change`) toma o bloqueio de advisory no início da sua transação (L2-01), antes das linhas do utilizador e das sessões. Este documento não verifica essa operação em concorrência com a retirada nem com a emissão.
 
 ## Relacionados
 

@@ -26,7 +26,7 @@ Estado verificado no código de `main` (commit `1f8ea1d`), a 19/12/2026:
 - **Routing:** `react-router-dom` 7.18.8 com `BrowserRouter` (`main.tsx`) e `Routes`
   (`App.tsx`). É um router declarativo, não um router de dados.
 - **Proteção de alterações:** não existe. O único ponto com `dirty`/`beforeunload`
-  é `apps/web/src/pages/BackupPage.tsx`, sem mecanismo reutilizável.
+  é `apps/web/src/platform/pages/BackupPage.tsx`, sem mecanismo reutilizável.
 
 Restrições aplicáveis:
 

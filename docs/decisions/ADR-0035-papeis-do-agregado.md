@@ -14,7 +14,7 @@
 [ADR-0020](ADR-0020-access-control.md) definiu dois níveis de acesso: acesso total
 (`OWNER`, `ADMIN`, `MEMBER`) e só leitura (`VIEWER`). No código, `ADMIN` e `MEMBER`
 têm exatamente o mesmo efeito: ambos escrevem. A única diferença está no backup
-(`apps/api/src/backup/backup.service.ts`), que exige `OWNER` ou `ADMIN` **e**
+(`apps/api/src/platform/backup/backup.service.ts`), que exige `OWNER` ou `ADMIN` **e**
 administrador da instância. Ou seja, `ADMIN` só existe para essa exceção, e nem
 sequer dá poder sozinho.
 
