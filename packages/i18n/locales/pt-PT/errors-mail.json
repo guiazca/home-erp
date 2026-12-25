@@ -1,0 +1,5 @@
+{
+  "MAIL_ACCOUNT_NOT_FOUND": "Conta de e-mail não encontrada.",
+  "MAIL_ACCOUNT_FORBIDDEN": "Não tem permissão para alterar esta conta de e-mail.",
+  "MAIL_ACCOUNT_LABEL_INVALID": "O nome da conta tem de ter entre 1 e 80 caracteres."
+}
