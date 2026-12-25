@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { newId } from '../../../shared/id';
 import type { fileDuplicateRule, StandingCopy } from './duplicate-rule';
@@ -26,10 +27,12 @@ export async function countLine(
   recordId: string,
   actorId?: string,
 ): Promise<void> {
-  await tx.importBatch.update({
-    where: { id: batchId },
+  // The batch is filtered by household too: a batch id from another household counts as not found (L1-02).
+  const counted = await tx.importBatch.updateMany({
+    where: { id: batchId, householdId },
     data: { importedRecords: { increment: 1 } },
   });
+  if (counted.count !== 1) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
   await tx.auditEvent.create({
     data: {
       id: newId(),
@@ -184,5 +187,3 @@ export async function recordedNear(
   if (rows.length === 0) return null;
   return rows.some((r) => r.transaction.createdAt > since) ? 'SINCE_PREVIEW' : 'BEFORE_PREVIEW';
 }
-
-/** The preview's rule, read again under the account lock. */
