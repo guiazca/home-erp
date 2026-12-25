@@ -22,7 +22,7 @@ Restrições que se aplicam:
 - O AGENTS.md proíbe deixar a IA escrever diretamente em dados financeiros, médicos ou pessoais.
 - O ADR-0053 não permite contornar proteções nem consultas proibidas pelo site visitado. Nenhum passo deste ADR faz o sistema visitar lojas.
 
-O que não se sabe: se a informação de preços de um household conta como dado pessoal para efeitos do AGENTS.md. O proprietário deve decidir essa interpretação, e este ADR só é aceite depois dessa decisão.
+A dúvida era se a informação de preços de um household conta como dado pessoal para efeitos do AGENTS.md. O proprietário decidiu que não conta (25/12/2026).
 
 ## Decisão
 
@@ -83,7 +83,9 @@ Fica fora deste ADR. Qualquer consulta automática do sistema exige um ADR próp
 
 ## Implementação
 
-Não há código neste ADR. A implementação começa só depois de aceite, com testes de conjunto de rotas, de isolamento e de auditoria.
+Primeiro passo (25/12/2026, PR #640, integrado pelo #606): rota `POST /api/v1/price-tracking/items/:id/observations`, marca de origem na API e no ecrã, chave de repetição e auditoria com ator `AI`. A rota aceita hoje uma sessão com escrita e marca tudo como IA.
+
+Por fazer: a credencial `priceHistoryWrite` e a ferramenta MCP (pontos 1, 7 e 10), a loja e o URL de origem por entrada (ponto 3), a correção e a remoção lógica pela web (ponto 5) e a gravação de produtos novos como descoberta (ponto 6).
 
 ## Reversibilidade
 
