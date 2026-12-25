@@ -998,7 +998,6 @@ model ImportBatch {
 
   /// Mapeamento de colunas escolhido pelo utilizador, para reutilização.
   columnMapping Json?
-  errorMessage  String?
 
   createdAt   DateTime  @default(now()) @db.Timestamptz(6)
   confirmedAt DateTime? @db.Timestamptz(6)
@@ -1042,8 +1041,6 @@ model ImportedRecord {
   /// Impressão digital para deteção de duplicados sem externalId.
   fingerprint String?
 
-  isDuplicate   Boolean            @default(false)
-  duplicateOfId String?            @db.Uuid
   isImported    Boolean            @default(false)
   /// Motivo da última confirmação que não importou a linha (TRC-008). Linhas
   /// anteriores a esta coluna ficam sem motivo: não se reconstitui o que não foi guardado.
