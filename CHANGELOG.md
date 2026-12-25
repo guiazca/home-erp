@@ -11,6 +11,16 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 ### Adicionado
 
 - Perfil: cada pessoa escolhe os módulos que aparecem no seu menu (`PATCH /profile`, `preferences.hiddenModules`). Só mostra ou esconde entradas; não altera acesso nem dados.
+- Seguidor de preços: ecrã `/acompanhamento-precos`, com a lista de produtos acompanhados e o histórico de cada um, e a edição do preço-alvo. Sem entrada no menu; ainda não se adicionam produtos pelo ecrã.
+- Histórico de preços: `POST /price-tracking/items/:id/observations` acrescenta um preço indicado por IA (ADR-0056), marcado como tal no ecrã e na API. Não altera o último preço, o preço-alvo nem os alertas. A ferramenta MCP que o usará ainda não existe.
+
+### Segurança
+
+- **Conectores OAuth (ADR-0051, ponto 7):** mudar ou repor a palavra-passe, retirar o acesso de um membro ou repor um acesso no servidor passa a terminar as autorizações dadas a clientes de IA. Antes, só o token de acesso fechava e o cliente voltava a entrar com o token de renovação, válido por 90 dias. Depois de uma destas ações, o ChatGPT ou o Claude têm de ser autorizados de novo.
+
+### Alterado
+
+- **Movimentos do cartão alimentação** (`GET /finance/benefit-cards/:id/movements`): a resposta passa a vir por páginas (`limit`, `cursor`, `nextCursor`; 50 movimentos por omissão) em vez do histórico inteiro. Quem lê esta rota fora do ecrã tem de seguir `nextCursor`. `reversibleOnly=true` devolve só as compras ainda estornáveis. `GET /finance/benefit-cards/:id/top-up-matches` traz em cada correspondência a recarga (`topUp`).
 
 ### Removido
 

@@ -9,6 +9,7 @@
  */
 import { PrismaClient } from '@prisma/client';
 import { newId } from '../../shared/id';
+import { revokeUserGrants } from '../oauth/revoke-user-grants';
 import { restorableMembershipIds } from './restore-access-plan';
 
 async function main(): Promise<void> {
@@ -45,6 +46,7 @@ async function main(): Promise<void> {
         data: { revokedAt: null, revokedById: null },
       });
       // Old sessions never come back with the access.
+      await revokeUserGrants(tx, user.id, { reason: 'access-restored' });
       await tx.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
       for (const membership of user.memberships.filter((m) => restorable.includes(m.id))) {
         await tx.auditEvent.create({

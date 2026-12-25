@@ -42,6 +42,7 @@ beforeAll(async () => {
     currency: 'EUR',
     availability: 'IN_STOCK',
     checkedAt: now,
+    origin: 'fetch',
   });
 });
 
@@ -108,5 +109,26 @@ describe('price tracking routes', () => {
 
   it('rejects an item id that is not a UUID', async () => {
     await t.http().get('/api/v1/price-tracking/items/nao-e-uuid/observations').set('Cookie', owner.cookie).expect(400);
+  });
+
+  it('records an AI price once per key, marked and audited, without touching the item', async () => {
+    const send = (cookie: string, body: object) =>
+      t.http().post(`/api/v1/price-tracking/items/${itemId}/observations`).set('Cookie', cookie).send(body);
+    const report = { price: '19.90', currency: 'EUR', idempotencyKey: 'synthetic-report-1' };
+
+    const first = await send(owner.cookie, report).expect(201);
+    expect(first.body.observation).toMatchObject({ price: '19.9', currency: 'EUR', origin: 'ai' });
+    const repeated = await send(owner.cookie, report).expect(201);
+    expect(repeated.body.observation.id).toBe(first.body.observation.id);
+    await send(owner.cookie, { ...report, price: '18.00' }).expect(409);
+    await send(owner.cookie, { price: '19,90', currency: 'EUR' }).expect(400);
+    await send(other.cookie, { ...report, idempotencyKey: 'synthetic-report-2' }).expect(404);
+
+    const history = await t.http().get(`/api/v1/price-tracking/items/${itemId}/observations`).set('Cookie', owner.cookie).expect(200);
+    expect(history.body.observations.map((o: { origin: string }) => o.origin)).toEqual(['fetch', 'ai']);
+    const items = await t.http().get('/api/v1/price-tracking/items').set('Cookie', owner.cookie).expect(200);
+    expect(items.body.items[0]).toMatchObject({ lastPrice: '24.9' });
+    const audit = await t.prisma.auditEvent.findMany({ where: { entityId: first.body.observation.id } });
+    expect(audit).toEqual([expect.objectContaining({ actorType: 'AI', action: 'price_tracking.observation_recorded' })]);
   });
 });
