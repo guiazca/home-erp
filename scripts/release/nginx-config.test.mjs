@@ -126,7 +126,7 @@ for (const file of ['deploy/mitigations/xff-0.3.0/nginx.conf', 'deploy/mitigatio
     assert.ok(lines.includes(`return 200 "erp-write-rule ${WRITE_RULE.version}\\n";`));
     assert.match(
       readFileSync(join(ROOT, 'deploy/mitigations/xff-0.3.0/verify.sh'), 'utf8'),
-      new RegExp(`erp-write-rule ${WRITE_RULE.version}`),
+      new RegExp(`erp-write-rule ${WRITE_RULE.version}(?!\\d)`),
     );
   });
 }

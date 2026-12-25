@@ -91,5 +91,7 @@ test('não expõe detalhes internos do erro ao chamador', async () => {
 
   const result = await downloader.download(CANONICAL);
   assert.deepEqual(result, { ok: false, error: 'unavailable' });
-  assert.ok(!JSON.stringify(result).includes('token'));
+  const serialized = JSON.stringify(result);
+  assert.ok(!serialized.includes('/secret/path'), 'o caminho do binário não pode sair');
+  assert.ok(!serialized.includes('abc'), 'o valor do segredo não pode sair');
 });

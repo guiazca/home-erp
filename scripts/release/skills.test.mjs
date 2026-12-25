@@ -88,6 +88,12 @@ test('every identifier in the defect catalogue is cited in a defect class refere
   assert.deepEqual(catalogued.filter((id) => !cited.has(id)).sort(), []);
 });
 
+const KNOWN_WITHOUT_ORIGIN = new Set([
+  'backups-restauro.md / Vazio com êxito e nomes repetidos',
+  'backups-restauro.md / Depois do restauro, o serviço volta a funcionar',
+  'integridade-financeira.md / Um pagamento que repete um movimento já importado',
+  'seguranca-permissoes.md / Retirar o acesso e sair acontecem mesmo',
+]);
 const NOTES = new Set(['Para um módulo novo', 'Para módulos não financeiros', 'Aprendizagens da própria auditoria e remediação']);
 
 test('every defect class is routed to, and each of its sections serves developer, QA and reviewer', () => {
@@ -99,8 +105,13 @@ test('every defect class is routed to, and each of its sections serves developer
     const all = readFileSync(file, 'utf8').split(/^## /m).slice(1);
     // Every section is a defect pattern, except these notes.
     const sections = all.filter((s) => !NOTES.has(s.split('\n')[0]));
-    if (!sections.some((s) => /^QA-001:/m.test(s))) problems.push(`${name}: no section states its QA-001 origin`);
     for (const section of sections) {
+      const heading = section.split('\n')[0];
+      // Known gaps, found when the check became per section (senior review, group 2, L11-20). Their
+      // QA-001 origin is not recorded in the skill yet; the list must shrink, never grow.
+      if (!/^QA-001:/m.test(section) && !KNOWN_WITHOUT_ORIGIN.has(`${name} / ${heading}`)) {
+        problems.push(`${name} / ${heading}: no QA-001 origin`);
+      }
       for (const role of ['Prevenir', 'Detetar', 'Rever']) {
         if (!section.includes(`**${role}:**`)) problems.push(`${name} / ${section.split('\n')[0]}: no ${role}`);
       }
