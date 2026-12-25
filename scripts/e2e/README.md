@@ -7,17 +7,26 @@ Exigem a aplicação a correr **sobre uma base descartável e vazia** (o primeir
 registo é o administrador da instância, necessário para os convites). Só aceitam
 endereços locais.
 
+A base de testes é **dedicada** e tem o nome `home_erp_e2e`. Nunca é a base de
+desenvolvimento: o reset e os percursos apagam e escrevem nela. As guardas
+(`apps/web/e2e/screens/database-guard.ts` e `scripts/e2e/run.mjs`) recusam ligações
+fora de `localhost`/`127.0.0.1` e execuções sem a confirmação abaixo.
+
 ```bash
-# 1. base descartável no PostgreSQL de desenvolvimento
+# 1. criar a base dedicada (só uma vez) no PostgreSQL local de desenvolvimento
 docker compose up -d postgres
-docker exec home-erp-postgres psql -U homeerp -d postgres -c 'create database homeerp_e2e'
-export DATABASE_URL='postgresql://homeerp:<palavra-passe local>@127.0.0.1:5434/homeerp_e2e?schema=public'
+docker exec home-erp-postgres psql -U homeerp -d postgres -c 'create database home_erp_e2e'
+export DATABASE_URL='postgresql://homeerp:<palavra-passe local>@127.0.0.1:5434/home_erp_e2e?schema=public'
 pnpm --filter @home-erp/api db:deploy
 # 2. aplicação (noutro terminal, com o mesmo DATABASE_URL)
 pnpm dev
-# 3. percursos
+# 3. percursos: a confirmação diz que esta base pode ser escrita
+export HOME_ERP_CONFIRM_DISPOSABLE_DB=1
 pnpm test:e2e                       # E2E_ARTIFACTS=<pasta> guarda capturas
 ```
+
+Sem `HOME_ERP_CONFIRM_DISPOSABLE_DB=1`, o script recusa a execução antes de
+tocar em qualquer coisa.
 
 ## O que verificam
 
