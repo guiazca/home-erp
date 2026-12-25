@@ -1,0 +1,85 @@
+import { canTransition, type JobState } from '../domain/job-state';
+import { type SourceProvider, type SourceRejection, validateSourceUrl } from '../domain/source-url';
+
+/** Opaque format key chosen by the user; restricted so it can never carry shell or path syntax. */
+const FORMAT_ID = /^[A-Za-z0-9_-]{1,100}$/;
+
+export interface DownloadJobRecord {
+  id: string;
+  householdId: string;
+  sourceUrl: string;
+  formatId: string;
+  state: JobState;
+  attempt: number;
+  bytes: bigint;
+  failureReason: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type DownloadJobPatch = Partial<Pick<DownloadJobRecord, 'state' | 'attempt' | 'bytes' | 'failureReason' | 'updatedAt'>>;
+
+/** Every method receives the household: a record of another household is never returned. */
+export interface DownloadJobRepository {
+  list(householdId: string): Promise<DownloadJobRecord[]>;
+  find(householdId: string, jobId: string): Promise<DownloadJobRecord | null>;
+  insert(record: DownloadJobRecord): Promise<void>;
+  update(householdId: string, jobId: string, patch: DownloadJobPatch): Promise<void>;
+}
+
+export interface DownloadJobServiceDeps {
+  repo: DownloadJobRepository;
+  /** Providers allowed by configuration. Empty by default until the legal review of a source is done. */
+  enabledProviders: ReadonlySet<SourceProvider>;
+  now: () => Date;
+  newId: () => string;
+}
+
+export type EnqueueResult = { status: 'ok'; job: DownloadJobRecord } | { status: 'rejected'; reason: SourceRejection | 'format' };
+
+export type CancelResult =
+  { status: 'ok'; job: DownloadJobRecord } | { status: 'not-found' } | { status: 'invalid-state'; state: JobState };
+
+export class VideoDownloadJobService {
+  constructor(private readonly deps: DownloadJobServiceDeps) {}
+
+  list(householdId: string): Promise<DownloadJobRecord[]> {
+    return this.deps.repo.list(householdId);
+  }
+
+  get(householdId: string, jobId: string): Promise<DownloadJobRecord | null> {
+    return this.deps.repo.find(householdId, jobId);
+  }
+
+  async enqueue(householdId: string, sourceUrl: string, formatId: string): Promise<EnqueueResult> {
+    if (!FORMAT_ID.test(formatId)) return { status: 'rejected', reason: 'format' };
+    const check = validateSourceUrl(sourceUrl, this.deps.enabledProviders);
+    if (!check.ok) return { status: 'rejected', reason: check.reason };
+
+    const now = this.deps.now();
+    const job: DownloadJobRecord = {
+      id: this.deps.newId(),
+      householdId,
+      sourceUrl: check.url,
+      formatId,
+      state: 'queued',
+      attempt: 0,
+      bytes: 0n,
+      failureReason: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await this.deps.repo.insert(job);
+    return { status: 'ok', job };
+  }
+
+  /** Only queued jobs can be cancelled here; cancelling a running job needs the runner. */
+  async cancel(householdId: string, jobId: string): Promise<CancelResult> {
+    const job = await this.deps.repo.find(householdId, jobId);
+    if (!job) return { status: 'not-found' };
+    if (!canTransition(job.state, 'cancelled')) return { status: 'invalid-state', state: job.state };
+    const updatedAt = this.deps.now();
+    await this.deps.repo.update(householdId, jobId, { state: 'cancelled', updatedAt });
+    return { status: 'ok', job: { ...job, state: 'cancelled', updatedAt } };
+  }
+}

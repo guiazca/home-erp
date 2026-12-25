@@ -1,0 +1,6 @@
+{
+  "VIDEO_DOWNLOADS_URL_REJECTED": "O endereço não é aceite para descarregamento: use um endereço https de uma fonte ativa.",
+  "VIDEO_DOWNLOADS_FORMAT_INVALID": "O formato escolhido é inválido.",
+  "VIDEO_DOWNLOADS_JOB_NOT_FOUND": "Descarregamento não encontrado.",
+  "VIDEO_DOWNLOADS_JOB_STATE_INVALID": "Este descarregamento já não pode ser cancelado."
+}
