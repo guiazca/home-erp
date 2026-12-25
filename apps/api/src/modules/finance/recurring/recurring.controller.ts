@@ -46,6 +46,8 @@ export class EndPreviewQuery {
   @IsCivilDate() endDate!: string;
   @IsOptional() @IsIn(BILLING_TIMINGS) billingTiming?: BillingTiming;
   @IsOptional() @Matches(MONEY) expectedAmount?: string;
+  /** The rule's currency: the estimate is rounded to its minor units. Defaults to EUR. */
+  @IsOptional() @IsCurrencyCode() currency?: string;
 }
 
 export class UpdateRecurringDto {
@@ -95,7 +97,7 @@ export class RecurringController {
     const timing = q.billingTiming ?? 'ADVANCE';
     return {
       lastChargeDate: formatIso(lastChargeDate(schedule, endDate, timing)),
-      estimatedAmount: planEnd(schedule, endDate, timing, q.expectedAmount ?? null).estimate,
+      estimatedAmount: planEnd(schedule, endDate, timing, q.expectedAmount ?? null, undefined, q.currency ?? 'EUR').estimate,
     };
   }
 
@@ -154,7 +156,7 @@ export class RecurringController {
     @Body() dto: MatchChargeDto,
   ) {
     await this.recurring.assertChargeVisible(householdId, chargeId, auth);
-    return this.recurring.matchCharge(householdId, chargeId, dto.transactionId);
+    return this.recurring.matchCharge(householdId, chargeId, dto.transactionId, auth.userId);
   }
 
   @Post('charges/:chargeId/dismiss')

@@ -1,7 +1,7 @@
 import { householdToday } from '../../../shared/household-today';
 import { Body, Controller, Get, Injectable, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { IsBoolean, IsEnum, IsIn, IsOptional, IsString, Length } from 'class-validator';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, ReviewItemStatus } from '@prisma/client';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { RecurringService } from '../recurring/recurring.service';
@@ -18,6 +18,7 @@ import { toMoneyString } from '../../../shared/money';
 import { IsCivilDate } from '../../../shared/validation';
 import { divergenceReadModels, type DivergenceSource } from './divergence-context';
 import { ownSubjectKeys, visibleSubject } from './subject-scope';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /**
  * Financial Inbox.
@@ -179,20 +180,18 @@ export class InboxService {
     if (!item) throw new NotFoundException({ messageCode: 'INBOX_ITEM_NOT_FOUND' });
 
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.reviewItem.update({
-        where: { id },
-        data: {
-          status: action,
-          resolvedAt: new Date(),
-          resolvedBy: actorId,
-          resolution,
-        },
+      // Conditional on the state: an item already resolved or dismissed is not closed again.
+      const { count } = await tx.reviewItem.updateMany({
+        where: { id, householdId, status: { in: ['OPEN', 'SNOOZED'] } },
+        data: { status: action, resolvedAt: new Date(), resolvedBy: actorId, resolution },
       });
+      if (count === 0) throw new ConflictException({ messageCode: 'INBOX_ITEM_NOT_OPEN' });
+      const updated = await tx.reviewItem.findUniqueOrThrow({ where: { id } });
       await tx.auditEvent.create({
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: `inbox.${action.toLowerCase()}`,
           entityType: 'ReviewItem',
@@ -260,7 +259,7 @@ export class InboxService {
           data: {
             id: newId(),
             householdId,
-            actorType: 'HUMAN',
+            actorType: actorTypeOf(actorId),
             actorId,
             action: 'inbox.answered',
             entityType: 'ReviewItem',
@@ -324,13 +323,29 @@ export class InboxService {
     return [id, ...members];
   }
 
-  async snooze(householdId: string, id: string, until: Date) {
+  async snooze(householdId: string, id: string, until: Date, actorId: string) {
     const item = await this.prisma.reviewItem.findFirst({ where: { id, householdId } });
     if (!item) throw new NotFoundException({ messageCode: 'INBOX_ITEM_NOT_FOUND' });
 
-    return this.prisma.reviewItem.update({
-      where: { id },
-      data: { status: 'SNOOZED', snoozedUntil: until },
+    // Only an open or already snoozed item can be snoozed: a closed one must not reappear as open.
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.reviewItem.updateMany({
+        where: { id, householdId, status: { in: ['OPEN', 'SNOOZED'] } },
+        data: { status: 'SNOOZED', snoozedUntil: until },
+      });
+      if (count === 0) throw new ConflictException({ messageCode: 'INBOX_ITEM_NOT_OPEN' });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: actorTypeOf(actorId),
+          actorId,
+          action: 'inbox.snoozed',
+          entityType: 'ReviewItem',
+          entityId: id,
+        },
+      });
+      return tx.reviewItem.findUniqueOrThrow({ where: { id } });
     });
   }
 
@@ -367,38 +382,53 @@ export class InboxService {
         currency: expiring.currency,
         validUntil: expiring.validUntil,
       });
-      // Alertas criados antes deste texto têm a data em formato ISO no título: também contam como existentes.
-      const legacyTitle = textOrCode('INBOX_BENEFIT_VALIDITY_LEGACY_TITLE', {
-        validUntil: expiring.validUntil,
-        cardName: expiring.cardName,
-      });
-      const existing = await this.prisma.reviewItem.findFirst({
-        where: {
-          householdId,
-          kind: 'BENEFIT_VALIDITY',
-          subjectId: expiring.cardId,
-          title: { in: [copy.title, legacyTitle] },
-          status: { in: ['OPEN', 'SNOOZED'] },
-        },
-        select: { id: true },
-      });
-      if (existing) continue;
+      // The key identifies the alert whatever the language of its title (FIN-17).
+      const dedupeKey = `benefit-validity:${expiring.cardId}:${expiring.validUntil}`;
+      const inserted = await this.prisma.$transaction(async (tx) => {
+        // Serialises the check and the insert for this household: two runs cannot both create it.
+        await tx.$queryRaw`SELECT id FROM core.households WHERE id = ${householdId}::uuid FOR UPDATE`;
+        const open: { in: ReviewItemStatus[] } = { in: ['OPEN', 'SNOOZED'] };
+        const existing = await tx.reviewItem.findFirst({
+          where: { householdId, kind: 'BENEFIT_VALIDITY', dedupeKey, status: open },
+          select: { id: true },
+        });
+        if (existing) return false;
+        // Alerts created before the key existed are recognised by their title, once.
+        const legacyTitle = textOrCode('INBOX_BENEFIT_VALIDITY_LEGACY_TITLE', {
+          validUntil: expiring.validUntil,
+          cardName: expiring.cardName,
+        });
+        const legacy = await tx.reviewItem.findFirst({
+          where: {
+            householdId,
+            kind: 'BENEFIT_VALIDITY',
+            dedupeKey: null,
+            subjectId: expiring.cardId,
+            title: { in: [copy.title, legacyTitle] },
+            status: open,
+          },
+          select: { id: true },
+        });
+        if (legacy) return false;
 
-      await this.prisma.reviewItem.create({
-        data: {
-          id: newId(),
-          householdId,
-          kind: 'BENEFIT_VALIDITY',
-          severity: 'MEDIUM',
-          title: copy.title,
-          description: copy.description,
-          financialImpact: expiring.amount,
-          currency: expiring.currency,
-          subjectType: 'FinancialAccount',
-          subjectId: expiring.cardId,
-        },
+        await tx.reviewItem.create({
+          data: {
+            id: newId(),
+            householdId,
+            kind: 'BENEFIT_VALIDITY',
+            severity: 'MEDIUM',
+            title: copy.title,
+            description: copy.description,
+            financialImpact: expiring.amount,
+            currency: expiring.currency,
+            subjectType: 'FinancialAccount',
+            subjectId: expiring.cardId,
+            dedupeKey,
+          },
+        });
+        return true;
       });
-      created += 1;
+      if (inserted) created += 1;
     }
     return created;
   }
@@ -408,7 +438,41 @@ export class InboxService {
    * até UNCATEGORIZED_RUN_LIMIT itens por verificação. Lê em lotes por cursor, para
    * que nenhuma transação fique de fora por já ter um item (as primeiras do lote).
    */
+  /**
+   * Fecha os alertas «Por categorizar» cujo movimento já foi categorizado ou anulado
+   * (senior review, 01b FIN-39). Corre a cada verificação.
+   */
+  private async closeSettledUncategorized(householdId: string): Promise<number> {
+    const open = await this.prisma.reviewItem.findMany({
+      where: { householdId, kind: 'UNCATEGORIZED', status: { in: ['OPEN', 'SNOOZED'] } },
+      select: { id: true, subjectId: true },
+    });
+    if (open.length === 0) return 0;
+    const subjects = open.map((item) => item.subjectId).filter((id): id is string => id !== null);
+    const stillUncategorized = new Set(
+      (
+        await this.prisma.transaction.findMany({
+          where: {
+            householdId,
+            id: { in: subjects },
+            status: { not: 'CANCELLED' },
+            postings: { none: { categoryId: { not: null } } },
+          },
+          select: { id: true },
+        })
+      ).map((t) => t.id),
+    );
+    const settled = open.filter((item) => item.subjectId === null || !stillUncategorized.has(item.subjectId)).map((item) => item.id);
+    if (settled.length === 0) return 0;
+    await this.prisma.reviewItem.updateMany({
+      where: { householdId, id: { in: settled }, status: { in: ['OPEN', 'SNOOZED'] } },
+      data: { status: 'RESOLVED', resolvedAt: new Date(), resolution: textOrCode('INBOX_UNCATEGORIZED_SETTLED') },
+    });
+    return settled.length;
+  }
+
   private async flagUncategorized(householdId: string): Promise<number> {
+    await this.closeSettledUncategorized(householdId);
     let created = 0;
     let after: string | undefined;
     while (created < UNCATEGORIZED_RUN_LIMIT) {
@@ -434,7 +498,6 @@ export class InboxService {
               householdId,
               kind: 'UNCATEGORIZED',
               subjectId: { in: batch.map((tx) => tx.id) },
-              status: { in: ['OPEN', 'SNOOZED'] },
             },
             select: { subjectId: true },
           })
@@ -445,19 +508,30 @@ export class InboxService {
         if (flagged.has(tx.id)) continue;
         if (created >= UNCATEGORIZED_RUN_LIMIT) break;
 
-        await this.prisma.reviewItem.create({
-          data: {
-            id: newId(),
-            householdId,
-            kind: 'UNCATEGORIZED',
-            severity: 'LOW',
-            title: textOrCode('INBOX_UNCATEGORIZED_TITLE', { description: tx.description }),
-            description: textOrCode('INBOX_UNCATEGORIZED_DESCRIPTION', { date: formatIso(tx.date) }),
-            subjectType: 'Transaction',
-            subjectId: tx.id,
-          },
+        // Check and insert under the household lock, so two runs cannot both flag the same movement (FIN-17).
+        const inserted = await this.prisma.$transaction(async (db) => {
+          await db.$queryRaw`SELECT id FROM core.households WHERE id = ${householdId}::uuid FOR UPDATE`;
+          // Any status counts: a dismissed or resolved alert is not raised again for the same movement.
+          const already = await db.reviewItem.findFirst({
+            where: { householdId, kind: 'UNCATEGORIZED', subjectId: tx.id },
+            select: { id: true },
+          });
+          if (already) return false;
+          await db.reviewItem.create({
+            data: {
+              id: newId(),
+              householdId,
+              kind: 'UNCATEGORIZED',
+              severity: 'LOW',
+              title: textOrCode('INBOX_UNCATEGORIZED_TITLE', { description: tx.description }),
+              description: textOrCode('INBOX_UNCATEGORIZED_DESCRIPTION', { date: formatIso(tx.date) }),
+              subjectType: 'Transaction',
+              subjectId: tx.id,
+            },
+          });
+          return true;
         });
-        created += 1;
+        if (inserted) created += 1;
       }
     }
     return created;
@@ -564,6 +638,6 @@ export class InboxController {
     @Body() dto: SnoozeDto,
   ) {
     await this.inbox.assertItemVisible(householdId, id, auth);
-    return this.inbox.snooze(householdId, id, new Date(dto.until));
+    return this.inbox.snooze(householdId, id, new Date(dto.until), auth.userId);
   }
 }

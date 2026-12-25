@@ -2,7 +2,6 @@
   "title": "Seguidor de preços",
   "intro": "Produtos acompanhados e o histórico dos seus preços.",
   "empty": "Ainda não acompanha nenhum produto.",
-  "loadError": "Não foi possível carregar os produtos acompanhados.",
   "listLabel": "Produtos acompanhados",
   "unnamed": "Produto sem nome",
   "notChecked": "Ainda não verificado",
@@ -11,7 +10,6 @@
   "viewHistory": "Ver histórico de {{name}}",
   "historyTitle": "Histórico de preços",
   "historyEmpty": "Ainda não há observações de preço.",
-  "historyLoadError": "Não foi possível carregar o histórico de preços.",
   "columns": {
     "product": "Produto",
     "price": "Preço atual",
@@ -37,7 +35,7 @@
     "save": "Guardar preço-alvo",
     "clear": "Remover preço-alvo",
     "cancel": "Cancelar",
-    "saveError": "Não foi possível guardar o preço-alvo.",
+    "saving": "A guardar…",
     "needsCheck": "Defina o preço-alvo depois da primeira verificação."
   }
 }

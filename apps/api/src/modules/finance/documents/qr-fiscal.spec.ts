@@ -59,4 +59,14 @@ describe('leitor do QR fiscal português (#231)', () => {
     expect(parseQrFiscal(`${VALID}*E:A`)).toMatchObject({ ok: false });
     expect(parseQrFiscal('   ')).toEqual({ ok: false, errors: ['QR vazio.'] });
   });
+  it('refuses a field longer than its column, instead of letting the database answer 500 (senior review FIN-42)', () => {
+    const base = VALID;
+    const tooLongType = base.replace('D:FT', 'D:FATURA');
+    const tooLongNumber = base.replace('G:FT AB2019/0035', `G:${'9'.repeat(61)}`);
+    const tooLongStatus = base.replace('E:N', 'E:NN');
+    for (const raw of [tooLongType, tooLongNumber, tooLongStatus]) {
+      const r = parseQrFiscal(raw);
+      expect(r.ok).toBe(false);
+    }
+  });
 });

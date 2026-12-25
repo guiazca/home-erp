@@ -41,4 +41,17 @@ describe('OrphanCollectionScheduler (#132)', () => {
       vi.useRealTimers();
     }
   });
+  it('stopping waits for the run in progress, so a shutdown never cuts a collection in half (senior review, 02 L3-09)', async () => {
+    let finish!: (r: unknown) => void;
+    const collector = { run: vi.fn(() => new Promise((resolve) => (finish = resolve))) };
+    const scheduler = new OrphanCollectionScheduler(collector as never);
+    const running = scheduler.runOnce();
+    let stopped = false;
+    const stopping = scheduler.stopAndWait().then(() => (stopped = true));
+    await new Promise((r) => setImmediate(r));
+    expect(stopped).toBe(false);
+    finish({ scanned: 0, deleted: 0, failed: 0 });
+    await Promise.all([running, stopping]);
+    expect(stopped).toBe(true);
+  });
 });

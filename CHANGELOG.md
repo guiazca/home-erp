@@ -8,6 +8,11 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+### Adicionado
+
+- Perfil: cada pessoa escolhe os módulos que aparecem no seu menu (`PATCH /profile`, `preferences.hiddenModules`). Só mostra ou esconde entradas; não altera acesso nem dados.
+- Seguidor de preços: ecrã `/acompanhamento-precos`, com a lista de produtos acompanhados e o histórico de cada um, e a edição do preço-alvo. Sem entrada no menu; ainda não se adicionam produtos pelo ecrã.
+
 ## [1.3.0] — 2026-12-23
 
 ### Atenção

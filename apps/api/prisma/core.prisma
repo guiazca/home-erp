@@ -167,6 +167,8 @@ model UserPreference {
   currency  String? @db.Char(3)
   timezone  String?
   startPage String?
+  /// Menu modules the person hid (ids from the web registry). Presentation only: access is unchanged.
+  hiddenModules String[] @default([])
 
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 

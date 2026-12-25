@@ -8,7 +8,7 @@ import type { PrismaService } from '../../../platform/prisma/prisma.service';
  * same rule `update` applies. `create` used to accept a credit card or an
  * archived account as the payment account.
  */
-function buildService(paymentAccount: { kind: string; status: string } | null) {
+function buildService(paymentAccount: { kind: string; status: string; currency?: string } | null) {
   const prisma = {
     financialAccount: {
       findFirst: vi.fn(() => Promise.resolve(paymentAccount ? { id: 'pay-acc', ...paymentAccount } : null)),
@@ -22,18 +22,18 @@ const baseInput = { name: 'Visa', currency: 'EUR', closingDay: 5, dueDay: 20, pa
 
 describe('CardsService.create payment account', () => {
   it('accepts an active bank account as the payment account', async () => {
-    const service = buildService({ kind: 'ASSET', status: 'ACTIVE' });
+    const service = buildService({ kind: 'ASSET', status: 'ACTIVE', currency: 'EUR' });
     // Passes the check; the mock then rejects the write, which is the stop expected here.
     await expect(service.create('h1', baseInput)).rejects.toThrow('should not reach the write');
   });
 
   it('refuses a credit card as the payment account', async () => {
-    const service = buildService({ kind: 'LIABILITY', status: 'ACTIVE' });
+    const service = buildService({ kind: 'LIABILITY', status: 'ACTIVE', currency: 'EUR' });
     await expect(service.create('h1', baseInput)).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('refuses an archived account as the payment account', async () => {
-    const service = buildService({ kind: 'ASSET', status: 'ARCHIVED' });
+    const service = buildService({ kind: 'ASSET', status: 'ARCHIVED', currency: 'EUR' });
     await expect(service.create('h1', baseInput)).rejects.toBeInstanceOf(BadRequestException);
   });
 });

@@ -19,4 +19,16 @@ describe('logFailure', () => {
     logFailure(logger, 'failed')({ password: 'secret' });
     expect(error).toHaveBeenCalledWith('failed: unknown');
   });
+  it('logs a Prisma error by class and code only: its message quotes the values of the query (senior review FIN-46)', () => {
+    const { logger, error } = fakeLogger();
+    // Same shape as a Prisma known-request error: its class name and code (no import, shared/ stays free of Prisma).
+    const failure = Object.assign(new Error('Unique constraint failed: VALOR-SENTINELA'), {
+      name: 'PrismaClientKnownRequestError',
+      code: 'P2002',
+    });
+    logFailure(logger, 'failed')(failure);
+    const logged = JSON.stringify(error.mock.calls);
+    expect(logged).not.toContain('VALOR-SENTINELA');
+    expect(logged).toContain('P2002');
+  });
 });

@@ -4,6 +4,7 @@ import { newId } from '../../../shared/id';
 import { toDecimal, toMoneyString, moneyText } from '../../../shared/money';
 import { lockBillStanding } from './bill-settlement';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /** The decisions a person takes about money returned on a paid bill (C7-C). */
 @Injectable()
@@ -70,7 +71,7 @@ export class BillAdjustmentsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'bill.adjustment_recorded',
           entityType: 'Bill',
@@ -99,7 +100,7 @@ export class BillAdjustmentsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'bill.adjustment_revoked',
           entityType: 'Bill',

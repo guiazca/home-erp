@@ -134,7 +134,7 @@ describe('a transfer fee is spending, once, everywhere (D15)', () => {
     ).split('\r\n');
     expect(await reports.exportAnnualCsv(w.h, 2026, { role: 'OWNER', personId: null })).toContain('month,2026-11,EUR,0.000000,22.500000');
     expect(csv[0]).toMatch(/fee_amount,fee_category$/);
-    expect(csv.find((line) => line.includes('Com tarifa'))).toMatch(/,,-300,EUR,[^,]+,300,EUR,2\.5,/);
+    expect(csv.find((line) => line.includes('Com tarifa'))).toMatch(/,,-300\.000000,EUR,[^,]+,300\.000000,EUR,2\.500000,/);
     expect(csv.find((line) => line.includes('Sem tarifa'))).toMatch(/,,$/);
   });
 

@@ -72,16 +72,16 @@ export function applyReportingRates<T extends ConvertibleTransaction>(
   const usage = new Map<string, RateUsage>();
   const out = transactions.map((t) => {
     if (!t.date) return t;
-    let used: RateRow | null = null;
+    // Every rate this movement used, one entry each, so no rate of a multi-currency movement is lost (L1-05).
+    const usedHere = new Map<string, RateRow>();
     const postings = t.postings.map((p) => {
       if (p.baseAmount !== null || p.currency === baseCurrency) return p;
       const rate = pickRate(rates, p.currency, baseCurrency, t.date!);
       if (!rate) return p;
-      used = rate;
+      usedHere.set(rate.id, rate);
       return { ...p, baseAmount: convertAmount(p.amount, rate.rate) };
     });
-    if (used) {
-      const r: RateRow = used;
+    for (const r of usedHere.values()) {
       const u = usage.get(r.id) ?? {
         fromCurrency: r.fromCurrency,
         toCurrency: r.toCurrency,

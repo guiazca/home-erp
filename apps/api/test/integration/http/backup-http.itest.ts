@@ -23,6 +23,8 @@ interface Call {
   url: string;
   headers: Record<string, string>;
   body: unknown;
+  /** Restore requests already in the audit log when the agent was called (senior review L4-02). */
+  auditedRestoresAtCall?: number;
 }
 
 let t: TestApp;
@@ -50,11 +52,13 @@ beforeEach(() => {
   reply = () => new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   // Gravador: repõe-se em cada teste, para que um teste que substitua o comportamento não contamine os seguintes.
   t.app.get(BackupService).fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+    const auditedRestoresAtCall = await auditRestores();
     calls.push({
       method: String(init?.method),
       url: String(input),
       headers: (init?.headers ?? {}) as Record<string, string>,
       body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      auditedRestoresAtCall,
     });
     return reply();
   }) as typeof fetch;
@@ -150,6 +154,8 @@ describe('restauro: confirmação e palavra-passe antes de qualquer chamada', ()
       .expect(202);
     expect(await auditRestores()).toBe(before + 1);
     expect(calls).toHaveLength(1);
+    // The request must already be audited when the agent is called: an agent that acts without a record is not traceable.
+    expect(calls[0]!.auditedRestoresAtCall).toBe(before + 1);
     expect(calls[0]).toMatchObject({ method: 'POST', url: `${AGENT_URL}/v1/backups/${BACKUP}/restore` });
     expect(calls[0]!.body).toMatchObject({ confirm });
   });

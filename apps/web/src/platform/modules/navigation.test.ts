@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODULES, NAV_GROUP_ORDER, visibleModules, type ModuleEntry } from './navigation';
+import { MODULES, NAV_GROUP_ORDER, menuChoices, visibleModules, type ModuleEntry } from './navigation';
 
 const paths = (list: readonly ModuleEntry[]) => list.map((m) => m.path);
 
@@ -49,5 +49,34 @@ describe('visibleModules', () => {
     const visible = visibleModules(viewer);
     const indexes = visible.map((m) => MODULES.indexOf(m));
     expect(indexes).toEqual([...indexes].sort((a, b) => a - b));
+  });
+
+  it('removes the modules the person hid from their own menu', () => {
+    const visible = paths(visibleModules({ ...viewer, hiddenModules: ['rates', 'cards'] }));
+    expect(visible).not.toContain('/cambio');
+    expect(visible).not.toContain('/cartoes');
+    expect(visible).toContain('/transacoes');
+  });
+
+  it('never hides the profile page, so the person can always undo their choices', () => {
+    const visible = paths(visibleModules({ ...viewer, hiddenModules: ['profile'] }));
+    expect(visible).toContain('/perfil');
+  });
+
+  it('ignores hidden ids it does not know, so a stale preference cannot break the menu', () => {
+    expect(paths(visibleModules({ ...viewer, hiddenModules: ['removed-module'] }))).toEqual(paths(visibleModules(viewer)));
+  });
+});
+
+describe('menuChoices', () => {
+  it('offers to hide every menu entry except the profile page and the installation settings', () => {
+    const ids = menuChoices({ readOnly: false }).map((m) => m.id);
+    expect(ids).toContain('transactions');
+    expect(ids).not.toContain('profile');
+    expect(ids).not.toContain('settings');
+  });
+
+  it('does not offer modules a read-only person cannot see', () => {
+    expect(paths(menuChoices({ readOnly: true }))).not.toContain('/importar');
   });
 });
