@@ -243,12 +243,61 @@ describe('ligações de auditoria, reembolso e recorrências', () => {
   });
 
   it('a outra casa não casa nem descarta uma cobrança alheia (I1)', async () => {
+    // The charge exists in household A and B owns a real expense, so only the charge scope can refuse the match.
+    const category = await categoryOf(a, 'EXPENSE');
+    const rule = await t
+      .http()
+      .post('/api/v1/finance/recurring')
+      .set('Cookie', a.cookie)
+      .send({
+        name: 'Recorrência isolada',
+        categoryId: category,
+        expectedAmount: '9.99',
+        currency: 'EUR',
+        frequency: 'MONTHLY',
+        dayOfMonth: 5,
+        startDate: '2026-01-05',
+      })
+      .expect(201);
     await t
       .http()
-      .post(`/api/v1/finance/recurring/charges/${RANDOM}/match`)
+      .post(`/api/v1/finance/recurring/${rule.body.id as string}/generate`)
+      .set('Cookie', a.cookie)
+      .send({})
+      .expect(201);
+    const charge = await t.prisma.expectedCharge.findFirstOrThrow({ where: { rule: { householdId: a.householdId } } });
+
+    const accountB = await accountOf(b, 'Conta cobrança B');
+    const expenseB = await t
+      .http()
+      .post('/api/v1/finance/transactions/expense')
       .set('Cookie', b.cookie)
-      .send({ transactionId: RANDOM })
+      .send({
+        accountId: accountB,
+        categoryId: await categoryOf(b, 'EXPENSE'),
+        amount: '9.99',
+        currency: 'EUR',
+        date: '2026-01-05',
+        description: 'Despesa B',
+      })
+      .expect(201);
+
+    await t
+      .http()
+      .post(`/api/v1/finance/recurring/charges/${charge.id}/match`)
+      .set('Cookie', b.cookie)
+      .send({ transactionId: expenseB.body.id as string })
       .expect(404);
+    await t
+      .http()
+      .post(`/api/v1/finance/recurring/charges/${charge.id}/dismiss`)
+      .set('Cookie', b.cookie)
+      .send({ reason: 'Tentativa alheia' })
+      .expect(404);
+
+    const stored = await t.prisma.expectedCharge.findUniqueOrThrow({ where: { id: charge.id } });
+    expect(stored.status).toBe(charge.status);
+    expect(stored.updatedAt.getTime()).toBe(charge.updatedAt.getTime());
   });
 });
 
