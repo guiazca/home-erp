@@ -18,6 +18,28 @@ export interface BackupActor {
  * nada no servidor: valida quem pede, valida o formato do pedido e reencaminha
  * por HTTP interno com um token. Os caminhos nunca passam por aqui.
  */
+/** The agent answers with small JSON; anything larger is refused, not held in memory (senior review, 02 L2-09). */
+const MAX_RESPONSE_BYTES = 1024 * 1024;
+
+/** The body as text, read at most `limit` bytes: beyond that the answer is refused as a bad response. */
+async function readCapped(res: Response, limit: number): Promise<string> {
+  if (!res.body) return '';
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const step = (await reader.read()) as { done: boolean; value?: Uint8Array };
+    if (step.done || !step.value) break;
+    total += step.value.byteLength;
+    if (total > limit) {
+      await reader.cancel();
+      throw new BadGatewayException({ messageCode: 'BACKUP_SERVICE_BAD_RESPONSE' });
+    }
+    chunks.push(step.value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
+}
+
 @Injectable()
 export class BackupService {
   private readonly logger = new Logger(BackupService.name);
@@ -58,7 +80,7 @@ export class BackupService {
     } catch {
       throw new ServiceUnavailableException({ messageCode: 'BACKUP_SERVICE_UNREACHABLE' });
     }
-    const text = await res.text();
+    const text = await readCapped(res, MAX_RESPONSE_BYTES);
     let data: unknown = null;
     try {
       data = text ? JSON.parse(text) : null;
@@ -71,14 +93,35 @@ export class BackupService {
     return data as T;
   }
 
-  async audit(householdId: string, actorId: string, action: string, entityId?: string): Promise<void> {
+  /**
+   * Writes the audit event. By default a failure is logged and the operation goes on. With
+   * `required`, the operation is refused instead: a backup start or a restore must not happen
+   * without its record (senior review L2-03, decision recorded in the PR).
+   */
+  async audit(
+    householdId: string,
+    actorId: string,
+    action: string,
+    entityId?: string,
+    options: { required?: boolean; reason?: string } = {},
+  ): Promise<void> {
     try {
       await this.prisma.auditEvent.create({
-        data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'Backup', entityId: entityId ?? householdId },
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action,
+          entityType: 'Backup',
+          entityId: entityId ?? householdId,
+          reason: options.reason,
+        },
       });
     } catch (e) {
       const { error, code } = loggableError(e);
       this.logger.warn(`audit_failed ${action}: ${code ? `${error} ${code}` : error}`);
+      if (options.required) throw new ServiceUnavailableException({ messageCode: 'BACKUP_AUDIT_UNAVAILABLE' });
     }
   }
 }

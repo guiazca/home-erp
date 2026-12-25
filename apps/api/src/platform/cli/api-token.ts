@@ -75,14 +75,23 @@ export async function revokeApiTokens(prisma: Db, email: string): Promise<number
   const householdId = user.memberships[0]?.householdId;
   const active = await prisma.session.findMany({
     where: { userId: user.id, apiReadOnly: true, revokedAt: null },
-    select: { id: true },
+    select: { id: true, apiHouseholdId: true },
   });
+  const revokeGrants = { where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } };
   // Refresh tokens of OAuth clients (ADR-0051) must not outlive this revocation, even
-  // when no access session is still active.
-  await prisma.oAuthGrant.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
-  if (active.length === 0) return 0;
+  // when no access session is still active. One updateMany is atomic on its own.
+  if (active.length === 0) {
+    await prisma.oAuthGrant.updateMany(revokeGrants);
+    return 0;
+  }
+  // Every check runs before the first write, so a refused revocation changes nothing (L2-06).
   if (!householdId) throw new Error('A conta não tem nenhum household associado.');
+  // Each revocation is audited in the household its credential was issued for, not in the first
+  // membership, which may be one the user has left (senior review L2-02).
+  if (active.some((s) => !s.apiHouseholdId)) throw new Error('Há uma credencial sem household associado; nada foi revogado.');
+  // Grants and credentials change together, in one transaction (L2-06).
   await prisma.$transaction(async (tx) => {
+    await tx.oAuthGrant.updateMany(revokeGrants);
     await tx.session.updateMany({
       where: { id: { in: active.map((s) => s.id) } },
       data: { revokedAt: new Date() },
@@ -91,7 +100,7 @@ export async function revokeApiTokens(prisma: Db, email: string): Promise<number
       await tx.auditEvent.create({
         data: {
           id: newId(),
-          householdId,
+          householdId: session.apiHouseholdId!,
           actorType: 'SYSTEM',
           action: 'api_token.revoked',
           entityType: 'Session',

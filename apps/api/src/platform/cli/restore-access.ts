@@ -9,6 +9,7 @@
  */
 import { PrismaClient } from '@prisma/client';
 import { newId } from '../../shared/id';
+import { restorableMembershipIds } from './restore-access-plan';
 
 async function main(): Promise<void> {
   const email = process.argv[2]?.trim().toLowerCase();
@@ -37,10 +38,15 @@ async function main(): Promise<void> {
     }
     await prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: user.id }, data: { isActive: true } });
-      await tx.householdMembership.updateMany({ where: { userId: user.id }, data: { revokedAt: null, revokedById: null } });
+      // Only memberships the restore blocked; one an administrator revoked on purpose stays revoked (L3-07).
+      const restorable = restorableMembershipIds(user.memberships);
+      await tx.householdMembership.updateMany({
+        where: { id: { in: restorable } },
+        data: { revokedAt: null, revokedById: null },
+      });
       // Old sessions never come back with the access.
       await tx.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
-      for (const membership of user.memberships) {
+      for (const membership of user.memberships.filter((m) => restorable.includes(m.id))) {
         await tx.auditEvent.create({
           data: {
             id: newId(),

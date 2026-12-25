@@ -13,6 +13,8 @@
  * alvo que o altere no código, à vista de todos.
  */
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
+/** Query parameters the integration URL may carry: only the documented schema. */
+const ALLOWED_QUERY = new Set(['schema']);
 
 export function assertDisposableDatabaseUrl(raw: string | undefined): string {
   if (!raw) throw new Error('Defina TEST_DATABASE_URL (base descartável, ex.: homeerp_it).');
@@ -34,6 +36,14 @@ export function assertDisposableDatabaseUrl(raw: string | undefined): string {
   const name = decodeURIComponent(url.pathname.split('/').filter(Boolean).at(-1) ?? '');
   if (!name.endsWith('_it')) {
     throw new Error('TEST_DATABASE_URL tem de apontar a uma base terminada em _it.');
+  }
+
+  // Only documented parameters pass. A driver may read host or hostaddr from the query string and
+  // connect elsewhere, so the loopback check above would be bypassed (senior review L4-06).
+  for (const key of url.searchParams.keys()) {
+    if (!ALLOWED_QUERY.has(key)) {
+      throw new Error(`TEST_DATABASE_URL tem um parâmetro de query não permitido: ${key}.`);
+    }
   }
 
   return raw;

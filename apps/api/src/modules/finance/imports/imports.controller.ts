@@ -1,6 +1,19 @@
 import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import { IsArray, IsBoolean, IsInt, IsOptional, IsIn, IsString, IsUUID, Length, Max, Min, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsIn,
+  IsString,
+  IsUUID,
+  Length,
+  Max,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ImportsService } from './imports.service';
 import { ContractAuditService } from '../contracts/contract-audit.service';
@@ -8,6 +21,7 @@ import { Auth, HouseholdId } from '../../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
 import { logFailure } from '../../../shared/log-failure';
 import { IsOptionalNotNull } from '../../../shared/validation';
+import { MAX_STATEMENT_ROWS } from './import-reading';
 
 export class ColumnMappingDto {
   @IsString() @Length(1, 100) date!: string;
@@ -72,6 +86,7 @@ export class SelectionDto {
 
 export class ConfirmImportDto {
   @IsArray()
+  @ArrayMaxSize(MAX_STATEMENT_ROWS)
   @ValidateNested({ each: true })
   @Type(() => SelectionDto)
   selections!: SelectionDto[];
@@ -139,13 +154,13 @@ export class ImportsController {
     await this.imports.assertBatchVisible(householdId, id, auth);
     const { run } = await this.imports.startConfirm(householdId, id, dto.selections, auth.userId);
     // Imported benefit reversals change debits that may have paid a bill (C7-C).
-    // Re-audited when the confirmation ends, whether or not this request is still waiting.
+    // Re-audited when the confirmation ends, whether or not this request is still waiting,
+    // and also when it fails part way: the lines booked before the failure already moved money (IMP-R08).
     const reversed = dto.selections.flatMap((s) => (s.reversalOfTransactionId ? [s.reversalOfTransactionId] : []));
     if (reversed.length > 0) {
-      run.then(
-        () => this.audit.reauditAfterRefundChange(householdId, reversed).catch(logFailure(this.logger, 're-audit after import failed')),
-        () => undefined,
-      );
+      const reaudit = () =>
+        this.audit.reauditAfterRefundChange(householdId, reversed).catch(logFailure(this.logger, 're-audit after import failed'));
+      run.then(reaudit, reaudit);
     }
     const outcome = await waitFor(run, CONFIRM_WAIT_MS);
     if (outcome.finished) return outcome.result;

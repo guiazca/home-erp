@@ -13,6 +13,8 @@ import { add, negate, toDecimal, toMoneyString, moneyText } from '../../../share
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { hiddenAccountIds, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { validityOfBalance, type ValidityBucket, type ValiditySummary } from './benefit-expiry';
+import { actorTypeOf } from '../../../shared/audit-actor';
+import { textOrCode } from '../../../shared/error-catalog';
 
 /** Days before a benefit balance's validity ends when the card asks for attention (issue #287). */
 export const VALIDITY_ALERT_DAYS = 30;
@@ -186,7 +188,7 @@ function mergeSettings(current: CardSettings, input: CardInput, currency: string
   return next;
 }
 
-function assertPositive(amount: string, label = 'O montante'): void {
+function assertPositive(amount: string, label = textOrCode('BENEFIT_LABEL_AMOUNT')): void {
   if (!toDecimal(amount).greaterThan(0)) {
     throw new BadRequestException({ messageCode: 'BENEFIT_AMOUNT_NOT_POSITIVE', messageParams: { label } });
   }
@@ -273,6 +275,15 @@ export class BenefitCardsService {
       },
       select: { accountId: true, amount: true, transaction: { select: { benefitValidUntil: true } } },
     });
+    // Credits that are not loads (transfers in, refunds, adjustments) have no validity.
+    const outsideCredits = await this.prisma.posting.findMany({
+      where: {
+        accountId: { in: ids },
+        amount: { gt: 0 },
+        transaction: { householdId, kind: { not: 'BENEFIT_LOAD' }, status: { not: 'CANCELLED' } },
+      },
+      select: { accountId: true, amount: true },
+    });
     const settings = new Map(rows.map((r) => [r.id, settingsOf(r.extraIdentifiers)]));
     const todayIso = formatIso(today);
     const validity = new Map<string, ValiditySummary>();
@@ -283,9 +294,12 @@ export class BenefitCardsService {
           amount: l.amount.toString(),
           validUntil: l.transaction.benefitValidUntil ? formatIso(l.transaction.benefitValidUntil) : null,
         }));
+      // The opening balance is a column of the account, not a posting: without it, spending on a card
+      // that started with money would not be taken from the dated loads first (ADR-0039 §3).
+      const outside = add(card.openingBalance, ...outsideCredits.filter((p) => p.accountId === card.id).map((p) => p.amount.toString()));
       validity.set(
         card.id,
-        validityOfBalance(loads, card.balance, todayIso, settings.get(card.id)?.validityAlertDays ?? VALIDITY_ALERT_DAYS),
+        validityOfBalance(loads, card.balance, todayIso, settings.get(card.id)?.validityAlertDays ?? VALIDITY_ALERT_DAYS, outside),
       );
     }
 
@@ -556,6 +570,9 @@ export class BenefitCardsService {
         holderPersonId: input.holderPersonId,
         openingBalance: input.openingBalance,
         extraIdentifiers: touchesSettings ? { ...mergeSettings(settingsOf(card.extraIdentifiers), input, card.currency) } : undefined,
+        // The settings object is replaced whole, so a save from a stale read must not win:
+        // the account layer compares this version under its row lock and refuses a change.
+        expectedUpdatedAt: touchesSettings ? card.updatedAt.toISOString() : undefined,
       },
       actorId,
     );
@@ -841,6 +858,9 @@ export class BenefitCardsService {
             status: 'CONFIRMED',
             NOT: { topUpId: input.topUpId, bankTransactionId: input.bankTransactionId },
             OR: [{ topUpId: input.topUpId }, { bankTransactionId: input.bankTransactionId }],
+            // A link whose load or movement was cancelled no longer holds it (senior review, 01 FIN-05).
+            topUp: { status: { not: 'CANCELLED' } },
+            bankTransaction: { status: { not: 'CANCELLED' } },
           },
           select: { id: true },
         });
@@ -870,7 +890,7 @@ export class BenefitCardsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(viewer.userId),
           actorId: viewer.userId,
           action: `benefit_top_up_link.${input.decision.toLowerCase()}`,
           entityType: 'Transaction',
@@ -899,7 +919,7 @@ export class BenefitCardsService {
       return {
         householdId,
         kind: 'BENEFIT_LOAD',
-        description: input.description?.trim() || `Carregamento — ${card.name}`,
+        description: input.description?.trim() || textOrCode('BENEFIT_TOP_UP_DESCRIPTION', { cardName: card.name }),
         date: input.date,
         idempotencyKey: key,
         actorId,
@@ -919,7 +939,7 @@ export class BenefitCardsService {
     const other = input.otherPayment;
     let cardAmount = toDecimal(input.amount);
     if (other) {
-      assertPositive(other.amount, 'O valor pago por outro meio');
+      assertPositive(other.amount, textOrCode('BENEFIT_LABEL_OTHER_PAYMENT'));
       cardAmount = cardAmount.minus(other.amount);
       if (!cardAmount.greaterThan(0)) {
         throw new BadRequestException({ messageCode: 'BENEFIT_OTHER_PAYMENT_TOO_HIGH' });
@@ -990,7 +1010,7 @@ export class BenefitCardsService {
       return {
         householdId,
         kind: 'EXPENSE',
-        description: input.description?.trim() || `Estorno — ${original.description}`,
+        description: input.description?.trim() || textOrCode('BENEFIT_REFUND_DESCRIPTION', { originalDescription: original.description }),
         date: input.date,
         idempotencyKey: key,
         reversalOfId: purchaseId,
@@ -1053,8 +1073,9 @@ export class BenefitCardsService {
   /** Cartão alimentação visível ao utilizador; oculto = 404 (ADR-0050). */
   async assertVisibleCard(householdId: string, id: string, viewer: Viewer): Promise<void> {
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
+    // Both conditions on `id` live in one filter: a spread here would replace the requested id.
     const card = await this.prisma.financialAccount.findFirst({
-      where: { id, householdId, type: TYPE, ...(hidden.length ? { id: { notIn: hidden } } : {}) },
+      where: { householdId, type: TYPE, id: hidden.length ? { equals: id, notIn: hidden } : id },
       select: { id: true },
     });
     if (!card) throw new NotFoundException({ messageCode: 'BENEFIT_CARD_NOT_FOUND' });
@@ -1064,7 +1085,7 @@ export class BenefitCardsService {
   private async assertCard(householdId: string, id: string, db: BenefitDb = this.prisma) {
     const card = await db.financialAccount.findFirst({
       where: { id, householdId, type: TYPE },
-      select: { id: true, name: true, currency: true, openingBalance: true, extraIdentifiers: true },
+      select: { id: true, name: true, currency: true, openingBalance: true, extraIdentifiers: true, updatedAt: true },
     });
     if (!card) throw new NotFoundException({ messageCode: 'BENEFIT_CARD_NOT_FOUND' });
     return card;

@@ -25,6 +25,10 @@ function toUpload(body: unknown, contentType: string | undefined, encodedName: s
   if (!Buffer.isBuffer(body)) {
     throw new UnsupportedMediaTypeException({ messageCode: 'ATTACHMENT_BINARY_BODY_REQUIRED' });
   }
+  // A query that repeats `label` arrives as a list: refused here, not as a server error (senior review, 02 L1-09).
+  if (label !== undefined && typeof label !== 'string') {
+    throw new BadRequestException({ messageCode: 'ATTACHMENT_LABEL_INVALID' });
+  }
   let filename: string;
   try {
     filename = decodeURIComponent(encodedName ?? '').trim();

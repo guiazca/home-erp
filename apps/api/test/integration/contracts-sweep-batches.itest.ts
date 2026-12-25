@@ -71,7 +71,8 @@ describe('sweep processes every bill, not a fixed prefix', () => {
     const perBill = await alertsByBill(H.householdId);
     expect(perBill.size).toBe(520);
     expect(H.billIds.every((id) => perBill.get(id) === 1)).toBe(true);
-  });
+    // 520 bills take ~5 s alone and exceed the 30 s default under full-suite load: give them room.
+  }, 60_000);
 
   it('(d) ties on periodEnd across batch boundaries: no skip, no duplicate', async () => {
     // Seven bills, three distinct dates, batches of two: every batch cuts through a tie.
@@ -107,7 +108,8 @@ describe('sweep is idempotent', () => {
     ).toEqual(alertsAfterFirst);
     expect(await prisma.reviewItem.count({ where: { householdId: H.householdId } })).toBe(520);
     expect(await prisma.bill.findMany({ where: { householdId: H.householdId }, orderBy: { id: 'asc' } })).toEqual(billsBefore);
-  });
+    // Two sweeps over 520 bills take ~8 s alone; under full-suite load they passed 30 s and failed.
+  }, 60_000);
 
   it('(e) an alert the user resolved between two sweeps stays closed', async () => {
     const H = await household('SWP-USER', ['2026-10-31']);
@@ -137,8 +139,11 @@ describe('sweep stays inside its household', () => {
 
     try {
       expect(await audit.sweep(mine.householdId, TODAY, 2)).toEqual({ audited: 3, created: 3 });
-      expect(spy.mock.calls.map((c) => c[1]).sort()).toEqual([...mine.billIds].sort());
-      expect(spy.mock.calls.every((c) => c[0] === mine.householdId)).toBe(true);
+      // A sweep that timed out in an earlier test keeps running in the background and may still call the
+      // spy for its own household. Only this household's calls are judged here, and none may name the other.
+      const mineCalls = spy.mock.calls.filter((c) => c[0] === mine.householdId);
+      expect(mineCalls.map((c) => c[1]).sort()).toEqual([...mine.billIds].sort());
+      expect(spy.mock.calls.filter((c) => c[0] === other.householdId)).toHaveLength(0);
     } finally {
       spy.mockRestore();
     }

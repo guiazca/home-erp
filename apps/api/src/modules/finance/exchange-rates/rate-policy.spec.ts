@@ -57,6 +57,21 @@ describe('applyReportingRates', () => {
     expect(usage[0]).toMatchObject({ rate: '0.17', movements: 1, referenceDate: '2026-10-20' });
   });
 
+  it('discloses every rate used by a movement, not only the last one (senior review 02 L1-05)', () => {
+    const usd = rate('usd', '2026-10-20', '0.92', '2026-11-01T00:00:00Z', 'USD');
+    const brl = rate('brl', '2026-10-20', '0.17');
+    const twoCurrencies = {
+      date: new Date('2026-10-25'),
+      postings: [
+        { amount: '100.00', currency: 'BRL', baseAmount: null },
+        { amount: '50.00', currency: 'USD', baseAmount: null },
+      ],
+    };
+    const { usage } = applyReportingRates([twoCurrencies], [brl, usd], 'EUR');
+    expect(usage.map((u) => u.fromCurrency).sort()).toEqual(['BRL', 'USD']);
+    expect(usage.every((u) => u.movements === 1)).toBe(true);
+  });
+
   it('keeps an existing base amount', () => {
     const { transactions, usage } = applyReportingRates([tx('2026-10-25', 'BRL', '99.00')], [rate('b', '2026-10-20', '0.17')], 'EUR');
     expect(Number(transactions[0]!.postings[0]!.baseAmount)).toBe(99);

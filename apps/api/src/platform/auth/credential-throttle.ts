@@ -60,7 +60,7 @@ export class CredentialThrottle implements OnModuleInit {
     const wait = Math.max(this.accounts.blockedFor(key, now), this.addresses.blockedFor(address, now));
     if (wait > 0) {
       throw new HttpException(
-        `Demasiadas tentativas falhadas. Tente novamente dentro de ${Math.ceil(wait / 60)} minuto(s).`,
+        { messageCode: 'AUTH_TOO_MANY_FAILED_ATTEMPTS', messageParams: { minutes: Math.ceil(wait / 60) } },
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }

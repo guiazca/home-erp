@@ -49,15 +49,24 @@ describe('OFX into importer rows', () => {
     expect(csv).toContain('2026-11-05;"Loja Ficticia; Unidade 2";-12.50;FIT-A1');
   });
 
-  it('leaves an exception line without its date or amount, so the importer refuses it', () => {
+  it('leaves only the unreadable field empty, so the importer refuses the line and the person still sees the value', () => {
+    // The date of FIT-B2 is unreadable, its amount is not (senior review, 01 IMP-R09).
     const statement = readOfx(OFX);
     if (!statement.ok) throw new Error('fixture must read');
     const lines = ofxToCsv(statement.statement).split('\n');
-    expect(lines[2]).toBe(';Reembolso Ficticio;;FIT-B2');
+    expect(lines[2]).toBe(';Reembolso Ficticio;5.00;FIT-B2');
   });
 });
 
 describe('PDF text into importer rows', () => {
+  it('refuses a line of blanks in time, instead of backtracking on it (senior review, 01 IMP-R11)', () => {
+    // The old pattern took about 17 s on 4000 blanks; the file is untrusted input.
+    const line = `2026-11-02 ${' '.repeat(4000)}x 1.00 y`;
+    const started = Date.now();
+    expect(() => pdfTextToCsv(line)).toThrow();
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   it('accepts lines that are exactly a date, a description and a signed amount', () => {
     expect(pdfTextToCsv('2026-11-02 Mercado Ficticio -10.00\n2026-11-03 Salario Ficticio 100.00')).toBe(
       'date;description;amount;externalId\n2026-11-02;Mercado Ficticio;-10.00;\n2026-11-03;Salario Ficticio;100.00;',

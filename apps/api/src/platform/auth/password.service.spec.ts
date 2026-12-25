@@ -96,6 +96,23 @@ describe('PasswordService.change', () => {
     expect(t.tx.auditEvent.create.mock.calls[0]![0].data).toMatchObject({ action: 'password.changed', actorId: 'user-1' });
   });
 
+  it('takes the reset-lock of the account before writing, as ADR-0032 orders the locks (L2-01)', async () => {
+    const { lockResetsOf } = await import('./password-reset');
+    const order: string[] = [];
+    vi.mocked(lockResetsOf).mockImplementationOnce(() => {
+      order.push('lock');
+      return Promise.resolve(undefined);
+    });
+    t.tx.user.updateMany.mockImplementationOnce(() => {
+      order.push('write');
+      return Promise.resolve({ count: 1 });
+    });
+
+    await t.service.change(ACTOR, { currentPassword: 'current-password', newPassword: LONG });
+
+    expect(order).toEqual(['lock', 'write']);
+  });
+
   it('refuses when another change or reset won the race, leaving the session untouched', async () => {
     t.tx.user.updateMany.mockResolvedValueOnce({ count: 0 });
     await expect(t.service.change(ACTOR, { currentPassword: 'current-password', newPassword: LONG })).rejects.toMatchObject({

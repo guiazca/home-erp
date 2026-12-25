@@ -8,6 +8,7 @@ import { assertPerson } from '../../../platform/people/assert-person';
 import { likeLiteral } from '../../../shared/like';
 import { add, toDecimal, toMoneyString } from '../../../shared/money';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 export interface AccountBalance {
   id: string;
@@ -242,7 +243,7 @@ export class AccountsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'account.created',
           entityType: 'FinancialAccount',
@@ -278,14 +279,11 @@ export class AccountsService {
   ) {
     const existing = await this.findOne(householdId, id);
 
-    // Check for stale form: if expectedUpdatedAt is provided and doesn't match, return 409 Conflict.
-    if (input.expectedUpdatedAt) {
-      const expectedDate = new Date(input.expectedUpdatedAt);
-      // Compare timestamps, allowing for small clock drift (< 1 second).
-      const timeDiff = Math.abs(existing.updatedAt.getTime() - expectedDate.getTime());
-      if (timeDiff > 1000) {
-        throw new ConflictException({ messageCode: 'ACCOUNT_CHANGED_IN_OTHER_TAB' });
-      }
+    // The version is compared exactly, under the row lock below. Both instants come from the
+    // same server, so there is no clock drift to tolerate. An unreadable version is refused.
+    const expectedUpdatedAt = input.expectedUpdatedAt === undefined ? undefined : new Date(input.expectedUpdatedAt);
+    if (expectedUpdatedAt !== undefined && Number.isNaN(expectedUpdatedAt.getTime())) {
+      throw new BadRequestException({ messageCode: 'ACCOUNT_EXPECTED_UPDATED_AT_INVALID' });
     }
     // O cartão é editado pelo seu próprio módulo: o nome da conta acompanha-o.
     if (existing.type === 'CREDIT_CARD') {
@@ -322,6 +320,15 @@ export class AccountsService {
     };
 
     return this.prisma.$transaction(async (tx) => {
+      if (expectedUpdatedAt !== undefined) {
+        // Lock first, then compare: a save that lands between the read and the write cannot slip through.
+        await tx.$queryRaw`SELECT id FROM finance.financial_accounts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+        const current = await tx.financialAccount.findFirst({ where: { id, householdId }, select: { updatedAt: true } });
+        if (!current) throw new NotFoundException({ messageCode: 'ACCOUNT_NOT_FOUND' });
+        if (current.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
+          throw new ConflictException({ messageCode: 'ACCOUNT_CHANGED_IN_OTHER_TAB' });
+        }
+      }
       if (input.openingBalance !== undefined) {
         // Conflicts with the FOR SHARE that every movement takes on its accounts: one
         // being written commits before the count, a later one waits for this change.
@@ -345,7 +352,7 @@ export class AccountsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'account.updated',
           entityType: 'FinancialAccount',
@@ -400,7 +407,7 @@ export class AccountsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action,
           entityType: 'FinancialAccount',

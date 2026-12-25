@@ -81,6 +81,14 @@ describe('TransferPairingService.pair', () => {
     expect(transactions.cancelInTx).not.toHaveBeenCalled();
   });
 
+  it('refuses to pair a movement already linked to a planned charge, so unpairing cannot leave the charge open (senior review, 01b FIN-32)', async () => {
+    const linked = { ...tx('d', 'A', '-200.00'), expectedChargeId: 'charge-1' };
+    const { service, transactions } = build([linked, tx('c', 'B', '200.00')]);
+    await expect(service.pair('h1', 'd', 'c')).rejects.toBeInstanceOf(BadRequestException);
+    expect(transactions.createTransferInTx).not.toHaveBeenCalled();
+    expect(transactions.cancelInTx).not.toHaveBeenCalled();
+  });
+
   it('never pairs transactions from another household', async () => {
     const { service, transactions, prisma } = build([tx('d', 'A', '-200.00'), tx('c', 'B', '200.00')], 'h1');
     await expect(service.pair('h2', 'd', 'c')).rejects.toBeInstanceOf(NotFoundException);

@@ -74,6 +74,12 @@ describe('calendário: fim de série de um evento alheio', () => {
 
     await t.http().post(`/api/v1/finance/calendar/events/${eventId}/end-series`).set('Cookie', b.cookie).send({}).expect(404);
     await t.http().get(`/api/v1/finance/calendar/events/${eventId}`).set('Cookie', a.cookie).expect(200);
+
+    // The refusal must happen before any write: the series stays open and nothing is audited.
+    const stored = await t.prisma.calendarEvent.findUniqueOrThrow({ where: { id: eventId } });
+    expect(stored.endDate).toBeNull();
+    const audits = await t.prisma.auditEvent.count({ where: { entityId: eventId, action: 'calendar.series_ended' } });
+    expect(audits).toBe(0);
   });
 });
 
@@ -124,8 +130,10 @@ describe('reembolso de cartão: ids de outra casa no corpo do pedido', () => {
         purchaseTransactionId: purchaseA,
         idempotencyKey: `iso-${randomUUID()}`,
       })
+      // Exact status: a 400 from validation must not pass as isolation (senior review L4-01).
+      .expect(404)
       .expect((res) => {
-        expect([400, 404]).toContain(res.status);
+        expect(res.body).toMatchObject({ messageCode: 'TRANSACTION_PURCHASE_NOT_ON_CARD' });
       });
 
     expect(await t.prisma.transaction.count({ where: { householdId: b.householdId } })).toBe(before);

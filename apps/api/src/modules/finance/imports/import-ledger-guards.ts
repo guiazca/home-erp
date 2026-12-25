@@ -1,8 +1,10 @@
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { newId } from '../../../shared/id';
 import type { fileDuplicateRule, StandingCopy } from './duplicate-rule';
 import { holdsLineOf, standingLines } from './imported-lines';
 import { ruleContent } from './import-reading';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 export type FileRule = ReturnType<typeof fileDuplicateRule>;
 
@@ -13,11 +15,11 @@ export const around = (date: Date) => ({
 });
 
 /**
+ * Counts one booked line on its batch and audits it, in the caller's transaction.
  * Which declaration answers a duplicate refusal is decided by its catalog code
  * (the web reads the code, not the text): an imported line answers with
  * `separateMovement`; a recorded payment or expense with `notRecordedMovement`.
  */
-
 export async function countLine(
   tx: Prisma.TransactionClient,
   householdId: string,
@@ -25,15 +27,17 @@ export async function countLine(
   recordId: string,
   actorId?: string,
 ): Promise<void> {
-  await tx.importBatch.update({
-    where: { id: batchId },
+  // The batch is filtered by household too: a batch id from another household counts as not found (L1-02).
+  const counted = await tx.importBatch.updateMany({
+    where: { id: batchId, householdId },
     data: { importedRecords: { increment: 1 } },
   });
+  if (counted.count !== 1) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
   await tx.auditEvent.create({
     data: {
       id: newId(),
       householdId,
-      actorType: 'HUMAN',
+      actorType: actorTypeOf(actorId),
       actorId,
       action: 'import.line_confirmed',
       entityType: 'ImportBatch',
@@ -113,7 +117,7 @@ export async function auditDeclaration(
     data: {
       id: newId(),
       householdId,
-      actorType: 'HUMAN',
+      actorType: actorTypeOf(actorId),
       actorId,
       action: overridden ? 'import.duplicate_overridden' : 'import.duplicate_declared',
       entityType: 'ImportBatch',
@@ -183,5 +187,3 @@ export async function recordedNear(
   if (rows.length === 0) return null;
   return rows.some((r) => r.transaction.createdAt > since) ? 'SINCE_PREVIEW' : 'BEFORE_PREVIEW';
 }
-
-/** The preview's rule, read again under the account lock. */

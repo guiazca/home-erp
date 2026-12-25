@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { AgentConfig } from './config';
-import { KILLED, makeRunner, scriptEnv, type ScriptName } from './runner';
+import { KILLED, makeRunner, scriptEnv, stopRunningScripts, type ScriptName } from './runner';
 
 /** Scripts de teste num diretório descartável: o runner executa-os de verdade, com bash. */
 function scriptsDir(files: Record<string, string>): string {
@@ -24,6 +24,18 @@ describe('runner: execução de scripts', () => {
     expect(r.code).toBe(0);
     expect(lines).toEqual(['primeira', 'segunda']);
     expect(r.result).toEqual({ name: 'home-erp-20261122T030000Z', bytes: '99' });
+  });
+
+  it('a script still running when the agent stops is stopped too, so a restart never recovers beside it (senior review, 02 L6-06)', async () => {
+    const dir = scriptsDir({ 'backup.sh': 'sleep 30' });
+    const started = Date.now();
+    const running = makeRunner(dir)('backup.sh', [], env(), () => undefined, 60_000);
+    // Give bash a moment to start the child before the stop.
+    await new Promise((r) => setTimeout(r, 200));
+    await stopRunningScripts(2_000);
+    const r = await running;
+    expect(r.code).toBe(KILLED);
+    expect(Date.now() - started).toBeLessThan(10_000);
   });
 
   it('passa os argumentos como vetor, sem shell', async () => {
