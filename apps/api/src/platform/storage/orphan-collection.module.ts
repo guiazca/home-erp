@@ -28,7 +28,7 @@ const GRACE_MS = ONE_DAY_MS;
 export class OrphanCollectionModule implements OnModuleDestroy {
   constructor(@Inject(OrphanCollectionScheduler) private readonly scheduler: OrphanCollectionScheduler) {}
 
-  onModuleDestroy(): void {
-    this.scheduler.stop();
+  async onModuleDestroy(): Promise<void> {
+    await this.scheduler.stopAndWait();
   }
 }

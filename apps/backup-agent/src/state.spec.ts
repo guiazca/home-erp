@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Store, type BackupConfig } from './state';
 
 const defaults: BackupConfig = {
@@ -36,12 +36,35 @@ describe('Store: configuração e operações', () => {
     expect(fs.readFileSync(path.join(dir, kept[0]!), 'utf8')).toBe('{ "config": isto-nao-e-json');
   });
 
+  it('a recovery from a corrupt state file is reported, not silent (L6-05): the schedule restarts off', () => {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, 'state.json'), '{ "config": isto-nao-e-json');
+    const s = new Store(dir, defaults);
+    expect(s.recoveredFrom).toMatch(/state\.json\.corrupt-\d+$/);
+  });
+
+  it('a clean start reports no recovery', () => {
+    const s = new Store(tmp(), defaults);
+    expect(s.recoveredFrom).toBeNull();
+  });
+
   it('um ficheiro de estado sem a lista de operações arranca com o histórico vazio', () => {
     const dir = tmp();
     fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ config: { destinationId: 'usb' } }));
     const s = new Store(dir, defaults);
     expect(s.jobs).toEqual([]);
     expect(s.config.destinationId).toBe('usb');
+  });
+
+  it('ao retirar uma operação do histórico, o seu ficheiro de registo também é apagado (senior review 02 L6-08)', () => {
+    const dir = tmp();
+    const s = new Store(dir, defaults);
+    const first = s.createJob({ kind: 'backup', trigger: 'manual', destinationId: 'default' });
+    s.appendLog(first.id, 'linha antiga');
+    expect(fs.existsSync(path.join(dir, 'logs', `${first.id}.log`))).toBe(true);
+    for (let i = 0; i < 200; i++) s.createJob({ kind: 'backup', trigger: 'manual', destinationId: 'default' });
+    expect(s.findJob(first.id)).toBeUndefined();
+    expect(fs.existsSync(path.join(dir, 'logs', `${first.id}.log`))).toBe(false);
   });
 
   it('encontra uma operação pelo id; um id desconhecido não encontra nada', () => {
@@ -84,5 +107,30 @@ describe('Store: registo de cada operação', () => {
     } finally {
       fs.chmodSync(path.join(dir, 'logs'), 0o700);
     }
+  });
+});
+
+describe('Store: durabilidade da escrita (senior review, 02 L6-04)', () => {
+  it('syncs the new state to disk before it replaces the old file, so a power cut cannot leave it truncated', () => {
+    const dir = tmp();
+    const store = new Store(dir, defaults);
+    const order: string[] = [];
+    const realSync = fs.fsyncSync;
+    const realRename = fs.renameSync;
+    const sync = vi.spyOn(fs, 'fsyncSync').mockImplementation((fd) => {
+      order.push('fsync');
+      realSync(fd);
+    });
+    const rename = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      order.push('rename');
+      realRename(from, to);
+    });
+    try {
+      store.setConfig({ ...defaults, retention: { keepLast: 5 } });
+    } finally {
+      sync.mockRestore();
+      rename.mockRestore();
+    }
+    expect(order).toEqual(['fsync', 'rename']);
   });
 });

@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import type { AgentConfig } from './config';
 
@@ -41,6 +41,29 @@ export type Runner = (
 /** Exit code of a script that was killed. */
 export const KILLED = 137;
 
+/** Scripts that are running now, each in its own process group. */
+const running = new Set<ChildProcess>();
+
+/**
+ * Stops every running script and waits for them, up to `graceMs`; then kills what is left.
+ * The scripts run detached, so they would outlive the agent and the next start would recover
+ * beside them (senior review, 02 L6-06). Returns when no script is left.
+ */
+export async function stopRunningScripts(graceMs = 10_000): Promise<void> {
+  const signal = (child: ChildProcess, sig: NodeJS.Signals) => {
+    if (!child.pid) return;
+    try {
+      process.kill(-child.pid, sig);
+    } catch {
+      /* já terminou */
+    }
+  };
+  for (const child of running) signal(child, 'SIGTERM');
+  const deadline = Date.now() + graceMs;
+  while (running.size > 0 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
+  for (const child of running) signal(child, 'SIGKILL');
+}
+
 /** Executa um script da lista fixa, sem shell, com argumentos em vetor. */
 export function makeRunner(scriptsDir: string): Runner {
   return (script, args, env, onLine, timeoutMs) =>
@@ -54,6 +77,7 @@ export function makeRunner(scriptsDir: string): Runner {
         stdio: ['ignore', 'pipe', 'pipe'],
         detached: true,
       });
+      running.add(child);
       let result: Record<string, string> | null = null;
       const timer = setTimeout(() => {
         onLine(`Tempo limite excedido (${(timeoutMs / 1000).toFixed(0)} s); a terminar o processo.`);
@@ -100,11 +124,13 @@ export function makeRunner(scriptsDir: string): Runner {
       };
       child.on('error', (e) => {
         clearTimeout(timer);
+        running.delete(child);
         onLine(`Falha ao iniciar o script: ${e.message}`);
         resolve({ code: 127, result });
       });
       child.on('close', (code) => {
         clearTimeout(timer);
+        running.delete(child);
         flush();
         // Killed (time limit or signal): its cleanup did not run, so it must never
         // read as 1, «failed before changing anything».

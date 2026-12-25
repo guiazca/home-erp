@@ -95,7 +95,7 @@ export class AuthService {
     const email = input.email.trim().toLowerCase();
 
     if (input.password.length < MIN_PASSWORD_LENGTH) {
-      throw new ConflictException({ messageCode: 'AUTH_PASSWORD_TOO_SHORT_LITERAL' });
+      throw new BadRequestException({ messageCode: 'AUTH_PASSWORD_TOO_SHORT', messageParams: { min: MIN_PASSWORD_LENGTH } });
     }
     if (input.language !== undefined && !isSupportedLocale(input.language)) {
       throw new BadRequestException({ messageCode: 'INSTANCE_LANGUAGE_UNSUPPORTED' });
@@ -110,7 +110,13 @@ export class AuthService {
       : await this.throttle.begin(ipAddress, 'register');
     // Refused before the expensive hash. Checked again inside the transaction.
     const refused = input.inviteToken ? null : await this.refusal(this.prisma);
-    if (refused) throw new ForbiddenException({ messageCode: refused });
+    if (refused) {
+      // Refused before any secret is checked: nothing was learnt, so the attempt is not counted
+      // against the address, which login shares (senior review, 02 L1-01).
+      // Without an invitation the attempt is always the address's own (begin above).
+      await attempt.cancelled();
+      throw new ForbiddenException({ messageCode: refused });
+    }
 
     const passwordHash = await hashPassword(input.password);
     const userId = newId();

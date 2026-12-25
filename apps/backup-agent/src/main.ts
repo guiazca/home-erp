@@ -1,6 +1,6 @@
 import { loadConfig } from './config';
 import { JobManager } from './jobs';
-import { makeRunner } from './runner';
+import { makeRunner, stopRunningScripts } from './runner';
 import { makeSanitizer } from './sanitize';
 import { createServer } from './server';
 import { schedulerTick } from './scheduler';
@@ -27,4 +27,7 @@ const server = createServer(cfg, store, jobs);
 server.listen(cfg.port, cfg.host, () => {
   console.warn(`[backup-agent] a escutar em ${cfg.host}:${cfg.port} (${cfg.destinations.length} destino(s) autorizado(s))`);
 });
-for (const sig of ['SIGTERM', 'SIGINT'] as const) process.on(sig, () => server.close(() => process.exit(0)));
+// Stop the running scripts before leaving, so the next start never recovers beside a live backup or restore.
+for (const sig of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(sig, () => void stopRunningScripts().then(() => server.close(() => process.exit(0))));
+}

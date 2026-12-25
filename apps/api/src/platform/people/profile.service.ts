@@ -1,4 +1,5 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { likeLiteral } from '../../shared/like';
 import { canWrite } from '../auth/access-roles';
 import { supportedLocales } from '../../shared/error-catalog';
 import { PrismaService } from '../prisma/prisma.service';
@@ -6,6 +7,7 @@ import { newId } from '../../shared/id';
 import { isTimeZone } from '../../shared/today';
 import { AVATAR_MAX_BYTES, detectAvatarType, type AvatarType } from './avatar';
 import { START_PAGES, startPagesFor } from './start-pages';
+import { normalizeHiddenModules } from './hidden-modules';
 
 export { START_PAGES };
 /** A preference for number and date formatting may only name a language the installation has (ADR-0048). */
@@ -17,6 +19,7 @@ export interface PreferencesInput {
   currency?: string | null;
   timezone?: string | null;
   startPage?: string | null;
+  hiddenModules?: string[];
 }
 
 export interface Preferences {
@@ -25,9 +28,17 @@ export interface Preferences {
   currency: string | null;
   timezone: string | null;
   startPage: string | null;
+  hiddenModules: string[];
 }
 
-const EMPTY: Preferences = { country: null, language: null, currency: null, timezone: null, startPage: null };
+const EMPTY: Preferences = {
+  country: null,
+  language: null,
+  currency: null,
+  timezone: null,
+  startPage: null,
+  hiddenModules: [],
+};
 
 /** The authenticated user's own profile. Nothing here takes a user id from the client. */
 @Injectable()
@@ -43,6 +54,7 @@ export class ProfileService {
       currency: row.currency,
       timezone: row.timezone,
       startPage: row.startPage,
+      hiddenModules: row.hiddenModules,
     };
   }
 
@@ -115,6 +127,7 @@ export class ProfileService {
       currency: p.currency === undefined ? undefined : p.currency?.toUpperCase() || null,
       timezone: p.timezone,
       startPage: p.startPage,
+      hiddenModules: p.hiddenModules === undefined ? undefined : normalizeHiddenModules(p.hiddenModules),
     };
 
     await this.prisma.$transaction(async (tx) => {
@@ -124,6 +137,17 @@ export class ProfileService {
         ? (await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { displayName: true } })).displayName
         : undefined;
       if (displayName && displayName !== previousName) {
+        // The same rule as a new person: no other active person of the household has this name (L3-01).
+        const taken = await tx.person.findFirst({
+          where: {
+            householdId,
+            isActive: true,
+            displayName: { equals: likeLiteral(displayName), mode: 'insensitive' },
+            OR: [{ membership: { is: null } }, { membership: { is: { userId: { not: userId } } } }],
+          },
+          select: { id: true },
+        });
+        if (taken) throw new ConflictException({ messageCode: 'PERSON_NAME_TAKEN' });
         await tx.user.update({ where: { id: userId }, data: { displayName } });
         // The family sees the same name wherever this person appears.
         await tx.person.updateMany({
@@ -144,7 +168,7 @@ export class ProfileService {
           entityType: 'User',
           entityId: userId,
           changedFields: [
-            ...(displayName ? ['displayName'] : []),
+            ...(displayName && displayName !== previousName ? ['displayName'] : []),
             ...Object.entries(data)
               .filter(([, v]) => v !== undefined)
               .map(([k]) => k),

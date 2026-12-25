@@ -1,3 +1,4 @@
+import { snapshotOf } from '../transactions/transaction-snapshot';
 import { householdToday } from '../../../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type CardStatement } from '@prisma/client';
@@ -10,6 +11,7 @@ import { formatIso, resolveStatementCycle, type StatementCycle } from '../../../
 import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { textOrCode } from '../../../shared/error-catalog';
 import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../../../platform/visibility/holder-visibility';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /** What putting one movement on the statement of its date would change, statement by statement. */
 function previewAssignment(card: { closingDay: number; dueDay: number }, statements: CardStatement[], date: Date, effect: Prisma.Decimal) {
@@ -171,12 +173,16 @@ export class CardsService {
     if (input.paymentAccountId) {
       const pay = await this.prisma.financialAccount.findFirst({
         where: { id: input.paymentAccountId, householdId, type: { not: 'MEAL_BENEFIT' } },
-        select: { status: true, kind: true },
+        select: { status: true, kind: true, currency: true },
       });
       if (!pay) throw new NotFoundException({ messageCode: 'CARD_PAYMENT_ACCOUNT_NOT_FOUND' });
       // The same rules as update(): a bank or cash account, and not archived.
       if (pay.kind !== 'ASSET') throw new BadRequestException({ messageCode: 'CARD_PAYMENT_ACCOUNT_NOT_ASSET' });
       if (pay.status !== 'ACTIVE') throw new BadRequestException({ messageCode: 'CARD_PAYMENT_ACCOUNT_ARCHIVED' });
+      // A card statement is paid from an account in its own currency; a foreign one would be refused at payment time (FIN-24).
+      if (pay.currency.toUpperCase() !== input.currency.toUpperCase()) {
+        throw new BadRequestException({ messageCode: 'CARD_PAYMENT_ACCOUNT_CURRENCY_MISMATCH' });
+      }
     }
     if (input.institutionId) {
       const inst = await this.prisma.institution.findFirst({
@@ -224,7 +230,7 @@ export class CardsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'card.created',
           entityType: 'Card',
@@ -269,6 +275,9 @@ export class CardsService {
       if (!pay) throw new NotFoundException({ messageCode: 'CARD_PAYMENT_ACCOUNT_NOT_FOUND' });
       if (pay.kind !== 'ASSET') throw new BadRequestException({ messageCode: 'CARD_PAYMENT_ACCOUNT_NOT_ASSET' });
       if (pay.status !== 'ACTIVE') throw new BadRequestException({ messageCode: 'CARD_PAYMENT_ACCOUNT_ARCHIVED' });
+      if (pay.currency.toUpperCase() !== card.currency.toUpperCase()) {
+        throw new BadRequestException({ messageCode: 'CARD_PAYMENT_ACCOUNT_CURRENCY_MISMATCH' });
+      }
     }
 
     const name = input.name?.trim();
@@ -295,7 +304,7 @@ export class CardsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'card.updated',
           entityType: 'Card',
@@ -345,7 +354,7 @@ export class CardsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action,
           entityType: 'Card',
@@ -657,9 +666,9 @@ export class CardsService {
           id: newId(),
           transactionId,
           revision: revisions + 1,
-          previousState: { cardStatementId: null },
+          previousState: snapshotOf(movement),
           reason: textOrCode('CARD_MOVEMENT_STATEMENT_AUDIT'),
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
         },
       });
@@ -669,16 +678,21 @@ export class CardsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'transaction.statement_assigned',
           entityType: 'Transaction',
           entityId: transactionId,
           changedFields: ['cardStatementId'],
           reason: preview.changes
-            .map(
-              (c) =>
-                `fatura ${c.closingDate}: em aberto ${moneyText(c.before.outstanding, card.currency)} → ${moneyText(c.after.outstanding, card.currency)}, saldo a favor a transitar ${moneyText(c.before.creditCarriedForward, card.currency)} → ${moneyText(c.after.creditCarriedForward, card.currency)}`,
+            .map((c) =>
+              textOrCode('CARD_STATEMENT_ASSIGNMENT_CHANGE', {
+                closingDate: `${c.closingDate}`,
+                outstandingBefore: moneyText(c.before.outstanding, card.currency),
+                outstandingAfter: moneyText(c.after.outstanding, card.currency),
+                creditBefore: moneyText(c.before.creditCarriedForward, card.currency),
+                creditAfter: moneyText(c.after.creditCarriedForward, card.currency),
+              }),
             )
             .join('; '),
         },

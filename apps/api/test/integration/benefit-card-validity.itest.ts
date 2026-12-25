@@ -71,6 +71,22 @@ describe('benefit balance validity (issue #287)', () => {
     expect(view.validity.scheduled).toEqual([{ validUntil: '2099-06-30', amount: '40' }]);
   });
 
+  it('spends the dated load before the opening balance, which has no validity (ADR-0039 §3)', async () => {
+    const H = await makeHousehold(prisma, 'VAL-OPEN');
+    const c = await card(H.householdId, { openingBalance: '100.00' });
+    await benefits.topUp(H.householdId, c, { amount: '50.00', date: day('2026-11-01'), validUntil: day('2099-06-30') });
+    await benefits.purchase(H.householdId, c, {
+      amount: '30.00',
+      categoryId: H.expenseCategoryId,
+      date: day('2026-11-10'),
+      description: 'Compra',
+    });
+    const view = (await benefits.overview(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'))).cards[0]!;
+    expect(view.balance).toBe('120.000000');
+    expect(view.validity.scheduled).toEqual([{ validUntil: '2099-06-30', amount: '20' }]);
+    expect(view.validity.withoutValidity).toBe('100');
+  });
+
   it('shows an expired load as expired, not as available', async () => {
     const H = await makeHousehold(prisma, 'VAL-4');
     const c = await card(H.householdId);

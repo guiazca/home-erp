@@ -66,8 +66,9 @@ describe('evaluateClaimEligibility', () => {
   });
 
   it('reports the first failing rule when several apply', () => {
-    expect(
-      evaluateClaimEligibility(candidate({ finalPriceCents: 500n, requiresSubscription: true, alreadyOwned: true }), NOW),
-    ).toEqual({ status: 'blocked', reason: 'not-free' });
+    expect(evaluateClaimEligibility(candidate({ finalPriceCents: 500n, requiresSubscription: true, alreadyOwned: true }), NOW)).toEqual({
+      status: 'blocked',
+      reason: 'not-free',
+    });
   });
 });

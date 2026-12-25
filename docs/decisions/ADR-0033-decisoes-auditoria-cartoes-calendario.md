@@ -39,7 +39,7 @@ que somasse `outstanding` obtinha um número diferente do total.
 
    Os totais por moeda e o dashboard não mudam: já excluíam estas linhas por
    estado. A regra vive numa só função (`withTerminalStatusFlags`, em
-   `apps/api/src/calendar/events.ts`), aplicada a todas as origens antes dos totais.
+   `apps/api/src/modules/finance/calendar/events.ts`), aplicada a todas as origens antes dos totais.
 5. **Ocorrências distintas podem partilhar uma data.** Dois eventos (ou duas
    ocorrências de séries diferentes) no mesmo dia aparecem ambos e contam ambos.
    Não há deduplicação por data.

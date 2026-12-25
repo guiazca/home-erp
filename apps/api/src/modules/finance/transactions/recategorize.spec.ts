@@ -13,6 +13,7 @@ function build(opts: { kind?: string; categoryType?: string; householdOk?: boole
       findUniqueOrThrow: vi.fn(() => Promise.resolve({ categoryId: 'old', category: { name: 'Antiga' } })),
     },
     auditEvent: { create: vi.fn() },
+    transactionRevision: { count: vi.fn(() => Promise.resolve(0)), create: vi.fn(() => Promise.resolve({})) },
     $queryRaw: vi.fn(() => Promise.resolve([])),
     transaction: { count: vi.fn(() => Promise.resolve(0)) },
   };
@@ -62,7 +63,8 @@ describe('TransactionsService.recategorize', () => {
     const audit = tx.auditEvent.create.mock.calls[0]![0] as { data: { reason: string; changedFields: string[]; action: string } };
     expect(audit.data.action).toBe('transaction.recategorized');
     expect(audit.data.changedFields).toEqual(['categoryId']);
-    expect(audit.data.reason).toBe('Categoria: Antiga → Nova');
+    // Identifiers are in the reason too (FIN-04): the names alone do not survive a rename.
+    expect(audit.data.reason).toBe('Categoria: old (Antiga) → new (Nova)');
     expect((prisma.transaction.findFirst.mock.calls[0] as unknown as [{ where: { householdId: string } }])[0].where.householdId).toBe('h1');
   });
 

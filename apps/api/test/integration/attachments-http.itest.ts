@@ -2,7 +2,7 @@
  * Attachments of contracts and bills over HTTP (issue #284). Synthetic data only.
  * The storage lives in a temporary directory, so nothing is written under data/.
  */
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -16,6 +16,13 @@ const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 const PDF = Buffer.from('%PDF-1.4\n% contrato fictício de teste\n%%EOF\n');
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('fictício')]);
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
+
+/** What an upload leaves behind: rows for the household and files in this test's storage directory. */
+const storedState = async () => ({
+  fileObjects: await t.prisma.fileObject.count({ where: { householdId: owner.householdId } }),
+  attachments: await t.prisma.attachment.count({ where: { contractId, file: { householdId: owner.householdId } } }),
+  filesOnDisk: readdirSync(storageDir, { recursive: true }).length,
+});
 
 let t: TestApp;
 let storageDir: string;
@@ -101,13 +108,17 @@ describe('upload', () => {
     expect(res.body).toMatchObject({ mimeType: 'image/png', sha256: sha(PNG) });
   });
 
-  it('refuses content that is not the declared type', async () => {
+  it('refuses content that is not the declared type, and leaves no file behind', async () => {
+    const before = await storedState();
     const html = Buffer.from('<html><script>alert(1)</script></html>');
     await upload(owner, `/finance/contracts/${contractId}/attachments`, html, 'application/pdf').expect(400);
     await upload(owner, `/finance/contracts/${contractId}/attachments`, PNG, 'application/pdf').expect(400);
+    // A refused upload must not leave a file object, an attachment or a file on disk (senior review L4-05).
+    expect(await storedState()).toEqual(before);
   });
 
-  it('refuses a type it does not accept, an empty body and a missing name', async () => {
+  it('refuses a type it does not accept, an empty body and a missing name, and stores nothing', async () => {
+    const before = await storedState();
     await upload(owner, `/finance/contracts/${contractId}/attachments`, Buffer.from('x'), 'text/html').expect(415);
     await upload(owner, `/finance/contracts/${contractId}/attachments`, Buffer.alloc(0), 'application/pdf').expect(400);
     await t
@@ -117,6 +128,7 @@ describe('upload', () => {
       .set('Content-Type', 'application/pdf')
       .send(PDF)
       .expect(400);
+    expect(await storedState()).toEqual(before);
   });
 
   it('refuses a file over the size limit', async () => {

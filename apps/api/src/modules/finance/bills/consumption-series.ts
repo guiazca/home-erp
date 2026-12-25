@@ -128,6 +128,8 @@ export function compareDaily(from: NormalizedBill, to: NormalizedBill): DailyCom
 export interface YearTotal {
   year: number;
   unit: string | null;
+  /** Amounts are in this currency only; a different currency is another line (FIN-36). */
+  currency: string;
   bills: number;
   /** Dias cobertos pelas faturas do ano. Abaixo de 365 o total é parcial. */
   coveredDays: number;
@@ -140,17 +142,18 @@ export interface YearTotal {
 }
 
 /**
- * Totais por ano e por unidade. Uma fatura conta para o ano em que o seu período
- * termina. Unidades diferentes nunca se somam.
+ * Totais por ano, unidade e moeda. Uma fatura conta para o ano em que o seu período
+ * termina. Unidades e moedas diferentes nunca se somam.
  */
 export function yearTotals(rows: NormalizedBill[]): YearTotal[] {
   const groups = new Map<string, YearTotal & { consumed: string | null; amountSum: string }>();
   for (const row of rows) {
     const year = Number(row.periodEnd.slice(0, 4));
-    const key = `${year}|${row.unit ?? ''}`;
+    const key = `${year}|${row.unit ?? ''}|${row.currency}`;
     const group = groups.get(key) ?? {
       year,
       unit: row.unit,
+      currency: row.currency,
       bills: 0,
       coveredDays: 0,
       consumption: null,
@@ -176,5 +179,5 @@ export function yearTotals(rows: NormalizedBill[]): YearTotal[] {
       consumption: consumed === null ? null : toDecimal(consumed).toFixed(6),
       amount: toMoneyString(amountSum),
     }))
-    .sort((a, b) => a.year - b.year || (a.unit ?? '').localeCompare(b.unit ?? ''));
+    .sort((a, b) => a.year - b.year || (a.unit ?? '').localeCompare(b.unit ?? '') || a.currency.localeCompare(b.currency));
 }

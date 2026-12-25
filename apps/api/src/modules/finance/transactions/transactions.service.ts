@@ -21,6 +21,8 @@ import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits
 import { hiddenAccountIds, noHiddenPostings, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { transferLegs } from '../../../shared/transfer-legs';
+import { actorTypeOf } from '../../../shared/audit-actor';
+import { RULE_ORDER } from '../categorization/rule-order';
 
 /** Same window the import uses to match a bank line with a recorded movement (five days each side). */
 const BANK_MATCH_WINDOW_MS = 5 * 86_400_000;
@@ -81,13 +83,7 @@ export class TransactionsService {
     },
     actorId?: string,
   ): Promise<{ id: string; cardStatementId?: string }> {
-    if (!input.accountId && !input.cardId) {
-      throw new BadRequestException({ messageCode: 'TRANSACTION_ACCOUNT_OR_CARD_REQUIRED' });
-    }
-    if (input.accountId && input.cardId) {
-      throw new BadRequestException({ messageCode: 'TRANSACTION_ACCOUNT_AND_CARD_EXCLUSIVE' });
-    }
-    assertCurrencyPrecision(input.amount, input.currency, 'amount');
+    this.assertExpenseInput(input);
 
     const original = this.originalOf(input);
     if (original && !input.cardId) {
@@ -124,13 +120,29 @@ export class TransactionsService {
     return this.replayOnKeyRace(() => this.prisma.$transaction((tx) => this.createExpenseInTx(tx, householdId, input, actorId)), replay);
   }
 
-  /** The write of an expense, inside the caller's transaction. Corrections use it too. */
-  private async createExpenseInTx(
+  /** One account or one card, and no more decimals than the currency has (D8). */
+  private assertExpenseInput(input: { accountId?: string; cardId?: string; amount: string; currency: string }): void {
+    if (!input.accountId && !input.cardId) {
+      throw new BadRequestException({ messageCode: 'TRANSACTION_ACCOUNT_OR_CARD_REQUIRED' });
+    }
+    if (input.accountId && input.cardId) {
+      throw new BadRequestException({ messageCode: 'TRANSACTION_ACCOUNT_AND_CARD_EXCLUSIVE' });
+    }
+    assertCurrencyPrecision(input.amount, input.currency, 'amount');
+  }
+
+  /**
+   * The write of an expense, inside the caller's transaction, so other writes can commit with it
+   * (corrections; document approval, FIN-30). It checks its own input: not every caller comes
+   * through `createExpense`.
+   */
+  async createExpenseInTx(
     tx: Prisma.TransactionClient,
     householdId: string,
     input: ExpenseInput,
     actorId?: string,
   ): Promise<{ id: string; cardStatementId?: string }> {
+    this.assertExpenseInput(input);
     const original = this.originalOf(input);
     let payingAccountId = input.accountId;
     let cardStatementId: string | undefined;
@@ -325,6 +337,9 @@ export class TransactionsService {
         await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
         let linkAmount: Prisma.Decimal | undefined;
         if (input.purchaseTransactionId) {
+          // The purchase is locked before the statement: a cancellation takes the same order
+          // (purchase, then statement), so the two cannot deadlock (senior review, 01 FIN-07).
+          await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${input.purchaseTransactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
           const purchase = await tx.transaction.findFirst({
             where: { id: input.purchaseTransactionId, householdId, postings: { some: { accountId: card.accountId } } },
             select: AMOUNTS_SELECT,
@@ -736,6 +751,14 @@ export class TransactionsService {
     const statementId = target?.id ?? (await this.cards.resolveLastClosedStatement(input.cardId, input.date, tx));
 
     if (bankExpense) {
+      // Locked and read again: a cancel that ran meanwhile locks only the transaction, not the
+      // account, so the expense may already be cancelled (senior review, 01 FIN-23).
+      const [current] = await tx.$queryRaw<
+        Array<{ status: string }>
+      >`SELECT status FROM finance.transactions WHERE id = ${bankExpense.id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      if (!current || current.status === 'CANCELLED') {
+        throw new BadRequestException({ messageCode: 'TRANSACTION_PAYMENT_EXPENSE_NOT_MATCHED' });
+      }
       // Cancelled, not deleted: the expense stays in the history with its reason.
       const expense = await tx.transaction.findUniqueOrThrow({ where: { id: bankExpense.id }, include: { postings: true } });
       await this.cancelInTx(tx, householdId, expense, textOrCode('TRANSACTION_CANCEL_CARD_PAYMENT_REASON', { card: card.name }), actorId);
@@ -745,7 +768,7 @@ export class TransactionsService {
       {
         householdId,
         kind: 'CARD_PAYMENT',
-        description: options.description ?? `Pagamento de fatura — ${card.name}`,
+        description: options.description ?? textOrCode('TRANSACTION_CARD_PAYMENT_DESCRIPTION', { cardName: card.name }),
         date: input.date,
         notes: input.notes,
         cardStatementId: statementId,
@@ -776,7 +799,7 @@ export class TransactionsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'card_payment.separate_movement_declared',
           entityType: 'Transaction',
@@ -971,7 +994,7 @@ export class TransactionsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'installment_plan.created',
           entityType: 'InstallmentPlan',
@@ -1214,6 +1237,14 @@ export class TransactionsService {
         include: { postings: true },
       });
       if (!existing) throw new NotFoundException({ messageCode: 'TRANSACTION_NOT_FOUND' });
+      // The transfer of an active pair is undone through the pair, which puts the originals back (FIN-31).
+      if (existing.kind === 'TRANSFER') {
+        const paired = await tx.transferPair.findFirst({
+          where: { householdId, transferTransactionId: id, reversedAt: null },
+          select: { id: true },
+        });
+        if (paired) throw new BadRequestException({ messageCode: 'TRANSFER_CANCEL_WHILE_PAIRED' });
+      }
       return this.cancelInTx(tx, householdId, existing, reason, actorId);
     });
   }
@@ -1247,7 +1278,7 @@ export class TransactionsService {
         revision: revisionCount + 1,
         previousState: snapshotOf(existing),
         reason,
-        actorType: 'HUMAN',
+        actorType: actorTypeOf(actorId),
         actorId,
       },
     });
@@ -1282,7 +1313,7 @@ export class TransactionsService {
       data: {
         id: newId(),
         householdId,
-        actorType: 'HUMAN',
+        actorType: actorTypeOf(actorId),
         actorId,
         action: 'transaction.cancelled',
         entityType: 'Transaction',
@@ -1328,7 +1359,7 @@ export class TransactionsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'transaction.corrected',
           entityType: 'Transaction',
@@ -1353,10 +1384,15 @@ export class TransactionsService {
       existing.status === 'CANCELLED' ||
       existing.cardStatementId !== null ||
       existing.installmentId !== null ||
-      existing.billId !== null ||
       existing.reversalOfId !== null ||
-      existing.benefitValidUntil !== null;
+      existing.benefitValidUntil !== null ||
+      existing.expectedChargeId !== null;
     if (outOfScope) throw new BadRequestException({ messageCode: 'TRANSACTION_CORRECTION_NOT_SUPPORTED' });
+
+    // Bill settlement lives in `bill_payments` (Transaction.billId is no longer written).
+    // Correcting the movement would silently unpay the bill, so it is refused, not carried over.
+    const billPayments = await tx.billPayment.count({ where: { householdId, transactionId: existing.id } });
+    if (billPayments > 0) throw new BadRequestException({ messageCode: 'TRANSACTION_CORRECTION_NOT_SUPPORTED' });
 
     const refunds = await tx.refundLink.count({ where: { householdId, expenseTransactionId: existing.id } });
     if (refunds > 0) throw new BadRequestException({ messageCode: 'TRANSACTION_CORRECTION_NOT_SUPPORTED' });
@@ -1397,9 +1433,10 @@ export class TransactionsService {
   ): Promise<void> {
     const category = await tx.category.findFirst({
       where: { id: categoryId, householdId },
-      select: { type: true },
+      select: { type: true, isArchived: true },
     });
     if (!category) throw new NotFoundException({ messageCode: 'TRANSACTION_CATEGORY_NOT_FOUND' });
+    if (category.isArchived) throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_ARCHIVED' });
     if (category.type !== type) {
       throw new BadRequestException(
         type === 'EXPENSE'
@@ -1444,6 +1481,7 @@ export class TransactionsService {
       select: {
         id: true,
         kind: true,
+        status: true,
         postings: { select: { id: true, categoryId: true } },
       },
     });
@@ -1451,14 +1489,19 @@ export class TransactionsService {
     if (transaction.kind !== 'EXPENSE' && transaction.kind !== 'INCOME') {
       throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_ONLY_EXPENSE_INCOME' });
     }
+    // A cancelled movement is history: its category is not changed after the fact (FIN-04).
+    if (transaction.status === 'CANCELLED') {
+      throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_CANCELLED' });
+    }
     const posting = transaction.postings.find((p) => p.categoryId !== null);
     if (!posting) throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_ENTRY_MISSING' });
 
     const category = await this.prisma.category.findFirst({
       where: { id: categoryId, householdId },
-      select: { id: true, name: true, type: true },
+      select: { id: true, name: true, type: true, isArchived: true },
     });
     if (!category) throw new NotFoundException({ messageCode: 'TRANSACTION_CATEGORY_NOT_FOUND' });
+    if (category.isArchived) throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_ARCHIVED' });
     if (category.type !== transaction.kind) {
       throw new BadRequestException(
         transaction.kind === 'EXPENSE'
@@ -1488,18 +1531,32 @@ export class TransactionsService {
       if (linked > 0) {
         throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_LOCKED_REFUND' });
       }
+      // A revision keeps the category it replaces, as cancellation does, so the history is rebuildable.
+      const revisionCount = await tx.transactionRevision.count({ where: { transactionId } });
+      await tx.transactionRevision.create({
+        data: {
+          id: newId(),
+          transactionId,
+          revision: revisionCount + 1,
+          previousState: { postingId: posting.id, categoryId: previous.categoryId },
+          reason: 'recategorized',
+          actorType: actorTypeOf(actorId),
+          actorId,
+        },
+      });
       await tx.posting.update({ where: { id: posting.id }, data: { categoryId: category.id } });
       await tx.auditEvent.create({
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'transaction.recategorized',
           entityType: 'Transaction',
           entityId: transactionId,
           changedFields: ['categoryId'],
-          reason: `Categoria: ${previous.category?.name ?? '—'} → ${category.name}`,
+          // Identifiers first, so the event still says which categories it meant after a rename.
+          reason: `Categoria: ${previous.categoryId ?? '—'} (${previous.category?.name ?? '—'}) → ${category.id} (${category.name})`,
         },
       });
       return true;
@@ -1523,7 +1580,7 @@ export class TransactionsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'transaction.responsible_changed',
           entityType: 'Transaction',
@@ -1558,7 +1615,7 @@ export class TransactionsService {
 
     const rules = await this.prisma.categorizationRule.findMany({
       where: { householdId, isActive: true },
-      orderBy: { priority: 'asc' },
+      orderBy: RULE_ORDER,
       select: { id: true, name: true, matchType: true, pattern: true, categoryId: true },
     });
     const covering = firstMatchingRule(rules, transaction.description);

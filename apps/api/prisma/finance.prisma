@@ -1028,8 +1028,8 @@ model ImportedRecord {
   /// Posição no ficheiro — parte do sinal de deduplicação.
   lineNumber Int
 
-  /// Identificador único da instituição (FITID no OFX). Quando existe,
-  /// decide a deduplicação sozinho.
+  /// Identificador único da instituição (FITID no OFX). A regra de duplicados
+  /// (duplicate-rule.ts) compara-o com os outros registos; não decide sozinho.
   externalId String?
 
   /// Campos normalizados. Derivados, versionados, reproduzíveis.
@@ -1038,7 +1038,8 @@ model ImportedRecord {
   parsedCurrency    String?   @db.Char(3)
   parsedDescription String?
 
-  /// Impressão digital para deteção de duplicados sem externalId.
+  /// Impressão digital guardada por registo. Não decide a deduplicação: a regra
+  /// de duplicados (duplicate-rule.ts) não a lê.
   fingerprint String?
 
   isImported    Boolean            @default(false)
@@ -1237,6 +1238,8 @@ model ReviewItem {
   /// Referência polimórfica à entidade em causa.
   subjectType String?
   subjectId   String? @db.Uuid
+  /// Chave estável que identifica o alerta, independente do idioma do título (FIN-17).
+  dedupeKey   String?
 
   discrepancyId String? @unique @db.Uuid
 

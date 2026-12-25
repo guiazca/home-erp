@@ -43,6 +43,7 @@ export function createServer(cfg: AgentConfig, store: Store, jobs: JobManager): 
       destinations: destStatus(),
       running: jobs.running,
       maintenance: jobs.maintenance(),
+      stateRecoveredFrom: store.recoveredFrom,
       timezone: process.env.TZ ?? 'UTC',
       appVersion: cfg.appVersion,
     };
@@ -105,7 +106,13 @@ export function createServer(cfg: AgentConfig, store: Store, jobs: JobManager): 
     }
 
     if (method === 'GET' && p === '/v1/jobs') {
-      return { status: 200, body: store.jobs.slice(0, Math.min(Number(url.searchParams.get('limit') ?? 50) || 50, 200)) };
+      // The limit is an integer from 1 to 200; anything else is refused, not clamped (L6-07).
+      const raw = url.searchParams.get('limit');
+      const limit = raw === null ? 50 : Number(raw);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
+        throw new InvalidRequestError('O limite tem de ser um inteiro entre 1 e 200.');
+      }
+      return { status: 200, body: store.jobs.slice(0, limit) };
     }
     if (method === 'GET' && seg[1] === 'jobs' && seg.length === 3) {
       const job = store.findJob(seg[2] ?? '');

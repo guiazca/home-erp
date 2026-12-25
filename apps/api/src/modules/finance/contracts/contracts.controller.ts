@@ -1,5 +1,5 @@
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../../../shared/validation';
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Logger, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { PageQueryDto } from '../../../shared/page-query.dto';
 import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUUID, IsUrl, Length, Matches, Max, Min } from 'class-validator';
 
@@ -136,6 +136,8 @@ export class LinkPaymentDto {
 /** Bill-level audit: contract × bill × the bank debits linked to the bill. */
 @Controller('finance/bills')
 export class BillAuditController {
+  private readonly logger = new Logger(BillAuditController.name);
+
   constructor(private readonly audit: ContractAuditService) {}
 
   @Get(':id/audit')
@@ -161,8 +163,15 @@ export class BillAuditController {
   /** Detection is automatic after a new fact; it never links or pays anything. */
   private async linkAndCheck(householdId: string, id: string, dto: LinkPaymentDto, userId: string) {
     const result = await this.audit.linkPayment(householdId, id, dto.transactionId, userId, dto.amount);
-    await this.audit.auditBill(householdId, id, true);
+    await this.reaudit(householdId, id);
     return result;
+  }
+
+  /** The link is saved either way; a failed re-audit is only logged (senior review, 01b FIN-38). */
+  private async reaudit(householdId: string, billId: string) {
+    await this.audit.auditBill(householdId, billId, true).catch((error: unknown) => {
+      this.logger.error(JSON.stringify({ msg: 'bill_audit_failed', billId, error: (error as Error).name }));
+    });
   }
 
   @Delete(':id/payments/:transactionId')
@@ -173,7 +182,7 @@ export class BillAuditController {
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
   ) {
     const result = await this.audit.unlinkPayment(householdId, id, transactionId, auth.userId);
-    await this.audit.auditBill(householdId, id, true);
+    await this.reaudit(householdId, id);
     return result;
   }
 }

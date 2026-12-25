@@ -12,7 +12,7 @@ function build(previousHousehold: string | null) {
   const tx = {
     fileObject: { create: vi.fn() },
     importBatch: { create: vi.fn() },
-    importedRecord: { create: vi.fn() },
+    importedRecord: { createMany: vi.fn() },
   };
   const prisma = {
     financialAccount: {

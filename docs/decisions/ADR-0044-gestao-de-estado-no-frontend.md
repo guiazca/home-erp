@@ -236,3 +236,44 @@ confiança, não de dados), depois o módulo de chaves de consulta.
 
 Não foi feita prova de conceito nem medição de bundle ou de renderizações nesta
 revisão. Os números acima são contagens por pesquisa de texto e script no código.
+
+## Revisão de 25/12/2026
+
+Revisão feita sobre `origin/main` (commit `01ef7de2`, 29 commits depois da revisão de
+23/12). A decisão mantém-se. Não houve alteração de código.
+
+### Estado verificado de novo
+
+- **Estado global de cliente:** continua inexistente. Não há `createContext`,
+  `useReducer`, Zustand, Redux, Jotai ou SWR em `apps/web/src` nem em
+  `apps/web/package.json`.
+- **Estado persistido no cliente:** continua só a preferência de tema
+  (`apps/web/src/theme/theme.ts`).
+- **Dados do servidor:** TanStack Query em 50 ficheiros não de teste com `useQuery`
+  ou `useMutation`; 43 ficheiros com `queryKey`; 79 linhas com `invalidateQueries`
+  ou `setQueryData`. Chaves ainda escritas à mão, sem módulo de fábrica.
+- **Proteção de alterações:** `ui/patterns/UnsavedChangesGuard.tsx` está implementado
+  e é usado por 18 ficheiros não de teste através de `useIsDirty`.
+- **Issue #155:** fechada. Esta revisão não a reabre nem comenta.
+
+### Problema concreto confirmado: linha de base do `useIsDirty`
+
+O defeito descrito em 23/12 mantém-se em `main`. Em
+`apps/web/src/modules/finance/pages/RatesPage.tsx`, `onSuccess` repõe apenas `rate`
+e `source`. `fromCurrency` (inicial `'BRL'`), `toCurrency` e `referenceDate` não são
+repostos. Depois de gravar, uma alteração a estes campos deixa o formulário «sujo»,
+e a navegação seguinte pede confirmação mesmo com tudo gravado.
+
+A correção continua a ser uma decisão de API partilhada (`markSaved` ou linha de base
+explícita, com alteração de cerca de 18 ficheiros). Não foi feita nesta revisão,
+porque ultrapassa o mandato de correções locais. Antes de a corrigir, é necessário
+um teste de regressão que reproduza o caso de `RatesPage`.
+
+### Recomendação
+
+Manter a decisão. Tratar primeiro a linha de base do `useIsDirty` (com teste de
+regressão), depois o módulo de chaves de consulta. Ambas são tarefas próprias e
+dependem de aprovação do proprietário quando afetam a API partilhada.
+
+Não foi feita prova de conceito nem medição de bundle ou de renderizações. Os números
+são contagens por pesquisa de texto no código, sem testes executados nesta revisão.

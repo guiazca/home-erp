@@ -31,25 +31,49 @@ export interface OfxStatement {
   lines: OfxLine[];
 }
 
-export type OfxReadResult = { ok: true; statement: OfxStatement } | { ok: false; code: 'IMPORT_OFX_NO_TRANSACTIONS' };
+export type OfxReadResult =
+  { ok: true; statement: OfxStatement } | { ok: false; code: 'IMPORT_OFX_NO_TRANSACTIONS' | 'IMPORT_OFX_MULTIPLE_STATEMENTS' };
 
-const TRANSACTION = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/g;
+const TRANSACTION = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi;
+/** Opening tags of bank (STMTRS) and credit-card (CCSTMTRS) statements. */
+const STATEMENT_OPEN = /<(?:CC)?STMTRS>/gi;
 
-/** Value of a leaf tag inside `block`, trimmed; null when absent or empty. */
+/** The five XML entities and numeric references, which OFX text may use (`&amp;`, `&#38;`). */
+const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+/** Text PostgreSQL can store: no NUL, no half of a surrogate pair, nothing past the last code point. */
+const isStorableCodePoint = (code: number) => code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff);
+
+/** Decodes entities; an unknown or impossible one stays as written, so nothing is invented. */
+export function decodeOfxEntities(value: string): string {
+  return value.replace(/&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, name: string) => {
+    if (name.startsWith('#')) {
+      const code = name.startsWith('#x') ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
+      return isStorableCodePoint(code) ? String.fromCodePoint(code) : whole;
+    }
+    return NAMED_ENTITIES[name.toLowerCase()] ?? whole;
+  });
+}
+
+/**
+ * Value of a leaf tag inside `block`, trimmed and entity-decoded; null when absent or
+ * empty. Tag names are matched whatever the case of their letters, as OFX allows.
+ */
 function leaf(block: string, tag: string): string | null {
-  const match = new RegExp(`<${tag}>([^<\\r\\n]*)`).exec(block);
+  const match = new RegExp(`<${tag}>([^<\\r\\n]*)`, 'i').exec(block);
   if (!match) return null;
-  const value = (match[1] ?? '').trim();
+  const value = decodeOfxEntities((match[1] ?? '').trim());
   return value === '' ? null : value;
 }
 
 /**
- * DTPOSTED is YYYYMMDD optionally followed by a time and a zone. The first eight
- * digits are the posting date in the bank's own zone, so they are taken as they are.
+ * DTPOSTED is YYYYMMDD optionally followed by a time (HHMM, HHMMSS or nothing more)
+ * and a zone. The first eight digits are the posting date in the bank's own zone, so
+ * they are taken as they are.
  */
 export function parseOfxDate(value: string | null): string | null {
   if (value === null) return null;
-  const match = /^(\d{4})(\d{2})(\d{2})(?:\d{6})?(?:\.\d{1,3})?(?:\[[^\]]*\])?$/.exec(value);
+  const match = /^(\d{4})(\d{2})(\d{2})(?:\d{4}|\d{6})?(?:\.\d{1,3})?(?:\[[^\]]*\])?$/.exec(value);
   if (!match) return null;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const probe = new Date(Date.UTC(year, month - 1, day));
@@ -73,6 +97,9 @@ export function parseOfxAmount(value: string | null): string | null {
 export function readOfx(text: string): OfxReadResult {
   const blocks = [...text.matchAll(TRANSACTION)].map((m) => m[1] ?? '');
   if (blocks.length === 0) return { ok: false, code: 'IMPORT_OFX_NO_TRANSACTIONS' };
+  // One file, one account and one currency: several statements would be merged into a single
+  // account. Refused whole, so that no movement is put in the wrong account silently.
+  if ([...text.matchAll(STATEMENT_OPEN)].length > 1) return { ok: false, code: 'IMPORT_OFX_MULTIPLE_STATEMENTS' };
 
   const currencyRaw = leaf(text, 'CURDEF');
   const accountId = leaf(text, 'ACCTID');

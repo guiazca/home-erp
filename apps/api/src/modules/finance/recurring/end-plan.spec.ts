@@ -5,12 +5,17 @@ const monthly20: Schedule = { startDate: new Date('2026-01-20'), frequency: 'MON
 
 describe('proportionalAmount', () => {
   it('prices the days used over 30: 21 days of 15.99 is 11.19', () => {
-    expect(proportionalAmount('15.99', 'MONTHLY', new Date('2026-01-20'), new Date('2026-02-10'))).toBe('11.19');
+    expect(proportionalAmount('15.99', 'MONTHLY', new Date('2026-01-20'), new Date('2026-02-10'), 'EUR')).toBe('11.19');
+  });
+
+  it("rounds to the currency's own minor units (FIN-12): yen has no cents", () => {
+    // 1000 × 10 ÷ 30 = 333.33…: a yen amount is whole units, never 333.33.
+    expect(proportionalAmount('1000', 'MONTHLY', new Date('2026-01-01'), new Date('2026-01-11'), 'JPY')).toBe('333');
   });
 
   it('rounds half up to the cent', () => {
     // 0.05 × 15 ÷ 30 = 0.025: half up gives 0.03 (half even would give 0.02).
-    expect(proportionalAmount('0.05', 'MONTHLY', new Date('2026-01-20'), new Date('2026-02-04'))).toBe('0.03');
+    expect(proportionalAmount('0.05', 'MONTHLY', new Date('2026-01-20'), new Date('2026-02-04'), 'EUR')).toBe('0.03');
   });
 
   it('uses the length of the cycle for other frequencies', () => {
@@ -19,11 +24,11 @@ describe('proportionalAmount', () => {
   });
 
   it('is null when the cancel date is the period start: the period was used in full', () => {
-    expect(proportionalAmount('15.99', 'MONTHLY', new Date('2026-01-20'), new Date('2026-01-20'))).toBeNull();
+    expect(proportionalAmount('15.99', 'MONTHLY', new Date('2026-01-20'), new Date('2026-01-20'), 'EUR')).toBeNull();
   });
 
   it('never exceeds the full cycle', () => {
-    expect(proportionalAmount('30.00', 'MONTHLY', new Date('2026-01-20'), new Date('2026-03-20'))).toBe('30.00');
+    expect(proportionalAmount('30.00', 'MONTHLY', new Date('2026-01-20'), new Date('2026-03-20'), 'EUR')).toBe('30.00');
   });
 });
 

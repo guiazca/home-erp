@@ -75,7 +75,12 @@ describe('concurrent changes of category (CON-012)', () => {
     const [stored] = await prisma.$queryRaw<Array<{ name: string }>>`
       SELECT c.name FROM finance.postings p JOIN finance.categories c ON c.id = p."categoryId"
       WHERE p."transactionId" = ${id}::uuid`;
-    return { steps: events.map((e) => e.reason!.replace('Categoria: ', '').split(' → ') as [string, string]), final: stored!.name };
+    // Reason format: "Categoria: <prevId> (<prevName>) → <newId> (<newName>)"; the steps compare names.
+    const name = (part: string) => part.replace(/^\S+ \((.*)\)$/, '$1');
+    return {
+      steps: events.map((e) => e.reason!.replace('Categoria: ', '').split(' → ').map(name) as [string, string]),
+      final: stored!.name,
+    };
   };
 
   it('two different categories: each event starts where the previous one ended', async () => {
