@@ -1,0 +1,65 @@
+/**
+ * Registo dos módulos da navegação principal. Um módulo aparece no menu se a pessoa
+ * puder abri-lo; a visibilidade é só apresentação: o servidor continua a decidir o acesso
+ * a cada página e a cada dado.
+ */
+
+export const NAV_GROUP_ORDER = ['today', 'money', 'commitments', 'analysis', 'home'] as const;
+export type NavGroupId = (typeof NAV_GROUP_ORDER)[number];
+
+export interface ModuleEntry {
+  id: string;
+  group: NavGroupId;
+  path: string;
+  labelKey: string;
+  /** `write`: só quem pode escrever vê o módulo no menu (espelha `startPagesFor` no servidor). */
+  access: 'read' | 'write';
+  /** Só a administração da instalação vê o módulo. */
+  instanceAdminOnly?: boolean;
+}
+
+export const MODULES: readonly ModuleEntry[] = [
+  { id: 'dashboard', group: 'today', path: '/', labelKey: 'nav.links.dashboard', access: 'read' },
+  { id: 'attention', group: 'today', path: '/atencao', labelKey: 'nav.links.attention', access: 'read' },
+  { id: 'calendar', group: 'today', path: '/calendario', labelKey: 'nav.links.calendar', access: 'read' },
+  { id: 'transactions', group: 'today', path: '/transacoes', labelKey: 'nav.links.transactions', access: 'read' },
+  { id: 'import', group: 'today', path: '/importar', labelKey: 'nav.links.import', access: 'write' },
+  { id: 'reconcile', group: 'today', path: '/conciliacao', labelKey: 'nav.links.reconcile', access: 'read' },
+  { id: 'accounts', group: 'money', path: '/contas', labelKey: 'nav.links.accounts', access: 'read' },
+  { id: 'cards', group: 'money', path: '/cartoes', labelKey: 'nav.links.cards', access: 'read' },
+  { id: 'benefit-cards', group: 'money', path: '/beneficios', labelKey: 'nav.links.benefitCards', access: 'read' },
+  { id: 'investments', group: 'money', path: '/investimentos', labelKey: 'nav.links.investments', access: 'read' },
+  { id: 'recurring', group: 'commitments', path: '/recorrencias', labelKey: 'nav.links.recurring', access: 'read' },
+  { id: 'utilities', group: 'commitments', path: '/servicos', labelKey: 'nav.links.utilities', access: 'read' },
+  { id: 'contracts', group: 'commitments', path: '/contratos', labelKey: 'nav.links.contracts', access: 'read' },
+  { id: 'documents', group: 'commitments', path: '/documentos', labelKey: 'nav.links.documents', access: 'read' },
+  { id: 'budget', group: 'commitments', path: '/orcamento', labelKey: 'nav.links.budget', access: 'read' },
+  { id: 'report', group: 'analysis', path: '/relatorio', labelKey: 'nav.links.report', access: 'read' },
+  { id: 'annual-report', group: 'analysis', path: '/relatorio-anual', labelKey: 'nav.links.annualReport', access: 'read' },
+  { id: 'family', group: 'home', path: '/familia', labelKey: 'nav.links.family', access: 'read' },
+  { id: 'profile', group: 'home', path: '/perfil', labelKey: 'nav.links.profile', access: 'read' },
+  { id: 'rules', group: 'home', path: '/regras', labelKey: 'nav.links.rules', access: 'read' },
+  { id: 'rates', group: 'home', path: '/cambio', labelKey: 'nav.links.rates', access: 'read' },
+  {
+    id: 'settings',
+    group: 'home',
+    path: '/configuracoes',
+    labelKey: 'nav.links.settings',
+    access: 'read',
+    instanceAdminOnly: true,
+  },
+];
+
+export interface NavViewer {
+  readOnly: boolean;
+  instanceAdmin: boolean;
+}
+
+/** Os módulos que esta pessoa pode ver no menu, pela ordem do registo. */
+export function visibleModules(viewer: NavViewer, modules: readonly ModuleEntry[] = MODULES): ModuleEntry[] {
+  return modules.filter((m) => {
+    if (m.instanceAdminOnly && !viewer.instanceAdmin) return false;
+    if (m.access === 'write' && viewer.readOnly) return false;
+    return true;
+  });
+}

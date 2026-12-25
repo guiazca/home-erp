@@ -6,6 +6,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, NavMenu, problemMessage } from './ui';
+import { navGroupsFor } from './platform/modules/nav-groups';
 import { ThemeSelect } from './theme/ThemeSelect';
 import { BrandLogo } from './ui/BrandLogo';
 import { FamilyPage } from './platform/pages/FamilyPage';
@@ -281,6 +282,26 @@ export function App() {
   // The personal format preference only changes how numbers and dates are shown.
   const view: Me = me.preferences?.language ? { ...me, household: { ...me.household, locale: me.preferences.language } } : me;
 
+  const navGroups = navGroupsFor(
+    { readOnly: Boolean(me.readOnly), instanceAdmin: Boolean(instance?.isInstanceAdmin) },
+    {
+      attention:
+        counts && counts.open > 0 ? (
+          <span
+            className={`badge ${counts.high > 0 ? 'badge--negative' : 'badge--warning'}`}
+            aria-label={t('nav.attentionCount', { total: counts.open })}
+          >
+            {counts.open}
+          </span>
+        ) : countsError ? (
+          <span className="badge badge--warning" aria-label={t('nav.attentionUnavailable')} title={t('nav.attentionUnavailableHint')}>
+            !
+          </span>
+        ) : undefined,
+    },
+    t,
+  );
+
   return (
     <div className="app">
       <a className="skip-link" href="#conteudo">
@@ -293,77 +314,7 @@ export function App() {
           </div>
           <div className="sidebar__household">{me.household.name}</div>
         </div>
-        <NavMenu
-          groups={[
-            {
-              title: t('nav.groups.today'),
-              links: [
-                { to: '/', label: t('nav.links.dashboard') },
-                {
-                  to: '/atencao',
-                  label: t('nav.links.attention'),
-                  badge:
-                    counts && counts.open > 0 ? (
-                      <span
-                        className={`badge ${counts.high > 0 ? 'badge--negative' : 'badge--warning'}`}
-                        aria-label={t('nav.attentionCount', { total: counts.open })}
-                      >
-                        {counts.open}
-                      </span>
-                    ) : countsError ? (
-                      <span
-                        className="badge badge--warning"
-                        aria-label={t('nav.attentionUnavailable')}
-                        title={t('nav.attentionUnavailableHint')}
-                      >
-                        !
-                      </span>
-                    ) : undefined,
-                },
-                { to: '/calendario', label: t('nav.links.calendar') },
-                { to: '/transacoes', label: t('nav.links.transactions') },
-                { to: '/importar', label: t('nav.links.import') },
-                { to: '/conciliacao', label: t('nav.links.reconcile') },
-              ],
-            },
-            {
-              title: t('nav.groups.money'),
-              links: [
-                { to: '/contas', label: t('nav.links.accounts') },
-                { to: '/cartoes', label: t('nav.links.cards') },
-                { to: '/beneficios', label: t('nav.links.benefitCards') },
-                { to: '/investimentos', label: t('nav.links.investments') },
-              ],
-            },
-            {
-              title: t('nav.groups.commitments'),
-              links: [
-                { to: '/recorrencias', label: t('nav.links.recurring') },
-                { to: '/servicos', label: t('nav.links.utilities') },
-                { to: '/contratos', label: t('nav.links.contracts') },
-                { to: '/documentos', label: t('nav.links.documents') },
-                { to: '/orcamento', label: t('nav.links.budget') },
-              ],
-            },
-            {
-              title: t('nav.groups.analysis'),
-              links: [
-                { to: '/relatorio', label: t('nav.links.report') },
-                { to: '/relatorio-anual', label: t('nav.links.annualReport') },
-              ],
-            },
-            {
-              title: t('nav.groups.home'),
-              links: [
-                { to: '/familia', label: t('nav.links.family') },
-                { to: '/perfil', label: t('nav.links.profile') },
-                { to: '/regras', label: t('nav.links.rules') },
-                { to: '/cambio', label: t('nav.links.rates') },
-                ...(instance?.isInstanceAdmin ? [{ to: '/configuracoes', label: t('nav.links.settings') }] : []),
-              ],
-            },
-          ]}
-        />
+        <NavMenu groups={navGroups} />
         <ThemeSelect />
         <SignOut onSignedOut={sessionEnded} />
       </aside>
