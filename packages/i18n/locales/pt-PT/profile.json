@@ -62,5 +62,11 @@
     "removeError": "Não foi possível remover a imagem.",
     "saved": "Imagem guardada.",
     "removed": "Imagem removida."
+  },
+  "modules": {
+    "title": "Menu principal",
+    "hint": "Escolha os módulos que aparecem no seu menu. Esta escolha só mostra ou esconde entradas: não dá nem retira acesso a nenhum dado.",
+    "save": "Guardar menu",
+    "saved": "Menu guardado."
   }
 }

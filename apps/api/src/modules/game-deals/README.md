@@ -1,7 +1,7 @@
 # Monitor de jogos e promoções (API)
 
 **Chave:** `game-deals` · **Issue de origem:** [#34](https://github.com/guiazca/home-erp/issues/34) (fechada; texto em [backlog de ideias](../../../../../docs/plans/23-ideias-backlog.md))
-**Estado:** classificador de ofertas gratuitas (`domain/free-offer.ts`) e adaptador da Epic só de leitura (`suppliers/epic/`), com `fetch` injetado e testes com fixtures sintéticas. Sem persistência, agendamento, notificações, interface nem outras lojas ainda.
+**Estado:** classificador de ofertas gratuitas (`domain/free-offer.ts`), adaptador da Epic só de leitura (`suppliers/epic/`) com `fetch` injetado e testes com fixtures sintéticas, e histórico de tentativas de resgate (`claims/`, tabela privada `claim_attempts` com `householdId`; o modelo está no schema e a migration `20261225120000` cria a tabela, mas ainda não há teste de integração contra PostgreSQL). Sem agendamento, notificações, interface nem outras lojas ainda.
 
 **Objetivo:** acompanhar preços de jogos, promoções e ofertas gratuitas em lojas legítimas.
 
