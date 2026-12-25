@@ -222,7 +222,10 @@ app_psql "$NEWDB" -c "$COUNT_SQL" > "$WORK/counts.new"
 diff -u "$DIR/counts.txt" "$WORK/counts.new" || die "contagens da base restaurada diferentes das do backup"
 
 app_psql "$NEWDB" -c "$MIG_SQL" > "$WORK/backup.mig"
-run_compat "$DIR" "$WORK/backup.mig" "$(app_psql "$NEWDB" -c "$UNFIN_SQL")" "$WORK" || die "backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
+# Contado antes de chamar a verificação: numa substituição dentro dos argumentos, uma falha da consulta
+# deixaria o valor vazio e a verificação passaria (fail-open).
+unfinished="$(app_psql "$NEWDB" -c "$UNFIN_SQL")" || die "não foi possível contar as migrations por concluir do backup"
+run_compat "$DIR" "$WORK/backup.mig" "$unfinished" "$WORK" || die "backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
 
 # A backup brings back what was ended since it was made: sessions that were logged
 # out, recovery links and invitations already used or cancelled. All of them end;
