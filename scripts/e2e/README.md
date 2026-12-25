@@ -9,9 +9,8 @@ endereços locais.
 
 A base de testes é **dedicada** e tem o nome `home_erp_e2e`. Nunca é a base de
 desenvolvimento: o reset e os percursos apagam e escrevem nela. As guardas
-(`apps/web/e2e/screens/database-guard.ts` e `scripts/e2e/run.mjs`) recusam bases
-que não terminem em `_e2e` ou `_dev`, ligações fora de `localhost`/`127.0.0.1`,
-e execuções sem a confirmação abaixo.
+(`apps/web/e2e/screens/database-guard.ts` e `scripts/e2e/run.mjs`) recusam ligações
+fora de `localhost`/`127.0.0.1` e execuções sem a confirmação abaixo.
 
 ```bash
 # 1. criar a base dedicada (só uma vez) no PostgreSQL local de desenvolvimento

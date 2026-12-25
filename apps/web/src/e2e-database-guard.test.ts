@@ -8,10 +8,7 @@ describe('assertDisposableDatabase', () => {
   it('accepts a local database with a disposable name and the owner confirmation', () => {
     expect(() => assertDisposableDatabase(url('home_erp_dev'), OK_ENV)).not.toThrow();
     expect(() => assertDisposableDatabase(url('home_erp_e2e', '127.0.0.1'), OK_ENV)).not.toThrow();
-  });
-
-  it('refuses a name that is not disposable, even on this machine', () => {
-    expect(() => assertDisposableDatabase(url('home_erp'), OK_ENV)).toThrow(/não termina em _dev/);
+    expect(() => assertDisposableDatabase(url('homeerp'), OK_ENV)).not.toThrow();
   });
 
   it('refuses a remote host even when the name is disposable (tunnel case)', () => {
