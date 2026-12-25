@@ -10,13 +10,14 @@ const EMAIL = 'Ana@Example.test';
 
 function prismaWith(opts: {
   user?: { id: string; isActive: boolean; memberships: Array<{ householdId: string; role: string }> } | null;
-  active?: Array<{ id: string }>;
+  active?: Array<{ id: string; apiHouseholdId?: string }>;
 }) {
   const user =
     opts.user === undefined ? { id: 'user-1', isActive: true, memberships: [{ householdId: 'household-1', role: 'OWNER' }] } : opts.user;
   const tx = {
     session: { create: vi.fn().mockResolvedValue({}), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     auditEvent: { create: vi.fn().mockResolvedValue({}) },
+    oAuthGrant: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
   };
   return {
     tx,
@@ -150,5 +151,22 @@ describe('revokeApiTokens', () => {
     });
     await expect(revokeApiTokens(prisma as never, EMAIL)).rejects.toThrow('nenhum household associado');
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('a refused revocation leaves the OAuth grants untouched too (senior review 02 L2-06)', async () => {
+    const prisma = prismaWith({
+      user: { id: 'user-1', isActive: true, memberships: [] },
+      active: [{ id: 's1', apiHouseholdId: 'household-1' }],
+    });
+    await expect(revokeApiTokens(prisma as never, EMAIL)).rejects.toThrow('nenhum household associado');
+    expect(prisma.oAuthGrant.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('revokes the OAuth grants inside the same transaction as the credentials (senior review 02 L2-06)', async () => {
+    const prisma = prismaWith({ active: [{ id: 's1', apiHouseholdId: 'household-1' }] });
+    await revokeApiTokens(prisma as never, EMAIL);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.tx.oAuthGrant.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.oAuthGrant.updateMany).not.toHaveBeenCalled();
   });
 });
