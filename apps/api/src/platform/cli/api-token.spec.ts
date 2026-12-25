@@ -138,7 +138,7 @@ describe('revokeApiTokens', () => {
           { householdId: 'household-B', role: 'OWNER' },
         ],
       },
-      active: [{ id: 's1', apiHouseholdId: 'household-B' } as never],
+      active: [{ id: 's1', apiHouseholdId: 'household-B' }],
     });
     await expect(revokeApiTokens(prisma as never, EMAIL)).resolves.toBe(1);
     expect(prisma.tx.auditEvent.create.mock.calls[0]![0].data).toMatchObject({ householdId: 'household-B' });
