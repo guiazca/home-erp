@@ -164,7 +164,7 @@ Estado implementado nesta branch, não uma decisão nova:
 - Um erro de domínio lança só `{ messageCode, messageParams? }`. O texto português
   não aparece no código da API. Os textos que estavam duplicados (293, todos
   idênticos ao catálogo) foram removidos.
-- O filtro de problemas (`apps/api/src/http/problem-details.filter.ts`) preenche
+- O filtro de problemas (`apps/api/src/platform/http/problem-details.filter.ts`) preenche
   `detail` a partir do catálogo, com os `{{parâmetros}}` substituídos. Os clientes
   antigos continuam a receber `detail`.
 - O catálogo chega à API de duas formas, sem nenhum pacote novo como dependência:

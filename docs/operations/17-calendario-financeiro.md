@@ -92,7 +92,7 @@ o 9 não se aplica: não há interruptor de módulo), 23 verificações HTTP.
 ## Obrigações fiscais anuais (23/12/2026, #533)
 
 - Catálogo de referência por país (Brasil e Portugal) em
-  `apps/api/src/calendar/fiscal-catalogue.ts`, servido por `GET /calendar/fiscal-catalogue`.
+  `apps/api/src/modules/finance/calendar/fiscal-catalogue.ts`, servido por `GET /calendar/fiscal-catalogue`.
   Inclui IRPF, IPVA e IPTU (Brasil), e IRS, IMI e IUC (Portugal). Não tem valores nem regras de cálculo.
 - O utilizador escolhe o país e ativa a obrigação. A ativação cria um evento manual do tipo
   imposto (`TAX`) com a data proposta, que pode alterar antes de a guardar e depois no evento.

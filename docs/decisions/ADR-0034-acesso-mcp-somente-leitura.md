@@ -50,7 +50,7 @@ corre fora do browser. Um cliente de IA precisa de uma credencial que:
    a esse household. Sem isto, a leitura passava para o primeiro household que o
    utilizador ainda tivesse, quando o acesso ao primeiro era retirado. Uma sessão do
    browser continua a resolver pela associação ativa mais antiga, como antes.
-4. **Emissão e revogação só no servidor**, por CLI (`apps/api/src/cli/api-token.ts`):
+4. **Emissão e revogação só no servidor**, por CLI (`apps/api/src/platform/cli/api-token.ts`):
    `issue <email> [dias]` mostra o token uma vez (1 a 90 dias); `revoke <email>`
    revoga as credenciais de leitura desse utilizador e nenhuma sessão do browser.
    Cada operação grava um evento de auditoria (`api_token.issued`,
