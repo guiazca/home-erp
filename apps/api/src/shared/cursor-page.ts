@@ -15,7 +15,9 @@ export const PAGE_MAX = 200;
 
 /** Tamanho pedido, limitado. Não tem efeito sobre processamento interno. */
 export function pageSize(limit?: number): number {
-  return Math.min(limit ?? PAGE_DEFAULT, PAGE_MAX);
+  // FIN-100: zero, negative or NaN sizes fall back to the default instead of breaking the cursor.
+  if (limit === undefined || !Number.isFinite(limit) || limit < 1) return PAGE_DEFAULT;
+  return Math.min(Math.floor(limit), PAGE_MAX);
 }
 
 /** Argumentos Prisma para buscar uma página: uma linha a mais indica se há seguinte. */

@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { RecurringService } from './recurring.service';
@@ -73,6 +73,13 @@ describe('RecurringService.update', () => {
     expect(tx.expectedCharge.createMany).not.toHaveBeenCalled();
     vi.useRealTimers();
     expect(tx.auditEvent.create.mock.calls[0]![0].data.action).toBe('recurring.paused');
+  });
+
+  // FIN-107: a name of spaces only used to be saved as an empty name.
+  it('refuses a name that is only spaces and writes nothing (FIN-107)', async () => {
+    const { service, tx } = build();
+    await expect(service.update('h', 'r1', { name: '   ' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.recurringRule.update).not.toHaveBeenCalled();
   });
 
   it('reativar só apaga o que está por vencer e regenera', async () => {
