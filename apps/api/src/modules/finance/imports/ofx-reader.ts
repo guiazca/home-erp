@@ -38,21 +38,37 @@ const TRANSACTION = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/g;
 /** Opening tags of bank (STMTRS) and credit-card (CCSTMTRS) statements. */
 const STATEMENT_OPEN = /<(?:CC)?STMTRS>/g;
 
-/** Value of a leaf tag inside `block`, trimmed; null when absent or empty. */
+/** The five XML entities and numeric references, which OFX text may use (`&amp;`, `&#38;`). */
+const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+/** Decodes entities; an unknown one stays as written, so nothing is invented. */
+export function decodeOfxEntities(value: string): string {
+  return value.replace(/&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, name: string) => {
+    if (name.startsWith('#x')) return String.fromCodePoint(Number.parseInt(name.slice(2), 16));
+    if (name.startsWith('#')) return String.fromCodePoint(Number(name.slice(1)));
+    return NAMED_ENTITIES[name.toLowerCase()] ?? whole;
+  });
+}
+
+/**
+ * Value of a leaf tag inside `block`, trimmed and entity-decoded; null when absent or
+ * empty. Tag names are matched whatever the case of their letters, as OFX allows.
+ */
 function leaf(block: string, tag: string): string | null {
-  const match = new RegExp(`<${tag}>([^<\\r\\n]*)`).exec(block);
+  const match = new RegExp(`<${tag}>([^<\\r\\n]*)`, 'i').exec(block);
   if (!match) return null;
-  const value = (match[1] ?? '').trim();
+  const value = decodeOfxEntities((match[1] ?? '').trim());
   return value === '' ? null : value;
 }
 
 /**
- * DTPOSTED is YYYYMMDD optionally followed by a time and a zone. The first eight
- * digits are the posting date in the bank's own zone, so they are taken as they are.
+ * DTPOSTED is YYYYMMDD optionally followed by a time (HHMM, HHMMSS or nothing more)
+ * and a zone. The first eight digits are the posting date in the bank's own zone, so
+ * they are taken as they are.
  */
 export function parseOfxDate(value: string | null): string | null {
   if (value === null) return null;
-  const match = /^(\d{4})(\d{2})(\d{2})(?:\d{6})?(?:\.\d{1,3})?(?:\[[^\]]*\])?$/.exec(value);
+  const match = /^(\d{4})(\d{2})(\d{2})(?:\d{4}|\d{6})?(?:\.\d{1,3})?(?:\[[^\]]*\])?$/.exec(value);
   if (!match) return null;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const probe = new Date(Date.UTC(year, month - 1, day));

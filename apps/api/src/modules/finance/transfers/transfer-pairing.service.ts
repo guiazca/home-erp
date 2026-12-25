@@ -316,7 +316,7 @@ export class TransferPairingService {
       ? toDecimal(capitalDebit.amount).isNegative() &&
         toDecimal(c.amount).isPositive() &&
         d.accountId !== c.accountId &&
-        Math.abs(d.date.getTime() - c.date.getTime()) <= 5 * DAY_MS
+        Math.abs(d.date.getTime() - c.date.getTime()) <= CROSS_CURRENCY_WINDOW_DAYS * DAY_MS
       : isPairable(capitalDebit, c);
     if (!pairable) {
       throw new BadRequestException({ messageCode: 'TRANSFER_NOT_PAIRABLE_RULES' });

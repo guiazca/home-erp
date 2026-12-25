@@ -188,6 +188,31 @@ describe('readOfx', () => {
   });
 });
 
+// IMP-R10: gaps of the reader. Synthetic values only.
+describe('readOfx gaps (IMP-R10)', () => {
+  const body = (inner: string) =>
+    `<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL<BANKTRANLIST>${inner}</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`;
+
+  it('decodes the OFX character entities in descriptions', () => {
+    const text = body('<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261105<TRNAMT>-1.00<FITID>E1<NAME>Ana &amp; Filhos &lt;sintetico&gt;</STMTTRN>');
+    expect(lineAt(text, 0).description).toBe('Ana & Filhos <sintetico>');
+  });
+
+  it('accepts DTPOSTED with hours and minutes but no seconds (YYYYMMDDHHMM)', () => {
+    const text = body('<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>202611051200<TRNAMT>-1.00<FITID>E2<NAME>Sintetico</STMTTRN>');
+    const line = lineAt(text, 0);
+    expect(line.date).toBe('2026-11-05');
+    expect(line.problems).toEqual([]);
+  });
+
+  it('reads tags whatever the case of their letters', () => {
+    const text = body('<STMTTRN><trntype>DEBIT<dtposted>20261105<trnamt>-1.00<fitid>E3<name>Sintetico minusculo</STMTTRN>');
+    const line = lineAt(text, 0);
+    expect(line.amount).toBe('-1.00');
+    expect(line.description).toBe('Sintetico minusculo');
+  });
+});
+
 describe('OFX value parsers', () => {
   it('accepts only real calendar dates', () => {
     expect(parseOfxDate('20240229')).toBe('2024-02-29');

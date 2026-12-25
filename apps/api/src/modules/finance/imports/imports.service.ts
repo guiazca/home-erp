@@ -59,6 +59,7 @@ import { CONVERTED_MAPPING, convertStatement } from './statement-rows';
 import { buildPreview, getPreview, type DuplicateVerdict, type PreviewLinkCandidate, type PreviewRecord } from './import-preview';
 import {
   MAX_PHYSICAL_LINES,
+  MAX_STATEMENT_ROWS,
   assertStorableText,
   readStatement,
   ruleContent,
@@ -102,6 +103,33 @@ export interface ConfirmResult {
 
 /** Rows written per statement. */
 const RECORD_BLOCK = 500;
+
+/**
+ * One line, one selection. A line chosen twice would be counted as imported and as
+ * skipped, and its refusal would be stored on a line that was in fact imported (IMP-R14).
+ * Refused before anything is booked.
+ */
+export function assertDistinctRecords(selections: Array<{ recordId: string }>): void {
+  const seen = new Set<string>();
+  for (const selection of selections) {
+    if (seen.has(selection.recordId)) throw new BadRequestException({ messageCode: 'IMPORT_SELECTION_REPEATED' });
+    seen.add(selection.recordId);
+  }
+}
+
+/**
+ * How the batch closes after a confirmation. It stays previewed while any line is still
+ * refused, and only then is its status change audited: a batch that stays as it was
+ * records no change (IMP-R14).
+ */
+export function closingUpdate(stillRefused: number): {
+  data: { status: 'PREVIEWED' } | { status: 'CONFIRMED'; confirmedAt: Date };
+  changedFields: string[];
+} {
+  return stillRefused > 0
+    ? { data: { status: 'PREVIEWED' }, changedFields: [] }
+    : { data: { status: 'CONFIRMED', confirmedAt: new Date() }, changedFields: ['status'] };
+}
 /** A large statement needs more than the default five seconds (IMP-R03). */
 const IMPORT_TRANSACTION = { timeout: 60_000 };
 
@@ -186,7 +214,7 @@ export class ImportsService implements OnModuleInit {
     if (rows.length === 0) {
       throw new BadRequestException({ messageCode: 'IMPORT_NO_DATA_ROWS' });
     }
-    if (rows.length > 5000) {
+    if (rows.length > MAX_STATEMENT_ROWS) {
       throw new BadRequestException({ messageCode: 'IMPORT_FILE_TOO_MANY_ROWS' });
     }
 
@@ -227,8 +255,8 @@ export class ImportsService implements OnModuleInit {
     // Hash do ficheiro: reimportar o mesmo ficheiro é detetável de imediato.
     const fileHash = createHash('sha256').update(statement.bytes).digest('hex');
 
-    // Same file already imported into this account? Warn, never block: the
-    // per-record fingerprints still protect against duplicate transactions.
+    // Same file already imported into this account? Warn, never block: the duplicate
+    // rule on the lines decides what is booked, not the stored fingerprint (IMP-R13).
     const previous = await this.prisma.importBatch.findFirst({
       where: {
         householdId,
@@ -391,6 +419,7 @@ export class ImportsService implements OnModuleInit {
     });
     if (!batch) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
     if (batch.status === 'CONFIRMED') throw new BadRequestException({ messageCode: 'IMPORT_ALREADY_CONFIRMED' });
+    assertDistinctRecords(selections);
     const claimed = await this.prisma.importBatch.updateMany({
       where: { id: batchId, householdId, confirmationState: { not: 'RUNNING' } },
       data: {
@@ -845,21 +874,22 @@ export class ImportsService implements OnModuleInit {
       const stillRefused = await this.prisma.importedRecord.count({
         where: { batchId, refusal: 'REFUSED', isImported: false },
       });
-      await this.prisma.importBatch.update({
-        where: { id: batchId },
-        data: stillRefused > 0 ? { status: 'PREVIEWED' } : { status: 'CONFIRMED', confirmedAt: new Date() },
-      });
-      await this.prisma.auditEvent.create({
-        data: {
-          id: newId(),
-          householdId,
-          actorType: actorTypeOf(actorId),
-          actorId,
-          action: 'import.confirmed',
-          entityType: 'ImportBatch',
-          entityId: batchId,
-          changedFields: ['status'],
-        },
+      const closing = closingUpdate(stillRefused);
+      // The status and its audit are one change: neither is written without the other (IMP-R14).
+      await this.prisma.$transaction(async (tx) => {
+        await tx.importBatch.update({ where: { id: batchId }, data: closing.data });
+        await tx.auditEvent.create({
+          data: {
+            id: newId(),
+            householdId,
+            actorType: actorTypeOf(actorId),
+            actorId,
+            action: 'import.confirmed',
+            entityType: 'ImportBatch',
+            entityId: batchId,
+            changedFields: closing.changedFields,
+          },
+        });
       });
     }
 
@@ -872,8 +902,9 @@ export class ImportsService implements OnModuleInit {
   }
 
   /**
-   * Counts and audits one booked line in its own transaction, so an interrupted
-   * confirmation never leaves movements the batch and the audit do not know.
+   * Whether this line may still be booked: the duplicate rule, read again under the
+   * account lock, with the copies of its date or identifier. Counting and auditing the
+   * booked line happens in countLine, in the same transaction as the movement.
    */
   private async acceptsLine(
     tx: Prisma.TransactionClient,

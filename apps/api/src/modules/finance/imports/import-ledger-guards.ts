@@ -14,11 +14,11 @@ export const around = (date: Date) => ({
 });
 
 /**
+ * Counts one booked line on its batch and audits it, in the caller's transaction.
  * Which declaration answers a duplicate refusal is decided by its catalog code
  * (the web reads the code, not the text): an imported line answers with
  * `separateMovement`; a recorded payment or expense with `notRecordedMovement`.
  */
-
 export async function countLine(
   tx: Prisma.TransactionClient,
   householdId: string,
@@ -184,5 +184,3 @@ export async function recordedNear(
   if (rows.length === 0) return null;
   return rows.some((r) => r.transaction.createdAt > since) ? 'SINCE_PREVIEW' : 'BEFORE_PREVIEW';
 }
-
-/** The preview's rule, read again under the account lock. */
