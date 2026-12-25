@@ -16,6 +16,8 @@ export interface ModuleEntry {
   access: 'read' | 'write';
   /** Só a administração da instalação vê o módulo. */
   instanceAdminOnly?: boolean;
+  /** Nunca escondido pela pessoa: a página de perfil é o caminho de volta às escolhas. */
+  alwaysVisible?: boolean;
 }
 
 export const MODULES: readonly ModuleEntry[] = [
@@ -37,7 +39,7 @@ export const MODULES: readonly ModuleEntry[] = [
   { id: 'report', group: 'analysis', path: '/relatorio', labelKey: 'nav.links.report', access: 'read' },
   { id: 'annual-report', group: 'analysis', path: '/relatorio-anual', labelKey: 'nav.links.annualReport', access: 'read' },
   { id: 'family', group: 'home', path: '/familia', labelKey: 'nav.links.family', access: 'read' },
-  { id: 'profile', group: 'home', path: '/perfil', labelKey: 'nav.links.profile', access: 'read' },
+  { id: 'profile', group: 'home', path: '/perfil', labelKey: 'nav.links.profile', access: 'read', alwaysVisible: true },
   { id: 'rules', group: 'home', path: '/regras', labelKey: 'nav.links.rules', access: 'read' },
   { id: 'rates', group: 'home', path: '/cambio', labelKey: 'nav.links.rates', access: 'read' },
   {
@@ -53,13 +55,21 @@ export const MODULES: readonly ModuleEntry[] = [
 export interface NavViewer {
   readOnly: boolean;
   instanceAdmin: boolean;
+  /** Module ids the person hid in their profile. Unknown ids are ignored. */
+  hiddenModules?: readonly string[];
 }
 
 /** Os módulos que esta pessoa pode ver no menu, pela ordem do registo. */
+/** The entries a person may choose to hide: their visible menu, minus the always-visible ones and the installation's. */
+export function menuChoices(viewer: Pick<NavViewer, 'readOnly'>): ModuleEntry[] {
+  return visibleModules({ readOnly: viewer.readOnly, instanceAdmin: false }).filter((m) => !m.alwaysVisible && !m.instanceAdminOnly);
+}
+
 export function visibleModules(viewer: NavViewer, modules: readonly ModuleEntry[] = MODULES): ModuleEntry[] {
   return modules.filter((m) => {
     if (m.instanceAdminOnly && !viewer.instanceAdmin) return false;
     if (m.access === 'write' && viewer.readOnly) return false;
+    if (!m.alwaysVisible && viewer.hiddenModules?.includes(m.id)) return false;
     return true;
   });
 }

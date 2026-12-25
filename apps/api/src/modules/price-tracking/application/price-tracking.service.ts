@@ -10,7 +10,7 @@ import {
   safeFetch,
   validateTargetUrl,
 } from '../extraction';
-import type { PriceTrackingRepository, TrackedItem } from './ports';
+import type { NewObservation, PriceTrackingRepository, TrackedItem } from './ports';
 
 export type ServiceDeps = {
   repo: PriceTrackingRepository;
@@ -161,6 +161,13 @@ export class PriceTrackingService {
       lastFailureReason: null,
     });
     return { ok: true, alerted: decision.alert, price: data.price };
+  }
+
+  /** Null when the item does not exist for this household. */
+  async listObservations(householdId: string, itemId: string): Promise<NewObservation[] | null> {
+    const item = await this.deps.repo.findItem(householdId, itemId);
+    if (!item) return null;
+    return this.deps.repo.listObservations(householdId, itemId);
   }
 
   /** Null when the item does not exist for this household. Pass nulls to clear the target. */

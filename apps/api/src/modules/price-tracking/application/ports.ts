@@ -47,5 +47,7 @@ export interface PriceTrackingRepository {
   insertItem(item: TrackedItem): Promise<void>;
   updateItem(householdId: string, itemId: string, patch: Partial<TrackedItem>): Promise<void>;
   insertObservation(observation: NewObservation): Promise<void>;
+  /** Oldest first. Empty when the item does not belong to the household. */
+  listObservations(householdId: string, itemId: string): Promise<NewObservation[]>;
   insertAlert(alert: NewAlert): Promise<void>;
 }
