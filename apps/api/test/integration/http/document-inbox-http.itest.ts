@@ -87,6 +87,36 @@ describe('caixa de documentos: entradas do controller', () => {
     expect(res.status).toBe(403);
   });
 
+  it('refuses to record a euro document in another currency, and leaves it pending', async () => {
+    const raw = RAW.replace('FT SINT/1', 'FT SINT/2').replace('ATSINT-1', 'ATSINT-2');
+    await t.http().post('/api/v1/finance/documents/inbox/qr').set('Cookie', a.cookie).send({ raw }).expect(201);
+    const pending = () => t.http().get('/api/v1/finance/documents/inbox').set('Cookie', a.cookie).expect(200);
+    const id = (await pending()).body.items.find((i: { documentNumber: string }) => i.documentNumber === 'FT SINT/2').id as string;
+    const account = async (currency: string) =>
+      (
+        await t
+          .http()
+          .post('/api/v1/finance/accounts')
+          .set('Cookie', a.cookie)
+          .send({ name: `Conta ${currency}`, kind: 'ASSET', type: 'CHECKING', currency })
+          .expect(201)
+      ).body.id as string;
+    const categoryId = (await t.prisma.category.findFirstOrThrow({ where: { householdId: a.householdId, type: 'EXPENSE' } })).id;
+    const approve = (accountId: string, currency: string) =>
+      t.http().post(`/api/v1/finance/documents/inbox/${id}/approve`).set('Cookie', a.cookie).send({ accountId, categoryId, currency });
+
+    // 123.00 EUR must never become 123.00 BRL.
+    const refused = await approve(await account('BRL'), 'BRL');
+    expect(refused.status).toBe(400);
+    expect(refused.body).toMatchObject({ messageCode: 'DOCUMENT_CURRENCY_FIXED' });
+    expect((await pending()).body.items.map((i: { id: string }) => i.id)).toContain(id);
+    expect(await t.prisma.transaction.count({ where: { householdId: a.householdId } })).toBe(0);
+
+    await approve(await account('EUR'), 'EUR').expect(201);
+    const recorded = await t.prisma.transaction.findFirstOrThrow({ where: { householdId: a.householdId }, include: { postings: true } });
+    expect(recorded.postings.every((p) => p.currency === 'EUR')).toBe(true);
+  });
+
   it('keeps a read-only credential away from the pending pile and from approvals', async () => {
     const token = await issueApiToken(t.prisma, a.email, 7, { inbox: true });
     const list = await t.http().get('/api/v1/finance/documents/inbox').set('Authorization', `Bearer ${token}`);

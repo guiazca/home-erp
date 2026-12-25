@@ -10,7 +10,7 @@
     "account": "Conta: {{name}}",
     "card": "Cartão: {{name}}",
     "category": "Categoria",
-    "currency": "Moeda",
+    "currencyHint": "O total do documento está em {{currency}}: só aparecem contas e cartões nessa moeda.",
     "choose": "Escolher…",
     "approve": "Importar como despesa",
     "reject": "Rejeitar",
