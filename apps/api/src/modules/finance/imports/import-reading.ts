@@ -33,6 +33,8 @@ export const ruleContent = (
 });
 
 export const MAX_PHYSICAL_LINES = 20_000;
+/** Rows one statement may hold, and selections one confirmation may carry (IMP-R14). */
+export const MAX_STATEMENT_ROWS = 5000;
 
 export type StatementEncoding = 'utf-8' | 'windows-1252';
 
@@ -68,7 +70,6 @@ export function statementBytes(input: { content?: string; contentBase64?: string
   return { bytes, content, encoding: input.encoding };
 }
 
-/** Refuses a line whose occurrence the account already holds, and says what to do. */
 /**
  * PostgreSQL cannot store a NUL and rewrites a lone surrogate, so neither may
  * reach it: refuse the request and say where, instead of failing with a 500.
