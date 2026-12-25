@@ -94,4 +94,30 @@ describe('VideoDownloadsPage', () => {
     await screen.findByRole('row', { name: /youtube\.com/ });
     expect(screen.queryByRole('button', { name: 'Cancelar descarregamento' })).toBeNull();
   });
+
+  it('shows only the list to a member who can only read', async () => {
+    mockApi({ [`GET ${JOBS}`]: { body: { jobs: [job()] } } });
+    renderWithClient(<VideoDownloadsPage me={{ ...ME, readOnly: true }} />);
+
+    await screen.findByRole('row', { name: /youtube\.com/ });
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByLabelText('Endereço do vídeo')).toBeNull();
+  });
+
+  it('refreshes the list when the cancel is refused because the download already started', async () => {
+    let state: DownloadJobView['state'] = 'queued';
+    mockApi({
+      [`GET ${JOBS}`]: () => ({ body: { jobs: [job({ state })] } }),
+      [`POST ${CANCEL}`]: () => {
+        state = 'running';
+        return { status: 400, body: { messageCode: 'VIDEO_DOWNLOADS_JOB_STATE_INVALID', status: 400 } };
+      },
+    });
+    renderWithClient(<VideoDownloadsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar descarregamento' }));
+
+    expect(await screen.findByText('A descarregar')).toBeTruthy();
+    expect(screen.getByRole('alert')).toBeTruthy();
+  });
 });

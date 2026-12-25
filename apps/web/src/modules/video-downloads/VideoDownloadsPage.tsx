@@ -11,8 +11,9 @@ const FORMATS = ['best', 'audio'] as const;
 /**
  * Pedidos de descarregamento: um endereço de vídeo, o formato, e a lista com o estado de cada um.
  * Só se cancela o que ainda está em fila. Nenhuma regra de fonte ou de direitos vive aqui.
+ * Quem só lê vê a lista, sem o formulário nem o cancelamento: o servidor recusa-lhe os dois.
  */
-export function VideoDownloadsPage({ me: _me }: { me: Me }) {
+export function VideoDownloadsPage({ me }: { me: Me }) {
   const { t } = useTranslation('videoDownloads');
   const queryClient = useQueryClient();
   const [sourceUrl, setSourceUrl] = useState('');
@@ -30,7 +31,8 @@ export function VideoDownloadsPage({ me: _me }: { me: Me }) {
     },
   });
 
-  const cancel = useMutation({ mutationFn: cancelDownloadJob, onSuccess: invalidate });
+  // Also on failure: the download may have left the queue meanwhile, and the list would keep offering to cancel it.
+  const cancel = useMutation({ mutationFn: cancelDownloadJob, onSettled: invalidate });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -44,20 +46,22 @@ export function VideoDownloadsPage({ me: _me }: { me: Me }) {
       </div>
       <p className="muted small flush">{t('intro')}</p>
 
-      <form className="card section-gap-sm" onSubmit={submit}>
-        <TextField label={t('form.sourceUrl')} type="url" required value={sourceUrl} onChange={setSourceUrl} />
-        <SelectField label={t('form.format')} value={formatId} onChange={setFormatId}>
-          {FORMATS.map((format) => (
-            <option key={format} value={format}>
-              {t(`formats.${format}`)}
-            </option>
-          ))}
-        </SelectField>
-        <Button type="submit" busy={enqueue.isPending} busyLabel={t('form.submitting')}>
-          {t('form.submit')}
-        </Button>
-        <ErrorAlert error={enqueue.error} />
-      </form>
+      {!me.readOnly && (
+        <form className="card section-gap-sm" onSubmit={submit}>
+          <TextField label={t('form.sourceUrl')} type="url" required value={sourceUrl} onChange={setSourceUrl} />
+          <SelectField label={t('form.format')} value={formatId} onChange={setFormatId}>
+            {FORMATS.map((format) => (
+              <option key={format} value={format}>
+                {t(`formats.${format}`)}
+              </option>
+            ))}
+          </SelectField>
+          <Button type="submit" busy={enqueue.isPending} busyLabel={t('form.submitting')}>
+            {t('form.submit')}
+          </Button>
+          <ErrorAlert error={enqueue.error} />
+        </form>
+      )}
 
       <QueryState query={jobs}>
         {(list) =>
@@ -79,7 +83,7 @@ export function VideoDownloadsPage({ me: _me }: { me: Me }) {
                 </thead>
                 <tbody>
                   {list.map((job) => (
-                    <JobRow key={job.id} job={job} onCancel={() => cancel.mutate(job.id)} busy={cancel.isPending} />
+                    <JobRow key={job.id} job={job} writable={!me.readOnly} onCancel={() => cancel.mutate(job.id)} busy={cancel.isPending} />
                   ))}
                 </tbody>
               </table>
@@ -92,7 +96,7 @@ export function VideoDownloadsPage({ me: _me }: { me: Me }) {
   );
 }
 
-function JobRow({ job, onCancel, busy }: { job: DownloadJobView; onCancel: () => void; busy: boolean }) {
+function JobRow({ job, writable, onCancel, busy }: { job: DownloadJobView; writable: boolean; onCancel: () => void; busy: boolean }) {
   const { t } = useTranslation('videoDownloads');
   return (
     <tr>
@@ -101,7 +105,7 @@ function JobRow({ job, onCancel, busy }: { job: DownloadJobView; onCancel: () =>
       <td>{t(`states.${job.state}`)}</td>
       <td>{formatDateTime(job.createdAt)}</td>
       <td>
-        {job.state === 'queued' && (
+        {writable && job.state === 'queued' && (
           <Button variant="secondary" disabled={busy} onClick={onCancel}>
             {t('actions.cancel')}
           </Button>
