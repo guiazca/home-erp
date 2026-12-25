@@ -1,4 +1,4 @@
-import { toMoneyString } from '../../../shared/money';
+import { add, toDecimal, toMoneyString } from '../../../shared/money';
 import { householdToday } from '../../../shared/household-today';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
@@ -6,7 +6,7 @@ import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
 import { applyReportingRates, RATE_MAX_AGE_DAYS } from '../exchange-rates/rate-policy';
 import { textOrCode } from '../../../shared/error-catalog';
 import { civilDate, endOfMonth, startOfMonth } from '../../../shared/dates';
-import { buildBalanceSummary, countTransferCandidates } from './balances';
+import { buildBalanceSummaryFromTotals, countTransferCandidates, type BalanceTotal } from './balances';
 import { applyRefundLinks } from '../refunds/refund-effects';
 import { loadRefundEffects } from '../refunds/refund-reads';
 import { hiddenAccountIds, noHiddenPostings, visibleAccountsWhere, type Viewer } from '../../../platform/visibility/holder-visibility';
@@ -235,67 +235,127 @@ export class ReportsService {
       where: { id: householdId },
       select: { baseCurrency: true },
     });
-    const rows = await this.prisma.posting.findMany({
-      where: {
-        accountId: { not: null },
-        ...(holderPersonId ? { account: { holderPersonId } } : {}),
-        transaction: { householdId, status: { not: 'CANCELLED' }, date: { lte: endOfMonth(month) }, AND: [noHiddenPostings(hidden)] },
+    // The database sums the postings per account and currency: the history is never loaded.
+    const posted = {
+      accountId: { not: null },
+      ...(holderPersonId ? { account: { holderPersonId } } : {}),
+      transaction: {
+        householdId,
+        status: { not: 'CANCELLED' as const },
+        date: { lte: endOfMonth(month) },
+        AND: [noHiddenPostings(hidden)],
       },
-      select: {
-        id: true,
-        accountId: true,
-        amount: true,
-        currency: true,
-        baseAmount: true,
-        account: { select: { name: true, currency: true, type: true } },
-        transaction: { select: { kind: true, date: true } },
-      },
+    };
+    const sums = await this.prisma.posting.groupBy({
+      by: ['accountId', 'currency'],
+      where: posted,
+      _sum: { amount: true, baseAmount: true },
     });
+    // Postings without a stored base amount; zero amounts need no conversion.
+    const unbased = await this.prisma.posting.groupBy({
+      by: ['accountId', 'currency'],
+      where: { ...posted, baseAmount: null, amount: { not: '0' } },
+      _sum: { amount: true },
+      _count: { _all: true },
+    });
+    const accountIds = [...new Set([...sums, ...unbased].map((g) => g.accountId!))];
+    const accountInfo = new Map(
+      (accountIds.length
+        ? await this.prisma.financialAccount.findMany({
+            where: { id: { in: accountIds } },
+            select: { id: true, name: true, type: true, currency: true },
+          })
+        : []
+      ).map((a) => [a.id, a]),
+    );
+    const cells = new Map<string, BalanceTotal>();
+    const cellFor = (
+      accountId: string,
+      accountName: string,
+      accountCurrency: string,
+      isBenefit: boolean,
+      currency: string,
+    ): BalanceTotal => {
+      const key = `${accountId}|${currency}`;
+      let cell = cells.get(key);
+      if (!cell) {
+        cell = {
+          accountId,
+          accountName,
+          accountCurrency,
+          isBenefit,
+          currency,
+          amount: '0',
+          storedBase: '0',
+          unbasedAmount: '0',
+          unbasedCount: 0,
+        };
+        cells.set(key, cell);
+      }
+      return cell;
+    };
     // Same definition as the account list: opening balance + movements. An account
     // opened after the reported month only counts if it already had movements.
     const accounts = await this.prisma.financialAccount.findMany({
       where: { householdId, ...(holderPersonId ? { holderPersonId } : {}), ...visibleAccountsWhere(viewer) },
       select: { id: true, name: true, type: true, currency: true, openingBalance: true, openingBalanceDate: true },
     });
-    const moved = new Set(rows.map((p) => p.accountId));
-    const openings = accounts
-      .filter((a) => moved.has(a.id) || a.openingBalanceDate <= endOfMonth(month))
-      .map((a) => ({
-        isBenefit: a.type === 'MEAL_BENEFIT',
-        accountId: a.id,
-        accountName: a.name,
-        accountCurrency: a.currency,
-        amount: a.openingBalance.toString(),
-        currency: a.currency,
-        baseAmount: null,
-      }));
-    const lines = [
-      ...openings,
-      ...rows.map((p) => ({
-        isBenefit: p.account?.type === 'MEAL_BENEFIT',
-        accountId: p.accountId!,
-        accountName: p.account?.name ?? '',
-        accountCurrency: p.account?.currency ?? p.currency,
-        amount: p.amount.toString(),
-        currency: p.currency,
-        baseAmount: p.baseAmount?.toString() ?? null,
-      })),
-    ];
+    const moved = new Set(sums.map((g) => g.accountId));
+    for (const a of accounts.filter((a) => moved.has(a.id) || a.openingBalanceDate <= endOfMonth(month))) {
+      const cell = cellFor(a.id, a.name, a.currency, a.type === 'MEAL_BENEFIT', a.currency);
+      const opening = a.openingBalance.toString();
+      cell.amount = toMoneyString(add(cell.amount, opening));
+      if (!toDecimal(opening).isZero()) {
+        cell.unbasedAmount = toMoneyString(add(cell.unbasedAmount, opening));
+        cell.unbasedCount += 1;
+      }
+    }
+    const cellOf = (g: { accountId: string | null; currency: string }) => {
+      const info = accountInfo.get(g.accountId!);
+      return cellFor(g.accountId!, info?.name ?? '', info?.currency ?? g.currency, info?.type === 'MEAL_BENEFIT', g.currency);
+    };
+    for (const g of sums) {
+      const cell = cellOf(g);
+      cell.amount = toMoneyString(add(cell.amount, g._sum.amount?.toString() ?? '0'));
+      cell.storedBase = toMoneyString(add(cell.storedBase, g._sum.baseAmount?.toString() ?? '0'));
+    }
+    for (const g of unbased) {
+      const cell = cellOf(g);
+      cell.unbasedAmount = toMoneyString(add(cell.unbasedAmount, g._sum.amount?.toString() ?? '0'));
+      cell.unbasedCount += g._count._all;
+    }
     // Net worth and bank balances exclude benefit cards, which are listed apart.
-    const summary = buildBalanceSummary(
-      lines.filter((l) => !l.isBenefit),
+    const totals = [...cells.values()];
+    const summary = buildBalanceSummaryFromTotals(
+      totals.filter((t) => !t.isBenefit),
       household.baseCurrency,
     );
-    const benefits = buildBalanceSummary(
-      lines.filter((l) => l.isBenefit),
+    const benefits = buildBalanceSummaryFromTotals(
+      totals.filter((t) => t.isBenefit),
       household.baseCurrency,
     );
-    const from = startOfMonth(month);
+    // Transfer candidates need the movements of the reported month only.
+    const monthRows = await this.prisma.posting.findMany({
+      where: {
+        ...posted,
+        transaction: {
+          ...posted.transaction,
+          date: { gte: startOfMonth(month), lte: endOfMonth(month) },
+          kind: { in: ['EXPENSE', 'INCOME'] },
+        },
+      },
+      select: {
+        id: true,
+        accountId: true,
+        amount: true,
+        currency: true,
+        account: { select: { type: true } },
+        transaction: { select: { date: true } },
+      },
+    });
     const transferCandidateCount = countTransferCandidates(
-      rows
-        .filter(
-          (p) => p.account?.type !== 'MEAL_BENEFIT' && ['EXPENSE', 'INCOME'].includes(p.transaction.kind) && p.transaction.date >= from,
-        )
+      monthRows
+        .filter((p) => p.account?.type !== 'MEAL_BENEFIT')
         .map((p) => ({
           id: p.id,
           accountId: p.accountId!,
