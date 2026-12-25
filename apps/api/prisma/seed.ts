@@ -15,11 +15,13 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { v7 as uuidv7 } from 'uuid';
+import { isLocalDatabaseUrl, selectDemoHouseholdIdsToRemove } from './seed-safety';
 
 const prisma = new PrismaClient();
 
 const DEMO_EMAIL = 'demo@home-erp.local';
 const DEMO_PASSWORD = 'demonstracao-local-123';
+const DEMO_HOUSEHOLD_NAME = 'Casa de Demonstração';
 
 const id = (): string => uuidv7();
 const d = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`);
@@ -68,12 +70,16 @@ async function main(): Promise<void> {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('O seed de demonstração não corre com NODE_ENV=production.');
   }
+  // The seed deletes data: it runs only against a database on this machine (FIN-41).
+  if (!isLocalDatabaseUrl(process.env.DATABASE_URL)) {
+    throw new Error('O seed de demonstração só corre com DATABASE_URL apontada a localhost, 127.0.0.1 ou ::1.');
+  }
   console.log('A preparar dados de demonstração…');
 
   // --- Limpeza idempotente --------------------------------------------------
   const existing = await prisma.user.findUnique({
     where: { email: DEMO_EMAIL },
-    include: { memberships: true },
+    include: { memberships: { include: { household: { select: { name: true, _count: { select: { memberships: true } } } } } } },
   });
   const previousAdminId = (
     await prisma.instanceSettings.upsert({
@@ -87,9 +93,18 @@ async function main(): Promise<void> {
 
   if (existing) {
     // One transaction: a failure leaves the previous demo data intact.
+    // Only the demo household this seed created: a shared or differently named one stays.
+    const householdIds = selectDemoHouseholdIdsToRemove(
+      existing.memberships.map((m) => ({
+        householdId: m.householdId,
+        householdName: m.household.name,
+        memberCount: m.household._count.memberships,
+      })),
+      DEMO_HOUSEHOLD_NAME,
+    );
     await prisma.$transaction(
       async (tx) => {
-        for (const { householdId } of existing.memberships) {
+        for (const householdId of householdIds) {
           // Dependency order matters wherever a foreign key does not cascade.
           await tx.refundLink.deleteMany({ where: { householdId } });
           await tx.transaction.deleteMany({ where: { householdId } });
