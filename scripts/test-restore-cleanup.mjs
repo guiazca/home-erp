@@ -188,6 +188,8 @@ async function scenarios() {
   check('the rehearsal succeeds', 0, ok.code);
   if (ok.code !== 0) console.log(ok.output.split('\n').slice(-12).join('\n'));
   checkUntouched('success', before, ok);
+  // Host mode cannot compare the schemas: the result has to say so instead of implying it did (L09-03).
+  check('the result says that compatibility was not checked', true, /ISOLADO OK .*compatibilidade.*NÃO verificada/.test(ok.output));
   // The same run also has to say that the set passed: retention relies on it.
   const mark = path.join(set, 'REHEARSED');
   check('a successful rehearsal marks the set', true, fs.existsSync(mark));
