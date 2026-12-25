@@ -29,7 +29,7 @@ vi.mock('./jobs', () => ({
     return h.jobs;
   }),
 }));
-vi.mock('./runner', () => ({ makeRunner: vi.fn(() => 'RUNNER') }));
+vi.mock('./runner', () => ({ makeRunner: vi.fn(() => 'RUNNER'), stopRunningScripts: vi.fn(() => Promise.resolve()) }));
 vi.mock('./sanitize', () => ({ makeSanitizer: vi.fn(() => 'SANITIZE') }));
 vi.mock('./server', () => ({ createServer: vi.fn(() => h.server) }));
 vi.mock('./scheduler', () => ({ schedulerTick: vi.fn() }));
@@ -112,6 +112,8 @@ describe('encerramento', () => {
     for (const sig of ['SIGTERM', 'SIGINT'] as const) {
       exit.mockClear();
       handlers.get(sig)?.();
+      // The running scripts are stopped first; the server closes after that (senior review, 02 L6-06).
+      await new Promise((r) => setImmediate(r));
       expect(h.server.close).toHaveBeenLastCalledWith(expect.any(Function));
       expect(exit).toHaveBeenLastCalledWith(0);
     }

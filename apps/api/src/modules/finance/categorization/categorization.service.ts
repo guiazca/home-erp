@@ -3,6 +3,8 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import { normalizeDescription } from '../imports/csv-parser';
 import { MATCH_TYPES } from './rule-matcher';
+import { RULE_ORDER } from './rule-order';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 export interface RuleInput {
   name?: string;
@@ -22,7 +24,7 @@ export class CategorizationService {
     const rules = await this.prisma.categorizationRule.findMany({
       where: { householdId },
       include: { category: { select: { id: true, name: true, parent: { select: { name: true } } } } },
-      orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }],
+      orderBy: RULE_ORDER,
     });
     return rules.map((r) => ({
       id: r.id,
@@ -58,7 +60,7 @@ export class CategorizationService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'categorization_rule.created',
           entityType: 'CategorizationRule',
@@ -95,7 +97,7 @@ export class CategorizationService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'categorization_rule.updated',
           entityType: 'CategorizationRule',
@@ -115,7 +117,7 @@ export class CategorizationService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'categorization_rule.deleted',
           entityType: 'CategorizationRule',

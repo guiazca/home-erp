@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import { assertPerson } from '../../../platform/people/assert-person';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 const CURRENCY = 'BRL';
 
@@ -156,7 +157,16 @@ export class PortfoliosService {
     actorId?: string,
   ) {
     return tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'InvestmentPortfolio', entityId, changedFields },
+      data: {
+        id: newId(),
+        householdId,
+        actorType: actorTypeOf(actorId),
+        actorId,
+        action,
+        entityType: 'InvestmentPortfolio',
+        entityId,
+        changedFields,
+      },
     });
   }
 }

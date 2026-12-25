@@ -1,0 +1,84 @@
+// IMP-R03: the preview reads the database once per kind of lookup for the whole statement,
+// not once per line. Synthetic data only.
+import { describe, expect, it, vi } from 'vitest';
+import { Prisma } from '@prisma/client';
+import { buildPreview, type PreviewPorts } from './import-preview';
+
+const HOUSEHOLD = 'h1';
+const ACCOUNT = 'a1';
+const BATCH = 'b1';
+
+function line(n: number, amount: string, day: number, description: string) {
+  return {
+    id: `r${n}`,
+    batchId: BATCH,
+    lineNumber: n,
+    rawData: {},
+    parsedDate: new Date(Date.UTC(2026, 10, day)),
+    parsedAmount: new Prisma.Decimal(amount),
+    parsedCurrency: 'BRL',
+    parsedDescription: description,
+    externalId: null,
+    fingerprint: null,
+  };
+}
+
+function ports(stored: unknown[], postings: unknown[]) {
+  const posting = { findMany: vi.fn(() => Promise.resolve(postings)) };
+  const prisma = {
+    importedRecord: { findMany: vi.fn(() => Promise.resolve(stored)) },
+    financialAccount: { findFirst: vi.fn(() => Promise.resolve({ type: 'CHECKING', currency: 'BRL' })) },
+    card: { findFirst: vi.fn(() => Promise.resolve(null)) },
+    categorizationRule: { findMany: vi.fn(() => Promise.resolve([])) },
+    posting,
+    transaction: { findMany: vi.fn(() => Promise.resolve([])) },
+  };
+  return { ports: { prisma, storage: {} } as unknown as PreviewPorts, posting, prisma };
+}
+
+describe('buildPreview reads the database per kind, not per line (IMP-R03)', () => {
+  const stored = [
+    line(1, '-10.00', 1, 'Loja sintetica A'),
+    line(2, '-22.50', 5, 'Loja sintetica B'),
+    line(3, '-35.75', 9, 'Loja sintetica C'),
+  ];
+
+  it('reads postings once per kind (similar movements, card payments) whatever the number of lines', async () => {
+    const { ports: p, posting } = ports(stored, []);
+    await buildPreview(p, HOUSEHOLD, BATCH, ACCOUNT, []);
+    // Three lines with an amount and a date: two kinds, so two queries; one per line would be six.
+    expect(posting.findMany.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
+  it('matches each line only with postings of its own amount and window', async () => {
+    const postings = [
+      // Same amount as line 2, two days away: a probable duplicate of line 2.
+      {
+        transactionId: 't2',
+        amount: new Prisma.Decimal('-22.50'),
+        currency: 'BRL',
+        transaction: { date: new Date(Date.UTC(2026, 10, 7)) },
+      },
+      // Same day as line 1 but another amount: must not be offered to line 1.
+      {
+        transactionId: 't9',
+        amount: new Prisma.Decimal('-99.00'),
+        currency: 'BRL',
+        transaction: { date: new Date(Date.UTC(2026, 10, 1)) },
+      },
+      // Right amount for line 1 but ten days away: outside the window.
+      {
+        transactionId: 't1far',
+        amount: new Prisma.Decimal('-10.00'),
+        currency: 'BRL',
+        transaction: { date: new Date(Date.UTC(2026, 10, 11)) },
+      },
+    ];
+    const { ports: p } = ports(stored, postings);
+    const preview = await buildPreview(p, HOUSEHOLD, BATCH, ACCOUNT, []);
+    const byLine = new Map(preview.map((r) => [r.lineNumber, r]));
+    expect(byLine.get(2)!.verdict).toBe('PROBABLE');
+    expect(byLine.get(1)!.verdict).toBe('NEW');
+    expect(byLine.get(3)!.verdict).toBe('NEW');
+  });
+});

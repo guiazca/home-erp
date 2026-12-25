@@ -77,6 +77,7 @@ describe('price tracking household isolation', () => {
     currentPrice = '30.00';
     const added = await service.addItem(a.householdId, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
+    const observationsBefore = await prisma.priceTrackingObservation.count({ where: { itemId: added.item.id } });
 
     expect(await service.listItems(b.householdId)).toEqual([]);
     expect(await repo.findItem(b.householdId, added.item.id)).toBeNull();
@@ -88,6 +89,10 @@ describe('price tracking household isolation', () => {
     const row = await prisma.priceTrackingItem.findUnique({ where: { id: added.item.id } });
     expect(row?.lastFailureReason).toBeNull();
     expect(row?.targetPrice).toBeNull();
+
+    // The other household gains no observations and no alerts from those calls (senior review L5-07).
+    expect(await prisma.priceTrackingObservation.count({ where: { itemId: added.item.id } })).toBe(observationsBefore);
+    expect(await prisma.priceTrackingAlert.count({ where: { householdId: b.householdId } })).toBe(0);
   });
 
   it('the same URL can be tracked by two households as two separate items', async () => {

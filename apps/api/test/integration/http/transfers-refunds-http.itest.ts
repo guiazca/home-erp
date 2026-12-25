@@ -194,6 +194,14 @@ describe('reembolsos', () => {
     const conta = await accountOf(a, 'Conta reembolso isolada');
     const compra = await expense(a, conta, '40.00', '2026-03-27', 'Compra isolada');
     const devolucao = await income(a, conta, '40.00', '2026-03-28', 'Devolução isolada');
+    // A real link of household A, so the unlink refusal for B is not a refusal of a missing id.
+    const linked = await t
+      .http()
+      .post('/api/v1/finance/refunds/links')
+      .set('Cookie', a.cookie)
+      .send({ creditTransactionId: devolucao, allocations: [{ expenseTransactionId: compra, amount: '40.00' }] })
+      .expect((res) => expect([200, 201]).toContain(res.status));
+    const linkId = (linked.body.linkIds as string[])[0]!;
 
     await t
       .http()
@@ -204,9 +212,11 @@ describe('reembolsos', () => {
     await t.http().get(`/api/v1/finance/transactions/${compra}/refunds`).set('Cookie', b.cookie).expect(404);
     await t
       .http()
-      .post(`/api/v1/finance/refunds/links/${randomUUID()}/unlink`)
+      .post(`/api/v1/finance/refunds/links/${linkId}/unlink`)
       .set('Cookie', b.cookie)
       .send({ reason: 'Tentativa alheia' })
       .expect(404);
+    const stored = await t.prisma.refundLink.findUniqueOrThrow({ where: { id: linkId } });
+    expect(stored.amount.toString()).toBe('40');
   });
 });

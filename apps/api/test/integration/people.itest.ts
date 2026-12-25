@@ -341,6 +341,33 @@ describe('profile avatar and start pages by role', () => {
     await profile.update(member.userId, member.householdId, { preferences: { startPage: '/importar' } });
     expect((await profile.get(member.userId, member.householdId)).preferences.startPage).toBe('/importar');
   });
+
+  it('keeps hidden menu modules per person, even inside the same household', async () => {
+    const reader = await auth.register({
+      email: email('menu-leitor'),
+      password: PASSWORD,
+      displayName: 'Menu Leitor',
+      inviteToken: (await invites.create(admin, { role: 'VIEWER' })).token,
+    });
+    const writer = await auth.register({
+      email: email('menu-membro'),
+      password: PASSWORD,
+      displayName: 'Menu Membro',
+      inviteToken: (await invites.create(admin, {})).token,
+    });
+
+    // A read-only person may hide modules: it changes what they see, never what they can do.
+    await profile.update(reader.userId, reader.householdId, { preferences: { hiddenModules: ['cards', 'rates', 'cards'] } });
+    expect((await profile.get(reader.userId, reader.householdId)).preferences.hiddenModules).toEqual(['cards', 'rates']);
+    expect((await profile.get(writer.userId, writer.householdId)).preferences.hiddenModules).toEqual([]);
+
+    // An omitted field keeps the list untouched.
+    await profile.update(reader.userId, reader.householdId, { displayName: 'Menu Leitor' });
+    expect((await profile.get(reader.userId, reader.householdId)).preferences.hiddenModules).toEqual(['cards', 'rates']);
+
+    await profile.update(reader.userId, reader.householdId, { preferences: { hiddenModules: [] } });
+    expect((await profile.get(reader.userId, reader.householdId)).preferences.hiddenModules).toEqual([]);
+  });
 });
 
 describe('profile and preferences', () => {
@@ -367,6 +394,7 @@ describe('profile and preferences', () => {
       timezone: 'America/Sao_Paulo',
       country: 'BR',
       startPage: '/calendario',
+      hiddenModules: [],
     });
     expect(mine.person!.displayName).toBe(mine.user.displayName);
     expect(theirs.preferences.startPage).toBeNull();

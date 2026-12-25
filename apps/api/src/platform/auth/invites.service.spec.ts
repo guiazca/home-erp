@@ -283,12 +283,25 @@ describe('InvitesService.revoke', () => {
     expect(tx.auditEvent.create.mock.calls[0]![0].data.action).toBe('invite.revoked');
   });
 
-  it('answers not found for an invitation already used, revoked or of another household, and audits nothing', async () => {
+  it('answers not found for an invitation already used or revoked, and audits nothing', async () => {
     const { service, tx } = build({});
     tx.householdInvite.updateMany.mockImplementationOnce(() => Promise.resolve({ count: 0 }));
 
     await expect(service.revoke(actor, 'inv-used')).rejects.toMatchObject({ response: { messageCode: 'AUTH_INVITE_NOT_FOUND' } });
     expect(tx.auditEvent.create).not.toHaveBeenCalled();
+  });
+
+  it('scopes the revocation to the actor household and to an open invitation (isolation, senior review L2-13)', async () => {
+    const { service, tx } = build({});
+    tx.householdInvite.updateMany.mockImplementationOnce(() => Promise.resolve({ count: 0 }));
+
+    await expect(service.revoke(actor, 'inv-of-another-household')).rejects.toMatchObject({
+      response: { messageCode: 'AUTH_INVITE_NOT_FOUND' },
+    });
+    expect(tx.householdInvite.updateMany).toHaveBeenCalledWith({
+      where: { id: 'inv-of-another-household', householdId: H1, acceptedAt: null, revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
   });
 });
 

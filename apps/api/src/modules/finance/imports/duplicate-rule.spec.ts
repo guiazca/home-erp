@@ -87,6 +87,13 @@ describe('bank identifier', () => {
     expect(duplicateRule([rewritten], history)('a').duplicate).toBeNull();
   });
 
+  it('a same movement that comes with another identifier is a doubt to confirm, never decided alone (senior review, 01 IMP-R04)', () => {
+    // A bank that regenerates its identifiers on each download: the same movement, a new identifier.
+    const judged = duplicateRule([line('a', 2, { externalId: 'NEW' })], [copy('x', { externalId: 'OLD' })])('a');
+    expect(judged).toMatchObject({ duplicate: null, doubt: { of: 'x' } });
+    expect(reasonText(judged.doubt!.reason)).toContain('OLD');
+  });
+
   it('keeps two equal purchases with identifiers of their own', () => {
     expect(duplicateRule([line('a', 2, { externalId: 'NEW' })], [copy('x', { externalId: 'OLD' })])('a').duplicate).toBeNull();
     expect(duplicateRule([line('a', 2, { externalId: 'NEW' })], [copy('x')])('a').duplicate?.of).toBe('x');

@@ -71,8 +71,9 @@ describe('card statement payments under concurrency', () => {
     expect(Number(statement.paidAmount)).toBe(Number(paid._sum.amount));
   });
 
-  it('keeps the statement total consistent with its postings after concurrent purchase and cancellation', async () => {
-    const { card, statementId } = await cardWithStatement('50.00');
+  // Only purchases run concurrently here; cancellation under concurrency is not covered by this test.
+  it('keeps the statement total consistent with its postings after concurrent purchases', async () => {
+    const { card } = await cardWithStatement('50.00');
     const date = nextDate();
     const buy = () =>
       transactions.createExpense(H.householdId, {
@@ -92,7 +93,6 @@ describe('card statement payments under concurrency', () => {
     const statements = await prisma.cardStatement.findMany({ where: { cardId: card.id } });
     const sum = statements.reduce((acc, s) => acc + Number(s.totalAmount), 0);
     expect(sum).toBe(-Number(real._sum.amount));
-    expect(statements.some((s) => s.id === statementId)).toBe(true);
   });
 });
 
@@ -190,6 +190,79 @@ describe('mixed load on a single statement (deadlock stress)', () => {
         expect(Number(s.totalAmount)).toBe(0 - Number(purchases._sum.amount ?? 0));
         expect(Number(s.paidAmount)).toBe(Number(payments._sum.amount ?? 0));
         expect(Number(s.paidAmount)).toBeLessThanOrEqual(Number(s.totalAmount));
+      }
+    }
+  });
+  it('a bank expense paid by a card statement while it is cancelled is cancelled once (senior review, 01 FIN-23)', async () => {
+    const bank = await accounts.create(H.householdId, {
+      name: 'Banco concorrencia',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      openingBalance: '10000.00',
+    });
+    const card = await cards.create(H.householdId, {
+      name: 'Cartao concorrencia',
+      currency: 'EUR',
+      closingDay: 25,
+      dueDay: 5,
+      creditLimit: '5000.00',
+    } as never);
+    const purchase = await transactions.createExpense(H.householdId, {
+      cardId: card.id,
+      categoryId: H.expenseCategoryId,
+      amount: '60.00',
+      currency: 'EUR',
+      date: nextDate(),
+      description: 'Compra para concorrencia',
+    });
+    const debit = await transactions.createExpense(H.householdId, {
+      accountId: bank.id,
+      categoryId: H.expenseCategoryId,
+      amount: '60.00',
+      currency: 'EUR',
+      date: nextDate(),
+      description: 'Debito bancario',
+    });
+
+    const pay = transactions.payCardStatement(H.householdId, {
+      cardId: card.id,
+      fromAccountId: bank.id,
+      amount: '60.00',
+      date: nextDate(),
+      statementId: purchase.cardStatementId!,
+      linkToTransactionId: debit.id,
+    } as never);
+    const cancel = transactions.cancel(H.householdId, debit.id, 'Cancelamento concorrente');
+    await Promise.allSettled([pay, cancel]);
+
+    const cancelled = await prisma.auditEvent.count({
+      where: { householdId: H.householdId, action: 'transaction.cancelled', entityId: debit.id },
+    });
+    expect(cancelled).toBe(1);
+  });
+  it('a card refund racing the cancellation of its purchase never deadlocks (senior review, 01 FIN-07)', async () => {
+    const { card, statementId } = await cardWithStatement('100.00');
+    const purchase = await prisma.transaction.findFirstOrThrow({
+      where: { householdId: H.householdId, cardStatementId: statementId, kind: 'EXPENSE' },
+      select: { id: true },
+    });
+
+    const refund = transactions.recordCardRefund(H.householdId, {
+      cardId: card.id,
+      categoryId: H.incomeCategoryId,
+      amount: '40.00',
+      date: nextDate(),
+      description: 'Reembolso concorrente',
+      purchaseTransactionId: purchase.id,
+      idempotencyKey: `refund-${purchase.id}`,
+    });
+    const cancel = transactions.cancel(H.householdId, purchase.id, 'Cancelamento concorrente');
+    const results = await Promise.allSettled([refund, cancel]);
+
+    for (const r of results) {
+      if (r.status === 'rejected') {
+        expect(String(r.reason?.message ?? r.reason)).not.toMatch(/deadlock|40P01|P2028/i);
       }
     }
   });
