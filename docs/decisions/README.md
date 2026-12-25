@@ -66,6 +66,7 @@ Ver [Protocolo de Mudança](../constitution/05-change-protocol.md) para os crit�
 | [0053](ADR-0053-seguidor-de-precos.md) | Seguidor de preços: extração por dados públicos, controlos de rede e limites de loja | Aceite (24/12/2026) | 5C |
 | [0054](ADR-0054-estado-frontend-em-multi-aplicacoes.md)         | Estado no frontend com várias aplicações: manter a arquitetura do ADR-0044; chaves de consulta com prefixo de aplicação; fuso horário do agregado documentado como dívida                                                  | Proposto (24/12/2026)                             | Fora de Gate (complementa ADR-0044 e ADR-0052)              |
 | [0055](ADR-0055-central-de-emails-multi-conta-oauth.md)         | Central de e-mails: várias contas por agregado, OAuth próprio por conta, leitura antes de ação e isolamento por titular                                                                                                    | **Proposto** (24/12/2026)                         | A definir (autorização a serviço externo)                   |
+| [0056](ADR-0056-escrita-mcp-historico-de-precos.md) | Escrita pelo MCP só no histórico de preços do Seguidor de preços, com marca de origem, auditoria e sem efeitos colaterais | Aceite (25/12/2026) | 5C e 10 (exceção ao ADR-0038, ponto 3) |
 
 
 

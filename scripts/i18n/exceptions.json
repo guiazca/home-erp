@@ -295,25 +295,25 @@
   },
   {
     "file": "apps/api/src/platform/cli/restore-access.ts",
-    "line": 27,
+    "line": 28,
     "text": " — sem acesso a: ",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/platform/cli/restore-access.ts",
-    "line": 30,
+    "line": 31,
     "text": "Não há acessos bloqueados.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/platform/cli/restore-access.ts",
-    "line": 35,
+    "line": 36,
     "text": "Não há nenhuma conta com esse email.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/platform/cli/restore-access.ts",
-    "line": 63,
+    "line": 65,
     "text": "Acesso reposto. Confirme o nível de permissão em Família → Acessos.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
