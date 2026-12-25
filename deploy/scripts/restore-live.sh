@@ -184,8 +184,14 @@ finish() {
     # someone else removed it during this run, the block stays.
     local now=0
     [[ "$HAD_DB" == 0 ]] || db_state "$DB" || now=$?
+    # 1 = a base desapareceu; 2 = não foi possível confirmar (erro de consulta). Nos dois casos fica bloqueada (L10-03).
     if [[ "$now" == 1 ]]; then
       echo "[restore-live] a base de destino desapareceu durante o restauro: as escritas ficam bloqueadas." >&2
+      last_word
+      exit 3
+    fi
+    if [[ "$now" == 2 ]]; then
+      echo "[restore-live] não foi possível confirmar a base de destino: as escritas ficam bloqueadas." >&2
       last_word
       exit 3
     fi

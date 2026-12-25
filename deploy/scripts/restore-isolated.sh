@@ -75,7 +75,7 @@ if [[ "$MODE" == direct ]]; then
   unfinished="$(iso_psql -c "$UNFIN_SQL")" || die "não foi possível contar as migrations por concluir do backup"
   run_compat "$DIR" "$WORK/backup.mig" "$unfinished" "$WORK" || die "backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
 else
-  run_compat
+  run_compat || die "compatibilidade não verificável neste modo (docker): o conjunto não é marcado como ensaiado"
 fi
 
 echo "[restore] ficheiros: extrair para pasta temporária e conferir SHA-256"

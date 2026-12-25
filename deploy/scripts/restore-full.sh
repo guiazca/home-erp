@@ -53,6 +53,11 @@ else
     }
   SAFETY="$(sed -nE 's/^RESULT name=([^ ]+) .*/\1/p' "$OUT")"
   rm -f -- "$OUT"
+  # Sem o nome do backup de segurança não há cópia do estado atual: o restauro não avança (L10-01).
+  if [[ -z "$SAFETY" ]]; then
+    [[ "$HOME_ERP_MAINT_PREEXISTING" == 0 && -n "$MAINT_FILE" ]] && rm -f "$MAINT_FILE"
+    die "o backup de segurança não indicou o seu nome (linha RESULT ausente); nada foi alterado. Repita com --skip-safety-backup só se o estado atual for irrecuperável."
+  fi
   damaged="$(damaged_originals "$(dirname "$DIR")/$SAFETY")"
   if [[ -n "$SAFETY" && -n "$damaged" ]]; then
     # restore-live.sh repeats it as its last line. It is handed over, not printed

@@ -73,6 +73,14 @@ const mustFind = [
   ['a comment saying "sample"', 'a.ts', `const secret = ${quoted}; // sample\n`],
   ['a key name that holds a placeholder word', 'a.ts', `const dummySecret = ${quoted};\n`],
   ['a placeholder beside a real value on one line', 'a.ts', `const a = { password: "changeme-changeme", secret: ${quoted} };\n`],
+  // Valores construídos aqui para não haver segredo literal no repositório; a subcadeia não desculpa.
+  [
+    'a random value that contains the word fake',
+    'a.ts',
+    `const secret = '${'Zq7' + 'fake'}${'Zq7Zq7Zq7'}';\n`,
+    'Zq7' + 'fake' + 'Zq7Zq7Zq7',
+  ],
+  ['a random value that contains xxx', 'a.ts', `const secret = '${'Zq7' + 'xxx'}${'Zq7Zq7Zq7'}';\n`, 'Zq7' + 'xxx' + 'Zq7Zq7Zq7'],
 ];
 
 for (const [label, file, body, value] of mustFind) {

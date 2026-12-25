@@ -3,8 +3,9 @@
 //
 //   node scripts/smoke-test-refunds.mjs [http://127.0.0.1:3333]
 import { createClient, createChecker, uniqueEmail, PASSWORD } from './lib/client.mjs';
+import { assertLocalTarget } from './lib/target-guard.mjs';
 
-const BASE = process.argv[2] ?? 'http://127.0.0.1:3333';
+const BASE = assertLocalTarget(process.argv[2] ?? 'http://127.0.0.1:3333');
 const { section, check, done } = createChecker('reembolsos');
 
 async function household(label) {

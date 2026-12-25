@@ -169,7 +169,8 @@ else
       tar czf "/out/$(basename "$1")" "${TAR_EXCLUDES[@]}" -C /data .
   }
   dump_tables() { docker run --rm -i "$TOOLS_IMAGE" pg_restore --list < "$1" | grep -c ' TABLE ' || true; }
-  run_compat() { echo "[compat] verificação de compatibilidade só disponível no modo direto (backup-agent)"; }
+  # Sem verificação não há ensaio: devolve erro, para o conjunto não ficar marcado como ensaiado (L10-02).
+  run_compat() { echo "[compat] verificação de compatibilidade só disponível no modo direto (backup-agent)" >&2; return 4; }
 fi
 
 # ---- State of the databases around a live restore (direct mode only) --------

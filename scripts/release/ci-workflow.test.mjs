@@ -90,18 +90,39 @@ for (const [label, command] of [
   });
 }
 
+// Module specifiers a file loads: static imports (any quote, with or without `;`),
+// side-effect imports, dynamic import() and require().
+export function moduleSpecifiers(source) {
+  const patterns = [
+    /\bimport\s+(?:[\w*{}\s,$]+?\s+from\s+)?(['"])([^'"]+)\1/g,
+    /\bexport\s+[\w*{}\s,$]+?\s+from\s+(['"])([^'"]+)\1/g,
+    /\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g,
+    /\brequire\s*\(\s*(['"])([^'"]+)\1\s*\)/g,
+  ];
+  return patterns.flatMap((re) => [...source.matchAll(re)].map((m) => m[2]));
+}
+
 // That step has no install, so the release scripts may use only Node itself.
 test('the release scripts and tests import nothing that needs an install', () => {
   const dir = join(ROOT, 'scripts/release');
   const foreign = readdirSync(dir)
-    .filter((name) => name.endsWith('.mjs'))
+    // This file is skipped: its own fixtures below are source text, not loaded modules.
+    .filter((name) => name.endsWith('.mjs') && name !== 'ci-workflow.test.mjs')
     .flatMap((name) =>
-      [...readFileSync(join(dir, name), 'utf8').matchAll(/^(?:import\b[^;]*?\bfrom|import)\s+'([^']+)';/gms)]
-        .map((match) => match[1])
-        .filter((source) => !source.startsWith('node:') && !source.startsWith('./'))
+      moduleSpecifiers(readFileSync(join(dir, name), 'utf8'))
+        // Relative paths are files of this repository, not packages that need an install.
+        .filter((source) => !source.startsWith('node:') && !source.startsWith('.'))
         .map((source) => `${name}: ${source}`),
     );
   assert.deepEqual(foreign, []);
+});
+
+test('the install check sees double-quoted, unterminated, dynamic and required modules', () => {
+  assert.deepEqual(moduleSpecifiers('import x from "yaml";'), ['yaml']);
+  assert.deepEqual(moduleSpecifiers("import { parse } from 'yaml'"), ['yaml']);
+  assert.deepEqual(moduleSpecifiers("import 'side-effect'"), ['side-effect']);
+  assert.deepEqual(moduleSpecifiers('const m = await import("dyn-pkg");'), ['dyn-pkg']);
+  assert.deepEqual(moduleSpecifiers("const y = require('cjs-pkg');"), ['cjs-pkg']);
 });
 
 // --- #208: the backup-agent suite runs only when the scope asks for it ------

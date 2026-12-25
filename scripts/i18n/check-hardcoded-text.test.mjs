@@ -2,7 +2,8 @@
 // Não ligam ao CI: a fase 2 é que o faz, quando o scan der zero.
 
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -41,6 +42,11 @@ describe('texto em português', () => {
     assert.equal(looksPortuguese('valor acima do esperado'), true);
     assert.equal(looksPortuguese('valor abaixo do esperado'), true);
     assert.equal(looksPortuguese('pagamento dos encargos'), true);
+  });
+
+  test('«do» em inglês não conta como português', () => {
+    assert.equal(looksPortuguese('Nothing to do here'), false);
+    assert.equal(looksPortuguese('Failed to do it'), false);
   });
 
   test('frases inglesas com artigos e preposições não contam', () => {
@@ -151,5 +157,17 @@ describe('código real do repositório', () => {
         [],
       );
     });
+  }
+});
+
+test('the script runs when called through a symbolic link', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'i18n-link-'));
+  try {
+    const link = join(dir, 'check.mjs');
+    symlinkSync(join(REPO_ROOT, 'scripts/i18n/check-hardcoded-text.mjs'), link);
+    const r = spawnSync(process.execPath, [link, 'api', '--por-ecra'], { encoding: 'utf8' });
+    assert.match(r.stdout, /total em api/, 'the scan ran');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

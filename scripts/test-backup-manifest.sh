@@ -46,7 +46,13 @@ make_set() {
 }
 
 verify_ok() { HOME_ERP_MODE=docker bash "$ROOT/deploy/scripts/verify-backup.sh" "$1" >/dev/null 2>&1; }
-verify_refused() { ! HOME_ERP_MODE=docker bash "$ROOT/deploy/scripts/verify-backup.sh" "$1" >/dev/null 2>&1; }
+# Recusa com o motivo do próprio script (FALHA: …). Um erro de ambiente (Docker, caminho,
+# sintaxe) tem código 1 também, por isso o código sozinho não prova nada (L13-19).
+verify_refused() {
+  local out
+  out="$(HOME_ERP_MODE=docker bash "$ROOT/deploy/scripts/verify-backup.sh" "$1" 2>&1)" && return 1
+  [[ "$out" == *"FALHA: $2"* ]]
+}
 
 # 1. Conjunto íntegro, com INFO.txt no manifesto: passa.
 make_set "$WORK/integro"
@@ -55,19 +61,19 @@ check "conjunto íntegro (INFO.txt no manifesto) passa" verify_ok "$WORK/integro
 # 2. INFO.txt adulterado depois de o manifesto ser escrito: recusado pela soma.
 make_set "$WORK/adulterado"
 sed -i.bak 's/schema_count=1/schema_count=1 originals_damaged=2/' "$WORK/adulterado/INFO.txt"
-check "INFO.txt alterado depois do manifesto (originals_damaged) é recusado" verify_refused "$WORK/adulterado"
+check "INFO.txt alterado depois do manifesto (originals_damaged) é recusado" verify_refused "$WORK/adulterado" "INFO.txt não confere com SHA256SUMS"
 
 # 3. O atacante reduz o manifesto para os quatro ficheiros antigos e adultera o INFO.txt:
 #    antes da correção passava; agora tem de ser recusado porque meta=2 exige o INFO.txt.
 make_set "$WORK/rebaixado"
 (cd "$WORK/rebaixado" && for f in db.dump files.tar.gz counts.txt migrations.txt; do echo "$(sha "$f")  $f"; done > SHA256SUMS)
 sed -i.bak 's/schema_count=1/schema_count=1 originals_damaged=2/' "$WORK/rebaixado/INFO.txt"
-check "manifesto de 4 ficheiros com meta=2 e INFO.txt alterado é recusado" verify_refused "$WORK/rebaixado"
+check "manifesto de 4 ficheiros com meta=2 e INFO.txt alterado é recusado" verify_refused "$WORK/rebaixado" "SHA256SUMS não cobre INFO.txt"
 
 # 4. Um conjunto meta=2 cujo manifesto não cobre o INFO.txt é recusado mesmo sem adulteração.
 make_set "$WORK/sem-info"
 (cd "$WORK/sem-info" && for f in db.dump files.tar.gz counts.txt migrations.txt; do echo "$(sha "$f")  $f"; done > SHA256SUMS)
-check "meta=2 sem INFO.txt no manifesto é recusado" verify_refused "$WORK/sem-info"
+check "meta=2 sem INFO.txt no manifesto é recusado" verify_refused "$WORK/sem-info" "SHA256SUMS não cobre INFO.txt"
 
 if [[ "$fail" == 0 ]]; then echo "RESULTADO: todas as verificações passaram"; else echo "RESULTADO: falhou"; fi
 exit "$fail"

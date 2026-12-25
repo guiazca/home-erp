@@ -65,17 +65,20 @@ execFileSync(
   ],
   { stdio: 'ignore' },
 );
-for (let i = 0; i < 40; i++) {
-  try {
-    psql('select 1');
-    break;
-  } catch {
-    await sleep(1000);
-  }
-}
-execFileSync('node_modules/.bin/prisma', ['migrate', 'deploy'], { cwd: 'apps/api', env, stdio: 'ignore' });
-
 try {
+  // A espera e o migrate ficam dentro do try: se falharem, o contentor é removido no finally (L14-09).
+  let ready = false;
+  for (let i = 0; i < 40 && !ready; i++) {
+    try {
+      psql('select 1');
+      ready = true;
+    } catch {
+      await sleep(1000);
+    }
+  }
+  if (!ready) throw new Error(`PostgreSQL de teste não ficou pronto em 40 s (${PG})`);
+  execFileSync('node_modules/.bin/prisma', ['migrate', 'deploy'], { cwd: 'apps/api', env, stdio: 'ignore' });
+
   // ---------------------------------------------------------------------
   section('1. Migration: administrador de instalações existentes (backfill)');
   {

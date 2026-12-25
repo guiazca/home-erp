@@ -444,30 +444,6 @@
     "reason": "Só para o programador (não chega ao ecrã). Decisão do dono: textos de desenvolvimento ficam fora do catálogo."
   },
   {
-    "file": "apps/api/src/modules/finance/imports/brazil-banks.ts",
-    "line": 407,
-    "text": "Banco do Brasil",
-    "reason": "Nome de banco usado para reconhecer extratos, não é texto de interface. Decisão do dono (21/12/2026)."
-  },
-  {
-    "file": "apps/web/src/modules/finance/pages/import-detection.ts",
-    "line": 13,
-    "text": "Banco do Brasil",
-    "reason": "Nome de banco usado para reconhecer extratos, não é texto de interface. Decisão do dono (21/12/2026)."
-  },
-  {
-    "file": "apps/api/src/main.ts",
-    "line": 70,
-    "text": "API privada do Home ERP. Ver docs/architecture/03-api-strategy.md",
-    "reason": "Mensagem de arranque para o programador (descrição do Swagger), não é interface. Decisão do dono (21/12/2026)."
-  },
-  {
-    "file": "apps/api/src/platform/prisma/prisma.service.ts",
-    "line": 22,
-    "text": "Ligado ao PostgreSQL",
-    "reason": "Mensagem de log para o programador, não é interface. Decisão do dono (21/12/2026)."
-  },
-  {
     "file": "apps/api/src/platform/cli/api-token.ts",
     "line": 91,
     "text": "Há uma credencial sem household associado; nada foi revogado.",

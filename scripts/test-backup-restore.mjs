@@ -26,13 +26,21 @@ if (!HOST_DIR || !ENV_FILE) {
   console.error('BACKUP_HOST_DIR e ENV_FILE são obrigatórios.');
   process.exit(2);
 }
+// Valores de ENV_FILE, sem aspas (L13-04). Uma variável em falta é erro: sem ela a
+// verificação «não contém credenciais» não comparava nada e passava.
+const unquote = (v) => v.trim().replace(/^(['"])(.*)\1$/, '$2');
 const envVars = Object.fromEntries(
   fs
     .readFileSync(ENV_FILE, 'utf8')
     .split('\n')
-    .filter((l) => /^[A-Z_]+=/.test(l))
-    .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
+    .filter((l) => /^[A-Z0-9_]+=/.test(l))
+    .map((l) => [l.slice(0, l.indexOf('=')), unquote(l.slice(l.indexOf('=') + 1))]),
 );
+const requiredSecrets = (keys) =>
+  keys.map((k) => {
+    if (!envVars[k]) throw new Error(`${k} em falta ou vazia em ${ENV_FILE}: o teste de credenciais não pode correr`);
+    return envVars[k];
+  });
 
 const t = createChecker('backup e restauração (Docker isolado)');
 const { check, section } = t;
@@ -255,7 +263,7 @@ let B1;
   check(
     'o registo não contém credenciais',
     false,
-    [envVars.POSTGRES_PASSWORD, envVars.BACKUP_AGENT_TOKEN, envVars.SESSION_SECRET].some((s) => log.includes(s)),
+    requiredSecrets(['POSTGRES_PASSWORD', 'BACKUP_AGENT_TOKEN', 'SESSION_SECRET']).some((s) => log.includes(s)),
   );
   const v = await A.post(`/backup/backups/${B1}/verify`, {});
   check('verificação aceite', 202, v.status);
@@ -574,15 +582,16 @@ section('12. Recuperação independente (API e serviço de backup parados)');
   check('o estado mudou depois do backup', true, counts() !== c0);
   dc('stop', 'web', 'api', 'backup-agent');
   const wrong = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', bx], { input: 'nao\n', encoding: 'utf8', env: process.env });
-  check('recover.sh recusa sem a confirmação escrita', 1, wrong.status);
+  // Pelo motivo, não só pelo código 1: um erro de ambiente também sai com 1 (L13-05).
+  check('recover.sh recusa sem a confirmação escrita', true, wrong.status === 1 && wrong.stdout.includes('Cancelado.'));
   const bad = spawnSync('bash', ['deploy/scripts/recover.sh', '../etc', bx], { input: '\n', encoding: 'utf8', env: process.env });
-  check('recover.sh recusa um destino fora do formato', 1, bad.status);
+  check('recover.sh recusa um destino fora do formato', true, bad.status === 1 && bad.stderr.includes('Destino inválido.'));
   const bad2 = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', '../../etc/passwd'], {
     input: '\n',
     encoding: 'utf8',
     env: process.env,
   });
-  check('recover.sh recusa um nome de backup inválido', 1, bad2.status);
+  check('recover.sh recusa um nome de backup inválido', true, bad2.status === 1 && bad2.stderr.includes('Nome de backup inválido.'));
   const rec = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', bx], {
     input: `RESTAURAR ${bx}\n`,
     encoding: 'utf8',
@@ -594,7 +603,7 @@ section('12. Recuperação independente (API e serviço de backup parados)');
   check(
     '… sem expor credenciais na saída',
     false,
-    [envVars.POSTGRES_PASSWORD, envVars.BACKUP_AGENT_TOKEN].some((x) => (rec.stdout + rec.stderr).includes(x)),
+    requiredSecrets(['POSTGRES_PASSWORD', 'BACKUP_AGENT_TOKEN']).some((x) => (rec.stdout + rec.stderr).includes(x)),
   );
   check(
     'as escritas continuam desbloqueadas (bandeira removida)',
@@ -743,7 +752,12 @@ section('13. Compatibilidade entre backup e sistema de destino');
   await noMaint();
 
   // c) backup de versão mais recente, mesmo esquema
-  const newer = clone(stamp(3), (d) => fs.writeFileSync(path.join(d, 'INFO.txt'), meta.replace(/app_version=\S+/, 'app_version=9.9.9')));
+  // O manifesto é recalculado depois de alterar o INFO.txt: a regra de versão é isolada da verificação de
+  // integridade, que recusaria primeiro com «INFO.txt não confere» (L13-06).
+  const newer = clone(stamp(3), (d) => {
+    fs.writeFileSync(path.join(d, 'INFO.txt'), meta.replace(/app_version=\S+/, 'app_version=9.9.9'));
+    writeSums(d, ['db.dump', 'files.tar.gz', 'counts.txt', 'migrations.txt', 'INFO.txt']);
+  });
   j = await attempt(newer);
   check(
     'versão mais recente (mesmo esquema) sem reconhecimento: recusado',
@@ -799,7 +813,7 @@ section('13. Compatibilidade entre backup e sistema de destino');
     encoding: 'utf8',
     env: process.env,
   });
-  check('recover.sh recusa opções desconhecidas', 1, recNo.status);
+  check('recover.sh recusa opções desconhecidas', true, recNo.status === 1 && recNo.stderr.includes('Opção desconhecida: --bogus'));
   for (const n of [legacy, tampered, newer]) fs.rmSync(dirOf(n), { recursive: true, force: true });
   for (let i = 0; i < 40; i++) {
     try {
@@ -875,7 +889,8 @@ section('14. Acessos depois de um restauro (D12)');
   check('o comando do servidor lista os bloqueados', true, listed.includes(revoked.email) && listed.includes(reader.email));
   dc('exec', '-T', 'api', 'node', 'dist/platform/cli/restore-access.js', revoked.email);
   check('… e repõe um acesso revisto', 200, await revoked.login());
-  check('… sem repor os outros', 401, await reader.login(PASSWORD));
+  // Com a palavra-passe nova: o único motivo de 401 tem de ser o bloqueio (L13-03).
+  check('… sem repor os outros', 401, await reader.login(NEW_PASSWORD));
 
   // The target database is gone: recovery without a safety backup still works.
   const third = (await runBackup()).job?.backupName;

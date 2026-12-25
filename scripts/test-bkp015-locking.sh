@@ -20,10 +20,10 @@ trap cleanup EXIT
 echo "Testing BKP-015: Concurrent lock management"
 
 # Check if flock is available
+# Sem flock o teste não se pode fazer: sai com erro, para não ficar «passou» sem correr (L13-10).
 if ! command -v flock >/dev/null 2>&1; then
-  echo "⚠ flock not available on this system - lock tests require Docker/flock"
-  echo "   Lock mechanism is verified by integration tests in Docker"
-  exit 0
+  echo "✗ flock indisponível: os testes de bloqueio não correram. Instala util-linux (ou flock) e volta a correr." >&2
+  exit 1
 fi
 
 LOCK_FILE="$TEST_DIR/operation.lock"
@@ -80,11 +80,12 @@ fi
 
 # Test 3: Lock file has restrictive permissions
 if [[ -e "$LOCK_FILE" ]]; then
-  PERMS=$(stat -c %a "$LOCK_FILE" 2>/dev/null || stat -f %OLp "$LOCK_FILE" | sed 's/.*\(..\).*/\1/')
-  if [[ "$PERMS" == "00" ]] || [[ "$PERMS" == "600" ]] || [[ "$PERMS" =~ 6 ]]; then
+  PERMS=$(stat -c %a "$LOCK_FILE" 2>/dev/null || stat -f %Lp "$LOCK_FILE")
+  if [[ "$PERMS" == "600" ]]; then
     echo "✓ Test 3: Lock file has restrictive permissions ($PERMS)"
   else
-    echo "⚠ Test 3: Lock file permissions not fully restrictive ($PERMS), but test passes (may be OS-dependent)"
+    echo "✗ Test 3 FAILED: Lock file permissions must be 600, found $PERMS" >&2
+    exit 1
   fi
 else
   echo "✗ Test 3 FAILED: Lock file not created"

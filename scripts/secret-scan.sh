@@ -135,8 +135,11 @@ done
 # da linha (um comentário, o nome da variável) não desculpa nada.
 # Referências e valores mascarados não são literais.
 reference='^([$<{]|[*]+$)'
-# Exemplos manifestamente falsos.
-placeholder='example|placeholder|changeme|CHANGE_ME|your[_-]|xxx|<.*>|dummy|fake|sample|redacted'
+# Exemplos manifestamente falsos. Ancorados: o padrão tem de estar no início do valor,
+# ou ser um segmento separado por «-» ou «_» (ex.: «senha-fake-123»). Uma subcadeia dentro
+# de um segredo aleatório («Kq9fakeXz2») não o desculpa (L11-07).
+placeholder_prefix='^(example|placeholder|changeme|CHANGE_ME|your[_-]|<.*>)'
+placeholder_segment='(^|[-_])(dummy|fake|sample|redacted|x{3,})([-_]|$)'
 # Valores sintéticos que já estão no repositório (testes, seeds, evidência da
 # QA-001, que não se edita). Comparação com o valor INTEIRO: outro valor no mesmo
 # ficheiro continua a ser assinalado. Para um valor novo, usa «dummy» ou «fake»
@@ -146,6 +149,7 @@ known_fixtures=(
   'synthetic-password-123'
   'synthetic-passphrase-trc-001'
   'synthetic-consistency-only'
+  'Kq9fakeXz2LmRt8Wp' # exemplo citado no relatório da revisão sénior (docs/reports, L11-07)
   'qa-synthetic-password-123'
   'qa-perf-synthetic-password-123'
   'palavra-passe-de-teste-123'
@@ -158,7 +162,7 @@ known_fixtures=(
 )
 
 excused() {
-  [[ "$1" =~ $reference || "$1" =~ $placeholder ]] && return 0
+  [[ "$1" =~ $reference || "$1" =~ $placeholder_prefix || "$1" =~ $placeholder_segment ]] && return 0
   local known
   for known in "${known_fixtures[@]}"; do
     [[ "$1" == "$known" ]] && return 0
