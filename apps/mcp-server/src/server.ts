@@ -95,6 +95,7 @@ export function createMcpHandler(options: HandlerOptions) {
       body = await readJson(req);
     } catch (error) {
       const tooLarge = error instanceof RangeError;
+      if (tooLarge) res.setHeader('connection', 'close');
       return sendJson(res, tooLarge ? 413 : 400, { error: tooLarge ? 'Pedido demasiado grande.' : 'JSON inválido.' });
     }
 
@@ -239,8 +240,10 @@ function readJson(req: IncomingMessage): Promise<unknown> {
     req.on('data', (chunk: Buffer) => {
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
+        // Destroying the socket here reset the connection before the client could read the 413
+        // (senior review L06-05). The rest of the body is discarded and the answer is sent instead.
         reject(new RangeError('too large'));
-        req.destroy();
+        req.resume();
         return;
       }
       chunks.push(chunk);
