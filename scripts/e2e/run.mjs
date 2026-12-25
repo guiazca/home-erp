@@ -14,6 +14,11 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(BASE)) {
   console.error('Recusado: os testes de browser só correm contra uma stack local descartável.');
   process.exit(2);
 }
+// The suite writes users, movements and settings: the owner must confirm the stack is disposable.
+if (process.env.HOME_ERP_CONFIRM_DISPOSABLE_DB !== '1') {
+  console.error('Recusado: defina HOME_ERP_CONFIRM_DISPOSABLE_DB=1 para confirmar que a base desta stack pode ser escrita.');
+  process.exit(2);
+}
 const AUDIT = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'audit.js'), 'utf8');
 const artifacts = process.env.E2E_ARTIFACTS;
 const PASSWORD = 'palavra-passe-de-teste-123';
