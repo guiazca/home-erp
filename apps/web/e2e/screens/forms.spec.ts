@@ -10,7 +10,7 @@ import { loginAs } from './auth.helper';
 // Submission paths (409 "resultado incerto", network error) need accounts and categories
 // and are not covered here.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {

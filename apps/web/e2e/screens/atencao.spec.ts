@@ -13,7 +13,7 @@ import { createAccount, findCategoryId } from './seed.helper';
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {

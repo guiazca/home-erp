@@ -8,7 +8,7 @@ import { createAccount, findCategoryId, recordExpense, recordIncome } from './se
 // the app's own registration. Synthetic data only.
 
 test.use({
-  baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}`,
+  baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}`,
 });
 test.describe.configure({ mode: 'serial' });
 
