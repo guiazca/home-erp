@@ -22,4 +22,7 @@ COPY --chown=node:node . .
 # Não correr como root.
 USER node
 
-CMD ["node", "--test", "src/url.spec.ts", "src/download.spec.ts"]
+# Porta do servidor HTTP (ver PORT em src/main.ts).
+EXPOSE 8080
+
+CMD ["node", "src/main.ts"]
