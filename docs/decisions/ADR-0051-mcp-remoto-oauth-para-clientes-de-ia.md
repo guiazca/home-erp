@@ -77,23 +77,43 @@ Restrições que se mantêm:
    sessão associada. Revogar a sessão do utilizador ou o token de API existente
    também invalida as concessões OAuth associadas.
 
-8. **Servidor MCP.** O servidor MCP:
-   - publica `GET /.well-known/oauth-protected-resource` com `resource`,
-     `authorization_servers` e `scopes_supported`;
-   - responde 401 com `WWW-Authenticate: Bearer resource_metadata="…", scope="home-erp:read"`;
-   - aceita o `Bearer` OAuth e o token de API atual (compatibilidade com clientes
-     locais, ADR-0034);
-   - continua a rejeitar `Origin` não permitida e a usar POST.
-     O URL público vem de configuração (`MCP_PUBLIC_URL`). Sem essa variável, o
-     comportamento é o atual.
+8. **Exceções de redirect (decisão do proprietário, 25/12/2026).** Além da lista fixa
+   (`FIXED_REDIRECTS` em `oauth-rules.ts`: `https://chatgpt.com/connector_platform_oauth_redirect`,
+   `https://claude.ai/api/mcp/auth_callback` e `https://claude.com/api/mcp/auth_callback`),
+   o código aceita duas exceções registadas aqui:
+   - **ChatGPT:** `https://chatgpt.com/connector/oauth/<id>`, com `<id>` só de letras, dígitos,
+     `_` e `-`, sem query nem fragmento;
+   - **Loopback:** `http://localhost` ou `http://127.0.0.1`, em qualquer porta, só no caminho
+     `/oauth/callback`, sem query, fragmento ou dados de utilizador. O loopback exige PKCE S256
+     (ponto 4) para trocar qualquer código.
 
-9. **Exposição pública é uma decisão separada e ainda não tomada.** Este ADR aprova o
-   código, o desenho e os testes. Não aprova instalar nem expor o serviço. Antes
-   disso, o proprietário decide onde o serviço corre, o domínio, o TLS e o caminho de
-   entrada. A máquina de produção (Proxmox) continua fora de alcance para agentes
-   (AGENTS.md). Na ausência dessa decisão, o servidor continua só em loopback.
+   Testes: `oauth-rules.spec.ts`.
 
-10. **Secure MCP Tunnel.** Fica como opção de exposição privada apenas para o tráfego
+9. **Teto e remoção de clientes (decisão do proprietário, 25/12/2026).** O registo aceita no
+   máximo 500 clientes (`MAX_CLIENTS` em `oauth.service.ts`). A remoção é feita por CLI no
+   servidor, `node dist/platform/cli/oauth-client.js remove <client_id>`: apaga o cliente, revoga
+   as suas concessões e as sessões de acesso associadas, e audita cada revogação. Depois disso o
+   cliente, os seus refresh tokens e os seus tokens de acesso deixam de funcionar, e um código
+   aprovado antes da remoção já não se troca. Testes: `oauth-client.spec.ts` e
+   `oauth-remote-mcp.itest.ts` (secção «removing an OAuth client»).
+
+10. **Servidor MCP.** O servidor MCP:
+    - publica `GET /.well-known/oauth-protected-resource` com `resource`,
+      `authorization_servers` e `scopes_supported`;
+    - responde 401 com `WWW-Authenticate: Bearer resource_metadata="…", scope="home-erp:read"`;
+    - aceita o `Bearer` OAuth e o token de API atual (compatibilidade com clientes
+      locais, ADR-0034);
+    - continua a rejeitar `Origin` não permitida e a usar POST.
+      O URL público vem de configuração (`MCP_PUBLIC_URL`). Sem essa variável, o
+      comportamento é o atual.
+
+11. **Exposição pública é uma decisão separada e ainda não tomada.** Este ADR aprova o
+    código, o desenho e os testes. Não aprova instalar nem expor o serviço. Antes
+    disso, o proprietário decide onde o serviço corre, o domínio, o TLS e o caminho de
+    entrada. A máquina de produção (Proxmox) continua fora de alcance para agentes
+    (AGENTS.md). Na ausência dessa decisão, o servidor continua só em loopback.
+
+12. **Secure MCP Tunnel.** Fica como opção de exposição privada apenas para o tráfego
     MCP, e só se o servidor de autorização continuar público. Não é adotado nesta fase.
 
 ## Alternativas consideradas
@@ -165,6 +185,7 @@ Incrementos, cada um com testes antes da correção:
 - Fluxo validado em processos reais, em loopback, com dados sintéticos.
 - Limite de taxa por endereço nos endpoints públicos (registo 20 por hora; token e revogação
   60 por minuto), em memória.
+- Decisões do proprietário de 25/12/2026: teto de 500 clientes e remoção por CLI (ponto 12); exceções de redirect registadas (ponto 11).
 - Por fazer: teste real com ChatGPT e Claude; MCP Inspector; exposição pública (decisão do
   proprietário, por qualquer meio que cumpra os requisitos do runbook).
   [o runbook](../operations/26-conectores-mcp-remotos.md).
