@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { Matches, ValidateIf, IsString } from 'class-validator';
 import { HouseholdId } from '../../platform/auth/session.guard';
 import { PriceTrackingService } from './application/price-tracking.service';
@@ -7,6 +7,15 @@ import { IsCurrencyCode } from '../../shared/validation';
 
 /** Amounts travel as strings. A decimal does not survive JSON as a number. */
 const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
+
+export class RecordObservationDto {
+  @IsString()
+  @Matches(MONEY, { message: 'PRICE_TRACKING_PRICE_INVALID' })
+  price!: string;
+
+  @IsCurrencyCode()
+  currency!: string;
+}
 
 export class SetTargetDto {
   /** null together with targetCurrency clears the target. */
@@ -34,6 +43,7 @@ export type ObservationView = {
   currency: string;
   availability: NewObservation['availability'];
   checkedAt: string;
+  origin: NewObservation['origin'];
 };
 
 @Controller('price-tracking')
@@ -60,7 +70,35 @@ export class PriceTrackingController {
         currency: o.currency,
         availability: o.availability,
         checkedAt: o.checkedAt.toISOString(),
+        origin: o.origin,
       })),
+    };
+  }
+
+  /** Records a price reported by an AI client (ADR-0056). Appends to the history only. */
+  @Post('items/:id/observations')
+  async recordObservation(
+    @HouseholdId() householdId: string,
+    @Param('id', ParseUUIDPipe) itemId: string,
+    @Body() body: RecordObservationDto,
+  ): Promise<{ observation: ObservationView }> {
+    const result = await this.service.recordObservation(householdId, itemId, body.price, body.currency);
+    if (result.status === 'not-found') throw new NotFoundException({ messageCode: 'PRICE_TRACKING_ITEM_NOT_FOUND' });
+    if (result.status === 'invalid') {
+      throw new BadRequestException({
+        messageCode: result.reason === 'price' ? 'PRICE_TRACKING_PRICE_INVALID' : 'PRICE_TRACKING_CURRENCY_INVALID',
+      });
+    }
+    const o = result.observation;
+    return {
+      observation: {
+        id: o.id,
+        price: o.price,
+        currency: o.currency,
+        availability: o.availability,
+        checkedAt: o.checkedAt.toISOString(),
+        origin: 'ai',
+      },
     };
   }
 

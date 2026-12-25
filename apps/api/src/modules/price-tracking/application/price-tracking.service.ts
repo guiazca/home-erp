@@ -42,6 +42,10 @@ export type TargetResult = { status: 'updated'; item: TrackedItem } | { status: 
 
 const STORE_KEY = 'structured-data';
 const CURRENCY = /^[A-Z]{3}$/;
+const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
+
+export type ObservationResult =
+  { status: 'recorded'; observation: NewObservation } | { status: 'not-found' } | { status: 'invalid'; reason: 'price' | 'currency' };
 
 /**
  * Use cases of the price tracker. Every operation takes the household and reads or writes
@@ -98,9 +102,33 @@ export class PriceTrackingService {
         currency: data.currency,
         availability: data.availability,
         checkedAt: now,
+        origin: 'fetch',
       });
     }
     return { status: 'created', item };
+  }
+
+  /**
+   * Records a price reported by an AI client (ADR-0056). Only appends to the history:
+   * the last price, the target and the alerts are not changed.
+   */
+  async recordObservation(householdId: string, itemId: string, price: string, currency: string): Promise<ObservationResult> {
+    if (!MONEY.test(price)) return { status: 'invalid', reason: 'price' };
+    if (!CURRENCY.test(currency)) return { status: 'invalid', reason: 'currency' };
+    const item = await this.deps.repo.findItem(householdId, itemId);
+    if (!item) return { status: 'not-found' };
+    const observation: NewObservation = {
+      id: this.deps.newId(),
+      householdId,
+      itemId,
+      price,
+      currency,
+      availability: item.availability,
+      checkedAt: this.deps.now(),
+      origin: 'ai',
+    };
+    await this.deps.repo.insertObservation(observation);
+    return { status: 'recorded', observation };
   }
 
   /** Returns null when the item does not exist for this household. */
@@ -140,6 +168,7 @@ export class PriceTrackingService {
       currency: data.currency,
       availability: data.availability,
       checkedAt: now,
+      origin: 'fetch',
     });
     if (decision.alert) {
       await this.deps.repo.insertAlert({

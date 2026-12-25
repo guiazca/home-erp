@@ -25,6 +25,8 @@ export type NewObservation = {
   currency: string;
   availability: Availability;
   checkedAt: Date;
+  /** fetch: read by the system. ai: reported by an AI client through the MCP (ADR-0056). */
+  origin: 'fetch' | 'ai';
 };
 
 export type NewAlert = {

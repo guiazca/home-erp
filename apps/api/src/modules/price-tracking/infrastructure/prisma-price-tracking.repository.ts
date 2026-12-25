@@ -95,7 +95,9 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
   }
 
   async insertObservation(observation: NewObservation): Promise<void> {
-    await this.prisma.priceTrackingObservation.create({ data: observation });
+    await this.prisma.priceTrackingObservation.create({
+      data: { ...observation, origin: observation.origin === 'ai' ? 'AI' : 'FETCH' },
+    });
   }
 
   async listObservations(householdId: string, itemId: string): Promise<NewObservation[]> {
@@ -111,6 +113,7 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
       currency: row.currency,
       availability: row.availability,
       checkedAt: row.checkedAt,
+      origin: row.origin === 'AI' ? 'ai' : 'fetch',
     }));
   }
 

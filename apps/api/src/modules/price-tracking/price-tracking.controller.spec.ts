@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryPriceTrackingRepository } from './application/in-memory-repository';
 import { PriceTrackingService } from './application/price-tracking.service';
 import type { TrackedItem } from './application/ports';
-import { PriceTrackingController, SetTargetDto } from './price-tracking.controller';
+import { PriceTrackingController, RecordObservationDto, SetTargetDto } from './price-tracking.controller';
 import { RobotsCache } from './extraction';
 
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
@@ -69,11 +69,12 @@ describe('PriceTrackingController', () => {
       currency: 'EUR',
       availability: 'IN_STOCK',
       checkedAt: new Date('2026-12-24T08:00:00Z'),
+      origin: 'fetch',
     });
 
     const history = await controller.observations(HOUSE_A, ITEM_A);
     expect(history.observations).toEqual([
-      { id: 'obs-1', price: '24.9', currency: 'EUR', availability: 'IN_STOCK', checkedAt: '2026-12-24T08:00:00.000Z' },
+      { id: 'obs-1', price: '24.9', currency: 'EUR', availability: 'IN_STOCK', checkedAt: '2026-12-24T08:00:00.000Z', origin: 'fetch' },
     ]);
   });
 
@@ -95,5 +96,33 @@ describe('PriceTrackingController', () => {
 
     const cleared = await controller.setTarget(HOUSE_A, ITEM_A, { targetPrice: null, targetCurrency: null } satisfies SetTargetDto);
     expect(cleared.item).toMatchObject({ targetPrice: null, targetCurrency: null });
+  });
+});
+
+describe('PriceTrackingController.recordObservation', () => {
+  it('records an AI price, marked as ai, and returns it without the household id', async () => {
+    const { repo, controller } = setup();
+    await repo.insertItem(item());
+    const body = Object.assign(new RecordObservationDto(), { price: '19.90', currency: 'EUR' });
+
+    const result = await controller.recordObservation(HOUSE_A, ITEM_A, body);
+    expect(result.observation).toMatchObject({ id: 'id-novo', price: '19.90', currency: 'EUR', origin: 'ai' });
+    expect(result.observation).not.toHaveProperty('householdId');
+  });
+
+  it('answers not found for another household\u2019s item', async () => {
+    const { repo, controller } = setup();
+    await repo.insertItem(item());
+    const body = Object.assign(new RecordObservationDto(), { price: '19.90', currency: 'EUR' });
+    await expect(controller.recordObservation(HOUSE_B, ITEM_A, body)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('refuses an ambiguous price with a message code', async () => {
+    const { repo, controller } = setup();
+    await repo.insertItem(item());
+    const body = Object.assign(new RecordObservationDto(), { price: '19,90', currency: 'EUR' });
+    await expect(controller.recordObservation(HOUSE_A, ITEM_A, body)).rejects.toMatchObject({
+      response: { messageCode: 'PRICE_TRACKING_PRICE_INVALID' },
+    });
   });
 });
