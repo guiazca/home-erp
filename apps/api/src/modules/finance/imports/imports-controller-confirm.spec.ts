@@ -56,7 +56,7 @@ describe('ImportsController.confirm (#157)', () => {
     const failed = Promise.reject(new Error('boom'));
     const imports = {
       assertBatchVisible: vi.fn(() => Promise.resolve()),
-      startConfirm: vi.fn(() => Promise.resolve({ run: failed })),
+      startConfirm: vi.fn((..._args: unknown[]) => Promise.resolve({ run: failed })),
       getConfirmation: vi.fn(),
     };
     const audit = { reauditAfterRefundChange: vi.fn(() => Promise.resolve()) };
@@ -64,6 +64,9 @@ describe('ImportsController.confirm (#157)', () => {
     const reversal = { selections: [{ recordId: 'r1', reversalOfTransactionId: 't9' }] } as never;
     const res = { status: vi.fn() };
     await expect(controller.confirm('h1', auth, 'b1', reversal, res as never)).rejects.toThrow('boom');
+    // The re-audit is handed to the confirmation, which runs it on success and on failure (IMP-R08, IMP-R20).
+    const afterConfirm = (imports.startConfirm.mock.calls[0] as unknown as unknown[])[4] as () => Promise<unknown>;
+    await afterConfirm();
     expect(audit.reauditAfterRefundChange).toHaveBeenCalledWith('h1', ['t9']);
   });
 

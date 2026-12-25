@@ -133,3 +133,42 @@ describe('ImportsService recovery and status (#157)', () => {
     await expect(service.getConfirmation(HOUSEHOLD, BATCH, {} as never)).rejects.toBeInstanceOf(NotFoundException);
   });
 });
+
+// IMP-R20: the re-audit after reversed benefit purchases is part of the confirmation. The batch
+// is marked DONE only after it, so a failed re-audit leaves the batch FAILED and never confirmed.
+describe('ImportsService.startConfirm: re-audit before the batch is marked done (IMP-R20)', () => {
+  it('runs the re-audit before writing DONE, and records FAILED when it fails', async () => {
+    const { service, prisma } = build();
+    vi.spyOn(service, 'confirm').mockResolvedValue(EMPTY_RESULT);
+    const order: string[] = [];
+    const afterConfirm = vi.fn(() => {
+      order.push('reaudit');
+      return Promise.reject(new Error('base indisponível'));
+    });
+    prisma.importBatch.updateMany.mockImplementation((args: unknown) => {
+      const { data } = args as { data: Record<string, unknown> };
+      if (data.confirmationState === 'DONE') order.push('done');
+      if (data.confirmationState === 'FAILED') order.push('failed');
+      return Promise.resolve({ count: 1 });
+    });
+
+    const { run } = await service.startConfirm(HOUSEHOLD, BATCH, selections(1), undefined, afterConfirm);
+    await expect(run).rejects.toThrow('base indisponível');
+
+    expect(afterConfirm).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(['reaudit', 'failed']);
+  });
+
+  it('still re-audits when the confirmation itself fails part way (IMP-R08)', async () => {
+    const { service, prisma } = build();
+    vi.spyOn(service, 'confirm').mockRejectedValue(new Error('falhou a meio'));
+    const afterConfirm = vi.fn(() => Promise.resolve());
+
+    const { run } = await service.startConfirm(HOUSEHOLD, BATCH, selections(2), undefined, afterConfirm);
+    await expect(run).rejects.toThrow('falhou a meio');
+
+    expect(afterConfirm).toHaveBeenCalledTimes(1);
+    expect(updates(prisma)).toEqual(expect.arrayContaining([expect.objectContaining({ confirmationState: 'FAILED' })]));
+    expect(updates(prisma).some((d) => d.confirmationState === 'DONE')).toBe(false);
+  });
+});
