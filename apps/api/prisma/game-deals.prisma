@@ -16,21 +16,49 @@ enum FreeOfferKind {
 /// Free offer as last seen from a supplier. `active` is false once the supplier stops listing it.
 model FreeOfferCatalogEntry {
   /// Stable key built from supplier and supplier id, e.g. "epic:<id>".
-  key        String         @id @db.VarChar(200)
-  supplier   String         @db.VarChar(50)
-  supplierId String         @db.VarChar(200)
-  title      String         @db.VarChar(300)
-  url        String         @db.VarChar(1000)
+  key        String        @id @db.VarChar(200)
+  supplier   String        @db.VarChar(50)
+  supplierId String        @db.VarChar(200)
+  title      String        @db.VarChar(300)
+  url        String        @db.VarChar(1000)
   kind       FreeOfferKind
-  startsAt   DateTime?      @db.Timestamptz(6)
-  endsAt     DateTime?      @db.Timestamptz(6)
-  active     Boolean        @default(true)
-  lastSeenAt DateTime       @db.Timestamptz(6)
+  startsAt   DateTime?     @db.Timestamptz(6)
+  endsAt     DateTime?     @db.Timestamptz(6)
+  active     Boolean       @default(true)
+  lastSeenAt DateTime      @db.Timestamptz(6)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
   @@index([supplier, active])
   @@map("free_offer_catalog_entries")
+  @@schema("game_deals")
+}
+
+enum ClaimStatus {
+  CLAIMED
+  ALREADY_OWNED
+  FAILED
+  NEEDS_INTERVENTION
+
+  @@map("claim_status")
+  @@schema("game_deals")
+}
+
+/// One claim attempt for one offer and one external account of a household. Private data:
+/// `accountRef` names the account, credentials stay on the platform; `errorCode` is a short code.
+model ClaimAttempt {
+  id            String      @id @default(uuid()) @db.Uuid
+  householdId   String      @db.Uuid
+  accountRef    String      @db.VarChar(200)
+  supplier      String      @db.VarChar(50)
+  offerKey      String      @db.VarChar(200)
+  status        ClaimStatus
+  attemptNumber Int
+  errorCode     String?     @db.VarChar(100)
+  occurredAt    DateTime    @db.Timestamptz(6)
+
+  @@index([householdId, occurredAt])
+  @@map("claim_attempts")
   @@schema("game_deals")
 }
