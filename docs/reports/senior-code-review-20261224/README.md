@@ -13,6 +13,7 @@ nenhum código, teste ou configuração foi alterado por esta revisão.
 | 2 | 24/12/2026 | Autenticação, autorização, isolamento entre households, segredos, logs e erros, backup e restauro (inclui `apps/backup-agent`) | **Feito** | [02-autenticacao-isolamento-e-backup.md](02-autenticacao-isolamento-e-backup.md) |
 | 3 | 24/12/2026 | `apps/web` e `packages/i18n` (sem as specs E2E, que ficam para o dia 4) | **Feito** | [03-web.md](03-web.md) |
 | 4 | 24/12/2026 (antecipado) | Qualidade transversal dos testes e E2E, infraestrutura/CI/Docker/scripts, `apps/mcp-server`, estrutura e arquitetura, consolidação | **Feito** | [04-testes-infraestrutura-e-estrutura.md](04-testes-infraestrutura-e-estrutura.md) (análise e achados dos 14 lotes); relatório final: [00-relatorio.md](00-relatorio.md) |
+| Incremento | 25/12/2026 | Ficheiros de código que nenhum dia tinha nomeado (126 ficheiros: finanças e importação, `platform/`, `shared/`, `backup-agent`, testes de integração) | **Feito** (45 achados novos) | [05-incremento.md](05-incremento.md); consolidado em [00-relatorio.md](00-relatorio.md) |
 
 ## Commit revisto
 
@@ -283,3 +284,7 @@ Hora de verificação agendada, sobre `origin/main` = `8c52a2562464823aa13803e32
 - Worktree: `/Users/guilhermecarvalho/DevFolder/home-erp-wt-review-pos-4`, criada em modo `detached` a partir de `origin/docs/senior-code-review-20261224` (`7e1478b9`), porque o branch já está ativo em `home-erp-review-20261224`.
 
 Nenhum achado nem secção do relatório foi alterado nesta hora; só este bloco foi acrescentado. Não houve merge.
+
+## Por ler (após o incremento de 25/12/2026)
+
+Finanças fora dos guardas (contratos, faturas, cartões, calendário, investimentos, categorização, benefícios, fornecedores, `price-tracking`, `game-deals`), migrations e `.prisma` fora de finanças, `deploy/scripts` de backup e restauro, frontend por completo, specs e testes de integração de finanças e de plataforma, e os ADR 0010, 0012, 0015, 0017, 0023, 0024, 0036, 0039 e 0047. Ver a secção 6 de `00-relatorio.md`.
