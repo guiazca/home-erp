@@ -1,13 +1,13 @@
 # ADR-0055 — Central de e-mails: várias contas por agregado, OAuth próprio por conta e leitura antes de ação
 
-| Campo               | Valor                                                                                                                                                      |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Estado**          | Proposto (24/12/2026). Não vinculativo até aceitação do proprietário. Nenhum código, migration ou ligação a serviço externo depende deste ADR antes disso. |
-| **Data**            | 2026-12-24                                                                                                                                                 |
-| **Gate**            | A definir: abertura de autorização a serviço externo e tratamento de dados pessoais reais. Ver «Decisões por defeito».                                     |
-| **Aprovador**       | — (pendente). O proprietário autorizou, a 24/12/2026, a escrita deste ADR e a abertura do PR, sem merge.                                                   |
-| **Substitui**       | —                                                                                                                                                          |
-| **Substituído por** | —                                                                                                                                                          |
+| Campo               | Valor                                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Estado**          | Aceite (24/12/2026).                                                                                                           |
+| **Data**            | 2026-12-24                                                                                                                     |
+| **Gate**            | A definir: abertura de autorização a serviço externo e tratamento de dados pessoais reais. Ver «Decisões por defeito».         |
+| **Aprovador**       | Proprietário, 24/12/2026, em conversa: aceite do ADR e implementação do OAuth Gmail com fornecedor simulado e dados fictícios. |
+| **Substitui**       | —                                                                                                                              |
+| **Substituído por** | —                                                                                                                              |
 
 ## Contexto
 

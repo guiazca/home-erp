@@ -7,6 +7,7 @@ import { newId } from '../../shared/id';
 import { isTimeZone } from '../../shared/today';
 import { AVATAR_MAX_BYTES, detectAvatarType, type AvatarType } from './avatar';
 import { START_PAGES, startPagesFor } from './start-pages';
+import { normalizeHiddenModules } from './hidden-modules';
 
 export { START_PAGES };
 /** A preference for number and date formatting may only name a language the installation has (ADR-0048). */
@@ -18,6 +19,7 @@ export interface PreferencesInput {
   currency?: string | null;
   timezone?: string | null;
   startPage?: string | null;
+  hiddenModules?: string[];
 }
 
 export interface Preferences {
@@ -26,9 +28,17 @@ export interface Preferences {
   currency: string | null;
   timezone: string | null;
   startPage: string | null;
+  hiddenModules: string[];
 }
 
-const EMPTY: Preferences = { country: null, language: null, currency: null, timezone: null, startPage: null };
+const EMPTY: Preferences = {
+  country: null,
+  language: null,
+  currency: null,
+  timezone: null,
+  startPage: null,
+  hiddenModules: [],
+};
 
 /** The authenticated user's own profile. Nothing here takes a user id from the client. */
 @Injectable()
@@ -44,6 +54,7 @@ export class ProfileService {
       currency: row.currency,
       timezone: row.timezone,
       startPage: row.startPage,
+      hiddenModules: row.hiddenModules,
     };
   }
 
@@ -116,6 +127,7 @@ export class ProfileService {
       currency: p.currency === undefined ? undefined : p.currency?.toUpperCase() || null,
       timezone: p.timezone,
       startPage: p.startPage,
+      hiddenModules: p.hiddenModules === undefined ? undefined : normalizeHiddenModules(p.hiddenModules),
     };
 
     await this.prisma.$transaction(async (tx) => {

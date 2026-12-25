@@ -1,7 +1,9 @@
 # Seguidor de preços (API)
 
 **Chave:** `price-tracking` · **Issue de origem:** [#26](https://github.com/guiazca/home-erp/issues/26) (fechada; texto em [backlog de ideias](../../../../../docs/plans/23-ideias-backlog.md))
-**Estado:** Gate 5C, aberto a 24/12/2026 ([ADR-0053](../../../../../docs/decisions/ADR-0053-seguidor-de-precos.md)). Entregue: extração em `extraction/` (JSON-LD, metadados, `robots.txt`, validação de URL). Por fazer: esquema, rotas, fetcher, worker, interface e textos.
+**Estado:** Gate 5C, aberto a 24/12/2026 ([ADR-0053](../../../../../docs/decisions/ADR-0053-seguidor-de-precos.md)). Entregue: extração em `extraction/` (JSON-LD, metadados, `robots.txt`, validação de URL), esquema, serviço e rotas de leitura e de preço-alvo (`GET /api/v1/price-tracking/items`, `GET .../items/:id/observations`, `PATCH .../items/:id/target`). Por fazer: adicionar por URL e verificação periódica (ver nota abaixo), worker, interface e Storybook.
+
+**Nota:** o pedido de adicionar produto por URL faz uma extração de rede, e o ADR-0053 §8 proíbe trabalho externo dentro de um pedido HTTP. Essa rota fica por expor até o proprietário decidir o caminho (fila assíncrona com estado `pendente` ou outra solução).
 
 **Objetivo:** acompanhar o preço de produtos e de passagens de avião ao longo do tempo e avisar quando atingem um valor-alvo.
 
