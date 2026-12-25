@@ -289,6 +289,11 @@ export class OAuthService {
 
     const grantId = newId();
     const tokens = await this.prisma.$transaction(async (tx) => {
+      // Shared lock on the client row: a concurrent removal (oauth-client CLI) waits for this
+      // exchange, and a client already removed yields no grant at all (D-06).
+      const client = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM core.oauth_clients WHERE "clientId" = ${clientId} FOR SHARE`;
+      if (client.length !== 1) return null;
       const claimed = await tx.oAuthCode.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: new Date() } });
       if (claimed.count !== 1) return null;
       if (!(await activeMembership(tx, row.userId, row.householdId))) return null;

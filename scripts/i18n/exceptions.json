@@ -472,5 +472,17 @@
     "line": 91,
     "text": "Há uma credencial sem household associado; nada foi revogado.",
     "reason": "Mensagem do comando de operador (saída de terminal), como as restantes deste ficheiro, fora do catálogo de erros da API."
+  },
+  {
+    "file": "apps/api/src/platform/cli/oauth-client.ts",
+    "line": 20,
+    "text": "Não há nenhum cliente OAuth com esse identificador.",
+    "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
+  },
+  {
+    "file": "apps/api/src/platform/cli/oauth-client.ts",
+    "line": 62,
+    "text": "Cliente removido. Autorizações revogadas: ",
+    "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   }
 ]
