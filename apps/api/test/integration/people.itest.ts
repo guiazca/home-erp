@@ -47,7 +47,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-const users = (householdId: string) => prisma.householdMembership.count({ where: { householdId } });
+const memberships = (householdId: string) => prisma.householdMembership.count({ where: { householdId } });
 
 describe('registration creates the person behind the login', () => {
   it('links membership and person', async () => {
@@ -92,7 +92,7 @@ describe('invitations', () => {
     const row = await prisma.householdInvite.findUniqueOrThrow({ where: { id: invite.id } });
     expect(row.tokenHash).toBe(hashInvite(invite.token));
     expect(JSON.stringify(row)).not.toContain(invite.token);
-    const before = await users(admin.householdId);
+    const before = await memberships(admin.householdId);
 
     const results = await Promise.allSettled(
       [1, 2, 3, 4].map((i) =>
@@ -101,7 +101,7 @@ describe('invitations', () => {
     );
 
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-    expect(await users(admin.householdId)).toBe(before + 1);
+    expect(await memberships(admin.householdId)).toBe(before + 1);
     expect((await invites.list(admin)).items.find((i) => i.id === invite.id)!.status).toBe('ACCEPTED');
   });
 
@@ -404,7 +404,7 @@ describe('profile and preferences', () => {
     );
     await profile.update(joined.userId, joined.householdId, { preferences: { startPage: null } });
     expect((await profile.get(joined.userId, joined.householdId)).preferences).toMatchObject({ startPage: null, language: 'pt-BR' });
-    // Another member cannot rename someone who has a login.
+    // The OWNER (admin) cannot rename a person who has a login; the refusal depends on the login, not on the actor's role.
     await expect(people.update(admin.householdId, mine.person!.id, { displayName: 'Outro nome' }, admin.userId)).rejects.toBeInstanceOf(
       BadRequestException,
     );

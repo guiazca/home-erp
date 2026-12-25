@@ -9,7 +9,8 @@ g.__metadata = (k: unknown, v: unknown) => {
   if (typeof Reflect === 'object' && typeof (Reflect as { metadata?: unknown }).metadata === 'function') {
     return (Reflect as unknown as { metadata: (k: unknown, v: unknown) => unknown }).metadata(k, v);
   }
-  return undefined;
+  // Failing here is explicit: a silent undefined drops type metadata and Nest injection breaks later, unclearly (L04-38).
+  throw new Error('Reflect.metadata is missing: load reflect-metadata before the test helpers');
 };
 
 g.__param = (paramIndex: number, decorator: (target: unknown, key: unknown, index: number) => void) => (target: unknown, key: unknown) =>
