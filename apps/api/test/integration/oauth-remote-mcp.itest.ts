@@ -263,9 +263,15 @@ describe('OAuth for remote MCP clients (ADR-0051)', () => {
     const code = await approve(userId, h.householdId, clientId);
     const issued = await oauth.token(tokenForm(await approve(userId, h.householdId, clientId), clientId));
 
+    // Positive checks first: the stored value is the hash of the token the client holds, so a
+    // test that only looks for the raw value (or finds nothing) cannot pass by accident (senior review L5-03).
+    expect(await prisma.oAuthCode.findUnique({ where: { codeHash: hashToken(code) } })).not.toBeNull();
+    expect(await prisma.session.findUnique({ where: { tokenHash: hashToken(issued.access_token) } })).not.toBeNull();
+    expect(await prisma.oAuthRefreshToken.findUnique({ where: { tokenHash: hashToken(issued.refresh_token) } })).not.toBeNull();
+    // And the raw values are not stored anywhere.
     expect(await prisma.oAuthCode.findUnique({ where: { codeHash: code } })).toBeNull();
     expect(await prisma.session.findUnique({ where: { tokenHash: issued.access_token } })).toBeNull();
-    expect(await prisma.oAuthRefreshToken.findUnique({ where: { tokenHash: hashToken(issued.refresh_token) } })).not.toBeNull();
+    expect(await prisma.oAuthRefreshToken.findUnique({ where: { tokenHash: issued.refresh_token } })).toBeNull();
   });
 });
 
