@@ -6,7 +6,7 @@ import { RecurringService } from './recurring.service';
 import { lastChargeDate, planEnd, type BillingTiming } from './end-plan';
 import { formatIso, toCivil } from '../../../shared/dates';
 import { UUID_RE } from '../../../shared/id';
-import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../../../platform/auth/session.guard';
+import { Auth, HouseholdId } from '../../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
 
 // DAILY não é suportado pelo cálculo de vencimentos (cairia num calendário mensal): recusado.
@@ -82,7 +82,6 @@ export class DismissChargeDto {
 export class RecurringController {
   constructor(private readonly recurring: RecurringService) {}
 
-  @ApiReadOnlyAllowed()
   @Get()
   list(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext) {
     return this.recurring.list(householdId, auth);

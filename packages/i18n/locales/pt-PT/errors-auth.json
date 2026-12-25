@@ -1,5 +1,6 @@
 {
-  "AUTH_EMAIL_TAKEN": "Já existe uma conta com este email.",
+  "AUTH_REGISTRATION_FAILED": "Não foi possível concluir o registo com estes dados.",
+  "AUTH_LAST_OWNER": "A casa tem de manter pelo menos um proprietário (OWNER).",
   "AUTH_PERSON_ALREADY_HAS_ACCESS": "Essa pessoa já tem acesso à aplicação.",
   "AUTH_INVALID_CREDENTIALS": "Credenciais inválidas.",
   "AUTH_LOGOUT_FAILED": "Não foi possível terminar a sessão. Tente novamente.",

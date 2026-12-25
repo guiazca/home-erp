@@ -53,6 +53,7 @@ export class MembersService {
     return this.prisma.$transaction(async (tx) => {
       const member = await this.lockTarget(tx, actor, membershipId);
       if (member.role === role) return { membershipId, role, changed: false };
+      if (member.role === 'OWNER') await this.assertNotLastOwner(tx, member);
       await tx.householdMembership.update({ where: { id: membershipId }, data: { role } });
       await this.audit(tx, actor, 'member.role_changed', membershipId, `${member.role} → ${role}`, ['role']);
       return { membershipId, role, changed: true };
@@ -65,6 +66,7 @@ export class MembersService {
     return this.prisma.$transaction(async (tx) => {
       const member = await this.lockTarget(tx, actor, membershipId);
       if (member.revokedAt) throw new BadRequestException({ messageCode: 'AUTH_ACCESS_ALREADY_REVOKED' });
+      await this.assertNotLastOwner(tx, member);
       await lockResetsOf(tx, member.userId);
       const wasCurrent = (await this.currentMembership(tx, member.userId)) === membershipId;
       await tx.householdMembership.update({
@@ -109,6 +111,19 @@ export class MembersService {
       throw new BadRequestException({ messageCode: 'AUTH_INSTANCE_ADMIN_ACCESS_LOCKED' });
     }
     return member;
+  }
+
+  /**
+   * D-03 (owner decision, 25/12): a household keeps at least one active OWNER. Called before an
+   * OWNER is demoted or withdrawn. The household row is locked first, so two concurrent demotions
+   * of different OWNERs cannot both count the other one as remaining. Only the household's own
+   * memberships count. Migrating existing data to check this invariant is NOT done here.
+   */
+  private async assertNotLastOwner(tx: Prisma.TransactionClient, member: { householdId: string; role: string; revokedAt: Date | null }) {
+    if (member.role !== 'OWNER' || member.revokedAt) return;
+    await tx.$queryRaw`SELECT id FROM core.households WHERE id = ${member.householdId}::uuid FOR UPDATE`;
+    const owners = await tx.householdMembership.count({ where: { householdId: member.householdId, role: 'OWNER', revokedAt: null } });
+    if (owners <= 1) throw new BadRequestException({ messageCode: 'AUTH_LAST_OWNER' });
   }
 
   private async currentMembership(tx: Prisma.TransactionClient, userId: string): Promise<string | undefined> {
