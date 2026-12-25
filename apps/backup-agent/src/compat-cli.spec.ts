@@ -177,3 +177,14 @@ describe('compat-cli: restauro direto (restore-isolated.sh / restore-live.sh)', 
     expect(r.out).not.toContain('RESULT');
   });
 });
+
+// Regressão (fail-open): um valor vazio ou não numérico de --backup-unfinished
+// chegava como 0 (Number('') === 0) e a verificação de migrações por concluir deixava passar.
+describe('--backup-unfinished tem de ser um inteiro não negativo', () => {
+  it.each(['', 'abc', '1.5', '-1', ' '])('recusa o valor %j com erro (código 5), sem passar', async (value) => {
+    const r = await runCli(base({ 'backup-unfinished': value }));
+    expect(r.code).toBe(5);
+    expect(r.codes).not.toContain(0);
+    expect(r.err).toContain('backup-unfinished');
+  });
+});
