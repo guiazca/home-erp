@@ -1,4 +1,4 @@
-import { ApiError, type BackupJobStatus, type BackupSet } from '../../lib/api';
+import type { BackupJobStatus, BackupSet } from '../../lib/api';
 
 /** Classe de cor de cada estado de operação; o texto vem de `backup:jobStatus.*`. */
 export const JOB_STATUS_BADGE: Record<BackupJobStatus, string> = {
@@ -48,10 +48,3 @@ export function acksShownFor(set: Pick<BackupSet, 'legacy' | 'appVersion'> | und
   const comparable = SEMVER_RE.test(set.appVersion ?? '') && SEMVER_RE.test(installed);
   return { legacy: false, newer: comparable && set.appVersion !== installed, unverified: !comparable };
 }
-
-/**
- * The message shown for a failed request: the problem's detail, else its title.
- * `unexpected` is the catalog text for an error that is not an API problem.
- */
-export const problem = (e: unknown, unexpected: string) =>
-  e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : e ? unexpected : null;

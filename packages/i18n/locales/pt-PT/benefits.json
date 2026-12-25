@@ -152,6 +152,8 @@
     "decimalSeparator": "Separador decimal",
     "comma": "vírgula",
     "dot": "ponto",
+    "unanswered_one": "1 linha enviada ficou sem resposta do servidor: não se sabe se foi gravada. Confirme no histórico antes de repetir.",
+    "unanswered_other": "{{count}} linhas enviadas ficaram sem resposta do servidor: não se sabe se foram gravadas. Confirme no histórico antes de repetir.",
     "done": "Importadas: {{imported}}. Não importadas: {{notImported}}.",
     "notImportedLines": "Linhas não importadas",
     "retry": "Carregar o ficheiro de novo",
