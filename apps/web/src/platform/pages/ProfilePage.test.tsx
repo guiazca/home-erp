@@ -10,6 +10,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const MENU = [
+  { id: 'transactions', label: 'Transações' },
+  { id: 'cards', label: 'Cartões de crédito' },
+];
+
 const emptyPreferences = { country: null, language: null, currency: null, timezone: null, startPage: null };
 
 const allStartPages = [
@@ -43,7 +48,7 @@ function fieldByLabel(label: string) {
 describe('ProfilePage', () => {
   it('oferece como página inicial só as que o servidor devolve para o papel do utilizador', async () => {
     mockApi(profileRoutes({ 'GET /profile': { body: { ...profile, startPages: allStartPages.filter((p) => p !== '/importar') } } }));
-    renderWithDataRouter(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
 
     await screen.findByText('teste@exemplo.local');
     const select = screen.getByLabelText<HTMLSelectElement>('Página inicial');
@@ -54,7 +59,7 @@ describe('ProfilePage', () => {
 
   it('mostra o email de entrada e as preferências vazias com a referência do agregado', async () => {
     mockApi(profileRoutes());
-    renderWithDataRouter(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
 
     expect(await screen.findByText('teste@exemplo.local')).toBeTruthy();
     expect(fieldByLabel('Nome de apresentação').value).toBe('Teste');
@@ -73,7 +78,7 @@ describe('ProfilePage', () => {
         },
       },
     });
-    renderWithDataRouter(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
 
     await screen.findByLabelText('País');
     expect(fieldByLabel('País').value).toBe('BR');
@@ -85,7 +90,7 @@ describe('ProfilePage', () => {
 
   it('grava campos vazios como null, para que a API os limpe em vez de guardar texto vazio', async () => {
     const calls = mockApi({ ...profileRoutes(), 'PATCH /profile': { body: profile } });
-    renderWithDataRouter(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
 
     await screen.findByLabelText('País');
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -101,7 +106,7 @@ describe('ProfilePage', () => {
 
   it('envia a página inicial escolhida e o país e a moeda escritos', async () => {
     const calls = mockApi({ ...profileRoutes(), 'PATCH /profile': { body: profile } });
-    renderWithDataRouter(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
 
     await screen.findByLabelText('País');
     fireEvent.change(fieldByLabel('País'), { target: { value: 'PT' } });
@@ -117,7 +122,7 @@ describe('ProfilePage', () => {
 
   it('a página inicial Dashboard aparece uma só vez, como opção vazia', async () => {
     mockApi(profileRoutes());
-    renderWithDataRouter(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
 
     await screen.findByLabelText('País');
     expect(screen.getAllByRole('option', { name: 'Dashboard' })).toHaveLength(1);
@@ -127,7 +132,7 @@ describe('ProfilePage', () => {
   it('com acesso só de leitura, o nome fica bloqueado e explicado', async () => {
     mockApi(profileRoutes());
     const readOnly: Me = { ...ME, readOnly: true };
-    renderWithDataRouter(<ProfilePage me={readOnly} />);
+    renderWithDataRouter(<ProfilePage me={readOnly} menuModules={MENU} />);
 
     const name = await screen.findByLabelText<HTMLInputElement>('Nome de apresentação');
     expect(name.disabled).toBe(true);
@@ -136,7 +141,7 @@ describe('ProfilePage', () => {
 
   it('confirma o guardar com sucesso', async () => {
     mockApi({ ...profileRoutes(), 'PATCH /profile': { body: profile } });
-    renderWithDataRouter(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
 
     await screen.findByLabelText('País');
     expect(screen.queryByText('Guardado.')).toBeNull();
@@ -150,7 +155,7 @@ describe('ProfilePage', () => {
       ...profileRoutes(),
       'PATCH /profile': { status: 422, body: { type: 'x', title: 'Erro de validação', status: 422, detail: 'Fuso horário inválido' } },
     });
-    renderWithDataRouter(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
 
     await screen.findByLabelText('País');
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -161,7 +166,7 @@ describe('ProfilePage', () => {
 
   it('falha ao carregar o perfil mostra um alerta e não mostra o formulário', async () => {
     mockApi({ 'GET /profile': { status: 500, body: { type: 'x', title: 'Erro no servidor', status: 500 } } });
-    renderWithDataRouter(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
 
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.queryByLabelText('Nome de apresentação')).toBeNull();
@@ -178,7 +183,7 @@ describe('ProfilePage: alterações não guardadas (UI-022)', () => {
 
   it('pede confirmação ao fechar só enquanto há alterações por guardar', async () => {
     mockApi({ ...profileRoutes(), 'PATCH /profile': { body: profile } });
-    renderWithDataRouter(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
     await screen.findByLabelText('País');
 
     expect(wouldAskBeforeClosing()).toBe(false);
@@ -196,7 +201,7 @@ describe('ProfilePage: alterações não guardadas (UI-022)', () => {
       ...profileRoutes(),
       'PATCH /profile': { status: 422, body: { title: 'Dados inválidos', status: 422 } },
     });
-    renderWithDataRouter(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
     await screen.findByLabelText('País');
 
     fireEvent.change(fieldByLabel('Nome de apresentação'), { target: { value: 'Novo nome' } });
@@ -205,5 +210,41 @@ describe('ProfilePage: alterações não guardadas (UI-022)', () => {
 
     expect(wouldAskBeforeClosing()).toBe(true);
     expect(fieldByLabel('Nome de apresentação').value).toBe('Novo nome');
+  });
+});
+
+describe('ProfilePage menu modules', () => {
+  it('mostra um interruptor por módulo do menu, marcado quando visível', async () => {
+    mockApi({
+      ...profileRoutes(),
+      'GET /profile': { body: { ...profile, preferences: { ...emptyPreferences, hiddenModules: ['cards'] } } },
+    });
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
+
+    expect((await screen.findByRole<HTMLInputElement>('checkbox', { name: 'Transações' })).checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Cartões de crédito' }).checked).toBe(false);
+  });
+
+  it('grava só os módulos escondidos, pela ordem do menu, e confirma', async () => {
+    const calls = mockApi({ ...profileRoutes(), 'PATCH /profile': { body: profile } });
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Transações' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Cartões de crédito' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar menu' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ preferences: { hiddenModules: ['transactions', 'cards'] } });
+    expect(await screen.findByText('Menu guardado.')).toBeTruthy();
+  });
+
+  it('o menu não é enviado com o formulário principal', async () => {
+    const calls = mockApi({ ...profileRoutes(), 'PATCH /profile': { body: profile } });
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
+
+    await screen.findByLabelText('País');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    expect(calls.find((c) => c.method === 'PATCH')?.body).not.toHaveProperty('preferences.hiddenModules');
   });
 });

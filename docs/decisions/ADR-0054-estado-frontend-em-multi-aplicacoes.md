@@ -14,8 +14,8 @@
 O [ADR-0044](ADR-0044-gestao-de-estado-no-frontend.md) decidiu manter TanStack Query
 para dados do servidor, não adotar Redux Toolkit nem outro store global, e usar
 `createBrowserRouter` com `useBlocker` para alterações não guardadas. A PR #577
-(`docs/adr-estado-frontend-revisao-20261223`) regista uma revisão desse ADR e ainda
-está aberta; este ADR não a repete.
+(`docs/adr-estado-frontend-revisao-20261223`) regista uma revisão desse ADR, já
+integrada em `main` (23/12/2026); este ADR não a repete.
 
 O [ADR-0052](ADR-0052-estrutura-multi-aplicacoes.md) passa a ter várias aplicações
 num só monólito. Os quatro módulos novos (`game-deals`, `mail`, `price-tracking`,
@@ -25,7 +25,7 @@ estrutura que o estado terá de respeitar.
 
 Estado verificado no código de `origin/main` (commit `7e4a8560`), a 24/12/2026:
 
-- **Dados do servidor:** TanStack Query em 49 ficheiros de `src` que usam `useQuery` ou
+- **Dados do servidor:** TanStack Query em 50 ficheiros de `src` que usam `useQuery` ou
   `useMutation`. Não há `createContext`, `useReducer`, Zustand nem Redux.
 - **Chaves de consulta:** literais e planas, sem prefixo de aplicação nem de módulo
   (por exemplo `['accounts']`, `['categories']`, `['providers']`, `['inbox-counts']`).
