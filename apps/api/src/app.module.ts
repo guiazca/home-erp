@@ -30,6 +30,7 @@ import { BenefitCardsModule } from './modules/finance/benefit-cards/benefit-card
 import { InstanceModule } from './platform/instance/instance.module';
 import { BackupModule } from './platform/backup/backup.module';
 import { SystemModule } from './platform/system/system.module';
+import { PriceTrackingModule } from './modules/price-tracking/price-tracking.module';
 import { MaintenanceModule } from './platform/maintenance/maintenance.module';
 import { OrphanCollectionModule } from './platform/storage/orphan-collection.module';
 import { MaintenanceMiddleware } from './platform/maintenance/maintenance.middleware';
@@ -70,6 +71,7 @@ import { CorrelationMiddleware } from './platform/http/correlation.middleware';
     MaintenanceModule,
     BackupModule,
     SystemModule,
+    PriceTrackingModule,
   ],
   providers: [
     // Guard GLOBAL: uma rota nova fica protegida por omissão. Expor exige um

@@ -14,12 +14,7 @@ export interface ClaimCandidate {
   alreadyOwned: boolean;
 }
 
-export type ClaimBlockReason =
-  | 'not-free'
-  | 'subscription-required'
-  | 'expired'
-  | 'already-owned'
-  | 'unsupported-currency';
+export type ClaimBlockReason = 'not-free' | 'subscription-required' | 'expired' | 'already-owned' | 'unsupported-currency';
 
 export type ClaimEligibility = { status: 'eligible' } | { status: 'blocked'; reason: ClaimBlockReason };
 

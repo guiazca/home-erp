@@ -14,7 +14,9 @@ RUN python3 -m venv /opt/yt-dlp \
     && /opt/yt-dlp/bin/yt-dlp --version
 
 ENV YT_DLP_PATH=/opt/yt-dlp/bin/yt-dlp \
-    NODE_ENV=production
+    NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=8080
 
 WORKDIR /app
 COPY --chown=node:node . .
@@ -22,4 +24,8 @@ COPY --chown=node:node . .
 # Não correr como root.
 USER node
 
-CMD ["node", "--test", "src/url.spec.ts", "src/download.spec.ts"]
+EXPOSE 8080
+
+# Por defeito sobe o servidor. Os testes correm com:
+#   docker run --rm --entrypoint node <imagem> --test src/*.spec.ts
+CMD ["node", "src/main.ts"]
