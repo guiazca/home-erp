@@ -16,7 +16,7 @@ export default defineConfig({
       },
     },
   },
-  build: { outDir: 'dist', sourcemap: true },
+  build: { outDir: 'dist', sourcemap: false },
   test: {
     setupFiles: ['src/test-setup.ts'],
     // Playwright specs live in e2e/ and run with `pnpm e2e`, not under Vitest.
