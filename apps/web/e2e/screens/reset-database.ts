@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { assertDisposableDatabase } from './database-guard';
@@ -17,13 +17,14 @@ const API_DIR = fileURLToPath(new URL('../../../api', import.meta.url));
  * It never prints the URL: it contains a password.
  */
 export function resetDevelopmentDatabase(): void {
-  const env = readFileSync(resolve(API_DIR, '.env'), 'utf8');
+  // The URL Prisma will use: an exported DATABASE_URL wins over apps/api/.env, as in Prisma itself.
+  // The file is only read when no variable is set, so a missing file is fine in that case.
+  const envFile = resolve(API_DIR, '.env');
+  const env = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
   const line = env.split('\n').find((l) => l.startsWith('DATABASE_URL='));
-  if (!line) throw new Error('DATABASE_URL ausente em apps/api/.env.');
-  // Prisma prefers a DATABASE_URL already exported in the shell over the file, so the guard
-  // must check the value Prisma will really use, not only the one in the file.
-  const fileValue = line.slice('DATABASE_URL='.length).trim().replace(/^"|"$/g, '');
+  const fileValue = line?.slice('DATABASE_URL='.length).trim().replace(/^"|"$/g, '');
   const value = process.env.DATABASE_URL ?? fileValue;
+  if (!value) throw new Error('DATABASE_URL ausente: exporte-o ou defina-o em apps/api/.env.');
   assertDisposableDatabase(value, { ...process.env, NODE_ENV: process.env.NODE_ENV ?? envNodeEnv(env) });
   execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'reset', '--force', '--skip-seed'], {
     cwd: API_DIR,
