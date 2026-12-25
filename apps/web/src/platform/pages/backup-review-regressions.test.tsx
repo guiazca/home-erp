@@ -143,4 +143,63 @@ describe('backup screen: review regressions', () => {
       acknowledge: ['newer-version'],
     });
   });
+
+  it('WEB-13-09: the raw error of a failed operation is not shown; a fixed catalog text says it failed', async () => {
+    const raw = '/srv/backups/segredo-interno: falha do contentor backup-agent';
+    mockApi({
+      'GET /backup/status': { body: STATUS },
+      'GET /backup/backups': { body: [] },
+      'GET /backup/jobs': {
+        body: [
+          {
+            id: 'j9',
+            kind: 'backup',
+            trigger: 'manual',
+            status: 'failed',
+            phase: null,
+            startedAt: '2026-11-27T03:00:00Z',
+            finishedAt: '2026-11-27T03:01:00Z',
+            destinationId: 'default',
+            backupName: null,
+            sizeBytes: null,
+            error: raw,
+          },
+        ],
+      },
+    });
+    renderWithClient(<BackupPage me={ME} />);
+
+    expect(await screen.findByText('A operação falhou. Consulte o registo no servidor.')).toBeTruthy();
+    expect(screen.queryByText(new RegExp('segredo-interno'))).toBeNull();
+  });
+
+  it('WEB-13-09: the maintenance notice does not repeat the raw error of the operation that needs attention', async () => {
+    const raw = 'erro bruto: /var/lib/containers/segredo';
+    cleanup();
+    mockApi({
+      'GET /backup/status': { body: { ...STATUS, maintenance: { phase: 'restauro' } } },
+      'GET /backup/backups': { body: [] },
+      'GET /backup/jobs': {
+        body: [
+          {
+            id: 'j8',
+            kind: 'restore',
+            trigger: 'manual',
+            status: 'needs_attention',
+            phase: null,
+            startedAt: '2026-11-27T03:00:00Z',
+            finishedAt: null,
+            destinationId: 'default',
+            backupName: null,
+            sizeBytes: null,
+            error: raw,
+          },
+        ],
+      },
+    });
+    renderWithClient(<BackupPage me={ME} />);
+
+    expect(await screen.findByText(/Siga o procedimento/)).toBeTruthy();
+    expect(screen.queryByText(new RegExp('segredo'))).toBeNull();
+  });
 });

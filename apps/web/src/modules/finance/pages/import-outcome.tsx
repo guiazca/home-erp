@@ -52,6 +52,14 @@ export function whyNotSent(line: Line, pending?: string): string {
 
 export const NO_SUGGESTION = i18next.t('outcome.noSuggestion', { ns: 'imports' });
 
+/**
+ * Sent lines the answer does not account for: neither booked, refused nor skipped. Their outcome is unknown,
+ * so the screen says so without naming them (WEB-11-02).
+ */
+export function unansweredCount(sentCount: number, result: ConfirmResponse): number {
+  return Math.max(0, sentCount - result.imported - (result.errors?.length ?? 0) - result.skipped);
+}
+
 /** Every record that was not booked, plus the refused lines of the file, in file order. */
 export function notImportedLines<T extends Line>(
   records: T[],

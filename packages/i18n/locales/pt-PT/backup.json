@@ -9,7 +9,7 @@
   "containerHint": "Verifique se o contentor {{container}} está em execução ({{doc}}).",
   "maintenance": {
     "title": "Sistema em manutenção — escritas bloqueadas ({{phase}}).",
-    "recovery": "{{error}} Siga o procedimento «Recuperação sem a API» em {{doc}} (<code>deploy/scripts/recover.sh</code>): só um restauro que termine com sucesso retira o bloqueio.",
+    "recovery": "Há uma operação que requer atenção. Siga o procedimento «Recuperação sem a API» em {{doc}} (<code>deploy/scripts/recover.sh</code>): só um restauro que termine com sucesso retira o bloqueio.",
     "inProgress": " A operação está em curso."
   },
   "warning": {
@@ -129,6 +129,7 @@
     "viewLog": "Ver registo",
     "closeLog": "Fechar registo",
     "noLog": "Sem registo.",
+    "failedDetail": "A operação falhou. Consulte o registo no servidor.",
     "loadingLog": "A carregar…"
   }
 }

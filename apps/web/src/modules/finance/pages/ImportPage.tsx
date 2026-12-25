@@ -26,7 +26,15 @@ import { SeparateMovementDeclaration, refusalKind, type LineRefusals, sameLineKe
 import { LinkedMovementChoice } from './LinkedMovementChoice';
 import { MAX_STATEMENT_BYTES, UNREADABLE_STATEMENT, readStatement, toBase64, type StatementEncoding } from './decode-statement';
 import { canWrite } from '../../../lib/permissions';
-import { LineList, NO_SUGGESTION, notImportedLines, whyNotSent, type FileAccounting, type NotImported } from './import-outcome';
+import {
+  LineList,
+  NO_SUGGESTION,
+  notImportedLines,
+  unansweredCount,
+  whyNotSent,
+  type FileAccounting,
+  type NotImported,
+} from './import-outcome';
 import { finishConfirmation, type ConfirmStart, type ConfirmationStatus } from './import-confirmation';
 import { reasonText } from '../../../lib/problem-text';
 import { useTranslation } from 'react-i18next';
@@ -49,6 +57,7 @@ type ImportOutcome = {
   imported: number;
   refused: boolean;
   notImported: NotImported[];
+  unanswered: number;
 };
 
 type Selection = { recordId: string } & Record<string, unknown>;
@@ -280,6 +289,7 @@ export function ImportPage({ me }: { me: Me }) {
       setOutcome({
         imported: result.imported,
         refused: Boolean(result.errors?.length),
+        unanswered: unansweredCount(sent.length, result),
         notImported: notImportedLines(
           preview!.records,
           new Set(sent.map((s) => s.recordId)),
@@ -514,6 +524,7 @@ export function ImportPage({ me }: { me: Me }) {
       {outcome && step === 'upload' && (
         <Alert tone={outcome.notImported.length ? 'warning' : 'info'}>
           {t('page.outcome', { imported: outcome.imported, notImported: outcome.notImported.length })}
+          {outcome.unanswered > 0 && <p>{t('page.unanswered', { count: outcome.unanswered })}</p>}
           {outcome.notImported.length > 0 && <LineList label={t('page.linesNotImported')} lines={outcome.notImported} />}
           {outcome.refused && t('page.reuploadHint')}
         </Alert>

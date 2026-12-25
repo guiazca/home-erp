@@ -221,7 +221,7 @@ export function BackupPage({ me }: { me: Me }) {
               <Trans
                 ns="backup"
                 i18nKey="maintenance.recovery"
-                values={{ error: needsAttention.error, doc: 'docs/operations/09-backup-e-restauracao.md' }}
+                values={{ doc: 'docs/operations/09-backup-e-restauracao.md' }}
                 components={{ code: <code /> }}
               />
             </p>

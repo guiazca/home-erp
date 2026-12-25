@@ -150,3 +150,14 @@ describe('benefit card import: every line has a visible outcome (XIMP-002)', () 
     expect(lineText(list, 9)).toContain('Aspas abertas');
   });
 });
+
+describe('statement import: a line sent without an answer is counted (WEB-11-02)', () => {
+  it('says how many sent lines the answer does not account for, without naming them', async () => {
+    await openPreview({ imported: 1, skipped: 0, errors: [], skippedLines: [] });
+    const button = screen.getByRole('button', { name: /^Importar 2 / });
+    await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false));
+    fireEvent.click(button);
+
+    expect(await screen.findByText(/1 linha enviada ficou sem resposta do servidor/)).toBeTruthy();
+  });
+});
