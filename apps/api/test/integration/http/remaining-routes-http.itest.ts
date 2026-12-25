@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './app';
 
@@ -242,12 +243,61 @@ describe('ligações de auditoria, reembolso e recorrências', () => {
   });
 
   it('a outra casa não casa nem descarta uma cobrança alheia (I1)', async () => {
+    // The charge exists in household A and B owns a real expense, so only the charge scope can refuse the match.
+    const category = await categoryOf(a, 'EXPENSE');
+    const rule = await t
+      .http()
+      .post('/api/v1/finance/recurring')
+      .set('Cookie', a.cookie)
+      .send({
+        name: 'Recorrência isolada',
+        categoryId: category,
+        expectedAmount: '9.99',
+        currency: 'EUR',
+        frequency: 'MONTHLY',
+        dayOfMonth: 5,
+        startDate: '2026-01-05',
+      })
+      .expect(201);
     await t
       .http()
-      .post(`/api/v1/finance/recurring/charges/${RANDOM}/match`)
+      .post(`/api/v1/finance/recurring/${rule.body.id as string}/generate`)
+      .set('Cookie', a.cookie)
+      .send({})
+      .expect(201);
+    const charge = await t.prisma.expectedCharge.findFirstOrThrow({ where: { rule: { householdId: a.householdId } } });
+
+    const accountB = await accountOf(b, 'Conta cobrança B');
+    const expenseB = await t
+      .http()
+      .post('/api/v1/finance/transactions/expense')
       .set('Cookie', b.cookie)
-      .send({ transactionId: RANDOM })
+      .send({
+        accountId: accountB,
+        categoryId: await categoryOf(b, 'EXPENSE'),
+        amount: '9.99',
+        currency: 'EUR',
+        date: '2026-01-05',
+        description: 'Despesa B',
+      })
+      .expect(201);
+
+    await t
+      .http()
+      .post(`/api/v1/finance/recurring/charges/${charge.id}/match`)
+      .set('Cookie', b.cookie)
+      .send({ transactionId: expenseB.body.id as string })
       .expect(404);
+    await t
+      .http()
+      .post(`/api/v1/finance/recurring/charges/${charge.id}/dismiss`)
+      .set('Cookie', b.cookie)
+      .send({ reason: 'Tentativa alheia' })
+      .expect(404);
+
+    const stored = await t.prisma.expectedCharge.findUniqueOrThrow({ where: { id: charge.id } });
+    expect(stored.status).toBe(charge.status);
+    expect(stored.updatedAt.getTime()).toBe(charge.updatedAt.getTime());
   });
 });
 
@@ -275,7 +325,27 @@ describe('cartões: extrato e atribuição', () => {
   });
 
   it('a outra casa não lê o extrato de um cartão alheio (I1)', async () => {
-    await t.http().get(`/api/v1/finance/cards/statements/${RANDOM}`).set('Cookie', b.cookie).expect(404);
+    // The statement exists in household A, so the 404 for B comes from the household scope, not from a missing id.
+    const card = await t
+      .http()
+      .post('/api/v1/finance/cards')
+      .set('Cookie', a.cookie)
+      .send({ name: 'Cartão alheio', currency: 'EUR', closingDay: 5, dueDay: 15 })
+      .expect(201);
+    const statement = await t.prisma.cardStatement.create({
+      data: {
+        id: randomUUID(),
+        cardId: card.body.id as string,
+        periodStart: new Date('2026-01-06'),
+        periodEnd: new Date('2026-02-05'),
+        closingDate: new Date('2026-02-05'),
+        dueDate: new Date('2026-02-15'),
+        currency: 'EUR',
+      },
+    });
+    expect(await t.prisma.cardStatement.findUnique({ where: { id: statement.id } })).not.toBeNull();
+    await t.http().get(`/api/v1/finance/cards/statements/${statement.id}`).set('Cookie', b.cookie).expect(404);
+    await t.http().get(`/api/v1/finance/cards/statements/${statement.id}`).set('Cookie', a.cookie).expect(200);
   });
 });
 
