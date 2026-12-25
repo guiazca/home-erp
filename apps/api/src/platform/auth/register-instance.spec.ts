@@ -86,9 +86,12 @@ describe('AuthService.register com cadastro controlado', () => {
     expect(text).not.toMatch(/admin-|@/);
   });
 
-  it('email repetido: 409 dentro da transação', async () => {
+  it('email repetido: recusa genérica, sem revelar que a conta existe (D-02, ADR-0009)', async () => {
     const { service, tx } = build({ users: 1, registrationOpen: true, emailTaken: true });
-    await expect(service.register(input)).rejects.toBeInstanceOf(ConflictException);
+    const error = (await service.register(input).catch((e: unknown) => e)) as { getResponse(): unknown; constructor: { name: string } };
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect(error).not.toBeInstanceOf(ConflictException);
+    expect(error.getResponse()).toEqual({ messageCode: 'AUTH_REGISTRATION_FAILED' });
     expect(tx.user.create).not.toHaveBeenCalled();
   });
 
@@ -159,7 +162,7 @@ describe('registration without an invitation is limited (audit of 26/11)', () =>
         ),
       ),
     );
-    expect([statuses.filter((s) => s === 409).length, statuses.filter((s) => s === 429).length]).toEqual([8, 22]);
+    expect([statuses.filter((s) => s === 400).length, statuses.filter((s) => s === 429).length]).toEqual([8, 22]);
     expect(tx.user.create).not.toHaveBeenCalled();
     const closed = build({ users: 1, registrationOpen: false });
     await expect(closed.service.register(input, '10.0.0.9')).rejects.toBeInstanceOf(ForbiddenException);

@@ -18,6 +18,7 @@ import { sha256Hex } from '../../shared/hash';
 import { loadConfig } from '../config/env';
 import { DEFAULT_CATEGORIES } from './default-categories';
 import { CredentialThrottle } from './credential-throttle';
+import { lockResetsOf } from './password-reset';
 import { revokeUserGrants } from '../oauth/revoke-user-grants';
 import { CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from './passwords';
 
@@ -52,6 +53,16 @@ export interface AuthenticatedContext {
   /** Credencial de leitura que também pode submeter à pilha de documentos (ADR-0037). */
   apiSubmitInbox?: boolean;
 }
+
+/**
+ * D-02 (owner decision, 25/12): a registration whose e-mail already has an account gets the
+ * same generic refusal as any other, so the answer does not reveal which addresses exist.
+ * It is still counted as a failed attempt by the throttle (see `register`).
+ */
+const EMAIL_TAKEN_REFUSAL = 'AUTH_REGISTRATION_FAILED';
+const emailTakenRefusal = (): BadRequestException => new BadRequestException({ messageCode: EMAIL_TAKEN_REFUSAL });
+const isEmailTakenRefusal = (error: unknown): boolean =>
+  error instanceof BadRequestException && (error.getResponse() as { messageCode?: unknown }).messageCode === EMAIL_TAKEN_REFUSAL;
 
 @Injectable()
 export class AuthService {
@@ -151,7 +162,7 @@ export class AuthService {
         // Numa aplicação familiar o registo é fechado; aqui é seguro ser
         // explícito. O login continua a não revelar existência de conta.
         if (await tx.user.findUnique({ where: { email }, select: { id: true } })) {
-          throw new ConflictException({ messageCode: 'AUTH_EMAIL_TAKEN' });
+          throw emailTakenRefusal();
         }
 
         await tx.user.create({
@@ -229,7 +240,7 @@ export class AuthService {
       // With a valid invitation, "this e-mail already has an account" would let its
       // holder test addresses one by one: that answer stays counted as a failure.
       // A taken email counts, with or without an invitation; other failures do not.
-      if (!(error instanceof ConflictException)) await attempt.cancelled();
+      if (!isEmailTakenRefusal(error)) await attempt.cancelled();
       throw error;
     }
     // Only after the transaction commits: a failed first access leaves the language as it was.
@@ -255,7 +266,7 @@ export class AuthService {
     // about which e-mail addresses have accounts.
     const invite = await this.invites.claim(tx, input.inviteToken, email, userId);
     if (await tx.user.findUnique({ where: { email }, select: { id: true } })) {
-      throw new ConflictException({ messageCode: 'AUTH_EMAIL_TAKEN' });
+      throw emailTakenRefusal();
     }
     await tx.user.create({
       data: { id: userId, email, passwordHash, displayName: input.displayName, hashVersion: CURRENT_HASH_VERSION },
@@ -317,6 +328,11 @@ export class AuthService {
     const sessionId = newId();
 
     await this.prisma.$transaction(async (tx) => {
+      // D-08 (owner decision, 25/12): the same per-user lock that withdrawing access takes
+      // (MembersService.revoke), taken first and held to the commit. Without it a withdrawal
+      // that commits between the read below and this session's insert is not seen here, and
+      // its sessions-ended sweep does not see the new session either.
+      await lockResetsOf(tx, user.id);
       // The password was verified outside this transaction. Under the row lock, a
       // change, recovery or withdrawal made meanwhile has already committed or
       // will end this session too: no session outlives the password that made it.
