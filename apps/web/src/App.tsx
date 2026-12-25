@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, NavMenu, problemMessage } from './ui';
 import { navGroupsFor } from './platform/modules/nav-groups';
-import { menuChoices } from './platform/modules/navigation';
+import { menuChoices, startPathFor } from './platform/modules/navigation';
 import { ThemeSelect } from './theme/ThemeSelect';
 import { BrandLogo } from './ui/BrandLogo';
 import { FamilyPage } from './platform/pages/FamilyPage';
@@ -222,8 +222,13 @@ export function App() {
   useEffect(() => {
     if (!me || startApplied.current) return;
     startApplied.current = true;
-    const start = me.preferences?.startPage;
-    if (location.pathname === '/' && start && start !== '/' && start in START_PAGE_KEYS) {
+    // Only a page whose module the person still sees (not hidden in the profile).
+    const start = startPathFor(me.preferences?.startPage ?? null, {
+      readOnly: Boolean(me.readOnly),
+      instanceAdmin: false,
+      hiddenModules: me.preferences?.hiddenModules,
+    });
+    if (location.pathname === '/' && start && start in START_PAGE_KEYS) {
       void navigate(start, { replace: true });
     }
   }, [me, location.pathname, navigate]);

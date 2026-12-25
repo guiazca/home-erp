@@ -70,6 +70,8 @@ export function formatDate(iso: string, locale = installationLocale()): string {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+    // A civil date, built at midnight UTC: read back in the device's zone it would be the day before west of UTC.
+    timeZone: 'UTC',
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
@@ -81,7 +83,9 @@ export function formatDateTime(iso: string, locale = installationLocale()): stri
 export function formatDateShort(iso: string, locale = installationLocale()): string {
   const [year, month, day] = iso.split('-').map(Number);
   if (!year || !month || !day) return iso;
-  return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short' }).format(new Date(Date.UTC(year, month - 1, day)));
+  return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(year, month - 1, day)),
+  );
 }
 
 /**

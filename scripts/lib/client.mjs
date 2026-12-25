@@ -42,7 +42,13 @@ export function createChecker(title) {
     N = '\x1b[0m';
   return {
     section: (s) => console.log(`\n${s}`),
-    check(label, expected, actual) {
+    check(...args) {
+      const [label, expected, actual] = args;
+      // A callback is never called here, and JSON.stringify makes it equal to a missing value: such a
+      // check always passed (senior review L14-01).
+      if (args.length !== 3 || typeof expected === 'function' || typeof actual === 'function') {
+        throw new TypeError(`check(label, expected, actual) needs the two values to compare: ${label}`);
+      }
       const ok = JSON.stringify(expected) === JSON.stringify(actual);
       if (ok) {
         pass++;

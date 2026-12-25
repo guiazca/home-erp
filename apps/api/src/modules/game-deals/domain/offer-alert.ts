@@ -13,13 +13,15 @@ export const EXPIRY_WARNING_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export type FreeOfferAlertReason = 'new-free-offer' | 'expiring-soon';
 
-export type FreeOfferAlertSkipReason = 'duplicate' | 'expired' | 'not-started';
+export type FreeOfferAlertSkipReason = 'duplicate' | 'expired' | 'not-started' | 'already-owned';
 
 export interface FreeOfferAlertInput {
   offer: FreeOffer;
   now: Date;
   /** Keys produced by offerAlertKey for notifications already sent. */
   alreadyAlertedKeys: ReadonlySet<string>;
+  /** True when the owner already has the game, so no notification is useful. */
+  isOwned?: boolean;
 }
 
 export type FreeOfferAlertDecision =
@@ -32,13 +34,17 @@ export function offerAlertKey(offer: FreeOffer, reason: FreeOfferAlertReason): s
 
 /**
  * Decides whether a free offer should notify the owner now.
- * Order: not started, expired, expiry warning (temporary and trial only),
+ * Order: already owned, not started, expired, expiry warning (temporary and trial only),
  * then the first announcement. Already-sent notifications are skipped as duplicates.
  */
 export function evaluateFreeOfferAlert(input: FreeOfferAlertInput): FreeOfferAlertDecision {
-  const { offer, now, alreadyAlertedKeys } = input;
+  const { offer, now, alreadyAlertedKeys, isOwned = false } = input;
   const announceKey = offerAlertKey(offer, 'new-free-offer');
   const warningKey = offerAlertKey(offer, 'expiring-soon');
+
+  if (isOwned) {
+    return { status: 'skip', reason: 'already-owned', key: announceKey };
+  }
 
   if (offer.startsAt !== null && offer.startsAt.getTime() > now.getTime()) {
     return { status: 'skip', reason: 'not-started', key: announceKey };
