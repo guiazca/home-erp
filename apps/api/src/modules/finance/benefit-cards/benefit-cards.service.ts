@@ -589,11 +589,11 @@ export class BenefitCardsService {
     return this.accounts.reactivate(householdId, id, actorId);
   }
 
-  /** Card history, newest first, with the running balance. Cancelled rows stay visible but do not count. */
   /**
    * The card's movements, newest first, one page at a time. The cursor is the id of the
    * last row of the previous page, and the next page starts strictly older than it: a
    * keyset on (date, createdAt, transaction id, posting id), so no row repeats or is lost.
+   * Cancelled rows stay visible but do not count.
    *
    * `balanceAfter` is the running balance at each row. A page starts from the opening
    * balance plus every counted movement older than it, read with one aggregate, so a
@@ -630,51 +630,64 @@ export class BenefitCardsService {
     const page: Prisma.PostingWhereInput[] = [scope, ...(query.reversibleOnly ? [reversibleFilter] : [])];
     if (anchor) page.push(olderThan(anchor));
 
-    const lines = await this.prisma.posting.findMany({
-      where: { AND: page },
-      orderBy: NEWEST_FIRST,
-      take: query.reversibleOnly ? limit : limit + 1,
-      select: {
-        id: true,
-        amount: true,
-        transaction: {
-          select: {
-            id: true,
-            kind: true,
-            status: true,
-            date: true,
-            createdAt: true,
-            description: true,
-            provenance: true,
-            reversalOfId: true,
-            reversals: {
-              where: { status: { not: 'CANCELLED' } },
-              select: { postings: { where: { accountId: id }, select: { amount: true } } },
-            },
-            postings: {
-              select: {
-                accountId: true,
-                amount: true,
-                currency: true,
-                account: { select: { name: true } },
-                category: { select: { name: true } },
+    const findLines = (db: BenefitDb) =>
+      db.posting.findMany({
+        where: { AND: page },
+        orderBy: NEWEST_FIRST,
+        take: query.reversibleOnly ? limit : limit + 1,
+        select: {
+          id: true,
+          amount: true,
+          transaction: {
+            select: {
+              id: true,
+              kind: true,
+              status: true,
+              date: true,
+              createdAt: true,
+              description: true,
+              provenance: true,
+              reversalOfId: true,
+              reversals: {
+                where: { status: { not: 'CANCELLED' } },
+                select: { postings: { where: { accountId: id }, select: { amount: true } } },
+              },
+              postings: {
+                select: {
+                  accountId: true,
+                  amount: true,
+                  currency: true,
+                  account: { select: { name: true } },
+                  category: { select: { name: true } },
+                },
               },
             },
           },
         },
-      },
-    });
+      });
 
+    let lines: Awaited<ReturnType<typeof findLines>>;
     let running: Prisma.Decimal | null = null;
-    if (!query.reversibleOnly) {
+    if (query.reversibleOnly) {
+      lines = await findLines(this.prisma);
+    } else {
       // Balance after the first row of this page = opening + every counted movement up to it.
       // Rows strictly older than the anchor are exactly those up to and including the first row.
-      const counted = await this.prisma.posting.aggregate({
-        where: {
-          AND: [scope, { transaction: { status: { not: 'CANCELLED' } } }, ...(anchor ? [olderThan(anchor)] : [])],
-        },
-        _sum: { amount: true },
-      });
+      // One snapshot for both reads: a movement written between them would shift every balance.
+      const [found, counted] = await this.prisma.$transaction(
+        async (tx) =>
+          [
+            await findLines(tx),
+            await tx.posting.aggregate({
+              where: {
+                AND: [scope, { transaction: { status: { not: 'CANCELLED' } } }, ...(anchor ? [olderThan(anchor)] : [])],
+              },
+              _sum: { amount: true },
+            }),
+          ] as const,
+        { isolationLevel: 'RepeatableRead' },
+      );
+      lines = found;
       running = new Prisma.Decimal(card.openingBalance.toString()).plus((counted._sum.amount ?? 0).toString());
     }
 
