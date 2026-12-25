@@ -25,8 +25,8 @@ aqui; os achados dos quatro dias seguem na secção 8 com o texto original, por 
 
 ### Números
 
-- **1055 achados** no total, de cinco fontes: dia 1 (61), dia 1b (212), dia 2 (86), dia 3 (273) e dia 4 (423).
-- Por severidade: **1 crítico**, **45 altos**, **340 médios**, **589 baixos** e **80 sem severidade indicada** no texto
+- **1100 achados** no total, de seis fontes: dia 1 (61), dia 1b (212), dia 2 (86), dia 3 (273), dia 4 (423) e incremento de 25/12 (45). (Corrigido nesta hora: a versão anterior dizia 1055, que excluía o incremento.)
+- Por severidade: **1 crítico**, **46 altos** (45 dos dias 1 a 4 e INC-21 do incremento), **350 médios**, **623 baixos** e **80 sem severidade indicada** no texto
   de origem (ver secção 7, «Como ler as severidades»).
 - **Nenhum achado foi reproduzido em execução.** A suite de testes, a suite E2E, os scripts de backup e restauro e o
   Docker não foram executados, por regra da revisão.
@@ -213,12 +213,12 @@ Os IDs `L01` a `L14` são do dia 4; `L1` a `L6` do dia 2 (o bullet duplicado `L2
 Achados por severidade:
 
 - Crítico: 1
-- Alto: 45
-- Médio: 340
-- Baixo: 589
+- Alto: 45 (dias 1 a 4) + 1 do incremento (INC-21, na secção final) = 46
+- Médio: 340 + 10 do incremento = 350
+- Baixo: 589 + 34 do incremento = 623
 - Sem severidade indicada: 80
 
-**Total: 1055.** Contagem por dia e severidade na secção 10.
+**Total: 1100** (1055 dos dias 1 a 4 e 45 do incremento). Contagem por dia e severidade na secção 10.
 
 
 ## Achados de severidade crítico — 1
@@ -15426,11 +15426,13 @@ foi refeito nesta consolidação.
 | 2 | 0 | 4 | 31 | 51 | 0 | **86** |
 | 3 | 0 | 10 | 84 | 161 | 18 | **273** |
 | 4 | 1 | 26 | 147 | 249 | 0 | **423** |
-| **Soma** | **1** | **45** | **340** | **589** | **80** | **1055** |
+| Incremento 25/12 | 0 | 1 | 10 | 34 | 0 | **45** |
+| **Soma** | **1** | **46** | **350** | **623** | **80** | **1100** |
 
 **Conta de fecho:** os ficheiros diários e o dia 4 têm, em bruto, 61 + 212 + 87 + 273 + 423 = **1056** entradas (no dia 2, 87 em bruto:
-86 mais o bullet duplicado). Menos 1 duplicado removido (ver 10.2) dá **1055 achados** no relatório, que é o número da secção 1 e a
-soma da tabela acima. A conta confere por dia e por severidade.
+86 mais o bullet duplicado). Menos 1 duplicado removido (ver 10.2) dá **1055 achados** dos dias 1 a 4, que é a soma das linhas dos dias
+na tabela acima. Somando o incremento (45, INC-01 a INC-45), o relatório tem **1100 achados**, que é o número da secção 1 e a soma da tabela.
+A conta confere por dia e por severidade. (Nota desta hora: a linha do incremento e o total 1100 foram acrescentados nesta verificação.)
 
 Notas sobre a conta:
 

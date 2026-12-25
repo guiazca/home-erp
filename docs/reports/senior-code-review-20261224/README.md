@@ -288,3 +288,14 @@ Nenhum achado nem secção do relatório foi alterado nesta hora; só este bloco
 ## Por ler (após o incremento de 25/12/2026)
 
 Finanças fora dos guardas (contratos, faturas, cartões, calendário, investimentos, categorização, benefícios, fornecedores, `price-tracking`, `game-deals`), migrations e `.prisma` fora de finanças, `deploy/scripts` de backup e restauro, frontend por completo, specs e testes de integração de finanças e de plataforma, e os ADR 0010, 0012, 0015, 0017, 0023, 0024, 0036, 0039 e 0047. Ver a secção 6 de `00-relatorio.md`.
+
+## Hora de revisão pós-incremento (25/12/2026)
+
+Hora agendada sobre o incremento (`05-incremento.md`, commit `8fad3a6b`), com `origin/main` = `01ef7de2c8a48f613b2138a90f8c6bf1d9750361` (o commit que o incremento revê). Leitura por `git show`, sem trocar de branch nem executar testes.
+
+- **Verificado por leitura (alto, único do incremento):**
+  - **INC-21** — confirmado. `apps/api/src/platform/http/nul-byte.middleware.ts:24-25` (`Object.entries` sobre um `Buffer`); `json-depth.middleware.ts:18` (`Object.values`); `apps/api/src/main.ts:30` (parser `raw`, até `MAX_ATTACHMENT_BYTES` = 10 MiB em `attachments/attachment-types.ts:9`) e `:43` (`rejectNulBytes`), por isso o corpo chega como `Buffer` antes da validação; `apps/api/test/integration/http/app.ts:57` instala `rejectNulBytes` e não `rejectExcessiveNesting`; o spec `nul-byte.middleware.spec.ts` não menciona `Buffer`. O impacto em memória e CPU continua **plausível, não medido**.
+- **Corrigido (factos do `00-relatorio.md`):** a contagem total dizia 1055 achados, de cinco fontes, e não incluía o incremento, apesar de o próprio relatório o reproduzir. Passou a 1100 (1055 + 45): altos 46 (incluindo INC-21), médios 350, baixos 623, crítico 1 e 80 sem severidade. Acrescentou-se a linha «Incremento 25/12» à tabela da secção 10.1, com a conta de fecho atualizada. Nada mais no relatório foi alterado.
+- **Por verificar:** os 44 achados médios e baixos do incremento não foram relidos nesta hora (a tarefa pedia só os de severidade alta). A tabela «Commit revisto» deste README ainda indica `8c52a256` para os dias 1 a 4; o incremento usa `01ef7de2`, indicado no próprio `05-incremento.md`. Não foram executados testes nem a reprodução de INC-21 (consumo de memória e CPU).
+
+Não houve merge, release, tag nem alteração fora de `docs/reports/senior-code-review-20261224/`.
