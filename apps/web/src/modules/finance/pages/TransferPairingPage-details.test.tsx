@@ -50,7 +50,13 @@ describe('TransferPairingPage: what a candidate says about itself', () => {
   it('shows the implied rate of a cross-currency pair without trailing zeros', async () => {
     open([pair({ crossCurrency: true, impliedRate: '0.170000000' })]);
 
-    expect(await screen.findByText(/Câmbio · taxa efetiva 0\.17/)).toBeTruthy();
+    expect(await screen.findByText(/Câmbio · taxa efetiva 0,17/)).toBeTruthy();
+  });
+
+  it('keeps every digit of a whole-number implied rate', async () => {
+    open([pair({ crossCurrency: true, impliedRate: '100.000000000000' })]);
+
+    expect(await screen.findByText(/Câmbio · taxa efetiva 100$/)).toBeTruthy();
   });
 
   it('flags a pair that has more than one possible match as ambiguous', async () => {
