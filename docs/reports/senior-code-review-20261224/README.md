@@ -255,3 +255,31 @@ Testes, E2E, infraestrutura (CI, Docker, Compose, scripts, configuração e depe
 e consolidação. 334 ficheiros em 14 lotes, todos lidos por inteiro por subagentes só de leitura. 423 achados: 1 crítico, 26 altos,
 147 médios, 249 baixos. Verificados na sessão principal: o crítico e vários altos (ver `04-`, secção «Verificação pela sessão principal»).
 Nada foi executado nem alterado.
+
+## Verificação pós-dia 4 (25/12/2026)
+
+Hora de verificação agendada, sobre `origin/main` = `8c52a2562464823aa13803e32012f82124831105` (ainda o commit revisto; não avançou). Lido por `git show`, sem trocar de branch nem executar testes.
+
+**Verificado por leitura (confirmado, com caminho e linha em `origin/main`):**
+
+- **L14-01** (crítico): `scripts/lib/client.mjs:45-46` e as chamadas `check(label, () => …)` em `scripts/test-restore-concurrency.mjs`. A função passa como `expected` e `actual` fica `undefined`, e `JSON.stringify` dos dois é igual, por isso aprova sempre.
+- **L6-03** (alto): `apps/backup-agent/src/restore-concurrency.spec.ts` tem 10 `expect(true)`.
+- **FIN-29** (alto): `apps/api/src/modules/finance/calendar/events.ts:79-82` marca `PAID` com `countsInTotal: false`, e `projectionRows` ignora essas linhas (`:201`), por isso `realized` fica sempre a zero. Não verifiquei o ponto de chamada de `withTerminalStatusFlags`.
+- **IMP-R02** (alto): `apps/api/src/modules/finance/imports/ofx-reader.ts:36` lê todos os `STMTTRN` do ficheiro e `:78` lê `ACCTID` sem o comparar com conta nenhuma.
+- **L6-01** (alto): `apps/backup-agent/src/jobs.ts:186` só aplica a guarda de manutenção quando `trigger === 'schedule'`.
+- **L6-02** (alto): `apps/backup-agent/src/jobs.ts:83-89`, o `catch` devolve `null`, ou seja, falha aberta.
+- **L04** (alto): `apps/api/test/integration/http/remaining-routes-http.itest.ts:244-251` e `:277-279` usam `${RANDOM}` com o cookie de outra casa e esperam 404. Confirmado por leitura.
+- **WEB-02-01** (alto): `apps/web/src/lib/format.ts:66-79`, `formatDate` e `formatDateShort` criam a data em UTC e formatam sem `timeZone`.
+- **WEB-03-01** (alto): `apps/web/src/modules/finance/pages/BudgetPage.tsx:266-267` inicializa `storedLimit` uma vez, e a linha tem `key={line.categoryId}` (`:234`), sem o mês. Confirmado por leitura; não vi o comportamento no browser.
+- **L01-01** (alto): `.github/workflows/release.yml:129`, se a consulta ao registo falhar por erro transitório, o `if` é falso e o passo segue para a publicação.
+
+**Corrigido:** nada. Os factos verificados batem com o texto do relatório, e não encontrei erro factual nos achados verificados. As referências `fin/imports/…` no relatório são abreviaturas de `apps/api/src/modules/finance/imports/…` e estão consistentes no documento; não as alterei.
+
+**Por verificar (ficou por fazer nesta hora):**
+
+- FIN-01 e FIN-30 (altos de finanças): não reli os caminhos (a pesquisa inicial por `expectedChargeId` não devolveu resultados).
+- IMP-R01 e os restantes altos de finanças, importação, web e testes, em cerca de 35 dos 45 altos do relatório.
+- Nenhum achado foi reproduzido em execução. Não corri a suite de testes, por ordem expressa desta tarefa.
+- Worktree: `/Users/guilhermecarvalho/DevFolder/home-erp-wt-review-pos-4`, criada em modo `detached` a partir de `origin/docs/senior-code-review-20261224` (`7e1478b9`), porque o branch já está ativo em `home-erp-review-20261224`.
+
+Nenhum achado nem secção do relatório foi alterado nesta hora; só este bloco foi acrescentado. Não houve merge.
