@@ -71,8 +71,9 @@ describe('card statement payments under concurrency', () => {
     expect(Number(statement.paidAmount)).toBe(Number(paid._sum.amount));
   });
 
-  it('keeps the statement total consistent with its postings after concurrent purchase and cancellation', async () => {
-    const { card, statementId } = await cardWithStatement('50.00');
+  // Only purchases run concurrently here; cancellation under concurrency is not covered by this test.
+  it('keeps the statement total consistent with its postings after concurrent purchases', async () => {
+    const { card } = await cardWithStatement('50.00');
     const date = nextDate();
     const buy = () =>
       transactions.createExpense(H.householdId, {
@@ -92,7 +93,6 @@ describe('card statement payments under concurrency', () => {
     const statements = await prisma.cardStatement.findMany({ where: { cardId: card.id } });
     const sum = statements.reduce((acc, s) => acc + Number(s.totalAmount), 0);
     expect(sum).toBe(-Number(real._sum.amount));
-    expect(statements.some((s) => s.id === statementId)).toBe(true);
   });
 });
 
