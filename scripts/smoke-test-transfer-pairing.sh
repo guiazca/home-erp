@@ -6,7 +6,7 @@
 
 set -euo pipefail
 API="${1:-http://127.0.0.1:3333}/api/v1"
-JAR="$(mktemp -t homeerp-tp)"; JAR2="$(mktemp -t homeerp-tp2)"
+JAR="$(mktemp -t homeerp-tp.XXXXXX)"; JAR2="$(mktemp -t homeerp-tp2.XXXXXX)"
 trap 'rm -f "$JAR" "$JAR2"' EXIT
 GRN=$'\033[0;32m'; RED=$'\033[0;31m'; NC=$'\033[0m'
 pass=0; fail=0
@@ -19,14 +19,14 @@ num() { node -e "console.log(Number(process.argv[1]).toFixed(4))" "$1"; }
 reg() { curl -s -c "$1" -X POST "$API/auth/register" -H 'Content-Type: application/json' -d "{\"email\":\"$2-$(date +%s)-$RANDOM@exemplo.local\",\"password\":\"palavra-passe-de-teste-123\",\"displayName\":\"$2\"}" >/dev/null; }
 reg "$JAR" tp; reg "$JAR2" outro
 
-mk() { call "$JAR" POST /accounts "$(node -e 'console.log(JSON.stringify({name:process.argv[1],kind:"ASSET",type:"CHECKING",currency:process.argv[2],openingBalance:"1000.00",openingBalanceDate:"2026-09-30"}))' "$1" "$2")" | jqv "o.id"; }
+mk() { call "$JAR" POST /finance/accounts "$(node -e 'console.log(JSON.stringify({name:process.argv[1],kind:"ASSET",type:"CHECKING",currency:process.argv[2],openingBalance:"1000.00",openingBalanceDate:"2026-09-30"}))' "$1" "$2")" | jqv "o.id"; }
 A=$(mk "Conta dele" EUR); B=$(mk "Conta dela" EUR); BB=$(mk "BB Corrente" BRL); MIL=$(mk "Millennium" EUR)
-CATS=$(call "$JAR" GET /categories/flat)
+CATS=$(call "$JAR" GET /finance/categories/flat)
 EXP=$(echo "$CATS" | jqv "o.filter(c=>c.type==='EXPENSE'&&c.parentId)[0].id")
 INC=$(echo "$CATS" | jqv "o.filter(c=>c.type==='INCOME'&&c.parentId)[0].id")
 
-expense() { call "$JAR" POST /transactions/expense "$(node -e 'console.log(JSON.stringify({accountId:process.argv[1],categoryId:process.argv[2],amount:process.argv[3],currency:process.argv[4],date:process.argv[5],description:process.argv[6]}))' "$1" "$EXP" "$2" "$3" "$4" "$5")" | jqv "o.id"; }
-income() { call "$JAR" POST /transactions/income "$(node -e 'console.log(JSON.stringify({accountId:process.argv[1],categoryId:process.argv[2],amount:process.argv[3],currency:process.argv[4],date:process.argv[5],description:process.argv[6]}))' "$1" "$INC" "$2" "$3" "$4" "$5")" | jqv "o.id"; }
+expense() { call "$JAR" POST /finance/transactions/expense "$(node -e 'console.log(JSON.stringify({accountId:process.argv[1],categoryId:process.argv[2],amount:process.argv[3],currency:process.argv[4],date:process.argv[5],description:process.argv[6]}))' "$1" "$EXP" "$2" "$3" "$4" "$5")" | jqv "o.id"; }
+income() { call "$JAR" POST /finance/transactions/income "$(node -e 'console.log(JSON.stringify({accountId:process.argv[1],categoryId:process.argv[2],amount:process.argv[3],currency:process.argv[4],date:process.argv[5],description:process.argv[6]}))' "$1" "$INC" "$2" "$3" "$4" "$5")" | jqv "o.id"; }
 
 # Par claro entre as contas do casal, e um par ambíguo (dois créditos iguais).
 D1=$(expense "$A" 200.00 EUR 2026-10-10 "TRF PARA ELA")
@@ -44,7 +44,7 @@ check "sem taxa: só os pares em EUR (clara + 2 ambíguas)" "3" "$(echo "$R" | j
 check "câmbio ausente: nota explicativa" "1" "$(echo "$R" | jqv "o.crossCurrencyNote?1:0")"
 check "par ambíguo sinalizado" "2" "$(echo "$R" | jqv "o.candidates.filter(c=>c.ambiguous).length")"
 check "par claro não é ambíguo" "false" "$(echo "$R" | jqv "o.candidates.find(c=>c.debit.transactionId==='$D1').ambiguous")"
-call "$JAR" POST /exchange-rates "$(json fromCurrency BRL toCurrency EUR rate 0.16 referenceDate 2026-10-20 source "valor sintético de teste")" >/dev/null
+call "$JAR" POST /finance/exchange-rates "$(json fromCurrency BRL toCurrency EUR rate 0.16 referenceDate 2026-10-20 source "valor sintético de teste")" >/dev/null
 R=$(call "$JAR" GET '/finance/transfers/candidates?from=2026-10-01&to=2026-10-31')
 check "com taxa de relatório: aparece o par BRL/EUR" "1" "$(echo "$R" | jqv "o.candidates.filter(c=>c.crossCurrency).length")"
 check "taxa efetiva implícita 0.158" "0.1580" "$(num "$(echo "$R" | jqv "o.candidates.find(c=>c.crossCurrency).impliedRate")")"
@@ -53,16 +53,19 @@ echo "2. Antes de confirmar nada muda"
 check "antes: as 4 entradas em EUR contam como receita (200+50+50+158)" "458.0000" "$(num "$(call "$JAR" GET '/finance/reports/monthly?month=2026-10-15' | jqv "o.byCurrency.find(c=>c.currency==='EUR').income")")"
 
 echo "3. Confirmação humana"
-check "regras: contas iguais recusadas" "400" "$(code "$JAR" POST /transfers/pair "$(json debitTransactionId "$D1" creditTransactionId "$D1")")"
-check "montantes diferentes recusados" "400" "$(code "$JAR" POST /transfers/pair "$(json debitTransactionId "$D1" creditTransactionId "$C2a")")"
-T1=$(call "$JAR" POST /transfers/pair "$(json debitTransactionId "$D1" creditTransactionId "$C1")" | jqv "o.transferId")
-check "par claro confirmado" "1" "$([[ -n "$T1" ]] && echo 1 || echo 0)"
-T3=$(call "$JAR" POST /transfers/pair "$(json debitTransactionId "$D3" creditTransactionId "$C3")" | jqv "o.transferId")
-check "par BRL/EUR confirmado" "1" "$([[ -n "$T3" ]] && echo 1 || echo 0)"
-check "par já usado não repete" "400" "$(code "$JAR" POST /transfers/pair "$(json debitTransactionId "$D1" creditTransactionId "$C1")")"
+check "regras: contas iguais recusadas" "400" "$(code "$JAR" POST /finance/transfers/pair "$(json debitTransactionId "$D1" creditTransactionId "$D1")")"
+check "montantes diferentes recusados" "400" "$(code "$JAR" POST /finance/transfers/pair "$(json debitTransactionId "$D1" creditTransactionId "$C2a")")"
+# «201 id» só quando a API criou o par: um erro, mesmo em texto simples, mostra o código e não conta como confirmado.
+pair() {
+  local out; out="$(curl -s -w '\n%{http_code}' -b "$JAR" -X POST "$API/finance/transfers/pair" -H 'Content-Type: application/json' --data-raw "$(json debitTransactionId "$1" creditTransactionId "$2")")"
+  printf '%s %s' "${out##*$'\n'}" "$(printf '%s' "${out%$'\n'*}" | jqv "/^[0-9a-f-]{36}\$/.test(o.transferId)?'id':'sem id'")"
+}
+check "par claro confirmado" "201 id" "$(pair "$D1" "$C1")"
+check "par BRL/EUR confirmado" "201 id" "$(pair "$D3" "$C3")"
+check "par já usado não repete" "400" "$(code "$JAR" POST /finance/transfers/pair "$(json debitTransactionId "$D1" creditTransactionId "$C1")")"
 
 echo "4. Resultado"
-ACCS=$(call "$JAR" GET /accounts)
+ACCS=$(call "$JAR" GET /finance/accounts)
 bal() { echo "$ACCS" | jqv "o.find(a=>a.id==='$1').balance"; }
 check "Conta dele: 1000 − 200 − 50" "750.0000" "$(num "$(bal "$A")")"
 check "Conta dela: 1000 + 200 + 50 + 50" "1300.0000" "$(num "$(bal "$B")")"
@@ -79,7 +82,7 @@ check "par já tratado deixa de ser candidato" "2" "$(call "$JAR" GET '/finance/
 
 echo "5. Isolamento"
 check "outro household não vê candidatos" "0" "$(call "$JAR2" GET '/finance/transfers/candidates?from=2026-10-01&to=2026-10-31' | jqv "o.candidates.length")"
-check "outro household não emparelha transações alheias" "404" "$(code "$JAR2" POST /transfers/pair "$(json debitTransactionId "$D2" creditTransactionId "$C2a")")"
+check "outro household não emparelha transações alheias" "404" "$(code "$JAR2" POST /finance/transfers/pair "$(json debitTransactionId "$D2" creditTransactionId "$C2a")")"
 
 echo
 if [[ $fail -eq 0 ]]; then printf '%s%d verificações passaram, 0 falhas%s\n' "$GRN" "$pass" "$NC"; exit 0

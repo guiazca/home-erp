@@ -7,7 +7,7 @@
 set -euo pipefail
 
 API="${1:-http://127.0.0.1:3333}/api/v1"
-JAR="$(mktemp -t homeerp-br)"
+JAR="$(mktemp -t homeerp-br.XXXXXX)"
 trap 'rm -f "$JAR"' EXIT
 
 GRN=$'\033[0;32m'; RED=$'\033[0;31m'; NC=$'\033[0m'
@@ -25,10 +25,10 @@ jqv() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{con
 curl -s -c "$JAR" -X POST "$API/auth/register" -H 'Content-Type: application/json' \
   -d "{\"email\":\"br-$(date +%s)@exemplo.local\",\"password\":\"palavra-passe-de-teste-123\",\"displayName\":\"BR\"}" >/dev/null
 
-BB_ACC=$(api POST /accounts '{"name":"BB Corrente","kind":"ASSET","type":"CHECKING","currency":"BRL","openingBalance":"1000.00"}' | jqv "o.id")
-BR_ACC=$(api POST /accounts '{"name":"Bradesco Corrente","kind":"ASSET","type":"CHECKING","currency":"BRL","openingBalance":"1045.90"}' | jqv "o.id")
-CAT=$(api GET /categories/flat | jqv "(o.find(c=>c.name==='Supermercado')||{}).id")
-INCOME_CAT=$(api GET /categories/flat | jqv "(o.find(c=>c.type==='INCOME'&&c.parentId)||{}).id")
+BB_ACC=$(api POST /finance/accounts '{"name":"BB Corrente","kind":"ASSET","type":"CHECKING","currency":"BRL","openingBalance":"1000.00"}' | jqv "o.id")
+BR_ACC=$(api POST /finance/accounts '{"name":"Bradesco Corrente","kind":"ASSET","type":"CHECKING","currency":"BRL","openingBalance":"1045.90"}' | jqv "o.id")
+CAT=$(api GET /finance/categories/flat | jqv "(o.find(c=>c.name==='Supermercado')||{}).id")
+INCOME_CAT=$(api GET /finance/categories/flat | jqv "(o.find(c=>c.type==='INCOME'&&c.parentId)||{}).id")
 
 body() { node -e 'console.log(JSON.stringify({accountId:process.argv[1],filename:"extrato.csv",content:process.argv[2],mapping:{date:"x",description:"y",amount:"z"}}))' "$1" "$2"; }
 
@@ -41,7 +41,7 @@ BB='Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento
 03/10/2026,S A L D O,,0,"1.030,88",'
 
 echo "1. Banco do Brasil: pré-visualização"
-P=$(api POST /imports "$(body "$BB_ACC" "$BB")")
+P=$(api POST /finance/imports "$(body "$BB_ACC" "$BB")")
 check "banco reconhecido" "BANCO_DO_BRASIL" "$(echo "$P" | jqv "o.detectedBank.code")"
 check "3 movimentos (saldos ignorados)" "3" "$(echo "$P" | jqv "o.summary.total")"
 check "sem avisos (saldo confere)" "0" "$(echo "$P" | jqv "o.warnings.length")"
@@ -49,12 +49,12 @@ check "Pix repetido com documentos diferentes não é duplicado" "3" "$(echo "$P
 check "nada gravado antes de confirmar" "0" "$(api GET '/finance/transactions?limit=100' | jqv "o.items.length")"
 SEL=$(node -e 'const r=JSON.parse(process.argv[1]).records;console.log(JSON.stringify({selections:r.map(x=>({recordId:x.id,categoryId:String(x.amount).startsWith("-")?process.argv[2]:process.argv[3]}))}))' "$P" "$CAT" "$INCOME_CAT")
 check "3 importados" "3" "$(api POST "/finance/imports/$(echo "$P" | jqv "o.batchId")/confirm" "$SEL" | jqv "o.imported")"
-check "saldo BRL = saldo do extrato" "1030.880000" "$(api GET /accounts | jqv "(o.find(a=>a.id==='$BB_ACC')||{}).balance")"
+check "saldo BRL = saldo do extrato" "1030.880000" "$(api GET /finance/accounts | jqv "(o.find(a=>a.id==='$BB_ACC')||{}).balance")"
 
 echo "2. Reimportar o mesmo extrato"
-P2=$(api POST /imports "$(body "$BB_ACC" "$BB")")
+P2=$(api POST /finance/imports "$(body "$BB_ACC" "$BB")")
 check "3 duplicados" "3" "$(echo "$P2" | jqv "o.summary.exactDuplicates")"
-check "aviso do ficheiro repetido" "1" "$(echo "$P2" | jqv "o.warnings.filter(w=>w.includes('já foi carregado')).length")"
+check "aviso do ficheiro repetido" "1" "$(echo "$P2" | jqv "o.warnings.filter(w=>w.code==='IMPORT_WARNING_PREVIOUS_LOAD').length")"
 
 echo "3. Bradesco"
 BR='Extrato de: Ag: 0000 | Conta: 0000000-0
@@ -68,7 +68,7 @@ Os dados acima têm como base o processamento
 Lançamentos periódicos
 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
 Não há lançamentos disponíveis'
-P3=$(api POST /imports "$(body "$BR_ACC" "$BR")")
+P3=$(api POST /finance/imports "$(body "$BR_ACC" "$BR")")
 check "banco reconhecido" "BRADESCO" "$(echo "$P3" | jqv "o.detectedBank.code")"
 check "2 movimentos" "2" "$(echo "$P3" | jqv "o.summary.total")"
 check "sem avisos" "0" "$(echo "$P3" | jqv "o.warnings.length")"
@@ -76,13 +76,17 @@ SEL3=$(node -e 'const r=JSON.parse(process.argv[1]).records;console.log(JSON.str
 check "2 importados" "2" "$(api POST "/finance/imports/$(echo "$P3" | jqv "o.batchId")/confirm" "$SEL3" | jqv "o.imported")"
 
 echo "4. Conta EUR recebe extrato BRL"
-EUR_ACC=$(api POST /accounts '{"name":"Conta EUR","kind":"ASSET","type":"CHECKING","currency":"EUR","openingBalance":"0"}' | jqv "o.id")
-P4=$(api POST /imports "$(body "$EUR_ACC" "$BB")")
+EUR_ACC=$(api POST /finance/accounts '{"name":"Conta EUR","kind":"ASSET","type":"CHECKING","currency":"EUR","openingBalance":"0"}' | jqv "o.id")
+P4=$(api POST /finance/imports "$(body "$EUR_ACC" "$BB")")
 check "extrato BRL numa conta EUR é recusado" "400" "$(echo "$P4" | jqv "o.status")"
 
 echo "5. Relatório mensal de outubro"
-R=$(api GET '/finance/reports/monthly?month=2026-10')
-echo "   $R" | cut -c1-400
+check "o relatório responde 200" "200" "$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" "$API/finance/reports/monthly?month=2026-10-15")"
+R=$(api GET '/finance/reports/monthly?month=2026-10-15')
+BRL="(o.byCurrency.find(c=>c.currency==='BRL')||{})"
+check "receitas BRL: 2.500,00 + 3.000,00" "5500.000000" "$(echo "$R" | jqv "$BRL.income")"
+check "despesas BRL: 1.234,56 × 2 + 45,90" "2515.020000" "$(echo "$R" | jqv "$BRL.expenses")"
+check "o extrato recusado não criou movimentos em EUR" "0" "$(echo "$R" | jqv "o.byCurrency.filter(c=>c.currency==='EUR'&&(Number(c.income)||Number(c.expenses))).length")"
 
 echo
 if [[ $fail -eq 0 ]]; then printf '%s%d verificações passaram, 0 falhas%s\n' "$GRN" "$pass" "$NC"; exit 0
