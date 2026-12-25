@@ -6,6 +6,7 @@ import { formatIso } from '../../../shared/dates';
 import { toMoneyString } from '../../../shared/money';
 import { firstMatchingRule } from '../categorization/rule-matcher';
 import { suggestCardLine, type CardLineKind } from './card-lines';
+import { declarationNeeded } from './declaration-rule';
 import { reason, readStoredReason, type Reason } from './reason';
 import { normalizeRows, toRows, type ColumnMapping, type NormalizedRecord } from './csv-parser';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
@@ -40,6 +41,8 @@ export interface PreviewRecord {
   description: string | null;
   externalId: string | null;
   verdict: DuplicateVerdict;
+  /** A bank line that repeats a movement needs a declaration before it books. Card lines: see `cardCredit`. */
+  declarationRequired: boolean;
   duplicateReason: Reason | null;
   duplicateOfId: string | null;
   errors: Reason[];
@@ -54,6 +57,8 @@ export interface PreviewRecord {
   recordedCardPayment: { linkTo: string } | null;
   /** Positive lines of a credit card: a person must say what each one is. */
   cardCredit: {
+    /** A positive card line that repeats needs a declaration only when it is chosen as a refund. */
+    refundDeclarationRequired: boolean;
     suggestion: { kind: CardLineKind; reason: Reason } | null;
     /** A recorded payment this line can be linked to. A suggestion: never applied alone. */
     existingPayment: LinkCandidate | null;
@@ -277,7 +282,7 @@ export async function buildPreview(
       const recorded = candidatesIn(paymentPostings, record.parsedAmount, record.parsedDate, AROUND_DAYS);
       // A line already imported is offered nothing; the rest is filled in below.
       if (verdict !== 'EXACT') wanted(cardSide, recorded);
-      cardCredit = { suggestion: null, existingPayment: null };
+      cardCredit = { refundDeclarationRequired: false, suggestion: null, existingPayment: null };
     }
 
     if (verdict !== 'EXACT' && !card && !benefit && record.parsedAmount?.isNegative() && record.parsedDate) {
@@ -295,6 +300,7 @@ export async function buildPreview(
       description: record.parsedDescription,
       externalId: record.externalId,
       verdict,
+      declarationRequired: !card && declarationNeeded(verdict, null),
       duplicateReason: why,
       duplicateOfId,
       errors: source?.errors ?? [],
@@ -350,6 +356,7 @@ export async function buildPreview(
           : null,
       recordedCardPayment: recorded ? { linkTo: recorded.transactionId } : null,
       cardCredit: r.cardCredit && {
+        refundDeclarationRequired: declarationNeeded(r.verdict, 'REFUND'),
         existingPayment,
         suggestion: r.verdict === 'EXACT' ? null : suggestCardLine(r.description, existingPayment !== null),
       },

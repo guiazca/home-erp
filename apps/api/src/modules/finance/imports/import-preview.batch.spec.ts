@@ -82,3 +82,13 @@ describe('buildPreview reads the database per kind, not per line (IMP-R03)', () 
     expect(byLine.get(3)!.verdict).toBe('NEW');
   });
 });
+
+describe('the preview says which lines need a declaration (declarationRequired)', () => {
+  it('every record carries declarationRequired as a boolean, false for a line that is not a repeat', async () => {
+    const stored = [line(1, '-10.00', 1, 'Loja sintetica A')];
+    const { ports: p } = ports(stored, []);
+    const [record] = await buildPreview(p, HOUSEHOLD, BATCH, ACCOUNT, []);
+    expect(record!.verdict).toBe('NEW');
+    expect(record!.declarationRequired).toBe(false);
+  });
+});
