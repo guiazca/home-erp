@@ -7,6 +7,8 @@ import { Button, ErrorAlert } from '../../ui';
 interface ConsentRequest {
   clientName: string;
   scope: string;
+  /** The household the access goes to, named by the server from the owner's session. */
+  householdName: string;
 }
 
 /**
@@ -46,6 +48,7 @@ export function OAuthConsentPage() {
       {request.data && (
         <>
           <p>{t('consent.intro', { client: request.data.clientName })}</p>
+          <p>{t('consent.household', { household: request.data.householdName })}</p>
           <p>
             <strong>{t('consent.scopeLabel')}:</strong> {t('consent.scopeRead')}
           </p>

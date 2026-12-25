@@ -108,10 +108,10 @@ export class OAuthController {
 
   /** What the consent screen shows. Needs the owner's browser session (not a bearer credential). */
   @Get('authorization-request')
-  async describe(@Query() query: Record<string, unknown>, @Res() res: Response): Promise<void> {
+  async describe(@Query() query: Record<string, unknown>, @Auth() auth: AuthenticatedContext, @Res() res: Response): Promise<void> {
     if (!this.oauth.enabled) return sendNotFound(res);
     try {
-      res.json(await this.oauth.describe(pickAuthParams(query)));
+      res.json(await this.oauth.describe(pickAuthParams(query), auth));
     } catch (error) {
       sendOAuthError(res, error);
     }
