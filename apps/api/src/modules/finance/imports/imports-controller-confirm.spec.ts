@@ -50,6 +50,23 @@ describe('ImportsController.confirm (#157)', () => {
     expect(res.status).not.toHaveBeenCalled();
   });
 
+  // IMP-R08(a): a confirmation that fails part way may already have booked lines that reverse a
+  // benefit purchase. The re-audit must still run, or the bills that paid it stay wrong.
+  it('re-audits the reversed purchases even when the confirmation fails part way (IMP-R08)', async () => {
+    const failed = Promise.reject(new Error('boom'));
+    const imports = {
+      assertBatchVisible: vi.fn(() => Promise.resolve()),
+      startConfirm: vi.fn(() => Promise.resolve({ run: failed })),
+      getConfirmation: vi.fn(),
+    };
+    const audit = { reauditAfterRefundChange: vi.fn(() => Promise.resolve()) };
+    const controller = new ImportsController(imports as never, audit as never);
+    const reversal = { selections: [{ recordId: 'r1', reversalOfTransactionId: 't9' }] } as never;
+    const res = { status: vi.fn() };
+    await expect(controller.confirm('h1', auth, 'b1', reversal, res as never)).rejects.toThrow('boom');
+    expect(audit.reauditAfterRefundChange).toHaveBeenCalledWith('h1', ['t9']);
+  });
+
   it('answers 202 with the state when the run is still going, and reads it from the batch', async () => {
     vi.useFakeTimers();
     const { controller, imports } = build(new Promise(() => undefined));

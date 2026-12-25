@@ -10,14 +10,17 @@ export class OrphanCollectionScheduler {
   private readonly logger = new Logger('OrphanCollectionScheduler');
   private running = false;
   private timer: NodeJS.Timeout | null = null;
+  private inFlight: Promise<unknown> | null = null;
 
   constructor(private readonly collector: Pick<OrphanCollector, 'run'>) {}
 
   async runOnce(): Promise<CollectionReport | null> {
     if (this.running) return null;
     this.running = true;
+    const run = this.collector.run();
+    this.inFlight = run;
     try {
-      const report = await this.collector.run();
+      const report = await run;
       this.logger.log(`collection finished scanned=${report.scanned} deleted=${report.deleted} failed=${report.failed}`);
       return report;
     } catch (error) {
@@ -25,6 +28,7 @@ export class OrphanCollectionScheduler {
       return null;
     } finally {
       this.running = false;
+      this.inFlight = null;
     }
   }
 
@@ -37,5 +41,11 @@ export class OrphanCollectionScheduler {
   stop(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+  }
+
+  /** Stops the timer and waits for a run in progress to finish, so a shutdown never cuts it in half. */
+  async stopAndWait(): Promise<void> {
+    this.stop();
+    await this.inFlight?.catch(() => undefined);
   }
 }

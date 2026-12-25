@@ -11,6 +11,16 @@ describe('makeSanitizer', () => {
     expect(s('PGPASSWORD=abc123 pg_dump')).toBe('PGPASSWORD=*** pg_dump');
     expect(s('Authorization: Bearer abc.def-123')).toBe('Authorization: Bearer ***');
   });
+  it('esconde segredos curtos: um valor de um caractere também não sai em texto (senior review 02 L6-09)', () => {
+    const short = makeSanitizer(['x']);
+    expect(short('senha x no log')).toBe('senha *** no log');
+  });
+  it('esconde palavras-passe e tokens em JSON e YAML, com ou sem aspas (L6-09)', () => {
+    expect(s('{"password": "abc123", "user": "ana"}')).toBe('{"password": "***", "user": "ana"}');
+    expect(s("password: 'abc123'")).toBe("password: '***'");
+    expect(s('PGPASSWORD: abc123')).toBe('PGPASSWORD: ***');
+    expect(s('{"token":"tok9"}')).toBe('{"token":"***"}');
+  });
   it('não estraga texto normal', () => {
     expect(s('[backup] concluído: home-erp-20261122T030000Z')).toBe('[backup] concluído: home-erp-20261122T030000Z');
   });

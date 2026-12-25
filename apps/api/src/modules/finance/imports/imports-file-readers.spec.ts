@@ -49,21 +49,21 @@ Total;;;;;
       const records = readCsv(csv, ';');
       const statement = detectBrazilStatement(records);
 
-      if (statement && statement.rows[0]) {
-        const row = statement.rows[0];
+      // Unconditional: a statement that is not detected must fail the test, not pass it empty (senior review, 01 IMP-T / L1-06).
+      expect(statement).not.toBeNull();
+      const row = statement!.rows[0]!;
 
-        // source.headers should have original bank columns
-        expect(row.source?.headers).toContain('Data');
-        expect(row.source?.headers).toContain('Histórico');
-        expect(row.source?.headers).toContain('Doc');
-        expect(row.source?.headers).toContain('Crédito');
-        expect(row.source?.headers).toContain('Débito');
-        expect(row.source?.headers).toContain('Saldo');
+      // source.headers should have original bank columns
+      expect(row.source?.headers).toContain('Data');
+      expect(row.source?.headers).toContain('Histórico');
+      expect(row.source?.headers).toContain('Doc');
+      expect(row.source?.headers).toContain('Crédito');
+      expect(row.source?.headers).toContain('Débito');
+      expect(row.source?.headers).toContain('Saldo');
 
-        // source.cells should have original values
-        expect(row.source?.cells).toContain('DOC001');
-        expect(row.source?.cells).toContain('100');
-      }
+      // source.cells should have original values
+      expect(row.source?.cells).toContain('DOC001');
+      expect(row.source?.cells).toContain('100');
     });
   });
 

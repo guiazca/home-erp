@@ -23,6 +23,7 @@ function buildService(storedSettings: Record<string, unknown>) {
           currency: 'EUR',
           openingBalance: new Prisma.Decimal(0),
           extraIdentifiers: storedSettings,
+          updatedAt: new Date('2026-12-01T10:00:00.000Z'),
         }),
       ),
     },
@@ -44,6 +45,15 @@ describe('BenefitCardsService.update', () => {
     expect(accountsUpdate).toHaveBeenCalledOnce();
     const sent = accountsUpdate.mock.calls[0]![2] as { extraIdentifiers?: Record<string, unknown> };
     expect(sent.extraIdentifiers).toEqual({ lastFour: '1234', validityAlertDays: 45 });
+  });
+
+  it('asks the account layer to refuse the write when the settings changed since they were read', async () => {
+    const { service, accountsUpdate } = buildService({ lastFour: '1234' });
+
+    await service.update('household-id', 'card-id', { validityAlertDays: 45 }, 'actor-id');
+
+    const sent = accountsUpdate.mock.calls[0]![2] as { expectedUpdatedAt?: string };
+    expect(sent.expectedUpdatedAt).toBe('2026-12-01T10:00:00.000Z');
   });
 
   it('keeps the stored settings when a patch names no settings', async () => {

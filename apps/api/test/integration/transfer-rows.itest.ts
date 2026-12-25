@@ -101,13 +101,14 @@ describe('the simple export between accounts with the same name (FIN-003)', () =
         ];
       }),
     );
-    const eur = ['Poupança', '-500', 'EUR', 'Poupança', '500', 'EUR', ''];
-    const fx = ['Poupança', '-100', 'EUR', 'Poupança', '620', 'BRL', ''];
+    // Every exported amount has the same six decimals (senior review, 01b FIN-35).
+    const eur = ['Poupança', '-500.000000', 'EUR', 'Poupança', '500.000000', 'EUR', ''];
+    const fx = ['Poupança', '-100.000000', 'EUR', 'Poupança', '620.000000', 'BRL', ''];
     expect(got).toEqual({
       plain: [...eur, '', ''],
-      'with fee': [...eur, '2.5', 'Despesa'],
+      'with fee': [...eur, '2.500000', 'Despesa'],
       'between currencies': [...fx, '', ''],
-      'between currencies with fee': [...fx, '4', 'Despesa'],
+      'between currencies with fee': [...fx, '4.000000', 'Despesa'],
     });
   });
 

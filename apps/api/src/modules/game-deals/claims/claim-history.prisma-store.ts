@@ -15,11 +15,7 @@ export interface ClaimAttemptRow {
 /** The subset of the Prisma delegate this store uses. The real client satisfies it. */
 export interface ClaimAttemptDelegate {
   create(args: { data: ClaimAttemptRow }): Promise<unknown>;
-  findMany(args: {
-    where: { householdId: string };
-    orderBy: { occurredAt: 'desc' };
-    take: number;
-  }): Promise<ClaimAttemptRow[]>;
+  findMany(args: { where: { householdId: string }; orderBy: { occurredAt: 'desc' }; take: number }): Promise<ClaimAttemptRow[]>;
 }
 
 export interface ClaimHistoryPrisma {

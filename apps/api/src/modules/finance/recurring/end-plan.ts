@@ -1,4 +1,5 @@
 import { Prisma, type Frequency } from '@prisma/client';
+import { minorUnits } from '../../../shared/money';
 import { nextDueDates } from './due-dates';
 
 /**
@@ -71,12 +72,13 @@ export function planEnd(
   timing: BillingTiming,
   expectedAmount: string | null,
   estimateOverride?: string,
+  currency = 'EUR',
 ): EndPlan {
   if (timing === 'ADVANCE') return { cutoff: cancelDate, estimate: null };
 
   const finalCharge = dueOnOrAfter(schedule, cancelDate);
   const periodStart = dueOnOrBefore(schedule, cancelDate) ?? schedule.startDate;
-  const computed = expectedAmount ? proportionalAmount(expectedAmount, schedule.frequency, periodStart, cancelDate) : null;
+  const computed = expectedAmount ? proportionalAmount(expectedAmount, schedule.frequency, periodStart, cancelDate, currency) : null;
   return { cutoff: finalCharge, estimate: estimateOverride ?? computed };
 }
 
@@ -91,11 +93,19 @@ export function lastChargeDate(schedule: Schedule, cancelDate: Date, timing: Bil
  * cancel day excluded. `null` when the cancel date is the period start: the period was
  * used in full, so the final charge is a full one.
  */
-export function proportionalAmount(expected: string, frequency: Frequency, periodStart: Date, cancelDate: Date): string | null {
+export function proportionalAmount(
+  expected: string,
+  frequency: Frequency,
+  periodStart: Date,
+  cancelDate: Date,
+  currency = 'EUR',
+): string | null {
   // Both dates are civil days at UTC midnight: the difference is a whole number of days.
   const days = (cancelDate.getTime() - periodStart.getTime()) / DAY_MS;
   if (days <= 0) return null;
   const base = BASE_DAYS[frequency] ?? 30;
   const used = Math.min(days, base);
-  return new Prisma.Decimal(expected).times(used).dividedBy(base).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP).toFixed(2);
+  // Rounded to the currency's own minor units (FIN-12); the rounding mode is the one the schedule has always used.
+  const digits = minorUnits(currency);
+  return new Prisma.Decimal(expected).times(used).dividedBy(base).toDecimalPlaces(digits, Prisma.Decimal.ROUND_HALF_UP).toFixed(digits);
 }

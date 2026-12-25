@@ -40,7 +40,8 @@ const statusOf = (p: Promise<unknown>) =>
   );
 const burst = async (n: number, run: () => Promise<unknown>) => {
   const results = await Promise.all(Array.from({ length: n }, () => statusOf(run())));
-  return { evaluated: results.filter((s) => s !== 429).length, refused: results.filter((s) => s === 429).length };
+  // Evaluated means the secret was checked and found wrong (401). Any other answer, such as a 500, is not evaluated (senior review, 02 L2-11).
+  return { evaluated: results.filter((s) => s === 401).length, refused: results.filter((s) => s === 429).length };
 };
 
 describe('parallel attempts', () => {

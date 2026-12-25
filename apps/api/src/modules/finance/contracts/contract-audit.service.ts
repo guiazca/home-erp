@@ -22,6 +22,7 @@ import { todayIn } from '../../../shared/today';
 import { AUTO_RESOLUTION, closeDebitAlerts, isAutoResolution } from './debit-alerts';
 import { AUDIT_RULE, AUDIT_RULE_VERSION, auditThreeLevels, type AuditResult, type Finding } from './three-level-audit';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 export { AUTO_RESOLUTION };
 
@@ -557,7 +558,7 @@ export class ContractAuditService {
       data: {
         id: newId(),
         householdId,
-        actorType: 'HUMAN',
+        actorType: actorTypeOf(actorId),
         actorId,
         action,
         entityType: 'Bill',

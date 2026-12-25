@@ -2,7 +2,7 @@ import { ForbiddenException, ServiceUnavailableException, HttpException } from '
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 import { BackupController } from './backup.controller';
 import { BackupService } from './backup.service';
 import { MaintenanceMiddleware } from '../maintenance/maintenance.middleware';
@@ -18,7 +18,7 @@ const ctx = (over: Partial<AuthenticatedContext> = {}): AuthenticatedContext => 
   sessionId: 's',
   ...over,
 });
-const prismaWith = (_adminId = 'u1') => ({ auditEvent: { create: vi.fn(() => Promise.resolve({})) } }) as unknown as PrismaService;
+const prismaWith = () => ({ auditEvent: { create: vi.fn(() => Promise.resolve({})) } }) as unknown as PrismaService;
 const svc = (adminId = 'u1') =>
   new BackupService(prismaWith(), { isAdmin: (id: string) => Promise.resolve(id === adminId) } as unknown as InstanceService);
 
@@ -64,6 +64,15 @@ describe('BackupService.call', () => {
     const err = await s.call('GET', '/v1/status').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ServiceUnavailableException);
     expect(JSON.stringify((err as HttpException).getResponse())).not.toContain('10.0.0.5');
+  });
+
+  it('recusa uma resposta do serviço maior que o limite, sem a ler por inteiro (senior review, 02 L2-09)', async () => {
+    process.env.BACKUP_AGENT_URL = 'http://agent:4444';
+    process.env.BACKUP_AGENT_TOKEN = 'tok'.repeat(12);
+    const s = svc();
+    const huge = JSON.stringify({ data: 'x'.repeat(2 * 1024 * 1024) });
+    s.fetchImpl = () => Promise.resolve(new Response(huge, { status: 200 }));
+    await expect(s.call('GET', '/v1/status')).rejects.toMatchObject({ status: 502 });
   });
 
   it('propaga 409 do serviço com a mensagem; um 401 do serviço nunca vira 401 para o utilizador', async () => {
@@ -129,8 +138,109 @@ describe('BackupController', () => {
   });
 });
 
+describe('BackupController — destino, identificador do job e conteúdo da auditoria (senior review 02 L2-16)', () => {
+  const JOB = '0b6f0e7a-3c1d-4f5e-9a8b-1c2d3e4f5a6b';
+  const make = (adminId = 'u1') => {
+    const auditCreate = vi.fn(() => Promise.resolve({}));
+    const prisma = { auditEvent: { create: auditCreate } } as unknown as PrismaService;
+    const backup = new BackupService(prisma, { isAdmin: (id: string) => Promise.resolve(id === adminId) } as unknown as InstanceService);
+    const call = vi.spyOn(backup, 'call').mockResolvedValue({ id: JOB });
+    const auth = { confirmPassword: vi.fn(() => Promise.resolve(true)) } as unknown as AuthService;
+    return { controller: new BackupController(backup, auth), call, auditCreate };
+  };
+
+  it('lista com destino válido reencaminha o destino ao agente', async () => {
+    const { controller, call } = make();
+    await controller.list(ctx(), 'nas-casa');
+    expect(call).toHaveBeenCalledWith('GET', '/v1/backups?destination=nas-casa');
+  });
+
+  it('lista com destino inválido responde 400 sem falar com o agente', async () => {
+    const { controller, call } = make();
+    await expect(controller.list(ctx(), '../../etc')).rejects.toMatchObject({ status: 400 });
+    await expect(controller.list(ctx(), 'MAIUSCULAS')).rejects.toMatchObject({ status: 400 });
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it('job com identificador UUID válido reencaminha esse identificador', async () => {
+    const { controller, call } = make();
+    await controller.job(ctx(), JOB);
+    expect(call).toHaveBeenCalledWith('GET', `/v1/jobs/${JOB}`);
+  });
+
+  it('job com identificador que não é UUID responde 400 sem falar com o agente', async () => {
+    const { controller, call } = make();
+    await expect(controller.job(ctx(), '../jobs')).rejects.toMatchObject({ status: 400 });
+    await expect(controller.job(ctx(), `${JOB}?x=1`)).rejects.toMatchObject({ status: 400 });
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it('arranque de backup devolve o identificador do job criado pelo agente', async () => {
+    const { controller } = make();
+    await expect(controller.run(ctx())).resolves.toEqual({ id: JOB });
+  });
+
+  it('arranque de backup grava auditoria com ator, agregado e ação exatos, antes de chamar o agente', async () => {
+    const { controller, call, auditCreate } = make();
+    const order: string[] = [];
+    auditCreate.mockImplementation(() => {
+      order.push('audit');
+      return Promise.resolve({});
+    });
+    call.mockImplementation(() => {
+      order.push('agent');
+      return Promise.resolve({ id: JOB });
+    });
+    await controller.run(ctx({ userId: 'u1', householdId: 'h1' }));
+    expect(order).toEqual(['audit', 'agent']);
+    expect(auditCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        householdId: 'h1',
+        actorType: 'HUMAN',
+        actorId: 'u1',
+        action: 'backup.started',
+        entityType: 'Backup',
+      }),
+    });
+  });
+
+  it('restauro grava auditoria com o nome do backup no motivo, entidade UUID do agregado (senior review 02 L2-04)', async () => {
+    const { controller, auditCreate } = make();
+    const NAME = 'home-erp-20261122T030000Z';
+    await controller.restore(ctx({ householdId: 'h1' }), { ip: '1.2.3.4' } as never, NAME, {
+      confirm: `RESTAURAR ${NAME}`,
+      password: 'dummy-segredo-do-utilizador',
+    });
+    expect(auditCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: 'backup.restore_requested',
+        entityId: 'h1',
+        reason: expect.stringContaining(NAME),
+        householdId: 'h1',
+      }),
+    });
+  });
+
+  it('alteração de configuração grava auditoria com ação backup.config_changed no agregado do ator', async () => {
+    const { controller, auditCreate } = make();
+    await controller.config(ctx({ householdId: 'h9' }), {});
+    expect(auditCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({ householdId: 'h9', actorId: 'u1', action: 'backup.config_changed' }),
+    });
+  });
+});
+
 describe('manutenção', () => {
-  const flag = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'maint-')), 'maintenance.json');
+  // Um diretório temporário por suite, removido no fim (senior review, 02 L2-15).
+  let dir = '';
+  let flag = '';
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'maint-'));
+    flag = path.join(dir, 'maintenance.json');
+  });
+  afterAll(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
   const res = () => {
     const r = {
       code: 0,
@@ -189,9 +299,8 @@ describe('manutenção', () => {
     // Enquanto as ligações são refeitas continua em manutenção.
     expect(svc.current(2000)).not.toBeNull();
     expect(disconnect).toHaveBeenCalledTimes(1);
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(svc.current(3000)).toBeNull();
+    // Espera determinística pela reposição das ligações, sem contar microtarefas.
+    await vi.waitFor(() => expect(svc.current(3000)).toBeNull());
     expect(disconnect).toHaveBeenCalledTimes(1);
   });
 });

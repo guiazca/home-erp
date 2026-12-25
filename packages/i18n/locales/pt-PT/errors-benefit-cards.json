@@ -25,5 +25,9 @@
   "BENEFIT_MATCH_WINDOW_INVALID": "A janela de conciliação tem de ser um número inteiro de dias, igual ou superior a zero.",
   "BENEFIT_TOP_UP_NOT_FOUND": "Carregamento não encontrado neste cartão.",
   "BENEFIT_MATCH_NOT_SUGGESTED": "Esta transferência não corresponde a este carregamento: montante, moeda ou data fora da janela de conciliação.",
-  "BENEFIT_LINK_ALREADY_CONFIRMED": "Este carregamento ou esta transferência já tem outra ligação confirmada. Rejeite essa ligação primeiro."
+  "BENEFIT_LINK_ALREADY_CONFIRMED": "Este carregamento ou esta transferência já tem outra ligação confirmada. Rejeite essa ligação primeiro.",
+  "BENEFIT_TOP_UP_DESCRIPTION": "Carregamento — {{cardName}}",
+  "BENEFIT_REFUND_DESCRIPTION": "Estorno — {{originalDescription}}",
+  "BENEFIT_LABEL_AMOUNT": "O montante",
+  "BENEFIT_LABEL_OTHER_PAYMENT": "O valor pago por outro meio"
 }

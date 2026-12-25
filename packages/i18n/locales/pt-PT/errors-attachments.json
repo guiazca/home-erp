@@ -13,5 +13,6 @@
   "ATTACHMENT_INTEGRITY_MISMATCH": "O ficheiro não confere com o registo de integridade.",
   "ATTACHMENT_CONTRACT_NOT_FOUND": "Contrato não encontrado.",
   "ATTACHMENT_BILL_NOT_FOUND": "Fatura não encontrada.",
-  "ATTACHMENT_TOO_LARGE": "O ficheiro tem no máximo {{megabytes}} MB."
+  "ATTACHMENT_TOO_LARGE": "O ficheiro tem no máximo {{megabytes}} MB.",
+  "ATTACHMENT_LABEL_INVALID": "Indique a etiqueta do anexo uma única vez."
 }

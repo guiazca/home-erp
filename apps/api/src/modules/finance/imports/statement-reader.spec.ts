@@ -31,7 +31,7 @@ async function load(content: string, mapping: Partial<ColumnMapping> = {}, curre
   const tx = {
     fileObject: { create: vi.fn() },
     importBatch: { create: vi.fn() },
-    importedRecord: { create: vi.fn(({ data }: { data: Stored }) => stored.push(data)) },
+    importedRecord: { createMany: vi.fn(({ data }: { data: Stored[] }) => stored.push(...data)) },
   };
   const prisma = {
     financialAccount: { findFirst: vi.fn(() => Promise.resolve({ id: 'acc1', currency, status: 'ACTIVE' })) },
