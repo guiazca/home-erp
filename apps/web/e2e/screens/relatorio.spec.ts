@@ -1,6 +1,7 @@
 import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs } from './auth.helper';
+import { findCategoryId } from './seed.helper';
 
 // Screen test: Relatório mensal (ReportPage, /relatorio).
 // Starts from an empty development database. The first user is created through
@@ -65,14 +66,12 @@ test('com uma despesa registada, o relatório mostra as categorias e o total', a
   expect(account.ok()).toBeTruthy();
   const accountId = (await account.json()).id as string;
 
-  const categories = await page.request.get('/api/v1/finance/categories/flat');
-  const expense = (await categories.json()).find((c: { type: string; parentId: string | null }) => c.type === 'EXPENSE' && c.parentId);
-  expect(expense).toBeTruthy();
+  const groceries = await findCategoryId(page, 'Supermercado');
 
   const created = await page.request.post('/api/v1/finance/transactions/expense', {
     data: {
       accountId,
-      categoryId: expense.id,
+      categoryId: groceries,
       amount: '12.50',
       currency: 'EUR',
       date: new Date().toISOString().slice(0, 10),
@@ -87,4 +86,12 @@ test('com uma despesa registada, o relatório mostra as categorias e o total', a
   await expect(page.getByText('Sem movimentos neste mês.', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 2, name: 'Totais por moeda' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: /Despesas por categoria/ })).toBeVisible();
+
+  // The amount itself: in the total of the currency, and in the chosen category and no other.
+  const totals = page.locator('.report-currency').filter({ has: page.getByRole('heading', { level: 3, name: 'EUR', exact: true }) });
+  await expect(totals.locator('.stat__value.negative')).toHaveText(/^12,50\s*€$/);
+  const categoryRows = totals.getByRole('row').filter({ has: page.getByRole('cell') });
+  await expect(categoryRows).toHaveCount(1);
+  await expect(categoryRows).toContainText('Supermercado');
+  await expect(categoryRows.getByRole('cell').last()).toHaveText(/^12,50\s*€$/);
 });

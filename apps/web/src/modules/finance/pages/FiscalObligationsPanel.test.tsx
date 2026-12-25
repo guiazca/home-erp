@@ -38,6 +38,27 @@ describe('FiscalObligationsPanel', () => {
     expect(post?.body).toMatchObject({ title: 'IMI', startDate: '2027-05-01', kind: 'TAX', idempotencyKey: 'fiscal-pt-imi-2027-05-01' });
   });
 
+  // WEB-06-01
+  it('does not say that another year was added', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-23T12:00:00Z'));
+    mockApi({
+      'GET /finance/calendar/fiscal-catalogue': { body: catalogue },
+      'POST /finance/calendar/events': { body: { id: 'e-imi', replayed: false } },
+    });
+    renderWithClient(<FiscalObligationsPanel />);
+    const imi = (await screen.findByText('IMI')).closest('li') as HTMLElement;
+    fireEvent.click(within(imi).getByRole('button', { name: 'Adicionar ao calendário' }));
+    await waitFor(() => expect(within(imi).getByText('Adicionado ao calendário')).not.toBeNull());
+
+    fireEvent.change(screen.getByLabelText('Ano'), { target: { value: '2028' } });
+    expect(within(imi).getByLabelText<HTMLInputElement>('Data').value).toBe('2028-05-01');
+    expect(within(imi).queryByText('Adicionado ao calendário')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Ano'), { target: { value: '2027' } });
+    expect(within(imi).getByText('Adicionado ao calendário')).not.toBeNull();
+  });
+
   it('keeps the add button off while the obligation has no month and no date was chosen', async () => {
     mockApi({ 'GET /finance/calendar/fiscal-catalogue': { body: catalogue } });
     renderWithClient(<FiscalObligationsPanel />);

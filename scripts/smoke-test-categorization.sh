@@ -7,7 +7,7 @@
 set -euo pipefail
 
 API="${1:-http://127.0.0.1:3333}/api/v1"
-JAR="$(mktemp -t homeerp-cat)"; JAR2="$(mktemp -t homeerp-cat2)"
+JAR="$(mktemp -t homeerp-cat.XXXXXX)"; JAR2="$(mktemp -t homeerp-cat2.XXXXXX)"
 trap 'rm -f "$JAR" "$JAR2"' EXIT
 GRN=$'\033[0;32m'; RED=$'\033[0;31m'; NC=$'\033[0m'
 pass=0; fail=0
@@ -23,26 +23,26 @@ json() { node -e 'const a=process.argv.slice(1),o={};for(let i=0;i<a.length;i+=2
 reg() { curl -s -c "$1" -X POST "$API/auth/register" -H 'Content-Type: application/json' -d "{\"email\":\"$2-$(date +%s)-$RANDOM@exemplo.local\",\"password\":\"palavra-passe-de-teste-123\",\"displayName\":\"$2\"}" >/dev/null; }
 reg "$JAR" cat; reg "$JAR2" outro
 
-ACC=$(call "$JAR" POST /accounts '{"name":"Conta","kind":"ASSET","type":"CHECKING","currency":"EUR","openingBalance":"1000.00","openingBalanceDate":"2026-09-30"}' | jqv "o.id")
-CATS=$(call "$JAR" GET /categories/flat)
+ACC=$(call "$JAR" POST /finance/accounts '{"name":"Conta","kind":"ASSET","type":"CHECKING","currency":"EUR","openingBalance":"1000.00","openingBalanceDate":"2026-09-30"}' | jqv "o.id")
+CATS=$(call "$JAR" GET /finance/categories/flat)
 EXP1=$(echo "$CATS" | jqv "o.filter(c=>c.type==='EXPENSE'&&c.parentId)[0].id")
 EXP2=$(echo "$CATS" | jqv "o.filter(c=>c.type==='EXPENSE'&&c.parentId)[1].id")
 INC=$(echo "$CATS" | jqv "o.filter(c=>c.type==='INCOME'&&c.parentId)[0].id")
-CATS2=$(call "$JAR2" GET /categories/flat)
+CATS2=$(call "$JAR2" GET /finance/categories/flat)
 OTHER_CAT=$(echo "$CATS2" | jqv "o.filter(c=>c.type==='EXPENSE'&&c.parentId)[0].id")
 
 echo "1. Regras (CRUD)"
-check "lista inicial vazia" "0" "$(call "$JAR" GET /categorization/rules | jqv "o.length")"
-RULE=$(call "$JAR" POST /categorization/rules "$(json pattern "Loja Exemplo" matchType STARTS_WITH categoryId "$EXP1")" | jqv "o.id")
-check "regra criada" "1" "$(call "$JAR" GET /categorization/rules | jqv "o.length")"
-check "padrão curto rejeitado" "400" "$(code "$JAR" POST /categorization/rules "$(json pattern ab categoryId "$EXP1")")"
-check "tipo REGEX não suportado" "400" "$(code "$JAR" POST /categorization/rules "$(json pattern abcd matchType REGEX categoryId "$EXP1")")"
-check "categoria de outro household rejeitada" "404" "$(code "$JAR" POST /categorization/rules "$(json pattern abcd categoryId "$OTHER_CAT")")"
+check "lista inicial vazia" "0" "$(call "$JAR" GET /finance/categorization/rules | jqv "o.length")"
+RULE=$(call "$JAR" POST /finance/categorization/rules "$(json pattern "Loja Exemplo" matchType STARTS_WITH categoryId "$EXP1")" | jqv "o.id")
+check "regra criada" "1" "$(call "$JAR" GET /finance/categorization/rules | jqv "o.length")"
+check "padrão curto rejeitado" "400" "$(code "$JAR" POST /finance/categorization/rules "$(json pattern ab categoryId "$EXP1")")"
+check "tipo REGEX não suportado" "400" "$(code "$JAR" POST /finance/categorization/rules "$(json pattern abcd matchType REGEX categoryId "$EXP1")")"
+check "categoria de outro household rejeitada" "404" "$(code "$JAR" POST /finance/categorization/rules "$(json pattern abcd categoryId "$OTHER_CAT")")"
 
 echo "2. A regra sugere a categoria na importação"
 CSV=$'Data;Descricao;Debito;Credito\n02/10/2026;LOJA EXEMPLO 111;10,00;\n03/10/2026;OUTRO SITIO;5,00;'
 BODY=$(node -e 'console.log(JSON.stringify({accountId:process.argv[1],filename:"e.csv",content:process.argv[2],mapping:{date:"Data",description:"Descricao",debit:"Debito",credit:"Credito",dateFormat:"DMY",decimalSeparator:","}}))' "$ACC" "$CSV")
-P=$(call "$JAR" POST /imports "$BODY")
+P=$(call "$JAR" POST /finance/imports "$BODY")
 check "linha que corresponde traz a categoria sugerida" "$EXP1" "$(echo "$P" | jqv "o.records[0].suggestedCategoryId")"
 check "linha sem regra não traz sugestão" "" "$(echo "$P" | jqv "o.records[1].suggestedCategoryId")"
 SEL=$(node -e 'const r=JSON.parse(process.argv[1]).records;console.log(JSON.stringify({selections:r.map(x=>({recordId:x.id,categoryId:process.argv[2]}))}))' "$P" "$EXP1")
@@ -57,15 +57,15 @@ check "montante intacto" "5.000000" "$(call "$JAR" GET '/finance/transactions?li
 check "categoria de receita numa despesa rejeitada" "400" "$(code "$JAR" PATCH "/finance/transactions/$TX/category" "$(json categoryId "$INC")")"
 PROP=$(call "$JAR" GET "/finance/transactions/$TX/rule-proposal")
 check "proposta de padrão" "outro sitio" "$(echo "$PROP" | jqv "o.proposal.pattern")"
-check "proposta não cria regra sozinha" "1" "$(call "$JAR" GET /categorization/rules | jqv "o.length")"
-check "confirmação humana cria a regra" "1" "$(call "$JAR" POST /categorization/rules "$(json pattern "outro sitio" matchType STARTS_WITH categoryId "$EXP2")" | jqv "o.id?1:0")"
+check "proposta não cria regra sozinha" "1" "$(call "$JAR" GET /finance/categorization/rules | jqv "o.length")"
+check "confirmação humana cria a regra" "1" "$(call "$JAR" POST /finance/categorization/rules "$(json pattern "outro sitio" matchType STARTS_WITH categoryId "$EXP2")" | jqv "o.id?1:0")"
 check "já coberta: sem nova proposta" "" "$(call "$JAR" GET "/finance/transactions/$TX/rule-proposal" | jqv "o.proposal")"
 check "desativar regra" "204" "$(code "$JAR" PATCH "/finance/categorization/rules/$RULE" "$(json isActive false)")"
-P=$(call "$JAR" POST /imports "$BODY")
+P=$(call "$JAR" POST /finance/imports "$BODY")
 check "regra desativada não sugere" "" "$(echo "$P" | jqv "o.records[0].suggestedCategoryId")"
 
 echo "4. Isolamento entre households"
-check "outro household não vê regras" "0" "$(call "$JAR2" GET /categorization/rules | jqv "o.length")"
+check "outro household não vê regras" "0" "$(call "$JAR2" GET /finance/categorization/rules | jqv "o.length")"
 check "não altera regra alheia" "404" "$(code "$JAR2" PATCH "/finance/categorization/rules/$RULE" "$(json isActive true)")"
 check "não apaga regra alheia" "404" "$(code "$JAR2" DELETE "/finance/categorization/rules/$RULE")"
 check "não recategoriza transação alheia" "404" "$(code "$JAR2" PATCH "/finance/transactions/$TX/category" "$(json categoryId "$OTHER_CAT")")"

@@ -1,7 +1,7 @@
 import { logFailure } from '../../../shared/log-failure';
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../../../shared/validation';
 import { PageQueryDto } from '../../../shared/page-query.dto';
-import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Logger, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
   IsIn,
@@ -91,6 +91,12 @@ export class PurchaseDto {
   @IsUUID() categoryId!: string;
   @IsOptional() @IsObject() @ValidateNested() @Type(() => OtherPaymentDto) otherPayment?: OtherPaymentDto;
   @IsOptional() @Matches(KEY) idempotencyKey?: string;
+}
+
+export class PurchasePreviewDto {
+  @Matches(MONEY) amount!: string;
+  /** Part paid with other money, when the purchase is mixed. */
+  @IsOptional() @Matches(MONEY) otherAmount?: string;
 }
 
 export class OverviewQuery {
@@ -203,6 +209,26 @@ export class BenefitCardsController {
     await this.cards.assertVisibleCard(householdId, id, auth);
     const validUntil = dto.validUntil ? new Date(dto.validUntil) : undefined;
     return this.cards.topUp(householdId, id, { ...dto, date: new Date(dto.date), validUntil }, auth.userId);
+  }
+
+  /** The accounts that may pay the rest of a mixed purchase on this card. */
+  @Get(':id/payment-accounts')
+  async paymentAccounts(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    await this.cards.assertVisibleCard(householdId, id, auth);
+    return this.cards.paymentAccounts(householdId, id, auth);
+  }
+
+  /** What a purchase would take from the card, before it is recorded. Never writes. */
+  @Post(':id/purchases/preview')
+  @HttpCode(200)
+  async previewPurchase(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PurchasePreviewDto,
+  ) {
+    await this.cards.assertVisibleCard(householdId, id, auth);
+    return this.cards.previewPurchase(householdId, id, dto, auth);
   }
 
   @Post(':id/purchases')

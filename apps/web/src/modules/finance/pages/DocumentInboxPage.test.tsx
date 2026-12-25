@@ -20,7 +20,7 @@ const doc = {
   warnings: [],
   createdAt: '2026-12-01T10:00:00Z',
 };
-const ACCOUNT = { id: '00000000-0000-4000-8000-0000000000e1', name: 'Conta corrente' };
+const ACCOUNT = { id: '00000000-0000-4000-8000-0000000000e1', name: 'Conta corrente', currency: 'EUR' };
 const CATEGORY = { id: '00000000-0000-4000-8000-0000000000f1', name: 'Saúde', type: 'EXPENSE', parentId: null };
 
 function routes(extra: Record<string, { body: unknown }> = {}) {
@@ -69,6 +69,27 @@ describe('DocumentInboxPage (#231)', () => {
       expect(post).toBeTruthy();
       expect(post!.body).toEqual({ accountId: ACCOUNT.id, categoryId: CATEGORY.id, currency: 'EUR' });
     });
+  });
+
+  // WEB-06-02: the total is in euros; in an account in reais the same number would be another amount.
+  it('offers only accounts and cards in the currency of the document, and says why', async () => {
+    mockApi(
+      routes({
+        'GET /finance/accounts': { body: [ACCOUNT, { id: 'a-brl', name: 'Conta Brasil', currency: 'BRL' }] },
+        'GET /finance/cards': {
+          body: [
+            { id: 'c-eur', name: 'Cartão Europa', currency: 'EUR' },
+            { id: 'c-brl', name: 'Cartão Brasil', currency: 'BRL' },
+          ],
+        },
+      }),
+    );
+    renderWithClient(<DocumentInboxPage me={ME} />);
+    await screen.findByRole('option', { name: 'Cartão: Cartão Europa' });
+    expect(screen.getByRole('option', { name: 'Conta: Conta corrente' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /Brasil/ })).toBeNull();
+    expect(screen.getByText(/está em EUR: só aparecem contas e cartões nessa moeda/)).toBeTruthy();
+    expect(screen.queryByLabelText('Moeda')).toBeNull();
   });
 
   it('rejects a document through its own route', async () => {

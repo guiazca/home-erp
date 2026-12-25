@@ -9,6 +9,9 @@ const port = Number(process.env.PORT ?? 8080);
 const host = process.env.HOST ?? '127.0.0.1';
 const ytDlpPath = process.env.YT_DLP_PATH ?? 'yt-dlp';
 
+// Só o valor exato liga o descarregamento: o ADR-0053 ainda não foi aceite pelo proprietário.
+const downloadsEnabled = process.env.INSTAGRAM_DOWNLOADER_ENABLED === 'true';
+
 if (!Number.isInteger(port) || port <= 0 || port > 65535) {
   throw new Error('PORT must be an integer between 1 and 65535');
 }
@@ -22,6 +25,7 @@ const downloader = new YtDlpDownloader({
 const handle = createRequestHandler({
   downloader,
   publicDir: join(import.meta.dirname, 'public'),
+  downloadsEnabled,
 });
 
 const server = createServer((req, res) => {
@@ -34,7 +38,7 @@ const server = createServer((req, res) => {
 });
 
 server.listen(port, host, () => {
-  console.log(`instagram-downloader listening on http://${host}:${port}`);
+  console.log(`instagram-downloader listening on http://${host}:${port} (downloads ${downloadsEnabled ? 'enabled' : 'disabled'})`);
 });
 
 // O Docker envia SIGTERM ao parar o contentor; sem isto o processo espera o timeout.

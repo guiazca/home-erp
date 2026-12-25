@@ -251,6 +251,33 @@ describe('lista de transações', () => {
       await waitFor(() => expect(screen.queryByRole('heading', { name: 'Criar regra para o futuro?' })).toBeNull());
     });
 
+    // WEB-08-01: the failure was never shown.
+    it('uma regra recusada diz porquê, e a proposta continua aberta', async () => {
+      mockApi({
+        ...baseRoutes([coffee]),
+        'PATCH /finance/transactions/t1/category': { body: {} },
+        'GET /finance/transactions/t1/rule-proposal': {
+          body: {
+            proposal: {
+              matchType: 'STARTS_WITH',
+              pattern: 'CAFE',
+              categoryId: 'exp-cafe',
+              similarCount: 1,
+              truncated: false,
+              conflictsWith: null,
+            },
+          },
+        },
+        'POST /finance/categorization/rules': { status: 422, body: { title: 'Recusado', status: 422, detail: 'Regra repetida fictícia.' } },
+      });
+      renderPage();
+
+      fireEvent.change(await screen.findByLabelText('Categoria de Café fictício'), { target: { value: 'exp-cafe' } });
+      fireEvent.click(await screen.findByRole('button', { name: 'Criar regra' }));
+      expect(await screen.findByText('Regra repetida fictícia.')).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Criar regra para o futuro?' })).toBeTruthy();
+    });
+
     it('«Agora não» fecha a proposta sem criar regra', async () => {
       const calls = mockApi({
         ...baseRoutes([coffee]),

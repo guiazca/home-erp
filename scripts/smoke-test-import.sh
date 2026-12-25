@@ -8,7 +8,7 @@
 set -euo pipefail
 
 API="${1:-http://127.0.0.1:3333}/api/v1"
-JAR="$(mktemp -t homeerp-import)"
+JAR="$(mktemp -t homeerp-import.XXXXXX)"
 trap 'rm -f "$JAR"' EXIT
 
 GRN=$'\033[0;32m'; RED=$'\033[0;31m'; NC=$'\033[0m'
@@ -43,9 +43,9 @@ EMAIL="import-$(date +%s)@exemplo.local"
 curl -s -c "$JAR" -X POST "$API/auth/register" -H 'Content-Type: application/json' \
   -d "{\"email\":\"$EMAIL\",\"password\":\"palavra-passe-de-teste-123\",\"displayName\":\"Import\"}" >/dev/null
 
-ACC=$(api POST /accounts '{"name":"Conta Corrente","kind":"ASSET","type":"CHECKING","currency":"EUR","openingBalance":"1000.00"}')
+ACC=$(api POST /finance/accounts '{"name":"Conta Corrente","kind":"ASSET","type":"CHECKING","currency":"EUR","openingBalance":"1000.00"}')
 ACC_ID=$(echo "$ACC" | jqv "o.id")
-CATS=$(api GET /categories/flat)
+CATS=$(api GET /finance/categories/flat)
 CAT=$(echo "$CATS" | jqv "(o.find(c=>c.name==='Supermercado')||{}).id")
 # Money in takes a category of income.
 INCOME_CAT=$(echo "$CATS" | jqv "(o.find(c=>c.type==='INCOME'&&c.parentId)||{}).id")
@@ -69,7 +69,7 @@ console.log(JSON.stringify({
 }));' "$CSV" "$ACC_ID")
 
 echo "1. Pré-visualização (nada é gravado ainda)"
-IMPORT=$(api POST /imports "$BODY")
+IMPORT=$(api POST /finance/imports "$BODY")
 BATCH_ID=$(echo "$IMPORT" | jqv "o.batchId")
 
 check "5 linhas lidas" "5" "$(echo "$IMPORT" | jqv "o.summary.total")"
@@ -82,7 +82,7 @@ check "descrição com vírgula preservada" "COMPRA CONTINENTE, LISBOA" "$(echo 
 
 # Nada foi criado ainda.
 check "nenhuma transação criada antes de confirmar" "0" "$(api GET '/finance/transactions?limit=100' | jqv "o.items.length")"
-check "saldo intacto antes de confirmar" "1000.000000" "$(api GET /accounts | jqv "o[0].balance")"
+check "saldo intacto antes de confirmar" "1000.000000" "$(api GET /finance/accounts | jqv "o[0].balance")"
 
 echo
 echo "2. Confirmação"
@@ -96,11 +96,11 @@ check "4 transações importadas" "4" "$(echo "$CONFIRM" | jqv "o.imported")"
 check "transações visíveis" "4" "$(api GET '/finance/transactions?limit=100' | jqv "o.items.length")"
 
 # 1000 - 45.20 - 13.99 + 250 - 60 = 1130.81
-check "saldo após importação" "1130.810000" "$(api GET /accounts | jqv "o[0].balance")"
+check "saldo após importação" "1130.810000" "$(api GET /finance/accounts | jqv "o[0].balance")"
 
 echo
 echo "3. Reimportar o MESMO ficheiro"
-IMPORT2=$(api POST /imports "$BODY")
+IMPORT2=$(api POST /finance/imports "$BODY")
 BATCH2_ID=$(echo "$IMPORT2" | jqv "o.batchId")
 check "todas as 4 linhas marcadas como duplicado exato" "4" "$(echo "$IMPORT2" | jqv "o.summary.exactDuplicates")"
 check "nenhuma importável" "0" "$(echo "$IMPORT2" | jqv "o.summary.importable")"
@@ -110,7 +110,7 @@ check "motivo do duplicado explicado" "sim" "$(echo "$IMPORT2" | jqv "(o.records
 CONFIRM2=$(api POST "/finance/imports/$BATCH2_ID/confirm" '{"selections":[]}')
 check "confirmação vazia não cria transações" "0" "$(echo "$CONFIRM2" | jqv "o.imported")"
 check "continua com 4 transações" "4" "$(api GET '/finance/transactions?limit=100' | jqv "o.items.length")"
-check "saldo inalterado" "1130.810000" "$(api GET /accounts | jqv "o[0].balance")"
+check "saldo inalterado" "1130.810000" "$(api GET /finance/accounts | jqv "o[0].balance")"
 
 echo
 echo "4. Duplicado dentro do próprio ficheiro"
@@ -122,7 +122,7 @@ const csv=process.argv[1], acc=process.argv[2];
 console.log(JSON.stringify({accountId:acc,filename:"dup.csv",content:csv,
   mapping:{date:"Data",description:"Descricao",debit:"Debito",credit:"Credito",dateFormat:"DMY",decimalSeparator:","}}));' "$CSV_DUP" "$ACC_ID")
 
-IMPORT3=$(api POST /imports "$BODY_DUP")
+IMPORT3=$(api POST /finance/imports "$BODY_DUP")
 check "linhas iguais dentro do ficheiro são dois movimentos (regra de contagem)" "0" "$(echo "$IMPORT3" | jqv "o.summary.exactDuplicates")"
 check "as duas linhas continuam importáveis" "2" "$(echo "$IMPORT3" | jqv "o.summary.importable")"
 
@@ -131,7 +131,7 @@ echo "5. Isolamento"
 JAR2=$(mktemp)
 curl -s -c "$JAR2" -X POST "$API/auth/register" -H 'Content-Type: application/json' \
   -d "{\"email\":\"outro-$(date +%s)@exemplo.local\",\"password\":\"palavra-passe-de-teste-456\",\"displayName\":\"Outro\"}" >/dev/null
-STATUS=$(curl -s -b "$JAR2" -o /dev/null -w '%{http_code}' "$API/imports/$BATCH_ID/preview")
+STATUS=$(curl -s -b "$JAR2" -o /dev/null -w '%{http_code}' "$API/finance/imports/$BATCH_ID/preview")
 check "outro household não vê a importação" "404" "$STATUS"
 rm -f "$JAR2"
 

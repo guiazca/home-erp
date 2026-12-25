@@ -131,6 +131,74 @@ describe('cartões de alimentação', () => {
       .expect(400);
   });
 
+  it('a pré-visualização dá o que a compra tira do cartão, sem gravar nada, e a compra confirma-o', async () => {
+    const card = await createBenefitCard(a, 'Cartão pré-visualizado');
+    const base = `/api/v1/finance/benefit-cards/${card}`;
+    await t
+      .http()
+      .post(`${base}/top-ups`)
+      .set('Cookie', a.cookie)
+      .send({ amount: '20.00', date: '2026-03-01', idempotencyKey: 'topup-previsao-01' })
+      .expect(201);
+    const before = await t.prisma.transaction.count({ where: { householdId: a.householdId } });
+    const preview = (body: object) => t.http().post(`${base}/purchases/preview`).set('Cookie', a.cookie).send(body);
+
+    const mixed = await preview({ amount: '30.30', otherAmount: '10.20' }).expect(200);
+    expect(mixed.body).toEqual({ cardAmount: '20.100000', balance: '20.000000', balanceAfter: '-0.100000', overdraws: true });
+    const exact = await preview({ amount: '20.00' }).expect(200);
+    expect(exact.body).toEqual({ cardAmount: '20.000000', balance: '20.000000', balanceAfter: '0.000000', overdraws: false });
+    // The rest paid elsewhere has to leave something for the card, and the currency has two decimals.
+    await preview({ amount: '10.00', otherAmount: '10.00' }).expect(400);
+    await preview({ amount: '10.001' }).expect(400);
+    await preview({ amount: '10,00' }).expect(400);
+    expect(await t.prisma.transaction.count({ where: { householdId: a.householdId } })).toBe(before);
+
+    // The purchase itself takes what the preview said.
+    const account = await t
+      .http()
+      .post('/api/v1/finance/accounts')
+      .set('Cookie', a.cookie)
+      .send({ name: 'Conta do resto', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '50.00' })
+      .expect(201);
+    await t
+      .http()
+      .post(`${base}/purchases`)
+      .set('Cookie', a.cookie)
+      .send({
+        amount: '30.30',
+        date: '2026-03-02',
+        description: 'Compra mista prevista',
+        categoryId: await categoryOf(a, 'EXPENSE'),
+        otherPayment: { accountId: account.body.id, amount: '10.20' },
+      })
+      .expect(201);
+    const after = await preview({ amount: '1.00' }).expect(200);
+    expect(after.body.balance).toBe('-0.100000');
+  });
+
+  it('as contas que podem pagar o resto são ativas, da moeda do cartão e desta casa', async () => {
+    const card = await createBenefitCard(a, 'Cartão com contas');
+    const create = async (s: Session, name: string, currency: string) =>
+      (
+        await t
+          .http()
+          .post('/api/v1/finance/accounts')
+          .set('Cookie', s.cookie)
+          .send({ name, kind: 'ASSET', type: 'CHECKING', currency })
+          .expect(201)
+      ).body.id as string;
+    const usable = await create(a, 'Conta que paga', 'EUR');
+    const archived = await create(a, 'Conta arquivada', 'EUR');
+    await t.http().post(`/api/v1/finance/accounts/${archived}/archive`).set('Cookie', a.cookie).expect(201);
+    const real = await create(a, 'Conta em reais', 'BRL');
+    const foreign = await create(b, 'Conta da outra casa', 'EUR');
+
+    const res = await t.http().get(`/api/v1/finance/benefit-cards/${card}/payment-accounts`).set('Cookie', a.cookie).expect(200);
+    const ids = (res.body as { id: string }[]).map((x) => x.id);
+    expect(ids).toContain(usable);
+    for (const other of [archived, real, foreign, card]) expect(ids).not.toContain(other);
+  });
+
   it('a outra casa não carrega, não compra, não lê movimentos nem altera o cartão (I1)', async () => {
     const card = await createBenefitCard(a, 'Cartão privado');
     const category = await categoryOf(b, 'EXPENSE');
@@ -153,6 +221,13 @@ describe('cartões de alimentação', () => {
       })
       .expect(404);
     await t.http().get(`/api/v1/finance/benefit-cards/${card}/movements`).set('Cookie', b.cookie).expect(404);
+    await t.http().get(`/api/v1/finance/benefit-cards/${card}/payment-accounts`).set('Cookie', b.cookie).expect(404);
+    await t
+      .http()
+      .post(`/api/v1/finance/benefit-cards/${card}/purchases/preview`)
+      .set('Cookie', b.cookie)
+      .send({ amount: '5.00' })
+      .expect(404);
     await t.http().patch(`/api/v1/finance/benefit-cards/${card}`).set('Cookie', b.cookie).send({ name: 'Roubado' }).expect(404);
     await t.http().post(`/api/v1/finance/benefit-cards/${card}/archive`).set('Cookie', b.cookie).expect(404);
   });

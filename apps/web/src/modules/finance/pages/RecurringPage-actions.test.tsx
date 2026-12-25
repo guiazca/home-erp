@@ -84,6 +84,27 @@ describe('recurring rules: pausing and resuming', () => {
   });
 });
 
+// WEB-07-01: only refusals of the server were shown.
+describe('recurring rules: without a connection', () => {
+  it('says that pausing failed', async () => {
+    mockApi({ ...routes(), 'PATCH /finance/recurring/r1': () => Promise.reject(new TypeError('Failed to fetch')) });
+    renderWithClient(<RecurringPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pausar' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/contactar o servidor/);
+  });
+
+  it('says that saving failed, and keeps the form', async () => {
+    mockApi({ ...routes(), 'PATCH /finance/recurring/r1': () => Promise.reject(new TypeError('Failed to fetch')) });
+    renderWithClient(<RecurringPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Internet nova' } });
+    fireEvent.submit(screen.getByLabelText('Nome').closest('form')!);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/contactar o servidor/);
+    expect(within(alert.closest('form')!).getByLabelText<HTMLInputElement>('Nome').value).toBe('Internet nova');
+  });
+});
+
 describe('recurring rules: editing clears what the user emptied', () => {
   it('sends the optional links and the expected amount as null when they are emptied', async () => {
     const calls = mockApi({ ...routes(), 'PATCH /finance/recurring/r1': { body: {} } });

@@ -54,7 +54,9 @@ test('regista a casa, cria conta, despesa e receita, vê o painel, sai, volta a 
 
   // 4. The dashboard reflects the account.
   await page.goto('/');
-  await expect(page.getByText('Saldo total', { exact: true })).toBeVisible();
+  // The balance of the only account: 1000,00 − 12,50.
+  const balance = page.locator('.card').filter({ has: page.getByText('Saldo total', { exact: true }) });
+  await expect(balance.locator('.stat__value')).toHaveText(/^987,50\s*€$/);
 
   // 5. Sign out, then sign in again with the same credentials.
   await signOut(page);

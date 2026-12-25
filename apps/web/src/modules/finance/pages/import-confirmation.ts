@@ -1,4 +1,4 @@
-import { ApiError } from '../../../lib/api';
+import { ApiError, NetworkError } from '../../../lib/api';
 import type { ConfirmResponse } from './import-outcome';
 
 /** The confirmation of a batch as the API reports it (#157). */
@@ -19,6 +19,7 @@ const isStatus = (value: ConfirmStart): value is ConfirmationStatus => 'state' i
  * Waits for a background confirmation until it ends, and returns the same result a
  * synchronous confirmation gave. A failure is shown as a gateway timeout on purpose:
  * some lines may already be recorded, so the person is told to check before repeating.
+ * The same goes for a status that cannot be read: the confirmation may still be running.
  */
 export async function finishConfirmation(
   start: ConfirmStart,
@@ -33,14 +34,19 @@ export async function finishConfirmation(
   while (status.state === 'RUNNING') {
     options.onProgress?.(status);
     await sleep(interval);
-    status = await fetchStatus(`/finance/imports/${batchId}/confirmation`);
+    try {
+      status = await fetchStatus(`/finance/imports/${batchId}/confirmation`);
+    } catch (error) {
+      if (error instanceof NetworkError || (error instanceof ApiError && error.status >= 500)) {
+        throw confirmationTimeout('IMPORT_CONFIRMATION_INTERRUPTED');
+      }
+      throw error;
+    }
   }
   if (status.state === 'DONE' && status.result) return status.result;
-  const problem = {
-    type: 'about:blank',
-    title: 'Import confirmation',
-    status: 504,
-    messageCode: status.error ?? 'IMPORT_CONFIRMATION_FAILED',
-  };
-  throw new ApiError(problem, 504);
+  throw confirmationTimeout(status.error ?? 'IMPORT_CONFIRMATION_FAILED');
+}
+
+function confirmationTimeout(messageCode: string): ApiError {
+  return new ApiError({ type: 'about:blank', title: 'Import confirmation', status: 504, messageCode }, 504);
 }

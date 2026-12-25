@@ -169,7 +169,12 @@ else
       tar czf "/out/$(basename "$1")" "${TAR_EXCLUDES[@]}" -C /data .
   }
   dump_tables() { docker run --rm -i "$TOOLS_IMAGE" pg_restore --list < "$1" | grep -c ' TABLE ' || true; }
-  run_compat() { echo "[compat] verificação de compatibilidade só disponível no modo direto (backup-agent)"; }
+  # Never 0: «not checked» is not «compatible». Same code as a refusal, so that a caller that
+  # stops on a refusal also stops here (senior review L09-03).
+  run_compat() {
+    echo "[compat] compatibilidade NÃO verificada: a verificação só existe no modo direto (backup-agent)" >&2
+    return 4
+  }
 fi
 
 # ---- State of the databases around a live restore (direct mode only) --------

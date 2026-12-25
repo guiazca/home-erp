@@ -7,16 +7,16 @@ nenhum código, teste ou configuração foi alterado por esta revisão.
 ## O que já foi corrigido (25/12/2026)
 
 Validado por leitura do código em `origin/main` = `0bdacf49`. Nenhum teste foi executado.
-Inclui ainda os 10 achados fechados no [#657](https://github.com/guiazca/home-erp/pull/657), esses com testes executados.
+Inclui ainda 10 achados fechados no [#657](https://github.com/guiazca/home-erp/pull/657) e 28 no [#662](https://github.com/guiazca/home-erp/pull/662), esses com testes executados.
 
 | Severidade     |    Total | Fechados | Parciais | Decisão: não alterar | Abertos |
 | -------------- | -------: | -------: | -------: | -------------------: | ------: |
 | crítico        |        1 |        1 |        0 |                    0 |       0 |
-| alto           |       46 |       18 |        0 |                    0 |      28 |
+| alto           |       46 |       46 |        0 |                    0 |       0 |
 | médio          |      350 |       56 |       16 |                    2 |     276 |
 | baixo          |      623 |       54 |       26 |                    2 |     541 |
 | sem severidade |       80 |        3 |        4 |                    0 |      73 |
-| **Soma**       | **1100** |  **132** |   **46** |                **4** | **918** |
+| **Soma**       | **1100** |  **160** |   **46** |                **4** | **890** |
 
 O [00-relatorio.md](00-relatorio.md) tem agora só os achados por fechar, e uma lista dos fechados com o PR de cada um.
 Os ficheiros diários e os resumos abaixo ficam como foram escritos: descrevem a revisão, não o estado atual.
