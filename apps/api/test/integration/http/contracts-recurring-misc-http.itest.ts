@@ -25,7 +25,8 @@ afterAll(async () => {
 async function categoryOf(s: Session, type: 'EXPENSE' | 'INCOME'): Promise<string> {
   return (
     await t.prisma.category.findFirstOrThrow({
-      where: { householdId: s.householdId, type },
+      // An earlier test archives a category, and an expense in an archived one is refused.
+      where: { householdId: s.householdId, type, isArchived: false },
     })
   ).id;
 }
