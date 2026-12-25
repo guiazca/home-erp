@@ -1,12 +1,18 @@
 # Instagram Video Downloader (em desenvolvimento)
 
-Estado real: **base inicial**. Existem a validação de URLs do Instagram e o adaptador de
-descarregamento (yt-dlp, atrás de uma interface), ambos com testes. Ainda não há interface,
-documentação legal nem Docker. O adaptador não foi testado com conteúdo real do Instagram.
+Estado real: **em desenvolvimento**. Existem a validação de URLs do Instagram, o adaptador
+de descarregamento (yt-dlp, atrás de uma interface), um servidor HTTP com endpoints
+`/api/resolve` e `/api/download`, uma interface simples (`src/public/`) e uma imagem Docker.
+Estes módulos têm testes. Ainda não há interface mobile-first refinada nem documentação legal.
+O adaptador não foi testado com conteúdo real do Instagram.
 Ver [ADR-0053](../../docs/decisions/ADR-0053-adaptador-de-descarregamento-instagram.md), proposto.
 
 ## O que existe
 
+- `src/server.ts` e `src/main.ts`: servidor HTTP (`/api/resolve`, `/api/download` e a interface
+  estática de `src/public/`). Escuta em `127.0.0.1` por defeito; a imagem usa `0.0.0.0`.
+- `src/download.ts` e `src/exec-runner.ts`: adaptador yt-dlp, com timeout e pasta temporária
+  por pedido.
 - `src/url.ts`: `parseInstagramUrl` aceita apenas URLs HTTPS de `instagram.com` com
   caminhos de conteúdo público (`/p/`, `/reel/`, `/reels/`, `/tv/`, `/stories/<utilizador>/<id>`).
   Devolve um URL canónico reconstruído a partir das partes validadas. O URL original
@@ -29,8 +35,8 @@ suporte nativo a TypeScript do Node 24 (o `engines` do monorepo).
 - Investigação técnica e jurídica registada num ADR próprio. Os termos atuais da Meta e do
   Instagram ainda não foram consultados.
 - Mecanismo de download, atrás de um adaptador independente.
-- Interface mobile-first, histórico local e documentos legais.
-- Docker, CI específico e documentação de instalação self-hosted.
+- Interface mobile-first refinada, histórico local e documentos legais.
+- CI específico e documentação de instalação self-hosted.
 
 ## Limites
 
