@@ -578,7 +578,9 @@ section('8. Exportação CSV');
   check('descarregado como anexo', true, (r.headers.get('content-disposition') ?? '').includes('attachment'));
   const lines = r.text.split('\r\n');
   check('cabeçalho', 'date,kind,status,description,account,category,amount,currency', lines[0]);
-  check('fórmula não fica ativa no Excel (CSV injection)', false, /(^|,)=HYPERLINK/.test(r.text));
+  // The formula is neutralised whether or not the field is quoted: a cell that starts with = + @ is active in Excel.
+  // Negative amounts start with '-' and are not formulas, so '-' is left out of the test.
+  check('fórmula não fica ativa no Excel (CSV injection), citada ou não', false, /(^|,)"?[=+@]/m.test(r.text));
   check('vírgulas e aspas escapadas', true, r.text.includes('"Com, vírgula e ""aspas"""'));
   check(
     'outro household exporta CSV vazio',

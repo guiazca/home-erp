@@ -3,6 +3,7 @@ import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
+import { stubReadOnlyMe } from './readonly.helper';
 
 // Screen test: Contas de serviços (UtilitiesPage).
 // Starts from an empty development database. The first user is created through
@@ -220,11 +221,7 @@ test.describe('faturas', () => {
     await loginAs(page, ACCOUNT);
     const providerId = await seedProvider(page, 'Fornecedor só de leitura');
     await seedBill(page, providerId, '55.00');
-    await page.route('**/api/v1/auth/me', async (route) => {
-      const response = await route.fetch();
-      const me = await response.json();
-      await route.fulfill({ response, json: { ...me, readOnly: true } });
-    });
+    await stubReadOnlyMe(page);
     // A full load asks for /auth/me again; the app would otherwise keep the answer it already has.
     await page.goto('/');
     await goToScreen(page, 'Contas de serviços');

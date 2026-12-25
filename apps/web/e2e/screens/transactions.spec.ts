@@ -203,7 +203,10 @@ test('uma transferência entre contas próprias aparece como transferência, sem
   await expect(page.getByRole('heading', { level: 2, name: 'Transferência entre contas', exact: true })).toHaveCount(0);
   const row = page.getByRole('row').filter({ hasText: 'Transferência' }).first();
   await expect(row).toContainText('Conta origem sintética → Conta destino sintética');
-  await expect(row.getByText('Transferência', { exact: true }).first()).toBeVisible();
+  await expect(row.getByText('Transferência', { exact: true })).toHaveCount(1);
+  // Not income and not expense: the amount has no + or − sign in the transfer row.
+  await expect(row).toContainText(/100,00/);
+  await expect(row).not.toContainText(/[+−-]\s?100,00/);
 });
 
 test('uma resposta 409 ao guardar diz que o resultado é incerto e bloqueia o envio até rever', async ({ page }) => {
@@ -406,12 +409,17 @@ test('corrigir uma despesa: o corrigido entra no lugar do errado, que fica no hi
   await page.getByLabel('Valor (EUR)', { exact: true }).fill('15,00');
   await page.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Restaurantes' });
   await page.getByLabel('Motivo da correção (pelo menos 3 caracteres)', { exact: true }).fill('Valor lido errado');
-  await Promise.all([
+  const [correctResponse] = await Promise.all([
     page.waitForResponse(
       (r) => /\/api\/v1\/finance\/transactions\/[^/]+\/correct$/.test(r.url()) && r.request().method() === 'POST' && r.ok(),
     ),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
+  // The answer names the original that was cancelled (kept in the history) and the new movement.
+  const corrected = (await correctResponse.json()) as { id: string; cancelledId: string; correlationId: string };
+  expect(corrected.cancelledId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(corrected.id).not.toBe(corrected.cancelledId);
+  expect(corrected.correlationId).toBeTruthy();
   await expect(page.getByRole('heading', { level: 2, name: 'Corrigir «Compra a corrigir»' })).toHaveCount(0);
 
   // The corrected expense takes the place of the wrong one: the list shows the new amount and no longer the old one.

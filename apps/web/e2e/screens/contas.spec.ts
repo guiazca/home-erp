@@ -365,3 +365,25 @@ test('um leitor vê as contas, não vê ações de escrita e o servidor recusa c
   const names = ((await accounts.json()) as { name: string }[]).map((a) => a.name);
   expect(names).not.toContain('Conta do leitor');
 });
+
+test('um segundo agregado não vê as contas do primeiro, nem na tela nem na API', async ({ page, browser }) => {
+  await loginAs(page, ACCOUNT);
+  await seedAccount(page, { name: 'Conta só do primeiro agregado' });
+
+  // A second household, registered in its own browser context: its own session, its own data.
+  const context = await browser.newContext({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+  const other = await context.newPage();
+  await registerAccount(other, {
+    name: 'Outra pessoa sintética',
+    household: 'Outro agregado sintético',
+    email: 'contas.outro.agregado@example.com',
+    password: 'palavra-passe-de-teste-123',
+  });
+
+  const api = await other.request.get('/api/v1/finance/accounts');
+  expect(await api.text()).not.toContain('Conta só do primeiro agregado');
+  await goToScreen(other, 'Contas');
+  await expect(other.getByRole('heading', { level: 1, name: 'Contas' })).toBeVisible();
+  await expect(rowOf(other, 'Conta só do primeiro agregado')).toHaveCount(0);
+  await context.close();
+});
