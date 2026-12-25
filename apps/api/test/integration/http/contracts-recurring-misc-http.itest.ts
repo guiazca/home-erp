@@ -310,7 +310,28 @@ describe('reembolsos', () => {
   });
 
   it('a outra casa não lista reembolsos de uma transação alheia (I1)', async () => {
-    const tx = '00000000-0000-4000-8000-000000000004';
+    // A real expense of household A: the 404 for B must come from the household scope.
+    const account = await t
+      .http()
+      .post('/api/v1/finance/accounts')
+      .set('Cookie', a.cookie)
+      .send({ name: 'Conta reembolso A', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' })
+      .expect(201);
+    const expense = await t
+      .http()
+      .post('/api/v1/finance/transactions/expense')
+      .set('Cookie', a.cookie)
+      .send({
+        accountId: account.body.id as string,
+        categoryId: await categoryOf(a, 'EXPENSE'),
+        amount: '12.00',
+        currency: 'EUR',
+        date: '2026-03-10',
+        description: 'Compra alheia',
+      })
+      .expect(201);
+    const tx = expense.body.id as string;
+    await t.http().get(`/api/v1/finance/transactions/${tx}/refunds`).set('Cookie', a.cookie).expect(200);
     await t.http().get(`/api/v1/finance/transactions/${tx}/refunds`).set('Cookie', b.cookie).expect(404);
   });
 });
