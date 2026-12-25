@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, type Account, type Category, type Me, type RecurringFrequency, type RecurringRule } from '../../../lib/api';
+import { api, type Account, type Category, type Me, type RecurringFrequency, type RecurringRule } from '../../../lib/api';
 import { formatDate, formatMoney, todayIso } from '../../../lib/format';
 import { amountFieldText, amountRule, toApiDecimal, toFieldText } from '../../../lib/amount';
 import type { ContractItem } from '../../../lib/contracts';
 import { PersonSelect } from '../../../lib/people';
-import { Alert, Badge, Button, DecimalInput, ErrorAlert, QueryState, SelectField, TextField, useFocusOnOpen } from '../../../ui';
+import { Badge, Button, DecimalInput, ErrorAlert, QueryState, SelectField, TextField, useFocusOnOpen } from '../../../ui';
 import { DiscardCharge } from './DiscardCharge';
 import { canWrite } from '../../../lib/permissions';
 
@@ -59,7 +59,6 @@ export function RecurringPage({ me }: { me: Me }) {
     mutationFn: (r: RecurringRule) => api.patch(`/finance/recurring/${r.id}`, { isActive: !r.isActive }),
     onSuccess: refresh,
   });
-  const toggleError = toggle.error instanceof ApiError ? toggle.error.problem : null;
 
   const list = recurring.data;
   if (!list) return <QueryState query={recurring}>{() => null}</QueryState>;
@@ -86,7 +85,7 @@ export function RecurringPage({ me }: { me: Me }) {
       </p>
 
       <ErrorAlert error={accountsError ?? categoriesError} />
-      {toggleError && <Alert>{toggleError.detail ?? toggleError.title}</Alert>}
+      <ErrorAlert error={toggle.error} />
 
       {editing && writable && (
         <RuleForm
@@ -357,7 +356,6 @@ function RuleForm({
     },
     onSuccess: onDone,
   });
-  const error = save.error instanceof ApiError ? save.error.problem : null;
   const heading = useRef<HTMLHeadingElement>(null);
   useFocusOnOpen(heading);
 
@@ -373,7 +371,7 @@ function RuleForm({
       <h2 ref={heading} tabIndex={-1} style={{ margin: 0 }}>
         {rule ? t('form.editTitle', { name: rule.name }) : t('form.createTitle')}
       </h2>
-      {error && <Alert>{error.detail ?? error.title}</Alert>}
+      <ErrorAlert error={save.error} />
       <ErrorAlert error={contracts.error} />
       <div className="form-row">
         <TextField label={t('form.name')} value={name} maxLength={120} onChange={setName} required />

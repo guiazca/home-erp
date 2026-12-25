@@ -55,6 +55,74 @@ const openEvent = async (name: RegExp = /IRS fictício/) => {
   return grid;
 };
 
+// WEB-04-01: the panel kept its state when another event was opened over it.
+describe('opening another event starts from its own state', () => {
+  const other = {
+    ...irs,
+    id: 'manual:e2:2026-11-20',
+    date: '2026-11-20',
+    title: 'Seguro fictício',
+    manual: { ...irs.manual, eventId: 'e2', nominalDate: '2026-11-20' },
+  };
+
+  it('neither the removal being confirmed nor the date to move to passes to it', async () => {
+    setClock();
+    mockApi(routes([irs, other]));
+    renderWithClient(<CalendarPage me={ME} />);
+    await openEvent();
+    fireEvent.click(screen.getByRole('button', { name: 'Remover evento' }));
+    expect(screen.getByRole('button', { name: 'Confirmar remoção' })).toBeTruthy();
+
+    await openEvent(/Seguro fictício/);
+    expect(screen.queryByRole('button', { name: 'Confirmar remoção' })).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Mover' }).disabled).toBe(true);
+  });
+
+  it('a payment chosen for one charge is not offered for another', async () => {
+    setClock();
+    const charge = (id: string, title: string) => ({
+      ...irs,
+      id,
+      title,
+      source: 'RECURRING',
+      amount: '10.00',
+      currency: 'EUR',
+      manual: null,
+      expectedChargeId: id,
+      link: '/recorrencias',
+    });
+    mockApi(
+      routes([charge('ch1', 'Internet fictícia'), charge('ch2', 'Água fictícia')], {
+        'GET /finance/transactions': {
+          body: {
+            items: [
+              {
+                id: 't1',
+                date: '2026-11-10',
+                description: 'Débito',
+                amount: '10.00',
+                currency: 'EUR',
+                kind: 'EXPENSE',
+                reversalOfId: null,
+              },
+            ],
+            nextCursor: null,
+          },
+        },
+      }),
+    );
+    renderWithClient(<CalendarPage me={ME} />);
+    await openEvent(/Internet fictícia/);
+    await screen.findByRole('option', { name: /Débito/ });
+    const select = () => screen.getByRole('option', { name: /Débito/ }).closest('select') as HTMLSelectElement;
+    fireEvent.change(select(), { target: { value: 't1' } });
+    expect(select().value).toBe('t1');
+
+    await openEvent(/Água fictícia/);
+    expect((await screen.findByRole('option', { name: /Débito/ })).closest('select')!.value).toBe('');
+  });
+});
+
 describe('calendar occurrences: what the user can do with one date', () => {
   it('cancels only this date, with a PUT for that occurrence', async () => {
     const calls = mockApi(routes([irs], { 'PUT /finance/calendar/events/e1/occurrences/2026-11-30': { body: { id: 'e1' } } }));

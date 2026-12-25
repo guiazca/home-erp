@@ -227,6 +227,27 @@ describe('carteiras', () => {
     await waitFor(() => expect(calls.some((c) => c.path === '/finance/investments/portfolios/pf1/archive')).toBe(true));
   });
 
+  // WEB-07-01: only refusals of the server were shown.
+  it('sem ligação, criar e arquivar dizem que falharam', async () => {
+    mockApi({
+      ...routes(),
+      'POST /finance/investments/portfolios': () => Promise.reject(new TypeError('Failed to fetch')),
+      'POST /finance/investments/portfolios/pf1/archive': () => Promise.reject(new TypeError('Failed to fetch')),
+    });
+    renderPage();
+
+    const portfolioRow = (await screen.findByText('Carteira Principal')).closest('tr') as HTMLElement;
+    fireEvent.click(within(portfolioRow).getByRole('button', { name: 'Arquivar' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Arquivar' }));
+    expect((await within(portfolioRow).findByRole('alert')).textContent).toMatch(/contactar o servidor/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nova carteira' }));
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Carteira nova' } });
+    const form = screen.getByLabelText('Nome').closest('form') as HTMLElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect((await within(form).findByRole('alert')).textContent).toMatch(/contactar o servidor/);
+  });
+
   it('a recusa da API ao criar aparece no formulário', async () => {
     mockApi({
       ...routes(),
