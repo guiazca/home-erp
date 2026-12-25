@@ -12,6 +12,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 - Perfil: cada pessoa escolhe os módulos que aparecem no seu menu (`PATCH /profile`, `preferences.hiddenModules`). Só mostra ou esconde entradas; não altera acesso nem dados.
 
+### Removido
+
+- Três colunas da importação que nenhum código escrevia (`imported_records.isDuplicate`, `imported_records.duplicateOfId`, `import_batches.errorMessage`). Não se perdem dados. **Atenção ao atualizar:** depois desta migração, uma versão anterior da API deixa de ler estas tabelas; para voltar atrás, restaurar o backup feito antes da atualização.
+
 ## [1.3.0] — 2026-12-23
 
 ### Atenção
