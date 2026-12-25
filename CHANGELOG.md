@@ -20,6 +20,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Alterado
 
+- **Painel filtrado por conta:** uma compra paga com duas contas passa a contar só a parte da conta escolhida, e a tarifa de uma transferência só na conta que a pagou, como já acontece nos relatórios. Um reembolso dessa compra reparte-se na mesma proporção. Sem filtro, os valores não mudam.
 - **Movimentos do cartão alimentação** (`GET /finance/benefit-cards/:id/movements`): a resposta passa a vir por páginas (`limit`, `cursor`, `nextCursor`; 50 movimentos por omissão) em vez do histórico inteiro. Quem lê esta rota fora do ecrã tem de seguir `nextCursor`. `reversibleOnly=true` devolve só as compras ainda estornáveis. `GET /finance/benefit-cards/:id/top-up-matches` traz em cada correspondência a recarga (`topUp`).
 
 ### Removido
