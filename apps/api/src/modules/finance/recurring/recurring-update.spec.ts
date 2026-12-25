@@ -112,6 +112,15 @@ describe('RecurringService.update', () => {
     expect(tx.recurringRule.update.mock.calls[0]![0].data.name).toBe('Ginásio Novo');
   });
 
+  // FIN-107: o create recusa um nome só com espaços; o update gravava ''.
+  it('recusa um nome só com espaços ao editar (FIN-107)', async () => {
+    const { service, tx } = build();
+    await expect(service.update('h', 'r1', { name: '   ' })).rejects.toMatchObject({
+      response: { messageCode: 'RECURRING_NAME_REQUIRED' },
+    });
+    expect(tx.recurringRule.update).not.toHaveBeenCalled();
+  });
+
   it('mudar o valor esperado muda as cobranças por vencer, sem apagar nenhuma', async () => {
     const { service, tx } = build();
     await service.update('h', 'r1', { expectedAmount: '35.00' });
