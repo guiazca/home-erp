@@ -40,6 +40,8 @@ function build(opts: { members: Member[]; admins?: string[]; activeSessions?: nu
   const admins = new Set(opts.admins ?? [ADMIN]);
   type Where = { id?: string; householdId?: string; userId?: string; revokedAt?: null };
   const tx = {
+    oAuthCode: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+    oAuthGrant: { updateManyAndReturn: vi.fn().mockResolvedValue([]) },
     $queryRaw: vi.fn(() => Promise.resolve([])),
     $executeRaw: vi.fn(() => Promise.resolve(0)),
     householdMembership: {
