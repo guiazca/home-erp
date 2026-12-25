@@ -19,35 +19,23 @@ enquanto o projeto tiver um único mantenedor.
 
 | Regra | Estado | Aplicação |
 | --- | --- | --- |
-| Alterações apenas por pull request | Obrigatório | **Disciplina** — ver limitação abaixo |
-| Status checks obrigatórios | CI `Verify` | Disciplina |
-| Resolução de conversas antes do merge | Obrigatório | Disciplina |
-| Proibição de `push --force` | Obrigatório | Disciplina |
-| Proibição de eliminar a branch | Obrigatório | Disciplina |
+| Alterações apenas por pull request | Obrigatório | **Aplicado no GitHub** |
+| Status checks obrigatórios | CI `Verify` | **Aplicado no GitHub** |
+| Branch atualizada com a `main` antes do merge | **Não exigido** (decisão do proprietário de 25/12/2026) | — |
+| Resolução de conversas antes do merge | Obrigatório | **Aplicado no GitHub** |
+| Proibição de `push --force` | Obrigatório | **Aplicado no GitHub** |
+| Proibição de eliminar a branch | Obrigatório | **Aplicado no GitHub** |
 | Squash merge | Método único | **Aplicado no GitHub** |
 | Eliminar branch após merge | Sim | **Aplicado no GitHub** |
 | Aprovação de segunda pessoa | Não exigido com um mantenedor | — |
-| Administrador contornar checks | Apenas com registo explícito do motivo | — |
+| Regras aplicadas também a administradores | Sim | **Aplicado no GitHub** |
 
-### Limitação conhecida
+As tags `v*` e `channel-*` estão protegidas contra alteração, eliminação e
+`push --force` pelo ruleset `protect-release-tags`.
 
-**A proteção de branch não está ativa do lado do GitHub.** Tanto a branch protection
-clássica como os repository rulesets exigem GitHub Pro em repositórios privados; o
-plano atual da conta `guiazca` devolve `403 Upgrade to GitHub Pro` em ambos.
-
-O que ficou efetivamente aplicado no GitHub: squash merge como único método, com
-merge commit e rebase desativados, e eliminação automática da branch após merge.
-
-O resto das regras acima permanece vinculativo, mas é hoje **política, não
-mecanismo**. As opções para o resolver, por ordem de custo:
-
-1. Subscrever GitHub Pro e ativar um ruleset em `main`.
-2. Instalar um hook local `pre-push` que recuse push direto para `main`. Protege
-   esta máquina, não o repositório.
-3. Manter apenas a disciplina, aceitando o risco.
-
-Decisão pendente do proprietário. Enquanto não for resolvida, **um `git push`
-direto para `main` é tecnicamente possível** — a única barreira é este documento.
+Um PR sem conflitos e com o `Verify` verde integra-se sem rebase nem atualização
+prévia. O CI corre de novo na `main` após cada merge; se falhar, a correção tem
+prioridade sobre novas integrações.
 
 ## Checklist de revisão
 
