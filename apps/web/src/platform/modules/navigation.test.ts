@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODULES, NAV_GROUP_ORDER, menuChoices, visibleModules, type ModuleEntry } from './navigation';
+import { MODULES, NAV_GROUP_ORDER, menuChoices, startPathFor, visibleModules, type ModuleEntry } from './navigation';
 
 const paths = (list: readonly ModuleEntry[]) => list.map((m) => m.path);
 
@@ -78,5 +78,27 @@ describe('menuChoices', () => {
 
   it('does not offer modules a read-only person cannot see', () => {
     expect(paths(menuChoices({ readOnly: true }))).not.toContain('/importar');
+  });
+});
+
+describe('start page preference', () => {
+  const open = { readOnly: false, instanceAdmin: false };
+
+  it('uses the preferred page when the person can see its module', () => {
+    expect(startPathFor('/contas', open)).toBe('/contas');
+  });
+
+  it('falls back to the dashboard (null) when the page module is hidden by the person', () => {
+    expect(startPathFor('/contas', { ...open, hiddenModules: ['accounts'] })).toBeNull();
+  });
+
+  it('falls back when the page is write-only and the viewer is read-only', () => {
+    expect(startPathFor('/importar', { ...open, readOnly: true })).toBeNull();
+  });
+
+  it('ignores the dashboard and unknown paths', () => {
+    expect(startPathFor('/', open)).toBeNull();
+    expect(startPathFor('/nao-existe', open)).toBeNull();
+    expect(startPathFor(null, open)).toBeNull();
   });
 });

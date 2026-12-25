@@ -60,6 +60,10 @@ pessoa não ganha acesso por existir; filtrar por pessoa não é controlo de ace
 original dos movimentos. O seletor de módulos só faz sentido quando existir um
 segundo módulo integrado; hoje seria um menu com uma opção.
 
+Nota de implementação (23/12/2026 em diante): a página inicial preferida só é aberta no
+login se o módulo correspondente continuar visível para a pessoa (não escondido no perfil
+e não reservado a quem só lê). Ver `startPathFor` em `apps/web/src/platform/modules/navigation.ts`.
+
 ## 5. Migrations propostas (não criadas nem aplicadas)
 
 Todas aditivas: (1) `household_invites`; (2) `persons` + `memberships.personId`,
