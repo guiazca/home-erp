@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, type CategorizationRule, type Category, type Me } from '../../../lib/api';
+import { api, type CategorizationRule, type Category, type Me } from '../../../lib/api';
 import {
-  Alert,
   Badge,
   Button,
   ConfirmDialog,
@@ -65,7 +64,6 @@ export function RulesPage({ me }: { me: Me }) {
 
   const [deleting, setDeleting] = useState<CategorizationRule | null>(null);
 
-  const failure = [create.error, toggle.error, remove.error].find((e): e is ApiError => e instanceof ApiError);
   const leaf = (categories ?? []).filter((c) => c.parentId);
 
   const dirty = useIsDirty([pattern, matchType, categoryId]);
@@ -76,7 +74,9 @@ export function RulesPage({ me }: { me: Me }) {
       </div>
       <p className="muted small flush">{t('intro')}</p>
       <ErrorAlert error={categoriesError} />
-      {failure && <Alert>{failure.problem.detail ?? failure.problem.title}</Alert>}
+      <ErrorAlert error={create.error} />
+      <ErrorAlert error={toggle.error} />
+      <ErrorAlert error={remove.error} />
 
       {writable && (
         <>
