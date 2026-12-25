@@ -235,7 +235,8 @@ describe('service bills', () => {
     const results = await Promise.all([1, 2, 3, 4].map(() => bills.analyseBill(H.householdId, current.id)));
     await bills.analyseBill(H.householdId, current.id);
 
-    expect(results.every((r) => r.discrepancies === 1)).toBe(true);
+    // Only the call that raised the alert reports it (FIN-15); the others report nothing new.
+    expect(results.reduce((sum, r) => sum + r.discrepancies, 0)).toBe(1);
     expect(await prisma.discrepancy.count({ where: { billId: current.id } })).toBe(1);
     expect(await prisma.reviewItem.count({ where: { householdId: H.householdId, subjectId: current.id } })).toBe(1);
   });

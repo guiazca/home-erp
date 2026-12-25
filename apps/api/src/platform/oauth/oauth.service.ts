@@ -23,7 +23,7 @@ import { randomBytes } from 'node:crypto';
 import { FixedWindowLimiter, type LimitResult } from './oauth-rate-limit';
 
 // Clients are re-registered on every reconnect, so the cap is a bound on abuse, not a quota.
-// Rate limiting of the registration endpoint is still open (see ADR-0051).
+// Registration itself is rate limited (see `limits.register`); ADR-0051 covers the rest.
 const MAX_CLIENTS = 500;
 
 /** An OAuth error in the RFC 6749 shape. `viaRedirect` means the redirect URI is already trusted. */

@@ -2,6 +2,7 @@
   "CARD_NOT_FOUND": "Cartão não encontrado.",
   "CARD_PAYMENT_ACCOUNT_NOT_FOUND": "Conta de pagamento não encontrada.",
   "CARD_PAYMENT_ACCOUNT_NOT_ASSET": "A conta de pagamento tem de ser uma conta de ativo.",
+  "CARD_PAYMENT_ACCOUNT_CURRENCY_MISMATCH": "A conta de pagamento tem de estar na mesma moeda do cartão.",
   "CARD_PAYMENT_ACCOUNT_ARCHIVED": "A conta de pagamento está arquivada.",
   "CARD_INSTITUTION_NOT_FOUND": "Instituição não encontrada.",
   "CARD_NAME_EMPTY": "O nome não pode estar vazio.",
@@ -13,5 +14,6 @@
   "CARD_ARCHIVE_ONLY_ACTIVE": "Só um cartão ativo pode ser arquivado.",
   "CARD_REACTIVATE_ONLY_ARCHIVED": "Só um cartão arquivado pode ser reativado.",
   "CARD_STATEMENT_MISSING_FOR_CLOSING": "Fatura em falta para o fecho {{closingDate}}.",
-  "CARD_MOVEMENT_STATEMENT_AUDIT": "Associado a uma fatura do cartão"
+  "CARD_MOVEMENT_STATEMENT_AUDIT": "Associado a uma fatura do cartão",
+  "CARD_STATEMENT_ASSIGNMENT_CHANGE": "fatura {{closingDate}}: em aberto {{outstandingBefore}} → {{outstandingAfter}}, saldo a favor a transitar {{creditBefore}} → {{creditAfter}}"
 }

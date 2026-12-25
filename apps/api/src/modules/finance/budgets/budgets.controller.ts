@@ -18,7 +18,7 @@ export class SetLimitDto {
 export class RemoveLimitQuery {
   @IsCivilMonthOrDate() month!: string;
   @IsUUID() categoryId!: string;
-  @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @IsCurrencyCode() currency!: string;
 }
 
 export class BudgetStatusQuery {

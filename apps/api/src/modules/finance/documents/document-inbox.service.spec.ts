@@ -119,6 +119,7 @@ describe('DocumentInboxService.list (pilha de revisão)', () => {
     expect(page).toEqual({ items: [], nextCursor: null });
     expect(f.findMany).not.toHaveBeenCalled();
     const where = (f.findFirst.mock.calls[0]![0] as { where: Record<string, unknown> }).where;
-    expect(where).toMatchObject({ householdId: H_A, status: 'PENDING' });
+    // The cursor is looked up in the household, whatever its status: a reviewed cursor item must not end the list (FIN-49).
+    expect(where).toEqual({ id: FOREIGN, householdId: H_A });
   });
 });

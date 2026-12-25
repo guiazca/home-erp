@@ -96,6 +96,18 @@ describe('divergenceReadModels: attachments of another household stay out of the
     expect(ids).not.toContain('bill-h2');
   });
 
+  it('restricts the attachment read to files of the household too, not only to the resolved ids (senior review 01b FIN-48)', async () => {
+    const { prisma, attachment } = prismaWith({
+      bills: [{ id: 'bill-h1', householdId: 'h1' }],
+      attachments: [],
+    });
+
+    await divergenceReadModels(prisma, 'h1', [alertOn('bill-h1')]);
+
+    const where = (attachment.findMany.mock.calls[0]![0] as { where: Record<string, unknown> }).where;
+    expect(where).toMatchObject({ file: { householdId: 'h1' } });
+  });
+
   it("still lists the documents of the household's own bill", async () => {
     const { prisma } = prismaWith({
       bills: [{ id: 'bill-h1', householdId: 'h1' }],

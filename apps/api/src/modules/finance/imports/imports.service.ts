@@ -25,7 +25,15 @@ import { LedgerService } from '../ledger/ledger.service';
 import { newId } from '../../../shared/id';
 import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { negate } from '../../../shared/money';
-import { columnProblem, fingerprint, normalizeRows, toRows, type ColumnMapping, type NormalizedRecord } from './csv-parser';
+import {
+  columnProblem,
+  dateFormatContradiction,
+  fingerprint,
+  normalizeRows,
+  toRows,
+  type ColumnMapping,
+  type NormalizedRecord,
+} from './csv-parser';
 import { checkStatement, statementCurrency } from './millennium-bcp';
 import { refusedLinesWarnings, skippedLines, type SkippedLine } from './line-accounting';
 import { BRAZIL_BANK_LABEL, brazilWarnings } from './brazil-banks';
@@ -47,10 +55,11 @@ import { refusalMessage } from '../../../shared/error-catalog';
 import { reason, reasonOfRefusal, reasonText, storeReason, type Reason } from './reason';
 import { cardPaymentsFrom, importCardPayment } from './import-card-payments';
 import { checkStatementFile, type DetectedFormat } from './statement-format';
-import { CONVERTED_MAPPING, extractPdfText, ofxToCsv, pdfTextToCsv, readOfxStatement } from './statement-rows';
+import { CONVERTED_MAPPING, convertStatement } from './statement-rows';
 import { buildPreview, getPreview, type DuplicateVerdict, type PreviewLinkCandidate, type PreviewRecord } from './import-preview';
 import {
   MAX_PHYSICAL_LINES,
+  MAX_STATEMENT_ROWS,
   assertStorableText,
   readStatement,
   ruleContent,
@@ -58,6 +67,7 @@ import {
   withoutQuotes,
   type StatementEncoding,
 } from './import-reading';
+import { actorTypeOf } from '../../../shared/audit-actor';
 export type { DuplicateVerdict, PreviewLinkCandidate, PreviewRecord, StatementEncoding };
 
 /**
@@ -91,30 +101,37 @@ export interface ConfirmResult {
   skippedLines: Array<{ recordId: string; reason: Reason }>;
 }
 
+/** Rows written per statement. */
+const RECORD_BLOCK = 500;
+
 /**
- * The CSV an OFX or PDF statement turns into, or null for text that is already CSV.
- * OFX must declare the account's currency; a PDF has none of its own, so its amounts
- * take the account's currency and the review shows them before anything is posted.
+ * One line, one selection. A line chosen twice would be counted as imported and as
+ * skipped, and its refusal would be stored on a line that was in fact imported (IMP-R14).
+ * Refused before anything is booked.
  */
-async function convertStatement(
-  format: DetectedFormat,
-  statement: { bytes: Buffer; content: string },
-  accountCurrency: string,
-): Promise<{ content: string } | null> {
-  if (format === 'text' || format === 'binary') return null;
-  if (format === 'ofx') {
-    const ofx = readOfxStatement(statement.content);
-    if (ofx.currency === null) throw new BadRequestException({ messageCode: 'IMPORT_STATEMENT_CURRENCY_MISSING' });
-    if (ofx.currency !== accountCurrency.toUpperCase()) {
-      throw new BadRequestException({
-        messageCode: 'IMPORT_STATEMENT_CURRENCY_MISMATCH',
-        messageParams: { statementCurrency: ofx.currency, accountCurrency },
-      });
-    }
-    return { content: ofxToCsv(ofx) };
+export function assertDistinctRecords(selections: Array<{ recordId: string }>): void {
+  const seen = new Set<string>();
+  for (const selection of selections) {
+    if (seen.has(selection.recordId)) throw new BadRequestException({ messageCode: 'IMPORT_SELECTION_REPEATED' });
+    seen.add(selection.recordId);
   }
-  return { content: pdfTextToCsv(await extractPdfText(statement.bytes)) };
 }
+
+/**
+ * How the batch closes after a confirmation. It stays previewed while any line is still
+ * refused, and only then is its status change audited: a batch that stays as it was
+ * records no change (IMP-R14).
+ */
+export function closingUpdate(stillRefused: number): {
+  data: { status: 'PREVIEWED' } | { status: 'CONFIRMED'; confirmedAt: Date };
+  changedFields: string[];
+} {
+  return stillRefused > 0
+    ? { data: { status: 'PREVIEWED' }, changedFields: [] }
+    : { data: { status: 'CONFIRMED', confirmedAt: new Date() }, changedFields: ['status'] };
+}
+/** A large statement needs more than the default five seconds (IMP-R03). */
+const IMPORT_TRANSACTION = { timeout: 60_000 };
 
 @Injectable()
 export class ImportsService implements OnModuleInit {
@@ -197,7 +214,7 @@ export class ImportsService implements OnModuleInit {
     if (rows.length === 0) {
       throw new BadRequestException({ messageCode: 'IMPORT_NO_DATA_ROWS' });
     }
-    if (rows.length > 5000) {
+    if (rows.length > MAX_STATEMENT_ROWS) {
       throw new BadRequestException({ messageCode: 'IMPORT_FILE_TOO_MANY_ROWS' });
     }
 
@@ -228,13 +245,18 @@ export class ImportsService implements OnModuleInit {
       });
     }
 
+    // A file whose dates contradict the declared day/month order is not read at all (senior review, 01 IMP-R06).
+    const contradicting = dateFormatContradiction(rows, mapping);
+    if (contradicting !== null) {
+      throw new BadRequestException({ messageCode: 'IMPORT_DATE_FORMAT_CONTRADICTS', messageParams: { line: contradicting } });
+    }
     const normalized = normalizeRows(rows, mapping, account.id, account.currency);
 
     // Hash do ficheiro: reimportar o mesmo ficheiro é detetável de imediato.
     const fileHash = createHash('sha256').update(statement.bytes).digest('hex');
 
-    // Same file already imported into this account? Warn, never block: the
-    // per-record fingerprints still protect against duplicate transactions.
+    // Same file already imported into this account? Warn, never block: the duplicate
+    // rule on the lines decides what is booked, not the stored fingerprint (IMP-R13).
     const previous = await this.prisma.importBatch.findFirst({
       where: {
         householdId,
@@ -286,30 +308,30 @@ export class ImportsService implements OnModuleInit {
           },
         });
 
-        for (const record of normalized) {
-          await tx.importedRecord.create({
-            data: {
-              id: newId(),
-              batchId,
-              // A linha original, preservada integralmente. Imutável.
-              rawData: record.raw,
-              lineNumber: record.lineNumber,
-              externalId: record.externalId && withoutQuotes(record.externalId),
-              parsedDate: record.date,
-              parsedAmount: record.amount ? new Prisma.Decimal(record.amount) : null,
-              parsedCurrency: record.currency,
-              parsedDescription: record.description,
-              // The stored text keeps its quotes; what is compared does not.
-              fingerprint: fingerprint({
-                accountId: account.id,
-                date: record.date,
-                amount: record.amount,
-                description: record.description && withoutQuotes(record.description),
-              }),
-            },
-          });
+        // One statement per block of rows, not one round trip per row (senior review, 01 IMP-R03).
+        const rows = normalized.map((record) => ({
+          id: newId(),
+          batchId,
+          // A linha original, preservada integralmente. Imutável.
+          rawData: record.raw,
+          lineNumber: record.lineNumber,
+          externalId: record.externalId && withoutQuotes(record.externalId),
+          parsedDate: record.date,
+          parsedAmount: record.amount ? new Prisma.Decimal(record.amount) : null,
+          parsedCurrency: record.currency,
+          parsedDescription: record.description,
+          // The stored text keeps its quotes; what is compared does not.
+          fingerprint: fingerprint({
+            accountId: account.id,
+            date: record.date,
+            amount: record.amount,
+            description: record.description && withoutQuotes(record.description),
+          }),
+        }));
+        for (let offset = 0; offset < rows.length; offset += RECORD_BLOCK) {
+          await tx.importedRecord.createMany({ data: rows.slice(offset, offset + RECORD_BLOCK) });
         }
-      });
+      }, IMPORT_TRANSACTION);
     } catch (error) {
       // Do not leave an orphan blob when the database write fails. A failed cleanup
       // is logged (message only) and must not hide the error that made the write fail.
@@ -397,6 +419,7 @@ export class ImportsService implements OnModuleInit {
     });
     if (!batch) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
     if (batch.status === 'CONFIRMED') throw new BadRequestException({ messageCode: 'IMPORT_ALREADY_CONFIRMED' });
+    assertDistinctRecords(selections);
     const claimed = await this.prisma.importBatch.updateMany({
       where: { id: batchId, householdId, confirmationState: { not: 'RUNNING' } },
       data: {
@@ -564,275 +587,284 @@ export class ImportsService implements OnModuleInit {
       (a, b) => rank(a) - rank(b) || (lineNumbers.get(a.recordId) ?? 0) - (lineNumbers.get(b.recordId) ?? 0),
     );
 
-    for (const [processed, selection] of ordered.entries()) {
-      await progress?.(processed);
-      try {
-        const record = await this.prisma.importedRecord.findFirst({
-          where: { id: selection.recordId, batchId },
+    // Why each selection did not book is kept on the line (TRC-008). A line that
+    // booked, or was linked, loses any reason an earlier confirmation stored. Written even when
+    // the loop aborts, so the lines already processed keep their reasons (senior review, 01 IMP-R08).
+    const annotate = async (): Promise<void> => {
+      const failed = new Map<string, { refusal: 'REFUSED' | 'SKIPPED'; refusalReason: string }>();
+      for (const e of errors) failed.set(e.recordId, { refusal: 'REFUSED', refusalReason: storeReason(e.reason) });
+      for (const s of skippedLines) failed.set(s.recordId, { refusal: 'SKIPPED', refusalReason: storeReason(s.reason) });
+      const booked = ordered.map((s) => s.recordId).filter((id) => !failed.has(id));
+      // Annotations only: each line's movement is already settled above, so no transaction is needed.
+      if (booked.length > 0)
+        await this.prisma.importedRecord.updateMany({
+          where: { batchId, id: { in: booked } },
+          data: { refusal: null, refusalReason: null },
         });
+      for (const [id, data] of failed) await this.prisma.importedRecord.updateMany({ where: { batchId, id }, data });
+    };
 
-        const done = (booked: boolean) => {
-          if (booked) imported += 1;
-          else
-            skippedLines.push({
-              recordId: selection.recordId,
-              reason: reason('IMPORT_REASON_ALREADY_IMPORTED'),
-            });
-        };
-        if (!record) throw new NotFoundException({ messageCode: 'IMPORT_LINE_NOT_FOUND' });
-        if (record.isImported) {
-          done(false);
-          continue;
-        }
-        if (!record.parsedAmount || !record.parsedDate) {
-          throw new BadRequestException({ messageCode: 'IMPORT_LINE_UNREAD' });
-        }
-
-        if (selection.linkToTransactionId) {
-          done(
-            await this.linkRecord(
-              householdId,
-              batch.accountId,
-              target.currency,
-              batchId,
-              record,
-              selection.linkToTransactionId,
-              fileRule,
-              actorId,
-            ),
-          );
-          continue;
-        }
-
-        // Besides its currency (refused below), the only error a line keeps date and value with.
-        // A link above books nothing and never uses the description.
-        if (!record.parsedDescription) throw new BadRequestException({ messageCode: 'IMPORT_LINE_EMPTY_DESCRIPTION' });
-
-        const amount = record.parsedAmount;
-        const isExpense = amount.isNegative();
-        const absolute = amount.abs().toString();
-        // On a credit card a positive line is a refund or a statement payment, as
-        // the person says. Without a choice it is not imported; loading the file
-        // again offers it, since only imported lines count as duplicates.
-        const isCardCredit = target.type === 'CREDIT_CARD' && !isExpense;
-        if (isCardCredit && !selection.cardLine) {
-          throw new BadRequestException({ messageCode: 'IMPORT_LINE_KIND_REQUIRED' });
-        }
-        if (isCardCredit && selection.cardLine === 'PAYMENT') {
-          done(
-            await importCardPayment(
-              { prisma: this.prisma, cards: this.cards, transactions: this.transactions },
-              householdId,
-              batchId,
-              batch.accountId,
-              fileRule,
-              record,
-              selection,
-              target.currency,
-              batch.createdAt,
-              (tx) => this.acceptsLine(tx, householdId, batch.accountId!, batchId, target.currency, fileRule, record),
-              actorId,
-            ),
-          );
-          continue;
-        }
-        // On a benefit card a positive line is a top-up or a refund of a purchase.
-        const benefitCredit = isBenefit && !isExpense ? selection.benefitKind : undefined;
-        if (isBenefit && !isExpense && !benefitCredit) {
-          throw new BadRequestException({ messageCode: 'IMPORT_CREDIT_KIND_REQUIRED' });
-        }
-        if (benefitCredit === 'REVERSAL' && !selection.reversalOfTransactionId) {
-          throw new BadRequestException({ messageCode: 'IMPORT_REFUND_PURCHASE_REQUIRED' });
-        }
-        if (!benefitCredit && !selection.categoryId) {
-          throw new BadRequestException({ messageCode: 'IMPORT_CATEGORY_REQUIRED' });
-        }
-        const currency = record.parsedCurrency ?? target.currency;
-
-        const claimed = await this.prisma.$transaction(async (tx) => {
-          // Importing a statement again, an overlapping export or two previews of one
-          // file must not move money twice. The account lock makes concurrent
-          // confirmations queue.
-          // Lock order of every confirmation, skipping what a line does not need:
-          // 1 import queue, 2 movement row, 3 benefit category, 4 card, 5 account row.
-          // It follows the order of manual writes, so neither side can deadlock.
-          await lockImportQueues(tx, batch.accountId!);
-
-          const reversalOfId = benefitCredit === 'REVERSAL' ? selection.reversalOfTransactionId! : undefined;
-          if (reversalOfId) await lockMovement(tx, householdId, reversalOfId);
-          const topUpCategoryId = benefitCredit === 'TOP_UP' ? await ensureTopUpCategory(tx, householdId) : undefined;
-          if (target.type === 'CREDIT_CARD') {
-            const card = await tx.card.findFirst({
-              where: { householdId, accountId: batch.accountId! },
-              select: { id: true },
-            });
-            if (card) await this.cards.lockCard(card.id, tx);
-          }
-          // Manual entry takes none of the locks above: this row makes it wait, or
-          // makes this line wait and then see it. Taken before any duplicate is read.
-          await lockAccountRow(tx, householdId, batch.accountId!);
-
-          const repeats = !(await this.acceptsLine(tx, householdId, batch.accountId!, batchId, target.currency, fileRule, record));
-          // Exact duplicates are silently discarded; similar lines (D9) still require declaration.
-          if (repeats && !selection.separateMovement) return false;
-          // Claimed only now, once the line is known to book: a line discarded above must
-          // not stay marked as imported. The import queue taken first serialises the
-          // confirmations of the account, so no other one can claim it meanwhile.
-          const claim = await tx.importedRecord.updateMany({
-            where: { id: record.id, isImported: false },
-            data: { isImported: true },
+    try {
+      for (const [processed, selection] of ordered.entries()) {
+        await progress?.(processed);
+        try {
+          const record = await this.prisma.importedRecord.findFirst({
+            where: { id: selection.recordId, batchId },
           });
-          if (claim.count !== 1) return false;
-          let overridden = repeats;
 
-          let categoryId = topUpCategoryId ?? selection.categoryId!;
-          if (reversalOfId) {
-            categoryId = (await assertReversible(tx, householdId, batch.accountId!, reversalOfId, absolute, record.parsedDate!, currency))
-              .categoryId;
+          const done = (booked: boolean) => {
+            if (booked) imported += 1;
+            else
+              skippedLines.push({
+                recordId: selection.recordId,
+                reason: reason('IMPORT_REASON_ALREADY_IMPORTED'),
+              });
+          };
+          if (!record) throw new NotFoundException({ messageCode: 'IMPORT_LINE_NOT_FOUND' });
+          if (record.isImported) {
+            done(false);
+            continue;
+          }
+          if (!record.parsedAmount || !record.parsedDate) {
+            throw new BadRequestException({ messageCode: 'IMPORT_LINE_UNREAD' });
           }
 
-          // Money that paid a card must not leave the bank a second time as an expense.
-          if (isExpense && target.type !== 'CREDIT_CARD' && !isBenefit) {
-            const paid = await cardPaymentsFrom(tx, householdId, batch.accountId!, record.parsedAmount!, record.parsedDate!);
-            if (paid.length > 0) {
+          if (selection.linkToTransactionId) {
+            done(
+              await this.linkRecord(
+                householdId,
+                batch.accountId,
+                target.currency,
+                batchId,
+                record,
+                selection.linkToTransactionId,
+                fileRule,
+                actorId,
+              ),
+            );
+            continue;
+          }
+
+          // Besides its currency (refused below), the only error a line keeps date and value with.
+          // A link above books nothing and never uses the description.
+          if (!record.parsedDescription) throw new BadRequestException({ messageCode: 'IMPORT_LINE_EMPTY_DESCRIPTION' });
+
+          const amount = record.parsedAmount;
+          const isExpense = amount.isNegative();
+          const absolute = amount.abs().toString();
+          // On a credit card a positive line is a refund or a statement payment, as
+          // the person says. Without a choice it is not imported; loading the file
+          // again offers it, since only imported lines count as duplicates.
+          const isCardCredit = target.type === 'CREDIT_CARD' && !isExpense;
+          if (isCardCredit && !selection.cardLine) {
+            throw new BadRequestException({ messageCode: 'IMPORT_LINE_KIND_REQUIRED' });
+          }
+          if (isCardCredit && selection.cardLine === 'PAYMENT') {
+            done(
+              await importCardPayment(
+                { prisma: this.prisma, cards: this.cards, transactions: this.transactions },
+                householdId,
+                batchId,
+                batch.accountId,
+                fileRule,
+                record,
+                selection,
+                target.currency,
+                batch.createdAt,
+                (tx) => this.acceptsLine(tx, householdId, batch.accountId!, batchId, target.currency, fileRule, record),
+                actorId,
+              ),
+            );
+            continue;
+          }
+          // On a benefit card a positive line is a top-up or a refund of a purchase.
+          const benefitCredit = isBenefit && !isExpense ? selection.benefitKind : undefined;
+          if (isBenefit && !isExpense && !benefitCredit) {
+            throw new BadRequestException({ messageCode: 'IMPORT_CREDIT_KIND_REQUIRED' });
+          }
+          if (benefitCredit === 'REVERSAL' && !selection.reversalOfTransactionId) {
+            throw new BadRequestException({ messageCode: 'IMPORT_REFUND_PURCHASE_REQUIRED' });
+          }
+          if (!benefitCredit && !selection.categoryId) {
+            throw new BadRequestException({ messageCode: 'IMPORT_CATEGORY_REQUIRED' });
+          }
+          const currency = record.parsedCurrency ?? target.currency;
+
+          const claimed = await this.prisma.$transaction(async (tx) => {
+            // Importing a statement again, an overlapping export or two previews of one
+            // file must not move money twice. The account lock makes concurrent
+            // confirmations queue.
+            // Lock order of every confirmation, skipping what a line does not need:
+            // 1 import queue, 2 movement row, 3 benefit category, 4 card, 5 account row.
+            // It follows the order of manual writes, so neither side can deadlock.
+            await lockImportQueues(tx, batch.accountId!);
+
+            const reversalOfId = benefitCredit === 'REVERSAL' ? selection.reversalOfTransactionId! : undefined;
+            if (reversalOfId) await lockMovement(tx, householdId, reversalOfId);
+            const topUpCategoryId = benefitCredit === 'TOP_UP' ? await ensureTopUpCategory(tx, householdId) : undefined;
+            if (target.type === 'CREDIT_CARD') {
+              const card = await tx.card.findFirst({
+                where: { householdId, accountId: batch.accountId! },
+                select: { id: true },
+              });
+              if (card) await this.cards.lockCard(card.id, tx);
+            }
+            // Manual entry takes none of the locks above: this row makes it wait, or
+            // makes this line wait and then see it. Taken before any duplicate is read.
+            await lockAccountRow(tx, householdId, batch.accountId!);
+
+            const repeats = !(await this.acceptsLine(tx, householdId, batch.accountId!, batchId, target.currency, fileRule, record));
+            // Exact duplicates are silently discarded; similar lines (D9) still require declaration.
+            if (repeats && !selection.separateMovement) return false;
+            // Claimed only now, once the line is known to book: a line discarded above must
+            // not stay marked as imported. The import queue taken first serialises the
+            // confirmations of the account, so no other one can claim it meanwhile.
+            const claim = await tx.importedRecord.updateMany({
+              where: { id: record.id, isImported: false },
+              data: { isImported: true },
+            });
+            if (claim.count !== 1) return false;
+            let overridden = repeats;
+
+            let categoryId = topUpCategoryId ?? selection.categoryId!;
+            if (reversalOfId) {
+              categoryId = (await assertReversible(tx, householdId, batch.accountId!, reversalOfId, absolute, record.parsedDate!, currency))
+                .categoryId;
+            }
+
+            // Money that paid a card must not leave the bank a second time as an expense.
+            if (isExpense && target.type !== 'CREDIT_CARD' && !isBenefit) {
+              const paid = await cardPaymentsFrom(tx, householdId, batch.accountId!, record.parsedAmount!, record.parsedDate!);
+              if (paid.length > 0) {
+                if (!selection.notRecordedMovement) {
+                  throw new BadRequestException({ messageCode: 'IMPORT_CARD_PAYMENT_EXPENSE_LIKE_PAYMENT' });
+                }
+                overridden = true;
+              }
+            }
+            // A movement of this account the line may repeat: booked after the preview
+            // (D9), or already there when it was previewed (IMP-010, the same signal the
+            // preview flags as «Talvez duplicado»). Same declaration either way.
+            const near =
+              currency.toUpperCase() === target.currency.toUpperCase()
+                ? await recordedNear(tx, householdId, batch.accountId!, record.parsedAmount!, record.parsedDate!, batch.createdAt)
+                : null;
+            if (near) {
               if (!selection.notRecordedMovement) {
-                throw new BadRequestException({ messageCode: 'IMPORT_CARD_PAYMENT_EXPENSE_LIKE_PAYMENT' });
+                throw new BadRequestException({
+                  messageCode:
+                    near === 'SINCE_PREVIEW' ? 'IMPORT_CARD_PAYMENT_RECORDED_SINCE_PREVIEW' : 'IMPORT_MOVEMENT_RECORDED_BEFORE_PREVIEW',
+                });
               }
               overridden = true;
             }
-          }
-          // A movement of this account the line may repeat: booked after the preview
-          // (D9), or already there when it was previewed (IMP-010, the same signal the
-          // preview flags as «Talvez duplicado»). Same declaration either way.
-          const near =
-            currency.toUpperCase() === target.currency.toUpperCase()
-              ? await recordedNear(tx, householdId, batch.accountId!, record.parsedAmount!, record.parsedDate!, batch.createdAt)
-              : null;
-          if (near) {
-            if (!selection.notRecordedMovement) {
+            // A refusal further down rolls this back with the rest.
+            await auditDeclaration(tx, householdId, batchId, record.id, overridden, selection, actorId);
+
+            if (currency.toUpperCase() !== target.currency.toUpperCase()) {
               throw new BadRequestException({
-                messageCode:
-                  near === 'SINCE_PREVIEW' ? 'IMPORT_CARD_PAYMENT_RECORDED_SINCE_PREVIEW' : 'IMPORT_MOVEMENT_RECORDED_BEFORE_PREVIEW',
+                messageCode: 'IMPORT_LINE_ACCOUNT_CURRENCY_MISMATCH',
+                messageParams: { lineCurrency: currency.toUpperCase(), accountCurrency: target.currency },
               });
             }
-            overridden = true;
-          }
-          // A refusal further down rolls this back with the rest.
-          await auditDeclaration(tx, householdId, batchId, record.id, overridden, selection, actorId);
-
-          if (currency.toUpperCase() !== target.currency.toUpperCase()) {
-            throw new BadRequestException({
-              messageCode: 'IMPORT_LINE_ACCOUNT_CURRENCY_MISMATCH',
-              messageParams: { lineCurrency: currency.toUpperCase(), accountCurrency: target.currency },
-            });
-          }
-          // Same rule as manual entry: money out takes a category of expense, money
-          // in (card refunds too) one of income. Benefit credits have their own.
-          if (!benefitCredit) {
-            const category = await tx.category.findFirst({
-              where: { id: categoryId, householdId },
-              select: { type: true },
-            });
-            if (!category) throw new NotFoundException({ messageCode: 'IMPORT_CATEGORY_NOT_FOUND' });
-            const expected = isExpense ? 'EXPENSE' : 'INCOME';
-            if (category.type !== expected) {
-              throw new BadRequestException(
-                isExpense ? { messageCode: 'IMPORT_CATEGORY_EXPENSE_REQUIRED' } : { messageCode: 'IMPORT_CATEGORY_INCOME_REQUIRED' },
-              );
+            // Same rule as manual entry: money out takes a category of expense, money
+            // in (card refunds too) one of income. Benefit credits have their own.
+            if (!benefitCredit) {
+              const category = await tx.category.findFirst({
+                where: { id: categoryId, householdId },
+                select: { type: true },
+              });
+              if (!category) throw new NotFoundException({ messageCode: 'IMPORT_CATEGORY_NOT_FOUND' });
+              const expected = isExpense ? 'EXPENSE' : 'INCOME';
+              if (category.type !== expected) {
+                throw new BadRequestException(
+                  isExpense ? { messageCode: 'IMPORT_CATEGORY_EXPENSE_REQUIRED' } : { messageCode: 'IMPORT_CATEGORY_INCOME_REQUIRED' },
+                );
+              }
             }
-          }
-          // Charges and refunds on a card account enter the statement of their date.
-          const cardStatementId =
-            target.type === 'CREDIT_CARD'
-              ? await this.cards.statementForAccount(tx, householdId, batch.accountId!, record.parsedDate!)
-              : undefined;
+            // Charges and refunds on a card account enter the statement of their date.
+            const cardStatementId =
+              target.type === 'CREDIT_CARD'
+                ? await this.cards.statementForAccount(tx, householdId, batch.accountId!, record.parsedDate!)
+                : undefined;
 
-          const transactionId = await this.ledger.createTransaction(
-            {
-              householdId,
-              cardStatementId,
-              kind: benefitCredit === 'TOP_UP' ? 'BENEFIT_LOAD' : isExpense || benefitCredit === 'REVERSAL' ? 'EXPENSE' : 'INCOME',
-              reversalOfId,
-              description: record.parsedDescription ?? 'Movimento importado',
-              date: record.parsedDate!,
-              // Derivado de um original imutável, não introduzido à mão.
-              provenance: 'NORMALIZED',
-              importedRecordId: record.id,
-              // Reprocessar o mesmo registo não duplica.
-              idempotencyKey: `import:${record.id}`,
-              actorId,
-              postings: isExpense
-                ? [
-                    {
-                      accountId: batch.accountId!,
-                      amount: negate(absolute).toString(),
-                      currency,
-                    },
-                    {
-                      categoryId,
-                      amount: absolute,
-                      currency,
-                    },
-                  ]
-                : [
-                    {
-                      accountId: batch.accountId!,
-                      amount: absolute,
-                      currency,
-                    },
-                    {
-                      categoryId,
-                      amount: negate(absolute).toString(),
-                      currency,
-                    },
-                  ],
-            },
-            tx,
-          );
-
-          if (cardStatementId) await this.cards.recalculateStatement(cardStatementId, tx);
-
-          // A conciliação fica registada: veio do banco, logo está conciliado.
-          await tx.reconciliationMatch.create({
-            data: {
-              id: newId(),
-              transactionId,
-              score: 100,
-              state: 'MATCHED',
-              scoreDetail: {
-                source: 'import',
+            const transactionId = await this.ledger.createTransaction(
+              {
+                householdId,
+                cardStatementId,
+                kind: benefitCredit === 'TOP_UP' ? 'BENEFIT_LOAD' : isExpense || benefitCredit === 'REVERSAL' ? 'EXPENSE' : 'INCOME',
+                reversalOfId,
+                description: record.parsedDescription ?? 'Movimento importado',
+                date: record.parsedDate!,
+                // Derivado de um original imutável, não introduzido à mão.
+                provenance: 'NORMALIZED',
                 importedRecordId: record.id,
-                reason: reason('IMPORT_REASON_CREATED_FROM_STATEMENT'),
+                // Reprocessar o mesmo registo não duplica.
+                idempotencyKey: `import:${record.id}`,
+                actorId,
+                postings: isExpense
+                  ? [
+                      {
+                        accountId: batch.accountId!,
+                        amount: negate(absolute).toString(),
+                        currency,
+                      },
+                      {
+                        categoryId,
+                        amount: absolute,
+                        currency,
+                      },
+                    ]
+                  : [
+                      {
+                        accountId: batch.accountId!,
+                        amount: absolute,
+                        currency,
+                      },
+                      {
+                        categoryId,
+                        amount: negate(absolute).toString(),
+                        currency,
+                      },
+                    ],
               },
-              isConfirmed: true,
-              confirmedAt: new Date(),
-              confirmedBy: actorId,
-            },
+              tx,
+            );
+
+            if (cardStatementId) await this.cards.recalculateStatement(cardStatementId, tx);
+
+            // A conciliação fica registada: veio do banco, logo está conciliado.
+            await tx.reconciliationMatch.create({
+              data: {
+                id: newId(),
+                transactionId,
+                score: 100,
+                state: 'MATCHED',
+                scoreDetail: {
+                  source: 'import',
+                  importedRecordId: record.id,
+                  reason: reason('IMPORT_REASON_CREATED_FROM_STATEMENT'),
+                },
+                isConfirmed: true,
+                confirmedAt: new Date(),
+                confirmedBy: actorId,
+              },
+            });
+            await countLine(tx, householdId, batchId, record.id, actorId);
+            return true;
           });
-          await countLine(tx, householdId, batchId, record.id, actorId);
-          return true;
-        });
 
-        done(claimed);
-      } catch (error) {
-        if (!(error instanceof HttpException)) throw error;
-        errors.push({ recordId: selection.recordId, message: refusalMessage(error), reason: reasonOfRefusal(error) });
+          done(claimed);
+        } catch (error) {
+          if (!(error instanceof HttpException)) throw error;
+          errors.push({ recordId: selection.recordId, message: refusalMessage(error), reason: reasonOfRefusal(error) });
+        }
       }
+    } catch (error) {
+      await annotate();
+      throw error;
     }
-
-    // Why each selection did not book is kept on the line (TRC-008). A line that
-    // booked, or was linked, loses any reason an earlier confirmation stored.
-    const failed = new Map<string, { refusal: 'REFUSED' | 'SKIPPED'; refusalReason: string }>();
-    for (const e of errors) failed.set(e.recordId, { refusal: 'REFUSED', refusalReason: storeReason(e.reason) });
-    for (const s of skippedLines) failed.set(s.recordId, { refusal: 'SKIPPED', refusalReason: storeReason(s.reason) });
-    const booked = ordered.map((s) => s.recordId).filter((id) => !failed.has(id));
-    // Annotations only: each line's movement is already settled above, so no transaction is needed.
-    if (booked.length > 0)
-      await this.prisma.importedRecord.updateMany({
-        where: { batchId, id: { in: booked } },
-        data: { refusal: null, refusalReason: null },
-      });
-    for (const [id, data] of failed) await this.prisma.importedRecord.updateMany({ where: { batchId, id }, data });
+    await annotate();
 
     // The counter and the audit of each line were written with it. Here only the
     // batch closes: not while any line is still refused (from this confirmation or
@@ -842,21 +874,22 @@ export class ImportsService implements OnModuleInit {
       const stillRefused = await this.prisma.importedRecord.count({
         where: { batchId, refusal: 'REFUSED', isImported: false },
       });
-      await this.prisma.importBatch.update({
-        where: { id: batchId },
-        data: stillRefused > 0 ? { status: 'PREVIEWED' } : { status: 'CONFIRMED', confirmedAt: new Date() },
-      });
-      await this.prisma.auditEvent.create({
-        data: {
-          id: newId(),
-          householdId,
-          actorType: 'HUMAN',
-          actorId,
-          action: 'import.confirmed',
-          entityType: 'ImportBatch',
-          entityId: batchId,
-          changedFields: ['status'],
-        },
+      const closing = closingUpdate(stillRefused);
+      // The status and its audit are one change: neither is written without the other (IMP-R14).
+      await this.prisma.$transaction(async (tx) => {
+        await tx.importBatch.update({ where: { id: batchId }, data: closing.data });
+        await tx.auditEvent.create({
+          data: {
+            id: newId(),
+            householdId,
+            actorType: actorTypeOf(actorId),
+            actorId,
+            action: 'import.confirmed',
+            entityType: 'ImportBatch',
+            entityId: batchId,
+            changedFields: closing.changedFields,
+          },
+        });
       });
     }
 
@@ -869,8 +902,9 @@ export class ImportsService implements OnModuleInit {
   }
 
   /**
-   * Counts and audits one booked line in its own transaction, so an interrupted
-   * confirmation never leaves movements the batch and the audit do not know.
+   * Whether this line may still be booked: the duplicate rule, read again under the
+   * account lock, with the copies of its date or identifier. Counting and auditing the
+   * booked line happens in countLine, in the same transaction as the movement.
    */
   private async acceptsLine(
     tx: Prisma.TransactionClient,

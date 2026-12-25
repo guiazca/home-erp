@@ -129,12 +129,13 @@ export function toSimpleRow(t: {
     description: t.description,
     account: source?.account?.name ?? '',
     category: categoryPosting?.category?.name ?? '',
-    amount: source?.amount.toString() ?? '',
+    // Every amount in one format, whatever the database returned (senior review, 01b FIN-35).
+    amount: source ? toMoneyString(source.amount.toString()) : '',
     currency: source?.currency ?? '',
     to_account: target?.account?.name ?? '',
-    to_amount: target?.amount.toString() ?? '',
+    to_amount: target ? toMoneyString(target.amount.toString()) : '',
     to_currency: target?.currency ?? '',
-    fee_amount: fee?.amount.toString() ?? '',
+    fee_amount: fee ? toMoneyString(fee.amount.toString()) : '',
     fee_category: fee?.category?.name ?? '',
   };
 }

@@ -614,3 +614,20 @@ export function normalizeRows(rows: ParsedRow[], mapping: ColumnMapping, account
     };
   });
 }
+
+/**
+ * A declared day/month order that some line contradicts: the line is not a date in the declared
+ * format, but is one in the other. Such a file cannot be read with either order without silently
+ * swapping days and months (senior review, 01 IMP-R06). Returns the first such line, or null.
+ */
+export function dateFormatContradiction(rows: ParsedRow[], mapping: ColumnMapping): number | null {
+  const declared = mapping.dateFormat;
+  if (declared !== 'DMY' && declared !== 'MDY') return null;
+  const other = declared === 'DMY' ? 'MDY' : 'DMY';
+  for (const row of rows) {
+    if (row.refusal) continue;
+    const cell = row.raw[mapping.date] ?? '';
+    if (parseDate(cell, declared) === null && parseDate(cell, other) !== null) return row.lineNumber;
+  }
+  return null;
+}

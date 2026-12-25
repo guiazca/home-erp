@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClaimAttempt } from '../domain/claim-attempt';
-import {
-  createPrismaClaimHistoryStore,
-  type ClaimAttemptDelegate,
-  type ClaimHistoryPrisma,
-} from './claim-history.prisma-store';
+import { createPrismaClaimHistoryStore, type ClaimAttemptDelegate, type ClaimHistoryPrisma } from './claim-history.prisma-store';
 
 const HOUSEHOLD_A = '11111111-1111-4111-8111-111111111111';
 const HOUSEHOLD_B = '22222222-2222-4222-8222-222222222222';
@@ -69,10 +65,7 @@ describe('createPrismaClaimHistoryStore', () => {
 
     const listed = await store.listForHousehold(HOUSEHOLD_A, 10);
 
-    expect(listed.map((row) => row.occurredAt.toISOString())).toEqual([
-      '2026-12-21T10:00:00.000Z',
-      '2026-12-19T10:00:00.000Z',
-    ]);
+    expect(listed.map((row) => row.occurredAt.toISOString())).toEqual(['2026-12-21T10:00:00.000Z', '2026-12-19T10:00:00.000Z']);
     expect(listed.every((row) => row.householdId === HOUSEHOLD_A)).toBe(true);
   });
 
