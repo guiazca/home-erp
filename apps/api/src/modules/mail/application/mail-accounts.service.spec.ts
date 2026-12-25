@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import { InMemoryMailAccountsRepository } from './in-memory-mail-accounts-repository';
+import { MailAccountsError, MailAccountsService } from './mail-accounts.service';
+import type { MailActor } from '../domain/mail-access';
+
+/** Synthetic identifiers only (ADR-0055, point 6). No real mailbox is used. */
+const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
+const HOUSE_B = '0190b0a0-0000-7000-8000-00000000000b';
+const TITULAR = '0190b0a0-0000-7000-8000-000000000001';
+const OTHER_MEMBER = '0190b0a0-0000-7000-8000-000000000002';
+const OWNER = '0190b0a0-0000-7000-8000-000000000003';
+
+const actor = (householdId: string, role: string, personId: string | null): MailActor => ({ householdId, role, personId });
+
+const titular = actor(HOUSE_A, 'MEMBER', TITULAR);
+const otherMember = actor(HOUSE_A, 'MEMBER', OTHER_MEMBER);
+const owner = actor(HOUSE_A, 'OWNER', OWNER);
+const viewer = actor(HOUSE_A, 'VIEWER', null);
+const foreignOwner = actor(HOUSE_B, 'OWNER', OWNER);
+
+function setup() {
+  const repo = new InMemoryMailAccountsRepository();
+  let counter = 0;
+  const service = new MailAccountsService({
+    repo,
+    now: () => new Date('2026-12-25T10:00:00Z'),
+    newId: () => `acc-${++counter}`,
+  });
+  return { repo, service };
+}
+
+describe('MailAccountsService.connect', () => {
+  it('registers an account for the titular of the actor, with the household and the holder set', async () => {
+    const { service } = setup();
+    const view = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
+
+    expect(view).toMatchObject({ id: 'acc-1', provider: 'GMAIL', label: 'Pessoal', status: 'CONNECTED', ownerVisible: false });
+    expect(view).not.toHaveProperty('householdId');
+    expect(view).not.toHaveProperty('holderPersonId');
+  });
+
+  it('refuses when the actor is not linked to a person (cannot be a titular)', async () => {
+    const { service } = setup();
+    await expect(service.connect(viewer, { provider: 'GMAIL', label: 'X', ownerVisible: false })).rejects.toMatchObject({
+      code: 'MAIL_ACCOUNT_FORBIDDEN',
+    });
+  });
+
+  it('refuses a label that is empty after trimming', async () => {
+    const { service } = setup();
+    await expect(service.connect(titular, { provider: 'GMAIL', label: '   ', ownerVisible: false })).rejects.toMatchObject({
+      code: 'MAIL_ACCOUNT_LABEL_INVALID',
+    });
+  });
+});
+
+describe('MailAccountsService.list', () => {
+  it('shows the titular its own accounts, but not another member the same accounts', async () => {
+    const { service } = setup();
+    await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
+
+    expect((await service.list(titular)).map((a) => a.label)).toEqual(['Pessoal']);
+    expect(await service.list(otherMember)).toEqual([]);
+  });
+
+  it('shows the OWNER an account only when the titular set ownerVisible', async () => {
+    const { service } = setup();
+    await service.connect(titular, { provider: 'GMAIL', label: 'Oculta', ownerVisible: false });
+    await service.connect(titular, { provider: 'GMAIL', label: 'Visivel', ownerVisible: true });
+
+    expect((await service.list(owner)).map((a) => a.label)).toEqual(['Visivel']);
+  });
+
+  it('never shows accounts of another household, even to its OWNER', async () => {
+    const { service } = setup();
+    await service.connect(titular, { provider: 'GMAIL', label: 'Visivel', ownerVisible: true });
+
+    expect(await service.list(foreignOwner)).toEqual([]);
+  });
+
+  it('hides disconnected accounts from everyone', async () => {
+    const { service } = setup();
+    const created = await service.connect(titular, { provider: 'GMAIL', label: 'Antiga', ownerVisible: true });
+    await service.disconnect(titular, created.id);
+
+    expect(await service.list(titular)).toEqual([]);
+    expect(await service.list(owner)).toEqual([]);
+  });
+
+  it('never shows accounts to a viewer, even one with ownerVisible', async () => {
+    const { service } = setup();
+    await service.connect(titular, { provider: 'GMAIL', label: 'Visivel', ownerVisible: true });
+
+    expect(await service.list(viewer)).toEqual([]);
+  });
+});
+
+describe('MailAccountsService.setOwnerVisible', () => {
+  it('lets only the titular change the flag, and records the change', async () => {
+    const { service } = setup();
+    const created = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
+
+    const updated = await service.setOwnerVisible(titular, created.id, true);
+    expect(updated.ownerVisible).toBe(true);
+  });
+
+  it('refuses the OWNER, who cannot change the flag for the titular', async () => {
+    const { service } = setup();
+    const created = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: true });
+
+    await expect(service.setOwnerVisible(owner, created.id, false)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_FORBIDDEN' });
+  });
+
+  it('answers not found for an account of another household (no existence leak)', async () => {
+    const { service } = setup();
+    const created = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
+
+    await expect(service.setOwnerVisible(foreignOwner, created.id, true)).rejects.toMatchObject({
+      code: 'MAIL_ACCOUNT_NOT_FOUND',
+    });
+  });
+});
+
+describe('MailAccountsService.disconnect', () => {
+  it('marks the account disconnected, only for the titular', async () => {
+    const { service, repo } = setup();
+    const created = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: true });
+
+    await expect(service.disconnect(owner, created.id)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_FORBIDDEN' });
+    await service.disconnect(titular, created.id);
+
+    const stored = repo.get(HOUSE_A, created.id);
+    expect(stored?.status).toBe('DISCONNECTED');
+    expect(stored?.disconnectedAt).toEqual(new Date('2026-12-25T10:00:00Z'));
+  });
+
+  it('is an explicit not-found for an unknown account', async () => {
+    const { service } = setup();
+    await expect(service.disconnect(titular, 'missing')).rejects.toBeInstanceOf(MailAccountsError);
+    await expect(service.disconnect(titular, 'missing')).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_FOUND' });
+  });
+});

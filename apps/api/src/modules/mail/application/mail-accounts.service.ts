@@ -1,0 +1,119 @@
+import { canManageMailAccount, canReadMailAccount, type MailAccountAccess, type MailActor } from '../domain/mail-access';
+import type { MailAccountRecord, MailAccountsRepository, MailProviderName } from './mail-accounts.ports';
+
+export type MailAccountsErrorCode = 'MAIL_ACCOUNT_NOT_FOUND' | 'MAIL_ACCOUNT_FORBIDDEN' | 'MAIL_ACCOUNT_LABEL_INVALID';
+
+/** Error with a stable message code. The HTTP layer maps it; no stack or internals leave here. */
+export class MailAccountsError extends Error {
+  constructor(readonly code: MailAccountsErrorCode) {
+    super(code);
+  }
+}
+
+/** Public shape of an account. Household and holder identifiers never leave the server. */
+export interface MailAccountView {
+  id: string;
+  provider: MailProviderName;
+  label: string;
+  providerAccountRef: string | null;
+  status: MailAccountRecord['status'];
+  ownerVisible: boolean;
+  connectedAt: string;
+  disconnectedAt: string | null;
+}
+
+export interface MailAccountsDeps {
+  repo: MailAccountsRepository;
+  now: () => Date;
+  newId: () => string;
+}
+
+const MAX_LABEL = 80;
+
+const toAccess = (r: MailAccountRecord): MailAccountAccess => ({
+  householdId: r.householdId,
+  holderPersonId: r.holderPersonId,
+  ownerVisible: r.ownerVisible,
+  disconnected: r.status === 'DISCONNECTED',
+});
+
+const toView = (r: MailAccountRecord): MailAccountView => ({
+  id: r.id,
+  provider: r.provider,
+  label: r.label,
+  providerAccountRef: r.providerAccountRef,
+  status: r.status,
+  ownerVisible: r.ownerVisible,
+  connectedAt: r.connectedAt.toISOString(),
+  disconnectedAt: r.disconnectedAt ? r.disconnectedAt.toISOString() : null,
+});
+
+/**
+ * Mail accounts (ADR-0055). Rules live in domain/mail-access; this service only loads,
+ * checks and persists. Not-found is returned to anyone who cannot read the account, so
+ * another household's account is indistinguishable from a missing one.
+ */
+export class MailAccountsService {
+  constructor(private readonly deps: MailAccountsDeps) {}
+
+  async list(actor: MailActor): Promise<MailAccountView[]> {
+    const rows = await this.deps.repo.listByHousehold(actor.householdId);
+    return rows.filter((r) => canReadMailAccount(actor, toAccess(r))).map(toView);
+  }
+
+  /** Registers an account whose titular is the actor. Only a person can be a titular. */
+  async connect(
+    actor: MailActor,
+    input: { provider: MailProviderName; label: string; ownerVisible: boolean; providerAccountRef?: string | null },
+  ): Promise<MailAccountView> {
+    if (actor.personId === null) throw new MailAccountsError('MAIL_ACCOUNT_FORBIDDEN');
+    const label = input.label.trim();
+    if (label.length === 0 || label.length > MAX_LABEL) throw new MailAccountsError('MAIL_ACCOUNT_LABEL_INVALID');
+
+    const record: MailAccountRecord = {
+      id: this.deps.newId(),
+      householdId: actor.householdId,
+      holderPersonId: actor.personId,
+      provider: input.provider,
+      label,
+      providerAccountRef: input.providerAccountRef ?? null,
+      status: 'CONNECTED',
+      ownerVisible: input.ownerVisible,
+      connectedAt: this.deps.now(),
+      disconnectedAt: null,
+    };
+    await this.deps.repo.insert(record);
+    return toView(record);
+  }
+
+  /** Only the titular changes the flag (ADR-0055, points 1 and 5). OWNER cannot. */
+  async setOwnerVisible(actor: MailActor, id: string, ownerVisible: boolean): Promise<MailAccountView> {
+    const record = await this.loadReadable(actor, id);
+    if (!isTitular(actor, record)) throw new MailAccountsError('MAIL_ACCOUNT_FORBIDDEN');
+    await this.deps.repo.update(actor.householdId, id, { ownerVisible });
+    return toView({ ...record, ownerVisible });
+  }
+
+  /** Only the titular disconnects (ADR-0055, point 1). Metadata retention is decided in the ADR. */
+  async disconnect(actor: MailActor, id: string): Promise<MailAccountView> {
+    const record = await this.loadReadable(actor, id);
+    if (!isTitular(actor, record) || !canManageMailAccount(actor, toAccess(record))) {
+      throw new MailAccountsError('MAIL_ACCOUNT_FORBIDDEN');
+    }
+    const disconnectedAt = this.deps.now();
+    await this.deps.repo.update(actor.householdId, id, { status: 'DISCONNECTED', disconnectedAt });
+    return toView({ ...record, status: 'DISCONNECTED', disconnectedAt });
+  }
+
+  /** Loads an account the actor can read; anything else is reported as not found. */
+  private async loadReadable(actor: MailActor, id: string): Promise<MailAccountRecord> {
+    const record = await this.deps.repo.findById(actor.householdId, id);
+    if (!record || !canReadMailAccount(actor, toAccess(record))) {
+      throw new MailAccountsError('MAIL_ACCOUNT_NOT_FOUND');
+    }
+    return record;
+  }
+}
+
+const isTitular = (actor: MailActor, record: MailAccountRecord): boolean =>
+  actor.personId !== null && actor.personId === record.holderPersonId;
