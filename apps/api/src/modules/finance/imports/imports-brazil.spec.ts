@@ -22,7 +22,10 @@ function build(currency: string) {
   const tx = {
     fileObject: { create: vi.fn() },
     importBatch: { create: vi.fn() },
-    importedRecord: { create: vi.fn((arg: (typeof created)[number]) => created.push(arg)) },
+    // Bulk writes: each row is one element of `data` (IMP-R03).
+    importedRecord: {
+      createMany: vi.fn((arg: { data: Array<(typeof created)[number]['data']> }) => created.push(...arg.data.map((data) => ({ data })))),
+    },
   };
   const prisma = {
     financialAccount: { findFirst: vi.fn(() => Promise.resolve({ id: 'acc1', currency, status: 'ACTIVE' })) },

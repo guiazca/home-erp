@@ -36,6 +36,14 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
     return Promise.resolve();
   }
 
+  listObservations(householdId: string, itemId: string): Promise<NewObservation[]> {
+    return Promise.resolve(
+      this.observations
+        .filter((o) => o.householdId === householdId && o.itemId === itemId)
+        .sort((a, b) => a.checkedAt.getTime() - b.checkedAt.getTime()),
+    );
+  }
+
   insertAlert(alert: NewAlert): Promise<void> {
     this.alerts.push(alert);
     return Promise.resolve();

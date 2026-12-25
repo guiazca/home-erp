@@ -4,6 +4,7 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import { likeLiteral } from '../../../shared/like';
 import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 export interface ProviderInput {
   name?: string;
@@ -58,13 +59,21 @@ export class ProvidersService {
           id,
           householdId,
           name,
-          serviceType: input.serviceType || null,
+          serviceType: input.serviceType?.trim() || null,
           country: input.country?.toUpperCase() || null,
           notes: input.notes?.trim() || null,
         },
       });
       await tx.auditEvent.create({
-        data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action: 'provider.created', entityType: 'Provider', entityId: id },
+        data: {
+          id: newId(),
+          householdId,
+          actorType: actorTypeOf(actorId),
+          actorId,
+          action: 'provider.created',
+          entityType: 'Provider',
+          entityId: id,
+        },
       });
       return provider;
     });
@@ -77,7 +86,7 @@ export class ProvidersService {
       if (!existing) throw new NotFoundException({ messageCode: 'PROVIDER_NOT_FOUND' });
       const data = {
         name: input.name === undefined ? undefined : await this.assertNameFree(tx, householdId, input.name, id),
-        serviceType: input.serviceType === undefined ? undefined : input.serviceType || null,
+        serviceType: input.serviceType === undefined ? undefined : input.serviceType?.trim() || null,
         country: input.country === undefined ? undefined : input.country?.toUpperCase() || null,
         notes: input.notes === undefined ? undefined : input.notes?.trim() || null,
         isActive: input.isActive,
@@ -88,7 +97,7 @@ export class ProvidersService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: toggled ? (input.isActive ? 'provider.reactivated' : 'provider.archived') : 'provider.updated',
           entityType: 'Provider',

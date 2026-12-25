@@ -69,6 +69,13 @@ describe('ContractsService', () => {
     expect(tx.auditEvent.create).toHaveBeenCalledOnce();
   });
 
+  it('refuses an amount with more decimals than its currency has, as decision D8 requires (senior review, 01b FIN-37)', async () => {
+    const { service, tx } = build();
+    await expect(service.create(H_A, { ...base, contractedAmount: '39.999' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create(H_A, { ...base, toleranceAmount: '0.001' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.contract.create).not.toHaveBeenCalled();
+  });
+
   it('refuses a provider from another household', async () => {
     const { service, tx } = build();
     await expect(service.create(H_B, base)).rejects.toBeInstanceOf(NotFoundException);

@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { newId } from '../../../shared/id';
 import { moneyDigits } from '../../../shared/money';
 import { textOrCode } from '../../../shared/error-catalog';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /**
  * Called by whatever cancels a transaction, inside its database transaction and
@@ -37,7 +38,7 @@ export async function releaseLinksForCancellation(
       data: {
         id: newId(),
         householdId,
-        actorType: 'HUMAN',
+        actorType: actorTypeOf(actorId),
         actorId,
         action: 'refund.unlinked',
         entityType: 'RefundLink',

@@ -7,5 +7,6 @@
   "BACKUP_NOT_CONFIGURED": "O serviço de backup não está configurado neste ambiente.",
   "BACKUP_SERVICE_UNREACHABLE": "O serviço de backup não está acessível. Verifique o contentor backup-agent.",
   "BACKUP_SERVICE_BAD_RESPONSE": "Resposta inválida do serviço de backup.",
-  "BACKUP_SERVICE_REFUSED": "O serviço de backup recusou o pedido."
+  "BACKUP_SERVICE_REFUSED": "O serviço de backup recusou o pedido.",
+  "BACKUP_AUDIT_UNAVAILABLE": "Não foi possível registar a operação na auditoria; nada foi iniciado. Tente de novo."
 }

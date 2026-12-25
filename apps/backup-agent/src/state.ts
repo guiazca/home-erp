@@ -42,6 +42,9 @@ export class Store {
   private readonly file: string;
   private readonly logDir: string;
 
+  /** Where an unreadable state file was kept aside on this start, or null. */
+  recoveredFrom: string | null = null;
+
   constructor(
     private readonly dir: string,
     defaults: BackupConfig,
@@ -64,7 +67,10 @@ export class Store {
       parsed = JSON.parse(raw) as Partial<StateFile>;
     } catch {
       // Unreadable state (history, schedule, last slot): kept aside, never overwritten.
-      fs.renameSync(this.file, path.join(dir, `state.json.corrupt-${Date.now()}`));
+      const kept = path.join(dir, `state.json.corrupt-${Date.now()}`);
+      fs.renameSync(this.file, kept);
+      // Reported in the status: the schedule restarts off, and an operator must see why (L6-05).
+      this.recoveredFrom = kept;
       this.persist();
       return;
     }
@@ -73,7 +79,14 @@ export class Store {
 
   private persist(): void {
     const tmp = `${this.file}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2), { mode: 0o600 });
+    // Synced before the rename: a power cut must not leave the state file truncated (senior review, 02 L6-04).
+    const fd = fs.openSync(tmp, 'w', 0o600);
+    try {
+      fs.writeFileSync(fd, JSON.stringify(this.data, null, 2));
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
     fs.renameSync(tmp, this.file);
   }
 
@@ -105,8 +118,11 @@ export class Store {
       sizeBytes: null,
       error: init.error ?? null,
     };
+    const dropped = this.data.jobs.slice(MAX_JOBS - 1);
     this.data.jobs.unshift(job);
     this.data.jobs.length = Math.min(this.data.jobs.length, MAX_JOBS);
+    // A job that leaves the history takes its log file with it (L6-08).
+    for (const old of dropped) this.removeLog(old.id);
     this.persist();
     return job;
   }
@@ -118,6 +134,14 @@ export class Store {
 
   findJob(id: string): Job | undefined {
     return this.data.jobs.find((j) => j.id === id);
+  }
+
+  private removeLog(jobId: string): void {
+    try {
+      fs.rmSync(path.join(this.logDir, `${jobId}.log`), { force: true });
+    } catch {
+      // A log that cannot be removed does not stop the job history from moving on.
+    }
   }
 
   appendLog(jobId: string, line: string): void {

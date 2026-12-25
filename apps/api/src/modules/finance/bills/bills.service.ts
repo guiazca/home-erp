@@ -17,9 +17,13 @@ import {
   type ReadingKind,
   type SeriesBill,
 } from './consumption-series';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /** Faturas lidas para o histórico de consumo de um fornecedor. Mais do que isto mostra-se como truncado. */
 export const CONSUMPTION_BILL_LIMIT = 500;
+
+/** Variance over the previous bill, in percent, above which an alert is raised. Per-category later (FIN-15). */
+export const VARIANCE_ALERT_THRESHOLD_PERCENT = '15';
 
 /**
  * Faturas de consumo.
@@ -278,7 +282,7 @@ export class BillsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'bill.created',
           entityType: 'Bill',
@@ -377,6 +381,10 @@ export class BillsService {
     currentBillId: string,
     previousBillId?: string,
   ): Promise<VarianceBreakdown & { current: unknown; previous: unknown }> {
+    // A bill is never its own previous bill (senior review, 01 FIN-27).
+    if (previousBillId !== undefined && previousBillId === currentBillId) {
+      throw new BadRequestException({ messageCode: 'BILL_COMPARE_MISMATCH' });
+    }
     const current = await this.prisma.bill.findFirst({
       where: { id: currentBillId, householdId },
       include: { lines: true, provider: { select: { name: true } } },
@@ -401,7 +409,8 @@ export class BillsService {
             totalAmount: { gte: 0 },
           },
           include: { lines: true, provider: { select: { name: true } } },
-          orderBy: { periodEnd: 'desc' },
+          // The id breaks ties between bills of the same period end, so the choice is stable.
+          orderBy: [{ periodEnd: 'desc' }, { id: 'desc' }],
         });
 
     if (previousBillId) {
@@ -653,8 +662,7 @@ export class BillsService {
     if (bill.totalAmount.isNegative()) return { discrepancies: 0 };
 
     const percent = toDecimal(comparison.totalDeltaPercent);
-    // Limiar por omissão. Configurável por categoria numa fase posterior.
-    const threshold = toDecimal('15');
+    const threshold = toDecimal(VARIANCE_ALERT_THRESHOLD_PERCENT);
 
     if (percent.abs().lessThanOrEqualTo(threshold)) {
       return { discrepancies: 0 };
@@ -665,14 +673,14 @@ export class BillsService {
 
     const discrepancyId = newId();
 
-    await this.prisma.$transaction(async (tx) => {
+    const raised = await this.prisma.$transaction(async (tx) => {
       // One alert per bill and rule. The row lock serialises concurrent analyses;
       // an existing alert (even resolved or dismissed) is never raised again.
       await tx.$queryRaw`SELECT id FROM finance.bills WHERE id = ${billId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const existing = await tx.discrepancy.count({
         where: { householdId, billId, detectedByRule: 'bill-variance-decomposition' },
       });
-      if (existing > 0) return;
+      if (existing > 0) return false;
 
       await tx.discrepancy.create({
         data: {
@@ -723,8 +731,10 @@ export class BillsService {
           discrepancyId,
         },
       });
+      return true;
     });
 
-    return { discrepancies: 1 };
+    // Reports what was raised, not what was analysed: an alert that already existed is not a new one.
+    return { discrepancies: raised ? 1 : 0 };
   }
 }

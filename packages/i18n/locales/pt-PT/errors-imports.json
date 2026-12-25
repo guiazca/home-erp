@@ -52,9 +52,12 @@
   "IMPORT_PDF_NO_TEXT": "Este PDF não tem texto legível, por exemplo por ser uma digitalização. Nada foi importado. Exporte o extrato em OFX ou CSV.",
   "IMPORT_PDF_LAYOUT_UNSUPPORTED": "A linha {{line}} do PDF não é um movimento com data, descrição e valor. Nada foi importado: exporte o extrato em OFX ou CSV.",
   "IMPORT_OFX_NO_TRANSACTIONS": "O ficheiro OFX não tem movimentos.",
+  "IMPORT_OFX_MULTIPLE_STATEMENTS": "O ficheiro OFX tem mais do que um extrato (contas ou moedas diferentes). Exporte cada conta em ficheiro separado.",
   "IMPORT_FORMAT_MISMATCH": "O nome do ficheiro indica {{declared}}, mas o conteúdo é {{detected}}. Corrija o nome ou o ficheiro.",
   "IMPORT_FORMAT_UNRECOGNISED": "O tipo deste ficheiro não é reconhecido. Use CSV, OFX ou PDF com texto.",
   "IMPORT_CONFIRMATION_RUNNING": "Esta importação já está a ser confirmada. Aguarde o fim antes de repetir.",
   "IMPORT_CONFIRMATION_INTERRUPTED": "A confirmação foi interrompida antes de terminar. Confirme outra vez: as linhas já importadas não são repetidas.",
-  "IMPORT_CONFIRMATION_FAILED": "A confirmação falhou. Confirme outra vez: as linhas já importadas não são repetidas."
+  "IMPORT_CONFIRMATION_FAILED": "A confirmação falhou. Confirme outra vez: as linhas já importadas não são repetidas.",
+  "IMPORT_DATE_FORMAT_CONTRADICTS": "A linha {{line}} não é uma data no formato de dia e mês declarado, mas é noutra ordem. O ficheiro não foi lido: confirme o formato da data.",
+  "IMPORT_SELECTION_REPEATED": "Esta linha foi escolhida mais do que uma vez. Escolha-a uma só vez."
 }

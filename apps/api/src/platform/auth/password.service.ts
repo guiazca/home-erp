@@ -32,6 +32,9 @@ export class PasswordService {
     await attempt.succeeded();
     const passwordHash = await hashPassword(input.newPassword);
     return this.prisma.$transaction(async (tx) => {
+      // The reset-lock first, as ADR-0032 orders the locks: a reset or withdrawal of this account
+      // in another transaction cannot deadlock against this write (L2-01).
+      await lockResetsOf(tx, actor.userId);
       // Conditional on the old hash: a change or reset made meanwhile wins.
       const { count } = await tx.user.updateMany({
         where: { id: actor.userId, passwordHash: user.passwordHash },

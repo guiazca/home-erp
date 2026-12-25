@@ -33,4 +33,12 @@ describe('guarda da base de testes de integração', () => {
     expect(() => assertDisposableDatabaseUrl(undefined)).toThrow(/TEST_DATABASE_URL/);
     expect(() => assertDisposableDatabaseUrl('')).toThrow(/TEST_DATABASE_URL/);
   });
+  it('recusa parâmetros de query que o driver possa usar para mudar o anfitrião (senior review L4-06)', () => {
+    expect(() => assertDisposableDatabaseUrl('postgresql://127.0.0.1/homeerp_it?host=servidor-remoto')).toThrow();
+    expect(() => assertDisposableDatabaseUrl('postgresql://127.0.0.1/homeerp_it?hostaddr=10.0.0.5')).toThrow();
+  });
+
+  it('aceita o parâmetro schema documentado em INTEGRATION_TESTS.md', () => {
+    expect(assertDisposableDatabaseUrl('postgresql://127.0.0.1/homeerp_it?schema=public')).toContain('homeerp_it');
+  });
 });

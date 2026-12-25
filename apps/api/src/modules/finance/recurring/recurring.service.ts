@@ -8,6 +8,12 @@ import { assertPerson } from '../../../platform/people/assert-person';
 import { likeLiteral } from '../../../shared/like';
 import { addDays, formatIso, toCivil } from '../../../shared/dates';
 import { isCurrentPeriod, nextDueDates, samePeriod } from './due-dates';
+import { closeMissingAlert } from './charge-alerts';
+import { chargeKey, loadSchedules } from './bill-substitution';
+import { moneyDigits, percentText, toMoneyString } from '../../../shared/money';
+import { assertCurrencyPrecision } from '../../../shared/money-input';
+import { textOrCode } from '../../../shared/error-catalog';
+import { actorTypeOf } from '../../../shared/audit-actor';
 import { dueOnOrAfter, planEnd, type BillingTiming, type Schedule } from './end-plan';
 
 /** The schedule a rule's charges follow. */
@@ -29,12 +35,6 @@ function cutoffOf(rule: {
   if (!rule.endDate) return null;
   return rule.billingTiming === 'ARREARS' ? dueOnOrAfter(scheduleOf(rule), rule.endDate) : rule.endDate;
 }
-
-import { closeMissingAlert } from './charge-alerts';
-import { chargeKey, loadSchedules } from './bill-substitution';
-import { moneyDigits, percentText, toMoneyString } from '../../../shared/money';
-import { assertCurrencyPrecision } from '../../../shared/money-input';
-import { textOrCode } from '../../../shared/error-catalog';
 
 /** Charges kept ahead of today. */
 const OCCURRENCES_AHEAD = 6;
@@ -259,7 +259,7 @@ export class RecurringService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'recurring.created',
           entityType: 'RecurringRule',
@@ -345,7 +345,7 @@ export class RecurringService {
   async update(
     householdId: string,
     id: string,
-    rawInput: {
+    input: {
       name?: string;
       categoryId?: string | null;
       accountId?: string | null;
@@ -369,8 +369,7 @@ export class RecurringService {
     const rule = await this.prisma.recurringRule.findFirst({ where: { id, householdId } });
     if (!rule) throw new NotFoundException({ messageCode: 'RECURRING_NOT_FOUND' });
 
-    if (rawInput.endEstimate) assertCurrencyPrecision(rawInput.endEstimate, rule.currency, 'endEstimate');
-    const input = rawInput;
+    if (input.endEstimate) assertCurrencyPrecision(input.endEstimate, rule.currency, 'endEstimate');
 
     if (input.categoryId) {
       const c = await this.prisma.category.findFirst({ where: { id: input.categoryId, householdId }, select: { id: true } });
@@ -490,7 +489,7 @@ export class RecurringService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: toggled ? (nowActive ? 'recurring.resumed' : 'recurring.paused') : 'recurring.updated',
           entityType: 'RecurringRule',
@@ -545,7 +544,7 @@ export class RecurringService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'recurring.charge_dismissed',
           entityType: 'ExpectedCharge',
@@ -577,7 +576,6 @@ export class RecurringService {
     });
   }
 
-  /** The only writer of new charges. The caller holds the lock of the rule, or has just created it. */
   /**
    * Pre-fills the final charge of an `ARREARS` end with the days used. The charge is created if
    * it is not there yet. A full charge (cancelled on a due date, or a variable bill with no
@@ -585,7 +583,14 @@ export class RecurringService {
    */
   private async syncFinalCharge(tx: Prisma.TransactionClient, rule: RecurringRule, estimateOverride?: string): Promise<void> {
     if (!rule.endDate || rule.billingTiming !== 'ARREARS') return;
-    const plan = planEnd(scheduleOf(rule), rule.endDate, 'ARREARS', rule.expectedAmount?.toString() ?? null, estimateOverride);
+    const plan = planEnd(
+      scheduleOf(rule),
+      rule.endDate,
+      'ARREARS',
+      rule.expectedAmount?.toString() ?? null,
+      estimateOverride,
+      rule.currency,
+    );
     if (plan.estimate === null) return;
     const amount = new Prisma.Decimal(plan.estimate);
     await tx.expectedCharge.createMany({
@@ -607,6 +612,7 @@ export class RecurringService {
     });
   }
 
+  /** The only writer of new charges. The caller holds the lock of the rule, or has just created it. */
   private async materialise(
     tx: Prisma.TransactionClient,
     rule: RecurringRule,
@@ -789,6 +795,7 @@ export class RecurringService {
     householdId: string,
     chargeId: string,
     transactionId: string,
+    actorId?: string,
   ): Promise<{ matched: boolean; variancePercent: string | null }> {
     let variancePercent: string | null = null;
 
@@ -814,6 +821,10 @@ export class RecurringService {
       if (transaction.status === 'CANCELLED' || (transaction.kind !== 'EXPENSE' && transaction.kind !== 'INCOME') || !line) {
         throw new BadRequestException({ messageCode: 'RECURRING_SETTLE_ONLY_ACTIVE_EXPENSE_INCOME' });
       }
+      // Several category lines: there is no single amount to compare the charge with (senior review 01b FIN-106).
+      if (transaction.postings.length > 1) {
+        throw new BadRequestException({ messageCode: 'RECURRING_SETTLE_MULTIPLE_CATEGORY_LINES' });
+      }
       if (transaction.expectedChargeId) throw new BadRequestException({ messageCode: 'RECURRING_TRANSACTION_ALREADY_LINKED' });
 
       // Conditional: two matches of the same charge cannot both succeed.
@@ -834,6 +845,18 @@ export class RecurringService {
       await tx.transaction.update({
         where: { id: transactionId },
         data: { expectedChargeId: chargeId },
+      });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: actorTypeOf(actorId),
+          actorId,
+          action: 'recurring.charge.matched',
+          entityType: 'ExpectedCharge',
+          entityId: chargeId,
+          changedFields: ['expectedChargeId'],
+        },
       });
       await closeMissingAlert(tx, householdId, chargeId);
 
@@ -888,7 +911,10 @@ export class RecurringService {
               householdId,
               kind: 'DISCREPANCY',
               severity: increased ? 'HIGH' : 'LOW',
-              title: `${charge.rule.name} ${increased ? 'subiu' : 'desceu'} ${percentText(percent.abs(), 0)}%`,
+              title: textOrCode(increased ? 'RECURRING_VARIANCE_TITLE_UP' : 'RECURRING_VARIANCE_TITLE_DOWN', {
+                name: charge.rule.name,
+                percent: percentText(percent.abs(), 0),
+              }),
               description: textOrCode('RECURRING_DISCREPANCY_VARIANCE_DESCRIPTION', {
                 expected: moneyDigits(charge.expectedAmount, charge.currency),
                 actual: moneyDigits(actual, charge.currency),

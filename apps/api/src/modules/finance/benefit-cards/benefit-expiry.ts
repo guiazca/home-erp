@@ -147,20 +147,32 @@ export function remainingByValidity(buckets: ValidityBucket[], consumed: MoneyIn
 
 /**
  * Validade do saldo atual de um cartão. `loads` são os carregamentos com a
- * validade registada (ou null). O saldo que não vem de carregamentos conta como
- * sem validade; o consumo é o que falta ao saldo face aos carregamentos.
+ * validade registada (ou null). `creditedOutsideLoads` é o que entrou no cartão
+ * por outra via (saldo inicial, transferências, estornos, ajustes): não tem
+ * validade. O consumo é o total creditado menos o saldo, e gasta primeiro as
+ * parcelas datadas e por último as sem validade (ADR-0039 §3).
  */
-export function validityOfBalance(loads: ValidityBucket[], balance: MoneyInput, todayIso: string, alertDays: number): ValiditySummary {
+export function validityOfBalance(
+  loads: ValidityBucket[],
+  balance: MoneyInput,
+  todayIso: string,
+  alertDays: number,
+  creditedOutsideLoads: MoneyInput = '0',
+): ValiditySummary {
   const loadTotal = add(...loads.map((b) => b.amount));
+  const outside = toDecimal(creditedOutsideLoads);
+  const credited = loadTotal.plus(outside);
   const current = toDecimal(balance);
   const buckets: ValidityBucket[] = [...loads];
+  if (outside.greaterThan(0)) buckets.push({ amount: outside, validUntil: null });
   let consumed = toDecimal(0);
-  if (current.greaterThanOrEqualTo(loadTotal)) {
-    buckets.push({ amount: current.minus(loadTotal), validUntil: null });
-  } else {
-    // Saldo negativo não se mostra como validade: o consumo fica limitado aos carregamentos.
-    const missing = loadTotal.minus(current);
-    consumed = missing.greaterThan(loadTotal) ? loadTotal : missing;
+  if (current.lessThan(credited)) {
+    // Saldo negativo ou abaixo do creditado: o consumo nunca passa do que foi creditado.
+    const spent = credited.minus(current);
+    consumed = spent.greaterThan(credited) ? credited : spent;
+  } else if (current.greaterThan(credited)) {
+    // Valor sem origem conhecida: não se mostra como validade, fica sem validade.
+    buckets.push({ amount: current.minus(credited), validUntil: null });
   }
   return summarizeValidity(remainingByValidity(buckets, consumed), todayIso, alertDays);
 }

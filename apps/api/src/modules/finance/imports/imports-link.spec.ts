@@ -16,7 +16,7 @@ function build(existing: { householdId: string; linked?: boolean }) {
     importedRecordLink: { create: vi.fn() },
     importedRecord: { updateMany: vi.fn(() => Promise.resolve({ count: 1 })), findMany: vi.fn(() => Promise.resolve([])) },
     reconciliationMatch: { create: vi.fn() },
-    importBatch: { update: vi.fn() },
+    importBatch: { update: vi.fn(), updateMany: vi.fn(() => Promise.resolve({ count: 1 })) },
     auditEvent: { create: vi.fn() },
   };
   const prisma = {

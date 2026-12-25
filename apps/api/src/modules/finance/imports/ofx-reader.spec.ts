@@ -167,6 +167,66 @@ describe('readOfx', () => {
       code: 'IMPORT_OFX_NO_TRANSACTIONS',
     });
   });
+
+  // IMP-R02: two statements (two accounts, or one account in two currencies) must not be merged
+  // into one account. Refused as a whole, because no single account can receive them.
+  it('refuses a file with more than one statement instead of merging them into one account', () => {
+    const second = SGML_BODY.replace('FICT-0001', 'FICT-0002');
+    const twoStatements = SGML_HEADER + SGML_BODY + '\n' + second;
+    expect(readOfx(twoStatements)).toEqual({
+      ok: false,
+      code: 'IMPORT_OFX_MULTIPLE_STATEMENTS',
+    });
+  });
+
+  it('refuses a credit-card file with a bank statement in the same text', () => {
+    const card = SGML_BODY.replace('<STMTRS>', '<CCSTMTRS>').replace('</STMTTRNRS>', '</CCSTMTTRNRS>');
+    expect(readOfx(SGML_HEADER + SGML_BODY + '\n' + card)).toEqual({
+      ok: false,
+      code: 'IMPORT_OFX_MULTIPLE_STATEMENTS',
+    });
+  });
+});
+
+// IMP-R10: gaps of the reader. Synthetic values only.
+describe('readOfx gaps (IMP-R10)', () => {
+  const body = (inner: string) =>
+    `<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL<BANKTRANLIST>${inner}</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`;
+
+  it('decodes the OFX character entities in descriptions', () => {
+    const text = body('<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261105<TRNAMT>-1.00<FITID>E1<NAME>Ana &amp; Filhos &lt;sintetico&gt;</STMTTRN>');
+    expect(lineAt(text, 0).description).toBe('Ana & Filhos <sintetico>');
+  });
+
+  it('accepts DTPOSTED with hours and minutes but no seconds (YYYYMMDDHHMM)', () => {
+    const text = body('<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>202611051200<TRNAMT>-1.00<FITID>E2<NAME>Sintetico</STMTTRN>');
+    const line = lineAt(text, 0);
+    expect(line.date).toBe('2026-11-05');
+    expect(line.problems).toEqual([]);
+  });
+
+  it('reads tags whatever the case of their letters', () => {
+    const text = body('<STMTTRN><trntype>DEBIT<dtposted>20261105<trnamt>-1.00<fitid>E3<name>Sintetico minusculo</STMTTRN>');
+    const line = lineAt(text, 0);
+    expect(line.amount).toBe('-1.00');
+    expect(line.description).toBe('Sintetico minusculo');
+  });
+
+  it('reads a movement whose own tag is in lower case', () => {
+    const text = body('<stmttrn><trntype>DEBIT<dtposted>20261105<trnamt>-1.00<fitid>E4<name>Sintetico</stmttrn>');
+    expect(lineAt(text, 0).amount).toBe('-1.00');
+  });
+
+  it('still refuses two statements when their tags are in lower case', () => {
+    const one = '<stmtrs><STMTTRN><DTPOSTED>20261105<TRNAMT>-1.00<FITID>E5<NAME>Sintetico</STMTTRN></stmtrs>';
+    expect(readOfx(`<OFX>${one}${one}</OFX>`)).toEqual({ ok: false, code: 'IMPORT_OFX_MULTIPLE_STATEMENTS' });
+  });
+
+  // A NUL or a lone surrogate cannot be stored, and a code past U+10FFFF made the reader throw: a 500, not a refusal.
+  it.each(['&#0;', '&#x0;', '&#xD800;', '&#99999999;'])('leaves the impossible character reference %s as written', (entity) => {
+    const text = body(`<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261105<TRNAMT>-1.00<FITID>E6<NAME>Cafe ${entity} Sintetico</STMTTRN>`);
+    expect(lineAt(text, 0).description).toBe(`Cafe ${entity} Sintetico`);
+  });
 });
 
 describe('OFX value parsers', () => {

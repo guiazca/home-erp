@@ -33,6 +33,12 @@ export interface CalendarEvent {
   currency: string | null;
   /** False for lines already inside another event (an installment inside its statement). */
   countsInTotal: boolean;
+  /**
+   * Whether the line belongs to the plan at all: the value of `countsInTotal` before the terminal
+   * flags. A paid line is out of `countsInTotal` (nothing left to pay) but still in the plan, so the
+   * projection shows it as realized and the month totals keep it (senior review FIN-29).
+   */
+  inPlan?: boolean;
   /** Paid from a meal benefit card: not bank money to pay (ADR-0017). */
   paidWithBenefit?: boolean;
   personId: string | null;
@@ -77,11 +83,12 @@ export function paymentStatus(input: {
  * cancelled line owes nothing. Totals are the same as before.
  */
 export function withTerminalStatusFlags(e: CalendarEvent): CalendarEvent {
+  const inPlan = e.inPlan ?? e.countsInTotal;
   if (e.status === 'PAID' || e.status === 'CANCELLED') {
-    return { ...e, countsInTotal: false, outstanding: '0.000000' };
+    return { ...e, inPlan, countsInTotal: false, outstanding: '0.000000' };
   }
-  if (e.status === 'INFO') return { ...e, countsInTotal: false };
-  return e;
+  if (e.status === 'INFO') return { ...e, inPlan, countsInTotal: false };
+  return { ...e, inPlan };
 }
 
 /** Money still to pay per currency. Never adds currencies; never counts a line twice. */
@@ -198,7 +205,7 @@ export interface ProjectionRow {
 export function projectionRows(events: CalendarEvent[]): ProjectionRow[] {
   const rows = new Map<string, { row: ProjectionRow; planned: Decimal; committed: Decimal; realized: Decimal }>();
   for (const e of events) {
-    if (e.direction !== 'OUT' || !e.countsInTotal || !e.currency) continue;
+    if (e.direction !== 'OUT' || !(e.inPlan ?? e.countsInTotal) || !e.currency) continue;
     if (e.status === 'CANCELLED' || e.status === 'INFO') continue;
     const month = e.date.slice(0, 7);
     const personId = e.personId ?? null;
@@ -231,6 +238,10 @@ export function projectionRows(events: CalendarEvent[]): ProjectionRow[] {
       entry.row.withoutAmount += 1;
     } else {
       entry.committed = entry.committed.plus(e.outstanding);
+      // The part already paid of a partly paid line is realized, the rest is still committed.
+      if (e.status === 'PARTIALLY_PAID' && e.amount !== null) {
+        entry.realized = entry.realized.plus(new Decimal(e.amount).minus(e.outstanding));
+      }
     }
     if (e.status === 'FORECAST') entry.row.forecastCount += 1;
     rows.set(key, entry);
@@ -276,7 +287,7 @@ export interface MonthlyTotal {
 export function monthlyTotals(events: CalendarEvent[]): MonthlyTotal[] {
   const totals = new Map<string, { month: string; currency: string; incoming: Decimal; withoutAmount: number; outgoing: Decimal }>();
   for (const e of events) {
-    if (!e.countsInTotal || !e.currency) continue;
+    if (!(e.inPlan ?? e.countsInTotal) || !e.currency) continue;
     if (e.direction === 'NONE' || e.status === 'CANCELLED' || e.status === 'INFO') continue;
     const month = e.date.slice(0, 7);
     const key = `${month}|${e.currency}`;

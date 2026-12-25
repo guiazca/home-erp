@@ -135,6 +135,15 @@ export function fileDuplicateRule(file: FileLine[]) {
         if (equalMoney.length === 0 && other) {
           doubt = { of: other.id, reason: reason('IMPORT_REASON_IDENTIFIER_IMPORTED_OTHER_VALUE', { identifier: trusted }) };
         }
+        // The same movement under another identifier: a bank that regenerates identifiers on each
+        // download. Not decided alone, because two equal purchases can both be real (senior review, 01 IMP-R04).
+        const sameUnderOther = (copiesByKey.get(key) ?? []).find((c) => !c.sameBatch && c.externalId !== null && c.externalId !== trusted);
+        if (doubt === null && sameUnderOther && byId.duplicateOf === null) {
+          doubt = {
+            of: sameUnderOther.id,
+            reason: reason('IMPORT_REASON_SAME_MOVEMENT_OTHER_IDENTIFIER', { other: sameUnderOther.externalId! }),
+          };
+        }
       }
 
       const duplicate = byId.duplicateOf
