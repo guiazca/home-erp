@@ -904,23 +904,20 @@ section('14. Acessos depois de um restauro (D12)');
   await A.post(`/members/${(await member(revoked.email)).membershipId}/restore`, {});
   check('depois de revisto pelo administrador, o acesso volta', 200, await revoked.login());
 
-  // The current state cannot be read: everyone but the administrator is blocked.
+  // The current state cannot be read: the restore is refused and nothing changes (L09-06,
+  // L10-05). No copy of an earlier restore stands in for the current access state.
   const second = (await runBackup()).job?.backupName;
   sql('alter table core.household_memberships rename to hm_hidden_by_test');
   const env = { ...agentEnv, MAINTENANCE_FILE: '/data/agent/maintenance.json' };
   const blind = agentSh(`/opt/home-erp/scripts/restore-live.sh /backups/default/${second} --maintenance`, env);
-  check('restauro com o estado atual ilegível conclui', 0, blind.status);
-  check('… e avisa', true, /não foi possível ler os acessos atuais/.test(blind.stdout + blind.stderr));
+  check('restauro com o estado atual ilegível é recusado', 1, blind.status);
+  check('… e diz porquê', true, /não foi possível ler os acessos da base atual/.test(blind.stdout + blind.stderr));
+  // Put the table back: the database is the one it was before the refused restore.
+  sql('alter table core.hm_hidden_by_test rename to household_memberships');
   await waitForService();
   await signIn();
-  check('o administrador entra', 200, (await A.get('/finance/accounts')).status);
-  check('todos os outros ficam bloqueados', [401, 401], [await revoked.login(), await reader.login(NEW_PASSWORD)]);
-  const listed = dc('exec', '-T', 'api', 'node', 'dist/platform/cli/restore-access.js');
-  check('o comando do servidor lista os bloqueados', true, listed.includes(revoked.email) && listed.includes(reader.email));
-  dc('exec', '-T', 'api', 'node', 'dist/platform/cli/restore-access.js', revoked.email);
-  check('… e repõe um acesso revisto', 200, await revoked.login());
-  // Com a palavra-passe nova: o único motivo de 401 tem de ser o bloqueio (L13-03).
-  check('… sem repor os outros', 401, await reader.login(NEW_PASSWORD));
+  check('… o administrador continua a entrar (nada foi alterado)', 200, (await A.get('/finance/accounts')).status);
+  check('… e os restantes acessos não foram tocados', 200, await reader.login(NEW_PASSWORD));
 
   // The target database is gone: recovery without a safety backup still works.
   const third = (await runBackup()).job?.backupName;
@@ -958,6 +955,9 @@ section('15. BKP-009: Mudança de administrador entre backup e restauro');
   const adminA = await createClient(BASE);
   const emailA = uniqueEmail('admin-a');
 
+  // A restore closes public registration (decision D12): reopen it as the administrator for this scenario.
+  await signIn();
+  check('registo reaberto pelo administrador', 200, (await A.patch('/instance/registration', { open: true })).status);
   // Register Admin A
   let r = await adminA.post('/auth/register', { email: emailA, password: PASSWORD, displayName: 'Admin A' });
   check('Admin A registado', true, [200, 201].includes(r.status));
@@ -966,7 +966,17 @@ section('15. BKP-009: Mudança de administrador entre backup e restauro');
   sql(`update core.instance_settings set "adminUserId" = (select id from core.users where email = '${emailA}')`);
 
   // Create a backup with Admin A as admin
-  const backupBeforeChange = (await runBackup()).job?.backupName;
+  // The backup is made by Admin A: the session of the instance administrator changes in this scenario.
+  const started = await adminA.post('/backup/backups');
+  let backupBeforeChange;
+  if (started.status === 202) {
+    for (let i = 0; i < 300 && !backupBeforeChange; i++) {
+      const job = (await adminA.get(`/backup/jobs/${started.json.id}`)).json;
+      if (job?.status === 'succeeded') backupBeforeChange = job.backupName;
+      else if (job?.status === 'failed') break;
+      else await sleep(1000);
+    }
+  }
   check('backup com Admin A como admin criado', true, Boolean(backupBeforeChange));
 
   // Create Admin B and promote them to admin
@@ -996,18 +1006,25 @@ section('15. BKP-009: Mudança de administrador entre backup e restauro');
   await sleep(2000);
   for (let i = 0; i < 90 && (await adminB.raw('GET', '/maintenance').catch(() => ({ json: { active: true } }))).json?.active; i++)
     await sleep(1000);
-  check('restauro concluído', 'succeeded', (await waitJob(restore.json.id)).status);
-
-  // Verify Admin B is still admin (not reverted to Admin A)
-  r = await adminB.get('/backup/status');
-  check('BKP-009 FIX: Admin B continua como admin após restauro', 200, r.status);
-
-  r = await adminA.get('/backup/status');
-  check('BKP-009 FIX: Admin A não fica com acesso de admin novamente', 403, r.status);
-
-  // Verify in database that Admin B is the admin
+  // reconcile-access.sql (BKP-009): an administrator created after the backup does not exist in the
+  // restored database, so the administrator of the backup (Admin A) is the one who gets in again.
+  const restored = createClient(BASE);
+  await restored.post('/auth/login', { email: emailA, password: PASSWORD });
+  let restoreStatus = null;
+  for (let k = 0; k < 300 && restoreStatus !== 'succeeded' && restoreStatus !== 'failed'; k++) {
+    restoreStatus = (await restored.get(`/backup/jobs/${restore.json.id}`)).json?.status ?? null;
+    if (restoreStatus !== 'succeeded' && restoreStatus !== 'failed') await sleep(1000);
+  }
+  check('restauro concluído', 'succeeded', restoreStatus);
+  check(
+    'Admin B (criado depois do backup) já não existe na base restaurada',
+    401,
+    await adminB.raw('GET', '/backup/status').then((x) => x.status),
+  );
+  r = await restored.get('/backup/status');
+  check('Admin A, administrador do backup, volta a ser admin', 200, r.status);
   const currentAdmin = sql(`select "adminUserId" from core.instance_settings where id = 1`);
-  check('BKP-009 FIX: Admin B é o admin na base de dados', adminBId, currentAdmin);
+  check('a base restaurada tem Admin A como administrador', sql(`select id from core.users where email = '${emailA}'`), currentAdmin);
 }
 
 t.done();
