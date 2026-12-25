@@ -5,6 +5,7 @@ import { BudgetPage } from './BudgetPage';
 import { ME, mockApi, renderWithClient } from '../../../test-utils';
 import type { BudgetCurrencyStatus, BudgetLineStatus, BudgetStatus, Category } from '../../../lib/api';
 import { currentMonth } from '../../../lib/format';
+import { shiftMonth } from '../../../lib/calendar';
 
 afterEach(() => {
   cleanup();
@@ -337,6 +338,57 @@ describe('BudgetPage', () => {
 
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
     expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ categoryId: 'c-groceries', currency: 'EUR', plannedAmount: '250' });
+  });
+
+  // WEB-03-01: with both months in cache nothing unmounts, and the field kept the limit of the other month.
+  it('ao mudar para um mês já em cache, editar começa com o limite desse mês', async () => {
+    const previous = shiftMonth(MONTH, -1);
+    const calls = mockApi({
+      ...baseRoutes,
+      [STATUS_URL]: { body: status([currency()]) },
+      [`GET /finance/budgets/status?month=${previous}-15`]: { body: status([currency({ lines: [line({ planned: '150.000000' })] })]) },
+      'PUT /finance/budgets/limits': { body: {} },
+    });
+    renderWithClient(<BudgetPage me={ME} />);
+    await screen.findByText(/de 200,00/);
+    fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    await screen.findByText(/de 150,00/);
+    fireEvent.click(screen.getByRole('button', { name: 'Mês seguinte' }));
+    await screen.findByText(/de 200,00/);
+    // The form is left open on the way back: it belongs to the month where it was opened.
+    fireEvent.click(screen.getByRole('button', { name: 'Editar limite' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    await screen.findByText(/de 150,00/);
+    expect(screen.queryByLabelText('Novo limite (EUR)')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar limite' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Novo limite (EUR)').value).toBe('150,00');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    const sent = calls.find((c) => c.method === 'PUT')?.body as { month: string; plannedAmount: string };
+    expect(sent.month).toBe(`${previous}-15`);
+    expect(Number(sent.plannedAmount)).toBe(150);
+  });
+
+  it('depois de guardar, editar outra vez começa com o limite novo', async () => {
+    let planned = '200.000000';
+    mockApi({
+      ...baseRoutes,
+      [STATUS_URL]: () => ({ body: status([currency({ lines: [line({ planned })] })]) }),
+      'PUT /finance/budgets/limits': () => {
+        planned = '250.000000';
+        return { body: {} };
+      },
+    });
+    renderWithClient(<BudgetPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar limite' }));
+    fireEvent.change(screen.getByLabelText('Novo limite (EUR)'), { target: { value: '260' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await screen.findByText(/de 250,00/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar limite' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Novo limite (EUR)').value).toBe('250,00');
   });
 
   it('eliminar um limite pede confirmação e não altera as despesas', async () => {

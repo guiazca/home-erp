@@ -231,7 +231,9 @@ function CurrencySection({
       <div className="stack budget-lines">
         {data.lines.map((line) => (
           <LineCard
-            key={line.categoryId}
+            // The month is part of the identity: a cached month replaces the data without unmounting, and an
+            // edit left open would otherwise save the limit of one month into another.
+            key={`${month}-${line.categoryId}`}
             line={line}
             currency={data.currency}
             month={month}
@@ -263,31 +265,15 @@ function LineCard({
   const { t } = useTranslation('budget');
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [storedLimit] = useState(() => amountFieldText(line.planned, currency));
-  const [value, setValue] = useState(storedLimit);
   const fmt = (v: string) => formatMoney(v, currency, locale);
   const over = signOf(line.available) < 0;
 
-  const save = useMutation({
-    mutationFn: () =>
-      api.put('/finance/budgets/limits', {
-        month: `${month}-15`,
-        categoryId: line.categoryId,
-        currency,
-        plannedAmount: toApiDecimal(value, amountRule(currency), storedLimit),
-      }),
-    onSuccess: () => {
-      setEditing(false);
-      onChanged();
-    },
-  });
   const remove = useMutation({
     mutationFn: () => api.del(`/finance/budgets/limits?month=${month}-15&categoryId=${line.categoryId}&currency=${currency}`),
     onSuccess: onChanged,
   });
-  const problem = (save.error ?? remove.error) instanceof ApiError ? ((save.error ?? remove.error) as ApiError).problem : null;
+  const problem = remove.error instanceof ApiError ? remove.error.problem : null;
 
-  const dirty = useIsDirty([value]);
   // The edit form replaces the «Editar limite» button, which leaves the page with the focus. The focus goes
   // into the amount field when the form opens, and back to the button when the form closes.
   const rootRef = useRef<HTMLDivElement>(null);
@@ -325,33 +311,16 @@ function LineCard({
       {problem && <Alert>{problem.detail ?? problem.title}</Alert>}
 
       {editing ? (
-        <>
-          <UnsavedChangesGuard dirty={dirty} />
-          <form
-            className="budget-edit"
-            onSubmit={(e) => {
-              e.preventDefault();
-              save.mutate();
-            }}
-          >
-            <div className="budget-limit-field">
-              <MoneyField
-                label={t('line.newLimitLabel', { currency })}
-                currency={currency}
-                value={value}
-                onChange={setValue}
-                prefilled={storedLimit}
-                required
-              />
-            </div>
-            <Button type="submit" busy={save.isPending} busyLabel={t('common:saving')}>
-              {t('line.save')}
-            </Button>{' '}
-            <Button type="button" variant="secondary" onClick={() => setEditing(false)}>
-              {t('common:cancel')}
-            </Button>
-          </form>
-        </>
+        <LineLimitForm
+          line={line}
+          currency={currency}
+          month={month}
+          onCancel={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
+            onChanged();
+          }}
+        />
       ) : (
         <div className="budget-actions">
           {writable && (
@@ -381,6 +350,69 @@ function LineCard({
         </div>
       )}
     </div>
+  );
+}
+
+/** Mounted when the edit opens, so it always starts from the limit stored at that moment. */
+function LineLimitForm({
+  line,
+  currency,
+  month,
+  onCancel,
+  onSaved,
+}: {
+  line: BudgetLineStatus;
+  currency: string;
+  month: string;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useTranslation('budget');
+  const [storedLimit] = useState(() => amountFieldText(line.planned, currency));
+  const [value, setValue] = useState(storedLimit);
+  const dirty = useIsDirty([value]);
+
+  const save = useMutation({
+    mutationFn: () =>
+      api.put('/finance/budgets/limits', {
+        month: `${month}-15`,
+        categoryId: line.categoryId,
+        currency,
+        plannedAmount: toApiDecimal(value, amountRule(currency), storedLimit),
+      }),
+    onSuccess: onSaved,
+  });
+  const problem = save.error instanceof ApiError ? save.error.problem : null;
+
+  return (
+    <>
+      <UnsavedChangesGuard dirty={dirty} />
+      {problem && <Alert>{problem.detail ?? problem.title}</Alert>}
+      <form
+        className="budget-edit"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate();
+        }}
+      >
+        <div className="budget-limit-field">
+          <MoneyField
+            label={t('line.newLimitLabel', { currency })}
+            currency={currency}
+            value={value}
+            onChange={setValue}
+            prefilled={storedLimit}
+            required
+          />
+        </div>
+        <Button type="submit" busy={save.isPending} busyLabel={t('common:saving')}>
+          {t('line.save')}
+        </Button>{' '}
+        <Button type="button" variant="secondary" onClick={onCancel}>
+          {t('common:cancel')}
+        </Button>
+      </form>
+    </>
   );
 }
 
