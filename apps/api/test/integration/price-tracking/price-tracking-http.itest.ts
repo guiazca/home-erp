@@ -42,6 +42,7 @@ beforeAll(async () => {
     currency: 'EUR',
     availability: 'IN_STOCK',
     checkedAt: now,
+    origin: 'fetch',
   });
 });
 
