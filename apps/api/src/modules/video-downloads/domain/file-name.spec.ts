@@ -36,3 +36,16 @@ describe('sanitizeFileName', () => {
     expect(result.endsWith('.mp4')).toBe(true);
   });
 });
+
+describe('sanitizeFileName truncation (L04-05)', () => {
+  it('does not leave a dot before the extension when the cut lands on one', () => {
+    // 119 characters then a dot, then a long extension-free tail: the cut at MAX_LENGTH - ext length
+    // would end the base in '.', which must not survive before '.mp4'.
+    const title = `${'a'.repeat(115)}.${'b'.repeat(20)}.mp4`;
+    const result = sanitizeFileName(title);
+    expect(result.endsWith('.mp4')).toBe(true);
+    expect(result).not.toContain('..');
+    expect(result.slice(0, -4)).not.toMatch(/\.$/);
+    expect(result.length).toBeLessThanOrEqual(120);
+  });
+});
