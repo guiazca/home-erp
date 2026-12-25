@@ -1,0 +1,79 @@
+import type { DownloadJob, DownloadJobState } from '@prisma/client';
+import type { PrismaService } from '../../../platform/prisma/prisma.service';
+import type { DownloadJobPatch, DownloadJobRecord, DownloadJobRepository } from '../application/job-service';
+import type { JobState } from '../domain/job-state';
+
+const STATE_TO_DB: Record<JobState, DownloadJobState> = {
+  queued: 'QUEUED',
+  running: 'RUNNING',
+  completed: 'COMPLETED',
+  failed: 'FAILED',
+  cancelled: 'CANCELLED',
+};
+
+const STATE_FROM_DB: Record<DownloadJobState, JobState> = {
+  QUEUED: 'queued',
+  RUNNING: 'running',
+  COMPLETED: 'completed',
+  FAILED: 'failed',
+  CANCELLED: 'cancelled',
+};
+
+function toRecord(row: DownloadJob): DownloadJobRecord {
+  return {
+    id: row.id,
+    householdId: row.householdId,
+    sourceUrl: row.sourceUrl,
+    formatId: row.formatId,
+    state: STATE_FROM_DB[row.state],
+    attempt: row.attempt,
+    bytes: row.bytes,
+    failureReason: row.failureReason,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+export class PrismaDownloadJobRepository implements DownloadJobRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(householdId: string): Promise<DownloadJobRecord[]> {
+    const rows = await this.prisma.downloadJob.findMany({ where: { householdId }, orderBy: { createdAt: 'desc' } });
+    return rows.map(toRecord);
+  }
+
+  async find(householdId: string, jobId: string): Promise<DownloadJobRecord | null> {
+    const row = await this.prisma.downloadJob.findFirst({ where: { id: jobId, householdId } });
+    return row ? toRecord(row) : null;
+  }
+
+  async insert(record: DownloadJobRecord): Promise<void> {
+    await this.prisma.downloadJob.create({
+      data: {
+        id: record.id,
+        householdId: record.householdId,
+        sourceUrl: record.sourceUrl,
+        formatId: record.formatId,
+        state: STATE_TO_DB[record.state],
+        attempt: record.attempt,
+        bytes: record.bytes,
+        failureReason: record.failureReason,
+        createdAt: record.createdAt,
+        updatedAt: record.updatedAt,
+      },
+    });
+  }
+
+  async update(householdId: string, jobId: string, patch: DownloadJobPatch): Promise<void> {
+    await this.prisma.downloadJob.updateMany({
+      where: { id: jobId, householdId },
+      data: {
+        ...(patch.state !== undefined && { state: STATE_TO_DB[patch.state] }),
+        ...(patch.attempt !== undefined && { attempt: patch.attempt }),
+        ...(patch.bytes !== undefined && { bytes: patch.bytes }),
+        ...(patch.failureReason !== undefined && { failureReason: patch.failureReason }),
+        ...(patch.updatedAt !== undefined && { updatedAt: patch.updatedAt }),
+      },
+    });
+  }
+}
