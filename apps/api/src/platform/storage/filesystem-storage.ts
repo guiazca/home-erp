@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
-import { mkdir, open, readdir, readFile, rm, stat } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { link, mkdir, open, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { StoragePort, StoredBlobInfo } from './storage.port';
 
@@ -22,10 +22,15 @@ export class FilesystemStorage implements StoragePort {
 
   async put(householdId: string, key: string, data: Buffer): Promise<void> {
     const target = this.path(householdId, key);
-    await mkdir(join(this.root, householdId), { recursive: true });
-    // 'wx' fails if the file exists: stored originals are immutable.
-    const file = await open(target, 'wx', 0o600);
+    const directory = join(this.root, householdId);
+    await mkdir(directory, { recursive: true });
+    // Written under a temporary name that `list` ignores (it lists UUID names only), then published
+    // under the key with `link`, which fails if the key exists: stored originals are immutable. A crash
+    // leaves at most a temporary file, never a partial blob under the key (senior review, IMP-R21).
+    const staging = join(directory, `.${key}.${randomUUID()}.tmp`);
+    let published = false;
     try {
+      const file = await open(staging, 'wx', 0o600);
       try {
         await file.writeFile(data);
         // Synced before the caller stores a reference to it: after a power cut the reference
@@ -34,12 +39,22 @@ export class FilesystemStorage implements StoragePort {
       } finally {
         await file.close();
       }
+      await link(staging, target);
+      published = true;
+      // The directory entry itself must reach the disk before the reference is stored.
+      const folder = await open(directory, 'r');
+      try {
+        await folder.sync();
+      } finally {
+        await folder.close();
+      }
     } catch (error) {
-      // This call created the file, and nothing refers to it before `put`
-      // returns: a partial one (full disk) must not stay behind. The write
-      // error is the one to report, even if the removal fails too.
-      await rm(target, { force: true }).catch(() => undefined);
+      // Only a file this call published is removed: a key that already exists belongs to
+      // someone else. The write error is the one to report, even if the removal fails too.
+      if (published) await rm(target, { force: true }).catch(() => undefined);
       throw error;
+    } finally {
+      await rm(staging, { force: true }).catch(() => undefined);
     }
   }
 
