@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime, formatMoney } from '../../lib/format';
+import { Button, EmptyState, QueryState } from '../../ui';
 import { listObservations, listTrackedItems, type TrackedItemView } from './api';
 import { ObservationsTable } from './ObservationsTable';
 
@@ -15,46 +17,51 @@ export function PriceTrackingPage() {
     queryFn: () => listObservations(selectedId as string),
     enabled: selectedId !== null,
   });
-
   const selected = items.data?.find((item) => item.id === selectedId) ?? null;
 
   return (
-    <main>
-      <h1>{t('title')}</h1>
-      <p>{t('intro')}</p>
+    <>
+      <div className="page-header">
+        <h1>{t('title')}</h1>
+      </div>
+      <p className="muted small flush">{t('intro')}</p>
 
-      {items.isError && <p role="alert">{t('loadError')}</p>}
-      {items.data && items.data.length === 0 && <p>{t('empty')}</p>}
-
-      {items.data && items.data.length > 0 && (
-        <table aria-label={t('listLabel')}>
-          <thead>
-            <tr>
-              <th scope="col">{t('columns.product')}</th>
-              <th scope="col">{t('columns.price')}</th>
-              <th scope="col">{t('columns.target')}</th>
-              <th scope="col">{t('columns.lastChecked')}</th>
-              <th scope="col">
-                <span className="sr-only">{t('columns.actions')}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.data.map((item) => (
-              <ItemRow key={item.id} item={item} onHistory={() => setSelectedId(item.id)} />
-            ))}
-          </tbody>
-        </table>
-      )}
+      <QueryState query={items}>
+        {(list) =>
+          list.length === 0 ? (
+            <EmptyState title={t('empty')} />
+          ) : (
+            <div className="card table-wrap section-gap-sm">
+              <table aria-label={t('listLabel')}>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('columns.product')}</th>
+                    <th scope="col">{t('columns.price')}</th>
+                    <th scope="col">{t('columns.target')}</th>
+                    <th scope="col">{t('columns.lastChecked')}</th>
+                    <th scope="col">
+                      <span className="visually-hidden">{t('columns.actions')}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((item) => (
+                    <ItemRow key={item.id} item={item} onHistory={() => setSelectedId(item.id)} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        }
+      </QueryState>
 
       {selected && (
-        <section aria-label={selected.name ?? t('unnamed')}>
+        <section className="card section-gap-sm" aria-label={selected.name ?? t('unnamed')}>
           <h2>{selected.name ?? t('unnamed')}</h2>
-          {history.isError && <p role="alert">{t('historyLoadError')}</p>}
-          {history.data && <ObservationsTable observations={history.data} />}
+          <QueryState query={history}>{(observations) => <ObservationsTable observations={observations} />}</QueryState>
         </section>
       )}
-    </main>
+    </>
   );
 }
 
@@ -64,13 +71,13 @@ function ItemRow({ item, onHistory }: { item: TrackedItemView; onHistory: () => 
   return (
     <tr>
       <td>{name}</td>
-      <td>{item.lastPrice && item.currency ? `${item.lastPrice} ${item.currency}` : t('notChecked')}</td>
-      <td>{item.targetPrice && item.targetCurrency ? `${item.targetPrice} ${item.targetCurrency}` : t('noTarget')}</td>
-      <td>{item.lastCheckedAt ? new Date(item.lastCheckedAt).toLocaleString('pt-PT') : t('notChecked')}</td>
+      <td>{item.lastPrice && item.currency ? formatMoney(item.lastPrice, item.currency) : t('notChecked')}</td>
+      <td>{item.targetPrice && item.targetCurrency ? formatMoney(item.targetPrice, item.targetCurrency) : t('noTarget')}</td>
+      <td>{item.lastCheckedAt ? formatDateTime(item.lastCheckedAt) : t('notChecked')}</td>
       <td>
-        <button type="button" onClick={onHistory} aria-label={t('viewHistory', { name })}>
+        <Button variant="secondary" onClick={onHistory} aria-label={t('viewHistory', { name })}>
           {t('history')}
-        </button>
+        </Button>
       </td>
     </tr>
   );

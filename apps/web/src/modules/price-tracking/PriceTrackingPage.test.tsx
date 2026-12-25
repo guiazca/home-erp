@@ -35,8 +35,8 @@ describe('PriceTrackingPage', () => {
     renderWithClient(<PriceTrackingPage />);
 
     const row = await screen.findByRole('row', { name: /Teclado mecânico/ });
-    expect(within(row).getByText('39.900000 EUR')).toBeTruthy();
-    expect(within(row).getByText('35.000000 EUR')).toBeTruthy();
+    expect(within(row).getByText('39,90 €')).toBeTruthy();
+    expect(within(row).getByText('35,00 €')).toBeTruthy();
   });
 
   it('says so when nothing is being tracked', async () => {
@@ -74,8 +74,8 @@ describe('PriceTrackingPage', () => {
       .getAllByRole('row')
       .slice(1)
       .map((r) => r.textContent ?? '');
-    expect(prices[0]).toContain('42.000000 EUR');
-    expect(prices[1]).toContain('39.900000 EUR');
+    expect(prices[0]).toContain('42,00\u00a0€');
+    expect(prices[1]).toContain('39,90\u00a0€');
   });
 
   it('marks an item with no price yet as not checked, without inventing a number', async () => {
