@@ -163,6 +163,18 @@ describe('PasswordService.issue', () => {
     await expect(t.service.issue(admin, 'm')).rejects.toMatchObject({ response: { messageCode: 'AUTH_ACCESS_REVOKED' } });
   });
 
+  it('refuses a recovery link for a household OWNER: the instance administrator cannot take over an owner’s account', async () => {
+    t.tx.householdMembership.findFirst.mockResolvedValueOnce({
+      householdId: 'household-1',
+      userId: 'owner-user',
+      id: 'm',
+      role: 'OWNER',
+      revokedAt: null,
+    });
+    await expect(t.service.issue(admin, 'm')).rejects.toMatchObject({ response: { messageCode: 'AUTH_RECOVERY_OWNER_REFUSED' } });
+    expect(issueResetToken).not.toHaveBeenCalled();
+  });
+
   it('refuses when the account also belongs to another household, so this one cannot take it over', async () => {
     t.tx.householdMembership.count.mockResolvedValueOnce(1);
     await expect(t.service.issue(admin, 'membership-1')).rejects.toMatchObject({

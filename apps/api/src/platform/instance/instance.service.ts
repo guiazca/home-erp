@@ -47,7 +47,9 @@ export class InstanceService implements OnModuleInit {
   async settings(client: Prisma.TransactionClient | PrismaService = this.prisma) {
     return client.instanceSettings.upsert({
       where: { id: 1 },
-      create: { id: 1 },
+      // A new installation is closed to public registration (L01-18): the first access still
+      // creates the administrator, and everyone else joins by invitation. Existing rows are never changed here.
+      create: { id: 1, registrationOpen: false },
       update: {},
       select: { registrationOpen: true, adminUserId: true, language: true },
     });
