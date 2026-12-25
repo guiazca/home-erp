@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './app';
 
@@ -138,9 +139,17 @@ describe('caixa de entrada financeira', () => {
   });
 
   it('a outra casa não resolve nem adia um item alheio (I1)', async () => {
-    const id = '00000000-0000-4000-8000-000000000002';
-    await t.http().patch(`/api/v1/finance/inbox/${id}/resolve`).set('Cookie', b.cookie).send({ action: 'DISMISSED' }).expect(404);
-    await t.http().patch(`/api/v1/finance/inbox/${id}/snooze`).set('Cookie', b.cookie).send({ until: '2026-06-01' }).expect(404);
+    // A real open item of household A: a missing id would also answer 404 and prove nothing.
+    const item = await t.prisma.reviewItem.create({
+      data: { id: randomUUID(), householdId: a.householdId, kind: 'UNCATEGORIZED', title: 'Alerta da casa A' },
+    });
+    await t.http().patch(`/api/v1/finance/inbox/${item.id}/resolve`).set('Cookie', b.cookie).send({ action: 'DISMISSED' }).expect(404);
+    await t.http().patch(`/api/v1/finance/inbox/${item.id}/snooze`).set('Cookie', b.cookie).send({ until: '2026-06-01' }).expect(404);
+
+    const stored = await t.prisma.reviewItem.findUniqueOrThrow({ where: { id: item.id } });
+    expect(stored.status).toBe('OPEN');
+    expect(stored.snoozedUntil).toBeNull();
+    expect(stored.resolvedAt).toBeNull();
   });
 });
 
