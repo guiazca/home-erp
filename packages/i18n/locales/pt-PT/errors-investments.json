@@ -17,5 +17,6 @@
   "INVESTMENT_ASSET_NOT_ACTIVE_FOR_ARCHIVE": "Só um ativo ativo pode ser arquivado.",
   "INVESTMENT_ASSET_NOT_ARCHIVED_FOR_REACTIVATE": "Só um ativo arquivado pode ser reativado.",
   "INVESTMENT_PORTFOLIO_NOT_ACTIVE_FOR_ARCHIVE": "Só uma carteira ativa pode ser arquivada.",
-  "INVESTMENT_PORTFOLIO_NOT_ARCHIVED_FOR_REACTIVATE": "Só uma carteira arquivada pode ser reativada."
+  "INVESTMENT_PORTFOLIO_NOT_ARCHIVED_FOR_REACTIVATE": "Só uma carteira arquivada pode ser reativada.",
+  "INVESTMENT_ASSET_RULES_BROKEN": "O ativo não cumpre as regras: {{details}}"
 }

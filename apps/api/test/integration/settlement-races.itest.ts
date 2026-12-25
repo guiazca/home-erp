@@ -104,7 +104,7 @@ describe('a decision about returned money against what removes that money (CON-0
   for (const [label, undo] of [
     ['undoing the refund link', (w: World) => refunds.unlink(w.h, w.linkId, 'engano')],
     ['cancelling the money received', (w: World) => transactions.cancel(w.h, w.credit, 'engano')],
-    ['unlinking the debit from the bill', (w: World) => audit.unlinkPayment(w.h, w.billId, w.debitId)],
+    ['unlinking the debit from the bill', (w: World) => audit.unlinkPayment(w.h, w.billId, w.debitId, 'engano')],
   ] as const) {
     it(`${label}: no decision stays active without its money`, async () => {
       for (let round = 0; round < ROUNDS; round++) {

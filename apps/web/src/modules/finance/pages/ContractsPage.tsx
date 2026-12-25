@@ -15,7 +15,7 @@ import {
 } from '../../../lib/contracts';
 import { formatDate, formatMoney, todayIso } from '../../../lib/format';
 import { amountFieldText, amountRule, readDecimal, toApiDecimal } from '../../../lib/amount';
-import { Alert, Button, ErrorAlert, MoneyField, UnsavedChangesGuard, useFocusOnOpen, useIsDirty } from '../../../ui';
+import { Alert, Button, ConfirmDialog, ErrorAlert, MoneyField, UnsavedChangesGuard, useFocusOnOpen, useIsDirty } from '../../../ui';
 import { BillSettlement } from './BillSettlement';
 import { canWrite } from '../../../lib/permissions';
 import { ContractPartiesAndPrice } from './ContractPartiesAndPrice';
@@ -899,6 +899,8 @@ function AuditPanel({
   const refresh = useRefresh();
   const [toLink, setToLink] = useState('');
   const [share, setShare] = useState('');
+  // The payment whose unlink the user is confirming, with its reason (FIN-27).
+  const [unlinking, setUnlinking] = useState<string | null>(null);
   const audit = useQuery<AuditResult>({ queryKey: ['contract-audit', path], queryFn: () => api.get<AuditResult>(path) });
   const record = useMutation({ mutationFn: () => api.post<AuditResult>(path), onSuccess: refresh });
   const link = useMutation({
@@ -916,7 +918,8 @@ function AuditPanel({
     },
   });
   const unlink = useMutation({
-    mutationFn: (transactionId: string) => api.del(`/finance/bills/${billId}/payments/${transactionId}`),
+    mutationFn: (v: { transactionId: string; reason: string }) =>
+      api.del(`/finance/bills/${billId}/payments/${v.transactionId}`, { reason: v.reason }),
     onSuccess: () => {
       record.reset();
       refresh();
@@ -979,12 +982,28 @@ function AuditPanel({
                 {p.accounts.join(' + ')}
               </span>
               {writable && (
-                <Button variant="secondary" disabled={unlink.isPending} onClick={() => unlink.mutate(p.transactionId)}>
+                <Button variant="secondary" disabled={unlink.isPending} onClick={() => setUnlinking(p.transactionId)}>
                   {t('audit.unlink')}
                 </Button>
               )}
             </div>
           ))}
+          {unlinking && (
+            <ConfirmDialog
+              title={t('unlinkDialog.title')}
+              confirmLabel={t('unlinkDialog.confirm')}
+              danger
+              reasonLabel={t('unlinkDialog.reason')}
+              onCancel={() => setUnlinking(null)}
+              onConfirm={(reason) => {
+                const transactionId = unlinking;
+                setUnlinking(null);
+                unlink.mutate({ transactionId, reason });
+              }}
+            >
+              <p>{t('unlinkDialog.body')}</p>
+            </ConfirmDialog>
+          )}
           {writable && (
             <div className="form-row">
               <DebitSelect

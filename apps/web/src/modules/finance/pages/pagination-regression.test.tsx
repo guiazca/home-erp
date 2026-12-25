@@ -288,6 +288,8 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
     fireEvent.change(select, { target: { value: 'd5' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Desligar' }));
+    fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'engano' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar desligação' }));
     await waitFor(() => expect(auditCalls).toBe(2));
     await waitFor(() => expect(screen.queryByRole('option', { name: /Despesa recente 5 ·/ })).toBeNull());
 
@@ -295,6 +297,33 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
     expect(linkButton().disabled).toBe(true);
     fireEvent.click(linkButton());
     expect(posts(calls)).toHaveLength(0);
+  });
+
+  it('unlinking a payment asks for a reason and sends it (FIN-27)', async () => {
+    const calls = mockApi({
+      ...base,
+      'GET /finance/bills/b1/audit': {
+        body: audit([
+          {
+            transactionId: 'd9',
+            date: '2026-11-20',
+            description: 'Despesa recente 9',
+            amount: '10.000000',
+            debitTotal: '10.000000',
+            accounts: ['Conta Ficticia'],
+          },
+        ]),
+      },
+      'DELETE /finance/bills/b1/payments/d9': { status: 204 },
+      'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: null } },
+    });
+    await openBill();
+    fireEvent.click(await screen.findByRole('button', { name: 'Desligar' }));
+    const confirm = screen.getByRole<HTMLButtonElement>('button', { name: 'Confirmar desligação' });
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'engano' } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(calls.find((c) => c.method === 'DELETE')?.body).toEqual({ reason: 'engano' }));
   });
 
   it('a page with no debit in the contract currency says so and still offers the next page', async () => {
