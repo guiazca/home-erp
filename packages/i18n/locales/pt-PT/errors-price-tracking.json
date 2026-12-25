@@ -1,0 +1,4 @@
+{
+  "PRICE_TRACKING_ITEM_NOT_FOUND": "Produto acompanhado não encontrado.",
+  "PRICE_TRACKING_TARGET_INVALID": "O preço-alvo tem de ser um valor positivo, com até 6 casas decimais, e a moeda um código ISO de 3 letras."
+}

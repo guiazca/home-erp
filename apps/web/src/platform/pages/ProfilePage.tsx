@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { api, type Me, type Preferences } from '../../lib/api';
 import { supportedLanguages } from '../../lib/installation';
-import { FormCard, QueryState, SelectField, TextField, UnsavedChangesGuard } from '../../ui';
+import { Checkbox, FormCard, QueryState, SelectField, TextField, UnsavedChangesGuard } from '../../ui';
 import { AvatarSection } from './AvatarSection';
 
 interface Profile {
@@ -29,7 +29,13 @@ export const START_PAGE_KEYS: Record<string, string> = {
   '/importar': 'startPage.import',
 };
 
-export function ProfilePage({ me }: { me: Me }) {
+/** A menu entry the person may hide, already translated by the app that owns the registry. */
+export interface MenuChoice {
+  id: string;
+  label: string;
+}
+
+export function ProfilePage({ me, menuModules }: { me: Me; menuModules: MenuChoice[] }) {
   const { t } = useTranslation('profile');
   const profile = useQuery<Profile>({ queryKey: ['profile'], queryFn: () => api.get<Profile>('/profile') });
   return (
@@ -42,6 +48,7 @@ export function ProfilePage({ me }: { me: Me }) {
           <>
             <AvatarSection hasAvatar={data.hasAvatar} />
             <ProfileForm me={me} profile={data} />
+            <ModulesForm me={me} choices={menuModules} hidden={data.preferences.hiddenModules ?? []} />
           </>
         )}
       </QueryState>
@@ -162,6 +169,56 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
       {save.isSuccess && (
         <p className="small muted" role="status">
           {t('form.saved')}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * Which menu modules the person sees. Hiding removes the entry only: the server decides
+ * access, so nothing here grants or takes away a screen. The settings page is left out
+ * because it belongs to the installation, and the profile page is always kept.
+ */
+function ModulesForm({ choices, hidden }: { me: Me; choices: MenuChoice[]; hidden: string[] }) {
+  const { t } = useTranslation('profile');
+  const queryClient = useQueryClient();
+  const initial = hidden;
+  const [hiddenNow, setHiddenNow] = useState<string[]>(initial);
+  // Last list the server accepted: the form is dirty while it differs from it.
+  const [saved, setSaved] = useState<string[]>(initial);
+  const dirty = JSON.stringify(hiddenNow) !== JSON.stringify(saved);
+  const toggle = (id: string, visible: boolean) =>
+    setHiddenNow(visible ? hiddenNow.filter((x) => x !== id) : [...hiddenNow.filter((x) => x !== id), id]);
+  const save = useMutation({
+    mutationFn: (ids: string[]) => api.patch('/profile', { preferences: { hiddenModules: ids } }),
+    onSuccess: (_data, ids) => {
+      setSaved(ids);
+      for (const key of ['me', 'profile']) void queryClient.invalidateQueries({ queryKey: [key] });
+    },
+  });
+
+  return (
+    <>
+      <UnsavedChangesGuard dirty={dirty} />
+      <FormCard
+        title={t('modules.title')}
+        hint={t('modules.hint')}
+        submitLabel={t('modules.save')}
+        dirty={dirty}
+        pending={save.isPending}
+        error={save.error}
+        onSubmit={() => save.mutate(hiddenNow)}
+      >
+        <div className="form-row">
+          {choices.map((m) => (
+            <Checkbox key={m.id} label={m.label} checked={!hiddenNow.includes(m.id)} onChange={(visible) => toggle(m.id, visible)} />
+          ))}
+        </div>
+      </FormCard>
+      {save.isSuccess && (
+        <p className="small muted" role="status">
+          {t('modules.saved')}
         </p>
       )}
     </>
