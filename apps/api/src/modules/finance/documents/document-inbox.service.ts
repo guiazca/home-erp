@@ -1,9 +1,9 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { createHash } from 'node:crypto';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
-import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
+import { sha256Hex } from '../../../shared/hash';
+import { pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { parseQrFiscal, type QrFiscal } from './qr-fiscal';
 import { TransactionsService } from '../transactions/transactions.service';
 
@@ -32,7 +32,7 @@ export class DocumentInboxService {
     const parsed = parseQrFiscal(raw);
     if (!parsed.ok) throw new BadRequestException(parsed.errors);
 
-    const contentHash = createHash('sha256').update(raw.trim()).digest('hex');
+    const contentHash = sha256Hex(raw.trim());
     const existing = await this.findByHash(householdId, contentHash);
     if (existing) return { id: existing.id, status: existing.status, duplicate: true, warnings: [] };
 
@@ -76,17 +76,23 @@ export class DocumentInboxService {
   /** Página por cursor, só os pendentes do household. Um cursor de outro household devolve uma página vazia. */
   async list(householdId: string, opts: { cursor?: string | null; limit?: number } = {}) {
     const size = pageSize(opts.limit);
+    // Keyset on (createdAt, id): the cursor row is looked up in the household alone, so reviewing it
+    // meanwhile does not end the list (senior review 01b FIN-49).
+    let keyset: Prisma.DocumentInboxItemWhereInput = {};
     if (opts.cursor) {
-      const owned = await this.prisma.documentInboxItem.findFirst({
-        where: { id: opts.cursor, householdId, status: 'PENDING' },
-        select: { id: true },
+      const cursorRow = await this.prisma.documentInboxItem.findFirst({
+        where: { id: opts.cursor, householdId },
+        select: { id: true, createdAt: true },
       });
-      if (!owned) return { items: [], nextCursor: null };
+      if (!cursorRow) return { items: [], nextCursor: null };
+      keyset = {
+        OR: [{ createdAt: { lt: cursorRow.createdAt } }, { createdAt: cursorRow.createdAt, id: { lt: cursorRow.id } }],
+      };
     }
     const rows = await this.prisma.documentInboxItem.findMany({
-      where: { householdId, status: 'PENDING' },
+      where: { householdId, status: 'PENDING', ...keyset },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      ...cursorTake(size, opts.cursor),
+      take: size + 1,
     });
     const page = toCursorPage(rows, size);
     return {
@@ -125,64 +131,76 @@ export class DocumentInboxService {
       where: { id, householdId, status: 'PENDING' },
     });
     if (!item) throw new NotFoundException({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
-
-    const created = await this.transactions.createExpense(
-      householdId,
-      {
-        accountId: input.accountId,
-        cardId: input.cardId,
-        categoryId: input.categoryId,
-        amount: item.grossTotal.toString(),
-        currency: input.currency,
-        date: item.documentDate,
-        description: `Fatura ${item.documentNumber}`,
-        idempotencyKey: `inbox-${id}`,
-      },
-      actor.userId,
-    );
-
-    const moved = await this.prisma.documentInboxItem.updateMany({
-      where: { id, householdId, status: 'PENDING' },
-      data: { status: 'IMPORTED' },
-    });
-    if (moved.count === 0) {
-      // A despesa já existe (criada acima). Não se reverte em silêncio: o conflito é devolvido.
-      throw new ConflictException({ messageCode: 'DOCUMENT_STATE_CHANGED_DURING_IMPORT' });
+    // Only a valid, positive, non-cancelled invoice becomes an expense. A credit note is a refund,
+    // a cancelled document owes nothing, and a non-positive total would post with the wrong sign
+    // (senior review FIN-43). Owner decision: the rule is strict until he says otherwise.
+    if (item.documentType === 'NC' || item.documentStatus === 'A' || item.grossTotal.lessThanOrEqualTo(0)) {
+      throw new BadRequestException({ messageCode: 'DOCUMENT_NOT_APPROVABLE' });
     }
 
-    // correlationId liga o documento ao movimento criado (sem alterar o esquema).
-    await this.prisma.auditEvent.create({
-      data: {
-        id: newId(),
+    // One transaction: the document leaves PENDING, the expense and the audit commit together, or none
+    // does (FIN-30). A rejection or a second approval meanwhile makes the state change match nothing.
+    const created = await this.prisma.$transaction(async (tx) => {
+      const moved = await tx.documentInboxItem.updateMany({
+        where: { id, householdId, status: 'PENDING' },
+        data: { status: 'IMPORTED' },
+      });
+      if (moved.count === 0) throw new ConflictException({ messageCode: 'DOCUMENT_STATE_CHANGED_DURING_IMPORT' });
+
+      const expense = await this.transactions.createExpenseInTx(
+        tx,
         householdId,
-        actorType: actor.actor,
-        actorId: actor.userId,
-        action: 'document_inbox.imported',
-        entityType: 'DocumentInboxItem',
-        entityId: id,
-        correlationId: created.id,
-      },
+        {
+          accountId: input.accountId,
+          cardId: input.cardId,
+          categoryId: input.categoryId,
+          amount: item.grossTotal.toString(),
+          currency: input.currency,
+          date: item.documentDate,
+          description: `Fatura ${item.documentNumber}`,
+          idempotencyKey: `inbox-${id}`,
+        },
+        actor.userId,
+      );
+
+      // correlationId liga o documento ao movimento criado (sem alterar o esquema).
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: actor.actor,
+          actorId: actor.userId,
+          action: 'document_inbox.imported',
+          entityType: 'DocumentInboxItem',
+          entityId: id,
+          correlationId: expense.id,
+        },
+      });
+      return expense;
     });
     return { transactionId: created.id };
   }
 
   /** Rejeição humana: o documento sai da pilha e não cria nada nas finanças. */
   async reject(householdId: string, actor: InboxActor, id: string): Promise<{ id: string; status: string }> {
-    const moved = await this.prisma.documentInboxItem.updateMany({
-      where: { id, householdId, status: 'PENDING' },
-      data: { status: 'REJECTED' },
-    });
-    if (moved.count === 0) throw new NotFoundException({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
-    await this.prisma.auditEvent.create({
-      data: {
-        id: newId(),
-        householdId,
-        actorType: actor.actor,
-        actorId: actor.userId,
-        action: 'document_inbox.rejected',
-        entityType: 'DocumentInboxItem',
-        entityId: id,
-      },
+    // The state change and its audit commit together (FIN-30).
+    await this.prisma.$transaction(async (tx) => {
+      const moved = await tx.documentInboxItem.updateMany({
+        where: { id, householdId, status: 'PENDING' },
+        data: { status: 'REJECTED' },
+      });
+      if (moved.count === 0) throw new NotFoundException({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: actor.actor,
+          actorId: actor.userId,
+          action: 'document_inbox.rejected',
+          entityType: 'DocumentInboxItem',
+          entityId: id,
+        },
+      });
     });
     return { id, status: 'REJECTED' };
   }

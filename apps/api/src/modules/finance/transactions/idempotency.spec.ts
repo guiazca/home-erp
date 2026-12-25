@@ -79,7 +79,7 @@ describe('transaction idempotency (CON-008)', () => {
         { amount: new Prisma.Decimal('100.00'), categoryId: 'category-id' },
       ],
     };
-    const { service, ledgerCreateTransaction } = buildService(existingTx);
+    const { service, ledgerCreateTransaction, tx } = buildService(existingTx);
     const result = await service.createExpense('household-id', {
       accountId: 'account-id',
       categoryId: 'category-id',
@@ -91,6 +91,12 @@ describe('transaction idempotency (CON-008)', () => {
     });
     expect(result.id).toBe('existing-tx-id');
     expect(ledgerCreateTransaction).not.toHaveBeenCalled();
+    // The lookup is scoped to the household and to the namespaced key, not to the bare key.
+    expect(tx.transaction.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ householdId: 'household-id', idempotencyKey: 'transaction:household-id:key-123' }),
+      }),
+    );
   });
 
   it('throws ConflictException when the same key is used with different data', async () => {
@@ -159,6 +165,9 @@ describe('transaction idempotency (CON-008)', () => {
     });
     expect(result.id).toBe('new-tx-id');
     expect(ledgerCreateTransaction).toHaveBeenCalledOnce();
+    // The ledger receives the namespaced key, so the stored row can be found again.
+    const [ledgerInput] = ledgerCreateTransaction.mock.calls[0] as unknown as [{ idempotencyKey?: string }];
+    expect(ledgerInput.idempotencyKey).toBe('transaction:household-id:income-key-123');
   });
 
   it('replays a transfer with a fee under the same key', async () => {

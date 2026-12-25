@@ -12,6 +12,7 @@ import { add, toDecimal, toMoneyString, moneyText } from '../../../shared/money'
 import { todayIn } from '../../../shared/today';
 import { hiddenAccountIds, visibleCardsWhere, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { occurrences, type Repeat } from './occurrences';
+import { manualOccurrenceDates } from './manual-dates';
 import {
   monthlyTotals,
   projectionRows,
@@ -25,6 +26,7 @@ import {
   type Status,
 } from './events';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 export const MAX_RANGE_DAYS = 400;
 /** Overdue lines older than this leave the deadline alerts; they stay in the calendar. */
@@ -526,20 +528,8 @@ export class CalendarService {
       },
       include: { overrides: true },
     });
-    // An occurrence moved from outside the window must still be found.
     return events.flatMap((e) => {
-      const overrides = new Map(e.overrides.map((o) => [formatIso(o.nominalDate), o]));
-      const nominal = new Set(
-        occurrences({ start: e.startDate, repeat: e.frequency as Repeat | null, until: e.endDate, from, to }).map(formatIso),
-      );
-      for (const o of e.overrides) {
-        if (o.movedTo && o.movedTo >= from && o.movedTo <= to) nominal.add(formatIso(o.nominalDate));
-      }
-      return [...nominal].flatMap((key): CalendarEvent[] => {
-        const o = overrides.get(key);
-        const date = o?.movedTo ?? new Date(`${key}T00:00:00.000Z`);
-        if (date < from || date > to) return [];
-        // A cancelled series keeps what the user had marked and hides the rest.
+      return manualOccurrenceDates(e, e.overrides, from, to).flatMap(({ key, date, override: o }): CalendarEvent[] => {
         if (e.isCancelled && !o?.status) return [];
         const status: Status =
           o?.status === 'PAID'
@@ -659,7 +649,8 @@ export class CalendarService {
       const scheduleChanged = startDate.getTime() !== current.startDate.getTime() || frequency !== current.frequency;
       // Marked occurrences are identified by their nominal date: moving the
       // schedule under them would orphan that history.
-      if (scheduleChanged && current.overrides.length > 0) {
+      // Only overrides that carry a status or a move count; an empty one is not a reason (FIN-34).
+      if (scheduleChanged && current.overrides.some((o) => o.status !== null || o.movedTo !== null)) {
         throw new BadRequestException({ messageCode: 'CALENDAR_EVENT_HAS_OVERRIDES' });
       }
       const amount = input.amount === undefined ? (current.amount?.toString() ?? null) : input.amount;
@@ -781,12 +772,19 @@ export class CalendarService {
       });
       const status = input.status === undefined ? (previous?.status ?? null) : input.status;
       const movedTo = input.movedTo === undefined ? (previous?.movedTo ?? null) : input.movedTo;
-      await tx.calendarEventOverride.upsert({
-        where: { eventId_nominalDate: { eventId: id, nominalDate } },
-        create: { id: newId(), eventId: id, nominalDate, status, movedTo },
-        update: { status, movedTo },
-      });
-      if (!previous || previous.status !== status || previous.movedTo?.getTime() !== movedTo?.getTime()) {
+      // Back to open with no move: no override at all. An empty one would block changing the series
+      // for good (senior review, 01b FIN-34).
+      const empty = status === null && movedTo === null;
+      if (empty) {
+        if (previous) await tx.calendarEventOverride.delete({ where: { id: previous.id } });
+      } else {
+        await tx.calendarEventOverride.upsert({
+          where: { eventId_nominalDate: { eventId: id, nominalDate } },
+          create: { id: newId(), eventId: id, nominalDate, status, movedTo },
+          update: { status, movedTo },
+        });
+      }
+      if (previous ? previous.status !== status || previous.movedTo?.getTime() !== movedTo?.getTime() : !empty) {
         await this.audit(
           tx,
           householdId,
@@ -802,7 +800,7 @@ export class CalendarService {
 
   private audit(tx: Prisma.TransactionClient, householdId: string, action: string, entityId: string, actorId?: string, reason?: string) {
     return tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'CalendarEvent', entityId, reason },
+      data: { id: newId(), householdId, actorType: actorTypeOf(actorId), actorId, action, entityType: 'CalendarEvent', entityId, reason },
     });
   }
 }

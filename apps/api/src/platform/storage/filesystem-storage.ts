@@ -28,6 +28,9 @@ export class FilesystemStorage implements StoragePort {
     try {
       try {
         await file.writeFile(data);
+        // Synced before the caller stores a reference to it: after a power cut the reference
+        // must not point to an empty or partial blob (senior review, 02 L3-08).
+        await file.sync();
       } finally {
         await file.close();
       }

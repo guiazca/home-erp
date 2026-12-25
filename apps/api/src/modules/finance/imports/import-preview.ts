@@ -14,9 +14,11 @@ import { holdsLineOf } from './imported-lines';
 import type { LinkCandidate } from './reconciliation';
 import { assignLinkCandidates, type LedgerCandidate } from './reconciliation';
 import { duplicateRule, type FileLine } from './duplicate-rule';
-import { cardPaymentsFrom } from './import-card-payments';
 import { ruleContent, readStatement, storedLineErrors } from './import-reading';
+import { CONVERTED_MAPPING, convertStatement } from './statement-rows';
+import { detectStatementFormat } from './statement-format';
 import { standingCopies } from './import-ledger-guards';
+import { RULE_ORDER } from '../categorization/rule-order';
 import { hiddenAccountIds, visibleByAccountField, type Viewer } from '../../../platform/visibility/holder-visibility';
 
 /** What the preview reads: the database and the stored file. */
@@ -61,6 +63,61 @@ export interface PreviewLinkCandidate extends LinkCandidate {
   movement: { date: string; description: string; amount: string; currency: string };
 }
 
+/** Windows of the lookups, in days either side of a line's date. */
+const SIMILAR_DAYS = 3;
+const AROUND_DAYS = 5;
+const DAY_MS = 86_400_000;
+
+/** A posting of this account, with the date of the movement it belongs to. */
+interface NearbyPosting {
+  amount: Prisma.Decimal;
+  currency: string;
+  transactionId: string;
+  date: Date;
+}
+
+/**
+ * The postings of this account, of the given movements, whose amount is one of the
+ * lines' amounts and whose movement is within `days` of some line's date: one query
+ * for the whole statement. Each line then takes its own window with `inWindow`.
+ */
+async function nearbyPostings(
+  prisma: PrismaService,
+  accountId: string,
+  lines: Array<{ parsedAmount: Prisma.Decimal; parsedDate: Date }>,
+  days: number,
+  transaction: Prisma.TransactionWhereInput,
+): Promise<NearbyPosting[]> {
+  if (lines.length === 0) return [];
+  const times = lines.map((l) => l.parsedDate.getTime());
+  const amounts = [...new Map(lines.map((l) => [l.parsedAmount.toString(), l.parsedAmount])).values()];
+  const rows = await prisma.posting.findMany({
+    where: {
+      accountId,
+      amount: { in: amounts },
+      transaction: {
+        ...transaction,
+        date: {
+          gte: new Date(Math.min(...times) - days * DAY_MS),
+          lte: new Date(Math.max(...times) + days * DAY_MS),
+        },
+      },
+    },
+    select: { amount: true, currency: true, transactionId: true, transaction: { select: { date: true } } },
+  });
+  return rows.map((r) => ({ amount: r.amount, currency: r.currency, transactionId: r.transactionId, date: r.transaction.date }));
+}
+
+/** The postings of one line: the same amount, and a movement within `days` of the line's date. */
+function inWindow(postings: NearbyPosting[], amount: Prisma.Decimal, date: Date, days: number): NearbyPosting[] {
+  return postings.filter((p) => p.amount.equals(amount) && Math.abs(p.date.getTime() - date.getTime()) <= days * DAY_MS);
+}
+
+/** The same window, as the link candidates of a line keep them. */
+function candidatesIn(postings: NearbyPosting[], amount: Prisma.Decimal, date: Date, days: number) {
+  return inWindow(postings, amount, date, days).map((p) => ({ transactionId: p.transactionId, date: p.date }));
+}
+
 /**
  * Classifica cada registo. Nunca exclui em silêncio: um provável duplicado é
  * mostrado ao lado do registo que se parece com ele, e o humano decide.
@@ -95,10 +152,55 @@ export async function buildPreview(
   const rules = await ports.prisma.categorizationRule.findMany({
     where: { householdId, isActive: true },
     include: { category: { select: { id: true, name: true, type: true } } },
-    orderBy: { priority: 'asc' },
+    orderBy: RULE_ORDER,
+  });
+
+  // The lookups of every line are answered at once, one query per kind, then matched to each
+  // line in memory with the window that line used alone (IMP-R03). Never one query per line.
+  const dated = stored.filter(
+    (r): r is typeof r & { parsedAmount: Prisma.Decimal; parsedDate: Date } => !!r.parsedAmount && !!r.parsedDate,
+  );
+  const similarPostings = await nearbyPostings(ports.prisma, accountId, dated, SIMILAR_DAYS, { householdId, status: { not: 'CANCELLED' } });
+  // The same test as before, per line: a movement in the line's own currency, free of this account's lines.
+  const similarOf = new Map<string, { count: number; sameMoney: string[] }>();
+  for (const record of dated) {
+    const similar = inWindow(similarPostings, record.parsedAmount, record.parsedDate, SIMILAR_DAYS);
+    // Only a movement in the line's own currency can be linked (TRC-019): the
+    // confirmation refuses any other, so it must not be offered here either.
+    const lineCurrency = (record.parsedCurrency ?? accountCurrency).toUpperCase();
+    const sameMoney =
+      similar.length > 0 && lineCurrency === accountCurrency.toUpperCase()
+        ? [...new Set(similar.filter((p) => p.currency.toUpperCase() === lineCurrency).map((p) => p.transactionId))]
+        : [];
+    similarOf.set(record.id, { count: similar.length, sameMoney });
+  }
+  const allSameMoney = [...new Set([...similarOf.values()].flatMap((s) => s.sameMoney))];
+  // A movement that already holds a line of this account cannot take another.
+  const freeMovements = new Map(
+    (allSameMoney.length
+      ? await ports.prisma.transaction.findMany({
+          where: { householdId, id: { in: allSameMoney }, NOT: holdsLineOf(accountId) },
+          select: { id: true, date: true },
+        })
+      : []
+    ).map((t) => [t.id, t]),
+  );
+  // Card payments: positive lines of a card account, negative lines of a bank account.
+  const paymentSide = card
+    ? dated.filter((r) => r.parsedAmount.greaterThan(0))
+    : benefit
+      ? []
+      : dated.filter((r) => r.parsedAmount.isNegative());
+  const paymentPostings = await nearbyPostings(ports.prisma, accountId, paymentSide, AROUND_DAYS, {
+    householdId,
+    kind: 'CARD_PAYMENT',
+    status: { not: 'CANCELLED' },
+    NOT: holdsLineOf(accountId),
   });
 
   const results: PreviewRecord[] = [];
+  // One lookup per line, not a scan of the whole statement for each stored record (IMP-R03).
+  const sourceByLine = new Map(normalized.map((n) => [n.lineNumber, n]));
   // Candidates are shared out after every line was read: one movement, one line.
   type Wanted = Parameters<typeof assignLinkCandidates>[0];
   const links: Wanted = [];
@@ -106,7 +208,7 @@ export async function buildPreview(
   const bankSide: Wanted = [];
 
   for (const record of stored) {
-    const source = normalized.find((n) => n.lineNumber === record.lineNumber);
+    const source = sourceByLine.get(record.lineNumber);
     const judgement = judge(record.id);
     let verdict: DuplicateVerdict = 'NEW';
     let why: Reason | null = judgement.identifierWarning;
@@ -136,44 +238,13 @@ export async function buildPreview(
     // 3. Sinal fraco: mesmo valor na mesma conta numa janela de 3 dias.
     //    Só sugere; nunca decide. Dois cafés de 2,50 no mesmo dia são
     //    legítimos e não podem ser apagados por heurística.
-    if (verdict !== 'EXACT' && record.parsedAmount && record.parsedDate) {
-      const from = new Date(record.parsedDate.getTime() - 3 * 86_400_000);
-      const to = new Date(record.parsedDate.getTime() + 3 * 86_400_000);
-
-      const similar = await ports.prisma.posting.findMany({
-        where: {
-          accountId,
-          amount: record.parsedAmount,
-          transaction: {
-            householdId,
-            status: { not: 'CANCELLED' },
-            date: { gte: from, lte: to },
-          },
-        },
-        select: {
-          id: true,
-          transactionId: true,
-          currency: true,
-          transaction: { select: { date: true } },
-        },
-      });
-      if (similar.length > 0) {
-        // Only a movement in the line's own currency can be linked (TRC-019): the
-        // confirmation refuses any other, so it must not be offered here either.
-        const lineCurrency = (record.parsedCurrency ?? accountCurrency).toUpperCase();
-        const sameMoney =
-          lineCurrency === accountCurrency.toUpperCase() ? similar.filter((p) => p.currency.toUpperCase() === lineCurrency) : [];
-        // A movement that already holds a line of this account cannot take another.
-        const free = sameMoney.length
-          ? await ports.prisma.transaction.findMany({
-              where: {
-                householdId,
-                id: { in: sameMoney.map((p) => p.transactionId) },
-                NOT: holdsLineOf(accountId),
-              },
-              select: { id: true, date: true },
-            })
-          : [];
+    const similar = verdict !== 'EXACT' && record.parsedAmount && record.parsedDate ? similarOf.get(record.id) : undefined;
+    if (similar && record.parsedAmount && record.parsedDate) {
+      if (similar.count > 0) {
+        const free = similar.sameMoney.flatMap((id) => {
+          const t = freeMovements.get(id);
+          return t ? [t] : [];
+        });
         wanted(
           links,
           free.map((t) => ({ transactionId: t.id, date: t.date })),
@@ -201,14 +272,14 @@ export async function buildPreview(
 
     let cardCredit: PreviewRecord['cardCredit'] = null;
     if (card && record.parsedAmount?.greaterThan(0) && record.parsedDate) {
-      const recorded = await cardPaymentsFrom(ports.prisma, householdId, accountId, record.parsedAmount, record.parsedDate);
+      const recorded = candidatesIn(paymentPostings, record.parsedAmount, record.parsedDate, AROUND_DAYS);
       // A line already imported is offered nothing; the rest is filled in below.
       if (verdict !== 'EXACT') wanted(cardSide, recorded);
       cardCredit = { suggestion: null, existingPayment: null };
     }
 
     if (verdict !== 'EXACT' && !card && !benefit && record.parsedAmount?.isNegative() && record.parsedDate) {
-      wanted(bankSide, await cardPaymentsFrom(ports.prisma, householdId, accountId, record.parsedAmount, record.parsedDate));
+      wanted(bankSide, candidatesIn(paymentPostings, record.parsedAmount, record.parsedDate, AROUND_DAYS));
     }
 
     results.push({
@@ -432,9 +503,10 @@ export async function rereadErrors(
     select: { storageKey: true, sha256: true, textEncoding: true },
   });
   if (!file) return none;
+  let bytes: Buffer;
   let content: string;
   try {
-    const bytes = await ports.storage.get(householdId, file.storageKey);
+    bytes = await ports.storage.get(householdId, file.storageKey);
     if (createHash('sha256').update(bytes).digest('hex') !== file.sha256) return none;
     // Files stored before the encoding was kept are UTF-8 text.
     content = file.textEncoding ? new TextDecoder(file.textEncoding).decode(bytes) : bytes.toString('utf8');
@@ -444,8 +516,11 @@ export async function rereadErrors(
 
   // An old file the current reader rejects must not fail the preview either.
   try {
-    const mapping = batch.columnMapping as unknown as ColumnMapping;
-    const { records, table, brazil } = readStatement(content, mapping);
+    // OFX and PDF were converted to CSV when the batch was created (IMP-R01): the stored file is
+    // the original, so it is converted the same way again, and read with the converted mapping.
+    const converted = await convertStatement(detectStatementFormat(bytes), { bytes, content }, accountCurrency);
+    const mapping = converted ? CONVERTED_MAPPING : (batch.columnMapping as unknown as ColumnMapping);
+    const { records, table, brazil } = readStatement(converted ? converted.content : content, mapping);
     const rows = brazil ? brazil.rows : toRows(table ? table.records : records).rows;
     const lines = normalizeRows(rows, brazil ? brazil.mapping : mapping, batch.accountId!, accountCurrency);
     return new Map(lines.map((l) => [l.lineNumber, l.errors]));

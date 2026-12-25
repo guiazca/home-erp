@@ -130,7 +130,8 @@ export async function divergenceReadModels(
   const attachments =
     ownBillIds.length || ownTxIds.length
       ? await prisma.attachment.findMany({
-          where: { OR: [{ billId: { in: ownBillIds } }, { transactionId: { in: ownTxIds } }] },
+          // The file's own household too: the attachment has no household column, so this is the direct check (senior review 01b FIN-48).
+          where: { OR: [{ billId: { in: ownBillIds } }, { transactionId: { in: ownTxIds } }], file: { householdId } },
           select: { id: true, billId: true, transactionId: true, label: true, file: { select: { originalName: true } } },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         })

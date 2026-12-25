@@ -26,7 +26,8 @@ describe('start page registry', () => {
     expect(paths('ADMIN')).toEqual(paths('VIEWER'));
   });
 
-  it('keeps the registry and the exported list in step', () => {
-    expect(START_PAGES).toEqual(START_PAGE_REGISTRY.map((p) => p.path));
+  it('lists each start page once, so a role never sees the same choice twice (senior review, 02 L3-14)', () => {
+    expect(new Set(START_PAGES).size).toBe(START_PAGES.length);
+    expect(START_PAGE_REGISTRY.map((p) => p.path)).toEqual(START_PAGES);
   });
 });

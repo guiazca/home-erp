@@ -58,6 +58,37 @@ function authorizeQuery(clientId: string, overrides: Record<string, string> = {}
   return params.toString();
 }
 
+async function createAccount(s: Session, name: string): Promise<string> {
+  const res = await t
+    .http()
+    .post('/api/v1/finance/accounts')
+    .set('Cookie', s.cookie)
+    .send({ name, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '500.00', openingBalanceDate: '2026-01-01' })
+    .expect(201);
+  return res.body.id as string;
+}
+
+/** Approves the client as this session's user, then exchanges the code: the token belongs to that household. */
+async function accessTokenFor(s: Session, clientId: string): Promise<string> {
+  const decided = await t
+    .http()
+    .post('/api/v1/oauth/authorization-request/decision')
+    .set('Cookie', s.cookie)
+    .send({ ...Object.fromEntries(new URLSearchParams(authorizeQuery(clientId))), decision: 'approve' })
+    .expect(200);
+  const code = new URL(decided.body.redirectTo as string).searchParams.get('code');
+  const form = new URLSearchParams({
+    grant_type: 'authorization_code',
+    code: code as string,
+    client_id: clientId,
+    redirect_uri: REDIRECT,
+    code_verifier: VERIFIER,
+    resource: RESOURCE,
+  });
+  const tokens = await t.http().post('/api/v1/oauth/token').type('form').send(form.toString()).expect(200);
+  return tokens.body.access_token as string;
+}
+
 describe('OAuth over HTTP (ADR-0051)', () => {
   it('publishes RFC 8414 metadata at the root, outside the API prefix, with PKCE S256 only', async () => {
     const res = await t.http().get('/.well-known/oauth-authorization-server').expect(200);
@@ -148,6 +179,26 @@ describe('OAuth over HTTP (ADR-0051)', () => {
 
     // A route the credential is not allowed to use is still closed.
     await t.http().get('/api/v1/auth/me').set('Authorization', `Bearer ${tokens.body.access_token}`).expect(403);
+  });
+
+  it('each household token reads its own accounts and never the other household\u2019s (I1, senior review L5-02)', async () => {
+    const outsider = await signUp(t, 'OAuth Http Outra Casa');
+    const clientId = await registerClient();
+    const mine = await createAccount(owner, 'Conta OAuth casa A');
+    const theirs = await createAccount(outsider, 'Conta OAuth casa B');
+
+    const tokenA = await accessTokenFor(owner, clientId);
+    const tokenB = await accessTokenFor(outsider, clientId);
+    const listA = await t.http().get('/api/v1/finance/accounts').set('Authorization', `Bearer ${tokenA}`).expect(200);
+    const listB = await t.http().get('/api/v1/finance/accounts').set('Authorization', `Bearer ${tokenB}`).expect(200);
+
+    expect(JSON.stringify(listA.body)).toContain(mine);
+    expect(JSON.stringify(listA.body)).not.toContain(theirs);
+    expect(JSON.stringify(listB.body)).toContain(theirs);
+    expect(JSON.stringify(listB.body)).not.toContain(mine);
+    // The by-id route is closed to API credentials altogether (ADR-0034), so it refuses before reaching the household check.
+    const byId = await t.http().get(`/api/v1/finance/accounts/${theirs}`).set('Authorization', `Bearer ${tokenA}`).expect(403);
+    expect(byId.body).toMatchObject({ messageCode: 'AUTH_CREDENTIAL_ROUTE_DENIED' });
   });
 
   it('refuses a bad token exchange with an RFC 6749 error body and no-store', async () => {

@@ -75,7 +75,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   }
 
   private toProblem(exception: unknown, request: Request, correlationId?: string): ProblemDetails {
-    const instance = request.url;
+    // The path only: the query string can carry personal filters, and the log already drops it (senior review, 02 L3-06).
+    const instance = request.url.split('?')[0]!;
 
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
