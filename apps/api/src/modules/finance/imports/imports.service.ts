@@ -412,6 +412,7 @@ export class ImportsService implements OnModuleInit {
     batchId: string,
     selections: Parameters<ImportsService['confirm']>[2],
     actorId?: string,
+    afterConfirm?: () => Promise<unknown>,
   ): Promise<{ run: Promise<ConfirmResult> }> {
     const batch = await this.prisma.importBatch.findFirst({
       where: { id: batchId, householdId },
@@ -432,7 +433,7 @@ export class ImportsService implements OnModuleInit {
       },
     });
     if (claimed.count === 0) throw new ConflictException({ messageCode: 'IMPORT_CONFIRMATION_RUNNING' });
-    const run = this.confirmInBackground(householdId, batchId, selections, actorId);
+    const run = this.confirmInBackground(householdId, batchId, selections, actorId, afterConfirm);
     // The caller decides whether to wait; a failure is stored on the batch either way.
     run.catch(() => undefined);
     return { run };
@@ -443,7 +444,15 @@ export class ImportsService implements OnModuleInit {
     batchId: string,
     selections: Parameters<ImportsService['confirm']>[2],
     actorId?: string,
+    afterConfirm?: () => Promise<unknown>,
   ): Promise<ConfirmResult> {
+    // Runs once, whichever path gets there first.
+    let reaudited = false;
+    const reaudit = async () => {
+      if (!afterConfirm || reaudited) return;
+      reaudited = true;
+      await afterConfirm();
+    };
     try {
       const result = await this.confirm(householdId, batchId, selections, actorId, async (processed) => {
         if (processed % ImportsService.PROGRESS_EVERY !== 0) return;
@@ -452,6 +461,8 @@ export class ImportsService implements OnModuleInit {
           data: { confirmationDone: processed },
         });
       });
+      // Before DONE: a failed re-audit must leave the batch FAILED, not confirmed (IMP-R20).
+      await reaudit();
       await this.prisma.importBatch.updateMany({
         where: { id: batchId, householdId },
         data: {
@@ -462,6 +473,8 @@ export class ImportsService implements OnModuleInit {
       });
       return result;
     } catch (error) {
+      // The lines booked before the failure already moved money: the re-audit still runs (IMP-R08).
+      await reaudit().catch(logFailure(this.logger, 're-audit after failed import not run'));
       const response = error instanceof HttpException ? (error.getResponse() as { messageCode?: unknown }) : null;
       const code = typeof response?.messageCode === 'string' ? response.messageCode : 'IMPORT_CONFIRMATION_FAILED';
       await this.prisma.importBatch

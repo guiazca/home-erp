@@ -3,9 +3,12 @@
 // (projeto `home-erp-test*`, dados inventados). Nunca usar contra a produção.
 //
 //   COMPOSE_PROJECT_NAME=home-erp-test ENV_FILE=/caminho/.env HOME_ERP_IMAGE=home-erp-local \
-//   HOME_ERP_VERSION=0.2.0-test WEB_PORT=18080 BACKUP_HOST_DIR=/caminho/backups \
+//   HOME_ERP_VERSION=0.2.0-test WEB_PORT=18080 BACKUP_HOST_DIR=/caminho/home-erp-test-backups \
 //   docker compose -p home-erp-test -f deploy/compose.prod.yaml -f deploy/compose.build.yaml up -d --build
 //   (as mesmas variáveis no ambiente)  node scripts/test-backup-restore.mjs [http://127.0.0.1:18080]
+//
+// A secção da retenção APAGA conjuntos de BACKUP_HOST_DIR. Por isso a pasta tem de estar vazia (ou ter sido
+// usada só por este teste) e ficar dentro de uma pasta cujo nome comece por home-erp-test.
 //
 // Não apaga volumes nem containers: deixa a stack de teste como está.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -13,22 +16,29 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { createClient, createChecker, uniqueEmail, PASSWORD } from './lib/client.mjs';
+import { claimTestBackupDir, probeOutcome } from './lib/test-target.mjs';
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:18080';
 const PROJECT = process.env.COMPOSE_PROJECT_NAME;
-const HOST_DIR = process.env.BACKUP_HOST_DIR;
 const ENV_FILE = process.env.ENV_FILE;
 if (!PROJECT || !/^home-erp-test[a-z0-9]*$/.test(PROJECT)) {
   console.error('Recusado: COMPOSE_PROJECT_NAME tem de começar por home-erp-test (este teste restaura dados).');
   process.exit(2);
 }
-if (!HOST_DIR || !ENV_FILE) {
+if (!process.env.BACKUP_HOST_DIR || !ENV_FILE) {
   console.error('BACKUP_HOST_DIR e ENV_FILE são obrigatórios.');
   process.exit(2);
 }
 // Valores de ENV_FILE, sem aspas (L13-04). Uma variável em falta é erro: sem ela a
 // verificação «não contém credenciais» não comparava nada e passava.
 const unquote = (v) => v.trim().replace(/^(['"])(.*)\1$/, '$2');
+let HOST_DIR;
+try {
+  HOST_DIR = claimTestBackupDir(process.env.BACKUP_HOST_DIR);
+} catch (error) {
+  console.error(`Recusado: ${error.message}`);
+  process.exit(2);
+}
 const envVars = Object.fromEntries(
   fs
     .readFileSync(ENV_FILE, 'utf8')
@@ -69,6 +79,17 @@ const agentEnv = {
   FILES_DIR: '/data/files',
   OPERATION_LOCK: '/data/agent/operation.lock',
 };
+// The stack may have been started with another BACKUP_HOST_DIR: a file written here must appear in the agent.
+{
+  const token = `.target-${process.pid}-${Date.now()}`;
+  fs.writeFileSync(path.join(HOST_DIR, token), '');
+  const seen = agentSh(`test -f /backups/default/${token}`).status === 0;
+  fs.rmSync(path.join(HOST_DIR, token));
+  if (!seen) {
+    console.error('Recusado: a stack de teste não usa este BACKUP_HOST_DIR como destino dos backups.');
+    process.exit(2);
+  }
+}
 const filesBad = () =>
   agentSh(
     `psql -X -At -F' ' -c 'select "householdId" || chr(47) || "storageKey", sha256 from core.file_objects' | while read -r p s; do [ "$(sha256sum "/data/files/$p" 2>/dev/null | cut -d' ' -f1)" = "$s" ] || echo BAD; done | wc -l`,
@@ -148,12 +169,21 @@ section('1. Autorização e superfície de ataque');
     '',
     execFileSync('docker', ['port', `${PROJECT}-backup-agent-1`], { encoding: 'utf8' }).trim(),
   );
-  const fromWeb = spawnSync(
+  const curlFrom = (service, url) =>
+    probeOutcome(
+      spawnSync('docker', [...DC, 'exec', '-T', service, 'curl', '-s', '-m', '3', '-o', '/dev/null', '-w', '%{http_code}', url], {
+        encoding: 'utf8',
+      }),
+    );
+  // Both controls first: the probe works in the web container, and the agent answers where it should.
+  check('controlo: a sonda funciona no contentor web', '200', curlFrom('web', 'http://api:3333/health/live'));
+  const agentFromApi = spawnSync(
     'docker',
-    [...DC, 'exec', '-T', 'web', 'curl', '-s', '-m', '3', '-o', '/dev/null', '-w', '%{http_code}', 'http://backup-agent:4444/healthz'],
+    [...DC, 'exec', '-T', 'api', 'node', '-e', "fetch('http://backup-agent:4444/healthz').then(r=>console.log(r.status))"],
     { encoding: 'utf8' },
-  ).stdout;
-  check('o contentor web (exposto) não alcança o agente', true, fromWeb === '000' || fromWeb === '');
+  ).stdout.trim();
+  check('controlo: o agente responde à API', '200', agentFromApi);
+  check('o contentor web (exposto) não alcança o agente', 'unreachable', curlFrom('web', 'http://backup-agent:4444/healthz'));
   const noToken = spawnSync(
     'docker',
     [...DC, 'exec', '-T', 'api', 'node', '-e', "fetch('http://backup-agent:4444/v1/status').then(r=>console.log(r.status))"],

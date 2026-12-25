@@ -8,6 +8,11 @@ import { parseInstagramUrl } from './url.ts';
 export interface HandlerOptions {
   downloader: MediaDownloader;
   publicDir: string;
+  /**
+   * Off unless the operator turns it on. ADR-0053 is not accepted yet: until the owner
+   * decides, nothing is resolved or downloaded by default.
+   */
+  downloadsEnabled: boolean;
 }
 
 const MAX_BODY_BYTES = 4096;
@@ -67,7 +72,7 @@ function contentTypeFor(file: string): string {
 }
 
 export function createRequestHandler(options: HandlerOptions) {
-  const { downloader, publicDir } = options;
+  const { downloader, publicDir, downloadsEnabled } = options;
 
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
@@ -81,6 +86,11 @@ export function createRequestHandler(options: HandlerOptions) {
         return;
       }
 
+      if (method === 'GET' && path === '/api/status') {
+        sendJson(res, 200, { downloadsEnabled });
+        return;
+      }
+
       if (path === '/api/resolve' || path === '/api/download') {
         if (method !== 'POST') {
           res.writeHead(405, { ...SECURITY_HEADERS, allow: 'POST' });
@@ -90,6 +100,11 @@ export function createRequestHandler(options: HandlerOptions) {
       } else {
         res.writeHead(404, SECURITY_HEADERS);
         res.end();
+        return;
+      }
+
+      if (!downloadsEnabled) {
+        sendJson(res, 503, { error: 'disabled' });
         return;
       }
 

@@ -185,25 +185,25 @@ describe('buildConsolidatedReport per currency', () => {
     );
     const eur = r.byCurrency.find((c) => c.currency === 'EUR')!;
     const brl = r.byCurrency.find((c) => c.currency === 'BRL')!;
-    expect(Number(eur.income)).toBe(2000);
-    expect(Number(eur.expenses)).toBe(100);
-    expect(Number(brl.income)).toBe(5000);
-    expect(Number(brl.expenses)).toBe(330);
-    expect(Number(brl.refunds)).toBe(20);
+    expect(eur.income).toBe('2000.000000');
+    expect(eur.expenses).toBe('100.000000');
+    expect(brl.income).toBe('5000.000000');
+    expect(brl.expenses).toBe('330.000000');
+    expect(brl.refunds).toBe('20.000000');
     expect(brl.expensesByCategory).toHaveLength(1);
-    expect(Number(brl.expensesByCategory[0]!.total)).toBe(330);
+    expect(brl.expensesByCategory[0]!.total).toBe('330.000000');
     // Base totals ignore BRL without a rate and say so.
-    expect(Number(r.expenses)).toBe(100);
+    expect(r.expenses).toBe('100.000000');
     expect(r.unconvertedCount).toBe(4);
     expect(r.unconverted).toHaveLength(1);
     expect(r.unconverted[0]!.currency).toBe('BRL');
-    expect(Number(r.unconverted[0]!.expenses)).toBe(330);
+    expect(r.unconverted[0]!.expenses).toBe('330.000000');
   });
 
   it('keeps per-currency totals when a base amount exists', () => {
     const r = buildConsolidatedReport([tx('EXPENSE', '100.00', 'BRL', 'Luz', '16.00')], 'EUR');
-    expect(Number(r.expenses)).toBe(16);
-    expect(Number(r.byCurrency[0]!.expenses)).toBe(100);
+    expect(r.expenses).toBe('16.000000');
+    expect(r.byCurrency[0]!.expenses).toBe('100.000000');
     expect(r.unconverted).toEqual([]);
   });
 });
@@ -233,8 +233,8 @@ describe('ReportsService person filter', () => {
     const service = new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never);
     const all = await service.monthly('h', new Date('2026-11-15'), { role: 'OWNER', personId: null });
     const m1 = await service.monthly('h', new Date('2026-11-15'), { role: 'OWNER', personId: null }, 'm1');
-    expect(Number(all.expenses)).toBe(40);
-    expect(Number(m1.expenses)).toBe(10);
+    expect(all.expenses).toBe('40.000000');
+    expect(m1.expenses).toBe('10.000000');
     // Every transaction read of the report is scoped to the household asked for (I1).
     expect(prisma.transaction.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ householdId: 'h' }) }),
@@ -282,14 +282,14 @@ describe('ReportsService with reporting rates', () => {
       } as never,
     );
     const r = await withRate.monthly('h', new Date('2026-11-15'), { role: 'OWNER', personId: null });
-    expect(Number(r.expenses)).toBe(16);
+    expect(r.expenses).toBe('16.000000');
     expect(r.unconvertedCount).toBe(0);
-    expect(Number(r.byCurrency[0]!.expenses)).toBe(100);
+    expect(r.byCurrency[0]!.expenses).toBe('100.000000');
     expect(r.ratesUsed[0]).toMatchObject({ rate: '0.16', source: 'test' });
 
     const without = new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never);
     const n = await without.monthly('h', new Date('2026-11-15'), { role: 'OWNER', personId: null });
-    expect(Number(n.expenses)).toBe(0);
+    expect(n.expenses).toBe('0.000000');
     expect(n.unconvertedCount).toBe(1);
     expect(n.ratesUsed).toEqual([]);
   });
@@ -409,7 +409,7 @@ describe('monthly report views: account, category and currency (issue #7)', () =
       postings: [pay('acc-a', '-10'), pay('acc-b', '-20'), reported('c1', '30')],
     };
     const share = buildConsolidatedReport(restrictToAccount([mixed], 'acc-a'), 'EUR');
-    expect(Number(share.expenses)).toBe(10);
+    expect(share.expenses).toBe('10.000000');
     expect(restrictToAccount([mixed], 'acc-z')).toEqual([]);
   });
 
@@ -419,10 +419,10 @@ describe('monthly report views: account, category and currency (issue #7)', () =
       { kind: 'EXPENSE', status: 'CLEARED', postings: [pay('acc-b', '-30'), reported('c2', '30')] },
       { kind: 'EXPENSE', status: 'CLEARED', postings: [pay('acc-a', '-50', 'BRL'), reported('c1', '50', 'BRL')] },
     ];
-    expect(Number(buildConsolidatedReport(restrictToCategory(txs, 'c2'), 'EUR').expenses)).toBe(30);
+    expect(buildConsolidatedReport(restrictToCategory(txs, 'c2'), 'EUR').expenses).toBe('30.000000');
     const brl = buildConsolidatedReport(restrictToCurrency(txs, 'BRL'), 'EUR');
     expect(brl.byCurrency.map((c) => c.currency)).toEqual(['BRL']);
-    expect(Number(brl.expenses)).toBe(0);
+    expect(brl.expenses).toBe('0.000000');
   });
 });
 
@@ -456,9 +456,9 @@ describe('ReportsService account, category and currency filters (issue #7)', () 
 
   it('narrows the same movements by account, category and currency', async () => {
     const s = service(prisma());
-    expect(Number((await s.monthly('h', march, viewer)).expenses)).toBe(40);
-    expect(Number((await s.monthly('h', march, viewer, undefined, { accountId: 'acc-a' })).expenses)).toBe(10);
-    expect(Number((await s.monthly('h', march, viewer, undefined, { categoryId: 'c2' })).expenses)).toBe(30);
+    expect((await s.monthly('h', march, viewer)).expenses).toBe('40.000000');
+    expect((await s.monthly('h', march, viewer, undefined, { accountId: 'acc-a' })).expenses).toBe('10.000000');
+    expect((await s.monthly('h', march, viewer, undefined, { categoryId: 'c2' })).expenses).toBe('30.000000');
     const brl = await s.monthly('h', march, viewer, undefined, { currency: 'BRL' });
     expect(brl.byCurrency.map((c) => c.currency)).toEqual(['BRL']);
   });
@@ -467,7 +467,7 @@ describe('ReportsService account, category and currency filters (issue #7)', () 
     const s = service(prisma());
     const foreign = await s.monthly('h', march, viewer, undefined, { accountId: 'acc-of-another-household' });
     expect(foreign.byCurrency).toEqual([]);
-    expect(Number(foreign.expenses)).toBe(0);
+    expect(foreign.expenses).toBe('0.000000');
   });
 
   it('the yearly report takes the same views, and a foreign account matches nothing', async () => {

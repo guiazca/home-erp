@@ -25,6 +25,9 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'api', '
 const { section, check, done, skip } = createChecker('isolamento entre households');
 const MARK = 'SEGREDOA';
 const NIL = '00000000-0000-4000-8000-000000000000';
+/** A synthetic attachment, sent as bytes. */
+const PDF = Buffer.from('%PDF-1.4\n%sintetico\n%%EOF\n');
+const PDF_HEADERS = { 'Content-Type': 'application/pdf', 'X-File-Name': 'sintetico.pdf' };
 
 // --- Route inventory, from the controllers themselves ------------------------
 const files = (dir) =>
@@ -235,6 +238,26 @@ async function household(label, secret) {
     )
   ).id;
   w.event = (await ok(c.post('/finance/calendar/events', { title: tag('evento'), startDate: '2026-11-15' }), 'evento')).id;
+  w.series = (
+    await ok(c.post('/finance/calendar/events', { title: tag('serie'), startDate: '2026-11-16', frequency: 'MONTHLY' }), 'série')
+  ).id;
+  w.topUp = (await ok(c.post(`/finance/benefit-cards/${w.benefit}/top-ups`, { amount: '50.00', date: '2026-11-03' }), 'carregamento')).id;
+  w.transfer = (
+    await ok(
+      c.post('/finance/transfers/pair', {
+        debitTransactionId: await spend('33.00', '2026-11-13'),
+        creditTransactionId: await receive('33.00', '2026-11-13', w.account2),
+      }),
+      'emparelhar',
+    )
+  ).transferId;
+  w.attachment = (await ok(c.raw('POST', `/finance/contracts/${w.contract}/attachments`, PDF, PDF_HEADERS), 'anexo')).id;
+  // The ATCUD differs per household and run: the same document twice is a duplicate.
+  const qr = `A:123456789*B:999999990*C:PT*D:FT*E:N*F:20261101*G:FT SINT/${++serial}*H:ATSINT-${serial}*I1:PT*I7:10.00*I8:2.30*N:2.30*O:12.30*Q:abcd*R:1234`;
+  await ok(c.post('/finance/documents/inbox/qr', { raw: qr }), 'documento');
+  w.document = (await ok(c.get('/finance/documents/inbox'), 'documentos')).items[0].id;
+  w.mail = (await ok(c.post('/mail/accounts', { provider: 'GMAIL', label: tag('correio'), ownerVisible: true }), 'conta de correio')).id;
+  w.session = (await ok(c.get('/auth/sessions'), 'sessões'))[0]?.id;
   w.portfolio = (await ok(c.post('/finance/investments/portfolios', { name: tag('carteira') }), 'carteira')).id;
   w.asset = (await ok(c.post('/finance/investments/assets', { assetClass: 'OUTRO', name: tag('ativo') }), 'ativo')).id;
   const batch = await ok(
@@ -296,6 +319,12 @@ const SNAPSHOT = [
   `/finance/cards/${A.card}/statements`,
   '/finance/budgets/status?month=2026-11-15',
   '/finance/exchange-rates',
+  `/finance/benefit-cards/${A.benefit}/movements`,
+  '/finance/documents/inbox',
+  '/mail/accounts',
+  '/video-downloads/jobs',
+  `/attachments?contractId=${A.contract}`,
+  `/attachments?billId=${A.bill}`,
 ];
 const snapshot = async () => Promise.all(SNAPSHOT.map(async (p) => (await A.c.get(p)).text));
 const before = await snapshot();
@@ -312,15 +341,20 @@ check(`as ${routes.filter((x) => !x.isPublic).length} rotas não públicas respo
 check(
   'rotas públicas são só as conhecidas',
   [
+    'GET /.well-known/oauth-authorization-server',
     'GET /health/live',
     'GET /health/ready',
     'GET /instance/public',
     'GET /maintenance',
+    'GET /oauth/authorize',
     'GET /system/version',
     'POST /auth/invites/preview',
     'POST /auth/login',
     'POST /auth/password-reset',
     'POST /auth/register',
+    'POST /oauth/register',
+    'POST /oauth/revoke',
+    'POST /oauth/token',
   ],
   routes
     .filter((x) => x.isPublic)
@@ -331,87 +365,129 @@ check(
 // ---------------------------------------------------------------------------
 section('2. Identificadores de outro household no caminho');
 const money = { amount: '1.00', date: '2026-11-06' };
-/** route → [path with A's ids, a body that would be valid]. */
+/** route → [path with A's ids, a body that would be valid, extra headers]. The keys are those of the inventory above. */
 const BY_PATH = {
-  'GET /accounts/:id': [`/finance/accounts/${A.account}`],
-  'PATCH /accounts/:id': [`/finance/accounts/${A.account}`, { name: 'tomado' }],
-  'POST /accounts/:id/archive': [`/finance/accounts/${A.account}/archive`, {}],
-  'POST /accounts/:id/reactivate': [`/finance/accounts/${A.account}/reactivate`, {}],
-  'PATCH /benefit-cards/:id': [`/finance/benefit-cards/${A.benefit}`, { name: 'tomado' }],
-  'POST /benefit-cards/:id/archive': [`/finance/benefit-cards/${A.benefit}/archive`, {}],
-  'POST /benefit-cards/:id/reactivate': [`/finance/benefit-cards/${A.benefit}/reactivate`, {}],
-  'GET /benefit-cards/:id/movements': [`/finance/benefit-cards/${A.benefit}/movements`],
-  'POST /benefit-cards/:id/top-ups': [`/finance/benefit-cards/${A.benefit}/top-ups`, money],
-  'POST /benefit-cards/:id/purchases': [
+  'GET /finance/accounts/:id': [`/finance/accounts/${A.account}`],
+  'PATCH /finance/accounts/:id': [`/finance/accounts/${A.account}`, { name: 'tomado' }],
+  'POST /finance/accounts/:id/archive': [`/finance/accounts/${A.account}/archive`, {}],
+  'POST /finance/accounts/:id/reactivate': [`/finance/accounts/${A.account}/reactivate`, {}],
+  'PATCH /finance/benefit-cards/:id': [`/finance/benefit-cards/${A.benefit}`, { name: 'tomado' }],
+  'POST /finance/benefit-cards/:id/archive': [`/finance/benefit-cards/${A.benefit}/archive`, {}],
+  'POST /finance/benefit-cards/:id/reactivate': [`/finance/benefit-cards/${A.benefit}/reactivate`, {}],
+  'GET /finance/benefit-cards/:id/movements': [`/finance/benefit-cards/${A.benefit}/movements`],
+  'GET /finance/benefit-cards/:id/top-up-matches': [`/finance/benefit-cards/${A.benefit}/top-up-matches`],
+  'POST /finance/benefit-cards/:id/top-up-links': [
+    `/finance/benefit-cards/${A.benefit}/top-up-links`,
+    { topUpId: A.topUp, bankTransactionId: A.tx, decision: 'REJECTED' },
+  ],
+  'GET /finance/benefit-cards/:id/payment-accounts': [`/finance/benefit-cards/${A.benefit}/payment-accounts`],
+  'POST /finance/benefit-cards/:id/purchases/preview': [`/finance/benefit-cards/${A.benefit}/purchases/preview`, { amount: '1.00' }],
+  'POST /finance/benefit-cards/:id/top-ups': [`/finance/benefit-cards/${A.benefit}/top-ups`, money],
+  'POST /finance/benefit-cards/:id/purchases': [
     `/finance/benefit-cards/${A.benefit}/purchases`,
     { ...money, description: 'x', categoryId: B.expense },
   ],
-  'POST /benefit-cards/:id/purchases/:purchaseId/reversals': [
+  'POST /finance/benefit-cards/:id/purchases/:purchaseId/reversals': [
     `/finance/benefit-cards/${B.benefit}/purchases/${A.purchase}/reversals`,
     money,
   ],
-  'GET /bills/history/:providerId': [`/finance/bills/history/${A.provider}`],
-  'GET /bills/list/:providerId': [`/finance/bills/list/${A.provider}`],
-  'GET /bills/:id/variance': [`/finance/bills/${A.bill}/variance`],
-  'POST /bills/:id/analyse': [`/finance/bills/${A.bill}/analyse`, {}],
-  'GET /bills/:id/audit': [`/finance/bills/${A.bill}/audit`],
-  'POST /bills/:id/audit': [`/finance/bills/${A.bill}/audit`, {}],
-  'POST /bills/:id/payments': [`/finance/bills/${A.bill}/payments`, { transactionId: B.tx }],
-  'DELETE /bills/:id/payments/:transactionId': [`/finance/bills/${A.bill}/payments/${A.paidTx}`],
-  'GET /calendar/events/:id': [`/finance/calendar/events/${A.event}`],
-  'PATCH /calendar/events/:id': [`/finance/calendar/events/${A.event}`, { title: 'tomado' }],
-  'PUT /calendar/events/:id/occurrences/:date': [`/finance/calendar/events/${A.event}/occurrences/2026-11-15`, { status: 'CANCELLED' }],
-  'PATCH /cards/:id': [`/finance/cards/${A.card}`, { name: 'tomado' }],
-  'POST /cards/:id/archive': [`/finance/cards/${A.card}/archive`, {}],
-  'POST /cards/:id/reactivate': [`/finance/cards/${A.card}/reactivate`, {}],
-  'GET /cards/:id/statements': [`/finance/cards/${A.card}/statements`],
-  'GET /cards/statements/:statementId': [`/finance/cards/statements/${A.statement}`],
-  'GET /bills/:id/settlement': [`/finance/bills/${A.bill}/settlement`],
-  'POST /bills/:id/adjustments': [`/finance/bills/${A.bill}/adjustments`, { kind: 'REOPENED', amount: '1.00' }],
-  'POST /bills/:id/adjustments/:adjustmentId/revoke': [`/finance/bills/${A.bill}/adjustments/${NIL}/revoke`, { reason: 'x' }],
-  'GET /cards/:id/unassigned-movements': [`/finance/cards/${A.card}/unassigned-movements`],
-  'POST /cards/:id/unassigned-movements/:transactionId/assign': [
+  'GET /finance/bills/history/:providerId': [`/finance/bills/history/${A.provider}`],
+  'GET /finance/bills/list/:providerId': [`/finance/bills/list/${A.provider}`],
+  'GET /finance/bills/consumption/:providerId': [`/finance/bills/consumption/${A.provider}`],
+  'GET /finance/bills/:id/variance': [`/finance/bills/${A.bill}/variance`],
+  'POST /finance/bills/:id/analyse': [`/finance/bills/${A.bill}/analyse`, {}],
+  'GET /finance/bills/:id/audit': [`/finance/bills/${A.bill}/audit`],
+  'POST /finance/bills/:id/audit': [`/finance/bills/${A.bill}/audit`, {}],
+  'POST /finance/bills/:id/payments': [`/finance/bills/${A.bill}/payments`, { transactionId: B.tx }],
+  'DELETE /finance/bills/:id/payments/:transactionId': [`/finance/bills/${A.bill}/payments/${A.paidTx}`],
+  'GET /finance/calendar/events/:id': [`/finance/calendar/events/${A.event}`],
+  'PATCH /finance/calendar/events/:id': [`/finance/calendar/events/${A.event}`, { title: 'tomado' }],
+  'DELETE /finance/calendar/events/:id': [`/finance/calendar/events/${A.event}`],
+  'POST /finance/calendar/events/:id/end-series': [`/finance/calendar/events/${A.series}/end-series`, {}],
+  'PUT /finance/calendar/events/:id/occurrences/:date': [
+    `/finance/calendar/events/${A.event}/occurrences/2026-11-15`,
+    { status: 'CANCELLED' },
+  ],
+  'PATCH /finance/cards/:id': [`/finance/cards/${A.card}`, { name: 'tomado' }],
+  'POST /finance/cards/:id/archive': [`/finance/cards/${A.card}/archive`, {}],
+  'POST /finance/cards/:id/reactivate': [`/finance/cards/${A.card}/reactivate`, {}],
+  'GET /finance/cards/:id/statements': [`/finance/cards/${A.card}/statements`],
+  'GET /finance/cards/statements/:statementId': [`/finance/cards/statements/${A.statement}`],
+  'GET /finance/bills/:id/settlement': [`/finance/bills/${A.bill}/settlement`],
+  'POST /finance/bills/:id/adjustments': [`/finance/bills/${A.bill}/adjustments`, { kind: 'REOPENED', amount: '1.00' }],
+  'POST /finance/bills/:id/adjustments/:adjustmentId/revoke': [`/finance/bills/${A.bill}/adjustments/${NIL}/revoke`, { reason: 'x' }],
+  'GET /finance/cards/:id/unassigned-movements': [`/finance/cards/${A.card}/unassigned-movements`],
+  'POST /finance/cards/:id/unassigned-movements/:transactionId/assign': [
     `/finance/cards/${A.card}/unassigned-movements/${A.cardPurchase}/assign`,
     {},
   ],
-  'PATCH /categories/:id': [`/finance/categories/${A.category}`, { name: 'tomado' }],
-  'PATCH /categorization/rules/:id': [`/finance/categorization/rules/${A.rule}`, { name: 'tomado' }],
-  'DELETE /categorization/rules/:id': [`/finance/categorization/rules/${A.rule}`],
-  'GET /contracts/:id/history': [`/finance/contracts/${A.contract}/history`],
-  'GET /contracts/:id/bills': [`/finance/contracts/${A.contract}/bills`],
-  'GET /contracts/:id/debits/:transactionId/audit': [`/finance/contracts/${A.contract}/debits/${A.tx}/audit`],
-  'POST /contracts/:id/debits/:transactionId/audit': [`/finance/contracts/${B.contract}/debits/${A.tx}/audit`, {}],
-  'PATCH /contracts/:id': [`/finance/contracts/${A.contract}`, { name: 'tomado' }],
-  'GET /imports/:id/preview': [`/finance/imports/${A.batch}/preview`],
-  'POST /imports/:id/confirm': [`/finance/imports/${A.batch}/confirm`, { selections: [{ recordId: A.record, categoryId: B.expense }] }],
-  'PATCH /inbox/:id/resolve': [`/finance/inbox/${A.review ?? NIL}/resolve`, { action: 'DISMISSED' }],
-  'PATCH /inbox/:id/snooze': [`/finance/inbox/${A.review ?? NIL}/snooze`, { until: '2027-01-01' }],
+  'PATCH /finance/categories/:id': [`/finance/categories/${A.category}`, { name: 'tomado' }],
+  'PATCH /finance/categorization/rules/:id': [`/finance/categorization/rules/${A.rule}`, { name: 'tomado' }],
+  'DELETE /finance/categorization/rules/:id': [`/finance/categorization/rules/${A.rule}`],
+  'GET /finance/contracts/:id/history': [`/finance/contracts/${A.contract}/history`],
+  'GET /finance/contracts/:id/bills': [`/finance/contracts/${A.contract}/bills`],
+  'GET /finance/contracts/:id/debits/:transactionId/audit': [`/finance/contracts/${A.contract}/debits/${A.tx}/audit`],
+  'POST /finance/contracts/:id/debits/:transactionId/audit': [`/finance/contracts/${B.contract}/debits/${A.tx}/audit`, {}],
+  'PATCH /finance/contracts/:id': [`/finance/contracts/${A.contract}`, { name: 'tomado' }],
+  'POST /finance/contracts/:id/attachments': [`/finance/contracts/${A.contract}/attachments`, PDF, PDF_HEADERS],
+  'POST /finance/bills/:id/attachments': [`/finance/bills/${A.bill}/attachments`, PDF, PDF_HEADERS],
+  'GET /attachments/:id/download': [`/attachments/${A.attachment}/download`],
+  'POST /finance/documents/inbox/:id/approve': [
+    `/finance/documents/inbox/${A.document}/approve`,
+    { accountId: B.account, categoryId: B.expense, currency: 'EUR' },
+  ],
+  'POST /finance/documents/inbox/:id/reject': [`/finance/documents/inbox/${A.document}/reject`, {}],
+  'GET /finance/imports/:id/confirmation': [`/finance/imports/${A.batch}/confirmation`],
+  'GET /finance/imports/:id/preview': [`/finance/imports/${A.batch}/preview`],
+  'POST /finance/imports/:id/confirm': [
+    `/finance/imports/${A.batch}/confirm`,
+    { selections: [{ recordId: A.record, categoryId: B.expense }] },
+  ],
+  'PATCH /finance/inbox/:id/resolve': [`/finance/inbox/${A.review ?? NIL}/resolve`, { action: 'DISMISSED' }],
+  'PATCH /finance/inbox/:id/answer': [`/finance/inbox/${A.review ?? NIL}/answer`, { answer: 'OTHER' }],
+  'PATCH /finance/inbox/:id/snooze': [`/finance/inbox/${A.review ?? NIL}/snooze`, { until: '2027-01-01' }],
   'POST /invites/:id/revoke': [`/invites/${NIL}/revoke`, {}],
-  'GET /investments/portfolios/:id': [`/finance/investments/portfolios/${A.portfolio}`],
-  'PATCH /investments/portfolios/:id': [`/finance/investments/portfolios/${A.portfolio}`, { name: 'tomado' }],
-  'POST /investments/portfolios/:id/archive': [`/finance/investments/portfolios/${A.portfolio}/archive`, {}],
-  'POST /investments/portfolios/:id/reactivate': [`/finance/investments/portfolios/${A.portfolio}/reactivate`, {}],
-  'GET /investments/assets/:id': [`/finance/investments/assets/${A.asset}`],
-  'PATCH /investments/assets/:id': [`/finance/investments/assets/${A.asset}`, { name: 'tomado' }],
-  'POST /investments/assets/:id/archive': [`/finance/investments/assets/${A.asset}/archive`, {}],
-  'POST /investments/assets/:id/reactivate': [`/finance/investments/assets/${A.asset}/reactivate`, {}],
+  'GET /finance/investments/portfolios/:id': [`/finance/investments/portfolios/${A.portfolio}`],
+  'PATCH /finance/investments/portfolios/:id': [`/finance/investments/portfolios/${A.portfolio}`, { name: 'tomado' }],
+  'POST /finance/investments/portfolios/:id/archive': [`/finance/investments/portfolios/${A.portfolio}/archive`, {}],
+  'POST /finance/investments/portfolios/:id/reactivate': [`/finance/investments/portfolios/${A.portfolio}/reactivate`, {}],
+  'GET /finance/investments/assets/:id': [`/finance/investments/assets/${A.asset}`],
+  'PATCH /finance/investments/assets/:id': [`/finance/investments/assets/${A.asset}`, { name: 'tomado' }],
+  'POST /finance/investments/assets/:id/archive': [`/finance/investments/assets/${A.asset}/archive`, {}],
+  'POST /finance/investments/assets/:id/reactivate': [`/finance/investments/assets/${A.asset}/reactivate`, {}],
   'PATCH /members/:id': [`/members/${NIL}`, { role: 'VIEWER' }],
   'POST /members/:id/revoke': [`/members/${NIL}/revoke`, {}],
   'POST /members/:id/restore': [`/members/${NIL}/restore`, {}],
   'POST /members/:id/password-reset': [`/members/${NIL}/password-reset`, {}],
   'PATCH /people/:id': [`/people/${A.person}`, { displayName: 'tomado' }],
-  'PATCH /providers/:id': [`/finance/providers/${A.provider}`, { name: 'tomado' }],
-  'PATCH /recurring/:id': [`/finance/recurring/${A.recurring}`, { name: 'tomado' }],
-  'GET /recurring/:id/dismissed-charges': [`/finance/recurring/${A.recurring}/dismissed-charges`],
-  'POST /recurring/:id/generate': [`/finance/recurring/${A.recurring}/generate`, {}],
-  'POST /recurring/charges/:chargeId/dismiss': [`/finance/recurring/charges/${A.charge}/dismiss`, { reason: 'tomado' }],
-  'POST /recurring/charges/:chargeId/match': [`/finance/recurring/charges/${A.charge ?? NIL}/match`, { transactionId: B.tx }],
-  'POST /refunds/links/:id/unlink': [`/finance/refunds/links/${A.refundLink}/unlink`, { reason: 'tomado' }],
-  'GET /transactions/:id/refunds': [`/finance/transactions/${A.tx}/refunds`],
-  'PATCH /transactions/:id/category': [`/finance/transactions/${A.tx}/category`, { categoryId: B.expense }],
-  'PATCH /transactions/:id/responsible': [`/finance/transactions/${A.tx}/responsible`, { personId: null }],
-  'GET /transactions/:id/rule-proposal': [`/finance/transactions/${A.tx}/rule-proposal`],
-  'DELETE /transactions/:id': [`/finance/transactions/${A.tx}`, { reason: 'tomado' }],
+  'PATCH /finance/providers/:id': [`/finance/providers/${A.provider}`, { name: 'tomado' }],
+  'GET /finance/providers/:id/history': [`/finance/providers/${A.provider}/history`],
+  'PATCH /finance/recurring/:id': [`/finance/recurring/${A.recurring}`, { name: 'tomado' }],
+  'GET /finance/recurring/:id/dismissed-charges': [`/finance/recurring/${A.recurring}/dismissed-charges`],
+  'POST /finance/recurring/:id/generate': [`/finance/recurring/${A.recurring}/generate`, {}],
+  'POST /finance/recurring/charges/:chargeId/dismiss': [`/finance/recurring/charges/${A.charge}/dismiss`, { reason: 'tomado' }],
+  'POST /finance/recurring/charges/:chargeId/match': [`/finance/recurring/charges/${A.charge ?? NIL}/match`, { transactionId: B.tx }],
+  'POST /finance/refunds/links/:id/unlink': [`/finance/refunds/links/${A.refundLink}/unlink`, { reason: 'tomado' }],
+  'GET /finance/transactions/:id/refunds': [`/finance/transactions/${A.tx}/refunds`],
+  'PATCH /finance/transactions/:id/category': [`/finance/transactions/${A.tx}/category`, { categoryId: B.expense }],
+  'PATCH /finance/transactions/:id/responsible': [`/finance/transactions/${A.tx}/responsible`, { personId: null }],
+  'GET /finance/transactions/:id/rule-proposal': [`/finance/transactions/${A.tx}/rule-proposal`],
+  'POST /finance/transactions/:id/correct': [
+    `/finance/transactions/${A.tx}/correct`,
+    { ...money, accountId: B.account, categoryId: B.expense, currency: 'EUR', description: 'tomado', reason: 'tomado' },
+  ],
+  'POST /finance/transfers/:transferId/unpair': [`/finance/transfers/${A.transfer}/unpair`, { reason: 'tomado' }],
+  'PATCH /mail/accounts/:id/owner-visible': [`/mail/accounts/${A.mail}/owner-visible`, { ownerVisible: false }],
+  'POST /mail/accounts/:id/disconnect': [`/mail/accounts/${A.mail}/disconnect`, {}],
+  // Tracked items have no creation route and no download source is enabled (checked below), so there is no
+  // id of A to attack over HTTP. The integration tests of the API cover tracked items with rows written directly.
+  'GET /price-tracking/items/:id/observations': [`/price-tracking/items/${NIL}/observations`],
+  'POST /price-tracking/items/:id/observations': [`/price-tracking/items/${NIL}/observations`, { price: '1.00', currency: 'EUR' }],
+  'PATCH /price-tracking/items/:id/target': [`/price-tracking/items/${NIL}/target`, { targetPrice: '1.00', targetCurrency: 'EUR' }],
+  'GET /video-downloads/jobs/:id': [`/video-downloads/jobs/${NIL}`],
+  'POST /video-downloads/jobs/:id/cancel': [`/video-downloads/jobs/${NIL}/cancel`, {}],
+  'POST /auth/sessions/:id/revoke': [`/auth/sessions/${A.session}/revoke`, { confirmCurrent: true }],
+  'DELETE /finance/transactions/:id': [`/finance/transactions/${A.tx}`, { reason: 'tomado' }],
 };
 /** Instance-administrator routes: the name in the path is a backup file, not household data. */
 const ADMIN_ONLY = /^\w+ \/backup\//;
@@ -432,7 +508,16 @@ check(
   [],
   Object.keys(BY_PATH).filter((k) => !withIds.includes(k)),
 );
+const job = await A.c.post('/video-downloads/jobs', { sourceUrl: 'https://www.youtube.com/watch?v=sintetico', formatId: 'best' });
+check('sem fontes de descarregamento ativas: se passar a haver, atacar um pedido real de A', 400, job.status);
 check('há cobrança esperada e alerta para atacar', [true, true], [A.charge !== null, A.review !== null]);
+check(
+  'há um recurso de A por trás de cada identificador atacado',
+  [],
+  Object.entries(BY_PATH)
+    .filter(([, [path]]) => /undefined|null/.test(path))
+    .map(([route]) => route),
+);
 
 // Cobrança descartada real: A tem de a ver, para que a recusa de B signifique algo.
 {
@@ -453,14 +538,12 @@ check('há cobrança esperada e alerta para atacar', [true, true], [A.charge !==
 
 const leaks = [];
 const accepted = [];
-for (const [route, [path, body]] of Object.entries(BY_PATH)) {
+for (const [route, [path, body, headers]] of Object.entries(BY_PATH)) {
   const method = route.split(' ')[0];
-  const res = await B.c.raw(method, path, method === 'GET' ? undefined : body);
+  const res = await B.c.raw(method, path, method === 'GET' ? undefined : body, headers);
   // An empty list for a foreign id is as good as "not found"; any content is not.
-  // Paged lists answer { items, nextCursor }: an empty items list counts too.
-  const empty =
-    res.status === 200 &&
-    ((Array.isArray(res.json) && res.json.length === 0) || (Array.isArray(res.json?.items) && res.json.items.length === 0));
+  // Paged lists answer { items, nextCursor } and the consumption series { bills, ... }: an empty one counts too.
+  const empty = res.status === 200 && [res.json, res.json?.items, res.json?.bills].some((list) => Array.isArray(list) && list.length === 0);
   if (![400, 403, 404, 409].includes(res.status) && !empty) accepted.push(`${route} → ${res.status}`);
   if (res.status >= 500) accepted.push(`${route} → ${res.status}`);
   if (res.text.includes(MARK)) leaks.push(route);
@@ -903,14 +986,22 @@ if (instance.status !== 200 || !instance.json.isInstanceAdmin) {
   const untouched = await state();
   // The same paths as in section 2, now with ids of the reader's OWN household.
   const writes = routes.filter((r) => !r.isPublic && r.method !== 'GET');
-  const OWN_ALLOWED = ['PATCH /profile', 'POST /auth/logout', 'POST /auth/password'];
+  // What a read-only person changes about themselves (@AllowedForReadOnly in the API).
+  const OWN_ALLOWED = [
+    'PATCH /profile',
+    'PUT /profile/avatar',
+    'DELETE /profile/avatar',
+    'POST /auth/logout',
+    'POST /auth/password',
+    'POST /auth/sessions/:id/revoke',
+  ];
   const notRefused = [];
   for (const r of writes) {
     const key = `${r.method} ${r.path}`;
     if (OWN_ALLOWED.includes(key)) continue;
     const known = BY_PATH[key];
     const path = known ? known[0] : r.path.replace(/:[A-Za-z]+/g, NIL);
-    const res = await reader.raw(r.method, path, known?.[1] ?? {});
+    const res = await reader.raw(r.method, path, known?.[1] ?? {}, known?.[2]);
     // 400 would mean the request reached validation, which runs after the guard.
     if (res.status !== 403) notRefused.push(`${key} → ${res.status}`);
   }

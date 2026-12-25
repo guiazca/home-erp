@@ -15,6 +15,7 @@ const MESSAGES = {
   empty: 'Introduza um link.',
   timeout: 'O descarregamento demorou demasiado. Tente novamente.',
   'extractor-failed': 'Não foi possível obter este conteúdo. Pode ser privado, removido ou exigir sessão iniciada.',
+  disabled: 'O descarregamento está desativado nesta instalação.',
   unavailable: 'O serviço de descarregamento não está disponível neste momento.',
   'too-large': 'Pedido demasiado grande.',
   'invalid-json': 'Pedido inválido.',
@@ -28,6 +29,16 @@ let current = null;
 function describeError(code) {
   return MESSAGES[code] || 'Ocorreu um erro. Tente novamente.';
 }
+
+// Says it before anyone pastes a link. If the question fails, the form still answers for itself.
+fetch('/api/status')
+  .then((response) => response.json())
+  .then((body) => {
+    if (body.downloadsEnabled !== false) return;
+    for (const control of form.elements) control.disabled = true;
+    status.textContent = describeError('disabled');
+  })
+  .catch(() => undefined);
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();

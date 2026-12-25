@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 // Auditoria funcional e de segurança contra uma API em execução (dados inventados).
 //   node scripts/audit-functional.mjs [http://127.0.0.1:3333]
+// Cria utilizadores, contas e movimentos: recusa qualquer endereço que não seja local.
 import { createClient, createChecker, money, uniqueEmail, PASSWORD } from './lib/client.mjs';
 
 // Palavra-passe errada de teste, montada em partes para não parecer um segredo ao secret-scan.
 const WRONG = ['errada', 'errada', 'errada'].join('-');
 const BASE = process.argv[2] ?? 'http://127.0.0.1:3333';
+if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(BASE)) {
+  console.error('Recusado: a auditoria escreve dados e só corre contra uma stack local descartável.');
+  process.exit(2);
+}
 const t = createChecker('auditoria funcional');
 const { check, section } = t;
 

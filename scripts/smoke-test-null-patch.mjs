@@ -1,5 +1,5 @@
 // Sends `null` to every field of every PATCH route. A required field must be
-// refused with 4xx; a nullable one may succeed. Never a 5xx.
+// refused with 400; a nullable one must be accepted. Never a 5xx.
 // Synthetic data only.   node scripts/smoke-test-null-patch.mjs [http://127.0.0.1:3333]
 import { createClient, createChecker, uniqueEmail, PASSWORD } from './lib/client.mjs';
 import { assertLocalTarget } from './lib/target-guard.mjs';
@@ -42,87 +42,66 @@ const expenseTx = await make('/finance/transactions/expense', {
 const event = await make('/finance/calendar/events', { title: 'Evento', startDate: '2026-12-01' });
 const person = await make('/people', { displayName: 'Pessoa' });
 
+/** [path, fields that must refuse null, fields that accept null]. A new field belongs in one of the two lists. */
 const routes = [
-  [`/people/${person}`, ['displayName', 'relationship', 'isActive']],
-  ['/profile', ['displayName', 'preferences']],
+  [`/people/${person}`, ['displayName', 'isActive'], ['relationship']],
+  ['/profile', ['displayName', 'preferences'], []],
   [
     `/finance/calendar/events/${event}`,
-    [
-      'title',
-      'startDate',
-      'kind',
-      'description',
-      'frequency',
-      'endDate',
-      'amount',
-      'currency',
-      'amountIsEstimate',
-      'personId',
-      'isCancelled',
-    ],
+    ['title', 'startDate', 'kind', 'amountIsEstimate', 'isCancelled'],
+    ['description', 'frequency', 'endDate', 'amount', 'currency', 'personId'],
   ],
-  [`/finance/accounts/${account}`, ['name', 'notes', 'openingBalance', 'holderPersonId', 'iban', 'institutionId', 'institutionName']],
-  [`/finance/cards/${card}`, ['name', 'lastFour', 'creditLimit', 'issuerCountry', 'paymentAccountId', 'institutionId']],
+  [`/finance/accounts/${account}`, ['name', 'openingBalance'], ['notes', 'holderPersonId', 'iban', 'institutionId', 'institutionName']],
+  [`/finance/cards/${card}`, ['name', 'issuerCountry', 'institutionId'], ['lastFour', 'creditLimit', 'paymentAccountId']],
   [
     `/finance/benefit-cards/${benefit}`,
-    ['name', 'notes', 'openingBalance', 'issuerName', 'lastFour', 'holderPersonId', 'expectedTopUpAmount', 'expectedTopUpDay'],
+    ['name', 'openingBalance'],
+    ['notes', 'issuerName', 'lastFour', 'holderPersonId', 'expectedTopUpAmount', 'expectedTopUpDay'],
   ],
   [
     `/finance/contracts/${contract}`,
+    ['providerId', 'name', 'currency', 'frequency', 'startDate', 'priceType', 'toleranceAmount', 'autoRenew', 'isActive'],
     [
-      'providerId',
-      'name',
       'customerRef',
       'contractedAmount',
-      'currency',
-      'frequency',
-      'startDate',
-      'priceType',
       'categoryId',
       'discountAmount',
-      'toleranceAmount',
       'endDate',
       'lockInUntil',
       'promoEndsOn',
-      'autoRenew',
       'noticePeriodDays',
-      'isActive',
       'notes',
     ],
   ],
-  [`/finance/providers/${provider}`, ['name', 'serviceType', 'country', 'notes', 'isActive']],
+  [`/finance/providers/${provider}`, ['name', 'isActive'], ['serviceType', 'country', 'notes']],
   [
     `/finance/recurring/${recurring}`,
-    [
-      'name',
-      'categoryId',
-      'accountId',
-      'expectedAmount',
-      'isVariable',
-      'frequency',
-      'dayOfMonth',
-      'toleranceDays',
-      'variancePercent',
-      'isActive',
-    ],
+    ['name', 'isVariable', 'frequency', 'toleranceDays', 'variancePercent', 'isActive'],
+    ['categoryId', 'accountId', 'expectedAmount', 'dayOfMonth'],
   ],
-  [`/finance/categorization/rules/${rule}`, ['name', 'matchType', 'pattern', 'categoryId', 'priority', 'isActive']],
-  [`/finance/categories/${expense}`, ['name', 'isArchived']],
-  [`/finance/investments/portfolios/${portfolio}`, ['name', 'institutionId']],
-  [`/finance/investments/assets/${asset}`, ['name', 'code', 'issuer', 'maturityDate', 'indexer', 'rateNote']],
-  [`/finance/transactions/${expenseTx}/category`, ['categoryId']],
+  [`/finance/categorization/rules/${rule}`, ['name', 'matchType', 'pattern', 'categoryId', 'priority', 'isActive'], []],
+  [`/finance/categories/${expense}`, ['name', 'isArchived'], []],
+  [`/finance/investments/portfolios/${portfolio}`, ['name'], ['institutionId']],
+  [`/finance/investments/assets/${asset}`, ['name', 'code'], ['issuer', 'maturityDate', 'indexer', 'rateNote']],
+  [`/finance/transactions/${expenseTx}/category`, ['categoryId'], []],
 ];
 
-for (const [path, fields] of routes) {
+const send = async (path, field, value) => `${field}=${(await c.patch(path, { [field]: value })).status}`;
+for (const [path, required, nullable] of routes) {
   section(path.replace(/[0-9a-f-]{36}/, ':id'));
-  const broken = [];
-  let reached = false;
-  for (const field of fields) {
-    const r = await c.patch(path, { [field]: null });
-    if (r.status >= 500) broken.push(`${field}=${r.status}`);
-    if (r.status !== 404) reached = true;
+  // Only a route that exists and validates its body answers 400 here: a missing one gives 404, a lost session 401.
+  check('a rota existe e valida o corpo', 'campoInexistente=400', await send(path, 'campoInexistente', 1));
+  const wronglyAccepted = [];
+  for (const field of required) {
+    const answer = await send(path, field, null);
+    if (answer !== `${field}=400`) wronglyAccepted.push(answer);
   }
-  check('a rota existe', true, reached);
-  check('sem 5xx', [], broken);
+  check('campos obrigatórios recusam null com 400', [], wronglyAccepted);
+  const refused = [];
+  for (const field of nullable) {
+    const answer = await send(path, field, null);
+    if (!/=2\d\d$/.test(answer)) refused.push(answer);
+  }
+  check('campos opcionais aceitam null, sem 5xx', [], refused);
 }
 done();

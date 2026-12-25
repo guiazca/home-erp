@@ -2,7 +2,7 @@ import { householdToday } from '../../../shared/household-today';
 import { cardDebt, statementOutstanding, statementStatus } from '../cards/statement-math';
 import { Controller, Get, Injectable, Query } from '@nestjs/common';
 import { IsOptional, IsUUID } from 'class-validator';
-import { Prisma } from '@prisma/client';
+import type { CategoryType, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { CalendarService } from '../calendar/calendar.service';
@@ -20,6 +20,7 @@ import {
 import { add, subtract, toDecimal, toMoneyString } from '../../../shared/money';
 import { addDays, addMonths, endOfMonth, formatIso, startOfMonth } from '../../../shared/dates';
 import { refundsByCategory, totalPerCurrency, type RefundScope } from '../refunds/refund-reads';
+import { restrictToAccount } from '../reports/consolidated-report';
 import { IsCivilMonthOrDate } from '../../../shared/validation';
 import { activeLocale } from '../../../shared/error-catalog';
 
@@ -30,6 +31,14 @@ import { activeLocale } from '../../../shared/error-catalog';
  * Ver secção 20 do estudo financeiro.
  */
 const UPCOMING_DAYS = 30;
+
+/** One income or expense line, already reduced to the share of the filtered account. */
+interface CategoryLine {
+  categoryId: string;
+  type: CategoryType | null;
+  amount: string;
+  currency: string;
+}
 
 @Injectable()
 export class DashboardService {
@@ -160,6 +169,77 @@ export class DashboardService {
   }
 
   /**
+   * The category lines of a period. Under an account filter, a purchase paid from two accounts
+   * counts only the share of that account, and a transfer fee only on the account that paid it:
+   * the same rule as the reports (owner's decision of 25/12/2026, senior review FIN-21).
+   */
+  private async categoryLines(
+    householdId: string,
+    from: Date,
+    to: Date,
+    hidden: readonly string[],
+    scope: RefundScope,
+  ): Promise<CategoryLine[]> {
+    const ofCategory = { categoryId: scope.categoryId ?? { not: null } };
+    const counted: Prisma.TransactionWhereInput = {
+      householdId,
+      status: { not: 'CANCELLED' },
+      // A benefit top-up is neither free income nor expense.
+      kind: { not: 'BENEFIT_LOAD' },
+      date: { gte: from, lte: to },
+      AND: [noHiddenPostings(hidden)],
+    };
+    if (!scope.accountId) {
+      const rows = await this.prisma.posting.findMany({
+        where: { ...ofCategory, transaction: counted },
+        select: { categoryId: true, amount: true, currency: true, category: { select: { type: true } } },
+      });
+      return rows.map((r) => ({
+        categoryId: r.categoryId!,
+        type: r.category?.type ?? null,
+        amount: r.amount.toString(),
+        currency: r.currency,
+      }));
+    }
+
+    const transactions = await this.prisma.transaction.findMany({
+      where: {
+        ...counted,
+        AND: [noHiddenPostings(hidden), { postings: { some: { accountId: scope.accountId } } }, { postings: { some: ofCategory } }],
+      },
+      select: {
+        kind: true,
+        status: true,
+        postings: { select: { accountId: true, categoryId: true, amount: true, currency: true, category: { select: { type: true } } } },
+      },
+    });
+    const types = new Map(transactions.flatMap((t) => t.postings.map((p) => [p.categoryId, p.category?.type ?? null] as const)));
+    const shares = restrictToAccount(
+      transactions.map((t) => ({
+        kind: t.kind,
+        status: t.status,
+        postings: t.postings.map((p) => ({
+          accountId: p.accountId,
+          accountOwnerId: null,
+          categoryId: p.categoryId,
+          categoryName: null,
+          amount: p.amount.toString(),
+          currency: p.currency,
+          baseAmount: null,
+        })),
+      })),
+      scope.accountId,
+    );
+    return shares.flatMap((t) =>
+      t.postings.flatMap((p) =>
+        p.categoryId !== null && (!scope.categoryId || p.categoryId === scope.categoryId)
+          ? [{ categoryId: p.categoryId, type: types.get(p.categoryId) ?? null, amount: p.amount, currency: p.currency }]
+          : [],
+      ),
+    );
+  }
+
+  /**
    * Receitas e despesas do mês, a partir das linhas de categoria.
    *
    * Um total por moeda original: moedas diferentes NUNCA se somam. `income`,
@@ -168,31 +248,17 @@ export class DashboardService {
    */
   private async monthFlows(householdId: string, baseCurrency: string, from: Date, to: Date, viewer: Viewer, scope: RefundScope = {}) {
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
-    const rows = await this.prisma.posting.findMany({
-      where: {
-        categoryId: scope.categoryId ?? { not: null },
-        transaction: {
-          householdId,
-          ...noHiddenPostings(hidden),
-          AND: scopedTransaction(scope),
-          status: { not: 'CANCELLED' },
-          // A benefit top-up is neither free income nor expense.
-          kind: { not: 'BENEFIT_LOAD' },
-          date: { gte: from, lte: to },
-        },
-      },
-      select: { amount: true, currency: true, category: { select: { type: true } } },
-    });
+    const rows = await this.categoryLines(householdId, from, to, hidden, scope);
 
     const totals = new Map<string, { income: string; expense: string; refunds: string }>();
     for (const row of rows) {
       const total = totals.get(row.currency) ?? { income: '0', expense: '0', refunds: '0' };
-      if (row.category?.type === 'INCOME') {
+      if (row.type === 'INCOME') {
         // Linhas de receita são negativas na categoria.
-        total.income = toMoneyString(add(total.income, row.amount.negated().toString()));
-      } else if (row.category?.type === 'EXPENSE') {
-        total.expense = toMoneyString(add(total.expense, row.amount.toString()));
-        if (row.amount.isNegative()) total.refunds = toMoneyString(add(total.refunds, row.amount.negated().toString()));
+        total.income = toMoneyString(subtract(total.income, row.amount));
+      } else if (row.type === 'EXPENSE') {
+        total.expense = toMoneyString(add(total.expense, row.amount));
+        if (toDecimal(row.amount).isNegative()) total.refunds = toMoneyString(subtract(total.refunds, row.amount));
       }
       totals.set(row.currency, total);
     }
@@ -299,29 +365,13 @@ export class DashboardService {
   private async topCategories(householdId: string, from: Date, to: Date, viewer: Viewer, scope: RefundScope = {}) {
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     // Per currency: BRL and EUR are never added together.
-    const rows = await this.prisma.posting.groupBy({
-      by: ['categoryId', 'currency'],
-      where: {
-        categoryId: scope.categoryId ?? { not: null },
-        category: { type: 'EXPENSE' },
-        transaction: {
-          householdId,
-          status: { not: 'CANCELLED' },
-          date: { gte: from, lte: to },
-          ...noHiddenPostings(hidden),
-          AND: scopedTransaction(scope),
-        },
-      },
-      _sum: { amount: true },
-    });
-
     // Net of linked refunds first, and only then the eight largest.
-    const net = new Map<string, { categoryId: string; currency: string; amount: string }>(
-      rows.map((r) => [
-        `${r.currency}|${r.categoryId}`,
-        { categoryId: r.categoryId!, currency: r.currency, amount: toMoneyString((r._sum.amount ?? new Prisma.Decimal(0)).toString()) },
-      ]),
-    );
+    const net = new Map<string, { categoryId: string; currency: string; amount: string }>();
+    for (const r of await this.categoryLines(householdId, from, to, hidden, scope)) {
+      if (r.type !== 'EXPENSE') continue;
+      const k = `${r.currency}|${r.categoryId}`;
+      net.set(k, { categoryId: r.categoryId, currency: r.currency, amount: toMoneyString(add(net.get(k)?.amount ?? '0', r.amount)) });
+    }
     for (const r of await refundsByCategory(this.prisma, householdId, from, to, hidden, scope)) {
       const k = `${r.currency}|${r.categoryId}`;
       net.set(k, { categoryId: r.categoryId, currency: r.currency, amount: toMoneyString(subtract(net.get(k)?.amount ?? '0', r.amount)) });
@@ -356,11 +406,6 @@ export class SummaryQuery {
   @IsOptional() @IsCivilMonthOrDate() month?: string;
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() categoryId?: string;
-}
-
-/** A transaction counts for the account filter when one of its postings is on that account. */
-function scopedTransaction(scope: RefundScope): Prisma.TransactionWhereInput[] {
-  return scope.accountId ? [{ postings: { some: { accountId: scope.accountId } } }] : [];
 }
 
 @Controller('finance/dashboard')

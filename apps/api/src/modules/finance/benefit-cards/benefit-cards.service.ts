@@ -11,7 +11,7 @@ import { addDays, endOfMonth, formatIso, parseIso, startOfMonth } from '../../..
 import { matchTopUps, TOP_UP_MATCH_WINDOW_DAYS } from './benefit-top-up-matching';
 import { add, negate, toDecimal, toMoneyString, moneyText } from '../../../shared/money';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
-import { hiddenAccountIds, type Viewer } from '../../../platform/visibility/holder-visibility';
+import { hiddenAccountIds, visibleAccountsWhere, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { validityOfBalance, type ValidityBucket, type ValiditySummary } from './benefit-expiry';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { textOrCode } from '../../../shared/error-catalog';
@@ -192,6 +192,16 @@ function assertPositive(amount: string, label = textOrCode('BENEFIT_LABEL_AMOUNT
   if (!toDecimal(amount).greaterThan(0)) {
     throw new BadRequestException({ messageCode: 'BENEFIT_AMOUNT_NOT_POSITIVE', messageParams: { label } });
   }
+}
+
+/** What the card pays of a purchase: the total, less what other money covers. */
+function cardShare(amount: string, otherAmount?: string): string {
+  assertPositive(amount);
+  if (otherAmount === undefined) return toDecimal(amount).toString();
+  assertPositive(otherAmount, textOrCode('BENEFIT_LABEL_OTHER_PAYMENT'));
+  const share = toDecimal(amount).minus(otherAmount);
+  if (!share.greaterThan(0)) throw new BadRequestException({ messageCode: 'BENEFIT_OTHER_PAYMENT_TOO_HIGH' });
+  return share.toString();
 }
 
 /** Newest first, with the posting id as the last key so the order is total (cursor-page contract). */
@@ -945,20 +955,48 @@ export class BenefitCardsService {
     });
   }
 
+  /** Visible accounts that may pay the rest of a mixed purchase: the ones `purchase` accepts, while active. */
+  async paymentAccounts(householdId: string, id: string, viewer: Viewer): Promise<Array<{ id: string; name: string }>> {
+    const card = await this.assertCard(householdId, id);
+    return this.prisma.financialAccount.findMany({
+      where: {
+        householdId,
+        kind: 'ASSET',
+        type: { not: TYPE },
+        status: 'ACTIVE',
+        currency: card.currency,
+        ...visibleAccountsWhere(viewer),
+      },
+      select: { id: true, name: true },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    });
+  }
+
+  /**
+   * What a purchase would leave on the card, by the same rules that record it. A purchase above the
+   * balance is accepted (ADR-0017), so the screen asks the person first when `overdraws` is true.
+   */
+  async previewPurchase(householdId: string, id: string, input: { amount: string; otherAmount?: string }, viewer: Viewer) {
+    const card = await this.assertCard(householdId, id);
+    const share = cardShare(input.amount, input.otherAmount);
+    assertCurrencyPrecision(input.amount, card.currency, 'amount');
+    if (input.otherAmount !== undefined) assertCurrencyPrecision(input.otherAmount, card.currency, 'otherAmount');
+    const account = (await this.accounts.listWithBalances(householdId, viewer)).find((a) => a.id === id);
+    if (!account) throw new NotFoundException({ messageCode: 'BENEFIT_CARD_NOT_FOUND' });
+    const balanceAfter = toDecimal(account.balance).minus(share);
+    return {
+      cardAmount: toMoneyString(share),
+      balance: account.balance,
+      balanceAfter: toMoneyString(balanceAfter.toString()),
+      overdraws: balanceAfter.isNegative(),
+    };
+  }
+
   /** A purchase is ONE expense, however many means of payment it used. */
   async purchase(householdId: string, id: string, input: PurchaseInput, actorId?: string) {
     const card = await this.assertCard(householdId, id);
-    assertPositive(input.amount);
     const other = input.otherPayment;
-    let cardAmount = toDecimal(input.amount);
-    if (other) {
-      assertPositive(other.amount, textOrCode('BENEFIT_LABEL_OTHER_PAYMENT'));
-      cardAmount = cardAmount.minus(other.amount);
-      if (!cardAmount.greaterThan(0)) {
-        throw new BadRequestException({ messageCode: 'BENEFIT_OTHER_PAYMENT_TOO_HIGH' });
-      }
-    }
-    const cardDebit = negate(cardAmount.toString()).toString();
+    const cardDebit = negate(cardShare(input.amount, other?.amount)).toString();
 
     const same: ReplayShape = {
       kind: 'EXPENSE',

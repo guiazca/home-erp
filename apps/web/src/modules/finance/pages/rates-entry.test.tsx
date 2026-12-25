@@ -30,6 +30,19 @@ async function submitRate(text: string) {
   return { sent: (calls.find((c) => c.method === 'POST')!.body as { rate: string }).rate, calls };
 }
 
+// WEB-07-01: only refusals of the server were shown; without a connection the button just came back.
+describe('RatesPage — sem ligação', () => {
+  it('avisa e mantém o que foi escrito', async () => {
+    mockApi({ ...routes, 'POST /finance/exchange-rates': () => Promise.reject(new TypeError('Failed to fetch')) });
+    renderWithClient(<RatesPage me={ME} />);
+    fireEvent.change(screen.getByLabelText('Taxa (1 BRL = ? EUR)'), { target: { value: '0,165' } });
+    fireEvent.change(screen.getByLabelText('Fonte'), { target: { value: 'Fonte ficticia' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registar taxa' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/contactar o servidor/);
+    expect(screen.getByLabelText<HTMLInputElement>('Taxa (1 BRL = ? EUR)').value).toBe('0,165');
+  });
+});
+
 describe('RatesPage — formato da taxa', () => {
   it('a vírgula é a vírgula decimal: «0,165» e «1.234,5» chegam à API como 0.165 e 1234.5', async () => {
     expect((await submitRate('0,165')).sent).toBe('0.165');

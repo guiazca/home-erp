@@ -35,6 +35,26 @@ describe('filesystem storage durability (senior review, 02 L3-08)', () => {
     });
     await new FilesystemStorage(root).put(H, KEY, Buffer.from('conteúdo'));
     vi.mocked(open).mockReset();
-    expect(order).toEqual(['sync', 'close']);
+    expect(order.slice(0, 2)).toEqual(['sync', 'close']);
+  });
+
+  it('writes through a temporary name and never opens the final name for writing, so a crash leaves no partial blob under the key (senior review, IMP-R21)', async () => {
+    const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'blob-'));
+    vi.mocked(open).mockReset();
+    const realOpen = (await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises')).open;
+    const openedNames: string[] = [];
+    vi.mocked(open).mockImplementation(async (...args: Parameters<typeof realOpen>) => {
+      openedNames.push(String(args[0]));
+      return realOpen(...args);
+    });
+    try {
+      await new FilesystemStorage(root).put(H, KEY, Buffer.from('conteúdo'));
+    } finally {
+      vi.mocked(open).mockReset();
+    }
+    const finalPath = path.join(root, H, KEY);
+    expect(openedNames.some((name) => name.endsWith('.tmp'))).toBe(true);
+    expect(openedNames).not.toContain(finalPath);
+    expect(await fsp.readFile(finalPath, 'utf8')).toBe('conteúdo');
   });
 });

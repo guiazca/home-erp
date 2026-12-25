@@ -15,5 +15,5 @@ test('docker mode: run_compat fails instead of reporting a compatible set', () =
     env: { PATH: process.env.PATH, HOME_ERP_MODE: 'docker' },
   });
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /só disponível no modo direto/);
+  assert.match(r.stderr, /a verificação só existe no modo direto/);
 });

@@ -20,5 +20,6 @@
   "QR_DOCUMENT_NUMBER_LENGTH": "O número do documento (campo G) tem mais de 60 caracteres.",
   "QR_ATCUD_LENGTH": "O código ATCUD (campo H) tem mais de 100 caracteres.",
   "DOCUMENT_NOT_APPROVABLE": "Este documento não pode ser lançado como despesa: é uma nota de crédito, está anulado ou tem total não positivo.",
+  "DOCUMENT_CURRENCY_FIXED": "O total deste documento está em {{currency}}. Escolha uma conta ou um cartão nessa moeda, ou registe a despesa à mão.",
   "QR_FISCAL_INVALID": "QR fiscal recusado: {{details}}"
 }

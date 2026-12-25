@@ -95,6 +95,8 @@ export function TransactionsPage({ me }: { me: Me }) {
     },
     onSuccess: (r) => {
       setCategoryError(null);
+      // The failure of an earlier proposal does not belong to this one.
+      createRule.reset();
       setProposal(r.proposal);
       // A new category moves the spend between budget lines.
       void queryClient.invalidateQueries({ queryKey: ['transactions'] });
@@ -272,6 +274,7 @@ export function TransactionsPage({ me }: { me: Me }) {
               components={{ strong: <strong /> }}
             />
           </p>
+          <ErrorAlert error={createRule.error} />
           {proposal.conflictsWith && <p className="small muted">{t('rule.conflict', { name: proposal.conflictsWith.name })}</p>}
           <div className="row">
             <Button onClick={() => createRule.mutate(proposal)} disabled={createRule.isPending}>

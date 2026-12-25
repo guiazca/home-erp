@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError } from '../../../lib/api';
+import { ApiError, NetworkError } from '../../../lib/api';
 import { finishConfirmation, type ConfirmationStatus } from './import-confirmation';
 
 const RESULT = { imported: 3, skipped: 0, errors: [], skippedLines: [] };
@@ -48,6 +48,27 @@ describe('finishConfirmation (#157)', () => {
     const fetchStatus = vi.fn().mockResolvedValueOnce(status({ state: 'FAILED', error: null }));
     const error = await finishConfirmation(status({}), 'b1', fetchStatus, noWait).catch((e: unknown) => e);
     expect((error as ApiError).problem.messageCode).toBe('IMPORT_CONFIRMATION_FAILED');
+  });
+
+  // WEB-10-01
+  it.each([
+    ['the connection is lost', new NetworkError('sem ligação')],
+    ['the server fails', new ApiError({ type: 'x', title: 'Erro interno', status: 500 }, 500)],
+  ])('when %s while asking for the state, tells the person to check, as the confirmation may go on', async (_label, failure) => {
+    const fetchStatus = vi
+      .fn()
+      .mockResolvedValueOnce(status({ done: 4 }))
+      .mockRejectedValueOnce(failure);
+    const error = await finishConfirmation(status({}), 'b1', fetchStatus, noWait).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).status).toBe(504);
+    expect((error as ApiError).problem.messageCode).toBe('IMPORT_CONFIRMATION_INTERRUPTED');
+  });
+
+  it('keeps a refusal of the state request as it came, such as an ended session', async () => {
+    const refusal = new ApiError({ type: 'x', title: 'Sessão expirada', status: 401 }, 401);
+    const fetchStatus = vi.fn().mockRejectedValueOnce(refusal);
+    await expect(finishConfirmation(status({}), 'b1', fetchStatus, noWait)).rejects.toBe(refusal);
   });
 
   it('shows a failed background confirmation as a timeout, so the person checks before repeating', async () => {

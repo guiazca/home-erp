@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { add, toDecimal, toMoneyString } from '../../../shared/money';
 import { noHiddenPostings } from '../../../platform/visibility/holder-visibility';
-import type { RefundEffect } from './refund-effects';
+import { splitByPayers, type RefundEffect } from './refund-effects';
 
 /**
  * Optional narrowing of a dashboard read. Only the expense side of a link is narrowed:
@@ -89,6 +89,27 @@ export interface CategoryRefund {
   creditCounted: boolean;
 }
 
+/**
+ * The part of a refund that belongs to one account: a purchase paid from two accounts is
+ * refunded to each in proportion to what it paid, as in the reports.
+ */
+function accountShare(
+  link: {
+    amount: { toString(): string };
+    currency: string;
+    expense: { postings: Array<{ accountId: string | null; amount: { toString(): string }; currency: string }> };
+  },
+  accountId: string,
+): string {
+  const paying = link.expense.postings.filter((p) => p.accountId !== null && p.currency === link.currency);
+  if (paying.length <= 1) return link.amount.toString();
+  const shares = splitByPayers(
+    link.amount.toString(),
+    paying.map((p) => p.amount.toString()),
+  );
+  return toMoneyString(add('0', ...shares.filter((_, index) => paying[index]!.accountId === accountId)));
+}
+
 /** Linked refunds of a period, per expense category (current one) and currency. */
 export async function refundsByCategory(
   db: Prisma.TransactionClient,
@@ -105,18 +126,21 @@ export async function refundsByCategory(
       currency: true,
       credit: { select: { postings: { select: { accountId: true } } } },
       expense: {
-        select: { postings: { where: { categoryId: scope.categoryId ?? { not: null } }, select: { categoryId: true } } },
+        select: { postings: { select: { accountId: true, categoryId: true, amount: true, currency: true } } },
       },
     },
   });
   const totals = new Map<string, CategoryRefund>();
   for (const row of rows) {
-    const categoryId = row.expense.postings[0]?.categoryId;
+    const categoryId = row.expense.postings.find(
+      (p) => p.categoryId !== null && (!scope.categoryId || p.categoryId === scope.categoryId),
+    )?.categoryId;
     if (!categoryId) continue;
     const creditCounted = !scope.accountId || row.credit.postings.some((p) => p.accountId === scope.accountId);
     const key = `${row.currency}|${categoryId}|${creditCounted}`;
     const current = totals.get(key)?.amount ?? '0';
-    totals.set(key, { categoryId, currency: row.currency, amount: toMoneyString(add(current, row.amount.toString())), creditCounted });
+    const amount = scope.accountId ? accountShare(row, scope.accountId) : row.amount.toString();
+    totals.set(key, { categoryId, currency: row.currency, amount: toMoneyString(add(current, amount)), creditCounted });
   }
   return [...totals.values()];
 }

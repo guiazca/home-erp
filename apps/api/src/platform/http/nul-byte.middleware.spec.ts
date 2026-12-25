@@ -46,6 +46,16 @@ describe('NUL bytes (QA-001 SEC-002)', () => {
     expect(run('/api/v1/importsx', { content: 'a\u0000' }).passed).toBe(false);
   });
 
+  it('does not walk a binary body, which reaches it before authentication (INC-21)', () => {
+    const entries = vi.spyOn(Object, 'entries');
+    try {
+      expect(run('/api/v1/attachments', Buffer.alloc(1024)).passed).toBe(true);
+      expect(entries.mock.calls.some(([value]) => ArrayBuffer.isView(value))).toBe(false);
+    } finally {
+      entries.mockRestore();
+    }
+  });
+
   it('survives a very deep body', () => {
     let deep: unknown = 'x';
     for (let i = 0; i < 200_000; i++) deep = [deep];

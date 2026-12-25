@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { api, ApiError, type Me } from '../../lib/api';
 import { installationLocale, type PublicInstance } from '../../lib/installation';
-import { Alert, Button, SelectField } from '../../ui';
+import { Alert, Button, SelectField, problemMessage } from '../../ui';
 import { BrandLogo } from '../../ui/BrandLogo';
 
 /** `/#convite=<token>`: the fragment never reaches a server or its logs. */
@@ -64,7 +64,9 @@ export function LoginPage() {
     },
   });
 
-  const error = mutation.error instanceof ApiError ? mutation.error.problem : null;
+  const error = problemMessage(mutation.error);
+  // Without an answer from the server nothing is known to be wrong with the fields.
+  const refused = mutation.error instanceof ApiError;
 
   return (
     <div className="auth">
@@ -87,16 +89,14 @@ export function LoginPage() {
           </Alert>
         )}
         {inviteToken && mode === 'register' && invite.isError && (
-          <Alert>
-            {invite.error instanceof ApiError ? (invite.error.problem.detail ?? invite.error.problem.title) : t('invite.checkError')}
-          </Alert>
+          <Alert>{invite.error instanceof ApiError ? problemMessage(invite.error) : t('invite.checkError')}</Alert>
         )}
 
         {inviteMalformed && <Alert tone="warning">{t('invite.malformed')}</Alert>}
 
         {error && (
           <div id="login-error" className="alert alert--error" role="alert">
-            {error.detail ?? error.title}
+            {error}
           </div>
         )}
 
@@ -148,7 +148,7 @@ export function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
-              aria-invalid={error ? true : undefined}
+              aria-invalid={refused ? true : undefined}
               aria-describedby={error ? 'login-error' : undefined}
             />
           </div>
@@ -163,7 +163,7 @@ export function LoginPage() {
               required
               minLength={mode === 'register' ? 12 : undefined}
               autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-              aria-invalid={error ? true : undefined}
+              aria-invalid={refused ? true : undefined}
               aria-describedby={
                 [mode === 'register' ? 'password-hint' : null, error ? 'login-error' : null].filter(Boolean).join(' ') || undefined
               }

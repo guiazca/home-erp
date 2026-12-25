@@ -75,7 +75,9 @@ if [[ "$MODE" == direct ]]; then
   unfinished="$(iso_psql -c "$UNFIN_SQL")" || die "não foi possível contar as migrations por concluir do backup"
   run_compat "$DIR" "$WORK/backup.mig" "$unfinished" "$WORK" || die "backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
 else
-  run_compat || die "compatibilidade não verificável neste modo (docker): o conjunto não é marcado como ensaiado"
+  # This rehearsal proves the set, in a temporary database; it replaces nothing. It goes on without
+  # the check, and its result says so. The real restore (direct mode only) always checks.
+  run_compat || UNCHECKED=" · compatibilidade com o sistema de destino NÃO verificada"
 fi
 
 echo "[restore] ficheiros: extrair para pasta temporária e conferir SHA-256"
@@ -84,7 +86,11 @@ tar xzf "$DIR/files.tar.gz" -C "$WORK/files"
 iso_psql -c "$FILES_SQL" > "$LIST"
 BAD="$(check_files_sha "$WORK/files" "$LIST")"
 [[ "$BAD" == "0" ]] || bad_set "$DIR" "$BAD ficheiro(s) com SHA-256 diferente ou em falta"
-if ! { printf 'rehearsed_utc=%s\n' "$(date -u +%FT%TZ)" > "$DIR/REHEARSED"; } 2>/dev/null; then
+# Um conjunto cuja compatibilidade não foi verificada não é marcado como ensaiado: a retenção
+# protegeria «o que se prova restaurar» sem prova (L10-02). O ensaio em si continua válido.
+if [[ -n "${UNCHECKED:-}" ]]; then
+  echo "[restore] conjunto NÃO marcado como ensaiado: a compatibilidade com o destino não foi verificada"
+elif ! { printf 'rehearsed_utc=%s\n' "$(date -u +%FT%TZ)" > "$DIR/REHEARSED"; } 2>/dev/null; then
   echo "[restore] aviso: não foi possível marcar o conjunto como ensaiado (a retenção não o protege)"
 fi
-echo "[restore] RESTAURO ISOLADO OK (nada foi alterado em produção)"
+echo "[restore] RESTAURO ISOLADO OK (nada foi alterado em produção)${UNCHECKED:-}"

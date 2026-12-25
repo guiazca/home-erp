@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { rereadErrors, type PreviewPorts } from './import-preview';
 
@@ -60,5 +61,44 @@ describe('rereadErrors (IMP-R01)', () => {
 
     expect(errors.size).toBe(2);
     for (const [, lineErrors] of errors) expect(lineErrors).toEqual([]);
+  });
+});
+
+describe('rereadErrors: a stored original that cannot be trusted (IMP-R21)', () => {
+  it('logs a warning, without the file content, when the stored bytes no longer match the recorded checksum', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      const ports = portsWith(Buffer.from(OFX, 'utf8'));
+      ports.storage = {
+        get: () => Promise.resolve(Buffer.from('bytes corrompidos, sem relação com o ficheiro')),
+      } as unknown as PreviewPorts['storage'];
+
+      const errors = await rereadErrors(ports, 'H', batch, 'EUR');
+
+      expect(errors.size).toBe(0);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const message = String(warn.mock.calls[0]?.[0]);
+      expect(message).toContain(batch.fileId);
+      expect(message).not.toContain('corrompidos');
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('logs a warning when the stored original cannot be read at all', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      const ports = portsWith(Buffer.from(OFX, 'utf8'));
+      ports.storage = {
+        get: () => Promise.reject(new Error('disco indisponível')),
+      } as unknown as PreviewPorts['storage'];
+
+      const errors = await rereadErrors(ports, 'H', batch, 'EUR');
+
+      expect(errors.size).toBe(0);
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

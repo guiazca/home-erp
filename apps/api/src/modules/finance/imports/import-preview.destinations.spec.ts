@@ -134,9 +134,12 @@ describe('destinations: what became of each line of an import', () => {
     expect(transaction.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { householdId: 'h1', importedRecordId: { in: ['p1', 'p2'] } } }),
     );
-    expect(importedRecordLink.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ householdId: 'h1', importedRecordId: { in: ['p1', 'p2'] } }) }),
-    );
+    // The exact clause, not a subset: the stand-in filters by household itself, so only this
+    // assertion notices a query that drops `transaction: { householdId }` (senior review, IMP-T11).
+    expect(importedRecordLink.findMany).toHaveBeenCalledWith({
+      where: { householdId: 'h1', importedRecordId: { in: ['p1', 'p2'] }, transaction: { householdId: 'h1' } },
+      select: expect.anything(),
+    });
   });
 });
 

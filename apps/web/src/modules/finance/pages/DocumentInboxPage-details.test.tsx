@@ -22,8 +22,8 @@ const doc = (n: number, extra: Record<string, unknown> = {}) => ({
   createdAt: '2026-12-01T10:00:00Z',
   ...extra,
 });
-const ACCOUNT = { id: ID(91), name: 'Conta corrente' };
-const CARD = { id: ID(92), name: 'Cartão fictício' };
+const ACCOUNT = { id: ID(91), name: 'Conta corrente', currency: 'EUR' };
+const CARD = { id: ID(92), name: 'Cartão fictício', currency: 'EUR' };
 const CATEGORY = { id: ID(93), name: 'Saúde', type: 'EXPENSE', parentId: null };
 
 const base = (inbox: unknown, extra: Record<string, unknown> = {}) => ({
@@ -102,27 +102,6 @@ describe('DocumentInboxPage: what a document carries and what is sent', () => {
     await waitFor(() => {
       const post = calls.find((c) => c.method === 'POST' && c.path.endsWith('/approve'));
       expect(post!.body).toEqual({ cardId: CARD.id, categoryId: CATEGORY.id, currency: 'EUR' });
-    });
-  });
-
-  it('keeps the currency in upper case', async () => {
-    const calls = mockApi(
-      base(
-        { items: [doc(1)], nextCursor: null },
-        { [`POST /finance/documents/inbox/${ID(1)}/approve`]: { body: { transactionId: 't1' } } },
-      ),
-    );
-    renderWithClient(<DocumentInboxPage me={ME} />);
-    await screen.findByText(/FT SINT\/1/);
-    await screen.findByRole('option', { name: 'Conta: Conta corrente' });
-    fireEvent.change(screen.getByLabelText('Conta ou cartão'), { target: { value: `account:${ACCOUNT.id}` } });
-    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: CATEGORY.id } });
-    fireEvent.change(screen.getByLabelText('Moeda'), { target: { value: 'usd' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Importar como despesa' }));
-
-    await waitFor(() => {
-      const post = calls.find((c) => c.method === 'POST' && c.path.endsWith('/approve'));
-      expect(post!.body).toMatchObject({ currency: 'USD' });
     });
   });
 

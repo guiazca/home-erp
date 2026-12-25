@@ -96,7 +96,7 @@ Verificar a integridade a qualquer momento: `./scripts/verify-backup.sh <conjunt
 ./scripts/restore-isolated.sh /srv/backups/home-erp/home-erp-<data>
 ```
 
-Confirma que o dump restaura sem erros, que as contagens batem com as do backup e que cada ficheiro restaurado tem o SHA-256 guardado na base.
+Confirma que o dump restaura sem erros, que as contagens batem com as do backup e que cada ficheiro restaurado tem o SHA-256 guardado na base. Corrido assim, no anfitrião, **não** confirma a compatibilidade do esquema com a versão instalada, e o resultado di-lo; essa verificação é feita pelo serviço de backup, no ensaio pedido na aplicação e sempre antes de um restauro real.
 
 **Restauro real** (perda da base ou do servidor; manual e deliberado, nunca automático): siga o procedimento do [documento 09, «Recuperação sem a API»](09-backup-e-restauracao.md#recuperação-sem-a-api-nem-o-serviço), com `recover.sh`, e tenha em conta a nota «Por confirmar» desse documento sobre bases perdidas. **Não use o `pg_restore` manual que este guia descrevia:** a API passou a recusar arrancar sobre uma base perdida (BKP-010), e o restauro manual não reconcilia os acessos nem respeita o bloqueio de escritas (D12, BKP-008).
 

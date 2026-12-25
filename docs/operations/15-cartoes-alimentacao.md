@@ -25,12 +25,18 @@ instalado em produção nem usado com dados reais.** Modelo e questões em abert
 
 Ecrã `/beneficios`. API `/api/v1/finance/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
 `POST /:id/archive|reactivate`, `GET /:id/movements`, `POST /:id/top-ups`,
-`POST /:id/purchases`, `POST /:id/purchases/:txId/reversals`, `GET /:id/top-up-matches`, `POST /:id/top-up-links`).
+`POST /:id/purchases`, `POST /:id/purchases/:txId/reversals`, `GET /:id/top-up-matches`, `POST /:id/top-up-links`,
+`GET /:id/payment-accounts`, `POST /:id/purchases/preview`).
 A anulação usa `DELETE /api/v1/finance/transactions/:id`.
 
 `GET /:id/movements` responde por páginas (`limit`, 50 por omissão e 200 no máximo, e
 `cursor`), da mais recente para a mais antiga; `nextCursor` é `null` na última. Com
 `reversibleOnly=true` devolve só as compras ainda estornáveis, com `balanceAfter` a `null`.
+
+`POST /:id/purchases/preview` diz quanto uma compra tira do cartão e com que saldo ele fica, sem
+gravar nada; o ecrã usa essa resposta para pedir confirmação quando o saldo não chega.
+`GET /:id/payment-accounts` lista as contas que podem pagar o resto: ativas, na moeda do cartão e
+visíveis para quem pergunta.
 
 **Conciliação de carregamentos (issue #288).** `GET /:id/top-up-matches` sugere, para
 cada carregamento, as transferências bancárias da mesma moeda, com o mesmo montante

@@ -7,6 +7,9 @@ import { pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { parseQrFiscal, type QrFiscal } from './qr-fiscal';
 import { TransactionsService } from '../transactions/transactions.service';
 
+/** The Portuguese tax QR has no currency field: its totals are always in euros. */
+const DOCUMENT_CURRENCY = 'EUR';
+
 export type InboxActor = { userId: string; actor: 'HUMAN' | 'AI' };
 
 export interface InboxSubmission {
@@ -138,6 +141,11 @@ export class DocumentInboxService {
     if (item.documentType === 'NC' || item.documentStatus === 'A' || item.grossTotal.lessThanOrEqualTo(0)) {
       throw new BadRequestException({ messageCode: 'DOCUMENT_NOT_APPROVABLE' });
     }
+    // The totals of the Portuguese tax QR are in euros. In another currency the same number would be
+    // recorded as another amount (senior review WEB-06-02).
+    if (input.currency.toUpperCase() !== DOCUMENT_CURRENCY) {
+      throw new BadRequestException({ messageCode: 'DOCUMENT_CURRENCY_FIXED', messageParams: { currency: DOCUMENT_CURRENCY } });
+    }
 
     // One transaction: the document leaves PENDING, the expense and the audit commit together, or none
     // does (FIN-30). A rejection or a second approval meanwhile makes the state change match nothing.
@@ -156,7 +164,7 @@ export class DocumentInboxService {
           cardId: input.cardId,
           categoryId: input.categoryId,
           amount: item.grossTotal.toString(),
-          currency: input.currency,
+          currency: DOCUMENT_CURRENCY,
           date: item.documentDate,
           description: `Fatura ${item.documentNumber}`,
           idempotencyKey: `inbox-${id}`,

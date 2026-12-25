@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import {
   ArrayMaxSize,
@@ -19,7 +19,6 @@ import { ImportsService } from './imports.service';
 import { ContractAuditService } from '../contracts/contract-audit.service';
 import { Auth, HouseholdId } from '../../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
-import { logFailure } from '../../../shared/log-failure';
 import { IsOptionalNotNull } from '../../../shared/validation';
 import { MAX_STATEMENT_ROWS } from './import-reading';
 
@@ -111,8 +110,6 @@ export async function waitFor<T>(run: Promise<T>, ms: number): Promise<{ finishe
 
 @Controller('finance/imports')
 export class ImportsController {
-  private readonly logger = new Logger(ImportsController.name);
-
   constructor(
     private readonly imports: ImportsService,
     private readonly audit: ContractAuditService,
@@ -152,16 +149,11 @@ export class ImportsController {
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.imports.assertBatchVisible(householdId, id, auth);
-    const { run } = await this.imports.startConfirm(householdId, id, dto.selections, auth.userId);
-    // Imported benefit reversals change debits that may have paid a bill (C7-C).
-    // Re-audited when the confirmation ends, whether or not this request is still waiting,
-    // and also when it fails part way: the lines booked before the failure already moved money (IMP-R08).
+    // Imported benefit reversals change debits that may have paid a bill (C7-C). The re-audit runs
+    // inside the confirmation, before it is marked done, so a failure cannot leave it silently skipped (IMP-R20).
     const reversed = dto.selections.flatMap((s) => (s.reversalOfTransactionId ? [s.reversalOfTransactionId] : []));
-    if (reversed.length > 0) {
-      const reaudit = () =>
-        this.audit.reauditAfterRefundChange(householdId, reversed).catch(logFailure(this.logger, 're-audit after import failed'));
-      run.then(reaudit, reaudit);
-    }
+    const afterConfirm = reversed.length > 0 ? () => this.audit.reauditAfterRefundChange(householdId, reversed) : undefined;
+    const { run } = await this.imports.startConfirm(householdId, id, dto.selections, auth.userId, afterConfirm);
     const outcome = await waitFor(run, CONFIRM_WAIT_MS);
     if (outcome.finished) return outcome.result;
     // Still running: answer before the proxy gives up. The state is read with GET .../confirmation.
