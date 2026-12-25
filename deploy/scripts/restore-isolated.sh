@@ -69,11 +69,17 @@ echo "[restore] contagens iguais às do backup"
 echo "[restore] migrations registadas: $(iso_psql -c 'select count(*) from _prisma_migrations')"
 
 echo "[restore] compatibilidade com o sistema de destino"
+# COMPAT_CHECKED: só o modo direto verifica compatibilidade. Sem essa verificação o conjunto não é marcado como ensaiado.
+COMPAT_CHECKED=0
 if [[ "$MODE" == direct ]]; then
   iso_psql -c "$MIG_SQL" > "$WORK/backup.mig"
-  run_compat "$DIR" "$WORK/backup.mig" "$(iso_psql -c "$UNFIN_SQL")" "$WORK" || die "backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
+  # Contado antes de chamar a verificação (ver restore-live.sh): uma falha não pode virar «0 por concluir».
+  unfinished="$(iso_psql -c "$UNFIN_SQL")" || die "não foi possível contar as migrations por concluir do backup"
+  run_compat "$DIR" "$WORK/backup.mig" "$unfinished" "$WORK" || die "backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
+  COMPAT_CHECKED=1
 else
   run_compat
+  echo "[restore] aviso: sem verificação de compatibilidade (modo Docker): o conjunto não é marcado como ensaiado" >&2
 fi
 
 echo "[restore] ficheiros: extrair para pasta temporária e conferir SHA-256"
@@ -82,7 +88,9 @@ tar xzf "$DIR/files.tar.gz" -C "$WORK/files"
 iso_psql -c "$FILES_SQL" > "$LIST"
 BAD="$(check_files_sha "$WORK/files" "$LIST")"
 [[ "$BAD" == "0" ]] || bad_set "$DIR" "$BAD ficheiro(s) com SHA-256 diferente ou em falta"
-if ! { printf 'rehearsed_utc=%s\n' "$(date -u +%FT%TZ)" > "$DIR/REHEARSED"; } 2>/dev/null; then
+if [[ "$COMPAT_CHECKED" != 1 ]]; then
+  echo "[restore] o conjunto não foi marcado como ensaiado (sem compatibilidade comprovada): a retenção não o protege"
+elif ! { printf 'rehearsed_utc=%s\n' "$(date -u +%FT%TZ)" > "$DIR/REHEARSED"; } 2>/dev/null; then
   echo "[restore] aviso: não foi possível marcar o conjunto como ensaiado (a retenção não o protege)"
 fi
 echo "[restore] RESTAURO ISOLADO OK (nada foi alterado em produção)"
