@@ -10,7 +10,7 @@ export type RefreshBatchSummary = {
 };
 
 export type RefreshBatchDeps = {
-  refresh: (householdId: string, itemId: string) => Promise<unknown | null>;
+  refresh: (householdId: string, itemId: string) => Promise<unknown>;
 };
 
 /**

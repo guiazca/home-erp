@@ -9,9 +9,9 @@ describe('refreshBatch', () => {
     const summary = await refreshBatch(
       [ref('h1', 'a'), ref('h1', 'b'), ref('h2', 'c')],
       {
-        refresh: async (_householdId, itemId) => {
+        refresh: (_householdId, itemId) => {
           if (outcomes[itemId] === 'throw') throw new Error('network');
-          return outcomes[itemId] === 'ok' ? { ok: true, alerted: false, price: '10.00' } : null;
+          return Promise.resolve(outcomes[itemId] === 'ok' ? { ok: true, alerted: false, price: '10.00' } : null);
         },
       },
       2,
@@ -25,9 +25,9 @@ describe('refreshBatch', () => {
     await refreshBatch(
       [ref('h1', 'a'), ref('h2', 'b')],
       {
-        refresh: async (householdId, itemId) => {
+        refresh: (householdId, itemId) => {
           seen.push(`${householdId}:${itemId}`);
-          return { ok: false, reason: 'price-not-found' };
+          return Promise.resolve({ ok: false, reason: 'price-not-found' });
         },
       },
       1,
@@ -63,7 +63,7 @@ describe('refreshBatch', () => {
     const summary = await refreshBatch(
       [],
       {
-        refresh: async () => {
+        refresh: () => {
           throw new Error('must not be called');
         },
       },
@@ -74,6 +74,8 @@ describe('refreshBatch', () => {
   });
 
   it('rejects a concurrency limit below one', async () => {
-    await expect(refreshBatch([ref('h1', 'a')], { refresh: async () => null }, 0)).rejects.toThrow('concurrency must be at least 1');
+    await expect(refreshBatch([ref('h1', 'a')], { refresh: () => Promise.resolve(null) }, 0)).rejects.toThrow(
+      'concurrency must be at least 1',
+    );
   });
 });
