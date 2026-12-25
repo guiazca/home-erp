@@ -48,6 +48,16 @@ describe('JSON nesting depth (ROB-01)', () => {
     expect(exceedsJsonDepth(nestedObject(MAX_JSON_DEPTH))).toBe(false);
   });
 
+  it('does not walk a binary body, which reaches it before authentication (INC-21)', () => {
+    const values = vi.spyOn(Object, 'values');
+    try {
+      expect(run(Buffer.alloc(1024)).passed).toBe(true);
+      expect(values.mock.calls.some(([value]) => ArrayBuffer.isView(value))).toBe(false);
+    } finally {
+      values.mockRestore();
+    }
+  });
+
   it('requests without a body pass', () => {
     expect(run(undefined).passed).toBe(true);
   });
