@@ -349,11 +349,10 @@ describe('swallowed movements and hostile headers (REM-004 review)', () => {
       const mapping = { date: 'd', description: 't', amount: 'amt', decimalSeparator: ',' as const };
       const rows = [{ lineNumber: 2, raw: { d: '2026-11-01', t: 'Café', amt: '-12.50' } }];
       const result = normalizeRows(rows, mapping, 'acc', 'EUR');
-      // Either has an error OR the amount is definitely NOT -1250
-      if (result[0]!.errors.length === 0) {
-        // If accepted, must NOT be -1250.00
-        expect(result[0]!.amount).not.toBe('-1250.00');
-      }
+      // Unconditional: the row is rejected with an error and carries no amount.
+      // A conditional check here would pass vacuously when the row is rejected.
+      expect(result[0]!.errors.length).toBeGreaterThan(0);
+      expect(result[0]!.amount).toBeNull();
     });
 
     it('accepts valid amounts matching the declared decimal separator (IMP-005 countercase)', () => {
