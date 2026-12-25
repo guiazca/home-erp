@@ -8,6 +8,14 @@
 !**/.env.example
 data/
 backups/
+# Credentials and key material at any depth; SQL is not excluded because Prisma migrations are .sql.
+**/.npmrc
+**/*.pem
+**/*.key
+**/*.p12
+**/*.dump
+**/data/
+**/backups/
 docs/
 *.md
 !apps/**/README.md

@@ -27,7 +27,8 @@ const KIND_LABELS = { post: 'Publicação', reel: 'Reel', video: 'Vídeo', story
 let current = null;
 
 function describeError(code) {
-  return MESSAGES[code] || 'Ocorreu um erro. Tente novamente.';
+  // Own keys only: a code such as 'constructor' must not return an inherited function (senior review L5-07).
+  return Object.hasOwn(MESSAGES, code) ? MESSAGES[code] : 'Ocorreu um erro. Tente novamente.';
 }
 
 // Says it before anyone pastes a link. If the question fails, the form still answers for itself.
@@ -57,7 +58,7 @@ form.addEventListener('submit', async (event) => {
       return;
     }
     current = body;
-    kindLine.textContent = KIND_LABELS[body.kind] || 'Conteúdo';
+    kindLine.textContent = Object.hasOwn(KIND_LABELS, body.kind) ? KIND_LABELS[body.kind] : 'Conteúdo';
     link.href = body.canonicalUrl;
     link.textContent = body.canonicalUrl;
     preview.hidden = false;
@@ -71,11 +72,15 @@ downloadButton.addEventListener('click', async () => {
   if (!current) return;
   downloadButton.disabled = true;
   status.textContent = 'A descarregar… isto pode demorar alguns minutos.';
+  // Longer than the server's own yt-dlp limit (120 s), so a stalled connection is released here (senior review L5-08).
+  const controller = new AbortController();
+  const limit = setTimeout(() => controller.abort(), 300_000);
   try {
     const response = await fetch('/api/download', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ url: current.canonicalUrl }),
+      signal: controller.signal,
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
@@ -96,8 +101,9 @@ downloadButton.addEventListener('click', async () => {
     setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
     status.textContent = 'Descarregamento concluído.';
   } catch {
-    status.textContent = describeError('unavailable');
+    status.textContent = describeError(controller.signal.aborted ? 'timeout' : 'unavailable');
   } finally {
+    clearTimeout(limit);
     downloadButton.disabled = false;
   }
 });

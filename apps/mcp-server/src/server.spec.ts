@@ -206,7 +206,7 @@ describe('MCP tools: read surface and the one inbox submission (ADR-0037)', () =
 
   it('refuses an empty or oversized QR text before calling the API', async () => {
     const client = await connect(TOKEN_A);
-    for (const raw of ['', 'x'.repeat(2001)]) {
+    for (const raw of ['', '   ', 'x'.repeat(2001)]) {
       const result = await client.callTool({ name: 'submit_fiscal_qr', arguments: { raw } });
       expect(result.isError, raw.length.toString()).toBe(true);
     }

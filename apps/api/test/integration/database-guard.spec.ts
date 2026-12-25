@@ -33,6 +33,10 @@ describe('guarda da base de testes de integração', () => {
     expect(() => assertDisposableDatabaseUrl(undefined)).toThrow(/TEST_DATABASE_URL/);
     expect(() => assertDisposableDatabaseUrl('')).toThrow(/TEST_DATABASE_URL/);
   });
+  it('recusa um nome de base com percent-encoding malformado com a mensagem da guarda (senior review L04-20)', () => {
+    expect(() => assertDisposableDatabaseUrl('postgresql://127.0.0.1/%E0_it')).toThrow('TEST_DATABASE_URL');
+  });
+
   it('recusa parâmetros de query que o driver possa usar para mudar o anfitrião (senior review L4-06)', () => {
     expect(() => assertDisposableDatabaseUrl('postgresql://127.0.0.1/homeerp_it?host=servidor-remoto')).toThrow();
     expect(() => assertDisposableDatabaseUrl('postgresql://127.0.0.1/homeerp_it?hostaddr=10.0.0.5')).toThrow();

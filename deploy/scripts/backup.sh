@@ -34,7 +34,9 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-BACKUP_DIR="${BACKUP_DIR:-$DEPLOY_DIR/../backups}"
+# Sem omissão dentro da árvore do repositório: apagar o clone ou copiá-lo levaria os backups com ele.
+[[ -n "${BACKUP_DIR:-}" ]] || die "defina BACKUP_DIR para um diretório fora do repositório"
+[[ "$BACKUP_DIR" != "$DEPLOY_DIR"* ]] || die "BACKUP_DIR não pode estar dentro do repositório"
 KEEP_LAST="${KEEP_LAST:-14}"
 [[ "$KEEP_LAST" =~ ^[0-9]+$ && "$KEEP_LAST" -ge 1 ]] || die "KEEP_LAST inválido"
 lock_operation
