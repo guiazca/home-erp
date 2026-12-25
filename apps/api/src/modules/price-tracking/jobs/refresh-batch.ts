@@ -28,6 +28,7 @@ export async function refreshBatch(refs: RefreshRef[], deps: RefreshBatchDeps, c
   const worker = async (): Promise<void> => {
     while (next < refs.length) {
       const ref = refs[next];
+      if (ref === undefined) return;
       next += 1;
       try {
         const result = await deps.refresh(ref.householdId, ref.itemId);
