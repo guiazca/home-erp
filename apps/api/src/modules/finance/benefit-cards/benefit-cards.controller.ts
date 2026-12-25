@@ -1,5 +1,6 @@
 import { logFailure } from '../../../shared/log-failure';
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../../../shared/validation';
+import { PageQueryDto } from '../../../shared/page-query.dto';
 import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
@@ -98,6 +99,12 @@ export class OverviewQuery {
   @IsOptional() @IsUUID() holderPersonId?: string;
 }
 
+/** Movements of one card: cursor-paged (cursor-page.ts), or only the reversible purchases. */
+export class BenefitMovementsQuery extends PageQueryDto {
+  /** `true` returns only the purchases that can still be reversed; the import uses it. */
+  @IsOptional() @IsIn(['true', 'false']) reversibleOnly?: 'true' | 'false';
+}
+
 @Controller('finance/benefit-cards')
 export class BenefitCardsController {
   private readonly logger = new Logger(BenefitCardsController.name);
@@ -154,8 +161,17 @@ export class BenefitCardsController {
   }
 
   @Get(':id/movements')
-  movements(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
-    return this.cards.movements(householdId, id, auth);
+  movements(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: BenefitMovementsQuery,
+  ) {
+    return this.cards.movements(householdId, id, auth, {
+      limit: query.limit,
+      cursor: query.cursor,
+      reversibleOnly: query.reversibleOnly === 'true',
+    });
   }
 
   /** Read-only suggestions linking top-ups to bank movements (issue #288). Never writes. */

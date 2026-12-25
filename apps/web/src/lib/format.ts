@@ -73,6 +73,11 @@ export function formatDate(iso: string, locale = installationLocale()): string {
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
+/** An instant (ISO timestamp) as local date and time. */
+export function formatDateTime(iso: string, locale = installationLocale()): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
+}
+
 export function formatDateShort(iso: string, locale = installationLocale()): string {
   const [year, month, day] = iso.split('-').map(Number);
   if (!year || !month || !day) return iso;

@@ -49,6 +49,7 @@ model Household {
   priceTrackingItems        PriceTrackingItem[]
   priceTrackingObservations PriceTrackingObservation[]
   priceTrackingAlerts       PriceTrackingAlert[]
+  backgroundJobs            BackgroundJob[]
 
   @@map("households")
   @@schema("core")
@@ -399,6 +400,32 @@ model OutboxEvent {
 
   @@index([processedAt, nextAttemptAt])
   @@map("outbox_events")
+  @@schema("core")
+}
+
+/// Fila de trabalho em segundo plano (ADR-0011 e ADR-0053, ponto 8). Entrega pelo menos uma vez.
+model BackgroundJob {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+
+  /// Tipo de tarefa (ex.: "price-tracking.refresh").
+  kind      String
+  /// Só identificadores: nunca segredos nem conteúdo privado.
+  payload   Json
+  /// queued, running, done ou dead (CHECK na migração).
+  status    String    @default("queued")
+  runAfter  DateTime  @db.Timestamptz(6)
+  attempts  Int       @default(0)
+  /// Início da execução em curso; nulo quando a tarefa não está a correr.
+  startedAt DateTime? @db.Timestamptz(6)
+  lastError String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([status, runAfter])
+  @@index([householdId])
+  @@map("jobs")
   @@schema("core")
 }
 

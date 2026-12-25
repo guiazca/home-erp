@@ -34,7 +34,8 @@ export function mockApi(routes: Record<string, Answer | ((call: FetchCall) => An
       const path = url.replace('/api/v1', '');
       const call: FetchCall = { method, path, body: init?.body ? JSON.parse(init.body) : undefined };
       calls.push(call);
-      const route = routes[`${method} ${path}`];
+      // A route without a query string also answers the same path with one, such as a page of a list.
+      const route = routes[`${method} ${path}`] ?? routes[`${method} ${path.split('?')[0]}`];
       if (!route)
         return Promise.resolve(new Response(JSON.stringify({ title: `sem rota ${method} ${path}`, status: 404 }), { status: 404 }));
       // A route may answer later (a promise), for a test that must act while a request is pending.
