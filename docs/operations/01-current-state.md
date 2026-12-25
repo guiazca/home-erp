@@ -181,11 +181,11 @@ Disco do Mac (volume de dados), medido a 26/11/2026: 58% usado, 180 GiB livres.
 
 ## Repositório
 
-`github.com/guiazca/home-erp`, privado, branch `main`.
+`github.com/guiazca/home-erp`, público, branch `main`.
 
-**A proteção de branch não está ativa:** exige GitHub Pro em repositórios
-privados. Só ficaram aplicados o squash merge exclusivo e a eliminação de branch
-após merge. Ver
+**A `main` está protegida no GitHub:** PR e CI `Verify` obrigatórios, conversas
+resolvidas, sem `push --force` nem eliminação. Não se exige branch atualizada com a
+`main` antes do merge. Ver
 [política de commits](../constitution/07-commit-and-review-policy.md).
 
 ## Bloqueios

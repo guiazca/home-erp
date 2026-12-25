@@ -276,9 +276,11 @@ O merge exige autorização vigente, individual ou por mandato permanente do pro
   mesmos. Separa quando se podem reverter sozinhos.
 - *Squash merge* (única opção ativa no GitHub). A branch é **apagada
   automaticamente**: uma branch que guarde evidência nunca é a origem de um PR.
-- Sem `push --force` em branches publicadas. Para atualizar, junta-se a `main` na
-  branch.
-- Antes de integrar, a branch inclui a `main` exigida pelas regras do GitHub e o CI está verde. Pode abrir-se o PR antes para executar o CI e receber revisão.
+- Sem `push --force` em branches publicadas. Quando for preciso atualizar,
+  junta-se a `main` na branch.
+- **A branch não tem de estar atualizada com a `main` para ser integrada** (decisão
+  do proprietário de 25/12/2026). Atualiza-se para resolver conflitos ou quando o PR
+  depende de uma alteração já integrada, não só porque a `main` avançou.
 - Migrations: **um PR com migration aberto de cada vez**. Migrations aplicadas não
   se editam.
 - Documentos partilhados (`01-current-state.md`, `CHANGELOG.md`) atualizam-se no
@@ -298,9 +300,11 @@ O CI atual **não** corre smokes, browser, backup, restauro nem imagens (TST-013
 Para o que ele não cobre, o PR traz a saída local desses testes. Um passo saltado
 pelo `ci-scope.sh` não conta como corrido.
 
-**Limitação:** a proteção da `main` não está disponível no plano atual do GitHub
-(ver a [política de revisão](../constitution/07-commit-and-review-policy.md)).
-Estas regras são disciplina, não bloqueio.
+O CI volta a correr na `main` depois de cada integração. **Se falhar, a correção tem
+prioridade sobre novas integrações.**
+
+O GitHub impõe o `Verify` verde na `main` (ver a
+[política de revisão](../constitution/07-commit-and-review-policy.md)).
 
 ## 9. Evidências
 

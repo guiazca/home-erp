@@ -45,7 +45,8 @@ As issues de origem foram transferidas para o backlog de ideias. O worker pode a
 
 ## 2. Ficheiros partilhados
 
-Regra geral: **uma linha por aplicação, no fim da lista, sem reordenar**. Rebase antes do PR.
+Regra geral: **uma linha por aplicação, no fim da lista, sem reordenar**. Atualizar a branch com a
+`main` só se houver conflitos.
 
 | Ficheiro                                                | Quem lhe toca                        | Regra                                                                      |
 | ------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------- |

@@ -86,9 +86,11 @@ proprietário.
 
 ## Revisão de domingo
 
-Para cada PR aberto de `*/rot-issue-*`: atualiza a branch com a `main` se não
-houver conflitos; espera pelo CI; faz a revisão independente; faz merge se
-cumprir as condições acima. Caso contrário comenta o que falta e não faz merge.
+Para cada PR aberto de `*/rot-issue-*`: confirma que não há conflitos com a
+`main` e que o CI está verde no último commit; faz a revisão independente; faz
+merge se cumprir as condições acima. Caso contrário comenta o que falta e não faz
+merge. Não atualiza a branch só porque a `main` avançou. Se o CI da `main` falhar
+após um merge, a correção tem prioridade sobre os merges seguintes.
 No fim envia um resumo: integrados, por integrar e porquê, issues bloqueados à
 espera do proprietário.
 
