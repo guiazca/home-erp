@@ -286,7 +286,7 @@ describe('OAuth for remote MCP clients (ADR-0051)', () => {
 
   it('changing the password ends the OAuth grant, with an audit event (ADR-0051 §7)', async () => {
     const c = await connected('OAuthPwChange');
-    await prisma.user.update({ where: { id: c.userId }, data: { passwordHash: await hashPassword('synthetic-old-password') } });
+    await prisma.user.update({ where: { id: c.userId }, data: { passwordHash: await hashPassword('dummy-old-password') } });
     const sessionId = newId();
     await prisma.session.create({
       data: { id: sessionId, userId: c.userId, tokenHash: `hash-${sessionId}`, expiresAt: new Date(Date.now() + 60_000) },
@@ -294,7 +294,7 @@ describe('OAuth for remote MCP clients (ADR-0051)', () => {
 
     await passwords.change(
       { userId: c.userId, householdId: c.householdId, sessionId },
-      { currentPassword: 'synthetic-old-password', newPassword: 'synthetic-new-password' },
+      { currentPassword: 'dummy-old-password', newPassword: 'dummy-new-password' },
     );
 
     await expectOAuthError(c.refresh(), 'invalid_grant');
@@ -308,7 +308,7 @@ describe('OAuth for remote MCP clients (ADR-0051)', () => {
     const { token } = await prisma.$transaction((tx) =>
       issueResetToken(tx, { userId: c.userId, householdId: c.householdId, createdById: null }),
     );
-    await passwords.reset(token, 'synthetic-new-password');
+    await passwords.reset(token, 'dummy-new-password');
     await expectOAuthError(c.refresh(), 'invalid_grant');
   });
 
