@@ -77,7 +77,7 @@ export function developmentVersion(packageVersion, buildNumber) {
   if (channelOf(packageVersion) !== 'development') {
     throw new Error(`O package.json tem de estar em X.Y.Z-alpha.N para construir o canal development (está em ${packageVersion}).`);
   }
-  if (!Number.isInteger(buildNumber) || buildNumber < 0) throw new Error('Número de build inválido.');
+  if (!Number.isInteger(buildNumber) || buildNumber < 1) throw new Error('Número de build inválido.');
   const v = parseSemver(packageVersion);
   return `${v.major}.${v.minor}.${v.patch}-alpha.${buildNumber}`;
 }

@@ -15,6 +15,9 @@ const CANDIDATES = [
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function openBrowser({ width = 1280, height = 900, artifacts } = {}) {
+  if (process.env.CHROME_PATH && !existsSync(process.env.CHROME_PATH)) {
+    throw new Error(`CHROME_PATH aponta para um ficheiro que não existe: ${process.env.CHROME_PATH}`);
+  }
   const executable = CANDIDATES.find((p) => p && existsSync(p));
   if (!executable) throw new Error('Chrome não encontrado. Indique CHROME_PATH.');
   const profile = mkdtempSync(join(tmpdir(), 'home-erp-e2e-'));

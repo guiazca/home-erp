@@ -9,7 +9,7 @@ set -euo pipefail
 
 API="${1:-http://127.0.0.1:3333}/api/v1"
 JAR="$(mktemp -t homeerp-import.XXXXXX)"
-trap 'rm -f "$JAR"' EXIT
+trap 'rm -f "$JAR" "${JAR2:-}"' EXIT
 
 GRN=$'\033[0;32m'; RED=$'\033[0;31m'; NC=$'\033[0m'
 pass=0; fail=0
