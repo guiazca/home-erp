@@ -39,6 +39,7 @@ import errorsHttp from '../locales/pt-PT/errors-http.json';
 import errorsBackup from '../locales/pt-PT/errors-backup.json';
 import errorsAccounts from '../locales/pt-PT/errors-accounts.json';
 import errorsBenefitCards from '../locales/pt-PT/errors-benefit-cards.json';
+import errorsPriceTracking from '../locales/pt-PT/errors-price-tracking.json';
 import errorsBills from '../locales/pt-PT/errors-bills.json';
 import errorsHealth from '../locales/pt-PT/errors-health.json';
 import errorsAttachments from '../locales/pt-PT/errors-attachments.json';
@@ -124,6 +125,7 @@ export const resources = {
       ...errorsBackup,
       ...errorsAccounts,
       ...errorsBenefitCards,
+      ...errorsPriceTracking,
       ...errorsBills,
       ...errorsCards,
       ...errorsContracts,

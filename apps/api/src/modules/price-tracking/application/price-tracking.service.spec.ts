@@ -156,3 +156,25 @@ describe('PriceTrackingService.setTarget and listItems', () => {
     expect(listed.map((i) => i.sourceUrl)).toEqual([PAGE]);
   });
 });
+
+describe('PriceTrackingService.listObservations', () => {
+  it('returns the history of one of the household\u2019s items, oldest first', async () => {
+    let price = '24.90';
+    const { service, repo } = world({ [PAGE]: () => ok(productPage(price)) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    price = '19.90';
+    await service.refreshItem(HOUSE_A, added.item.id);
+
+    const history = await service.listObservations(HOUSE_A, added.item.id);
+    expect(history?.map((o) => o.price)).toEqual(['24.9', '19.9']);
+    expect(repo.observations).toHaveLength(2);
+  });
+
+  it('treats another household\u2019s item as not found', async () => {
+    const { service } = world({ [PAGE]: () => ok(productPage('24.90')) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    await expect(service.listObservations(HOUSE_B, added.item.id)).resolves.toBeNull();
+  });
+});
