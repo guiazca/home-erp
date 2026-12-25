@@ -46,7 +46,19 @@ sem alterar o `package.json`.
 
 ```bash
 docker build -t home-erp/instagram-downloader:dev apps/instagram-downloader
-docker run --rm home-erp/instagram-downloader:dev
+docker run --rm -p 127.0.0.1:18088:8080 home-erp/instagram-downloader:dev
 ```
 
-Esta imagem ainda não expõe um serviço HTTP: o comando por defeito só corre os testes.
+Depois abre `http://127.0.0.1:18088`, cola o link e descarrega. O contentor arranca o
+servidor na porta 8080 e liga-se a `0.0.0.0` dentro da imagem; o `-p` limita o acesso
+à própria máquina.
+
+Os testes correm com:
+
+```bash
+docker run --rm --entrypoint node home-erp/instagram-downloader:dev \
+  --test src/url.spec.ts src/download.spec.ts src/server.spec.ts
+```
+
+Ficheiros temporários: cada download vai para uma pasta `ihd-*` no `tmp` do contentor e
+é apagada quando a resposta fecha.
