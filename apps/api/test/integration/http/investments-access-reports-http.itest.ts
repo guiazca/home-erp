@@ -113,6 +113,8 @@ describe('membros, acessos e convites', () => {
     const bMembership = await t.prisma.householdMembership.findFirstOrThrow({
       where: { userId: b.userId },
     });
+    // The other household's membership must not appear in the listing (senior review L4-03).
+    expect(JSON.stringify(list.body)).not.toContain(bMembership.id);
     await t.http().patch(`/api/v1/members/${bMembership.id}`).set('Cookie', a.cookie).send({ role: 'VIEWER' }).expect(404);
     await t.http().post(`/api/v1/members/${bMembership.id}/revoke`).set('Cookie', a.cookie).send({}).expect(404);
     await t.http().post(`/api/v1/members/${bMembership.id}/password-reset`).set('Cookie', a.cookie).send({}).expect(404);
