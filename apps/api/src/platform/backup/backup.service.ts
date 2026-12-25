@@ -103,11 +103,20 @@ export class BackupService {
     actorId: string,
     action: string,
     entityId?: string,
-    options: { required?: boolean } = {},
+    options: { required?: boolean; reason?: string } = {},
   ): Promise<void> {
     try {
       await this.prisma.auditEvent.create({
-        data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'Backup', entityId: entityId ?? householdId },
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action,
+          entityType: 'Backup',
+          entityId: entityId ?? householdId,
+          reason: options.reason,
+        },
       });
     } catch (e) {
       const { error, code } = loggableError(e);

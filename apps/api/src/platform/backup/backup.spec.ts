@@ -204,7 +204,7 @@ describe('BackupController — destino, identificador do job e conteúdo da audi
     });
   });
 
-  it('restauro grava auditoria com o nome do backup como entidade (senior review 02 L2-04)', async () => {
+  it('restauro grava auditoria com o nome do backup no motivo, entidade UUID do agregado (senior review 02 L2-04)', async () => {
     const { controller, auditCreate } = make();
     const NAME = 'home-erp-20261122T030000Z';
     await controller.restore(ctx({ householdId: 'h1' }), { ip: '1.2.3.4' } as never, NAME, {
@@ -212,7 +212,12 @@ describe('BackupController — destino, identificador do job e conteúdo da audi
       password: 'dummy-segredo-do-utilizador',
     });
     expect(auditCreate).toHaveBeenCalledWith({
-      data: expect.objectContaining({ action: 'backup.restore_requested', entityId: NAME, householdId: 'h1' }),
+      data: expect.objectContaining({
+        action: 'backup.restore_requested',
+        entityId: 'h1',
+        reason: expect.stringContaining(NAME),
+        householdId: 'h1',
+      }),
     });
   });
 
