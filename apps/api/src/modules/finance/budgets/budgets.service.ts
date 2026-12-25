@@ -10,6 +10,7 @@ import { Decimal } from 'decimal.js';
 import { endOfMonth, formatIso, startOfMonth } from '../../../shared/dates';
 import { refundsByCategory } from '../refunds/refund-reads';
 import { committedCharges } from '../recurring/commitments';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 /**
  * Orçamento por categoria, com a noção de COMPROMETIDO.
@@ -182,7 +183,7 @@ export class BudgetsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: previous ? 'budget.limit.updated' : 'budget.limit.created',
           entityType: 'Budget',
@@ -217,7 +218,7 @@ export class BudgetsService {
         data: {
           id: newId(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'budget.limit.removed',
           entityType: 'Budget',

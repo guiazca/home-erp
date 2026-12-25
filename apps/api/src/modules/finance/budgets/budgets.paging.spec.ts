@@ -6,6 +6,7 @@ const H_A = '00000000-0000-4000-8000-00000000000a';
 const B1 = '00000000-0000-4000-8000-0000000000b1';
 const B2 = '00000000-0000-4000-8000-0000000000b2';
 const B3 = '00000000-0000-4000-8000-0000000000b3';
+const H_B = '00000000-0000-4000-8000-00000000000b';
 const FOREIGN = '00000000-0000-4000-8000-0000000000f0';
 
 const row = (id: string) => ({
@@ -15,10 +16,15 @@ const row = (id: string) => ({
   periodEnd: new Date('2026-12-31T00:00:00Z'),
 });
 
+/**
+ * `ownedCursor` exists only in household A. Like the database, the lookup
+ * returns it when the id matches and no household filter is applied, so a
+ * dropped `householdId` in the service lets a foreign cursor through.
+ */
 function build(rows: ReturnType<typeof row>[], ownedCursor: string | null = null) {
   const findMany = vi.fn((_args: unknown) => Promise.resolve(rows));
-  const findFirst = vi.fn(({ where }: { where: { id: string; householdId: string } }) =>
-    Promise.resolve(where.id === ownedCursor && where.householdId === H_A ? { id: where.id } : null),
+  const findFirst = vi.fn(({ where }: { where: { id: string; householdId?: string } }) =>
+    Promise.resolve(where.id === ownedCursor && (where.householdId === undefined || where.householdId === H_A) ? { id: where.id } : null),
   );
   const prisma = { budget: { findMany, findFirst } };
   return { service: new BudgetsService(prisma as unknown as PrismaService), findMany, findFirst };
@@ -53,6 +59,15 @@ describe('BudgetsService.listPeriods (paginação por cursor, #173)', () => {
   });
 
   it('um cursor de outro household devolve página vazia e não lê nada (isolamento)', async () => {
+    // B2 exists, but only in household A; household B asks with it.
+    const { service, findMany, findFirst } = build([row(B1)], B2);
+    const page = await service.listPeriods(H_B, { limit: 2, cursor: B2 });
+    expect(page).toEqual({ items: [], nextCursor: null });
+    expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: B2, householdId: H_B } }));
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it('um cursor inexistente devolve página vazia e não lê nada', async () => {
     const { service, findMany } = build([row(B1)], B2);
     const page = await service.listPeriods(H_A, { limit: 2, cursor: FOREIGN });
     expect(page).toEqual({ items: [], nextCursor: null });

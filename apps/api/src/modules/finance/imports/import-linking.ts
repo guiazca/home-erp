@@ -28,8 +28,6 @@ export interface LinkInput {
   actorId?: string;
 }
 
-/** Refused by every link that does not fit; the message is the one the person sees. */
-
 /**
  * Links an imported record to an EXISTING ledger transaction instead of
  * creating a new one. The transaction's values are never changed: only the

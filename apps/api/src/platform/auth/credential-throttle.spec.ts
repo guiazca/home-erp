@@ -106,4 +106,14 @@ describe('CredentialThrottle (decision S1-B)', () => {
     for (let i = 0; i < 12_000; i++) await tryBegin(t, `ip${i}`, 'login|noise');
     expect([await tryBegin(t, 'victim', 'login|owner'), await tryBegin(t, 'attacker', 'login|fresh')]).toEqual([null, null]);
   });
+  it('the refusal carries a message code with the minutes to wait, not a sentence fixed in Portuguese (senior review, 02 L1-08)', async () => {
+    const t = new CredentialThrottle();
+    for (let i = 0; i < ACCOUNT_LIMIT; i++) await tryBegin(t, '10.0.0.1', 'ana@x.test', 1000);
+    const error = await t.begin('10.0.0.1', 'ana@x.test', 1000).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(HttpException);
+    expect((error as HttpException).getResponse()).toMatchObject({
+      messageCode: 'AUTH_TOO_MANY_FAILED_ATTEMPTS',
+      messageParams: { minutes: expect.any(Number) },
+    });
+  });
 });

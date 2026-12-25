@@ -101,6 +101,13 @@ describe('compat-cli: restauro direto (restore-isolated.sh / restore-live.sh)', 
     expect(r.err).toMatch(/reconhecimento inválido: inventado/);
   });
 
+  it('a non-numeric count of unfinished migrations is refused, not read as zero (L5-01)', async () => {
+    for (const bad of ['', 'abc', '1.5', '-1']) {
+      const r = await runCli(base({ 'backup-unfinished': bad }));
+      expect(r.code).not.toBe(0);
+    }
+  });
+
   it('migrations por concluir no backup bloqueiam', async () => {
     const r = await runCli(base({ 'backup-unfinished': '2' }));
     expect(r.code).toBe(4);

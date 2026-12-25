@@ -4,6 +4,7 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import { normalizeCode, validateAssetFields, type AssetRuleIssue } from './asset-rules';
 import { errorText } from '../../../shared/error-catalog';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 const CURRENCY = 'BRL';
 
@@ -163,7 +164,16 @@ export class AssetsService {
     actorId?: string,
   ) {
     return tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'InvestmentAsset', entityId, changedFields },
+      data: {
+        id: newId(),
+        householdId,
+        actorType: actorTypeOf(actorId),
+        actorId,
+        action,
+        entityType: 'InvestmentAsset',
+        entityId,
+        changedFields,
+      },
     });
   }
 }

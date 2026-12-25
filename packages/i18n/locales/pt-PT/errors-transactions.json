@@ -22,6 +22,8 @@
   "TRANSACTION_NOT_FOUND": "Transação não encontrada.",
   "TRANSACTION_ALREADY_CANCELLED": "A transação já está cancelada.",
   "TRANSACTION_PURCHASE_HAS_REFUNDS": "Esta compra tem estornos ativos. Anule primeiro os estornos.",
+  "TRANSACTION_CATEGORY_ARCHIVED": "A categoria está arquivada. Escolha uma categoria ativa.",
+  "TRANSACTION_CATEGORY_CANCELLED": "Um movimento cancelado não muda de categoria. Lance-o de novo na categoria certa.",
   "TRANSACTION_CATEGORY_NOT_FOUND": "Categoria não encontrada.",
   "TRANSACTION_CATEGORY_ONLY_EXPENSE_INCOME": "Só despesas e receitas têm categoria.",
   "TRANSACTION_CATEGORY_ENTRY_MISSING": "A transação não tem lançamento de categoria.",
@@ -46,5 +48,8 @@
   "TRANSACTION_PAYMENT_BANK_EXPENSE_DUPLICATE": "Já existe uma despesa nesta conta, em datas próximas ({{description}}). Associe-a a este pagamento ou confirme que é outro movimento.",
   "TRANSACTION_PAYMENT_SEPARATE_MOVEMENT_AUDIT": "Pagamento declarado como movimento distinto de uma despesa da mesma conta.",
   "TRANSACTION_CANCEL_CARD_PAYMENT_REASON": "Associada ao pagamento da fatura de {{card}}",
-  "TRANSACTION_CORRECTION_NOT_SUPPORTED": "Esta transação não pode ser corrigida por aqui. Cancele-a com o motivo e lance a correção de novo."
+  "TRANSACTION_CORRECTION_NOT_SUPPORTED": "Esta transação não pode ser corrigida por aqui. Cancele-a com o motivo e lance a correção de novo.",
+  "TRANSFER_CANCEL_WHILE_PAIRED": "Esta transferência está emparelhada. Desfaça o par para repor as linhas originais, em vez de a cancelar.",
+  "TRANSFER_CHARGE_LINKED_NOT_PAIRABLE": "Este movimento está ligado a uma cobrança prevista. Não pode ser emparelhado como transferência.",
+  "TRANSACTION_CARD_PAYMENT_DESCRIPTION": "Pagamento de fatura — {{cardName}}"
 }

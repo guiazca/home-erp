@@ -1,12 +1,13 @@
 import { IsOptionalNotNull } from '../../../shared/validation';
 import { Body, Controller, Get, Post, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
 import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID, Length } from 'class-validator';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
 import { newId } from '../../../shared/id';
+import { actorTypeOf } from '../../../shared/audit-actor';
 
 @Injectable()
 export class CategoriesService {
@@ -54,8 +55,20 @@ export class CategoriesService {
     if (input.parentId) {
       const parent = await this.prisma.category.findFirst({
         where: { id: input.parentId, householdId },
+        select: { type: true, parentId: true, isArchived: true },
       });
       if (!parent) throw new NotFoundException({ messageCode: 'CATEGORY_PARENT_NOT_FOUND' });
+      if (parent.isArchived) throw new BadRequestException({ messageCode: 'CATEGORY_PARENT_ARCHIVED' });
+      // The tree shows two levels; a grandchild would never appear, so it is refused here.
+      if (parent.parentId !== null) throw new BadRequestException({ messageCode: 'CATEGORY_DEPTH_EXCEEDED' });
+      if (parent.type !== input.type) throw new BadRequestException({ messageCode: 'CATEGORY_TYPE_MISMATCH' });
+    } else {
+      // The unique index does not cover roots (parentId NULL), so the name is checked here.
+      const sameName = await this.prisma.category.findFirst({
+        where: { householdId, name: input.name, parentId: null },
+        select: { id: true },
+      });
+      if (sameName) throw new ConflictException({ messageCode: 'CATEGORY_NAME_TAKEN' });
     }
     return this.prisma.$transaction(async (tx) => {
       const category = await tx.category.create({
@@ -104,7 +117,7 @@ export class CategoriesService {
     actorId?: string,
   ) {
     return tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'Category', entityId, changedFields },
+      data: { id: newId(), householdId, actorType: actorTypeOf(actorId), actorId, action, entityType: 'Category', entityId, changedFields },
     });
   }
 }

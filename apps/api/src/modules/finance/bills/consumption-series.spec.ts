@@ -122,6 +122,18 @@ describe('yearTotals', () => {
     expect(power2026).toMatchObject({ unit: 'kWh', bills: 1, consumption: '120.000000', unknownBills: 1 });
   });
 
+  it('never adds amounts in different currencies, even when the unit is the same (senior review, 01b FIN-36)', () => {
+    const totals = yearTotals([
+      normalizeBill(water('eur', { currency: 'EUR', totalAmount: '80.00' })),
+      normalizeBill(water('brl', { currency: 'BRL', totalAmount: '400.00' })),
+    ]);
+    expect(totals).toHaveLength(2);
+    expect(totals.map((t) => [t.currency, t.amount]).sort()).toEqual([
+      ['BRL', '400.000000'],
+      ['EUR', '80.000000'],
+    ]);
+  });
+
   it('is empty for no bills', () => {
     expect(yearTotals([])).toEqual([]);
   });

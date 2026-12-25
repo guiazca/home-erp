@@ -56,7 +56,7 @@ export class DashboardService {
     const [balances, monthFlows, upcoming, cards, topCategories, monthlyTrend, balanceTrend] = await Promise.all([
       this.accounts.listWithBalances(householdId, viewer),
       this.monthFlows(householdId, household.baseCurrency, monthStart, monthEnd, viewer, scope),
-      this.upcomingCommitments(householdId, now, viewer),
+      this.upcomingCommitments(householdId, now, viewer, reference ?? new Date()),
       this.cardSummary(householdId, viewer),
       this.topCategories(householdId, monthStart, monthEnd, viewer, scope),
       this.monthlyTrend(householdId, household.baseCurrency, monthStart, viewer, scope),
@@ -114,15 +114,17 @@ export class DashboardService {
       months.map(async (from) => {
         const end = endOfMonth(from);
         const cutoff = end.getTime() > today.getTime() ? today : end;
-        const open = accounts.filter((a) => a.openingBalanceDate.getTime() <= cutoff.getTime());
         const sums = await this.prisma.posting.groupBy({
           by: ['accountId', 'currency'],
           where: {
-            accountId: { in: open.map((a) => a.id) },
+            accountId: { in: accounts.map((a) => a.id) },
             transaction: { status: { not: 'CANCELLED' }, date: { lte: cutoff } },
           },
           _sum: { amount: true },
         });
+        // Same rule as the reports and the account list: opened by the cut-off, or already moved by it.
+        const moved = new Set(sums.map((s) => s.accountId));
+        const open = accounts.filter((a) => a.openingBalanceDate.getTime() <= cutoff.getTime() || moved.has(a.id));
         const totals: Record<string, string> = {};
         for (const account of open) {
           const movement = sums.find((s) => s.accountId === account.id && s.currency === account.currency);
@@ -230,8 +232,9 @@ export class DashboardService {
    * both screens, so a settled bill, a discarded charge or an installment inside
    * a statement is treated the same way in each.
    */
-  private async upcomingCommitments(householdId: string, now: Date, viewer: Viewer) {
-    const calendar = await this.calendar.events(householdId, { from: now, to: addDays(now, UPCOMING_DAYS) }, now, viewer);
+  private async upcomingCommitments(householdId: string, now: Date, viewer: Viewer, instant: Date) {
+    // `now` is the civil day (midnight UTC) for the range; `instant` is the real moment, which the calendar converts to the household's zone.
+    const calendar = await this.calendar.events(householdId, { from: now, to: addDays(now, UPCOMING_DAYS) }, instant, viewer);
     const due = calendar.events.filter((e) => e.direction === 'OUT' && !['PAID', 'CANCELLED', 'INFO'].includes(e.status));
     const totals = totalsByCurrency(due);
 

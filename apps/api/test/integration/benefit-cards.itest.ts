@@ -648,6 +648,22 @@ describe('issue #288: confirming or rejecting a bank source (ADR-0017)', () => {
     ).resolves.toEqual(expect.objectContaining({ status: 'CONFIRMED' }));
   });
 
+  it('a cancelled top-up releases its bank movement: the reissued top-up can be confirmed (senior review, 01 FIN-05)', async () => {
+    const H = await makeHousehold(prisma, 'BEN-LINK-CANCEL');
+    const id = await card(H.householdId);
+    const bankId = await bank(H.householdId);
+    const { topUpId, bankTransactionId } = await selfFunded(H.householdId, id, bankId);
+    await benefits.decideTopUpLink(H.householdId, id, { topUpId, bankTransactionId, decision: 'CONFIRMED' }, decider);
+
+    // The load is cancelled and reissued, as a correction is made: its link must not keep the movement.
+    await transactions.cancel(H.householdId, topUpId, 'Carregamento reemitido');
+    const { id: reissued } = await benefits.topUp(H.householdId, id, { amount: '180', date: day('2026-12-12') });
+
+    await expect(
+      benefits.decideTopUpLink(H.householdId, id, { topUpId: reissued, bankTransactionId, decision: 'CONFIRMED' }, decider),
+    ).resolves.toEqual(expect.objectContaining({ status: 'CONFIRMED' }));
+  });
+
   it('re-checks the suggestion under lock: a movement edited meanwhile cannot be confirmed', async () => {
     const H = await makeHousehold(prisma, 'BEN-LINK-5');
     const id = await card(H.householdId);
