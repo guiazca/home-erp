@@ -85,6 +85,8 @@ export function ImportDetectedStep({
   brazilian = true,
 }: DetectedStepProps) {
   const { t } = useTranslation('imports');
+  // Until an account is chosen and the list has loaded, there is no currency to compare: no warning yet.
+  const chosen = accounts?.find((a) => a.id === accountId);
   return (
     <form
       className="card"
@@ -109,7 +111,7 @@ export function ImportDetectedStep({
           ))}
         </select>
       </div>
-      {brazilian && accounts?.find((a) => a.id === accountId)?.currency !== 'BRL' && (
+      {brazilian && chosen !== undefined && chosen.currency !== 'BRL' && (
         <div className="alert alert--warning" role="alert">
           {t('detected.brlMismatch')}
         </div>

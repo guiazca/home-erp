@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import i18next from '../../../i18n';
 import { api, type PreviewRecord } from '../../../lib/api';
@@ -49,6 +49,8 @@ export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string
     queryKey: ['imports', batchId, 'lines', paging.cursor],
     queryFn: () =>
       api.get<PastBatch>(`/finance/imports/${batchId}/preview${paging.cursor ? `?cursor=${encodeURIComponent(paging.cursor)}` : ''}`),
+    // Keep the page on screen while the next one loads, so the list does not vanish between pages (WEB-06-21).
+    placeholderData: keepPreviousData,
   });
   // A line cursor that no longer exists answers an empty page: start again from the first page.
   const lineCursorGone = paging.cursor !== null && batch.data !== undefined && batch.data.records.length === 0;
