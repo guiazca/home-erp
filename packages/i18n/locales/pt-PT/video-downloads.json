@@ -1,0 +1,33 @@
+{
+  "title": "Downloader de vídeos",
+  "intro": "Peça o descarregamento de vídeos a que tem direito. Só são aceites endereços de fontes ativas.",
+  "empty": "Ainda não pediu nenhum descarregamento.",
+  "listLabel": "Descarregamentos pedidos",
+  "form": {
+    "sourceUrl": "Endereço do vídeo",
+    "format": "Formato",
+    "submit": "Pedir descarregamento",
+    "submitting": "A pedir…"
+  },
+  "formats": {
+    "best": "Vídeo (melhor qualidade)",
+    "audio": "Só áudio"
+  },
+  "states": {
+    "queued": "Em fila",
+    "running": "A descarregar",
+    "completed": "Concluído",
+    "failed": "Falhou",
+    "cancelled": "Cancelado"
+  },
+  "columns": {
+    "source": "Endereço",
+    "format": "Formato",
+    "state": "Estado",
+    "requestedAt": "Pedido em",
+    "actions": "Ações"
+  },
+  "actions": {
+    "cancel": "Cancelar descarregamento"
+  }
+}
