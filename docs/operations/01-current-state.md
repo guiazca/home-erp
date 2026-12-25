@@ -36,7 +36,7 @@ pnpm setup && pnpm dev
 - **Web**: `apps/web/src/modules/finance/pages/` e `apps/web/src/platform/pages/`.
 - **Rotas**: as financeiras estão em `/api/v1/finance/...`; as da plataforma mantêm-se em `/api/v1/...`. As rotas antigas de finanças devolvem 404.
 - **Schemas PostgreSQL**: `core` (plataforma) e `finance` (Finanças), pela migração `20261223220000_multi_schema_split`.
-- **Por fazer**: `mail`, `video-downloads`, `price-tracking` e `game-deals` existem só como pastas com README de placeholder. Não há código. O Video Downloader fica parado até haver validação jurídica (issue #25).
+- **Por fazer**: `mail`, `video-downloads` e `game-deals` têm só código de domínio e infraestrutura na API, sem rotas nem ecrãs. `price-tracking` tem rotas e um ecrã em `/acompanhamento-precos` (lista, histórico e preço-alvo), sem forma de adicionar produtos nem verificação periódica. O Video Downloader fica parado até haver validação jurídica (issue #25).
 - **Por decidir**: onde ficam `inbox`, `documents`, `attachments` e `visibility`. Continuam como estão no código.
 - **Atualização e rollback**: ensaiados a partir da 1.0.0 e da 1.2.0, com dados sintéticos e num Mac. O rollback restaura o backup anterior à atualização num PostgreSQL com volume novo, com a versão antiga. Não se usa o `recover.sh` antigo sobre a base migrada.
 

@@ -1,0 +1,46 @@
+{
+  "title": "Seguidor de preços",
+  "intro": "Produtos acompanhados e o histórico dos seus preços.",
+  "empty": "Ainda não acompanha nenhum produto.",
+  "listLabel": "Produtos acompanhados",
+  "unnamed": "Produto sem nome",
+  "notChecked": "Ainda não verificado",
+  "noTarget": "Sem preço-alvo",
+  "history": "Histórico",
+  "viewHistory": "Ver histórico de {{name}}",
+  "historyTitle": "Histórico de preços",
+  "historyEmpty": "Ainda não há observações de preço.",
+  "columns": {
+    "product": "Produto",
+    "price": "Preço atual",
+    "target": "Preço-alvo",
+    "lastChecked": "Última verificação",
+    "actions": "Ações"
+  },
+  "historyColumns": {
+    "checkedAt": "Verificado em",
+    "price": "Preço",
+    "availability": "Disponibilidade",
+    "origin": "Origem"
+  },
+  "origin": {
+    "fetch": "Lido na loja",
+    "ai": "Indicado por IA"
+  },
+  "availability": {
+    "IN_STOCK": "Disponível",
+    "OUT_OF_STOCK": "Esgotado",
+    "PRE_ORDER": "Pré-venda",
+    "UNKNOWN": "Desconhecida"
+  },
+  "target": {
+    "set": "Definir preço-alvo",
+    "setFor": "Definir preço-alvo de {{name}}",
+    "inputLabel": "Preço-alvo de {{name}}",
+    "save": "Guardar preço-alvo",
+    "clear": "Remover preço-alvo",
+    "cancel": "Cancelar",
+    "saving": "A guardar…",
+    "needsCheck": "Defina o preço-alvo depois da primeira verificação."
+  }
+}

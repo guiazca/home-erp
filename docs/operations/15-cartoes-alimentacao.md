@@ -28,6 +28,10 @@ Ecrã `/beneficios`. API `/api/v1/finance/benefit-cards` (`GET`, `POST`, `PATCH 
 `POST /:id/purchases`, `POST /:id/purchases/:txId/reversals`, `GET /:id/top-up-matches`, `POST /:id/top-up-links`).
 A anulação usa `DELETE /api/v1/finance/transactions/:id`.
 
+`GET /:id/movements` responde por páginas (`limit`, 50 por omissão e 200 no máximo, e
+`cursor`), da mais recente para a mais antiga; `nextCursor` é `null` na última. Com
+`reversibleOnly=true` devolve só as compras ainda estornáveis, com `balanceAfter` a `null`.
+
 **Conciliação de carregamentos (issue #288).** `GET /:id/top-up-matches` sugere, para
 cada carregamento, as transferências bancárias da mesma moeda, com o mesmo montante
 exato e até 3 dias de diferença (`TOP_UP_MATCH_WINDOW_DAYS`). Duas situações:
