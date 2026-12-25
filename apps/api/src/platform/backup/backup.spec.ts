@@ -138,6 +138,93 @@ describe('BackupController', () => {
   });
 });
 
+describe('BackupController — destino, identificador do job e conteúdo da auditoria (senior review 02 L2-16)', () => {
+  const JOB = '0b6f0e7a-3c1d-4f5e-9a8b-1c2d3e4f5a6b';
+  const make = (adminId = 'u1') => {
+    const auditCreate = vi.fn(() => Promise.resolve({}));
+    const prisma = { auditEvent: { create: auditCreate } } as unknown as PrismaService;
+    const backup = new BackupService(prisma, { isAdmin: (id: string) => Promise.resolve(id === adminId) } as unknown as InstanceService);
+    const call = vi.spyOn(backup, 'call').mockResolvedValue({ id: JOB });
+    const auth = { confirmPassword: vi.fn(() => Promise.resolve(true)) } as unknown as AuthService;
+    return { controller: new BackupController(backup, auth), call, auditCreate };
+  };
+
+  it('lista com destino válido reencaminha o destino ao agente', async () => {
+    const { controller, call } = make();
+    await controller.list(ctx(), 'nas-casa');
+    expect(call).toHaveBeenCalledWith('GET', '/v1/backups?destination=nas-casa');
+  });
+
+  it('lista com destino inválido responde 400 sem falar com o agente', async () => {
+    const { controller, call } = make();
+    await expect(controller.list(ctx(), '../../etc')).rejects.toMatchObject({ status: 400 });
+    await expect(controller.list(ctx(), 'MAIUSCULAS')).rejects.toMatchObject({ status: 400 });
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it('job com identificador UUID válido reencaminha esse identificador', async () => {
+    const { controller, call } = make();
+    await controller.job(ctx(), JOB);
+    expect(call).toHaveBeenCalledWith('GET', `/v1/jobs/${JOB}`);
+  });
+
+  it('job com identificador que não é UUID responde 400 sem falar com o agente', async () => {
+    const { controller, call } = make();
+    await expect(controller.job(ctx(), '../jobs')).rejects.toMatchObject({ status: 400 });
+    await expect(controller.job(ctx(), `${JOB}?x=1`)).rejects.toMatchObject({ status: 400 });
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it('arranque de backup devolve o identificador do job criado pelo agente', async () => {
+    const { controller } = make();
+    await expect(controller.run(ctx())).resolves.toEqual({ id: JOB });
+  });
+
+  it('arranque de backup grava auditoria com ator, agregado e ação exatos, antes de chamar o agente', async () => {
+    const { controller, call, auditCreate } = make();
+    const order: string[] = [];
+    auditCreate.mockImplementation(() => {
+      order.push('audit');
+      return Promise.resolve({});
+    });
+    call.mockImplementation(() => {
+      order.push('agent');
+      return Promise.resolve({ id: JOB });
+    });
+    await controller.run(ctx({ userId: 'u1', householdId: 'h1' }));
+    expect(order).toEqual(['audit', 'agent']);
+    expect(auditCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        householdId: 'h1',
+        actorType: 'HUMAN',
+        actorId: 'u1',
+        action: 'backup.started',
+        entityType: 'Backup',
+      }),
+    });
+  });
+
+  it('restauro grava auditoria com o nome do backup como entidade (senior review 02 L2-04)', async () => {
+    const { controller, auditCreate } = make();
+    const NAME = 'home-erp-20261122T030000Z';
+    await controller.restore(ctx({ householdId: 'h1' }), { ip: '1.2.3.4' } as never, NAME, {
+      confirm: `RESTAURAR ${NAME}`,
+      password: 'dummy-segredo-do-utilizador',
+    });
+    expect(auditCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'backup.restore_requested', entityId: NAME, householdId: 'h1' }),
+    });
+  });
+
+  it('alteração de configuração grava auditoria com ação backup.config_changed no agregado do ator', async () => {
+    const { controller, auditCreate } = make();
+    await controller.config(ctx({ householdId: 'h9' }), {});
+    expect(auditCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({ householdId: 'h9', actorId: 'u1', action: 'backup.config_changed' }),
+    });
+  });
+});
+
 describe('manutenção', () => {
   // Um diretório temporário por suite, removido no fim (senior review, 02 L2-15).
   let dir = '';
