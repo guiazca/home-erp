@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assertDisposableDatabase } from '../e2e/screens/database-guard';
 
 const OK_ENV = { HOME_ERP_CONFIRM_DISPOSABLE_DB: '1' };
-const url = (name: string, host = 'localhost') => `postgresql://user:segredo-sintetico@${host}:5432/${name}?schema=public`;
+const url = (name: string, host = 'localhost') => `postgresql://user:fake-segredo-guard@${host}:5432/${name}?schema=public`;
 
 describe('assertDisposableDatabase', () => {
   it('accepts a local database with a disposable name and the owner confirmation', () => {
@@ -27,6 +27,6 @@ describe('assertDisposableDatabase', () => {
       message = (error as Error).message;
     }
     expect(message).toMatch(/produção/);
-    expect(message).not.toContain('segredo-sintetico');
+    expect(message).not.toContain('fake-segredo-guard');
   });
 });
