@@ -38,6 +38,32 @@
     "contracts": "Contratos",
     "import": "Importar"
   },
+  "sessions": {
+    "title": "Sessões ativas",
+    "hint": "Dispositivos onde a sua conta está iniciada. Terminar uma sessão desliga esse dispositivo.",
+    "empty": "Não há sessões ativas.",
+    "current": "Esta sessão",
+    "createdAt": "Iniciada em {{date}}",
+    "lastSeen": "Último uso: {{date}}",
+    "device": "{{browser}} em {{os}}",
+    "browser": {
+      "other": "Navegador desconhecido"
+    },
+    "os": {
+      "windows": "Windows",
+      "macos": "macOS",
+      "android": "Android",
+      "ios": "iOS",
+      "linux": "Linux",
+      "other": "sistema desconhecido"
+    },
+    "revoke": "Terminar sessão",
+    "revokeCurrent": "Terminar esta sessão",
+    "confirmCurrent": "Vai sair deste dispositivo. Confirmar?",
+    "confirm": "Confirmar",
+    "cancel": "Cancelar",
+    "done": "Sessão terminada."
+  },
   "password": {
     "title": "Mudar a palavra-passe",
     "hint": "As outras sessões abertas terminam; esta continua.",
