@@ -5,6 +5,7 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { LedgerService, type CreateTransactionInput } from '../ledger/ledger.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { newId } from '../../../shared/id';
+import { pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { idempotentWrite } from '../../../shared/idempotent-write';
 import { addDays, endOfMonth, formatIso, parseIso, startOfMonth } from '../../../shared/dates';
 import { matchTopUps, TOP_UP_MATCH_WINDOW_DAYS } from './benefit-top-up-matching';
@@ -191,6 +192,29 @@ function assertPositive(amount: string, label = textOrCode('BENEFIT_LABEL_AMOUNT
   if (!toDecimal(amount).greaterThan(0)) {
     throw new BadRequestException({ messageCode: 'BENEFIT_AMOUNT_NOT_POSITIVE', messageParams: { label } });
   }
+}
+
+/** Newest first, with the posting id as the last key so the order is total (cursor-page contract). */
+const NEWEST_FIRST: Prisma.PostingOrderByWithRelationInput[] = [
+  { transaction: { date: 'desc' } },
+  { transaction: { createdAt: 'desc' } },
+  { transaction: { id: 'desc' } },
+  { id: 'desc' },
+];
+
+type CursorAnchor = { id: string; transaction: { id: string; date: Date; createdAt: Date } };
+
+/** Rows strictly older than `a` in the NEWEST_FIRST order. */
+function olderThan(a: CursorAnchor): Prisma.PostingWhereInput {
+  const { date, createdAt } = a.transaction;
+  return {
+    OR: [
+      { transaction: { date: { lt: date } } },
+      { transaction: { date, createdAt: { lt: createdAt } } },
+      { transaction: { date, createdAt, id: { lt: a.transaction.id } } },
+      { transaction: { date, createdAt, id: a.transaction.id }, id: { lt: a.id } },
+    ],
+  };
 }
 
 @Injectable()
@@ -565,53 +589,119 @@ export class BenefitCardsService {
     return this.accounts.reactivate(householdId, id, actorId);
   }
 
-  /** Card history, newest first, with the running balance. Cancelled rows stay visible but do not count. */
-  async movements(householdId: string, id: string, viewer: Viewer) {
+  /**
+   * The card's movements, newest first, one page at a time. The cursor is the id of the
+   * last row of the previous page, and the next page starts strictly older than it: a
+   * keyset on (date, createdAt, transaction id, posting id), so no row repeats or is lost.
+   * Cancelled rows stay visible but do not count.
+   *
+   * `balanceAfter` is the running balance at each row. A page starts from the opening
+   * balance plus every counted movement older than it, read with one aggregate, so a
+   * later page never loads the history before it. With `reversibleOnly`, only the
+   * purchases that can still be reversed are returned and `balanceAfter` is null: the
+   * import that asks for them does not use it.
+   */
+  async movements(
+    householdId: string,
+    id: string,
+    viewer: Viewer,
+    query: { limit?: number; cursor?: string; reversibleOnly?: boolean } = {},
+  ) {
     await this.assertVisibleCard(householdId, id, viewer);
     const card = await this.assertCard(householdId, id);
-    const lines = await this.prisma.posting.findMany({
-      where: { accountId: id, currency: card.currency, transaction: { householdId } },
-      select: {
-        amount: true,
-        transaction: {
-          select: {
-            id: true,
-            kind: true,
-            status: true,
-            date: true,
-            createdAt: true,
-            description: true,
-            provenance: true,
-            reversalOfId: true,
-            reversals: {
-              where: { status: { not: 'CANCELLED' } },
-              select: { postings: { where: { accountId: id }, select: { amount: true } } },
-            },
-            postings: {
-              select: {
-                accountId: true,
-                amount: true,
-                currency: true,
-                account: { select: { name: true } },
-                category: { select: { name: true } },
+    const limit = pageSize(query.limit);
+    const scope: Prisma.PostingWhereInput = { accountId: id, currency: card.currency, transaction: { householdId } };
+
+    let anchor: CursorAnchor | null = null;
+    if (query.cursor) {
+      const found = await this.prisma.posting.findFirst({
+        where: { id: query.cursor, ...scope },
+        select: { id: true, transaction: { select: { id: true, date: true, createdAt: true } } },
+      });
+      // A cursor that is not a movement of this card answers an empty page, as the import preview does.
+      if (!found) return { cardId: id, currency: card.currency, movements: [], nextCursor: null };
+      anchor = found;
+    }
+
+    const reversibleFilter: Prisma.PostingWhereInput = {
+      amount: { lt: 0 },
+      transaction: { householdId, kind: 'EXPENSE', status: { not: 'CANCELLED' }, reversalOfId: null },
+    };
+    const page: Prisma.PostingWhereInput[] = [scope, ...(query.reversibleOnly ? [reversibleFilter] : [])];
+    if (anchor) page.push(olderThan(anchor));
+
+    const findLines = (db: BenefitDb) =>
+      db.posting.findMany({
+        where: { AND: page },
+        orderBy: NEWEST_FIRST,
+        take: query.reversibleOnly ? limit : limit + 1,
+        select: {
+          id: true,
+          amount: true,
+          transaction: {
+            select: {
+              id: true,
+              kind: true,
+              status: true,
+              date: true,
+              createdAt: true,
+              description: true,
+              provenance: true,
+              reversalOfId: true,
+              reversals: {
+                where: { status: { not: 'CANCELLED' } },
+                select: { postings: { where: { accountId: id }, select: { amount: true } } },
+              },
+              postings: {
+                select: {
+                  accountId: true,
+                  amount: true,
+                  currency: true,
+                  account: { select: { name: true } },
+                  category: { select: { name: true } },
+                },
               },
             },
           },
         },
-      },
-    });
+      });
 
-    lines.sort(
-      (a, b) =>
-        a.transaction.date.getTime() - b.transaction.date.getTime() ||
-        a.transaction.createdAt.getTime() - b.transaction.createdAt.getTime() ||
-        a.transaction.id.localeCompare(b.transaction.id),
-    );
+    let lines: Awaited<ReturnType<typeof findLines>>;
+    let running: Prisma.Decimal | null = null;
+    if (query.reversibleOnly) {
+      lines = await findLines(this.prisma);
+    } else {
+      // Balance after the first row of this page = opening + every counted movement up to it.
+      // Rows strictly older than the anchor are exactly those up to and including the first row.
+      // One snapshot for both reads: a movement written between them would shift every balance.
+      const [found, counted] = await this.prisma.$transaction(
+        async (tx) =>
+          [
+            await findLines(tx),
+            await tx.posting.aggregate({
+              where: {
+                AND: [scope, { transaction: { status: { not: 'CANCELLED' } } }, ...(anchor ? [olderThan(anchor)] : [])],
+              },
+              _sum: { amount: true },
+            }),
+          ] as const,
+        { isolationLevel: 'RepeatableRead' },
+      );
+      lines = found;
+      running = new Prisma.Decimal(card.openingBalance.toString()).plus((counted._sum.amount ?? 0).toString());
+    }
 
-    let running = toDecimal(card.openingBalance.toString());
-    const rows = lines.map(({ amount, transaction: t }) => {
+    const { items, nextCursor } = query.reversibleOnly
+      ? { items: lines, nextCursor: lines.length === limit ? lines[lines.length - 1]!.id : null }
+      : toCursorPage(lines, limit);
+
+    const rows = items.map(({ amount, transaction: t }) => {
       const cancelled = t.status === 'CANCELLED';
-      if (!cancelled) running = running.plus(amount.toString());
+      let balanceAfter: string | null = null;
+      if (running !== null) {
+        balanceAfter = cancelled ? null : toMoneyString(running.toString());
+        if (!cancelled) running = running.minus(amount.toString());
+      }
       const category = t.postings.find((p) => p.category !== null);
       const others =
         t.kind === 'EXPENSE' ? t.postings.filter((p) => p.accountId !== null && p.accountId !== id && p.currency === card.currency) : [];
@@ -629,7 +719,7 @@ export class BenefitCardsService {
         category: category?.category?.name ?? null,
         /** Signed effect on this card. */
         amount: toMoneyString(amount.toString()),
-        balanceAfter: cancelled ? null : toMoneyString(running),
+        balanceAfter,
         reversalOfId: t.reversalOfId,
         reversibleAmount: toMoneyString(reversible),
         /** Other money used in the same purchase (mixed payment). */
@@ -640,7 +730,12 @@ export class BenefitCardsService {
       };
     });
 
-    return { cardId: id, currency: card.currency, movements: rows.reverse() };
+    return {
+      cardId: id,
+      currency: card.currency,
+      movements: query.reversibleOnly ? rows.filter((r) => r.reversibleAmount !== '0.000000') : rows,
+      nextCursor,
+    };
   }
 
   /**
@@ -727,8 +822,11 @@ export class BenefitCardsService {
     });
     const decisionOf = new Map(decided.map((d) => [`${d.topUpId}:${d.bankTransactionId}`, d.status]));
 
+    const topUpById = new Map(topUps.map((t) => [t.id, { date: t.date, amount: t.amount, currency: t.currency }]));
     const matches = matchTopUps(topUps, outflows).map((m) => ({
       topUpId: m.topUpId,
+      /** The top-up itself, so the screen needs no movement list to show it. */
+      topUp: topUpById.get(m.topUpId) ?? null,
       suggestions: m.suggestions.map((s) => ({
         ...s,
         date: bankMovements.get(s.transactionId)?.date ?? null,
