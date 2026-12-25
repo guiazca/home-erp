@@ -27,6 +27,8 @@ export interface PriceObservation {
   currency: string;
   availability: PriceAvailability;
   checkedAt: string;
+  /** `ai`: comunicado por um cliente de IA, sem verificação do sistema (ADR-0056). */
+  origin: 'fetch' | 'ai';
 }
 
 export const listTrackedItems = async (): Promise<TrackedItemView[]> => {

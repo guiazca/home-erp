@@ -179,13 +179,18 @@ describe('PriceTrackingService.listObservations', () => {
   });
 });
 
+const REPORT = { actorId: 'user-a', idempotencyKey: null };
+
 describe('PriceTrackingService.recordObservation', () => {
   it('records a price reported by AI, marked with origin ai', async () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
     const added = await service.addItem(HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
-    const result = await service.recordObservation(HOUSE_A, added.item.id, '89.90', 'EUR');
-    expect(result).toMatchObject({ status: 'recorded', observation: { price: '89.90', currency: 'EUR', origin: 'ai' } });
+    const result = await service.recordObservation(HOUSE_A, added.item.id, { price: '89.90', currency: 'EUR' }, REPORT);
+    expect(result).toMatchObject({
+      status: 'recorded',
+      observation: { price: '89.9', currency: 'EUR', origin: 'ai', availability: 'UNKNOWN' },
+    });
     const history = await repo.listObservations(HOUSE_A, added.item.id);
     expect(history.map((o) => o.origin)).toEqual(['fetch', 'ai']);
   });
@@ -194,7 +199,7 @@ describe('PriceTrackingService.recordObservation', () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
     const added = await service.addItem(HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
-    await service.recordObservation(HOUSE_A, added.item.id, '50.00', 'EUR');
+    await service.recordObservation(HOUSE_A, added.item.id, { price: '50.00', currency: 'EUR' }, REPORT);
     const item = await repo.findItem(HOUSE_A, added.item.id);
     expect(item?.lastPrice).toBe('100');
     expect(item?.targetPrice).toBeNull();
@@ -204,17 +209,42 @@ describe('PriceTrackingService.recordObservation', () => {
     const { service } = world({ [PAGE]: () => ok(productPage('100.00')) });
     const added = await service.addItem(HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
-    await expect(service.recordObservation(HOUSE_B, added.item.id, '50.00', 'EUR')).resolves.toEqual({ status: 'not-found' });
+    await expect(service.recordObservation(HOUSE_B, added.item.id, { price: '50.00', currency: 'EUR' }, REPORT)).resolves.toEqual({
+      status: 'not-found',
+    });
   });
 
   it('rejects a price that is not a clear amount, and stores nothing', async () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
     const added = await service.addItem(HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
-    await expect(service.recordObservation(HOUSE_A, added.item.id, '20,50', 'EUR')).resolves.toEqual({
+    await expect(service.recordObservation(HOUSE_A, added.item.id, { price: '20,50', currency: 'EUR' }, REPORT)).resolves.toEqual({
       status: 'invalid',
       reason: 'price',
     });
     expect(await repo.listObservations(HOUSE_A, added.item.id)).toHaveLength(1);
+  });
+
+  it('refuses a price of zero', async () => {
+    const { service } = world({ [PAGE]: () => ok(productPage('100.00')) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status === 'rejected') throw new Error('setup');
+    await expect(service.recordObservation(HOUSE_A, added.item.id, { price: '0.00', currency: 'EUR' }, REPORT)).resolves.toEqual({
+      status: 'invalid',
+      reason: 'price',
+    });
+  });
+
+  it('records once for a repeated key, and refuses the key with another price', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status === 'rejected') throw new Error('setup');
+    const context = { actorId: 'user-a', idempotencyKey: 'report-0001' };
+    const report = (price: string) => service.recordObservation(HOUSE_A, added.item.id, { price, currency: 'EUR' }, context);
+
+    const first = await report('89.90');
+    expect(await report('89.9')).toEqual(first);
+    expect(await report('70.00')).toEqual({ status: 'key-reused' });
+    expect(repo.observations.filter((o) => o.origin === 'ai')).toHaveLength(1);
   });
 });

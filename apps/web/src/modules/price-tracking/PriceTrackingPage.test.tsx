@@ -60,8 +60,22 @@ describe('PriceTrackingPage', () => {
       [`GET ${HISTORY}`]: {
         body: {
           observations: [
-            { id: 'o1', price: '42.000000', currency: 'EUR', availability: 'IN_STOCK', checkedAt: '2026-12-20T10:00:00.000Z' },
-            { id: 'o2', price: '39.900000', currency: 'EUR', availability: 'IN_STOCK', checkedAt: '2026-12-24T10:00:00.000Z' },
+            {
+              id: 'o1',
+              price: '42.000000',
+              currency: 'EUR',
+              availability: 'IN_STOCK',
+              checkedAt: '2026-12-20T10:00:00.000Z',
+              origin: 'fetch',
+            },
+            {
+              id: 'o2',
+              price: '39.900000',
+              currency: 'EUR',
+              availability: 'IN_STOCK',
+              checkedAt: '2026-12-24T10:00:00.000Z',
+              origin: 'ai',
+            },
           ],
         },
       },
@@ -77,6 +91,8 @@ describe('PriceTrackingPage', () => {
       .map((r) => r.textContent ?? '');
     expect(prices[0]).toContain('42,00\u00a0€');
     expect(prices[1]).toContain('39,90\u00a0€');
+    expect(prices[0]).toContain('Lido na loja');
+    expect(prices[1]).toContain('Indicado por IA');
   });
 
   it('marks an item with no price yet as not checked, without inventing a number', async () => {

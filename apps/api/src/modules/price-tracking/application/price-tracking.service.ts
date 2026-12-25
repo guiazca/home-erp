@@ -10,7 +10,8 @@ import {
   safeFetch,
   validateTargetUrl,
 } from '../extraction';
-import type { NewObservation, PriceTrackingRepository, TrackedItem } from './ports';
+import { idempotentWrite } from '../../../shared/idempotent-write';
+import type { NewObservation, PriceTrackingRepository, ReportContext, TrackedItem } from './ports';
 
 export type ServiceDeps = {
   repo: PriceTrackingRepository;
@@ -45,7 +46,10 @@ const CURRENCY = /^[A-Z]{3}$/;
 const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
 
 export type ObservationResult =
-  { status: 'recorded'; observation: NewObservation } | { status: 'not-found' } | { status: 'invalid'; reason: 'price' | 'currency' };
+  | { status: 'recorded'; observation: NewObservation }
+  | { status: 'not-found' }
+  | { status: 'key-reused' }
+  | { status: 'invalid'; reason: 'price' | 'currency' };
 
 /**
  * Use cases of the price tracker. Every operation takes the household and reads or writes
@@ -110,25 +114,45 @@ export class PriceTrackingService {
 
   /**
    * Records a price reported by an AI client (ADR-0056). Only appends to the history:
-   * the last price, the target and the alerts are not changed.
+   * the last price, the target and the alerts are not changed. A repeated report with the
+   * same key returns the first one, so a lost answer never leaves two entries.
    */
-  async recordObservation(householdId: string, itemId: string, price: string, currency: string): Promise<ObservationResult> {
-    if (!MONEY.test(price)) return { status: 'invalid', reason: 'price' };
-    if (!CURRENCY.test(currency)) return { status: 'invalid', reason: 'currency' };
+  async recordObservation(
+    householdId: string,
+    itemId: string,
+    report: { price: string; currency: string },
+    context: ReportContext,
+  ): Promise<ObservationResult> {
+    const price = MONEY.test(report.price) ? normalizePrice(report.price) : null;
+    if (price === null || new Decimal(price).lte(0)) return { status: 'invalid', reason: 'price' };
+    if (!CURRENCY.test(report.currency)) return { status: 'invalid', reason: 'currency' };
     const item = await this.deps.repo.findItem(householdId, itemId);
     if (!item) return { status: 'not-found' };
-    const observation: NewObservation = {
-      id: this.deps.newId(),
-      householdId,
-      itemId,
-      price,
-      currency,
-      availability: item.availability,
-      checkedAt: this.deps.now(),
-      origin: 'ai',
-    };
-    await this.deps.repo.insertObservation(observation);
-    return { status: 'recorded', observation };
+
+    const { idempotencyKey } = context;
+    return idempotentWrite<ObservationResult>(
+      async () => {
+        const earlier = idempotencyKey ? await this.deps.repo.findObservationByKey(householdId, idempotencyKey) : null;
+        if (!earlier) return null;
+        const same = earlier.itemId === itemId && earlier.currency === report.currency && new Decimal(earlier.price).eq(price);
+        return same ? { status: 'recorded', observation: earlier } : { status: 'key-reused' };
+      },
+      async () => {
+        const observation: NewObservation = {
+          id: this.deps.newId(),
+          householdId,
+          itemId,
+          price,
+          currency: report.currency,
+          // A price was found, but nobody checked the stock: it is not inferred from the last visit.
+          availability: 'UNKNOWN',
+          checkedAt: this.deps.now(),
+          origin: 'ai',
+        };
+        await this.deps.repo.insertReportedObservation(observation, context);
+        return { status: 'recorded', observation };
+      },
+    );
   }
 
   /** Returns null when the item does not exist for this household. */

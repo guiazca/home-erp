@@ -20,7 +20,12 @@
   "historyColumns": {
     "checkedAt": "Verificado em",
     "price": "Preço",
-    "availability": "Disponibilidade"
+    "availability": "Disponibilidade",
+    "origin": "Origem"
+  },
+  "origin": {
+    "fetch": "Lido na loja",
+    "ai": "Indicado por IA"
   },
   "availability": {
     "IN_STOCK": "Disponível",

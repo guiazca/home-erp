@@ -4,10 +4,12 @@ import { InMemoryPriceTrackingRepository } from './application/in-memory-reposit
 import { PriceTrackingService } from './application/price-tracking.service';
 import type { TrackedItem } from './application/ports';
 import { PriceTrackingController, RecordObservationDto, SetTargetDto } from './price-tracking.controller';
+import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import { RobotsCache } from './extraction';
 
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
 const HOUSE_B = '0190b0a0-0000-7000-8000-00000000000b';
+const AUTH = { userId: 'user-a' } as AuthenticatedContext;
 const ITEM_A = '0190b0a0-0000-7000-8000-0000000000a1';
 
 function item(overrides: Partial<TrackedItem> = {}): TrackedItem {
@@ -105,8 +107,8 @@ describe('PriceTrackingController.recordObservation', () => {
     await repo.insertItem(item());
     const body = Object.assign(new RecordObservationDto(), { price: '19.90', currency: 'EUR' });
 
-    const result = await controller.recordObservation(HOUSE_A, ITEM_A, body);
-    expect(result.observation).toMatchObject({ id: 'id-novo', price: '19.90', currency: 'EUR', origin: 'ai' });
+    const result = await controller.recordObservation(HOUSE_A, AUTH, ITEM_A, body);
+    expect(result.observation).toMatchObject({ id: 'id-novo', price: '19.9', currency: 'EUR', origin: 'ai' });
     expect(result.observation).not.toHaveProperty('householdId');
   });
 
@@ -114,14 +116,14 @@ describe('PriceTrackingController.recordObservation', () => {
     const { repo, controller } = setup();
     await repo.insertItem(item());
     const body = Object.assign(new RecordObservationDto(), { price: '19.90', currency: 'EUR' });
-    await expect(controller.recordObservation(HOUSE_B, ITEM_A, body)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(controller.recordObservation(HOUSE_B, AUTH, ITEM_A, body)).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('refuses an ambiguous price with a message code', async () => {
     const { repo, controller } = setup();
     await repo.insertItem(item());
     const body = Object.assign(new RecordObservationDto(), { price: '19,90', currency: 'EUR' });
-    await expect(controller.recordObservation(HOUSE_A, ITEM_A, body)).rejects.toMatchObject({
+    await expect(controller.recordObservation(HOUSE_A, AUTH, ITEM_A, body)).rejects.toMatchObject({
       response: { messageCode: 'PRICE_TRACKING_PRICE_INVALID' },
     });
   });

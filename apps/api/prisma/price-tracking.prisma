@@ -76,10 +76,13 @@ model PriceTrackingObservation {
   availability PriceTrackingAvailability
   checkedAt   DateTime @db.Timestamptz(6)
   origin      PriceTrackingObservationOrigin @default(FETCH)
+  /// Chave de repetição de um preço comunicado por IA; nula nos preços lidos pelo sistema.
+  idempotencyKey String?
 
   household Household        @relation(fields: [householdId], references: [id], onDelete: Cascade)
   item      PriceTrackingItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
+  @@unique([householdId, idempotencyKey])
   @@index([itemId, checkedAt])
   @@index([householdId])
   @@map("observations")

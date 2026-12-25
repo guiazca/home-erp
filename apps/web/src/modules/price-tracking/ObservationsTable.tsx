@@ -16,6 +16,7 @@ export function ObservationsTable({ observations }: { observations: PriceObserva
             <th scope="col">{t('historyColumns.checkedAt')}</th>
             <th scope="col">{t('historyColumns.price')}</th>
             <th scope="col">{t('historyColumns.availability')}</th>
+            <th scope="col">{t('historyColumns.origin')}</th>
           </tr>
         </thead>
         <tbody>
@@ -24,6 +25,7 @@ export function ObservationsTable({ observations }: { observations: PriceObserva
               <td>{formatDateTime(o.checkedAt)}</td>
               <td>{formatMoney(o.price, o.currency)}</td>
               <td>{t(`availability.${o.availability}`)}</td>
+              <td>{t(`origin.${o.origin}`)}</td>
             </tr>
           ))}
         </tbody>

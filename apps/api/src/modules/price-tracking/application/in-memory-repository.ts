@@ -1,10 +1,11 @@
-import type { NewAlert, NewObservation, PriceTrackingRepository, TrackedItem } from './ports';
+import type { NewAlert, NewObservation, PriceTrackingRepository, ReportContext, TrackedItem } from './ports';
 
 /** Reference implementation for tests. Keeps the household filter on every read. */
 export class InMemoryPriceTrackingRepository implements PriceTrackingRepository {
   readonly items = new Map<string, TrackedItem>();
   readonly observations: NewObservation[] = [];
   readonly alerts: NewAlert[] = [];
+  readonly reports = new Map<string, ReportContext>();
 
   listItems(householdId: string): Promise<TrackedItem[]> {
     return Promise.resolve([...this.items.values()].filter((i) => i.householdId === householdId));
@@ -34,6 +35,16 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
   insertObservation(observation: NewObservation): Promise<void> {
     this.observations.push(observation);
     return Promise.resolve();
+  }
+
+  insertReportedObservation(observation: NewObservation, context: ReportContext): Promise<void> {
+    this.reports.set(observation.id, context);
+    return this.insertObservation(observation);
+  }
+
+  findObservationByKey(householdId: string, idempotencyKey: string): Promise<NewObservation | null> {
+    const found = this.observations.find((o) => o.householdId === householdId && this.reports.get(o.id)?.idempotencyKey === idempotencyKey);
+    return Promise.resolve(found ?? null);
   }
 
   listObservations(householdId: string, itemId: string): Promise<NewObservation[]> {
