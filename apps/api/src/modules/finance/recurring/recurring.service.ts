@@ -908,7 +908,10 @@ export class RecurringService {
               householdId,
               kind: 'DISCREPANCY',
               severity: increased ? 'HIGH' : 'LOW',
-              title: `${charge.rule.name} ${increased ? 'subiu' : 'desceu'} ${percentText(percent.abs(), 0)}%`,
+              title: textOrCode(increased ? 'RECURRING_VARIANCE_TITLE_UP' : 'RECURRING_VARIANCE_TITLE_DOWN', {
+                name: charge.rule.name,
+                percent: percentText(percent.abs(), 0),
+              }),
               description: textOrCode('RECURRING_DISCREPANCY_VARIANCE_DESCRIPTION', {
                 expected: moneyDigits(charge.expectedAmount, charge.currency),
                 actual: moneyDigits(actual, charge.currency),

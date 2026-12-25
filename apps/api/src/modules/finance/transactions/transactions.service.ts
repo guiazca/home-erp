@@ -759,7 +759,7 @@ export class TransactionsService {
       {
         householdId,
         kind: 'CARD_PAYMENT',
-        description: options.description ?? `Pagamento de fatura — ${card.name}`,
+        description: options.description ?? textOrCode('TRANSACTION_CARD_PAYMENT_DESCRIPTION', { cardName: card.name }),
         date: input.date,
         notes: input.notes,
         cardStatementId: statementId,

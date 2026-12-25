@@ -685,9 +685,14 @@ export class CardsService {
           entityId: transactionId,
           changedFields: ['cardStatementId'],
           reason: preview.changes
-            .map(
-              (c) =>
-                `fatura ${c.closingDate}: em aberto ${moneyText(c.before.outstanding, card.currency)} → ${moneyText(c.after.outstanding, card.currency)}, saldo a favor a transitar ${moneyText(c.before.creditCarriedForward, card.currency)} → ${moneyText(c.after.creditCarriedForward, card.currency)}`,
+            .map((c) =>
+              textOrCode('CARD_STATEMENT_ASSIGNMENT_CHANGE', {
+                closingDate: `${c.closingDate}`,
+                outstandingBefore: moneyText(c.before.outstanding, card.currency),
+                outstandingAfter: moneyText(c.after.outstanding, card.currency),
+                creditBefore: moneyText(c.before.creditCarriedForward, card.currency),
+                creditAfter: moneyText(c.after.creditCarriedForward, card.currency),
+              }),
             )
             .join('; '),
         },
