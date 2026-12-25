@@ -489,7 +489,7 @@ describe('servidor HTTP', () => {
     expect(ctx.store.config.lastScheduledSlot).not.toBeNull();
   });
 
-  it('lista de operações: limite inválido usa o padrão; um id desconhecido dá 404', async () => {
+  it('lista de operações: limite fora de 1 a 200 é recusado; um id desconhecido dá 404 (L6-07)', async () => {
     await call('POST', '/v1/backups', {});
     await ctx.jobs.idle();
     await call('POST', '/v1/backups', {});
@@ -497,8 +497,8 @@ describe('servidor HTTP', () => {
     const list = async (p: string): Promise<Array<{ id: string }>> =>
       (await fetch(base + p, { headers: { Authorization: `Bearer ${TOKEN}` } })).json() as Promise<Array<{ id: string }>>;
     expect(await list('/v1/jobs?limit=1')).toHaveLength(1);
-    expect(await list('/v1/jobs?limit=0')).toHaveLength(2);
-    expect(await list('/v1/jobs?limit=abc')).toHaveLength(2);
+    expect((await fetch(base + '/v1/jobs?limit=0', { headers: { Authorization: `Bearer ${TOKEN}` } })).status).toBe(400);
+    expect((await fetch(base + '/v1/jobs?limit=abc', { headers: { Authorization: `Bearer ${TOKEN}` } })).status).toBe(400);
     const [first] = await list('/v1/jobs');
     const detail = await call('GET', `/v1/jobs/${first?.id}`);
     expect(detail.status).toBe(200);

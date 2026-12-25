@@ -118,8 +118,11 @@ export class Store {
       sizeBytes: null,
       error: init.error ?? null,
     };
+    const dropped = this.data.jobs.slice(MAX_JOBS - 1);
     this.data.jobs.unshift(job);
     this.data.jobs.length = Math.min(this.data.jobs.length, MAX_JOBS);
+    // A job that leaves the history takes its log file with it (L6-08).
+    for (const old of dropped) this.removeLog(old.id);
     this.persist();
     return job;
   }
@@ -131,6 +134,14 @@ export class Store {
 
   findJob(id: string): Job | undefined {
     return this.data.jobs.find((j) => j.id === id);
+  }
+
+  private removeLog(jobId: string): void {
+    try {
+      fs.rmSync(path.join(this.logDir, `${jobId}.log`), { force: true });
+    } catch {
+      // A log that cannot be removed does not stop the job history from moving on.
+    }
   }
 
   appendLog(jobId: string, line: string): void {
