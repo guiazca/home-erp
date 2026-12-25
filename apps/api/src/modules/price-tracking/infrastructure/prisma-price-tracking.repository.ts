@@ -98,6 +98,22 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
     await this.prisma.priceTrackingObservation.create({ data: observation });
   }
 
+  async listObservations(householdId: string, itemId: string): Promise<NewObservation[]> {
+    const rows = await this.prisma.priceTrackingObservation.findMany({
+      where: { householdId, itemId },
+      orderBy: { checkedAt: 'asc' },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      householdId: row.householdId,
+      itemId: row.itemId,
+      price: row.price.toString(),
+      currency: row.currency,
+      availability: row.availability,
+      checkedAt: row.checkedAt,
+    }));
+  }
+
   async insertAlert(alert: NewAlert): Promise<void> {
     await this.prisma.priceTrackingAlert.create({
       data: {
