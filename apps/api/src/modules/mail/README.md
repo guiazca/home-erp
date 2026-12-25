@@ -10,11 +10,11 @@
 **Regras da estrutura** ([ADR-0052](../../../../../docs/decisions/ADR-0052-estrutura-multi-aplicacoes.md)):
 
 - Rotas em `/api/v1/mail/...`; tabelas no esquema PostgreSQL `mail`; modelos em `apps/api/prisma/mail.prisma`.
-- Entrada pública em `index.ts` e manifesto em `manifest.ts`. Tarefas em segundo plano em `jobs/`, nunca dentro de um pedido HTTP.
+- Entrada pública em `index.ts` e manifesto em `manifest.ts`, e tarefas em segundo plano em `jobs/` (**a criar**; ainda não existem). As tarefas, quando existirem, nunca correm dentro de um pedido HTTP.
 - Credenciais de serviços externos ficam na plataforma, não nas tabelas desta aplicação.
-- Testes de integração em `apps/api/test/integration/mail/`.
-- Textos em `packages/i18n/locales/pt-PT/mail.json` e `errors-mail.json`.
-- Interface em `apps/web/src/modules/mail/`.
+- Testes de integração em `apps/api/test/integration/mail/` (**a criar**).
+- Textos em `packages/i18n/locales/pt-PT/mail.json` e `errors-mail.json` (**a criar**).
+- Interface em `apps/web/src/modules/mail/` (**a criar**; hoje só existe o README).
 - Outras aplicações só importam de `index.ts` desta pasta. Esta aplicação não importa o interior de nenhuma outra.
 - Toda a tabela privada tem `household_id`; teste negativo de isolamento obrigatório.
 
