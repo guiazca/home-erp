@@ -8,6 +8,7 @@ foram escritos e não são atualizados.
 - **Validação do que foi fechado:** 25/12/2026, sobre `origin/main` = `0bdacf497d9e0d0a71fc35028b8ae7fdec2f5323`.
 - **Como foi validado:** leitura das alterações entre a revisão e esse commit, achado a achado. Um PR dizer que corrige
   um achado não bastou. **Nada foi executado** nesta validação: nem testes, nem scripts, nem a aplicação.
+- **Atualização de 25/12/2026, [#657](https://github.com/guiazca/home-erp/pull/657):** 10 achados fechados e um em parte. Aqui os testes foram executados.
 - **Regra usada:** se os ficheiros do achado não mudaram, ou se a correção não foi encontrada, o achado continua aberto.
 
 ---
@@ -18,73 +19,65 @@ foram escritos e não são atualizados.
 
 | Severidade     |    Total | Fechados | Parciais | Decisão: não alterar | Abertos |
 | -------------- | -------: | -------: | -------: | -------------------: | ------: |
-| crítico        |        1 |        0 |        0 |                    0 |       1 |
-| alto           |       46 |       11 |        0 |                    0 |      35 |
-| médio          |      350 |       55 |       16 |                    2 |     277 |
-| baixo          |      623 |       53 |       25 |                    2 |     543 |
+| crítico        |        1 |        1 |        0 |                    0 |       0 |
+| alto           |       46 |       18 |        0 |                    0 |      28 |
+| médio          |      350 |       56 |       16 |                    2 |     276 |
+| baixo          |      623 |       54 |       26 |                    2 |     541 |
 | sem severidade |       80 |        3 |        4 |                    0 |      73 |
-| **Soma**       | **1100** |  **122** |   **45** |                **4** | **929** |
+| **Soma**       | **1100** |  **132** |   **46** |                **4** | **918** |
 
-- **122 fechados**, na secção «Achados fechados», com o PR de cada um.
-- **45 fechados em parte.** Continuam na lista, com uma nota do que falta.
+- **132 fechados**, na secção «Achados fechados», com o PR de cada um.
+- **46 fechados em parte.** Continuam na lista, com uma nota do que falta.
 - **4 são decisões do proprietário** e saem da lista de trabalho.
-- **929 por corrigir**, entre eles o crítico e 35 altos.
+- **918 por corrigir**, entre eles 28 altos. O único crítico está fechado.
 
 ### Os 10 problemas mais importantes da revisão: ponto de situação
 
-| #   | Problema                                                   | Achados                          | Estado                                                                                                                                                                                           |
-| --- | ---------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Proteção do restauro concorrente sem teste que funcione    | L14-01 (crítico), L6-03          | **Metade.** L6-03 fechado ([#607](https://github.com/guiazca/home-erp/pull/607)): há testes reais do bloqueio. L14-01 aberto: o script `test-restore-concurrency.mjs` continua a aprovar sempre. |
-| 2   | Projeção do calendário com números errados                 | FIN-29                           | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607))                                                                                                                               |
-| 3   | Corrigir uma despesa desfaz o pagamento da fatura          | FIN-01                           | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607))                                                                                                                               |
-| 4   | Aprovar um documento da pilha não é atómico                | FIN-30                           | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607))                                                                                                                               |
-| 5   | OFX com várias contas fundido numa só                      | IMP-R02                          | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607)): o ficheiro é recusado                                                                                                        |
-| 6   | Backup manual sem guarda de manutenção, e falha aberta     | L6-01, L6-02                     | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607))                                                                                                                               |
-| 7   | Testes de isolamento que não conseguem falhar              | L04-26, L04-27, FIN-T20, FIN-T77 | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607)). FIN-T49 continua aberto.                                                                                                     |
-| 8   | Datas um dia antes a oeste de UTC                          | WEB-02-01                        | **Aberto**                                                                                                                                                                                       |
-| 9   | Editar o limite do orçamento grava o valor do mês anterior | WEB-03-01                        | **Aberto**                                                                                                                                                                                       |
-| 10  | Tag de imagem falha aberta no CI                           | L01-01                           | **Aberto**                                                                                                                                                                                       |
+| #   | Problema                                                   | Achados                          | Estado                                                                                                                                                                    |
+| --- | ---------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Proteção do restauro concorrente sem teste que funcione    | L14-01 (crítico), L6-03          | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607), [#657](https://github.com/guiazca/home-erp/pull/657)): há testes reais do bloqueio e dos nomes, no CI. |
+| 2   | Projeção do calendário com números errados                 | FIN-29                           | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607))                                                                                                        |
+| 3   | Corrigir uma despesa desfaz o pagamento da fatura          | FIN-01                           | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607))                                                                                                        |
+| 4   | Aprovar um documento da pilha não é atómico                | FIN-30                           | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607))                                                                                                        |
+| 5   | OFX com várias contas fundido numa só                      | IMP-R02                          | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607)): o ficheiro é recusado                                                                                 |
+| 6   | Backup manual sem guarda de manutenção, e falha aberta     | L6-01, L6-02                     | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607))                                                                                                        |
+| 7   | Testes de isolamento que não conseguem falhar              | L04-26, L04-27, FIN-T20, FIN-T77 | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607)). FIN-T49 continua aberto.                                                                              |
+| 8   | Datas um dia antes a oeste de UTC                          | WEB-02-01                        | **Fechado** ([#657](https://github.com/guiazca/home-erp/pull/657))                                                                                                        |
+| 9   | Editar o limite do orçamento grava o valor do mês anterior | WEB-03-01                        | **Fechado** ([#657](https://github.com/guiazca/home-erp/pull/657))                                                                                                        |
+| 10  | Tag de imagem falha aberta no CI                           | L01-01                           | **Fechado** ([#657](https://github.com/guiazca/home-erp/pull/657))                                                                                                        |
 
-### Crítico e altos ainda abertos
+### Altos ainda abertos
 
-| ID        | Achado                                                                                                     |
-| --------- | ---------------------------------------------------------------------------------------------------------- |
-| L14-01    | `check()` aprova sem avaliar quando é chamado só com label e função                                        |
-| L07-03    | Teste de filtro de projeção não consegue falhar                                                            |
-| L08-02    | «O painel reflete a conta» não verifica nenhum valor                                                       |
-| L08-03    | Relatório mensal com despesa: o título promete o total, a asserção não o verifica                          |
-| L12-02    | Cobertura de isolamento nunca passa: chaves de BY_PATH sem finance/                                        |
-| L12-04    | transfer-pairing: resposta não-JSON conta como par confirmado                                              |
-| L14-02    | Verificações de BKP-021 são um placeholder e um grep de texto                                              |
-| L14-03    | O teste aborta no setup antes de criar o contentor do agente                                               |
-| L14-04    | Conjunto de backup escrito num caminho que não é o montado, e erro do tar mascarado                        |
-| L14-05    | O teste de concorrência de bloqueio testa o `flock` do shell, não o produto                                |
-| L11-01    | Smoke de análise dá como verificado um campo ausente quando a API devolve erro                             |
-| L11-02    | Asserções de isolamento passam vazias quando a conta ou o cartão não foram criados                         |
-| L12-03    | null-patch: o cabeçalho promete recusa 4xx dos campos obrigatórios e o código não verifica                 |
-| L12-05    | import-brazil: secção 5 (relatório mensal) sem nenhuma asserção                                            |
-| WEB-03-01 | Editar o limite do orçamento depois de mudar de mês pode gravar o valor do mês anterior (`BudgetPage.tsx`) |
-| WEB-03-02 | Regras de dinheiro dos cartões de benefício decididas no cliente (`BenefitCardsPage.tsx`)                  |
-| WEB-06-01 | estado «Adicionado» do IRS/IMI não depende do ano                                                          |
-| WEB-06-02 | aprovação de documento usa EUR fixo, mesmo com conta ou cartão noutra moeda                                |
-| L03-01    | Corpo da resposta sem timeout (o timer é limpo antes da leitura)                                           |
-| L03-02    | Validação DNS não está ligada ao pedido real (rebinding / TOCTOU)                                          |
-| L01-01    | Verificação de imutabilidade de tags falha aberta                                                          |
-| L08-04    | Isolamento entre households ausente em specs que leem dados privados                                       |
-| WEB-02-01 | formatação de datas no fuso do dispositivo                                                                 |
-| WEB-04-01 | estado do detalhe do calendário passa de um evento para outro                                              |
-| WEB-07-01 | falhas de rede ao gravar são engolidas                                                                     |
-| WEB-08-01 | Falha ao criar regra é silenciosa                                                                          |
-| WEB-10-01 | erro num pedido de estado é lançado cru e a importação pode ser repetida                                   |
-| WEB-13-01 | Texto de erro cru da API mostrado no ecrã de entrada (`LoginPage.tsx`)                                     |
-| L13-01    | Retenção destrutiva num diretório de backups sem confirmação do alvo                                       |
-| L05-01    | Mecanismo de descarregamento ligado ao servidor e à UI com ADR por aceitar                                 |
-| L09-03    | Guarda de compatibilidade do restauro passa em silêncio no modo docker                                     |
-| L12-01    | Scripts bash chamam rotas sem o prefixo finance/ (404 em quase todas as chamadas)                          |
-| L10-19    | `audit-functional.mjs` aceita qualquer URL e escreve dados nela                                            |
-| L13-11    | Teste de `bkp021` testa uma cópia da função, não a de produção                                             |
-| L13-02    | Verificação de isolamento do contentor web passa quando o `docker exec` falha                              |
-| INC-21    | Middlewares globais percorrem byte a byte corpos binários (anexos) antes da autenticação                   |
+| ID        | Achado                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------ |
+| L07-03    | Teste de filtro de projeção não consegue falhar                                            |
+| L08-02    | «O painel reflete a conta» não verifica nenhum valor                                       |
+| L08-03    | Relatório mensal com despesa: o título promete o total, a asserção não o verifica          |
+| L12-02    | Cobertura de isolamento nunca passa: chaves de BY_PATH sem finance/                        |
+| L12-04    | transfer-pairing: resposta não-JSON conta como par confirmado                              |
+| L11-01    | Smoke de análise dá como verificado um campo ausente quando a API devolve erro             |
+| L11-02    | Asserções de isolamento passam vazias quando a conta ou o cartão não foram criados         |
+| L12-03    | null-patch: o cabeçalho promete recusa 4xx dos campos obrigatórios e o código não verifica |
+| L12-05    | import-brazil: secção 5 (relatório mensal) sem nenhuma asserção                            |
+| WEB-03-02 | Regras de dinheiro dos cartões de benefício decididas no cliente (`BenefitCardsPage.tsx`)  |
+| WEB-06-01 | estado «Adicionado» do IRS/IMI não depende do ano                                          |
+| WEB-06-02 | aprovação de documento usa EUR fixo, mesmo com conta ou cartão noutra moeda                |
+| L03-01    | Corpo da resposta sem timeout (o timer é limpo antes da leitura)                           |
+| L03-02    | Validação DNS não está ligada ao pedido real (rebinding / TOCTOU)                          |
+| L08-04    | Isolamento entre households ausente em specs que leem dados privados                       |
+| WEB-04-01 | estado do detalhe do calendário passa de um evento para outro                              |
+| WEB-07-01 | falhas de rede ao gravar são engolidas                                                     |
+| WEB-08-01 | Falha ao criar regra é silenciosa                                                          |
+| WEB-10-01 | erro num pedido de estado é lançado cru e a importação pode ser repetida                   |
+| WEB-13-01 | Texto de erro cru da API mostrado no ecrã de entrada (`LoginPage.tsx`)                     |
+| L13-01    | Retenção destrutiva num diretório de backups sem confirmação do alvo                       |
+| L05-01    | Mecanismo de descarregamento ligado ao servidor e à UI com ADR por aceitar                 |
+| L09-03    | Guarda de compatibilidade do restauro passa em silêncio no modo docker                     |
+| L12-01    | Scripts bash chamam rotas sem o prefixo finance/ (404 em quase todas as chamadas)          |
+| L10-19    | `audit-functional.mjs` aceita qualquer URL e escreve dados nela                            |
+| L13-11    | Teste de `bkp021` testa uma cópia da função, não a de produção                             |
+| L13-02    | Verificação de isolamento do contentor web passa quando o `docker exec` falha              |
+| INC-21    | Middlewares globais percorrem byte a byte corpos binários (anexos) antes da autenticação   |
 
 ---
 
@@ -92,24 +85,24 @@ foram escritos e não são atualizados.
 
 | Área                                                   |    Total | Fechados | Parciais | Decisão: não alterar | Abertos |
 | ------------------------------------------------------ | -------: | -------: | -------: | -------------------: | ------: |
-| Scripts de smoke, backup e deploy (lotes 09 a 14)      |      189 |        0 |        0 |                    0 |     189 |
+| Scripts de smoke, backup e deploy (lotes 09 a 14)      |      189 |        7 |        1 |                    0 |     181 |
 | E2E (lotes 07 e 08)                                    |       68 |        0 |        0 |                    0 |      68 |
 | Autenticação, isolamento e backup                      |       86 |       60 |        7 |                    1 |      18 |
 | Finanças e investimentos                               |      131 |       40 |       15 |                    0 |      76 |
-| Web e i18n                                             |      273 |        0 |        1 |                    0 |     272 |
+| Web e i18n                                             |      273 |        2 |        1 |                    0 |     270 |
 | Importação e armazenamento                             |       30 |        5 |       11 |                    2 |      12 |
-| CI, Docker, migrations e módulos novos (lotes 01 a 04) |      120 |        5 |        0 |                    0 |     115 |
+| CI, Docker, migrations e módulos novos (lotes 01 a 04) |      120 |        6 |        0 |                    0 |     114 |
 | instagram-downloader e mcp-server (lotes 05 e 06)      |       46 |        1 |        1 |                    0 |      44 |
 | Testes de finanças e importação                        |      112 |        9 |        9 |                    1 |      93 |
 | Incremento de 25/12                                    |       45 |        2 |        1 |                    0 |      42 |
-| **Soma**                                               | **1100** |  **122** |   **45** |                **4** | **929** |
+| **Soma**                                               | **1100** |  **132** |   **46** |                **4** | **918** |
 
 - **Finanças:** os três altos estão fechados. Ficam, entre os médios, a falta de chave de idempotência (FIN-02), linhas
   Prisma devolvidas pela API (FIN-03), faturas duplicadas (FIN-14) e três definições de «despesa do mês» (FIN-21).
 - **Importação:** os dois altos estão fechados. A importação continua a correr no processo da API (IMP-R08, IMP-R19).
 - **Autenticação, isolamento e backup:** é a área mais adiantada, com os quatro altos fechados.
-- **Web e i18n:** quase nada mudou. Os dez altos continuam abertos.
-- **Scripts de smoke, backup e deploy:** nenhum achado fechado. É onde está o crítico e o maior número de altos.
+- **Web e i18n:** quase nada mudou. Dois dos dez altos estão fechados (WEB-02-01, WEB-03-01).
+- **Scripts de smoke, backup e deploy:** fechados o crítico e os outros achados do teste de restauro concorrente. Continua a ser onde há mais altos.
 - **E2E:** nenhum achado fechado.
 - **`instagram-downloader`:** o ADR-0053 do adaptador continua «proposto, não aceite» (L05-01). É uma decisão do proprietário.
 
@@ -164,7 +157,7 @@ de cobertura (há bastante teste); é de asserção. Os padrões repetem-se em v
 - **Negativos de isolamento que não conseguem falhar:** `RANDOM` em vez de um registo real (L04, dia 4; FIN-T20,
   FIN-T49, FIN-T77, dia 1b). Retirar o filtro de `householdId` deixava estes testes verdes. **(Fechado, exceto FIN-T49.)**
 - **Verificações que passam sem valor:** `check()` com função em vez de valor (L14-01); comparação com `""` quando o campo
-  falta (L11, `smoke-test-analysis.sh`); saída vazia aceite como sucesso (L13-02); `expect(true)` (L6-03, dia 2). **(Só L6-03 está fechado.)**
+  falta (L11, `smoke-test-analysis.sh`); saída vazia aceite como sucesso (L13-02); `expect(true)` (L6-03, dia 2). **(L14-01 e L6-03 estão fechados.)**
 - **E2E que olham para rótulos e não para valores:** `jornada.spec.ts:56-57` (L08-02); `relatorio.spec.ts:58` (L08-03).
   Isolamento entre casas ausente na maioria das specs (L08-04).
 - **Dependência de ordem:** specs de `transactions.spec.ts` dependem da ordem do ficheiro (L09); `importar.spec.ts` cria a
@@ -183,7 +176,7 @@ exemplos de valores exatos (strings decimais), que é o padrão a seguir; o `pla
 ## 5. Padrões recorrentes
 
 Um padrão é o mesmo erro em vários sítios. Cada um conta como um padrão, com a lista de ocorrências
-da revisão original. **Já fechados:** L6-03 (P1); L04-26, L04-27, FIN-T20 e FIN-T77 (P2); FIN-35 e FIN-36 (P4); L6-02 (P6).
+da revisão original. **Já fechados:** L6-03 e L14-01 (P1); L04-26, L04-27, FIN-T20 e FIN-T77 (P2); FIN-35, FIN-36 e WEB-02-01 (P4); L6-02, L01-01 e L14-04 (P6).
 FIN-25 (P9) está fechado em parte.
 
 | #   | Padrão                                                                                                                | Ocorrências (ficheiro:linha ou ID)                                                                                                                                                    |
@@ -205,15 +198,14 @@ FIN-25 (P9) está fechado em parte.
 
 Ordenadas do melhor para o pior. Esforço baixo significa que cabe numa sessão.
 
-1. **Corrigir `check()` e os verdes sem valor** (P1; L14-01, L13-02, L11). Esforço baixo. Benefício alto: a suite de
-   scripts deixa de dar verde sem verificar. Começar pelo `check` de `scripts/lib/client.mjs` e rever as chamadas que passam função.
+1. **Corrigir os verdes sem valor que faltam** (P1; L13-02, L11). Esforço baixo. Benefício alto: a suite de
+   scripts deixa de dar verde sem verificar. O `check()` partilhado está feito ([#657](https://github.com/guiazca/home-erp/pull/657)).
 2. **Feito** ([#607](https://github.com/guiazca/home-erp/pull/607)): registos reais da casa alheia nos testes de isolamento. Falta FIN-T49.
 3. **Guardar `run_compat` no modo docker, ou falhar explicitamente** (L09-03; L10). Esforço baixo. Impede restauros
    marcados como ensaiados sem verificação.
 4. **Feito** ([#607](https://github.com/guiazca/home-erp/pull/607)): FIN-01, FIN-29, FIN-30 e IMP-R02 corrigidos, com testes de regressão.
-5. **Corrigir a tag de imagem para falhar fechada** (L01-01). Esforço baixo.
-6. **Corrigir as datas no fuso UTC e o mês da chave de edição de orçamento** (WEB-02-01, WEB-03-01). Esforço baixo;
-   ambos têm teste de regressão proposto no dia 3.
+5. **Feito** ([#657](https://github.com/guiazca/home-erp/pull/657)): a verificação da tag de imagem falha fechada (L01-01).
+6. **Feito** ([#657](https://github.com/guiazca/home-erp/pull/657)): datas em UTC e limite do orçamento por mês (WEB-02-01, WEB-03-01), com testes de regressão.
 7. **Script de fronteira entre módulos** (E-04): listar as importações por par de submódulos em CI, com falha quando
    aparece um par novo. Esforço baixo. Decide a fronteira com números e não com opinião.
 8. **Extrair a lógica do `inbox`, `dashboard` e `categories` para serviços** (E-01, E-02). Esforço médio.
@@ -245,27 +237,13 @@ Ordenadas do melhor para o pior. Esforço baixo significa que cabe numa sessão.
 nota «Estado a 25/12/2026» logo a seguir ao título. Os números de linha referem-se ao commit revisto e podem ter mudado.
 Os IDs `L01` a `L14` são do dia 4; `L1` a `L6` são do dia 2.
 
-## Achados de severidade crítico — 1 por fechar
+## Achados de severidade crítico — 0 por fechar
 
-### testes — 1
+O único crítico (L14-01) está fechado.
 
-#### [dia 4, lote 14] L14-01 — `check()` aprova sem avaliar quando é chamado só com label e função
+## Achados de severidade alto — 27 por fechar
 
-_Texto original (lote 14), sem alterações:_
-
-### L14-01 — `check()` aprova sem avaliar quando é chamado só com label e função
-
-- Ficheiro: scripts/test-restore-concurrency.mjs:133, 165, 182, 210
-- Área: testes
-- Severidade: crítico
-- Descrição concreta: os quatro `check(...)` passam uma função como segundo argumento e não passam valor real. `createChecker().check` (scripts/lib/client.mjs) compara `JSON.stringify(expected) === JSON.stringify(actual)`. `JSON.stringify(fn)` é `undefined` e o terceiro argumento também é `undefined`, pelo que a comparação dá sempre verdadeiro. As funções nunca são invocadas.
-- Cenário de falha concreto: remover por completo a proteção BKP-021 ou BKP-015 do `restore-live.sh` não faz o teste falhar. Os quatro checks passam, e o teste termina com "verificações passaram, 0 falhas".
-- Estado: confirmado
-- Recomendação: escrever cada check como `check(label, esperado, obtido)` com o resultado real da operação. Enquanto não houver verificação, remover a asserção ou marcar o teste como pendente e fora do conjunto que é reportado como passado.
-
-## Achados de severidade alto — 34 por fechar
-
-### testes — 9
+### testes — 5
 
 #### [dia 4, lote 07] L07-03 — Teste de filtro de projeção não consegue falhar
 
@@ -337,62 +315,6 @@ _Texto original (lote 12), sem alterações:_
 - Estado: confirmado.
 - Recomendação: usar `code()` para exigir 201 e nunca testar com `-n` a saída de jqv.
 
-#### [dia 4, lote 14] L14-02 — Verificações de BKP-021 são um placeholder e um grep de texto
-
-_Texto original (lote 14), sem alterações:_
-
-### L14-02 — Verificações de BKP-021 são um placeholder e um grep de texto
-
-- Ficheiro: scripts/test-restore-concurrency.mjs:161-162 (placeholder `return true`), 165-178 (grep ao script)
-- Área: testes
-- Severidade: alto
-- Descrição concreta: a primeira verificação de BKP-021 cria as bases simuladas, calcula `env` (nunca usado) e devolve `true` com o comentário "Placeholder for now". A segunda verificação não executa `restore-live.sh`: procura as strings `already exists` ou `collision` no código-fonte. A alternativa `pre_restore.*exists` (linha 173) é uma string literal, nunca uma expressão regular, e nunca coincide.
-- Cenário de falha concreto: um `restore-live.sh` que contenha a palavra "collision" em qualquer comentário passa a verificação, mesmo sem qualquer proteção de colisão de nomes.
-- Estado: confirmado
-- Recomendação: substituir por um teste comportamental: criar `homeerp_restore_<stamp>` e `homeerp_pre_restore_<stamp>` e confirmar que o restauro recusa antes de alterar algo. Remover a verificação por grep.
-
-#### [dia 4, lote 14] L14-03 — O teste aborta no setup antes de criar o contentor do agente
-
-_Texto original (lote 14), sem alterações:_
-
-### L14-03 — O teste aborta no setup antes de criar o contentor do agente
-
-- Ficheiro: scripts/test-restore-concurrency.mjs:83-94 (chamadas `must`), 97 (criação de `AGENT`)
-- Área: testes
-- Severidade: alto
-- Descrição concreta: `must()` (linhas 37-41) executa `docker exec AGENT ...`. As chamadas `must` de `mkdir`, `psql`, `pg_dump` e `echo` estão nas linhas 83-94, mas o contentor `AGENT` só é criado na linha 97. Cada chamada falha com "agent command failed" e o `catch` (linhas 229-232) termina com `process.exit(1)`.
-- Cenário de falha concreto: o teste nunca chega às verificações. Qualquer execução termina com erro de setup, sem resultado útil sobre BKP-021 nem BKP-015.
-- Estado: confirmado
-- Recomendação: mover a criação do contentor `AGENT` para antes do bloco de preparação do conjunto de backup, ou preparar o conjunto dentro do próprio contentor depois de criado (ver L14-04).
-
-#### [dia 4, lote 14] L14-04 — Conjunto de backup escrito num caminho que não é o montado, e erro do tar mascarado
-
-_Texto original (lote 14), sem alterações:_
-
-### L14-04 — Conjunto de backup escrito num caminho que não é o montado, e erro do tar mascarado
-
-- Ficheiro: scripts/test-restore-concurrency.mjs:82-94 (escrita em `/tmp/test-backup-<pid>` dentro do contentor), 115 (montagem `${backupDir}:/backup:ro`), 94 (`tar ... -s '/^$//g' ... || true`)
-- Área: testes
-- Severidade: alto
-- Descrição concreta: os ficheiros `db.dump`, `counts.txt` e `INFO.txt` são criados com `must()` dentro do contentor do agente, em `/tmp/test-backup-<pid>`. O contentor monta `${backupDir}` (caminho do host) em `/backup` (linha 115). O conjunto escrito e o conjunto montado não coincidem. Na linha 94, `-s` é uma opção do tar BSD, não do GNU tar que existe no contentor Linux; o erro é ignorado pelo `|| true`, pelo que `files.tar.gz` não é criado.
-- Cenário de falha concreto: mesmo que o teste chegasse às verificações, `restore-live.sh` leria `/backup` (vazio, montado a partir de um diretório que o host nem chega a criar com conteúdo) e não encontraria `db.dump`. O erro seria atribuído ao produto, ou o teste passaria pelos checks vazios de L14-01.
-- Estado: confirmado
-- Recomendação: escrever os ficheiros diretamente em `/backup` (ou no caminho montado), criar `files.tar.gz` com `tar` compatível (sem `-s`) e remover o `|| true`.
-
-#### [dia 4, lote 14] L14-05 — O teste de concorrência de bloqueio testa o `flock` do shell, não o produto
-
-_Texto original (lote 14), sem alterações:_
-
-### L14-05 — O teste de concorrência de bloqueio testa o `flock` do shell, não o produto
-
-- Ficheiro: scripts/test-restore-concurrency.mjs:182-208 (exclusividade), 210-222 (libertação)
-- Área: testes
-- Severidade: alto
-- Descrição concreta: "Lock should be exclusive across concurrent operations" executa um script próprio com `exec 9>` e `flock -n 9` e verifica apenas que o bloqueio foi obtido. Não chama `lock_operation` de `lib.sh` nem há segundo processo a competir. "Lock release should not interfere" só procura as strings `HOME_ERP_LOCK_HELD` e `flock` em `lib.sh`. O teste chama-se "concorrência", mas não executa nenhuma operação concorrente. O cabeçalho (linhas 8-9) descreve "recovery.sh e restore concorrentes", o que não acontece.
-- Cenário de falha concreto: remover o bloqueio de `lib.sh` deixa ambos os checks a passar, porque o `flock` do shell de teste continua a funcionar.
-- Estado: confirmado
-- Recomendação: lançar duas operações reais (`restore-live.sh` e `recover.sh`) em paralelo e verificar que uma recusa com o bloqueio ocupado. Remover as verificações por grep.
-
 ### smoke — 4
 
 #### [dia 4, lote 11] L11-01 — Smoke de análise dá como verificado um campo ausente quando a API devolve erro
@@ -451,18 +373,7 @@ _Texto original (lote 12), sem alterações:_
 - Estado: confirmado.
 - Recomendação: exigir HTTP 200 e os totais por moeda esperados, ou retirar a secção do cabeçalho.
 
-### Frontend, lote 03 — 2
-
-#### [dia 03] WEB-03-01 — **Ficheiro:** `BudgetPage.tsx:266-267`, `:232-242`, `:146-148`. Teste: `BudgetPage.test.tsx:322-340`.
-
-_Texto original (ficheiro 03-web.md, linha 895), sem alterações:_
-
-##### WEB-03-01 (alto, confirmado no código; cenário depende de cache)
-
-**Ficheiro:** `BudgetPage.tsx:266-267`, `:232-242`, `:146-148`. Teste: `BudgetPage.test.tsx:322-340`.
-**Problema:** `LineCard` inicializa `storedLimit` e `value` só no primeiro render (`useState(() => …)`). A chave da linha é `line.categoryId` dentro de `CurrencySection`, que por sua vez tem chave por moeda. Quando o mês seguinte já está em cache do React Query, `budget` devolve dados de imediato, não há desmontagem (o ramo `!status` só desmonta quando não há dados) e as `LineCard` mantêm o estado do mês anterior.
-**Cenário:** abrir dezembro (limite 200,00 em Alimentação), depois novembro (em cache, limite 150,00). Em novembro, «Editar limite» mostra 200,00. Guardar sem alterar envia `plannedAmount: '200'` para novembro, e o limite desse mês fica reescrito. `storedLimit` também não se atualiza depois de guardar.
-**Recomendação:** incluir o mês na chave (`key={`${month}-${line.categoryId}`}`) ou inicializar `value` e `storedLimit` ao abrir a edição. Teste de regressão: navegar entre dois meses com valores diferentes em cache e verificar o campo ao editar. O teste atual só cobre o mês inicial.
+### Frontend, lote 03 — 1
 
 #### [dia 03] WEB-03-02 — **Ficheiro:** `BenefitCardsPage.tsx:823` (contas elegíveis para o pagamento misto), `:852` (`wouldOverdraw` decide o diá
 
@@ -532,22 +443,6 @@ _Texto original (lote 3), sem alterações:_
 - Estado: confirmado na forma do código (linhas 61, 65 e 71); a exploração depende do comportamento de DNS e é plausível.
 - Recomendação: fazer o pedido diretamente ao IP validado (com cabeçalho Host e SNI/TLS corretos), ou usar um agente/lookup que rejeite endereços privados no momento da ligação.
 
-### CI — 1
-
-#### [dia 4, lote 01] L01-01 — Verificação de imutabilidade de tags falha aberta
-
-_Texto original (lote 1), sem alterações:_
-
-### L01-01 — Verificação de imutabilidade de tags falha aberta
-
-- Ficheiro: .github/workflows/release.yml:129
-- Área: CI
-- Severidade: alto
-- Descrição concreta: o passo "Recusar sobrescrever uma versão existente" usa `if docker buildx imagetools inspect ... >/dev/null 2>&1; then ... exit 1`. Qualquer falha do comando (autenticação no Docker Hub, rate limit, erro de rede, indisponibilidade) é tratada como "tag não existe". O passo deixa então de bloquear.
-- Cenário de falha concreto: uma tag `api-X.Y.Z` já publicada e um erro transitório do registo na verificação. O passo passa e o `build-push-action` (linha 142, `push: true`) reescreve a tag de versão, o que a própria regra do ficheiro (linhas 124-125) diz nunca acontecer.
-- Estado: confirmado (linha 129 lida; o comentário das linhas 124-125 afirma imutabilidade).
-- Recomendação: distinguir "manifest unknown" (código de erro específico do registo) de outros erros, e falhar em qualquer erro que não seja "não encontrado". Acrescentar um teste que simule erro do registo.
-
 ### E2E — 1
 
 #### [dia 4, lote 08] L08-04 — Isolamento entre households ausente em specs que leem dados privados
@@ -563,20 +458,6 @@ _Texto original (lote 8), sem alterações:_
 - Cenário de falha: uma regressão que deixe um household ler os documentos ou as faturas de outro passa em todas estas specs.
 - Estado: confirmado (ausência verificada na leitura integral das specs)
 - Recomendação: um teste negativo por área de dados, no mesmo padrão de jornada.spec.ts:69-80, pelo menos para documentos, familia, servicos e investimentos.
-
-### Frontend, lote 02 — 1
-
-#### [dia 03] WEB-02-01 — formatação de datas no fuso do dispositivo
-
-_Texto original (ficheiro 03-web.md, linha 734), sem alterações:_
-
-##### WEB-02-01 · alto · confirmado · formatação de datas no fuso do dispositivo
-
-- Ficheiro: `lib/format.ts` L66-74 (`formatDate`, `Intl.DateTimeFormat` na L69-73) e L76-80 (`formatDateShort`, L79).
-- Problema: a data civil é convertida com `new Date(Date.UTC(y, m-1, d))`, que é meia-noite UTC, mas o `Intl.DateTimeFormat` não recebe `timeZone: 'UTC'`. Formata-se assim no fuso local do dispositivo. Em qualquer fuso a oeste de UTC, a data sai um dia antes. O próprio ficheiro `modules/finance/pages/BalanceTrendChart.tsx` L32 usa `timeZone: 'UTC'`, o que mostra que a intenção era outra.
-- Cenário: utilizador com dispositivo em America/Sao_Paulo (UTC-3) abre o relatório anual. A taxa de câmbio com `referenceDate` `2026-06-30` aparece como «29 jun. 2026» (`modules/finance/pages/AnnualReportPage.tsx` L191). Qualquer outro ecrã que use `formatDate` (93 chamadas fora deste lote) herda o erro.
-- Cobertura: `lib/installation.test.ts` L71-81 só compara textos entre locales, não o dia. `lib/today.test.ts` testa `todayIso`, não `formatDate`. Nenhum teste fixa o dia formatado.
-- Recomendação: acrescentar `timeZone: 'UTC'` às duas funções. Teste de regressão que fixe um fuso negativo (ex.: `formatDate('2026-06-30', 'pt-PT')` tem de conter «30»), antes da correção.
 
 ### Frontend, lote 04 — 1
 
@@ -765,7 +646,7 @@ _Texto original (lote 13), sem alterações:_
 - Estado: confirmado
 - Recomendação: tratar `status !== 0` como falha e exigir o código HTTP real (`000` é o único valor aceite e só quando `status === 0` e a saída é `000`). Acrescentar um controlo positivo: a mesma sonda a partir do contentor `api` tem de responder.
 
-## Achados de severidade médio — 283 por fechar
+## Achados de severidade médio — 282 por fechar
 
 ### testes — 53
 
@@ -4154,7 +4035,7 @@ _Texto original (lote 4), sem alterações:_
 - Estado: confirmado
 - Recomendação: verificar `count === 1` e lançar erro de não encontrado (ou usar `update` após `findFirst` com o mesmo filtro).
 
-### scripts — 5
+### scripts — 4
 
 #### [dia 4, lote 01] L01-07 — Hook de integração não valida o alvo de TEST_DATABASE_URL
 
@@ -4197,20 +4078,6 @@ _Texto original (lote 12), sem alterações:_
 - Cenário de falha: `node scripts/smoke-test-isolation.mjs https://<host-nao-local>` escreve e apaga dados nessa instância.
 - Estado: confirmado.
 - Recomendação: recusar hosts que não sejam 127.0.0.1, localhost ou ::1 salvo flag explícita, e imprimir o alvo antes de começar.
-
-#### [dia 4, lote 14] L14-06 — Limpeza só no caminho de sucesso; em erro ficam contentores e rede
-
-_Texto original (lote 14), sem alterações:_
-
-### L14-06 — Limpeza só no caminho de sucesso; em erro ficam contentores e rede
-
-- Ficheiro: scripts/test-restore-concurrency.mjs:227-228 (limpeza), 229-232 (`catch`)
-- Área: scripts
-- Severidade: médio
-- Descrição concreta: `docker rm -fv AGENT PG` e `docker network rm NET` estão no bloco `try` após as verificações. O `catch` regista a falha e chama `process.exit(1)` sem limpeza. Não existe `finally`.
-- Cenário de falha concreto: qualquer falha em L14-03 ou L14-04 deixa `home-erp-test-conc<pid>-pg`, `-agent` e a rede no Docker. Como os nomes incluem o pid, as execuções seguintes não colidem, mas os recursos acumulam-se.
-- Estado: confirmado
-- Recomendação: envolver em `try/finally` e remover o contentor, a rede e `/tmp/test-backup-<pid>` (no host) mesmo em erro.
 
 #### [dia 4, lote 14] L14-09 — Migrate fora do `try`: contentor PostgreSQL fica ativo se falhar; espera silenciosa
 
@@ -4943,7 +4810,7 @@ _Texto original (lote 14), sem alterações:_
 - Estado: plausível (depende de a documentação de rollback exigir o backup de segurança; não foi lida por restrição do lote)
 - Recomendação: ensaiar também a variante com backup de segurança, num volume onde a tabela `users` já exista (por exemplo, a base da atualização), ou documentar explicitamente no teste que a etapa não é coberta por este ensaio.
 
-## Achados de severidade baixo — 536 por fechar
+## Achados de severidade baixo — 535 por fechar
 
 ### Finanças — 61
 
@@ -6863,6 +6730,8 @@ _Texto original (lote 13), sem alterações:_
 
 #### [dia 4, lote 14] L14-08 — Espera por disponibilidade via socket Unix, sujeita à corrida com o servidor temporário de arranque
 
+> **Estado a 25/12/2026: fechado em parte** ([#657](https://github.com/guiazca/home-erp/pull/657)). **Falta:** `test-registration.mjs` e `test-restore-reconcile-admin.sh`. Feito: `test-restore-concurrency.mjs` foi apagado.
+
 _Texto original (lote 14), sem alterações:_
 
 ### L14-08 — Espera por disponibilidade via socket Unix, sujeita à corrida com o servidor temporário de arranque
@@ -8290,7 +8159,7 @@ _Texto original (lote 10), sem alterações:_
 - Estado: plausível (depende de a interface usar imagens de fundo nos textos verificados).
 - Recomendação: registar explicitamente a limitação no README ou tratar elementos com `background-image` como "não medido".
 
-### scripts — 20
+### scripts — 19
 
 #### [dia 4, lote 01] L01-06 — Hook de pre-commit verifica o working tree, não o índice
 
@@ -8497,20 +8366,6 @@ _Texto original (lote 12), sem alterações:_
 - Descrição: import-brazil escolhe a categoria pelo nome 'Supermercado' (dado de seed). Se o nome mudar, CAT fica vazio e o confirm envia categoryId vazio, com falha pouco clara. multicurrency escolhe a despesa por `c.path`, campo que os outros scripts não usam (usam `parentId`), e cai para a primeira despesa, possivelmente uma categoria-pai.
 - Estado: plausível.
 - Recomendação: um helper único que escolha a categoria-folha por `parentId` e falhe de forma explícita se não existir.
-
-#### [dia 4, lote 14] L14-07 — Código morto e comentários que falam de uma correção ainda por fazer
-
-_Texto original (lote 14), sem alterações:_
-
-### L14-07 — Código morto e comentários que falam de uma correção ainda por fazer
-
-- Ficheiro: scripts/test-restore-concurrency.mjs:152-159 (`env` e `FILES_DIR` nunca usados), 161-162 ("implementation will be added"), 172 ("should be added in the fix"), 173 (alternativa literal)
-- Área: scripts
-- Severidade: baixo
-- Descrição concreta: o objeto `env` (152-159) não é usado. Os comentários das linhas 161 e 172 descrevem trabalho futuro, o que os torna enganadores num teste que devia estar completo. A alternativa `pre_restore.*exists` na linha 173 nunca corresponde.
-- Cenário de falha concreto: quem lê o teste conclui que a verificação de colisão existe, quando na verdade é um placeholder (L14-02).
-- Estado: confirmado
-- Recomendação: remover o código morto e os comentários de planeamento. Este achado fica resolvido ao reescrever o teste (L14-02).
 
 #### [dia 4, lote 14] L14-11 — Remoção de contentor por nome fixo, sem confirmar que é o do teste
 
@@ -13789,25 +13644,38 @@ Lidos por inteiro: 10/10. Não lidos: nenhum.
 
 ## Achados fechados
 
-122 achados corrigidos na `main`, confirmados por leitura do código em `0bdacf49`. O texto original de cada um está nos ficheiros diários.
+132 achados corrigidos: 122 confirmados por leitura do código em `0bdacf49`, e 10 no [#657](https://github.com/guiazca/home-erp/pull/657), com testes executados. O texto original de cada um está nos ficheiros diários.
 
-### Fechados, severidade alto — 11
+### Fechados, severidade crítico — 1
 
-| ID      | Achado                                                                                                                        | PR                                                   |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| FIN-01  | Corrigir uma despesa desfaz o pagamento da fatura e a ligação à cobrança                                                      | [#607](https://github.com/guiazca/home-erp/pull/607) |
-| FIN-29  | A projeção nunca mostra o que foi pago: `realized` é sempre zero e as linhas pagas saem de `planned`, `incoming` e `outgoing` | [#607](https://github.com/guiazca/home-erp/pull/607) |
-| FIN-30  | Aprovar um documento da pilha não é atómico: fica despesa lançada com o documento rejeitado ou pendente                       | [#607](https://github.com/guiazca/home-erp/pull/607) |
-| IMP-R01 | Reler um lote OFX/PDF mostra erros falsos em linhas válidas                                                                   | [#607](https://github.com/guiazca/home-erp/pull/607) |
-| IMP-R02 | Um OFX com várias contas ou extratos é fundido numa só conta                                                                  | [#607](https://github.com/guiazca/home-erp/pull/607) |
-| L04-26  | Teste de isolamento de cobranças recorrentes usa um id inexistente                                                            | [#607](https://github.com/guiazca/home-erp/pull/607) |
-| L04-27  | Teste de isolamento de extratos de cartão usa um id inexistente                                                               | [#607](https://github.com/guiazca/home-erp/pull/607) |
-| L4-06   | Guarda da base de testes ignora a query string (plausível)                                                                    | [#607](https://github.com/guiazca/home-erp/pull/607) |
-| L6-01   | Backup manual sem guarda de manutenção                                                                                        | [#607](https://github.com/guiazca/home-erp/pull/607) |
-| L6-02   | `maintenance()` falha aberto                                                                                                  | [#607](https://github.com/guiazca/home-erp/pull/607) |
-| L6-03   | Testes de restauro concorrente são placeholders                                                                               | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| ID     | Achado                                                              | PR                                                   |
+| ------ | ------------------------------------------------------------------- | ---------------------------------------------------- |
+| L14-01 | `check()` aprova sem avaliar quando é chamado só com label e função | [#657](https://github.com/guiazca/home-erp/pull/657) |
 
-### Fechados, severidade médio — 55
+### Fechados, severidade alto — 18
+
+| ID        | Achado                                                                                                                        | PR                                                   |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| FIN-01    | Corrigir uma despesa desfaz o pagamento da fatura e a ligação à cobrança                                                      | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| FIN-29    | A projeção nunca mostra o que foi pago: `realized` é sempre zero e as linhas pagas saem de `planned`, `incoming` e `outgoing` | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| FIN-30    | Aprovar um documento da pilha não é atómico: fica despesa lançada com o documento rejeitado ou pendente                       | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| IMP-R01   | Reler um lote OFX/PDF mostra erros falsos em linhas válidas                                                                   | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| IMP-R02   | Um OFX com várias contas ou extratos é fundido numa só conta                                                                  | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| L04-26    | Teste de isolamento de cobranças recorrentes usa um id inexistente                                                            | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| L04-27    | Teste de isolamento de extratos de cartão usa um id inexistente                                                               | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| L4-06     | Guarda da base de testes ignora a query string (plausível)                                                                    | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| L6-01     | Backup manual sem guarda de manutenção                                                                                        | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| L6-02     | `maintenance()` falha aberto                                                                                                  | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| L6-03     | Testes de restauro concorrente são placeholders                                                                               | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| L01-01    | Verificação de imutabilidade de tags falha aberta                                                                             | [#657](https://github.com/guiazca/home-erp/pull/657) |
+| L14-02    | Verificações de BKP-021 são um placeholder e um grep de texto                                                                 | [#657](https://github.com/guiazca/home-erp/pull/657) |
+| L14-03    | O teste aborta no setup antes de criar o contentor do agente                                                                  | [#657](https://github.com/guiazca/home-erp/pull/657) |
+| L14-04    | Conjunto de backup escrito num caminho que não é o montado, e erro do tar mascarado                                           | [#657](https://github.com/guiazca/home-erp/pull/657) |
+| L14-05    | O teste de concorrência de bloqueio testa o `flock` do shell, não o produto                                                   | [#657](https://github.com/guiazca/home-erp/pull/657) |
+| WEB-02-01 | Formatação de datas no fuso do dispositivo                                                                                    | [#657](https://github.com/guiazca/home-erp/pull/657) |
+| WEB-03-01 | Editar o limite do orçamento depois de mudar de mês pode gravar o valor do mês anterior (`BudgetPage.tsx`)                    | [#657](https://github.com/guiazca/home-erp/pull/657) |
+
+### Fechados, severidade médio — 56
 
 | ID      | Achado                                                                                                                                                                     | PR                                                                                                         |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -13866,8 +13734,9 @@ Lidos por inteiro: 10/10. Não lidos: nenhum.
 | L6-05   | `state.json` ilegível reinicia o agendamento desligado, sem aviso. `apps/backup-agent/src/state.ts:62-69`. Confirmado por leitura.                                         | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
 | L6-06   | SIGTERM não aguarda nem termina o script. `apps/backup-agent/src/main.ts:30` e `runner.ts:52-56`. A recuperação no arranque pode correr em paralelo com um script ainda…   | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
 | L6-10   | Testes do servidor do agente cobrem só dois casos. `apps/backup-agent/src/server.spec.ts`. Sem cobertura de 401, 413, nome de backup inválido, confirmação de restauro e…  | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L14-06  | Limpeza só no caminho de sucesso; em erro ficam contentores e rede                                                                                                         | [#657](https://github.com/guiazca/home-erp/pull/657)                                                       |
 
-### Fechados, severidade baixo — 53
+### Fechados, severidade baixo — 54
 
 | ID      | Achado                                                                                                                                                      | PR                                                                                                         |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -13924,6 +13793,7 @@ Lidos por inteiro: 10/10. Não lidos: nenhum.
 | L3-16   | `people/*` · Sem testes unitários de `PeopleService` e `ProfileService`                                                                                     | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
 | L3-17   | `storage/orphan-collector.spec.ts:77` · Asserção fraca sobre conteúdo da auditoria                                                                          | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
 | L3-18   | `people/avatar.spec.ts:25-27` · Teste compara constante consigo própria; fronteira de tamanho sem teste (plausível)                                         | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L14-07  | Código morto e comentários que falam de uma correção ainda por fazer                                                                                        | [#657](https://github.com/guiazca/home-erp/pull/657)                                                       |
 
 ### Fechados, severidade sem severidade — 3
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { formatDate, formatDateShort, formatMoney, formatQuantity, formatRate, isNegative, formatPercent, signOf } from './format';
 
 // O Intl usa espaços não separáveis; normalizam-se para comparar texto legível.
@@ -146,5 +146,24 @@ describe('signOf (sign of a decimal text, never a number)', () => {
     expect(signOf(null)).toBe(0);
     expect(signOf(undefined)).toBe(0);
     expect(signOf('abc')).toBe(0);
+  });
+});
+
+// WEB-02-01: a civil date has no time zone. Formatted in the zone of the device, it showed the day before west of UTC.
+describe('civil dates in every device time zone', () => {
+  const original = process.env.TZ;
+  afterEach(() => {
+    if (original === undefined) delete process.env.TZ;
+    else process.env.TZ = original;
+  });
+
+  it.each(['America/Sao_Paulo', 'Pacific/Pago_Pago', 'UTC', 'Pacific/Kiritimati'])('shows the day that was stored, in %s', (zone) => {
+    process.env.TZ = zone;
+    // Proves that the zone really changed: without this the test could pass in UTC and check nothing.
+    expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(zone);
+
+    expect(plain(formatDate('2026-06-30', 'en-GB'))).toBe('30 Jun 2026');
+    expect(plain(formatDate('2026-01-01', 'en-GB'))).toBe('01 Jan 2026');
+    expect(plain(formatDateShort('2026-03-01', 'en-GB'))).toBe('01 Mar');
   });
 });

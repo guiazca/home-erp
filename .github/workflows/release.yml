@@ -123,14 +123,9 @@ jobs:
 
       # As tags de versão são imutáveis: uma versão publicada nunca é reescrita.
       # Só as tags móveis de canal (api-stable, api-beta, api-development) mudam.
+      # Na dúvida (erro do registo), não publica.
       - name: Recusar sobrescrever uma versão existente
-        run: |
-          for t in "api-$VERSION" "web-$VERSION" "backup-agent-$VERSION"; do
-            if docker buildx imagetools inspect "$IMAGE_REPO:$t" >/dev/null 2>&1; then
-              echo "A tag $IMAGE_REPO:$t já existe. Uma versão publicada não se reescreve; use outra versão." >&2
-              exit 1
-            fi
-          done
+        run: bash scripts/release/refuse-existing-tags.sh "$IMAGE_REPO" "api-$VERSION" "web-$VERSION" "backup-agent-$VERSION"
 
       - name: API
         id: api
