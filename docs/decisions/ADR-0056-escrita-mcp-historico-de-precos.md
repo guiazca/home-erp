@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| **Estado** | Proposto (25/12/2026). Não aceite: altera o AGENTS.md e o ADR-0038, o que exige aprovação expressa do proprietário antes de entrar em vigor. |
+| **Estado** | Rejeitado (25/12/2026) pelo proprietário: o histórico de preços é dado pessoal, e a escrita direta da IA é proibida pelo AGENTS.md e pelo ADR-0038. |
 | **Data** | 2026-12-25 |
 | **Gate** | 5C (Seguidor de preços) e 10 (MCP, fase 2) |
 | **Aprovador** | Proprietário, a confirmar. Escolha da opção a 25/12/2026 em conversa, sem aprovação formal desta versão. |
@@ -24,7 +24,11 @@ Restrições que se aplicam:
 
 O que não se sabe: se a informação de preços de um household conta como dado pessoal para efeitos do AGENTS.md. O proprietário deve decidir essa interpretação, e este ADR só é aceite depois dessa decisão.
 
-## Decisão proposta
+## Decisão rejeitada
+
+O proprietário rejeitou esta proposta a 25/12/2026, por considerar o histórico de preços dado pessoal. Não há exceção ao AGENTS.md nem ao ADR-0038. Ficam as alternativas abaixo.
+
+## Decisão proposta (não aplicada)
 
 1. **Uma ferramenta de escrita, uma permissão própria.** A credencial de escrita do MCP tem a permissão `priceHistoryWrite`. Só pode criar entradas no histórico de preços de itens do próprio household. Não tem permissão para alterar itens, preços-alvo, notificações ou finanças.
 2. **Destino permitido:** o histórico de preços (`price_tracking`). Não altera `Transaction`, contas, cartões, faturas, contratos, orçamentos, investimentos nem dados médicos.
@@ -37,16 +41,16 @@ O que não se sabe: se a informação de preços de um household conta como dado
 9. **Auditoria.** Cada escrita grava um evento com ator `AI`, sem o URL completo nem o conteúdo de páginas, mais o identificador da entrada.
 10. **Emissão e revogação só no servidor**, pela CLI, como no ADR-0034.
 
-## O que este ADR altera
+## O que este ADR alteraria (não aplicado)
 
 - **ADR-0038, ponto 3:** acrescenta uma exceção para o histórico de preços, que não é área de revisão humana. A exceção vale só para o destino descrito no ponto 2.
 - **AGENTS.md, secção «Nunca»:** a exceção só é válida se o proprietário decidir que o histórico de preços não é dado pessoal. Sem essa decisão, este ADR não entra em vigor.
 
 ## Alternativas consideradas
 
-### A — Fila de revisão antes do histórico
+### A — Fila de revisão antes do histórico (caminho compatível)
 
-A IA grava numa área `pendente`, e o proprietário confirma cada entrada. Cumpre o ADR-0038 sem alterações. Foi a primeira proposta, recusada pelo proprietário por ser trabalho manual a cada registo.
+A IA grava numa área `pendente`, e o proprietário confirma cada entrada. Cumpre o ADR-0038 sem alterações. Fica como caminho a propor em ADR próprio, se o proprietário o quiser.
 
 ### B — Escrita direta sem marca de origem
 
@@ -84,5 +88,7 @@ Fica fora deste ADR. Qualquer consulta automática do sistema exige um ADR próp
 Não há código neste ADR. A implementação começa só depois de aceite, com testes de conjunto de rotas, de isolamento e de auditoria.
 
 ## Reversibilidade
+
+Sem efeito, por rejeição. Se a proposta voltar, será um ADR novo.
 
 Reversível: a ferramenta pode ser removida da credencial, e as entradas da IA podem ser apagadas pela marca de origem.
