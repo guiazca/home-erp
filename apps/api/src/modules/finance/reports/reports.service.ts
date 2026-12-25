@@ -47,6 +47,35 @@ function applyViewFilters(transactions: ReportTransaction[], filters: MonthlyRep
   return result;
 }
 
+/** One row per posting: the accounting view of an export (senior review 01b FIN-57 builds only this when asked). */
+function toLedgerRows(rows: ExportTransaction[]) {
+  return rows.flatMap((t) =>
+    t.postings.map((p) => ({
+      date: t.date.toISOString().slice(0, 10),
+      kind: t.kind,
+      status: t.status,
+      description: t.description,
+      account: p.account?.name ?? '',
+      category: p.category?.name ?? '',
+      amount: toMoneyString(p.amount.toString()),
+      currency: p.currency,
+    })),
+  );
+}
+
+interface ExportTransaction {
+  date: Date;
+  kind: string;
+  status: string;
+  description: string;
+  postings: Array<{
+    amount: { toString(): string };
+    currency: string;
+    account: { name: string } | null;
+    category: { name: string } | null;
+  }>;
+}
+
 @Injectable()
 export class ReportsService {
   constructor(
@@ -113,18 +142,19 @@ export class ReportsService {
    * `simple` writes one row per transaction. Filters mirror the transaction list.
    */
   async exportTransactionsCsv(householdId: string, from: Date, to: Date, options: ExportOptions, viewer: Viewer): Promise<string> {
-    const { simple, ledger } = await this.loadExportRows(householdId, from, to, options, viewer);
-    return options.mode === 'simple' ? buildSimpleTransactionsCsv(simple) : buildTransactionsCsv(ledger);
+    const rows = await this.loadExportRows(householdId, from, to, options, viewer);
+    // Only the requested form is built (senior review 01b FIN-57).
+    return options.mode === 'simple' ? buildSimpleTransactionsCsv(rows.map(toSimpleRow)) : buildTransactionsCsv(toLedgerRows(rows));
   }
 
   /** JSON twin of the CSV export: same filters, same rows, amounts as exact strings. */
   async exportTransactionsJson(householdId: string, from: Date, to: Date, options: ExportOptions, viewer: Viewer) {
-    const { simple, ledger } = await this.loadExportRows(householdId, from, to, options, viewer);
+    const rows = await this.loadExportRows(householdId, from, to, options, viewer);
     return {
       from: from.toISOString().slice(0, 10),
       to: to.toISOString().slice(0, 10),
       mode: options.mode ?? 'ledger',
-      rows: options.mode === 'simple' ? simple : ledger,
+      rows: options.mode === 'simple' ? rows.map(toSimpleRow) : toLedgerRows(rows),
     };
   }
 
@@ -168,21 +198,7 @@ export class ReportsService {
         },
       },
     });
-    return {
-      simple: rows.map(toSimpleRow),
-      ledger: rows.flatMap((t) =>
-        t.postings.map((p) => ({
-          date: t.date.toISOString().slice(0, 10),
-          kind: t.kind,
-          status: t.status,
-          description: t.description,
-          account: p.account?.name ?? '',
-          category: p.category?.name ?? '',
-          amount: toMoneyString(p.amount.toString()),
-          currency: p.currency,
-        })),
-      ),
-    };
+    return rows;
   }
 
   async monthly(householdId: string, month: Date, viewer: Viewer, holderPersonId?: string, filters: MonthlyReportFilters = {}) {

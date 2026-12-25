@@ -1,9 +1,9 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { createHash } from 'node:crypto';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
-import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
+import { sha256Hex } from '../../../shared/hash';
+import { pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { parseQrFiscal, type QrFiscal } from './qr-fiscal';
 import { TransactionsService } from '../transactions/transactions.service';
 
@@ -32,7 +32,7 @@ export class DocumentInboxService {
     const parsed = parseQrFiscal(raw);
     if (!parsed.ok) throw new BadRequestException(parsed.errors);
 
-    const contentHash = createHash('sha256').update(raw.trim()).digest('hex');
+    const contentHash = sha256Hex(raw.trim());
     const existing = await this.findByHash(householdId, contentHash);
     if (existing) return { id: existing.id, status: existing.status, duplicate: true, warnings: [] };
 
@@ -76,17 +76,23 @@ export class DocumentInboxService {
   /** Página por cursor, só os pendentes do household. Um cursor de outro household devolve uma página vazia. */
   async list(householdId: string, opts: { cursor?: string | null; limit?: number } = {}) {
     const size = pageSize(opts.limit);
+    // Keyset on (createdAt, id): the cursor row is looked up in the household alone, so reviewing it
+    // meanwhile does not end the list (senior review 01b FIN-49).
+    let keyset: Prisma.DocumentInboxItemWhereInput = {};
     if (opts.cursor) {
-      const owned = await this.prisma.documentInboxItem.findFirst({
-        where: { id: opts.cursor, householdId, status: 'PENDING' },
-        select: { id: true },
+      const cursorRow = await this.prisma.documentInboxItem.findFirst({
+        where: { id: opts.cursor, householdId },
+        select: { id: true, createdAt: true },
       });
-      if (!owned) return { items: [], nextCursor: null };
+      if (!cursorRow) return { items: [], nextCursor: null };
+      keyset = {
+        OR: [{ createdAt: { lt: cursorRow.createdAt } }, { createdAt: cursorRow.createdAt, id: { lt: cursorRow.id } }],
+      };
     }
     const rows = await this.prisma.documentInboxItem.findMany({
-      where: { householdId, status: 'PENDING' },
+      where: { householdId, status: 'PENDING', ...keyset },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      ...cursorTake(size, opts.cursor),
+      take: size + 1,
     });
     const page = toCursorPage(rows, size);
     return {

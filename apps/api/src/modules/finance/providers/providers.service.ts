@@ -59,7 +59,7 @@ export class ProvidersService {
           id,
           householdId,
           name,
-          serviceType: input.serviceType || null,
+          serviceType: input.serviceType?.trim() || null,
           country: input.country?.toUpperCase() || null,
           notes: input.notes?.trim() || null,
         },
@@ -86,7 +86,7 @@ export class ProvidersService {
       if (!existing) throw new NotFoundException({ messageCode: 'PROVIDER_NOT_FOUND' });
       const data = {
         name: input.name === undefined ? undefined : await this.assertNameFree(tx, householdId, input.name, id),
-        serviceType: input.serviceType === undefined ? undefined : input.serviceType || null,
+        serviceType: input.serviceType === undefined ? undefined : input.serviceType?.trim() || null,
         country: input.country === undefined ? undefined : input.country?.toUpperCase() || null,
         notes: input.notes === undefined ? undefined : input.notes?.trim() || null,
         isActive: input.isActive,
