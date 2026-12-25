@@ -80,6 +80,9 @@ não constam da documentação consultada. Confirmar com uma conta real antes de
 - Um cliente: `node dist/cli/api-token.js revoke <email>` (no servidor). Revoga todas as
   credenciais de leitura do utilizador, incluindo as concessões OAuth.
 - Pelo próprio cliente: `POST /api/v1/oauth/revoke` (RFC 7009).
+- Mudar ou repor a palavra-passe, retirar o acesso de um membro e repor um acesso no servidor
+  terminam também as concessões OAuth da pessoa (ADR-0051, ponto 7). O cliente tem de ser
+  autorizado de novo. Terminar só a sessão do browser (sair) não desliga os clientes.
 
 ## Limitações (com evidência)
 

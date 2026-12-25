@@ -5,6 +5,7 @@ import { InstanceService } from '../instance/instance.service';
 import { newId } from '../../shared/id';
 import { canWrite, type AssignableRole } from './access-roles';
 import { lockResetsOf } from './password-reset';
+import { revokeUserGrants } from '../oauth/revoke-user-grants';
 
 type Actor = { userId: string; householdId: string };
 
@@ -72,6 +73,9 @@ export class MembersService {
       });
       // Sessions are not tied to a household: end them only if this was the one
       // they were using, so another household of the user is not disturbed.
+      // OAuth grants are tied to one: those of this household always end, so that a
+      // restored access never brings an old refresh token back.
+      await revokeUserGrants(tx, member.userId, { reason: 'membership-ended', householdId: actor.householdId });
       const sessions = wasCurrent ? await this.endSessions(tx, member.userId) : 0;
       // A recovery link issued here must not outlive the access.
       await tx.passwordResetToken.updateMany({
@@ -117,6 +121,7 @@ export class MembersService {
   }
 
   private async endSessions(tx: Prisma.TransactionClient, userId: string): Promise<number> {
+    await revokeUserGrants(tx, userId, { reason: 'sessions-revoked' });
     const { count } = await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
     return count;
   }

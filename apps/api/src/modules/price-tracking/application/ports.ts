@@ -25,7 +25,12 @@ export type NewObservation = {
   currency: string;
   availability: Availability;
   checkedAt: Date;
+  /** fetch: read by the system. ai: reported by an AI client through the MCP (ADR-0056). */
+  origin: 'fetch' | 'ai';
 };
+
+/** Who reported a price, and the key that makes a repeated report safe. */
+export type ReportContext = { actorId: string; idempotencyKey: string | null };
 
 export type NewAlert = {
   id: string;
@@ -47,6 +52,9 @@ export interface PriceTrackingRepository {
   insertItem(item: TrackedItem): Promise<void>;
   updateItem(householdId: string, itemId: string, patch: Partial<TrackedItem>): Promise<void>;
   insertObservation(observation: NewObservation): Promise<void>;
+  /** Stores a price reported by an AI client together with its audit event (ADR-0056). */
+  insertReportedObservation(observation: NewObservation, context: ReportContext): Promise<void>;
+  findObservationByKey(householdId: string, idempotencyKey: string): Promise<NewObservation | null>;
   /** Oldest first. Empty when the item does not belong to the household. */
   listObservations(householdId: string, itemId: string): Promise<NewObservation[]>;
   insertAlert(alert: NewAlert): Promise<void>;
