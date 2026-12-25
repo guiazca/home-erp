@@ -34,18 +34,23 @@ export interface OfxStatement {
 export type OfxReadResult =
   { ok: true; statement: OfxStatement } | { ok: false; code: 'IMPORT_OFX_NO_TRANSACTIONS' | 'IMPORT_OFX_MULTIPLE_STATEMENTS' };
 
-const TRANSACTION = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/g;
+const TRANSACTION = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi;
 /** Opening tags of bank (STMTRS) and credit-card (CCSTMTRS) statements. */
-const STATEMENT_OPEN = /<(?:CC)?STMTRS>/g;
+const STATEMENT_OPEN = /<(?:CC)?STMTRS>/gi;
 
 /** The five XML entities and numeric references, which OFX text may use (`&amp;`, `&#38;`). */
 const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
-/** Decodes entities; an unknown one stays as written, so nothing is invented. */
+/** Text PostgreSQL can store: no NUL, no half of a surrogate pair, nothing past the last code point. */
+const isStorableCodePoint = (code: number) => code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff);
+
+/** Decodes entities; an unknown or impossible one stays as written, so nothing is invented. */
 export function decodeOfxEntities(value: string): string {
   return value.replace(/&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, name: string) => {
-    if (name.startsWith('#x')) return String.fromCodePoint(Number.parseInt(name.slice(2), 16));
-    if (name.startsWith('#')) return String.fromCodePoint(Number(name.slice(1)));
+    if (name.startsWith('#')) {
+      const code = name.startsWith('#x') ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
+      return isStorableCodePoint(code) ? String.fromCodePoint(code) : whole;
+    }
     return NAMED_ENTITIES[name.toLowerCase()] ?? whole;
   });
 }

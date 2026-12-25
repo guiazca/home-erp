@@ -23,17 +23,18 @@ const lines = (f: string): string[] =>
     .filter(Boolean)
     .sort();
 
+// Number('') e Number(' ') dão 0: um valor vazio passaria a verificação de migrações
+// por concluir. Só um inteiro decimal não negativo é aceite; o resto para com erro.
+const strictCount = (v: string): number => {
+  if (!/^[0-9]+$/.test(v)) throw new Error(`--backup-unfinished tem de ser um inteiro não negativo (recebido: ${JSON.stringify(v)})`);
+  return Number(v);
+};
+
 const need = (n: string): string => {
   const v = arg(n);
   if (v === undefined) throw new Error(`falta --${n}`);
   return v;
 };
-
-/** A count from the shell. Number('') and Number('abc') are 0 and NaN: a missing check, not a zero (L5-01). */
-function count(raw: string, name: string): number {
-  if (!/^\d+$/.test(raw)) throw new Error(`valor inválido para --${name}: ${JSON.stringify(raw)}`);
-  return Number(raw);
-}
 
 try {
   const metaFile = need('metadata');
@@ -43,7 +44,7 @@ try {
   const backupVersion = arg('backup-version');
   const result = evaluateCompat({
     backupMigrations: lines(need('backup-migrations')),
-    backupUnfinished: count(need('backup-unfinished'), 'backup-unfinished'),
+    backupUnfinished: strictCount(need('backup-unfinished')),
     liveMigrations: liveFile === 'none' ? null : lines(liveFile),
     metadata:
       metaFile === 'none'
