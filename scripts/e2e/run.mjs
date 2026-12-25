@@ -31,9 +31,9 @@ const ok = (label, condition) => {
 const today = new Date().toISOString().slice(0, 10);
 /** Statuses the flows provoke on purpose or that precede login. */
 const EXPECTED = [
-  /\/api\/v1\/auth\/me$/,
+  /\b(401|200|204) .*\/api\/v1\/auth\/me$/,
   /favicon\.ico$/,
-  /\/reversals$/,
+  /\b4\d\d .*\/reversals$/,
   /400 .*\/refunds\/links$/,
   /403 .*\/api\/v1\/people$/,
   /401 .*\/api\/v1\/auth\/(me|login)$/,
@@ -239,7 +239,8 @@ await flow('Família, perfil e convite', async () => {
   await b.click('Dashboard');
   ok('a preferência não prende: o Dashboard continua acessível', (await b.evaluate('location.pathname')) === '/');
   if (!isAdmin) {
-    console.log('  (base não vazia: os convites exigem o administrador da instância; passo ignorado)');
+    // Not run is a failure of this run, not a pass: the invitations and the guest access were not tested.
+    ok('família e convites: base não vazia, passo não correu (exige administrador da instância)', false);
     return;
   }
   await api(`await req('PATCH', '/instance/registration', { open: false });`);
