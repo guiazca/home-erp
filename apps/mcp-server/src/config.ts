@@ -47,15 +47,17 @@ function loadOAuth(env: NodeJS.ProcessEnv): OAuthConfig | undefined {
   } catch {
     authorizationServer = undefined;
   }
-  if (!authorizationServer || authorizationServer.protocol !== 'https:') {
-    throw new Error('MCP_AUTHORIZATION_SERVER tem de ser um URL https quando MCP_PUBLIC_URL está definido.');
+  if (!authorizationServer || authorizationServer.protocol !== 'https:' || authorizationServer.search || authorizationServer.hash) {
+    throw new Error('MCP_AUTHORIZATION_SERVER tem de ser um URL https, sem query nem fragmento, quando MCP_PUBLIC_URL está definido.');
   }
+  // The issuer keeps its path (e.g. a realm): only the trailing slash is dropped.
+  const issuer = `${authorizationServer.origin}${authorizationServer.pathname.replace(/\/+$/, '')}`;
 
   const base = origin.origin;
   return {
     resource: `${base}/mcp`,
     resourceMetadataUrl: `${base}/.well-known/oauth-protected-resource`,
-    authorizationServer: authorizationServer.origin,
+    authorizationServer: issuer,
   };
 }
 

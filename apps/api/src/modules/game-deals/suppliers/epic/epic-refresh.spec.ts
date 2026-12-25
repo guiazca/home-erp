@@ -40,7 +40,7 @@ describe('createEpicRefresher', () => {
     expect(stored.map((o) => o.key)).toEqual(['epic:synthetic-free-a']);
   });
 
-  it('deactivates Epic offers that are no longer free on the next successful run', async () => {
+  it('keeps the stored offers when Epic answers with an empty catalogue, which is treated as a failure', async () => {
     const store = createInMemoryFreeOfferStore();
     await createEpicRefresher({ fetchJson: payloadFetcher(), store, now: () => NOW })();
 
@@ -51,8 +51,8 @@ describe('createEpicRefresher', () => {
       now: () => NOW,
     })();
 
-    expect(result).toEqual({ status: 'ok', stored: 0 });
-    expect(await store.listActiveOffers()).toEqual([]);
+    expect(result).toEqual({ status: 'unavailable', reason: 'invalid-payload' });
+    expect((await store.listActiveOffers()).map((o) => o.key)).toEqual(['epic:synthetic-free-a']);
   });
 
   it('keeps the stored offers when the supplier is unavailable', async () => {

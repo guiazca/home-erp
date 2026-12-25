@@ -60,6 +60,20 @@ function collectNodes(value: unknown, out: unknown[] = []): unknown[] {
   return out;
 }
 
+/**
+ * Resolves an image against the page URL and keeps only http(s) URLs; anything else is dropped.
+ * Without a page URL a relative image cannot be resolved, so it is dropped too.
+ */
+function safeImageUrl(raw: string | null, pageUrl: string | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw, pageUrl);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 function imageFrom(value: unknown): string | null {
   for (const item of toArray<unknown>(value)) {
     if (typeof item === 'string' && item.trim()) return item.trim();
@@ -117,14 +131,17 @@ function fromMeta(html: string): Partial<ProductData> {
  * first, then meta and itemprop attributes for whatever is still missing.
  * Returns null when the page carries no product name, price or image.
  */
-export function extractProduct(html: string): ProductData | null {
+export function extractProduct(html: string, pageUrl?: string): ProductData | null {
   const ld = fromJsonLd(html);
   const meta = fromMeta(html);
+  // The price and its currency always come from the same source: a currency from one
+  // source must never label a price from another. JSON-LD wins only when it has a price.
+  const priced = ld && ld.price ? ld : meta;
   const merged = {
     name: ld?.name ?? meta.name ?? null,
-    imageUrl: ld?.imageUrl ?? meta.imageUrl ?? null,
-    price: ld?.price ?? meta.price ?? null,
-    currency: ld?.currency ?? meta.currency ?? null,
+    imageUrl: safeImageUrl(ld?.imageUrl ?? meta.imageUrl ?? null, pageUrl),
+    price: priced.price ?? null,
+    currency: priced.currency ?? null,
     availability: (ld?.availability && ld.availability !== 'UNKNOWN' ? ld.availability : meta.availability) ?? 'UNKNOWN',
   };
   if (!merged.name && !merged.price && !merged.imageUrl) return null;

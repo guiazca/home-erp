@@ -28,11 +28,22 @@ function parseGroups(robotsTxt: string): Group[] {
   return groups;
 }
 
+/** A rule path with `*` (any run of characters) and an optional trailing `$` (end of path). */
+function ruleMatches(pattern: string, path: string): boolean {
+  const anchored = pattern.endsWith('$');
+  const body = anchored ? pattern.slice(0, -1) : pattern;
+  const source = body
+    .split('*')
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+    .join('.*');
+  return new RegExp(`^${source}${anchored ? '$' : ''}`).test(path);
+}
+
 /**
  * Applies robots.txt the way crawlers do for one product token: a group naming our
  * token wins over the wildcard group, and the longest matching rule decides, with
- * Allow winning ties. Path wildcards are not supported; a rule that needs them is
- * treated as a plain prefix, which is the stricter reading.
+ * Allow winning ties. Rules may use `*` and a trailing `$`, as Google and other
+ * major crawlers read them.
  */
 export function isPathAllowed(robotsTxt: string, userAgent: string, path: string): boolean {
   const ua = userAgent.toLowerCase();
@@ -45,7 +56,7 @@ export function isPathAllowed(robotsTxt: string, userAgent: string, path: string
   let best: Rule | null = null;
   for (const group of selected) {
     for (const rule of group.rules) {
-      if (rule.path === '' || !path.startsWith(rule.path)) continue;
+      if (rule.path === '' || !ruleMatches(rule.path, path)) continue;
       if (!best || rule.path.length > best.path.length || (rule.path.length === best.path.length && rule.allow)) {
         best = rule;
       }

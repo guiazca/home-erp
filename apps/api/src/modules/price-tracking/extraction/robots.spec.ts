@@ -29,4 +29,15 @@ describe('isPathAllowed (robots.txt for our user agent)', () => {
     const robots = '# comentário\nUser-agent: * # todos\n\nDisallow: /privado # fim\n';
     expect(isPathAllowed(robots, UA, '/privado')).toBe(false);
   });
+
+  it('honours wildcards in rules, as crawlers do', () => {
+    expect(isPathAllowed('User-agent: *\nDisallow: /*/checkout', UA, '/loja/checkout')).toBe(false);
+    expect(isPathAllowed('User-agent: *\nDisallow: /*/checkout', UA, '/loja/produto')).toBe(true);
+    expect(isPathAllowed('User-agent: *\nDisallow: /*?sort=', UA, '/categoria?sort=preco')).toBe(false);
+  });
+
+  it('honours the $ end anchor', () => {
+    expect(isPathAllowed('User-agent: *\nDisallow: /*.pdf$', UA, '/ficha.pdf')).toBe(false);
+    expect(isPathAllowed('User-agent: *\nDisallow: /*.pdf$', UA, '/ficha.pdf?v=2')).toBe(true);
+  });
 });

@@ -335,3 +335,35 @@ describe('MCP audit trail', () => {
     expect(tools[0]!.argumentNames).toEqual(['search']);
   });
 });
+
+describe('MCP handler: a failure inside a request never stops the process', () => {
+  it('answers 500 with no detail, and keeps serving the next request', async () => {
+    const handler = createMcpHandler({
+      erp: createErpClient('http://127.0.0.1:9/api/v1', fakeUpstream),
+      allowedOrigins: [],
+      audit: () => {
+        throw new Error('falha simulada no registo de auditoria');
+      },
+    });
+    const isolated = createServer((req, res) => void handler(req, res));
+    await new Promise<void>((resolve) => isolated.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${(isolated.address() as AddressInfo).port}`;
+    try {
+      // A refused Origin reaches audit(), which throws here.
+      const failed = await fetch(`${base}/mcp`, {
+        method: 'POST',
+        headers: { origin: 'https://evil.example', authorization: `Bearer ${TOKEN_A}`, 'content-type': 'application/json' },
+        body: '{}',
+      });
+      expect(failed.status).toBe(500);
+      const text = await failed.text();
+      expect(text).not.toContain('falha simulada');
+      expect(text).not.toContain('at ');
+
+      const next = await fetch(`${base}/inexistente`);
+      expect(next.status).toBe(404);
+    } finally {
+      await new Promise<void>((resolve) => isolated.close(() => resolve()));
+    }
+  });
+});

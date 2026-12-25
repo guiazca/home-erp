@@ -56,6 +56,10 @@ export type ObservationResult =
  * only that household's rows. A row from another household is treated as not found.
  */
 export class PriceTrackingService {
+  // One refresh per item at a time in this process: a manual refresh and the scheduled one,
+  // or a double click, share the running result instead of each deciding on the same last price.
+  private readonly inFlight = new Map<string, Promise<RefreshResult | null>>();
+
   constructor(private readonly deps: ServiceDeps) {}
 
   listItems(householdId: string): Promise<TrackedItem[]> {
@@ -76,7 +80,7 @@ export class PriceTrackingService {
     const page = await safeFetch(sourceUrl, this.deps.fetch);
     if (!page.ok) return { status: 'rejected', reason: page.reason };
 
-    const data = extractProduct(page.text);
+    const data = extractProduct(page.text, page.url);
     if (!data) return { status: 'rejected', reason: 'no-product-data' };
 
     const now = this.deps.now();
@@ -156,7 +160,16 @@ export class PriceTrackingService {
   }
 
   /** Returns null when the item does not exist for this household. */
-  async refreshItem(householdId: string, itemId: string): Promise<RefreshResult | null> {
+  refreshItem(householdId: string, itemId: string): Promise<RefreshResult | null> {
+    const key = `${householdId}:${itemId}`;
+    const running = this.inFlight.get(key);
+    if (running) return running;
+    const run = this.runRefresh(householdId, itemId).finally(() => this.inFlight.delete(key));
+    this.inFlight.set(key, run);
+    return run;
+  }
+
+  private async runRefresh(householdId: string, itemId: string): Promise<RefreshResult | null> {
     const item = await this.deps.repo.findItem(householdId, itemId);
     if (!item) return null;
     const now = this.deps.now();
@@ -172,7 +185,7 @@ export class PriceTrackingService {
     const page = await safeFetch(item.sourceUrl, this.deps.fetch);
     if (!page.ok) return fail(page.reason);
 
-    const data = extractProduct(page.text);
+    const data = extractProduct(page.text, page.url);
     if (!data || !data.price || !data.currency) return fail('price-not-found');
 
     const decision = decideTargetAlert({

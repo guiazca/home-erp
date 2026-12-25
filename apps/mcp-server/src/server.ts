@@ -49,7 +49,7 @@ const GENERIC_FAILURE = 'Erro interno do servidor MCP.';
 export function createMcpHandler(options: HandlerOptions) {
   const { erp, allowedOrigins, audit, oauth } = options;
 
-  return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url ?? '/', 'http://localhost');
 
     // Public metadata (RFC 9728): no credential and no Origin check, it carries no data.
@@ -121,6 +121,20 @@ export function createMcpHandler(options: HandlerOptions) {
     });
     await server.connect(transport);
     await transport.handleRequest(req, res, body);
+  }
+
+  // A rejected promise here would end the whole process (the caller does not await it), so
+  // any failure becomes a generic 500 for this request only.
+  return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    try {
+      await route(req, res);
+    } catch {
+      if (!res.headersSent) {
+        sendJson(res, 500, { error: GENERIC_FAILURE });
+      } else if (!res.writableEnded) {
+        res.end();
+      }
+    }
   };
 }
 

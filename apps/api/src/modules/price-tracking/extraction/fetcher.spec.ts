@@ -211,4 +211,9 @@ describe('checkRobots', () => {
     const d = deps({ 'https://shop.example.eu/robots.txt': response(503) });
     await expect(checkRobots(page, d, new RobotsCache())).resolves.toEqual({ allowed: false, reason: 'robots-unavailable' });
   });
+
+  it('treats a robots.txt challenge (403 with cf-mitigated) as unavailable, never as a missing file', async () => {
+    const d = deps({ 'https://shop.example.eu/robots.txt': response(403, '', { 'cf-mitigated': 'challenge' }) });
+    await expect(checkRobots(page, d, new RobotsCache())).resolves.toEqual({ allowed: false, reason: 'robots-unavailable' });
+  });
 });
