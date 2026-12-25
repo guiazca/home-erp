@@ -1,85 +1,117 @@
 # Relatório sénior do código — Home ERP, dezembro de 2026
 
-**Relatório final consolidado.** Documento único: o resumo, as avaliações, os padrões, as melhorias e a cobertura estão
-aqui; os achados dos quatro dias seguem na secção 8 com o texto original, por severidade e por área. Os ficheiros diários
-(`01-`, `01b-`, `02-`, `03-`) e `04-` ficam como anexo de rastreio e **não** são necessários para ler este documento.
+**O que falta corrigir.** Este documento tem só os achados por fechar, com o texto original, mais a lista do que já ficou
+pronto. Os ficheiros diários (`01-`, `01b-`, `02-`, `03-`, `04-` e `05-`) guardam o texto de todos os achados tal como
+foram escritos e não são atualizados.
 
-- **Revisão pedida** pelo proprietário a 24/12/2026, em quatro dias (24, 25, 26 e 27/12/2026, antecipados para 24/12
-  conforme o calendário do proprietário).
-- **Commit revisto:** `origin/main` = `8c52a2562464823aa13803e32012f82124831105`, o mesmo em todos os dias. `origin/main` não
-  avançou durante a revisão.
-- **Estado:** **nada foi corrigido, testado nem executado.** Nenhum código, teste ou configuração foi alterado. Os achados
-  são confirmados por leitura, nunca por execução.
-- **Dias:** 1 (finanças e importação), 1b (complemento de finanças e importação), 2 (autenticação, isolamento e backup),
-  3 (web e i18n), 4 (testes, E2E, infraestrutura, scripts, `apps/mcp-server`, estrutura e consolidação). **Os cinco
-  documentos estão feitos.** Nenhum dia em falta.
+- **Revisão original:** 24 e 25/12/2026, sobre `8c52a256` (dias 1 a 4) e `01ef7de2` (incremento). 1100 achados.
+- **Validação do que foi fechado:** 25/12/2026, sobre `origin/main` = `0bdacf497d9e0d0a71fc35028b8ae7fdec2f5323`.
+- **Como foi validado:** leitura das alterações entre a revisão e esse commit, achado a achado. Um PR dizer que corrige
+  um achado não bastou. **Nada foi executado** nesta validação: nem testes, nem scripts, nem a aplicação.
+- **Regra usada:** se os ficheiros do achado não mudaram, ou se a correção não foi encontrada, o achado continua aberto.
 
-- **Incremento de 25/12/2026:** os 126 ficheiros de código que nenhum dia tinha nomeado foram lidos por inteiro
-  (`origin/main` = `01ef7de2c8a48f613b2138a90f8c6bf1d9750361`). Acrescentam **45 achados** (1 alto, 10 médios, 34 baixos),
-  reproduzidos integralmente na secção final «Incremento de 25/12/2026» deste documento. O resto da área de finanças fora dos guardas, as migrations,
-  os scripts de restauro em `deploy/scripts` e o frontend por completo **continuam por ler** (ver a secção 6).
-  O detalhe do incremento está em `05-incremento.md`.
 ---
 
 ## 1. Resumo executivo
 
-### Números
+### Números a 25/12/2026
 
-- **1100 achados** no total, de seis fontes: dia 1 (61), dia 1b (212), dia 2 (86), dia 3 (273), dia 4 (423) e incremento de 25/12 (45). (Corrigido nesta hora: a versão anterior dizia 1055, que excluía o incremento.)
-- Por severidade: **1 crítico**, **46 altos** (45 dos dias 1 a 4 e INC-21 do incremento), **350 médios**, **623 baixos** e **80 sem severidade indicada** no texto
-  de origem (ver secção 7, «Como ler as severidades»).
-- **Nenhum achado foi reproduzido em execução.** A suite de testes, a suite E2E, os scripts de backup e restauro e o
-  Docker não foram executados, por regra da revisão.
+| Severidade     |    Total | Fechados | Parciais | Decisão: não alterar | Abertos |
+| -------------- | -------: | -------: | -------: | -------------------: | ------: |
+| crítico        |        1 |        0 |        0 |                    0 |       1 |
+| alto           |       46 |       11 |        0 |                    0 |      35 |
+| médio          |      350 |       55 |       16 |                    2 |     277 |
+| baixo          |      623 |       53 |       25 |                    2 |     543 |
+| sem severidade |       80 |        3 |        4 |                    0 |      73 |
+| **Soma**       | **1100** |  **122** |   **45** |                **4** | **929** |
 
-### Os 10 problemas mais importantes
+- **122 fechados**, na secção «Achados fechados», com o PR de cada um.
+- **45 fechados em parte.** Continuam na lista, com uma nota do que falta.
+- **4 são decisões do proprietário** e saem da lista de trabalho.
+- **929 por corrigir**, entre eles o crítico e 35 altos.
 
-1. **Proteção de concorrência do restauro sem teste que funcione** — `scripts/test-restore-concurrency.mjs` (L14-01,
-   **crítico, confirmado** por leitura do `check()` em `scripts/lib/client.mjs:45-46`): os quatro `check()` passam uma função
-   em vez de um valor, por isso aprovam sempre. Junta-se a L6-03 (dia 2, alto): `apps/backup-agent/src/restore-concurrency.spec.ts`
-   tem dez `expect(true)` que declaram cobertura de BKP-015 e BKP-021. **Resultado: a proteção de restauro concorrente não está verificada por nenhum teste que possa falhar.**
-2. **Projeção do calendário com números errados no ecrã** — FIN-29 (dia 1b, alto, confirmado): a projeção a doze meses
-   nunca mostra o que foi pago (`realized` é sempre zero) e as linhas pagas saem de `planned`, `incoming` e `outgoing`.
-3. **Corrigir uma despesa desfaz o pagamento da fatura** — FIN-01 (dia 1, alto, confirmado): o guard testa uma coluna que
-   já ninguém escreve; depois da correção, a fatura e a ligação à cobrança recorrente perdem-se em silêncio.
-4. **Aprovar um documento da pilha não é atómico** — FIN-30 (dia 1b, alto, confirmado): pode ficar a despesa lançada com o
-   documento rejeitado ou pendente.
-5. **OFX com várias contas ou extratos fundido numa só conta** — IMP-R02 (dia 1, alto, confirmado por leitura de
-   `ofx-reader.ts:36,74-78`): todos os `STMTTRN` são lidos do ficheiro inteiro, e o `ACCTID` não é comparado com conta nenhuma.
-6. **Backup manual sem a guarda de manutenção, e falha aberta** — L6-01 e L6-02 (dia 2, altos, confirmados por leitura):
-   o pedido manual não passa pela guarda que só o agendado tem, e `maintenance()` trata qualquer erro de leitura como
-   «sem manutenção». Com `--prune`, backups bons podem sair da retenção depois de um restauro em `needs_attention`.
-7. **Testes de isolamento que não conseguem falhar** — L04 em `apps/api/test/integration/http/remaining-routes-http.itest.ts:244-251`
-   e `:277-279` (dia 4, altos, confirmados): usam `${RANDOM}` como id em vez de um registo da casa alheia, por isso passam
-   mesmo que o filtro de `householdId` desapareça. O mesmo padrão aparece no dia 1b (FIN-T20, FIN-T49, FIN-T77).
-8. **Datas um dia antes a oeste de UTC** — WEB-02-01 (dia 3, alto, confirmado; `apps/web/src/lib/format.ts`): `formatDate` e
-   `formatDateShort` criam a data com `Date.UTC` mas formatam sem `timeZone: 'UTC'`.
-9. **Edição de limite de orçamento grava o valor do mês anterior** — WEB-03-01 (dia 3, alto, confirmado;
-   `BudgetPage.tsx:266-267`): o estado de cada linha não inclui o mês, por isso navegar entre meses em cache pode gravar o
-   limite errado.
-10. **Imutabilidade de tags de imagem falha aberta no CI** — L01-01 (dia 4, alto, confirmado por leitura do `if`;
-    `.github/workflows/release.yml:129`): se a consulta ao registo falhar por erro transitório, o passo segue para a publicação.
+### Os 10 problemas mais importantes da revisão: ponto de situação
 
-**Padrão que atravessa os dez:** a suite tem muitos verdes que não verificam nada. Os problemas de dinheiro (1 a 5) foram
-encontrados porque alguém leu o código; a suite não os apanhou. Ver secção 5.
+| #   | Problema                                                   | Achados                          | Estado                                                                                                                                                                                           |
+| --- | ---------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Proteção do restauro concorrente sem teste que funcione    | L14-01 (crítico), L6-03          | **Metade.** L6-03 fechado ([#607](https://github.com/guiazca/home-erp/pull/607)): há testes reais do bloqueio. L14-01 aberto: o script `test-restore-concurrency.mjs` continua a aprovar sempre. |
+| 2   | Projeção do calendário com números errados                 | FIN-29                           | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607))                                                                                                                               |
+| 3   | Corrigir uma despesa desfaz o pagamento da fatura          | FIN-01                           | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607))                                                                                                                               |
+| 4   | Aprovar um documento da pilha não é atómico                | FIN-30                           | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607))                                                                                                                               |
+| 5   | OFX com várias contas fundido numa só                      | IMP-R02                          | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607)): o ficheiro é recusado                                                                                                        |
+| 6   | Backup manual sem guarda de manutenção, e falha aberta     | L6-01, L6-02                     | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607))                                                                                                                               |
+| 7   | Testes de isolamento que não conseguem falhar              | L04-26, L04-27, FIN-T20, FIN-T77 | **Fechado** ([#607](https://github.com/guiazca/home-erp/pull/607)). FIN-T49 continua aberto.                                                                                                     |
+| 8   | Datas um dia antes a oeste de UTC                          | WEB-02-01                        | **Aberto**                                                                                                                                                                                       |
+| 9   | Editar o limite do orçamento grava o valor do mês anterior | WEB-03-01                        | **Aberto**                                                                                                                                                                                       |
+| 10  | Tag de imagem falha aberta no CI                           | L01-01                           | **Aberto**                                                                                                                                                                                       |
+
+### Crítico e altos ainda abertos
+
+| ID        | Achado                                                                                                     |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| L14-01    | `check()` aprova sem avaliar quando é chamado só com label e função                                        |
+| L07-03    | Teste de filtro de projeção não consegue falhar                                                            |
+| L08-02    | «O painel reflete a conta» não verifica nenhum valor                                                       |
+| L08-03    | Relatório mensal com despesa: o título promete o total, a asserção não o verifica                          |
+| L12-02    | Cobertura de isolamento nunca passa: chaves de BY_PATH sem finance/                                        |
+| L12-04    | transfer-pairing: resposta não-JSON conta como par confirmado                                              |
+| L14-02    | Verificações de BKP-021 são um placeholder e um grep de texto                                              |
+| L14-03    | O teste aborta no setup antes de criar o contentor do agente                                               |
+| L14-04    | Conjunto de backup escrito num caminho que não é o montado, e erro do tar mascarado                        |
+| L14-05    | O teste de concorrência de bloqueio testa o `flock` do shell, não o produto                                |
+| L11-01    | Smoke de análise dá como verificado um campo ausente quando a API devolve erro                             |
+| L11-02    | Asserções de isolamento passam vazias quando a conta ou o cartão não foram criados                         |
+| L12-03    | null-patch: o cabeçalho promete recusa 4xx dos campos obrigatórios e o código não verifica                 |
+| L12-05    | import-brazil: secção 5 (relatório mensal) sem nenhuma asserção                                            |
+| WEB-03-01 | Editar o limite do orçamento depois de mudar de mês pode gravar o valor do mês anterior (`BudgetPage.tsx`) |
+| WEB-03-02 | Regras de dinheiro dos cartões de benefício decididas no cliente (`BenefitCardsPage.tsx`)                  |
+| WEB-06-01 | estado «Adicionado» do IRS/IMI não depende do ano                                                          |
+| WEB-06-02 | aprovação de documento usa EUR fixo, mesmo com conta ou cartão noutra moeda                                |
+| L03-01    | Corpo da resposta sem timeout (o timer é limpo antes da leitura)                                           |
+| L03-02    | Validação DNS não está ligada ao pedido real (rebinding / TOCTOU)                                          |
+| L01-01    | Verificação de imutabilidade de tags falha aberta                                                          |
+| L08-04    | Isolamento entre households ausente em specs que leem dados privados                                       |
+| WEB-02-01 | formatação de datas no fuso do dispositivo                                                                 |
+| WEB-04-01 | estado do detalhe do calendário passa de um evento para outro                                              |
+| WEB-07-01 | falhas de rede ao gravar são engolidas                                                                     |
+| WEB-08-01 | Falha ao criar regra é silenciosa                                                                          |
+| WEB-10-01 | erro num pedido de estado é lançado cru e a importação pode ser repetida                                   |
+| WEB-13-01 | Texto de erro cru da API mostrado no ecrã de entrada (`LoginPage.tsx`)                                     |
+| L13-01    | Retenção destrutiva num diretório de backups sem confirmação do alvo                                       |
+| L05-01    | Mecanismo de descarregamento ligado ao servidor e à UI com ADR por aceitar                                 |
+| L09-03    | Guarda de compatibilidade do restauro passa em silêncio no modo docker                                     |
+| L12-01    | Scripts bash chamam rotas sem o prefixo finance/ (404 em quase todas as chamadas)                          |
+| L10-19    | `audit-functional.mjs` aceita qualquer URL e escreve dados nela                                            |
+| L13-11    | Teste de `bkp021` testa uma cópia da função, não a de produção                                             |
+| L13-02    | Verificação de isolamento do contentor web passa quando o `docker exec` falha                              |
+| INC-21    | Middlewares globais percorrem byte a byte corpos binários (anexos) antes da autenticação                   |
 
 ---
 
-## 2. Avaliação geral por área
+## 2. Situação por área
 
-| Área | Achados | Altos | Avaliação |
-| --- | --- | --- | --- |
-| **Finanças** (dia 1 e 1b) | 61 + 212 = 273 | 3 (dia 1: 1; dia 1b: 2) | Cálculo monetário em string decimal, sem `Number` na lógica de dinheiro (confirmado no dia 1). Os problemas reais estão em **projeção, atomicidade e reversão**: FIN-01, FIN-29, FIN-30, FIN-31. Antes de confiar no ecrã de projeção e na aprovação de documentos, é preciso corrigir estes. |
-| **Importação** (dia 1) | 46 (IMP-R01 a R18, e 15 testes), incluídos nos 61 do dia 1 | 2 | Leitor OFX e PDF com lacunas de contas e de erros (IMP-R01, IMP-R02). Deduplicação e imutabilidade do registo original são convenções, não garantias (IMP-R12). |
-| **Autenticação, isolamento e backup** (dia 2) | 86 | 4 | Sem crítico. Altos no backup manual e no restauro, e um teste de restauro concorrente que não verifica nada. Isolamento: 12 rotas de leitura contra as 8 autorizadas pelo ADR-0034 (D-05). |
-| **Web** (dia 3, `apps/web` e `packages/i18n`) | 273 | 10 | Dez altos: datas no fuso errado, edição de limite no mês errado, cálculo de quota no cliente (contra o `AGENTS.md`), estado de calendário partilhado, falhas de rede engolidas, texto cru da API. Frontend com muitos textos fora do catálogo. |
-| **E2E** (dia 4, lotes 07 e 08) | 68 | 4 | Muitas specs verificam rótulos ou chamadas, não o valor (L08-02, L08-03). Isolamento entre casas ausente na maioria das specs (L08-04). Asserções condicionais que passam vazias. Dependência de ordem entre ficheiros. |
-| **Scripts de smoke, backup e restauro** (dia 4, lotes 09 a 14) | 189 (mais 1 crítico, L14-01) | 16 | Maior concentração de falsos verdes. Ver secção 5. Scripts de backup e restauro com passos destrutivos e confirmação de alvo fraca (L13-01, plausível). |
-| **CI, Docker, Compose e deploy** (dia 4, lotes 01 e 09) | 24 + partes dos lotes 09 e 10 | 1 + destaques | Tag com falha aberta (L01-01). Compose de produção dá o ficheiro de ambiente inteiro ao `postgres` (L09, reportado, não verificado por mim). Mitigações nginx com `Host $host` (regressão face a `deploy/nginx.conf`, reportado). |
-| **`apps/mcp-server`** (dia 4, lote 06) | 19 | 0 | Sem alto. Sete médios: `url.ts` aceita chaves como `constructor` e `__proto__` num objeto literal (devolve `undefined`); handler sem try/catch no `void handler()`; asserções de UI e de ordem nos specs. Área em boa forma. |
-| **Módulos `game-deals`, `price-tracking`, `mail`, `video-downloads`** (dia 4, lotes 02 a 04) | 96 | 4 | Dois altos no lote 03 (`game-deals`/`price-tracking`): timeout ausente na leitura do corpo (L03-01) e validação de DNS desligada no pedido real (L03-02, risco de rebinding). Os dois altos do lote 04 são os de isolamento em `remaining-routes-http.itest.ts` (ponto 7 do resumo). |
-| **`instagram-downloader`** (dia 4, lotes 05 e 06) | 27 + parte de 19 | 1 | Adaptador de download ligado a servidor, UI e Docker enquanto o ADR-0053 está «proposto, não aceite pelo proprietário» (L05-01). Decisão do proprietário, não defeito. |
-| **Migrations e esquema** (dia 1b e dia 4, lotes 01 e 02) | 43 migrations lidas no dia 4; ficheiros de finanças também no dia 1b | 0 | Restrições em falta e colunas sem `CHECK` (FIN-75, FIN-120). Enum de `audit_events` com dependência cruzada de esquema (FIN-119). Lote 01 e lote 02 reportam achados de migrations (L01-13, L01-15, L02-13, L02-16), com `plausível` em alguns. |
-| **Estrutura e arquitetura** (dia 4, E-01 a E-06) | 6 achados próprios | 0 | Controladores com Prisma e transações; dashboard a ler tabelas de outros submódulos; nenhum submódulo de finanças com camada `infrastructure/`. Sem `as any` nem `TODO` esquecidos em código. |
+| Área                                                   |    Total | Fechados | Parciais | Decisão: não alterar | Abertos |
+| ------------------------------------------------------ | -------: | -------: | -------: | -------------------: | ------: |
+| Scripts de smoke, backup e deploy (lotes 09 a 14)      |      189 |        0 |        0 |                    0 |     189 |
+| E2E (lotes 07 e 08)                                    |       68 |        0 |        0 |                    0 |      68 |
+| Autenticação, isolamento e backup                      |       86 |       60 |        7 |                    1 |      18 |
+| Finanças e investimentos                               |      131 |       40 |       15 |                    0 |      76 |
+| Web e i18n                                             |      273 |        0 |        1 |                    0 |     272 |
+| Importação e armazenamento                             |       30 |        5 |       11 |                    2 |      12 |
+| CI, Docker, migrations e módulos novos (lotes 01 a 04) |      120 |        5 |        0 |                    0 |     115 |
+| instagram-downloader e mcp-server (lotes 05 e 06)      |       46 |        1 |        1 |                    0 |      44 |
+| Testes de finanças e importação                        |      112 |        9 |        9 |                    1 |      93 |
+| Incremento de 25/12                                    |       45 |        2 |        1 |                    0 |      42 |
+| **Soma**                                               | **1100** |  **122** |   **45** |                **4** | **929** |
+
+- **Finanças:** os três altos estão fechados. Ficam, entre os médios, a falta de chave de idempotência (FIN-02), linhas
+  Prisma devolvidas pela API (FIN-03), faturas duplicadas (FIN-14) e três definições de «despesa do mês» (FIN-21).
+- **Importação:** os dois altos estão fechados. A importação continua a correr no processo da API (IMP-R08, IMP-R19).
+- **Autenticação, isolamento e backup:** é a área mais adiantada, com os quatro altos fechados.
+- **Web e i18n:** quase nada mudou. Os dez altos continuam abertos.
+- **Scripts de smoke, backup e deploy:** nenhum achado fechado. É onde está o crítico e o maior número de altos.
+- **E2E:** nenhum achado fechado.
+- **`instagram-downloader`:** o ADR-0053 do adaptador continua «proposto, não aceite» (L05-01). É uma decisão do proprietário.
 
 ---
 
@@ -117,20 +149,22 @@ Esta secção resume a análise de estrutura (ver também `04-`, secção «Acha
 - ADR-0036 aparece como aceite em alguns documentos e como proposto em outro (dia 3).
 - ADR-0043 diz WCAG 2.1 e o design system diz 2.2 (dia 3).
 - ADR-0017 desatualizado face ao que foi construído (FIN-90, dia 1b).
-- ADR-0011 aceite sem código correspondente (IMP-R19, dia 1b).
+- ADR-0011 aceite, mas só em parte no código: já existe uma fila em PostgreSQL, ainda sem utilizador (IMP-R19).
 - ADR-0053 (download de vídeo) proposto, não aceite, e já ligado ao código (L05-01, dia 4).
 
 ---
 
 ## 4. Qualidade dos testes
 
+> Texto da revisão original. O estado a 25/12/2026 está entre parênteses nos pontos que mudaram.
+
 **Síntese.** A suite tem **muitos testes que passam sem verificar o comportamento**. A maioria dos problemas não é
 de cobertura (há bastante teste); é de asserção. Os padrões repetem-se em vários dias e em vários tipos de teste.
 
 - **Negativos de isolamento que não conseguem falhar:** `RANDOM` em vez de um registo real (L04, dia 4; FIN-T20,
-  FIN-T49, FIN-T77, dia 1b). Retirar o filtro de `householdId` deixava estes testes verdes.
+  FIN-T49, FIN-T77, dia 1b). Retirar o filtro de `householdId` deixava estes testes verdes. **(Fechado, exceto FIN-T49.)**
 - **Verificações que passam sem valor:** `check()` com função em vez de valor (L14-01); comparação com `""` quando o campo
-  falta (L11, `smoke-test-analysis.sh`); saída vazia aceite como sucesso (L13-02); `expect(true)` (L6-03, dia 2).
+  falta (L11, `smoke-test-analysis.sh`); saída vazia aceite como sucesso (L13-02); `expect(true)` (L6-03, dia 2). **(Só L6-03 está fechado.)**
 - **E2E que olham para rótulos e não para valores:** `jornada.spec.ts:56-57` (L08-02); `relatorio.spec.ts:58` (L08-03).
   Isolamento entre casas ausente na maioria das specs (L08-04).
 - **Dependência de ordem:** specs de `transactions.spec.ts` dependem da ordem do ficheiro (L09); `importar.spec.ts` cria a
@@ -138,8 +172,7 @@ de cobertura (há bastante teste); é de asserção. Os padrões repetem-se em v
 - **Esperas fixas:** `waitForTimeout(1100)` (L07-01).
 - **Mocks que reimplementam a consulta:** dia 1 (FIN-T01: `isBalanced` definida dentro do próprio spec, não o serviço real).
 - **Testes de script que testam uma cópia da função de produção** (L13-11, `test-bkp021-collision.sh`).
-- **Guarda da base de testes** valida o `hostname` mas ignora a query string (L4-06, dia 2; reforçado por L04, dia 4). Plausível: o
-  comportamento do driver não foi verificado.
+- **Guarda da base de testes** validava o `hostname` mas ignorava a query string (L4-06, L04-19). **(Fechado: os parâmetros são recusados.)**
 
 **O que está bem:** nos testes de finanças, o dia 1b cita `calendar.spec.ts` e parte de `annual-report.spec.ts` como
 exemplos de valores exatos (strings decimais), que é o padrão a seguir; o `playwright.config.ts` tem `workers: 1`
@@ -149,20 +182,22 @@ exemplos de valores exatos (strings decimais), que é o padrão a seguir; o `pla
 
 ## 5. Padrões recorrentes
 
-Um padrão é o mesmo erro em vários sítios. Cada um conta como um padrão, com a lista de ocorrências.
+Um padrão é o mesmo erro em vários sítios. Cada um conta como um padrão, com a lista de ocorrências
+da revisão original. **Já fechados:** L6-03 (P1); L04-26, L04-27, FIN-T20 e FIN-T77 (P2); FIN-35 e FIN-36 (P4); L6-02 (P6).
+FIN-25 (P9) está fechado em parte.
 
-| # | Padrão | Ocorrências (ficheiro:linha ou ID) |
-| --- | --- | --- |
-| P1 | Verificação que não consegue falhar: função em vez de valor, comparação com vazio, saída vazia aceite, `expect(true)` | L14-01 (`test-restore-concurrency.mjs:133,165,182,210`); L11 (`smoke-test-analysis.sh:131-132`); L13-02 (`test-backup-restore.mjs:148`); L6-03 (`restore-concurrency.spec.ts:27-132`) |
-| P2 | Isolamento testado com id inexistente ou sem o caso positivo | L04 (`remaining-routes-http.itest.ts:244-251,277-279`); FIN-T20, FIN-T49, FIN-T77 (dia 1b); L08-04 (E2E, dez ficheiros) |
-| P3 | E2E que olha para rótulo ou para o ecrã e não para o valor | L08-02 (`jornada.spec.ts:56-57`); L08-03 (`relatorio.spec.ts:58`); L07-03 (filtro da projeção com asserções idênticas antes e depois) |
-| P4 | Dinheiro ou data formatados de forma inconsistente | WEB-02-01 (`format.ts`, dia 3); FIN-35 (exportação com formatos diferentes na mesma coluna, dia 1b); FIN-36 (`yearTotals` soma moedas diferentes, dia 1b) |
-| P5 | Passos destrutivos com confirmação de alvo fraca | L13-01 (`test-backup-restore.mjs`, plausível); L10-19 (`audit-functional.mjs:8`, reclassificado para médio); L08-34 (`reset-database.ts` guarda só o host) |
-| P6 | Falha engolida ou fail-open | L6-02 (`maintenance()`, dia 2); L01-01 (`release.yml:129`); L09-03 (`lib.sh:172`); L14-04 (`|| true` no `tar`); L10 (`restore-live.sh:186-192`, erro de consulta liberta o bloqueio) |
-| P7 | Controladores ou camadas que fazem o trabalho do serviço | E-01 (`inbox`, `dashboard`, `categories`); FIN-03 (linhas Prisma devolvidas diretamente, dia 1) |
-| P8 | Mesma regra escrita em dois sítios, que divergem | FIN-21 (três definições de «despesa do mês», dia 1); `docs` e código sobre o mesmo ADR (dia 3, ADR-0036, ADR-0043) |
-| P9 | Texto fixo ou erro cru fora do catálogo | FIN-25 (dia 1); WEB-02-02, WEB-02-03, WEB-13-01 (dia 3) |
-| P10 | Scripts que apontam para o sítio errado ou sem confirmação | L12-01 (rotas sem prefixo `finance/`, **plausível, não confirmado na amostra**); L09 (`compose.prod.yaml:32`, env inteiro ao `postgres`, reportado) |
+| #   | Padrão                                                                                                                | Ocorrências (ficheiro:linha ou ID)                                                                                                                                                    |
+| --- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1  | Verificação que não consegue falhar: função em vez de valor, comparação com vazio, saída vazia aceite, `expect(true)` | L14-01 (`test-restore-concurrency.mjs:133,165,182,210`); L11 (`smoke-test-analysis.sh:131-132`); L13-02 (`test-backup-restore.mjs:148`); L6-03 (`restore-concurrency.spec.ts:27-132`) |
+| P2  | Isolamento testado com id inexistente ou sem o caso positivo                                                          | L04 (`remaining-routes-http.itest.ts:244-251,277-279`); FIN-T20, FIN-T49, FIN-T77 (dia 1b); L08-04 (E2E, dez ficheiros)                                                               |
+| P3  | E2E que olha para rótulo ou para o ecrã e não para o valor                                                            | L08-02 (`jornada.spec.ts:56-57`); L08-03 (`relatorio.spec.ts:58`); L07-03 (filtro da projeção com asserções idênticas antes e depois)                                                 |
+| P4  | Dinheiro ou data formatados de forma inconsistente                                                                    | WEB-02-01 (`format.ts`, dia 3); FIN-35 (exportação com formatos diferentes na mesma coluna, dia 1b); FIN-36 (`yearTotals` soma moedas diferentes, dia 1b)                             |
+| P5  | Passos destrutivos com confirmação de alvo fraca                                                                      | L13-01 (`test-backup-restore.mjs`, plausível); L10-19 (`audit-functional.mjs:8`, reclassificado para médio); L08-34 (`reset-database.ts` guarda só o host)                            |
+| P6  | Falha engolida ou fail-open                                                                                           | L6-02 (`maintenance()`, dia 2); L01-01 (`release.yml:129`); L09-03 (`lib.sh:172`); L14-04 (`                                                                                          |     | true`no`tar`); L10 (`restore-live.sh:186-192`, erro de consulta liberta o bloqueio) |
+| P7  | Controladores ou camadas que fazem o trabalho do serviço                                                              | E-01 (`inbox`, `dashboard`, `categories`); FIN-03 (linhas Prisma devolvidas diretamente, dia 1)                                                                                       |
+| P8  | Mesma regra escrita em dois sítios, que divergem                                                                      | FIN-21 (três definições de «despesa do mês», dia 1); `docs` e código sobre o mesmo ADR (dia 3, ADR-0036, ADR-0043)                                                                    |
+| P9  | Texto fixo ou erro cru fora do catálogo                                                                               | FIN-25 (dia 1); WEB-02-02, WEB-02-03, WEB-13-01 (dia 3)                                                                                                                               |
+| P10 | Scripts que apontam para o sítio errado ou sem confirmação                                                            | L12-01 (rotas sem prefixo `finance/`, **plausível, não confirmado na amostra**); L09 (`compose.prod.yaml:32`, env inteiro ao `postgres`, reportado)                                   |
 
 ---
 
@@ -172,11 +207,10 @@ Ordenadas do melhor para o pior. Esforço baixo significa que cabe numa sessão.
 
 1. **Corrigir `check()` e os verdes sem valor** (P1; L14-01, L13-02, L11). Esforço baixo. Benefício alto: a suite de
    scripts deixa de dar verde sem verificar. Começar pelo `check` de `scripts/lib/client.mjs` e rever as chamadas que passam função.
-2. **Trocar `RANDOM` por um registo real da casa alheia** nos testes de isolamento (P2; L04). Esforço baixo.
+2. **Feito** ([#607](https://github.com/guiazca/home-erp/pull/607)): registos reais da casa alheia nos testes de isolamento. Falta FIN-T49.
 3. **Guardar `run_compat` no modo docker, ou falhar explicitamente** (L09-03; L10). Esforço baixo. Impede restauros
    marcados como ensaiados sem verificação.
-4. **Teste de regressão antes de cada correção de dinheiro** (FIN-01, FIN-29, FIN-30, IMP-R02). Esforço médio. É a regra
-   já escrita no `AGENTS.md` («bugs críticos recebem teste de regressão antes da correção»), ainda não aplicada aos achados.
+4. **Feito** ([#607](https://github.com/guiazca/home-erp/pull/607)): FIN-01, FIN-29, FIN-30 e IMP-R02 corrigidos, com testes de regressão.
 5. **Corrigir a tag de imagem para falhar fechada** (L01-01). Esforço baixo.
 6. **Corrigir as datas no fuso UTC e o mês da chave de edição de orçamento** (WEB-02-01, WEB-03-01). Esforço baixo;
    ambos têm teste de regressão proposto no dia 3.
@@ -205,33 +239,22 @@ Ordenadas do melhor para o pior. Esforço baixo significa que cabe numa sessão.
 
 ---
 
-## 8. Achados — texto integral, por severidade e área
+## 8. Achados por fechar — texto integral, por severidade e área
 
-Cada achado segue com o texto original, sem alterações, e com o dia e o ficheiro de origem. A numeração é a do autor.
-Os IDs `L01` a `L14` são do dia 4; `L1` a `L6` do dia 2 (o bullet duplicado `L2-07` foi removido, ver secção 10).
+974 achados: 931 aqui e 43 na secção final do incremento. O texto é o original. Os que estão fechados em parte têm uma
+nota «Estado a 25/12/2026» logo a seguir ao título. Os números de linha referem-se ao commit revisto e podem ter mudado.
+Os IDs `L01` a `L14` são do dia 4; `L1` a `L6` são do dia 2.
 
-Achados por severidade:
-
-- Crítico: 1
-- Alto: 45 (dias 1 a 4) + 1 do incremento (INC-21, na secção final) = 46
-- Médio: 340 + 10 do incremento = 350
-- Baixo: 589 + 34 do incremento = 623
-- Sem severidade indicada: 80
-
-**Total: 1100** (1055 dos dias 1 a 4 e 45 do incremento). Contagem por dia e severidade na secção 10.
-
-
-## Achados de severidade crítico — 1
-
+## Achados de severidade crítico — 1 por fechar
 
 ### testes — 1
 
 #### [dia 4, lote 14] L14-01 — `check()` aprova sem avaliar quando é chamado só com label e função
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-01 — `check()` aprova sem avaliar quando é chamado só com label e função
+
 - Ficheiro: scripts/test-restore-concurrency.mjs:133, 165, 182, 210
 - Área: testes
 - Severidade: crítico
@@ -240,18 +263,16 @@ Achados por severidade:
 - Estado: confirmado
 - Recomendação: escrever cada check como `check(label, esperado, obtido)` com o resultado real da operação. Enquanto não houver verificação, remover a asserção ou marcar o teste como pendente e fora do conjunto que é reportado como passado.
 
-
-## Achados de severidade alto — 45
-
+## Achados de severidade alto — 34 por fechar
 
 ### testes — 9
 
 #### [dia 4, lote 07] L07-03 — Teste de filtro de projeção não consegue falhar
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-03 — Teste de filtro de projeção não consegue falhar
+
 - Ficheiro: apps/web/e2e/screens/calendario.spec.ts:209-226
 - Área: testes
 - Severidade: alto
@@ -262,10 +283,10 @@ Achados por severidade:
 
 #### [dia 4, lote 08] L08-02 — «O painel reflete a conta» não verifica nenhum valor
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-02 — «O painel reflete a conta» não verifica nenhum valor
+
 - Ficheiro: screens/jornada.spec.ts:56
 - Área: testes
 - Severidade: alto
@@ -276,10 +297,10 @@ Achados por severidade:
 
 #### [dia 4, lote 08] L08-03 — Relatório mensal com despesa: o título promete o total, a asserção não o verifica
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-03 — Relatório mensal com despesa: o título promete o total, a asserção não o verifica
+
 - Ficheiro: screens/relatorio.spec.ts:58
 - Área: testes
 - Severidade: alto
@@ -290,10 +311,10 @@ Achados por severidade:
 
 #### [dia 4, lote 12] L12-02 — Cobertura de isolamento nunca passa: chaves de BY_PATH sem finance/
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-02 — Cobertura de isolamento nunca passa: chaves de BY_PATH sem finance/
+
 - Ficheiro: scripts/smoke-test-isolation.mjs:40, 335, 421, 432
 - Área: testes
 - Severidade: alto
@@ -304,10 +325,10 @@ Achados por severidade:
 
 #### [dia 4, lote 12] L12-04 — transfer-pairing: resposta não-JSON conta como par confirmado
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-04 — transfer-pairing: resposta não-JSON conta como par confirmado
+
 - Ficheiro: scripts/smoke-test-transfer-pairing.sh:58-61 (definição de jqv na linha 16)
 - Área: testes
 - Severidade: alto
@@ -318,10 +339,10 @@ Achados por severidade:
 
 #### [dia 4, lote 14] L14-02 — Verificações de BKP-021 são um placeholder e um grep de texto
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-02 — Verificações de BKP-021 são um placeholder e um grep de texto
+
 - Ficheiro: scripts/test-restore-concurrency.mjs:161-162 (placeholder `return true`), 165-178 (grep ao script)
 - Área: testes
 - Severidade: alto
@@ -332,10 +353,10 @@ Achados por severidade:
 
 #### [dia 4, lote 14] L14-03 — O teste aborta no setup antes de criar o contentor do agente
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-03 — O teste aborta no setup antes de criar o contentor do agente
+
 - Ficheiro: scripts/test-restore-concurrency.mjs:83-94 (chamadas `must`), 97 (criação de `AGENT`)
 - Área: testes
 - Severidade: alto
@@ -346,10 +367,10 @@ Achados por severidade:
 
 #### [dia 4, lote 14] L14-04 — Conjunto de backup escrito num caminho que não é o montado, e erro do tar mascarado
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-04 — Conjunto de backup escrito num caminho que não é o montado, e erro do tar mascarado
+
 - Ficheiro: scripts/test-restore-concurrency.mjs:82-94 (escrita em `/tmp/test-backup-<pid>` dentro do contentor), 115 (montagem `${backupDir}:/backup:ro`), 94 (`tar ... -s '/^$//g' ... || true`)
 - Área: testes
 - Severidade: alto
@@ -360,10 +381,10 @@ Achados por severidade:
 
 #### [dia 4, lote 14] L14-05 — O teste de concorrência de bloqueio testa o `flock` do shell, não o produto
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-05 — O teste de concorrência de bloqueio testa o `flock` do shell, não o produto
+
 - Ficheiro: scripts/test-restore-concurrency.mjs:182-208 (exclusividade), 210-222 (libertação)
 - Área: testes
 - Severidade: alto
@@ -372,71 +393,14 @@ Achados por severidade:
 - Estado: confirmado
 - Recomendação: lançar duas operações reais (`restore-live.sh` e `recover.sh`) em paralelo e verificar que uma recusa com o bloqueio ocupado. Remover as verificações por grep.
 
-
-### 1. Achados altos — 4
-
-#### [dia 02] L4-06 — Guarda da base de testes ignora a query string (plausível)
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 69), sem alterações:*
-
-
-##### L4-06 — Guarda da base de testes ignora a query string (plausível)
-- **Ficheiro:linha:** `apps/api/test/integration/database-guard.ts:30-37`.
-- **Descrição:** a guarda valida `url.hostname` (loopback) e o nome da base (`_it`), mas não valida os parâmetros da query. Se o driver aceitar `host=` na query e usar esse valor em vez do anfitrião validado, a ligação pode ir para um servidor remoto; a suíte faz `TRUNCATE` e apagações.
-- **Cenário de falha (plausível):** `TEST_DATABASE_URL=postgresql://127.0.0.1/homeerp_it?host=servidor-remoto` passa a validação e o driver liga-se a `servidor-remoto`.
-- **Severidade:** alto (plausível; o comportamento do driver não foi verificado).
-- **Recomendação:** rejeitar URLs com query string, ou validar também `host` e `hostaddr`; acrescentar teste negativo na própria guarda (`database-guard.spec.ts` já existe).
-- **Marca:** plausível (código confirmado; comportamento do driver não verificado).
-
-#### [dia 02] L6-01 — Backup manual sem guarda de manutenção
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 44), sem alterações:*
-
-
-##### L6-01 — Backup manual sem guarda de manutenção
-- **Ficheiro:linha:** `apps/backup-agent/src/jobs.ts:186` (`startBackup`) e `apps/backup-agent/src/server.ts:95` (`POST /v1/backups`).
-- **Descrição:** a guarda `if (trigger === 'schedule' && this.maintenance())` só se aplica ao backup agendado. O pedido manual chama `startBackup('manual')` sem verificação. O comentário diz que, com escritas bloqueadas, o estado pode estar meio restaurado.
-- **Porque é um problema:** viola a intenção declarada no comentário e a proteção de retenção depois de um restauro.
-- **Cenário de falha (impacto plausível):** o restauro termina em `needs_attention`; o operador, ou um script, chama `POST /v1/backups` com `--prune`; o backup de um estado parcial passa a verificação e a retenção remove os backups bons.
-- **Severidade:** alto.
-- **Recomendação:** aplicar a mesma guarda a qualquer trigger, ou recusar o backup manual quando a manutenção está ativa, com teste que o afirme.
-- **Marca:** confirmado por leitura (código); impacto plausível.
-
-#### [dia 02] L6-02 — `maintenance()` falha aberto
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 53), sem alterações:*
-
-
-##### L6-02 — `maintenance()` falha aberto
-- **Ficheiro:linha:** `apps/backup-agent/src/jobs.ts:83-89`.
-- **Descrição:** `maintenance()` faz `try { JSON.parse(readFileSync(...)) } catch { return null; }`. Qualquer erro (permissões, ficheiro truncado, JSON inválido) é tratado como «sem manutenção».
-- **Cenário de falha:** o ficheiro de manutenção fica truncado a meio de uma escrita (sem fsync, ver L6-04); o agendador volta a correr backups e retenção sobre um estado parcial.
-- **Severidade:** alto.
-- **Recomendação:** tratar só `ENOENT` como «sem manutenção»; para outros erros, tratar como manutenção ativa e registar o motivo.
-- **Marca:** confirmado por leitura (ordem e tratamento do erro); ocorrência plausível.
-
-#### [dia 02] L6-03 — Testes de restauro concorrente são placeholders
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 61), sem alterações:*
-
-
-##### L6-03 — Testes de restauro concorrente são placeholders
-- **Ficheiro:linha:** `apps/backup-agent/src/restore-concurrency.spec.ts:27-132` (dez testes; o exemplo confirmado está em 20-40).
-- **Descrição:** os testes têm comentários com a intenção e terminam em `expect(true).toBe(true); // Placeholder`. Os títulos afirmam verificação de diretórios temporários e de nomes de restauro, que nenhum código de teste exerce.
-- **Porque é um problema:** a suite passa com verde para uma funcionalidade sem cobertura. Os identificadores BKP-015 e BKP-021 são citados como cobertos.
-- **Severidade:** alto (zona crítica de restauro sem proteção).
-- **Recomendação:** apagar os placeholders ou implementar os casos (colisão de nomes, diretórios existentes, restauros rápidos sucessivos) contra `restore-live.sh` com ficheiros de teste, e corrigir a referência aos identificadores.
-- **Marca:** confirmado por leitura.
-
-
 ### smoke — 4
 
 #### [dia 4, lote 11] L11-01 — Smoke de análise dá como verificado um campo ausente quando a API devolve erro
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-01 — Smoke de análise dá como verificado um campo ausente quando a API devolve erro
+
 - Ficheiro: scripts/smoke-test-analysis.sh:131-132
 - Área: smoke
 - Severidade: alto
@@ -447,10 +411,10 @@ Achados por severidade:
 
 #### [dia 4, lote 11] L11-02 — Asserções de isolamento passam vazias quando a conta ou o cartão não foram criados
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-02 — Asserções de isolamento passam vazias quando a conta ou o cartão não foram criados
+
 - Ficheiro: scripts/smoke-test-account-card-management.sh:45-46, 69-71, 73, 76, 89-91
 - Área: smoke
 - Severidade: alto
@@ -461,10 +425,10 @@ Achados por severidade:
 
 #### [dia 4, lote 12] L12-03 — null-patch: o cabeçalho promete recusa 4xx dos campos obrigatórios e o código não verifica
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-03 — null-patch: o cabeçalho promete recusa 4xx dos campos obrigatórios e o código não verifica
+
 - Ficheiro: scripts/smoke-test-null-patch.mjs:1-2, 118-124
 - Área: smoke
 - Severidade: alto
@@ -475,10 +439,10 @@ Achados por severidade:
 
 #### [dia 4, lote 12] L12-05 — import-brazil: secção 5 (relatório mensal) sem nenhuma asserção
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-05 — import-brazil: secção 5 (relatório mensal) sem nenhuma asserção
+
 - Ficheiro: scripts/smoke-test-import-brazil.sh:83-85
 - Área: smoke
 - Severidade: alto
@@ -487,115 +451,14 @@ Achados por severidade:
 - Estado: confirmado.
 - Recomendação: exigir HTTP 200 e os totais por moeda esperados, ou retirar a secção do cabeçalho.
 
-
-### Finanças — 3
-
-#### [dia 01] FIN-01 — Corrigir uma despesa desfaz o pagamento da fatura e a ligação à cobrança — **alto** — confirmado (sessão principal)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 55), sem alterações:*
-
-
-##### FIN-01 — Corrigir uma despesa desfaz o pagamento da fatura e a ligação à cobrança — **alto** — confirmado (sessão principal)
-
-- **Onde:** `fin/transactions/transactions.service.ts:1346-1362` (`assertCorrectable`),
-  `:1267` (`releaseCharge`), `fin/contracts/bill-settlement.ts:92-95`
-  (`activePayments`), `fin/contracts/contract-audit.service.ts:135-170` (`linkPayment`).
-- **O quê.** O comentário de `correct()` (`:1303-1309`) diz que faturas estão fora do
-  âmbito e são recusadas. O guard testa `existing.billId`:
-
-  ```ts
-  const outOfScope =
-    existing.kind !== 'EXPENSE' || existing.status === 'CANCELLED' ||
-    existing.cardStatementId !== null || existing.installmentId !== null ||
-    existing.billId !== null ||
-    existing.reversalOfId !== null || existing.benefitValidUntil !== null;
-  ```
-
-  A ligação entre fatura e pagamento vive em `bill_payments` desde a migration
-  `20261126200000_bill_payments` («The old "transactions"."billId" column is left
-  untouched»). `linkPayment` só cria `billPayment`. Na leitura não encontrei nenhum
-  chamador que passe `billId` ao `LedgerService`. O guard também não olha para
-  `expectedChargeId`.
-- **Cenário.** Uma despesa de 80,00 está ligada à fatura B e emparelhada com a
-  cobrança C. O utilizador corrige a descrição.
-  1. `cancelInTx` cancela o original. A linha de `bill_payments` fica na transação
-     cancelada e `activePayments` filtra `status != CANCELLED`: B volta a estar por
-     pagar no calendário, no dashboard e no orçamento comprometido.
-  2. `releaseCharge` repõe C em `EXPECTED`; mais tarde é assinalada como em falta.
-  3. A despesa nova não leva nenhuma das duas ligações. Sem erro, sem aviso.
-- **Porque importa.** Os totais de obrigações ficam errados depois de uma operação
-  documentada como segura. Os saldos das contas continuam certos.
-- **Recomendação.** Recusar (ou transportar as ligações) quando existem
-  `billPayments` ou `expectedChargeId`. Retirar o teste morto de `billId` aqui e em
-  `fin/transfers/transfer-pairing.service.ts:476`.
-- **Lacuna de teste.** `apps/api/test/integration/transaction-correction.itest.ts`
-  não tem caso com fatura nem com cobrança (pesquisa por «bill» e «charge» sem
-  resultados).
-- **Não verificado.** Se existem linhas antigas com `transactions.billId` preenchido.
-
-#### [dia 01b] FIN-29 — A projeção nunca mostra o que foi pago: `realized` é sempre zero e as linhas pagas saem de `planned`, `incoming` e `outgoing`
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 167), sem alterações:*
-
-
-##### FIN-29 — A projeção nunca mostra o que foi pago: `realized` é sempre zero e as linhas pagas saem de `planned`, `incoming` e `outgoing`
-<!-- lote 02, identificador provisório L02-01 -->
-- **Área:** finanças (calendário). **Severidade:** alto. **Estado:** confirmado (leitura de ponta a ponta: controller → `projection` → `events` → `projectionRows`/`monthlyTotals`; ecrã `apps/web/src/modules/finance/pages/CalendarPage.tsx:706-727` mostra a coluna).
-- **Onde:** `apps/api/src/modules/finance/calendar/calendar.service.ts:96-97,119-127`; `apps/api/src/modules/finance/calendar/events.ts:79-85,201-202,227-229,279-280`.
-- **O quê:** `events()` aplica `withTerminalStatusFlags` a todas as linhas antes de devolver, e essa função põe `countsInTotal: false` em tudo o que está `PAID`:
-  ```ts
-  // events.ts:79-82
-  if (e.status === 'PAID' || e.status === 'CANCELLED') {
-    return { ...e, countsInTotal: false, outstanding: '0.000000' };
-  }
-  ```
-  `projection()` passa essas mesmas linhas a `projectionRows` e a `monthlyTotals`, que começam por descartar o que não conta no total:
-  ```ts
-  // events.ts:201      if (e.direction !== 'OUT' || !e.countsInTotal || !e.currency) continue;
-  // events.ts:228-229  if (e.status === 'PAID') { if (e.amount !== null) entry.realized = entry.realized.plus(e.amount); }
-  // events.ts:279      if (!e.countsInTotal || !e.currency) continue;
-  ```
-  O ramo `status === 'PAID'` de `projectionRows` é, pelo caminho real, inalcançável.
-- **Cenário:** fatura de 750 EUR com vencimento a 15/01 e salário recorrente de 2000 EUR a 25/01. Antes de pagar: `planned 750`, `committed 750`, `realized 0`; `totals`: `incoming 2000`, `outgoing 750`, `net 1250`. Depois de ligar o débito que paga a fatura e de casar o salário: a linha do mês deixa de existir em `rows` (ou fica com `planned 0`, `realized 0`) e `totals` passa a `incoming 0`, `outgoing 0`, `net 0`. O esperado, pela documentação dos campos (`events.ts:181-186,264-273`), era `planned 750`, `realized 750`, `incoming 2000`, `outgoing 750`.
-- **Porque importa:** a coluna «Realizado» do ecrã nunca tem valor, o «Planeado» de um mês encolhe à medida que se paga e o saldo previsto do mês corrente muda com cada pagamento. São números de dinheiro errados no ecrã, com a suite verde. O próprio ADR-0033 (linhas 79-80) avisa que um consumidor de `countsInTotal` tem de ler `status` para saber se está pago; o consumidor interno não o faz.
-- **Também:** mesmo depois de corrigido, uma linha `PARTIALLY_PAID` soma o total a `planned` e só o que falta a `committed`; a parte paga não entra em `realized` (`events.ts:227-234`). Fatura de 100 com 40 pagos: `planned 100`, `committed 60`, `realized 0`.
-- **Recomendação:** `projectionRows` e `monthlyTotals` devem decidir por `status` e pela razão original de exclusão (linha dentro de outra, paga com benefício), não pelo `countsInTotal` já normalizado. Por exemplo, calcular a projeção sobre as linhas antes de `withTerminalStatusFlags`, ou guardar a razão de exclusão num campo próprio. `realized` deve somar `amount − outstanding` de todas as linhas. Teste de regressão por integração com uma fatura paga e um salário casado (ver FIN-T09).
-- **Verificação da sessão principal:** confirmado. Reli `calendar.service.ts:96-127` e `events.ts:79-85, 198-300`: `events()` aplica `withTerminalStatusFlags` (que põe `countsInTotal: false` em tudo o que está `PAID`) antes de `projection()` entregar as linhas a `projectionRows` e `monthlyTotals`, e ambas descartam `!e.countsInTotal` antes de olharem ao estado. O ramo `e.status === 'PAID'` é inalcançável por este caminho. Não foi executado.
-
-#### [dia 01b] FIN-30 — Aprovar um documento da pilha não é atómico: fica despesa lançada com o documento rejeitado ou pendente
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 191), sem alterações:*
-
-
-##### FIN-30 — Aprovar um documento da pilha não é atómico: fica despesa lançada com o documento rejeitado ou pendente
-<!-- lote 01, identificador provisório L01-01 -->
-- **Área:** finanças (caixa de documentos). **Severidade:** alto. **Estado:** confirmado (leitura).
-- **Onde:** `apps/api/src/modules/finance/documents/document-inbox.service.ts:118-167` (e `reject`, 170-188).
-- **O quê:** `approve` faz quatro passos em ligações separadas, sem transação nem bloqueio: lê o item `PENDING`, chama `transactions.createExpense` (transação própria), depois `updateMany` para `IMPORTED`, depois grava a auditoria. O próprio código admite o resultado:
-  ```ts
-  const moved = await this.prisma.documentInboxItem.updateMany({ where: { id, householdId, status: 'PENDING' }, data: { status: 'IMPORTED' } });
-  if (moved.count === 0) {
-    // A despesa já existe (criada acima). Não se reverte em silêncio: o conflito é devolvido.
-    throw new ConflictException({ messageCode: 'DOCUMENT_STATE_CHANGED_DURING_IMPORT' });
-  }
-  ```
-- **Cenários:**
-  1. Aprovar e rejeitar o mesmo documento em simultâneo (dois separadores, dois membros): `approve` lê `PENDING`, `reject` passa a `REJECTED`, `approve` cria a despesa e responde 409. Resultado: despesa no livro, documento «rejeitado», e nenhum evento `document_inbox.imported` a ligá-los.
-  2. Falha entre `createExpense` e `updateMany` (queda da API ou da ligação): despesa lançada, item ainda `PENDING`. Se o utilizador repetir com outra conta ou categoria, a chave `inbox-<id>` já existe com outro conteúdo e a repetição é recusada; se rejeitar, cai no cenário 1.
-  3. Falha depois do `updateMany` e antes da auditoria: item `IMPORTED` sem evento, e a ligação ao movimento (que só existe em `correlationId` da auditoria) perde-se. O mesmo vale para `reject` (estado muda, auditoria noutra ligação).
-- **Porque importa:** é uma escrita de dinheiro; o Standard §3.3 exige validar e escrever na mesma transação, com bloqueio ou escrita condicional. A chave de idempotência protege contra duplicar a despesa, não contra a despesa órfã.
-- **Recomendação:** uma única transação: `updateMany PENDING→IMPORTED` primeiro (escrita condicional, aborta com 404/409 se `count = 0`), depois a despesa com o mesmo `tx` (já existe `createExpenseInTx`, hoje privado), depois a auditoria. `reject` igual: estado e auditoria na mesma transação.
-- **Verificação da sessão principal:** confirmado. Reli `document-inbox.service.ts:118-167`: `createExpense` confirma a sua própria transação antes do `updateMany` que muda o estado do documento; não há transação comum. Nuance: uma falha a meio seguida de **nova aprovação** recupera (a chave `inbox-<id>` devolve a mesma despesa e o documento passa a `IMPORTED`); o estado errado fica quando, depois da falha ou em paralelo, o documento é **rejeitado**. A severidade «alto» mantém-se por ficar uma despesa lançada que o ecrã diz não existir; a janela exige uma falha entre as duas escritas ou duas ações concorrentes sobre o mesmo documento.
-
-
 ### Frontend, lote 03 — 2
 
 #### [dia 03] WEB-03-01 — **Ficheiro:** `BudgetPage.tsx:266-267`, `:232-242`, `:146-148`. Teste: `BudgetPage.test.tsx:322-340`.
 
-*Texto original (ficheiro 03-web.md, linha 895), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 895), sem alterações:_
 
 ##### WEB-03-01 (alto, confirmado no código; cenário depende de cache)
+
 **Ficheiro:** `BudgetPage.tsx:266-267`, `:232-242`, `:146-148`. Teste: `BudgetPage.test.tsx:322-340`.
 **Problema:** `LineCard` inicializa `storedLimit` e `value` só no primeiro render (`useState(() => …)`). A chave da linha é `line.categoryId` dentro de `CurrencySection`, que por sua vez tem chave por moeda. Quando o mês seguinte já está em cache do React Query, `budget` devolve dados de imediato, não há desmontagem (o ramo `!status` só desmonta quando não há dados) e as `LineCard` mantêm o estado do mês anterior.
 **Cenário:** abrir dezembro (limite 200,00 em Alimentação), depois novembro (em cache, limite 150,00). Em novembro, «Editar limite» mostra 200,00. Guardar sem alterar envia `plannedAmount: '200'` para novembro, e o limite desse mês fica reescrito. `storedLimit` também não se atualiza depois de guardar.
@@ -603,22 +466,20 @@ Achados por severidade:
 
 #### [dia 03] WEB-03-02 — **Ficheiro:** `BenefitCardsPage.tsx:823` (contas elegíveis para o pagamento misto), `:852` (`wouldOverdraw` decide o diá
 
-*Texto original (ficheiro 03-web.md, linha 901), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 901), sem alterações:_
 
 ##### WEB-03-02 (alto, confirmado: a regra existe no cliente)
+
 **Ficheiro:** `BenefitCardsPage.tsx:823` (contas elegíveis para o pagamento misto), `:852` (`wouldOverdraw` decide o diálogo), `:954-963` (`cardShare`, com clamp a `'0'` em `:958`), `:966-979` (`subtractDecimal`, aritmética decimal própria), `:982-989` (`overdrawnBalance`, usado no texto «saldo após»).
 **Problema:** a quota do cartão, a validação de saldo e o filtro de contas elegíveis são regras financeiras no cliente. AGENTS.md (Nunca) proíbe regras de negócio no frontend, e ADR-0017 diz que a API aceita a compra acima do saldo e é ela que calcula o saldo. O cliente tem ainda uma aritmética decimal própria, que pode divergir da do servidor.
 **Cenário:** pagamento misto em que o outro meio excede o total: `cardShare` devolve `'0'` em vez de rejeitar, `wouldOverdraw` dá falso e nenhum aviso aparece. Com um saldo já alterado no servidor, `card.balance` vem de uma leitura anterior e o diálogo mostra um «saldo após» que não é o que a API vai gravar.
 **Recomendação:** a API devolve a quota e o aviso de saldo (pré-cálculo sem gravar) e o cliente só apresenta. Mover para a API o filtro de contas elegíveis. Remover `cardShare`, `subtractDecimal` e `overdrawnBalance` do cliente. Não li os testes fora deste lote (p. ex. `benefit-purchase-guards.test.tsx`), por isso não afirmo que a regra não tem cobertura.
 
-
 ### Frontend, lote 06 — 2
 
 #### [dia 03] WEB-06-01 — estado «Adicionado» do IRS/IMI não depende do ano
 
-*Texto original (ficheiro 03-web.md, linha 1425), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1425), sem alterações:_
 
 ##### WEB-06-01 (alto, confirmado): estado «Adicionado» do IRS/IMI não depende do ano
 
@@ -630,8 +491,7 @@ Achados por severidade:
 
 #### [dia 03] WEB-06-02 — aprovação de documento usa EUR fixo, mesmo com conta ou cartão noutra moeda
 
-*Texto original (ficheiro 03-web.md, linha 1433), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1433), sem alterações:_
 
 ##### WEB-06-02 (alto, confirmado): aprovação de documento usa EUR fixo, mesmo com conta ou cartão noutra moeda
 
@@ -642,121 +502,14 @@ Achados por severidade:
 - Nota: se o servidor já recusa a divergência, o efeito é só um erro mal explicado; a lógica de moeda no frontend continua errada e divergente de `ExpenseForm`.
 - Testes existentes: `DocumentInboxPage.test.tsx` L108-127 e `-details.test.tsx` L55-72 só testam `EUR` por omissão e `usd`→`USD`; nenhum testa conta não-EUR.
 
-
-### Importação e investimentos — 2
-
-#### [dia 01] IMP-R01 — Reler um lote OFX/PDF mostra erros falsos em linhas válidas — **alto** — confirmado por leitura (sessão principal), não executado
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 391), sem alterações:*
-
-
-##### IMP-R01 — Reler um lote OFX/PDF mostra erros falsos em linhas válidas — **alto** — confirmado por leitura (sessão principal), não executado
-
-- **Onde:** `fin/imports/import-preview.ts:418-456` (`rereadErrors`) e `:323-326`;
-  causa em `fin/imports/imports.service.ts:176-177, 265, 277`.
-- **O quê.** `getPreview` volta a derivar os erros de linha relendo o ficheiro
-  original guardado com o mapeamento guardado. Para OFX/PDF, os bytes guardados são
-  o OFX/PDF original (`statement.bytes`), mas o mapeamento guardado é
-  `CONVERTED_MAPPING` e o lote fica registado como CSV:
-
-  ```ts
-  const input = converted ? { ...raw, content: converted.content, mapping: CONVERTED_MAPPING } : ...   // :177
-  mimeDeclared: 'text/csv',     // :265
-  format: 'csv',                // :277
-  const { records, table, brazil } = readStatement(content, mapping);   // import-preview.ts:448
-  return new Map(lines.map((l) => [l.lineNumber, l.errors]));           // :451
-  ```
-
-- **Porque está errado.** O texto OFX cru é lido como CSV: `OFXHEADER:100` torna-se
-  cabeçalho e cada linha física seguinte torna-se uma linha com data inválida, valor
-  em falta e descrição vazia. O mapa é indexado pelo número de linha física do OFX;
-  os registos guardados estão numerados 2..N+1 a partir do CSV convertido, e
-  colidem. `storedLineErrors` (`import-reading.ts:99-108`) aceita esses erros tal
-  como vêm.
-- **Cenário.** Carregar o OFX de `import-ofx.itest.ts`: o POST mostra `errors: []`
-  nas linhas 001/002. Recarregar por `GET /finance/imports/:id/preview`: as mesmas
-  linhas trazem motivos de data/valor inválidos, porque as linhas 2 a 4 do OFX são
-  `DATA:OFXSGML`, `VERSION:102`, etc.
-- **Atenuantes verificadas.** A função só devolve «nenhum» com hash diferente,
-  ficheiro em falta ou `HttpException`. `confirm` não lê estes erros: **sem impacto
-  em dinheiro**.
-- **Reserva.** Não foi executado. Se o leitor CSV lançar `HttpException` ao ler
-  texto OFX (por exemplo por limite ou formato), o defeito fica neutralizado nesse
-  caso. Também não se viu como o frontend reage.
-- **Porque não tem teste.** Nenhum teste chama `getPreview` num lote OFX/PDF, e a
-  maior parte dos testes de integração substitui `storage.get` por um buffer vazio,
-  o que desliga este caminho.
-- **Recomendação.** Guardar o formato real no lote e reler por `convertStatement`,
-  ou guardar os erros de linha na criação (as colunas `refusal`/`refusalReason` já existem).
-
-#### [dia 01] IMP-R02 — Um OFX com várias contas ou extratos é fundido numa só conta — **alto** — confirmado (sessão principal)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 430), sem alterações:*
-
-
-##### IMP-R02 — Um OFX com várias contas ou extratos é fundido numa só conta — **alto** — confirmado (sessão principal)
-
-- **Onde:** `fin/imports/ofx-reader.ts:36, 74-78`; `imports.service.ts:104-114`.
-
-  ```ts
-  const TRANSACTION = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/g;
-  const blocks = [...text.matchAll(TRANSACTION)].map((m) => m[1] ?? '');
-  const currencyRaw = leaf(text, 'CURDEF');     // só o primeiro
-  const accountId = leaf(text, 'ACCTID');       // lido, nunca comparado
-  ```
-
-- **O quê.** São lidos todos os `STMTTRN` do ficheiro, através de todos os blocos
-  `STMTTRNRS`/`CCSTMTTRNRS`. `ACCTID` não é comparado com nada. Só o primeiro
-  `CURDEF` é confrontado com a moeda da conta.
-- **Cenário.** Um banco exporta conta à ordem e poupança (ou conta e cartão) num só
-  OFX. Uma transferência interna de 500 aparece como −500 e +500; ambas são lançadas
-  na conta escolhida, com todos os movimentos da outra conta. Se o segundo extrato
-  for em USD e o primeiro em EUR, os valores em USD entram como EUR a 1:1, que é
-  exatamente o que a regra IMP-015 proíbe para os outros formatos.
-- **Recomendação.** Recusar um ficheiro com mais de um bloco de extrato ou com
-  `ACCTID`/`CURDEF` distintos, ou obrigar a escolher. Não existe ficheiro de teste
-  com vários extratos.
-
-
-### isolamento — 2
-
-#### [dia 4, lote 04] L04-26 — Teste de isolamento de cobranças recorrentes usa um id inexistente
-
-*Texto original (lote 4), sem alterações:*
-
-
-### L04-26 — Teste de isolamento de cobranças recorrentes usa um id inexistente
-- Ficheiro: apps/api/test/integration/http/remaining-routes-http.itest.ts:244-251
-- Área: isolamento
-- Severidade: alto
-- Descrição concreta: "a outra casa não casa nem descarta uma cobrança alheia (I1)" envia `RANDOM` (`00000000-…-00aa`), um id que não existe em nenhuma casa. O 404 seria obtido com ou sem isolamento. Não é usada nenhuma cobrança da casa A.
-- Cenário de falha: se `match`/`dismiss` deixarem de filtrar por `householdId`, mas continuarem a devolver 404 para ids inexistentes, o teste continua verde. Falha de isolamento real não é detetada.
-- Estado: confirmado
-- Recomendação: criar uma cobrança na casa A (por exemplo, via serviço ou SQL) e pedir `match`/`dismiss` com o utilizador B; esperar 404 e confirmar que a cobrança de A não mudou.
-
-#### [dia 4, lote 04] L04-27 — Teste de isolamento de extratos de cartão usa um id inexistente
-
-*Texto original (lote 4), sem alterações:*
-
-
-### L04-27 — Teste de isolamento de extratos de cartão usa um id inexistente
-- Ficheiro: apps/api/test/integration/http/remaining-routes-http.itest.ts:277-279
-- Área: isolamento
-- Severidade: alto
-- Descrição concreta: "a outra casa não lê o extrato de um cartão alheio (I1)" pede `/finance/cards/statements/${RANDOM}` com a sessão B. Não existe nenhum extrato de A, por isso o 404 não prova isolamento.
-- Cenário de falha: um extrato de A ficaria acessível a B por erro de filtro, e o teste continuaria a passar se o id usado não existisse.
-- Estado: confirmado
-- Recomendação: criar um cartão e extrato na casa A, pedir o extrato com a sessão B e esperar 404; confirmar também com a sessão A que o extrato existe (controlo positivo).
-
-
 ### segurança — 2
 
 #### [dia 4, lote 03] L03-01 — Corpo da resposta sem timeout (o timer é limpo antes da leitura)
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-01 — Corpo da resposta sem timeout (o timer é limpo antes da leitura)
+
 - Ficheiro: apps/api/src/modules/price-tracking/extraction/fetcher.ts:68
 - Área: segurança
 - Severidade: alto
@@ -767,10 +520,10 @@ Achados por severidade:
 
 #### [dia 4, lote 03] L03-02 — Validação DNS não está ligada ao pedido real (rebinding / TOCTOU)
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-02 — Validação DNS não está ligada ao pedido real (rebinding / TOCTOU)
+
 - Ficheiro: apps/api/src/modules/price-tracking/extraction/fetcher.ts:61
 - Área: segurança
 - Severidade: alto
@@ -779,15 +532,14 @@ Achados por severidade:
 - Estado: confirmado na forma do código (linhas 61, 65 e 71); a exploração depende do comportamento de DNS e é plausível.
 - Recomendação: fazer o pedido diretamente ao IP validado (com cabeçalho Host e SNI/TLS corretos), ou usar um agente/lookup que rejeite endereços privados no momento da ligação.
 
-
 ### CI — 1
 
 #### [dia 4, lote 01] L01-01 — Verificação de imutabilidade de tags falha aberta
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-01 — Verificação de imutabilidade de tags falha aberta
+
 - Ficheiro: .github/workflows/release.yml:129
 - Área: CI
 - Severidade: alto
@@ -796,15 +548,14 @@ Achados por severidade:
 - Estado: confirmado (linha 129 lida; o comentário das linhas 124-125 afirma imutabilidade).
 - Recomendação: distinguir "manifest unknown" (código de erro específico do registo) de outros erros, e falhar em qualquer erro que não seja "não encontrado". Acrescentar um teste que simule erro do registo.
 
-
 ### E2E — 1
 
 #### [dia 4, lote 08] L08-04 — Isolamento entre households ausente em specs que leem dados privados
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-04 — Isolamento entre households ausente em specs que leem dados privados
+
 - Ficheiro: screens/documentos.spec.ts:57 (também familia.spec.ts:26, importar.spec.ts:31, investimentos.spec.ts:26, orcamento.spec.ts:37, recorrencias.spec.ts:53, relatorio.spec.ts:23, relatorio-anual.spec.ts:26, servicos.spec.ts:57, regras.spec.ts:24, perfil.spec.ts:24)
 - Área: E2E
 - Severidade: alto
@@ -813,28 +564,25 @@ Achados por severidade:
 - Estado: confirmado (ausência verificada na leitura integral das specs)
 - Recomendação: um teste negativo por área de dados, no mesmo padrão de jornada.spec.ts:69-80, pelo menos para documentos, familia, servicos e investimentos.
 
-
 ### Frontend, lote 02 — 1
 
 #### [dia 03] WEB-02-01 — formatação de datas no fuso do dispositivo
 
-*Texto original (ficheiro 03-web.md, linha 734), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 734), sem alterações:_
 
 ##### WEB-02-01 · alto · confirmado · formatação de datas no fuso do dispositivo
+
 - Ficheiro: `lib/format.ts` L66-74 (`formatDate`, `Intl.DateTimeFormat` na L69-73) e L76-80 (`formatDateShort`, L79).
 - Problema: a data civil é convertida com `new Date(Date.UTC(y, m-1, d))`, que é meia-noite UTC, mas o `Intl.DateTimeFormat` não recebe `timeZone: 'UTC'`. Formata-se assim no fuso local do dispositivo. Em qualquer fuso a oeste de UTC, a data sai um dia antes. O próprio ficheiro `modules/finance/pages/BalanceTrendChart.tsx` L32 usa `timeZone: 'UTC'`, o que mostra que a intenção era outra.
 - Cenário: utilizador com dispositivo em America/Sao_Paulo (UTC-3) abre o relatório anual. A taxa de câmbio com `referenceDate` `2026-06-30` aparece como «29 jun. 2026» (`modules/finance/pages/AnnualReportPage.tsx` L191). Qualquer outro ecrã que use `formatDate` (93 chamadas fora deste lote) herda o erro.
 - Cobertura: `lib/installation.test.ts` L71-81 só compara textos entre locales, não o dia. `lib/today.test.ts` testa `todayIso`, não `formatDate`. Nenhum teste fixa o dia formatado.
 - Recomendação: acrescentar `timeZone: 'UTC'` às duas funções. Teste de regressão que fixe um fuso negativo (ex.: `formatDate('2026-06-30', 'pt-PT')` tem de conter «30»), antes da correção.
 
-
 ### Frontend, lote 04 — 1
 
 #### [dia 03] WEB-04-01 — estado do detalhe do calendário passa de um evento para outro
 
-*Texto original (ficheiro 03-web.md, linha 1041), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1041), sem alterações:_
 
 ##### WEB-04-01 (alto, confirmado): estado do detalhe do calendário passa de um evento para outro
 
@@ -845,13 +593,11 @@ Achados por severidade:
 - Cenário 3 (ligar pagamento): A é uma cobrança esperada com movimento escolhido no seletor; ao abrir a cobrança B, o seletor continua com o movimento de A e «Ligar» associa esse movimento a B.
 - Recomendação: `key={selected.id}` em `EventDetail` (e no `MatchCharge`/`DiscardCharge`), ou repor o estado em `openEvent`. Teste de regressão: abrir A, alterar estado, abrir B, verificar que o estado está limpo. Os testes de `CalendarPage.test.tsx` não cobrem a troca de evento.
 
-
 ### Frontend, lote 07 — 1
 
 #### [dia 03] WEB-07-01 — falhas de rede ao gravar são engolidas
 
-*Texto original (ficheiro 03-web.md, linha 1675), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1675), sem alterações:_
 
 ##### WEB-07-01 (alto, confirmado): falhas de rede ao gravar são engolidas
 
@@ -865,13 +611,11 @@ Cenário: o utilizador, sem rede, clica «Guardar» numa taxa de câmbio, numa r
 
 Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pelo catálogo) em todos estes ecrãs. Escrever primeiro o teste de regressão (rede falha → aparece aviso e o formulário mantém os valores).
 
-
 ### Frontend, lote 08 — 1
 
 #### [dia 03] WEB-08-01 — Falha ao criar regra é silenciosa
 
-*Texto original (ficheiro 03-web.md, linha 1910), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1910), sem alterações:_
 
 ##### WEB-08-01 (alto, confirmado) Falha ao criar regra é silenciosa
 
@@ -880,13 +624,11 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 - Cenário: o utilizador corrige uma categoria, aceita «Criar regra», o servidor recusa (por exemplo, regra duplicada, 422) ou a ligação falha → nada aparece; o utilizador não sabe se a regra foi criada.
 - Recomendação: tratar o erro com `ErrorAlert` (ou `problemMessage`) junto ao painel, e manter o painel aberto quando falha.
 
-
 ### Frontend, lote 10 — 1
 
 #### [dia 03] WEB-10-01 — erro num pedido de estado é lançado cru e a importação pode ser repetida
 
-*Texto original (ficheiro 03-web.md, linha 2266), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2266), sem alterações:_
 
 ##### WEB-10-01 (alto, confirmado no código; impacto plausível): erro num pedido de estado é lançado cru e a importação pode ser repetida
 
@@ -896,15 +638,14 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 - Cobertura: `import-confirmation.test.ts` não tem nenhum caso em que `fetchStatus` rejeite. O comportamento de falha só é testado para o estado `FAILED` e para `DONE` sem resultado.
 - Recomendação: envolver o pedido de estado num try/catch que converta qualquer erro de rede ou 5xx no mesmo `ApiError` 504 com `IMPORT_CONFIRMATION_INTERRUPTED`. Acrescentar teste de regressão com `fetchStatus` a rejeitar na segunda chamada, antes de alterar o código.
 
-
 ### Frontend, lote 13 — 1
 
 #### [dia 03] WEB-13-01 — **Ficheiro:** `LoginPage.tsx` linhas 91 e 99 (também a linha 67 que fixa `error`).
 
-*Texto original (ficheiro 03-web.md, linha 2701), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2701), sem alterações:_
 
 ##### WEB-13-01 — alto — confirmado
+
 **Ficheiro:** `LoginPage.tsx` linhas 91 e 99 (também a linha 67 que fixa `error`).
 **Descrição:** o erro de autenticação e o erro de pré-visualização do convite mostram `problem.detail ?? problem.title` diretamente do servidor. Ignoram o `messageCode` do catálogo, que a API já envia (`lib/api.ts`, linha 21), e o helper partilhado `problemMessage` de `ui/feedback/messages.tsx`.
 **Problema:** viola ADR-0036 §3 e as regras 7 e 8 do projeto: o frontend deve traduzir pelo catálogo e nunca mostrar mensagens por omissão do servidor. Se o servidor responder com uma frase em inglês ou com detalhe interno, o utilizador vê esse texto.
@@ -912,15 +653,14 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 **Testes que fixam o comportamento:** `LoginPage.test.tsx` linha 37; `LoginPage-invite.test.tsx` linhas 68 e 189.
 **Recomendação:** usar `problemMessage(mutation.error)` (ou `ErrorAlert`) e remover a leitura direta de `detail`/`title`. Ajustar os três testes para validar o código de catálogo, não a frase do servidor.
 
-
 ### backup — 1
 
 #### [dia 4, lote 13] L13-01 — Retenção destrutiva num diretório de backups sem confirmação do alvo
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-01 — Retenção destrutiva num diretório de backups sem confirmação do alvo
+
 - Ficheiro: scripts/test-backup-restore.mjs:19, 21, 318, 330 (ver também deploy/compose.prod.yaml:113)
 - Área: backup
 - Severidade: alto
@@ -929,15 +669,14 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 - Estado: confirmado
 - Recomendação: exigir que `BACKUP_HOST_DIR` esteja sob um prefixo de teste explícito (por exemplo, obrigar a um nome com `home-erp-test` no caminho) ou exigir uma variável de confirmação com o nome do diretório. Verificar também que o diretório está vazio ou contém apenas conjuntos de teste (datas 2099 ou nomes criados pelo próprio teste) antes da secção 6.
 
-
 ### instagram-downloader — 1
 
 #### [dia 4, lote 05] L05-01 — Mecanismo de descarregamento ligado ao servidor e à UI com ADR por aceitar
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-01 — Mecanismo de descarregamento ligado ao servidor e à UI com ADR por aceitar
+
 - Ficheiro: apps/instagram-downloader/README.md:39-40 (ver também docs/decisions/ADR-0053-adaptador-de-descarregamento-instagram.md:3)
 - Área: instagram-downloader
 - Severidade: alto
@@ -946,15 +685,14 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 - Estado: confirmado (linha do ADR e do README; ligações verificadas com grep).
 - Recomendação: remover ou desativar as rotas e a UI até o ADR ser aceite, ou registar explicitamente no README que o mecanismo é experimental e não distribuível. Levar a questão ao proprietário antes de avançar.
 
-
 ### restauro — 1
 
 #### [dia 4, lote 09] L09-03 — Guarda de compatibilidade do restauro passa em silêncio no modo docker
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-03 — Guarda de compatibilidade do restauro passa em silêncio no modo docker
+
 - Ficheiro: deploy/scripts/lib.sh:172
 - Área: restauro
 - Severidade: alto
@@ -963,15 +701,14 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 - Estado: confirmado (linha 172 e valor de retorno verificados); impacto depende de como os restore-*.sh chamam run_compat, que não foi lido.
 - Recomendação: devolver erro (código 4 ou similar) no modo docker, ou recusar o restauro nesse modo com mensagem explícita; acrescentar teste que prove que a recusa acontece.
 
-
 ### scripts — 1
 
 #### [dia 4, lote 12] L12-01 — Scripts bash chamam rotas sem o prefixo finance/ (404 em quase todas as chamadas)
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-01 — Scripts bash chamam rotas sem o prefixo finance/ (404 em quase todas as chamadas)
+
 - Ficheiro: scripts/smoke-test-investments.sh:43 (também smoke-test-import.sh:46,48,72,85; smoke-test-categorization.sh:26,35,45; smoke-test-import-brazil.sh:28,30,44; smoke-test-e2e-multicurrency.sh:32,38,69,93,121; smoke-test-transfer-pairing.sh:22,47,56)
 - Área: scripts
 - Severidade: alto
@@ -980,15 +717,14 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 - Estado: confirmado (grep dos controllers e de main.ts).
 - Recomendação: usar `/api/v1/finance/...` nos seis scripts; um único ponto de definição dos caminhos evita a divergência entre scripts.
 
-
 ### segurança | E2E — 1
 
 #### [dia 4, lote 10] L10-19 — `audit-functional.mjs` aceita qualquer URL e escreve dados nela
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-19 — `audit-functional.mjs` aceita qualquer URL e escreve dados nela
+
 - Ficheiro: scripts/audit-functional.mjs:8
 - Área: segurança | E2E
 - Severidade: alto
@@ -997,15 +733,14 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 - Estado: confirmado.
 - Recomendação: aplicar a mesma guarda de `run.mjs` (`^http://(127\.0\.0\.1|localhost):\d+$`) antes de qualquer pedido.
 
-
 ### testes (backup) — 1
 
 #### [dia 4, lote 13] L13-11 — Teste de `bkp021` testa uma cópia da função, não a de produção
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-11 — Teste de `bkp021` testa uma cópia da função, não a de produção
+
 - Ficheiro: scripts/test-bkp021-collision.sh:15-44 (cópia de `get_unique_stamp`); comentário 24-25; comentário 81 e asserção 82
 - Área: testes (backup)
 - Severidade: alto
@@ -1014,15 +749,14 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 - Estado: confirmado
 - Recomendação: extrair a função real com `sed` (como faz `bkp021-regression`) ou fazer `source` de uma biblioteca, e eliminar o mock não usado. Corrigir o comentário ou a asserção para dizer o que se verifica de facto.
 
-
 ### testes (segurança) — 1
 
 #### [dia 4, lote 13] L13-02 — Verificação de isolamento do contentor web passa quando o `docker exec` falha
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-02 — Verificação de isolamento do contentor web passa quando o `docker exec` falha
+
 - Ficheiro: scripts/test-backup-restore.mjs:143-148
 - Área: testes (segurança)
 - Severidade: alto
@@ -1031,18 +765,16 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 - Estado: confirmado
 - Recomendação: tratar `status !== 0` como falha e exigir o código HTTP real (`000` é o único valor aceite e só quando `status === 0` e a saída é `000`). Acrescentar um controlo positivo: a mesma sonda a partir do contentor `api` tem de responder.
 
+## Achados de severidade médio — 283 por fechar
 
-## Achados de severidade médio — 340
-
-
-### testes — 54
+### testes — 53
 
 #### [dia 4, lote 03] L03-14 — Falta teste de isolamento para `addItem` com a mesma URL em outro household
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-14 — Falta teste de isolamento para `addItem` com a mesma URL em outro household
+
 - Ficheiro: apps/api/src/modules/price-tracking/application/price-tracking.service.spec.ts:61
 - Área: testes
 - Severidade: médio
@@ -1053,10 +785,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 04] L04-12 — Teste de quiescência depende de um atraso fixo de 50 ms
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-12 — Teste de quiescência depende de um atraso fixo de 50 ms
+
 - Ficheiro: apps/api/test/cross/quiescence.spec.ts:102
 - Área: testes
 - Severidade: médio
@@ -1067,10 +799,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 04] L04-14 — Teste de deadlock não prova que as duas operações se sobrepuseram
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-14 — Teste de deadlock não prova que as duas operações se sobrepuseram
+
 - Ficheiro: apps/api/test/integration/access-control.itest.ts:382-390
 - Área: testes
 - Severidade: médio
@@ -1081,10 +813,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 04] L04-21 — O bootstrap de teste duplica a configuração de `main.ts`, com valores diferentes
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-21 — O bootstrap de teste duplica a configuração de `main.ts`, com valores diferentes
+
 - Ficheiro: apps/api/test/integration/http/app.ts:56
 - Área: testes
 - Severidade: médio
@@ -1095,10 +827,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 04] L04-23 — Teste de avatar com título que promete um caso que não testa
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-23 — Teste de avatar com título que promete um caso que não testa
+
 - Ficheiro: apps/api/test/integration/http/profile-avatar-http.itest.ts:43-50
 - Área: testes
 - Severidade: médio
@@ -1109,10 +841,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 04] L04-24 — Teste de alteração de categoria altera para a mesma categoria
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-24 — Teste de alteração de categoria altera para a mesma categoria
+
 - Ficheiro: apps/api/test/integration/http/remaining-routes-http.itest.ts:103-104 e 120
 - Área: testes
 - Severidade: médio
@@ -1123,10 +855,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 04] L04-25 — Título promete estorno de cartão de benefício, o teste só faz uma transferência
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-25 — Título promete estorno de cartão de benefício, o teste só faz uma transferência
+
 - Ficheiro: apps/api/test/integration/http/remaining-routes-http.itest.ts:154-186
 - Área: testes
 - Severidade: médio
@@ -1135,26 +867,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 - Estado: confirmado
 - Recomendação: separar em dois testes; o de estorno deve criar o cartão, a compra e o estorno e verificar a ligação.
 
-#### [dia 4, lote 05] L05-03 — A imagem Docker corre só parte das suites de teste
-
-*Texto original (lote 5), sem alterações:*
-
-
-### L05-03 — A imagem Docker corre só parte das suites de teste
-- Ficheiro: apps/instagram-downloader/Dockerfile:25
-- Área: testes
-- Severidade: médio
-- Descrição: o CMD corre `src/url.spec.ts` e `src/download.spec.ts`. O script `test` do package.json (`node --test src/*.spec.ts`) inclui também `src/server.spec.ts`, que tem os testes de validação (400 sem detalhes internos, 405, limpeza da pasta temporária). Esses testes não correm na imagem.
-- Cenário de falha: uma regressão no servidor (por exemplo, a remoção do `rm` da pasta temporária) passa no `docker run` e só aparece em `pnpm test`, ou não aparece em lado nenhum.
-- Estado: confirmado.
-- Recomendação: o CMD usar o mesmo glob do package.json (ou `node --test src/*.spec.ts`).
-
 #### [dia 4, lote 05] L05-10 — Limpeza global de utilizadores e households no seed de teste
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-10 — Limpeza global de utilizadores e households no seed de teste
+
 - Ficheiro: apps/api/test/integration/seed-demo.itest.ts:31 (e 69-71 para o afterAll)
 - Área: testes
 - Severidade: médio
@@ -1165,10 +883,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 05] L05-11 — Teste de recusa do seed aceita a falha do processo como sucesso
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-11 — Teste de recusa do seed aceita a falha do processo como sucesso
+
 - Ficheiro: apps/api/test/integration/seed-demo.itest.ts:121-123 (causa em :62)
 - Área: testes
 - Severidade: médio
@@ -1179,10 +897,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 05] L05-12 — Teste de "membro" usa um utilizador inexistente
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-12 — Teste de "membro" usa um utilizador inexistente
+
 - Ficheiro: apps/api/test/integration/people.itest.ts:141, 143-147
 - Área: testes
 - Severidade: médio
@@ -1193,10 +911,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 05] L05-16 — Casos de recusa de parcelamento sem verificar o motivo
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-16 — Casos de recusa de parcelamento sem verificar o motivo
+
 - Ficheiro: apps/api/test/integration/input-validation.itest.ts:330 (também 358-359, 375-387)
 - Área: testes
 - Severidade: médio
@@ -1207,10 +925,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 07] L07-01 — Espera fixa de 1,1 s num teste de conflito
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-01 — Espera fixa de 1,1 s num teste de conflito
+
 - Ficheiro: apps/web/e2e/screens/contas.spec.ts:242
 - Área: testes
 - Severidade: médio
@@ -1221,10 +939,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 07] L07-02 — Ficheiro inteiro depende de estado criado pelo primeiro teste
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-02 — Ficheiro inteiro depende de estado criado pelo primeiro teste
+
 - Ficheiro: apps/web/e2e/screens/dashboard-filtros.spec.ts:96 (também 115, 130, 146, 173-174)
 - Área: testes
 - Severidade: médio
@@ -1235,10 +953,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 07] L07-04 — Teste de «Terminar a série» não verifica o que o título promete
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-04 — Teste de «Terminar a série» não verifica o que o título promete
+
 - Ficheiro: apps/web/e2e/screens/calendario.spec.ts:166-184
 - Área: testes
 - Severidade: médio
@@ -1249,10 +967,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 07] L07-05 — «Descartar alterações» não verifica que a taxa não foi registada
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-05 — «Descartar alterações» não verifica que a taxa não foi registada
+
 - Ficheiro: apps/web/e2e/screens/cambio.spec.ts:177-185
 - Área: testes
 - Severidade: médio
@@ -1263,10 +981,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 07] L07-07 — `rowOf` por substring não consegue detetar a gravação da versão local em conflito
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-07 — `rowOf` por substring não consegue detetar a gravação da versão local em conflito
+
 - Ficheiro: apps/web/e2e/screens/contas.spec.ts:255 (helper em 67-69)
 - Área: testes
 - Severidade: médio
@@ -1277,10 +995,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 07] L07-08 — «mostra o saldo previsto» só verifica a palavra «previsto»
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-08 — «mostra o saldo previsto» só verifica a palavra «previsto»
+
 - Ficheiro: apps/web/e2e/screens/contas.spec.ts:333-339
 - Área: testes
 - Severidade: médio
@@ -1291,10 +1009,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 07] L07-12 — «fora do saldo» não é verificado
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-12 — «fora do saldo» não é verificado
+
 - Ficheiro: apps/web/e2e/screens/dashboard.spec.ts:154-165
 - Área: testes
 - Severidade: médio
@@ -1305,10 +1023,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 07] L07-17 — Nenhuma spec verifica isolamento entre households
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-17 — Nenhuma spec verifica isolamento entre households
+
 - Ficheiro: apps/web/e2e/screens/beneficios.spec.ts:15 (ACCOUNT); o mesmo padrão em calendario.spec.ts:15, cambio.spec.ts:14, cartoes.spec.ts:15, conciliacao.spec.ts:13, configuracoes-utilizadores.spec.ts:11, contas.spec.ts:16, contracts.spec.ts:14, contratos.spec.ts:14, dashboard-filtros.spec.ts:19, dashboard.spec.ts:16
 - Área: testes
 - Severidade: médio
@@ -1319,10 +1037,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 07] L07-20 — Dependência de ordem dentro dos ficheiros (padrão sistemático)
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-20 — Dependência de ordem dentro dos ficheiros (padrão sistemático)
+
 - Ficheiro: apps/web/e2e/screens/calendario.spec.ts:83-95 (depende de EVENT criado em 60-66); apps/web/e2e/screens/cambio.spec.ts:99 (depende de «Fonte sintética», linha 49); apps/web/e2e/screens/conciliacao.spec.ts:102 e 110 (depende do par criado em 69-97; asserção global de lista vazia); apps/web/e2e/screens/cartoes.spec.ts:111-137 (depende de CARD, linha 22); apps/web/e2e/screens/contracts.spec.ts:117 (depende do contrato criado em 88-112)
 - Área: testes
 - Severidade: médio
@@ -1333,10 +1051,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 07] L07-31 — Emparelhamento em moedas diferentes só verifica a saída da lista
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-31 — Emparelhamento em moedas diferentes só verifica a saída da lista
+
 - Ficheiro: apps/web/e2e/screens/conciliacao.spec.ts:139-175 (asserção final 174)
 - Área: testes
 - Severidade: médio
@@ -1347,10 +1065,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 08] L08-08 — Matcher de resposta de «Reativar» demasiado largo
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-08 — Matcher de resposta de «Reativar» demasiado largo
+
 - Ficheiro: screens/familia.spec.ts:89
 - Área: testes
 - Severidade: médio
@@ -1361,10 +1079,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 08] L08-10 — Asserção de «nada importado» sem contagem de pedidos (validação de formulário)
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-10 — Asserção de «nada importado» sem contagem de pedidos (validação de formulário)
+
 - Ficheiro: screens/recorrencias.spec.ts:93
 - Área: testes
 - Severidade: médio
@@ -1375,10 +1093,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 08] L08-11 — Teste de «sem fornecedor» igual, sem contagem de POST
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-11 — Teste de «sem fornecedor» igual, sem contagem de POST
+
 - Ficheiro: screens/servicos.spec.ts:89
 - Área: testes
 - Severidade: médio
@@ -1388,10 +1106,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 08] L08-12 — Espera por `networkidle` como prova de que nada foi enviado
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-12 — Espera por `networkidle` como prova de que nada foi enviado
+
 - Ficheiro: screens/servicos.spec.ts:166
 - Área: testes
 - Severidade: médio
@@ -1402,10 +1120,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 08] L08-13 — Fatura sem total não diz o que é suposto verificar sobre o pedido
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-13 — Fatura sem total não diz o que é suposto verificar sobre o pedido
+
 - Ficheiro: screens/servicos.spec.ts:151
 - Área: testes
 - Severidade: médio
@@ -1415,10 +1133,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 08] L08-14 — Teste de datas de recorrência de «assinatura cancelada» só verifica a presença do texto
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-14 — Teste de datas de recorrência de «assinatura cancelada» só verifica a presença do texto
+
 - Ficheiro: screens/recorrencias.spec.ts:260
 - Área: testes
 - Severidade: médio
@@ -1428,10 +1146,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 08] L08-15 — Limite de dez vencimentos: título promete a lista, o teste só vê a mensagem
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-15 — Limite de dez vencimentos: título promete a lista, o teste só vê a mensagem
+
 - Ficheiro: screens/recorrencias.spec.ts:200
 - Área: testes
 - Severidade: médio
@@ -1441,10 +1159,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 08] L08-17 — Testes de relatório anual: título promete o ano escolhido, o CSV só é verificado pelo nome do ficheiro
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-17 — Testes de relatório anual: título promete o ano escolhido, o CSV só é verificado pelo nome do ficheiro
+
 - Ficheiro: screens/relatorio-anual.spec.ts:136
 - Área: testes
 - Severidade: médio
@@ -1455,10 +1173,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 08] L08-19 — Filtro de classe em investimentos: negativa sem controlo positivo e `.last()` posicional
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-19 — Filtro de classe em investimentos: negativa sem controlo positivo e `.last()` posicional
+
 - Ficheiro: screens/investimentos.spec.ts:101
 - Área: testes
 - Severidade: médio
@@ -1468,10 +1186,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 08] L08-27 — Documentos por rever: a verificação do que foi importado vê a tabela inteira
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-27 — Documentos por rever: a verificação do que foi importado vê a tabela inteira
+
 - Ficheiro: screens/documentos.spec.ts:101
 - Área: testes
 - Severidade: médio
@@ -1482,10 +1200,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 11] L11-11 — Teste de dependências de release não apanha imports com aspas duplas
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-11 — Teste de dependências de release não apanha imports com aspas duplas
+
 - Ficheiro: scripts/release/ci-workflow.test.mjs:98-99
 - Área: testes
 - Severidade: médio
@@ -1496,10 +1214,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 11] L11-21 — Testes de «socket» e «nunca pronto» só exigem código de saída diferente de zero
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-21 — Testes de «socket» e «nunca pronto» só exigem código de saída diferente de zero
+
 - Ficheiro: scripts/release/restore-readiness.test.mjs:50-53 e 55-58
 - Área: testes
 - Severidade: médio
@@ -1510,10 +1228,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 12] L12-06 — isolation: 4xx/5xx no confirm de importação não é contabilizado
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-06 — isolation: 4xx/5xx no confirm de importação não é contabilizado
+
 - Ficheiro: scripts/smoke-test-isolation.mjs:709-711 e 740-741
 - Área: testes
 - Severidade: médio
@@ -1524,10 +1242,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 12] L12-07 — isolation: probe conta–instituição é saltada em silêncio
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-07 — isolation: probe conta–instituição é saltada em silêncio
+
 - Ficheiro: scripts/smoke-test-isolation.mjs:82, 539-544
 - Área: testes
 - Severidade: médio
@@ -1538,10 +1256,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 12] L12-08 — isolation: rotas de membros, convites e ajustes testadas só com ids inexistentes
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-08 — isolation: rotas de membros, convites e ajustes testadas só com ids inexistentes
+
 - Ficheiro: scripts/smoke-test-isolation.mjs:370, 388, 397-398
 - Área: testes
 - Severidade: médio
@@ -1552,10 +1270,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 12] L12-09 — isolation: "a outra sessão termina" passa sem a outra sessão existir
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-09 — isolation: "a outra sessão termina" passa sem a outra sessão existir
+
 - Ficheiro: scripts/smoke-test-isolation.mjs:938-949
 - Área: testes
 - Severidade: médio
@@ -1566,10 +1284,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 12] L12-10 — Secções saltadas não alteram o código de saída
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-10 — Secções saltadas não alteram o código de saída
+
 - Ficheiro: scripts/smoke-test-isolation.mjs:820-821; scripts/smoke-test-people.mjs:53-56; scripts/lib/client.mjs:55-57
 - Área: testes
 - Severidade: médio
@@ -1580,10 +1298,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 12] L12-11 — null-patch: a cobertura declarada ("every PATCH route") não corresponde à lista
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-11 — null-patch: a cobertura declarada ("every PATCH route") não corresponde à lista
+
 - Ficheiro: scripts/smoke-test-null-patch.mjs:1, 44-113
 - Área: testes
 - Severidade: médio
@@ -1593,10 +1311,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 12] L12-12 — transfer-pairing: saldo vazio passa como 0,0000
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-12 — transfer-pairing: saldo vazio passa como 0,0000
+
 - Ficheiro: scripts/smoke-test-transfer-pairing.sh:18, 69
 - Área: testes
 - Severidade: médio
@@ -1607,10 +1325,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 12] L12-13 — categorization: "sem nova proposta" passa com qualquer resposta sem o campo proposal
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-13 — categorization: "sem nova proposta" passa com qualquer resposta sem o campo proposal
+
 - Ficheiro: scripts/smoke-test-categorization.sh:62
 - Área: testes
 - Severidade: médio
@@ -1620,10 +1338,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 12] L12-14 — categorization: isolamento com ids que podem ficar vazios
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-14 — categorization: isolamento com ids que podem ficar vazios
+
 - Ficheiro: scripts/smoke-test-categorization.sh:36, 49, 51, 69-72
 - Área: testes
 - Severidade: médio
@@ -1633,10 +1351,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 12] L12-15 — people: "não muda o nome de quem tem acesso" espera 400, um código de validação
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-15 — people: "não muda o nome de quem tem acesso" espera 400, um código de validação
+
 - Ficheiro: scripts/smoke-test-people.mjs:88-92
 - Área: testes
 - Severidade: médio
@@ -1647,10 +1365,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 12] L12-16 — benefit-cards: validação de benefitKind testada com lote inexistente
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-16 — benefit-cards: validação de benefitKind testada com lote inexistente
+
 - Ficheiro: scripts/smoke-test-benefit-cards.mjs:155-163
 - Área: testes
 - Severidade: médio
@@ -1660,10 +1378,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 12] L12-18 — Secções de isolamento sem pré-condições verificadas
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-18 — Secções de isolamento sem pré-condições verificadas
+
 - Ficheiro: scripts/smoke-test-calendar.mjs:35-39, 88-92; scripts/smoke-test-contracts.mjs:33-35, 55-56, 88-101
 - Área: testes
 - Severidade: médio
@@ -1674,10 +1392,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 13] L13-03 — Teste de isolamento assume o mesmo resultado com a palavra-passe errada
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-03 — Teste de isolamento assume o mesmo resultado com a palavra-passe errada
+
 - Ficheiro: scripts/test-backup-restore.mjs:878
 - Área: testes
 - Severidade: médio
@@ -1688,10 +1406,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 13] L13-05 — Recusas de `recover.sh` só verificam o código de saída 1
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-05 — Recusas de `recover.sh` só verificam o código de saída 1
+
 - Ficheiro: scripts/test-backup-restore.mjs:576-585 e 797-802
 - Área: testes
 - Severidade: médio
@@ -1702,10 +1420,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 13] L13-08 — `ROUNDS` inválido torna a asserção de «imports em cada ronda» vacuamente verdadeira
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-08 — `ROUNDS` inválido torna a asserção de «imports em cada ronda» vacuamente verdadeira
+
 - Ficheiro: scripts/test-backup-consistency.mjs:311-327
 - Área: testes
 - Severidade: médio
@@ -1716,10 +1434,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 14] L14-10 — Teste de persistência após reinício pode estar a falar com o processo antigo
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-10 — Teste de persistência após reinício pode estar a falar com o processo antigo
+
 - Ficheiro: scripts/test-registration.mjs:38-41 (`stopApi`), 174-175 (reinício), 26-37 (`startApi`), 27 (`stdio: 'ignore'`)
 - Área: testes
 - Severidade: médio
@@ -1730,10 +1448,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 14] L14-13 — O cenário D não testa a colisão que descreve: o nome do contentor "estranho" nunca coincide com o do script
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-13 — O cenário D não testa a colisão que descreve: o nome do contentor "estranho" nunca coincide com o do script
+
 - Ficheiro: scripts/test-restore-cleanup.mjs:226-231 (cenário D, nome na linha 228)
 - Área: testes
 - Severidade: médio
@@ -1744,10 +1462,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 14] L14-15 — O oráculo de perdas não vê o restauro de anfitrião nem o ramo `sh` da secção K
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-15 — O oráculo de perdas não vê o restauro de anfitrião nem o ramo `sh` da secção K
+
 - Ficheiro: scripts/test-restore-quiescence.mjs:142 e 153 (únicos pontos que chamam `recordLosses`), 481 (`restore-full.sh` em `sh` direto, sem registo), 487-489 (`hostRecovery`, sem registo), 744-745 (secção V, "nothing was lost")
 - Área: testes
 - Severidade: médio
@@ -1758,10 +1476,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 14] L14-16 — Sem `finally`: uma exceção deixa escritas em curso ou a API parada
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-16 — Sem `finally`: uma exceção deixa escritas em curso ou a API parada
+
 - Ficheiro: scripts/test-restore-quiescence.mjs:296-297 (`inspect` seguido de `load.stop()`), 317-325 (`recover.sh`), 264-266 e 279 (API morta sem retorno), 343 (`done()` sem `try`)
 - Área: testes
 - Severidade: médio
@@ -1772,10 +1490,10 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 4, lote 14] L14-21 — Segunda casa criada e nunca usada: o isolamento entre households não é testado
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-21 — Segunda casa criada e nunca usada: o isolamento entre households não é testado
+
 - Ficheiro: scripts/test-upgrade.mjs:139-140 (`other` criado), sem uso posterior
 - Área: testes
 - Severidade: médio
@@ -1784,39 +1502,31 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 - Estado: plausível (confirmado que `other` não é usado; a intenção de isolamento é inferida do nome e da criação)
 - Recomendação: após a atualização, pedir com `other` as contas, os contratos e as faturas da primeira casa e exigir 404 ou listas vazias.
 
-
-### Testes — 40
+### Testes — 34
 
 #### [dia 01b] FIN-T08 — Dinheiro afirmado com `Number` e `toBeCloseTo` nos specs de relatórios
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1284), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** `reports.spec.ts` e `annual-report.spec.ts` ainda usam `Number`/`toBeCloseTo`. Feito: mês de aceitação com valores exatos.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1284), sem alterações:_
 
 ##### FIN-T08 — Dinheiro afirmado com `Number` e `toBeCloseTo` nos specs de relatórios
+
 <!-- lote 02, identificador provisório L02-T1 -->
+
 - **Área:** testes. **Severidade:** médio. **Estado:** confirmado por leitura.
 - **Onde:** `apps/api/src/modules/finance/reports/acceptance-month.spec.ts:56-58,63-65,76`; `reports.spec.ts:65-66,188-200,205-206,236-237,285-292,412,422,459-461,476-481`; `annual-report.spec.ts:159-169`.
 - **O quê:** o «teste de aceitação» do mês compara `Number(eur.expenses)` com `900 + 120.4 + 80.1 + 60 + 10.5 - 15` por `toBeCloseTo(…, 2)`: um erro de meio cêntimo, ou de arredondamento a seis casas, passa. O Standard §3.2 pede equilíbrio ao cêntimo e oráculo independente; aqui o oráculo é aritmética em vírgula flutuante. `toBeCloseTo(Number(r.net), 6)` na linha 76 compara dois valores do próprio código.
 - **Recomendação:** afirmar as strings exatas (`'1156.000000'`), como já fazem `calendar.spec.ts` e parte de `annual-report.spec.ts`.
 
-#### [dia 01b] FIN-T09 — Os testes da projeção não conseguem apanhar o FIN-29
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1291), sem alterações:*
-
-
-##### FIN-T09 — Os testes da projeção não conseguem apanhar o FIN-29
-<!-- lote 02, identificador provisório L02-T2 -->
-- **Área:** testes. **Severidade:** médio. **Estado:** confirmado por leitura.
-- **Onde:** `apps/api/src/modules/finance/calendar/calendar.spec.ts:312-323` (linha `PAID` com `countsInTotal: true`, estado que o serviço nunca produz, somada a `outgoing: '850.500000'`); `:264-288` (nenhuma linha `PAID` em `projectionRows`); `apps/api/test/integration/calendar.itest.ts:235-267,708-748` (só linhas por pagar; `realized` afirmado apenas como `'0.000000'`; `eur.some(...)` na linha 262 é uma asserção fraca).
-- **Recomendação:** nos unitários, passar as linhas por `withTerminalStatusFlags` antes de agregar; na integração, pagar a fatura e casar o salário e afirmar `planned`, `realized`, `incoming` e `outgoing`.
-
 #### [dia 01b] FIN-T13 — `document-inbox-http.itest.ts`: asserções que não distinguem o guard do «não encontrado»
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1320), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1320), sem alterações:_
 
 ##### FIN-T13 — `document-inbox-http.itest.ts`: asserções que não distinguem o guard do «não encontrado»
+
 <!-- lote 01, identificador provisório L01-T1 -->
+
 - **Área:** testes. **Severidade:** médio. **Estado:** confirmado.
 - **Onde:** `apps/api/test/integration/http/document-inbox-http.itest.ts:90-101`, `:72-76`, `:29-33`.
 - `:95-100`: «keeps a read-only credential away from approvals» afirma só `status >= 400` com um id aleatório. Se o guard deixasse passar a credencial, o serviço responderia 404 e o teste continuava verde. Tem de exigir 403 (`AUTH_CREDENTIAL_READ_ONLY`) e, de preferência, usar um item pendente real e confirmar que nenhuma transação foi criada.
@@ -1827,52 +1537,37 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T14 — Sem testes de corrida nem de falha parcial na aprovação
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1330), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1330), sem alterações:_
 
 ##### FIN-T14 — Sem testes de corrida nem de falha parcial na aprovação
+
 <!-- lote 01, identificador provisório L01-T2 -->
+
 - **Área:** testes. **Severidade:** médio. **Estado:** confirmado.
 - **Onde:** `apps/api/test/integration/document-inbox.itest.ts`; `documents/document-inbox-review.spec.ts:111-116`.
 - O itest cobre aprovar, aprovar duas vezes em sequência, rejeitar e isolamento. Falta o par «operação contra o que a invalida» do Standard §3.3: aprovar × rejeitar e aprovar × aprovar (contas diferentes) em paralelo, com verificação independente de que não fica despesa com documento não importado. O spec com mocks afirma apenas que sai `ConflictException` quando `updateMany` devolve 0, consagrando o defeito FIN-30 sem olhar para a despesa já criada. Também não há caso de cartão, de moeda diferente da conta, nem de NC/anulado/negativo (FIN-43).
 
 #### [dia 01b] FIN-T16 — Categorização sem teste negativo de isolamento em PostgreSQL ou HTTP
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1344), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1344), sem alterações:_
 
 ##### FIN-T16 — Categorização sem teste negativo de isolamento em PostgreSQL ou HTTP
+
 <!-- lote 01, identificador provisório L01-T4 -->
+
 - **Área:** testes. **Severidade:** médio. **Estado:** plausível (procurei `categorization` em `apps/api/test`: só `audit-trail.itest.ts` e um teste de criar/listar em `remaining-routes-http.itest.ts`; pode existir cobertura genérica que não encontrei).
 - **Onde:** `categorization/categorization.service.spec.ts`.
 - O único teste de isolamento usa um Prisma falso que implementa ele próprio o filtro por household (padrão de IMP-T03); a asserção sobre `where.householdId` salva o caso de `update`, mas `list` não tem teste nenhum, e `remove` só é coberto pelo efeito do mock. `:43-44`: `rejects.toThrow()` sem tipo (padrão de IMP-T04). `:28-33`: «creates a rule and audits it» afirma só que as funções foram chamadas uma vez, sem olhar para os dados.
 - `rule-matcher.spec.ts`: sem caso de empate de prioridade (FIN-45).
 
-#### [dia 01b] FIN-T20 — «Isolamento (I1)» por HTTP provado com ids que não existem em casa nenhuma
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1380), sem alterações:*
-
-
-##### FIN-T20 — «Isolamento (I1)» por HTTP provado com ids que não existem em casa nenhuma
-<!-- lote 04, identificador provisório L04-01 -->
-- **Área:** testes. **Severidade:** média. **Estado:** confirmado.
-- **Onde:** `test/integration/http/contracts-recurring-misc-http.itest.ts:140-144` (inbox `resolve`/`snooze`) e `:303-306` (reembolsos de uma transação).
-- **O quê:** os dois testes intitulados «a outra casa não … (I1)» usam ids fixos (`00000000-0000-4000-8000-000000000002` e `…0004`) que nunca foram criados. A casa A não tem esse item nem essa transação.
-  ```ts
-  const id = '00000000-0000-4000-8000-000000000002';
-  await t.http().patch(`/api/v1/finance/inbox/${id}/resolve`).set('Cookie', b.cookie).send({ action: 'DISMISSED' }).expect(404);
-  ```
-- **Cenário:** se o filtro por `householdId` for retirado de `resolve`, `snooze` ou da leitura de reembolsos, o pedido continua a dar 404 (o id não existe) e o teste passa.
-- **Porque importa:** o Standard §3.4 e o I1 exigem um negativo real. Pelo grep a `test/integration/http/`, esta é a única ocorrência de `resolve`/`snooze` por HTTP; o mesmo padrão repete-se fora do lote em `http/remaining-routes-http.itest.ts:244-251` («a outra casa não casa nem descarta uma cobrança alheia», com `RANDOM`).
-- **Recomendação:** criar o item/transação na casa A (uma despesa sem categoria gera item; um `refunds.link` gera a ligação), chamar com o cookie de B, exigir 404 **e** confirmar na base que a linha de A não mudou.
-
 #### [dia 01b] FIN-T21 — Testes ARREARS de `recurring-end-date` usam datas fixas no passado sem fixar o relógio
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1393), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1393), sem alterações:_
 
 ##### FIN-T21 — Testes ARREARS de `recurring-end-date` usam datas fixas no passado sem fixar o relógio
+
 <!-- lote 04, identificador provisório L04-02 -->
+
 - **Área:** testes. **Severidade:** média. **Estado:** confirmado (por leitura de `fin/recurring/recurring.service.ts:256-257, 586-643`).
 - **Onde:** `test/integration/recurring-end-date.itest.ts:124-229`; cabeçalho `:1-4`.
 - **O quê:** o cabeçalho diz que as datas são relativas ao «hoje» do agregado, mas os seis testes ARREARS usam `2026-01-20` → `2026-02-10/20` com o relógio real. `create` chama `materialise(..., { catchUp: false })`, que só gera datas a partir de hoje e filtra por `cutoff`. Com o relógio depois de 20/02/2026, a regra não tem nenhuma cobrança além da final criada por `syncFinalCharge`.
@@ -1884,11 +1579,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T22 — Corridas que deitam fora os resultados e só afirmam sob condição
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1404), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1404), sem alterações:_
 
 ##### FIN-T22 — Corridas que deitam fora os resultados e só afirmam sob condição
+
 <!-- lote 04, identificador provisório L04-03 -->
+
 - **Área:** testes. **Severidade:** média. **Estado:** confirmado (vacuidade por leitura); frequência real não verificada (suite não executada).
 - **Onde:**
   - `test/integration/settlement-races.itest.ts:151-173` (CON-006): `Promise.allSettled([...])` sem ler o resultado, depois `if (row.discountAmount !== null) expect(...)` e `if (row.endDate !== null) expect(...)`.
@@ -1900,11 +1596,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T23 — Rotas de faturas, auditoria e cobranças sem caminho feliz por HTTP
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1415), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1415), sem alterações:_
 
 ##### FIN-T23 — Rotas de faturas, auditoria e cobranças sem caminho feliz por HTTP
+
 <!-- lote 04, identificador provisório L04-04 -->
+
 - **Área:** testes. **Severidade:** média. **Estado:** confirmado por grep em `test/integration/http/` e `apps/web/e2e` (não li esses ficheiros por inteiro, exceto `remaining-routes-http.itest.ts:188-262`).
 - **Onde:** `test/integration/bill-without-contract-payment.itest.ts:82-84`; `test/integration/http/contracts-recurring-misc-http.itest.ts:147-170, 221-247`; código em `fin/contracts/contracts.controller.ts:151-178`, `fin/bills/bills.controller.ts:88-177`, `fin/recurring/recurring.controller.ts:90-169`.
 - **O quê:**
@@ -1917,11 +1614,14 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T24 — Pares «operação contra o que a invalida» em falta nesta área
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1427), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** restantes pares de corrida. Feito: correção de um débito de fatura e as corridas de FIN-07 e FIN-23.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1427), sem alterações:_
 
 ##### FIN-T24 — Pares «operação contra o que a invalida» em falta nesta área
+
 <!-- lote 04, identificador provisório L04-05 -->
+
 - **Área:** testes. **Severidade:** média. **Estado:** confirmado para o lote; plausível para a suite (só fiz grep aos restantes ficheiros).
 - **Onde:** `test/integration/settlement-races.itest.ts`, `charge-settlement.itest.ts`, `refunds-contracts.itest.ts`, `contracts-audit.itest.ts`.
 - **Em falta:**
@@ -1933,11 +1633,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T25 — Três das sete frequências sem nenhum teste; dias 29 a 31 quase sem cobertura
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1438), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1438), sem alterações:_
 
 ##### FIN-T25 — Três das sete frequências sem nenhum teste; dias 29 a 31 quase sem cobertura
+
 <!-- lote 04, identificador provisório L04-06 -->
+
 - **Área:** testes. **Severidade:** média. **Estado:** confirmado por grep (`BIWEEKLY|BIMONTHLY|SEMIANNUAL` não aparece em nenhum `*.spec.ts` nem `*.itest.ts` de `apps/api`).
 - **Onde:** `test/integration/charge-lifecycle.itest.ts` (só MONTHLY, WEEKLY e uma passagem a ANNUAL; dias 5 a 28); `fin/recurring/due-dates.spec.ts:29` cobre QUARTERLY, ANNUAL e WEEKLY.
 - **Porque importa:** as três frequências são aceites pelos DTO (`recurring.controller.ts:13`, `contracts.controller.ts:15`) e alimentam `samePeriod`/`isCurrentPeriod`, que decidem se um período recebe segunda cobrança (DOM-001/003). `end-plan.ts:25-33` tem base própria para cada uma. `dayOfMonth: 29|30|31` só aparece em `household-today.itest.ts`.
@@ -1945,22 +1646,24 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T33 — Nenhum teste cobre o ciclo de vida dos alertas criados por `runChecks`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1493), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1493), sem alterações:_
 
 ##### FIN-T33 — Nenhum teste cobre o ciclo de vida dos alertas criados por `runChecks`
+
 <!-- lote 05, identificador provisório L05-T1 -->
+
 - **Área:** testes. **Severidade:** médio. **Estado:** confirmado.
 - **Onde:** `apps/api/test/integration/inbox-uncategorized-pagination.itest.ts`.
 - **O quê:** todos os casos correm `runChecks` uma ou duas vezes sem ação do utilizador pelo meio. Falta: dispensar e voltar a verificar; categorizar e voltar a verificar. É por isso que o FIN-39 passa com a suite verde.
 
 #### [dia 01b] FIN-T39 — Teste de «movimentos ocultos» passa pela janela de datas, não pela visibilidade, e afirma o contrário do ADR-0050
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1531), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1531), sem alterações:_
 
 ##### FIN-T39 — Teste de «movimentos ocultos» passa pela janela de datas, não pela visibilidade, e afirma o contrário do ADR-0050
+
 <!-- lote 06, identificador provisório L06-01 -->
+
 - **Área:** testes (finanças) · **Severidade:** médio · **Estado:** confirmado
 - **Onde:** `apps/api/test/integration/benefit-cards.itest.ts:684-724` (segunda metade, 707-723); produção em
   `apps/api/src/modules/finance/benefit-cards/benefit-top-up-matching.ts:21` (`TOP_UP_MATCH_WINDOW_DAYS = 3`),
@@ -1982,11 +1685,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T40 — Reconciliação do relatório de benefícios é uma identidade que não consegue falhar; `otherIn` nunca é afirmado com valor
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1552), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1552), sem alterações:_
 
 ##### FIN-T40 — Reconciliação do relatório de benefícios é uma identidade que não consegue falhar; `otherIn` nunca é afirmado com valor
+
 <!-- lote 06, identificador provisório L06-02 -->
+
 - **Área:** testes (finanças) · **Severidade:** médio · **Estado:** confirmado
 - **Onde:** `apps/api/test/integration/benefit-family.itest.ts:258-263`; produção em
   `benefit-cards.service.ts:430-451`.
@@ -2004,11 +1708,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T42 — Testes de corrida que passam mesmo que ambas as operações falhem; recusas sem tipo
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1584), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1584), sem alterações:_
 
 ##### FIN-T42 — Testes de corrida que passam mesmo que ambas as operações falhem; recusas sem tipo
+
 <!-- lote 06, identificador provisório L06-04 -->
+
 - **Área:** testes (finanças) · **Severidade:** médio · **Estado:** confirmado
 - **Onde e o quê:**
   - `benefit-cards.itest.ts:362-371` («a cancellation racing a reversal…»): `Promise.allSettled` e só se afirma
@@ -2030,11 +1735,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T46 — Zonas sem cobertura neste lote (lacunas, não defeitos demonstrados)
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1664), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1664), sem alterações:_
 
 ##### FIN-T46 — Zonas sem cobertura neste lote (lacunas, não defeitos demonstrados)
+
 <!-- lote 06, identificador provisório L06-12 -->
+
 - **Área:** testes · **Severidade:** médio no conjunto · **Estado:** confirmado para os ficheiros do lote;
   plausível quanto a outros ficheiros (não li o resto da suite)
 - **O quê:**
@@ -2051,27 +1757,14 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
     devolvidos (`upcoming.items` filtrados por «Renda»); devia ser o literal `'500.000000'`.
   - `benefit-cards.itest.ts:116` `months.every(...)` é verdadeiro para lista vazia.
 
-#### [dia 01b] FIN-T47 — Testes de «isolamento» do cursor (orçamentos e câmbios) passam mesmo que o filtro por household seja retirado
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1682), sem alterações:*
-
-
-##### FIN-T47 — Testes de «isolamento» do cursor (orçamentos e câmbios) passam mesmo que o filtro por household seja retirado
-<!-- lote 08, identificador provisório L08-02 -->
-- **Área:** testes · **Severidade:** médio · **Estado:** confirmado (por leitura do mock e do serviço)
-- **Onde:** `apps/api/src/modules/finance/budgets/budgets.paging.spec.ts:20-22,55-60`; `apps/api/src/modules/finance/exchange-rates/exchange-rates.paging.spec.ts:25-27,60-65`; código exercitado: `budgets.service.ts:120-124`, `exchange-rates.service.ts:57-63`
-- **O quê:** o `findFirst` simulado só devolve linha quando `where.id === ownedCursor && where.householdId === H_A`. Nos dois testes de isolamento o cursor pedido nunca é o `ownedCursor` (orçamentos: `FOREIGN` contra `B2`; câmbios: `ownedCursor = null`), logo o mock devolve `null` qualquer que seja o `where`. Se o serviço deixar de enviar `householdId` na verificação do cursor, o mock continua a devolver `null` e o teste passa. O teste só apanha a remoção total da verificação.
-- **Cenário:** mutação `findFirst({ where: { id: opts.cursor } })` → suite verde; em produção, um id de outro household passa a posicionar a página.
-- **Porque importa:** I1 exige teste negativo que falhe quando a regra se parte; não encontrei teste de integração para o cursor de `budgets.listPeriods` nem de `exchange-rates.list` (`list-cursor.itest.ts` cobre só transações).
-- **Recomendação:** no teste, o cursor existe e pertence a outro household (`ownedCursor = X` de `H_A`, pedido feito por `H_B` com `cursor: X`), e afirmar o `where` recebido pelo `findFirst`; idealmente um itest com dois households.
-
 #### [dia 01b] FIN-T49 — Teste de isolamento de `top-up-links` não consegue falhar pela razão que afirma
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1708), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1708), sem alterações:_
 
 ##### FIN-T49 — Teste de isolamento de `top-up-links` não consegue falhar pela razão que afirma
+
 <!-- lote 09, identificador provisório L09-01 -->
+
 - **Área:** testes · **Severidade:** média · **Estado:** confirmado
 - **Onde:** `apps/api/test/integration/http/write-isolation-http.itest.ts:51-62`; produção em `apps/api/src/modules/finance/benefit-cards/benefit-cards.controller.ts:169-178` e `benefit-cards.service.ts:731-749`.
 - **O quê:** o teste envia `topUpId: randomUUID()` e `bankTransactionId: randomUUID()` para o cartão da casa A com a sessão da casa B e espera 404. O serviço devolve 404 (`BENEFIT_TOP_UP_NOT_FOUND`) para qualquer `topUpId` que não esteja nas sugestões, seja de quem for o cartão.
@@ -2079,26 +1772,14 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 - **Porque importa:** é o teste negativo I1 desta rota de escrita; o cabeçalho do ficheiro diz que cada teste prova a recusa e a ausência de escrita.
 - **Recomendação:** criar na casa A um carregamento e um movimento bancário reais que formem uma sugestão válida, confirmar que a casa A consegue ligar (controlo positivo) e que a casa B recebe 404 com os mesmos ids. O título fala em «confirmar ou rejeitar» e só `CONFIRMED` é enviado: acrescentar `REJECTED`.
 
-#### [dia 01b] FIN-T50 — «Nada é escrito» no fim de série alheio é uma asserção vazia
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1717), sem alterações:*
-
-
-##### FIN-T50 — «Nada é escrito» no fim de série alheio é uma asserção vazia
-<!-- lote 09, identificador provisório L09-02 -->
-- **Área:** testes · **Severidade:** média · **Estado:** confirmado
-- **Onde:** `apps/api/test/integration/http/write-isolation-http.itest.ts:66-77`; produção em `apps/api/src/modules/finance/calendar/calendar.service.ts:727-742`.
-- **O quê:** depois do 404 para a casa B, o teste só faz `GET /calendar/events/:id` com a casa A e espera 200. `endSeries` não apaga o evento, só grava `endDate`; um evento com a série terminada continua a responder 200.
-- **Cenário:** se a escrita ocorresse antes da recusa (ou o 404 viesse de outro ponto depois do `update`), o `endDate` do evento da casa A ficava alterado e o teste passava.
-- **Recomendação:** ler o evento pela base (`t.prisma.calendarEvent`) e afirmar `endDate === null`, e que não há `auditEvent` `calendar.series_ended` para o id.
-
 #### [dia 01b] FIN-T52 — Specs de pausar/reativar não fixam a fronteira «hoje» da regra D10
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1732), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1732), sem alterações:_
 
 ##### FIN-T52 — Specs de pausar/reativar não fixam a fronteira «hoje» da regra D10
+
 <!-- lote 09, identificador provisório L09-04 -->
+
 - **Área:** testes · **Severidade:** média · **Estado:** confirmado
 - **Onde:** `apps/api/src/modules/finance/recurring/recurring-update.spec.ts:64-76, 78-90, 92-106, 115-123`; produção em `recurring.service.ts:458-475`.
 - **O quê:** as asserções sobre `deleteMany`/`updateMany` usam `dueDate: { gt: expect.any(Date) }`. O primeiro teste até fixa o relógio em 2026-11-10 e não afirma a data. O comentário diz que este teste substitui o que fixava o defeito DOM-002 (apagar cobranças já vencidas).
@@ -2108,11 +1789,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T60 — O teste de carga «numa única fatura» espalha as operações por três faturas
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1795), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1795), sem alterações:_
 
 ##### FIN-T60 — O teste de carga «numa única fatura» espalha as operações por três faturas
+
 <!-- lote 10, identificador provisório L10-01 -->
+
 - **Área:** testes. **Severidade:** média. **Estado:** confirmado.
 - **Onde:** `it/concurrency.itest.ts:15-17, 19-43, 129-195`.
 - **O quê:** `nextDate()` devolve um ano novo a cada chamada (`YEAR + seq++`). No bloco
@@ -2144,11 +1826,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T62 — A evolução de saldos do dashboard depende do relógio real e o ramo «hoje» fica por testar
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1836), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1836), sem alterações:_
 
 ##### FIN-T62 — A evolução de saldos do dashboard depende do relógio real e o ramo «hoje» fica por testar
+
 <!-- lote 10, identificador provisório L10-03 -->
+
 - **Área:** testes (finanças). **Severidade:** média. **Estado:** confirmado.
 - **Onde:** `it/dashboard-balance-trend.itest.ts:14, 38-69`; código em
   `fin/dashboard/dashboard.controller.ts:98-117`.
@@ -2174,11 +1857,14 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T63 — Correção de transações: só um dos motivos de recusa é testado; revisão e rota sem cobertura
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1861), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** faltam as restantes recusas e a rota HTTP. Feito: caso da despesa ligada a fatura.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1861), sem alterações:_
 
 ##### FIN-T63 — Correção de transações: só um dos motivos de recusa é testado; revisão e rota sem cobertura
+
 <!-- lote 10, identificador provisório L10-04 -->
+
 - **Área:** testes (finanças). **Severidade:** média. **Estado:** confirmado. Alarga o FIN-T03.
 - **Onde:** `it/transaction-correction.itest.ts` (todo); código em
   `fin/transactions/transactions.service.ts:1310-1369`.
@@ -2203,11 +1889,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T64 — Idempotência concorrente: uma só ronda, sem o caso «mesma chave, outro conteúdo» em paralelo
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1885), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1885), sem alterações:_
 
 ##### FIN-T64 — Idempotência concorrente: uma só ronda, sem o caso «mesma chave, outro conteúdo» em paralelo
+
 <!-- lote 10, identificador provisório L10-05 -->
+
 - **Área:** testes (finanças). **Severidade:** média. **Estado:** confirmado no lote; fora do lote por verificar.
 - **Onde:** `it/idempotency-concurrent.itest.ts:1-10, 28-72, 147-188, 190-242`; código em
   `fin/transactions/transactions.service.ts:97-125, 1597-1610, 1637-1692`.
@@ -2234,11 +1921,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T65 — Os 18 ficheiros chamam os serviços diretamente: validação de entrada, guards e papéis ficam fora
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1911), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1911), sem alterações:_
 
 ##### FIN-T65 — Os 18 ficheiros chamam os serviços diretamente: validação de entrada, guards e papéis ficam fora
+
 <!-- lote 10, identificador provisório L10-07 -->
+
 - **Área:** testes. **Severidade:** média. **Estado:** confirmado no lote; cobertura HTTP fora do lote por verificar.
 - **Onde:** todos os ficheiros do lote instanciam `connect()` e chamam `transactions.*`,
   `accounts.*`, `refunds.*`, etc. (`it/helpers.ts`).
@@ -2254,26 +1942,14 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 - **Recomendação:** confirmar no lote de testes HTTP que cada rota de escrita deste lote tem um
   negativo de isolamento e um de papel; acrescentar a correção.
 
-#### [dia 01b] FIN-T77 — Testes «I1» que usam um id inexistente: não conseguem falhar por quebra de isolamento
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2068), sem alterações:*
-
-
-##### FIN-T77 — Testes «I1» que usam um id inexistente: não conseguem falhar por quebra de isolamento
-<!-- lote 11, identificador provisório L11-03 -->
-- **Área:** testes. **Severidade:** médio. **Estado:** confirmado.
-- **Onde:** `apps/api/test/integration/http/remaining-routes-http.itest.ts:244-251` («a outra casa não casa nem descarta uma cobrança alheia (I1)») e `277-279` («a outra casa não lê o extrato de um cartão alheio (I1)»); `apps/api/test/integration/http/transfers-refunds-http.itest.ts:205-210` (desligar reembolso como casa B com `randomUUID()`).
-- **O quê:** os três usam `RANDOM`/`randomUUID()`, um id que não existe em casa nenhuma. O 404 sai igual para o dono. Se o filtro de `householdId` fosse retirado de `matchCharge`, do extrato do cartão ou de `refunds.unlink`, os testes continuavam verdes. O primeiro também não chama `dismiss`, apesar do título.
-- **Porque importa:** contam como negativos de isolamento (I1, Standard §3.4) e o `INTEGRATION_TESTS.md` pede «um id de outra casa». O cabeçalho do ficheiro (linha 9) apresenta «não encontrado» e «outra casa» como equivalentes; não são.
-- **Recomendação:** criar o recurso na casa A (cobrança gerada por uma recorrência, extrato de um cartão com compra, ligação de reembolso ativa), tentar com a sessão B, exigir 404 **e** estado inalterado na base.
-
 #### [dia 01b] FIN-T78 — Testes HTTP cujo título promete mais do que o corpo faz
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2076), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2076), sem alterações:_
 
 ##### FIN-T78 — Testes HTTP cujo título promete mais do que o corpo faz
+
 <!-- lote 11, identificador provisório L11-04 -->
+
 - **Área:** testes. **Severidade:** médio (em conjunto). **Estado:** confirmado.
 - **Onde e o quê** (`remaining-routes-http.itest.ts` salvo indicação):
   - `298-306` «recusa uma taxa não numérica»: o corpo envia `{ base, quote, rate, date }`, campos que o DTO não tem (os reais são `fromCurrency`, `toCurrency`, `referenceDate`, `source`; ver `audit-trail.itest.ts:170-176`). O 400 vem de `forbidNonWhitelisted` e dos obrigatórios em falta; `rate: 'seis'` aceite não faria o teste falhar. E «regista» nunca regista uma taxa válida.
@@ -2287,11 +1963,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T79 — Recusas de emparelhamento afirmadas só pela classe da exceção, com vários guardas a montante
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2089), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2089), sem alterações:_
 
 ##### FIN-T79 — Recusas de emparelhamento afirmadas só pela classe da exceção, com vários guardas a montante
+
 <!-- lote 11, identificador provisório L11-05 -->
+
 - **Área:** testes. **Severidade:** médio. **Estado:** confirmado.
 - **Onde:** `apps/api/test/integration/review-findings.itest.ts:67-96`; `apps/api/test/integration/transfer-unpair.itest.ts:209-220`; `transfer-pairing.service.spec.ts:77-82`.
 - **O quê:** nenhum teste do repositório nomeia `TRANSFER_BENEFIT_CARD_NOT_PAIRABLE`, `TRANSFER_REFUND_NOT_PAIRABLE`, `TRANSFER_REFUND_LINKED`, `TRANSFER_CARD_OUTFLOW_NOT_PAIRABLE`, `TRANSFER_FEE_OUT_OF_RANGE`, `TRANSFER_CHANGED_CONCURRENTLY`, `TRANSFER_UNPAIR_STATE_UNKNOWN`, `TRANSFER_STATEMENT_ONLY_CARD` nem `TRANSFER_FEE_NOT_ON_CARD_PAYMENT`.
@@ -2301,11 +1978,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T80 — `test/integration/http/app.ts` já divergiu de `main.ts`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2098), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2098), sem alterações:_
 
 ##### FIN-T80 — `test/integration/http/app.ts` já divergiu de `main.ts`
+
 <!-- lote 11, identificador provisório L11-06 -->
+
 - **Área:** testes (infraestrutura). **Severidade:** médio. **Estado:** confirmado (comparação linha a linha).
 - **Onde:** `apps/api/test/integration/http/app.ts:50-69` contra `apps/api/src/main.ts:27-65`.
 - **O quê:** o comentário diz «mesma configuração de `src/main.ts`». Faltam: `app.use(rejectExcessiveNesting)` (main.ts:44), `app.set('trust proxy', …)` (main.ts:34), `methods` do CORS (main.ts:51) e `setActiveLocale`. O filtro é sempre `new ProblemDetailsFilter(false)`: nenhum itest HTTP corre o filtro em modo produção (I7).
@@ -2314,11 +1992,12 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
 
 #### [dia 01b] FIN-T81 — `audit-round2.itest.ts`: asserções que quase não conseguem falhar, `Number` em dinheiro e datas aleatórias fora do intervalo da API
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2106), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2106), sem alterações:_
 
 ##### FIN-T81 — `audit-round2.itest.ts`: asserções que quase não conseguem falhar, `Number` em dinheiro e datas aleatórias fora do intervalo da API
+
 <!-- lote 11, identificador provisório L11-07 -->
+
 - **Área:** testes. **Severidade:** médio. **Estado:** confirmado.
 - **Onde:** `apps/api/test/integration/audit-round2.itest.ts`.
 - **O quê:**
@@ -2330,30 +2009,16 @@ Recomendação: tratar `NetworkError` no mesmo ramo de erro (mensagem de rede pe
   - `85`, `120`: `as never` no input de `cards.create` para fazer passar `creditLimit`.
 - **Recomendação:** datas fixas em 2026, `refused()`/`refusalOf` com código, `fixedAmount` e `listWithBalances`.
 
-#### [dia 01b] IMP-T09 — `csv-parser.spec.ts`: o teste de regressão do IMP-005 ao nível de `normalizeRows` não consegue falhar
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2170), sem alterações:*
-
-
-##### IMP-T09 — `csv-parser.spec.ts`: o teste de regressão do IMP-005 ao nível de `normalizeRows` não consegue falhar
-<!-- lote 12, identificador provisório L12-09 -->
-- **Área:** testes. **Severidade:** médio. **Estado:** confirmado.
-- **Onde:** `fin/imports/csv-parser.spec.ts:344-356`.
-```ts
-if (result[0]!.errors.length === 0) {
-  expect(result[0]!.amount).not.toBe('-1250.00');
-}
-```
-- **O quê:** com o código atual a linha tem erro, logo nenhuma asserção corre. Se a regra se partisse («-12.50» com separador «,» lido como milhares), `readAmount` devolveria `-1250` (sem casas), que é diferente de `'-1250.00'`: o teste passava. O caso equivalente em `parseAmount` (linhas 182-198) está bem afirmado.
-- **Recomendação:** `expect(errors).toHaveLength(1); expect(amount).toBeNull()`.
-
 #### [dia 01b] IMP-T10 — `imports-file-readers.spec.ts`: três blocos não testam o defeito que o título nomeia
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2182), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** blocos IMP-021 e IMP-022. Feito: as asserções de IMP-017 deixaram de ser condicionais.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2182), sem alterações:_
 
 ##### IMP-T10 — `imports-file-readers.spec.ts`: três blocos não testam o defeito que o título nomeia
+
 <!-- lote 12, identificador provisório L12-10 -->
+
 - **Área:** testes. **Severidade:** médio. **Estado:** confirmado.
 - **IMP-021 (linhas 70-101):** «should not be corrupted in Windows-1252» usa literais JavaScript; nenhum byte é descodificado. A descodificação está em `statementBytes` (`fin/imports/import-reading.ts:44-69`), que não tem spec unitário neste lote (existem `test/integration/import-original-bytes.itest.ts` e `import-encoding-and-description.itest.ts`, que não li).
 - **IMP-017 (linhas 52-66):** todas as asserções estão dentro de `if (statement && statement.rows[0])`; se o detetor deixar de reconhecer o cabeçalho, passa sem afirmar nada.
@@ -2362,11 +2027,12 @@ if (result[0]!.errors.length === 0) {
 
 #### [dia 01b] IMP-T11 — `import-preview.destinations.spec.ts`: o isolamento do movimento ligado é garantido pelo mock, não pela consulta
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2190), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2190), sem alterações:_
 
 ##### IMP-T11 — `import-preview.destinations.spec.ts`: o isolamento do movimento ligado é garantido pelo mock, não pela consulta
+
 <!-- lote 12, identificador provisório L12-11 -->
+
 - **Área:** testes. **Severidade:** médio. **Estado:** confirmado. Instância concreta do IMP-T03.
 - **Onde:** spec linhas 31-43 (mock filtra `l.transaction.householdId === args.where.householdId`), 111-124 (caso `r8`), 137-139; produção `fin/imports/import-preview.ts:378-383`.
 - **O quê:** a consulta real tem `transaction: { householdId }`. O mock aplica esse filtro por conta própria, sem ler `where.transaction`, e a asserção final só exige `householdId` e `importedRecordId`. Retirar a cláusula `transaction: { householdId }` do código deixa os 8 testes verdes.
@@ -2375,11 +2041,12 @@ if (result[0]!.errors.length === 0) {
 
 #### [dia 01b] IMP-T13 — Lacunas de cobertura nas zonas críticas dos specs unitários
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2205), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2205), sem alterações:_
 
 ##### IMP-T13 — Lacunas de cobertura nas zonas críticas dos specs unitários
+
 <!-- lote 12, identificador provisório L12-13 -->
+
 - **Área:** testes. **Severidade:** médio (conjunto). **Estado:** confirmado por leitura dos specs do lote; pode haver cobertura em itests que não li.
 - **Separador decimal:** `statement-reader.spec.ts:265` fixa como comportamento esperado `'1.234'` com decimal «.» = `1.234` (três casas numa conta EUR). O teste consagra o IMP-R05 em vez de o apanhar; não há caso em que um valor com mais casas do que a moeda seja recusado ou assinalado.
 - **Zero:** nenhum teste para `-0,00`/`0,00` na coluna única; `readAmount` devolve `-0.00` como valor válido (`csv-parser.ts:429-433`). Não verifiquei se a confirmação recusa zero.
@@ -2392,11 +2059,12 @@ if (result[0]!.errors.length === 0) {
 
 #### [dia 01b] IMP-T15 — `import-encoding-and-description.itest.ts` não importa código de produção: quatro testes que não conseguem falhar
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2227), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2227), sem alterações:_
 
 ##### IMP-T15 — `import-encoding-and-description.itest.ts` não importa código de produção: quatro testes que não conseguem falhar
+
 <!-- lote 13, identificador provisório L13-01 -->
+
 - **Área:** testes. **Severidade:** médio. **Estado:** confirmado.
 - **Onde:** `it/import-encoding-and-description.itest.ts:1-49` (ficheiro inteiro).
 - **O quê:** o único `import` é `vitest`. Os testes afirmam que um literal contém um carácter que
@@ -2416,11 +2084,12 @@ if (result[0]!.errors.length === 0) {
 
 #### [dia 01b] IMP-T16 — O substituto de `storage` desliga a releitura do original em 15 ficheiros; OFX e PDF nunca são relidos
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2246), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2246), sem alterações:_
 
 ##### IMP-T16 — O substituto de `storage` desliga a releitura do original em 15 ficheiros; OFX e PDF nunca são relidos
+
 <!-- lote 13, identificador provisório L13-02 -->
+
 - **Área:** testes / importação. **Severidade:** médio. **Estado:** confirmado.
 - **Onde:** substituto «nulo» (`put` não guarda, `get` devolve `Buffer.from('')`, `as never`):
   `it/import-atomic-confirmation.itest.ts:14-20`, `import-background-confirmation:13-19`,
@@ -2433,7 +2102,7 @@ if (result[0]!.errors.length === 0) {
   `rereadErrors` devolve sempre o mapa vazio. Os ficheiros desta lista que chamam `getPreview`
   (`import-declarations:363`, `import-duplicates:353`, `import-line-refusal:75`,
   `import-locks:319-320`, `import-safety-net:63`, `imports-pagination:144`) exercitam só o
-  *fallback* `storedLineErrors`. A releitura verdadeira corre em três ficheiros
+  _fallback_ `storedLineErrors`. A releitura verdadeira corre em três ficheiros
   (`import-preview.itest.ts`, `import-original-bytes.itest.ts:87`, `import-reader.itest.ts:90`),
   **todos CSV**. `import-ofx.itest.ts` tem um `storage` em memória que funciona (15-22) mas nunca
   chama `getPreview`; `import-pdf.itest.ts` usa o substituto nulo e também não relê.
@@ -2449,11 +2118,12 @@ if (result[0]!.errors.length === 0) {
 
 #### [dia 01b] IMP-T17 — `import-pdf.itest.ts`: duas recusas afirmadas sem olhar para a recusa; o PDF nunca chega ao livro
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2274), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2274), sem alterações:_
 
 ##### IMP-T17 — `import-pdf.itest.ts`: duas recusas afirmadas sem olhar para a recusa; o PDF nunca chega ao livro
+
 <!-- lote 13, identificador provisório L13-03 -->
+
 - **Área:** testes. **Severidade:** médio. **Estado:** confirmado.
 - **Onde:** `it/import-pdf.itest.ts:92-96` e `98-109`; `76-83`.
 - **O quê:** os testes «PDF sem camada de texto» e «extensão .pdf que não é PDF» fazem
@@ -2473,11 +2143,12 @@ if (result[0]!.errors.length === 0) {
 
 #### [dia 01b] IMP-T19 — Corridas com uma só ronda, recusas sem tipo e um resultado ignorado
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2309), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2309), sem alterações:_
 
 ##### IMP-T19 — Corridas com uma só ronda, recusas sem tipo e um resultado ignorado
+
 <!-- lote 13, identificador provisório L13-06 -->
+
 - **Área:** testes. **Severidade:** médio-baixo. **Estado:** confirmado.
 - **Onde e o quê:**
   - `it/import-background-confirmation.itest.ts:88-98`: uma ronda; `refused.length <= 1` aceita
@@ -2487,7 +2158,7 @@ if (result[0]!.errors.length === 0) {
   - `it/import-duplicates.itest.ts:199-208`: uma ronda (8 em `import-locks.itest.ts:108-122`).
   - `it/import-locks.itest.ts:252-264`: `Promise.allSettled` de três chamadas, mas só se
     desestruturam duas (`[imported, manualRefund]`). O `benefits.topUp` concorrente pode rejeitar
-    com 500 ou *deadlock* que o teste «finishes without deadlock» não repara. Também não se olha
+    com 500 ou _deadlock_ que o teste «finishes without deadlock» não repara. Também não se olha
     para `imported.value` (nenhuma asserção sobre a linha `TOP_UP`).
   - `it/import-background-confirmation.itest.ts:103-104` e `it/import-line-refusal.itest.ts:117`:
     `rejects.toThrow()` sem tipo (IMP-T04) em testes de isolamento: um `TypeError` passa.
@@ -2502,11 +2173,12 @@ if (result[0]!.errors.length === 0) {
 
 #### [dia 01b] IMP-T20 — Testes de isolamento que não conseguem falhar pela razão que anunciam; lacunas por identificador
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2333), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2333), sem alterações:_
 
 ##### IMP-T20 — Testes de isolamento que não conseguem falhar pela razão que anunciam; lacunas por identificador
+
 <!-- lote 13, identificador provisório L13-07 -->
+
 - **Área:** testes. **Severidade:** médio-baixo. **Estado:** confirmado (leitura de `import-linking.ts`).
 - **Onde:** `it/import-household-isolation.itest.ts:125-139`; `it/import-manual-link.itest.ts:148-162`.
 - **O quê:** em `import-household-isolation`, o movimento manual do `world()` é de 5 EUR
@@ -2535,11 +2207,12 @@ if (result[0]!.errors.length === 0) {
 
 #### [dia 01b] IMP-T21 — Limites e ramos críticos sem nenhum teste
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2361), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2361), sem alterações:_
 
 ##### IMP-T21 — Limites e ramos críticos sem nenhum teste
+
 <!-- lote 13, identificador provisório L13-08 -->
+
 - **Área:** testes. **Severidade:** médio. **Estado:** confirmado por `grep` em `test/` e `src/**/*.spec.ts`
   (códigos e textos do catálogo); não li os ficheiros fora do lote por inteiro.
 - **Sem teste:**
@@ -2553,20 +2226,18 @@ if (result[0]!.errors.length === 0) {
     escolha): `imports.service.ts:641-646`.
   - Contadores do lote: `duplicateRecords` (linha 328) nunca é lido por um teste; `summary` só em
     `import-safety-net.itest.ts:61`.
-  - Número de `selections` sem limite (IMP-R14) e resposta 202 por HTTP (só em spec com *mocks*).
+  - Número de `selections` sem limite (IMP-R14) e resposta 202 por HTTP (só em spec com _mocks_).
   - Blob com soma diferente da guardada (`import-preview.ts:438`) e falha da escrita na base
-    depois do `put` com PostgreSQL real (só há o spec com *mocks* `imports-orphan-blob.spec.ts`).
+    depois do `put` com PostgreSQL real (só há o spec com _mocks_ `imports-orphan-blob.spec.ts`).
 - **Recomendação:** três testes baratos: 5000 linhas passam e 5001 dão 400 sem lote nem blob;
   segundo carregamento do mesmo ficheiro traz `IMPORT_WARNING_PREVIOUS_LOAD` e noutra conta não;
   crédito de benefício sem `benefitKind` é recusado com o código.
 
-
-### Finanças — 28
+### Finanças — 9
 
 #### [dia 01] FIN-02 — Rotas de criação sem chave de idempotência, ou com chave opcional — **médio** — confirmado (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 93), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 93), sem alterações:_
 
 ##### FIN-02 — Rotas de criação sem chave de idempotência, ou com chave opcional — **médio** — confirmado (subagente)
 
@@ -2583,8 +2254,7 @@ if (result[0]!.errors.length === 0) {
 
 #### [dia 01] FIN-03 — Linhas Prisma devolvidas diretamente como resposta da API — **médio** — confirmado (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 106), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 106), sem alterações:_
 
 ##### FIN-03 — Linhas Prisma devolvidas diretamente como resposta da API — **médio** — confirmado (subagente)
 
@@ -2604,60 +2274,9 @@ Viola a regra «Nunca» do AGENTS.md sobre expor modelos Prisma como contrato p�
 Qualquer coluna nova passa a ser enviada aos clientes sem decisão. **Recomendação:**
 apresentadores explícitos, como a maioria dos outros endpoints já tem.
 
-#### [dia 01] FIN-04 — `recategorize` reescreve uma linha lançada com rasto fraco — **médio** — factos confirmados (subagente); a leitura do I8 é interpretação
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 124), sem alterações:*
-
-
-##### FIN-04 — `recategorize` reescreve uma linha lançada com rasto fraco — **médio** — factos confirmados (subagente); a leitura do I8 é interpretação
-
-- **Onde:** `transactions.service.ts:1436-1508`.
-- `posting.categoryId` é atualizado no sítio. Ao contrário do cancelamento e da
-  atribuição a extrato, não é escrita nenhuma `TransactionRevision`. O evento de
-  auditoria guarda os **nomes** das categorias em texto livre
-  (`reason: 'Categoria: X → Y'`, linha 1502), não os identificadores: depois de uma
-  mudança de nome o histórico não se reconstrói.
-- Uma transação `CANCELLED` também pode ser recategorizada (não há verificação de estado).
-- **Consequência.** Relatórios de meses fechados mudam retroativamente. O I8 pede
-  evento de correção ligado ao estado anterior.
-- **Recomendação.** Escrever revisão com `snapshotOf`, pôr identificadores na
-  auditoria, recusar linhas canceladas. Ver também a contestação ao ADR-0019 na secção 5.
-
-#### [dia 01] FIN-05 — Cancelar um carregamento deixa a ligação confirmada à origem, sem saída — **médio/baixo** — confirmado por leitura (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 138), sem alterações:*
-
-
-##### FIN-05 — Cancelar um carregamento deixa a ligação confirmada à origem, sem saída — **médio/baixo** — confirmado por leitura (subagente)
-
-- **Onde:** `fin/benefit-cards/benefit-cards.service.ts:645-650, 747-762`;
-  `cancelInTx` (`transactions.service.ts:1222-1301`) não toca em `benefitTopUpLink`.
-- **Cenário.** O carregamento T1 é confirmado contra a transferência bancária B. T1 é
-  cancelado e reintroduzido como T2. Confirmar T2↔B devolve 409
-  `BENEFIT_LINK_ALREADY_CONFIRMED`, porque a consulta de conflito ignora o estado do
-  outro carregamento. A ligação de T1 também não pode ser rejeitada: `matchesWith`
-  só lista carregamentos não cancelados, logo 404.
-- **Recomendação.** Libertar as ligações em `cancelInTx`, ou ignorar ligações cujas
-  transações estão canceladas.
-
-#### [dia 01] FIN-06 — `resolve` e `snooze` da caixa de entrada são ler-depois-escrever sem condição — **médio/baixo** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 150), sem alterações:*
-
-
-##### FIN-06 — `resolve` e `snooze` da caixa de entrada são ler-depois-escrever sem condição — **médio/baixo** — confirmado (subagente)
-
-- **Onde:** `fin/inbox/inbox.controller.ts:176-205` (resolve), `:328-337` (snooze).
-- Nenhum verifica o estado atual. Resolver um item resolvido reescreve `resolvedAt`,
-  `resolvedBy` e `resolution`. Adiar um item `RESOLVED` ou `DISMISSED` põe-no em
-  `SNOOZED` e ele reaparece como aberto quando a data passa.
-- `snooze` corre fora de transação e não escreve evento de auditoria.
-- `answer()`, na mesma classe, faz isto bem com `updateMany` condicional.
-
 #### [dia 01] FIN-14 — As faturas não têm proteção contra duplicados — **médio/baixo** — ausência de restrição confirmada (subagente); efeito a jusante plausível
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 236), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 236), sem alterações:_
 
 ##### FIN-14 — As faturas não têm proteção contra duplicados — **médio/baixo** — ausência de restrição confirmada (subagente); efeito a jusante plausível
 
@@ -2670,8 +2289,7 @@ apresentadores explícitos, como a maioria dos outros endpoints já tem.
 
 #### [dia 01] FIN-21 — Três definições independentes de «despesa do mês» — **médio (manutenção)** — confirmado (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 295), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 295), sem alterações:_
 
 ##### FIN-21 — Três definições independentes de «despesa do mês» — **médio (manutenção)** — confirmado (subagente)
 
@@ -2689,11 +2307,12 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 01b] FIN-119 — A auditoria da plataforma depende de um enum do esquema `finance`; `core.attachments` tem FKs para tabelas de `finance`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1004), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1004), sem alterações:_
 
 ##### FIN-119 — A auditoria da plataforma depende de um enum do esquema `finance`; `core.attachments` tem FKs para tabelas de `finance`
+
 <!-- lote 07, identificador provisório L07-01 -->
+
 - **Área:** schema/migrations. **Severidade:** média. **Estado:** confirmado (leitura do schema e da migration; `DROP SCHEMA` não executado).
 - **Onde:** `apps/api/prisma/finance.prisma:75-83` (`enum ActorType … @@schema("finance")`); `apps/api/prisma/core.prisma:356` (`AuditEvent.actorType ActorType`); `apps/api/prisma/migrations/20261223220000_multi_schema_split/migration.sql:71` (`ALTER TYPE "public"."ActorType" SET SCHEMA "finance"`) e `:20-21` (`attachments` e `audit_events` para `core`); `core.prisma:340-343` (FKs de `Attachment` para `Transaction`, `Bill`, `Contract`).
 - **O quê:** depois da divisão, `core.audit_events."actorType"` é do tipo `finance."ActorType"`, e `core.attachments` tem três chaves estrangeiras para `finance.transactions`, `finance.bills` e `finance.contracts`. A plataforma passou a depender da aplicação Financeiro, o sentido inverso ao que o ADR-0052 fixa (regra 6: «Chaves estrangeiras só dentro do próprio esquema e para `core`»; secção 6: «desligar, exportar ou extrair uma aplicação passa a ser uma operação sobre um esquema»).
@@ -2703,11 +2322,12 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 01b] FIN-120 — 28 restrições CHECK e 2 índices únicos parciais existem só em SQL; o schema Prisma não os conhece e nenhum teste os lista
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1013), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1013), sem alterações:_
 
 ##### FIN-120 — 28 restrições CHECK e 2 índices únicos parciais existem só em SQL; o schema Prisma não os conhece e nenhum teste os lista
+
 <!-- lote 07, identificador provisório L07-02 -->
+
 - **Área:** schema/migrations. **Severidade:** média. **Estado:** existência confirmada; consequência plausível (não corri `migrate dev`).
 - **Onde (só em SQL):**
   - `20260808161500_financial_invariants/migration.sql:8-73`: `postings_exactly_one_target`, `postings_amount_not_zero`, `postings_conversion_complete`, `postings_currency_uppercase`, `financial_accounts_currency_uppercase`, `exchange_rates_rate_positive`, `cards_closing_day_range`, `cards_due_day_range`, `card_statements_period_ordered`, `installment_plans_count_positive`, `installments_sequence_positive`, `bills_period_ordered`, `budgets_period_ordered`.
@@ -2720,11 +2340,12 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 01b] FIN-121 — O equilíbrio do livro (soma zero por transação) não é imposto pela base de dados
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1025), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1025), sem alterações:_
 
 ##### FIN-121 — O equilíbrio do livro (soma zero por transação) não é imposto pela base de dados
+
 <!-- lote 07, identificador provisório L07-03 -->
+
 - **Área:** schema/migrations (finanças). **Severidade:** média. **Estado:** confirmado.
 - **Onde:** `apps/api/prisma/schema.prisma:4` («Partida dobrada simplificada: Transaction + Posting[], soma sempre zero»); `20260808161500_financial_invariants/migration.sql:1-4` («Uma regra que dependa apenas de disciplina no código acaba violada») e todo o ficheiro: nenhum trigger nem restrição de soma.
 - **O quê:** a migration de invariantes cobre a forma de cada perna, mas não a regra central. Em nenhuma das 43 migrations há `CREATE TRIGGER`/`CREATE FUNCTION`. A regra vive só em `ledger.service.ts`. Há duas escritas de `postings` no código de produção: `ledger.service.ts:181` (`createMany`) e `transactions.service.ts:1491` (`posting.update`, só `categoryId`).
@@ -2734,222 +2355,28 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 01b] FIN-123 — Únicos com coluna nula não protegem: categorias de topo e ativos sem código podem repetir-se
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1043), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1043), sem alterações:_
 
 ##### FIN-123 — Únicos com coluna nula não protegem: categorias de topo e ativos sem código podem repetir-se
+
 <!-- lote 07, identificador provisório L07-05 -->
+
 - **Área:** schema/migrations (finanças, investimentos). **Severidade:** média. **Estado:** confirmado (semântica do PostgreSQL + código de criação).
 - **Onde:** `finance.prisma:365` (`@@unique([householdId, parentId, name])`), `init/migration.sql:692`; `finance.prisma:1349` (`@@unique([householdId, assetClass, code])`), `20261122190145_investments_registry:50`.
 - **O quê:** num índice único do PostgreSQL os nulos são distintos. Com `parentId` nulo (todas as categorias de topo) e com `code` nulo (CDB, LCI, fundos…) a restrição nunca dispara.
 - **Cenário:** `POST` de categoria «Casa» sem pai, duas vezes → duas linhas; `categories.controller.ts:58-72` só valida o pai. É a causa de base de dados dos «nomes repetidos» do FIN-18.
 - **Recomendação:** índice único parcial `("householdId", name) WHERE "parentId" IS NULL` (e equivalente para ativos, se a regra de negócio o quiser), acrescentado em SQL e listado no teste do FIN-120.
 
-#### [dia 01b] FIN-31 — Cancelar uma transferência emparelhada deixa os dois originais cancelados e sem forma de os repor
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 211), sem alterações:*
-
-
-##### FIN-31 — Cancelar uma transferência emparelhada deixa os dois originais cancelados e sem forma de os repor
-<!-- lote 11, identificador provisório L11-01 -->
-- **Área:** finanças. **Severidade:** médio. **Estado:** confirmado (por leitura).
-- **Onde:** `apps/api/src/modules/finance/transactions/transactions.service.ts:1207-1301` (`cancel`/`cancelInTx`), `apps/api/src/modules/finance/transfers/transfer-pairing.service.ts:472-474`, `apps/api/src/modules/finance/transactions/transactions.controller.ts:283-293`.
-- **O quê:** `transferPair` só é lido/escrito em `transfer-pairing.service.ts` (linhas 417, 456, 523). `cancelInTx` não sabe que o movimento é a transferência de um par. E `unpair` recusa uma transferência já cancelada:
-  ```ts
-  if (transfer.kind !== 'TRANSFER' || transfer.status === 'CANCELLED') {
-    throw new BadRequestException({ messageCode: 'TRANSFER_UNPAIR_NOT_SUPPORTED' });
-  }
-  ```
-- **Cenário:** débito de 200 na conta A e crédito de 200 na conta B (linhas importadas) são emparelhados. A pessoa percebe o engano e usa «cancelar» (`DELETE /finance/transactions/:id`) na transferência em vez de «desfazer par». Resultado: transferência cancelada, originais continuam `CANCELLED`, o par fica com `reversedAt = null`, `unpair` passa a responder 400 para sempre. Os saldos de A e B deixam de bater com o banco (+200 / −200) e não existe rota para reativar os originais; a única saída é reimportar ou relançar à mão (as linhas importadas ficaram ligadas à transferência cancelada, por isso deixam de «estar de pé»).
-- **Recomendação:** em `cancelInTx`, recusar o cancelamento de um movimento que seja `transferTransactionId` de um par ativo (com código próprio a apontar para «desfazer par»), ou fazer o cancelamento seguir o caminho de `unpair`. Teste de regressão: emparelhar, cancelar a transferência, exigir recusa ou reposição.
-- **Verificação da sessão principal:** confirmado por leitura. `transactions.service.ts` não tem nenhuma referência a `transferPair`, e `unpair` recusa com `TRANSFER_UNPAIR_NOT_SUPPORTED` quando `transfer.status === 'CANCELLED'` (`transfer-pairing.service.ts:472-474`).
-
-#### [dia 01b] FIN-32 — `unpair` não repõe a ligação à cobrança prevista; o guarda de `expectedChargeId` é código morto
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 225), sem alterações:*
-
-
-##### FIN-32 — `unpair` não repõe a ligação à cobrança prevista; o guarda de `expectedChargeId` é código morto
-<!-- lote 11, identificador provisório L11-02 -->
-- **Área:** finanças. **Severidade:** médio. **Estado:** confirmado (por leitura).
-- **Onde:** `transfer-pairing.service.ts:475-479` e `489-517`; `apps/api/src/modules/finance/recurring/charge-alerts.ts:25-41`; `transfer-pairing.service.ts:263-292` (`pair` não olha para `expectedChargeId`).
-- **O quê:** `pair` cancela os originais com `cancelInTx`, que chama `releaseCharge`: este põe `expectedChargeId = null` no movimento e devolve a cobrança a `EXPECTED`. Quando `unpair` corre, lê os originais *depois* disso, pelo que `t.expectedChargeId` é sempre null e o guarda nunca dispara. `restore` só repõe `status` (lido de `previousState.status`); o `expectedChargeId` que está no mesmo snapshot é ignorado. O mesmo para os alertas fechados por `closeDebitAlerts`.
-- **Cenário:** despesa «Renda» casada com a cobrança prevista de novembro (cobrança `MATCHED`) é emparelhada por engano com uma receita → cobrança volta a `EXPECTED` (certo enquanto cancelada). `unpair` → despesa volta a `CLEARED`, mas a cobrança fica `EXPECTED`: o painel/calendário mostra a renda por pagar, com o dinheiro já saído. O comentário da função promete «repõe os originais no estado que tinham antes do par».
-- **Recomendação:** ou `pair` recusa originais com `expectedChargeId` (coerente com a «fase 1»), ou `restore` repõe a ligação a partir do snapshot, na mesma transação. Remover o guarda morto ou movê-lo para o snapshot. Falta teste (nenhum cobre par+cobrança).
-- **Verificação da sessão principal:** confirmado por leitura. `releaseCharge` (`charge-alerts.ts:25-41`) anula `expectedChargeId` no cancelamento feito pelo emparelhamento, pelo que o guard de `unpair` sobre `t.expectedChargeId` nunca dispara e `restore` só repõe `status`.
-
-#### [dia 01b] FIN-33 — Uma ocorrência movida sobrevive ao fim da série; uma ocorrência paga depois do novo fim desaparece
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 234), sem alterações:*
-
-
-##### FIN-33 — Uma ocorrência movida sobrevive ao fim da série; uma ocorrência paga depois do novo fim desaparece
-<!-- lote 02, identificador provisório L02-02 -->
-- **Área:** finanças (calendário). **Severidade:** médio. **Estado:** confirmado por leitura.
-- **Onde:** `apps/api/src/modules/finance/calendar/calendar.service.ts:531-541` (leitura), `:657-664,688` (`updateManual`), `:740-742` (`endSeries`).
-- **O quê:** em `manual()`, as datas nominais vêm de `occurrences({ until: e.endDate })` e depois acrescenta-se, sem olhar a `endDate` nem a `startDate`, a data nominal de qualquer exceção com `movedTo` dentro da janela (`:535-537`). `endSeries` e `updateManual` com `endDate` não tocam nas exceções; `updateManual` só recusa mudanças de `startDate`/`frequency` quando há exceções (`:662`), não de `endDate`.
-- **Cenário 1:** série mensal ao dia 1; o utilizador move a ocorrência de março de 2027 para 5/03; em janeiro termina a série (`POST …/end-series`). O calendário de março continua a mostrar a linha a 5/03, a contar no total e nos alertas, embora o método prometa «no occurrence after today remains» (`:723-724`).
-- **Cenário 2:** série anual com a ocorrência de 2028 marcada `PAID`; `PATCH` com `endDate` em 2027. A ocorrência paga deixa de aparecer (não tem `movedTo`), mas a exceção continua na base e `deleteManual` recusa apagar o evento com `CALENDAR_EVENT_HAS_PAID_OCCURRENCES` por causa de uma linha que o utilizador já não vê.
-- **Recomendação:** ao encurtar ou terminar a série, decidir explicitamente o destino das exceções com data nominal posterior ao novo fim (recusar, ou remover as não pagas na mesma transação, com auditoria); na leitura, não acrescentar datas nominais fora de `[startDate, endDate]` salvo se estiverem marcadas.
-
-#### [dia 01b] FIN-34 — Repor uma ocorrência «em aberto» deixa uma exceção vazia que bloqueia para sempre a alteração da série
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 243), sem alterações:*
-
-
-##### FIN-34 — Repor uma ocorrência «em aberto» deixa uma exceção vazia que bloqueia para sempre a alteração da série
-<!-- lote 02, identificador provisório L02-03 -->
-- **Área:** finanças (calendário). **Severidade:** médio. **Estado:** confirmado por leitura.
-- **Onde:** `apps/api/src/modules/finance/calendar/calendar.service.ts:782-788` e `:662-664`; `calendar.controller.ts:72-77`.
-- **O quê:** `setOccurrence` faz sempre `upsert`, também quando o resultado é `status: null` e `movedTo: null`. `updateManual` recusa mudar `startDate` ou `frequency` enquanto `current.overrides.length > 0`. Não existe caminho que apague uma exceção, a não ser apagar o evento.
-- **Cenário:** o utilizador marca por engano a ocorrência de junho como paga e desfaz (`PUT …/occurrences/2027-06-30` com `{ "status": null }`). Meses depois tenta mudar a periodicidade: 400 `CALENDAR_EVENT_HAS_OVERRIDES`, sem nenhuma marca visível que o explique nem forma de a retirar. O mesmo acontece com um `PUT` de corpo vazio `{}`, que cria uma exceção vazia e uma linha de auditoria «open».
-- **Recomendação:** quando o estado final é `null`/`null`, apagar a exceção (ou não a criar); em `updateManual`, contar só exceções com `status` ou `movedTo`. Acrescentar o caso ao teste 7 de `calendar.itest.ts`.
-
-#### [dia 01b] FIN-35 — A exportação de movimentos escreve montantes com formatos diferentes na mesma coluna, e os testes unitários escondem-no
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 251), sem alterações:*
-
-
-##### FIN-35 — A exportação de movimentos escreve montantes com formatos diferentes na mesma coluna, e os testes unitários escondem-no
-<!-- lote 02, identificador provisório L02-04 -->
-- **Área:** finanças (relatórios) e testes. **Severidade:** médio. **Estado:** confirmado por leitura (o formato real está afirmado em `apps/api/test/integration/transfer-rows.itest.ts:103-104`: `'-500'`, `'2.5'`).
-- **Onde:** `apps/api/src/modules/finance/reports/export-csv.ts:116` contra `:132,135,137`; `reports.service.ts:180` (fora do lote); `export-csv.spec.ts:43-44,59-60,132,146-151`; `reports.spec.ts:305,330`.
-- **O quê:** as linhas normais usam `p.amount.toString()` de um `Prisma.Decimal`, que devolve `-40` ou `2.5`; o ramo de pagamento misto usa `toMoneyString(...)`, que devolve `-65.000000`; o CSV anual usa sempre seis casas. Os testes unitários simulam `amount: { toString: () => '-40.000000' }` e afirmam `-40.000000` com o título «keeps amounts as exact strings», formato que a base nunca produz por este caminho.
-- **Cenário:** exportação simples de um mês com uma compra de 40 EUR e uma compra mista de 65 EUR: a coluna `amount` traz `-40` e `-65.000000`.
-- **Porque importa:** quem consome o ficheiro (folha de cálculo, reimportação, comparação entre exportações) recebe dois formatos; os testes dão uma garantia que não existe.
-- **Recomendação:** formatar todos os montantes exportados com `toMoneyString` (como o calendário faz com `money()`), e usar `Prisma.Decimal` verdadeiros nos specs.
-
-#### [dia 01b] FIN-36 — `yearTotals` soma montantes de moedas diferentes
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 260), sem alterações:*
-
-
-##### FIN-36 — `yearTotals` soma montantes de moedas diferentes
-<!-- lote 03, identificador provisório L03-01 -->
-- **Área:** finanças (faturas). **Severidade:** médio. **Estado:** confirmado.
-- **Onde:** `apps/api/src/modules/finance/bills/consumption-series.ts:146-180` (chave em 150, soma em 166); chamador `apps/api/src/modules/finance/bills/bills.service.ts:340-360`.
-- **O quê:** os totais por ano agrupam por `${year}|${unit}`. A moeda não entra na chave e `YearTotal` nem tem campo `currency`. `consumptionSeries` lê todas as faturas do fornecedor (`where: { householdId, providerId, totalAmount: { gte: 0 } }`) sem filtrar nem agrupar por moeda.
-  ```ts
-  const key = `${year}|${row.unit ?? ''}`;
-  ...
-  group.amountSum = add(group.amountSum, row.totalAmount).toString();
-  ```
-- **Cenário:** fornecedor com uma fatura sem contrato de 80,00 EUR e outra de 400,00 BRL em 2026, ambas em `kWh` (a moeda de uma fatura sem contrato é livre: `bills.service.ts:207-219` só a compara com a do contrato quando há contrato). `GET finance/bills/consumption/:providerId` devolve `years: [{ year: 2026, unit: 'kWh', amount: '480.000000' }]`, sem moeda.
-- **Porque importa:** viola a regra do Standard §3.2 («EUR e BRL nunca se somam sem taxa explícita»). `compareDaily` já recusa moedas diferentes (linha 112); os totais anuais não.
-- **Recomendação:** incluir a moeda na chave e no `YearTotal`; teste com duas moedas no mesmo ano (o spec só cobre unidades diferentes).
-
-#### [dia 01b] FIN-37 — Montantes do contrato aceitam mais casas do que a moeda (decisão D8 não aplicada)
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 274), sem alterações:*
-
-
-##### FIN-37 — Montantes do contrato aceitam mais casas do que a moeda (decisão D8 não aplicada)
-<!-- lote 03, identificador provisório L03-02 -->
-- **Área:** finanças (contratos). **Severidade:** médio. **Estado:** confirmado.
-- **Onde:** `apps/api/src/modules/finance/contracts/contracts.controller.ts:17,23,28,29,50,55,56`; `apps/api/src/modules/finance/contracts/contracts.service.ts:219,224,225,277-287`.
-- **O quê:** `contractedAmount`, `discountAmount` e `toleranceAmount` só passam pelo regex `MONEY` (`^\d{1,14}(\.\d{1,6})?$`) e por `toMoneyString`. O serviço nunca chama `assertCurrencyPrecision`, ao contrário de `bills.service.ts:198-199`, `contract-audit.service.ts:152` e `bill-adjustments.service.ts:50`. A regra está escrita em `apps/api/src/shared/money-input.ts:4-16` (D8: um montante introduzido por uma pessoa nunca tem mais casas do que a moeda).
-- **Cenário:** `POST finance/contracts` com `currency: 'EUR'`, `contractedAmount: '39.999'` é aceite e guardado como `39.999000`. As faturas são obrigadas a 2 casas, por isso nenhuma fatura pode igualar o contratado: com tolerância 0, toda a fatura de 40,00 gera `CONTRACT_MISMATCH` de 0,001, mostrado como «diferença de 0,00 EUR». O mesmo com JPY e `contractedAmount: '1500.5'`.
-- **Porque importa:** desvio a uma decisão registada e alertas falsos permanentes com um texto que não explica a causa.
-- **Recomendação:** `assertCurrencyPrecision` nos três campos, em `create` e em `update` (com a moeda resultante e o valor guardado como `exact`).
-
-#### [dia 01b] FIN-38 — Ligar/desligar pagamento: a reauditoria depois do commit não é apanhada
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 283), sem alterações:*
-
-
-##### FIN-38 — Ligar/desligar pagamento: a reauditoria depois do commit não é apanhada
-<!-- lote 03, identificador provisório L03-03 -->
-- **Área:** finanças (contratos). **Severidade:** médio. **Estado:** confirmado.
-- **Onde:** `apps/api/src/modules/finance/contracts/contracts.controller.ts:162-166` e `168-178`.
-- **O quê:** `linkPayment`/`unlinkPayment` fazem commit e só depois corre `auditBill(…, true)` noutra transação, sem `catch`. No controlador vizinho a mesma sequência está protegida (`bills.controller.ts:139-144`: «The decision is saved either way; a failed re-audit is only logged»).
-  ```ts
-  const result = await this.audit.unlinkPayment(householdId, id, transactionId, auth.userId);
-  await this.audit.auditBill(householdId, id, true);
-  return result;
-  ```
-- **Cenário:** `DELETE finance/bills/:id/payments/:transactionId`; a ligação é apagada e auditada; `auditBill` falha (timeout da transação, perda de ligação, espera de bloqueio). O cliente recebe 500. Ao repetir recebe 404 `CONTRACT_DEBIT_NOT_LINKED`, embora a operação tenha tido efeito, e os alertas da fatura ficam por reavaliar até à próxima verificação. No `POST` a repetição é benigna só quando `amount` é igual ou omitido (linha 147 do serviço).
-- **Porque importa:** resposta de erro para uma escrita que foi confirmada; comportamento diferente entre dois controladores do mesmo recurso.
-- **Recomendação:** o mesmo padrão de `BillsController.reaudit` (registar e responder com o resultado), ou um único método partilhado. Falta teste unitário destes dois caminhos.
-- **Nota de consolidação:** L04-15 (lote 04) descreve o mesmo defeito a partir dos testes.
-
-#### [dia 01b] FIN-39 — Alertas «Por categorizar» nunca fecham sozinhos e renascem depois de dispensados
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 298), sem alterações:*
-
-
-##### FIN-39 — Alertas «Por categorizar» nunca fecham sozinhos e renascem depois de dispensados
-<!-- lote 05, identificador provisório L05-01 -->
-- **Área:** finanças. **Severidade:** médio. **Estado:** confirmado.
-- **Onde:** `fin/inbox/inbox.controller.ts:411-464` (`flagUncategorized`), `:177-205` (`resolve`).
-- **O quê:** a deduplicação só conta itens `OPEN`/`SNOOZED` (`:430-442`). Um item `RESOLVED` ou `DISMISSED` não conta, por isso a verificação seguinte cria outro para a mesma transação enquanto ela não tiver categoria. No sentido inverso, nenhum código fecha o item quando a transação é categorizada ou cancelada: `'UNCATEGORIZED'` só aparece neste ficheiro, e os fechos automáticos existentes (`recurring/charge-alerts.ts`, `contracts/debit-alerts.ts`) só tratam cobranças e divergências.
-- **Cenário:** (a) o utilizador carrega em «Verificar», dispensa «Por categorizar: X» e volta a carregar em «Verificar» → o alerta reaparece, com novo `id`. (b) Categoriza X no ecrã de movimentos → o alerta continua aberto com o título «Por categorizar: X» até ser resolvido à mão; o título é também uma cópia da descrição no momento da criação.
-- **Porque importa:** contraria a «regra vinculativa» escrita no próprio ficheiro (`:25-29`, fadiga de alertas). Dispensar não tem efeito duradouro e a fila enche-se de itens já tratados (até 200 por verificação).
-- **Recomendação:** contar também itens `DISMISSED` na deduplicação (decisão do utilizador), fechar o item na mesma transação que atribui categoria ou cancela o movimento, e cobrir os dois casos com teste (ver FIN-T33).
-- **Nota:** para `BENEFIT_VALIDITY` o reaparecimento depois de resolver está coberto pelo ADR-0039 §5; ver «Contestação de ADR». Também não fecha sozinho quando o saldo é gasto ou a data passa (`:361-404`), e guarda o montante do dia em que foi criado.
-
-#### [dia 01b] FIN-40 — Validade do saldo: dinheiro que não vem de carregamentos é gasto primeiro, ao contrário do ADR-0039 §3
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 308), sem alterações:*
-
-
-##### FIN-40 — Validade do saldo: dinheiro que não vem de carregamentos é gasto primeiro, ao contrário do ADR-0039 §3
-<!-- lote 05, identificador provisório L05-02 -->
-- **Área:** finanças. **Severidade:** médio. **Estado:** confirmado por leitura (não executado).
-- **Onde:** `fin/benefit-cards/benefit-expiry.ts:153-166` (`validityOfBalance`), chamado em `fin/benefit-cards/benefit-cards.service.ts:255-266`.
-- **O quê:** o consumo é calculado como `carregamentos − saldo`. Saldo inicial, transferências do banco (ADR-0017 §6) e estornos aumentam o saldo sem serem carregamentos, por isso abatem ao consumo. Na prática as compras gastam primeiro o dinheiro sem validade e só depois o datado. O ADR-0039 §3 decide o contrário: «as parcelas sem validade gastam-se por último».
-- **Cenário:** saldo inicial 100 (sem validade), carregamento de 50 válido até 2027-01-10, compras de 100. Saldo 50. Código: `current (50) >= loadTotal (50)` → consumo 0 → mostra 50 a expirar em 10/01 e cria alerta. Pela regra do ADR: as compras gastam primeiro os 50 datados → sobram 50 sem validade, nada a expirar.
-- **Porque importa:** o ecrã e a caixa de entrada mostram montantes «a expirar» que a regra decidida diz já estarem gastos (alerta falso). O erro é sempre no sentido de alertar a mais, nunca a menos.
-- **Recomendação:** tratar o saldo não proveniente de carregamentos como parcela sem validade **antes** de calcular o consumo (consumo = total das parcelas − saldo), ou corrigir o ADR para descrever o que o código faz. `benefit-expiry.spec.ts` não tem nenhum caso com dinheiro sem validade e compras (FIN-T38).
-
-#### [dia 01b] FIN-41 — O seed apaga todos os households de que a conta de demonstração é membro, e a única guarda é `NODE_ENV`
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 317), sem alterações:*
-
-
-##### FIN-41 — O seed apaga todos os households de que a conta de demonstração é membro, e a única guarda é `NODE_ENV`
-<!-- lote 08, identificador provisório L08-01 -->
-- **Área:** finanças (seed) · **Severidade:** médio · **Estado:** confirmado (leitura de `seed.ts` de ponta a ponta; `deploy/Dockerfile.api:47` e `deploy/compose.prod.yaml:55` definem `NODE_ENV=production`)
-- **Onde:** `apps/api/prisma/seed.ts:68-70` (guarda), `:74-118` (limpeza)
-- **O quê:** a limpeza percorre `existing.memberships` e, para cada `householdId`, apaga transações, contas, cartões, faturas, orçamentos, auditoria e o próprio household. Não se restringe ao household que o seed criou («Casa de Demonstração»): qualquer household onde `demo@home-erp.local` tenha sido aceite como membro é destruído. A única proteção contra a base errada é `process.env.NODE_ENV === 'production'`; não há verificação do alvo (anfitrião, nome da base), ao contrário do `assertDisposableDatabaseUrl` dos testes.
-- **Cenário:** (a) em desenvolvimento, convida-se a conta demo para um segundo household de ensaio → o `pnpm db:seed` seguinte apaga esse household inteiro, incluindo o trilho de auditoria; (b) `pnpm db:seed` corrido no Mac com `DATABASE_URL` a apontar para outra base (cópia restaurada, túnel) e `NODE_ENV` por definir → é criada uma conta OWNER com palavra-passe pública (`seed.ts:22`, impressa em `:685`) e, numa base sem outros utilizadores, essa conta fica administradora da instância (`:59-62`).
-- **Porque importa:** o AGENTS.md exige confirmar o alvo antes de operações destrutivas; aqui a confirmação é uma variável de ambiente que só existe na imagem de produção.
-- **Recomendação:** apagar apenas households criados pelo seed (por exemplo, aqueles em que a conta demo é o único membro e o nome é o do seed) e recusar correr se o anfitrião da `DATABASE_URL` não for de loopback/serviço Compose de desenvolvimento, reutilizando a lógica de `test/integration/database-guard.ts`.
-- **Verificação da sessão principal:** confirmado por leitura de `seed.ts:66-118`: o ciclo percorre `existing.memberships` e apaga os dados de cada agregado, incluindo `auditEvent` e o próprio `household`; a única guarda é `NODE_ENV === 'production'`.
-
-#### [dia 01b] FIN-42 — QR com campo D, E, G ou H demasiado longo passa a validação e dá 500
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 327), sem alterações:*
-
-
-##### FIN-42 — QR com campo D, E, G ou H demasiado longo passa a validação e dá 500
-<!-- lote 01, identificador provisório L01-02 -->
-- **Área:** finanças (QR fiscal). **Severidade:** médio. **Estado:** confirmado (leitura; não executado).
-- **Onde:** `apps/api/src/modules/finance/documents/qr-fiscal.ts:74-83`; colunas em `apps/api/prisma/migrations/20261217100000_document_inbox/migration.sql:13-17`; filtro em `apps/api/src/platform/http/problem-details.filter.ts` (ramo `default` do Prisma).
-- **O quê:** o leitor só valida A, B, F, N, O, Q e R. `documentType` é `VARCHAR(4)`, `documentStatus` `CHAR(1)`, `documentNumber` `VARCHAR(60)`, `atcud` `VARCHAR(100)`, e nenhum tem verificação de comprimento. O DTO aceita até 2000 caracteres.
-- **Cenário:** `...*D:FATURA*...` (ou `E:NN`, ou `G:` com 61+ caracteres) → `parseQrFiscal` devolve `ok` → `documentInboxItem.create` falha com P2000 → `submitQr` só trata P2002 → o filtro responde 500 `INTERNAL_ERROR`. A rota é a única que uma credencial de IA pode escrever, logo é a mais exposta a lixo (ADR-0038 aceita lixo na pilha, não 500).
-- **Porque importa:** Standard §3.4, «entradas inválidas dão 400, nunca 500».
-- **Recomendação:** validar no leitor o comprimento (e, de preferência, o domínio: tipos de documento e estados da especificação) de D, E, G e H; teste por campo. O estouro de N/O (`numeric(20,6)`) já cai no 400 `NUMERIC_OVERFLOW` do filtro, mas um limite de dígitos no `MONEY` seria mais claro.
-
-#### [dia 01b] FIN-43 — Qualquer documento aprovado vira despesa: notas de crédito, documentos anulados e totais negativos incluídos
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 336), sem alterações:*
-
-
-##### FIN-43 — Qualquer documento aprovado vira despesa: notas de crédito, documentos anulados e totais negativos incluídos
-<!-- lote 01, identificador provisório L01-03 -->
-- **Área:** finanças (caixa de documentos). **Severidade:** médio. **Estado:** confirmado no código para o sinal; plausível quanto à regra de negócio pretendida (não está escrita no ADR-0037/0038).
-- **Onde:** `qr-fiscal.ts:37` (`MONEY = /^-?\d+\.\d{2}$/`), `document-inbox.service.ts:129-142`; `transactions.service.ts:64-125` e `ledger.service.ts:233` (só recusam zero).
-- **O quê:** `approve` não olha para `documentType` nem para `documentStatus`, e passa `grossTotal` diretamente a `createExpense`. O serviço de despesas não valida o sinal (quem o faz é o regex do DTO HTTP, que aqui é contornado).
-- **Cenários:** (a) `E:A` (documento anulado) → aprovado → despesa real. (b) `D:NC` (nota de crédito) com total positivo → lançada como despesa em vez de devolução. (c) `O:-123.00` → `amount: '-123'` → transação `EXPENSE` com +123 na conta e −123 na categoria: uma «despesa» que aumenta o saldo.
-- **Recomendação:** recusar sinal negativo no leitor (ou em `createExpense`, que deve defender-se sozinho), e decidir com o proprietário o que fazer a NC e a documentos anulados (bloquear a aprovação ou avisar). Mostrar o estado no ecrã de revisão não chega: a regra tem de estar no servidor.
-
 #### [dia 01b] FIN-44 — Erros do QR e das regras de ativo saem sem `messageCode`; os do QR são agrupados pela primeira palavra; avisos guardados já traduzidos
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 344), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#650](https://github.com/guiazca/home-erp/pull/650)). **Falta:** as frases do QR e dos ativos seguem juntas num parâmetro `details`, sem um código por erro; os avisos do QR continuam guardados já traduzidos. Feito: as respostas têm `messageCode`.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 344), sem alterações:_
 
 ##### FIN-44 — Erros do QR e das regras de ativo saem sem `messageCode`; os do QR são agrupados pela primeira palavra; avisos guardados já traduzidos
+
 <!-- lote 01, identificador provisório L01-04 -->
+
 - **Área:** finanças/investimentos (contrato de erros, ADR-0036). **Severidade:** médio. **Estado:** confirmado (leitura).
 - **Onde:** `document-inbox.service.ts:33` (`throw new BadRequestException(parsed.errors)`), `qr-fiscal.ts:15,59-88`, `investments/assets.service.ts:53,97,172-174`; `problem-details.filter.ts` (`Array.isArray(b.message)` → `groupValidationMessages`).
 - **O quê:**
@@ -2959,65 +2386,14 @@ de domínio para «o que conta como despesa/receita do período».
 - **Porque importa:** ADR-0036 ponto 3 e adenda («um erro de domínio lança só `{ messageCode, messageParams? }`»; clientes e MCP consomem códigos, não frases). O cliente de IA que submete QR é precisamente um consumidor de códigos.
 - **Recomendação:** o leitor devolve `{ code, params }[]`; a exceção leva um `messageCode` (p.ex. `QR_INVALID`) e a lista de códigos num campo próprio; guardar códigos em `warnings`. Em investimentos, lançar o primeiro código (ou um código agregador com a lista).
 
-#### [dia 01b] FIN-45 — Regras de categorização com a mesma prioridade são aplicadas por ordem indefinida
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 355), sem alterações:*
-
-
-##### FIN-45 — Regras de categorização com a mesma prioridade são aplicadas por ordem indefinida
-<!-- lote 01, identificador provisório L01-08 -->
-- **Área:** finanças (categorização). **Severidade:** médio. **Estado:** confirmado (leitura).
-- **Onde:** `categorization.service.ts:54` (prioridade por omissão 100), `rule-matcher.ts:31-34`; consumidores `imports/import-preview.ts:95-99` e `transactions/transactions.service.ts:1559-1563` (`orderBy: { priority: 'asc' }`, sem desempate). A listagem (`categorization.service.ts:25`) ordena por `priority, createdAt`.
-- **Cenário:** regras «super» → Mercearia e «supermercado x» → Outra, ambas com prioridade 100 (o valor por omissão, logo o caso normal). «SUPERMERCADO X» corresponde às duas; a que ganha depende da ordem física devolvida pelo PostgreSQL, que muda quando uma linha é atualizada. A sugestão de categoria na importação pode mudar sem ninguém tocar nas regras, e não coincide necessariamente com a ordem que o ecrã mostra.
-- **Porque importa:** o motor declara-se determinístico («as mesmas regras dão sempre a mesma categoria»).
-- **Recomendação:** `orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }]` nos três sítios (idealmente uma função única no módulo de categorização) e um teste com empate.
-
-#### [dia 01b] FIN-46 — `logFailure` regista `error.message`, que nos erros do Prisma pode conter valores
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 363), sem alterações:*
-
-
-##### FIN-46 — `logFailure` regista `error.message`, que nos erros do Prisma pode conter valores
-<!-- lote 01, identificador provisório L01-12 -->
-- **Área:** partilhado (logs, I6). **Severidade:** médio. **Estado:** plausível (falta confirmar com um erro real do Prisma em cada chamador).
-- **Onde:** `apps/api/src/shared/log-failure.ts:8-12`; chamadores em `transactions.controller.ts:247,278,292`, `refunds.controller.ts:62`, `benefit-cards.controller.ts:221`, `imports.service.ts:316,449,465`, `imports.controller.ts:146`.
-- **O quê:** o comentário afirma que só o objeto de erro leva parâmetros e linhas, e que a mensagem é segura. As mensagens de `PrismaClientValidationError` e de `PrismaClientKnownRequestError` incluem a invocação e podem incluir argumentos. O projeto já o reconhece noutro sítio: o filtro HTTP usa `loggableError` «sem o texto dos erros do Prisma». `logFailure` não o usa, e todos os chamadores envolvem consultas Prisma.
-- **Recomendação:** `logFailure` passar por `loggableError` (ou registar só classe e código); corrigir o comentário; o teste atual só cobre `Error` simples e um objeto.
-
-#### [dia 01b] FIN-47 — As três leituras de saldo usam três regras para `openingBalanceDate`, cada uma cimentada pelo seu teste
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 370), sem alterações:*
-
-
-##### FIN-47 — As três leituras de saldo usam três regras para `openingBalanceDate`, cada uma cimentada pelo seu teste
-<!-- lote 10, identificador provisório L10-06 -->
-- **Área:** finanças e testes. **Severidade:** média. **Estado:** confirmado. Alarga o FIN-09 (não o repete).
-- **Onde:** `fin/accounts/accounts.service.ts:100-101` (saldo inicial conta sempre);
-  `fin/dashboard/dashboard.controller.ts:117` (conta só entra se `openingBalanceDate <= corte`);
-  `fin/reports/reports.service.ts:259-261` (entra se tiver movimentos **ou** a data já tiver passado).
-  Testes: `it/accounts-current-balance.itest.ts:176-195` («kept as entered (current behaviour; the
-  date is not yet decided as a rule)»), `it/dashboard-balance-trend.itest.ts:38-69` («only from
-  the opening date»), `it/dashboard-reports-bills.itest.ts:112-127`.
-- **Cenário:** conta com abertura a 20/11 e saldo inicial 5000; um movimento de −100 datado de
-  10/10 (o livro não impede datas anteriores à abertura; uma importação retroativa faz isto).
-  Outubro: relatório de saldos = 4900 (tem movimentos, logo conta tudo); evolução do dashboard =
-  conta omitida (nem os −100 aparecem); lista de contas = 4900. Dois ecrãs sobre o mesmo mês
-  mostram valores diferentes.
-- **Porque importa:** os testes fixam os três comportamentos em separado e nenhum cobre o caso
-  em que divergem. O próprio teste da lista diz que a regra não está decidida. Quem corrigir o
-  FIN-09 parte o teste do dashboard, que afirma o comportamento como desejado.
-- **Recomendação:** o proprietário decide a regra; uma função única; um teste que compare as três
-  leituras no mesmo cenário (incluindo movimento anterior à abertura).
-
-
 ### E2E — 25
 
 #### [dia 4, lote 06] L06-09 — Asserção fraca: o link «Abrir origem» só exige um href não vazio
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-09 — Asserção fraca: o link «Abrir origem» só exige um href não vazio
+
 - Ficheiro: apps/web/e2e/screens/atencao.spec.ts:191
 - Área: E2E
 - Severidade: médio
@@ -3028,10 +2404,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 06] L06-10 — Datas da spec calculadas em UTC, mas o sistema conta dias no fuso local
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-10 — Datas da spec calculadas em UTC, mas o sistema conta dias no fuso local
+
 - Ficheiro: apps/web/e2e/screens/atencao.spec.ts:14 (`TODAY` com `toISOString`), :31-35 (`daysFromToday`, UTC), :291 (`dayOfMonth` a partir de `TODAY`)
 - Área: E2E
 - Severidade: médio
@@ -3042,10 +2418,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 06] L06-11 — Ordem entre testes: «Adiar 7 dias» depende do item criado no teste anterior
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-11 — Ordem entre testes: «Adiar 7 dias» depende do item criado no teste anterior
+
 - Ficheiro: apps/web/e2e/screens/atencao.spec.ts:216-220 (depende de :196-214); modo serial em :17
 - Área: E2E
 - Severidade: médio
@@ -3056,10 +2432,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 06] L06-12 — Resposta a um grupo: só se verifica o desaparecimento na UI, não a gravação do alerta B
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-12 — Resposta a um grupo: só se verifica o desaparecimento na UI, não a gravação do alerta B
+
 - Ficheiro: apps/web/e2e/screens/atencao.spec.ts:443 (número fixo «2» no nome da checkbox) e :449-450 (asserções só de UI)
 - Área: E2E
 - Severidade: médio
@@ -3070,10 +2446,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 07] L07-09 — Fechar e reabrir registo só se verifica no ecrã, sem persistência nem efeito real
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-09 — Fechar e reabrir registo só se verifica no ecrã, sem persistência nem efeito real
+
 - Ficheiro: apps/web/e2e/screens/configuracoes-utilizadores.spec.ts:43-50
 - Área: E2E
 - Severidade: médio
@@ -3084,10 +2460,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 07] L07-10 — Teste do formulário de contrato é quase só de ecrã e o nome promete um cálculo de data que não é verificado
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-10 — Teste do formulário de contrato é quase só de ecrã e o nome promete um cálculo de data que não é verificado
+
 - Ficheiro: apps/web/e2e/screens/contracts.spec.ts:27-80 (nome em 27; asserções em 52-79)
 - Área: E2E
 - Severidade: médio
@@ -3098,10 +2474,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 07] L07-13 — «aparece nas faturas» verifica só a mudança do rótulo do botão
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-13 — «aparece nas faturas» verifica só a mudança do rótulo do botão
+
 - Ficheiro: apps/web/e2e/screens/cartoes.spec.ts:67-81 (asserções 79-80)
 - Área: E2E
 - Severidade: médio
@@ -3112,10 +2488,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 08] L08-01 — Teste de palavra-passe errada valida um erro simulado, não o do servidor
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-01 — Teste de palavra-passe errada valida um erro simulado, não o do servidor
+
 - Ficheiro: screens/login.spec.ts:41
 - Área: E2E
 - Severidade: médio
@@ -3126,10 +2502,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 08] L08-05 — Specs do modo «só leitura» olham só para a UI com um stub de /auth/me
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-05 — Specs do modo «só leitura» olham só para a UI com um stub de /auth/me
+
 - Ficheiro: screens/investimentos.spec.ts:43 (também orcamento.spec.ts:154, perfil.spec.ts:55, recorrencias.spec.ts:209, regras.spec.ts:57, servicos.spec.ts:209)
 - Área: E2E
 - Severidade: médio
@@ -3140,10 +2516,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 08] L08-06 — forms.spec.ts é inteiramente look-only
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-06 — forms.spec.ts é inteiramente look-only
+
 - Ficheiro: screens/forms.spec.ts:54
 - Área: E2E
 - Severidade: médio
@@ -3154,10 +2530,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 09] L09-07 — Filtro por tipo não é isolado no teste (não consegue falhar)
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-07 — Filtro por tipo não é isolado no teste (não consegue falhar)
+
 - Ficheiro: apps/web/e2e/screens/transactions.spec.ts:62-80
 - Área: E2E
 - Severidade: médio
@@ -3168,10 +2544,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 09] L09-08 — Teste de transferência afirma «sem ser receita nem despesa» sem o verificar
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-08 — Teste de transferência afirma «sem ser receita nem despesa» sem o verificar
+
 - Ficheiro: apps/web/e2e/screens/transactions.spec.ts:174-195 (asserções nas linhas 192-194)
 - Área: E2E
 - Severidade: médio
@@ -3182,10 +2558,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 09] L09-09 — Teste de correção não verifica o histórico nem o motivo prometidos no título
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-09 — Teste de correção não verifica o histórico nem o motivo prometidos no título
+
 - Ficheiro: apps/web/e2e/screens/transactions.spec.ts:375-401 (asserções nas linhas 399-400)
 - Área: E2E
 - Severidade: médio
@@ -3196,10 +2572,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 09] L09-10 — Teste de conversão de moeda: localizador ambíguo e asserção sem âmbito
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-10 — Teste de conversão de moeda: localizador ambíguo e asserção sem âmbito
+
 - Ficheiro: apps/web/e2e/screens/transactions.spec.ts:360 (localizador) e 372 (asserção)
 - Área: E2E
 - Severidade: médio
@@ -3210,10 +2586,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 09] L09-11 — Teste de cancelamento não confirma que o movimento saiu da lista
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-11 — Teste de cancelamento não confirma que o movimento saiu da lista
+
 - Ficheiro: apps/web/e2e/screens/transactions.spec.ts:304-323 (asserção final na linha 322)
 - Área: E2E
 - Severidade: médio
@@ -3224,10 +2600,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 09] L09-12 — Testes dependem da ordem do ficheiro (conta criada por um teste anterior)
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-12 — Testes dependem da ordem do ficheiro (conta criada por um teste anterior)
+
 - Ficheiro: apps/web/e2e/screens/transactions.spec.ts:305, 326, 345
 - Área: E2E
 - Severidade: médio
@@ -3238,10 +2614,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 09] L09-13 — Teste de paginação não verifica o conteúdo das páginas
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-13 — Teste de paginação não verifica o conteúdo das páginas
+
 - Ficheiro: apps/web/e2e/screens/transactions.spec.ts:325-342 (asserções nas linhas 338 e 341)
 - Área: E2E
 - Severidade: médio
@@ -3252,10 +2628,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 10] L10-20 — Comparação de dois valores indefinidos passa
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-20 — Comparação de dois valores indefinidos passa
+
 - Ficheiro: scripts/audit-functional.mjs:105-107
 - Área: E2E
 - Severidade: médio
@@ -3266,10 +2642,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 10] L10-22 — Testes "recusado" aceitam qualquer código 4xx ou superior, incluindo 500
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-22 — Testes "recusado" aceitam qualquer código 4xx ou superior, incluindo 500
+
 - Ficheiro: scripts/audit-functional.mjs:189, :191, :193, :297, :302, :426
 - Área: E2E
 - Severidade: médio
@@ -3280,10 +2656,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 10] L10-23 — Limiar `< 1000` não detecta pagamento de fatura contado como despesa
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-23 — Limiar `< 1000` não detecta pagamento de fatura contado como despesa
+
 - Ficheiro: scripts/audit-functional.mjs:289
 - Área: E2E
 - Severidade: médio
@@ -3294,10 +2670,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 10] L10-25 — "Anuladas excluídas" testado só com `spent >= 0`
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-25 — "Anuladas excluídas" testado só com `spent >= 0`
+
 - Ficheiro: scripts/audit-functional.mjs:501
 - Área: E2E
 - Severidade: médio
@@ -3308,10 +2684,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 10] L10-26 — Inbox: a resolução e a ação inválida são saltadas quando a lista está vazia
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-26 — Inbox: a resolução e a ação inválida são saltadas quando a lista está vazia
+
 - Ficheiro: scripts/audit-functional.mjs:533-540
 - Área: E2E
 - Severidade: médio
@@ -3322,10 +2698,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 10] L10-28 — `every` sobre lista possivelmente vazia (transferências no CSV simples)
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-28 — `every` sobre lista possivelmente vazia (transferências no CSV simples)
+
 - Ficheiro: scripts/audit-functional.mjs:597-602
 - Área: E2E
 - Severidade: médio
@@ -3336,10 +2712,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 10] L10-35 — Passo ignorado conta como verificação aprovada
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-35 — Passo ignorado conta como verificação aprovada
+
 - Ficheiro: scripts/e2e/run.mjs:241-244
 - Área: E2E
 - Severidade: médio
@@ -3350,10 +2726,10 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 4, lote 10] L10-41 — `Page.navigate` sem verificação do erro de navegação
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-41 — `Page.navigate` sem verificação do erro de navegação
+
 - Ficheiro: scripts/e2e/browser.mjs:131
 - Área: E2E
 - Severidade: médio
@@ -3362,100 +2738,11 @@ de domínio para «o que conta como despesa/receita do período».
 - Estado: plausível (a resposta é ignorada, confirmado; o efeito depende de a página anterior conter o texto esperado).
 - Recomendação: verificar `errorText` e lançar erro; confirmar a URL final com `location.href`.
 
-
-### Testes de isolamento e de segurança — 12
-
-#### [dia 02] L2-12 — testes de troca de palavra-passe não verificam o bloqueio nem as ligações (`password.service.spec.ts:83-97`). Ver L2-01.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 117), sem alterações:*
-
-
-- **L2-12** — testes de troca de palavra-passe não verificam o bloqueio nem as ligações (`password.service.spec.ts:83-97`). Ver L2-01.
-
-#### [dia 02] L4-01 — Teste de isolamento aceita dois estados.** `apps/api/test/integration/http/write-isolation-http.itest.ts:127-129` afirma `[400, 404]`; devia afirmar 404 exato, senão uma resposta 400 de validação passa como isolamento.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 106), sem alterações:*
-
-
-- **L4-01 — Teste de isolamento aceita dois estados.** `apps/api/test/integration/http/write-isolation-http.itest.ts:127-129` afirma `[400, 404]`; devia afirmar 404 exato, senão uma resposta 400 de validação passa como isolamento.
-
-#### [dia 02] L4-02 — Ordem da auditoria do backup não verificada.** `apps/api/test/integration/http/backup-http.itest.ts:142-155`. O título afirma que a auditoria é gravada antes do agente; a ordem não é testada.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 107), sem alterações:*
-
-
-- **L4-02 — Ordem da auditoria do backup não verificada.** `apps/api/test/integration/http/backup-http.itest.ts:142-155`. O título afirma que a auditoria é gravada antes do agente; a ordem não é testada.
-
-#### [dia 02] L4-03 — Lista de membros sem asserção negativa.** `investments-access-reports-http.itest.ts:106-111`.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 108), sem alterações:*
-
-
-- **L4-03 — Lista de membros sem asserção negativa.** `investments-access-reports-http.itest.ts:106-111`.
-
-#### [dia 02] L4-04 — Relatórios e exportações só com estado 200.** `investments-access-reports-http.itest.ts:183-210`. Sem conteúdo verificado nem teste de outra casa.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 109), sem alterações:*
-
-
-- **L4-04 — Relatórios e exportações só com estado 200.** `investments-access-reports-http.itest.ts:183-210`. Sem conteúdo verificado nem teste de outra casa.
-
-#### [dia 02] L4-05 — Uploads recusados sem verificar efeitos.** `attachments-http.itest.ts:104-126`. Não se confirma que não há registo de `fileObject` nem ficheiro em disco (plausível).
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 110), sem alterações:*
-
-
-- **L4-05 — Uploads recusados sem verificar efeitos.** `attachments-http.itest.ts:104-126`. Não se confirma que não há registo de `fileObject` nem ficheiro em disco (plausível).
-
-#### [dia 02] L5-02 — Sem teste de isolamento entre households no OAuth HTTP.** `apps/api/test/integration/oauth-http.itest.ts:146-151`.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 111), sem alterações:*
-
-
-- **L5-02 — Sem teste de isolamento entre households no OAuth HTTP.** `apps/api/test/integration/oauth-http.itest.ts:146-151`.
-
-#### [dia 02] L5-03 — Asserções só negativas para hashes de código e de token.** `oauth-remote-mcp.itest.ts:266-268`. Passam mesmo sem persistência.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 112), sem alterações:*
-
-
-- **L5-03 — Asserções só negativas para hashes de código e de token.** `oauth-remote-mcp.itest.ts:266-268`. Passam mesmo sem persistência.
-
-#### [dia 02] L5-04 — Expiração de access token, refresh e código não testadas.** `oauth-remote-mcp.itest.ts:113`; previstas no ADR-0051 (1 h, 90 dias, 60 s).
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 113), sem alterações:*
-
-
-- **L5-04 — Expiração de access token, refresh e código não testadas.** `oauth-remote-mcp.itest.ts:113`; previstas no ADR-0051 (1 h, 90 dias, 60 s).
-
-#### [dia 02] L5-05 — Revogação de pertença só testada na troca do código.** `oauth-remote-mcp.itest.ts:199-207` (plausível).
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 114), sem alterações:*
-
-
-- **L5-05 — Revogação de pertença só testada na troca do código.** `oauth-remote-mcp.itest.ts:199-207` (plausível).
-
-#### [dia 02] L5-06 — Revogação de sessão do utilizador não testada.** `oauth-remote-mcp.itest.ts:272-289` (ADR-0051 §7); só o caminho da CLI está coberto.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 115), sem alterações:*
-
-
-- **L5-06 — Revogação de sessão do utilizador não testada.** `oauth-remote-mcp.itest.ts:272-289` (ADR-0051 §7); só o caminho da CLI está coberto.
-
-#### [dia 02] L5-07 — Teste de isolamento de `price-tracking` sem asserções.** `apps/api/test/integration/price-tracking/isolation.itest.ts:73-91`. O título promete isolamento de observações e alertas; nenhuma asserção os verifica.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 116), sem alterações:*
-
-
-- **L5-07 — Teste de isolamento de `price-tracking` sem asserções.** `apps/api/test/integration/price-tracking/isolation.itest.ts:73-91`. O título promete isolamento de observações e alertas; nenhuma asserção os verifica.
-
-
 ### Frontend, lote 04 — 11
 
 #### [dia 03] WEB-04-02 — mensagens de erro do servidor mostradas em bruto
 
-*Texto original (ficheiro 03-web.md, linha 1050), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1050), sem alterações:_
 
 ##### WEB-04-02 (médio, confirmado): mensagens de erro do servidor mostradas em bruto
 
@@ -3467,8 +2754,7 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 03] WEB-04-03 — falha ao carregar faturas na linha de cartão fica muda
 
-*Texto original (ficheiro 03-web.md, linha 1058), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1058), sem alterações:_
 
 ##### WEB-04-03 (médio, confirmado): falha ao carregar faturas na linha de cartão fica muda
 
@@ -3480,8 +2766,7 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 03] WEB-04-04 — erros de carregamento escondidos no reembolso e nos movimentos por atribuir
 
-*Texto original (ficheiro 03-web.md, linha 1066), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1066), sem alterações:_
 
 ##### WEB-04-04 (médio, confirmado): erros de carregamento escondidos no reembolso e nos movimentos por atribuir
 
@@ -3494,8 +2779,7 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 03] WEB-04-05 — formulário de novo cartão não é reposto depois de criar
 
-*Texto original (ficheiro 03-web.md, linha 1075), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1075), sem alterações:_
 
 ##### WEB-04-05 (médio, confirmado): formulário de novo cartão não é reposto depois de criar
 
@@ -3506,8 +2790,7 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 03] WEB-04-06 — preço unitário de consumo arredondado para duas casas
 
-*Texto original (ficheiro 03-web.md, linha 1082), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1082), sem alterações:_
 
 ##### WEB-04-06 (médio, confirmado): preço unitário de consumo arredondado para duas casas
 
@@ -3518,8 +2801,7 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 03] WEB-04-07 — seletor de conta de pagamento do cartão sem filtro de moeda
 
-*Texto original (ficheiro 03-web.md, linha 1089), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1089), sem alterações:_
 
 ##### WEB-04-07 (médio, plausível): seletor de conta de pagamento do cartão sem filtro de moeda
 
@@ -3530,8 +2812,7 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 03] WEB-04-08 — saldo disponível mostrado como zero quando não se conhece
 
-*Texto original (ficheiro 03-web.md, linha 1096), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1096), sem alterações:_
 
 ##### WEB-04-08 (médio, plausível): saldo disponível mostrado como zero quando não se conhece
 
@@ -3542,8 +2823,7 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 03] WEB-04-09 — total anual de consumo na moeda da primeira fatura, com fallback fixo para EUR
 
-*Texto original (ficheiro 03-web.md, linha 1103), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1103), sem alterações:_
 
 ##### WEB-04-09 (médio, plausível): total anual de consumo na moeda da primeira fatura, com fallback fixo para EUR
 
@@ -3554,8 +2834,7 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 03] WEB-04-10 — filtro de moeda do calendário envia códigos parciais a cada tecla
 
-*Texto original (ficheiro 03-web.md, linha 1110), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1110), sem alterações:_
 
 ##### WEB-04-10 (médio, plausível): filtro de moeda do calendário envia códigos parciais a cada tecla
 
@@ -3567,8 +2846,7 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 03] WEB-04-11 — chave de idempotência reutilizada com corpo alterado
 
-*Texto original (ficheiro 03-web.md, linha 1118), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1118), sem alterações:_
 
 ##### WEB-04-11 (médio, plausível): chave de idempotência reutilizada com corpo alterado
 
@@ -3579,8 +2857,7 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 03] WEB-04-12 — regras de decisão do pagamento de cartão duplicadas no frontend
 
-*Texto original (ficheiro 03-web.md, linha 1125), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1125), sem alterações:_
 
 ##### WEB-04-12 (médio, plausível): regras de decisão do pagamento de cartão duplicadas no frontend
 
@@ -3588,19 +2865,18 @@ de domínio para «o que conta como despesa/receita do período».
 - Problema: a decisão de o que está completo ou o que é permitido é uma regra de negócio no frontend, contra a regra «nenhuma regra de negócio no frontend». Se o servidor já valida, a cópia pode divergir; se não valida, o estado «incomplete» é a única barreira.
 - Recomendação: o frontend só mostra o que o servidor indica (por exemplo, um `status` de elegibilidade por linha). Se a regra já estiver no servidor, remover a cópia e confiar na resposta. Verificar a validação no endpoint de `card-statement import`.
 
-
-### Importação e investimentos — 10
+### Importação e investimentos — 6
 
 #### [dia 01] IMP-R03 — Ficheiros grandes: 5000 inserções sequenciais numa transação de 5 s, e consultas por linha dentro do pedido — **médio** — N+1 confirmado (subagente); timeout plausível
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 453), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** cada página da pré-visualização recalcula o lote inteiro. Feito: inserção em blocos com limite de tempo próprio e consultas em lote.
 
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 453), sem alterações:_
 
 ##### IMP-R03 — Ficheiros grandes: 5000 inserções sequenciais numa transação de 5 s, e consultas por linha dentro do pedido — **médio** — N+1 confirmado (subagente); timeout plausível
 
 - **Onde:** `imports.service.ts:258-312`, `import-preview.ts:108-212, 328`.
-- **Timeout.** `createBatch` faz um `tx.importedRecord.create` por linha (limite de
-  5000) dentro de `this.prisma.$transaction(async (tx) => …)` sem opções. Segundo o
+- **Timeout.** `createBatch` faz um `tx.importedRecord.create` por linha (limite de 5000) dentro de `this.prisma.$transaction(async (tx) => …)` sem opções. Segundo o
   subagente, `PrismaService` não define `transactionOptions`, pelo que vale o
   limite por omissão de 5 s do Prisma; acima disso o carregamento falha com P2028.
 - **N+1.** `buildPreview` corre depois 1 a 3 consultas por registo, em sequência,
@@ -3614,89 +2890,11 @@ de domínio para «o que conta como despesa/receita do período».
 - **Recomendação.** `createMany` em blocos, uma consulta agrupada para os
   lançamentos próximos, e guardar os veredictos ou baixar o limite para o que está testado.
 
-#### [dia 01] IMP-R04 — Bancos que regeneram o FITID em cada descarga anulam a deduplicação — **médio** — plausível (depende do banco)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 471), sem alterações:*
-
-
-##### IMP-R04 — Bancos que regeneram o FITID em cada descarga anulam a deduplicação — **médio** — plausível (depende do banco)
-
-- **Onde:** `fin/imports/duplicate-rule.ts:120-126`, `import-ledger-guards.ts:178`.
-- Uma linha com identificador de confiança só repete cópias com o mesmo
-  identificador ou sem nenhum. Mesma data, valor e texto com FITID diferente é
-  considerada nova e aceite.
-- **Cenário.** Descarregar duas vezes o mesmo mês de um banco cujos FITID são gerados
-  por exportação. Os bytes diferem (sem aviso por hash); todas as linhas são aceites
-  e o mês fica lançado em duplicado.
-- **O que ainda apanha.** A pré-visualização marca as linhas como prováveis
-  duplicadas (`import-preview.ts:181-183`). A confirmação não pede declaração, porque
-  `recordedNear` exclui movimentos que já têm linha importada.
-- **Intenção.** Deliberado (`duplicate-rule.spec.ts:90`). O custo não está documentado.
-- **Recomendação.** Quando o conteúdo coincide com uma cópia existente com outro
-  identificador, devolver dúvida e exigir `separateMovement`.
-
-#### [dia 01] IMP-R05 — Separador decimal errado transforma milhares em decimais, e valores abaixo do cêntimo são lançados — **médio** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 487), sem alterações:*
-
-
-##### IMP-R05 — Separador decimal errado transforma milhares em decimais, e valores abaixo do cêntimo são lançados — **médio** — confirmado (subagente)
-
-- **Onde:** `fin/imports/csv-parser.ts:421-431, 457-459`.
-- Com `decimalSeparator: '.'`, a célula `1.234` (milhares em formato PT/BR, sem
-  decimais) é lida como `1.234`. `MAX_DECIMALS` é 6 e o comentário diz que as casas
-  além das da moeda são mantidas de propósito.
-- **Guards verificados.** `LedgerService.createTransaction` só rejeita zero e
-  desequilíbrio; a verificação de precisão por moeda só existe nos caminhos manuais
-  (`transactions.service.ts:424`).
-- **Cenário.** Um CSV em EUR com `1.234` e separador «.» lança 1,234 € em vez de
-  1 234,00 € e deixa um saldo com três casas decimais.
-- **Recomendação.** Recusar (ou assinalar) uma linha com mais casas do que a moeda
-  da conta: é o sinal mais forte de separador errado.
-
-#### [dia 01] IMP-R06 — Formato de data declarado ao contrário importa parte do ficheiro com dia e mês trocados — **médio** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 501), sem alterações:*
-
-
-##### IMP-R06 — Formato de data declarado ao contrário importa parte do ficheiro com dia e mês trocados — **médio** — confirmado (subagente)
-
-- **Onde:** `csv-parser.ts:316-337`, `normalizeRows:562`.
-- O formato é declarado, nunca adivinhado (bem), mas não há verificação cruzada ao
-  nível do ficheiro.
-- **Cenário.** Um ficheiro dia/mês declarado como mês/dia. `13/04/2026` é recusada;
-  `03/04/2026` é aceite como 4 de março. Confirmar as linhas «importáveis» lança
-  datas erradas, e a deduplicação contra o histórico correto também falha.
-- **Recomendação.** Se alguma linha falha no formato declarado mas é válida no
-  outro, recusar o ficheiro ou emitir um aviso ao nível do ficheiro.
-- **Relacionado (baixo).** Não há janela de plausibilidade: `buildDate` aceita
-  1900–2999 e o ano de dois dígitos `69` vira 2069.
-
-#### [dia 01] IMP-R07 — Linha descartada como duplicada é reportada como «já importada» e o lote fecha — **médio** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 514), sem alterações:*
-
-
-##### IMP-R07 — Linha descartada como duplicada é reportada como «já importada» e o lote fecha — **médio** — confirmado (subagente)
-
-- **Onde:** `imports.service.ts:574-581, 677, 841-848`.
-- Três desfechos diferentes partilham o mesmo motivo: o registo já foi importado; a
-  cópia de outra linha ocupa o seu lugar; uma reivindicação concorrente ganhou. Só
-  `REFUSED` mantém o lote aberto.
-- **Cenário.** Duas compras idênticas em exportações sobrepostas. A segunda é saltada
-  como «já importada»; voltar a submeter com `separateMovement: true` dá
-  `IMPORT_ALREADY_CONFIRMED`, e é preciso carregar o ficheiro de novo. As linhas não
-  selecionadas ficam igualmente trancadas.
-- **Lacuna conhecida.** `imports-deduplication-exact.spec.ts:110-111` tem dois
-  `it.todo` exatamente sobre isto.
-- **Recomendação.** Um código de motivo distinto com `duplicateOf`, e manter o lote
-  aberto enquanto uma linha selecionada não lançou nada por um motivo que a pessoa
-  pode contrariar.
-
 #### [dia 01] IMP-R08 — A confirmação em segundo plano é uma promise solta no processo — **médio/baixo** — confirmado (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 530), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** pressuposto de instância única e falta de drenagem no encerramento. Feito: resultados guardados e reauditoria também em caso de falha.
 
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 530), sem alterações:_
 
 ##### IMP-R08 — A confirmação em segundo plano é uma promise solta no processo — **médio/baixo** — confirmado (subagente)
 
@@ -3716,8 +2914,9 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 01] IMP-R09 — Linhas OFX com exceção perdem os valores e o motivo específico; o «original» guardado é a linha convertida — **médio/baixo** — confirmado (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 546), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** proveniência da linha original, códigos específicos e `MEMO` descartado quando há `NAME`. Feito: os campos legíveis são mantidos.
 
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 546), sem alterações:_
 
 ##### IMP-R09 — Linhas OFX com exceção perdem os valores e o motivo específico; o «original» guardado é a linha convertida — **médio/baixo** — confirmado (subagente)
 
@@ -3735,11 +2934,14 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 01b] IMP-R19 — ADR-0011 (outbox) está aceite mas não existe em código: tabela morta e efeitos duráveis em promises/timers do processo
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1143), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#615](https://github.com/guiazca/home-erp/pull/615)). **Falta:** a importação e a reauditoria continuam no processo da API e `outbox_events` continua sem uso. Feito: existe uma fila em PostgreSQL (`core.jobs`), ainda sem utilizador em produção.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1143), sem alterações:_
 
 ##### IMP-R19 — ADR-0011 (outbox) está aceite mas não existe em código: tabela morta e efeitos duráveis em promises/timers do processo
+
 <!-- lote 12, identificador provisório L12-01 -->
+
 - **Área:** importação / estrutura. **Severidade:** médio. **Estado:** confirmado.
 - **Onde:** `apps/api/prisma/core.prisma:380-400` (`OutboxEvent`); `fin/imports/imports.service.ts:412-415, 459-466`; `fin/imports/imports.controller.ts:143-149`; `platform/storage/orphan-collection-scheduler.ts:31-35`.
 - **O quê:** `grep` por `outboxEvent|OutboxEvent|SKIP LOCKED` em `apps/api/src` não devolve nenhum uso: a tabela `outbox_events` (com índice) nunca é escrita nem lida, não há worker, nem `worker.ts`. O ADR-0011 nomeia expressamente «processamento de ficheiros importados, deteção de duplicados, recálculos» como efeitos que passam pela outbox, com evento escrito na mesma transação, retentativas e fila de falhados. O que existe: a confirmação de importação é `const run = this.confirmInBackground(...); run.catch(() => undefined)`; a reauditoria é `run.then(...)` no controller; o coletor de órfãos é um `setInterval`.
@@ -3749,44 +2951,49 @@ de domínio para «o que conta como despesa/receita do período».
 
 #### [dia 01b] IMP-R20 — Reauditoria de faturas após importação de estornos é uma promise solta no controller
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1152), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1152), sem alterações:_
 
 ##### IMP-R20 — Reauditoria de faturas após importação de estornos é uma promise solta no controller
+
 <!-- lote 12, identificador provisório L12-02 -->
+
 - **Área:** importação / finanças. **Severidade:** médio. **Estado:** confirmado o caminho; a consequência concreta numa fatura é plausível (não segui `reauditAfterRefundChange` até ao fim, `fin/contracts/contract-audit.service.ts:345+`).
 - **Onde:** `fin/imports/imports.controller.ts:141-149`.
+
 ```ts
 run.then(
   () => this.audit.reauditAfterRefundChange(householdId, reversed).catch(logFailure(this.logger, 're-audit after import failed')),
   () => undefined,
 );
 ```
+
 - **Cenário:** a confirmação termina e grava `DONE`/`CONFIRMED`; a reauditoria falha (base indisponível) ou o processo morre antes de ela correr. Fica só uma linha de log. O lote já está `CONFIRMED`, `startConfirm` recusa novo arranque (`imports.service.ts:399`), logo nada volta a disparar a reauditoria: o estado de pagamento das faturas ligadas aos débitos estornados fica como estava.
 - **Recomendação:** fazer a reauditoria dentro de `confirmInBackground`, antes de gravar `DONE`, ou registá-la como evento durável (IMP-R19). `imports-controller-confirm.spec.ts` não tem nenhum caso com `reversalOfTransactionId` (usa `selections: []`, linha 32).
 
 #### [dia 01b] IMP-R21 — `put` não é durável nem atómico, e a verificação de integridade na releitura falha em silêncio
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1165), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** escrita direta no nome final e releitura que falha em silêncio. Feito: `fsync` do ficheiro.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1165), sem alterações:_
 
 ##### IMP-R21 — `put` não é durável nem atómico, e a verificação de integridade na releitura falha em silêncio
+
 <!-- lote 12, identificador provisório L12-05 -->
+
 - **Área:** storage. **Severidade:** médio. **Estado:** plausível para a perda por corte de energia (depende do sistema de ficheiros); confirmado para o silêncio na releitura.
 - **Onde:** `platform/storage/filesystem-storage.ts:23-41`; `fin/imports/import-preview.ts` (`rereadErrors`, bloco `try` que lê o blob e compara o `sha256`).
 - **O quê:** escreve diretamente no nome final com `open(target,'wx')` + `writeFile` + `close`, sem `fsync` do ficheiro nem da pasta e sem ficheiro temporário + `rename`. A linha `FileObject` é confirmada pelo PostgreSQL (com fsync) logo a seguir. Depois de um corte de energia pode existir a linha e um blob vazio ou truncado: o «original imutável» (I8, ADR-0010) perdeu-se. A limpeza em `catch` cobre erros de escrita, não a morte do processo.
 - **Agravante confirmado:** `rereadErrors` devolve `none` tanto quando `storage.get` falha como quando o `sha256` não bate, sem log; um original corrompido é indistinguível de «ficheiro antigo». `StoragePort.checksum` e `exists` não têm nenhum chamador em produção.
 - **Recomendação:** escrever para `<key>.tmp`, `fsync`, `rename`, `fsync` da pasta; registar (log + alerta) qualquer divergência de checksum.
 
-
 ### migrations — 9
 
 #### [dia 4, lote 01] L01-13 — Role de membership com DEFAULT 'OWNER' e sem CHECK
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-13 — Role de membership com DEFAULT 'OWNER' e sem CHECK
+
 - Ficheiro: apps/api/prisma/migrations/20260808161251_init/migration.sql:87
 - Área: migrations
 - Severidade: médio
@@ -3797,10 +3004,10 @@ run.then(
 
 #### [dia 4, lote 01] L01-14 — Chave de idempotência de transações única a nível global
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-14 — Chave de idempotência de transações única a nível global
+
 - Ficheiro: apps/api/prisma/migrations/20260808161251_init/migration.sql:710
 - Área: migrations
 - Severidade: médio
@@ -3811,10 +3018,10 @@ run.then(
 
 #### [dia 4, lote 01] L01-15 — outbox_events sem FK para households nem índice por household
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-15 — outbox_events sem FK para households nem índice por household
+
 - Ficheiro: apps/api/prisma/migrations/20260808161251_init/migration.sql:638-653 (tabela) e :836 (único índice)
 - Área: migrations
 - Severidade: médio
@@ -3825,10 +3032,10 @@ run.then(
 
 #### [dia 4, lote 01] L01-16 — FKs de finanças sem índice
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-16 — FKs de finanças sem índice
+
 - Ficheiros: apps/api/prisma/migrations/20260808161251_init/migration.sql:869 (transactions.merchantId), :884 (transactions.billId), :896 (postings.exchangeRateId), :860 (categories.parentId), :905 (cards.accountId), :950 (contracts.providerId), :959 (bills.contractId), :995 (discrepancies.billId), :989 (budget_lines.categoryId), :932-938 (recurring_rules.accountId/categoryId/contractId), :968 e :971 (import_batches.accountId/fileId), :1007 (attachments.fileId); e apps/api/prisma/migrations/20261126150000_contract_terms/migration.sql:11-12 (contracts.categoryId)
 - Área: migrations
 - Severidade: médio
@@ -3839,10 +3046,10 @@ run.then(
 
 #### [dia 4, lote 01] L01-18 — Cadastro público aberto por defeito em instalações novas
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-18 — Cadastro público aberto por defeito em instalações novas
+
 - Ficheiro: apps/api/prisma/migrations/20261122090000_instance_settings/migration.sql:7
 - Área: migrations
 - Severidade: médio
@@ -3853,10 +3060,10 @@ run.then(
 
 #### [dia 4, lote 01] L01-19 — Migration reescreve status de faturas de cartão já existentes
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-19 — Migration reescreve status de faturas de cartão já existentes
+
 - Ficheiro: apps/api/prisma/migrations/20261126250000_card_credit_carry/migration.sql:27-36
 - Área: migrations
 - Severidade: médio
@@ -3867,10 +3074,10 @@ run.then(
 
 #### [dia 4, lote 01] L01-20 — Backfill de bill_payments pode falhar com linhas de postings divididas
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-20 — Backfill de bill_payments pode falhar com linhas de postings divididas
+
 - Ficheiro: apps/api/prisma/migrations/20261126200000_bill_payments/migration.sql:26-31 (INSERT e JOIN em postings) e :12 (PRIMARY KEY id)
 - Área: migrations
 - Severidade: médio
@@ -3881,10 +3088,10 @@ run.then(
 
 #### [dia 4, lote 02] L02-11 — FKs de transfer_pairs sem índice
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-11 — FKs de transfer_pairs sem índice
+
 - Ficheiro: apps/api/prisma/migrations/20261222171222_transfer_pairs/migration.sql:4-5 (colunas debitTransactionId e creditTransactionId sem índice); :20 e :23 (índices só em householdId e transferTransactionId); :28-32 (FKs)
 - Área: migrations
 - Severidade: médio
@@ -3895,10 +3102,10 @@ run.then(
 
 #### [dia 4, lote 02] L02-12 — Nada impede que o mesmo lançamento entre em dois pares ativos
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-12 — Nada impede que o mesmo lançamento entre em dois pares ativos
+
 - Ficheiro: apps/api/prisma/migrations/20261222171222_transfer_pairs/migration.sql:5-7 (sem UNIQUE em debitTransactionId, creditTransactionId, transferTransactionId); :14-15 (reversedAt, reversalReason)
 - Área: migrations
 - Severidade: médio
@@ -3907,15 +3114,14 @@ run.then(
 - Estado: plausível (depende da lógica do serviço, que não foi lida nesta lista).
 - Recomendação: índice único parcial `(debitTransactionId) WHERE "reversedAt" IS NULL` e o mesmo para crédito, com teste de regressão.
 
-
 ### Frontend, lote 03 — 8
 
 #### [dia 03] WEB-03-03 — **Ficheiro:** `BudgetPage.tsx:288` e `:325` (`LineCard`), `:415` e `:433` (`LimitForm`). Teste: `BudgetPage.test.tsx:301
 
-*Texto original (ficheiro 03-web.md, linha 907), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 907), sem alterações:_
 
 ##### WEB-03-03 (médio, confirmado)
+
 **Ficheiro:** `BudgetPage.tsx:288` e `:325` (`LineCard`), `:415` e `:433` (`LimitForm`). Teste: `BudgetPage.test.tsx:301-320`.
 **Problema:** o erro é mostrado com `problem.detail ?? problem.title`, em bruto. `problemMessage` (`ui/feedback/messages.tsx:19-21`) usa primeiro `messageCode` pelo catálogo, e o resto do lote usa `ErrorAlert`. Isto contraria ADR-0036 §3 e as regras 7 e 8.
 **Cenário:** a API devolve um código estável com `messageCode`, mas o cliente mostra o texto do servidor (ou uma mensagem por omissão do class-validator, em inglês). O teste `BudgetPage.test.tsx:301-320` fixa esse comportamento, porque espera o `detail` em bruto.
@@ -3923,10 +3129,10 @@ run.then(
 
 #### [dia 03] WEB-03-04 — **Ficheiro:** `BenefitImportConfirmation.tsx` (ficheiro inteiro, sem `UnsavedChangesGuard` nem `useIsDirty`). `BenefitIm
 
-*Texto original (ficheiro 03-web.md, linha 913), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 913), sem alterações:_
 
 ##### WEB-03-04 (médio, confirmado)
+
 **Ficheiro:** `BenefitImportConfirmation.tsx` (ficheiro inteiro, sem `UnsavedChangesGuard` nem `useIsDirty`). `BenefitImport.tsx:187` e `:213-229`: `dirty` só é passado a `BenefitImportFileStep`.
 **Problema:** na etapa de confirmação não há guarda de alterações não guardadas (ADR-0044 §3). O botão «Cancelar» (`BenefitImportConfirmation.tsx:206`, `onClose`) e o fecho do ecrã perdem todas as escolhas sem aviso.
 **Cenário:** o utilizador classifica 40 linhas (categoria, tipo, declarações) e carrega em «Cancelar». Todas as escolhas desaparecem sem aviso.
@@ -3934,10 +3140,10 @@ run.then(
 
 #### [dia 03] WEB-03-05 — **Ficheiro:** `BenefitCardsPage.tsx:168-180`, `:194-205`.
 
-*Texto original (ficheiro 03-web.md, linha 919), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 919), sem alterações:_
 
 ##### WEB-03-05 (médio, confirmado no código; cenário plausível)
+
 **Ficheiro:** `BenefitCardsPage.tsx:168-180`, `:194-205`.
 **Problema:** `if (overview.isLoading) return …` e `if (overview.isError) return <ErrorAlert/>` substituem a página inteira, incluindo o filtro «Ver cartões de» e qualquer formulário aberto. O filtro usa a chave `['benefit-cards', personId]`, por isso trocar de pessoa sem cache leva ao ramo de carregamento.
 **Cenário:** o utilizador preenche «Novo cartão» e muda o filtro para uma pessoa cuja lista não está em cache. O formulário é desmontado e os dados perdem-se sem aviso. Em caso de erro, não há filtro nem botão «Novo cartão» e só um recarregamento recupera a página.
@@ -3945,10 +3151,10 @@ run.then(
 
 #### [dia 03] WEB-03-06 — **Ficheiro:** `BillSettlement.tsx:90`.
 
-*Texto original (ficheiro 03-web.md, linha 925), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 925), sem alterações:_
 
 ##### WEB-03-06 (médio, confirmado)
+
 **Ficheiro:** `BillSettlement.tsx:90`.
 **Problema:** `formatDate(a.createdAt.slice(0, 10), locale)` corta a data UTC do instante. A regra 12 pede datas no fuso do agregado, e `todayIso` (`lib/format.ts:152-158`) já usa esse fuso.
 **Cenário:** um ajuste registado a 1 de julho às 00:30 em Lisboa (30 de junho às 23:30 UTC) aparece como 30/06.
@@ -3956,10 +3162,10 @@ run.then(
 
 #### [dia 03] WEB-03-07 — **Ficheiro:** `BenefitCardsPage.tsx:601`.
 
-*Texto original (ficheiro 03-web.md, linha 931), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 931), sem alterações:_
 
 ##### WEB-03-07 (médio, confirmado)
+
 **Ficheiro:** `BenefitCardsPage.tsx:601`.
 **Problema:** texto fixo em português fora do catálogo: `` ` · + ${…} de ${o.accountName}` `` (a preposição «de» e o «+» são literais). Regra 9 e ADR-0036 §1.
 **Cenário:** num agregado com outro idioma, o movimento com pagamento misto mostra «de» em português.
@@ -3967,10 +3173,10 @@ run.then(
 
 #### [dia 03] WEB-03-08 — **Ficheiro:** `BenefitImport.tsx:55` (estornável), `:113-114` (pré-seleção), `:135-137` (tipo de linha pelo sinal), `:17
 
-*Texto original (ficheiro 03-web.md, linha 937), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 937), sem alterações:_
 
 ##### WEB-03-08 (médio, plausível)
+
 **Ficheiro:** `BenefitImport.tsx:55` (estornável), `:113-114` (pré-seleção), `:135-137` (tipo de linha pelo sinal), `:174-179` (`ready`). Espelha-se em `BenefitCardsPage.tsx:589` (estornável).
 **Problema:** o cliente decide o que é despesa e o que é crédito a partir do sinal (`startsWith('-')`), que linhas começam pré-selecionadas, quando uma compra é estornável (`status !== 'CANCELLED' && reversibleAmount !== '0.000000'`, duplicado nos dois ficheiros) e o que está pronto a importar. Isto é regra de negócio no frontend.
 **Cenário:** se a pré-visualização devolver o sinal de outra convenção, a linha aparece como crédito e a opção errada fica pré-selecionada. Se as duas cópias da regra de estornável divergirem, o botão «Estornar» aparece em movimentos que a API recusa.
@@ -3978,10 +3184,10 @@ run.then(
 
 #### [dia 03] WEB-03-09 — **Ficheiro:** `BenefitCardsPage.tsx:243-246` (trocar de cartão), `:508-517` e `:558-566` (trocar de ação). `UnsavedChang
 
-*Texto original (ficheiro 03-web.md, linha 943), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 943), sem alterações:_
 
 ##### WEB-03-09 (médio, plausível)
+
 **Ficheiro:** `BenefitCardsPage.tsx:243-246` (trocar de cartão), `:508-517` e `:558-566` (trocar de ação). `UnsavedChangesGuard` só protege a navegação de rota (ADR-0044 §3).
 **Problema:** escolher outra ação ou outro cartão desmonta o formulário em curso (`CardForm`, `TopUpForm`, `PurchaseForm`, `ReversalForm`) sem qualquer aviso, mesmo com campos preenchidos.
 **Cenário:** o utilizador escreve um carregamento (valor e data) e carrega em «Comprar». O carregamento desaparece sem aviso.
@@ -3989,22 +3195,20 @@ run.then(
 
 #### [dia 03] WEB-03-10 — **Ficheiro:** `BenefitCardsPage.tsx:746-756` (`useMovement`), chave criada em `:748`.
 
-*Texto original (ficheiro 03-web.md, linha 949), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 949), sem alterações:_
 
 ##### WEB-03-10 (médio, plausível)
+
 **Ficheiro:** `BenefitCardsPage.tsx:746-756` (`useMovement`), chave criada em `:748`.
 **Problema:** a chave de idempotência é criada uma vez por formulário aberto e reutilizada em todas as submissões, mesmo que o corpo mude.
 **Cenário:** a primeira tentativa falha por rede depois de o servidor gravar. O utilizador corrige o valor e reenvia com a mesma chave. Se a API devolver a resposta anterior para essa chave, o valor corrigido não é gravado e o formulário fecha como se estivesse tudo certo.
 **Recomendação:** nova chave quando o corpo muda (ou por cada submissão recusada), após confirmar o contrato de idempotência da API.
 
-
 ### Frontend, lote 06 — 8
 
 #### [dia 03] WEB-06-03 — formulário de despesa envia valor original
 
-*Texto original (ficheiro 03-web.md, linha 1442), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1442), sem alterações:_
 
 ##### WEB-06-03 (médio, confirmado no envio; desvio ao ADR-0047 plausível): formulário de despesa envia valor original
 
@@ -4016,8 +3220,7 @@ run.then(
 
 #### [dia 03] WEB-06-04 — filtros do painel desmontam a cada alteração
 
-*Texto original (ficheiro 03-web.md, linha 1450), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1450), sem alterações:_
 
 ##### WEB-06-04 (médio, confirmado): filtros do painel desmontam a cada alteração
 
@@ -4028,8 +3231,7 @@ run.then(
 
 #### [dia 03] WEB-06-05 — regras de negócio no frontend (declarações, gating de importação, tipo de categoria pelo sinal)
 
-*Texto original (ficheiro 03-web.md, linha 1457), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1457), sem alterações:_
 
 ##### WEB-06-05 (médio, confirmado): regras de negócio no frontend (declarações, gating de importação, tipo de categoria pelo sinal)
 
@@ -4044,8 +3246,7 @@ run.then(
 
 #### [dia 03] WEB-06-06 — moeda por omissão EUR em valores monetários
 
-*Texto original (ficheiro 03-web.md, linha 1468), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1468), sem alterações:_
 
 ##### WEB-06-06 (médio, confirmado no código; impacto depende dos dados): moeda por omissão EUR em valores monetários
 
@@ -4059,8 +3260,7 @@ run.then(
 
 #### [dia 03] WEB-06-07 — falha ao ler contas, cartões ou categorias não é mostrada na pilha de documentos
 
-*Texto original (ficheiro 03-web.md, linha 1478), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1478), sem alterações:_
 
 ##### WEB-06-07 (médio, confirmado): falha ao ler contas, cartões ou categorias não é mostrada na pilha de documentos
 
@@ -4071,8 +3271,7 @@ run.then(
 
 #### [dia 03] WEB-06-08 — par «valor original / moeda original» sem validação antes do envio
 
-*Texto original (ficheiro 03-web.md, linha 1485), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1485), sem alterações:_
 
 ##### WEB-06-08 (médio, confirmado): par «valor original / moeda original» sem validação antes do envio
 
@@ -4083,8 +3282,7 @@ run.then(
 
 #### [dia 03] WEB-06-09 — componente gigante e lógica de detecção duplicada do servidor
 
-*Texto original (ficheiro 03-web.md, linha 1492), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1492), sem alterações:_
 
 ##### WEB-06-09 (médio, confirmado): componente gigante e lógica de detecção duplicada do servidor
 
@@ -4096,8 +3294,7 @@ run.then(
 
 #### [dia 03] WEB-06-10 — frases montadas por concatenação de traduções
 
-*Texto original (ficheiro 03-web.md, linha 1500), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1500), sem alterações:_
 
 ##### WEB-06-10 (médio, confirmado): frases montadas por concatenação de traduções
 
@@ -4109,13 +3306,11 @@ run.then(
 - Problema: a regra 9 proíbe concatenar frases; a ordem e a pontuação de cada idioma não se mantêm. Em `ExportPanel` a condição `search || kind` pode deixar o `<p>` com fragmentos sem sentido.
 - Recomendação: uma chave por frase completa, com parâmetros; para `ExportPanel`, uma frase para cada combinação de filtros e formato.
 
-
 ### Frontend, lote 07 — 8
 
 #### [dia 03] WEB-07-02 — ações da caixa de entrada sem erro visível
 
-*Texto original (ficheiro 03-web.md, linha 1687), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1687), sem alterações:_
 
 ##### WEB-07-02 (médio, confirmado): ações da caixa de entrada sem erro visível
 
@@ -4127,8 +3322,7 @@ Recomendação: mostrar `ErrorAlert` (ou equivalente) por cartão e no botão «
 
 #### [dia 03] WEB-07-03 — mensagens do servidor mostradas como texto
 
-*Texto original (ficheiro 03-web.md, linha 1695), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1695), sem alterações:_
 
 ##### WEB-07-03 (médio, confirmado): mensagens do servidor mostradas como texto
 
@@ -4143,8 +3337,7 @@ Recomendação: mapear o código do problema para uma chave de i18n; usar `detai
 
 #### [dia 03] WEB-07-04 — alterações descartadas sem aviso ao trocar de registo
 
-*Texto original (ficheiro 03-web.md, linha 1706), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1706), sem alterações:_
 
 ##### WEB-07-04 (médio, confirmado): alterações descartadas sem aviso ao trocar de registo
 
@@ -4159,8 +3352,7 @@ Recomendação: confirmar antes de trocar quando `dirty` for verdadeiro (ou usar
 
 #### [dia 03] WEB-07-05 — `useIsDirty` não renova a linha de base após gravar (RatesPage)
 
-*Texto original (ficheiro 03-web.md, linha 1717), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1717), sem alterações:_
 
 ##### WEB-07-05 (médio, confirmado): `useIsDirty` não renova a linha de base após gravar (RatesPage)
 
@@ -4174,8 +3366,7 @@ Este é o ponto P4 de `regras-frontend.md`, confirmado no código. Recomendaçã
 
 #### [dia 03] WEB-07-06 — «Carregar mais» que falha esconde as taxas já carregadas
 
-*Texto original (ficheiro 03-web.md, linha 1727), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1727), sem alterações:_
 
 ##### WEB-07-06 (médio, confirmado): «Carregar mais» que falha esconde as taxas já carregadas
 
@@ -4187,8 +3378,7 @@ Recomendação: mostrar o erro acima ou abaixo da tabela quando já há dados, s
 
 #### [dia 03] WEB-07-07 — regras de elegibilidade decididas no frontend
 
-*Texto original (ficheiro 03-web.md, linha 1735), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1735), sem alterações:_
 
 ##### WEB-07-07 (médio, confirmado): regras de elegibilidade decididas no frontend
 
@@ -4202,8 +3392,7 @@ Recomendação: pedir ao servidor a elegibilidade (campo calculado) e remover a 
 
 #### [dia 03] WEB-07-08 — texto fixo fora do catálogo em RefundCell
 
-*Texto original (ficheiro 03-web.md, linha 1745), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1745), sem alterações:_
 
 ##### WEB-07-08 (médio, confirmado): texto fixo fora do catálogo em RefundCell
 
@@ -4215,8 +3404,7 @@ Viola a regra 9 (textos visíveis via i18next, sem concatenar frases). O `replac
 
 #### [dia 03] WEB-07-09 — fluxos críticos sem teste
 
-*Texto original (ficheiro 03-web.md, linha 1753), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1753), sem alterações:_
 
 ##### WEB-07-09 (médio, confirmado): fluxos críticos sem teste
 
@@ -4229,13 +3417,11 @@ Viola a regra 9 (textos visíveis via i18next, sem concatenar frases). O `replac
 
 Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), com testes de regressão antes das correções.
 
-
 ### Frontend, lote 10 — 8
 
 #### [dia 03] WEB-10-02 — polling sem limite nem cancelamento
 
-*Texto original (ficheiro 03-web.md, linha 2274), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2274), sem alterações:_
 
 ##### WEB-10-02 (médio, confirmado no código): polling sem limite nem cancelamento
 
@@ -4246,8 +3432,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-10-03 — `duplicateReason` com formato diferente entre ficheiros de teste
 
-*Texto original (ficheiro 03-web.md, linha 2281), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2281), sem alterações:_
 
 ##### WEB-10-03 (médio, confirmado: divergência de contrato nos fixtures): `duplicateReason` com formato diferente entre ficheiros de teste
 
@@ -4258,8 +3443,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-10-04 — o teste «nenhum ecrã abre diálogo nativo» só verifica o módulo finance
 
-*Texto original (ficheiro 03-web.md, linha 2288), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2288), sem alterações:_
 
 ##### WEB-10-04 (médio, confirmado): o teste «nenhum ecrã abre diálogo nativo» só verifica o módulo finance
 
@@ -4270,8 +3454,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-10-05 — as expectativas de «hoje» usam o mesmo helper que o componente, sem relógio controlado
 
-*Texto original (ficheiro 03-web.md, linha 2295), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2295), sem alterações:_
 
 ##### WEB-10-05 (médio, plausível): as expectativas de «hoje» usam o mesmo helper que o componente, sem relógio controlado
 
@@ -4281,8 +3464,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-10-06 — moeda fixa nos rótulos, sem teste com cartão que não seja EUR
 
-*Texto original (ficheiro 03-web.md, linha 2301), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2301), sem alterações:_
 
 ##### WEB-10-06 (médio, plausível): moeda fixa nos rótulos, sem teste com cartão que não seja EUR
 
@@ -4293,8 +3475,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-10-07 — regra de negócio no frontend sobre que contas recebem extratos
 
-*Texto original (ficheiro 03-web.md, linha 2308), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2308), sem alterações:_
 
 ##### WEB-10-07 (médio, plausível): regra de negócio no frontend sobre que contas recebem extratos
 
@@ -4304,8 +3485,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-10-08 — mapeamento fixo por banco com coluna que não existe no fixture
 
-*Texto original (ficheiro 03-web.md, linha 2314), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2314), sem alterações:_
 
 ##### WEB-10-08 (médio, plausível): mapeamento fixo por banco com coluna que não existe no fixture
 
@@ -4315,8 +3495,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-10-09 — um 409 sem código mostra o `detail` do servidor como texto ao utilizador
 
-*Texto original (ficheiro 03-web.md, linha 2320), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2320), sem alterações:_
 
 ##### WEB-10-09 (médio, plausível): um 409 sem código mostra o `detail` do servidor como texto ao utilizador
 
@@ -4324,15 +3503,14 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 - Problema: ADR-0036 §3 e a regra 7 do lote dizem que o frontend traduz pelo catálogo por código e não mostra texto livre da API. Este teste confirma o contrário para respostas sem código. O risco é a frase do servidor sair sem tradução (regra 9, pt-PT via catálogo).
 - Recomendação: para respostas sem `code`, mostrar a mensagem genérica do catálogo e registar o `detail` só no ambiente de desenvolvimento, ou exigir `code` nesta rota no servidor. Rever o teste em conjunto com a decisão.
 
-
 ### Frontend, lote 13 — 8
 
 #### [dia 03] WEB-13-02 — **Ficheiro:** `backup-display.ts` linhas 56–57 (helper `problem`); uso em `BackupPage.tsx` linhas 178, 245, 280–281; `Ba
 
-*Texto original (ficheiro 03-web.md, linha 2709), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2709), sem alterações:_
 
 ##### WEB-13-02 — médio — confirmado
+
 **Ficheiro:** `backup-display.ts` linhas 56–57 (helper `problem`); uso em `BackupPage.tsx` linhas 178, 245, 280–281; `BackupRestoreForm.tsx` linha 132; `BackupScheduleForm.tsx` linha 122.
 **Descrição:** o helper local `problem` reimplementa `problemMessage` sem `messageCode`, sem `messageParams` e sem as mensagens por campo.
 **Problema:** é código duplicado que reimplementa o partilhado (critério de revisão) e repete o defeito de WEB-13-01 em todo o ecrã de backup. Os erros de restauro, agendamento e backup manual ignoram o catálogo.
@@ -4341,10 +3519,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-13-03 — **Ficheiro:** `BackupPage.tsx` linhas 194 (`dest`), 234 (`disabled={busy || !dest?.ok}`), 240–245 (ao lado) e `BackupSch
 
-*Texto original (ficheiro 03-web.md, linha 2716), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2716), sem alterações:_
 
 ##### WEB-13-03 — médio — confirmado
+
 **Ficheiro:** `BackupPage.tsx` linhas 194 (`dest`), 234 (`disabled={busy || !dest?.ok}`), 240–245 (ao lado) e `BackupScheduleForm.tsx` linhas 104–115.
 **Descrição:** o botão «Fazer backup agora» depende de `dest`, que é calculado a partir de `destId` (estado local do formulário, ainda não guardado), e não do destino configurado (`st.config.destinationId`).
 **Problema:** a ação executada no servidor usa o destino guardado. A ativação do botão usa o destino escolhido no formulário, que pode não ter sido guardado.
@@ -4353,10 +3531,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-13-04 — **Ficheiro:** `OAuthConsentPage.tsx` linhas 22–26 (pedido com `scope`), 50 (texto fixo `t('consent.scopeRead')`).
 
-*Texto original (ficheiro 03-web.md, linha 2723), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2723), sem alterações:_
 
 ##### WEB-13-04 — médio — confirmado
+
 **Ficheiro:** `OAuthConsentPage.tsx` linhas 22–26 (pedido com `scope`), 50 (texto fixo `t('consent.scopeRead')`).
 **Descrição:** o pedido devolve `scope`, mas o ecrã nunca o mostra. A linha «Âmbito» apresenta sempre o texto fixo de leitura.
 **Problema:** o consentimento do proprietário deve descrever o que está a ser autorizado (ADR-0051). Se o servidor devolver outro âmbito, o ecrã descreve mal o que está a ser concedido.
@@ -4366,10 +3544,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-13-05 — **Ficheiro:** `FamilyPage.tsx` linha 268 (`i.expiresAt.slice(0, 10)`). Teste que fixa o valor: `FamilyPage-people-invite
 
-*Texto original (ficheiro 03-web.md, linha 2731), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2731), sem alterações:_
 
 ##### WEB-13-05 — médio — confirmado
+
 **Ficheiro:** `FamilyPage.tsx` linha 268 (`i.expiresAt.slice(0, 10)`). Teste que fixa o valor: `FamilyPage-people-invites.test.tsx` linha 309.
 **Descrição:** a data de validade do convite é obtida fatiando a string ISO em UTC, sem fuso do agregado e sem o formatador de datas que o resto do código usa (`formatDateTime(…, locale)`).
 **Problema:** regra 12 (datas civis no fuso do agregado) e formatação de data inconsistente com o resto da aplicação.
@@ -4378,10 +3556,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-13-06 — **Ficheiro:** `BackupRestoreForm.tsx` linha 143 (`onClick={() => setRestoring(null)}`); `BackupPage.tsx` linhas 107–109,
 
-*Texto original (ficheiro 03-web.md, linha 2738), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2738), sem alterações:_
 
 ##### WEB-13-06 — médio — confirmado
+
 **Ficheiro:** `BackupRestoreForm.tsx` linha 143 (`onClick={() => setRestoring(null)}`); `BackupPage.tsx` linhas 107–109, 158–159, 161–167.
 **Descrição:** cancelar o formulário de restauro só fecha a caixa. `confirm` e `password` mantêm-se no estado do `BackupPage`. A repor só acontece em `toggleRestore`, não no cancelamento.
 **Problema:** `restoreDirty` continua verdadeiro depois de cancelar, por isso o `UnsavedChangesGuard` pede confirmação a um formulário que já não está visível. A palavra-passe fica também em memória sem razão visível.
@@ -4390,10 +3568,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-13-07 — **Ficheiro:** `BackupPage.tsx` linhas 210–211 (frase partida por `<code>` e fragmentos), 241–242 (`t('now.phase')` conca
 
-*Texto original (ficheiro 03-web.md, linha 2745), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2745), sem alterações:_
 
 ##### WEB-13-07 — médio — confirmado
+
 **Ficheiro:** `BackupPage.tsx` linhas 210–211 (frase partida por `<code>` e fragmentos), 241–242 (`t('now.phase')` concatenado com texto vazio); `BackupRestoreForm.tsx` linhas 66–70 (`warningLead` + `<strong>` + `warningRest`), 81–85 (`migrationsBefore` + `<code>` + `migrationsAfter`); `LoginPage.tsx` linhas 85–86 (`' ' + t('invite.useEmail')`).
 **Descrição:** frases são montadas em JSX a partir de vários fragmentos de catálogo, com elementos intercalados.
 **Problema:** regra 9 e ADR-0036 §1 proíbem concatenar frases. Em inglês ou noutra língua a ordem das palavras não se mantém. Os fragmentos também dificultam a tradução.
@@ -4402,10 +3580,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-13-08 — **Ficheiro:** `BackupRestoreForm.tsx` linha 137 (`disabled={confirm !== expected || !password || (shownAcks.unverified &
 
-*Texto original (ficheiro 03-web.md, linha 2752), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2752), sem alterações:_
 
 ##### WEB-13-08 — médio — plausível
+
 **Ficheiro:** `BackupRestoreForm.tsx` linha 137 (`disabled={confirm !== expected || !password || (shownAcks.unverified && !ackUnverified) || busy}`).
 **Descrição:** o botão de restauro só exige o reconhecimento de versão não verificada. As caixas de «versão legada» e de «versão mais nova» são mostradas (linhas 101–112), mas não entram na condição de ativação.
 **Problema:** o comentário de `acksShownFor` em `backup-display.ts` (linhas 41–42) diz que nunca se deve omitir uma confirmação que é pedida. A condição do botão fica incompleta.
@@ -4414,77 +3592,42 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-13-09 — **Ficheiro:** `BackupJobsHistory.tsx` linha 56 (`{j.error}`); `BackupPage.tsx` linha 208–210 (`{needsAttention.error}`).
 
-*Texto original (ficheiro 03-web.md, linha 2759), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2759), sem alterações:_
 
 ##### WEB-13-09 — médio — plausível
+
 **Ficheiro:** `BackupJobsHistory.tsx` linha 56 (`{j.error}`); `BackupPage.tsx` linha 208–210 (`{needsAttention.error}`).
 **Descrição:** o texto de erro de uma operação de backup é mostrado tal como vem do agente.
 **Problema:** regra 8 e INV I7: não mostrar detalhes internos. O erro do agente pode conter caminhos, nomes de contentores ou saída de comandos. Não consegui confirmar o conteúdo real porque a origem do erro está fora do lote.
 **Cenário:** uma falha no agente devolve um caminho de disco ou uma linha de comando; essa linha aparece no histórico para o administrador.
 **Recomendação:** mostrar um código de erro do catálogo para a operação; deixar o texto bruto apenas no registo de execução, que já existe.
 
-
-### Isolamento e autorização — 7
-
-#### [dia 02] L2-02 — Auditoria de revogação de credencial gravada no household errado.** `apps/api/src/platform/cli/api-token.ts:72-75` e `:85-101`. `revokeApiTokens` usa `memberships[0]` sem filtrar `revokedAt`, em vez de `session.apiHouseholdId`. Cenário confirmado por leitura: utilizador com pertença A já revogada e B ativa; a revogação grava `api_token.revoked` com `householdId = A`. O teste só usa utilizadores com uma pertença (L2-14). Confirmado.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 87), sem alterações:*
-
-
-- **L2-02 — Auditoria de revogação de credencial gravada no household errado.** `apps/api/src/platform/cli/api-token.ts:72-75` e `:85-101`. `revokeApiTokens` usa `memberships[0]` sem filtrar `revokedAt`, em vez de `session.apiHouseholdId`. Cenário confirmado por leitura: utilizador com pertença A já revogada e B ativa; a revogação grava `api_token.revoked` com `householdId = A`. O teste só usa utilizadores com uma pertença (L2-14). Confirmado.
-
-#### [dia 02] L3-01 — Renomear o próprio perfil não verifica nome duplicado.** `apps/api/src/platform/people/profile.service.ts:126-133` e `:84-90`, comparado com `people.service.ts:97-111` (`assertNameFree`). Cenário: pessoa «Ana» sem login; membro renomeia o perfil para «ana» → duas pessoas ativas com o mesmo nome. Confirmado.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 89), sem alterações:*
-
-
-- **L3-01 — Renomear o próprio perfil não verifica nome duplicado.** `apps/api/src/platform/people/profile.service.ts:126-133` e `:84-90`, comparado com `people.service.ts:97-111` (`assertNameFree`). Cenário: pessoa «Ana» sem login; membro renomeia o perfil para «ana» → duas pessoas ativas com o mesmo nome. Confirmado.
-
-#### [dia 02] L3-02 — Pessoa com acesso revogado não pode ser arquivada nem renomeada.** `apps/api/src/platform/people/people.service.ts:57-70` (`:63` e `:68`). A condição não filtra `revokedAt`; `list()` trata o caso como estado distinto, `update()` não. Confirmado por leitura; intenção plausível.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 90), sem alterações:*
-
-
-- **L3-02 — Pessoa com acesso revogado não pode ser arquivada nem renomeada.** `apps/api/src/platform/people/people.service.ts:57-70` (`:63` e `:68`). A condição não filtra `revokedAt`; `list()` trata o caso como estado distinto, `update()` não. Confirmado por leitura; intenção plausível.
+### Isolamento e autorização — 2
 
 #### [dia 02] L3-03 — Limite global de 500 clientes OAuth sem remoção.** `apps/api/src/platform/oauth/oauth.service.ts:27` e `:136-139`. Não há caminho de remoção de `oAuthClient`; cada reconexão de conector consome uma entrada. Após 500, `POST /oauth/register` falha para todos até alguém apagar linhas na base. Confirmado; afeta a disponibilidade dos conectores MCP (ADR-0051).
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 91), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#647](https://github.com/guiazca/home-erp/pull/647)). **Falta:** o limite global de 500 mantém-se. Feito: a CLI permite remover clientes.
 
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 91), sem alterações:_
 
 - **L3-03 — Limite global de 500 clientes OAuth sem remoção.** `apps/api/src/platform/oauth/oauth.service.ts:27` e `:136-139`. Não há caminho de remoção de `oAuthClient`; cada reconexão de conector consome uma entrada. Após 500, `POST /oauth/register` falha para todos até alguém apagar linhas na base. Confirmado; afeta a disponibilidade dos conectores MCP (ADR-0051).
 
 #### [dia 02] L3-07 — Restauro de acesso reativa tudo.** `apps/api/src/platform/cli/restore-access.ts:38-42` (`updateMany` sobre todas as pertenças e contas). Reativa pertenças revogadas deliberadamente por um administrador de outro agregado e contas desativadas à mão. Exige acesso ao servidor, por isso o impacto é operacional. Confirmado por leitura; impacto depende da intenção de D12, não lida.
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 88), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** contas desativadas à mão continuam a ser reativadas. Feito: só são repostas as pertenças que o restauro bloqueou.
 
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 88), sem alterações:_
 
 - **L3-07 — Restauro de acesso reativa tudo.** `apps/api/src/platform/cli/restore-access.ts:38-42` (`updateMany` sobre todas as pertenças e contas). Reativa pertenças revogadas deliberadamente por um administrador de outro agregado e contas desativadas à mão. Exige acesso ao servidor, por isso o impacto é operacional. Confirmado por leitura; impacto depende da intenção de D12, não lida.
-
-#### [dia 02] L3-08 — Escrita de armazenamento sem fsync antes da referência.** `apps/api/src/platform/storage/filesystem-storage.ts:23-41`. Escreve no caminho final com `wx` e fecha sem `fsync`; a linha de `FileObject` é gravada depois. Após falha de energia pode haver referência para blob vazio ou parcial. Plausível.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 92), sem alterações:*
-
-
-- **L3-08 — Escrita de armazenamento sem fsync antes da referência.** `apps/api/src/platform/storage/filesystem-storage.ts:23-41`. Escreve no caminho final com `wx` e fecha sem `fsync`; a linha de `FileObject` é gravada depois. Após falha de energia pode haver referência para blob vazio ou parcial. Plausível.
-
-#### [dia 02] L5-01 — Opção `--backup-unfinished` sem validação numérica.** `apps/backup-agent/src/compat-cli.ts:40` (com `compat.ts:110`, `restore-isolated.sh:74`, `restore-live.sh:225`). `Number()` devolve 0 ou NaN para valores vazios ou não numéricos, e a verificação de migrações falhadas deixa de bloquear. Confirmado por leitura; impacto plausível.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 93), sem alterações:*
-
-
-- **L5-01 — Opção `--backup-unfinished` sem validação numérica.** `apps/backup-agent/src/compat-cli.ts:40` (com `compat.ts:110`, `restore-isolated.sh:74`, `restore-live.sh:225`). `Number()` devolve 0 ou NaN para valores vazios ou não numéricos, e a verificação de migrações falhadas deixa de bloquear. Confirmado por leitura; impacto plausível.
-
 
 ### Frontend, lote 02 — 6
 
 #### [dia 03] WEB-02-02 — tradução de erros por frases e texto cru da API
 
-*Texto original (ficheiro 03-web.md, linha 741), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 741), sem alterações:_
 
 ##### WEB-02-02 · médio · confirmado · tradução de erros por frases e texto cru da API
+
 - Ficheiro: `lib/idempotency.ts` L18-41 (`translateError`); usado em `modules/finance/pages/FormShell.tsx` L40 e L59.
 - Problema: a função procura fragmentos em português no `detail` (`negativo`, `categoria`, `moeda`, `fatura`, L32-35), o que contraria a regra de não interpretar frases (ADR-0036 §3). Se nenhum casar, devolve o `detail` cru (L38) ou o `title` cru (L39), o que contraria a regra de não mostrar mensagens da API nem texto por omissão. Existe já `problemMessage` em `ui/feedback/messages.tsx` L11-31, que usa códigos do catálogo. Os formulários de despesa, receita e transferência usam a versão errada.
 - Cenário (plausível quanto ao texto exato): a API recusa uma transferência com detail «o saldo ficaria negativo». O formulário mostra «O valor não pode ser negativo.», que é a causa errada. Com detail em inglês, o utilizador vê inglês.
@@ -4493,10 +3636,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-02-03 — mensagens de erro com texto cru da API em vez do helper partilhado
 
-*Texto original (ficheiro 03-web.md, linha 748), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 748), sem alterações:_
 
 ##### WEB-02-03 · médio · confirmado · mensagens de erro com texto cru da API em vez do helper partilhado
+
 - Ficheiro: `modules/finance/pages/AccountsPage.tsx` L89 (`error.detail ?? error.title`), L275 (`problem.detail ?? problem.title`), L347 (`problem?.detail ?? …`), L354 (`problem.detail ?? problem.title`).
 - Problema: o ecrã ignora `ErrorAlert`/`problemMessage` (importados noutros pontos e usados em L144), que tratam `messageCode`, `inlineFields` e o fallback de servidor. Mostra-se o texto cru da API, contra ADR-0036 §3 e INV I7.
 - Cenário: o servidor responde a um nome repetido com uma mensagem em inglês do class-validator. O utilizador vê essa frase no alerta de criação.
@@ -4505,10 +3648,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-02-04 — alterações de uma conta perdem-se ao editar outra
 
-*Texto original (ficheiro 03-web.md, linha 755), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 755), sem alterações:_
 
 ##### WEB-02-04 · médio · confirmado · alterações de uma conta perdem-se ao editar outra
+
 - Ficheiro: `modules/finance/pages/AccountsPage.tsx` L155 (`{editing && <AccountEditor key={editing.id} …/>}`), L170 (`onEdit={setEditing}`), L335 (`UnsavedChangesGuard` dentro do editor).
 - Problema: o `UnsavedChangesGuard` só protege a navegação de rota (`useBlocker`). Trocar de conta com «Editar» muda a `key`, desmonta o editor e descarta o estado sujo sem aviso. Também não há confirmação ao usar «Cancelar» (L378-379).
 - Cenário: o utilizador altera o nome da conta A, clica em «Editar» na conta B. As alterações de A desaparecem sem aviso.
@@ -4517,10 +3660,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-02-05 — estados de carregamento e erro e alterações não guardadas sem teste
 
-*Texto original (ficheiro 03-web.md, linha 762), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 762), sem alterações:_
 
 ##### WEB-02-05 · médio · confirmado · estados de carregamento e erro e alterações não guardadas sem teste
+
 - Ficheiros: `modules/finance/pages/AccountsPage-states.test.tsx` (ficheiro inteiro), `AccountsPage.test.tsx` (ficheiro inteiro).
 - Problema: o ficheiro chamado «states» não testa nenhum estado. Não há teste ao erro da lista (`accountsQuery.isError`, AccountsPage.tsx L142-145) nem ao carregamento (L61). Não há teste de que o `UnsavedChangesGuard` protege o formulário de criação (L80) nem o editor (L335). Em `BenefitCardsPage-forms.test.tsx` L78-89 o teste intitulado «no overdraw warning until a purchase is submitted» só verifica que não abre diálogo; o aviso de saldo insuficiente nunca é testado.
 - Cenário: uma regressão que deixe a lista de contas em branco quando a API falha passa em todos os testes deste lote.
@@ -4528,31 +3671,29 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-02-06 — testes de números do relatório anual fracos
 
-*Texto original (ficheiro 03-web.md, linha 768), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 768), sem alterações:_
 
 ##### WEB-02-06 · médio · confirmado · testes de números do relatório anual fracos
+
 - Ficheiros: `modules/finance/pages/AnnualReportPage-details.test.tsx` L44-68, L99-116; `AnnualReportPage.test.tsx` L33-70.
 - Problema: nenhum teste verifica os valores formatados do relatório (totais por moeda, mensal, base). L44-68 só conta ocorrências de «Ano anterior:», sem o valor. L99-116 verifica «1 BRL = » sem o valor formatado (`formatRate`, que devia dar «0,17») e sem a data. L33-70 verifica só o URL pedido. Por isso o erro de WEB-02-01 não é apanhado.
 - Recomendação: afirmar valores exatos (com separador normalizado) e data de referência em `AnnualReportPage-details.test.tsx`.
 
 #### [dia 03] WEB-02-07 — motivos de sugestão de reembolso como texto livre
 
-*Texto original (ficheiro 03-web.md, linha 773), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 773), sem alterações:_
 
 ##### WEB-02-07 · médio · plausível · motivos de sugestão de reembolso como texto livre
+
 - Ficheiros: `lib/refunds.ts` L30-40 (`reasons: string[]`); consumidor `modules/finance/pages/RefundPanel.tsx` L296-297 (`item.reasons.join(', ')`).
 - Problema: o contrato de motivos é uma lista de strings, enquanto a pré-visualização de importação usa `Reason { code, params }` com catálogo (`lib/problem-text.ts` L31-39). Se a API enviar códigos, o utilizador vê códigos crus; se enviar texto em português, o texto não passa pelo catálogo. A decisão de qual é o caso depende do contrato da API (fora deste lote), que não verifiquei.
 - Recomendação: alinhar o contrato com `Reason` e traduzir com `reasonText`.
-
 
 ### Frontend, lote 08 — 6
 
 #### [dia 03] WEB-08-02 — Falha do GET da proposta é apresentada como falha da recategorização
 
-*Texto original (ficheiro 03-web.md, linha 1917), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1917), sem alterações:_
 
 ##### WEB-08-02 (médio, confirmado) Falha do GET da proposta é apresentada como falha da recategorização
 
@@ -4563,8 +3704,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-08-03 — Falhas de rede em regras são descartadas
 
-*Texto original (ficheiro 03-web.md, linha 1924), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1924), sem alterações:_
 
 ##### WEB-08-03 (médio, confirmado) Falhas de rede em regras são descartadas
 
@@ -4575,8 +3715,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-08-04 — Mensagens de erro mostram `detail` do servidor e contornam o catálogo
 
-*Texto original (ficheiro 03-web.md, linha 1931), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1931), sem alterações:_
 
 ##### WEB-08-04 (médio, confirmado) Mensagens de erro mostram `detail` do servidor e contornam o catálogo
 
@@ -4588,8 +3727,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-08-05 — Saldos do relatório ignoram os filtros de conta, categoria e moeda
 
-*Texto original (ficheiro 03-web.md, linha 1939), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1939), sem alterações:_
 
 ##### WEB-08-05 (médio, plausível) Saldos do relatório ignoram os filtros de conta, categoria e moeda
 
@@ -4600,8 +3738,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-08-06 — Taxa implícita formatada à mão e com erro em números inteiros
 
-*Texto original (ficheiro 03-web.md, linha 1946), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1946), sem alterações:_
 
 ##### WEB-08-06 (médio, confirmado) Taxa implícita formatada à mão e com erro em números inteiros
 
@@ -4612,8 +3749,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-08-07 — Eliminação de regra sem teste
 
-*Texto original (ficheiro 03-web.md, linha 1953), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1953), sem alterações:_
 
 ##### WEB-08-07 (médio, confirmado) Eliminação de regra sem teste
 
@@ -4621,15 +3757,14 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 - Também não há teste de que utilizadores só de leitura não veem os botões de ação (`writable`).
 - Recomendação: teste de fluxo de eliminação (confirmar envia `DELETE`; cancelar não envia) e teste de ausência de ações em modo de leitura.
 
-
 ### restauro — 6
 
 #### [dia 4, lote 09] L09-04 — API parada antes de validar destino e backup
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-04 — API parada antes de validar destino e backup
+
 - Ficheiro: deploy/scripts/recover.sh:57 (paragem) e 63-68 (validação do destino dentro do contentor)
 - Área: restauro
 - Severidade: médio
@@ -4640,10 +3775,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 09] L09-05 — Confirmação do restauro não mostra o alvo completo
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-05 — Confirmação do restauro não mostra o alvo completo
+
 - Ficheiro: deploy/scripts/recover.sh:46-49
 - Área: restauro
 - Severidade: médio
@@ -4654,10 +3789,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 09] L09-06 — Restauro repõe palavras-passe antigas quando o estado atual não foi lido
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-06 — Restauro repõe palavras-passe antigas quando o estado atual não foi lido
+
 - Ficheiro: deploy/scripts/reconcile-access.sql:4-5, 12, 62-65
 - Área: restauro
 - Severidade: médio
@@ -4668,10 +3803,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 10] L10-01 — Restauro segue sem backup de segurança quando a linha RESULT não sai
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-01 — Restauro segue sem backup de segurança quando a linha RESULT não sai
+
 - Ficheiro: deploy/scripts/restore-full.sh:54-64
 - Área: restauro
 - Severidade: médio
@@ -4682,10 +3817,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 10] L10-02 — Modo docker do ensaio marca o conjunto como ensaiado sem verificar compatibilidade
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-02 — Modo docker do ensaio marca o conjunto como ensaiado sem verificar compatibilidade
+
 - Ficheiro: deploy/scripts/restore-isolated.sh:76 (e deploy/scripts/lib.sh:172, `run_compat` do modo docker)
 - Área: restauro
 - Severidade: médio
@@ -4696,10 +3831,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 10] L10-03 — Erro ao consultar a base não é tratado como incerteza na saída sem alteração
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-03 — Erro ao consultar a base não é tratado como incerteza na saída sem alteração
+
 - Ficheiro: deploy/scripts/restore-live.sh:186-196
 - Área: restauro
 - Severidade: médio
@@ -4708,15 +3843,14 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 - Estado: confirmado (lógica lida nas linhas indicadas).
 - Recomendação: tratar `now == 2` como `STAY_BLOCKED` (ou usar `db_exists`), em vez de só `now == 1`.
 
-
-### segurança — 6
+### segurança — 5
 
 #### [dia 4, lote 03] L03-04 — robots.txt com desafio Cloudflare (403) é tratado como "sem ficheiro" e abre a porta
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-04 — robots.txt com desafio Cloudflare (403) é tratado como "sem ficheiro" e abre a porta
+
 - Ficheiro: apps/api/src/modules/price-tracking/extraction/fetcher.ts:139
 - Área: segurança
 - Severidade: médio
@@ -4727,10 +3861,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 03] L03-05 — URL da imagem extraída da página não é validada nem resolvida
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-05 — URL da imagem extraída da página não é validada nem resolvida
+
 - Ficheiro: apps/api/src/modules/price-tracking/extraction/structured-data.ts:63
 - Área: segurança
 - Severidade: médio
@@ -4739,26 +3873,12 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 - Estado: confirmado (linhas 63-67 e 96).
 - Recomendação: passar o URL por `validateTargetUrl` (ou regra equivalente) depois de o resolver contra o URL da página; descartar o resto (`imageUrl: null`). Adicionar teste com `data:` e com URL relativo.
 
-#### [dia 4, lote 04] L04-19 — A guarda da base de testes valida só campos do URL, não os parâmetros de consulta
-
-*Texto original (lote 4), sem alterações:*
-
-
-### L04-19 — A guarda da base de testes valida só campos do URL, não os parâmetros de consulta
-- Ficheiro: apps/api/test/integration/database-guard.ts:30-37
-- Área: segurança
-- Severidade: médio
-- Descrição concreta: a guarda confere `url.hostname` e o último segmento do caminho. Não rejeita parâmetros de consulta. Drivers PostgreSQL (libpq e derivados) aceitam parâmetros como `host`, `hostaddr` e `dbname` no URL, que podem sobrepor o alvo efetivo.
-- Cenário de falha: `postgresql://127.0.0.1:5434/homeerp_it?host=db.exemplo.test` passa a guarda, e a ligação pode ir para um anfitrião remoto. Os testes criam e apagam dados (TRUNCATE, FORCE) nesse alvo. Não há teste negativo para este caso (database-guard.spec.ts).
-- Estado: plausível (depende de como o Prisma/driver trata os parâmetros; não verificado)
-- Recomendação: recusar qualquer parâmetro de consulta além de `schema`, e acrescentar teste negativo com `?host=`.
-
 #### [dia 4, lote 05] L05-05 — Filtro de caminhos devolvidos pelo yt-dlp sem teste
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-05 — Filtro de caminhos devolvidos pelo yt-dlp sem teste
+
 - Ficheiro: apps/instagram-downloader/src/download.ts:82-87 (e 52-54 para o erro de createWorkDir)
 - Área: segurança
 - Severidade: médio
@@ -4769,10 +3889,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 11] L11-07 — Padrão de «placeholder» não ancorado: valores reais são desculpados
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-07 — Padrão de «placeholder» não ancorado: valores reais são desculpados
+
 - Ficheiro: scripts/secret-scan.sh:139 e 161
 - Área: segurança
 - Severidade: médio
@@ -4783,10 +3903,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 13] L13-04 — Verificação de fuga de credenciais fica vazia se a variável não existir
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-04 — Verificação de fuga de credenciais fica vazia se a variável não existir
+
 - Ficheiro: scripts/test-backup-restore.mjs:33, 256-258, 595-597
 - Área: segurança
 - Severidade: médio
@@ -4795,53 +3915,38 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 - Estado: confirmado (o caso `undefined` está confirmado pela leitura de 33 e 258; o caso das aspas é uma inferência do parser)
 - Recomendação: falhar se alguma das variáveis obrigatórias estiver em falta ou vazia, retirar aspas ao ler o ficheiro, e não usar `includes` com `undefined`.
 
-
-### Decisões e ADR contra o código — 5
+### Decisões e ADR contra o código — 3
 
 #### [dia 02] D-02 — médio | I3; ADR-0009 (mensagens que não revelam se a conta existe) | `auth/auth.service.ts:146-148`, `:250-252` | O registo responde 409 `AUTH_EMAIL_TAKEN` a um email já registado, o que permite enumerar contas enquanto o registo estiver aberto (ver D-07 no ADR)
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 180), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#649](https://github.com/guiazca/home-erp/pull/649)). **Falta:** a resposta de sucesso continua a distinguir-se da recusa. Feito: a recusa é genérica.
 
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 180), sem alterações:_
 
 | D-02 | médio | I3; ADR-0009 (mensagens que não revelam se a conta existe) | `auth/auth.service.ts:146-148`, `:250-252` | O registo responde 409 `AUTH_EMAIL_TAKEN` a um email já registado, o que permite enumerar contas enquanto o registo estiver aberto (ver D-07 no ADR) |
 
 #### [dia 02] D-03 — médio | ADR-0035 (um único OWNER por agregado; mitigação de migração ausente) | `prisma/migrations/20261218100000_household_roles_without_admin/migration.sql:3`; `auth/members.service.ts:50-84` | A migração só troca `ADMIN` por `MEMBER`, sem verificar OWNER; `setRole` e `revoke` deixam rebaixar ou retirar o último OWNER; o backup exige OWNER
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 181), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#649](https://github.com/guiazca/home-erp/pull/649)). **Falta:** os dados já existentes não foram verificados. Feito: o último OWNER não pode ser rebaixado nem retirado.
 
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 181), sem alterações:_
 
 | D-03 | médio | ADR-0035 (um único OWNER por agregado; mitigação de migração ausente) | `prisma/migrations/20261218100000_household_roles_without_admin/migration.sql:3`; `auth/members.service.ts:50-84` | A migração só troca `ADMIN` por `MEMBER`, sem verificar OWNER; `setRole` e `revoke` deixam rebaixar ou retirar o último OWNER; o backup exige OWNER |
 
 #### [dia 02] D-04 — médio | ADR-0035 (papéis independentes) | `auth/password.service.ts:55-81`; `backup/backup.service.ts:38-42` | O administrador da instância pode emitir recuperação para o OWNER, redefinir-lhe a palavra-passe e cumprir sozinho as duas condições de backup e restauro
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 182), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 182), sem alterações:_
 
 | D-04 | médio | ADR-0035 (papéis independentes) | `auth/password.service.ts:55-81`; `backup/backup.service.ts:38-42` | O administrador da instância pode emitir recuperação para o OWNER, redefinir-lhe a palavra-passe e cumprir sozinho as duas condições de backup e restauro |
-
-#### [dia 02] D-05 — médio | ADR-0034 (oito rotas, todas GET; acrescentar é decisão de revisão) | `finance/calendar/calendar.controller.ts:85`; `finance/recurring/recurring.controller.ts:83`; `finance/investments/investments.controller.ts:67,103`; e as oito áreas do ADR | 12 rotas com `@ApiReadOnlyAllowed()`, quatro acima do que o ADR autorizou (calendário, recorrências e investimentos); o teste em `session.guard.spec.ts:302` fixa a lista alargada sem atualizar o ADR. Isolamento mantém-se
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 183), sem alterações:*
-
-
-| D-05 | médio | ADR-0034 (oito rotas, todas GET; acrescentar é decisão de revisão) | `finance/calendar/calendar.controller.ts:85`; `finance/recurring/recurring.controller.ts:83`; `finance/investments/investments.controller.ts:67,103`; e as oito áreas do ADR | 12 rotas com `@ApiReadOnlyAllowed()`, quatro acima do que o ADR autorizou (calendário, recorrências e investimentos); o teste em `session.guard.spec.ts:302` fixa a lista alargada sem atualizar o ADR. Isolamento mantém-se |
-
-#### [dia 02] D-06 — médio (plausível) | ADR-0051 §5 (registo com limite de taxa) | `oauth/oauth.service.ts:27,136-139` | Teto global de 500 clientes sem exclusão; um atacante pode negar o registo a todos (ver L3-03)
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 184), sem alterações:*
-
-
-| D-06 | médio (plausível) | ADR-0051 §5 (registo com limite de taxa) | `oauth/oauth.service.ts:27,136-139` | Teto global de 500 clientes sem exclusão; um atacante pode negar o registo a todos (ver L3-03) |
-
 
 ### E2E | segurança — 5
 
 #### [dia 4, lote 10] L10-27 — Teste de injeção CSV não apanha a descrição citada
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-27 — Teste de injeção CSV não apanha a descrição citada
+
 - Ficheiro: scripts/audit-functional.mjs:557, :572
 - Área: E2E | segurança
 - Severidade: médio
@@ -4852,10 +3957,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 10] L10-30 — Isolamento: "saldo de A inalterado" compara o saldo de A consigo mesmo
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-30 — Isolamento: "saldo de A inalterado" compara o saldo de A consigo mesmo
+
 - Ficheiro: scripts/audit-functional.mjs:805-809
 - Área: E2E | segurança
 - Severidade: médio
@@ -4866,10 +3971,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 10] L10-31 — Negativos de isolamento aceitam qualquer 4xx
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-31 — Negativos de isolamento aceitam qualquer 4xx
+
 - Ficheiro: scripts/audit-functional.mjs:712-713 (chamadas em :715-802)
 - Área: E2E | segurança
 - Severidade: médio
@@ -4880,10 +3985,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 10] L10-34 — `EXPECTED` do E2E silencia 5xx em duas rotas
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-34 — `EXPECTED` do E2E silencia 5xx em duas rotas
+
 - Ficheiro: scripts/e2e/run.mjs:34 e :36
 - Área: E2E | segurança
 - Severidade: médio
@@ -4894,10 +3999,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 10] L10-37 — E2E só verifica o host, não que a base é descartável
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-37 — E2E só verifica o host, não que a base é descartável
+
 - Ficheiro: scripts/e2e/run.mjs:13-19 (instruções em scripts/e2e/README.md:6-19)
 - Área: E2E | segurança
 - Severidade: médio
@@ -4906,13 +4011,11 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 - Estado: plausível (depende do que a base de desenvolvimento contém; não verificado).
 - Recomendação: recusar a execução se a base não tiver o sufixo `_e2e` ou se já tiver utilizadores, ou exigir variável explícita de confirmação.
 
-
 ### Frontend, lote 15 — 5
 
 #### [dia 03] WEB-15-01 — frases partidas em fragmentos concatenados
 
-*Texto original (ficheiro 03-web.md, linha 3057), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3057), sem alterações:_
 
 ##### WEB-15-01 (médio, confirmado no catálogo): frases partidas em fragmentos concatenados
 
@@ -4931,8 +4034,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-15-02 — detalhes internos no texto ao utilizador
 
-*Texto original (ficheiro 03-web.md, linha 3072), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3072), sem alterações:_
 
 ##### WEB-15-02 (médio, confirmado no catálogo): detalhes internos no texto ao utilizador
 
@@ -4948,8 +4050,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-15-03 — `useIsDirty` nunca renova a linha de base
 
-*Texto original (ficheiro 03-web.md, linha 3084), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3084), sem alterações:_
 
 ##### WEB-15-03 (médio, confirmado no hook; consumidores fora do lote): `useIsDirty` nunca renova a linha de base
 
@@ -4961,8 +4062,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-15-04 — teste de «escrita recusada por só leitura» não cobre o caminho do catálogo
 
-*Texto original (ficheiro 03-web.md, linha 3092), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3092), sem alterações:_
 
 ##### WEB-15-04 (médio, plausível): teste de «escrita recusada por só leitura» não cobre o caminho do catálogo
 
@@ -4973,8 +4073,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-15-05 — aprovação de documento sem texto de confirmação no catálogo
 
-*Texto original (ficheiro 03-web.md, linha 3099), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3099), sem alterações:_
 
 ##### WEB-15-05 (médio, plausível): aprovação de documento sem texto de confirmação no catálogo
 
@@ -4983,15 +4082,14 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 - Cenário (plausível): um clique em «Importar como despesa» cria a despesa sem diálogo. Não é possível confirmar sem o TSX de `documents`, que não está no lote. Esta é a pilha QR referida nos pontos prévios; não foi possível verificar esse ponto aqui.
 - Recomendação: confirmar o tipo de ação no componente (com `ConfirmDialog`) e acrescentar as chaves de confirmação e de erro ao catálogo. Verificar no código de consumo antes de classificar a gravidade.
 
-
 ### price-tracking — 5
 
 #### [dia 4, lote 03] L03-03 — Regras de robots.txt com wildcard são ignoradas, contrário ao comentário
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-03 — Regras de robots.txt com wildcard são ignoradas, contrário ao comentário
+
 - Ficheiro: apps/api/src/modules/price-tracking/extraction/robots.ts:34
 - Área: price-tracking
 - Severidade: médio
@@ -5002,10 +4100,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 03] L03-06 — Preço ambíguo (`1.234` ou `1,234`) é aceite como decimal
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-06 — Preço ambíguo (`1.234` ou `1,234`) é aceite como decimal
+
 - Ficheiro: apps/api/src/modules/price-tracking/extraction/price.ts:8
 - Área: price-tracking
 - Severidade: médio
@@ -5016,10 +4114,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 03] L03-08 — Moeda de uma fonte e preço de outra fonte são combinados
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-08 — Moeda de uma fonte e preço de outra fonte são combinados
+
 - Ficheiro: apps/api/src/modules/price-tracking/extraction/structured-data.ts:124
 - Área: price-tracking
 - Severidade: médio
@@ -5030,10 +4128,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 03] L03-09 — Atualizações concorrentes do mesmo item podem alertar duas vezes
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-09 — Atualizações concorrentes do mesmo item podem alertar duas vezes
+
 - Ficheiro: apps/api/src/modules/price-tracking/application/price-tracking.service.ts:107
 - Área: price-tracking
 - Severidade: médio
@@ -5044,10 +4142,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 04] L04-02 — `updateItem` ignora o número de linhas alteradas
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-02 — `updateItem` ignora o número de linhas alteradas
+
 - Ficheiro: apps/api/src/modules/price-tracking/infrastructure/prisma-price-tracking.repository.ts:94
 - Área: price-tracking
 - Severidade: médio
@@ -5056,15 +4154,14 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 - Estado: confirmado
 - Recomendação: verificar `count === 1` e lançar erro de não encontrado (ou usar `update` após `findFirst` com o mesmo filtro).
 
-
 ### scripts — 5
 
 #### [dia 4, lote 01] L01-07 — Hook de integração não valida o alvo de TEST_DATABASE_URL
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-07 — Hook de integração não valida o alvo de TEST_DATABASE_URL
+
 - Ficheiro: .husky/pre-commit-integration-tests:7-15
 - Área: scripts
 - Severidade: médio
@@ -5075,10 +4172,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 01] L01-08 — Script db:reset com --force sem confirmação do alvo
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-08 — Script db:reset com --force sem confirmação do alvo
+
 - Ficheiro: apps/api/package.json:26
 - Área: scripts
 - Severidade: médio
@@ -5089,10 +4186,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 12] L12-17 — Nenhum script confirma o alvo antes de escrever ou apagar dados
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-17 — Nenhum script confirma o alvo antes de escrever ou apagar dados
+
 - Ficheiro: scripts/smoke-test-isolation.mjs:22; scripts/smoke-test-null-patch.mjs:6; scripts/smoke-test-people.mjs:8; scripts/smoke-test-categorization.sh:9; scripts/smoke-test-transfer-pairing.sh:8 (padrão igual nos restantes)
 - Área: scripts
 - Severidade: médio
@@ -5103,10 +4200,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 14] L14-06 — Limpeza só no caminho de sucesso; em erro ficam contentores e rede
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-06 — Limpeza só no caminho de sucesso; em erro ficam contentores e rede
+
 - Ficheiro: scripts/test-restore-concurrency.mjs:227-228 (limpeza), 229-232 (`catch`)
 - Área: scripts
 - Severidade: médio
@@ -5117,10 +4214,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 14] L14-09 — Migrate fora do `try`: contentor PostgreSQL fica ativo se falhar; espera silenciosa
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-09 — Migrate fora do `try`: contentor PostgreSQL fica ativo se falhar; espera silenciosa
+
 - Ficheiro: scripts/test-registration.mjs:68-76 (espera e `migrate deploy`), 78 (início do `try`), 215-222 (`finally`)
 - Área: scripts
 - Severidade: médio
@@ -5129,44 +4226,11 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 - Estado: confirmado
 - Recomendação: lançar a espera e o `migrate` dentro do `try`, com `throw` explícito quando a base não fica pronta.
 
-
-### Backup e restauro — 4
-
-#### [dia 02] L6-04 — Escrita de estado sem fsync antes do rename.** `apps/backup-agent/src/state.ts:74-78` e `jobs.ts:96-98`. Plausível.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 98), sem alterações:*
-
-
-- **L6-04 — Escrita de estado sem fsync antes do rename.** `apps/backup-agent/src/state.ts:74-78` e `jobs.ts:96-98`. Plausível.
-
-#### [dia 02] L6-05 — `state.json` ilegível reinicia o agendamento desligado, sem aviso.** `apps/backup-agent/src/state.ts:62-69`. Confirmado por leitura.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 99), sem alterações:*
-
-
-- **L6-05 — `state.json` ilegível reinicia o agendamento desligado, sem aviso.** `apps/backup-agent/src/state.ts:62-69`. Confirmado por leitura.
-
-#### [dia 02] L6-06 — SIGTERM não aguarda nem termina o script.** `apps/backup-agent/src/main.ts:30` e `runner.ts:52-56`. A recuperação no arranque pode correr em paralelo com um script ainda ativo. Plausível.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 100), sem alterações:*
-
-
-- **L6-06 — SIGTERM não aguarda nem termina o script.** `apps/backup-agent/src/main.ts:30` e `runner.ts:52-56`. A recuperação no arranque pode correr em paralelo com um script ainda ativo. Plausível.
-
-#### [dia 02] L6-10 — Testes do servidor do agente cobrem só dois casos.** `apps/backup-agent/src/server.spec.ts`. Sem cobertura de 401, 413, nome de backup inválido, confirmação de restauro e de limpeza. Confirmado por leitura.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 101), sem alterações:*
-
-
-- **L6-10 — Testes do servidor do agente cobrem só dois casos.** `apps/backup-agent/src/server.spec.ts`. Sem cobertura de 401, 413, nome de backup inválido, confirmação de restauro e de limpeza. Confirmado por leitura.
-
-
 ### Frontend, lote 11 — 4
 
 #### [dia 03] WEB-11-01 — linhas recusadas mostram a mensagem do servidor em vez do código de motivo
 
-*Texto original (ficheiro 03-web.md, linha 2415), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2415), sem alterações:_
 
 ##### WEB-11-01 (médio, confirmado): linhas recusadas mostram a mensagem do servidor em vez do código de motivo
 
@@ -5179,8 +4243,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-11-02 — linha enviada sem resposta desaparece da lista de não importadas
 
-*Texto original (ficheiro 03-web.md, linha 2424), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2424), sem alterações:_
 
 ##### WEB-11-02 (médio, plausível): linha enviada sem resposta desaparece da lista de não importadas
 
@@ -5193,8 +4256,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-11-03 — o botão de importar continua ativo depois de um resultado incerto, e o teste que o cobre não verifica o que diz
 
-*Texto original (ficheiro 03-web.md, linha 2433), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2433), sem alterações:_
 
 ##### WEB-11-03 (médio, confirmado): o botão de importar continua ativo depois de um resultado incerto, e o teste que o cobre não verifica o que diz
 
@@ -5205,8 +4267,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-11-04 — testes fixam a apresentação de textos vindos do servidor (title, detail, message)
 
-*Texto original (ficheiro 03-web.md, linha 2440), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2440), sem alterações:_
 
 ##### WEB-11-04 (médio, plausível): testes fixam a apresentação de textos vindos do servidor (title, detail, message)
 
@@ -5220,13 +4281,11 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 - Limitação: o componente que mostra o alerta não está no lote; não verifiquei o código de renderização, só o que os testes exigem. Por isso o achado é plausível.
 - Recomendação: o ecrã mostra só texto do catálogo por código de erro; `detail` e `title` só como parâmetros de catálogo, nunca como texto livre em erros 5xx. Os testes devem afirmar o código e não o texto do servidor.
 
-
 ### Frontend, lote 14 — 4
 
 #### [dia 03] WEB-14-01 — «Voltar» continua ativo com a confirmação em curso
 
-*Texto original (ficheiro 03-web.md, linha 2876), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2876), sem alterações:_
 
 ##### WEB-14-01 (médio, confirmado): «Voltar» continua ativo com a confirmação em curso
 
@@ -5237,8 +4296,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-14-02 — mensagens de erro da API mostradas em bruto, fora do catálogo
 
-*Texto original (ficheiro 03-web.md, linha 2883), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2883), sem alterações:_
 
 ##### WEB-14-02 (médio, confirmado): mensagens de erro da API mostradas em bruto, fora do catálogo
 
@@ -5254,8 +4312,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-14-03 — erros que não são ApiError são engolidos na página de utilizadores
 
-*Texto original (ficheiro 03-web.md, linha 2895), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2895), sem alterações:_
 
 ##### WEB-14-03 (médio, confirmado): erros que não são ApiError são engolidos na página de utilizadores
 
@@ -5268,8 +4325,7 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-14-04 — textos fixos e formatação manual fora do i18n
 
-*Texto original (ficheiro 03-web.md, linha 2904), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2904), sem alterações:_
 
 ##### WEB-14-04 (médio, confirmado): textos fixos e formatação manual fora do i18n
 
@@ -5281,15 +4337,14 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 - Cenário de falha: com o idioma `en`, o utilizador vê «Voltar» e «Lido como 1.234,56 EUR» em português, e o campo de montante sugere `0,00` com vírgula. Viola as regras 9 e 10.
 - Recomendação: chaves `common:` para «Voltar» e para «Lido como {{value}}»; separador via `Intl.NumberFormat` do locale do agregado, usado tanto no texto lido como no placeholder. Teste: com `en`, a mensagem aparece em inglês.
 
-
 ### isolamento — 4
 
 #### [dia 4, lote 02] L02-13 — Tabelas OAuth sem FK para utilizador, household e grant
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-13 — Tabelas OAuth sem FK para utilizador, household e grant
+
 - Ficheiro: apps/api/prisma/migrations/20261223210000_oauth_remote_mcp/migration.sql:19-21 (oauth_codes: clientId, userId, householdId sem FK); :25 (grantId sem FK nem índice); :36-38 (oauth_grants: clientId, userId, householdId sem FK); :79 (única FK, oauth_refresh_tokens.grantId)
 - Área: isolamento
 - Severidade: médio
@@ -5300,10 +4355,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 02] L02-16 — Sessão de leitura por API sem FK, índice nem CHECK de coerência
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-16 — Sessão de leitura por API sem FK, índice nem CHECK de coerência
+
 - Ficheiro: apps/api/prisma/migrations/20261213100000_api_readonly_sessions/migration.sql:2-3
 - Área: isolamento
 - Severidade: médio
@@ -5314,10 +4369,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 04] L04-03 — `insertObservation` grava a observação sem validar que o item pertence à casa
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-03 — `insertObservation` grava a observação sem validar que o item pertence à casa
+
 - Ficheiro: apps/api/src/modules/price-tracking/infrastructure/prisma-price-tracking.repository.ts:97-99
 - Área: isolamento
 - Severidade: médio
@@ -5328,10 +4383,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 4, lote 04] L04-31 — Isolamento testado só para contas e movimentos, num ficheiro que cobre oito leituras
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-31 — Isolamento testado só para contas e movimentos, num ficheiro que cobre oito leituras
+
 - Ficheiro: apps/api/test/integration/global-visibility.itest.ts:182-189
 - Área: isolamento
 - Severidade: médio
@@ -5340,39 +4395,14 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 - Estado: confirmado
 - Recomendação: acrescentar, para cada leitura testada, um caso em que a casa B (com dados próprios) não vê os de A.
 
-
-### Autenticação e sessões — 3
-
-#### [dia 02] L1-01 — Registo recusado conta como falha de login.** `apps/api/src/platform/auth/auth.service.ts:112-115`. Registos recusados antes do hash contam no mesmo limite de 30 por IP do login; um IP com 30 registos recusados fica com o login bloqueado 10 minutos. Confirmado por leitura.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 82), sem alterações:*
-
-
-- **L1-01 — Registo recusado conta como falha de login.** `apps/api/src/platform/auth/auth.service.ts:112-115`. Registos recusados antes do hash contam no mesmo limite de 30 por IP do login; um IP com 30 registos recusados fica com o login bloqueado 10 minutos. Confirmado por leitura.
-
-#### [dia 02] L2-01 — Troca de palavra-passe fora da ordem de bloqueios do ADR-0032.** `apps/api/src/platform/auth/password.service.ts:34-47` (`change`) e `:116-124`. Não toma `lockResetsOf(tx, userId)` antes de atualizar `user`, sessões e ligações. Risco de `40P01` com uso simultâneo de uma ligação de recuperação (plausível; não reproduzido). Recomendação: tomar o bloqueio como primeira instrução da transação e acrescentar teste (ver L2-12).
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 81), sem alterações:*
-
-
-- **L2-01 — Troca de palavra-passe fora da ordem de bloqueios do ADR-0032.** `apps/api/src/platform/auth/password.service.ts:34-47` (`change`) e `:116-124`. Não toma `lockResetsOf(tx, userId)` antes de atualizar `user`, sessões e ligações. Risco de `40P01` com uso simultâneo de uma ligação de recuperação (plausível; não reproduzido). Recomendação: tomar o bloqueio como primeira instrução da transação e acrescentar teste (ver L2-12).
-
-#### [dia 02] L2-03 — Falha de auditoria de backup/restauro engolida.** `apps/api/src/platform/backup/backup.service.ts:74-83`, chamadas em `backup.controller.ts:72`, `:88` e `:115`. `audit` apanha o erro, regista só um aviso e o restauro prossegue. Recomendação: tratar a falha na auditoria de `backup.restore_requested` e `backup.started` como erro (fail-closed), ou registar a decisão num ADR. Confirmado por leitura (comportamento); a política é decisão do dono.
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 83), sem alterações:*
-
-
-- **L2-03 — Falha de auditoria de backup/restauro engolida.** `apps/api/src/platform/backup/backup.service.ts:74-83`, chamadas em `backup.controller.ts:72`, `:88` e `:115`. `audit` apanha o erro, regista só um aviso e o restauro prossegue. Recomendação: tratar a falha na auditoria de `backup.restore_requested` e `backup.started` como erro (fail-closed), ou registar a decisão num ADR. Confirmado por leitura (comportamento); a política é decisão do dono.
-
-
 ### Frontend, lote 01 — 3
 
 #### [dia 03] WEB-01-01 — Cliente da API escrito à mão, contra o ADR-0008
 
-*Texto original (ficheiro 03-web.md, linha 602), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 602), sem alterações:_
 
 ##### WEB-01-01 · médio · confirmado · Cliente da API escrito à mão, contra o ADR-0008
+
 - **Ficheiro:** `apps/web/src/lib/api.ts:1-10` (cabeçalho «Provisório»), tipos de contrato em `api.ts:144-744`.
 - **Problema:** o ADR-0008 decide que o cliente é gerado do OpenAPI. Este ficheiro declara ser provisório e os tipos (`Me`, `Transaction`, `Account`, `InboxItem`, `BackupJob`, etc.) são escritos à mão. Há campos de estado como `string` livre (`Transaction.kind`, `Transaction.status`, `CalendarEvent.status`) enquanto outros são uniões literais (`Account.status`).
 - **Risco:** deriva silenciosa entre a API e a UI. Um campo renomeado no backend não dá erro de compilação.
@@ -5381,10 +4411,10 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-01-02 — Leitura de montantes com ponto: «1.500» é lido como 1500 sem pergunta
 
-*Texto original (ficheiro 03-web.md, linha 609), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 609), sem alterações:_
 
 ##### WEB-01-02 · médio · plausível · Leitura de montantes com ponto: «1.500» é lido como 1500 sem pergunta
+
 - **Ficheiros:** `apps/web/src/lib/amount.ts:70, 84-95, 98-113`; `apps/web/src/lib/amount.test.ts` (linhas 15-16 e 23 ss.); `amount-decimal-point.test.ts:1-4, 11-16`; `apps/web/src/lib/contracts.ts:110-111` (`editable`).
 - **Problema:** `DOT_GROUPED` lê «1.500» como milhares em qualquer moeda com 2 casas (EUR). Só pergunta quando a moeda tem 3 ou 4 casas (`amount.ts:86`). O próprio ficheiro de teste diz que é comportamento provisório, «not a decision», à espera de decisão do proprietário (D5). Além disso, `editable` (`contracts.ts:110-111`) produz texto com ponto (p. ex. «39.90») e `amountFieldText` escreve com vírgula: o mesmo tipo de campo monetário fica em duas notações.
 - **Cenário:** o utilizador escreve «1.500» num campo em euros a querer dizer 1,5 €; o valor 1500 é aceite e enviado. Não verifiquei se a UI mostra a leitura (`grouped`) antes de gravar; isso está fora do lote.
@@ -5392,23 +4422,21 @@ Recomendação: começar pelos fluxos de gravação e de erro (WEB-07-01 a 06), 
 
 #### [dia 03] WEB-01-03 — Testes de maintenance e de retry dão verde sem verificar o comportamento
 
-*Texto original (ficheiro 03-web.md, linha 615), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 615), sem alterações:_
 
 ##### WEB-01-03 · médio · confirmado · Testes de maintenance e de retry dão verde sem verificar o comportamento
+
 - **Ficheiro:** `apps/web/src/App.test.tsx:302-316` e `318-347`.
 - **Problema 1 (302-316):** o teste chama-se «handles server maintenance (500/503) in check and informs user», mas só verifica que a página não foi recarregada e que a conta continua visível. O próprio comentário diz «Should show maintenance screen or alert (TODO: implement in code)». Um TODO ficou no teste, e o teste passa sem o comportamento.
 - **Problema 2 (318-347):** «requires retry of verification after network failure» não verifica nenhuma nova chamada a `/auth/me` após a rede voltar. Passaria se o evento fosse ignorado. O comentário «if ended, should leave» não tem caso correspondente.
 - **Cenário:** o servidor responde 503 a `/auth/me`; a app continua a mostrar dados sem aviso e a suíte fica verde.
 - **Recomendação:** implementar o ecrã/aviso ou remover o teste e o TODO. Asserir a contagem de chamadas a `/auth/me` no caso de retry e o estado mostrado após 503.
 
-
 ### Frontend, lote 16 — 3
 
 #### [dia 03] WEB-16-01 — Frases partidas em várias chaves (ADR-0036 §1; regra 9)
 
-*Texto original (ficheiro 03-web.md, linha 3253), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3253), sem alterações:_
 
 ##### WEB-16-01 · médio · confirmado · Frases partidas em várias chaves (ADR-0036 §1; regra 9)
 
@@ -5428,8 +4456,7 @@ Recomendação: uma chave por frase completa, com interpolação e `<Trans>` qua
 
 #### [dia 03] WEB-16-02 — «household» (inglês) em textos ao utilizador, e termo inconsistente
 
-*Texto original (ficheiro 03-web.md, linha 3269), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3269), sem alterações:_
 
 ##### WEB-16-02 · médio · confirmado · «household» (inglês) em textos ao utilizador, e termo inconsistente
 
@@ -5446,8 +4473,7 @@ Recomendação: usar «agregado» em todo o catálogo e corrigir `from`/`to` nos
 
 #### [dia 03] WEB-16-03 — Taxa de câmbio: o catálogo aceita «0.165» como exemplo, mas o montante rejeita o ponto como ambíguo
 
-*Texto original (ficheiro 03-web.md, linha 3282), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3282), sem alterações:_
 
 ##### WEB-16-03 · médio · plausível · Taxa de câmbio: o catálogo aceita «0.165» como exemplo, mas o montante rejeita o ponto como ambíguo
 
@@ -5460,15 +4486,14 @@ Cenário: se o analisador de taxas ler «0.165» como 165, uma taxa BRL→EUR fi
 
 Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto for aceite como decimal só nas taxas, o catálogo deve dizê-lo e mostrar «Lido como …»; caso contrário, rejeitar como nos montantes.
 
-
 ### game-deals — 3
 
 #### [dia 4, lote 02] L02-02 — Classificador aceita oferta ainda não iniciada
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-02 — Classificador aceita oferta ainda não iniciada
+
 - Ficheiro: apps/api/src/modules/game-deals/domain/free-offer.ts:51-53 (só verifica `endsAt`; não há verificação de `startsAt > now`)
 - Área: game-deals
 - Severidade: médio
@@ -5479,10 +4504,10 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 
 #### [dia 4, lote 02] L02-08 — Título e URL sem limite no domínio, colunas com VARCHAR(300) e VARCHAR(1000)
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-08 — Título e URL sem limite no domínio, colunas com VARCHAR(300) e VARCHAR(1000)
+
 - Ficheiro: apps/api/prisma/migrations/20261224120000_game_deals_free_offer_catalog/migration.sql:15 (title VARCHAR(300)), :16 (url VARCHAR(1000)); apps/api/src/modules/game-deals/domain/free-offer.ts:65-66 (título e URL copiados sem validação)
 - Área: game-deals
 - Severidade: médio
@@ -5493,10 +4518,10 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 
 #### [dia 4, lote 03] L03-10 — Catálogo Epic desativado por uma resposta válida mas vazia
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-10 — Catálogo Epic desativado por uma resposta válida mas vazia
+
 - Ficheiro: apps/api/src/modules/game-deals/suppliers/epic/epic-refresh.ts:44
 - Área: game-deals
 - Severidade: médio
@@ -5505,15 +4530,16 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: plausível (o comportamento é o que o spec espera; a questão é se "vazio" deve ser tratado como suspeito).
 - Recomendação: tratar lista vazia (ou queda abrupta face ao número anterior) como `invalid-payload` ou exigir confirmação em execução seguinte. Se for decisão deliberada, documentar no comentário.
 
-
 ### outra — 3
 
 #### [dia 4, lote 05] L05-02 — README e descrição do package.json desatualizados
 
-*Texto original (lote 5), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#599](https://github.com/guiazca/home-erp/pull/599)). **Falta:** introdução e lista «por fazer» do README e a descrição do `package.json`. Feito: secção do Docker atualizada.
 
+_Texto original (lote 5), sem alterações:_
 
 ### L05-02 — README e descrição do package.json desatualizados
+
 - Ficheiro: apps/instagram-downloader/README.md:3-5, 33, 52; apps/instagram-downloader/package.json:7
 - Área: outra
 - Severidade: médio
@@ -5524,10 +4550,10 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 
 #### [dia 4, lote 05] L05-25 — Build do backup-agent inclui o teste de integração
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-25 — Build do backup-agent inclui o teste de integração
+
 - Ficheiro: apps/backup-agent/tsconfig.build.json:4
 - Área: outra
 - Severidade: médio
@@ -5538,10 +4564,10 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 
 #### [dia 4, lote 08] L08-34 — Confiança em `process.env` no reset: só o nome do host é verificado
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-34 — Confiança em `process.env` no reset: só o nome do host é verificado
+
 - Ficheiro: screens/reset-database.ts:25
 - Área: outra
 - Severidade: médio
@@ -5549,15 +4575,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: plausível (a proteção é só pelo host; o conteúdo real do `.env` não foi lido de propósito)
 - Recomendação: exigir um nome de base de desenvolvimento explícito (por exemplo, uma variável que só o ambiente de desenvolvimento define) e falhar se não coincidir.
 
-
 ### testes (backup) — 3
 
 #### [dia 4, lote 13] L13-09 — Teste de limpeza de `bkp013` dá «✓» quando o `psql` falha
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-09 — Teste de limpeza de `bkp013` dá «✓» quando o `psql` falha
+
 - Ficheiro: scripts/test-bkp013-leftovers.sh:81
 - Área: testes (backup)
 - Severidade: médio
@@ -5568,10 +4593,10 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 
 #### [dia 4, lote 13] L13-10 — Teste de bloqueio de `bkp015` não tem asserção e um ramo sem falha
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-10 — Teste de bloqueio de `bkp015` não tem asserção e um ramo sem falha
+
 - Ficheiro: scripts/test-bkp015-locking.sh:23-27 (salto silencioso) e 81-88 (teste 3)
 - Área: testes (backup)
 - Severidade: médio
@@ -5582,10 +4607,10 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 
 #### [dia 4, lote 13] L13-19 — Asserções de «recusa» de `verify-backup.sh` passam com qualquer falha do script
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-19 — Asserções de «recusa» de `verify-backup.sh` passam com qualquer falha do script
+
 - Ficheiro: scripts/test-backup-manifest.sh:48-49, 58, 65, 70
 - Área: testes (backup)
 - Severidade: médio
@@ -5594,15 +4619,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: confirmado
 - Recomendação: exigir a mensagem de recusa específica do script (por exemplo, «SHA256SUMS não cobre INFO.txt») e não só o código de saída.
 
-
 ### Frontend, lote 12 — 2
 
 #### [dia 03] WEB-12-01 — **Ficheiro:** `apps/web/src/modules/finance/pages/separate-movement.tsx`, linhas 57-65 (`aria-label` na linha 61).
 
-*Texto original (ficheiro 03-web.md, linha 2552), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2552), sem alterações:_
 
 ##### WEB-12-01 — médio — confirmado
+
 **Ficheiro:** `apps/web/src/modules/finance/pages/separate-movement.tsx`, linhas 57-65 (`aria-label` na linha 61).
 **Descrição:** a caixa de verificação tem `aria-label` «Linha N: <etiqueta curta>», que substitui o texto visível. O texto visível (`imports.json`, `separate.imported.text`) é «Declaro que esta linha repete uma já importada e é outro movimento.». O nome acessível («Linha N: declaro que repete uma linha já importada e é outro movimento») não contém esse texto. Isto viola WCAG 2.5.3 (Label in Name), exigido por ADR-0043. O componente não tem teste neste lote.
 **Cenário:** um utilizador de controlo por voz diz o texto que vê no ecrã e o controlo não é encontrado.
@@ -5610,24 +4634,23 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 
 #### [dia 03] WEB-12-02 — **Ficheiro:** `apps/web/src/platform/pages/AvatarSection.tsx`, linhas 82-96; `apps/web/src/styles.css`, linhas 677-684 (
 
-*Texto original (ficheiro 03-web.md, linha 2558), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2558), sem alterações:_
 
 ##### WEB-12-02 — médio — plausível
+
 **Ficheiro:** `apps/web/src/platform/pages/AvatarSection.tsx`, linhas 82-96; `apps/web/src/styles.css`, linhas 677-684 (`.visually-hidden`).
 **Descrição:** o controlo de escolha de ficheiro é um `<input type="file" className="visually-hidden">` (1 px, `clip-path`). O que o utilizador vê é um `<label className="btn">`, que não recebe foco. Ao navegar com o teclado, o foco vai para um elemento invisível. Não há regra de foco para o `label`. Não verifiquei se a regra global `:focus-visible` (`styles.css:447`) chega a este caso. Confirmação em browser não feita.
 **Cenário:** um utilizador de teclado chega a «Escolher imagem» e nada visível tem foco.
 **Recomendação:** dar foco ao botão visível, que dispara `input.click()`, ou ter um estado de foco visível no `label` (por exemplo `:focus-within`). Verificar em browser (P8).
 
-
 ### mcp-server — 2
 
 #### [dia 4, lote 06] L06-02 — Handler MCP sem tratamento de erros: rejeição não tratada pode derrubar o processo
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-02 — Handler MCP sem tratamento de erros: rejeição não tratada pode derrubar o processo
+
 - Ficheiro: apps/mcp-server/src/server.ts:116-123 (sem try/catch em `handle`); apps/mcp-server/src/main.ts:18 (`void handler(req, res)`)
 - Área: mcp-server
 - Severidade: médio
@@ -5638,10 +4661,10 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 
 #### [dia 4, lote 06] L06-03 — Metadados OAuth publicam só a origem do servidor de autorização
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-03 — Metadados OAuth publicam só a origem do servidor de autorização
+
 - Ficheiro: apps/mcp-server/src/config.ts:46-58 (linha 58: `authorizationServer: authorizationServer.origin`)
 - Área: mcp-server
 - Severidade: médio
@@ -5650,15 +4673,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: plausível (depende de o emissor usar caminho, o que não é verificável aqui)
 - Recomendação: guardar o URL completo sem barra final (`authorizationServer.toString()` normalizado), ou documentar e validar explicitamente que só se aceita origem, com teste que recuse caminho.
 
-
 ### scripts (deploy) — 2
 
 #### [dia 4, lote 09] L09-01 — Serviço de base de dados recebe o ENV_FILE inteiro
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-01 — Serviço de base de dados recebe o ENV_FILE inteiro
+
 - Ficheiro: deploy/compose.prod.yaml:32
 - Área: scripts (deploy)
 - Severidade: médio
@@ -5669,10 +4691,10 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 
 #### [dia 4, lote 09] L09-02 — Overrides de mitigação descartam /config.js e /themes/ e usam Host $host
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-02 — Overrides de mitigação descartam /config.js e /themes/ e usam Host $host
+
 - Ficheiro: deploy/mitigations/sec-001-0.3.0/nginx.conf:75 (e deploy/mitigations/xff-0.3.0/nginx.conf:66); comparar com deploy/nginx.conf:27, 35 e 54
 - Área: scripts (deploy)
 - Severidade: médio
@@ -5681,15 +4703,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: confirmado (diferença de conteúdo verificada nas linhas); impacto em versões posteriores plausível.
 - Recomendação: gerar os overrides a partir do nginx.conf da release instalada, ou acrescentar o procedimento de verificação que compare as locations; no mínimo, documentar que só se aplicam à 0.3.0.
 
-
 ### backup — 1
 
 #### [dia 4, lote 13] L13-06 — Cenário «versão mais recente» altera INFO.txt sem recalcular o manifesto
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-06 — Cenário «versão mais recente» altera INFO.txt sem recalcular o manifesto
+
 - Ficheiro: scripts/test-backup-restore.mjs:746-754 (comparar com 653 e 686-689)
 - Área: backup
 - Severidade: médio
@@ -5698,15 +4719,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: plausível (a ordem de verificação dentro do agente não foi lida; a falta de `writeSums` é confirmada)
 - Recomendação: recalcular o `SHA256SUMS` depois de alterar o `INFO.txt` neste caso (como em b), para isolar a regra de versão, e confirmar a mensagem real do agente para essa recusa.
 
-
 ### config — 1
 
 #### [dia 4, lote 01] L01-03 — Dependabot não monitoriza imagens Docker
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-03 — Dependabot não monitoriza imagens Docker
+
 - Ficheiro: .github/dependabot.yml:1 (ausência de entrada `package-ecosystem: docker`; entradas existentes em :3 e :16)
 - Área: config
 - Severidade: médio
@@ -5715,15 +4735,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: confirmado (ausência verificada no ficheiro; FROM lido via grep em deploy/).
 - Recomendação: acrescentar entrada `package-ecosystem: docker` com `directory: "/deploy"` (ou a raiz, conforme onde estão os Dockerfiles) e agrupamento semanal, respeitando o bloqueio de majors já usado para Actions.
 
-
 ### dados — 1
 
 #### [dia 4, lote 08] L08-22 — Ficheiro de importação: texto de conta duplicada entre testes
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-22 — Ficheiro de importação: texto de conta duplicada entre testes
+
 - Ficheiro: screens/importar.spec.ts:46
 - Área: dados
 - Severidade: médio
@@ -5732,15 +4751,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: confirmado
 - Recomendação: criar a conta uma vez no `beforeAll` (ou usar `createAccount` com nome único por teste, como o OFX faz com `tag`).
 
-
 ### helpers — 1
 
 #### [dia 4, lote 08] L08-32 — Stubs de navegação com `isVisible()` sem espera
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-32 — Stubs de navegação com `isVisible()` sem espera
+
 - Ficheiro: screens/navigation.helper.ts:13
 - Área: helpers
 - Severidade: médio
@@ -5749,15 +4767,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: plausível (condição de corrida, não reproduzida)
 - Recomendação: esperar pelo estado do menu (`toggle.waitFor({ state: 'visible' }).catch(...)` ou sempre usar o link após `expect(menu).toBeVisible()`), ou usar a visibilidade do próprio `navigation`.
 
-
 ### i18n — 1
 
 #### [dia 4, lote 11] L11-19 — Palavras inglesas em minúsculas dão falsos positivos de «português»
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-19 — Palavras inglesas em minúsculas dão falsos positivos de «português»
+
 - Ficheiro: scripts/i18n/check-hardcoded-text.mjs:44 (e uso em 48)
 - Área: i18n
 - Severidade: médio
@@ -5766,15 +4783,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: confirmado (regex lida; a deteção é determinística para qualquer string com `do` minúsculo como palavra).
 - Recomendação: retirar `do`, `da`, `ao` das contrações ou exigir pares típicos do português (`do ` seguido de um substantivo não é decidível); acrescentar um teste com `Nothing to do here` que espere `false`.
 
-
 ### instagram-downloader — 1
 
 #### [dia 4, lote 06] L06-01 — Busca em objeto literal aceita nomes de propriedades herdadas como categoria de conteúdo
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-01 — Busca em objeto literal aceita nomes de propriedades herdadas como categoria de conteúdo
+
 - Ficheiro: apps/instagram-downloader/src/url.ts:78 (lookup), :88 (saída com `pathInfo.segment`)
 - Área: instagram-downloader
 - Severidade: médio
@@ -5783,15 +4799,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: confirmado (verifiquei a linha 78 e a linha 88 no ficheiro; não executei código).
 - Recomendação: usar `Map`, `Object.hasOwn(CONTENT_PATHS, first)` ou objeto sem protótipo, e acrescentar teste em url.spec.ts com `constructor`, `__proto__` e `toString` (hoje não existe nenhum teste deste caso).
 
-
 ### restauro | segurança — 1
 
 #### [dia 4, lote 10] L10-05 — Reconciliação de acessos pode usar uma cópia `_pre_restore_` antiga
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-05 — Reconciliação de acessos pode usar uma cópia `_pre_restore_` antiga
+
 - Ficheiro: deploy/scripts/restore-live.sh:258-276 (e :283-285)
 - Área: restauro | segurança
 - Severidade: médio
@@ -5800,15 +4815,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: plausível (o conteúdo de `reconcile-access.sql` e de `copy_order` não foi lido, por estar fora do lote).
 - Recomendação: não reconciliar a partir de cópia que não seja o estado atual, ou exigir confirmação explícita do proprietário nesse caso e registá-la no log.
 
-
 ### scripts | i18n — 1
 
 #### [dia 4, lote 11] L11-18 — Guarda de execução direta falha em silêncio quando o script é chamado por um link simbólico
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-18 — Guarda de execução direta falha em silêncio quando o script é chamado por um link simbólico
+
 - Ficheiro: scripts/i18n/check-hardcoded-text.mjs:171-173
 - Área: scripts | i18n
 - Severidade: médio
@@ -5817,15 +4831,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: plausível (depende do Node resolver o link no `import.meta.url`, que é o comportamento por omissão; não reproduzido).
 - Recomendação: comparar com `realpathSync(process.argv[1])` ou usar o padrão habitual `fileURLToPath(import.meta.url) === realpathSync(process.argv[1])`, e sair com erro se o argumento de área estiver em falta.
 
-
 ### scripts | segurança — 1
 
 #### [dia 4, lote 11] L11-08 — A verificação lê a árvore de trabalho, não o que vai ser commitado
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-08 — A verificação lê a árvore de trabalho, não o que vai ser commitado
+
 - Ficheiro: scripts/secret-scan.sh:9 (declaração) e 36 (`git ls-files`), 125, 197-206 (greps sobre `${filtered[@]}`, ficheiros da árvore)
 - Área: scripts | segurança
 - Severidade: médio
@@ -5834,15 +4847,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: confirmado (a linha 9 documenta o comportamento; a sequência é consequência direta do uso de `ls-files` e da leitura da árvore).
 - Recomendação: ler o conteúdo do índice com `git show :<caminho>` (ou `git diff --cached`) para o modo pré-commit, ou recusar com aviso quando houver diferenças entre índice e árvore nos ficheiros verificados.
 
-
 ### smoke — 1
 
 #### [dia 4, lote 13] L13-14 — Smoke test passa a verificação de categorias quando a categoria não existe
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-14 — Smoke test passa a verificação de categorias quando a categoria não existe
+
 - Ficheiro: scripts/smoke-test.sh:63
 - Área: smoke
 - Severidade: médio
@@ -5851,15 +4863,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: confirmado
 - Recomendação: substituir por `check "categorias por omissão criadas" "ok" "$([[ -n "$CAT_SUPER" && -n "$CAT_SALARIO" && -n "$CAT_ELETRO" && -n "$CAT_TAXAS" ]] && echo ok || echo em-falta)"` ou equivalente, para que a ausência seja sempre uma falha.
 
-
 ### smoke (segurança) — 1
 
 #### [dia 4, lote 13] L13-15 — Smoke test aceita qualquer URL de destino e escreve dados nela
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-15 — Smoke test aceita qualquer URL de destino e escreve dados nela
+
 - Ficheiro: scripts/smoke-test.sh:13 (e o uso em 52-54, 167-168)
 - Área: smoke (segurança)
 - Severidade: médio
@@ -5868,15 +4879,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: plausível (depende de como o script é usado; o código aceita qualquer destino)
 - Recomendação: recusar hosts que não sejam `127.0.0.1`, `localhost`, `[::1]` ou `*.localhost`, a não ser com uma opção explícita de confirmação.
 
-
 ### smoke | segurança — 1
 
 #### [dia 4, lote 11] L11-03 — Smoke scripts criam utilizadores e households em qualquer API passada por argumento
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-03 — Smoke scripts criam utilizadores e households em qualquer API passada por argumento
+
 - Ficheiro: scripts/smoke-test-account-card-management.sh:6-7, 11 ; scripts/smoke-test-analysis.sh:12, 46-48
 - Área: smoke | segurança
 - Severidade: médio
@@ -5885,15 +4895,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: confirmado (linhas lidas).
 - Recomendação: recusar hosts que não sejam `127.0.0.1`, `localhost` ou `.localhost`, a não ser com uma variável explícita de confirmação. Pôr o aviso de base descartável também no script de análise.
 
-
 ### testes (E2E) — 1
 
 #### [dia 4, lote 09] L09-14 — Helper de viewer mascara a causa de falha no login
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-14 — Helper de viewer mascara a causa de falha no login
+
 - Ficheiro: apps/web/e2e/screens/viewer.helper.ts:35-44
 - Área: testes (E2E)
 - Severidade: médio
@@ -5902,15 +4911,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: confirmado (ramificação verificada nas linhas 35-44).
 - Recomendação: convidar/registar apenas quando o login responde 401 e o utilizador não existe (o que a API deve distinguir); reportar outros códigos de forma explícita.
 
-
 ### testes | scripts — 1
 
 #### [dia 4, lote 11] L11-13 — Verificação de «nenhum passo engole falhas» só olha para RUN em maiúsculas
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-13 — Verificação de «nenhum passo engole falhas» só olha para RUN em maiúsculas
+
 - Ficheiro: deploy/Dockerfile.api (alvo do teste em scripts/release/api-image.test.mjs:24)
 - Área: testes | scripts
 - Severidade: médio
@@ -5919,15 +4927,14 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: plausível (a semântica sem distinção de maiúsculas é do Docker; o grep do ficheiro atual não encontrou nenhuma instrução `run`/`from` em minúsculas, o que só mostra que o caso não existe hoje).
 - Recomendação: comparar com `line.toUpperCase().startsWith('RUN')` e alargar a procura a `|| exit`, `|| echo` e `; true`, ou exigir que nenhum `RUN` contenha `||` sem justificação explícita.
 
-
 ### upgrade — 1
 
 #### [dia 4, lote 14] L14-20 — O ensaio de rollback salta a etapa de backup de segurança, pelo que não testa o procedimento real
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-20 — O ensaio de rollback salta a etapa de backup de segurança, pelo que não testa o procedimento real
+
 - Ficheiro: scripts/test-upgrade.mjs:555-559 (`--allow-empty-target`, `--skip-safety-backup`), 556-557 (comentário)
 - Área: upgrade
 - Severidade: médio
@@ -5936,190 +4943,15 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Estado: plausível (depende de a documentação de rollback exigir o backup de segurança; não foi lida por restrição do lote)
 - Recomendação: ensaiar também a variante com backup de segurança, num volume onde a tabela `users` já exista (por exemplo, a base da atualização), ou documentar explicitamente no teste que a etapa não é coberta por este ensaio.
 
+## Achados de severidade baixo — 536 por fechar
 
-## Achados de severidade baixo — 589
-
-
-### Finanças — 79
-
-#### [dia 01] FIN-07 — O bloqueio do cartão e o bloqueio da linha são tomados nas duas ordens — **baixo/médio** — plausível (seguido na leitura, não reproduzido)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 159), sem alterações:*
-
-
-##### FIN-07 — O bloqueio do cartão e o bloqueio da linha são tomados nas duas ordens — **baixo/médio** — plausível (seguido na leitura, não reproduzido)
-
-- **Linha, depois cartão:** `cancel` (`transactions.service.ts:1211`, depois
-  `recalculateStatement` em 1296-1298), `correct`, `assignMovement`
-  (`fin/cards/cards.service.ts:637`, depois `:648`).
-- **Cartão, depois linha:** `recordCardRefund` (`resolveStatement` em `:339`, depois
-  `refunds.linkInTx` → `FOR UPDATE` na compra em `:358`).
-- **Cenário.** Cancelar a compra P enquanto se regista um reembolso de cartão que
-  nomeia P gera deadlock; o PostgreSQL aborta uma das duas com 40P01. Só o P2028
-  está mapeado em `platform/http/problem-details.filter.ts`, pelo que o cliente
-  recebe provavelmente um 500 genérico. Sem corrupção de dados.
-- A «ordem única» do ADR-0027 não menciona o bloqueio do cartão (ADR-0021 §5) nem os
-  bloqueios das contas.
-- **Recomendação.** Tomar o bloqueio da compra antes de `resolveStatement` em
-  `recordCardRefund` e escrever a ordem combinada.
-- **Por verificar.** O ramo por omissão do filtro de erros; a janela real sob carga.
-
-#### [dia 01] FIN-08 — O dashboard converte «hoje» para o fuso do agregado duas vezes — **baixo** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 176), sem alterações:*
-
-
-##### FIN-08 — O dashboard converte «hoje» para o fuso do agregado duas vezes — **baixo** — confirmado (subagente)
-
-- **Onde:** `fin/dashboard/dashboard.controller.ts:47, 234`; `fin/calendar/calendar.service.ts:79`.
-- `DashboardService` passa `householdToday()` (data civil à meia-noite UTC) como
-  `now` a `CalendarService.events`, que aplica `todayIn(timezone, now)` de novo.
-- **Cenário.** Num fuso a oeste de UTC (por exemplo `America/Sao_Paulo`), o «hoje»
-  do calendário dentro do dashboard é ontem: um extrato fechado ontem aparece como
-  previsão no dashboard e como confirmado no ecrã do calendário.
-- Os totais não são afetados. `Europe/Lisbon` não é afetado.
-
-#### [dia 01] FIN-09 — `balanceTrend` omite contas que os relatórios e a lista incluem — **baixo/médio** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 186), sem alterações:*
-
-
-##### FIN-09 — `balanceTrend` omite contas que os relatórios e a lista incluem — **baixo/médio** — confirmado (subagente)
-
-- **Onde:** `dashboard.controller.ts:117` contra `fin/reports/reports.service.ts:259-261`.
-- A tendência exclui uma conta em qualquer mês anterior a `openingBalanceDate`, mesmo
-  que tenha movimentos nesse mês. `reports.balances` inclui-a, e `listWithBalances`
-  inclui-a sempre. O comentário do dashboard afirma «Mesma regra de `listWithBalances`».
-- **Cenário.** Uma conta criada hoje, com histórico de outubro importado, desaparece
-  (com os seus movimentos) dos pontos de outubro e novembro da tendência.
-- **Armadilha relacionada (comportamento intencional, fixado por
-  `accounts-current-balance.itest.ts:176`).** O saldo inicial é somado por inteiro
-  qualquer que seja a data, e os movimentos anteriores a ela também contam.
-  Introduzir o saldo real de hoje e depois importar extratos antigos conta a dobrar.
-  Nada avisa.
-
-#### [dia 01] FIN-10 — A «concorrência otimista» das contas não o é — **baixo** — confirmado (sessão principal)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 200), sem alterações:*
-
-
-##### FIN-10 — A «concorrência otimista» das contas não o é — **baixo** — confirmado (sessão principal)
-
-- **Onde:** `fin/accounts/accounts.service.ts:281-289`; `accounts.controller.ts:48`.
-- A comparação é feita antes da transação (verificar-depois-escrever).
-- Tolera 1 s de diferença «for clock drift», embora os dois instantes venham do
-  mesmo servidor.
-- `expectedUpdatedAt` só tem `@IsString`: `new Date('x')` dá `NaN`, `NaN > 1000` é
-  falso e a verificação é saltada em silêncio.
-- **Recomendação.** Validar o formato ISO e usar `updateMany where updatedAt = esperado`.
-
-#### [dia 01] FIN-11 — `assertVisibleCard` substitui o seu próprio filtro de `id` — **baixo, latente** — confirmado (sessão principal)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 210), sem alterações:*
-
-
-##### FIN-11 — `assertVisibleCard` substitui o seu próprio filtro de `id` — **baixo, latente** — confirmado (sessão principal)
-
-- **Onde:** `fin/benefit-cards/benefit-cards.service.ts:972`.
-
-  ```ts
-  where: { id, householdId, type: TYPE, ...(hidden.length ? { id: { notIn: hidden } } : {}) }
-  ```
-
-- Com qualquer conta oculta, o `spread` substitui `id` e a verificação passa para
-  qualquer cartão do agregado. Hoje é inalcançável porque, segundo o subagente, o
-  ADR-0050 faz `hiddenAccountIds` devolver sempre `[]` (não reli essa função). Passa
-  a ser um defeito real no dia em que voltar uma política por titular.
-
-#### [dia 01] FIN-12 — A estimativa da última cobrança em `ARREARS` ignora as casas da moeda — **baixo** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 223), sem alterações:*
-
-
-##### FIN-12 — A estimativa da última cobrança em `ARREARS` ignora as casas da moeda — **baixo** — confirmado (subagente)
-
-- **Onde:** `fin/recurring/end-plan.ts:100`.
-- `toDecimalPlaces(2, ROUND_HALF_UP).toFixed(2)` para todas as moedas; no resto do
-  código usa-se `minorUnits()` e `HALF_EVEN`.
-- **Cenário.** Uma regra em JPY de 1000/mês cancelada ao fim de 10 dias guarda uma
-  cobrança esperada de 333,33 JPY.
-
-#### [dia 01] FIN-13 — `matchCharge` não escreve auditoria nem recebe autor — **baixo/médio** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 231), sem alterações:*
-
-
-##### FIN-13 — `matchCharge` não escreve auditoria nem recebe autor — **baixo/médio** — confirmado (subagente)
-
-- **Onde:** `fin/recurring/recurring.service.ts:788-909`; `recurring.controller.ts:149-158`.
-- Liga uma transação a uma cobrança e pode abrir uma divergência, sem `auditEvent`.
-
-#### [dia 01] FIN-15 — `analyseBill` reporta um alerta que não criou — **baixo** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 245), sem alterações:*
-
-
-##### FIN-15 — `analyseBill` reporta um alerta que não criou — **baixo** — confirmado (subagente)
-
-- `bills.service.ts:675` sai cedo dentro da transação quando o alerta já existe;
-  `:728` devolve na mesma `{ discrepancies: 1 }`.
-- O limiar de 15 % em `:657` é um número mágico.
-
-#### [dia 01] FIN-16 — `actorType: 'HUMAN'` fixo nas 50 escritas de auditoria de finanças — **baixo/médio** — plausível
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 251), sem alterações:*
-
-
-##### FIN-16 — `actorType: 'HUMAN'` fixo nas 50 escritas de auditoria de finanças — **baixo/médio** — plausível
-
-- Os serviços só recebem `actorId`. `document-inbox.service.ts` passa o tipo real.
-- **Por verificar (dias 2 e 4):** se escritas por token de API ou por MCP (ADR-0038)
-  chegam a estes serviços e ficam registadas como humanas.
-- `revokeStaleAdjustments` usa `SYSTEM` juntamente com um `actorId`.
-
-#### [dia 01] FIN-17 — Alertas de validade de saldo e de «sem categoria» deduplicados por verificar-depois-criar — **baixo** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 258), sem alterações:*
-
-
-##### FIN-17 — Alertas de validade de saldo e de «sem categoria» deduplicados por verificar-depois-criar — **baixo** — confirmado (subagente)
-
-- **Onde:** `fin/inbox/inbox.controller.ts:356-399` e `:420-470`.
-- Os de validade são deduplicados pelo **texto do título**, uma cadeia já traduzida:
-  mudar o idioma da instalação duplica-os.
-- Só `OPEN` e `SNOOZED` contam como existentes, pelo que um alerta resolvido é
-  recriado na execução seguinte. Coincide com o comentário do código e é
-  provavelmente intencional, mas torna «resolver» inútil para este tipo.
-- Sem transação nem restrição única: duas execuções concorrentes duplicam ambos.
-
-#### [dia 01] FIN-18 — Criação de categorias sem validação — **baixo** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 268), sem alterações:*
-
-
-##### FIN-18 — Criação de categorias sem validação — **baixo** — confirmado (subagente)
-
-- **Onde:** `fin/categories/categories.controller.ts:53-73, 16-30`.
-- O tipo do filho não é comparado com o do pai.
-- A profundidade não é verificada e `tree()` só desenha dois níveis: um neto nunca aparece.
-- Nomes de raiz podem repetir-se (o índice único não cobre `parentId` nulo).
-- Um pai arquivado é aceite.
-
-#### [dia 01] FIN-19 — Categorias arquivadas continuam a aceitar movimentos — **baixo** — plausível (intenção desconhecida)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 276), sem alterações:*
-
-
-##### FIN-19 — Categorias arquivadas continuam a aceitar movimentos — **baixo** — plausível (intenção desconhecida)
-
-- `assertCategoryType` (`transactions.service.ts:1392-1410`), a verificação de
-  pertença do livro e `recategorize` nunca testam `isArchived`. Contas arquivadas são
-  recusadas; categorias arquivadas não.
+### Finanças — 61
 
 #### [dia 01] FIN-20 — Leituras que crescem com todo o histórico — **baixo/médio** — confirmado (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 282), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607), [#632](https://github.com/guiazca/home-erp/pull/632)). **Falta:** o resumo do dashboard continua a correr `monthFlows` várias vezes; `loadSchedules` continua a ler todas as faturas e regras. Feito: saldos somados pela base e movimentos de benefício paginados.
 
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 282), sem alterações:_
 
 ##### FIN-20 — Leituras que crescem com todo o histórico — **baixo/médio** — confirmado (subagente)
 
@@ -6136,8 +4968,7 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 
 #### [dia 01] FIN-22 — Código e esquema mortos — **baixo** — confirmado por pesquisa (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 309), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 309), sem alterações:_
 
 ##### FIN-22 — Código e esquema mortos — **baixo** — confirmado por pesquisa (subagente)
 
@@ -6152,33 +4983,11 @@ Recomendação: confirmar o comportamento de `lib/amount` para taxas. Se o ponto
 - Desde o ADR-0050, toda a maquinaria de contas ocultas é um no-op executado em cada
   pedido, com ramos sem teste (ver FIN-11).
 
-#### [dia 01] FIN-23 — `payCardStatementInTx` cancela a despesa bancária sem bloquear a linha — **baixo** — plausível
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 322), sem alterações:*
-
-
-##### FIN-23 — `payCardStatementInTx` cancela a despesa bancária sem bloquear a linha — **baixo** — plausível
-
-- **Onde:** `transactions.service.ts:738-742`.
-- `cancelInTx` conta com o `FOR UPDATE` do chamador; `cancel`, `correct` e o
-  emparelhamento tomam-no, este caminho não. Um cancelamento concorrente termina em
-  deadlock ou violação de unicidade em `(transactionId, revision)`: um 500, não corrupção.
-
-#### [dia 01] FIN-24 — A moeda da conta de pagamento do cartão é lida e nunca verificada — **baixo** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 329), sem alterações:*
-
-
-##### FIN-24 — A moeda da conta de pagamento do cartão é lida e nunca verificada — **baixo** — confirmado (subagente)
-
-- **Onde:** `fin/cards/cards.service.ts:265-272` (`currency: true` não é usado); `create` em `:171-180`.
-- Uma conta noutra moeda pode ficar como conta de pagamento por omissão;
-  `payCardStatement` recusa depois todos os pagamentos a partir dela.
-
 #### [dia 01] FIN-25 — Texto em português fixo fora do catálogo — **baixo** — confirmado (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 335), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** a categoria de carregamentos continua a ser encontrada pelo nome (texto mantido por decisão do proprietário). Feito: descrições, parâmetros e título «subiu/desceu» no catálogo.
 
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 335), sem alterações:_
 
 ##### FIN-25 — Texto em português fixo fora do catálogo — **baixo** — confirmado (subagente)
 
@@ -6196,8 +5005,9 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01] FIN-26 — Validação duplicada e inconsistente — **baixo** — confirmado (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 349), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** a expressão regular de dinheiro continua escrita 18 vezes nos controllers; `setLimit` não verifica a precisão da moeda; o `status` da caixa de entrada não é validado. Feito: `IsCurrencyCode` nos orçamentos e `RATE_MAX_AGE_DAYS` nas taxas.
 
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 349), sem alterações:_
 
 ##### FIN-26 — Validação duplicada e inconsistente — **baixo** — confirmado (subagente)
 
@@ -6212,8 +5022,9 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01] FIN-27 — Pequenas inconsistências — **baixo** — confirmado (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 360), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607), [#650](https://github.com/guiazca/home-erp/pull/650)). **Falta:** `GET bills/:id/settlement` ainda bloqueia a fatura para uma leitura. Feito: motivo obrigatório ao desligar pagamento, valores originais no lote, comparação de faturas, instantâneo completo e versão na gravação do cartão de benefício.
 
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 360), sem alterações:_
 
 ##### FIN-27 — Pequenas inconsistências — **baixo** — confirmado (subagente)
 
@@ -6231,31 +5042,14 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 - `update()` dos cartões de benefício faz ler-modificar-escrever das definições fora
   de transação (`benefit-cards.service.ts:522-539`).
 
-#### [dia 01] FIN-28 — Documentação e comentários que não correspondem ao código — **baixo** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 376), sem alterações:*
-
-
-##### FIN-28 — Documentação e comentários que não correspondem ao código — **baixo** — confirmado (subagente)
-
-- `ledger.service.ts:18-20` diz que a base tem restrições `CHECK` equivalentes aos
-  invariantes da aplicação. A base impõe alvo único, valor não nulo e maiúsculas; a
-  soma a zero e a pertença ao agregado só existem na aplicação (nenhum trigger em
-  nenhuma migration).
-- O ADR-0033 aponta para `apps/api/src/calendar/events.ts`; o ficheiro é
-  `fin/calendar/events.ts`.
-- `recurring.service.ts`: imports a meio do ficheiro (33-37), comentário de
-  documentação órfão (580) e um alias sem efeito `const input = rawInput` (373).
-
----
-
 #### [dia 01b] FIN-100 — `pageSize` não protege limites ≤ 0 nem `NaN`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 834), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 834), sem alterações:_
 
 ##### FIN-100 — `pageSize` não protege limites ≤ 0 nem `NaN`
+
 <!-- lote 08, identificador provisório L08-08 -->
+
 - **Área:** finanças (utilitário) · **Severidade:** baixo (latente) · **Estado:** confirmado na função; hoje todos os chamadores que verifiquei validam antes (controllers de orçamentos, câmbios, inbox de documentos, faturas, importações, `ListUnassignedQuery`). Não verifiquei contratos, fornecedores e convites.
 - **Onde:** `apps/api/src/shared/cursor-page.ts:17-19,27-31`
 - **Cenário:** `pageSize(0)` → `take: 1`; `toCursorPage(rows, 0)` com uma linha → `items = []` e `items[-1]!.id` lança `TypeError` (500). `pageSize(-5)` → `take: -4`, que no Prisma inverte o sentido da leitura.
@@ -6263,46 +5057,37 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-101 — `Budget.currency` é escrita e nunca lida
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 841), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 841), sem alterações:_
 
 ##### FIN-101 — `Budget.currency` é escrita e nunca lida
+
 <!-- lote 08, identificador provisório L08-09 -->
+
 - **Área:** schema/migrations · **Severidade:** baixo · **Estado:** confirmado (`grep`: única referência é o `INSERT` em `budgets.service.ts:244-246`)
 - **O quê:** o orçamento do mês fica com a moeda do primeiro limite criado; as linhas têm a sua própria moeda e um mês pode ter EUR e BRL. A coluna (`finance.prisma:1161`) induz em erro e não consta de FIN-22.
 - **Recomendação:** juntar a FIN-22.
 
 #### [dia 01b] FIN-102 — `cards.list` soma lançamentos de todas as moedas; contas e livro filtram pela moeda da conta
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 847), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 847), sem alterações:_
 
 ##### FIN-102 — `cards.list` soma lançamentos de todas as moedas; contas e livro filtram pela moeda da conta
+
 <!-- lote 08, identificador provisório L08-10 -->
+
 - **Área:** finanças · **Severidade:** baixo (latente) · **Estado:** plausível
 - **Onde:** `cards.service.ts:99-106` contra `accounts.service.ts:60-85` e `ledger.service.ts:362-366`
 - **O quê:** a dívida do cartão agrupa só por `accountId`. Hoje não encontrei caminho que ponha na conta do cartão um lançamento noutra moeda: transferências de/para cartão são recusadas (`transactions.service.ts:470-481`) e o pagamento verifica a moeda (`:669`). Falta verificar importações e ajustes. Se surgir tal caminho, `GET /finance/cards` e `GET /finance/accounts` passam a mostrar saldos diferentes para a mesma conta.
 - **Recomendação:** filtrar por `currency: card.currency` ou reutilizar a mesma função de saldo.
 
-#### [dia 01b] FIN-103 — `applyReportingRates` regista só uma taxa por transação
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 854), sem alterações:*
-
-
-##### FIN-103 — `applyReportingRates` regista só uma taxa por transação
-<!-- lote 08, identificador provisório L08-11 -->
-- **Área:** finanças (câmbios) · **Severidade:** baixo · **Estado:** confirmado por leitura; impacto nos relatórios plausível (não segui os consumidores de `usage`)
-- **Onde:** `rate-policy.ts:75-95`
-- **Cenário:** transação com linhas em BRL e USD e base EUR: as duas são convertidas, mas `used` guarda a última e `usage` declara só uma das taxas. A divulgação «taxas usadas» fica incompleta.
-- **Recomendação:** acumular por linha (conjunto de taxas por transação). Em `exchange-rates.service.ts:79` a janela usa `31` literal em vez de `RATE_MAX_AGE_DAYS`.
-
 #### [dia 01b] FIN-104 — Regras de negócio no controller de câmbios; análise manual de `limit`/`cursor` em vez de `PageQueryDto`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 861), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 861), sem alterações:_
 
 ##### FIN-104 — Regras de negócio no controller de câmbios; análise manual de `limit`/`cursor` em vez de `PageQueryDto`
+
 <!-- lote 08, identificador provisório L08-12 -->
+
 - **Área:** finanças (estrutura) · **Severidade:** baixo · **Estado:** confirmado
 - **Onde:** `exchange-rates.controller.ts:38-43` (moedas iguais, taxa zero); `exchange-rates.controller.ts:26-34` e `budgets.controller.ts:34-42` contra `shared/page-query.dto.ts`
 - **O quê:** o AGENTS.md pede controllers sem regras de negócio; `ExchangeRatesService.create` chamado por outro caminho aceita taxa zero e par igual. Nas duas listagens, `limit=abc` cai em silêncio no valor por omissão, enquanto `cards/:id/unassigned-movements` devolve 400 para o mesmo erro.
@@ -6310,11 +5095,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-105 — Pormenores do seed
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 868), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 868), sem alterações:_
 
 ##### FIN-105 — Pormenores do seed
+
 <!-- lote 08, identificador provisório L08-14 -->
+
 - **Área:** finanças (seed) · **Severidade:** baixo · **Estado:** confirmado
 - `seed.ts:579,587`: consumo calculado com `Number(a) - Number(b)`. É quantidade (kWh), não dinheiro, e os valores são inteiros; ainda assim devia usar `Decimal`.
 - `seed.ts:129-678`: a criação corre fora de transação (cerca de 100 escritas sequenciais); uma falha a meio deixa a base meio semeada depois de os dados anteriores já terem sido apagados. O comentário de `:89` só é verdade para a limpeza.
@@ -6326,11 +5112,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-115 — `pair` valida e cancela com linhas lidas antes do bloqueio
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 968), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 968), sem alterações:_
 
 ##### FIN-115 — `pair` valida e cancela com linhas lidas antes do bloqueio
+
 <!-- lote 11, identificador provisório L11-08 -->
+
 - **Área:** finanças. **Severidade:** baixo. **Estado:** confirmado (por leitura); impacto limitado.
 - **Onde:** `transfer-pairing.service.ts:255-261` (leitura) e `352-374` (bloqueio, `stillFree`, `cancelInTx(tx, householdId, debit, …)`).
 - **O quê:** depois do `FOR UPDATE` só se reverifica `status` e reembolsos. Os objetos `debit`/`credit` passados a `cancelInTx` são os de antes da transação: o `previousState` da revisão e o `cardStatementId` usado para recalcular vêm de dados possivelmente desatualizados (por exemplo, uma recategorização ou mudança de responsável concorrente). Os montantes não mudam no lugar, por isso o valor da transferência não fica errado.
@@ -6338,11 +5125,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-116 — Taxa do emparelhamento sem verificação de casas decimais da moeda
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 975), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 975), sem alterações:_
 
 ##### FIN-116 — Taxa do emparelhamento sem verificação de casas decimais da moeda
+
 <!-- lote 11, identificador provisório L11-09 -->
+
 - **Área:** finanças. **Severidade:** baixo. **Estado:** plausível (caminho lido; falta confirmar que nenhuma restrição da base recusa).
 - **Onde:** `transfers.controller.ts:21` (`/^\d{1,14}(\.\d{1,6})?$/`), `transfer-pairing.service.ts:301-306`, `transactions.service.ts:423-424` (a verificação D8 está em `createTransfer`, não em `createTransferInTx`).
 - **Cenário:** par EUR→BRL (débito −100,00; crédito 590,00) com `feeAmount: '0.005'`. Em câmbio `pairable` só olha a sinais, contas e datas, por isso passa; ficam lançamentos de −99,995 EUR e −0,005 EUR. A soma da conta está certa, mas D8 («nunca sub-cêntimos») é contornado por esta rota.
@@ -6350,11 +5138,14 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-117 — Regras de emparelhamento em vários sítios e autorização de visibilidade só no controller
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 982), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** a visibilidade e a regra taxa↔categoria continuam no controller. Feito: constante única da janela entre moedas.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 982), sem alterações:_
 
 ##### FIN-117 — Regras de emparelhamento em vários sítios e autorização de visibilidade só no controller
+
 <!-- lote 11, identificador provisório L11-10 -->
+
 - **Área:** finanças (estrutura). **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `transfer-pairing.service.ts:309-314` (regra de câmbio reescrita com `5 * DAY_MS` em vez de `CROSS_CURRENCY_WINDOW_DAYS`), `transfers.controller.ts:40-46, 66` (`assertPairVisible` e regra taxa↔categoria no controller), `transfer-pairing.service.ts:235-243` (o comentário de `pair` ficou por cima de `assertPairVisible`).
 - **O quê:** `pair`/`unpair` são públicos e não recebem o `viewer`; um segundo chamador (MCP, importação) salta a visibilidade ADR-0050 sem dar por isso. O par taxa/categoria é regra de negócio no controller. `unpair` verifica `reversedAt` antes do bloqueio: com dois pedidos em simultâneo o segundo recebe `TRANSFER_UNPAIR_NOT_SUPPORTED` em vez de `TRANSFER_ALREADY_UNPAIRED` (sem dano, só o código).
@@ -6362,49 +5153,25 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-118 — `TransferPair.transferTransactionId` não é único
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 989), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 989), sem alterações:_
 
 ##### FIN-118 — `TransferPair.transferTransactionId` não é único
+
 <!-- lote 11, identificador provisório L11-11 -->
+
 - **Área:** schema/migrations. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `apps/api/prisma/finance.prisma:1491-1517` (`@@index([transferTransactionId])`); `transfer-pairing.service.ts:456` (`findFirst`).
 - **O quê:** nada na base impede dois pares para a mesma transferência, nem dois pares ativos para o mesmo original; `unpair` escolhe «o primeiro». Hoje só `pair` escreve, pelo que não é alcançável, mas a regra vive só no código.
 - **Recomendação:** `@unique` em `transferTransactionId`.
 
-#### [dia 01b] FIN-48 — Leitura de anexos sem filtro de household próprio e fora do serviço dono da tabela
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 390), sem alterações:*
-
-
-##### FIN-48 — Leitura de anexos sem filtro de household próprio e fora do serviço dono da tabela
-<!-- lote 05, identificador provisório L05-03 -->
-- **Área:** finanças (isolamento). **Severidade:** baixo a médio (defesa em profundidade). **Estado:** confirmado.
-- **Onde:** `fin/inbox/divergence-context.ts:130-137`.
-- **O quê:** `prisma.attachment.findMany` filtra só por `billId`/`transactionId`. O isolamento depende de esses ids terem sido resolvidos antes com `householdId` (`:127-129`). `Attachment` está no esquema `core` e o único outro utilizador é `src/platform/attachments/attachments.service.ts`: o módulo de finanças lê a tabela diretamente. `FileObject` tem `householdId`, portanto o filtro direto `file: { householdId }` está disponível.
-- **Porque importa:** I1 pede filtro por household em cada consulta a dados privados; aqui é indireto (mesmo padrão de IMP-R15). O próprio teste reconhece-o: `divergence-context.spec.ts:64-65` («known gap»). Uma alteração futura que deixe passar um id não verificado expõe nomes de ficheiros de outra casa sem que a consulta o trave.
-- **Recomendação:** acrescentar `file: { householdId }` ao `where`, ou ler através do serviço de anexos.
-
-#### [dia 01b] FIN-49 — «Carregar mais» na pilha devolve página vazia quando o item-cursor foi revisto
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 398), sem alterações:*
-
-
-##### FIN-49 — «Carregar mais» na pilha devolve página vazia quando o item-cursor foi revisto
-<!-- lote 01, identificador provisório L01-05 -->
-- **Área:** finanças (caixa de documentos). **Severidade:** baixo a médio. **Estado:** confirmado (leitura).
-- **Onde:** `document-inbox.service.ts:77-91`; `shared/cursor-page.ts`.
-- **O quê:** o cursor é o id do último item da página; a verificação de posse exige `status: 'PENDING'`. Rever esse item (aprovar ou rejeitar) invalida o cursor.
-- **Cenário:** 60 pendentes, página de 50; o utilizador aprova o 50.º e pede a página seguinte → `owned` é nulo → `{ items: [], nextCursor: null }`: os 10 restantes parecem não existir até recarregar.
-- **Recomendação:** validar a posse só por `id` + `householdId` e paginar por comparação de chave (`createdAt`, `id`) em vez de `cursor` do Prisma, que também exige que a linha esteja no conjunto filtrado.
-
 #### [dia 01b] FIN-50 — Esquema de `document_inbox_items`: estado em texto livre, sem ligação ao movimento, sem quem/quando reviu
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 406), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 406), sem alterações:_
 
 ##### FIN-50 — Esquema de `document_inbox_items`: estado em texto livre, sem ligação ao movimento, sem quem/quando reviu
+
 <!-- lote 01, identificador provisório L01-06 -->
+
 - **Área:** schema/migrations. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `migration.sql:8-9,23`; `finance.prisma` (`DocumentInboxItem`); `document-inbox.service.ts:153`.
 - **O quê:** `status` e `source` são `VARCHAR(16)` sem enum nem CHECK (o resto do módulo usa enums; os investimentos têm CHECK). Não há `transactionId`, `reviewedAt`, `reviewedByUserId`: a ligação documento→despesa vive só em `auditEvent.correlationId` («sem alterar o esquema»). Se a despesa for anulada, o documento fica `IMPORTED` para sempre e a nova submissão do mesmo QR responde «duplicado». `createdByUserId` não tem chave estrangeira.
@@ -6412,11 +5179,14 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-51 — Pormenores do leitor e da deduplicação do QR
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 413), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** chave natural do documento, `status` devolvido à credencial de submissão, verificação inalcançável e cursor validado à mão. Feito: mapa sem protótipo, código morto e `sha256Hex`.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 413), sem alterações:_
 
 ##### FIN-51 — Pormenores do leitor e da deduplicação do QR
+
 <!-- lote 01, identificador provisório L01-07 -->
+
 - **Área:** finanças (QR fiscal). **Severidade:** baixo. **Estado:** confirmado.
 - `qr-fiscal.ts:63`: `code in fields` num objeto normal. Uma parte `constructor:x` ou `toString:x` é reportada como «campo repetido» (mensagem errada; sem poluição de protótipo, porque nunca chega à atribuição). Usar `Object.create(null)` ou `Map`.
 - `qr-fiscal.ts:102`: `fields.G ?? ''` é código morto (G é obrigatório).
@@ -6428,11 +5198,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-52 — Serviço de regras de categorização: pequenas falhas de escrita e esquema morto
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 424), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 424), sem alterações:_
 
 ##### FIN-52 — Serviço de regras de categorização: pequenas falhas de escrita e esquema morto
+
 <!-- lote 01, identificador provisório L01-09 -->
+
 - **Área:** finanças (categorização). **Severidade:** baixo. **Estado:** confirmado, salvo indicação.
 - `categorization.service.ts:81-105`: `PATCH {}` incrementa `version` e grava auditoria sem alteração. `changedFields: Object.keys(input)` regista os campos enviados, não os alterados (os fornecedores comparam valores). Plausível: com `target: ES2023` e sem `useDefineForClassFields: false` no `tsconfig.json`, a instância do DTO tem todas as propriedades declaradas (a `undefined`), e a auditoria listaria sempre os seis campos; falta confirmar em execução.
 - `:85`: `name: input.name.trim()` aceita `"   "` (passa `Length(1,120)`) e grava nome vazio; na criação o vazio cai para o padrão.
@@ -6444,11 +5215,14 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-53 — Fornecedores: pormenores
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 435), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** `create` ainda devolve a linha Prisma e uma gravação sem alterações ainda gera `UPDATE` e evento. Feito: `serviceType` aparado.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 435), sem alterações:_
 
 ##### FIN-53 — Fornecedores: pormenores
+
 <!-- lote 01, identificador provisório L01-10 -->
+
 - **Área:** finanças (fornecedores). **Severidade:** baixo. **Estado:** confirmado.
 - `providers.service.ts:56-69`: `create` devolve a linha Prisma (com `householdId`, `createdAt`, `updatedAt`); `update` devolve `{ id }` e `list` um DTO. Ver FIN-03.
 - `:86-98`: uma gravação sem alteração nenhuma faz `UPDATE` (mexe em `updatedAt`) e grava `provider.updated` com `changedFields: []`; o teste consagra-o. Ruído no histórico que o ecrã mostra.
@@ -6458,11 +5232,14 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-54 — Utilitários partilhados: código morto e constantes duplicadas
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 444), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** interpolação e carregamento próprios em `error-catalog.ts`. Feito: `isUuid` removido e `PAGE_MAX` usado no DTO.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 444), sem alterações:_
 
 ##### FIN-54 — Utilitários partilhados: código morto e constantes duplicadas
+
 <!-- lote 01, identificador provisório L01-13 -->
+
 - **Área:** partilhado. **Severidade:** baixo. **Estado:** confirmado.
 - `shared/id.ts:15-17`: `isUuid` não tem nenhum chamador em `apps/api/src`; ao lado existe `UUID_RE` com outra regra (o primeiro exige a variante `[89ab]`, o segundo não). Ficar com um.
 - `shared/page-query.dto.ts:6`: `@Max(200)` repete `PAGE_MAX` de `cursor-page.ts` como literal.
@@ -6471,22 +5248,24 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-55 — Migrations de preenchimento geram ids com `gen_random_uuid()` (UUIDv4)
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 452), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 452), sem alterações:_
 
 ##### FIN-55 — Migrations de preenchimento geram ids com `gen_random_uuid()` (UUIDv4)
+
 <!-- lote 01, identificador provisório L01-14 -->
+
 - **Área:** schema/migrations (fora do lote; encontrado ao verificar o ADR-0012). **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `prisma/migrations/20261126280000_contract_price_versions/migration.sql:33`, `20261126290000_imported_record_links/migration.sql:28`.
 - **O quê:** o ADR-0012 decide UUIDv7 gerado pela aplicação; estas linhas históricas ficam com v4 (sem ordenação temporal). Efeito prático pequeno; é um desvio não registado. Qualquer código que ordene por `id` como desempate temporal (p.ex. auditoria `orderBy: { id: 'asc' }` nos testes) não vale para essas linhas.
 
 #### [dia 01b] FIN-56 — A repetição por chave de idempotência compara só título e data; a chave é opcional
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 458), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 458), sem alterações:_
 
 ##### FIN-56 — A repetição por chave de idempotência compara só título e data; a chave é opcional
+
 <!-- lote 02, identificador provisório L02-05 -->
+
 - **Área:** finanças (calendário). **Severidade:** baixo. **Estado:** confirmado por leitura.
 - **Onde:** `apps/api/src/modules/finance/calendar/calendar.service.ts:605-615`; `calendar.controller.ts:55`.
 - **O quê:** `replay()` só recusa (`CALENDAR_FORM_REUSED`) quando mudam `title` ou `startDate`. Mesma chave com outro montante, moeda, periodicidade, pessoa ou tipo devolve `{ replayed: true }` e o pedido novo é ignorado em silêncio. O Standard §3.3 pede «a mesma chave com outro conteúdo é recusada». Sem chave (o campo é opcional), a criação duplica numa repetição.
@@ -6495,11 +5274,14 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-57 — Exportação de movimentos sem limite de linhas e com as duas formas sempre construídas
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 466), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** sem teto de linhas nem escrita em fluxo (até cinco anos em memória). Feito: só se constrói a forma pedida.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 466), sem alterações:_
 
 ##### FIN-57 — Exportação de movimentos sem limite de linhas e com as duas formas sempre construídas
+
 <!-- lote 02, identificador provisório L02-06 -->
+
 - **Área:** finanças (relatórios). **Severidade:** baixo (extensão do FIN-20). **Estado:** confirmado por leitura.
 - **Onde:** `apps/api/src/modules/finance/reports/reports.controller.ts:57` (limite de `5 * 366` dias, número mágico); `reports.service.ts:144-184` (fora do lote).
 - **O quê:** até cinco anos de movimentos com todos os lançamentos carregados de uma vez, e `loadExportRows` constrói sempre `simple` e `ledger`, usando só uma. A resposta é uma única string em memória.
@@ -6507,11 +5289,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-58 — A leitura de eventos manuais carrega todos os eventos e todas as exceções desde sempre
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 473), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 473), sem alterações:_
 
 ##### FIN-58 — A leitura de eventos manuais carrega todos os eventos e todas as exceções desde sempre
+
 <!-- lote 02, identificador provisório L02-07 -->
+
 - **Área:** finanças (calendário). **Severidade:** baixo (família do FIN-20). **Estado:** confirmado por leitura.
 - **Onde:** `apps/api/src/modules/finance/calendar/calendar.service.ts:521-528`; `:399-402` (contratos ativos sem filtro de data).
 - **O quê:** o `where` é `startDate <= to` (mais as movidas), sem `endDate >= from`, e `include: { overrides: true }` traz todas as exceções de cada série. Uma série semanal marcada todas as semanas durante anos é lida inteira em cada abertura do calendário, do painel e dos alertas. Não há índice para `overrides.movedTo`.
@@ -6519,11 +5302,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-59 — Eventos manuais sem montante não entram em `withoutAmount`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 480), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 480), sem alterações:_
 
 ##### FIN-59 — Eventos manuais sem montante não entram em `withoutAmount`
+
 <!-- lote 02, identificador provisório L02-08 -->
+
 - **Área:** finanças (calendário). **Severidade:** baixo. **Estado:** confirmado por leitura.
 - **Onde:** `apps/api/src/modules/finance/calendar/events.ts:91,201`; `calendar.service.ts:563-565`; restrição `calendar_events_amount_with_currency` da migration (linhas 61-62).
 - **O quê:** um evento manual sem montante tem `currency: null` (a base obriga) e os totais saltam linhas sem moeda antes de contarem «sem valor». O comentário «Lines without a figure are counted, never added as zero» não vale para eventos manuais: uma obrigação fiscal sem valor não aparece em nenhum total nem contagem (aparece nos alertas).
@@ -6531,11 +5315,14 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-60 — Validação e contrato do controller de relatórios: pequenas incoerências
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 487), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#650](https://github.com/guiazca/home-erp/pull/650)). **Falta:** datas ainda lidas com `new Date(texto)` e relatório anual sem `holderPersonId`. Feito: tipos derivados do enum e DTO próprio para `balances`.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 487), sem alterações:_
 
 ##### FIN-60 — Validação e contrato do controller de relatórios: pequenas incoerências
+
 <!-- lote 02, identificador provisório L02-09 -->
+
 - **Área:** finanças (relatórios). **Severidade:** baixo. **Estado:** confirmado por leitura.
 - **Onde:** `apps/api/src/modules/finance/reports/reports.controller.ts`.
   - `:33` `kind` aceita só `EXPENSE`, `INCOME`, `TRANSFER`, `CARD_PAYMENT`; o enum tem também `ADJUSTMENT`, `OPENING_BALANCE` e `BENEFIT_LOAD` (`finance.prisma:42-50`), que a exportação inclui mas não deixa filtrar (400). No serviço, `options.kind as 'EXPENSE'` cala o compilador.
@@ -6547,11 +5334,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-61 — Auditoria dos eventos manuais sem campos alterados; textos fixos e misturados
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 498), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 498), sem alterações:_
 
 ##### FIN-61 — Auditoria dos eventos manuais sem campos alterados; textos fixos e misturados
+
 <!-- lote 02, identificador provisório L02-10 -->
+
 - **Área:** finanças (calendário). **Severidade:** baixo. **Estado:** confirmado por leitura.
 - **Onde:** `apps/api/src/modules/finance/calendar/calendar.service.ts:696,803-807` (auditoria); `:173,177` (texto fixo); `:749,796` (motivos).
 - **O quê:** `calendar.event_updated` não regista que campos mudaram (I6: «a auditoria regista quais campos mudaram»); mudar o montante de 120 para 1200 não é reconstruível. `actorType: 'HUMAN'` é fixo. O título `Fatura — ${s.card.name}` e o detalhe `Saldo a favor aplicado: …` são português fixo ao lado de vizinhos que usam `textOrCode`. O motivo de `series_ended` guarda texto traduzido; o de `occurrence_changed` guarda `open` em inglês.
@@ -6559,11 +5347,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-62 — Relatório anual: comparação por texto, recálculo repetido e «primeira categoria»
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 505), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 505), sem alterações:_
 
 ##### FIN-62 — Relatório anual: comparação por texto, recálculo repetido e «primeira categoria»
+
 <!-- lote 02, identificador provisório L02-11 -->
+
 - **Área:** finanças (relatórios). **Severidade:** baixo. **Estado:** confirmado por leitura (último ponto: plausível).
 - **Onde:** `apps/api/src/modules/finance/reports/annual-report.ts:117` (`!== '0.000000'`, depende do formato de `toMoneyString`); `:50-104` (`buildConsolidatedReport` corre cerca de 40 vezes por pedido: total, 12 meses e ano anterior, duas vezes cada, porque `byCurrencyOf` repete o que `buildAnnualReport` e `monthsOf` já calcularam).
 - **Plausível:** `buildConsolidatedReport` e `toSimpleRow` (`export-csv.ts:106`) contam só o primeiro lançamento com categoria. Se existir um movimento com duas linhas de categoria, a segunda é ignorada. Não verifiquei se algum caminho de escrita cria tal movimento.
@@ -6571,11 +5360,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-63 — Schema do calendário: exceções sem restrições nem proveniência
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 512), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 512), sem alterações:_
 
 ##### FIN-63 — Schema do calendário: exceções sem restrições nem proveniência
+
 <!-- lote 02, identificador provisório L02-12 -->
+
 - **Área:** schema/migrations. **Severidade:** baixo. **Estado:** confirmado por leitura (`migration.sql` e `finance.prisma:1370-1415`).
 - **Onde:** `apps/api/prisma/migrations/20261126210000_financial_calendar/migration.sql:31-40,49,55`.
 - **O quê:** `calendar_event_overrides` não tem `CHECK` que exija `status` ou `movedTo` (permite a linha vazia do FIN-34), nem `createdAt`, nem autor; a marca «pago» só tem rasto na auditoria. `title` é `TEXT` sem limite na base (o limite de 140 vive só no DTO). `personId` referencia `people(id)` sem garantir o mesmo agregado na base (fica só no `assertPerson`). `ON DELETE CASCADE` do evento apaga as marcas (decisão documentada em #281, com auditoria).
@@ -6583,22 +5373,24 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-64 — Carregamentos de benefício previstos: pormenores
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 519), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 519), sem alterações:_
 
 ##### FIN-64 — Carregamentos de benefício previstos: pormenores
+
 <!-- lote 02, identificador provisório L02-13 -->
+
 - **Área:** finanças (calendário). **Severidade:** baixo. **Estado:** confirmado por leitura; o efeito no utilizador é plausível.
 - **Onde:** `apps/api/src/modules/finance/calendar/calendar.service.ts:460-461,476,481-496`.
 - **O quê:** `extraIdentifiers` é JSON convertido por `as` sem validação na leitura (a escrita valida em `benefit-cards.service.ts`). O limite superior `addDays(to, 31)` é um número mágico que lê carregamentos que não são usados. «Recebido» decide-se pelo mês civil do carregamento: previsto a 28/11 e carregado a 01/12 deixa novembro `OVERDUE` para sempre e dezembro `PAID`. `existed` usa o mês UTC de `createdAt`, não o do fuso do agregado.
 
 #### [dia 01b] FIN-65 — `lineType` das linhas de fatura é texto livre, mas os cálculos dependem de valores exatos
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 525), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 525), sem alterações:_
 
 ##### FIN-65 — `lineType` das linhas de fatura é texto livre, mas os cálculos dependem de valores exatos
+
 <!-- lote 03, identificador provisório L03-04 -->
+
 - **Área:** finanças (faturas) / schema. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `apps/api/src/modules/finance/bills/bills.controller.ts:30`; `apps/api/prisma/finance.prisma:954-955`; consumidores em `consumption-series.ts:69-70` e `bills.service.ts:440,446`.
 - **O quê:** o DTO aceita qualquer texto de 1 a 30 caracteres; a coluna é `String` com a lista só em comentário. `normalizeBill` só reconhece `'TAX'`, `'FIXED_FEE'` e `'OTHER'`.
@@ -6607,11 +5399,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-66 — Mudar `startDate`/`endDate` do contrato não reavalia os alertas
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 533), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 533), sem alterações:_
 
 ##### FIN-66 — Mudar `startDate`/`endDate` do contrato não reavalia os alertas
+
 <!-- lote 03, identificador provisório L03-05 -->
+
 - **Área:** finanças (contratos). **Severidade:** baixo. **Estado:** confirmado no código; efeito na interface por verificar.
 - **Onde:** `apps/api/src/modules/finance/contracts/contracts.service.ts:341-347` (só reaudita quando há data de preço) e `three-level-audit.ts:41-43`.
 - **O quê:** a vigência decide se há valor esperado (`CONTRACT_AUDIT_OUT_OF_TERM`). `update` só chama `reauditFrom` quando `recordPrice` devolve data; uma alteração de datas não muda o preço (`samePrice`), logo nada é reavaliado.
@@ -6620,11 +5413,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-67 — Desligar um débito não reavalia os alertas «débito sem fatura» fechados ao ligar
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 541), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 541), sem alterações:_
 
 ##### FIN-67 — Desligar um débito não reavalia os alertas «débito sem fatura» fechados ao ligar
+
 <!-- lote 03, identificador provisório L03-06 -->
+
 - **Área:** finanças (contratos). **Severidade:** baixo. **Estado:** plausível (falta confirmar que nenhum outro caminho os reabre; não encontrei).
 - **Onde:** `apps/api/src/modules/finance/contracts/contract-audit.service.ts:169` (fecha ao ligar) e `175-186` (desligar não reabre); `contracts.controller.ts:175-177`.
 - **O quê:** `linkPayment` fecha os alertas do débito com `AUTO_RESOLUTION`. `unlinkPayment` devolve o débito ao estado «sem fatura», mas só a fatura é reauditada; `sweep` só percorre faturas. O alerta do débito só reabre se alguém fizer `POST contracts/:id/debits/:tx/audit`.
@@ -6633,11 +5427,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-68 — Fim da fidelização um dia antes do fim do mês para inícios em dias 29 a 31
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 549), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 549), sem alterações:_
 
 ##### FIN-68 — Fim da fidelização um dia antes do fim do mês para inícios em dias 29 a 31
+
 <!-- lote 03, identificador provisório L03-07 -->
+
 - **Área:** finanças (contratos). **Severidade:** baixo. **Estado:** plausível (regra de negócio não escrita em ADR; o teste fixa o comportamento atual).
 - **Onde:** `apps/api/src/modules/finance/contracts/lock-in.ts:12-19`; `lock-in.spec.ts:12-13`.
 - **O quê:** «dia anterior ao mesmo dia N meses depois, limitado ao fim do mês». Com o limite aplicado antes de subtrair o dia, 2026-08-28, 29, 30 e 31 + 6 meses dão todos 2027-02-27.
@@ -6646,11 +5441,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-69 — A auditoria ignora a periodicidade e o comprimento do período
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 557), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 557), sem alterações:_
 
 ##### FIN-69 — A auditoria ignora a periodicidade e o comprimento do período
+
 <!-- lote 03, identificador provisório L03-08 -->
+
 - **Área:** finanças (contratos). **Severidade:** baixo. **Estado:** plausível (limite de desenho; não há critério escrito).
 - **Onde:** `apps/api/src/modules/finance/contracts/three-level-audit.ts:15-26,35-62`; `contract-terms.ts:30-43`.
 - **O quê:** `contractedAmount` é «preço por período», mas `ContractTerms` não leva `frequency` nem as datas do período da fatura.
@@ -6659,11 +5455,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-70 — `debitAmount` faz uma conta cujo resultado nunca é usado; comentários trocados
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 565), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 565), sem alterações:_
 
 ##### FIN-70 — `debitAmount` faz uma conta cujo resultado nunca é usado; comentários trocados
+
 <!-- lote 03, identificador provisório L03-09 -->
+
 - **Área:** finanças (contratos). **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `apps/api/src/modules/finance/contracts/contract-audit.service.ts:44-56`, único uso em `537`.
 - **O quê:** `debitAmount` calcula `gross − returned + linked` (soma de volta os reembolsos ligados), mas só se testa `=== null`, o que equivale a `grossAmount(...) === null`. O comentário de `netCost` («reversals and linked refunds taken off») descreve bem `netCost`; o de `debitAmount` («net of its own reversals») descreve uma conta que ninguém lê.
@@ -6671,11 +5468,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-71 — `ContractsService` instancia `ContractAuditService` à mão
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 572), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 572), sem alterações:_
 
 ##### FIN-71 — `ContractsService` instancia `ContractAuditService` à mão
+
 <!-- lote 03, identificador provisório L03-10 -->
+
 - **Área:** estrutura. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `apps/api/src/modules/finance/contracts/contracts.service.ts:139-143`; `contracts.module.ts:8`.
 - **O quê:** `this.audit = new ContractAuditService(prisma)` apesar de o módulo já fornecer o serviço. Ficam duas instâncias e a reauditoria deixa de poder ser substituída num teste (o spec não cobre `reauditFrom`).
@@ -6683,11 +5481,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-72 — Tipagem contornada e bloqueio repetido em `update`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 579), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 579), sem alterações:_
 
 ##### FIN-72 — Tipagem contornada e bloqueio repetido em `update`
+
 <!-- lote 03, identificador provisório L03-11 -->
+
 - **Área:** finanças (contratos). **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `contracts.service.ts:227` (`input.frequency as never`), `273` (`data: Record<string, unknown>` entregue ao Prisma), `303` e `312` (o mesmo `SELECT … FOR UPDATE` duas vezes quando `movesBase`), `328` (`changedFields: Object.keys(data)` regista os campos enviados, não os alterados), `250` (`changedFields` fixo na criação).
 - **Porque importa:** um nome de campo errado em `data` não é apanhado pelo compilador; a auditoria diz que mudou o que só foi reenviado.
@@ -6696,11 +5495,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-73 — Validação fora da transação e coerência parcial de datas
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 587), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 587), sem alterações:_
 
 ##### FIN-73 — Validação fora da transação e coerência parcial de datas
+
 <!-- lote 03, identificador provisório L03-12 -->
+
 - **Área:** finanças (contratos). **Severidade:** baixo. **Estado:** confirmado (leitura); corrida não reproduzida.
 - **Onde:** `contracts.service.ts:202-209` e `258-271`.
 - **O quê:** (a) fornecedor, categoria e pessoas são validados antes da transação; arquivar o fornecedor entre a verificação e a escrita passa. (b) `lockInUntil` por duração é calculado com o `startDate` lido sem bloqueio (linha 268); uma alteração simultânea do início deixa a duração desfasada. (c) Só `endDate ≥ startDate` é verificado: `lockInUntil` ou `promoEndsOn` anteriores ao início, ou `lockInUntil` depois de `endDate`, são aceites.
@@ -6708,11 +5508,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-74 — Leituras e trabalho sem limite no pedido
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 594), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 594), sem alterações:_
 
 ##### FIN-74 — Leituras e trabalho sem limite no pedido
+
 <!-- lote 03, identificador provisório L03-13 -->
+
 - **Área:** finanças. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `contracts.service.ts:145-155` (`list` sem paginação, com todas as versões de preço); `374-413` (`reauditFrom` percorre todas as faturas do contrato, uma transação cada, dentro do `PATCH`); `contract-audit.service.ts:431-438` e `367-370` (procura de alertas por caminho JSON em `evidence`, sem índice; `Discrepancy` só tem índice `(householdId, createdAt)` e `billId` não é indexado, `finance.prisma:1190-1222`); `bills.service.ts:341-348` (ao truncar a 500, ficam as mais antigas e perdem-se as recentes).
 - **Porque importa:** à escala de um agregado é aceitável hoje; o custo da verificação cresce com faturas × alertas.
@@ -6720,11 +5521,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-75 — Schema e migrations: restrições em falta, índice parcial fora do schema, coluna morta, cascatas
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 601), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 601), sem alterações:_
 
 ##### FIN-75 — Schema e migrations: restrições em falta, índice parcial fora do schema, coluna morta, cascatas
+
 <!-- lote 03, identificador provisório L03-14 -->
+
 - **Área:** schema/migrations. **Severidade:** baixo. **Estado:** confirmado, salvo o risco de deriva (plausível).
 - **Onde e o quê:**
   - `migrations/20261126280000_contract_price_versions/migration.sql:2-17`: a tabela de versões não tem os CHECK que `contracts` tem (`20261126150000_contract_terms/migration.sql:14-17`: desconto > 0, tolerância ≥ 0). A regra fica só na aplicação.
@@ -6736,22 +5538,26 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-76 — Convenção de idioma no código
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 612), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 612), sem alterações:_
 
 ##### FIN-76 — Convenção de idioma no código
+
 <!-- lote 03, identificador provisório L03-15 -->
+
 - **Área:** estrutura. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** comentários em português em `consumption-series.ts` (5-12, 43-52, 57, 72, 97-106, 132-145), `bills.controller.ts:51,146,152,158,164`, `three-level-audit.ts:90`; mensagem em português fora do catálogo em `contract-audit.service.ts:204` (`RangeError('batchSize tem de ser um inteiro positivo.')`).
 - **Porque importa:** o AGENTS.md pede comentários de código em inglês; a mensagem é da família do FIN-25.
 
 #### [dia 01b] FIN-80 — `snooze`: aceita datas passadas, não audita e devolve a linha Prisma
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 644), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** uma data passada e uma data sem limite superior continuam aceites. Feito: verificação do estado e registo de auditoria.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 644), sem alterações:_
 
 ##### FIN-80 — `snooze`: aceita datas passadas, não audita e devolve a linha Prisma
+
 <!-- lote 05, identificador provisório L05-04 -->
+
 - **Área:** finanças. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `fin/inbox/inbox.controller.ts:327-335`, DTO `:477-479`.
 - **O quê:** além do FIN-06 (sem verificar o estado), `until` só é validado como data civil: uma data passada deixa o item `SNOOZED` mas imediatamente visível, e não há limite superior (adiar até 2999 esconde o alerta para sempre). `resolve` e `answer` auditam; `snooze` não escreve `auditEvent`.
@@ -6760,11 +5566,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-81 — Código de visibilidade morto e comentários que descrevem uma restrição que não existe
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 652), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 652), sem alterações:_
 
 ##### FIN-81 — Código de visibilidade morto e comentários que descrevem uma restrição que não existe
+
 <!-- lote 05, identificador provisório L05-05 -->
+
 - **Área:** finanças (estrutura). **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `fin/inbox/inbox.controller.ts:40-69`, `:363`, `:551`; `fin/benefit-cards/benefit-cards.controller.ts:116-119`; `src/platform/visibility/holder-visibility.ts:23-25`.
 - **O quê:** `seesEveryHolder` devolve sempre `true` (ADR-0050), logo `hiddenAccountIds` é sempre `[]`. `visibilityWhere` devolve sempre `{}`, `assertItemVisible` é só um teste de existência, `SHARED_ONLY_VIEW` não restringe nada e o ramo com `posting.findMany` nunca corre. Os comentários («Pendências cujo assunto é uma conta ou um movimento oculto … ficam de fora», «An alert about a hidden account is not answerable») dizem o contrário. `report()` recebe `viewer` e nunca o usa (`benefit-cards.service.ts:356-493`).
@@ -6773,11 +5580,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-82 — Cada página da inbox relê todos os alertas de divergência abertos; `runChecks` recalcula a visão geral inteira
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 660), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 660), sem alterações:_
 
 ##### FIN-82 — Cada página da inbox relê todos os alertas de divergência abertos; `runChecks` recalcula a visão geral inteira
+
 <!-- lote 05, identificador provisório L05-06 -->
+
 - **Área:** finanças (desempenho). **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `fin/inbox/inbox.controller.ts:121`, `:280-313`, `:316-325`, `:363`; `benefit-cards.service.ts:245-251`, `:337-348`, `:641-723`.
 - **O quê:** `list` chama `divergenceReads`, que carrega **todos** os alertas `DISCREPANCY` abertos com a evidência JSON e faz mais 4 a 5 consultas, em cada página, mesmo com `status=RESOLVED` ou numa página sem divergências. `answer` com `applyToGroup` repete. `flagBenefitValidity` chama `expiringValidity` → `overview`, que lê os carregamentos de todo o histórico (`loadLines`, sem data) e a atividade do mês só para obter os saldos a expirar. `matchesWith` lê todos os carregamentos do cartão e todas as transferências entre o mais antigo e o mais recente, e é refeito dentro de `decideTopUpLink`.
@@ -6786,11 +5594,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-83 — Resposta de `GET /finance/inbox`: dois formatos para o mesmo montante e evidência JSON em bruto
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 668), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 668), sem alterações:_
 
 ##### FIN-83 — Resposta de `GET /finance/inbox`: dois formatos para o mesmo montante e evidência JSON em bruto
+
 <!-- lote 05, identificador provisório L05-07 -->
+
 - **Área:** finanças (contrato). **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `fin/inbox/inbox.controller.ts:133`, `:142-153`; `fin/inbox/divergence-context.ts:176-182`.
 - **O quê:** `evidence.expectedAmount/actualAmount/deltaAmount` saem com `Decimal.toString()` e `context.amounts.*` com `toMoneyString` (escala fixa), na mesma resposta. `evidence.detail` devolve o JSON guardado tal como está, com chaves internas (`signature`, `subject`, `toleranceAmount`, escritas em `contracts/contract-audit.service.ts:465-473`).
@@ -6799,11 +5608,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-84 — «Aplicar ao grupo» reduz-se a um alerta quando o alvo está adiado para o futuro
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 676), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 676), sem alterações:_
 
 ##### FIN-84 — «Aplicar ao grupo» reduz-se a um alerta quando o alvo está adiado para o futuro
+
 <!-- lote 05, identificador provisório L05-08 -->
+
 - **Área:** finanças. **Severidade:** baixo. **Estado:** confirmado por leitura.
 - **Onde:** `fin/inbox/inbox.controller.ts:316-325` e `:293-299`.
 - **O quê:** `groupMembers` procura o alvo entre os abertos (`OPEN` ou adiados já vencidos). Um alvo `SNOOZED` com data futura não está lá e a função devolve `[id]`. A resposta é aceite (`:239` admite `SNOOZED`), mas só fecha esse alerta; os restantes do grupo ficam abertos. O único sinal é `applied: 1`.
@@ -6811,11 +5621,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-85 — Decisão sobre a origem de um carregamento: auditoria incompleta e sem efeito no problema que anuncia
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 683), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 683), sem alterações:_
 
 ##### FIN-85 — Decisão sobre a origem de um carregamento: auditoria incompleta e sem efeito no problema que anuncia
+
 <!-- lote 05, identificador provisório L05-09 -->
+
 - **Área:** finanças. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `benefit-cards.service.ts:731-797`; `fin/benefit-cards/benefit-top-up-matching.ts:12-18`.
 - **O quê:** o `auditEvent` regista só o `topUpId` (`:784-794`), sem o movimento bancário nem a decisão anterior; trocar `CONFIRMED` por `REJECTED` faz `upsert` por cima e o histórico fica só no verbo da ação. A tabela `benefit_top_up_links` só é lida para mostrar a decisão (`:707-711`): confirmar um `SAME_LOAD_AS_TRANSFER` não trata a dupla contagem de saldo que o cabeçalho do módulo diz evitar; o utilizador tem de anular o carregamento à mão.
@@ -6823,11 +5634,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-86 — Pormenores do controller de cartões de benefício
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 690), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 690), sem alterações:_
 
 ##### FIN-86 — Pormenores do controller de cartões de benefício
+
 <!-- lote 05, identificador provisório L05-10 -->
+
 - **Área:** finanças. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `fin/benefit-cards/benefit-cards.controller.ts`.
   - `:203-223`: `reverse` reutiliza `TopUpDto`; aceita `validUntil` e descarta-o em silêncio. A reauditoria do contrato é orquestrada no controller, com `catch` que só regista (regra de negócio fora do serviço).
@@ -6840,11 +5652,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-87 — Funções puras lançam `Error` simples e validam datas duas vezes de formas diferentes
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 702), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 702), sem alterações:_
 
 ##### FIN-87 — Funções puras lançam `Error` simples e validam datas duas vezes de formas diferentes
+
 <!-- lote 05, identificador provisório L05-11 -->
+
 - **Área:** finanças. **Severidade:** baixo. **Estado:** confirmado (duplicação); plausível (500).
 - **Onde:** `fin/benefit-cards/benefit-expiry.ts:40`, `:63-72`; `fin/benefit-cards/benefit-top-up-matching.ts:61-77`.
 - **O quê:** `ISO_DAY` e a validação de dia civil existem duas vezes (uma via `parseIso`/`formatIso`, outra via `Date.UTC`). Todas as falhas são `new Error(texto)`; se chegarem a um pedido dão 500 e não 400. Hoje os chamadores passam valores vindos da base, por isso é latente; não encontrei entrada do utilizador que lá chegue.
@@ -6852,11 +5665,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-88 — `runChecks`: dependências opcionais que saltam verificações em silêncio, sem transação
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 709), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 709), sem alterações:_
 
 ##### FIN-88 — `runChecks`: dependências opcionais que saltam verificações em silêncio, sem transação
+
 <!-- lote 05, identificador provisório L05-12 -->
+
 - **Área:** finanças (estrutura). **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `fin/inbox/inbox.controller.ts:33-38`, `:342-355`.
 - **O quê:** `contractAudit?` e `benefits?` são opcionais só para os testes construírem o serviço com dois argumentos; em produção o Nest injeta-os sempre. O efeito é que a maioria dos itests corre `runChecks` sem a varredura de contratos e sem validade, e a resposta devolve `0` como se tivesse verificado. As quatro verificações correm em série sem transação: se `sweep` falhar, as seguintes não correm e a resposta é 500 com parte dos itens já criados. Não há agendamento: o único chamador é o botão em `apps/web/src/modules/finance/pages/InboxPage.tsx:175-176`.
@@ -6865,11 +5679,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-89 — Schema e migrations
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 717), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 717), sem alterações:_
 
 ##### FIN-89 — Schema e migrations
+
 <!-- lote 05, identificador provisório L05-13 -->
+
 - **Área:** schema/migrations. **Severidade:** baixo. **Estado:** confirmado, salvo indicação.
   - `apps/api/prisma/migrations/20261222100000_benefit_top_up_links/migration.sql:36-39`: `ON DELETE CASCADE` nas duas FK para `transactions`: apagar um movimento apaga a decisão humana (padrão IMP-R12). Não encontrei `transaction.delete` no código da API, por isso é latente. Sem `CHECK (topUpId <> bankTransactionId)`; «no máximo um `CONFIRMED` por carregamento e por movimento» só existe no código (`benefit-cards.service.ts:752-763`), sem índice único parcial. `matchKind` é `VARCHAR(40)` livre; `decidedBy` não tem FK.
   - `apps/api/prisma/migrations/20261126110000_meal_benefit_cards/migration.sql:9-10`: `reversalOfId … ON DELETE SET NULL` deixaria um estorno órfão como despesa negativa solta; nada na base obriga a que estorno e compra sejam do mesmo household.
@@ -6880,11 +5695,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-90 — ADR-0017 desatualizado face ao que foi construído depois
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 727), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 727), sem alterações:_
 
 ##### FIN-90 — ADR-0017 desatualizado face ao que foi construído depois
+
 <!-- lote 05, identificador provisório L05-14 -->
+
 - **Área:** finanças (documentação). **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `docs/decisions/ADR-0017-meal-benefit-cards.md:29-31`, `:49-51`, `:111-114`.
 - **O quê:** diz «Não há tabela nova» e que o cartão «não entra no emparelhamento de transferências», mas existe `benefit_top_up_links` e a conciliação de carregamentos, cujo cabeçalho cita «ADR-0017» como fonte (`benefit-top-up-matching.ts:5-6`). O «Quando reconsiderar: validade por carregamento» já aconteceu (ADR-0039) e o ADR-0017 não aponta para ele. O ADR-0039 está coerente com as migrations.
@@ -6892,11 +5708,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-91 — Leituras e escritas de benefícios que não passam o `viewer` (latente com o ADR-0050)
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 734), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 734), sem alterações:_
 
 ##### FIN-91 — Leituras e escritas de benefícios que não passam o `viewer` (latente com o ADR-0050)
+
 <!-- lote 06, identificador provisório L06-06 -->
+
 - **Área:** finanças · **Severidade:** baixo (latente) · **Estado:** confirmado no código; sem efeito hoje
 - **Onde:** `benefit-cards.service.ts:356-368` (`report(householdId, viewer, …)` nunca usa `viewer`: lê todas as
   contas `ASSET` do agregado); `benefit-cards.controller.ts:192-201` e `benefit-cards.service.ts:863-875`
@@ -6912,11 +5729,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-92 — Valor original (ADR-0047): regra só num ponto do serviço, sem restrição na base, e casos do ADR sem teste
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 749), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 749), sem alterações:_
 
 ##### FIN-92 — Valor original (ADR-0047): regra só num ponto do serviço, sem restrição na base, e casos do ADR sem teste
+
 <!-- lote 06, identificador provisório L06-07 -->
+
 - **Área:** finanças + schema + testes · **Severidade:** baixo · **Estado:** confirmado
 - **Onde:** `apps/api/src/modules/finance/transactions/transactions.service.ts:92-95`, `:128-134`, `:1616-1630`;
   `apps/api/src/modules/finance/ledger/ledger.service.ts:98-99`;
@@ -6943,11 +5761,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-93 — ADR-0047 descreve como pendente o que já existe; a importação e as parcelas ficam de fora sem o dizer
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 775), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 775), sem alterações:_
 
 ##### FIN-93 — ADR-0047 descreve como pendente o que já existe; a importação e as parcelas ficam de fora sem o dizer
+
 <!-- lote 06, identificador provisório L06-08 -->
+
 - **Área:** documentação · **Severidade:** baixo · **Estado:** confirmado
 - **Onde:** `docs/decisions/ADR-0047-compra-cartao-moeda-estrangeira.md:76-77`;
   `apps/web/src/modules/finance/pages/ExpenseForm.tsx:32-59`; `docs/operations/01-current-state.md:85`.
@@ -6960,11 +5779,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-94 — `topUp` aceita validade anterior à data do carregamento
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 787), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 787), sem alterações:_
 
 ##### FIN-94 — `topUp` aceita validade anterior à data do carregamento
+
 <!-- lote 06, identificador provisório L06-11 -->
+
 - **Área:** finanças · **Severidade:** baixo · **Estado:** confirmado no código; regra de negócio por confirmar
 - **Onde:** `benefit-cards.service.ts:800-828`; `benefit-cards.controller.ts:71-78`; o teste
   `benefit-card-validity.itest.ts:74-81` usa-o (carregamento de `2026-01-02` válido até `2000-01-01`).
@@ -6975,11 +5795,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-95 — Decisão D8 (casas da moeda) não se aplica a limites de orçamento nem a limites de crédito
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 797), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 797), sem alterações:_
 
 ##### FIN-95 — Decisão D8 (casas da moeda) não se aplica a limites de orçamento nem a limites de crédito
+
 <!-- lote 08, identificador provisório L08-03 -->
+
 - **Área:** finanças · **Severidade:** baixo · **Estado:** confirmado
 - **Onde:** `budgets.controller.ts:14` + `budgets.service.ts:153-157`; `cards.controller.ts:14,25` + `cards.service.ts:215,280`
 - **O quê:** os DTO aceitam até 6 casas (`/^\d{1,14}(\.\d{1,6})?$/`) e os serviços não chamam `assertCurrencyPrecision` (compare-se com `accounts.service.ts:199-201,309-311`). `shared/money-input.ts:4-7` declara que um montante introduzido por uma pessoa nunca tem mais casas do que a moeda.
@@ -6988,11 +5809,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-96 — `CardsService.create` aceita nome em branco e não o apara; `update` recusa
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 805), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 805), sem alterações:_
 
 ##### FIN-96 — `CardsService.create` aceita nome em branco e não o apara; `update` recusa
+
 <!-- lote 08, identificador provisório L08-04 -->
+
 - **Área:** finanças · **Severidade:** baixo · **Estado:** confirmado
 - **Onde:** `cards.controller.ts:10` (`@Length(1, 100)`), `cards.service.ts:150-237` (sem verificação) contra `:274-275` (`CARD_NAME_EMPTY` só em `update`); em contas a verificação existe (`accounts.service.ts:190-192`)
 - **Cenário:** `POST /finance/cards` com `name: "   "` → cartão e conta de passivo criados com nome de espaços; depois não se consegue guardar o formulário de edição sem mudar o nome.
@@ -7000,11 +5822,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-97 — Criação de contas, cartões e taxas sem chave de idempotência (extensão de FIN-02)
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 812), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 812), sem alterações:_
 
 ##### FIN-97 — Criação de contas, cartões e taxas sem chave de idempotência (extensão de FIN-02)
+
 <!-- lote 08, identificador provisório L08-05 -->
+
 - **Área:** finanças · **Severidade:** baixo · **Estado:** confirmado (nenhuma destas rotas lê cabeçalho ou campo de idempotência; `grep` de `idempotencyKey` em `src` não inclui estes módulos)
 - **Onde:** `accounts.controller.ts:73-83`, `cards.controller.ts:46-49`, `exchange-rates.controller.ts:36-45`
 - **Cenário:** resposta perdida num `POST /finance/cards` e nova tentativa → dois cartões e duas contas de passivo com o mesmo nome; uma taxa repetida fica duplicada no histórico append-only.
@@ -7012,11 +5835,12 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-98 — `kind` e `type` da conta não são validados em conjunto
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 819), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 819), sem alterações:_
 
 ##### FIN-98 — `kind` e `type` da conta não são validados em conjunto
+
 <!-- lote 08, identificador provisório L08-06 -->
+
 - **Área:** finanças · **Severidade:** baixo · **Estado:** confirmado (a função `create` foi lida inteira; não há cruzamento)
 - **Onde:** `accounts.controller.ts:8-14`, `accounts.service.ts:171-256`
 - **Cenário:** `{ kind: "LIABILITY", type: "CHECKING" }` ou `{ kind: "ASSET", type: "MORTGAGE" }` são aceites. Uma conta à ordem marcada LIABILITY deixa de poder ser conta de pagamento de cartão (`cards.service.ts:178`, `CARD_PAYMENT_ACCOUNT_NOT_ASSET`), sem forma de corrigir: `kind` não é editável (`UpdateAccountDto`).
@@ -7024,26 +5848,26 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 01b] FIN-99 — Dia de vencimento pode coincidir com o dia de fecho em meses curtos
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 826), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 826), sem alterações:_
 
 ##### FIN-99 — Dia de vencimento pode coincidir com o dia de fecho em meses curtos
+
 <!-- lote 08, identificador provisório L08-07 -->
+
 - **Área:** finanças (datas) · **Severidade:** baixo · **Estado:** confirmado por cálculo sobre `cycleClosingIn`
 - **Onde:** `apps/api/src/shared/dates.ts:130-136`; DTO `cards.controller.ts:12-13` (1..31 sem relação entre os dois)
 - **Cenário:** cartão com `closingDay: 30`, `dueDay: 31`. Em abril: fecho 30/04 e vencimento `resolveDayInMonth(2026, 4, 31)` = 30/04. Em fevereiro: ambos a 28. Uma compra no dia de fecho vence no próprio dia e está `OVERDUE` no dia seguinte (`statement-math.ts:69`). O mesmo com 28/29, 28/30, 28/31, 29/30, 29/31 em fevereiro.
 - **Porque importa:** a propriedade «o vencimento é sempre posterior ao fecho» só é testada para 25/8 (`shared/ledger.spec.ts:146-161`).
 - **Recomendação:** quando o vencimento resolvido não é posterior ao fecho, passá-lo para o mês seguinte; alargar o teste de propriedade a todos os pares (fecho, vencimento).
 
-
 ### testes — 77
 
 #### [dia 4, lote 02] L02-07 — Asserções fracas e guardas com throw nos testes do classificador
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-07 — Asserções fracas e guardas com throw nos testes do classificador
+
 - Ficheiro: apps/api/src/modules/game-deals/domain/free-offer.spec.ts:89 (expressão booleana de três condições com `toBe(true)`); :97 e :108 (`throw new Error` como guarda em vez de `expect`)
 - Área: testes
 - Severidade: baixo
@@ -7054,10 +5878,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 03] L03-13 — Nome de teste não corresponde ao que é asserido
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-13 — Nome de teste não corresponde ao que é asserido
+
 - Ficheiro: apps/api/src/modules/price-tracking/application/price-tracking.service.spec.ts:85
 - Área: testes
 - Severidade: baixo
@@ -7068,10 +5892,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 03] L03-16 — Testes de fetcher não cobrem timeout de corpo nem desafio em robots.txt
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-16 — Testes de fetcher não cobrem timeout de corpo nem desafio em robots.txt
+
 - Ficheiro: apps/api/src/modules/price-tracking/extraction/fetcher.spec.ts:37
 - Área: testes
 - Severidade: baixo
@@ -7082,10 +5906,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 03] L03-20 — Teste de libertação do lock não exerce o caminho de exceção
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-20 — Teste de libertação do lock não exerce o caminho de exceção
+
 - Ficheiro: apps/api/src/modules/game-deals/suppliers/epic/epic-refresh.spec.ts:121
 - Área: testes
 - Severidade: baixo
@@ -7096,10 +5920,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 03] L03-27 — Teste de "não expõe corpo" é fraco
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-27 — Teste de "não expõe corpo" é fraco
+
 - Ficheiro: apps/api/src/modules/mail/domain/mail-classification.spec.ts:55
 - Área: testes
 - Severidade: baixo
@@ -7110,10 +5934,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-09 — Teste da máquina de estados cobre só alguns pares
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-09 — Teste da máquina de estados cobre só alguns pares
+
 - Ficheiro: apps/api/src/modules/video-downloads/domain/job-state.spec.ts:6-31
 - Área: testes
 - Severidade: baixo
@@ -7124,10 +5948,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-10 — Decisão não testada: formato sem tamanho e filtro de tamanho em áudio
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-10 — Decisão não testada: formato sem tamanho e filtro de tamanho em áudio
+
 - Ficheiro: apps/api/src/modules/video-downloads/domain/format-selection.spec.ts:32-34
 - Área: testes
 - Severidade: baixo
@@ -7138,10 +5962,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-11 — Testes de `dueItemIds` sem fronteira e sem o limite por omissão
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-11 — Testes de `dueItemIds` sem fronteira e sem o limite por omissão
+
 - Ficheiro: apps/api/src/modules/price-tracking/jobs/due-items.spec.ts:7-26
 - Área: testes
 - Severidade: baixo
@@ -7152,10 +5976,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-13 — Diretórios temporários nunca removidos nos testes de quiescência
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-13 — Diretórios temporários nunca removidos nos testes de quiescência
+
 - Ficheiro: apps/api/test/cross/quiescence.spec.ts:18
 - Área: testes
 - Severidade: baixo
@@ -7166,10 +5990,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-15 — Contagem exata de 403/429 em chamadas concorrentes
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-15 — Contagem exata de 403/429 em chamadas concorrentes
+
 - Ficheiro: apps/api/test/integration/access-control.itest.ts:298-304
 - Área: testes
 - Severidade: baixo
@@ -7180,10 +6004,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-16 — Asserções de código de saída feitas sem esperar pelo comando
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-16 — Asserções de código de saída feitas sem esperar pelo comando
+
 - Ficheiro: apps/api/test/integration/cli-commands.itest.ts:118-121
 - Área: testes
 - Severidade: baixo
@@ -7194,10 +6018,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-17 — Comentário diz que nada é criado fora da base descartável, mas o teste cria bases
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-17 — Comentário diz que nada é criado fora da base descartável, mas o teste cria bases
+
 - Ficheiro: apps/api/test/integration/cli-commands.itest.ts:12-13
 - Área: testes
 - Severidade: baixo
@@ -7208,10 +6032,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-18 — Cliente da base antiga não é desligado se o teste falhar
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-18 — Cliente da base antiga não é desligado se o teste falhar
+
 - Ficheiro: apps/api/test/integration/cli-commands.itest.ts:231-245
 - Área: testes
 - Severidade: baixo
@@ -7222,10 +6046,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-28 — Título promete recusa de regra sem texto, o teste não a inclui
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-28 — Título promete recusa de regra sem texto, o teste não a inclui
+
 - Ficheiro: apps/api/test/integration/http/remaining-routes-http.itest.ts:283-296
 - Área: testes
 - Severidade: baixo
@@ -7236,10 +6060,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-29 — Asserções só de código de estado onde o título promete o efeito
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-29 — Asserções só de código de estado onde o título promete o efeito
+
 - Ficheiro: apps/api/test/integration/http/remaining-routes-http.itest.ts:67-80 e 120-129
 - Área: testes
 - Severidade: baixo
@@ -7250,10 +6074,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-30 — Teste de versão depende de variável de ambiente não controlada
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-30 — Teste de versão depende de variável de ambiente não controlada
+
 - Ficheiro: apps/api/test/integration/http/remaining-routes-http.itest.ts:326-329
 - Área: testes
 - Severidade: baixo
@@ -7264,10 +6088,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-33 — Teste do catálogo aceita qualquer erro como prova de transação
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-33 — Teste do catálogo aceita qualquer erro como prova de transação
+
 - Ficheiro: apps/api/test/integration/game-deals/free-offer-catalog.itest.ts:57
 - Área: testes
 - Severidade: baixo
@@ -7278,10 +6102,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-34 — Validação de DTO: os casos "aceita" passam para qualquer campo sem validador
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-34 — Validação de DTO: os casos "aceita" passam para qualquer campo sem validador
+
 - Ficheiro: apps/api/test/cross/input-validation.spec.ts:22-25
 - Área: testes
 - Severidade: baixo
@@ -7292,10 +6116,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-35 — Cast `as never` para contornar o tipo no teste de texto de recusa
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-35 — Cast `as never` para contornar o tipo no teste de texto de recusa
+
 - Ficheiro: apps/api/test/cross/user-text-codes.spec.ts:20
 - Área: testes
 - Severidade: baixo
@@ -7306,10 +6130,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-36 — Acesso `[0]!` sem verificar o tamanho da lista
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-36 — Acesso `[0]!` sem verificar o tamanho da lista
+
 - Ficheiro: apps/api/test/integration/household-today.itest.ts:211
 - Área: testes
 - Severidade: baixo
@@ -7320,10 +6144,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 04] L04-37 — Non-null assertion sobre o cookie de sessão
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-37 — Non-null assertion sobre o cookie de sessão
+
 - Ficheiro: apps/api/test/integration/http/app.ts:108
 - Área: testes
 - Severidade: baixo
@@ -7334,10 +6158,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 05] L05-06 — Asserção redundante e fraca no teste de não exposição de erros
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-06 — Asserção redundante e fraca no teste de não exposição de erros
+
 - Ficheiro: apps/instagram-downloader/src/download.spec.ts:94
 - Área: testes
 - Severidade: baixo
@@ -7348,10 +6172,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 05] L05-13 — Asserção que depende da ordem dos testes
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-13 — Asserção que depende da ordem dos testes
+
 - Ficheiro: apps/api/test/integration/people.itest.ts:55
 - Área: testes
 - Severidade: baixo
@@ -7362,10 +6186,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 05] L05-17 — Oráculo com ramo morto e nome pouco claro
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-17 — Oráculo com ramo morto e nome pouco claro
+
 - Ficheiro: apps/api/test/integration/input-validation.itest.ts:336
 - Área: testes
 - Severidade: baixo
@@ -7376,10 +6200,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 05] L05-19 — Casts `as never` que contornam os tipos dos serviços
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-19 — Casts `as never` que contornam os tipos dos serviços
+
 - Ficheiro: apps/api/test/integration/list-cursor.itest.ts:137 (e 147); apps/api/test/integration/session-logout.itest.ts:68, 72
 - Área: testes
 - Severidade: baixo
@@ -7390,10 +6214,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 05] L05-20 — Trigger global em core.sessions sem limpeza prévia
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-20 — Trigger global em core.sessions sem limpeza prévia
+
 - Ficheiro: apps/api/test/integration/session-logout.itest.ts:39-42 (chamadas em 53, 70, 83 fora de try)
 - Área: testes
 - Severidade: baixo
@@ -7404,10 +6228,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 05] L05-22 — Arranque da aplicação altera variáveis de ambiente do processo sem restauro
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-22 — Arranque da aplicação altera variáveis de ambiente do processo sem restauro
+
 - Ficheiro: apps/api/test/integration/main-bootstrap.itest.ts:40-47, 49
 - Área: testes
 - Severidade: baixo
@@ -7418,10 +6242,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 05] L05-26 — Variável de ambiente stubbed sem restauro
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-26 — Variável de ambiente stubbed sem restauro
+
 - Ficheiro: apps/api/test/integration/instance-language.itest.ts:15 (padrão igual em people.itest.ts:20 e session-logout.itest.ts:14)
 - Área: testes
 - Severidade: baixo
@@ -7432,10 +6256,10 @@ omissão fora do catálogo; não foi confrontado linha a linha.
 
 #### [dia 4, lote 05] L05-27 — Fatiamento de SQL sem verificar que o marcador existe
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-27 — Fatiamento de SQL sem verificar que o marcador existe
+
 - Ficheiro: apps/api/test/integration/card-statements.itest.ts:370 e 1053 (consumidores do helper, fora deste lote; o helper está em migration-replay.ts:8-12)
 - Área: testes
 - Severidade: baixo
@@ -7450,10 +6274,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 06] L06-05 — Caminhos de erro do transporte MCP sem teste (413, JSON inválido)
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-05 — Caminhos de erro do transporte MCP sem teste (413, JSON inválido)
+
 - Ficheiro: apps/mcp-server/src/server.ts:93-99 e 221-244; ausência em apps/mcp-server/src/server.spec.ts (testes de transporte em :117-159)
 - Área: testes
 - Severidade: baixo
@@ -7464,10 +6288,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 06] L06-06 — Nome de ficheiro de teste engana: «allowlist» cobre só orçamentos e totais
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-06 — Nome de ficheiro de teste engana: «allowlist» cobre só orçamentos e totais
+
 - Ficheiro: apps/mcp-server/src/projections-allowlist.spec.ts:4 (`describe`) e :31-40
 - Área: testes
 - Severidade: baixo
@@ -7477,10 +6301,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 06] L06-07 — Teste de «sem OAuth» não verifica a resposta do pedido
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-07 — Teste de «sem OAuth» não verifica a resposta do pedido
+
 - Ficheiro: apps/mcp-server/src/remote-auth.spec.ts:60-79 (o `fetch` está em :66-74 sem asserção; a única asserção é :75)
 - Área: testes
 - Severidade: baixo
@@ -7491,10 +6315,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 07] L07-06 — Teste de «vê-a na tabela» só verifica a fonte
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-06 — Teste de «vê-a na tabela» só verifica a fonte
+
 - Ficheiro: apps/web/e2e/screens/cambio.spec.ts:40-56
 - Área: testes
 - Severidade: baixo
@@ -7505,10 +6329,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 07] L07-11 — Histórico de preços: a data introduzida não é verificada
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-11 — Histórico de preços: a data introduzida não é verificada
+
 - Ficheiro: apps/web/e2e/screens/contracts.spec.ts:114-137 (asserções 133-134)
 - Área: testes
 - Severidade: baixo
@@ -7519,10 +6343,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 07] L07-14 — Escolha do cartão por posição, não por nome
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-14 — Escolha do cartão por posição, não por nome
+
 - Ficheiro: apps/web/e2e/screens/cartoes.spec.ts:70-72
 - Área: testes
 - Severidade: baixo
@@ -7533,10 +6357,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 07] L07-15 — Expressões regulares sem âncora que aceitam valores diferentes
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-15 — Expressões regulares sem âncora que aceitam valores diferentes
+
 - Ficheiro: apps/web/e2e/screens/cartoes.spec.ts:60; apps/web/e2e/screens/beneficios.spec.ts:117 e 134; apps/web/e2e/screens/dashboard-filtros.spec.ts:174
 - Área: testes
 - Severidade: baixo
@@ -7547,10 +6371,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 07] L07-21 — Asserção condicional sobre o estado do histórico
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-21 — Asserção condicional sobre o estado do histórico
+
 - Ficheiro: apps/web/e2e/screens/contratos.spec.ts:199-200 e 222-223
 - Área: testes
 - Severidade: baixo
@@ -7561,10 +6385,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 07] L07-23 — Datas calculadas em UTC ou com mistura de horas locais e UTC
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-23 — Datas calculadas em UTC ou com mistura de horas locais e UTC
+
 - Ficheiro: apps/web/e2e/screens/cambio.spec.ts:21 e 84; apps/web/e2e/screens/contas.spec.ts:29-30; apps/web/e2e/screens/contracts.spec.ts:82-86 (`setDate` local seguido de `toISOString`)
 - Área: testes
 - Severidade: baixo
@@ -7575,10 +6399,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 07] L07-24 — Validade do vale calculada com o ano seguinte, falha em 29 de fevereiro
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-24 — Validade do vale calculada com o ano seguinte, falha em 29 de fevereiro
+
 - Ficheiro: apps/web/e2e/screens/beneficios.spec.ts:360
 - Área: testes
 - Severidade: baixo
@@ -7589,10 +6413,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 07] L07-25 — Chamadas de preparação sem verificação de resposta
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-25 — Chamadas de preparação sem verificação de resposta
+
 - Ficheiro: apps/web/e2e/screens/contracts.spec.ts:90 e 160 (POST de fornecedor); apps/web/e2e/screens/beneficios.spec.ts:366-369 (conta de destino, sem `ok()`); apps/web/e2e/screens/contratos.spec.ts:122-125 (PATCH em ciclo, sem verificação)
 - Área: testes
 - Severidade: baixo
@@ -7603,10 +6427,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 07] L07-29 — Ecrãs de leitura: só a UI é verificada, sem recusa do servidor
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-29 — Ecrãs de leitura: só a UI é verificada, sem recusa do servidor
+
 - Ficheiro: apps/web/e2e/screens/beneficios.spec.ts:160-180; apps/web/e2e/screens/cambio.spec.ts:214-230; apps/web/e2e/screens/cartoes.spec.ts:139-156; apps/web/e2e/screens/calendario.spec.ts:186-207; apps/web/e2e/screens/contratos.spec.ts:159-177 (e contracts.spec.ts sem teste de leitura)
 - Área: testes
 - Severidade: baixo
@@ -7617,10 +6441,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 07] L07-30 — Cancelar o emparelhamento não verifica que nenhum pedido foi enviado
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-30 — Cancelar o emparelhamento não verifica que nenhum pedido foi enviado
+
 - Ficheiro: apps/web/e2e/screens/conciliacao.spec.ts:69-97 (asserções 90-96)
 - Área: testes
 - Severidade: baixo
@@ -7631,10 +6455,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 07] L07-32 — Teste de «Editar» e «Estornar» usa o primeiro botão da página
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-32 — Teste de «Editar» e «Estornar» usa o primeiro botão da página
+
 - Ficheiro: apps/web/e2e/screens/beneficios.spec.ts:292, 299, 320
 - Área: testes
 - Severidade: baixo
@@ -7645,10 +6469,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 07] L07-33 — Primeiro teste de Calendário só confirma que o botão existe
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-33 — Primeiro teste de Calendário só confirma que o botão existe
+
 - Ficheiro: apps/web/e2e/screens/calendario.spec.ts:53-66
 - Área: testes
 - Severidade: baixo
@@ -7659,10 +6483,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 08] L08-09 — Recuperação de palavra-passe: dependência de estado entre testes e contextos não fechados em falha
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-09 — Recuperação de palavra-passe: dependência de estado entre testes e contextos não fechados em falha
+
 - Ficheiro: screens/reset-password.spec.ts:115
 - Área: testes
 - Severidade: baixo
@@ -7672,10 +6496,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 08] L08-16 — `.first()` esconde multiplicidade nas asserções de recorrências
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-16 — `.first()` esconde multiplicidade nas asserções de recorrências
+
 - Ficheiro: screens/recorrencias.spec.ts:76
 - Área: testes
 - Severidade: baixo
@@ -7685,10 +6509,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 08] L08-18 — Relatório anual: asserções com índice posicional e sem nome
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-18 — Relatório anual: asserções com índice posicional e sem nome
+
 - Ficheiro: screens/relatorio-anual.spec.ts:110
 - Área: testes
 - Severidade: baixo
@@ -7698,10 +6522,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 08] L08-20 — Textos de rótulo com `.last()` para escolher o botão de submissão
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-20 — Textos de rótulo com `.last()` para escolher o botão de submissão
+
 - Ficheiro: screens/servicos.spec.ts:145
 - Área: testes
 - Severidade: baixo
@@ -7711,10 +6535,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 08] L08-21 — Filtros, tabelas e seletores CSS frágeis
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-21 — Filtros, tabelas e seletores CSS frágeis
+
 - Ficheiro: screens/orcamento.spec.ts:28 (também servicos.spec.ts:38 `#provider`, servicos.spec.ts:252 `section.consumo-section`, relatorio-anual.spec.ts:103 `section.card`)
 - Área: testes
 - Severidade: baixo
@@ -7724,10 +6548,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 08] L08-23 — Blocos de importação OFX e PDF duplicados; tipo `string | null` passado a `selectOption`
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-23 — Blocos de importação OFX e PDF duplicados; tipo `string | null` passado a `selectOption`
+
 - Ficheiro: screens/importar.spec.ts:214
 - Área: testes
 - Severidade: baixo
@@ -7737,10 +6561,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 08] L08-26 — Valores do OFX e do PDF verificados sem sinal
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-26 — Valores do OFX e do PDF verificados sem sinal
+
 - Ficheiro: screens/importar.spec.ts:232
 - Área: testes
 - Severidade: baixo
@@ -7750,10 +6574,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 08] L08-29 — Relatório mensal: `any` implícito e casts sobre a resposta da API
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-29 — Relatório mensal: `any` implícito e casts sobre a resposta da API
+
 - Ficheiro: screens/relatorio.spec.ts:68
 - Área: testes
 - Severidade: baixo
@@ -7763,10 +6587,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 09] L09-29 — Script de testes passa sem testes
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-29 — Script de testes passa sem testes
+
 - Ficheiro: apps/web/package.json:13
 - Área: testes
 - Severidade: baixo
@@ -7777,10 +6601,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 11] L11-12 — Asserção duplicada na verificação de concorrência
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-12 — Asserção duplicada na verificação de concorrência
+
 - Ficheiro: scripts/release/ci-workflow.test.mjs:41-42
 - Área: testes
 - Severidade: baixo
@@ -7790,10 +6614,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 11] L11-14 — Teste de «sem instalação» só verifica o código de saída
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-14 — Teste de «sem instalação» só verifica o código de saída
+
 - Ficheiro: scripts/release/api-image.test.mjs:67-69
 - Área: testes
 - Severidade: baixo
@@ -7803,10 +6627,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 11] L11-15 — `assert.throws` sem mensagem aceita qualquer exceção
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-15 — `assert.throws` sem mensagem aceita qualquer exceção
+
 - Ficheiro: scripts/release/lib.test.mjs:11, 42, 50, 51, 106
 - Área: testes
 - Severidade: baixo
@@ -7817,10 +6641,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 11] L11-20 — Teste de skills verifica a origem QA-001 em «alguma» secção, não em todas
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-20 — Teste de skills verifica a origem QA-001 em «alguma» secção, não em todas
+
 - Ficheiro: scripts/release/skills.test.mjs:102
 - Área: testes
 - Severidade: baixo
@@ -7830,10 +6654,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 11] L11-23 — `check` compara por `JSON.stringify`, o que deixa passar `undefined` e `NaN`
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-23 — `check` compara por `JSON.stringify`, o que deixa passar `undefined` e `NaN`
+
 - Ficheiro: scripts/lib/client.mjs:45-47
 - Área: testes
 - Severidade: baixo
@@ -7843,10 +6667,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 11] L11-28 — Teste da versão do filtro de escrita aceita prefixos
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-28 — Teste da versão do filtro de escrita aceita prefixos
+
 - Ficheiro: scripts/release/nginx-config.test.mjs:129
 - Área: testes
 - Severidade: baixo
@@ -7856,10 +6680,10 @@ Descartado nesta revisão: a suposta fuga da pasta temporária em download.ts/ex
 
 #### [dia 4, lote 11] L11-30 — Teste do modo de verificação de segredos não cobre `--all` nem o conteúdo em staging
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-30 — Teste do modo de verificação de segredos não cobre `--all` nem o conteúdo em staging
+
 - Ficheiro: scripts/release/secret-scan.test.mjs:17-29 (helper `scan`, sem argumentos além do script)
 - Área: testes
 - Severidade: baixo
@@ -7875,10 +6699,10 @@ Ficheiros lidos por inteiro: os 24 da lista.
 
 #### [dia 4, lote 12] L12-19 — "mesmo id" passa quando as duas chamadas falham
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-19 — "mesmo id" passa quando as duas chamadas falham
+
 - Ficheiro: scripts/smoke-test-benefit-cards.mjs:63; scripts/smoke-test-calendar.mjs:39
 - Área: testes
 - Severidade: baixo
@@ -7888,10 +6712,10 @@ Ficheiros lidos por inteiro: os 24 da lista.
 
 #### [dia 4, lote 12] L12-24 — e2e-multicurrency: rótulo da check não corresponde ao que testa
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-24 — e2e-multicurrency: rótulo da check não corresponde ao que testa
+
 - Ficheiro: scripts/smoke-test-e2e-multicurrency.sh:113
 - Área: testes
 - Severidade: baixo
@@ -7901,10 +6725,10 @@ Ficheiros lidos por inteiro: os 24 da lista.
 
 #### [dia 4, lote 12] L12-25 — refunds: openCount devolve 0 quando a inbox falha
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-25 — refunds: openCount devolve 0 quando a inbox falha
+
 - Ficheiro: scripts/smoke-test-refunds.mjs:195-200 (linha 198)
 - Área: testes
 - Severidade: baixo
@@ -7914,10 +6738,10 @@ Ficheiros lidos por inteiro: os 24 da lista.
 
 #### [dia 4, lote 12] L12-27 — people: includes(undefined) no teste "a lista não devolve o token"
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-27 — people: includes(undefined) no teste "a lista não devolve o token"
+
 - Ficheiro: scripts/smoke-test-people.mjs:62
 - Área: testes
 - Severidade: baixo
@@ -7927,10 +6751,10 @@ Ficheiros lidos por inteiro: os 24 da lista.
 
 #### [dia 4, lote 12] L12-31 — import.sh: saldo lido pela posição o[0]
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-31 — import.sh: saldo lido pela posição o[0]
+
 - Ficheiro: scripts/smoke-test-import.sh:85, 99, 113
 - Área: testes
 - Severidade: baixo
@@ -7940,10 +6764,10 @@ Ficheiros lidos por inteiro: os 24 da lista.
 
 #### [dia 4, lote 12] L12-32 — contracts: "o débito não foi alterado" lê o primeiro movimento, não o débito
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-32 — contracts: "o débito não foi alterado" lê o primeiro movimento, não o débito
+
 - Ficheiro: scripts/smoke-test-contracts.mjs:64
 - Área: testes
 - Severidade: baixo
@@ -7953,10 +6777,10 @@ Ficheiros lidos por inteiro: os 24 da lista.
 
 #### [dia 4, lote 12] L12-33 — Asserções que aceitam qualquer 400
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-33 — Asserções que aceitam qualquer 400
+
 - Ficheiro: scripts/smoke-test-benefit-cards.mjs:27-35, 95; scripts/smoke-test-contracts.mjs:24-32; scripts/smoke-test-refunds.mjs:77-89; scripts/smoke-test-categorization.sh:38-39
 - Área: testes
 - Severidade: baixo
@@ -7966,10 +6790,10 @@ Ficheiros lidos por inteiro: os 24 da lista.
 
 #### [dia 4, lote 12] L12-35 — import.sh: confirm de importação por outro household não é testado
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-35 — import.sh: confirm de importação por outro household não é testado
+
 - Ficheiro: scripts/smoke-test-import.sh:134-135
 - Área: testes
 - Severidade: baixo
@@ -7983,10 +6807,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 13] L13-07 — Renomeação de tabela de teste sem reposição garantida
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-07 — Renomeação de tabela de teste sem reposição garantida
+
 - Ficheiro: scripts/test-backup-restore.mjs:865, 868-870
 - Área: testes
 - Severidade: baixo
@@ -7997,10 +6821,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 13] L13-13 — Teste de bloqueio entre processos depende de um atraso fixo
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-13 — Teste de bloqueio entre processos depende de um atraso fixo
+
 - Ficheiro: scripts/test-bkp015-locking.sh:58, 66-70; scripts/test-backup-restore.mjs:308-310
 - Área: testes
 - Severidade: baixo
@@ -8011,10 +6835,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 13] L13-20 — Asserções de login dependem do texto exato dos logs e de JSON compacto
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-20 — Asserções de login dependem do texto exato dos logs e de JSON compacto
+
 - Ficheiro: scripts/test-boot-guard.mjs:112, 124, 192
 - Área: testes
 - Severidade: baixo
@@ -8025,10 +6849,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 13] L13-22 — Topologia de rede da secção 2 é uma cópia manual, não a do compose
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-22 — Topologia de rede da secção 2 é uma cópia manual, não a do compose
+
 - Ficheiro: scripts/test-deploy-network.sh:48-51
 - Área: testes
 - Severidade: baixo
@@ -8039,10 +6863,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 14] L14-08 — Espera por disponibilidade via socket Unix, sujeita à corrida com o servidor temporário de arranque
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-08 — Espera por disponibilidade via socket Unix, sujeita à corrida com o servidor temporário de arranque
+
 - Ficheiro: scripts/test-restore-concurrency.mjs:76; scripts/test-registration.mjs:69-70; scripts/test-restore-reconcile-admin.sh:37
 - Área: testes
 - Severidade: baixo
@@ -8053,10 +6877,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 14] L14-12 — Verificação fraca: "um dos utilizadores criados" é só "string não vazia"
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-12 — Verificação fraca: "um dos utilizadores criados" é só "string não vazia"
+
 - Ficheiro: scripts/test-registration.mjs:118-119
 - Área: testes
 - Severidade: baixo
@@ -8067,10 +6891,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 14] L14-18 — Duas leituras do mesmo trabalho na mesma verificação; a fase pode mudar entre elas
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-18 — Duas leituras do mesmo trabalho na mesma verificação; a fase pode mudar entre elas
+
 - Ficheiro: scripts/test-restore-quiescence.mjs:214
 - Área: testes
 - Severidade: baixo
@@ -8080,10 +6904,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 14] L14-19 — A exceção de perdas para `drop-target` deixa a fase J sem oráculo de perdas
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-19 — A exceção de perdas para `drop-target` deixa a fase J sem oráculo de perdas
+
 - Ficheiro: scripts/test-restore-recovery.mjs:142 (exceção), 470-474 (secção J)
 - Área: testes
 - Severidade: baixo
@@ -8094,10 +6918,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 14] L14-22 — Limite de tentativas: só o primeiro e o último código são verificados
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-22 — Limite de tentativas: só o primeiro e o último código são verificados
+
 - Ficheiro: scripts/test-upgrade.mjs:597-610
 - Área: testes
 - Severidade: baixo
@@ -8106,310 +6930,132 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 - Estado: confirmado
 - Recomendação: verificar a sequência completa (por exemplo, 401 até ao limite e 429 depois) e o limiar esperado.
 
-
-### 3. Achados baixos — 40
-
-#### [dia 02] L1-05 — `finance/exchange-rates/rate-policy.ts:75-95` | Só a última taxa vai para `usage` | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 123), sem alterações:*
-
-
-| L1-05 | `finance/exchange-rates/rate-policy.ts:75-95` | Só a última taxa vai para `usage` | baixo |
-
-#### [dia 02] L1-06 — `finance/imports/imports-file-readers.spec.ts:52` | Teste IMP-017 com asserções condicionais; passa vazio | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 124), sem alterações:*
-
-
-| L1-06 | `finance/imports/imports-file-readers.spec.ts:52` | Teste IMP-017 com asserções condicionais; passa vazio | baixo |
-
-#### [dia 02] L1-07 — `finance/imports/import-ledger-guards.ts:187` | Comentário órfão | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 125), sem alterações:*
-
-
-| L1-07 | `finance/imports/import-ledger-guards.ts:187` | Comentário órfão | baixo |
-
-#### [dia 02] L1-08 — `platform/auth/credential-throttle.ts:62-65` | Mensagem sem `messageCode` | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 126), sem alterações:*
-
-
-| L1-08 | `platform/auth/credential-throttle.ts:62-65` | Mensagem sem `messageCode` | baixo |
-
-#### [dia 02] L1-09 — `platform/attachments/attachments.controller.ts:57,70` e `service:61` | `label` pode chegar como array e dar 500 (plausível) | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 127), sem alterações:*
-
-
-| L1-09 | `platform/attachments/attachments.controller.ts:57,70` e `service:61` | `label` pode chegar como array e dar 500 (plausível) | baixo |
+### 3. Achados baixos — 16
 
 #### [dia 02] L1-10 — `finance/refunds/refund-guards.spec.ts:33-39` | `findMany` sem asserção de household | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 128), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 128), sem alterações:_
 
 | L1-10 | `finance/refunds/refund-guards.spec.ts:33-39` | `findMany` sem asserção de household | baixo |
 
-#### [dia 02] L1-11 — `platform/auth/auth-members.spec.ts:8-19` | Mock ignora `where`; sem caso negativo | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 129), sem alterações:*
-
-
-| L1-11 | `platform/auth/auth-members.spec.ts:8-19` | Mock ignora `where`; sem caso negativo | baixo |
-
-#### [dia 02] L2-04 — `backup/backup.controller.ts:115` | Auditoria do restauro com `entityId` do household, sem nome do backup | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 130), sem alterações:*
-
-
-| L2-04 | `backup/backup.controller.ts:115` | Auditoria do restauro com `entityId` do household, sem nome do backup | baixo |
-
-#### [dia 02] L2-05 — `auth/auth.service.ts:97-98` | Palavra-passe curta no registo: 409 e código `_LITERAL`; o resto da API usa 400 | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 131), sem alterações:*
-
-
-| L2-05 | `auth/auth.service.ts:97-98` | Palavra-passe curta no registo: 409 e código `_LITERAL`; o resto da API usa 400 | baixo |
-
-#### [dia 02] L2-06 — `cli/api-token.ts:82-84` | Revogação OAuth antes de validar household, sem transação | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 132), sem alterações:*
-
-
-| L2-06 | `cli/api-token.ts:82-84` | Revogação OAuth antes de validar household, sem transação | baixo |
-
 #### [dia 02] L2-07 — `auth/members.service.ts:77-80` | Ligações da CLI (household nulo) não são revogadas na retirada de acesso (plausível) | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 133), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#647](https://github.com/guiazca/home-erp/pull/647)). **Falta:** com várias pertenças, a ligação fica associada só à primeira. Feito: as ligações da CLI têm sempre um agregado e são revogadas com o acesso a ele.
 
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 133), sem alterações:_
 
 | L2-07 | `auth/members.service.ts:77-80` | Ligações da CLI (household nulo) não são revogadas na retirada de acesso (plausível) | baixo |
 
 #### [dia 02] L2-08 — `auth/password.service.ts:71` | Recuperação recusada por pertença revogada noutro household (plausível; regra de negócio) | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 134), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 134), sem alterações:_
 
 | L2-08 | `auth/password.service.ts:71` | Recuperação recusada por pertença revogada noutro household (plausível; regra de negócio) | baixo |
 
-#### [dia 02] L2-09 — `backup/backup.service.ts:61` | Corpo de resposta lido sem limite de tamanho | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 135), sem alterações:*
-
-
-| L2-09 | `backup/backup.service.ts:61` | Corpo de resposta lido sem limite de tamanho | baixo |
-
 #### [dia 02] L2-10 — `auth/login-throttle.ts:52-78` | Expulsão O(n) no limitador (plausível) | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 136), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 136), sem alterações:_
 
 | L2-10 | `auth/login-throttle.ts:52-78` | Expulsão O(n) no limitador (plausível) | baixo |
 
-#### [dia 02] L2-11 — `auth/login-throttle.bursts.spec.ts:41-52` | Teste de rajadas conta qualquer não-429 como avaliado | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 137), sem alterações:*
-
-
-| L2-11 | `auth/login-throttle.bursts.spec.ts:41-52` | Teste de rajadas conta qualquer não-429 como avaliado | baixo |
-
-#### [dia 02] L2-13 — `auth/invites.service.spec.ts:286-292` | Nome do teste promete isolamento não testado | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 138), sem alterações:*
-
-
-| L2-13 | `auth/invites.service.spec.ts:286-292` | Nome do teste promete isolamento não testado | baixo |
-
-#### [dia 02] L2-14 — `cli/api-token.spec.ts` | Sem testes de `runApiTokenCommand` nem de várias pertenças | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 139), sem alterações:*
-
-
-| L2-14 | `cli/api-token.spec.ts` | Sem testes de `runApiTokenCommand` nem de várias pertenças | baixo |
-
-#### [dia 02] L2-15 — `backup/backup.spec.ts:21,133,182-196` | Diretório temporário não removido; parâmetro sem uso; espera por microtarefas | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 140), sem alterações:*
-
-
-| L2-15 | `backup/backup.spec.ts:21,133,182-196` | Diretório temporário não removido; parâmetro sem uso; espera por microtarefas | baixo |
-
-#### [dia 02] L2-16 — `backup/backup.spec.ts:80-130` | Sem testes de `destination`, `id` do job nem conteúdo da auditoria | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 141), sem alterações:*
-
-
-| L2-16 | `backup/backup.spec.ts:80-130` | Sem testes de `destination`, `id` do job nem conteúdo da auditoria | baixo |
-
-#### [dia 02] L3-04 — `oauth/oauth.service.ts:25-26` | Comentário diz que o registo OAuth não tem rate limit; já tem | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 142), sem alterações:*
-
-
-| L3-04 | `oauth/oauth.service.ts:25-26` | Comentário diz que o registo OAuth não tem rate limit; já tem | baixo |
-
-#### [dia 02] L3-06 — `http/problem-details.filter.ts:78` | Query string devolvida no campo `instance` (o log já a retira) | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 143), sem alterações:*
-
-
-| L3-06 | `http/problem-details.filter.ts:78` | Query string devolvida no campo `instance` (o log já a retira) | baixo |
-
-#### [dia 02] L3-09 — `storage/orphan-collection-scheduler.ts:37-40` | Parada não aguarda recolha em curso (plausível) | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 144), sem alterações:*
-
-
-| L3-09 | `storage/orphan-collection-scheduler.ts:37-40` | Parada não aguarda recolha em curso (plausível) | baixo |
-
 #### [dia 02] L3-10 — `people/people.service.ts:44-54,97-111` | Verificação de nome sem índice único nem transação (plausível) | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 145), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 145), sem alterações:_
 
 | L3-10 | `people/people.service.ts:44-54,97-111` | Verificação de nome sem índice único nem transação (plausível) | baixo |
 
 #### [dia 02] L3-11 — `people/people.service.ts:104` e `shared/like.ts:5` | `likeLiteral` usado com `equals`; SQL não confirmado (plausível) | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 146), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 146), sem alterações:_
 
 | L3-11 | `people/people.service.ts:104` e `shared/like.ts:5` | `likeLiteral` usado com `equals`; SQL não confirmado (plausível) | baixo |
 
 #### [dia 02] L3-12 — `people/profile.service.ts:126-133` | Rename altera `User.displayName` global, `Person` só no agregado (plausível) | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 147), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 147), sem alterações:_
 
 | L3-12 | `people/profile.service.ts:126-133` | Rename altera `User.displayName` global, `Person` só no agregado (plausível) | baixo |
 
-#### [dia 02] L3-13 — `people/profile.service.ts:146-151` | Auditoria marca `displayName` mesmo sem alteração | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 148), sem alterações:*
-
-
-| L3-13 | `people/profile.service.ts:146-151` | Auditoria marca `displayName` mesmo sem alteração | baixo |
-
-#### [dia 02] L3-14 — `people/start-pages.spec.ts:29-31` | Teste tautológico | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 149), sem alterações:*
-
-
-| L3-14 | `people/start-pages.spec.ts:29-31` | Teste tautológico | baixo |
-
-#### [dia 02] L3-15 — `visibility/holder-visibility.spec.ts:27-100` | Só o ramo permissivo é testado | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 150), sem alterações:*
-
-
-| L3-15 | `visibility/holder-visibility.spec.ts:27-100` | Só o ramo permissivo é testado | baixo |
-
-#### [dia 02] L3-16 — `people/*` | Sem testes unitários de `PeopleService` e `ProfileService` | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 151), sem alterações:*
-
-
-| L3-16 | `people/*` | Sem testes unitários de `PeopleService` e `ProfileService` | baixo |
-
-#### [dia 02] L3-17 — `storage/orphan-collector.spec.ts:77` | Asserção fraca sobre conteúdo da auditoria | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 152), sem alterações:*
-
-
-| L3-17 | `storage/orphan-collector.spec.ts:77` | Asserção fraca sobre conteúdo da auditoria | baixo |
-
-#### [dia 02] L3-18 — `people/avatar.spec.ts:25-27` | Teste compara constante consigo própria; fronteira de tamanho sem teste (plausível) | baixo
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 153), sem alterações:*
-
-
-| L3-18 | `people/avatar.spec.ts:25-27` | Teste compara constante consigo própria; fronteira de tamanho sem teste (plausível) | baixo |
-
 #### [dia 02] L5-08 — `apps/backup-agent` (replay) | Auditoria do replay não verificada | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 155), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 155), sem alterações:_
 
 | L5-08 | `apps/backup-agent` (replay) | Auditoria do replay não verificada | baixo |
 
 #### [dia 02] L5-09 — allowlist OAuth | `localhost:6274` fora do ADR-0051 §5 (plausível) | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 156), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 156), sem alterações:_
 
 | L5-09 | allowlist OAuth | `localhost:6274` fora do ADR-0051 §5 (plausível) | baixo |
 
 #### [dia 02] L5-10 — testes OAuth | Limpezas globais nas tabelas OAuth | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 157), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 157), sem alterações:_
 
 | L5-10 | testes OAuth | Limpezas globais nas tabelas OAuth | baixo |
 
 #### [dia 02] L5-11 — `people.itest.ts:138-147` | Membro de teste aleatório | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 158), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 158), sem alterações:_
 
 | L5-11 | `people.itest.ts:138-147` | Membro de teste aleatório | baixo |
 
 #### [dia 02] L5-12 — `session-logout.itest.ts` | Trigger residual | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 159), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 159), sem alterações:_
 
 | L5-12 | `session-logout.itest.ts` | Trigger residual | baixo |
 
 #### [dia 02] L5-14 — `apps/backup-agent` | `INFO.txt` ilegível torna o conjunto íntegro (plausível) | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 160), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 160), sem alterações:_
 
 | L5-14 | `apps/backup-agent` | `INFO.txt` ilegível torna o conjunto íntegro (plausível) | baixo |
 
 #### [dia 02] L5-15 — `jobs.spec.ts` | Asserções `every()` com lista vazia | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 161), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 161), sem alterações:_
 
 | L5-15 | `jobs.spec.ts` | Asserções `every()` com lista vazia | baixo |
 
 #### [dia 02] L5-16 — `apps/backup-agent` | `destinationId` inválido: 400 num endpoint, 202 noutro | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 162), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 162), sem alterações:_
 
 | L5-16 | `apps/backup-agent` | `destinationId` inválido: 400 num endpoint, 202 noutro | baixo |
 
 #### [dia 02] L5-17 — testes de backup | Diretórios temporários não removidos; nome enganador | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 163), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** cinco specs do `backup-agent` ainda deixam diretórios temporários (`backups`, `jobs`, `state`, `scheduler`, `destinations`). Feito: `backup.spec.ts` da API.
 
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 163), sem alterações:_
 
 | L5-17 | testes de backup | Diretórios temporários não removidos; nome enganador | baixo |
 
-
-### Testes — 32
+### Testes — 31
 
 #### [dia 01b] FIN-T10 — Isolamento dos relatórios provado por inspeção do `where` de um mock
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1297), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** relatórios mensal e anual e saldos. Feito: isolamento da exportação testado por HTTP.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1297), sem alterações:_
 
 ##### FIN-T10 — Isolamento dos relatórios provado por inspeção do `where` de um mock
+
 <!-- lote 02, identificador provisório L02-T3 -->
+
 - **Área:** testes. **Severidade:** baixo (mesma família do IMP-T03, mais leve: o mock não reimplementa a consulta, só guarda os argumentos). **Estado:** confirmado por leitura.
 - **Onde:** `reports.spec.ts:121-146,239-241,309-320`; `annual-report.spec.ts:99-116`; `balances.spec.ts:48-65`; `export-csv.spec.ts:34-62,118-129,206-223`.
 - **O quê:** falham se alguém retirar `householdId` do `where`, mas não provam que outro agregado nada recebe. Para a exportação existe teste real (`transfer-rows.itest.ts:113-124`, fora do lote, lido em parte). Não verifiquei se há teste negativo real para `monthly`, `annual` e `balances` fora do lote; no lote não há.
 
 #### [dia 01b] FIN-T11 — Lacunas em `calendar.itest.ts`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1303), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1303), sem alterações:_
 
 ##### FIN-T11 — Lacunas em `calendar.itest.ts`
+
 <!-- lote 02, identificador provisório L02-T4 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado por leitura.
 - Sem caso para: terminar série com exceção movida para o futuro (FIN-33); repor ocorrência e depois mudar a série (FIN-34); mesma chave com outro montante (FIN-56); carregamento parcial (`PARTIALLY_PAID`) e carregamento no mês seguinte; fatura de cartão com crédito aplicado; pares em conflito (`setOccurrence` contra `deleteManual`, `updateManual` de série contra `setOccurrence`), na linha do FIN-T06. O teste 7 cobre bem a mesma operação repetida (`Promise.all` de três marcações, duas linhas de auditoria).
 - Todos os testes chamam o serviço diretamente com `role: 'OWNER'` (como o IMP-T08). Há um ficheiro HTTP (`test/integration/http/benefits-bills-calendar-http.itest.ts`) que vi só por pesquisa, não li.
@@ -8417,11 +7063,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T12 — Pormenores dos restantes specs
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1310), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1310), sem alterações:_
 
 ##### FIN-T12 — Pormenores dos restantes specs
+
 <!-- lote 02, identificador provisório L02-T5 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado por leitura.
 - `household-today.itest.ts:110` afirma só `accounts.length > 0`; `:128` só `toContain('month,2026-01')`; os controllers são chamados diretamente (sem pipes nem guards) com `userId: 'user-owner'`, que não é UUID. O calendário só entra por via do painel.
 - `acceptance-month.spec.ts:5` cita «(I3)» para dados sintéticos; o invariante é o I5. `tx('TRANSFER', …)` e `tx('CARD_PAYMENT', …)` criam uma linha sem conta nem categoria, forma que o livro não tem.
@@ -8432,11 +7079,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T15 — `submitQr`: duplicados e corrida só contra mocks
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1336), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1336), sem alterações:_
 
 ##### FIN-T15 — `submitQr`: duplicados e corrida só contra mocks
+
 <!-- lote 01, identificador provisório L01-T3 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `documents/document-inbox.service.spec.ts:66-99`.
 - «treats the same document from another household as new»: o `findUnique` falso devolve `null` qualquer que seja o `where`; o teste não pode falhar por causa do household. A corrida P2002 é simulada rejeitando `$transaction`. No itest com PostgreSQL ninguém submete o mesmo QR duas vezes nem em paralelo (dois households com o mesmo QR acontece por acaso no `setup`). O ADR-0037 regista esta lacuna («não verificado nesta entrega») e ela continua aberta.
@@ -8445,11 +7093,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T17 — Outros testes fracos do lote
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1351), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1351), sem alterações:_
 
 ##### FIN-T17 — Outros testes fracos do lote
+
 <!-- lote 01, identificador provisório L01-T6 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - `providers/providers.service.spec.ts:30-34`: o `findFirst` falso responde à verificação de nome sem olhar para o `where` (`otherNames?.length ? {...} : null`); não deteta `exceptId` errado nem falta de `householdId`. O ficheiro repete com mocks o que `provider-history.itest.ts` e `provider-names.itest.ts` provam em PostgreSQL, e `changed-provider-fields.spec.ts` repete metade dele.
 - `investments/asset-rules.spec.ts`: `toHaveLength(1)` em vez do código da regra violada; qualquer erro único passa.
@@ -8458,11 +7107,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T18 — Testes: asserções fracas e isolamento decidido pelo mock
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1359), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1359), sem alterações:_
 
 ##### FIN-T18 — Testes: asserções fracas e isolamento decidido pelo mock
+
 <!-- lote 03, identificador provisório L03-16 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado por leitura.
 - `contracts.service.spec.ts:29-37,72-76,84-89`: os testes de «outro household» passam porque o mock devolve `null` quando `where.householdId !== H_A`; o mock reimplementa o filtro (família do IMP-T03). A prova real está fora do lote (`test/integration/settlement-races.itest.ts:175`, `contracts-audit.itest.ts:237`).
 - `bill-adjustments.service.spec.ts:14-17,103-110,176-180`: `lockBillStanding` é mockado; «bill of another household» só prova que o argumento foi `'h2'`. Linhas 81 e 99: `rejects.toBeInstanceOf(BadRequestException)` sem código, por isso um erro de outra regra passaria.
@@ -8475,11 +7125,14 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T19 — Testes: lacunas
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1371), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** contratos, `three-level-audit` e restantes fronteiras. Feito: totais em duas moedas e testes do `BillAuditController`.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1371), sem alterações:_
 
 ##### FIN-T19 — Testes: lacunas
+
 <!-- lote 03, identificador provisório L03-17 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado para os ficheiros do lote; não li todos os itests.
 - Nenhum teste de `yearTotals` com duas moedas (`consumption-series.spec.ts:90-128`); apanharia o FIN-36.
 - Nenhum teste unitário de `BillAuditController` (`linkAndCheck`, `unlink`); `bills.controller.spec.ts` só cobre `create`, não `adjust` nem `revokeAdjustment`.
@@ -8489,55 +7142,62 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T34 — Corrida de respostas com uma só ronda
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1499), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1499), sem alterações:_
 
 ##### FIN-T34 — Corrida de respostas com uma só ronda
+
 <!-- lote 05, identificador provisório L05-T2 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `apps/api/test/integration/inbox-answer.itest.ts:170-181`.
 - **O quê:** um único `Promise.allSettled` com duas respostas. O Standard §3.3 pede várias rondas e o par «operação contra o que a invalida» (`answer` contra `resolve`/`snooze`), que não existe (mesmo padrão de FIN-T06). `:177` também não verifica que a rejeição é o 409 esperado.
 
 #### [dia 01b] FIN-T35 — Specs unitários com Prisma falso que reimplementa o `where`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1505), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1505), sem alterações:_
 
 ##### FIN-T35 — Specs unitários com Prisma falso que reimplementa o `where`
+
 <!-- lote 05, identificador provisório L05-T3 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `fin/inbox/divergence-context.spec.ts:37-81`, `fin/inbox/divergence-context.isolation.spec.ts:13-56`.
 - **O quê:** padrão IMP-T03. Aqui o risco é menor: o falso filtra pelo `householdId` que a consulta leva (se o código o deixar cair, os testes falham) e há itests contra PostgreSQL com duas casas (`inbox-divergence-context.itest.ts:194-306`). Em `isolation.spec.ts:87-97` o falso de anexos nem chega a ser chamado, pelo que a asserção passa sobre uma lista vazia de chamadas; ainda falharia numa regressão.
 
 #### [dia 01b] FIN-T36 — Teste que fixa um defeito como comportamento esperado
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1511), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1511), sem alterações:_
 
 ##### FIN-T36 — Teste que fixa um defeito como comportamento esperado
+
 <!-- lote 05, identificador provisório L05-T4 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `apps/api/test/integration/pagination-charges-inbox.itest.ts:309-322`.
 - **O quê:** afirma que `status=FOO` e `status` repetido devolvem as pendências `RESOLVED`. É o FIN-26; quando for corrigido para 400, este teste tem de mudar.
 
 #### [dia 01b] FIN-T37 — Comentário e título desatualizados no teste de paginação de «sem categoria»
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1517), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1517), sem alterações:_
 
 ##### FIN-T37 — Comentário e título desatualizados no teste de paginação de «sem categoria»
+
 <!-- lote 05, identificador provisório L05-T5 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `apps/api/test/integration/inbox-uncategorized-pagination.itest.ts:40-52`, `:69-83`.
 - **O quê:** o auxiliar diz ler «the way runChecks reads it (no orderBy, take 50)»; `runChecks` ordena por data e lê lotes de 100. Com 60 transações o primeiro caso cabe num só lote e já não exercita o ciclo por cursor que o título descreve. O ciclo continua coberto pelos casos de 250 (`:116-159`).
 
 #### [dia 01b] FIN-T38 — Lacunas em `benefit-expiry.spec.ts` e no resto do lote
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1523), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** restantes lacunas. Feito: caso com saldo inicial (FIN-40).
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1523), sem alterações:_
 
 ##### FIN-T38 — Lacunas em `benefit-expiry.spec.ts` e no resto do lote
+
 <!-- lote 05, identificador provisório L05-T6 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
   - `fin/benefit-cards/benefit-expiry.spec.ts:136-170`: nenhum caso com saldo inicial ou transferência **e** compras (o do FIN-40); `:158-163` só cobre o caso sem compras. `:80`, `:84-85`: `toThrow()` sem tipo nem mensagem (padrão IMP-T04).
   - `fin/benefit-cards/benefit-cards.service.spec.ts`: único spec unitário de um serviço de 987 linhas, com dois casos de `update`; bom como regressão, estreito como cobertura. O resto está em itests fora do lote, que não li por inteiro.
@@ -8546,11 +7206,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T41 — Oráculos monetários com `Number` e arredondamento a 2 casas escondem diferenças abaixo do cêntimo
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1569), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1569), sem alterações:_
 
 ##### FIN-T41 — Oráculos monetários com `Number` e arredondamento a 2 casas escondem diferenças abaixo do cêntimo
+
 <!-- lote 06, identificador provisório L06-03 -->
+
 - **Área:** testes (finanças) · **Severidade:** baixo · **Estado:** confirmado
 - **Onde:** `apps/api/test/integration/card-statements.itest.ts:30` (`two = Number(value).toFixed(2)`, usado em
   `chain()` 74-86 e em quase todas as asserções), `:760-765` (`coherent` soma com `Number`), `:803`;
@@ -8566,11 +7227,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T43 — Sincronização por `setTimeout` e espera de 1100 ms afinada à tolerância de 1 s do controlo de versão
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1605), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1605), sem alterações:_
 
 ##### FIN-T43 — Sincronização por `setTimeout` e espera de 1100 ms afinada à tolerância de 1 s do controlo de versão
+
 <!-- lote 06, identificador provisório L06-05 -->
+
 - **Área:** testes + finanças · **Severidade:** baixo · **Estado:** confirmado
 - **Onde:** `account-card-management.itest.ts:321-324`, `:368-371` (esperas de 200/500 ms), `:455-474`
   (UI-018, `setTimeout(1100)`); produção em `apps/api/src/modules/finance/accounts/accounts.service.ts:282-289`.
@@ -8590,11 +7252,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T44 — Teste HTTP promete isolamento «em cada rota que recebe um id» e não cobre todas; respostas quase sem asserções
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1624), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1624), sem alterações:_
 
 ##### FIN-T44 — Teste HTTP promete isolamento «em cada rota que recebe um id» e não cobre todas; respostas quase sem asserções
+
 <!-- lote 06, identificador provisório L06-09 -->
+
 - **Área:** testes · **Severidade:** baixo · **Estado:** confirmado para este ficheiro; plausível quanto à
   cobertura noutros (só procurei por `grep` em `http/write-isolation-http.itest.ts`, que cobre
   `top-up-matches`, `top-up-links` e `end-series`)
@@ -8611,11 +7274,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T45 — Estado partilhado, DDL e conversões de tipo nos testes
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1640), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1640), sem alterações:_
 
 ##### FIN-T45 — Estado partilhado, DDL e conversões de tipo nos testes
+
 <!-- lote 06, identificador provisório L06-10 -->
+
 - **Área:** testes · **Severidade:** baixo · **Estado:** confirmado
 - **Onde e o quê:**
   - `benefit-cards.itest.ts:457-468` e `account-card-management.itest.ts:205-216`: criam função e trigger com
@@ -8640,11 +7304,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T48 — Asserções fracas e ramos críticos sem teste nos specs do lote
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1691), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1691), sem alterações:_
 
 ##### FIN-T48 — Asserções fracas e ramos críticos sem teste nos specs do lote
+
 <!-- lote 08, identificador provisório L08-13 -->
+
 - **Área:** testes · **Severidade:** baixo · **Estado:** confirmado
 - `accounts.service.spec.ts:129-139`: `rejects.toThrow()` sem tipo nem código em cinco afirmações (transições inválidas, cartões). Qualquer `TypeError` do mock satisfaz o teste (mesma classe de IMP-T04).
 - `accounts.service.spec.ts:93`: `Number(bb!.balance)).toBe(400)`; `rate-policy.spec.ts:53,62`: `Number(baseAmount)).toBe(17)`. Dinheiro comparado como `number`; devia ser a string exata (`'400.000000'`).
@@ -8662,11 +7327,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T82 — Guarda da base: o parâmetro `host` da query não é verificado; a guarda é opcional por ficheiro
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2119), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2119), sem alterações:_
 
 ##### FIN-T82 — Guarda da base: o parâmetro `host` da query não é verificado; a guarda é opcional por ficheiro
+
 <!-- lote 11, identificador provisório L11-12 -->
+
 - **Área:** testes (infraestrutura). **Severidade:** baixo. **Estado:** plausível (não verifiquei no motor do Prisma se `?host=` substitui o anfitrião; é o comportamento documentado para sockets).
 - **Onde:** `apps/api/test/integration/database-guard.ts:30-37`; `helpers.ts:32-34`.
 - **O quê:** só `url.hostname` e o último segmento do caminho são verificados. `postgresql://127.0.0.1/homeerp_it?host=<outro>` passa a guarda; se o motor der prioridade a `host` da query, a ligação vai para outro sítio. Além disso a guarda só corre em quem chama `connect()`/`startApp()`: um itest que crie `new PrismaService()` diretamente usa o `DATABASE_URL` do ambiente sem verificação (hoje todos os itests com base passam por `helpers`/`app`; os dois que não importam, `orphan-scheduler` e `import-encoding-and-description`, não usam base).
@@ -8675,23 +7341,25 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T83 — Estado global partilhado entre ficheiros de teste (`instanceSettings`)
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2127), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2127), sem alterações:_
 
 ##### FIN-T83 — Estado global partilhado entre ficheiros de teste (`instanceSettings`)
+
 <!-- lote 11, identificador provisório L11-13 -->
+
 - **Área:** testes (infraestrutura). **Severidade:** baixo. **Estado:** confirmado (leitura); efeito noutros ficheiros não verificado.
 - **Onde:** `review-round2.itest.ts:166-204`; `http/app.ts:121-127`.
-- **O quê:** o teste «5 and 9» altera a linha única de `instanceSettings` e, no `finally`, grava `registrationOpen: true, adminUserId: null` em vez dos valores que encontrou. `openRegistration` deixa o registo aberto para sempre. A base é partilhada e os ficheiros correm em série (e em *shards* no CI), pelo que qualquer teste sobre «registo fecha depois do primeiro utilizador» ou sobre o administrador depende da ordem.
+- **O quê:** o teste «5 and 9» altera a linha única de `instanceSettings` e, no `finally`, grava `registrationOpen: true, adminUserId: null` em vez dos valores que encontrou. `openRegistration` deixa o registo aberto para sempre. A base é partilhada e os ficheiros correm em série (e em _shards_ no CI), pelo que qualquer teste sobre «registo fecha depois do primeiro utilizador» ou sobre o administrador depende da ordem.
 - **Recomendação:** guardar e repor os valores anteriores; documentar em `INTEGRATION_TESTS.md` que `instanceSettings` é estado global.
 
 #### [dia 01b] FIN-T84 — Testes acoplados ao texto traduzido e ao `actorType` fixo
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2134), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2134), sem alterações:_
 
 ##### FIN-T84 — Testes acoplados ao texto traduzido e ao `actorType` fixo
+
 <!-- lote 11, identificador provisório L11-14 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `audit-trail.itest.ts:73-79` (faz `reason.replace('Categoria: ', '').split(' → ')`), `139` (`actorType: 'HUMAN'`), `225-236`; `input-validation.itest.ts` (`/casas decimais/`, `/cart/i`); `review-round2.itest.ts:141` (`stringContaining('excede')`).
 - **O quê:** a cadeia de auditoria da recategorização é verificada pelo texto pt-PT do motivo (FIN-04/FIN-25): mudar o idioma da instalação ou o texto parte o teste, e corrigir o FIN-04 (ids em vez de nomes) obriga a reescrevê-lo. O filtro `actorType: 'HUMAN'` fixa o FIN-16. O teste de arquivamentos concorrentes fixa como correto um evento `category.updated` para uma escrita que não mudou nada.
@@ -8699,11 +7367,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] FIN-T85 — Pormenores de qualidade nos testes
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2141), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2141), sem alterações:_
 
 ##### FIN-T85 — Pormenores de qualidade nos testes
+
 <!-- lote 11, identificador provisório L11-15 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - `review-findings.itest.ts:98-118`: corrida de `pair` com uma única ronda e sem afirmar que as recusas são 409/400 (um deadlock ou 500 passava). Standard §3.3 pede várias rondas e o par «operação contra o que a invalida»: não há teste de `pair` contra `cancel`/`correct` de um original, nem de dois pares a disputar a mesma perna.
 - `review-round2.itest.ts:258` `rejects.toThrow()` sem tipo; `268` `expect(rule.id).toBeTruthy()` sem valor; `170` e-mail em `@exemplo.local` (a regra do projeto é `.test`/`.example`).
@@ -8719,11 +7388,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] IMP-T12 — Testes de `fingerprint` afirmam um mecanismo que não decide nada
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2198), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2198), sem alterações:_
 
 ##### IMP-T12 — Testes de `fingerprint` afirmam um mecanismo que não decide nada
+
 <!-- lote 12, identificador provisório L12-12 -->
+
 - **Área:** testes / importação. **Severidade:** baixo. **Estado:** confirmado (liga ao IMP-R13).
 - **Onde:** `csv-parser.spec.ts:227-255`; `brazil-banks.spec.ts:55-58` («does not treat repeated transfers with different references as duplicates»); `brazil-csv.spec.ts:46-60`.
 - **O quê:** a regra de duplicados é `duplicate-rule.ts` (`lineKey` = data, valor, moeda, texto; mais `externalId`). O `fingerprint` é gravado (`imports.service.ts:303-308`) e nunca comparado. Estes testes dão a entender que a deduplicação está coberta; o comentário em `imports.service.ts:236-237` («the per-record fingerprints still protect against duplicate transactions») é falso. Não verifiquei se a descrição do Banco do Brasil inclui o número do documento, que é o que a regra real precisaria para distinguir as duas linhas.
@@ -8731,11 +7401,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] IMP-T14 — Fixtures e asserções frágeis (pormenores)
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2217), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2217), sem alterações:_
 
 ##### IMP-T14 — Fixtures e asserções frágeis (pormenores)
+
 <!-- lote 12, identificador provisório L12-14 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - `imports-link.spec.ts:26` usa `status: 'PREVIEW'`, que não existe em `ImportStatus` (`finance.prisma:214-220`); `:11` o `amount` falso tem `equals: () => true`, o que torna vazia qualquer comparação de valores; `:102` `rejects.toThrow()` sem tipo (IMP-T04).
 - `brazil-banks.spec.ts:110-117` testa cabeçalhos com U+FFFD, que `createBatch` recusa antes do detetor (`import-reading.ts:84-91`, chamado em `imports.service.ts:179`, antes de `readStatement` na 185). Só a releitura de ficheiros antigos lá chega. O caso alcançável (mojibake «HistÃ³rico», que `norm` + a regex de `brazil-banks.ts:224-229` aceitam) não é testado.
@@ -8746,11 +7417,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] IMP-T18 — `import-ofx.itest.ts`: «não as confirma duas vezes» nunca confirma a segunda vez
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2293), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2293), sem alterações:_
 
 ##### IMP-T18 — `import-ofx.itest.ts`: «não as confirma duas vezes» nunca confirma a segunda vez
+
 <!-- lote 13, identificador provisório L13-04 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `it/import-ofx.itest.ts:147-161`; fixture `36-77`.
 - **O quê:** o teste carrega de novo o extrato e afirma `verdict !== 'NEW'` para as duas linhas.
@@ -8767,11 +7439,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] IMP-T22 — Os mesmos cenários repetidos em vários ficheiros; cada um com a sua cópia do `world()` e do `storage`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2383), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2383), sem alterações:_
 
 ##### IMP-T22 — Os mesmos cenários repetidos em vários ficheiros; cada um com a sua cópia do `world()` e do `storage`
+
 <!-- lote 13, identificador provisório L13-12 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** IMP-009 em `import-concurrent-payment.itest.ts:96-124` e `import-locks.itest.ts:88-105`
   (o segundo é melhor: alterna a ordem); IMP-008 em `import-duplicates:199-208` e
@@ -8788,11 +7461,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] IMP-T23 — `imports-problems-http.itest.ts` escreve blobs no armazenamento por omissão e tem asserções vazias
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2399), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2399), sem alterações:_
 
 ##### IMP-T23 — `imports-problems-http.itest.ts` escreve blobs no armazenamento por omissão e tem asserções vazias
+
 <!-- lote 13, identificador provisório L13-13 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `it/http/imports-problems-http.itest.ts:23-28, 180, 183-186, 4-9, 75-88, 102-131`;
   `it/http/app.ts:36-45`; `src/platform/storage/storage.module.ts:10`.
@@ -8817,11 +7491,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] IMP-T24 — Coletor de órfãos: asserção dependente da ordem, casos em falta e pastas de households ausentes da base
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2423), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2423), sem alterações:_
 
 ##### IMP-T24 — Coletor de órfãos: asserção dependente da ordem, casos em falta e pastas de households ausentes da base
+
 <!-- lote 13, identificador provisório L13-14 -->
+
 - **Área:** testes / plataforma. **Severidade:** baixo. **Estado:** testes confirmado; o ponto de
   produção é plausível.
 - **Onde:** `it/orphan-collection.itest.ts:76-83, 86-96`; `it/orphan-collector-audit.itest.ts:43-52`;
@@ -8845,11 +7520,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 01b] IMP-T25 — Títulos, comentários e asserções que não correspondem ao que o teste faz
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2446), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2446), sem alterações:_
 
 ##### IMP-T25 — Títulos, comentários e asserções que não correspondem ao que o teste faz
+
 <!-- lote 13, identificador provisório L13-15 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - `it/import-atomic-confirmation.itest.ts:64, 97, 185`: títulos «REDtest»/«RED test» em testes que
   passam (FIN-T07); o título da linha 64, «confirms all lines or none», descreve o contrário do
@@ -8879,33 +7555,16 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 - `it/import-quote-compat.itest.ts:110-115`: reescreve `fingerprint`, coluna que a regra de
   duplicados não lê (IMP-R13); a linha não contribui para o resultado.
 
-#### [dia 01b] IMP-T26 — Dois testes fixam como esperado o comportamento de IMP-R07
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2477), sem alterações:*
-
-
-##### IMP-T26 — Dois testes fixam como esperado o comportamento de IMP-R07
-<!-- lote 13, identificador provisório L13-16 -->
-- **Área:** testes / importação. **Severidade:** baixo. **Estado:** confirmado.
-- **Onde:** `it/import-duplicates.itest.ts:333-359`; `it/import-declarations.itest.ts:99-105`.
-- **O quê:** a linha descartada como cópia de **outro** lote é esperada em `skippedLines` com
-  `IMPORT_REASON_ALREADY_IMPORTED`, com `isImported: false` na base e
-  `refusal: { kind: 'SKIPPED', reason: ALREADY_IMPORTED }` na releitura: a mensagem «já importada»
-  para uma linha que este lote não importou. Nenhum dos dois lê o `status` do lote depois (por
-  `imports.service.ts:841-848` fica `CONFIRMED` com `importedRecords = 0`).
-- **Porque importa:** corrigir IMP-R07 obriga a alterar estas asserções; convém que o PR o diga
-  (Standard §3.1, enfraquecer asserções). Acrescentar já `expect(status)` torna o defeito visível.
-
-
----
-
 #### [dia 01b] INV-T01 — `investments-access-reports-http.itest.ts`: título de I1 que testa outra coisa; relatórios só com código 200
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2159), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** o título do teste do convite continua a prometer outra coisa. Feito: exportações verificadas pelo conteúdo.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2159), sem alterações:_
 
 ##### INV-T01 — `investments-access-reports-http.itest.ts`: título de I1 que testa outra coisa; relatórios só com código 200
+
 <!-- lote 01, identificador provisório L01-T5 -->
+
 - **Área:** testes. **Severidade:** baixo. **Estado:** confirmado.
 - `:152-162`: «a outra casa não revoga um convite desta casa (I1)» espera 403 porque B não é administrador da instância; o filtro por household da revogação nunca é exercido (o próprio comentário o diz).
 - `:184-204`: sete rotas de relatório e exportação verificadas só por `expect(200)`, sem um valor.
@@ -8914,41 +7573,26 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 02] L4-07 a L4-15 — testes de integração (`apps/api/test/integration/*`) | Detalhes de asserções e limpezas globais (ver `ACHADOS-lote4.md`) | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 154), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 154), sem alterações:_
 
 | L4-07 a L4-15 | testes de integração (`apps/api/test/integration/*`) | Detalhes de asserções e limpezas globais (ver `ACHADOS-lote4.md`) | baixo |
 
 #### [dia 02] L6-07 a L6-09 — `apps/backup-agent` | Limite negativo em `server.ts:108`; registos órfãos; sanitizador sem segredos curtos; `hour` nulo aceite; tar sem verificação | baixo
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 164), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** `hour` nulo ainda aceite e tar sem verificação. Feito: limite, registos órfãos e sanitizador.
 
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 164), sem alterações:_
 
 | L6-07 a L6-09 | `apps/backup-agent` | Limite negativo em `server.ts:108`; registos órfãos; sanitizador sem segredos curtos; `hour` nulo aceite; tar sem verificação | baixo |
 
-
-### outra — 30
-
-#### [dia 4, lote 02] L02-05 — README desatualizado: diz "sem persistência"
-
-*Texto original (lote 2), sem alterações:*
-
-
-### L02-05 — README desatualizado: diz "sem persistência"
-- Ficheiro: apps/api/src/modules/game-deals/README.md:4
-- Área: outra
-- Severidade: baixo
-- Descrição concreta: o texto diz "Sem persistência", mas a migration 20261224120000 cria `game_deals.free_offer_catalog_entries` e existe `suppliers/free-offer-catalog.prisma-store.ts`.
-- Cenário de falha: quem lê o README conclui que não há base de dados para o catálogo.
-- Estado: confirmado.
-- Recomendação: atualizar o estado atual (AGENTS.md pede que o documento descreva o que é verdade).
+### outra — 28
 
 #### [dia 4, lote 02] L02-06 — README aponta ficheiros e pastas que não existem
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-06 — README aponta ficheiros e pastas que não existem
+
 - Ficheiro: apps/api/src/modules/game-deals/README.md:13
 - Área: outra
 - Severidade: baixo
@@ -8959,10 +7603,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 02] L02-24 — Tabela de falhas de credenciais sem retenção
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-24 — Tabela de falhas de credenciais sem retenção
+
 - Ficheiro: apps/api/prisma/migrations/20261126300000_credential_failures/migration.sql:2-9
 - Área: outra
 - Severidade: baixo
@@ -8973,10 +7617,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 03] L03-24 — Regra de autorização duplicada e papel como texto livre
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-24 — Regra de autorização duplicada e papel como texto livre
+
 - Ficheiro: apps/api/src/modules/mail/domain/mail-access.ts:38
 - Área: outra
 - Severidade: baixo
@@ -8987,10 +7631,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 03] L03-25 — Agrupamento de remetentes sensível a maiúsculas e a variantes do nome
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-25 — Agrupamento de remetentes sensível a maiúsculas e a variantes do nome
+
 - Ficheiro: apps/api/src/modules/mail/domain/mail-classification.ts:68
 - Área: outra
 - Severidade: baixo
@@ -9001,10 +7645,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 03] L03-26 — Data inválida é classificada silenciosamente como não antiga
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-26 — Data inválida é classificada silenciosamente como não antiga
+
 - Ficheiro: apps/api/src/modules/mail/domain/mail-classification.ts:52
 - Área: outra
 - Severidade: baixo
@@ -9015,10 +7659,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 03] L03-28 — README de mail descreve caminhos inexistentes sem os marcar como futuros
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-28 — README de mail descreve caminhos inexistentes sem os marcar como futuros
+
 - Ficheiro: apps/api/src/modules/mail/README.md:15
 - Área: outra
 - Severidade: baixo
@@ -9027,26 +7671,12 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 - Estado: confirmado (ls no worktree).
 - Recomendação: marcar explicitamente as regras como "a criar" ou separar a secção de estado da de intenção.
 
-#### [dia 4, lote 03] L03-29 — README de price-tracking diz que o fetcher está por fazer
-
-*Texto original (lote 3), sem alterações:*
-
-
-### L03-29 — README de price-tracking diz que o fetcher está por fazer
-- Ficheiro: apps/api/src/modules/price-tracking/README.md:4
-- Área: outra
-- Severidade: baixo
-- Descrição concreta: a linha 4 diz "Entregue: extração ... Por fazer: esquema, rotas, fetcher, worker, interface e textos". No entanto `extraction/fetcher.ts` existe com `safeFetch`, `checkRobots` e `fetchTransport` (linhas 52, 130 e 153), e está exportado em `extraction/index.ts`. Também existe `application/price-tracking.service.ts` com casos de uso.
-- Cenário de falha concreto: quem planeia o trabalho ignora o fetcher já implementado e volta a implementá-lo, ou cria uma segunda implementação.
-- Estado: confirmado (linhas 4 do README e declarações no fetcher.ts).
-- Recomendação: atualizar o estado do README (fetcher e serviço existentes; por fazer: rotas, worker, interface, textos).
-
 #### [dia 4, lote 04] L04-04 — Comentário desatualizado em `sanitizeFileName`
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-04 — Comentário desatualizado em `sanitizeFileName`
+
 - Ficheiro: apps/api/src/modules/video-downloads/domain/file-name.ts:18-19
 - Área: outra
 - Severidade: baixo
@@ -9057,10 +7687,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 04] L04-05 — A truncagem pode reintroduzir `..` e um ponto final antes da extensão
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-05 — A truncagem pode reintroduzir `..` e um ponto final antes da extensão
+
 - Ficheiro: apps/api/src/modules/video-downloads/domain/file-name.ts:25
 - Área: outra
 - Severidade: baixo
@@ -9071,10 +7701,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 04] L04-06 — Número mágico na pontuação de formatos
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-06 — Número mágico na pontuação de formatos
+
 - Ficheiro: apps/api/src/modules/video-downloads/domain/format-selection.ts:27
 - Área: outra
 - Severidade: baixo
@@ -9085,10 +7715,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 04] L04-32 — Expressão confusa para obter o titular do cartão
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-32 — Expressão confusa para obter o titular do cartão
+
 - Ficheiro: apps/api/test/integration/global-visibility.itest.ts:143-151
 - Área: outra
 - Severidade: baixo
@@ -9099,10 +7729,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 04] L04-38 — Helper `__metadata` devolve `undefined` em silêncio sem `Reflect.metadata`
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-38 — Helper `__metadata` devolve `undefined` em silêncio sem `Reflect.metadata`
+
 - Ficheiro: apps/api/test/integration/decorator-helpers.setup.ts:8-13
 - Área: outra
 - Severidade: baixo
@@ -9113,10 +7743,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 05] L05-14 — Helper com nome enganador
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-14 — Helper com nome enganador
+
 - Ficheiro: apps/api/test/integration/people.itest.ts:50
 - Área: outra
 - Severidade: baixo
@@ -9127,10 +7757,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 05] L05-15 — Comentário não corresponde ao ator do teste
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-15 — Comentário não corresponde ao ator do teste
+
 - Ficheiro: apps/api/test/integration/people.itest.ts:379-380
 - Área: outra
 - Severidade: baixo
@@ -9141,10 +7771,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 05] L05-21 — Comentários em português em código, contra a convenção do projeto
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-21 — Comentários em português em código, contra a convenção do projeto
+
 - Ficheiro: apps/api/test/integration/maintenance-reconnect.itest.ts:18 (exemplos adicionais: instance-language.itest.ts:1, 52, 100; seed-demo.itest.ts:9-18, 29, 57; main-bootstrap.itest.ts:5-10, 37)
 - Área: outra
 - Severidade: baixo
@@ -9155,10 +7785,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 05] L05-23 — Comentários de configuração do vitest que não correspondem à configuração
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-23 — Comentários de configuração do vitest que não correspondem à configuração
+
 - Ficheiro: apps/api/vitest.config.ts:11-12 (referência a `apps/api/.env.integration`, que não existe) e :15 (diz "(all: true)", opção que o ficheiro não define); apps/backup-agent/vitest.config.ts:10 (mesmo "all: true")
 - Área: outra
 - Severidade: baixo
@@ -9169,10 +7799,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 05] L05-24 — Comentário diz que copia as opções do tsconfig, mas as opções estão duplicadas
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-24 — Comentário diz que copia as opções do tsconfig, mas as opções estão duplicadas
+
 - Ficheiro: apps/api/vitest.decorator-transform.ts:23-33 (comentário em :11)
 - Área: outra
 - Severidade: baixo
@@ -9183,10 +7813,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 07] L07-19 — Boilerplate repetido e sobreposição de âmbito entre dois ficheiros de Contratos
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-19 — Boilerplate repetido e sobreposição de âmbito entre dois ficheiros de Contratos
+
 - Ficheiro: apps/web/e2e/screens/contracts.spec.ts:1-25 e apps/web/e2e/screens/contratos.spec.ts:1-25; configuração em apps/web/e2e/screens/dashboard-filtros.spec.ts:16
 - Área: outra
 - Severidade: baixo
@@ -9197,10 +7827,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 07] L07-28 — Comentários desatualizados ou que contradizem o código
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-28 — Comentários desatualizados ou que contradizem o código
+
 - Ficheiro: apps/web/e2e/screens/contracts.spec.ts:9 («Not run yet: the owner runs the whole Playwright suite at the end of the work.»); apps/web/e2e/screens/contas.spec.ts:11 («so the tests do not depend on each other») contradito por 341-342 («earlier tests of this file registered it»); apps/web/e2e/screens/calendario.spec.ts:188 («Its own event: the series of the previous test is already ended») descreve uma dependência de ordem
 - Área: outra
 - Severidade: baixo
@@ -9211,10 +7841,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 08] L08-24 — Comentário órfão e enganador antes de `statementFor`
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-24 — Comentário órfão e enganador antes de `statementFor`
+
 - Ficheiro: screens/importar.spec.ts:179
 - Área: outra
 - Severidade: baixo
@@ -9224,10 +7854,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 08] L08-33 — Comentário de estado desatualizado em perfil.spec.ts
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-33 — Comentário de estado desatualizado em perfil.spec.ts
+
 - Ficheiro: screens/perfil.spec.ts:84
 - Área: outra
 - Severidade: baixo
@@ -9237,10 +7867,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 08] L08-35 — Fallback de porta 5173 em ~15 specs contradiz a configuração (5273)
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-35 — Fallback de porta 5173 em ~15 specs contradiz a configuração (5273)
+
 - Ficheiro: screens/familia.spec.ts:10 (também documentos.spec.ts:14, importar.spec.ts:11, investimentos.spec.ts:10, jornada.spec.ts:12, login.spec.ts:7, orcamento.spec.ts:12, perfil.spec.ts:10, recorrencias.spec.ts:12, regras.spec.ts:10, relatorio.spec.ts:9, relatorio-anual.spec.ts:10, servicos.spec.ts:11, forms.spec.ts:13)
 - Área: outra
 - Severidade: baixo
@@ -9250,10 +7880,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 09] L09-24 — Regra de limitação duplicada em dois ficheiros de mitigação
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-24 — Regra de limitação duplicada em dois ficheiros de mitigação
+
 - Ficheiro: deploy/mitigations/xff-0.3.0/nginx.conf:7-13 e deploy/mitigations/sec-001-0.3.0/nginx.conf:10-16
 - Área: outra
 - Severidade: baixo
@@ -9264,10 +7894,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 09] L09-27 — Variável `sourcemap` publica código-fonte no frontend
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-27 — Variável `sourcemap` publica código-fonte no frontend
+
 - Ficheiro: apps/web/vite.config.ts:19 (copiado por deploy/Dockerfile.web:26 e servido por deploy/nginx.conf:73-76)
 - Área: outra
 - Severidade: baixo
@@ -9278,10 +7908,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-12 — Exemplo de tema "alto contraste" com escala de cinzentos não monótona
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-12 — Exemplo de tema "alto contraste" com escala de cinzentos não monótona
+
 - Ficheiro: deploy/themes-examples/alto-contraste.css:15-22
 - Área: outra
 - Severidade: baixo
@@ -9292,10 +7922,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-13 — Entrada morta na configuração ESLint (seed)
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-13 — Entrada morta na configuração ESLint (seed)
+
 - Ficheiro: eslint.config.mjs:257 (com ignore em :42)
 - Área: outra
 - Severidade: baixo
@@ -9306,10 +7936,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-14 — `pnpm lint` não cobre `packages/`, e `@home-erp/i18n` não tem scripts
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-14 — `pnpm lint` não cobre `packages/`, e `@home-erp/i18n` não tem scripts
+
 - Ficheiro: package.json:16 e packages/i18n/package.json:1-11
 - Área: outra
 - Severidade: baixo
@@ -9320,10 +7950,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 12] L12-21 — investments.sh: cabeçalho e secções copiados de outro script
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-21 — investments.sh: cabeçalho e secções copiados de outro script
+
 - Ficheiro: scripts/smoke-test-investments.sh:7, 37-40
 - Área: outra
 - Severidade: baixo
@@ -9333,10 +7963,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 12] L12-34 — Helpers duplicados em seis scripts bash
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-34 — Helpers duplicados em seis scripts bash
+
 - Ficheiro: scripts/smoke-test-import.sh:17-35; scripts/smoke-test-import-brazil.sh:15-23; scripts/smoke-test-categorization.sh:14-23; scripts/smoke-test-e2e-multicurrency.sh:16-24; scripts/smoke-test-transfer-pairing.sh:13-19; scripts/smoke-test-investments.sh:17-31
 - Área: outra
 - Severidade: baixo
@@ -9344,15 +7974,14 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 - Estado: confirmado.
 - Recomendação: um único scripts/lib/smoke.sh com check/api/jqv, ou migrar estes testes para o cliente .mjs que já existe.
 
-
 ### E2E — 23
 
 #### [dia 4, lote 06] L06-13 — Porta de fallback diferente da configuração do Playwright
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-13 — Porta de fallback diferente da configuração do Playwright
+
 - Ficheiro: apps/web/e2e/screens/atencao.spec.ts:16
 - Área: E2E
 - Severidade: baixo
@@ -9362,10 +7991,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 06] L06-14 — Permissão de leitura testada só com /auth/me simulado (UI apenas)
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-14 — Permissão de leitura testada só com /auth/me simulado (UI apenas)
+
 - Ficheiro: apps/web/e2e/screens/atencao.spec.ts:264-268 e 370-374
 - Área: E2E
 - Severidade: baixo
@@ -9375,10 +8004,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 06] L06-15 — Primeiro teste do ecrã só verifica textos visíveis
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-15 — Primeiro teste do ecrã só verifica textos visíveis
+
 - Ficheiro: apps/web/e2e/screens/atencao.spec.ts:109-123
 - Área: E2E
 - Severidade: baixo
@@ -9388,10 +8017,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 06] L06-16 — Teste depende de a variável BACKUP_AGENT_URL não estar definida no ambiente
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-16 — Teste depende de a variável BACKUP_AGENT_URL não estar definida no ambiente
+
 - Ficheiro: apps/web/e2e/screens/backup.spec.ts:7-8 e :51-58
 - Área: E2E
 - Severidade: baixo
@@ -9401,10 +8030,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 06] L06-17 — Contexto do segundo utilizador só é fechado no caminho feliz
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-17 — Contexto do segundo utilizador só é fechado no caminho feliz
+
 - Ficheiro: apps/web/e2e/screens/backup.spec.ts:66
 - Área: E2E
 - Severidade: baixo
@@ -9414,10 +8043,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 06] L06-18 — registerAccount espera só por resposta OK: falha do registo vira timeout sem causa
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-18 — registerAccount espera só por resposta OK: falha do registo vira timeout sem causa
+
 - Ficheiro: apps/web/e2e/screens/auth.helper.ts:31-34
 - Área: E2E
 - Severidade: baixo
@@ -9427,10 +8056,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 07] L07-16 — Seletores posicionais `.last()` / `.first()` em botões de formulário
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-16 — Seletores posicionais `.last()` / `.first()` em botões de formulário
+
 - Ficheiro: apps/web/e2e/screens/beneficios.spec.ts:132, 211, 248, 265; apps/web/e2e/screens/dashboard.spec.ts:149
 - Área: E2E
 - Severidade: baixo
@@ -9441,10 +8070,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 07] L07-22 — Seletores CSS frágeis em vez de atributos de teste
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-22 — Seletores CSS frágeis em vez de atributos de teste
+
 - Ficheiro: apps/web/e2e/screens/calendario.spec.ts:86 (`#month-title`), 126, 129-131 (`td:has(time[datetime=...])`); apps/web/e2e/screens/configuracoes-utilizadores.spec.ts:37 (`.page-header h1`); apps/web/e2e/screens/cartoes.spec.ts:30 (`section.card`)
 - Área: E2E
 - Severidade: baixo
@@ -9455,10 +8084,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 08] L08-07 — Teste do logótipo é look-only
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-07 — Teste do logótipo é look-only
+
 - Ficheiro: screens/login.spec.ts:70
 - Área: E2E
 - Severidade: baixo
@@ -9468,10 +8097,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 08] L08-25 — Teste de confirmação em segundo plano só verifica o que a simulação devolve
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-25 — Teste de confirmação em segundo plano só verifica o que a simulação devolve
+
 - Ficheiro: screens/importar.spec.ts:240
 - Área: E2E
 - Severidade: baixo
@@ -9481,10 +8110,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 09] L09-17 — Teste de recategorização não verifica a regra criada nem a categoria persistida
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-17 — Teste de recategorização não verifica a regra criada nem a categoria persistida
+
 - Ficheiro: apps/web/e2e/screens/transactions.spec.ts:269-273
 - Área: E2E
 - Severidade: baixo
@@ -9495,10 +8124,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-21 — Resultado de força bruta calculado e nunca verificado
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-21 — Resultado de força bruta calculado e nunca verificado
+
 - Ficheiro: scripts/audit-functional.mjs:110-113
 - Área: E2E
 - Severidade: baixo
@@ -9509,10 +8138,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-24 — Expectativa de recorrência contorcida
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-24 — Expectativa de recorrência contorcida
+
 - Ficheiro: scripts/audit-functional.mjs:389
 - Área: E2E
 - Severidade: baixo
@@ -9523,10 +8152,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-29 — "Anulada deixa de aparecer" passa se a transação não estiver na lista
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-29 — "Anulada deixa de aparecer" passa se a transação não estiver na lista
+
 - Ficheiro: scripts/audit-functional.mjs:214-215
 - Área: E2E
 - Severidade: baixo
@@ -9537,10 +8166,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-32 — Cálculo monetário em `number` e `sort()` lexicográfico nos testes
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-32 — Cálculo monetário em `number` e `sort()` lexicográfico nos testes
+
 - Ficheiro: scripts/audit-functional.mjs:42, :197, :207, :210, :321, :645-658
 - Área: E2E
 - Severidade: baixo
@@ -9551,10 +8180,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-33 — `const eur` sombreia a conta `eur`
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-33 — `const eur` sombreia a conta `eur`
+
 - Ficheiro: scripts/audit-functional.mjs:499-500
 - Área: E2E
 - Severidade: baixo
@@ -9565,10 +8194,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-36 — Registo fechado fica fechado se falhar antes do `try`
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-36 — Registo fechado fica fechado se falhar antes do `try`
+
 - Ficheiro: scripts/e2e/run.mjs:245-250 (e :315)
 - Área: E2E
 - Severidade: baixo
@@ -9579,10 +8208,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-39 — Verificação de seleção de origem por `!== ''`
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-39 — Verificação de seleção de origem por `!== ''`
+
 - Ficheiro: scripts/e2e/run.mjs:422
 - Área: E2E
 - Severidade: baixo
@@ -9593,10 +8222,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-40 — Focus trap aceita o foco no `body` como "dentro do diálogo"
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-40 — Focus trap aceita o foco no `body` como "dentro do diálogo"
+
 - Ficheiro: scripts/e2e/run.mjs:528
 - Área: E2E
 - Severidade: baixo
@@ -9607,10 +8236,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-42 — Falha ao arrancar o Chrome deixa perfil temporário e WebSocket sem erro
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-42 — Falha ao arrancar o Chrome deixa perfil temporário e WebSocket sem erro
+
 - Ficheiro: scripts/e2e/browser.mjs:44-52
 - Área: E2E
 - Severidade: baixo
@@ -9621,10 +8250,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-43 — Seletor de botões por prefixo, sem unicidade nem visibilidade
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-43 — Seletor de botões por prefixo, sem unicidade nem visibilidade
+
 - Ficheiro: scripts/e2e/browser.mjs:114 (helper `button`) e :156-160 (`click`)
 - Área: E2E
 - Severidade: baixo
@@ -9635,10 +8264,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-44 — `CHROME_PATH` inválido cai silenciosamente para outro browser
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-44 — `CHROME_PATH` inválido cai silenciosamente para outro browser
+
 - Ficheiro: scripts/e2e/browser.mjs:9-14 e :18
 - Área: E2E
 - Severidade: baixo
@@ -9649,10 +8278,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 10] L10-45 — Verificação de contraste ignora imagens de fundo e gradientes
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-45 — Verificação de contraste ignora imagens de fundo e gradientes
+
 - Ficheiro: scripts/e2e/audit.js:40-50 (apenas `backgroundColor`, L43)
 - Área: E2E
 - Severidade: baixo
@@ -9661,15 +8290,14 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 - Estado: plausível (depende de a interface usar imagens de fundo nos textos verificados).
 - Recomendação: registar explicitamente a limitação no README ou tratar elementos com `background-image` como "não medido".
 
-
 ### scripts — 20
 
 #### [dia 4, lote 01] L01-06 — Hook de pre-commit verifica o working tree, não o índice
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-06 — Hook de pre-commit verifica o working tree, não o índice
+
 - Ficheiro: .husky/pre-commit:9
 - Área: scripts
 - Severidade: baixo
@@ -9680,10 +8308,10 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 
 #### [dia 4, lote 09] L09-31 — Nome de variável local `set` em plan_retention
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-31 — Nome de variável local `set` em plan_retention
+
 - Ficheiro: deploy/scripts/lib.sh:344-346
 - Área: scripts
 - Severidade: baixo
@@ -9693,14 +8321,15 @@ Resumo por severidade: alto 5 (L12-01 a L12-05); médio 13 (L12-06 a L12-18); ba
 - Recomendação: renomear para `setdir` ou `backup_set`.
 
 ---
+
 Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff) e add-agent-token.sh têm `set -euo pipefail`, variáveis citadas e recusas de sobrescrita; não se encontrou defeito concreto neles. Numeração L09-15 foi retirada por não corresponder a achado (intervalo intencionalmente vazio).
 
 #### [dia 4, lote 10] L10-07 — Comentário sobre "microssegundos" não corresponde ao código
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-07 — Comentário sobre "microssegundos" não corresponde ao código
+
 - Ficheiro: deploy/scripts/restore-live.sh:40, :66-69
 - Área: scripts
 - Severidade: baixo
@@ -9711,10 +8340,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 10] L10-15 — Gatilhos de `ci-scope` que o job de backup não executa
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-15 — Gatilhos de `ci-scope` que o job de backup não executa
+
 - Ficheiro: scripts/ci-scope.sh:124 (comparar com scripts/ci-backup.sh:33-37)
 - Área: scripts
 - Severidade: baixo
@@ -9725,10 +8354,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 10] L10-17 — Espera pelo PostgreSQL sem verificação do resultado
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-17 — Espera pelo PostgreSQL sem verificação do resultado
+
 - Ficheiro: scripts/ci-integration.sh:16-19
 - Área: scripts
 - Severidade: baixo
@@ -9739,10 +8368,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 10] L10-46 — `coverage-by-module.mjs`: profundidade inválida e linhas sem total consistente
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-46 — `coverage-by-module.mjs`: profundidade inválida e linhas sem total consistente
+
 - Ficheiro: scripts/coverage-by-module.mjs:14, :23, :25, :52
 - Área: scripts
 - Severidade: baixo
@@ -9753,10 +8382,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 11] L11-16 — Atualização de versão parcial e regex sobre a primeira ocorrência
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-16 — Atualização de versão parcial e regex sobre a primeira ocorrência
+
 - Ficheiro: scripts/release/packages.mjs:12-19 (regex na linha 16)
 - Área: scripts
 - Severidade: baixo
@@ -9767,10 +8396,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 11] L11-17 — `notes.mjs` sem tratamento de erro, ao contrário dos outros scripts de release
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-17 — `notes.mjs` sem tratamento de erro, ao contrário dos outros scripts de release
+
 - Ficheiro: scripts/release/notes.mjs:9-11
 - Área: scripts
 - Severidade: baixo
@@ -9780,10 +8409,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 11] L11-24 — Pedidos sem timeout no cliente de smoke
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-24 — Pedidos sem timeout no cliente de smoke
+
 - Ficheiro: scripts/lib/client.mjs:7-12
 - Área: scripts
 - Severidade: baixo
@@ -9793,10 +8422,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 11] L11-27 — Limites diferentes para `buildNumber` entre `developmentVersion` e `buildManifest`
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-27 — Limites diferentes para `buildNumber` entre `developmentVersion` e `buildManifest`
+
 - Ficheiro: scripts/release/lib.mjs:80 e 108
 - Área: scripts
 - Severidade: baixo
@@ -9806,10 +8435,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 12] L12-20 — Registos não verificados nos scripts
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-20 — Registos não verificados nos scripts
+
 - Ficheiro: scripts/smoke-test-import-brazil.sh:25-26; scripts/smoke-test-import.sh:43-44; scripts/smoke-test-categorization.sh:23-24; scripts/smoke-test-e2e-multicurrency.sh:28-30; scripts/smoke-test-transfer-pairing.sh:19-20; scripts/smoke-test-benefit-cards.mjs:13; scripts/smoke-test-calendar.mjs:10; scripts/smoke-test-contracts.mjs:12; scripts/smoke-test-refunds.mjs:12; scripts/smoke-test-null-patch.mjs:9; scripts/smoke-test-people.mjs:13
 - Área: scripts
 - Severidade: baixo
@@ -9819,10 +8448,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 12] L12-22 — import.sh: ficheiro temporário fora do trap
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-22 — import.sh: ficheiro temporário fora do trap
+
 - Ficheiro: scripts/smoke-test-import.sh:131-136 (trap na linha 12)
 - Área: scripts
 - Severidade: baixo
@@ -9832,10 +8461,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 12] L12-28 — people: registo fechado só se reabre no fim do script
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-28 — people: registo fechado só se reabre no fim do script
+
 - Ficheiro: scripts/smoke-test-people.mjs:59, 99
 - Área: scripts
 - Severidade: baixo
@@ -9845,10 +8474,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 12] L12-29 — isolation: 80 logins deixam o endereço bloqueado durante 10 minutos
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-29 — isolation: 80 logins deixam o endereço bloqueado durante 10 minutos
+
 - Ficheiro: scripts/smoke-test-isolation.mjs:995-1003
 - Área: scripts
 - Severidade: baixo
@@ -9858,10 +8487,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 12] L12-30 — Dependência de dados de seed e critério de folha inconsistente
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-30 — Dependência de dados de seed e critério de folha inconsistente
+
 - Ficheiro: scripts/smoke-test-import-brazil.sh:30; scripts/smoke-test-e2e-multicurrency.sh:39
 - Área: scripts
 - Severidade: baixo
@@ -9871,10 +8500,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 14] L14-07 — Código morto e comentários que falam de uma correção ainda por fazer
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-07 — Código morto e comentários que falam de uma correção ainda por fazer
+
 - Ficheiro: scripts/test-restore-concurrency.mjs:152-159 (`env` e `FILES_DIR` nunca usados), 161-162 ("implementation will be added"), 172 ("should be added in the fix"), 173 (alternativa literal)
 - Área: scripts
 - Severidade: baixo
@@ -9885,10 +8514,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 14] L14-11 — Remoção de contentor por nome fixo, sem confirmar que é o do teste
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-11 — Remoção de contentor por nome fixo, sem confirmar que é o do teste
+
 - Ficheiro: scripts/test-registration.mjs:12 (nome fixo), 44 (`docker rm -f`)
 - Área: scripts
 - Severidade: baixo
@@ -9899,10 +8528,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 14] L14-14 — Filtro de prefixo para contentores restantes pode apanhar outro teste cujo pid começa pelos mesmos dígitos
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-14 — Filtro de prefixo para contentores restantes pode apanhar outro teste cujo pid começa pelos mesmos dígitos
+
 - Ficheiro: scripts/test-restore-cleanup.mjs:271
 - Área: scripts
 - Severidade: baixo
@@ -9912,10 +8541,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 14] L14-17 — `inBackup` deixa `q8_scratch` se `pg_restore` falhar
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-17 — `inBackup` deixa `q8_scratch` se `pg_restore` falhar
+
 - Ficheiro: scripts/test-restore-quiescence.mjs:61-63
 - Área: scripts
 - Severidade: baixo
@@ -9926,10 +8555,10 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 
 #### [dia 4, lote 14] L14-25 — Escape incompleto das consultas SQL dentro de `sh -c`
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-25 — Escape incompleto das consultas SQL dentro de `sh -c`
+
 - Ficheiro: scripts/test-upgrade.mjs:49 (`q.replace(/"/g, '\\"')`)
 - Área: scripts
 - Severidade: baixo
@@ -9938,15 +8567,13 @@ Nota sobre ficheiros sem achado: os dois verify.sh de mitigação (sec-001 e xff
 - Estado: plausível (hoje não é atingido)
 - Recomendação: passar a consulta por `stdin` (como em `scripts/test-restore-quiescence.mjs`, `sql()`) em vez de a montar na linha de comandos do shell.
 
----
-
-
-### Importação e investimentos — 19
+### Importação e investimentos — 18
 
 #### [dia 01] IMP-R10 — Lacunas do leitor OFX — **baixo** — confirmado (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 560), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** vírgula decimal, valor na linha seguinte à etiqueta e `CHARSET` do cabeçalho. Feito: entidades, `YYYYMMDDHHMM` e etiquetas em minúsculas.
 
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 560), sem alterações:_
 
 ##### IMP-R10 — Lacunas do leitor OFX — **baixo** — confirmado (subagente)
 
@@ -9964,8 +8591,9 @@ Em `ofx-reader.ts`:
 
 #### [dia 01] IMP-R11 — PDF: expressão regular superlinear e leitura de terceiros sem limite no ciclo de eventos — **baixo** — plausível
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 574), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** `unpdf` continua sem limite de tempo nem de páginas. Feito: expressão regular linear.
 
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 574), sem alterações:_
 
 ##### IMP-R11 — PDF: expressão regular superlinear e leitura de terceiros sem limite no ciclo de eventos — **baixo** — plausível
 
@@ -9984,8 +8612,7 @@ Em `ofx-reader.ts`:
 
 #### [dia 01] IMP-R12 — A imutabilidade do I8 na importação é só convenção; as cascatas podem apagar proveniência — **baixo/médio** — confirmado por ausência (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 589), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 589), sem alterações:_
 
 ##### IMP-R12 — A imutabilidade do I8 na importação é só convenção; as cascatas podem apagar proveniência — **baixo/médio** — confirmado por ausência (subagente)
 
@@ -10003,8 +8630,9 @@ Em `ofx-reader.ts`:
 
 #### [dia 01] IMP-R13 — Esquema morto e documentação desalinhada — **baixo** — confirmado (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 603), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607), [#629](https://github.com/guiazca/home-erp/pull/629)). **Falta:** `fingerprint` continua calculado e guardado sem uso. Feito: comentários e colunas mortas removidas.
 
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 603), sem alterações:_
 
 ##### IMP-R13 — Esquema morto e documentação desalinhada — **baixo** — confirmado (subagente)
 
@@ -10023,24 +8651,11 @@ Em `ofx-reader.ts`:
 - `adapter` é texto livre do cliente (`imports.controller.ts:48`) guardado como se
   fosse o adaptador usado.
 
-#### [dia 01] IMP-R14 — Pormenores da contabilização da confirmação — **baixo** — confirmado (subagente)
-
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 620), sem alterações:*
-
-
-##### IMP-R14 — Pormenores da contabilização da confirmação — **baixo** — confirmado (subagente)
-
-- `selections` não tem `@ArrayMaxSize` (`imports.controller.ts:74-78`).
-- Um `recordId` repetido no mesmo pedido dá `imported: 1, skipped: 1` e guarda
-  `refusal: 'SKIPPED'` numa linha que foi importada (`imports.service.ts:825-835`).
-- O evento `import.confirmed` com `changedFields: ['status']` é escrito mesmo quando
-  o estado fica `PREVIEWED` (`:849`).
-- A atualização final e a inserção de auditoria não estão na mesma transação.
-
 #### [dia 01] IMP-R15 — Filtro de agregado por via indireta — **baixo** — confirmado (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 629), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** restantes consultas dependentes do pai. Feito: `countLine` filtra por agregado.
 
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 629), sem alterações:_
 
 ##### IMP-R15 — Filtro de agregado por via indireta — **baixo** — confirmado (subagente)
 
@@ -10059,8 +8674,9 @@ agregado a jusante.
 
 #### [dia 01] IMP-R16 — Comentários desatualizados, parâmetros sem uso e janelas duplicadas — **baixo** — confirmado (subagente)
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 644), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** `fileRule` sem uso, janelas de dias repetidas e `confirm()` muito longo. Feito: comentários órfãos e constante da janela entre moedas.
 
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 644), sem alterações:_
 
 ##### IMP-R16 — Comentários desatualizados, parâmetros sem uso e janelas duplicadas — **baixo** — confirmado (subagente)
 
@@ -10077,8 +8693,7 @@ agregado a jusante.
 
 #### [dia 01] IMP-R17 — Todas as pré-visualizações ficam guardadas para sempre — **baixo** — confirmado (subagente), em parte intencional
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 657), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 657), sem alterações:_
 
 ##### IMP-R17 — Todas as pré-visualizações ficam guardadas para sempre — **baixo** — confirmado (subagente), em parte intencional
 
@@ -10091,8 +8706,7 @@ agregado a jusante.
 
 #### [dia 01] IMP-R18 — Transferências: N+1 e análise sem limite; linhas ligadas depois do emparelhamento não são devolvidas — **baixo** — confirmado / plausível
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 666), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 666), sem alterações:_
 
 ##### IMP-R18 — Transferências: N+1 e análise sem limite; linhas ligadas depois do emparelhamento não são devolvidas — **baixo** — confirmado / plausível
 
@@ -10104,15 +8718,14 @@ agregado a jusante.
   (`:520-521`). Uma linha de extrato ligada à transferência depois do emparelhamento
   fica presa à transferência cancelada.
 
----
-
 #### [dia 01b] IMP-R22 — Metadados do ficheiro errados para OFX e PDF (desvio ao ADR-0010)
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1173), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1173), sem alterações:_
 
 ##### IMP-R22 — Metadados do ficheiro errados para OFX e PDF (desvio ao ADR-0010)
+
 <!-- lote 12, identificador provisório L12-06 -->
+
 - **Área:** importação / storage. **Severidade:** baixo a médio. **Estado:** confirmado.
 - **Onde:** `fin/imports/imports.service.ts:259-270, 277-278`.
 - **O quê:** `mimeDeclared: 'text/csv'` e `format: 'csv'` são fixos, mesmo quando `detected` é `ofx` ou `pdf`; `mimeDetected` nunca é preenchido na importação (em `platform/attachments/attachments.service.ts:107-108` é). O ADR-0010 exige «MIME declarado e MIME detetado». É a mesma raiz do IMP-R01: nada no lote diz que o blob é OFX/PDF, e a releitura trata-o como CSV.
@@ -10121,14 +8734,16 @@ agregado a jusante.
 
 #### [dia 01b] IMP-R23 — `startConfirm`: o estado `CONFIRMED` é verificado fora da reclamação; um segundo pedido tardio transforma um `DONE` em `FAILED` e apaga o resultado
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1181), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1181), sem alterações:_
 
 ##### IMP-R23 — `startConfirm`: o estado `CONFIRMED` é verificado fora da reclamação; um segundo pedido tardio transforma um `DONE` em `FAILED` e apaga o resultado
+
 <!-- lote 13, identificador provisório L13-05 -->
+
 - **Área:** importação (produção). **Severidade:** baixo (janela curta, não mexe em movimentos).
   **Estado:** confirmado por leitura; não executado.
 - **Onde:** `fin/imports/imports.service.ts:394-411` e `441-450`.
+
 ```ts
 const batch = await this.prisma.importBatch.findFirst({ where: { id: batchId, householdId }, select: { status: true } });
 if (batch.status === 'CONFIRMED') throw new BadRequestException({ messageCode: 'IMPORT_ALREADY_CONFIRMED' });
@@ -10137,6 +8752,7 @@ const claimed = await this.prisma.importBatch.updateMany({
   data: { confirmationState: 'RUNNING', ..., confirmationError: null, confirmationResult: Prisma.DbNull },
 });
 ```
+
 - **Cenário:** pedido 2 lê `status = PREVIEWED` enquanto a execução 1 ainda corre; a execução 1
   termina (`status = CONFIRMED`, `confirmationState = DONE`, resultado gravado); o `updateMany` do
   pedido 2 encontra `DONE` (≠ `RUNNING`), repõe `RUNNING`, zera `confirmationDone` e **apaga
@@ -10151,11 +8767,12 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 01b] IMP-R24 — Reler um lote marca as linhas já importadas como «talvez duplicado» do seu próprio movimento
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1206), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1206), sem alterações:_
 
 ##### IMP-R24 — Reler um lote marca as linhas já importadas como «talvez duplicado» do seu próprio movimento
+
 <!-- lote 13, identificador provisório L13-09 -->
+
 - **Área:** importação (produção). **Severidade:** baixo. **Estado:** comportamento confirmado por
   leitura; efeito no ecrã plausível (não abri `apps/web`).
 - **Onde:** `fin/imports/import-preview.ts:139-185`.
@@ -10174,27 +8791,31 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 01b] IMP-R25 — `rereadErrors` engole falhas do armazenamento e a soma errada do original sem registo
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1224), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1224), sem alterações:_
 
 ##### IMP-R25 — `rereadErrors` engole falhas do armazenamento e a soma errada do original sem registo
+
 <!-- lote 13, identificador provisório L13-10 -->
+
 - **Área:** importação (produção). **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `fin/imports/import-preview.ts:435-443`.
 - **O quê:** `storage.get` a falhar (disco, permissões) e `sha256` diferente do guardado devolvem
   ambos o mapa vazio, sem `logger`. O original preservado (ADR-0010) pode estar ilegível ou
   alterado e a aplicação nunca o diz; a pré-visualização só perde o detalhe dos erros.
-- **Testes:** `it/import-preview.itest.ts:77-82` fixa o *fallback* (correto), mas nada afirma que
+- **Testes:** `it/import-preview.itest.ts:77-82` fixa o _fallback_ (correto), mas nada afirma que
   a falha fica visível; o substituto nulo de IMP-T16 depende deste silêncio.
 - **Recomendação:** `logFailure` no `catch` e um aviso distinto para soma divergente.
 
 #### [dia 01b] IMP-R26 — `platform/jobs` é código morto: fila em memória «de referência» sem adaptador nem utilizador
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1235), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#615](https://github.com/guiazca/home-erp/pull/615)). **Falta:** nenhum código de produção usa ainda a fila. Feito: adaptador PostgreSQL, recuperação de trabalhos parados e guardas de estado.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1235), sem alterações:_
 
 ##### IMP-R26 — `platform/jobs` é código morto: fila em memória «de referência» sem adaptador nem utilizador
+
 <!-- lote 12, identificador provisório L12-03 -->
+
 - **Área:** estrutura / testes. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `platform/jobs/in-memory-job-queue.ts:14-56`, `retry-policy.ts`, e os dois specs.
 - **O quê:** `InMemoryJobQueue`, `retryDelayMs` e `MAX_ATTEMPTS` só são importados pelos seus próprios specs. O comentário diz «The PostgreSQL adapter must keep the same rules», mas esse adaptador não existe. O modelo diverge do `OutboxEvent` do schema (`status` vs `processedAt/failedAt`; constante `MAX_ATTEMPTS` vs coluna `maxAttempts`). Como referência tem lacunas que um adaptador herdaria: um trabalho `running` nunca é recuperado se quem o reclamou morrer (não há prazo de visibilidade); `fail()`/`complete()` aceitam qualquer estado (um `complete` tardio ressuscita um `dead` para `done`; `fail` num `queued` reagenda sem tentativa).
@@ -10203,11 +8824,12 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 01b] IMP-R27 — O coletor de órfãos só corre após 24 h seguidas de processo vivo
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1243), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1243), sem alterações:_
 
 ##### IMP-R27 — O coletor de órfãos só corre após 24 h seguidas de processo vivo
+
 <!-- lote 12, identificador provisório L12-04 -->
+
 - **Área:** storage. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `platform/storage/orphan-collection.module.ts:9-11, 22`; `orphan-collection-scheduler.ts:31-35`.
 - **O quê:** `scheduler.start(ONE_DAY_MS)` é um `setInterval` sem execução inicial nem registo da última corrida. Com um reinício diário (atualização, backup/restauro, reboot nocturno) o coletor nunca corre e ninguém o nota: não há métrica nem alerta, só um log quando corre.
@@ -10215,22 +8837,24 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 01b] IMP-R28 — Auditoria `storage.orphan_removed` é escrita antes de apagar e repete-se quando o apagar falha
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1250), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1250), sem alterações:_
 
 ##### IMP-R28 — Auditoria `storage.orphan_removed` é escrita antes de apagar e repete-se quando o apagar falha
+
 <!-- lote 12, identificador provisório L12-07 -->
+
 - **Área:** storage. **Severidade:** baixo. **Estado:** confirmado (compromisso documentado no próprio código, `orphan-collector.ts:47-51`).
 - **O quê:** se `storage.delete` falhar de forma persistente (permissões), cada corrida grava mais um evento «removed» para um blob que continua no disco. A auditoria afirma o que não aconteceu.
 - **Recomendação:** nome de ação que diga a intenção (`orphan_removal_started`) ou segundo evento de resultado.
 
 #### [dia 01b] IMP-R29 — Pormenores do storage
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1256), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1256), sem alterações:_
 
 ##### IMP-R29 — Pormenores do storage
+
 <!-- lote 12, identificador provisório L12-08 -->
+
 - **Área:** storage. **Severidade:** baixo. **Estado:** confirmado, salvo indicação.
 - `filesystem-storage.ts:51-58`: `exists` engole qualquer erro (EACCES, EIO, chave inválida) e responde `false`.
 - `filesystem-storage.ts:25`: a pasta do household é criada com o modo por omissão; só o ficheiro tem `0o600`.
@@ -10241,27 +8865,26 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 01b] IMP-R30 — Ordem de bloqueios da importação só existe num comentário; o ADR-0049 remete para um ADR que não trata do assunto
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1266), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1266), sem alterações:_
 
 ##### IMP-R30 — Ordem de bloqueios da importação só existe num comentário; o ADR-0049 remete para um ADR que não trata do assunto
+
 <!-- lote 12, identificador provisório L12-15 -->
+
 - **Área:** estrutura / documentação. **Severidade:** baixo. **Estado:** confirmado.
 - **Onde:** `fin/imports/imports.service.ts:656-658`; `fin/imports/import-ledger-guards.ts:78-96`; `docs/decisions/ADR-0049…md:75`; `docs/decisions/ADR-0027…md` (decisão 2).
 - **O quê:** a ordem «1 fila de importação, 2 linha do movimento, 3 categoria de benefício, 4 cartão, 5 linha da conta» não está em nenhum ADR (pesquisa em `docs/` só encontra um harness de QA). O Standard §3.3 pede que a ordem seja «única e escrita»; o ADR-0027 não lista a fila de importação, o bloqueio consultivo do cartão nem a linha da conta. O ADR-0049 diz que a reversão segue o ADR-0027 «e o ADR-0032», mas o ADR-0032 só trata de pertenças, ligações de recuperação e sessões.
 - **Resposta às perguntas do pedido:** o ADR-0032 não impõe ordem nenhuma sobre linhas financeiras, logo nem o emparelhamento nem a importação o podem violar. Contra o ADR-0027 (passo 4: movimentos `FOR UPDATE` por ordem de id), `pair` (`fin/transfers/transfer-pairing.service.ts:352-354`) e `unpair` (`:461-463`) cumprem, por leitura. A importação toma movimento → cartão → conta nos três caminhos (`imports.service.ts:659-673`, `import-linking.ts:94-96`, `import-card-payments.ts:105-114`). Não encontrei inversão nova além do FIN-07; não é uma verificação exaustiva (não segui `cancelInTx` nem o livro).
 - **Recomendação:** acrescentar os bloqueios da importação à lista do ADR-0027 e corrigir a referência no ADR-0049.
 
-
----
-
 #### [dia 01b] INV-01 — Investimentos (cadastro): pormenores
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1123), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1123), sem alterações:_
 
 ##### INV-01 — Investimentos (cadastro): pormenores
+
 <!-- lote 01, identificador provisório L01-11 -->
+
 - **Área:** investimentos. **Severidade:** baixo. **Estado:** confirmado.
 - `assets.service.ts:30-47,58-73` e `portfolios.service.ts:21-51`: as respostas são linhas Prisma (incluem `householdId`); o próprio itest afirma `found[0].householdId`. Ver FIN-03.
 - `assets.service.ts:49-78`: sem chave de idempotência; ativos sem código (CDB, LCI, LCA, Tesouro, fundos) não têm unicidade nenhuma, logo um POST repetido por resposta perdida cria dois CDB iguais. Carteiras e ativos cotados estão protegidos pelo índice único.
@@ -10271,18 +8894,14 @@ const claimed = await this.prisma.importBatch.updateMany({
 - `investments.controller.ts:9-11`: lista de classes repetida à mão em vez de vir do enum do Prisma (três sítios: controller, `asset-rules.ts`, migration).
 - Listagens sem paginação (cadastro pequeno; aceitável hoje).
 
-
----
-
-
 ### migrations — 19
 
 #### [dia 4, lote 01] L01-17 — FKs de pessoas e calendário sem índice
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-17 — FKs de pessoas e calendário sem índice
+
 - Ficheiros: apps/api/prisma/migrations/20261126180000_people_profiles/migration.sql:101 (transactions.responsiblePersonId), :104 (recurring_rules.responsiblePersonId), :107 (contracts.holderPersonId), :110 (contracts.responsiblePersonId), :113 (investment_portfolios.holderPersonId), :92 (household_invites.personId); apps/api/prisma/migrations/20261126210000_financial_calendar/migration.sql:55 (calendar_events.personId)
 - Área: migrations
 - Severidade: baixo
@@ -10293,10 +8912,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 01] L01-21 — Unicidade de ativos de investimento não cobre código nulo
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-21 — Unicidade de ativos de investimento não cobre código nulo
+
 - Ficheiro: apps/api/prisma/migrations/20261122190145_investments_registry/migration.sql:26 (code nullable) e :50 (índice único)
 - Área: migrations
 - Severidade: baixo
@@ -10307,10 +8926,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 01] L01-22 — Moedas sem CHECK de maiúsculas fora de postings e de financial_accounts
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-22 — Moedas sem CHECK de maiúsculas fora de postings e de financial_accounts
+
 - Ficheiros: apps/api/prisma/migrations/20260808161500_financial_invariants/migration.sql:33 e :37 (únicos CHECK de maiúsculas); sem CHECK em apps/api/prisma/migrations/20260808161251_init/migration.sql:154-155 (exchange_rates.fromCurrency/toCurrency), :263 (cards.currency), :419 (bills.currency), e apps/api/prisma/migrations/20261121090000_reporting_rates/migration.sql:6-7
 - Área: migrations
 - Severidade: baixo
@@ -10321,10 +8940,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 01] L01-23 — Valores e datas sem CHECK de sinal, ordem ou intervalo
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-23 — Valores e datas sem CHECK de sinal, ordem ou intervalo
+
 - Ficheiros: init:319 (installments.amount), :418 (bills.totalAmount), :390 (contracts.contractedAmount), :539 (budget_lines.plannedAmount), :262 (cards.creditLimit); :343 (recurring_rules.dayOfMonth sem 1-31), :346 (toleranceDays), :344-345 (recurring_rules.startDate/endDate sem endDate >= startDate), :393-394 (contracts.startDate/endDate sem ordem); :299-300 (installment_plans.principalAmount/financedAmount)
 - Área: migrations
 - Severidade: baixo
@@ -10335,10 +8954,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 01] L01-24 — Identificadores bancários guardados em claro
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-24 — Identificadores bancários guardados em claro
+
 - Ficheiro: apps/api/prisma/migrations/20260808161251_init/migration.sql:135-139
 - Área: migrations
 - Severidade: baixo
@@ -10349,10 +8968,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-01 — Chave do catálogo pode exceder VARCHAR(200)
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-01 — Chave do catálogo pode exceder VARCHAR(200)
+
 - Ficheiro: apps/api/prisma/migrations/20261224120000_game_deals_free_offer_catalog/migration.sql:12 (key VARCHAR(200)), :13 (supplier VARCHAR(50)), :14 (supplierId VARCHAR(200))
 - Área: migrations
 - Severidade: baixo
@@ -10363,10 +8982,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-09 — Nomes de tabela e coluna em PascalCase no esquema mail
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-09 — Nomes de tabela e coluna em PascalCase no esquema mail
+
 - Ficheiro: apps/api/prisma/migrations/20261224100000_mail_accounts/migration.sql:11 (`"mail"."MailAccount"`), :15-23 (colunas camelCase com "householdId" etc. são coerentes, mas o nome da tabela não)
 - Área: migrations
 - Severidade: baixo
@@ -10377,10 +8996,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-10 — FK de holderPersonId sem índice
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-10 — FK de holderPersonId sem índice
+
 - Ficheiro: apps/api/prisma/migrations/20261224100000_mail_accounts/migration.sql:35 (FK `MailAccount_holderPersonId_fkey`), :29 (só índice em householdId)
 - Área: migrations
 - Severidade: baixo
@@ -10391,10 +9010,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-14 — redirectUris pode ser NULL
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-14 — redirectUris pode ser NULL
+
 - Ficheiro: apps/api/prisma/migrations/20261223210000_oauth_remote_mcp/migration.sql:9
 - Área: migrations
 - Severidade: baixo
@@ -10405,10 +9024,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-15 — sessions.oauthGrantId sem FK
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-15 — sessions.oauthGrantId sem FK
+
 - Ficheiro: apps/api/prisma/migrations/20261223210000_oauth_remote_mcp/migration.sql:2 (coluna), :76 (só índice)
 - Área: migrations
 - Severidade: baixo
@@ -10419,10 +9038,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-17 — Estado e origem da inbox sem CHECK
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-17 — Estado e origem da inbox sem CHECK
+
 - Ficheiro: apps/api/prisma/migrations/20261217100000_document_inbox/migration.sql:8 (status VARCHAR(16) DEFAULT 'PENDING'), :9 (source VARCHAR(16))
 - Área: migrations
 - Severidade: baixo
@@ -10433,10 +9052,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-18 — createdByUserId sem FK
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-18 — createdByUserId sem FK
+
 - Ficheiro: apps/api/prisma/migrations/20261217100000_document_inbox/migration.sql:23
 - Área: migrations
 - Severidade: baixo
@@ -10447,10 +9066,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-19 — Valor e moeda originais sem CHECK de coerência
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-19 — Valor e moeda originais sem CHECK de coerência
+
 - Ficheiro: apps/api/prisma/migrations/20261219120000_card_purchase_original_amount/migration.sql:4-5
 - Área: migrations
 - Severidade: baixo
@@ -10461,10 +9080,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-20 — Preços de versões de contrato sem CHECK de sinal; createdById sem FK
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-20 — Preços de versões de contrato sem CHECK de sinal; createdById sem FK
+
 - Ficheiro: apps/api/prisma/migrations/20261126280000_contract_price_versions/migration.sql:8-11 (contractedAmount, discountAmount, toleranceAmount sem CHECK >= 0); :13 (createdById sem FK)
 - Área: migrations
 - Severidade: baixo
@@ -10475,10 +9094,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-21 — Ligação de carregamento de cartão alimentação: FK e CHECK em falta
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-21 — Ligação de carregamento de cartão alimentação: FK e CHECK em falta
+
 - Ficheiro: apps/api/prisma/migrations/20261222100000_benefit_top_up_links/migration.sql:13 (matchKind VARCHAR(40) sem CHECK), :15 (decidedBy UUID sem FK)
 - Área: migrations
 - Severidade: baixo
@@ -10489,10 +9108,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-22 — Contadores de confirmação de importação sem CHECK
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-22 — Contadores de confirmação de importação sem CHECK
+
 - Ficheiro: apps/api/prisma/migrations/20261222200000_import_confirmation_state/migration.sql:5 (confirmationDone INTEGER DEFAULT 0), :10 (confirmationTotal INTEGER DEFAULT 0)
 - Área: migrations
 - Severidade: baixo
@@ -10503,10 +9122,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-23 — Idioma da instância sem lista fechada
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-23 — Idioma da instância sem lista fechada
+
 - Ficheiro: apps/api/prisma/migrations/20261221120000_instance_language/migration.sql:5
 - Área: migrations
 - Severidade: baixo
@@ -10517,10 +9136,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-25 — Backfill de ligações de extratos depende de texto livre
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-25 — Backfill de ligações de extratos depende de texto livre
+
 - Ficheiro: apps/api/prisma/migrations/20261126290000_imported_record_links/migration.sql:31 (`position(o."id"::text IN t."notes") > 0`), :32 (`t."notes" LIKE 'Emparelhadas como transferência (%'`)
 - Área: migrations
 - Severidade: baixo
@@ -10531,10 +9150,10 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 4, lote 02] L02-26 — FK de alerts.itemId sem índice
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-26 — FK de alerts.itemId sem índice
+
 - Ficheiro: apps/api/prisma/migrations/20261224120000_price_tracking_init/migration.sql:49-60 (tabela alerts sem índice em itemId), :75 (índice só em householdId, readAt), :90 (FK alerts_itemId_fkey)
 - Área: migrations
 - Severidade: baixo
@@ -10543,13 +9162,11 @@ const claimed = await this.prisma.importBatch.updateMany({
 - Estado: confirmado.
 - Recomendação: `CREATE INDEX ... ON "price_tracking"."alerts"("itemId")`.
 
-
 ### Frontend, lote 06 — 18
 
 #### [dia 03] WEB-06-11 — descrição de obrigação fiscal persistida no servidor, concatenada e em português
 
-*Texto original (ficheiro 03-web.md, linha 1510), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1510), sem alterações:_
 
 ##### WEB-06-11 (baixo, confirmado): descrição de obrigação fiscal persistida no servidor, concatenada e em português
 
@@ -10559,8 +9176,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-12 — data ISO crua e falta de estado vazio no painel fiscal
 
-*Texto original (ficheiro 03-web.md, linha 1516), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1516), sem alterações:_
 
 ##### WEB-06-12 (baixo, confirmado): data ISO crua e falta de estado vazio no painel fiscal
 
@@ -10569,8 +9185,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-13 — cursor de paginação não codificado na URL
 
-*Texto original (ficheiro 03-web.md, linha 1521), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1521), sem alterações:_
 
 ##### WEB-06-13 (baixo, plausível): cursor de paginação não codificado na URL
 
@@ -10580,8 +9195,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-14 — contador da barra lateral pode ficar desatualizado após aprovar ou rejeitar
 
-*Texto original (ficheiro 03-web.md, linha 1527), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1527), sem alterações:_
 
 ##### WEB-06-14 (baixo, plausível): contador da barra lateral pode ficar desatualizado após aprovar ou rejeitar
 
@@ -10591,8 +9205,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-15 — categorias mostradas pelo nome curto, não pelo caminho
 
-*Texto original (ficheiro 03-web.md, linha 1533), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1533), sem alterações:_
 
 ##### WEB-06-15 (baixo, confirmado): categorias mostradas pelo nome curto, não pelo caminho
 
@@ -10602,8 +9215,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-16 — aprovação sem chave de idempotência e rejeição sem confirmação
 
-*Texto original (ficheiro 03-web.md, linha 1539), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1539), sem alterações:_
 
 ##### WEB-06-16 (baixo, plausível): aprovação sem chave de idempotência e rejeição sem confirmação
 
@@ -10613,8 +9225,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-17 — exportação com termo de pesquisa na query string, caminho da API fixo e botão desativado sem explicação
 
-*Texto original (ficheiro 03-web.md, linha 1545), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1545), sem alterações:_
 
 ##### WEB-06-17 (baixo, confirmado no código): exportação com termo de pesquisa na query string, caminho da API fixo e botão desativado sem explicação
 
@@ -10624,8 +9235,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-18 — modo «dividido» do mapeamento aceita ficheiros sem coluna de débito nem de crédito
 
-*Texto original (ficheiro 03-web.md, linha 1551), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1551), sem alterações:_
 
 ##### WEB-06-18 (baixo, confirmado): modo «dividido» do mapeamento aceita ficheiros sem coluna de débito nem de crédito
 
@@ -10635,8 +9245,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-19 — aviso de moeda BRL aparece sem conta escolhida
 
-*Texto original (ficheiro 03-web.md, linha 1557), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1557), sem alterações:_
 
 ##### WEB-06-19 (baixo, confirmado): aviso de moeda BRL aparece sem conta escolhida
 
@@ -10646,8 +9255,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-20 — data civil obtida por fatia de string de instante
 
-*Texto original (ficheiro 03-web.md, linha 1563), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1563), sem alterações:_
 
 ##### WEB-06-20 (baixo, confirmado no padrão; impacto plausível): data civil obtida por fatia de string de instante
 
@@ -10657,8 +9265,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-21 — lista de linhas de um lote desaparece ao mudar de página
 
-*Texto original (ficheiro 03-web.md, linha 1569), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1569), sem alterações:_
 
 ##### WEB-06-21 (baixo, confirmado): lista de linhas de um lote desaparece ao mudar de página
 
@@ -10668,8 +9275,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-22 — mapeamento do cabeçalho pode ficar alterado após criar categoria principal
 
-*Texto original (ficheiro 03-web.md, linha 1575), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1575), sem alterações:_
 
 ##### WEB-06-22 (baixo, plausível): mapeamento do cabeçalho pode ficar alterado após criar categoria principal
 
@@ -10679,8 +9285,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-23 — mapeamento fixo de colunas também para OFX e PDF
 
-*Texto original (ficheiro 03-web.md, linha 1581), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1581), sem alterações:_
 
 ##### WEB-06-23 (baixo, plausível): mapeamento fixo de colunas também para OFX e PDF
 
@@ -10690,8 +9295,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-24 — «Recomeçar» descarta a pré-visualização sem confirmação
 
-*Texto original (ficheiro 03-web.md, linha 1587), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1587), sem alterações:_
 
 ##### WEB-06-24 (baixo, confirmado): «Recomeçar» descarta a pré-visualização sem confirmação
 
@@ -10701,8 +9305,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-25 — tipos silenciados em seleção de importação
 
-*Texto original (ficheiro 03-web.md, linha 1593), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1593), sem alterações:_
 
 ##### WEB-06-25 (baixo, confirmado): tipos silenciados em seleção de importação
 
@@ -10712,8 +9315,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-26 — chaves de consulta partilhadas ou divergentes para os mesmos dados
 
-*Texto original (ficheiro 03-web.md, linha 1599), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1599), sem alterações:_
 
 ##### WEB-06-26 (baixo, confirmado): chaves de consulta partilhadas ou divergentes para os mesmos dados
 
@@ -10723,8 +9325,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-27 — testes com duplicação, asserções fracas e lacunas de fluxo
 
-*Texto original (ficheiro 03-web.md, linha 1605), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1605), sem alterações:_
 
 ##### WEB-06-27 (baixo, confirmado): testes com duplicação, asserções fracas e lacunas de fluxo
 
@@ -10737,8 +9338,7 @@ const claimed = await this.prisma.importBatch.updateMany({
 
 #### [dia 03] WEB-06-28 — comentários de código em português
 
-*Texto original (ficheiro 03-web.md, linha 1614), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1614), sem alterações:_
 
 ##### WEB-06-28 (baixo, confirmado): comentários de código em português
 
@@ -10767,6 +9367,7 @@ Verificações fora da lista (grep/sed, só contexto, não contam como leitura d
 Não lidos por não estarem no lote (usados pelos ficheiros, mas não revistos): `lib/format.ts`, `lib/amount`, `lib/api`, `lib/idempotency`, `lib/use-cursor-paging`, `lib/focus-error`, `lib/problem-text`, `lib/permissions`, `lib/refunds`, `ui/` (QueryState, FormShell dependencies, UnsavedChangesGuard, ConfirmDialog, SelectField, TextField), `import-detection`, `import-outcome`, `import-confirmation`, `separate-movement`, `CardLineChoice`, `LinkedMovementChoice`, `decode-statement`, `BalanceTrendChart`, `MonthlyTrendChart`. Achados que dependem deles estão marcados como plausíveis.
 
 Lista (19/19 lidos por inteiro):
+
 - DashboardPage.tsx: lido por inteiro
 - DiscardCharge.tsx: lido por inteiro
 - DocumentInboxPage-details.test.tsx: lido por inteiro
@@ -10789,13 +9390,11 @@ Lista (19/19 lidos por inteiro):
 
 Não lidos: nenhum.
 
-
 ### Frontend, lote 08 — 17
 
 #### [dia 03] WEB-08-08 — Destino da transferência fica com valor antigo
 
-*Texto original (ficheiro 03-web.md, linha 1959), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1959), sem alterações:_
 
 ##### WEB-08-08 (baixo, confirmado na lógica; efeito plausível) Destino da transferência fica com valor antigo
 
@@ -10806,8 +9405,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-09 — Alterações «sujas» após gravar em Regras
 
-*Texto original (ficheiro 03-web.md, linha 1966), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1966), sem alterações:_
 
 ##### WEB-08-09 (baixo, confirmado) Alterações «sujas» após gravar em Regras
 
@@ -10818,8 +9416,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-10 — Data não conta como alteração no formulário de transferência
 
-*Texto original (ficheiro 03-web.md, linha 1973), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1973), sem alterações:_
 
 ##### WEB-08-10 (baixo, confirmado) Data não conta como alteração no formulário de transferência
 
@@ -10830,8 +9427,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-11 — Mesma chave de idempotência após falha que não é 409
 
-*Texto original (ficheiro 03-web.md, linha 1980), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1980), sem alterações:_
 
 ##### WEB-08-11 (baixo, plausível) Mesma chave de idempotência após falha que não é 409
 
@@ -10841,8 +9437,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-12 — Falhas das listas de contas e categorias do relatório não são mostradas
 
-*Texto original (ficheiro 03-web.md, linha 1986), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1986), sem alterações:_
 
 ##### WEB-08-12 (baixo, confirmado) Falhas das listas de contas e categorias do relatório não são mostradas
 
@@ -10851,8 +9446,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-13 — Código repetido e lógica partilhada reimplementada
 
-*Texto original (ficheiro 03-web.md, linha 1991), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1991), sem alterações:_
 
 ##### WEB-08-13 (baixo, confirmado) Código repetido e lógica partilhada reimplementada
 
@@ -10864,8 +9458,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-14 — Regras de negócio no frontend (apenas como condição de UI)
 
-*Texto original (ficheiro 03-web.md, linha 1999), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1999), sem alterações:_
 
 ##### WEB-08-14 (baixo, plausível) Regras de negócio no frontend (apenas como condição de UI)
 
@@ -10877,8 +9470,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-15 — Textos montados por concatenação e avisos fora do componente `Alert`
 
-*Texto original (ficheiro 03-web.md, linha 2007), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2007), sem alterações:_
 
 ##### WEB-08-15 (baixo, confirmado) Textos montados por concatenação e avisos fora do componente `Alert`
 
@@ -10889,8 +9481,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-16 — Códigos crus visíveis ao utilizador
 
-*Texto original (ficheiro 03-web.md, linha 2014), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2014), sem alterações:_
 
 ##### WEB-08-16 (baixo, confirmado) Códigos crus visíveis ao utilizador
 
@@ -10900,8 +9491,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-17 — Testes com asserções fracas ou nome que não corresponde ao que verificam
 
-*Texto original (ficheiro 03-web.md, linha 2020), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2020), sem alterações:_
 
 ##### WEB-08-17 (baixo, confirmado) Testes com asserções fracas ou nome que não corresponde ao que verificam
 
@@ -10912,8 +9502,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-18 — Pesquisa de movimentos sem atraso (debounce)
 
-*Texto original (ficheiro 03-web.md, linha 2027), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2027), sem alterações:_
 
 ##### WEB-08-18 (baixo, confirmado) Pesquisa de movimentos sem atraso (debounce)
 
@@ -10923,8 +9512,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-19 — Moeda por omissão e prefixo de cartão em `TransferForm`
 
-*Texto original (ficheiro 03-web.md, linha 2033), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2033), sem alterações:_
 
 ##### WEB-08-19 (baixo, plausível) Moeda por omissão e prefixo de cartão em `TransferForm`
 
@@ -10934,8 +9522,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-20 — Confirmação pendente não se limpa após emparelhar
 
-*Texto original (ficheiro 03-web.md, linha 2039), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2039), sem alterações:_
 
 ##### WEB-08-20 (baixo, confirmado) Confirmação pendente não se limpa após emparelhar
 
@@ -10944,8 +9531,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-21 — Comentários desatualizados e números mágicos
 
-*Texto original (ficheiro 03-web.md, linha 2044), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2044), sem alterações:_
 
 ##### WEB-08-21 (baixo, confirmado) Comentários desatualizados e números mágicos
 
@@ -10956,8 +9542,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-22 — Casts `!` que silenciam o compilador
 
-*Texto original (ficheiro 03-web.md, linha 2051), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2051), sem alterações:_
 
 ##### WEB-08-22 (baixo, confirmado) Casts `!` que silenciam o compilador
 
@@ -10967,8 +9552,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-23 — Controlos nativos em vez dos componentes da `ui`
 
-*Texto original (ficheiro 03-web.md, linha 2057), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2057), sem alterações:_
 
 ##### WEB-08-23 (baixo, confirmado) Controlos nativos em vez dos componentes da `ui`
 
@@ -10976,8 +9560,7 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-08-24 — Lacunas de teste de fluxos críticos
 
-*Texto original (ficheiro 03-web.md, linha 2061), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2061), sem alterações:_
 
 ##### WEB-08-24 (baixo, confirmado) Lacunas de teste de fluxos críticos
 
@@ -11018,25 +9601,24 @@ Contexto consultado só por grep (não contado como lido): `lib/format.ts` (`for
 
 Não lidos: nenhum.
 
-
 ### Frontend, lote 12 — 15
 
 #### [dia 03] WEB-12-03 — **Ficheiro:** `apps/web/src/modules/finance/pages/separate-movement.tsx`, linha 65.
 
-*Texto original (ficheiro 03-web.md, linha 2564), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2564), sem alterações:_
 
 ##### WEB-12-03 — baixo — confirmado
+
 **Ficheiro:** `apps/web/src/modules/finance/pages/separate-movement.tsx`, linha 65.
 **Descrição:** `{t(`separate.${kind}.text`)} {t('separate.recordedNote')}` concatena duas frases do catálogo com um espaço. A regra 9 proíbe concatenar frases. A chave é dinâmica (`separate.${kind}`), sem verificação de tipo.
 **Recomendação:** uma chave só, com a frase completa no catálogo (por exemplo `separate.<kind>.textWithNote`).
 
 #### [dia 03] WEB-12-04 — **Ficheiro:** `apps/web/src/platform/pages/AccessSection.tsx`, linhas 58-64.
 
-*Texto original (ficheiro 03-web.md, linha 2569), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2569), sem alterações:_
 
 ##### WEB-12-04 — baixo — plausível
+
 **Ficheiro:** `apps/web/src/platform/pages/AccessSection.tsx`, linhas 58-64.
 **Descrição:** a hora de expiração do convite é formatada com `toLocaleTimeString('pt-PT', …)`. O locale é fixo e o fuso é o do navegador, e não o do agregado (regra 12). O componente não usa `lib/format`.
 **Cenário:** um utilizador num fuso diferente do servidor lê uma hora de expiração que não coincide com a do servidor.
@@ -11044,10 +9626,10 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-12-05 — **Ficheiro:** `apps/web/src/platform/pages/AccessSection.tsx`, linhas 7-15 e 27, 36, 45; `apps/web/src/lib/api.ts`, linh
 
-*Texto original (ficheiro 03-web.md, linha 2575), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2575), sem alterações:_
 
 ##### WEB-12-05 — baixo — confirmado
+
 **Ficheiro:** `apps/web/src/platform/pages/AccessSection.tsx`, linhas 7-15 e 27, 36, 45; `apps/web/src/lib/api.ts`, linha 662.
 **Descrição:** `Member` está exportado duas vezes com o mesmo nome. `AccessSection` define o seu próprio contrato à mão e tipa `api.get<Member[]>` sem cliente gerado (ADR-0008; P1 reconhece o cliente provisório). Não comparei as formas dos dois tipos.
 **Cenário:** o servidor muda `readOnly` ou `revokedAt` e o componente continua a compilar com o tipo antigo.
@@ -11055,10 +9637,10 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-12-06 — **Ficheiro:** `apps/web/src/platform/pages/AvatarSection.tsx`, linhas 98-100 e 103-107.
 
-*Texto original (ficheiro 03-web.md, linha 2581), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2581), sem alterações:_
 
 ##### WEB-12-06 — baixo — plausível
+
 **Ficheiro:** `apps/web/src/platform/pages/AvatarSection.tsx`, linhas 98-100 e 103-107.
 **Descrição:** o erro e o botão são feitos com classes cruas (`alert alert--error`, `btn btn--secondary`) em vez dos componentes de `ui` (`Alert`, `ErrorAlert`, `Button`), que `AccessSection.tsx:5` usa. O erro é anunciado com `role="status"` (anúncio em cortesia), e não com `role="alert"`. A regra 18 manda anunciar através dos componentes. Os testes fixam o `role="status"` (`AvatarSection.test.tsx:37` e `:45`). O papel dos componentes de `ui` não foi verificado.
 **Cenário:** um leitor de ecrã não interrompe o utilizador quando o envio falha.
@@ -11066,10 +9648,10 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-12-07 — **Ficheiro:** `apps/web/src/platform/pages/AvatarSection.tsx`, linhas 39 e 49.
 
-*Texto original (ficheiro 03-web.md, linha 2587), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2587), sem alterações:_
 
 ##### WEB-12-07 — baixo — plausível
+
 **Ficheiro:** `apps/web/src/platform/pages/AvatarSection.tsx`, linhas 39 e 49.
 **Descrição:** `onError` descarta o erro da API. Recusas do servidor (tamanho, tipo), falhas de rede e erros 500 mostram a mesma mensagem genérica. A regra 7 manda traduzir o código estável da API. Não confirmei quais os códigos que o servidor devolve.
 **Cenário:** o servidor recusa o ficheiro por um limite que o cliente não conhece, e o utilizador lê apenas «erro ao enviar».
@@ -11077,10 +9659,10 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-12-08 — **Ficheiro:** `apps/web/src/platform/pages/AvatarSection.tsx`, linhas 66, 91-92 e 98.
 
-*Texto original (ficheiro 03-web.md, linha 2593), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2593), sem alterações:_
 
 ##### WEB-12-08 — baixo — plausível
+
 **Ficheiro:** `apps/web/src/platform/pages/AvatarSection.tsx`, linhas 66, 91-92 e 98.
 **Descrição:** durante o envio só se desativam o `input` e o botão. Não há texto de estado ocupado nem anúncio (regra 14).
 **Cenário:** o envio de uma imagem de 256 KB demora numa rede fraca, e o utilizador não percebe se algo está a acontecer.
@@ -11088,30 +9670,30 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-12-09 — **Ficheiro:** `apps/web/src/platform/pages/AvatarSection.tsx`, linha 76 (e `AvatarSection.test.tsx:30`).
 
-*Texto original (ficheiro 03-web.md, linha 2599), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2599), sem alterações:_
 
 ##### WEB-12-09 — baixo — confirmado
+
 **Ficheiro:** `apps/web/src/platform/pages/AvatarSection.tsx`, linha 76 (e `AvatarSection.test.tsx:30`).
 **Descrição:** `src={`/api/v1${AVATAR_PATH}?r=${revision}`}` repete à mão o prefixo da API, apesar do comentário da linha 9 («Relative to the API base»). Se a base do cliente mudar, a imagem deixa de carregar sem erro de compilação.
 **Recomendação:** usar a base partilhada do cliente de API.
 
 #### [dia 03] WEB-12-10 — **Ficheiro:** `apps/web/src/platform/modules/navigation.ts`, linhas 15 e 59-65.
 
-*Texto original (ficheiro 03-web.md, linha 2604), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2604), sem alterações:_
 
 ##### WEB-12-10 — baixo — plausível
+
 **Ficheiro:** `apps/web/src/platform/modules/navigation.ts`, linhas 15 e 59-65.
 **Descrição:** as regras de visibilidade (`access: 'write'`, `instanceAdminOnly`) são uma cópia manual de `startPagesFor` no servidor (comentário da linha 15). Não há teste que relacione as duas. Esconder é conveniência (regra 5), mas o menu pode mostrar ou esconder um módulo diferente do que o servidor permite.
 **Recomendação:** derivar a lista do contrato da API, ou pelo menos ter um teste de paridade com um fixture partilhado.
 
 #### [dia 03] WEB-12-11 — **Ficheiro:** `apps/web/src/platform/modules/navigation.ts`, linhas 7-8 e 21-51; `apps/web/src/platform/modules/nav-grou
 
-*Texto original (ficheiro 03-web.md, linha 2609), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2609), sem alterações:_
 
 ##### WEB-12-11 — baixo — plausível
+
 **Ficheiro:** `apps/web/src/platform/modules/navigation.ts`, linhas 7-8 e 21-51; `apps/web/src/platform/modules/nav-groups.test.ts`, linha 4.
 **Descrição:** `labelKey` é `string`, por isso as chaves de catálogo não são verificadas em tempo de compilação. `nav-groups.test.ts` substitui `t` por `[key]`, pelo que nenhum teste confirma que as chaves existem. Por leitura, confirmei que as chaves `nav.groups.*` e `nav.links.*` usadas existem em `shell.json`. Essa verificação não está automatizada.
 **Cenário:** uma chave mal escrita num módulo novo mostra «nav.links.xxx» no menu.
@@ -11119,60 +9701,60 @@ Não lidos: nenhum.
 
 #### [dia 03] WEB-12-12 — **Ficheiro:** `apps/web/src/platform/modules/navigation.test.ts`, linhas 17-20 e 42-46.
 
-*Texto original (ficheiro 03-web.md, linha 2615), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2615), sem alterações:_
 
 ##### WEB-12-12 — baixo — confirmado
+
 **Ficheiro:** `apps/web/src/platform/modules/navigation.test.ts`, linhas 17-20 e 42-46.
 **Descrição:** o teste «keeps the navigation order: each group in the order its modules were registered» compara `NAV_GROUP_ORDER` filtrado com uma lista escrita à mão (linhas 18-19). Não testa a ordem de `MODULES`. O teste «never grants a module…» (42-46) verifica que um subconjunto de `MODULES` está em `MODULES`, o que é verdade por construção. Nenhum dos dois protege contra regressões.
 **Recomendação:** remover o teste 17-20 (ou testá-lo contra `MODULES`) e substituir 42-46 por um teste de visibilidade com casos concretos.
 
 #### [dia 03] WEB-12-13 — **Ficheiro:** `apps/web/src/modules/finance/pages/reportDates.test.tsx`, linha 45.
 
-*Texto original (ficheiro 03-web.md, linha 2620), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2620), sem alterações:_
 
 ##### WEB-12-13 — baixo — confirmado
+
 **Ficheiro:** `apps/web/src/modules/finance/pages/reportDates.test.tsx`, linha 45.
 **Descrição:** `getByText(/05\/03\/2026|5 de mar|05 de mar/i)` aceita três formatos. Não prova o formato pt-PT pedido, ao contrário da asserção `1 BRL = 0,165 EUR` da linha 42.
 **Recomendação:** fixar um formato (`05/03/2026`).
 
 #### [dia 03] WEB-12-14 — **Ficheiro:** `apps/web/src/modules/finance/pages/remaining-error-states.test.tsx`, linhas 108-116.
 
-*Texto original (ficheiro 03-web.md, linha 2625), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2625), sem alterações:_
 
 ##### WEB-12-14 — baixo — confirmado
+
 **Ficheiro:** `apps/web/src/modules/finance/pages/remaining-error-states.test.tsx`, linhas 108-116.
 **Descrição:** o teste «the calendar itself still says when its month fails» faz falhar todos os pedidos e espera apenas que algum alerta contenha «Falha fictícia do servidor.». Passa com um alerta de qualquer parte da página, não do mês.
 **Recomendação:** identificar a região do mês e afirmar que é essa região que mostra o erro.
 
 #### [dia 03] WEB-12-15 — **Ficheiro:** `apps/web/src/modules/finance/pages/transactions-forms.test.tsx`, linha 293.
 
-*Texto original (ficheiro 03-web.md, linha 2630), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2630), sem alterações:_
 
 ##### WEB-12-15 — baixo — plausível
+
 **Ficheiro:** `apps/web/src/modules/finance/pages/transactions-forms.test.tsx`, linha 293.
 **Descrição:** `'2.000'` é lido como 2000 e o teste não verifica qualquer indicação de leitura. A regra 10 pede «Lido como …» quando os separadores são lidos. A verificação do componente de formulário fica fora deste lote.
 **Recomendação:** confirmar no componente se existe o aviso «Lido como» e, se existir, asserir o aviso neste teste.
 
 #### [dia 03] WEB-12-16 — **Ficheiros:** `apps/web/src/modules/game-deals/README.md`, `mail/README.md`, `price-tracking/README.md` e `video-downlo
 
-*Texto original (ficheiro 03-web.md, linha 2635), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2635), sem alterações:_
 
 ##### WEB-12-16 — baixo — confirmado
+
 **Ficheiros:** `apps/web/src/modules/game-deals/README.md`, `mail/README.md`, `price-tracking/README.md` e `video-downloads/README.md`, linha 5.
 **Descrição:** os quatro READMEs dão como existentes `apps/web/src/shell/registry.ts` (registo da aplicação) e `apps/web/e2e/<chave>/` (testes E2E). Nenhum existe: `apps/web/src/shell` não existe, e `apps/web/e2e` tem só `coverage-report.mjs`, `playwright.config.ts`, `screens` e `tsconfig.json`. Cada pasta de módulo tem apenas o README. O AGENTS.md pede que a documentação descreva o que é verdade.
 **Recomendação:** corrigir o texto para o estado real, ou marcá-lo como planeado.
 
 #### [dia 03] WEB-12-17 — **Ficheiro:** `apps/web/src/platform/pages/AccessSection.tsx`, linhas 161-165.
 
-*Texto original (ficheiro 03-web.md, linha 2640), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2640), sem alterações:_
 
 ##### WEB-12-17 — baixo — plausível
+
 **Ficheiro:** `apps/web/src/platform/pages/AccessSection.tsx`, linhas 161-165.
 **Descrição:** a confirmação de revogação fecha o diálogo (`setRevoking(null)`) antes de o pedido sair. Se o servidor recusar, o motivo escrito desaparece e o erro aparece no topo da secção (linha 56), longe do diálogo.
 **Cenário:** o utilizador escreve um motivo longo, o pedido falha, e tem de o escrever outra vez.
@@ -11225,95 +9807,94 @@ Não lidos: nenhum (38/38).
 
 Fora do lote, usado só como contexto por `grep`, `ls` ou leitura de chaves: `packages/i18n/locales/pt-PT/{family,profile,imports,shell}.json`, `apps/web/src/lib/api.ts` (linha 662), `apps/web/src/styles.css` (linhas 447, 677-684), `docs/decisions/ADR-0047-compra-cartao-moeda-estrangeira.md` (linhas 34-35), `apps/web/src/modules/finance/pages/CardLineChoice.tsx` e `BenefitImport.tsx` (usos de `separate-movement`).
 
-
 ### Frontend, lote 02 — 13
 
 #### [dia 03] WEB-02-08 — textos vindos da API mostrados diretamente
 
-*Texto original (ficheiro 03-web.md, linha 778), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 778), sem alterações:_
 
 ##### WEB-02-08 · baixo · plausível · textos vindos da API mostrados diretamente
+
 - Ficheiro: `modules/finance/pages/AnnualReportPage.tsx` L183 (`conversionPolicy`), L192 (`source`, passado a `rateLine`, que mostra «fonte: manual» na L114 do teste).
 - Problema: o servidor envia `conversionPolicy` já como texto (`textOrCode`, `apps/api/src/modules/finance/reports/reports.service.ts` L201, L226) e o código de fonte `manual` aparece cru ao utilizador. Ambos contrariam a regra de textos só pelo catálogo.
 - Recomendação: enviar código e parâmetros e traduzir no cliente, ou documentar a exceção no ADR-0036.
 
 #### [dia 03] WEB-02-09 — frases compostas por concatenação ou junção
 
-*Texto original (ficheiro 03-web.md, linha 783), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 783), sem alterações:_
 
 ##### WEB-02-09 · baixo · confirmado · frases compostas por concatenação ou junção
+
 - Ficheiros: `lib/people.tsx` L54 (`${t('people.loadFailed')} ${problemMessage(...)}`); `modules/finance/pages/AnnualReportPage.tsx` L166-178 (`items` juntos com `.join('; ')`); `modules/finance/pages/AccountsPage.tsx` L347 (`<strong>…</strong> {…}`).
 - Problema: contraria a regra de não concatenar frases (ADR-0036 §1). O separador `'; '` é pontuação portuguesa fixa.
 - Recomendação: usar uma chave com interpolação para cada frase e `Intl.ListFormat` para listas.
 
 #### [dia 03] WEB-02-10 — quatro geradores de chave de idempotência
 
-*Texto original (ficheiro 03-web.md, linha 788), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 788), sem alterações:_
 
 ##### WEB-02-10 · baixo · confirmado · quatro geradores de chave de idempotência
+
 - Ficheiros: `lib/idempotency.ts` L8-13 (`Math.random`, formato `key-…`); `lib/benefits.ts` L76-78 (`crypto.getRandomValues`, 32 hex); `modules/finance/pages/CardTools.tsx` L47 e `CardPaymentForm.tsx` L23 (`randomUUID` com fallback `Math.random`).
 - Problema: a implementação duplicada e com `Math.random` contraria a reutilização do partilhado. Os formatos diferentes tornam impossível validar um padrão único.
 - Recomendação: um único gerador, o de `lib/benefits.ts`, que é o único com entropia criptográfica; remover os outros.
 
 #### [dia 03] WEB-02-11 — `hasValue` repete `signOf`
 
-*Texto original (ficheiro 03-web.md, linha 793), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 793), sem alterações:_
 
 ##### WEB-02-11 · baixo · confirmado · `hasValue` repete `signOf`
+
 - Ficheiros: `lib/refunds.ts` L47-48 (`hasValue`); `lib/format.ts` L120-129 (`signOf`, que diz para usar em vez de `Number(x) > 0`).
 - Problema: a mesma verificação de valor não nulo em duas formas.
 - Recomendação: substituir `hasValue(v)` por `signOf(v) !== 0`.
 
 #### [dia 03] WEB-02-12 — estado de carregamento não partilhado e cabeçalho some
 
-*Texto original (ficheiro 03-web.md, linha 798), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 798), sem alterações:_
 
 ##### WEB-02-12 · baixo · confirmado · estado de carregamento não partilhado e cabeçalho some
+
 - Ficheiro: `modules/finance/pages/AccountsPage.tsx` L61 (`<div className="empty">{t('loading')}</div>`, antes de qualquer cabeçalho).
 - Problema: `AnnualReportPage.tsx` L91 usa o componente partilhado `Loading`. Aqui o título e o botão «Nova conta» desaparecem durante o carregamento, e o padrão de estados (DS 02 §3) não é seguido.
 - Recomendação: usar `QueryState` ou `Loading` e manter o cabeçalho.
 
 #### [dia 03] WEB-02-13 — teste do mês frágil perto da mudança de mês
 
-*Texto original (ficheiro 03-web.md, linha 803), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 803), sem alterações:_
 
 ##### WEB-02-13 · baixo · plausível · teste do mês frágil perto da mudança de mês
+
 - Ficheiro: `modules/finance/pages/BenefitCardsPage.test.tsx` L44.
 - Problema: a rota mockada usa `new Date().toISOString().slice(0, 7)` (mês UTC). `modules/finance/pages/BenefitReport.tsx` L13 usa `currentMonth()` (fuso do agregado, via `todayIso`). Entre o fim do mês no fuso do agregado e a meia-noite UTC, o mock não coincide e o teste falha.
 - Recomendação: obter o mês com `currentMonth()` (de `lib/format`).
 
 #### [dia 03] WEB-02-14 — mês sem saldo tratado como zero no gráfico
 
-*Texto original (ficheiro 03-web.md, linha 808), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 808), sem alterações:_
 
 ##### WEB-02-14 · baixo · plausível · mês sem saldo tratado como zero no gráfico
+
 - Ficheiro: `modules/finance/pages/BalanceTrendChart.tsx` L49 (`?? '0'`).
 - Problema: quando uma moeda não existe num mês (por exemplo, conta aberta depois), o gráfico desenha um saldo zero, e a tabela L106 mostra «0,00». Isto é uma leitura de dados ausentes como saldo real.
 - Recomendação: tratar a ausência como lacuna (ponto omitido ou marcado). Teste que cubra uma moeda que começa a meio da série.
 
 #### [dia 03] WEB-02-15 — teste de `loadInstallation` depende da rede
 
-*Texto original (ficheiro 03-web.md, linha 813), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 813), sem alterações:_
 
 ##### WEB-02-15 · baixo · confirmado · teste de `loadInstallation` depende da rede
+
 - Ficheiro: `lib/installation.test.ts` L35-43.
 - Problema: faz um `fetch` real a `127.0.0.1:9`. Se houver um processo a escutar nessa porta, o teste falha; é um teste de integração disfarçado de unitário.
 - Recomendação: simular o `fetch` com um rejeitado ou com um `AbortError`.
 
 #### [dia 03] WEB-02-16 — campo de ano diverge do relatório apresentado
 
-*Texto original (ficheiro 03-web.md, linha 818), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 818), sem alterações:_
 
 ##### WEB-02-16 · baixo · plausível · campo de ano diverge do relatório apresentado
+
 - Ficheiro: `modules/finance/pages/AnnualReportPage.tsx` L17-20 e L76-81.
 - Problema: escrever «1999» ou apagar o campo deixa `year` no valor anterior, enquanto o campo mostra outro número. Não há aviso de ano inválido nem reposição ao sair do campo.
 - Cenário: o utilizador escreve «1999», o campo mostra 1999 e o relatório continua a ser do ano atual.
@@ -11321,40 +9902,40 @@ Fora do lote, usado só como contexto por `grep`, `ls` ou leitura de chaves: `pa
 
 #### [dia 03] WEB-02-17 — chave de lista pode colidir
 
-*Texto original (ficheiro 03-web.md, linha 824), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 824), sem alterações:_
 
 ##### WEB-02-17 · baixo · plausível · chave de lista pode colidir
+
 - Ficheiro: `modules/finance/pages/AnnualReportPage.tsx` L186 (`key={`${r.fromCurrency}-${r.referenceDate}-${r.rate}`}`).
 - Problema: duas fontes de taxa com a mesma data e o mesmo valor produzem chaves iguais, o que causa aviso do React e possível erro de renderização. O servidor pode devolver essa combinação, mas não verifiquei o contrato.
 - Recomendação: usar o índice combinado com `source` ou um identificador da taxa.
 
 #### [dia 03] WEB-02-18 — comparação de saldos como texto
 
-*Texto original (ficheiro 03-web.md, linha 829), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 829), sem alterações:_
 
 ##### WEB-02-18 · baixo · plausível · comparação de saldos como texto
+
 - Ficheiro: `modules/finance/pages/AccountsPage.tsx` L393 (`current !== account.balance`).
 - Problema: a comparação é textual. `'1000.00'` e `'1000.0000'` são o mesmo montante, mas a linha «previsto» aparece por engano. Depende de o servidor enviar sempre a mesma escala.
 - Recomendação: comparar como decimais exatos, com uma função de `lib/format` ou `lib/amount`.
 
 #### [dia 03] WEB-02-19 — classificação de cartões no ecrã de contas
 
-*Texto original (ficheiro 03-web.md, linha 834), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 834), sem alterações:_
 
 ##### WEB-02-19 · baixo · plausível · classificação de cartões no ecrã de contas
+
 - Ficheiro: `modules/finance/pages/AccountsPage.tsx` L64 (`a.type !== 'MEAL_BENEFIT'`).
 - Problema: a decisão de que um tipo de conta não aparece nesta lista é uma regra de domínio no frontend (regra «Escrever regras de negócio no frontend»). Se a API mudar a classificação, o ecrã esconde ou mostra contas sem aviso.
 - Recomendação: o servidor devolve a lista já filtrada ou um campo `listing`.
 
 #### [dia 03] WEB-02-20 — duas fontes de locale
 
-*Texto original (ficheiro 03-web.md, linha 839), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 839), sem alterações:_
 
 ##### WEB-02-20 · baixo · plausível · duas fontes de locale
+
 - Ficheiros: `modules/finance/pages/AccountsPage.tsx` L16 (`me.household.locale`), `lib/format.ts` (padrões com `installationLocale()`, por exemplo L66 e L87).
 - Problema: a formatação usa `me.household.locale` em algumas páginas (35 ocorrências no código de produção) e a língua da instalação noutras. ADR-0048 define a língua por instância. Se os dois valores divergirem, o mesmo montante ou data aparece em formatos diferentes no mesmo ecrã.
 - Recomendação: uma única fonte, a língua da instalação, ou documentar o uso de `household.locale` no ADR.
@@ -11400,13 +9981,11 @@ Verificações de contexto (grep, não contam como leitura): usos de `translateE
 
 Pontos de dias anteriores (FIN-29, FIN-93, IMP-R01, IMP-R04, QR) não aparecem neste lote; não os verifiquei.
 
-
 ### Frontend, lote 07 — 13
 
 #### [dia 03] WEB-07-10 — IncomeForm envia o pedido sem conta e o teste consagra isso
 
-*Texto original (ficheiro 03-web.md, linha 1764), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1764), sem alterações:_
 
 ##### WEB-07-10 (baixo, confirmado): IncomeForm envia o pedido sem conta e o teste consagra isso
 
@@ -11417,8 +9996,7 @@ O risco real depende de `FormShell` não ter `noValidate` (não verificado neste
 
 #### [dia 03] WEB-07-11 — listas de seleção sem estado de carregamento
 
-*Texto original (ficheiro 03-web.md, linha 1771), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1771), sem alterações:_
 
 ##### WEB-07-11 (baixo, plausível): listas de seleção sem estado de carregamento
 
@@ -11429,8 +10007,7 @@ Recomendação: desativar a gravação ou mostrar «a carregar» enquanto as op�
 
 #### [dia 03] WEB-07-12 — «Carregar mais» sem erro, cursor sem codificação, número mágico (InboxPage)
 
-*Texto original (ficheiro 03-web.md, linha 1778), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1778), sem alterações:_
 
 ##### WEB-07-12 (baixo, confirmado): «Carregar mais» sem erro, cursor sem codificação, número mágico (InboxPage)
 
@@ -11442,8 +10019,7 @@ Recomendação: mostrar o erro de paginação, usar `URLSearchParams`, e pôr a 
 
 #### [dia 03] WEB-07-13 — `useEffect` para estado derivado (RecurringPage)
 
-*Texto original (ficheiro 03-web.md, linha 1786), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1786), sem alterações:_
 
 ##### WEB-07-13 (baixo, confirmado): `useEffect` para estado derivado (RecurringPage)
 
@@ -11453,8 +10029,7 @@ Recomendação: calcular o valor mostrado (`estimateEdited ? estimate : computed
 
 #### [dia 03] WEB-07-14 — frases montadas por concatenação e separadores fixos no gráfico
 
-*Texto original (ficheiro 03-web.md, linha 1792), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1792), sem alterações:_
 
 ##### WEB-07-14 (baixo, confirmado): frases montadas por concatenação e separadores fixos no gráfico
 
@@ -11466,8 +10041,7 @@ Nota: o uso de `Number` nas alturas das barras (L27-30) está documentado como p
 
 #### [dia 03] WEB-07-15 — estado vazio enganoso nas listas de investimentos
 
-*Texto original (ficheiro 03-web.md, linha 1800), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1800), sem alterações:_
 
 ##### WEB-07-15 (baixo, confirmado): estado vazio enganoso nas listas de investimentos
 
@@ -11478,8 +10052,7 @@ Recomendação: mensagem própria para «há registos, mas estão filtrados ou a
 
 #### [dia 03] WEB-07-16 — pré-visualização de prestação calculada no cliente
 
-*Texto original (ficheiro 03-web.md, linha 1807), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1807), sem alterações:_
 
 ##### WEB-07-16 (baixo, plausível): pré-visualização de prestação calculada no cliente
 
@@ -11489,8 +10062,7 @@ A aritmética é decimal (não há `number`), por isso está conforme a regra 10
 
 #### [dia 03] WEB-07-17 — InstallmentForm sem campos de valor original
 
-*Texto original (ficheiro 03-web.md, linha 1813), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1813), sem alterações:_
 
 ##### WEB-07-17 (baixo, confirmado como ausência; esperado pelo ADR): InstallmentForm sem campos de valor original
 
@@ -11501,8 +10073,7 @@ Não é defeito novo. Fica registado para o dia em que o formulário passar a en
 
 #### [dia 03] WEB-07-18 — controlos nativos e código duplicado em vez dos componentes de `ui/`
 
-*Texto original (ficheiro 03-web.md, linha 1820), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1820), sem alterações:_
 
 ##### WEB-07-18 (baixo, confirmado): controlos nativos e código duplicado em vez dos componentes de `ui/`
 
@@ -11516,8 +10087,7 @@ Recomendação: usar os componentes de `ui/` nos formulários tocados; extrair o
 
 #### [dia 03] WEB-07-19 — asserções fracas e nomes de teste inconsistentes
 
-*Texto original (ficheiro 03-web.md, linha 1830), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1830), sem alterações:_
 
 ##### WEB-07-19 (baixo, confirmado): asserções fracas e nomes de teste inconsistentes
 
@@ -11527,8 +10097,7 @@ Recomendação: usar os componentes de `ui/` nos formulários tocados; extrair o
 
 #### [dia 03] WEB-07-20 — falta a nota «Lido como …» na taxa de câmbio
 
-*Texto original (ficheiro 03-web.md, linha 1836), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1836), sem alterações:_
 
 ##### WEB-07-20 (baixo, confirmado): falta a nota «Lido como …» na taxa de câmbio
 
@@ -11538,8 +10107,7 @@ Cenário: o utilizador escreve «1.165» e o sistema guarda 1,165 sem o mostrar.
 
 #### [dia 03] WEB-07-21 — títulos e descrições do servidor mostrados como texto
 
-*Texto original (ficheiro 03-web.md, linha 1842), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1842), sem alterações:_
 
 ##### WEB-07-21 (baixo, plausível): títulos e descrições do servidor mostrados como texto
 
@@ -11547,8 +10115,7 @@ Cenário: o utilizador escreve «1.165» e o sistema guarda 1,165 sem o mostrar.
 
 #### [dia 03] WEB-07-22 — chaves de consulta sem prefixo de aplicação
 
-*Texto original (ficheiro 03-web.md, linha 1846), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1846), sem alterações:_
 
 ##### WEB-07-22 (baixo, conhecido): chaves de consulta sem prefixo de aplicação
 
@@ -11579,22 +10146,22 @@ Pendência P5 de `regras-frontend.md` (ADR-0054 §2, migração de cerca de 41 f
 
 Todos os ficheiros do lote foram lidos por inteiro com Read, sem truncagem.
 
-| Ficheiro | Estado |
-|---|---|
-| `apps/web/src/modules/finance/pages/InboxPage.test.tsx` | lido por inteiro |
-| `apps/web/src/modules/finance/pages/InboxPage.tsx` | lido por inteiro |
-| `apps/web/src/modules/finance/pages/IncomeForm.test.tsx` | lido por inteiro |
-| `apps/web/src/modules/finance/pages/IncomeForm.tsx` | lido por inteiro |
-| `apps/web/src/modules/finance/pages/InstallmentForm.tsx` | lido por inteiro |
-| `apps/web/src/modules/finance/pages/InvestmentsPage.test.tsx` | lido por inteiro |
-| `apps/web/src/modules/finance/pages/InvestmentsPage.tsx` | lido por inteiro |
-| `apps/web/src/modules/finance/pages/LinkedMovementChoice.tsx` | lido por inteiro |
-| `apps/web/src/modules/finance/pages/MonthlyTrendChart.tsx` | lido por inteiro |
-| `apps/web/src/modules/finance/pages/RatesPage.tsx` | lido por inteiro |
+| Ficheiro                                                            | Estado           |
+| ------------------------------------------------------------------- | ---------------- |
+| `apps/web/src/modules/finance/pages/InboxPage.test.tsx`             | lido por inteiro |
+| `apps/web/src/modules/finance/pages/InboxPage.tsx`                  | lido por inteiro |
+| `apps/web/src/modules/finance/pages/IncomeForm.test.tsx`            | lido por inteiro |
+| `apps/web/src/modules/finance/pages/IncomeForm.tsx`                 | lido por inteiro |
+| `apps/web/src/modules/finance/pages/InstallmentForm.tsx`            | lido por inteiro |
+| `apps/web/src/modules/finance/pages/InvestmentsPage.test.tsx`       | lido por inteiro |
+| `apps/web/src/modules/finance/pages/InvestmentsPage.tsx`            | lido por inteiro |
+| `apps/web/src/modules/finance/pages/LinkedMovementChoice.tsx`       | lido por inteiro |
+| `apps/web/src/modules/finance/pages/MonthlyTrendChart.tsx`          | lido por inteiro |
+| `apps/web/src/modules/finance/pages/RatesPage.tsx`                  | lido por inteiro |
 | `apps/web/src/modules/finance/pages/RecurringPage-actions.test.tsx` | lido por inteiro |
-| `apps/web/src/modules/finance/pages/RecurringPage.tsx` | lido por inteiro |
-| `apps/web/src/modules/finance/pages/RefundCell.tsx` | lido por inteiro |
-| `apps/web/src/modules/finance/pages/RefundPanel.test.tsx` | lido por inteiro |
+| `apps/web/src/modules/finance/pages/RecurringPage.tsx`              | lido por inteiro |
+| `apps/web/src/modules/finance/pages/RefundCell.tsx`                 | lido por inteiro |
+| `apps/web/src/modules/finance/pages/RefundPanel.test.tsx`           | lido por inteiro |
 
 Lidos por inteiro: 14/14. Não lidos: nenhum.
 
@@ -11602,15 +10169,14 @@ Ficheiros do lote com ponto de dias anteriores: `InstallmentForm.tsx` (WEB-07-17
 
 Contagem: alto 1; médio 8; baixo 13; total 22.
 
-
 ### Frontend, lote 01 — 12
 
 #### [dia 03] WEB-01-04 — Erro sem JSON de qualquer estado mostra «rede indisponível»
 
-*Texto original (ficheiro 03-web.md, linha 622), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 622), sem alterações:_
 
 ##### WEB-01-04 · baixo · confirmado · Erro sem JSON de qualquer estado mostra «rede indisponível»
+
 - **Ficheiros:** `apps/web/src/lib/api.ts:85-94` (`problemOf`); `apps/web/src/ui/feedback/messages.tsx:19-21` (`problemMessage` prefere `messageCode`).
 - **Problema:** qualquer resposta de erro sem objeto JSON (400, 403, 404, 409, 500 em HTML) recebe `messageCode: 'NETWORK_UNAVAILABLE'`, e `problemMessage` usa esse código primeiro. O texto é «A rede ou o servidor pode estar indisponível. Tente novamente.», mesmo quando o servidor respondeu.
 - **Cenário:** um proxy devolve 404 em HTML; o utilizador lê que a rede está em baixo, repete a ação e volta a receber 404.
@@ -11618,109 +10184,109 @@ Contagem: alto 1; médio 8; baixo 13; total 22.
 
 #### [dia 03] WEB-01-05 — Fallback mostra o código de estado cru
 
-*Texto original (ficheiro 03-web.md, linha 628), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 628), sem alterações:_
 
 ##### WEB-01-05 · baixo · confirmado · Fallback mostra o código de estado cru
+
 - **Ficheiro:** `apps/web/src/lib/calendar.ts:61-62`.
 - **Problema:** `statusLabel` devolve `STATUS_LABELS[event.status]?.label ?? event.status`. Um estado que não esteja no catálogo aparece ao utilizador como código (p. ex. um valor novo da API).
 - **Recomendação:** devolver um texto genérico do catálogo e registar o código na consola, sem dados financeiros. Esta regra vale para qualquer rótulo vindo da API.
 
 #### [dia 03] WEB-01-06 — Ramo morto do `Idempotency-Key` e dois geradores de chave
 
-*Texto original (ficheiro 03-web.md, linha 633), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 633), sem alterações:_
 
 ##### WEB-01-06 · baixo · confirmado · Ramo morto do `Idempotency-Key` e dois geradores de chave
+
 - **Ficheiros:** `apps/web/src/lib/api.ts:96-99` (parâmetro `idempotencyKey` e cabeçalho) e `api.ts:134` (`post` não o recebe); `apps/web/src/lib/benefits.ts:72-78` (`newIdempotencyKey`, com `crypto.getRandomValues`); `apps/web/src/lib/idempotency.ts:8-13` (`generateIdempotencyKey`, com `Math.random`, fora do lote).
 - **Problema:** ninguém pode passar a chave pelo cabeçalho, porque `api.post` não tem esse argumento. Os chamadores (`BenefitCardsPage.tsx:750`, `CalendarPage.tsx:581`) põem a chave no corpo, que é o que o servidor lê. O ramo do cabeçalho é código morto e engana quem lê. Há também duas funções para gerar a mesma coisa, uma com `Math.random`.
 - **Recomendação:** remover o ramo do cabeçalho ou usá-lo de facto. Ficar com um só gerador, o criptográfico de `benefits.ts`, e remover `generateIdempotencyKey` se não tiver chamadores (confirmar antes, fora do lote).
 
 #### [dia 03] WEB-01-07 — Teste do 504 não verifica nada de útil; estado global não restaurado
 
-*Texto original (ficheiro 03-web.md, linha 638), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 638), sem alterações:_
 
 ##### WEB-01-07 · baixo · confirmado · Teste do 504 não verifica nada de útil; estado global não restaurado
+
 - **Ficheiro:** `apps/web/src/lib/api.test.ts:110-124`, `14`, `17-19`, `129`, `138`.
 - **Problema:** o teste do 504 (HTML) só faz `rejects.toThrow()`. Passa com qualquer erro, incluindo um erro de programação. Não verifica `ApiError`, o estado 504 nem o título, apesar do comentário «Should not throw SyntaxError… but ApiError». `global.fetch` é atribuído sem restauro (`:14`); o `afterEach` só faz `clearAllMocks` (`:17-19`). O spy de `console.warn` só é restaurado no caminho feliz (`:129`, `:138`).
 - **Recomendação:** asserir `ApiError` com `status === 504` e o título esperado; restaurar `fetch` com `vi.unstubAllGlobals()` ou guardar o original; restaurar o spy em `finally`.
 
 #### [dia 03] WEB-01-08 — Fixture de sessão não corresponde ao contrato `Me`, e o cast esconde isso
 
-*Texto original (ficheiro 03-web.md, linha 643), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 643), sem alterações:_
 
 ##### WEB-01-08 · baixo · confirmado · Fixture de sessão não corresponde ao contrato `Me`, e o cast esconde isso
+
 - **Ficheiro:** `apps/web/src/App-routes.test.tsx:16-24`.
 - **Problema:** `ME` tem `id`, `name`, `email` no topo, sem `user`, sem `household.timezone` e com `preferences` parcial. O contrato em `api.ts:144-151` exige `user: {id, email, displayName}` e `household.timezone`. O cast `as unknown as Me` (linha 24) impede o compilador de apontar a diferença. `App.tsx:201` lê `me.household.timezone`.
 - **Recomendação:** tipar a fixture com `Me` sem cast, como `App.test.tsx` já faz com `test-utils`.
 
 #### [dia 03] WEB-01-09 — Teste de acesso às definições só tem o caso positivo
 
-*Texto original (ficheiro 03-web.md, linha 648), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 648), sem alterações:_
 
 ##### WEB-01-09 · baixo · confirmado · Teste de acesso às definições só tem o caso positivo
+
 - **Ficheiro:** `apps/web/src/App-routes.test.tsx:107-113`.
 - **Problema:** o teste chama-se «offers the settings page only to the instance administrator», mas só verifica que o administrador vê o link. Não há caso em que um utilizador sem essa função não o veja.
 - **Recomendação:** acrescentar o caso negativo (`isInstanceAdmin: false` → sem link «Configurações»). Lembrar que isto é só apresentação: a autorização real está no servidor.
 
 #### [dia 03] WEB-01-10 — Fuso horário definido durante o render
 
-*Texto original (ficheiro 03-web.md, linha 653), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 653), sem alterações:_
 
 ##### WEB-01-10 · baixo · confirmado no código; impacto plausível · Fuso horário definido durante o render
+
 - **Ficheiros:** `apps/web/src/App.tsx:200-201`; `apps/web/src/lib/format.ts:138` (`setHouseholdTimeZone`, estado de módulo).
 - **Problema:** `setHouseholdTimeZone(me?.household.timezone)` é chamado no corpo do componente, em cada render. Altera um estado global partilhado, e volta a `undefined` enquanto `me` não existe (início, ou após terminar a sessão). A formatação de datas passa a depender da ordem de renders.
 - **Recomendação:** passar o fuso por contexto, ou definir o fuso num efeito que dependa de `me?.household.timezone`.
 
 #### [dia 03] WEB-01-11 — Objeto `view` recriado em cada render
 
-*Texto original (ficheiro 03-web.md, linha 658), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 658), sem alterações:_
 
 ##### WEB-01-11 · baixo · confirmado no código; impacto plausível · Objeto `view` recriado em cada render
+
 - **Ficheiros:** `apps/web/src/App.tsx:283` (`const view: Me = …`), usado em quase todas as rotas (329-353). `App.tsx:346` passa `me` (não `view`) a `ProfilePage`.
 - **Problema:** `view` é um objeto novo em cada render do `App`. Qualquer página que use `me` como dependência de `useEffect`/`useMemo`, ou que esteja memorizada, volta a executar. Além disso, `ProfilePage` recebe `me` e as outras recebem `view`; não sei se é intencional.
 - **Recomendação:** memorizar `view` com `useMemo` sobre `me`. Confirmar a intenção do `ProfilePage`.
 
 #### [dia 03] WEB-01-12 — Token de recuperação fica no hash da URL
 
-*Texto original (ficheiro 03-web.md, linha 663), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 663), sem alterações:_
 
 ##### WEB-01-12 · baixo · plausível · Token de recuperação fica no hash da URL
+
 - **Ficheiro:** `apps/web/src/App.tsx:262-264` (`resetTokenFromUrl()` a cada render); `App-routes.test.tsx:97` (hash `#recuperar=…`).
 - **Problema:** o token de recuperação de palavra-passe vem no fragmento da URL. Se não for removido do histórico após ser lido, fica no histórico do browser até ser usado. Não verifiquei a limpeza em `ResetPasswordPage` (fora do lote).
 - **Recomendação:** confirmar que `ResetPasswordPage` faz `history.replaceState` após ler o token. Se não fizer, fazê-lo.
 
 #### [dia 03] WEB-01-13 — Script WebKit não fecha o browser em caso de erro e tem referências a PRs
 
-*Texto original (ficheiro 03-web.md, linha 668), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 668), sem alterações:_
 
 ##### WEB-01-13 · baixo · confirmado · Script WebKit não fecha o browser em caso de erro e tem referências a PRs
+
 - **Ficheiro:** `apps/web/scripts/keyboard-focus-webkit.mjs:71-115`; comentários nas linhas 9-11 e 83.
 - **Problema:** não há `try/finally`. Se `openPage` ou um check lançar, o browser WebKit e os contextos ficam abertos. Os comentários citam PRs #522 e #524 como pré-requisitos, que ficam obsoletos após o merge. Na linha 83 falta uma aspa de fecho no texto «Guardar').
 - **Recomendação:** envolver o corpo em `try/finally` com `browser.close()`. Trocar os números de PR por uma descrição do pré-requisito.
 
 #### [dia 03] WEB-01-14 — Testes com asserções fracas ou ruído
 
-*Texto original (ficheiro 03-web.md, linha 673), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 673), sem alterações:_
 
 ##### WEB-01-14 · baixo · confirmado · Testes com asserções fracas ou ruído
+
 - **Ficheiros:** `apps/web/src/lib/format.test.ts:110` (aceita «-5,3» ou «-5,2», por isso não fixa a regra de arredondamento); `apps/web/src/lib/amount.test.ts:28-29` (linha duplicada «1 234,56»); `apps/web/src/lib/field-errors.test.ts:8, 16, 23` (`as never` em vez de um `ProblemDetails` válido); `apps/web/src/lib/format.test.ts:45` (só `toContain('1.500')`).
 - **Recomendação:** fixar o arredondamento esperado para `-5,25` numa só resposta; remover a linha duplicada; tipar as fixtures de erro.
 
 #### [dia 03] WEB-01-15 — `compareDecimal` aceita mal entradas com vírgula e trunca em silêncio
 
-*Texto original (ficheiro 03-web.md, linha 677), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 677), sem alterações:_
 
 ##### WEB-01-15 · baixo · plausível · `compareDecimal` aceita mal entradas com vírgula e trunca em silêncio
+
 - **Ficheiro:** `apps/web/src/lib/amount.ts:185-196`.
 - **Problema:** a função é documentada como comparação exata, mas `BigInt` lança `SyntaxError` se o texto tiver vírgula (`split('.')` não separa), e `(fraction + '0'.repeat(12)).slice(0, 12)` descarta em silêncio decimais além de 12. Hoje os valores guardados têm até 6 casas, por isso o impacto é baixo. Usado em `BenefitCardsPage.tsx`.
 - **Recomendação:** validar a entrada e lançar um erro explícito, ou aceitar só o formato da API.
@@ -11767,13 +10333,11 @@ Total: 31 de 31 lidos por inteiro. Não lidos: nenhum.
 
 Fora do lote (usados só como contexto por grep, não revistos): `lib/format.ts`, `lib/problem-text`, `lib/idempotency.ts`, `ui/feedback/messages.tsx`, `modules/finance/pages/*`, `apps/api` (só o controlador de `benefit-cards`, para confirmar a leitura de `idempotencyKey`). Os pontos de dias anteriores (FIN-29, FIN-93, IMP-R01, IMP-R04, aprovação de documentos QR) não aparecem nos ficheiros deste lote e não foram verificados.
 
-
 ### Frontend, lote 14 — 12
 
 #### [dia 03] WEB-14-05 — formulário de idioma sem guarda de alterações, e mensagem de sucesso que fica obsoleta
 
-*Texto original (ficheiro 03-web.md, linha 2914), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2914), sem alterações:_
 
 ##### WEB-14-05 (baixo, confirmado): formulário de idioma sem guarda de alterações, e mensagem de sucesso que fica obsoleta
 
@@ -11784,8 +10348,7 @@ Fora do lote (usados só como contexto por grep, não revistos): `lib/format.ts`
 
 #### [dia 03] WEB-14-06 — página de utilizadores sem QueryState
 
-*Texto original (ficheiro 03-web.md, linha 2921), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2921), sem alterações:_
 
 ##### WEB-14-06 (baixo, confirmado): página de utilizadores sem QueryState
 
@@ -11795,8 +10358,7 @@ Fora do lote (usados só como contexto por grep, não revistos): `lib/format.ts`
 
 #### [dia 03] WEB-14-07 — tokens com fallback e um token inexistente em styles.css
 
-*Texto original (ficheiro 03-web.md, linha 2927), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2927), sem alterações:_
 
 ##### WEB-14-07 (baixo, confirmado): tokens com fallback e um token inexistente em styles.css
 
@@ -11806,8 +10368,7 @@ Fora do lote (usados só como contexto por grep, não revistos): `lib/format.ts`
 
 #### [dia 03] WEB-14-08 — código morto
 
-*Texto original (ficheiro 03-web.md, linha 2933), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2933), sem alterações:_
 
 ##### WEB-14-08 (baixo, confirmado): código morto
 
@@ -11817,8 +10378,7 @@ Fora do lote (usados só como contexto por grep, não revistos): `lib/format.ts`
 
 #### [dia 03] WEB-14-09 — contrato dos temas diz uma coisa e o teste faz outra
 
-*Texto original (ficheiro 03-web.md, linha 2939), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2939), sem alterações:_
 
 ##### WEB-14-09 (baixo, confirmado): contrato dos temas diz uma coisa e o teste faz outra
 
@@ -11829,8 +10389,7 @@ Fora do lote (usados só como contexto por grep, não revistos): `lib/format.ts`
 
 #### [dia 03] WEB-14-10 — ui/README.md desatualizado face ao barril
 
-*Texto original (ficheiro 03-web.md, linha 2946), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2946), sem alterações:_
 
 ##### WEB-14-10 (baixo, confirmado): ui/README.md desatualizado face ao barril
 
@@ -11840,8 +10399,7 @@ Fora do lote (usados só como contexto por grep, não revistos): `lib/format.ts`
 
 #### [dia 03] WEB-14-11 — Escape não fecha o menu aberto por clique
 
-*Texto original (ficheiro 03-web.md, linha 2952), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2952), sem alterações:_
 
 ##### WEB-14-11 (baixo, confirmado): Escape não fecha o menu aberto por clique
 
@@ -11852,8 +10410,7 @@ Fora do lote (usados só como contexto por grep, não revistos): `lib/format.ts`
 
 #### [dia 03] WEB-14-12 — datas de backup no fuso do browser e não no do agregado
 
-*Texto original (ficheiro 03-web.md, linha 2959), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2959), sem alterações:_
 
 ##### WEB-14-12 (baixo, plausível): datas de backup no fuso do browser e não no do agregado
 
@@ -11864,8 +10421,7 @@ Fora do lote (usados só como contexto por grep, não revistos): `lib/format.ts`
 
 #### [dia 03] WEB-14-13 — seletor de tema com o nome acessível e os rótulos mal construídos
 
-*Texto original (ficheiro 03-web.md, linha 2966), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2966), sem alterações:_
 
 ##### WEB-14-13 (baixo, plausível): seletor de tema com o nome acessível e os rótulos mal construídos
 
@@ -11876,8 +10432,7 @@ Fora do lote (usados só como contexto por grep, não revistos): `lib/format.ts`
 
 #### [dia 03] WEB-14-14 — região de anúncio criada junto com o conteúdo
 
-*Texto original (ficheiro 03-web.md, linha 2973), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2973), sem alterações:_
 
 ##### WEB-14-14 (baixo, plausível): região de anúncio criada junto com o conteúdo
 
@@ -11887,8 +10442,7 @@ Fora do lote (usados só como contexto por grep, não revistos): `lib/format.ts`
 
 #### [dia 03] WEB-14-15 — mensagens de erro compostas por concatenação e erro genérico de rede
 
-*Texto original (ficheiro 03-web.md, linha 2979), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2979), sem alterações:_
 
 ##### WEB-14-15 (baixo, plausível): mensagens de erro compostas por concatenação e erro genérico de rede
 
@@ -11900,8 +10454,7 @@ Fora do lote (usados só como contexto por grep, não revistos): `lib/format.ts`
 
 #### [dia 03] WEB-14-16 — testes com asserções fracas ou com limpeza frágil
 
-*Texto original (ficheiro 03-web.md, linha 2987), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2987), sem alterações:_
 
 ##### WEB-14-16 (baixo, confirmado): testes com asserções fracas ou com limpeza frágil
 
@@ -11960,18 +10513,17 @@ Lido por inteiro (42/42, a lista do lote tem 42 ficheiros; styles.css lido em du
 Não lidos: nenhum.
 
 Notas sobre o lote:
+
 - Os pontos de dias anteriores (FIN-29, FIN-93, IMP-R01, IMP-R04, aprovação/rejeição QR) não aparecem em comportamento nestes ficheiros. Só há classes CSS `inbox-*` (styles.css L574-606), sem lógica. Não foram verificados neste lote.
 - Verificações por grep (contexto, não contam como leitura): uso de classes CSS, `primitivesRequired`, `field__error`, textos «Voltar» e «Lido como» no catálogo, usos de `formatDateTime` e `problem()`, existência de `ui.test.tsx` e de `deploy/themes` (vazio; só `themes-examples/alto-contraste.css` existe).
 - Achados plausíveis (WEB-14-12 a 15) dependem de código fora do lote (api.ts, lib/amount, ADR-0042/0043) ou de uma verificação em browser, que não foi feita.
 - Sem dados pessoais nem sensíveis neste relatório.
 
-
 ### Frontend, lote 04 — 11
 
 #### [dia 03] WEB-04-13 — erros de carregamento silenciosos em categorias e nomes
 
-*Texto original (ficheiro 03-web.md, linha 1131), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1131), sem alterações:_
 
 ##### WEB-04-13 (baixo, confirmado): erros de carregamento silenciosos em categorias e nomes
 
@@ -11981,8 +10533,7 @@ Notas sobre o lote:
 
 #### [dia 03] WEB-04-14 — rascunho de edição de cartão não é reposto e nasce de props antigas
 
-*Texto original (ficheiro 03-web.md, linha 1137), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1137), sem alterações:_
 
 ##### WEB-04-14 (baixo, confirmado): rascunho de edição de cartão não é reposto e nasce de props antigas
 
@@ -11993,8 +10544,7 @@ Notas sobre o lote:
 
 #### [dia 03] WEB-04-15 — texto fixo e frases montadas fora do catálogo
 
-*Texto original (ficheiro 03-web.md, linha 1144), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1144), sem alterações:_
 
 ##### WEB-04-15 (baixo, confirmado): texto fixo e frases montadas fora do catálogo
 
@@ -12005,8 +10555,7 @@ Notas sobre o lote:
 
 #### [dia 03] WEB-04-16 — número mágico 365 para decidir se um ano está completo
 
-*Texto original (ficheiro 03-web.md, linha 1151), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1151), sem alterações:_
 
 ##### WEB-04-16 (baixo, confirmado): número mágico 365 para decidir se um ano está completo
 
@@ -12016,8 +10565,7 @@ Notas sobre o lote:
 
 #### [dia 03] WEB-04-17 — texto do servidor mostrado no lugar da chave de catálogo
 
-*Texto original (ficheiro 03-web.md, linha 1157), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1157), sem alterações:_
 
 ##### WEB-04-17 (baixo, plausível): texto do servidor mostrado no lugar da chave de catálogo
 
@@ -12027,8 +10575,7 @@ Notas sobre o lote:
 
 #### [dia 03] WEB-04-18 — código duplicado e comentário órfão
 
-*Texto original (ficheiro 03-web.md, linha 1163), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1163), sem alterações:_
 
 ##### WEB-04-18 (baixo, confirmado): código duplicado e comentário órfão
 
@@ -12037,8 +10584,7 @@ Notas sobre o lote:
 
 #### [dia 03] WEB-04-19 — parâmetros de consulta sem `encodeURIComponent`
 
-*Texto original (ficheiro 03-web.md, linha 1168), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1168), sem alterações:_
 
 ##### WEB-04-19 (baixo, plausível): parâmetros de consulta sem `encodeURIComponent`
 
@@ -12048,8 +10594,7 @@ Notas sobre o lote:
 
 #### [dia 03] WEB-04-20 — testes com asserções fracas
 
-*Texto original (ficheiro 03-web.md, linha 1174), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1174), sem alterações:_
 
 ##### WEB-04-20 (baixo, confirmado): testes com asserções fracas
 
@@ -12060,8 +10605,7 @@ Notas sobre o lote:
 
 #### [dia 03] WEB-04-21 — checkbox de «confirmar data passada» aparece sem data
 
-*Texto original (ficheiro 03-web.md, linha 1181), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1181), sem alterações:_
 
 ##### WEB-04-21 (baixo, plausível): checkbox de «confirmar data passada» aparece sem data
 
@@ -12072,8 +10616,7 @@ Notas sobre o lote:
 
 #### [dia 03] WEB-04-22 — tabelas sem legenda acessível
 
-*Texto original (ficheiro 03-web.md, linha 1188), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1188), sem alterações:_
 
 ##### WEB-04-22 (baixo, confirmado): tabelas sem legenda acessível
 
@@ -12082,8 +10625,7 @@ Notas sobre o lote:
 
 #### [dia 03] WEB-04-23 — validação do montante só no botão «Terminar série»
 
-*Texto original (ficheiro 03-web.md, linha 1193), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1193), sem alterações:_
 
 ##### WEB-04-23 (baixo, plausível): validação do montante só no botão «Terminar série»
 
@@ -12126,15 +10668,14 @@ Não lidos: nenhum ficheiro da lista do lote.
 - Baixo: 11 (WEB-04-13 a WEB-04-23), dos quais plausíveis: 17, 19, 21, 23
 - Total: 23
 
-
 ### segurança — 11
 
 #### [dia 4, lote 03] L03-17 — Testes de safe-url não cobrem formas IPv6 canónicas nem nomes com ponto final
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-17 — Testes de safe-url não cobrem formas IPv6 canónicas nem nomes com ponto final
+
 - Ficheiro: apps/api/src/modules/price-tracking/extraction/safe-url.ts:37
 - Área: segurança
 - Severidade: baixo
@@ -12145,10 +10686,10 @@ Não lidos: nenhum ficheiro da lista do lote.
 
 #### [dia 4, lote 04] L04-07 — `isPrivateLiteral` não reconhece endereços IPv4 mapeados em IPv6
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-07 — `isPrivateLiteral` não reconhece endereços IPv4 mapeados em IPv6
+
 - Ficheiro: apps/api/src/modules/video-downloads/domain/source-url.ts:45-47
 - Área: segurança
 - Severidade: baixo
@@ -12159,10 +10700,10 @@ Não lidos: nenhum ficheiro da lista do lote.
 
 #### [dia 4, lote 04] L04-08 — Porta 80 aceite também em HTTPS
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-08 — Porta 80 aceite também em HTTPS
+
 - Ficheiro: apps/api/src/modules/video-downloads/domain/source-url.ts:14
 - Área: segurança
 - Severidade: baixo
@@ -12173,10 +10714,10 @@ Não lidos: nenhum ficheiro da lista do lote.
 
 #### [dia 4, lote 04] L04-22 — Estado de manutenção público expõe o `blockId` do trabalho de cópia
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-22 — Estado de manutenção público expõe o `blockId` do trabalho de cópia
+
 - Ficheiro: apps/api/src/platform/maintenance/maintenance.controller.ts:10-17
 - Área: segurança
 - Severidade: baixo
@@ -12187,10 +10728,10 @@ Não lidos: nenhum ficheiro da lista do lote.
 
 #### [dia 4, lote 05] L05-09 — Versão do yt-dlp instalada sem verificação de hashes
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-09 — Versão do yt-dlp instalada sem verificação de hashes
+
 - Ficheiro: apps/instagram-downloader/Dockerfile:13
 - Área: segurança
 - Severidade: baixo
@@ -12201,10 +10742,10 @@ Não lidos: nenhum ficheiro da lista do lote.
 
 #### [dia 4, lote 06] L06-04 — createErpClient aceita http para qualquer host (token em claro)
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-04 — createErpClient aceita http para qualquer host (token em claro)
+
 - Ficheiro: apps/mcp-server/src/erp-client.ts:53
 - Área: segurança
 - Severidade: baixo
@@ -12215,10 +10756,10 @@ Não lidos: nenhum ficheiro da lista do lote.
 
 #### [dia 4, lote 10] L10-10 — Caminho fixo em `/tmp` para o `config.js` do contentor web
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-10 — Caminho fixo em `/tmp` para o `config.js` do contentor web
+
 - Ficheiro: deploy/web-entrypoint.d/10-home-erp-config.sh:25-26
 - Área: segurança
 - Severidade: baixo
@@ -12229,10 +10770,10 @@ Não lidos: nenhum ficheiro da lista do lote.
 
 #### [dia 4, lote 10] L10-11 — `style-src` aceita `'unsafe-inline'`
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-11 — `style-src` aceita `'unsafe-inline'`
+
 - Ficheiro: deploy/security-headers.conf:4
 - Área: segurança
 - Severidade: baixo
@@ -12243,10 +10784,10 @@ Não lidos: nenhum ficheiro da lista do lote.
 
 #### [dia 4, lote 11] L11-10 — Segredo curto entre aspas não é detetado
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-10 — Segredo curto entre aspas não é detetado
+
 - Ficheiro: scripts/secret-scan.sh:200
 - Área: segurança
 - Severidade: baixo
@@ -12256,10 +10797,10 @@ Não lidos: nenhum ficheiro da lista do lote.
 
 #### [dia 4, lote 12] L12-23 — e2e-multicurrency: SMOKE_EMAIL pode gravar um email real
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-23 — e2e-multicurrency: SMOKE_EMAIL pode gravar um email real
+
 - Ficheiro: scripts/smoke-test-e2e-multicurrency.sh:26-27
 - Área: segurança
 - Severidade: baixo
@@ -12269,10 +10810,10 @@ Não lidos: nenhum ficheiro da lista do lote.
 
 #### [dia 4, lote 12] L12-26 — Palavra-passe de teste constante e versionada
 
-*Texto original (lote 12), sem alterações:*
-
+_Texto original (lote 12), sem alterações:_
 
 ### L12-26 — Palavra-passe de teste constante e versionada
+
 - Ficheiro: scripts/lib/client.mjs:65 (também os .sh: smoke-test-import.sh:44, smoke-test-categorization.sh:23, smoke-test-e2e-multicurrency.sh:29, smoke-test-transfer-pairing.sh:19, smoke-test-import-brazil.sh:26; e smoke-test-isolation.mjs:943 e 980-985 com `dummy-…`)
 - Área: segurança
 - Severidade: baixo
@@ -12280,15 +10821,14 @@ Não lidos: nenhum ficheiro da lista do lote.
 - Estado: confirmado (leitura); o impacto é baixo porque é só para contas de teste.
 - Recomendação: gerar uma palavra-passe por execução e não a escrever como literal.
 
-
 ### Frontend, lote 03 — 10
 
 #### [dia 03] WEB-03-11 — **Ficheiro:** `BenefitCardsPage.tsx:262` (`formatDate(s.validUntil)`), `:943` (`formatMoney(card.balance, card.currency)
 
-*Texto original (ficheiro 03-web.md, linha 955), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 955), sem alterações:_
 
 ##### WEB-03-11 (baixo, confirmado)
+
 **Ficheiro:** `BenefitCardsPage.tsx:262` (`formatDate(s.validUntil)`), `:943` (`formatMoney(card.balance, card.currency)`).
 **Problema:** sem o locale do agregado. Usam o locale por omissão da instalação (`lib/format.ts:52`, `:66`), enquanto o resto do ecrã usa `locale`.
 **Cenário:** num agregado com locale diferente da instalação, datas e montantes do mesmo ecrã aparecem em formatos diferentes.
@@ -12296,10 +10836,10 @@ Não lidos: nenhum ficheiro da lista do lote.
 
 #### [dia 03] WEB-03-12 — **Ficheiro:** `BenefitCardsPage.tsx:265`.
 
-*Texto original (ficheiro 03-web.md, linha 961), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 961), sem alterações:_
 
 ##### WEB-03-12 (baixo, plausível)
+
 **Ficheiro:** `BenefitCardsPage.tsx:265`.
 **Problema:** `card.validity.expired !== '0'` compara um montante em string com `'0'`, enquanto o resto do lote usa `'0.000000'` (`BenefitImport.tsx:55`, `BenefitCardsPage.tsx:589`). O formato depende da API.
 **Cenário:** se a API devolver `'0.00'`, aparece «expirado 0,00».
@@ -12307,83 +10847,84 @@ Não lidos: nenhum ficheiro da lista do lote.
 
 #### [dia 03] WEB-03-13 — **Ficheiro:** `BillSettlement.tsx:44-45`.
 
-*Texto original (ficheiro 03-web.md, linha 967), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 967), sem alterações:_
 
 ##### WEB-03-13 (baixo, confirmado)
+
 **Ficheiro:** `BillSettlement.tsx:44-45`.
 **Problema:** sem estado de carregamento. Enquanto `query` está pendente, `s` é `undefined`, `ErrorAlert error={undefined}` não renderiza nada (`ui/feedback/messages.tsx:34-36`), e a secção desaparece em silêncio. Regra 14.
 **Recomendação:** `QueryState` ou um aviso «a carregar».
 
 #### [dia 03] WEB-03-14 — **Ficheiro:** `BenefitCardsPage.tsx:59-117` (`Form`), `:119-126` (`Field`), `:390-461` (inputs crus).
 
-*Texto original (ficheiro 03-web.md, linha 972), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 972), sem alterações:_
 
 ##### WEB-03-14 (baixo, confirmado)
+
 **Ficheiro:** `BenefitCardsPage.tsx:59-117` (`Form`), `:119-126` (`Field`), `:390-461` (inputs crus).
 **Problema:** o `Form` local reimplementa `FormCard` (`ui/patterns/FormCard.tsx`), que `BenefitImportFileStep` já usa com as mesmas props (`title`, `hint`, `dirty`, `error`, `pending`). Os campos usam `<input>`/`<select>` crus em vez de `TextField`, `SelectField` e `DecimalInput` da `ui/`. Divergência de comportamento garantida ao longo do tempo.
 **Recomendação:** usar `FormCard` e os campos da `ui/`.
 
 #### [dia 03] WEB-03-15 — **Ficheiro:** `BenefitCardsPage.tsx:224-283` e `:291-303`.
 
-*Texto original (ficheiro 03-web.md, linha 977), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 977), sem alterações:_
 
 ##### WEB-03-15 (baixo, confirmado)
+
 **Ficheiro:** `BenefitCardsPage.tsx:224-283` e `:291-303`.
 **Problema:** duas tabelas sem legenda nem `aria-label`, ao contrário do `DataTable` usado noutros ecrãs deste lote. Regra 15 e ADR-0043.
 **Recomendação:** legenda ou `aria-label` nas duas tabelas.
 
 #### [dia 03] WEB-03-16 — **Ficheiro:** `BenefitImport.tsx:8` e `:79`; `decode-statement.ts:4` (fora do lote; visto por grep).
 
-*Texto original (ficheiro 03-web.md, linha 982), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 982), sem alterações:_
 
 ##### WEB-03-16 (baixo, confirmado)
+
 **Ficheiro:** `BenefitImport.tsx:8` e `:79`; `decode-statement.ts:4` (fora do lote; visto por grep).
 **Problema:** `UNREADABLE_STATEMENT = i18next.t(…)` é avaliado ao carregar o módulo. Se o i18n não estiver inicializado nessa altura, ou se o idioma mudar depois, a mensagem fica com a chave ou com o idioma antigo.
 **Recomendação:** função chamada no momento do erro, ou leitura do catálogo dentro do componente.
 
 #### [dia 03] WEB-03-17 — **Ficheiro:** invalidações duplicadas: `BenefitImport.tsx:156-166`, `BenefitCardsPage.tsx:42-55`, `BillSettlement.tsx:30
 
-*Texto original (ficheiro 03-web.md, linha 987), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 987), sem alterações:_
 
 ##### WEB-03-17 (baixo, confirmado)
+
 **Ficheiro:** invalidações duplicadas: `BenefitImport.tsx:156-166`, `BenefitCardsPage.tsx:42-55`, `BillSettlement.tsx:30`, `BudgetPage.tsx:83-84`. Chaves sem prefixo: `['categories']` em `BenefitImport.tsx:53`, `BudgetPage.tsx:78`, `BenefitCardsPage.tsx:819`; `['bill-settlement', …]`, `['budget', …]`, `['benefit-report', …]` (ADR-0054 §2 e regra 2, para código novo).
 **Problema:** listas de chaves copiadas em quatro sítios. Uma chave nova esquecida deixa dados desatualizados depois de gravar.
 **Recomendação:** um helper de invalidação por domínio, com prefixo de aplicação. Não é urgente, mas facilita a migração do P5.
 
 #### [dia 03] WEB-03-18 — **Ficheiro:** `CalendarPage-occurrences.test.tsx:101-113`; `BenefitReport.test.tsx` (ficheiro inteiro); `BudgetPage.test
 
-*Texto original (ficheiro 03-web.md, linha 992), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 992), sem alterações:_
 
 ##### WEB-03-18 (baixo, confirmado: lacunas de teste)
+
 **Ficheiro:** `CalendarPage-occurrences.test.tsx:101-113`; `BenefitReport.test.tsx` (ficheiro inteiro); `BudgetPage.test.tsx:114-115`.
 **Problema:**
+
 - Calendário: testa-se só o caminho «manter o evento». Nenhum teste prova que confirmar a remoção envia o DELETE (ação destrutiva).
 - Relatório: não há teste de estado de erro (`QueryState`) nem de troca de mês (`setMonth`, `BenefitReport.tsx:25`).
 - Orçamentos: `/1\D?000,00/` aceita duas formatações diferentes do milhar, e a asserção não prova qual é a esperada.
-**Recomendação:** acrescentar os testes em falta; apertar a regex para a formatação do locale do agregado.
+  **Recomendação:** acrescentar os testes em falta; apertar a regex para a formatação do locale do agregado.
 
 #### [dia 03] WEB-03-19 — **Ficheiro:** `BenefitImportConfirmation-lines.test.tsx:152-157`.
 
-*Texto original (ficheiro 03-web.md, linha 1000), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1000), sem alterações:_
 
 ##### WEB-03-19 (baixo, confirmado)
+
 **Ficheiro:** `BenefitImportConfirmation-lines.test.tsx:152-157`.
 **Problema:** `getAllByRole('cell').some(c => c.textContent === '—')` é verdadeiro por causa da coluna «Repetida» (`BenefitImportConfirmation.tsx:143`), que mostra `'—'` nas linhas NEW. A asserção não prova que a célula de «Valor» da linha sem montante é `'—'`.
 **Recomendação:** localizar a célula da coluna «Valor» da linha 5 e verificar o seu conteúdo.
 
 #### [dia 03] WEB-03-20 — **Ficheiro:** `BenefitReport.tsx:17`, `BudgetPage.tsx:74`, `:274`, `:285`, `:408`.
 
-*Texto original (ficheiro 03-web.md, linha 1005), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1005), sem alterações:_
 
 ##### WEB-03-20 (baixo, confirmado)
+
 **Ficheiro:** `BenefitReport.tsx:17`, `BudgetPage.tsx:74`, `:274`, `:285`, `:408`.
 **Problema:** o dia `15` é número mágico que representa o mês nas chamadas à API, repetido sem helper.
 **Recomendação:** helper único do tipo `monthApiDate(month)`, com comentário sobre a razão (fuso).
@@ -12391,6 +10932,7 @@ Não lidos: nenhum ficheiro da lista do lote.
 ##### Cobertura
 
 Lido por inteiro (13/13):
+
 - `apps/web/src/modules/finance/pages/BenefitCardsPage.tsx`: lido por inteiro, em quatro blocos (1-260, 261-520, 521-780, 781-1024).
 - `apps/web/src/modules/finance/pages/BenefitImport.test.ts`: lido por inteiro.
 - `apps/web/src/modules/finance/pages/BenefitImport.tsx`: lido por inteiro.
@@ -12411,13 +10953,11 @@ Fora do lote, só consultado por grep para contexto (não contam como lidos): `l
 
 Pontos de dias anteriores (FIN-29, FIN-93, IMP-R01, IMP-R04, QR): não aparecem no código deste lote, por isso não foram verificados aqui.
 
-
 ### Frontend, lote 16 — 10
 
 #### [dia 03] WEB-16-04 — Plural ausente em textos com contagem
 
-*Texto original (ficheiro 03-web.md, linha 3293), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3293), sem alterações:_
 
 ##### WEB-16-04 · baixo · confirmado · Plural ausente em textos com contagem
 
@@ -12434,8 +10974,7 @@ Recomendação: passar `count` e criar as formas `_one`/`_other`, ou reescrever 
 
 #### [dia 03] WEB-16-05 — Constantes de negócio escritas à mão no texto
 
-*Texto original (ficheiro 03-web.md, linha 3306), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3306), sem alterações:_
 
 ##### WEB-16-05 · baixo · confirmado no catálogo; desvio futuro plausível · Constantes de negócio escritas à mão no texto
 
@@ -12455,12 +10994,12 @@ Recomendação: passar estes valores como parâmetros vindos do contrato (o mesm
 
 #### [dia 03] WEB-16-06 — Termos e pontuação inconsistentes no catálogo
 
-*Texto original (ficheiro 03-web.md, linha 3322), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3322), sem alterações:_
 
 ##### WEB-16-06 · baixo · confirmado · Termos e pontuação inconsistentes no catálogo
 
 Termos:
+
 - Duplicado: «Talvez duplicado» (`imports.json:112`, `verdict.probable`; `:105`) contra «Possível duplicado» (`imports.json:60`, `outcome.probable`; `:177`; `errors-imports.json:20-22`). Mesmo estado, duas formulações. Relevante para IMP-R04.
 - Apagar/eliminar: «Apagar» (`rules.json:29-34`; `backup.json`, `transactions.json`) contra «Eliminar» (`errors-budgets.json:5` «elimine-o»; `budget.json` fora do lote).
 - Link/ligação: «novo link» (`login.json:13`) e «Link do convite» (`family.json:43`) contra «ligação de recuperação» (`family.json:82`).
@@ -12470,6 +11009,7 @@ Termos:
 - Email: «Email inválido.» (`errors.json:15`) contra «Indique um endereço de email válido.» (`errors-validation.json:14`).
 
 Pontuação:
+
 - Sem ponto final: `errors-validation.json:19` (`VALIDATION_CIVIL_DATE`), `:20` (`VALIDATION_CIVIL_MONTH_OR_DATE`), `:21` (`VALIDATION_CURRENCY_CODE`). As frases de erro irmãs terminam em ponto.
 - `recurring.json:5`: «todos os meses, anos…» (copy quase ininteligível).
 
@@ -12477,8 +11017,7 @@ Recomendação: um glossário curto (agregado, duplicado possível, apagar, liga
 
 #### [dia 03] WEB-16-07 — Jargão técnico no texto mostrado ao utilizador
 
-*Texto original (ficheiro 03-web.md, linha 3339), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3339), sem alterações:_
 
 ##### WEB-16-07 · baixo · plausível · Jargão técnico no texto mostrado ao utilizador
 
@@ -12495,8 +11034,7 @@ Recomendação: reescrever em linguagem da casa; confirmar que os códigos `ENV_
 
 #### [dia 03] WEB-16-08 — Duplicação no catálogo e chaves possivelmente mortas
 
-*Texto original (ficheiro 03-web.md, linha 3352), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3352), sem alterações:_
 
 ##### WEB-16-08 · baixo · plausível · Duplicação no catálogo e chaves possivelmente mortas
 
@@ -12508,8 +11046,7 @@ Recomendação: confirmar o uso de `IMPORT_LINE_CURRENCY_MISMATCH` e unificar as
 
 #### [dia 03] WEB-16-09 — Texto informativo que ficará falso quando a UI expuser o desemparelhamento
 
-*Texto original (ficheiro 03-web.md, linha 3360), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3360), sem alterações:_
 
 ##### WEB-16-09 · baixo · confirmado · Texto informativo que ficará falso quando a UI expuser o desemparelhamento
 
@@ -12522,8 +11059,7 @@ Recomendação: ao expor o desemparelhamento na UI, rever `noUndo` e os três te
 
 #### [dia 03] WEB-16-10 — Política de conversão como erro e pontuação partida
 
-*Texto original (ficheiro 03-web.md, linha 3369), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3369), sem alterações:_
 
 ##### WEB-16-10 · baixo · plausível · Política de conversão como erro e pontuação partida
 
@@ -12535,8 +11071,7 @@ Recomendação: confirmar se `conversionPolicy` é um código traduzido no clien
 
 #### [dia 03] WEB-16-11 — Rótulo «Ficheiro CSV» contra formatos aceites pela API
 
-*Texto original (ficheiro 03-web.md, linha 3377), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3377), sem alterações:_
 
 ##### WEB-16-11 · baixo · plausível · Rótulo «Ficheiro CSV» contra formatos aceites pela API
 
@@ -12549,8 +11084,7 @@ Recomendação: alinhar o rótulo e a dica (`fileHint`) com os formatos que o ca
 
 #### [dia 03] WEB-16-12 — Data de expiração do link de recuperação na hora do navegador, não na do agregado (fora do lote)
 
-*Texto original (ficheiro 03-web.md, linha 3386), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3386), sem alterações:_
 
 ##### WEB-16-12 · baixo · plausível · Data de expiração do link de recuperação na hora do navegador, não na do agregado (fora do lote)
 
@@ -12563,8 +11097,7 @@ Recomendação: formatar com o fuso do agregado (o mesmo utilitário das datas c
 
 #### [dia 03] WEB-16-13 — Preferência de fuso horário pessoal sem efeito descrito
 
-*Texto original (ficheiro 03-web.md, linha 3395), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3395), sem alterações:_
 
 ##### WEB-16-13 · baixo · plausível · Preferência de fuso horário pessoal sem efeito descrito
 
@@ -12651,15 +11184,14 @@ Total: 51 lidos por inteiro / 51. Não lidos: nenhum.
 
 Ficheiros de contexto fora do lote (só para verificação, não contam como lidos): trechos de `apps/web/src/platform/pages/FamilyPage.tsx`, `AccessSection.tsx`, `modules/finance/pages/ImportPreviewSummary.tsx`, `ImportPage.tsx`, `InboxPage.tsx`, `TransferPairingPage.tsx`, `App.tsx`, `apps/web/src/i18n.ts`, e pesquisas por grep em `apps/` e `packages/`.
 
-
 ### Frontend, lote 13 — 9
 
 #### [dia 03] WEB-13-10 — **Ficheiro:** `BackupPage.tsx` linhas 103–104 e 198 (`busy` não inclui `verify.isPending` nem `rehearse.isPending`); `Ba
 
-*Texto original (ficheiro 03-web.md, linha 2766), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2766), sem alterações:_
 
 ##### WEB-13-10 — baixo — plausível
+
 **Ficheiro:** `BackupPage.tsx` linhas 103–104 e 198 (`busy` não inclui `verify.isPending` nem `rehearse.isPending`); `BackupSetsTable.tsx` linhas 81–91.
 **Descrição:** «Verificar» e «Ensaiar» não ficam ocupados enquanto o pedido corre, nem desativam o botão.
 **Problema:** duplo envio possível, sem indicação de estado por linha.
@@ -12668,10 +11200,10 @@ Ficheiros de contexto fora do lote (só para verificação, não contam como lid
 
 #### [dia 03] WEB-13-11 — **Ficheiro:** `BackupScheduleForm.tsx` linhas 62–68 (`<select value={destId}>`); `BackupPage.tsx` linhas 76–84.
 
-*Texto original (ficheiro 03-web.md, linha 2773), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2773), sem alterações:_
 
 ##### WEB-13-11 — baixo — plausível
+
 **Ficheiro:** `BackupScheduleForm.tsx` linhas 62–68 (`<select value={destId}>`); `BackupPage.tsx` linhas 76–84.
 **Descrição:** o `<select>` controlado recebe `destId` vazio quando `config.destinationId` ainda não existe. O navegador mostra a primeira opção, mas o estado continua vazio.
 **Problema:** o que está visível não é o que será guardado.
@@ -12680,10 +11212,10 @@ Ficheiros de contexto fora do lote (só para verificação, não contam como lid
 
 #### [dia 03] WEB-13-12 — **Ficheiro:** `BackupSetsTable.tsx` linhas 81–98 (botões «Verificar», «Ensaiar», «Restaurar…» em cada linha, sem context
 
-*Texto original (ficheiro 03-web.md, linha 2780), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2780), sem alterações:_
 
 ##### WEB-13-12 — baixo — confirmado
+
 **Ficheiro:** `BackupSetsTable.tsx` linhas 81–98 (botões «Verificar», «Ensaiar», «Restaurar…» em cada linha, sem contexto).
 **Descrição:** cada linha tem botões com o mesmo nome acessível. O `title` de «Ensaiar» (linha 88) não substitui o nome.
 **Problema:** ADR-0043 e regra 15 exigem nomes acessíveis distintos. Leitor de ecrã anuncia vários botões iguais sem dizer a que cópia pertencem.
@@ -12692,10 +11224,10 @@ Ficheiros de contexto fora do lote (só para verificação, não contam como lid
 
 #### [dia 03] WEB-13-13 — **Ficheiro:** `ProfilePage.tsx` linha 112 (`disabled={me.readOnly}` só no nome) e linhas 115–159 (idioma, país, moeda, f
 
-*Texto original (ficheiro 03-web.md, linha 2787), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2787), sem alterações:_
 
 ##### WEB-13-13 — baixo — plausível
+
 **Ficheiro:** `ProfilePage.tsx` linha 112 (`disabled={me.readOnly}` só no nome) e linhas 115–159 (idioma, país, moeda, fuso horário e página inicial sem bloqueio).
 **Descrição:** um utilizador com acesso só de leitura vê os restantes campos editáveis.
 **Problema:** regra 5 (conveniência de UI). Se o servidor recusar a alteração, o ecrã mostra erro depois de o utilizador preencher o formulário. Não confirmei no lote se o servidor permite preferências a leitores.
@@ -12704,10 +11236,10 @@ Ficheiros de contexto fora do lote (só para verificação, não contam como lid
 
 #### [dia 03] WEB-13-14 — **Ficheiro:** `FamilyPage.tsx` linha 42 (`instance` sem tratamento de erro) e linha 127 (`instance.data?.isInstanceAdmin
 
-*Texto original (ficheiro 03-web.md, linha 2794), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2794), sem alterações:_
 
 ##### WEB-13-14 — baixo — confirmado
+
 **Ficheiro:** `FamilyPage.tsx` linha 42 (`instance` sem tratamento de erro) e linha 127 (`instance.data?.isInstanceAdmin`).
 **Descrição:** se `GET /instance` falhar, o ecrã não mostra nem erro nem as secções de acesso e convites.
 **Problema:** regra 14 (estado de erro obrigatório). O administrador não percebe porque não vê os convites.
@@ -12716,10 +11248,10 @@ Ficheiros de contexto fora do lote (só para verificação, não contam como lid
 
 #### [dia 03] WEB-13-15 — **Ficheiro:** `ResetPasswordPage.tsx` linhas 41–42 e `ChangePassword.tsx` linhas 36–37.
 
-*Texto original (ficheiro 03-web.md, linha 2801), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2801), sem alterações:_
 
 ##### WEB-13-15 — baixo — confirmado
+
 **Ficheiro:** `ResetPasswordPage.tsx` linhas 41–42 e `ChangePassword.tsx` linhas 36–37.
 **Descrição:** o aviso «As duas palavras-passe não são iguais» só é recalculado ao submeter. Depois de corrigir o campo de repetição, o aviso continua visível.
 **Problema:** estado de UI que deixa de corresponder aos dados.
@@ -12728,10 +11260,10 @@ Ficheiros de contexto fora do lote (só para verificação, não contam como lid
 
 #### [dia 03] WEB-13-16 — **Ficheiro:** `ProfilePage.tsx` linha 156 (`START_PAGE_KEYS[path] ?? 'startPage.dashboard'`).
 
-*Texto original (ficheiro 03-web.md, linha 2808), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2808), sem alterações:_
 
 ##### WEB-13-16 — baixo — confirmado
+
 **Ficheiro:** `ProfilePage.tsx` linha 156 (`START_PAGE_KEYS[path] ?? 'startPage.dashboard'`).
 **Descrição:** um caminho sem chave no mapa aparece rotulado como «Dashboard».
 **Problema:** rótulo incorreto em silêncio, sem aviso.
@@ -12740,25 +11272,26 @@ Ficheiros de contexto fora do lote (só para verificação, não contam como lid
 
 #### [dia 03] WEB-13-17 — **Ficheiros e linhas (testes):**
 
-*Texto original (ficheiro 03-web.md, linha 2815), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2815), sem alterações:_
 
 ##### WEB-13-17 — baixo — confirmado
+
 **Ficheiros e linhas (testes):**
+
 - `ChangePassword.test.tsx` (27 linhas): um único teste, de erro de campo. Não cobre o sucesso (linhas 73–77 do componente), o aviso de não coincidência (linha 40) nem o corpo enviado.
 - `OAuthConsentPage.test.tsx` linha 48: nome que promete verificar o âmbito, sem assertion sobre âmbito (ver WEB-13-04).
 - `BackupPage.test.tsx` linhas 110–116: o teste de UI-026 só verifica o texto do cabeçalho «Data», não o valor da data.
 - `FamilyPage.test.tsx` linhas 22–27 repetem a asserção de leitor já coberta em `FamilyPage-people-invites.test.tsx` linhas 120–124. O ficheiro `FamilyPage.test.tsx` não acrescenta cobertura.
 - `ProfilePage.test.tsx` linhas 127–135: só confirma o bloqueio do nome para leitores; nenhum outro campo (ver WEB-13-13).
-**Problema:** asserções fracas e duplicação. Os fluxos críticos de restauro (cancelar, dirty) e de convite (data) não têm teste.
-**Recomendação:** acrescentar os testes de WEB-13-04, 05, 06 e 15; remover a duplicação; testes negativos de cancelamento antes de corrigir WEB-13-06.
+  **Problema:** asserções fracas e duplicação. Os fluxos críticos de restauro (cancelar, dirty) e de convite (data) não têm teste.
+  **Recomendação:** acrescentar os testes de WEB-13-04, 05, 06 e 15; remover a duplicação; testes negativos de cancelamento antes de corrigir WEB-13-06.
 
 #### [dia 03] WEB-13-18 — **Ficheiro:** `FamilyPage.tsx` linha 189 (`/invites?cursor=${pageParam}`).
 
-*Texto original (ficheiro 03-web.md, linha 2825), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2825), sem alterações:_
 
 ##### WEB-13-18 — baixo — plausível
+
 **Ficheiro:** `FamilyPage.tsx` linha 189 (`/invites?cursor=${pageParam}`).
 **Descrição:** o cursor é colocado na URL sem `encodeURIComponent`.
 **Problema:** se o cursor do servidor tiver caracteres reservados, a paginação falha. O formato do cursor não está no lote; não confirmei.
@@ -12799,72 +11332,19 @@ Não lidos: nenhum.
 
 Fora do lote, não avaliados: os pontos de dias anteriores FIN-29, FIN-93, IMP-R01, IMP-R04 e a aprovação/rejeição de documentos QR não aparecem nos ficheiros deste lote.
 
-
-### Decisões e ADR contra o código — 8
-
-#### [dia 02] D-07 — baixo | ADR-0034 (Bearer só para credenciais de API) | `auth/session.guard.ts:115-124`, `:71` | `Bearer` aceita também sessões de browser, sem decisão registada. Sem escalada de papel
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 185), sem alterações:*
-
-
-| D-07 | baixo | ADR-0034 (Bearer só para credenciais de API) | `auth/session.guard.ts:115-124`, `:71` | `Bearer` aceita também sessões de browser, sem decisão registada. Sem escalada de papel |
-
-#### [dia 02] D-08 — baixo (plausível) | ADR-0020 (sessão nunca muda de casa em silêncio); ADR-0032 | `auth/auth.service.ts:312-337`, `:385`; `auth/members.service.ts:62-84` | Corrida entre `login` e retirada de acesso num utilizador com duas casas pode criar sessão que resolve para outra casa
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 186), sem alterações:*
-
-
-| D-08 | baixo (plausível) | ADR-0020 (sessão nunca muda de casa em silêncio); ADR-0032 | `auth/auth.service.ts:312-337`, `:385`; `auth/members.service.ts:62-84` | Corrida entre `login` e retirada de acesso num utilizador com duas casas pode criar sessão que resolve para outra casa |
-
-#### [dia 02] D-09 — baixo | documentação fiel ao código (AGENTS.md) | `docs/decisions/ADR-0032-…md:52`; `cli/reset-password.ts:32` | O ADR diz que as ligações da CLI não têm household e não são revogadas na retirada; o código atribui `memberships[0]` e a retirada revoga-as nesse agregado
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 187), sem alterações:*
-
-
-| D-09 | baixo | documentação fiel ao código (AGENTS.md) | `docs/decisions/ADR-0032-…md:52`; `cli/reset-password.ts:32` | O ADR diz que as ligações da CLI não têm household e não são revogadas na retirada; o código atribui `memberships[0]` e a retirada revoga-as nesse agregado |
-
-#### [dia 02] D-10 — baixo | ADR-0009 (revogação por dispositivo) | `auth/auth.controller.ts:91-96`; `auth/access.controller.ts:40-83` | Não há rota para listar nem revogar sessões de outros dispositivos; só a troca de palavra-passe, a recuperação ou a retirada de acesso as terminam
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 188), sem alterações:*
-
-
-| D-10 | baixo | ADR-0009 (revogação por dispositivo) | `auth/auth.controller.ts:91-96`; `auth/access.controller.ts:40-83` | Não há rota para listar nem revogar sessões de outros dispositivos; só a troca de palavra-passe, a recuperação ou a retirada de acesso as terminam |
-
-#### [dia 02] D-11 — baixo | ADR-0051 §5 (redirects conhecidos) | `oauth/oauth-rules.ts:37`, `:43-61`; `oauth/oauth.service.ts:124` | Redirect de loopback e regex do ChatGPT são mais amplos do que o ADR; o nome do cliente não é verificado no consentimento
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 189), sem alterações:*
-
-
-| D-11 | baixo | ADR-0051 §5 (redirects conhecidos) | `oauth/oauth-rules.ts:37`, `:43-61`; `oauth/oauth.service.ts:124` | Redirect de loopback e regex do ChatGPT são mais amplos do que o ADR; o nome do cliente não é verificado no consentimento |
-
-#### [dia 02] D-12 — baixo (plausível) | ADR-0051 §5 (consentimento mostra o agregado) | `oauth/oauth.service.ts:200-203` | `describe` não devolve o nome do agregado; o ecrã não foi lido
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 190), sem alterações:*
-
-
-| D-12 | baixo (plausível) | ADR-0051 §5 (consentimento mostra o agregado) | `oauth/oauth.service.ts:200-203` | `describe` não devolve o nome do agregado; o ecrã não foi lido |
+### Decisões e ADR contra o código — 1
 
 #### [dia 02] D-13 — baixo (plausível) | ADR-0051 passo 4 (validação com MCP Inspector) | `http/same-origin.middleware.ts:19-26`; `main.ts:42` | POST a endpoints OAuth públicos de uma origem fora de `CORS_ORIGINS` recebe 403; sem risco de segurança
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 191), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 191), sem alterações:_
 
 | D-13 | baixo (plausível) | ADR-0051 passo 4 (validação com MCP Inspector) | `http/same-origin.middleware.ts:19-26`; `main.ts:42` | POST a endpoints OAuth públicos de uma origem fora de `CORS_ORIGINS` recebe 403; sem risco de segurança |
-
-#### [dia 02] D-14 — baixo | documentação fiel ao código | `ADR-0009` linha 56 (SameSite); `ADR-0020` linha 51 (caminho da CLI); `ADR-0034` linha 53 (caminho do `api-token`); ADR-0025 e ADR-0032 marcados «Proposto» | Textos desatualizados face ao código; o estado «Proposto» de ADR-0025 e ADR-0032 é decisão do proprietário
-
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 192), sem alterações:*
-
-
-| D-14 | baixo | documentação fiel ao código | `ADR-0009` linha 56 (SameSite); `ADR-0020` linha 51 (caminho da CLI); `ADR-0034` linha 53 (caminho do `api-token`); ADR-0025 e ADR-0032 marcados «Proposto» | Textos desatualizados face ao código; o estado «Proposto» de ADR-0025 e ADR-0032 é decisão do proprietário |
-
 
 ### Frontend, lote 15 — 8
 
 #### [dia 03] WEB-15-06 — `Button` mostra «A guardar…» para qualquer ação em espera
 
-*Texto original (ficheiro 03-web.md, linha 3106), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3106), sem alterações:_
 
 ##### WEB-15-06 (baixo, confirmado no componente): `Button` mostra «A guardar…» para qualquer ação em espera
 
@@ -12875,8 +11355,7 @@ Fora do lote, não avaliados: os pontos de dias anteriores FIN-29, FIN-93, IMP-R
 
 #### [dia 03] WEB-15-07 — `Select` não encaminha `ref`, ao contrário de `Input`
 
-*Texto original (ficheiro 03-web.md, linha 3113), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3113), sem alterações:_
 
 ##### WEB-15-07 (baixo, plausível): `Select` não encaminha `ref`, ao contrário de `Input`
 
@@ -12887,8 +11366,9 @@ Fora do lote, não avaliados: os pontos de dias anteriores FIN-29, FIN-93, IMP-R
 
 #### [dia 03] WEB-15-08 — limiares e mínimos copiados para o texto
 
-*Texto original (ficheiro 03-web.md, linha 3120), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** mínimos e limiar de 80% ainda escritos em `common.json`, `calendar.json` e `budget.json`. Feito: chave `_LITERAL` removida.
 
+_Texto original (ficheiro 03-web.md, linha 3120), sem alterações:_
 
 ##### WEB-15-08 (baixo, confirmado no catálogo): limiares e mínimos copiados para o texto
 
@@ -12902,8 +11382,7 @@ Fora do lote, não avaliados: os pontos de dias anteriores FIN-29, FIN-93, IMP-R
 
 #### [dia 03] WEB-15-09 — datas de obrigações fiscais escritas no catálogo
 
-*Texto original (ficheiro 03-web.md, linha 3130), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3130), sem alterações:_
 
 ##### WEB-15-09 (baixo, plausível): datas de obrigações fiscais escritas no catálogo
 
@@ -12914,8 +11393,7 @@ Fora do lote, não avaliados: os pontos de dias anteriores FIN-29, FIN-93, IMP-R
 
 #### [dia 03] WEB-15-10 — pluralização inconsistente
 
-*Texto original (ficheiro 03-web.md, linha 3137), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3137), sem alterações:_
 
 ##### WEB-15-10 (baixo, confirmado no catálogo): pluralização inconsistente
 
@@ -12928,8 +11406,7 @@ Fora do lote, não avaliados: os pontos de dias anteriores FIN-29, FIN-93, IMP-R
 
 #### [dia 03] WEB-15-11 — stories com texto fixo, valor em bruto e routers recriados em cada renderização
 
-*Texto original (ficheiro 03-web.md, linha 3146), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3146), sem alterações:_
 
 ##### WEB-15-11 (baixo, confirmado): stories com texto fixo, valor em bruto e routers recriados em cada renderização
 
@@ -12939,8 +11416,7 @@ Fora do lote, não avaliados: os pontos de dias anteriores FIN-29, FIN-93, IMP-R
 
 #### [dia 03] WEB-15-12 — exemplo de documentação com variável não definida
 
-*Texto original (ficheiro 03-web.md, linha 3152), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3152), sem alterações:_
 
 ##### WEB-15-12 (baixo, confirmado): exemplo de documentação com variável não definida
 
@@ -12950,8 +11426,7 @@ Fora do lote, não avaliados: os pontos de dias anteriores FIN-29, FIN-93, IMP-R
 
 #### [dia 03] WEB-15-13 — falta teste do mínimo de 3 caracteres no motivo de `ConfirmDialog`
 
-*Texto original (ficheiro 03-web.md, linha 3158), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 3158), sem alterações:_
 
 ##### WEB-15-13 (baixo, plausível): falta teste do mínimo de 3 caracteres no motivo de `ConfirmDialog`
 
@@ -12970,15 +11445,14 @@ Fora do lote, não avaliados: os pontos de dias anteriores FIN-29, FIN-93, IMP-R
 
 Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `offset` ou `limit` (nenhum ultrapassou o limite de leitura). Os 60 ficheiros estão incluídos.
 
-
 ### price-tracking — 8
 
 #### [dia 4, lote 02] L02-27 — Dinheiro em DECIMAL no price-tracking e moeda sem CHECK, em contraste com o domínio em cêntimos
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-27 — Dinheiro em DECIMAL no price-tracking e moeda sem CHECK, em contraste com o domínio em cêntimos
+
 - Ficheiro: apps/api/prisma/migrations/20261224120000_price_tracking_init/migration.sql:21-22 (currency CHAR(3), lastPrice DECIMAL(20,6)), :40-41 (observations.price, currency), :54-55 (alerts.price, currency)
 - Área: price-tracking
 - Severidade: baixo
@@ -12989,10 +11463,10 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 
 #### [dia 4, lote 03] L03-07 — normalizePrice aceita `number` e converte via `String`, com risco de artefactos binários
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-07 — normalizePrice aceita `number` e converte via `String`, com risco de artefactos binários
+
 - Ficheiro: apps/api/src/modules/price-tracking/extraction/price.ts:16
 - Área: price-tracking
 - Severidade: baixo
@@ -13003,10 +11477,10 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 
 #### [dia 4, lote 03] L03-11 — Preço gravado sem moeda fica sem motivo de falha e sem observação
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-11 — Preço gravado sem moeda fica sem motivo de falha e sem observação
+
 - Ficheiro: apps/api/src/modules/price-tracking/application/price-tracking.service.ts:88
 - Área: price-tracking
 - Severidade: baixo
@@ -13017,10 +11491,10 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 
 #### [dia 4, lote 03] L03-12 — Criação do item e primeira observação não são atómicas
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-12 — Criação do item e primeira observação não são atómicas
+
 - Ficheiro: apps/api/src/modules/price-tracking/application/price-tracking.service.ts:91
 - Área: price-tracking
 - Severidade: baixo
@@ -13031,10 +11505,10 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 
 #### [dia 4, lote 03] L03-18 — Correspondência de agente em robots.txt por substring
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-18 — Correspondência de agente em robots.txt por substring
+
 - Ficheiro: apps/api/src/modules/price-tracking/extraction/robots.ts:41
 - Área: price-tracking
 - Severidade: baixo
@@ -13045,10 +11519,10 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 
 #### [dia 4, lote 03] L03-30 — Campo `source` de `extractProduct` indica "json-ld" mesmo quando o preço vem de meta
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-30 — Campo `source` de `extractProduct` indica "json-ld" mesmo quando o preço vem de meta
+
 - Ficheiro: apps/api/src/modules/price-tracking/extraction/structured-data.ts:131
 - Área: price-tracking
 - Severidade: baixo
@@ -13059,10 +11533,10 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 
 #### [dia 4, lote 03] L03-31 — `RefreshResult.reason` é `string`, perdendo a tipagem dos motivos de falha
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-31 — `RefreshResult.reason` é `string`, perdendo a tipagem dos motivos de falha
+
 - Ficheiro: apps/api/src/modules/price-tracking/application/price-tracking.service.ts:39
 - Área: price-tracking
 - Severidade: baixo
@@ -13073,10 +11547,10 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 
 #### [dia 4, lote 04] L04-01 — Comparador de ordenação devolve NaN quando ambos os itens nunca foram verificados
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-01 — Comparador de ordenação devolve NaN quando ambos os itens nunca foram verificados
+
 - Ficheiro: apps/api/src/modules/price-tracking/jobs/due-items.ts:11
 - Área: price-tracking
 - Severidade: baixo
@@ -13085,13 +11559,11 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 - Estado: confirmado
 - Recomendação: tratar explicitamente os `null` (primeiro os nunca verificados) em vez de subtrair infinitos.
 
-
 ### Frontend, lote 10 — 7
 
 #### [dia 03] WEB-10-10 — mensagem de ficheiro ilegível traduzida uma vez, no carregamento do módulo
 
-*Texto original (ficheiro 03-web.md, linha 2326), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2326), sem alterações:_
 
 ##### WEB-10-10 (baixo, confirmado): mensagem de ficheiro ilegível traduzida uma vez, no carregamento do módulo
 
@@ -13101,8 +11573,7 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 
 #### [dia 03] WEB-10-11 — estado IDLE tratado como falha de confirmação
 
-*Texto original (ficheiro 03-web.md, linha 2332), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2332), sem alterações:_
 
 ##### WEB-10-11 (baixo, plausível): estado IDLE tratado como falha de confirmação
 
@@ -13112,8 +11583,7 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 
 #### [dia 03] WEB-10-12 — asserções frouxas e formatos de dinheiro inconsistentes nos fixtures
 
-*Texto original (ficheiro 03-web.md, linha 2338), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2338), sem alterações:_
 
 ##### WEB-10-12 (baixo, confirmado): asserções frouxas e formatos de dinheiro inconsistentes nos fixtures
 
@@ -13126,8 +11596,7 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 
 #### [dia 03] WEB-10-13 — fixtures e helpers duplicados entre ficheiros de teste
 
-*Texto original (ficheiro 03-web.md, linha 2347), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2347), sem alterações:_
 
 ##### WEB-10-13 (baixo, confirmado): fixtures e helpers duplicados entre ficheiros de teste
 
@@ -13137,8 +11606,7 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 
 #### [dia 03] WEB-10-14 — teste sem asserção do que o nome promete
 
-*Texto original (ficheiro 03-web.md, linha 2353), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2353), sem alterações:_
 
 ##### WEB-10-14 (baixo, confirmado): teste sem asserção do que o nome promete
 
@@ -13148,8 +11616,7 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 
 #### [dia 03] WEB-10-15 — comentário desatualizado no teste do FormShell
 
-*Texto original (ficheiro 03-web.md, linha 2359), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2359), sem alterações:_
 
 ##### WEB-10-15 (baixo, confirmado): comentário desatualizado no teste do FormShell
 
@@ -13159,8 +11626,7 @@ Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read, sem `
 
 #### [dia 03] WEB-10-16 — teste de desconto/cobrança sem caminho de erro e nome de ficheiro enganador
 
-*Texto original (ficheiro 03-web.md, linha 2365), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2365), sem alterações:_
 
 ##### WEB-10-16 (baixo, confirmado): teste de desconto/cobrança sem caminho de erro e nome de ficheiro enganador
 
@@ -13200,13 +11666,11 @@ Todos os 26 ficheiros do lote foram lidos por inteiro com Read.
 
 Não lidos: nenhum. Os componentes referidos nos achados (ImportPage.tsx, CardTools, CardPaymentForm, ImportFileSteps.tsx, BenefitImport.tsx, ContractsPage.tsx, UtilitiesPage.tsx, lib/format, lib/amount) estão fora do lote e não foram revistos; os achados que deles dependem estão marcados como «plausível».
 
-
 ### Frontend, lote 11 — 6
 
 #### [dia 03] WEB-11-05 — asserção morta em `load-errors.test.tsx`
 
-*Texto original (ficheiro 03-web.md, linha 2452), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2452), sem alterações:_
 
 ##### WEB-11-05 (baixo, confirmado): asserção morta em `load-errors.test.tsx`
 
@@ -13217,8 +11681,7 @@ Não lidos: nenhum. Os componentes referidos nos achados (ImportPage.tsx, CardTo
 
 #### [dia 03] WEB-11-06 — `cutConnection` isola pedidos só pelo sufixo do caminho
 
-*Texto original (ficheiro 03-web.md, linha 2459), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2459), sem alterações:_
 
 ##### WEB-11-06 (baixo, confirmado): `cutConnection` isola pedidos só pelo sufixo do caminho
 
@@ -13228,20 +11691,18 @@ Não lidos: nenhum. Os componentes referidos nos achados (ImportPage.tsx, CardTo
 
 #### [dia 03] WEB-11-07 — textos de catálogo fora de React e concatenados
 
-*Texto original (ficheiro 03-web.md, linha 2465), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2465), sem alterações:_
 
 ##### WEB-11-07 (baixo, confirmado no código; a parte de idioma é plausível): textos de catálogo fora de React e concatenados
 
 - Ficheiro: `pages/import-outcome.tsx`.
-- Linhas 48-49: `return \`${t('exact')}${why}\`` e `\`${t('probable')}${why}\`` concatenam uma frase do catálogo com outra frase (`why` é `reasonText(...)` com espaço inicial). O ADR-0036 §1 (regra 9) proíbe concatenar frases.
+- Linhas 48-49: `return \`${t('exact')}${why}\``e`\`${t('probable')}${why}\`` concatenam uma frase do catálogo com outra frase (`why`é`reasonText(...)` com espaço inicial). O ADR-0036 §1 (regra 9) proíbe concatenar frases.
 - Linha 53: `export const NO_SUGGESTION = i18next.t(...)` é calculada ao carregar o módulo, fora de React. Se o idioma mudar ou o i18n não estiver inicializado nessa altura, o texto fica fixo. Não verifiquei a ordem de inicialização (plausível).
 - Recomendação: passar a chave única com parâmetros (por exemplo `outcome.withReason` com `{ state, reason }`), ou usar `useTranslation` no componente; calcular `NO_SUGGESTION` no momento de uso.
 
 #### [dia 03] WEB-11-08 — montante com fallback cru de 6 casas decimais, fora da formatação do resto do módulo
 
-*Texto original (ficheiro 03-web.md, linha 2472), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2472), sem alterações:_
 
 ##### WEB-11-08 (baixo, confirmado): montante com fallback cru de 6 casas decimais, fora da formatação do resto do módulo
 
@@ -13253,8 +11714,7 @@ Não lidos: nenhum. Os componentes referidos nos achados (ImportPage.tsx, CardTo
 
 #### [dia 03] WEB-11-09 — asserções fracas em `import-ofx-pdf.test.tsx`
 
-*Texto original (ficheiro 03-web.md, linha 2480), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2480), sem alterações:_
 
 ##### WEB-11-09 (baixo, confirmado): asserções fracas em `import-ofx-pdf.test.tsx`
 
@@ -13265,8 +11725,7 @@ Não lidos: nenhum. Os componentes referidos nos achados (ImportPage.tsx, CardTo
 
 #### [dia 03] WEB-11-10 — código de teste duplicado
 
-*Texto original (ficheiro 03-web.md, linha 2487), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 2487), sem alterações:_
 
 ##### WEB-11-10 (baixo, confirmado): código de teste duplicado
 
@@ -13291,44 +11750,43 @@ Não lidos: nenhum. Os componentes referidos nos achados (ImportPage.tsx, CardTo
 
 Todos os 22 ficheiros foram lidos com a ferramenta Read sem offset/limit, da primeira à última linha.
 
-| Ficheiro (pages/ salvo indicação) | Estado |
-|---|---|
-| `import-history.test.tsx` | lido por inteiro |
-| `import-inline-category.test.tsx` | lido por inteiro |
-| `import-link-manual.test.tsx` | lido por inteiro |
-| `import-mapping.test.tsx` | lido por inteiro |
-| `import-network-errors.test.tsx` | lido por inteiro |
-| `import-ofx-pdf.test.tsx` | lido por inteiro |
-| `import-outcome.tsx` | lido por inteiro |
-| `import-outcomes.test.tsx` | lido por inteiro |
-| `import-pairing-limit.test.tsx` | lido por inteiro |
-| `import-read-only.test.tsx` | lido por inteiro |
-| `import-redeclare.test.tsx` | lido por inteiro |
-| `import-restart.test.tsx` | lido por inteiro |
-| `inbox-read-only.test.tsx` | lido por inteiro |
-| `investments-focus.test.tsx` | lido por inteiro |
-| `investments-read-only.test.tsx` | lido por inteiro |
-| `load-errors.test.tsx` | lido por inteiro |
-| `misleading-states.test.tsx` | lido por inteiro |
+| Ficheiro (pages/ salvo indicação)   | Estado           |
+| ----------------------------------- | ---------------- |
+| `import-history.test.tsx`           | lido por inteiro |
+| `import-inline-category.test.tsx`   | lido por inteiro |
+| `import-link-manual.test.tsx`       | lido por inteiro |
+| `import-mapping.test.tsx`           | lido por inteiro |
+| `import-network-errors.test.tsx`    | lido por inteiro |
+| `import-ofx-pdf.test.tsx`           | lido por inteiro |
+| `import-outcome.tsx`                | lido por inteiro |
+| `import-outcomes.test.tsx`          | lido por inteiro |
+| `import-pairing-limit.test.tsx`     | lido por inteiro |
+| `import-read-only.test.tsx`         | lido por inteiro |
+| `import-redeclare.test.tsx`         | lido por inteiro |
+| `import-restart.test.tsx`           | lido por inteiro |
+| `inbox-read-only.test.tsx`          | lido por inteiro |
+| `investments-focus.test.tsx`        | lido por inteiro |
+| `investments-read-only.test.tsx`    | lido por inteiro |
+| `load-errors.test.tsx`              | lido por inteiro |
+| `misleading-states.test.tsx`        | lido por inteiro |
 | `pagination-charges-inbox.test.tsx` | lido por inteiro |
-| `pagination-regression.test.tsx` | lido por inteiro |
+| `pagination-regression.test.tsx`    | lido por inteiro |
 | `paging-contracts-invites.test.tsx` | lido por inteiro |
-| `preferred-currency.test.tsx` | lido por inteiro |
-| `rates-entry.test.tsx` | lido por inteiro |
+| `preferred-currency.test.tsx`       | lido por inteiro |
+| `rates-entry.test.tsx`              | lido por inteiro |
 
 Leituras complementares por grep (não contam como lidas): `ImportPage.tsx` (linhas 272, 706-707), `ImportBatchLines.tsx` (linhas 6, 38-42, 86), `ui/fields/DecimalInput.tsx` (linhas 1-40).
 
 Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `ImportPage.tsx`, `BenefitImport.tsx`, `ImportHistory.tsx`, `TransactionsPage.tsx`, `CardPaymentForm.tsx` e similares, porque não estão no lote; os achados que dependem deles estão marcados como plausíveis.
 
-
 ### game-deals — 6
 
 #### [dia 4, lote 02] L02-03 — Oferta "grátis" sem preço original não é distinguida
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-03 — Oferta "grátis" sem preço original não é distinguida
+
 - Ficheiro: apps/api/src/modules/game-deals/domain/free-offer.ts:43 (só verifica `finalPriceCents !== 0n`)
 - Área: game-deals
 - Severidade: baixo
@@ -13339,10 +11797,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 02] L02-04 — Store em memória não respeita o contrato descrito
 
-*Texto original (lote 2), sem alterações:*
-
+_Texto original (lote 2), sem alterações:_
 
 ### L02-04 — Store em memória não respeita o contrato descrito
+
 - Ficheiro: apps/api/src/modules/game-deals/domain/free-offer-store.ts:22-24 (replaceActiveOffers não filtra `offers` pelo `supplier`, não deduplica e não usa `seenAt`)
 - Área: game-deals
 - Severidade: baixo
@@ -13353,10 +11811,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 03] L03-19 — `schedule` não trata função `refresh` que lança de forma síncrona
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-19 — `schedule` não trata função `refresh` que lança de forma síncrona
+
 - Ficheiro: apps/api/src/modules/game-deals/suppliers/epic/epic-schedule.ts:43
 - Área: game-deals
 - Severidade: baixo
@@ -13367,10 +11825,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 03] L03-21 — Conversões repetidas com `as` em volta de `Number.isInteger`
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-21 — Conversões repetidas com `as` em volta de `Number.isInteger`
+
 - Ficheiro: apps/api/src/modules/game-deals/suppliers/epic/epic-free-games.ts:77
 - Área: game-deals
 - Severidade: baixo
@@ -13381,10 +11839,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 03] L03-22 — Escolha de `entitlement` e `requiresSubscription` fixa sem dados que a sustentem
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-22 — Escolha de `entitlement` e `requiresSubscription` fixa sem dados que a sustentem
+
 - Ficheiro: apps/api/src/modules/game-deals/suppliers/epic/epic-free-games.ts:84
 - Área: game-deals
 - Severidade: baixo
@@ -13395,10 +11853,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 03] L03-23 — Upserts linha a linha dentro de transação
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-23 — Upserts linha a linha dentro de transação
+
 - Ficheiro: apps/api/src/modules/game-deals/suppliers/free-offer-catalog.prisma-store.ts:71
 - Área: game-deals
 - Severidade: baixo
@@ -13407,15 +11865,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: plausível (o volume real do catálogo não está no lote).
 - Recomendação: usar `createMany`/`upsert` em lote quando o volume o justificar, ou medir antes de otimizar.
 
-
 ### restauro — 6
 
 #### [dia 4, lote 09] L09-18 — Comentário diz que o registo de acesso é «sempre» fechado, mas não é
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-18 — Comentário diz que o registo de acesso é «sempre» fechado, mas não é
+
 - Ficheiro: deploy/scripts/reconcile-access.sql:57-59 (comentário na linha 58)
 - Área: restauro
 - Severidade: baixo
@@ -13426,10 +11883,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 09] L09-19 — Comentário diz «numa transação» mas o script não tem BEGIN/COMMIT
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-19 — Comentário diz «numa transação» mas o script não tem BEGIN/COMMIT
+
 - Ficheiro: deploy/scripts/reconcile-access.sql:1-2
 - Área: restauro
 - Severidade: baixo
@@ -13440,10 +11897,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 09] L09-20 — Erro de leitura das migrações escondido com fallback para «none»
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-20 — Erro de leitura das migrações escondido com fallback para «none»
+
 - Ficheiro: deploy/scripts/lib.sh:151
 - Área: restauro
 - Severidade: baixo
@@ -13454,10 +11911,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 10] L10-04 — Dotfiles do volume não são postas de lado antes de importar o arquivo
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-04 — Dotfiles do volume não são postas de lado antes de importar o arquivo
+
 - Ficheiro: deploy/scripts/restore-live.sh:330 e :332
 - Área: restauro
 - Severidade: baixo
@@ -13468,10 +11925,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 10] L10-06 — Aviso de acesso diz que o administrador pode entrar, mas o administrador também pode estar vazio
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-06 — Aviso de acesso diz que o administrador pode entrar, mas o administrador também pode estar vazio
+
 - Ficheiro: deploy/scripts/restore-live.sh:279-280
 - Área: restauro
 - Severidade: baixo
@@ -13482,10 +11939,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 10] L10-08 — Hook de teste no caminho destrutivo de produção
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-08 — Hook de teste no caminho destrutivo de produção
+
 - Ficheiro: deploy/scripts/restore-live.sh:335-336
 - Área: restauro
 - Severidade: baixo
@@ -13494,15 +11951,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: confirmado.
 - Recomendação: aceitar o hook apenas quando um segundo sinal explícito de teste estiver presente, ou movê-lo para um script de teste.
 
-
 ### helpers — 5
 
 #### [dia 4, lote 07] L07-18 — Registo e login repetidos à mão em vez dos helpers existentes
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-18 — Registo e login repetidos à mão em vez dos helpers existentes
+
 - Ficheiro: apps/web/e2e/screens/conciliacao.spec.ts:24-36 e 47-54; apps/web/e2e/screens/configuracoes-utilizadores.spec.ts:22-34 e 53-60; apps/web/e2e/screens/contracts.spec.ts:27-38
 - Área: helpers
 - Severidade: baixo
@@ -13513,10 +11969,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 07] L07-26 — Código duplicado em vez de `findCategoryId` e `seedExpense`
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-26 — Código duplicado em vez de `findCategoryId` e `seedExpense`
+
 - Ficheiro: apps/web/e2e/screens/beneficios.spec.ts:197-199 (procura de categoria «Supermercado» em `/categories/flat`); apps/web/e2e/screens/contas.spec.ts:47-53 (procura da primeira despesa à mão)
 - Área: helpers
 - Severidade: baixo
@@ -13527,10 +11983,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 07] L07-27 — Valor de retorno e helper sem uso
 
-*Texto original (lote 7), sem alterações:*
-
+_Texto original (lote 7), sem alterações:_
 
 ### L07-27 — Valor de retorno e helper sem uso
+
 - Ficheiro: apps/web/e2e/screens/contratos.spec.ts:27-32 (`seedProvider` devolve o id, chamadas em 87, 104, 126, 162, 181 não usam o valor)
 - Área: helpers
 - Severidade: baixo
@@ -13541,10 +11997,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 08] L08-30 — Duplicação de registo inline e de criação de contas e movimentos
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-30 — Duplicação de registo inline e de criação de contas e movimentos
+
 - Ficheiro: screens/forms.spec.ts:30
 - Área: helpers
 - Severidade: baixo
@@ -13554,10 +12010,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 08] L08-31 — Helper `categoryIdByName` duplica `findCategoryId`
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-31 — Helper `categoryIdByName` duplica `findCategoryId`
+
 - Ficheiro: screens/flows.helper.ts:83
 - Área: helpers
 - Severidade: baixo
@@ -13565,15 +12021,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: confirmado
 - Recomendação: manter um só (`findCategoryId`) e reexportá-lo ou removê-lo do flows.helper.ts.
 
-
 ### smoke — 5
 
 #### [dia 4, lote 11] L11-04 — Registo não verificado no smoke de análise
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-04 — Registo não verificado no smoke de análise
+
 - Ficheiro: scripts/smoke-test-analysis.sh:47-48
 - Área: smoke
 - Severidade: baixo
@@ -13583,10 +12038,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 11] L11-06 — Variável morta no smoke de análise
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-06 — Variável morta no smoke de análise
+
 - Ficheiro: scripts/smoke-test-analysis.sh:67
 - Área: smoke
 - Severidade: baixo
@@ -13596,10 +12051,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 13] L13-16 — Respostas de escrita do smoke test são descartadas
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-16 — Respostas de escrita do smoke test são descartadas
+
 - Ficheiro: scripts/smoke-test.sh:85-86, 94, 112-114, 129, 133, 153
 - Área: smoke
 - Severidade: baixo
@@ -13610,10 +12065,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 13] L13-17 — Asserção negativa do pagamento de fatura passa quando o pagamento falha
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-17 — Asserção negativa do pagamento de fatura passa quando o pagamento falha
+
 - Ficheiro: scripts/smoke-test.sh:153, 155-157
 - Área: smoke
 - Severidade: baixo
@@ -13624,10 +12079,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 13] L13-18 — Atribuição duplicada e não usada de `STMT_AUG`
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-18 — Atribuição duplicada e não usada de `STMT_AUG`
+
 - Ficheiro: scripts/smoke-test.sh:148 e 150
 - Área: smoke
 - Severidade: baixo
@@ -13636,15 +12091,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: confirmado
 - Recomendação: remover a linha 148 e a chamada que a alimenta.
 
-
 ### CI — 3
 
 #### [dia 4, lote 01] L01-02 — Checkout no release persiste credenciais
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-02 — Checkout no release persiste credenciais
+
 - Ficheiro: .github/workflows/release.yml:117 e :235
 - Área: CI
 - Severidade: baixo
@@ -13654,10 +12108,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 01] L01-04 — Atualizações major de Actions ignoradas em silêncio
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-04 — Atualizações major de Actions ignoradas em silêncio
+
 - Ficheiro: .github/dependabot.yml:9-11
 - Área: CI
 - Severidade: baixo
@@ -13668,10 +12122,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 01] L01-12 — Imagens da API e da web só são construídas na publicação
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-12 — Imagens da API e da web só são construídas na publicação
+
 - Ficheiro: .github/workflows/ci.yml:21 (comentário "Docker image tests stay local") e .github/workflows/release.yml:135-170
 - Área: CI
 - Severidade: baixo
@@ -13680,15 +12134,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: confirmado.
 - Recomendação: acrescentar, pelo menos, um build sem push das imagens API e web no CI de PR quando o scope indicar alteração de deploy.
 
-
 ### outra (documentação) — 3
 
 #### [dia 4, lote 09] L09-23 — Comentário do nginx de mitigação com frase truncada
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-23 — Comentário do nginx de mitigação com frase truncada
+
 - Ficheiro: deploy/mitigations/sec-001-0.3.0/nginx.conf:4-7
 - Área: outra (documentação)
 - Severidade: baixo
@@ -13699,10 +12152,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 09] L09-28 — Comentário sobre cobertura cita opção que não existe na configuração
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-28 — Comentário sobre cobertura cita opção que não existe na configuração
+
 - Ficheiro: apps/web/vite.config.ts:26
 - Área: outra (documentação)
 - Severidade: baixo
@@ -13713,10 +12166,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 09] L09-30 — Comentário de compose.prod desatualizado (versão e sistema operativo)
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-30 — Comentário de compose.prod desatualizado (versão e sistema operativo)
+
 - Ficheiro: deploy/compose.prod.yaml:1 («Debian 13»), :6 («HOME_ERP_VERSION=0.2.0»); deploy/Dockerfile.api:2 («Debian 13»)
 - Área: outra (documentação)
 - Severidade: baixo
@@ -13725,15 +12178,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: confirmado.
 - Recomendação: alinhar os comentários com as imagens e a versão atual, ou remover os números fixos.
 
-
 ### backup — 2
 
 #### [dia 4, lote 09] L09-21 — Backup por omissão grava dentro da árvore do repositório
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-21 — Backup por omissão grava dentro da árvore do repositório
+
 - Ficheiro: deploy/scripts/backup.sh:37 (comentário contraditório na linha 7)
 - Área: backup
 - Severidade: baixo
@@ -13744,10 +12196,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 10] L10-09 — Verificação do manifesto usa `grep` sem `-w` para `meta=2`, ao contrário do resto do código
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-09 — Verificação do manifesto usa `grep` sem `-w` para `meta=2`, ao contrário do resto do código
+
 - Ficheiro: deploy/scripts/verify-backup.sh:17-22 (comparar com deploy/scripts/lib.sh:354, que usa `grep -qw`)
 - Área: backup
 - Severidade: baixo
@@ -13756,15 +12208,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: confirmado (diferença de comportamento); risco plausível.
 - Recomendação: usar a mesma regra (`grep -qw`, ou melhor um parser de campos) nos dois sítios e exigir `meta=2` em conjuntos novos.
 
-
 ### dependências — 2
 
 #### [dia 4, lote 01] L01-09 — Prisma CLI em dependencies de runtime
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-09 — Prisma CLI em dependencies de runtime
+
 - Ficheiro: apps/api/package.json:42
 - Área: dependências
 - Severidade: baixo
@@ -13775,10 +12226,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 01] L01-10 — Política de versões inconsistente nas dependências
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-10 — Política de versões inconsistente nas dependências
+
 - Ficheiro: apps/api/package.json:31-63 (carets) e :45 (`"unpdf": "3.1.0"`), :56 (`"@vitest/coverage-v8": "4.1.12"`) versus :63 (`"vitest": "^4.1.12"`)
 - Área: dependências
 - Severidade: baixo
@@ -13787,15 +12238,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: confirmado.
 - Recomendação: escolher uma política (exatas para runtime ou carets com lockfile) e aplicá-la de forma uniforme; documentá-la.
 
-
 ### outra (configuração) — 2
 
 #### [dia 4, lote 09] L09-22 — Token de informação do sistema fora da documentação de instalação
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-22 — Token de informação do sistema fora da documentação de instalação
+
 - Ficheiro: deploy/scripts/gen-secrets.sh:26; deploy/.env.example (sem a variável); deploy/infisical/README.md:12 (lista de segredos sem a variável)
 - Área: outra (configuração)
 - Severidade: baixo
@@ -13806,10 +12256,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 09] L09-26 — Modelo do Infisical não define permissões dos ficheiros renderizados
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-26 — Modelo do Infisical não define permissões dos ficheiros renderizados
+
 - Ficheiro: deploy/infisical/agent-config-home-erp.yaml:12-23 (comparar com deploy/infisical/README.md:15, que exige root:root 0600)
 - Área: outra (configuração)
 - Severidade: baixo
@@ -13818,15 +12268,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: plausível (default do Agent não verificado).
 - Recomendação: definir `perms: 0600` explicitamente nos dois templates e confirmar com `stat` após o primeiro render.
 
-
 ### upgrade — 2
 
 #### [dia 4, lote 14] L14-23 — `sql()` usa sempre a versão nova mesmo com a stack antiga em execução; comentários duplicados
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-23 — `sql()` usa sempre a versão nova mesmo com a stack antiga em execução; comentários duplicados
+
 - Ficheiro: scripts/test-upgrade.mjs:49-50 (`sql` sempre com `dc(NEW, ...)`), 245, 571, 581 (chamadas com a versão antiga em execução), 78-79 (comentário repetido)
 - Área: upgrade
 - Severidade: baixo
@@ -13836,10 +12285,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 14] L14-24 — Número de migrações esperado é lido do checkout, não da imagem testada
 
-*Texto original (lote 14), sem alterações:*
-
+_Texto original (lote 14), sem alterações:_
 
 ### L14-24 — Número de migrações esperado é lido do checkout, não da imagem testada
+
 - Ficheiro: scripts/test-upgrade.mjs:253-254
 - Área: upgrade
 - Severidade: baixo
@@ -13847,15 +12296,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: plausível
 - Recomendação: obter o número de migrações da própria imagem (por exemplo, de `prisma migrate status`) ou validar que a imagem corresponde ao checkout.
 
-
 ### validação — 2
 
 #### [dia 4, lote 05] L05-07 — Pesquisa em objeto literal com chaves do protótipo
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-07 — Pesquisa em objeto literal com chaves do protótipo
+
 - Ficheiro: apps/instagram-downloader/src/public/app.js:29 (e 49 para KIND_LABELS)
 - Área: validação
 - Severidade: baixo
@@ -13866,10 +12314,10 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 
 #### [dia 4, lote 05] L05-08 — Pedido de descarregamento sem timeout no cliente
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-08 — Pedido de descarregamento sem timeout no cliente
+
 - Ficheiro: apps/instagram-downloader/src/public/app.js:63-73
 - Área: validação
 - Severidade: baixo
@@ -13878,25 +12326,22 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: plausível.
 - Recomendação: abortar o pedido ao fim de um limite maior que o do servidor, com a mensagem `timeout`.
 
-
 ### Backup e restauro — 1
 
 #### [dia 02] L5-13 — (baixo)** — timeout de drenagem com recuo silencioso, `apps/backup-agent/src/config.ts:63-66`.
 
-*Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 102), sem alterações:*
-
+_Texto original (ficheiro 02-autenticacao-isolamento-e-backup.md, linha 102), sem alterações:_
 
 - **L5-13 (baixo)** — timeout de drenagem com recuo silencioso, `apps/backup-agent/src/config.ts:63-66`.
-
 
 ### Docker — 1
 
 #### [dia 4, lote 01] L01-05 — .dockerignore com lacunas de segredos e dados
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-05 — .dockerignore com lacunas de segredos e dados
+
 - Ficheiro: .dockerignore:6-10
 - Área: Docker
 - Severidade: baixo
@@ -13905,15 +12350,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: plausível (depende de como os Dockerfiles copiam o contexto, que não foi lido; a ausência de `.npmrc` na raiz foi verificada).
 - Recomendação: acrescentar `**/.npmrc`, `**/*.pem`, `**/*.key`, `**/*.p12`, `**/*.dump`, `**/*.sql`, `**/data/` e `**/backups/`.
 
-
 ### config — 1
 
 #### [dia 4, lote 01] L01-11 — .env.example com defaults de desenvolvimento e log de depuração
 
-*Texto original (lote 1), sem alterações:*
-
+_Texto original (lote 1), sem alterações:_
 
 ### L01-11 — .env.example com defaults de desenvolvimento e log de depuração
+
 - Ficheiro: .env.example:13 (NODE_ENV=development) e :15 (API_LOG_LEVEL=debug)
 - Área: config
 - Severidade: baixo
@@ -13922,15 +12366,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: plausível.
 - Recomendação: acrescentar um comentário no topo com valores de produção esperados ou um aviso explícito; confirmar com o código que o nível debug não regista segredos.
 
-
 ### dados — 1
 
 #### [dia 4, lote 08] L08-28 — Data fixa nos documentos e no OFX pode quebrar a leitura do ecrã de transações no futuro
 
-*Texto original (lote 8), sem alterações:*
-
+_Texto original (lote 8), sem alterações:_
 
 ### L08-28 — Data fixa nos documentos e no OFX pode quebrar a leitura do ecrã de transações no futuro
+
 - Ficheiro: screens/documentos.spec.ts:29
 - Área: dados
 - Severidade: baixo
@@ -13938,15 +12381,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: plausível (não verificado)
 - Recomendação: derivar a data dos movimentos de `TODAY` (seed.helper.ts:8) ou assertar com o filtro de período explícito.
 
-
 ### i18n (regras monetárias) | testes — 1
 
 #### [dia 4, lote 11] L11-25 — Helper `money` usa `Number` para formatar valores monetários
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-25 — Helper `money` usa `Number` para formatar valores monetários
+
 - Ficheiro: scripts/lib/client.mjs:62
 - Área: i18n (regras monetárias) | testes
 - Severidade: baixo
@@ -13954,15 +12396,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: confirmado.
 - Recomendação: formatar a partir da string decimal (ajustando casas decimais sem passar por `Number`), ou documentar que o helper só é usado para valores de teste pequenos.
 
-
 ### instagram-downloader — 1
 
 #### [dia 4, lote 05] L05-04 — exec-runner.ts sem teste e sem utilizador no repositório
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-04 — exec-runner.ts sem teste e sem utilizador no repositório
+
 - Ficheiro: apps/instagram-downloader/src/exec-runner.ts:11 (createExecRunner) e :38 (createTempWorkDir)
 - Área: instagram-downloader
 - Severidade: baixo
@@ -13971,15 +12412,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: confirmado.
 - Recomendação: ou testar o runner (processo que excede o timeout, código de saída não-zero) ou marcá-lo como ainda não ligado.
 
-
 ### isolamento — 1
 
 #### [dia 4, lote 05] L05-18 — Teste de isolamento de cursor não consegue falhar pelo motivo que descreve
 
-*Texto original (lote 5), sem alterações:*
-
+_Texto original (lote 5), sem alterações:_
 
 ### L05-18 — Teste de isolamento de cursor não consegue falhar pelo motivo que descreve
+
 - Ficheiro: apps/api/test/integration/list-cursor.itest.ts:68-72
 - Área: isolamento
 - Severidade: baixo
@@ -13988,15 +12428,14 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: confirmado.
 - Recomendação: colocar movimentos na household B e comparar com um cursor desconhecido, como faz o teste das linhas 118-131, ou remover este teste.
 
-
 ### mcp-server — 1
 
 #### [dia 4, lote 06] L06-08 — Entrada `raw` do QR aceita só espaços
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-08 — Entrada `raw` do QR aceita só espaços
+
 - Ficheiro: apps/mcp-server/src/tools.ts:213
 - Área: mcp-server
 - Severidade: baixo
@@ -14004,16 +12443,15 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Estado: plausível (efeito limitado: a API recusa e nada é guardado)
 - Recomendação: `z.string().trim().min(1).max(2000)`, com teste de entrada só com espaços em erp-client/server spec.
 
-
 ### outra (ferramenta de QA) — 1
 
 #### [dia 4, lote 06] L06-19 — Relatório de cobertura: 100% para ficheiro sem instruções e silêncio para tela sem dados
 
-*Texto original (lote 6), sem alterações:*
-
+_Texto original (lote 6), sem alterações:_
 
 ### L06-19 — Relatório de cobertura: 100% para ficheiro sem instruções e silêncio para tela sem dados
-- Ficheiro: apps/web/e2e/coverage-report.mjs:52 (`total === 0 ? 100`), :57 (linha sem dados), :76-78 (impressão) 
+
+- Ficheiro: apps/web/e2e/coverage-report.mjs:52 (`total === 0 ? 100`), :57 (linha sem dados), :76-78 (impressão)
 - Área: outra (ferramenta de QA)
 - Severidade: baixo
 - Descrição concreta: `pct` devolve 100 quando não há instruções, o que mascara um ficheiro vazio ou mal instrumentado. Quando uma tela não tem ficheiro bruto, a linha sai como «sem dados» e o script termina com código 0, por isso uma lacuna de cobertura não falha nada.
@@ -14021,21 +12459,21 @@ Não lidos: nenhum entre os 22 ficheiros do lote. Não li os componentes `Import
 - Recomendação: devolver `null` para total 0 e sair com código não zero se alguma tela não tiver dados (ou quando o diretório de brutos não existir, com mensagem clara em vez de exceção de `readdirSync`, linha :36).
 
 ---
+
 Contagem: crítico 0; alto 0; médio 6 (L06-01, L06-02, L06-03, L06-09, L06-10, L06-11, L06-12 — são 7); baixo 12.
 
 Correção da contagem final: médio = 7 (L06-01, L06-02, L06-03, L06-09, L06-10, L06-11, L06-12); baixo = 12 (L06-04, L06-05, L06-06, L06-07, L06-08, L06-13, L06-14, L06-15, L06-16, L06-17, L06-18, L06-19). Total 19.
 
 Nota: não foram encontrados achados de segurança críticos nem altos neste lote. As regras de isolamento (token por pedido, sem Prisma, allow-list das projeções, mensagens de erro sem corpo da API, auditoria sem valores) estão implementadas e testadas. Descartado: `download.ts` garante que `files[0]` está dentro do diretório de trabalho (download.ts:82-87), por isso o `rm` recursivo de instagram server.ts:122-123 não apaga nada alheio.
 
-
 ### outra (isolamento) — 1
 
 #### [dia 4, lote 03] L03-15 — `updateItem` aceita um patch que pode alterar `householdId` ou `id`
 
-*Texto original (lote 3), sem alterações:*
-
+_Texto original (lote 3), sem alterações:_
 
 ### L03-15 — `updateItem` aceita um patch que pode alterar `householdId` ou `id`
+
 - Ficheiro: apps/api/src/modules/price-tracking/application/ports.ts:48
 - Área: outra (isolamento)
 - Severidade: baixo
@@ -14044,15 +12482,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: plausível (o serviço atual não passa estes campos; a superfície do tipo confirma-se).
 - Recomendação: tipar o patch sem `id` e `householdId` (`Omit<Partial<TrackedItem>, 'id' | 'householdId'>`) e remover esses campos explicitamente na implementação.
 
-
 ### outra (nomes) — 1
 
 #### [dia 4, lote 11] L11-26 — Nome enganador `dev0` no teste de manifesto
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-26 — Nome enganador `dev0` no teste de manifesto
+
 - Ficheiro: scripts/release/lib.test.mjs:83
 - Área: outra (nomes)
 - Severidade: baixo
@@ -14060,15 +12497,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: confirmado.
 - Recomendação: renomear para `developmentReleaseUrl` e inlinar se for usado uma vez.
 
-
 ### restauro (segurança) — 1
 
 #### [dia 4, lote 13] L13-23 — Teste de restauro usa uma variável de teste no script de produção
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-23 — Teste de restauro usa uma variável de teste no script de produção
+
 - Ficheiro: scripts/test-backup-restore.mjs:483-484 (hook); deploy/scripts/restore-live.sh:336
 - Área: restauro (segurança)
 - Severidade: baixo
@@ -14077,15 +12513,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: confirmado
 - Recomendação: exigir também uma variável de «modo de teste» explícita, ou remover o hook e testar o rollback com uma falha real induzida no ambiente de teste.
 
-
 ### robustez — 1
 
 #### [dia 4, lote 04] L04-20 — `decodeURIComponent` pode lançar fora da mensagem da guarda
 
-*Texto original (lote 4), sem alterações:*
-
+_Texto original (lote 4), sem alterações:_
 
 ### L04-20 — `decodeURIComponent` pode lançar fora da mensagem da guarda
+
 - Ficheiro: apps/api/test/integration/database-guard.ts:34
 - Área: robustez
 - Severidade: baixo
@@ -14094,15 +12529,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: confirmado
 - Recomendação: envolver em `try/catch` e lançar a mensagem de "TEST_DATABASE_URL não é válido".
 
-
 ### scripts (deploy) — 1
 
 #### [dia 4, lote 09] L09-25 — Aviso de «não usar em conjunto» só existe em comentário
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-25 — Aviso de «não usar em conjunto» só existe em comentário
+
 - Ficheiro: deploy/mitigations/sec-001-0.3.0/compose.yaml:3 (comentário «never both») e deploy/mitigations/xff-0.3.0/compose.yaml:1-3
 - Área: scripts (deploy)
 - Severidade: baixo
@@ -14111,15 +12545,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: plausível.
 - Recomendação: validar no procedimento (ou no verify.sh) que só um override está ativo.
 
-
 ### scripts | segurança — 1
 
 #### [dia 4, lote 11] L11-09 — O próprio script e a política ficam fora da verificação
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-09 — O próprio script e a política ficam fora da verificação
+
 - Ficheiro: scripts/secret-scan.sh:61-62
 - Área: scripts | segurança
 - Severidade: baixo
@@ -14127,15 +12560,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: confirmado. Risco baixo, porque os dois ficheiros são revistos à mão.
 - Recomendação: manter a exclusão só para os padrões do próprio script (por exemplo, verificar as linhas sem as strings de padrão) em vez de excluir o ficheiro inteiro.
 
-
 ### segurança | E2E — 1
 
 #### [dia 4, lote 10] L10-38 — Links de convite e recuperação abertos sem verificar o host
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-38 — Links de convite e recuperação abertos sem verificar o host
+
 - Ficheiro: scripts/e2e/run.mjs:249-257 e :290-291
 - Área: segurança | E2E
 - Severidade: baixo
@@ -14144,15 +12576,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: plausível (a origem do link não foi verificada fora do lote).
 - Recomendação: validar que o link tem host local antes de o abrir.
 
-
 ### segurança | backup — 1
 
 #### [dia 4, lote 10] L10-18 — Imagens de PostgreSQL com tag flutuante
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-18 — Imagens de PostgreSQL com tag flutuante
+
 - Ficheiro: scripts/ci-integration.sh:12 (`postgres:17-alpine`) e deploy/scripts/lib.sh:15 (`postgres:17-bookworm`, usada para `pg_dump`/`pg_restore` de backups)
 - Área: segurança | backup
 - Severidade: baixo
@@ -14161,15 +12592,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: confirmado.
 - Recomendação: fixar digest ou versão menor exata, e registar a versão usada no INFO.txt.
 
-
 ### segurança | scripts — 1
 
 #### [dia 4, lote 10] L10-16 — Guarda de `ci-integration` baseada só numa variável de ambiente
 
-*Texto original (lote 10), sem alterações:*
-
+_Texto original (lote 10), sem alterações:_
 
 ### L10-16 — Guarda de `ci-integration` baseada só numa variável de ambiente
+
 - Ficheiro: scripts/ci-integration.sh:9 e :12
 - Área: segurança | scripts
 - Severidade: baixo
@@ -14178,15 +12608,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: confirmado.
 - Recomendação: verificar também `CI=true` e um runner conhecido, e remover o contentor num `trap EXIT`.
 
-
 ### smoke | i18n (regras monetárias) — 1
 
 #### [dia 4, lote 11] L11-05 — Soma monetária em JavaScript float no smoke de análise
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-05 — Soma monetária em JavaScript float no smoke de análise
+
 - Ficheiro: scripts/smoke-test-analysis.sh:106-110
 - Área: smoke | i18n (regras monetárias)
 - Severidade: baixo
@@ -14194,15 +12623,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: confirmado.
 - Recomendação: comparar com aritmética decimal (por exemplo, somar inteiros em centésimos ou em micro-unidades como string) ou aceitar a diferença apenas com tolerância explícita de 1e-6 e documentá-la.
 
-
 ### smoke | testes — 1
 
 #### [dia 4, lote 11] L11-29 — Asserções de valores decimais formatados presas à serialização da API
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-29 — Asserções de valores decimais formatados presas à serialização da API
+
 - Ficheiro: scripts/smoke-test-account-card-management.sh:58, 82, 83, 94
 - Área: smoke | testes
 - Severidade: baixo
@@ -14210,15 +12638,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: confirmado (strings lidas). Impacto de manutenção, não de segurança.
 - Recomendação: comparar valores numericamente (com um helper decimal que normalize as casas) e não pela string.
 
-
 ### testes (E2E) — 1
 
 #### [dia 4, lote 09] L09-16 — Contexto do browser nunca é fechado
 
-*Texto original (lote 9), sem alterações:*
-
+_Texto original (lote 9), sem alterações:_
 
 ### L09-16 — Contexto do browser nunca é fechado
+
 - Ficheiro: apps/web/e2e/screens/viewer.helper.ts:32-33
 - Área: testes (E2E)
 - Severidade: baixo
@@ -14227,15 +12654,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: confirmado.
 - Recomendação: devolver `{ page, context }` ou usar o fixture de contexto do Playwright para que seja fechado no fim do teste.
 
-
 ### testes (backup) — 1
 
 #### [dia 4, lote 13] L13-12 — Verificação de ordenação de `bkp021` lê o texto do script, não o comportamento
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-12 — Verificação de ordenação de `bkp021` lê o texto do script, não o comportamento
+
 - Ficheiro: scripts/test-bkp021-order.sh:58-61
 - Área: testes (backup)
 - Severidade: baixo
@@ -14244,15 +12670,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: plausível
 - Recomendação: verificar o efeito (por exemplo, executar a consulta de rollback com o mesmo `copy_order` e comparar), ou aceitar que é uma verificação textual e dizê-lo no comentário.
 
-
 ### testes (segurança) — 1
 
 #### [dia 4, lote 13] L13-21 — Verificação de nginx: a rota `/api/` aceita qualquer 200 do stub
 
-*Texto original (lote 13), sem alterações:*
-
+_Texto original (lote 13), sem alterações:_
 
 ### L13-21 — Verificação de nginx: a rota `/api/` aceita qualquer 200 do stub
+
 - Ficheiro: scripts/test-deploy-nginx.sh:99 (stub em 30)
 - Área: testes (segurança)
 - Severidade: baixo
@@ -14261,15 +12686,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: confirmado
 - Recomendação: acrescentar a verificação do corpo `api-stub` à asserção da linha 99, como já se faz na linha 80 de `test-deploy-network.sh`.
 
-
 ### testes | scripts — 1
 
 #### [dia 4, lote 11] L11-22 — Cookie jar substituído em vez de acumulado
 
-*Texto original (lote 11), sem alterações:*
-
+_Texto original (lote 11), sem alterações:_
 
 ### L11-22 — Cookie jar substituído em vez de acumulado
+
 - Ficheiro: scripts/lib/client.mjs:13-14
 - Área: testes | scripts
 - Severidade: baixo
@@ -14278,16 +12702,13 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - Estado: plausível (efeito derivado da lógica; não reproduzido com a API).
 - Recomendação: indexar o jar por nome, atualizar só os cookies recebidos e remover os que tenham `Max-Age=0` ou data passada.
 
+## Achados de severidade sem severidade indicada — 77 por fechar
 
-## Achados de severidade sem severidade indicada — 80
-
-
-### Testes — 42
+### Testes — 39
 
 #### [dia 01] FIN-T01 — `apps/api/src/shared/ledger.spec.ts:13-73`** (confirmado, sessão
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 684), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 684), sem alterações:_
 
 - **FIN-T01 — `apps/api/src/shared/ledger.spec.ts:13-73`** (confirmado, sessão
   principal). Os cinco testes de «partida dobrada» exercitam uma função `isBalanced`
@@ -14299,8 +12720,7 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01] FIN-T02 — `fin/transactions/recategorize.spec.ts`.** Mock de Prisma feito à mão;
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 691), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 691), sem alterações:_
 
 - **FIN-T02 — `fin/transactions/recategorize.spec.ts`.** Mock de Prisma feito à mão;
   o caso «outro agregado» devolve nulo por causa de uma flag do teste
@@ -14310,24 +12730,23 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01] FIN-T03 — `transaction-correction.itest.ts`.** Sem caso de despesa ligada a
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 696), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** falta o caso da despesa ligada a cobrança. Feito: caso da fatura (FIN-01).
 
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 696), sem alterações:_
 
 - **FIN-T03 — `transaction-correction.itest.ts`.** Sem caso de despesa ligada a
   fatura ou a cobrança (FIN-01).
 
 #### [dia 01] FIN-T04 — `household-today.itest.ts:139-147`.** Só afirma que a data de
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 698), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 698), sem alterações:_
 
 - **FIN-T04 — `household-today.itest.ts:139-147`.** Só afirma que a data de
   vencimento é listada, nunca o estado nem o «hoje» do calendário: o FIN-08 passa.
 
 #### [dia 01] FIN-T05 — `ledger-safety-net.itest.ts`, último teste.
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 700), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 700), sem alterações:_
 
 - **FIN-T05 — `ledger-safety-net.itest.ts`, último teste.**
   `expect(JSON.stringify(report)).toContain('95.000000')` aceita a cadeia em qualquer
@@ -14335,8 +12754,7 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01] FIN-T06 — pares do Standard §3.3 em falta.** Reembolso em cartão contra
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 703), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 703), sem alterações:_
 
 - **FIN-T06 — pares do Standard §3.3 em falta.** Reembolso em cartão contra
   cancelamento da compra (FIN-07), parcelamento repetido (FIN-02), resolver/adiar
@@ -14344,16 +12762,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01] FIN-T07 — `idempotency-concurrent.itest.ts`.** Os testes continuam intitulados
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 706), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 706), sem alterações:_
 
 - **FIN-T07 — `idempotency-concurrent.itest.ts`.** Os testes continuam intitulados
   «RED: …» embora sejam regressões verdes.
 
 #### [dia 01] IMP-T01 — .** Nenhum teste relê um lote OFX/PDF por `getPreview` (esconde o
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 711), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 711), sem alterações:_
 
 - **IMP-T01.** Nenhum teste relê um lote OFX/PDF por `getPreview` (esconde o
   IMP-R01). A maior parte dos testes de integração substitui `storage.get` por um
@@ -14361,8 +12777,7 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01] IMP-T02 — .** Os ficheiros OFX de teste são um único extrato sintético. Em falta:
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 714), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 714), sem alterações:_
 
 - **IMP-T02.** Os ficheiros OFX de teste são um único extrato sintético. Em falta:
   vários `STMTRS`, `CCSTMTRS`, entidades, cabeçalho de codificação contra a
@@ -14370,8 +12785,7 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01] IMP-T03 — .** Specs com mock que reimplementam a cláusula `WHERE` dentro do mock e
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 717), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 717), sem alterações:_
 
 - **IMP-T03.** Specs com mock que reimplementam a cláusula `WHERE` dentro do mock e
   depois a afirmam: `imports-link.spec.ts:45-53`,
@@ -14381,8 +12795,7 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01] IMP-T04 — .** Asserções que não falham ou aceitam qualquer erro:
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 722), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 722), sem alterações:_
 
 - **IMP-T04.** Asserções que não falham ou aceitam qualquer erro:
   - `import-atomic-confirmation.itest.ts:168, 233`: `expect(error).toBeDefined()`
@@ -14394,16 +12807,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01] IMP-T05 — .** `imports-deduplication-exact.spec.ts:99-111` diz «integration level»
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 729), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 729), sem alterações:_
 
 - **IMP-T05.** `imports-deduplication-exact.spec.ts:99-111` diz «integration level»
   mas chama a regra pura, e deixa dois `it.todo` sobre o comportamento do IMP-R07.
 
 #### [dia 01] IMP-T06 — .** Nada exercita os limites documentados contra uma base real (5000
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 731), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 731), sem alterações:_
 
 - **IMP-T06.** Nada exercita os limites documentados contra uma base real (5000
   linhas, 20 000 linhas físicas), nem os cenários de separador e formato de data
@@ -14411,27 +12822,26 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01] IMP-T07 — .** Faltam negativos de isolamento para `paymentFromAccountId`,
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 734), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 734), sem alterações:_
 
 - **IMP-T07.** Faltam negativos de isolamento para `paymentFromAccountId`,
   `statementId` e `reversalOfTransactionId` de outro agregado em `confirm`.
 
 #### [dia 01] IMP-T08 — .** Os testes de integração de importação chamam o serviço diretamente:
 
-*Texto original (ficheiro 01-financas-e-importacao.md, linha 736), sem alterações:*
-
+_Texto original (ficheiro 01-financas-e-importacao.md, linha 736), sem alterações:_
 
 - **IMP-T08.** Os testes de integração de importação chamam o serviço diretamente:
   a validação de `CreateImportDto`/`SelectionDto` e o caminho 202 só têm specs com mock.
 
 #### [dia 01b] FIN-T26 — `rejects.toThrow()` sem tipo e caso que testa outra regra
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1445), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1445), sem alterações:_
 
 ##### FIN-T26 — `rejects.toThrow()` sem tipo e caso que testa outra regra
+
 <!-- lote 04, identificador provisório L04-07 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `test/integration/contracts-audit.itest.ts:371-373`.
 - **O quê:** `rejects.toThrow()` aceita qualquer erro, incluindo um 500. O valor `'20.000001'` é recusado por `assertCurrencyPrecision` (casas da moeda, `contract-audit.service.ts:151-153`), não por exceder o restante: o caso «acima do restante por uma unidade mínima válida» (`20.01` num débito de 20) não é testado diretamente. Mesmo padrão de IMP-T04.
@@ -14439,11 +12849,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T27 — Asserções que aceitam quase qualquer resultado em `recurring-end-date`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1452), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1452), sem alterações:_
 
 ##### FIN-T27 — Asserções que aceitam quase qualquer resultado em `recurring-end-date`
+
 <!-- lote 04, identificador provisório L04-08 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `test/integration/recurring-end-date.itest.ts:31-47, 64-82, 103-122`.
 - **O quê:** `dues.length > 0` e `dues.every(d <= end)`. Uma regressão que gere só a primeira cobrança, ou que apague as de dentro do novo fim exceto uma, passa.
@@ -14451,11 +12862,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T28 — Oráculos com `number` em valores monetários derivados
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1459), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1459), sem alterações:_
 
 ##### FIN-T28 — Oráculos com `number` em valores monetários derivados
+
 <!-- lote 04, identificador provisório L04-09 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `test/integration/bills-consumption.itest.ts:138` (`(80 / 31).toFixed(6)` para `dailyAmount`), `:77`; `test/integration/bills-variance-lines.itest.ts:118-119, 134-136` (`Number(variance.priceEffect)`).
 - **Porque importa:** Standard §3.2 e ADR-0013; `helpers.ts:11-25` já oferece `sumAmounts`/`fixedAmount` «nunca `Number`». `Number('25.000000')` também esconde diferenças abaixo da precisão do float.
@@ -14463,22 +12875,24 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T29 — Fidelização: fixture sem verificação e fronteiras em falta
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1466), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1466), sem alterações:_
 
 ##### FIN-T29 — Fidelização: fixture sem verificação e fronteiras em falta
+
 <!-- lote 04, identificador provisório L04-10 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `test/integration/http/contracts-lock-in-http.itest.ts:37-44` (`contractOf` não faz `.expect(201)`: uma criação recusada só aparece depois como `toMatchObject` sobre `undefined`).
 - **Em falta:** início a 29, 30 ou 31 (o «clamp» de `lock-in.ts:12-19`), ano bissexto, `lockInUntil` anterior ao início e alteração de `startDate` com fidelização gravada (ver FIN-77).
 
 #### [dia 01b] FIN-T30 — Testes dependentes do que os outros deixaram na base
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1472), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1472), sem alterações:_
 
 ##### FIN-T30 — Testes dependentes do que os outros deixaram na base
+
 <!-- lote 04, identificador provisório L04-11 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado por leitura; impacto em tempo plausível.
 - **Onde:** `test/integration/recurring-audit.itest.ts:67-76` (`topUp.run()` percorre todas as regras ativas da base partilhada, `fin/recurring/charge-top-up.ts:42`); `test/integration/contracts-sweep-batches.itest.ts:64-110` (520 e 1040 auditorias em série, cada uma numa transação, com `testTimeout` de 30 s); `test/integration/contracts-invites-paging.itest.ts:29-40` (altera `instanceSettings` global e o `afterAll` impõe `registrationOpen: true, adminUserId: null` em vez de repor o que encontrou).
 - **Nota:** `vitest.integration.config.ts` tem `fileParallelism: false`, o que evita corridas entre ficheiros, mas não o crescimento do tempo nem o estado global alterado.
@@ -14486,11 +12900,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T31 — Negativos de isolamento em falta na criação
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1479), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1479), sem alterações:_
 
 ##### FIN-T31 — Negativos de isolamento em falta na criação
+
 <!-- lote 04, identificador provisório L04-12 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** plausível (confirmado no lote; não li `write-isolation-http.itest.ts`).
 - **Onde:** `test/integration/contracts-audit.itest.ts:236-265`.
 - **O quê:** a lista de tentativas cobre leituras, ligações e `recurring.create` com contrato alheio, mas não `bills.create` com fornecedor ou contrato da casa A (`bills.service.ts:190-219`), nem `recurring.create`/`update` com conta ou categoria alheias (`recurring.service.ts:194-207, 375-382`), nem `contracts.create` com fornecedor alheio. Os códigos `BILL_CONTRACT_NOT_FOUND`, `BILL_PROVIDER_NOT_FOUND`, `RECURRING_ACCOUNT_NOT_FOUND` não são referidos em nenhum teste (os testes podem afirmar pela classe da exceção).
@@ -14498,49 +12913,25 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T32 — Teste que entra num membro privado por `cast`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1486), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1486), sem alterações:_
 
 ##### FIN-T32 — Teste que entra num membro privado por `cast`
+
 <!-- lote 04, identificador provisório L04-13 -->
+
 - **Área:** testes / finanças. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `test/integration/bills-history-variance.itest.ts:191-198`; causa em `fin/contracts/contracts.service.ts:139-143`.
 - **O quê:** `ContractsService` cria o seu `ContractAuditService` com `new` no construtor, fora da injeção do Nest. O teste tem de fazer `(service as unknown as { audit }).audit` para simular a falha. O módulo fica com duas instâncias do serviço de auditoria.
 - **Recomendação:** injetar `ContractAuditService` (já é provider do módulo) e o teste passa a dar o duplo pelo construtor.
 
-#### [dia 01b] FIN-T51 — Reembolso de cartão com compra alheia aceita 400 ou 404
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1725), sem alterações:*
-
-
-##### FIN-T51 — Reembolso de cartão com compra alheia aceita 400 ou 404
-<!-- lote 09, identificador provisório L09-03 -->
-- **Área:** testes · **Severidade:** baixa · **Estado:** confirmado
-- **Onde:** `apps/api/test/integration/http/write-isolation-http.itest.ts:114-131` (contra o cabeçalho, linhas 5-6: «A resposta é 404 (não 403…)»).
-- **O quê:** `expect([400, 404]).toContain(res.status)`. O caminho real dá 404 (`TRANSACTION_PURCHASE_NOT_ON_CARD`, `transactions.service.ts:328-332`, leitura com `householdId` da casa B). Aceitar 400 deixa o teste passar com qualquer recusa de validação que nunca chegue à leitura da compra (por exemplo um DTO que mude).
-- **Recomendação:** exigir 404 e o `messageCode`; afirmar também que não foi criada nenhuma `RefundLink` com `expenseTransactionId = purchaseA`.
-
-#### [dia 01b] FIN-T53 — `idempotency.spec.ts`: o mock ignora a consulta e a chave gravada nunca é verificada
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1741), sem alterações:*
-
-
-##### FIN-T53 — `idempotency.spec.ts`: o mock ignora a consulta e a chave gravada nunca é verificada
-<!-- lote 09, identificador provisório L09-05 -->
-- **Área:** testes · **Severidade:** baixa/média · **Estado:** confirmado
-- **Onde:** `apps/api/src/modules/finance/transactions/idempotency.spec.ts:31-33, 71-94, 121-162`; produção em `transactions.service.ts:164-177, 234-246, 1637-1692`.
-- **O quê:** `transaction.findFirst` devolve sempre `txData`, qualquer que seja o `where`: nenhum teste afirma que a procura usa `householdId` e a chave com prefixo `transaction:<household>:<key>`. O teste «creates income with idempotency key» só afirma que o livro foi chamado uma vez; não afirma que `idempotencyKey` seguiu para `ledger.createTransaction`.
-- **Cenário:** apagar `idempotencyKey: namespacedKey` de `createIncome` (linha 246) ou trocar o prefixo na leitura deixa o spec verde; a duplicação só seria apanhada pelo teste de integração `idempotency-concurrent.itest.ts`.
-- **Lacunas:** o conflito só é testado por montante diferente; data, categoria, moeda original, chave de movimento cancelado e `replayOnKeyRace` (P2002) não têm caso unitário.
-- **Recomendação:** afirmar o `where` da leitura e o argumento passado ao livro; acrescentar os casos de conflito em falta.
-
 #### [dia 01b] FIN-T54 — Fixtures com estados de movimento que não existem no enum
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1750), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1750), sem alterações:_
 
 ##### FIN-T54 — Fixtures com estados de movimento que não existem no enum
+
 <!-- lote 09, identificador provisório L09-06 -->
+
 - **Área:** testes · **Severidade:** baixa · **Estado:** confirmado
 - **Onde:** `idempotency.spec.ts:75,99,168,198` e `recurring/match-charge.spec.ts:27` (`status: 'ACTIVE'`); `refunds/refunds-candidates.spec.ts:9,21` (`status: 'POSTED'`). O enum `TransactionStatus` (`prisma/finance.prisma:54-59`) só tem `PLANNED, PENDING, CLEARED, RECONCILED, CANCELLED`.
 - **O quê:** os casts (`as unknown as PrismaService`, `as never`) escondem do compilador valores impossíveis. A lógica sob teste compara com `'CANCELLED'`/`'PLANNED'`, por isso qualquer texto passa.
@@ -14548,11 +12939,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T55 — `transaction-validation.spec.ts` só afirma a classe da exceção
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1757), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1757), sem alterações:_
 
 ##### FIN-T55 — `transaction-validation.spec.ts` só afirma a classe da exceção
+
 <!-- lote 09, identificador provisório L09-07 -->
+
 - **Área:** testes · **Severidade:** baixa · **Estado:** confirmado
 - **Onde:** `apps/api/src/modules/finance/transactions/transaction-validation.spec.ts:79-137`.
 - **O quê:** todas as recusas são `rejects.toBeInstanceOf(BadRequestException)`. O serviço tem mais de dez `BadRequestException` distintas nestes caminhos (moeda, tipo de categoria, excesso, conta não ASSET, nada em dívida, precisão). Um teste pode passar por outra recusa que não a do título. Os casos de pagamento têm controlo positivo (60.00 passa), o que atenua; os de despesa/receita/cartão não têm.
@@ -14560,22 +12952,24 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T56 — `recategorize.spec.ts`: confirma FIN-T02 e acrescenta caminhos sem cobertura
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1764), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1764), sem alterações:_
 
 ##### FIN-T56 — `recategorize.spec.ts`: confirma FIN-T02 e acrescenta caminhos sem cobertura
+
 <!-- lote 09, identificador provisório L09-08 -->
+
 - **Área:** testes · **Severidade:** baixa · **Estado:** confirmado
 - **Onde:** `apps/api/src/modules/finance/transactions/recategorize.spec.ts:19-46, 75-78`.
 - **O quê:** `category.findFirst` devolve a categoria sempre que `where.householdId` é verdadeiro (é sempre) e nenhum teste afirma o `where` da categoria: uma categoria de outra casa não é exercitada. «transactions of another household» é simulado com `householdOk: false`, que devolve `null` sem olhar para a consulta. O campo `_h` do mock não é lido. `tx.transaction.count` devolve sempre 0, por isso a recusa `TRANSACTION_CATEGORY_LOCKED_REFUND` (`transactions.service.ts:1479-1490`) e o caminho `changed: false` não têm teste unitário; não encontrei o código `TRANSACTION_CATEGORY_LOCKED_REFUND` em nenhum ficheiro de teste (plausível que esteja coberto por comportamento num itest; não verifiquei). A linha 92 tem um comentário «RED before the fix» (FIN-T07).
 
 #### [dia 01b] FIN-T57 — `attachments-http.itest.ts`: faltam os casos que o invariante I10 nomeia e o isolamento por fatura
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1770), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1770), sem alterações:_
 
 ##### FIN-T57 — `attachments-http.itest.ts`: faltam os casos que o invariante I10 nomeia e o isolamento por fatura
+
 <!-- lote 09, identificador provisório L09-09 -->
+
 - **Área:** testes · **Severidade:** baixa/média · **Estado:** confirmado (lacunas por leitura do ficheiro e de `platform/attachments/*`)
 - **Onde:** `apps/api/test/integration/attachments-http.itest.ts`.
 - **O quê:**
@@ -14587,11 +12981,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T58 — Duplicação e buracos nos specs de datas de recorrência
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1781), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1781), sem alterações:_
 
 ##### FIN-T58 — Duplicação e buracos nos specs de datas de recorrência
+
 <!-- lote 09, identificador provisório L09-10 -->
+
 - **Área:** testes · **Severidade:** baixa · **Estado:** confirmado
 - **Onde:** `recurring/cancel-timing.spec.ts`, `recurring/end-plan.spec.ts`, `recurring/due-dates.spec.ts`.
 - **O quê:** `planEnd`, `proportionalAmount` e `lastChargeDate` são testados duas vezes com os mesmos casos (ADVANCE, ARREARS, override, variável, teto de um ciclo) em `cancel-timing.spec.ts:13-68` e `end-plan.spec.ts:6-66`; `nextDueDates` em `cancel-timing.spec.ts:70-91` e `due-dates.spec.ts`. Sem cobertura em nenhum: `BIWEEKLY`, `BIMONTHLY`, `SEMIANNUAL` (existem em `BASE_DAYS` e `MONTH_STEP`); `samePeriod` quinzenal; `isCurrentPeriod` (usada em `recurring.service.ts:518`, sem nenhuma referência em testes); regra anual a 29 de fevereiro; cancelamento ARREARS antes do primeiro vencimento (ramo `?? schedule.startDate`, `end-plan.ts:78`); moeda com 0 casas (ver FIN-12).
@@ -14599,38 +12994,25 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T59 — `commitments.spec.ts`: a base falsa nunca devolve pagamentos nem ajustes
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1788), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1788), sem alterações:_
 
 ##### FIN-T59 — `commitments.spec.ts`: a base falsa nunca devolve pagamentos nem ajustes
+
 <!-- lote 09, identificador provisório L09-11 -->
+
 - **Área:** testes · **Severidade:** baixa · **Estado:** confirmado
 - **Onde:** `recurring/commitments.spec.ts:93-97`; produção em `recurring/commitments.ts:49-58`.
 - **O quê:** `bill.findMany` devolve sempre `payments: [], adjustments: []`. A frase do contrato «counts what the bill still asks for (nothing once paid)» não é exercitada: fatura parcialmente paga, paga por inteiro ou com ajuste. Em produção, uma fatura paga por inteiro produz um compromisso com `amount` igual ao `outstanding` (zero) em vez de não produzir linha (`commitments.ts:57`); não segui os consumidores para saber se a linha a zero aparece em algum ecrã (plausível, inofensivo na soma).
 - **Nota:** a base falsa filtra por casa, mas de forma que um filtro em falta se nota (devolve a fatura alheia e o resultado muda); não é o padrão IMP-T03.
 
-#### [dia 01b] FIN-T61 — «concurrent purchase and cancellation» não cancela nada
-
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1826), sem alterações:*
-
-
-##### FIN-T61 — «concurrent purchase and cancellation» não cancela nada
-<!-- lote 10, identificador provisório L10-02 -->
-- **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
-- **Onde:** `it/concurrency.itest.ts:74-96`.
-- **O quê:** o corpo só faz 8 compras concorrentes. A última asserção
-  (`statements.some((s) => s.id === statementId)`) é sempre verdadeira: a fatura foi criada na
-  preparação. O que o teste prova de facto (e bem) é a criação concorrente da mesma fatura nova e
-  o recálculo; o nome engana quem procura cobertura de cancelamento.
-- **Recomendação:** renomear, ou acrescentar o cancelamento concorrente; retirar a asserção trivial.
-
 #### [dia 01b] FIN-T66 — Dinheiro comparado com `Number` e `toBeCloseTo`; oráculo tirado do próprio código
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1928), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1928), sem alterações:_
 
 ##### FIN-T66 — Dinheiro comparado com `Number` e `toBeCloseTo`; oráculo tirado do próprio código
+
 <!-- lote 10, identificador provisório L10-08 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `it/concurrency.itest.ts:67, 71, 93-94, 190-192`; `it/budgets.itest.ts:193-204`;
   `it/refunds.itest.ts:104, 413`; `it/installment-purchase-recalc.itest.ts:46`.
@@ -14645,11 +13027,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T67 — «The database itself refuses»: três recusas sem dizer qual restrição
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1942), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1942), sem alterações:_
 
 ##### FIN-T67 — «The database itself refuses»: três recusas sem dizer qual restrição
+
 <!-- lote 10, identificador provisório L10-09 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `it/refunds.itest.ts:708-720`.
 - **O quê:** só a primeira asserção identifica a causa (`/Unique constraint/`). As outras três
@@ -14662,11 +13045,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T68 — «deleting a whole household still works with links in place» não apaga nenhum household
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1954), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1954), sem alterações:_
 
 ##### FIN-T68 — «deleting a whole household still works with links in place» não apaga nenhum household
+
 <!-- lote 10, identificador provisório L10-10 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `it/refunds.itest.ts:803-811`.
 - **O quê:** o teste faz `refundLink.deleteMany` e depois `transaction.deleteMany`, e afirma que
@@ -14677,11 +13061,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T69 — Corridas de D13 e D17 com um só disparo e sem estado final
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1964), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1964), sem alterações:_
 
 ##### FIN-T69 — Corridas de D13 e D17 com um só disparo e sem estado final
+
 <!-- lote 10, identificador provisório L10-11 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `it/decisions-d13-d17.itest.ts:150-156, 250-267`.
 - **O quê:** em D13 o resultado do `Promise.allSettled` é descartado: não se afirma que as recusas
@@ -14695,11 +13080,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T70 — Visibilidade global: título promete escrita; isolamento com duas asserções
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1977), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1977), sem alterações:_
 
 ##### FIN-T70 — Visibilidade global: título promete escrita; isolamento com duas asserções
+
 <!-- lote 10, identificador provisório L10-12 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `it/global-visibility.itest.ts:119-123, 182-189`.
 - **O quê:** «uma conta de outra pessoa abre-se e altera-se» só chama `assertVisible`; nenhuma
@@ -14715,11 +13101,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T71 — Faturas: «from another provider» testa um id inexistente; sem negativo de outro household
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1992), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1992), sem alterações:_
 
 ##### FIN-T71 — Faturas: «from another provider» testa um id inexistente; sem negativo de outro household
+
 <!-- lote 10, identificador provisório L10-13 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `it/dashboard-reports-bills.itest.ts:221-228`; código em
   `fin/bills/bills.service.ts:386-412`.
@@ -14732,11 +13119,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T72 — PRF-003 em três ficheiros com cenários repetidos, código morto e um teste que testa o Prisma
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2004), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2004), sem alterações:_
 
 ##### FIN-T72 — PRF-003 em três ficheiros com cenários repetidos, código morto e um teste que testa o Prisma
+
 <!-- lote 10, identificador provisório L10-14 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `it/installment-purchase-concurrency.itest.ts:25-37`;
   `it/installment-purchase-recalc.itest.ts:50-82`; `it/prf-003-installment-load.itest.ts:73-114`.
@@ -14756,11 +13144,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T73 — Anos aleatórios sem semente
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2023), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2023), sem alterações:_
 
 ##### FIN-T73 — Anos aleatórios sem semente
+
 <!-- lote 10, identificador provisório L10-15 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `it/budgets.itest.ts:21-25`; `it/concurrency.itest.ts:15-17`.
 - **O quê:** `2100 + Math.floor(Math.random() * 7000)`. O comentário justifica com «para nada se
@@ -14771,11 +13160,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T74 — Orçamentos: a corrida não verifica o valor final; limites de entrada por testar
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2033), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2033), sem alterações:_
 
 ##### FIN-T74 — Orçamentos: a corrida não verifica o valor final; limites de entrada por testar
+
 <!-- lote 10, identificador provisório L10-16 -->
+
 - **Área:** testes (finanças). **Severidade:** baixa. **Estado:** testes confirmado; defeito de produção plausível.
 - **Onde:** `it/budgets.itest.ts:68-79, 95-111`; `fin/budgets/budgets.service.ts:148-157`.
 - **O quê:** três `setLimit` simultâneos (100, 120, 130): afirma-se um orçamento, uma linha e três
@@ -14789,11 +13179,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T75 — Rede de segurança do livro: só o caminho unitário; o lote em bloco fica de fora
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2046), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2046), sem alterações:_
 
 ##### FIN-T75 — Rede de segurança do livro: só o caminho unitário; o lote em bloco fica de fora
+
 <!-- lote 10, identificador provisório L10-17 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `it/ledger-safety-net.itest.ts:50-100`; `fin/ledger/ledger.service.ts:143-213`.
 - **O quê:** os testes de desequilíbrio e de posse usam `createTransaction`. O caminho
@@ -14805,11 +13196,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-T76 — Casts `as never` que não fazem falta e escondem deriva de assinatura
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2057), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 2057), sem alterações:_
 
 ##### FIN-T76 — Casts `as never` que não fazem falta e escondem deriva de assinatura
+
 <!-- lote 10, identificador provisório L10-18 -->
+
 - **Área:** testes. **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `it/concurrency.itest.ts:33`; `it/opening-balance-merchant.itest.ts:132`;
   `it/decisions-d13-d17.itest.ts:308`; `it/list-cursor.itest.ts:137, 147`.
@@ -14819,16 +13211,18 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - **Recomendação:** retirar os casts; se o tipo não aceitar o objeto, o teste está a passar um
   campo que a produção ignora.
 
-
 ### Finanças — 20
 
 #### [dia 01b] FIN-106 — `matchCharge` não compara o tipo do movimento com o da recorrência, e usa a primeira linha de categoria
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 879), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** o tipo do movimento (receita ou despesa) continua a não ser comparado com o da regra. Feito: movimentos com várias linhas de categoria são recusados.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 879), sem alterações:_
 
 ##### FIN-106 — `matchCharge` não compara o tipo do movimento com o da recorrência, e usa a primeira linha de categoria
+
 <!-- lote 09, identificador provisório L09-12 -->
+
 - **Área:** finanças · **Severidade:** baixa/média · **Estado:** confirmado no código do servidor; impacto plausível (não vi o que o ecrã oferece)
 - **Onde:** `apps/api/src/modules/finance/recurring/recurring.service.ts:807-832`.
 - **O quê:** aceita `EXPENSE` ou `INCOME` para qualquer cobrança e compara `line.amount.abs()`. Não lê o tipo da categoria da regra. `postings: { where: { categoryId: { not: null } } }` sem `orderBy`, e `line = postings[0]`.
@@ -14839,11 +13233,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-107 — `PATCH /finance/recurring/:id` aceita um nome só com espaços e grava nome vazio
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 889), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 889), sem alterações:_
 
 ##### FIN-107 — `PATCH /finance/recurring/:id` aceita um nome só com espaços e grava nome vazio
+
 <!-- lote 09, identificador provisório L09-13 -->
+
 - **Área:** finanças · **Severidade:** baixa · **Estado:** confirmado
 - **Onde:** `recurring.service.ts:399, 435`; DTO em `recurring.controller.ts:52` (`@Length(1, 120)`, sem trim); `create` recusa o mesmo caso em `recurring.service.ts:214-215`.
 - **Cenário:** `{ "name": "   " }` passa a validação (3 caracteres), `input.name?.trim()` dá `''`, e a regra fica com `name = ''`. A verificação de duplicados compara com `''`. O código `RECURRING_NAME_REQUIRED` não aparece em nenhum teste.
@@ -14851,11 +13246,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-108 — A repetição com a mesma chave não compara descrição, comerciante, notas nem categoria da tarifa
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 896), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 896), sem alterações:_
 
 ##### FIN-108 — A repetição com a mesma chave não compara descrição, comerciante, notas nem categoria da tarifa
+
 <!-- lote 09, identificador provisório L09-14 -->
+
 - **Área:** finanças · **Severidade:** baixa · **Estado:** confirmado
 - **Onde:** `transactions.service.ts:1678-1684` (`findIdempotentTransaction`); para transferências `expectedCategoryId` não é passado (`:441`).
 - **O quê:** o Standard §3.3 pede que «a mesma chave com outro conteúdo é recusada». A comparação cobre tipo, data, linhas de conta, categoria e valor original. Um pedido com a mesma chave e outra descrição, outro comerciante ou outra categoria de tarifa devolve o movimento antigo como êxito e os dados novos perdem-se sem aviso. `recordCardRefund` compara a descrição (`:305`), o que mostra a inconsistência.
@@ -14863,11 +13259,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-109 — `transaction.corrected` regista como `changedFields` todos os campos enviados
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 903), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 903), sem alterações:_
 
 ##### FIN-109 — `transaction.corrected` regista como `changedFields` todos os campos enviados
+
 <!-- lote 09, identificador provisório L09-15 -->
+
 - **Área:** finanças · **Severidade:** baixa · **Estado:** confirmado
 - **Onde:** `transactions.service.ts:1337-1338`.
 - **O quê:** `Object.keys(expense).filter(defined)` lista conta, categoria, montante, moeda, data e descrição em todas as correções, mesmo quando só o montante mudou. O nome do campo diz «alterados». A reconstrução histórica (I8) tem de comparar a revisão para saber o que mudou.
@@ -14875,11 +13272,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-110 — `refund-reads.ts`: leitura por categoria carrega todas as ligações do período; sem spec próprio
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 910), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 910), sem alterações:_
 
 ##### FIN-110 — `refund-reads.ts`: leitura por categoria carrega todas as ligações do período; sem spec próprio
+
 <!-- lote 09, identificador provisório L09-17 -->
+
 - **Área:** finanças · **Severidade:** baixa · **Estado:** confirmado
 - **Onde:** `apps/api/src/modules/finance/refunds/refund-reads.ts:93-122`.
 - **O quê:** com `scope.categoryId`, o filtro de categoria só é aplicado ao `select` aninhado (`:108`), não ao `where` de `countedIn`; a consulta traz todas as ligações do período e descarta em memória as de outras categorias (`:115`). `loadRefundEffects` e `refundsByCategory` não têm limite (crescem com o período, na linha do FIN-20). O ficheiro não tem spec: `countedIn` (cláusula de contas ocultas), `creditCounted` e `totalPerCurrency` só são exercitados por testes de integração dos relatórios e orçamentos; não encontrei `creditCounted` em nenhum ficheiro de teste.
@@ -14887,11 +13285,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-111 — Pormenores
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 917), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** motivo de um carácter nos reembolsos e restantes pormenores. Feito: título do aviso no catálogo.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 917), sem alterações:_
 
 ##### FIN-111 — Pormenores
+
 <!-- lote 09, identificador provisório L09-19 -->
+
 - **Área:** finanças/testes · **Severidade:** baixa · **Estado:** confirmado
 - `refunds.controller.ts:43` aceita motivo de 1 carácter; cancelar movimento e descartar cobrança pedem 3 (`transactions.controller.ts:135`, `recurring.controller.ts:76`). Mesma família do FIN-26.
 - `recurring.controller.ts:17,25,58`: a constante `MONEY` existe e o mesmo regex está repetido em linha (FIN-26).
@@ -14903,11 +13304,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-112 — Pesquisa por descrição na lista e na exportação não escapa `%` e `_`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 928), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 928), sem alterações:_
 
 ##### FIN-112 — Pesquisa por descrição na lista e na exportação não escapa `%` e `_`
+
 <!-- lote 10, identificador provisório L10-19 -->
+
 - **Área:** finanças (produção). **Severidade:** baixa. **Estado:** plausível (código confirmado; efeito por executar).
 - **Onde:** `fin/transactions/transactions.service.ts:1066`; `fin/reports/reports.service.ts:151`.
 - **O quê:** `description: { contains: filters.search, mode: 'insensitive' }` sem escape. O
@@ -14923,11 +13325,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-113 — `correct` sem chave de idempotência: repetir após resposta perdida devolve 400 enganador
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 943), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 943), sem alterações:_
 
 ##### FIN-113 — `correct` sem chave de idempotência: repetir após resposta perdida devolve 400 enganador
+
 <!-- lote 10, identificador provisório L10-20 -->
+
 - **Área:** finanças (produção). **Severidade:** baixa. **Estado:** confirmado por leitura.
 - **Onde:** `fin/transactions/transactions.service.ts:1310-1344, 1351-1359`;
   `fin/transactions/transactions.controller.ts:265-280`.
@@ -14941,11 +13344,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-114 — Tabela `exchange_rates` global, escrita por transferências e nunca lida
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 956), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 956), sem alterações:_
 
 ##### FIN-114 — Tabela `exchange_rates` global, escrita por transferências e nunca lida
+
 <!-- lote 10, identificador provisório L10-21 -->
+
 - **Área:** schema e finanças. **Severidade:** baixa. **Estado:** confirmado por `grep` (uma só utilização).
 - **Onde:** `prisma/finance.prisma:319-337`; `fin/transactions/transactions.service.ts:489-518`.
 - **O quê:** `ExchangeRate` não tem `householdId`. Uma transferência com câmbio faz `upsert` por
@@ -14958,11 +13362,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-122 — Onze tabelas privadas sem `householdId` e nenhuma FK garante que pai e filho são do mesmo agregado
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1034), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1034), sem alterações:_
 
 ##### FIN-122 — Onze tabelas privadas sem `householdId` e nenhuma FK garante que pai e filho são do mesmo agregado
+
 <!-- lote 07, identificador provisório L07-04 -->
+
 - **Área:** schema/migrations. **Severidade:** média (defesa em profundidade; não encontrei fuga). **Estado:** confirmado no schema; exploração não demonstrada.
 - **Onde:** `finance.prisma`: `Posting` (481-510), `TransactionRevision` (512-529), `CardStatement` (570-603), `Installment` (640-664), `ExpectedCharge` (713-737), `BillLine` (949-971), `ImportedRecord` (1023-1064), `ReconciliationMatch` (1066-1087), `BudgetLine` (1174-1188), `CalendarEventOverride` (1402-1415); `core.prisma`: `Attachment` (328-350). `ExchangeRate` (319-340) é global, sem agregado.
 - **O quê:** I1 diz «Toda a entidade privada pertence a um `household_id`» e o ADR-0052 (regra 7) repete «Toda a tabela privada tem `household_id`». Estas tabelas herdam o agregado do pai, por junção. Além disso, onde há `householdId` em ambos os lados, as FKs são simples (`id`), não compostas: a base aceita `postings.accountId` de outro agregado, `bill_payments` com `householdId` A, `billId` de B e `transactionId` de C (`20261126200000_bill_payments:20-22`), `transactions.merchantId`/`cardStatementId`/`reversalOfId` cruzados, etc. `CategorizationRule.householdId` (`finance.prisma:1128`) e `OutboxEvent.householdId` (`core.prisma:382`) nem FK para `households` têm.
@@ -14972,11 +13377,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-124 — Cascatas que apagam história financeira e proveniência; regra contraditória entre tabelas irmãs
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1051), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1051), sem alterações:_
 
 ##### FIN-124 — Cascatas que apagam história financeira e proveniência; regra contraditória entre tabelas irmãs
+
 <!-- lote 07, identificador provisório L07-06 -->
+
 - **Área:** schema/migrations. **Severidade:** média (latente). **Estado:** confirmado no schema; nenhum caminho de código as dispara hoje.
 - **Onde e o quê (`ON DELETE CASCADE`):**
   - `transactions` → `postings` (`init:887`), `transaction_revisions` (`init:899`, o histórico de correções do I8), `reconciliation_matches` (`init:977`), `attachments` (`init:1010`), `bill_payments` (`bill_payments:22`), `imported_record_links` (`imported_record_links:22-23`), `benefit_top_up_links` (`benefit_top_up_links:36-39`).
@@ -14989,11 +13395,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-125 — `transfer_pairs` sem nenhuma restrição, ao contrário de `transaction_refund_links`
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1063), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1063), sem alterações:_
 
 ##### FIN-125 — `transfer_pairs` sem nenhuma restrição, ao contrário de `transaction_refund_links`
+
 <!-- lote 07, identificador provisório L07-07 -->
+
 - **Área:** schema/migrations (importação/transferências). **Severidade:** baixa. **Estado:** confirmado no SQL; corrida plausível (o serviço bloqueia as três transações por `FOR UPDATE`).
 - **Onde:** `20261222171222_transfer_pairs/migration.sql:2-35`; `finance.prisma:1491-1520`.
 - **O quê:** sem índice único parcial «um par ativo por débito / por crédito / por transferência», sem CHECK de transações distintas, sem CHECK `(reversedAt IS NULL) = (reversalReason IS NULL)`, sem índices em `debitTransactionId`/`creditTransactionId`, e as colunas `UUID[]` ficaram nuláveis. A tabela irmã tem os três CHECK e o índice parcial «Backstop for the row locks» (`refund_links:42-47`). `unpair` usa `findFirst` por `transferTransactionId` (`transfer-pairing.service.ts:456`), o que só é determinístico se houver um par por transferência.
@@ -15001,11 +13408,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-126 — Tabelas, colunas e valores de enum mortos (para além de FIN-22 e IMP-R13)
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1070), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1070), sem alterações:_
 
 ##### FIN-126 — Tabelas, colunas e valores de enum mortos (para além de FIN-22 e IMP-R13)
+
 <!-- lote 07, identificador provisório L07-08 -->
+
 - **Área:** schema/migrations. **Severidade:** baixa. **Estado:** confirmado por grep em `apps/api/src` sem testes (zero ocorrências, salvo indicação).
 - **Tabelas:** `outbox_events` (`core.prisma:380-401`): nenhuma referência em todo o repositório fora do schema e das migrations; o `current-state` diz «Eventos podem ser escritos; nada os consome», mas nada os escreve. `reconciliation_matches`: só três `create` (`imports.service.ts:796`, `import-linking.ts:137`, `import-card-payments.ts:166`), nenhuma leitura.
 - **Colunas nunca escritas nem lidas:** `Institution.bic`, `Institution.website`; `FinancialAccount.accountNumber`, `branchCode`, `routingNumber`; `ExchangeRate.sourceRef`; `Category.color`; `CategorizationRule.matchField` (tem default `description`, nunca lido: a regra não sabe sobre que campo atua); `Transaction.bookedDate`, `originalTimestamp`, `originalTimezone` (só copiadas para o snapshot em `transaction-snapshot.ts:10-12,51`, nunca escritas).
@@ -15015,11 +13423,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-127 — CHECKs e tipos em falta em colunas monetárias e de domínio
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1079), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1079), sem alterações:_
 
 ##### FIN-127 — CHECKs e tipos em falta em colunas monetárias e de domínio
+
 <!-- lote 07, identificador provisório L07-09 -->
+
 - **Área:** schema/migrations. **Severidade:** baixa. **Estado:** confirmado no SQL (a aplicação valida a maioria na entrada).
 - `contract_price_versions` não tem nenhum CHECK (`contract_price_versions:2-17`), embora `contracts` tenha `contracts_discount_positive` e `contracts_tolerance_not_negative` para as mesmas colunas; é a tabela de versões que a auditoria de contratos lê.
 - Sem sinal nem intervalo: `installments.amount`, `installment_plans.principalAmount`/`financedAmount`, `card_statements.totalAmount`/`paidAmount`/`creditBroughtForward`/`creditApplied`, `budget_lines."plannedAmount"`, `contracts."contractedAmount"`, `recurring_rules."dayOfMonth"` (1–31), `"toleranceDays"`, `"variancePercent"`.
@@ -15031,22 +13440,26 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-128 — `bill_payments` não guarda quem desfez nem porquê; a linha é apagada
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1090), sem alterações:*
+> **Estado a 25/12/2026: fechado em parte** ([#650](https://github.com/guiazca/home-erp/pull/650)). **Falta:** a linha de `bill_payments` continua a ser apagada. Feito: motivo, autor e montante ficam na auditoria.
 
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1090), sem alterações:_
 
 ##### FIN-128 — `bill_payments` não guarda quem desfez nem porquê; a linha é apagada
+
 <!-- lote 07, identificador provisório L07-10 -->
+
 - **Área:** schema/migrations (finanças). **Severidade:** baixa. **Estado:** confirmado.
 - **Onde:** `finance.prisma:873-893`; `contract-audit.service.ts:180` (`tx.billPayment.delete`).
 - **O quê:** `RefundLink`, `BillAdjustment` e `TransferPair` anulam-se com data, autor e motivo; a ligação pagamento↔fatura apaga-se. Depois de desfeita, o montante que esteve imputado só existe no registo de auditoria (que guarda nomes de campos, não valores). Base estrutural do item «`unlinkPayment` sem motivo» do FIN-27.
 
 #### [dia 01b] FIN-129 — FKs e pesquisas sem índice; relação 1:1 cartão↔conta sem único
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1096), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1096), sem alterações:_
 
 ##### FIN-129 — FKs e pesquisas sem índice; relação 1:1 cartão↔conta sem único
+
 <!-- lote 07, identificador provisório L07-11 -->
+
 - **Área:** schema/migrations. **Severidade:** baixa. **Estado:** confirmado no SQL; impacto não medido.
 - Sem índice: `transactions."merchantId"`, `"responsiblePersonId"`, `"billId"`; `cards."accountId"`, `"paymentAccountId"`; `installments."cardStatementId"`; `discrepancies."billId"`; `bills."contractId"`; `recurring_rules."contractId"`; `import_batches."accountId"`; `transfer_pairs` débito/crédito; `review_items ("subjectType","subjectId")`, que é a chave da deduplicação de alertas (FIN-17).
 - `postings` só tem índices simples por `transactionId`, `accountId`, `categoryId`: saldos e relatórios percorrem todas as pernas da conta (FIN-20).
@@ -15055,11 +13468,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-130 — Pormenores das migrations
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1104), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 1104), sem alterações:_
 
 ##### FIN-130 — Pormenores das migrations
+
 <!-- lote 07, identificador provisório L07-12 -->
+
 - **Área:** schema/migrations. **Severidade:** baixa. **Estado:** confirmado por leitura.
 - Carimbos repetidos: `20261219100000_*` (2), `20261219120000_*` (3), `20261224100000_*` (2), `20261224120000_*` (2). A ordem fica alfabética pelo nome; hoje são independentes, mas contradiz «um PR com migration aberto de cada vez» (Standard §7).
 - `20261126200000_bill_payments:26-31`: o backfill usa `id = t."id"`; uma transação com duas pernas de categoria positivas na moeda da fatura daria duas linhas com a mesma PK e a migration falharia. Só relevante em bases com dados anteriores a 26/11.
@@ -15068,16 +13482,14 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 - `schema.prisma:1-11`: o cabeçalho ainda diz «Home ERP — schema financeiro» e lista decisões do Financeiro, num ficheiro que só tem gerador e ligação.
 - `multi_schema_split`: sem guarda nem `IF EXISTS`; toma `ACCESS EXCLUSIVE` em 57 tabelas numa transação. Aceitável com a API parada (o entrypoint migra antes de arrancar). O desfazer é o restauro; não há migration inversa.
 
-
----
-
 #### [dia 01b] FIN-77 — Datas de fidelização e de promoção sem validação cruzada
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 618), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 618), sem alterações:_
 
 ##### FIN-77 — Datas de fidelização e de promoção sem validação cruzada
+
 <!-- lote 04, identificador provisório L04-14 -->
+
 - **Área:** finanças. **Severidade:** baixa. **Estado:** confirmado (DTO, serviço e `assertCoherent` lidos).
 - **Onde:** `fin/contracts/contracts.service.ts:91-100, 202-204, 268, 290-293`; `fin/contracts/lock-in.ts:41-48`.
 - **O quê:** só `endDate` é comparada com `startDate`. `lockInUntil` e `promoEndsOn` anteriores ao início são aceites. Alterar só `startDate` deixa o `lockInUntil` gravado, e `lockInMonths` (derivado na leitura, `:187`) muda ou passa a `null` sem aviso. `resolveLockInUntil` usa o `startDate` lido antes do bloqueio da linha.
@@ -15086,11 +13498,12 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-78 — `compareBills`: anterior não determinístico e `previousBillId` quase sem regras
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 626), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 626), sem alterações:_
 
 ##### FIN-78 — `compareBills`: anterior não determinístico e `previousBillId` quase sem regras
+
 <!-- lote 04, identificador provisório L04-16 -->
+
 - **Área:** finanças. **Severidade:** baixa. **Estado:** confirmado por leitura.
 - **Onde:** `fin/bills/bills.service.ts:386-412, 434-436, 655-661`.
 - **O quê:**
@@ -15102,25 +13515,25 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 01b] FIN-79 — Procura de alertas por caminho JSON sem índice
 
-*Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 637), sem alterações:*
-
+_Texto original (ficheiro 01b-financas-e-importacao-complemento.md, linha 637), sem alterações:_
 
 ##### FIN-79 — Procura de alertas por caminho JSON sem índice
+
 <!-- lote 04, identificador provisório L04-17 -->
+
 - **Área:** schema/migrations. **Severidade:** baixa. **Estado:** plausível (falta medir; confirmei que o único índice é `(householdId, createdAt)` em `prisma/finance.prisma` e na migration `20260808161251_init:803`).
 - **Onde:** `fin/contracts/contract-audit.service.ts:431-438, 367-370`; `fin/contracts/contracts.service.ts:393-396`; `fin/bills/bills.service.ts:672-674`.
 - **O quê:** cada `auditBill(record)` lê todas as `discrepancies` do agregado e filtra por `detectedByRule` e `evidence->'subject'`. O `sweep` faz isso uma vez por fatura (N faturas × D alertas). `Discrepancy.billId` é FK com `onDelete: Cascade` e não tem índice.
 - **Recomendação:** índice em `billId` e coluna própria (ou índice de expressão) para a chave do sujeito.
 
-
 ### Frontend, lote 05 — 18
 
 #### [dia 03] WEB-05-01 — a proteção de alterações não guardadas ignora campos editáveis do formulário de correção
 
-*Texto original (ficheiro 03-web.md, linha 1248), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1248), sem alterações:_
 
 ##### WEB-05-01: a proteção de alterações não guardadas ignora campos editáveis do formulário de correção
+
 - **Severidade:** médio
 - **Marca:** confirmado
 - **Ficheiro:** `apps/web/src/modules/finance/pages/CorrectExpenseForm.tsx`, linha 67
@@ -15130,10 +13543,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-02 — o formulário de contrato não considera o tipo de fidelização como alteração
 
-*Texto original (ficheiro 03-web.md, linha 1256), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1256), sem alterações:_
 
 ##### WEB-05-02: o formulário de contrato não considera o tipo de fidelização como alteração
+
 - **Severidade:** médio
 - **Marca:** confirmado
 - **Ficheiro:** `CP`, linhas 454 (estado `lockPreset`) e 508 (`dirty`)
@@ -15143,10 +13556,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-03 — histórico de preços formata montantes e datas de forma diferente do resto do ecrã e concatena fragmentos traduzidos
 
-*Texto original (ficheiro 03-web.md, linha 1264), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1264), sem alterações:_
 
 ##### WEB-05-03: histórico de preços formata montantes e datas de forma diferente do resto do ecrã e concatena fragmentos traduzidos
+
 - **Severidade:** médio
 - **Marca:** confirmado
 - **Ficheiro:** `CP`, componente `PriceHistory`, linhas 580-587
@@ -15160,10 +13573,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-04 — textos de conferência e de histórico vindos do servidor são mostrados tal como chegam
 
-*Texto original (ficheiro 03-web.md, linha 1276), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1276), sem alterações:_
 
 ##### WEB-05-04: textos de conferência e de histórico vindos do servidor são mostrados tal como chegam
+
 - **Severidade:** médio
 - **Marca:** confirmado (renderização); violação de ADR-0036 plausível porque o ADR está proposto (pendência P2 das regras do lote)
 - **Ficheiros:** `CP`, linhas 961-963 (`finding.title` e `finding.explanation`), 966-970 (`r.notes`) e 624 (`h.changes`, texto do histórico do contrato)
@@ -15173,10 +13586,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-05 — histórico do contrato sem estados de carregamento nem de vazio
 
-*Texto original (ficheiro 03-web.md, linha 1284), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1284), sem alterações:_
 
 ##### WEB-05-05: histórico do contrato sem estados de carregamento nem de vazio
+
 - **Severidade:** médio
 - **Marca:** confirmado
 - **Ficheiro:** `CP`, componente `History`, linhas 603-636, em particular a linha 617
@@ -15186,10 +13599,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-06 — candidatos a débito filtrados no cliente, sem pesquisa com atraso (debounce) e com uma regra de negócio no frontend
 
-*Texto original (ficheiro 03-web.md, linha 1292), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1292), sem alterações:_
 
 ##### WEB-05-06: candidatos a débito filtrados no cliente, sem pesquisa com atraso (debounce) e com uma regra de negócio no frontend
+
 - **Severidade:** médio
 - **Marca:** confirmado (código); impacto no utilizador plausível
 - **Ficheiro:** `CP`, `useDebitOptions`, linhas 643-655; `DebitSelect`, linhas 716-719 e 735-744
@@ -15203,10 +13616,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-07 — `CP` é um ficheiro de 1036 linhas com dez componentes e padrões duplicados
 
-*Texto original (ficheiro 03-web.md, linha 1304), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1304), sem alterações:_
 
 ##### WEB-05-07: `CP` é um ficheiro de 1036 linhas com dez componentes e padrões duplicados
+
 - **Severidade:** médio
 - **Marca:** confirmado
 - **Ficheiro:** `CP`, linhas 1-1036. Componentes no mesmo ficheiro: `ContractsPage` (50), `Providers` (175), `ProviderHistory` (342), `ContractForm` (411), `PriceHistory` (572), `History` (603), `useDebitOptions` (639), `DebitSelect` (678), `Checks` (763), `BillPayments` (856, exportado), `AuditPanel` (883).
@@ -15216,10 +13629,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-08 — o código de país é normalizado só na edição do fornecedor
 
-*Texto original (ficheiro 03-web.md, linha 1312), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1312), sem alterações:_
 
 ##### WEB-05-08: o código de país é normalizado só na edição do fornecedor
+
 - **Severidade:** baixo
 - **Marca:** confirmado
 - **Ficheiro:** `CP`, linha 201 (`country.toUpperCase()` no PATCH) e linha 207 (`country || undefined` no POST)
@@ -15228,10 +13641,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-09 — estado de conferência sem valor por omissão
 
-*Texto original (ficheiro 03-web.md, linha 1319), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1319), sem alterações:_
 
 ##### WEB-05-09: estado de conferência sem valor por omissão
+
 - **Severidade:** baixo
 - **Marca:** confirmado (código); o disparo depende de a API devolver um estado novo (plausível)
 - **Ficheiro:** `CP`, linhas 929 e 955; `apps/web/src/lib/contracts.ts`, linha 93 (`AUDIT_STATUS`)
@@ -15240,10 +13653,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-10 — código de ação do histórico de fornecedor mostrado tal como chega
 
-*Texto original (ficheiro 03-web.md, linha 1326), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1326), sem alterações:_
 
 ##### WEB-05-10: código de ação do histórico de fornecedor mostrado tal como chega
+
 - **Severidade:** baixo
 - **Marca:** confirmado
 - **Ficheiro:** `CP`, linha 364 (`: e.action`, fallback que mostra o código bruto); `ContractsPage-states.test.tsx`, linhas 208-231
@@ -15253,10 +13666,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-11 — chaves de lista instáveis ou duplicáveis
 
-*Texto original (ficheiro 03-web.md, linha 1334), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1334), sem alterações:_
 
 ##### WEB-05-11: chaves de lista instáveis ou duplicáveis
+
 - **Severidade:** baixo
 - **Marca:** plausível
 - **Ficheiros:** `CP`, linha 623 (`key={h.occurredAt}` no histórico do contrato); linha 961 (`key={finding.type}`); linha 967 (`key={note}`)
@@ -15265,10 +13678,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-12 — datas do histórico de fornecedor com UTC cortado e sem o locale do agregado
 
-*Texto original (ficheiro 03-web.md, linha 1341), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1341), sem alterações:_
 
 ##### WEB-05-12: datas do histórico de fornecedor com UTC cortado e sem o locale do agregado
+
 - **Severidade:** baixo
 - **Marca:** plausível
 - **Ficheiro:** `CP`, linha 363 (`formatDate(e.occurredAt.slice(0, 10))`, sem `locale`), linha 624 (`h.occurredAt.slice(0, 10)`, sem `formatDate`)
@@ -15277,10 +13690,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-13 — a visibilidade da correção repete regras de negócio do servidor
 
-*Texto original (ficheiro 03-web.md, linha 1348), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1348), sem alterações:_
 
 ##### WEB-05-13: a visibilidade da correção repete regras de negócio do servidor
+
 - **Severidade:** baixo
 - **Marca:** confirmado
 - **Ficheiro:** `CEF`, linhas 13-22 (`canCorrect`)
@@ -15289,10 +13702,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-14 — estado de erro redundante e asserções não nulas sem proteção
 
-*Texto original (ficheiro 03-web.md, linha 1355), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1355), sem alterações:_
 
 ##### WEB-05-14: estado de erro redundante e asserções não nulas sem proteção
+
 - **Severidade:** baixo
 - **Marca:** confirmado
 - **Ficheiros:** `CEF`, linhas 44, 63 e 76 (`errorStatus` repete `mutation.isPending` e `mutation.error`); linhas 19 e 49 (`accounts[0]!`); `CP`, linha 909 (`audit.data!.currency`) e o comentário da linha 906, que fala de `r` quando o código usa `audit.data!`
@@ -15301,10 +13714,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-15 — `lockInMonths` não é limpo quando o preset passa a «sem fidelização» ou «personalizada»
 
-*Texto original (ficheiro 03-web.md, linha 1362), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1362), sem alterações:_
 
 ##### WEB-05-15: `lockInMonths` não é limpo quando o preset passa a «sem fidelização» ou «personalizada»
+
 - **Severidade:** baixo
 - **Marca:** plausível (depende de como a API trata o campo ausente)
 - **Ficheiro:** `CP`, linhas 404-409 (`lockInFieldsFor`) e 485
@@ -15313,10 +13726,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-16 — testes com asserções fracas, esperas fixas e nomes que não correspondem ao que verificam
 
-*Texto original (ficheiro 03-web.md, linha 1369), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1369), sem alterações:_
 
 ##### WEB-05-16: testes com asserções fracas, esperas fixas e nomes que não correspondem ao que verificam
+
 - **Severidade:** baixo
 - **Marca:** confirmado
 - **Ficheiros e linhas:**
@@ -15330,10 +13743,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-17 — acessibilidade e números mágicos
 
-*Texto original (ficheiro 03-web.md, linha 1381), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1381), sem alterações:_
 
 ##### WEB-05-17: acessibilidade e números mágicos
+
 - **Severidade:** baixo
 - **Marca:** plausível
 - **Ficheiros:** `CTF`, linhas 73-75 (`lockInComputed`) e 107 (`documentHint`): os textos de ajuda não estão ligados ao campo (sem `aria-describedby`), por isso um leitor de ecrã não os anuncia junto do campo (ADR-0043). `CTF`, linha 84: `max={730}` duplica uma regra do servidor sem constante. `CP`, linha 155: `endsWithin(..., 60)`, limiar de aviso sem nome.
@@ -15341,10 +13754,10 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 #### [dia 03] WEB-05-18 — chaves de consulta sem prefixo de aplicação
 
-*Texto original (ficheiro 03-web.md, linha 1387), sem alterações:*
-
+_Texto original (ficheiro 03-web.md, linha 1387), sem alterações:_
 
 ##### WEB-05-18: chaves de consulta sem prefixo de aplicação
+
 - **Severidade:** baixo
 - **Marca:** confirmado; dívida já conhecida (ADR-0054, P5 do roadmap de regras), sem ação nova neste lote
 - **Ficheiros:** `CP`, linhas 57-58 (`['contracts']`, `['providers']`), 424 (`['categories']`), 644 (`['transactions', 'debit-options', …]`), 771 (`['contract-bills', …]`) e 902 (`['contract-audit', …]`)
@@ -15357,20 +13770,179 @@ Nota: não foram encontrados achados de segurança críticos nem altos neste lot
 
 Todos os ficheiros da lista foram lidos por inteiro com a ferramenta Read (`CP` foi lido em três partes, 1-330, 331-700 e 700-1036). Também li integralmente as regras do lote (`regras-frontend.md`). Consultas por grep a `ui/primitives/Button.tsx` (tipo `button` por omissão, confirmado), `lib/format.ts`, `lib/contracts.ts` (`AUDIT_STATUS`), `FormShell.tsx` (tradução de erros com `translateError`) e `TransactionsPage.tsx` (invalidação após correção) serviram só de contexto e não contam como leitura dos ficheiros do lote.
 
-| Ficheiro | Estado |
-|---|---|
-| `apps/web/src/modules/finance/pages/ContractTermsFields.tsx` (130 linhas) | lido por inteiro |
-| `apps/web/src/modules/finance/pages/ContractsPage-checks.test.tsx` (185) | lido por inteiro |
-| `apps/web/src/modules/finance/pages/ContractsPage-edit-state.test.tsx` (249) | lido por inteiro |
+| Ficheiro                                                                      | Estado           |
+| ----------------------------------------------------------------------------- | ---------------- |
+| `apps/web/src/modules/finance/pages/ContractTermsFields.tsx` (130 linhas)     | lido por inteiro |
+| `apps/web/src/modules/finance/pages/ContractsPage-checks.test.tsx` (185)      | lido por inteiro |
+| `apps/web/src/modules/finance/pages/ContractsPage-edit-state.test.tsx` (249)  | lido por inteiro |
 | `apps/web/src/modules/finance/pages/ContractsPage-form-fields.test.tsx` (187) | lido por inteiro |
-| `apps/web/src/modules/finance/pages/ContractsPage-states.test.tsx` (356) | lido por inteiro |
-| `apps/web/src/modules/finance/pages/ContractsPage.test.tsx` (253) | lido por inteiro |
-| `apps/web/src/modules/finance/pages/ContractsPage.tsx` (1036) | lido por inteiro |
-| `apps/web/src/modules/finance/pages/CorrectExpenseForm.test.tsx` (120) | lido por inteiro |
-| `apps/web/src/modules/finance/pages/CorrectExpenseForm.tsx` (129) | lido por inteiro |
-| `apps/web/src/modules/finance/pages/DashboardPage.test.tsx` (244) | lido por inteiro |
+| `apps/web/src/modules/finance/pages/ContractsPage-states.test.tsx` (356)      | lido por inteiro |
+| `apps/web/src/modules/finance/pages/ContractsPage.test.tsx` (253)             | lido por inteiro |
+| `apps/web/src/modules/finance/pages/ContractsPage.tsx` (1036)                 | lido por inteiro |
+| `apps/web/src/modules/finance/pages/CorrectExpenseForm.test.tsx` (120)        | lido por inteiro |
+| `apps/web/src/modules/finance/pages/CorrectExpenseForm.tsx` (129)             | lido por inteiro |
+| `apps/web/src/modules/finance/pages/DashboardPage.test.tsx` (244)             | lido por inteiro |
 
 Lidos por inteiro: 10/10. Não lidos: nenhum.
+
+---
+
+## Achados fechados
+
+122 achados corrigidos na `main`, confirmados por leitura do código em `0bdacf49`. O texto original de cada um está nos ficheiros diários.
+
+### Fechados, severidade alto — 11
+
+| ID      | Achado                                                                                                                        | PR                                                   |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| FIN-01  | Corrigir uma despesa desfaz o pagamento da fatura e a ligação à cobrança                                                      | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| FIN-29  | A projeção nunca mostra o que foi pago: `realized` é sempre zero e as linhas pagas saem de `planned`, `incoming` e `outgoing` | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| FIN-30  | Aprovar um documento da pilha não é atómico: fica despesa lançada com o documento rejeitado ou pendente                       | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| IMP-R01 | Reler um lote OFX/PDF mostra erros falsos em linhas válidas                                                                   | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| IMP-R02 | Um OFX com várias contas ou extratos é fundido numa só conta                                                                  | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| L04-26  | Teste de isolamento de cobranças recorrentes usa um id inexistente                                                            | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| L04-27  | Teste de isolamento de extratos de cartão usa um id inexistente                                                               | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| L4-06   | Guarda da base de testes ignora a query string (plausível)                                                                    | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| L6-01   | Backup manual sem guarda de manutenção                                                                                        | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| L6-02   | `maintenance()` falha aberto                                                                                                  | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| L6-03   | Testes de restauro concorrente são placeholders                                                                               | [#607](https://github.com/guiazca/home-erp/pull/607) |
+
+### Fechados, severidade médio — 55
+
+| ID      | Achado                                                                                                                                                                     | PR                                                                                                         |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| D-05    | 12 rotas com `@ApiReadOnlyAllowed()`, quatro acima do que o ADR autorizou (calendário, recorrências e investimentos); o teste em `session.guard.spec.ts:302` fixa a lista… | [#649](https://github.com/guiazca/home-erp/pull/649)                                                       |
+| D-06    | Teto global de 500 clientes sem exclusão; um atacante pode negar o registo a todos (ver L3-03)                                                                             | [#647](https://github.com/guiazca/home-erp/pull/647)                                                       |
+| FIN-04  | `recategorize` reescreve uma linha lançada com rasto fraco                                                                                                                 | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-05  | Cancelar um carregamento deixa a ligação confirmada à origem, sem saída                                                                                                    | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-06  | `resolve` e `snooze` da caixa de entrada são ler-depois-escrever sem condição                                                                                              | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-31  | Cancelar uma transferência emparelhada deixa os dois originais cancelados e sem forma de os repor                                                                          | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-32  | `unpair` não repõe a ligação à cobrança prevista; o guarda de `expectedChargeId` é código morto                                                                            | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-33  | Uma ocorrência movida sobrevive ao fim da série; uma ocorrência paga depois do novo fim desaparece                                                                         | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-34  | Repor uma ocorrência «em aberto» deixa uma exceção vazia que bloqueia para sempre a alteração da série                                                                     | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-35  | A exportação de movimentos escreve montantes com formatos diferentes na mesma coluna, e os testes unitários escondem-no                                                    | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-36  | `yearTotals` soma montantes de moedas diferentes                                                                                                                           | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-37  | Montantes do contrato aceitam mais casas do que a moeda (decisão D8 não aplicada)                                                                                          | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-38  | Ligar/desligar pagamento: a reauditoria depois do commit não é apanhada                                                                                                    | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-39  | Alertas «Por categorizar» nunca fecham sozinhos e renascem depois de dispensados                                                                                           | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-40  | Validade do saldo: dinheiro que não vem de carregamentos é gasto primeiro, ao contrário do ADR-0039 §3                                                                     | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-41  | O seed apaga todos os households de que a conta de demonstração é membro, e a única guarda é `NODE_ENV`                                                                    | [#648](https://github.com/guiazca/home-erp/pull/648)                                                       |
+| FIN-42  | QR com campo D, E, G ou H demasiado longo passa a validação e dá 500                                                                                                       | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-43  | Qualquer documento aprovado vira despesa: notas de crédito, documentos anulados e totais negativos incluídos                                                               | [#607](https://github.com/guiazca/home-erp/pull/607), [#648](https://github.com/guiazca/home-erp/pull/648) |
+| FIN-45  | Regras de categorização com a mesma prioridade são aplicadas por ordem indefinida                                                                                          | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-46  | `logFailure` regista `error.message`, que nos erros do Prisma pode conter valores                                                                                          | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-47  | As três leituras de saldo usam três regras para `openingBalanceDate`, cada uma cimentada pelo seu teste                                                                    | [#648](https://github.com/guiazca/home-erp/pull/648)                                                       |
+| FIN-T09 | Os testes da projeção não conseguem apanhar o FIN-29                                                                                                                       | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-T20 | «Isolamento (I1)» por HTTP provado com ids que não existem em casa nenhuma                                                                                                 | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-T47 | Testes de «isolamento» do cursor (orçamentos e câmbios) passam mesmo que o filtro por household seja retirado                                                              | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-T50 | «Nada é escrito» no fim de série alheio é uma asserção vazia                                                                                                               | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-T77 | Testes «I1» que usam um id inexistente: não conseguem falhar por quebra de isolamento                                                                                      | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| IMP-R04 | Bancos que regeneram o FITID em cada descarga anulam a deduplicação                                                                                                        | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| IMP-R06 | Formato de data declarado ao contrário importa parte do ficheiro com dia e mês trocados                                                                                    | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| IMP-T09 | `csv-parser.spec.ts`: o teste de regressão do IMP-005 ao nível de `normalizeRows` não consegue falhar                                                                      | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L04-19  | A guarda da base de testes valida só campos do URL, não os parâmetros de consulta                                                                                          | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L05-03  | A imagem Docker corre só parte das suites de teste                                                                                                                         | [#599](https://github.com/guiazca/home-erp/pull/599)                                                       |
+| L1-01   | Registo recusado conta como falha de login. `apps/api/src/platform/auth/auth.service.ts:112-115`. Registos recusados antes do hash contam no mesmo limite de 30 por IP do… | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L2-01   | Troca de palavra-passe fora da ordem de bloqueios do ADR-0032. apps/api/src/platform/auth/password.service.ts:34-47 (change) e :116-124. Não toma lockResetsOf(tx,…        | [#607](https://github.com/guiazca/home-erp/pull/607), [#647](https://github.com/guiazca/home-erp/pull/647) |
+| L2-02   | Auditoria de revogação de credencial gravada no household errado. `apps/api/src/platform/cli/api-token.ts:72-75` e `:85-101`. `revokeApiTokens` usa `memberships[0]` sem…  | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L2-03   | Falha de auditoria de backup/restauro engolida. `apps/api/src/platform/backup/backup.service.ts:74-83`, chamadas em `backup.controller.ts:72`, `:88` e `:115`. `audit`…    | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L2-12   | testes de troca de palavra-passe não verificam o bloqueio nem as ligações (`password.service.spec.ts:83-97`). Ver L2-01.                                                   | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L3-01   | Renomear o próprio perfil não verifica nome duplicado. `apps/api/src/platform/people/profile.service.ts:126-133` e `:84-90`, comparado com `people.service.ts:97-111`…     | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L3-02   | Pessoa com acesso revogado não pode ser arquivada nem renomeada. `apps/api/src/platform/people/people.service.ts:57-70` (`:63` e `:68`). A condição não filtra…            | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L3-08   | Escrita de armazenamento sem fsync antes da referência. `apps/api/src/platform/storage/filesystem-storage.ts:23-41`. Escreve no caminho final com `wx` e fecha sem…        | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L4-01   | Teste de isolamento aceita dois estados. `apps/api/test/integration/http/write-isolation-http.itest.ts:127-129` afirma `[400, 404]`; devia afirmar 404 exato, senão uma…   | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L4-02   | Ordem da auditoria do backup não verificada. `apps/api/test/integration/http/backup-http.itest.ts:142-155`. O título afirma que a auditoria é gravada antes do agente; a…  | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L4-03   | Lista de membros sem asserção negativa. `investments-access-reports-http.itest.ts:106-111`.                                                                                | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L4-04   | Relatórios e exportações só com estado 200. `investments-access-reports-http.itest.ts:183-210`. Sem conteúdo verificado nem teste de outra casa.                           | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L4-05   | Uploads recusados sem verificar efeitos. `attachments-http.itest.ts:104-126`. Não se confirma que não há registo de `fileObject` nem ficheiro em disco (plausível).        | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L5-01   | Opção `--backup-unfinished` sem validação numérica. `apps/backup-agent/src/compat-cli.ts:40` (com `compat.ts:110`, `restore-isolated.sh:74`, `restore-live.sh:225`).…      | [#607](https://github.com/guiazca/home-erp/pull/607), [#634](https://github.com/guiazca/home-erp/pull/634) |
+| L5-02   | Sem teste de isolamento entre households no OAuth HTTP. `apps/api/test/integration/oauth-http.itest.ts:146-151`.                                                           | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L5-03   | Asserções só negativas para hashes de código e de token. `oauth-remote-mcp.itest.ts:266-268`. Passam mesmo sem persistência.                                               | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L5-04   | Expiração de access token, refresh e código não testadas. `oauth-remote-mcp.itest.ts:113`; previstas no ADR-0051 (1 h, 90 dias, 60 s).                                     | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L5-05   | Revogação de pertença só testada na troca do código. `oauth-remote-mcp.itest.ts:199-207` (plausível).                                                                      | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L5-06   | Revogação de sessão do utilizador não testada. `oauth-remote-mcp.itest.ts:272-289` (ADR-0051 §7); só o caminho da CLI está coberto.                                        | [#607](https://github.com/guiazca/home-erp/pull/607), [#645](https://github.com/guiazca/home-erp/pull/645) |
+| L5-07   | Teste de isolamento de `price-tracking` sem asserções. `apps/api/test/integration/price-tracking/isolation.itest.ts:73-91`. O título promete isolamento de observações e…  | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L6-04   | Escrita de estado sem fsync antes do rename. `apps/backup-agent/src/state.ts:74-78` e `jobs.ts:96-98`. Plausível.                                                          | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L6-05   | `state.json` ilegível reinicia o agendamento desligado, sem aviso. `apps/backup-agent/src/state.ts:62-69`. Confirmado por leitura.                                         | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L6-06   | SIGTERM não aguarda nem termina o script. `apps/backup-agent/src/main.ts:30` e `runner.ts:52-56`. A recuperação no arranque pode correr em paralelo com um script ainda…   | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L6-10   | Testes do servidor do agente cobrem só dois casos. `apps/backup-agent/src/server.spec.ts`. Sem cobertura de 401, 413, nome de backup inválido, confirmação de restauro e…  | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+
+### Fechados, severidade baixo — 53
+
+| ID      | Achado                                                                                                                                                      | PR                                                                                                         |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| D-07    | `Bearer` aceita também sessões de browser, sem decisão registada. Sem escalada de papel                                                                     | [#649](https://github.com/guiazca/home-erp/pull/649)                                                       |
+| D-08    | Corrida entre `login` e retirada de acesso num utilizador com duas casas pode criar sessão que resolve para outra casa                                      | [#649](https://github.com/guiazca/home-erp/pull/649)                                                       |
+| D-09    | O ADR diz que as ligações da CLI não têm household e não são revogadas na retirada; o código atribui `memberships[0]` e a retirada revoga-as nesse agregado | [#647](https://github.com/guiazca/home-erp/pull/647)                                                       |
+| D-10    | Não há rota para listar nem revogar sessões de outros dispositivos; só a troca de palavra-passe, a recuperação ou a retirada de acesso as terminam          | [#646](https://github.com/guiazca/home-erp/pull/646)                                                       |
+| D-11    | Redirect de loopback e regex do ChatGPT são mais amplos do que o ADR; o nome do cliente não é verificado no consentimento                                   | [#647](https://github.com/guiazca/home-erp/pull/647)                                                       |
+| D-12    | `describe` não devolve o nome do agregado; o ecrã não foi lido                                                                                              | [#646](https://github.com/guiazca/home-erp/pull/646)                                                       |
+| D-14    | Textos desatualizados face ao código; o estado «Proposto» de ADR-0025 e ADR-0032 é decisão do proprietário                                                  | [#647](https://github.com/guiazca/home-erp/pull/647)                                                       |
+| FIN-07  | O bloqueio do cartão e o bloqueio da linha são tomados nas duas ordens                                                                                      | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-08  | O dashboard converte «hoje» para o fuso do agregado duas vezes                                                                                              | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-09  | `balanceTrend` omite contas que os relatórios e a lista incluem                                                                                             | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-10  | A «concorrência otimista» das contas não o é                                                                                                                | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-103 | `applyReportingRates` regista só uma taxa por transação                                                                                                     | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-11  | `assertVisibleCard` substitui o seu próprio filtro de `id`                                                                                                  | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-12  | A estimativa da última cobrança em `ARREARS` ignora as casas da moeda                                                                                       | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-13  | `matchCharge` não escreve auditoria nem recebe autor                                                                                                        | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-15  | `analyseBill` reporta um alerta que não criou                                                                                                               | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-16  | `actorType: 'HUMAN'` fixo nas 50 escritas de auditoria de finanças                                                                                          | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-17  | Alertas de validade de saldo e de «sem categoria» deduplicados por verificar-depois-criar                                                                   | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-18  | Criação de categorias sem validação                                                                                                                         | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-19  | Categorias arquivadas continuam a aceitar movimentos                                                                                                        | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-23  | `payCardStatementInTx` cancela a despesa bancária sem bloquear a linha                                                                                      | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-24  | A moeda da conta de pagamento do cartão é lida e nunca verificada                                                                                           | [#607](https://github.com/guiazca/home-erp/pull/607), [#648](https://github.com/guiazca/home-erp/pull/648) |
+| FIN-28  | Documentação e comentários que não correspondem ao código                                                                                                   | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-48  | Leitura de anexos sem filtro de household próprio e fora do serviço dono da tabela                                                                          | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| FIN-49  | «Carregar mais» na pilha devolve página vazia quando o item-cursor foi revisto                                                                              | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| IMP-R14 | Pormenores da contabilização da confirmação                                                                                                                 | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| INC-20  | Recusa por excesso de tentativas com texto fixo, sem `messageCode`                                                                                          | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| INC-36  | Auditoria da revogação pode ir para o household errado                                                                                                      | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L02-05  | README desatualizado: diz "sem persistência"                                                                                                                | [#636](https://github.com/guiazca/home-erp/pull/636)                                                       |
+| L03-29  | README de price-tracking diz que o fetcher está por fazer                                                                                                   | [#598](https://github.com/guiazca/home-erp/pull/598), [#606](https://github.com/guiazca/home-erp/pull/606) |
+| L1-05   | `finance/exchange-rates/rate-policy.ts:75-95` · Só a última taxa vai para `usage`                                                                           | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L1-06   | `finance/imports/imports-file-readers.spec.ts:52` · Teste IMP-017 com asserções condicionais; passa vazio                                                   | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L1-07   | `finance/imports/import-ledger-guards.ts:187` · Comentário órfão                                                                                            | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L1-08   | `platform/auth/credential-throttle.ts:62-65` · Mensagem sem `messageCode`                                                                                   | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L1-09   | `platform/attachments/attachments.controller.ts:57,70` e `service:61` · `label` pode chegar como array e dar 500 (plausível)                                | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L1-11   | `platform/auth/auth-members.spec.ts:8-19` · Mock ignora `where`; sem caso negativo                                                                          | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L2-04   | `backup/backup.controller.ts:115` · Auditoria do restauro com `entityId` do household, sem nome do backup                                                   | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L2-05   | `auth/auth.service.ts:97-98` · Palavra-passe curta no registo: 409 e código `_LITERAL`; o resto da API usa 400                                              | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L2-06   | `cli/api-token.ts:82-84` · Revogação OAuth antes de validar household, sem transação                                                                        | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L2-09   | `backup/backup.service.ts:61` · Corpo de resposta lido sem limite de tamanho                                                                                | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L2-11   | `auth/login-throttle.bursts.spec.ts:41-52` · Teste de rajadas conta qualquer não-429 como avaliado                                                          | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L2-13   | `auth/invites.service.spec.ts:286-292` · Nome do teste promete isolamento não testado                                                                       | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L2-14   | `cli/api-token.spec.ts` · Sem testes de `runApiTokenCommand` nem de várias pertenças                                                                        | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L2-15   | `backup/backup.spec.ts:21,133,182-196` · Diretório temporário não removido; parâmetro sem uso; espera por microtarefas                                      | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L2-16   | `backup/backup.spec.ts:80-130` · Sem testes de `destination`, `id` do job nem conteúdo da auditoria                                                         | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L3-04   | `oauth/oauth.service.ts:25-26` · Comentário diz que o registo OAuth não tem rate limit; já tem                                                              | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L3-06   | `http/problem-details.filter.ts:78` · Query string devolvida no campo `instance` (o log já a retira)                                                        | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L3-09   | `storage/orphan-collection-scheduler.ts:37-40` · Parada não aguarda recolha em curso (plausível)                                                            | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L3-13   | `people/profile.service.ts:146-151` · Auditoria marca `displayName` mesmo sem alteração                                                                     | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L3-14   | `people/start-pages.spec.ts:29-31` · Teste tautológico                                                                                                      | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L3-16   | `people/*` · Sem testes unitários de `PeopleService` e `ProfileService`                                                                                     | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L3-17   | `storage/orphan-collector.spec.ts:77` · Asserção fraca sobre conteúdo da auditoria                                                                          | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+| L3-18   | `people/avatar.spec.ts:25-27` · Teste compara constante consigo própria; fronteira de tamanho sem teste (plausível)                                         | [#607](https://github.com/guiazca/home-erp/pull/607)                                                       |
+
+### Fechados, severidade sem severidade — 3
+
+| ID      | Achado                                                                               | PR                                                   |
+| ------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| FIN-T51 | Reembolso de cartão com compra alheia aceita 400 ou 404                              | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| FIN-T53 | `idempotency.spec.ts`: o mock ignora a consulta e a chave gravada nunca é verificada | [#607](https://github.com/guiazca/home-erp/pull/607) |
+| FIN-T61 | «concurrent purchase and cancellation» não cancela nada                              | [#607](https://github.com/guiazca/home-erp/pull/607) |
+
+## Decisões do proprietário: não alterar
+
+Saem da lista de trabalho porque o comportamento atual é o decidido.
+
+| ID      | Achado                                                                                             | Razão                                                                                                                             |
+| ------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| IMP-R05 | Separador decimal errado transforma milhares em decimais, e valores abaixo do cêntimo são lançados | Os valores ficam com as casas do banco. A correção foi feita e revertida no [#607](https://github.com/guiazca/home-erp/pull/607). |
+| IMP-R07 | Linha descartada como duplicada é reportada como «já importada» e o lote fecha                     | Contradiz a decisão TRC-013/D9. A correção foi feita e revertida no [#607](https://github.com/guiazca/home-erp/pull/607).         |
+| IMP-T26 | Dois testes fixam como esperado o comportamento de IMP-R07                                         | Segue IMP-R07: os testes fixam o comportamento decidido.                                                                          |
+| L3-15   | `visibility/holder-visibility.spec.ts:27-100` · Só o ramo permissivo é testado                     | Desde o ADR-0050 o ramo restritivo não se aplica.                                                                                 |
 
 ---
 
@@ -15378,13 +13950,13 @@ Lidos por inteiro: 10/10. Não lidos: nenhum.
 
 ### 9.1 Por dia
 
-| Dia | Data | Área | SHA revisto | Ficheiros lidos por inteiro (segundo o próprio relatório) | Achados | O que não ficou coberto |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | 24/12/2026 | Finanças e cálculo monetário; importação | `8c52a256` | Parcial: uma parte dos ficheiros de finanças e de importação. Declara investimentos e vários módulos por ler. | 61 | Coberto depois pelo 1b. |
-| 1b | 24/12/2026 | Complemento de finanças e importação | `8c52a256` | **352 de 352**, em 13 lotes (código, esquema, migrations, testes e ADR de finanças). | 212 | Nada da lista do 1b. Não confirmei por linha as contagens do relatório. |
-| 2 | 24/12/2026 | Autenticação, autorização, isolamento, segredos, logs, backup e restauro (`apps/api/src/platform`, `apps/backup-agent`) | `8c52a256` | **166** ficheiros de código, testes e configuração, em seis lotes, e 19 documentos. | 86 | Módulos financeiros de domínio (cobertos pelo 1b); scripts de backup (cobertos pelo dia 4, lotes 09, 10 e 13); migrations de autenticação (cobertas pelo dia 4, lotes 01 e 02). |
-| 3 | 24/12/2026 | `apps/web` e `packages/i18n` | `8c52a256` | **426** ficheiros (código, testes, stories, estilos e catálogo) em 16 lotes, e 28 documentos. | 273 | Specs E2E (cobertas pelo dia 4, lotes 07 e 08). Aparência visual e Storybook não avaliados. Limite de dois subagentes em paralelo **não respeitado** em alguns momentos (declarado no próprio 03). |
-| 4 | 24/12/2026 (antecipado) | Testes, E2E, infraestrutura, scripts, `apps/mcp-server`, estrutura | `8c52a256` | **334** ficheiros da lista, em 14 lotes; todos declarados como lidos por inteiro. | 423 | `pnpm-lock.yaml` (não lido; análise de dependências não feita). Resto da suite de integração fora de finanças e de plataforma (ver 9.3). |
+| Dia | Data                    | Área                                                                                                                    | SHA revisto | Ficheiros lidos por inteiro (segundo o próprio relatório)                                                     | Achados | O que não ficou coberto                                                                                                                                                                            |
+| --- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 24/12/2026              | Finanças e cálculo monetário; importação                                                                                | `8c52a256`  | Parcial: uma parte dos ficheiros de finanças e de importação. Declara investimentos e vários módulos por ler. | 61      | Coberto depois pelo 1b.                                                                                                                                                                            |
+| 1b  | 24/12/2026              | Complemento de finanças e importação                                                                                    | `8c52a256`  | **352 de 352**, em 13 lotes (código, esquema, migrations, testes e ADR de finanças).                          | 212     | Nada da lista do 1b. Não confirmei por linha as contagens do relatório.                                                                                                                            |
+| 2   | 24/12/2026              | Autenticação, autorização, isolamento, segredos, logs, backup e restauro (`apps/api/src/platform`, `apps/backup-agent`) | `8c52a256`  | **166** ficheiros de código, testes e configuração, em seis lotes, e 19 documentos.                           | 86      | Módulos financeiros de domínio (cobertos pelo 1b); scripts de backup (cobertos pelo dia 4, lotes 09, 10 e 13); migrations de autenticação (cobertas pelo dia 4, lotes 01 e 02).                    |
+| 3   | 24/12/2026              | `apps/web` e `packages/i18n`                                                                                            | `8c52a256`  | **426** ficheiros (código, testes, stories, estilos e catálogo) em 16 lotes, e 28 documentos.                 | 273     | Specs E2E (cobertas pelo dia 4, lotes 07 e 08). Aparência visual e Storybook não avaliados. Limite de dois subagentes em paralelo **não respeitado** em alguns momentos (declarado no próprio 03). |
+| 4   | 24/12/2026 (antecipado) | Testes, E2E, infraestrutura, scripts, `apps/mcp-server`, estrutura                                                      | `8c52a256`  | **334** ficheiros da lista, em 14 lotes; todos declarados como lidos por inteiro.                             | 423     | `pnpm-lock.yaml` (não lido; análise de dependências não feita). Resto da suite de integração fora de finanças e de plataforma (ver 9.3).                                                           |
 
 ### 9.2 Não verificado em todo o review
 
@@ -15415,19 +13987,30 @@ foi refeito nesta consolidação.
 
 ---
 
+### 9.5 Limites da validação de 25/12/2026
+
+- **Só leitura.** Nenhum achado fechado foi confirmado em execução.
+- **652 dos achados abertos** não citam nenhum ficheiro alterado desde a revisão. Ficaram abertos por essa razão, sem nova leitura.
+- Um achado corrigido noutro ficheiro, sem referência ao ID, pode ainda aparecer aqui como aberto.
+- O PR indicado é o que entrou na `main`. O [#607](https://github.com/guiazca/home-erp/pull/607) juntou vários PR (618, 621, 625 a 628 e 641).
+
+---
+
 ## 10. Contagem, duplicados e divergências
+
+As contagens desta secção são as da revisão original. As atuais estão nas secções 1 e 2.
 
 ### 10.1 Contagem por dia e severidade
 
-| Dia | Crítico | Alto | Médio | Baixo | Sem severidade indicada | Total |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 0 | 3 | 14 | 29 | 15 | **61** |
-| 1b | 0 | 2 | 64 | 99 | 47 | **212** |
-| 2 | 0 | 4 | 31 | 51 | 0 | **86** |
-| 3 | 0 | 10 | 84 | 161 | 18 | **273** |
-| 4 | 1 | 26 | 147 | 249 | 0 | **423** |
-| Incremento 25/12 | 0 | 1 | 10 | 34 | 0 | **45** |
-| **Soma** | **1** | **46** | **350** | **623** | **80** | **1100** |
+| Dia              | Crítico |   Alto |   Médio |   Baixo | Sem severidade indicada |    Total |
+| ---------------- | ------: | -----: | ------: | ------: | ----------------------: | -------: |
+| 1                |       0 |      3 |      14 |      29 |                      15 |   **61** |
+| 1b               |       0 |      2 |      64 |      99 |                      47 |  **212** |
+| 2                |       0 |      4 |      31 |      51 |                       0 |   **86** |
+| 3                |       0 |     10 |      84 |     161 |                      18 |  **273** |
+| 4                |       1 |     26 |     147 |     249 |                       0 |  **423** |
+| Incremento 25/12 |       0 |      1 |      10 |      34 |                       0 |   **45** |
+| **Soma**         |   **1** | **46** | **350** | **623** |                  **80** | **1100** |
 
 **Conta de fecho:** os ficheiros diários e o dia 4 têm, em bruto, 61 + 212 + 87 + 273 + 423 = **1056** entradas (no dia 2, 87 em bruto:
 86 mais o bullet duplicado). Menos 1 duplicado removido (ver 10.2) dá **1055 achados** dos dias 1 a 4, que é a soma das linhas dos dias
@@ -15442,8 +14025,8 @@ Notas sobre a conta:
 
 ### 10.2 Duplicados removidos
 
-| ID | Ocorrência removida | Ocorrência mantida | Razão |
-| --- | --- | --- | --- |
+| ID    | Ocorrência removida                                                                            | Ocorrência mantida                              | Razão                                                     |
+| ----- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------- |
 | L2-07 | `02-autenticacao-isolamento-e-backup.md`, linha 94 (bullet da secção 2, «baixo, ver secção 3») | `02-…`, linha 133 (linha da tabela da secção 3) | O bullet remete para a linha da tabela, é o mesmo achado. |
 
 Outros casos de «mesmo problema em mais de um sítio» **não** foram fundidos, porque são achados em ficheiros diferentes.
@@ -15470,12 +14053,11 @@ Ver secção 7. Os 80 achados sem severidade foram deixados nesse grupo, sem inf
 
 ---
 
-
 ---
 
 ## Incremento de 25/12/2026 — achados novos (INC-01 a INC-45)
 
-Severidade: 1 alto, 10 médios, 34 baixos. Estado: "confirmado" = verificado no código
+O incremento tinha 45 achados (1 alto, 10 médios, 34 baixos). **43 estão por fechar** e seguem abaixo; INC-20 e INC-36 estão na secção «Achados fechados». Estado: "confirmado" = verificado no código
 lido; "plausível" = depende de algo fora do lote ou de execução, não medido.
 
 Numeração: lote 0 = INC-01 a INC-09; lote 1 = INC-10 a INC-20; lote 2 = INC-21 a INC-34; lote 3 = INC-35 a INC-45.
@@ -15483,50 +14065,59 @@ Numeração: lote 0 = INC-01 a INC-09; lote 1 = INC-10 a INC-20; lote 2 = INC-21
 ### Lote 0
 
 **INC-01 — Remetente normalizado no ranking mas comparado de forma exata na limpeza — médio — confirmado**
+
 - Onde: `apps/api/src/modules/mail/domain/mail-cleanup.ts:44` (e `mail-sender-ranking.ts:18`).
 - Descrição: `rankSenders` devolve o remetente com `trim().toLowerCase()`, mas `planTrashBatch` compara com `selection.senders.includes(candidate.sender)` sem normalizar. `groupSubscriptions` também não normaliza.
 - Cenário: o utilizador escolhe `shop@example.test` no ranking e as mensagens de `Shop@Example.test ` ficam fora do plano, sem aviso. Hoje é latente (não há rotas).
 - Recomendação: uma só função de normalização usada nos dois lados, com teste.
 
 **INC-02 — `olderThanDays` sem validação: zero ou negativo seleciona toda a caixa — médio — confirmado**
+
 - Onde: `mail-cleanup.ts:40` e `:47-49`.
 - Cenário: um campo vazio convertido em 0 produz um plano para mover toda a caixa para a lixeira. Há pré-visualização e confirmação, e ainda não há rotas.
 - Recomendação: exigir inteiro positivo (como `temp-cleanup` faz com `maxAgeMs`) e testar 0, negativo, `NaN` e a fronteira.
 
 **INC-03 — Plano de limpeza e ranking perdem a ligação entre mensagem e conta — médio — confirmado (estrutura); impacto plausível**
+
 - Onde: `mail-cleanup.ts:65-66` (e `mail-sender-ranking.ts:15`).
 - Descrição: o plano devolve `providerMessageIds` e `accountIds` em listas separadas. O ranking não tem conta. Um id de fornecedor só identifica a mensagem dentro da respetiva caixa.
 - Cenário: com duas contas, a execução não sabe a que caixa enviar cada id, e pode atuar na mensagem errada se houver ids repetidos.
 - Recomendação: devolver pares `{accountId, providerMessageId}` ou agrupar por conta.
 
 **INC-04 — Contagem de candidatos a transferência diverge das regras do emparelhamento — médio — confirmado**
+
 - Onde: `apps/api/src/modules/finance/reports/balances.ts:67-82` (e `reports/reports.service.ts:293-306`); regra em `transfers/transfer-pairing.ts:51`.
 - Descrição: a contagem exclui diferenças de exatamente 3 dias (`>= WINDOW_MS`), mas o emparelhamento aceita-as. Inclui débitos de cartão de crédito (só exclui `MEAL_BENEFIT`), que o ecrã de emparelhamento rejeita, e ignora o câmbio.
 - Cenário: uma compra no cartão e uma receita igual no banco contam como candidatos que nunca são propostos; um par a 3 dias é proposto e não contado. A web declara `transferCandidateCount` em `api.ts` sem que encontremos onde o mostre.
 - Recomendação: remover o campo ou derivá-lo das mesmas regras de `isPairable`, com teste na fronteira dos 3 dias.
 
 **INC-05 — Atribuição gananciosa de ligações deixa linhas sem candidato havendo movimento livre — baixo — confirmado**
+
 - Onde: `apps/api/src/modules/finance/imports/reconciliation.ts:59-68`.
 - Cenário: A (dia 10) tem t1 (dia 9) e t2 (dia 11); B (dia 8) só tem t1. A fica com t1, B fica sem proposta, t2 sobra, e B pode ser criada em duplicado.
 - Recomendação: servir primeiro as linhas com menos candidatos, ou emparelhamento máximo; teste deste caso.
 
 **INC-06 — Verificação do saldo do extrato Millennium é abandonada em silêncio — baixo — confirmado**
+
 - Onde: `apps/api/src/modules/finance/imports/millennium-bcp.ts:102`.
 - Cenário: uma linha com montante que `toScaled` não entende (separador de milhares, rodapé) faz a função devolver só os avisos anteriores. O utilizador não sabe que a soma não foi conferida.
 - Recomendação: aviso «soma não verificada», ou ignorar linhas sem montante nem saldo.
 
 **INC-07 — `tempRoot` igual a `/` é aceite; `activePaths` só protege caminhos exatos — baixo — confirmado (o segundo ponto é plausível e depende do chamador)**
+
 - Onde: `apps/api/src/modules/video-downloads/domain/temp-cleanup.ts:27-35`.
 - Cenário: com `/`, `root` fica vazio e o prefixo passa a `/`, selecionando qualquer caminho absoluto antigo. Uma configuração errada leva o futuro executor a apagar ficheiros fora da pasta temporária.
 - Recomendação: rejeitar `/`, proteger por prefixo os caminhos ativos, testar ambos.
 
 **INC-08 — Elegibilidade de reclamação falha em aberto com datas inválidas e ignora o início da oferta — baixo — plausível**
+
 - Onde: `apps/api/src/modules/game-deals/domain/claim-eligibility.ts:39`.
 - Descrição: `endsAt` inválido dá `NaN <= now`, que é falso, e a oferta passa como elegível. `ClaimCandidate` não tem `startsAt`.
 - Cenário: candidato reconstruído de dados corrompidos ou de oferta futura seria reclamado. O adaptador Epic atual já filtra ambos, e não há consumidor desta função.
 - Recomendação: bloquear datas inválidas, verificar `startsAt`, com testes.
 
 **INC-09 — Build passa com catálogo de erros vazio — baixo — confirmado**
+
 - Onde: `apps/api/scripts/copy-catalog.mjs:13-24`.
 - Cenário: se nenhum `errors*.json` corresponder, o script escreve `{}` e termina com sucesso. Os utilizadores veem códigos em vez de textos, porque `error-catalog.ts` prefere o ficheiro fundido quando existe.
 - Recomendação: falhar o build se o total de códigos for zero.
@@ -15534,137 +14125,156 @@ Numeração: lote 0 = INC-01 a INC-09; lote 1 = INC-10 a INC-20; lote 2 = INC-21
 ### Lote 1
 
 **INC-10 — O log de pedidos regista `path: "/"` em vez da rota — médio — confirmado**
+
 - Onde: `apps/api/src/platform/http/correlation.middleware.ts:36` (montagem em `app.module.ts:83`).
 - Descrição: o middleware é montado com `forRoutes('{*path}')` e o Express retira o prefixo montado. Reprodução: `/api/v1/people/abc?q=1` e `/health/ready` deram `req.path = "/"`. `maintenance.middleware.ts:20` já comenta isto e usa `originalUrl`.
 - Cenário: num 500 ou num pedido lento, o log não diz que endpoint foi.
 - Recomendação: usar `originalUrl` sem a query string. `correlation.middleware.spec.ts:9` usa um `req` falso com o caminho completo e não deteta o problema; falta teste com a aplicação real.
 
 **INC-11 — Recusas dos middlewares globais sem log, `correlationId` e `messageCode` — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/http/json-depth.middleware.ts:25-34` (ordem em `main.ts:42-44`).
 - Descrição: pedidos recusados por origem, byte NUL ou profundidade não geram linha de log nem cabeçalho de correlação (ordem confirmada na reprodução). O corpo da recusa por profundidade não traz `messageCode`; `http-texts.spec.ts:106-111` fixa esse formato.
 - Recomendação: aplicar a correlação com `app.use` antes destes guardas; devolver `messageCode` e `correlationId`.
 
 **INC-12 — A guarda do catálogo não vê códigos que não sejam literais diretos — médio — confirmado**
+
 - Onde: `apps/api/src/platform/http/message-codes.spec.ts:36`.
 - Descrição: a regex só apanha `messageCode: 'X'`. Escapam os ternários (`invites.service.ts:91`, `ledger.service.ts:283` e `321`, `assets.service.ts:139`, `portfolios.service.ts:111`), códigos passados por variável (`auth.service.ts:113`) e `textOrCode('X')`.
 - Cenário: um código novo num ternário, sem entrada no catálogo, passa o CI e a pessoa vê a chave em bruto.
 - Recomendação: análise por AST, ou recolher todos os literais dentro de `messageCode` e os argumentos de `textOrCode`.
 
 **INC-13 — Convite ligado a pessoa não é revalidado na aceitação — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/auth/invites.service.ts:83-112, 164-175`.
 - Descrição: `assertPerson` só corre na criação, fora da transação. Nem `claim` nem `joinByInvite` (`auth.service.ts:257-267`) revalidam se a pessoa está arquivada; nada revoga convites ao arquivar. Podem existir vários convites pendentes para a mesma pessoa. A consulta da linha 85 não filtra por `householdId` (sem fuga hoje, porque a pessoa já foi validada).
 - Cenário: a pessoa é arquivada depois do convite e a aceitação cria um acesso ligado a pessoa arquivada.
 - Recomendação: revalidar dentro da transação de registo; recusar ou substituir convites pendentes da mesma pessoa; acrescentar o filtro.
 
 **INC-14 — Retenção das falhas duplica a janela do limite — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/auth/prisma-failure-store.ts:6` (`WINDOW_MS` em `credential-throttle.ts:7`).
 - Cenário: a janela aumenta, o armazém continua a apagar aos 10 minutos, e um reinício esquece tentativas ainda válidas.
 - Recomendação: uma só constante exportada.
 
 **INC-15 — Teste de corpos comprimidos não cobre o parser `raw` — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/http/compressed-body.spec.ts:19` (fixture `apps/api/test/fixtures/body-parser-server.cjs`).
 - Descrição: a fixture diz replicar `main.ts` mas só configura `json` e `urlencoded`. O `main.ts` também tem o `raw` dos anexos, com limite próprio e antes da autenticação.
 - Recomendação: acrescentar o `raw` à fixture, com casos de bytes a mais e de limite comprimido.
 
 **INC-16 — Sem teste das categorias por omissão criadas no registo — baixo — plausível**
+
 - Onde: `apps/api/src/platform/auth/register-instance.spec.ts:57-70`.
 - Descrição: `category.create` só é verificado no caso recusado (linha 77). Nada verifica a hierarquia, o `householdId` ou o papel `OWNER`. A pesquisa em `apps/api/test` não encontrou cobertura, mas não se leram todos os testes de integração.
 - Recomendação: verificar essas chamadas no caso de sucesso.
 
 **INC-17 — Testes de recusas HTTP não exercitam os serviços — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/http/moved-texts-auth.spec.ts:54-109`.
 - Descrição: as exceções são construídas à mão no teste, por isso só testam o filtro. Se um serviço passar a lançar outro código ou estado, o teste continua verde.
 - Recomendação: provocar as recusas através dos serviços, ou remover a parte redundante.
 
 **INC-18 — `LoginThrottle.attempt` é código morto — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/auth/login-throttle.ts:38-42` (visto via `login-throttle.spec.ts`).
 - Descrição: não há chamadas em `apps/api/src`; o `CredentialThrottle` usa `blockedFor` e `recordFailure`.
 - Recomendação: remover.
 
 **INC-19 — `COOKIE_SECURE` mal escrito desliga o cookie seguro em produção — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/config/env.ts` (`loadConfig`, `cookieSecure`).
 - Descrição: qualquer valor não vazio diferente de `true` (por exemplo `1` ou `yes`) dá `false`. `env.spec.ts` só testa `false` e o valor por omissão.
 - Recomendação: aceitar só `true` e `false`, falhar o arranque nos restantes, testar.
 
-**INC-20 — Recusa por excesso de tentativas com texto fixo, sem `messageCode` — baixo — confirmado**
-- Onde: `apps/api/src/platform/auth/credential-throttle.ts:62-65`.
-- Descrição: contraria o ADR-0036; a guarda de INC-12 não o deteta.
-- Recomendação: passar o texto para o catálogo, com os minutos como parâmetro.
-
 ### Lote 2
 
 **INC-21 — Middlewares globais percorrem byte a byte corpos binários (anexos) antes da autenticação — alto — confirmado (iteração relida no código); impacto em memória e CPU plausível, não medido**
+
 - Onde: `apps/api/src/platform/http/nul-byte.middleware.ts:24-25`; o mesmo padrão em `json-depth.middleware.ts:18`. Ordem: `main.ts:30` instala o `raw` (PDF, PNG, JPEG até 10 MiB) antes de `rejectNulBytes` (`main.ts:43`), por isso `req.body` é um `Buffer`.
 - Descrição: `hasNulByte` faz `Object.entries(buffer)` e empilha chave e valor de cada byte: até cerca de 10 milhões de pares e 20 milhões de entradas. `json-depth` repete com `Object.values` e um tuplo por byte.
 - Cenário: um cliente sem sessão envia um `POST` de 10 MiB com `Content-Type: image/png` para qualquer rota. O pedido bloqueia o event loop e pode esgotar a memória do processo. Um anexo legítimo grande paga o mesmo custo.
 - Recomendação: ignorar `Buffer`/`ArrayBuffer.isView` nas duas travessias, com teste de regressão. O teste de integração `test/integration/http/app.ts:57` nem instala `rejectExcessiveNesting`, e o spec não cobre `Buffer`.
 
 **INC-22 — Erros 500 do OAuth engolidos sem registo — médio — confirmado**
+
 - Onde: `apps/api/src/platform/oauth/oauth.controller.ts:32-38`.
 - Descrição: `sendOAuthError` responde `server_error` a qualquer erro que não seja `OAuthError`, sem `logger`. Os handlers usam `@Res` e apanham tudo, por isso o `ProblemDetailsFilter` nunca vê o erro.
 - Cenário: falha da base de dados em `/oauth/token` dá 500 sem rasto no servidor.
 - Recomendação: registar com `loggableError` antes de responder.
 
 **INC-23 — `/oauth/revoke` devolve 200 quando a revogação falha — médio — confirmado**
+
 - Onde: `apps/api/src/platform/oauth/oauth.controller.ts:162-167`.
 - Descrição: o `catch` vazio apanha também falhas de base de dados.
 - Cenário: o cliente julga o token revogado, mas o refresh token continua válido (até 90 dias), e nada fica registado.
 - Recomendação: registar o erro e responder 503 (RFC 7009, 2.2.1). Um token inexistente continua a dar 200, porque o serviço não lança nesse caso.
 
 **INC-24 — Mensagens de validação com `each: true` chegam em inglês e sem código — médio — confirmado**
+
 - Onde: `apps/api/src/platform/http/validation-errors.ts:39`. Afeta `backup.controller.ts:33,39` (`IsIn`), `bills.controller.ts:57-58`, `refunds.controller.ts:34-35`, `imports.controller.ts:75`.
 - Descrição: `isDefaultMessage` exige que a mensagem comece pelo nome do campo. O class-validator 0.14.4 antepõe `each value in ` (`ValidateBy.js:7`).
 - Cenário: `lines: [[]]` devolve «each value in lines must be an object» como texto personalizado, com `fieldCodes: [null]` (contraria o ADR-0036).
 - Recomendação: reconhecer os prefixos `each value in ` e `nested property `, acrescentar `isObject` e `nestedValidation` ao mapa, com testes.
 
 **INC-25 — Limitador OAuth cresce sem limite quando nenhuma janela expirou — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/oauth/oauth-rate-limit.ts:40-45`.
 - Descrição: `prune` só apaga janelas expiradas. Acima de `maxKeys`, o `Map` continua a crescer e cada chave nova faz uma varredura O(n). O teste «does not grow without bound» (`oauth-rate-limit.spec.ts:31-38`) só cobre o caso de janelas já expiradas.
 - Recomendação: expulsar a entrada mais antiga quando o limite é atingido.
 
 **INC-26 — Idioma em memória não é relido depois de um restauro — baixo — confirmado (a consequência depende de o backup ter outro idioma)**
+
 - Onde: `apps/api/src/platform/maintenance/maintenance.module.ts:15`.
 - Descrição: no fim do restauro só corre `renewConnections`. `setActiveLocale` a partir da base só corre no arranque (`instance.service.ts:41-45`), no primeiro registo e na troca manual.
 - Cenário: a API continua a gerar textos no idioma anterior, enquanto `GET /instance` anuncia o do backup.
 - Recomendação: reler o idioma no `onCleared`.
 
 **INC-27 — Bandeira de manutenção falha em aberto em qualquer erro de leitura — baixo — confirmado (código); cenário plausível**
+
 - Onde: `apps/api/src/platform/maintenance/maintenance.service.ts:48-50`.
 - Descrição: `ENOENT`, `EACCES` e JSON inválido dão todos `null`, sem registo. `restore-full.sh:25` escreve a bandeira sem rename atómico.
 - Cenário: um problema de permissões no volume deixa a API a aceitar escritas durante um restauro.
 - Recomendação: só `ENOENT` significa «sem manutenção»; nos outros casos, manter o bloqueio e registar.
 
 **INC-28 — `lostDatabase` engole o erro de leitura do volume — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/instance/instance.service.ts:93-95`.
 - Cenário: o registo da primeira conta fica fechado com mensagem de recuperação, e o log não mostra a causa.
 - Recomendação: registar o código do erro.
 
 **INC-29 — Auditoria das definições da instância é pobre — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/instance/instance.service.ts:143-153` (e `114-124`).
 - Descrição: `instance.language_changed` não guarda o idioma anterior nem o novo. `entityType: 'Instance'` leva como `entityId` o `householdId`.
 - Recomendação: registar os valores em `reason` e usar um identificador coerente da instância.
 
 **INC-30 — Comentário sobre CSRF na decisão OAuth é falso — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/oauth/oauth.controller.ts:120`.
 - Descrição: diz «A JSON body only», mas o parser `urlencoded` é global (`main.ts:28`). A proteção real é o `sameOriginGuard` e o cookie.
 - Recomendação: corrigir o comentário, ou recusar `Content-Type` que não seja JSON.
 
 **INC-31 — Asserção vazia no teste do 413 — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/http/problem-details-413.spec.ts:15`.
 - Descrição: `not.toContain('too large'.toUpperCase())` procura «TOO LARGE», que nunca apareceria. O teste passa mesmo que a mensagem interna seja devolvida.
 - Recomendação: afirmar `not.toContain('too large')` e verificar o corpo esperado.
 
 **INC-32 — Guarda de chaves de validação só vê o prefixo `VALIDATION_` — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/http/validation-catalog-codes.spec.ts:24`.
 - Descrição: `catalogCodeOf` aceita qualquer chave em maiúsculas. Uma chave inexistente sem esse prefixo chegaria ao utilizador como texto cru. Hoje não há nenhuma assim com `message: '...'`.
 - Recomendação: alargar a expressão regular a `message: '[A-Z][A-Z0-9_]+'`.
 
 **INC-33 — Teste repõe `MAINTENANCE_FILE` como a string «undefined» — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/maintenance/renewal.spec.ts:44` (diretórios temporários, linha 13).
 - Descrição: atribuir `undefined` a `process.env` grava «undefined», que contamina os testes seguintes do mesmo worker. Os diretórios temporários também não são apagados.
 - Recomendação: `vi.stubEnv`/`unstubAllEnvs` e limpar os diretórios.
 
 **INC-34 — Arranjo do filtro de problemas duplicado em vários specs — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/http/problem-details.code.spec.ts:6-12`.
 - Descrição: o mesmo `render`/`answer` repete-se nos specs `problem-details*` e em `validation-errors.spec.ts`.
 - Recomendação: extrair um helper de teste.
@@ -15672,58 +14282,64 @@ Numeração: lote 0 = INC-01 a INC-09; lote 1 = INC-10 a INC-20; lote 2 = INC-21
 ### Lote 3
 
 **INC-35 — Revogação de concessões OAuth sem auditoria e fora da transação — médio — confirmado**
+
+> **Estado a 25/12/2026: fechado em parte** ([#607](https://github.com/guiazca/home-erp/pull/607)). **Falta:** sem sessões ativas, as concessões são revogadas sem auditoria e fora da contagem. Feito: com sessões, tudo na mesma transação.
+
 - Onde: `apps/api/src/platform/cli/api-token.ts:82-83`.
 - Descrição: o `oAuthGrant.updateMany` corre antes e fora da `$transaction`. Se não houver sessões ativas, devolve 0 sem evento de auditoria.
 - Cenário: o proprietário revoga um cliente OAuth cuja sessão expirou; o comando diz «Credenciais revogadas: 0.», a concessão fica revogada e não fica rasto. Se a falha for posterior, as concessões ficam revogadas e as sessões ativas.
 - Recomendação: tudo na mesma transação, auditar as concessões e incluí-las na contagem.
 
-**INC-36 — Auditoria da revogação pode ir para o household errado — baixo — confirmado**
-- Onde: `apps/api/src/platform/cli/api-token.ts:72-75` (comparar com 29 e 50).
-- Descrição: a emissão usa a primeira pertença ativa e grava `apiHouseholdId`. A revogação usa a primeira pertença de sempre, mesmo revogada.
-- Cenário: um utilizador saiu do household A e está no B; o evento `api_token.revoked` fica em A.
-- Recomendação: auditar cada sessão no seu `apiHouseholdId`.
-
 **INC-37 — Testes da marca de ensaio passam por qualquer falha — baixo — confirmado**
+
 - Onde: `apps/backup-agent/src/rehearsal-scripts.spec.ts:69-81` (também `138-147`).
 - Descrição: os dois primeiros só verificam `status != 0` e que a marca se mantém.
 - Cenário: o script falha antes de chegar a `initdb` ou `pg_restore` (ferramenta ou variável em falta) e os testes ficam verdes sem exercitar o caso.
 - Recomendação: verificar na saída a mensagem da falha provocada, ou um registo de que o stub foi chamado.
 
 **INC-38 — `listBackups` transforma qualquer erro de leitura em lista vazia — baixo — confirmado (código); cenário plausível**
+
 - Onde: `apps/backup-agent/src/backups.ts:48-53` (`server.ts:77-92`; `jobs.ts:197-199`).
 - Cenário: EACCES ou EIO no destino fazem `GET /v1/backups` responder 200 com `[]`, como se não houvesse cópias. `damagedOriginals` passa também a devolver 0.
 - Recomendação: só tratar ENOENT como vazio; propagar o resto.
 
 **INC-39 — `sizeBytes` não conta `migrations.txt` — baixo — confirmado**
+
 - Onde: `apps/backup-agent/src/backups.ts:43-67` (fixado em `backups.spec.ts:151`).
 - Descrição: o tamanho mostrado fica abaixo do real nos conjuntos `meta=2`.
 - Recomendação: somar o ficheiro quando existe.
 
 **INC-40 — `renewConnections` pode declarar tempo esgotado com o pool saudável — baixo — plausível**
+
 - Onde: `apps/api/src/platform/prisma/prisma.service.ts:44-53`.
 - Descrição: se a primeira ronda limpa acabar já depois do prazo, a segunda arranca com temporizador de 0 ms, que vence as consultas e lança `DB_RECONNECT_TIMEOUT`.
 - Recomendação: dar uma margem mínima à ronda de confirmação.
 
 **INC-41 — Eventos `query` configurados sem subscritor — baixo — confirmado**
+
 - Onde: `apps/api/src/platform/prisma/prisma.service.ts:16`.
 - Descrição: em `development` pede `emit: 'event'` para `query`, mas não há nenhum `$on(` em `apps/api/src`. Configuração morta.
 - Recomendação: remover.
 
 **INC-42 — Repetição após falha pode esconder o erro original — baixo — plausível**
+
 - Onde: `apps/api/src/shared/idempotent-write.ts:20-25`.
 - Cenário: se `write` falhar porque a base caiu e o `replay` seguinte também falhar, propaga-se o erro do `replay` e perde-se a causa.
 - Recomendação: proteger o segundo `replay` e relançar o erro original, mantendo a recusa intencional por dados diferentes.
 
 **INC-43 — «Hoje do household» duplicado — baixo — confirmado**
+
 - Onde: `apps/api/src/modules/finance/contracts/contract-audit.service.ts:519-522` (versão partilhada em `apps/api/src/shared/household-today.ts:15-18`).
 - Recomendação: usar `householdToday` com `formatIso`.
 
 **INC-44 — `transferLegs` sem teste unitário direto — baixo — confirmado (ausência de spec; cobertura indireta não medida)**
+
 - Onde: `apps/api/src/shared/transfer-legs.ts:15-26`.
 - Descrição: nenhum spec o importa. Os casos delicados (comissão igual ao capital, pernas de contrapartida em câmbio, contas com o mesmo nome) dependem dos consumidores.
 - Recomendação: spec de tabela, com permutação da ordem das linhas.
 
 **INC-45 — Teste de bloqueio de login depende do teste anterior — baixo — confirmado**
+
 - Onde: `apps/api/test/integration/http/login-lockout-http.itest.ts:55-60`.
 - Descrição: o segundo caso usa o `victim` trancado pelo primeiro (documentado no ficheiro).
 - Cenário: correr só esse teste, ou reordenar, faz falhar.
@@ -15731,5 +14347,5 @@ Numeração: lote 0 = INC-01 a INC-09; lote 1 = INC-10 a INC-20; lote 2 = INC-21
 
 ---
 
-*Fim do relatório. O texto dos achados não foi resumido nem reescrito: é o do autor de cada dia, com a numeração original.
-Os ficheiros diários e o `04-` ficam como anexo de rastreio.*
+_Fim do relatório. O texto dos achados não foi resumido nem reescrito: é o do autor de cada dia, com a numeração original.
+Os ficheiros diários e o `04-` ficam como anexo de rastreio._

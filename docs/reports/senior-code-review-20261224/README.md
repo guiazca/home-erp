@@ -4,26 +4,42 @@ Revisão completa do código do Home ERP, pedida pelo proprietário a 24/12/2026
 dividida por quatro dias. O resultado é um relatório. **Nada é corrigido aqui:**
 nenhum código, teste ou configuração foi alterado por esta revisão.
 
-## Estado
+## O que já foi corrigido (25/12/2026)
 
-| Dia | Data | Área | Estado | Documento |
-| --- | --- | --- | --- | --- |
-| 1 | 24/12/2026 | Finanças e cálculo monetário; importação | **Feito** | [01-financas-e-importacao.md](01-financas-e-importacao.md) |
-| 1b | 24/12/2026 | Finanças e importação: complemento de cobertura (investimentos, ficheiros em falta, schema e migrations, testes e ADR lidos por inteiro) | **Feito** | [01b-financas-e-importacao-complemento.md](01b-financas-e-importacao-complemento.md) |
-| 2 | 24/12/2026 | Autenticação, autorização, isolamento entre households, segredos, logs e erros, backup e restauro (inclui `apps/backup-agent`) | **Feito** | [02-autenticacao-isolamento-e-backup.md](02-autenticacao-isolamento-e-backup.md) |
-| 3 | 24/12/2026 | `apps/web` e `packages/i18n` (sem as specs E2E, que ficam para o dia 4) | **Feito** | [03-web.md](03-web.md) |
-| 4 | 24/12/2026 (antecipado) | Qualidade transversal dos testes e E2E, infraestrutura/CI/Docker/scripts, `apps/mcp-server`, estrutura e arquitetura, consolidação | **Feito** | [04-testes-infraestrutura-e-estrutura.md](04-testes-infraestrutura-e-estrutura.md) (análise e achados dos 14 lotes); relatório final: [00-relatorio.md](00-relatorio.md) |
-| Incremento | 25/12/2026 | Ficheiros de código que nenhum dia tinha nomeado (126 ficheiros: finanças e importação, `platform/`, `shared/`, `backup-agent`, testes de integração) | **Feito** (45 achados novos) | [05-incremento.md](05-incremento.md); consolidado em [00-relatorio.md](00-relatorio.md) |
+Validado por leitura do código em `origin/main` = `0bdacf49`. Nenhum teste foi executado.
+
+| Severidade     |    Total | Fechados | Parciais | Decisão: não alterar | Abertos |
+| -------------- | -------: | -------: | -------: | -------------------: | ------: |
+| crítico        |        1 |        0 |        0 |                    0 |       1 |
+| alto           |       46 |       11 |        0 |                    0 |      35 |
+| médio          |      350 |       55 |       16 |                    2 |     277 |
+| baixo          |      623 |       53 |       25 |                    2 |     543 |
+| sem severidade |       80 |        3 |        4 |                    0 |      73 |
+| **Soma**       | **1100** |  **122** |   **45** |                **4** | **929** |
+
+O [00-relatorio.md](00-relatorio.md) tem agora só os achados por fechar, e uma lista dos fechados com o PR de cada um.
+Os ficheiros diários e os resumos abaixo ficam como foram escritos: descrevem a revisão, não o estado atual.
+
+## Estado da revisão
+
+| Dia        | Data                    | Área                                                                                                                                                  | Estado                       | Documento                                                                                                                                                                |
+| ---------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1          | 24/12/2026              | Finanças e cálculo monetário; importação                                                                                                              | **Feito**                    | [01-financas-e-importacao.md](01-financas-e-importacao.md)                                                                                                               |
+| 1b         | 24/12/2026              | Finanças e importação: complemento de cobertura (investimentos, ficheiros em falta, schema e migrations, testes e ADR lidos por inteiro)              | **Feito**                    | [01b-financas-e-importacao-complemento.md](01b-financas-e-importacao-complemento.md)                                                                                     |
+| 2          | 24/12/2026              | Autenticação, autorização, isolamento entre households, segredos, logs e erros, backup e restauro (inclui `apps/backup-agent`)                        | **Feito**                    | [02-autenticacao-isolamento-e-backup.md](02-autenticacao-isolamento-e-backup.md)                                                                                         |
+| 3          | 24/12/2026              | `apps/web` e `packages/i18n` (sem as specs E2E, que ficam para o dia 4)                                                                               | **Feito**                    | [03-web.md](03-web.md)                                                                                                                                                   |
+| 4          | 24/12/2026 (antecipado) | Qualidade transversal dos testes e E2E, infraestrutura/CI/Docker/scripts, `apps/mcp-server`, estrutura e arquitetura, consolidação                    | **Feito**                    | [04-testes-infraestrutura-e-estrutura.md](04-testes-infraestrutura-e-estrutura.md) (análise e achados dos 14 lotes); relatório final: [00-relatorio.md](00-relatorio.md) |
+| Incremento | 25/12/2026              | Ficheiros de código que nenhum dia tinha nomeado (126 ficheiros: finanças e importação, `platform/`, `shared/`, `backup-agent`, testes de integração) | **Feito** (45 achados novos) | [05-incremento.md](05-incremento.md); consolidado em [00-relatorio.md](00-relatorio.md)                                                                                  |
 
 ## Commit revisto
 
-| Dia | `origin/main` |
-| --- | --- |
-| 1 | `8c52a2562464823aa13803e32012f82124831105` |
-| 1b | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1) |
-| 2 | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1; `origin/main` não avançou durante a leitura) |
-| 3 | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1; lido numa worktree só de leitura de `origin/main`, porque o branch de documentação está em `33697ae2`, atrás da `main`) |
-| 4 | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1; lido numa worktree só de leitura de `origin/main`) |
+| Dia | `origin/main`                                                                                                                                                                         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `8c52a2562464823aa13803e32012f82124831105`                                                                                                                                            |
+| 1b  | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1)                                                                                                                         |
+| 2   | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1; `origin/main` não avançou durante a leitura)                                                                            |
+| 3   | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1; lido numa worktree só de leitura de `origin/main`, porque o branch de documentação está em `33697ae2`, atrás da `main`) |
+| 4   | `8c52a2562464823aa13803e32012f82124831105` (o mesmo do dia 1; lido numa worktree só de leitura de `origin/main`)                                                                      |
 
 Cada dia revê a `main` desse dia. Se a `main` avançar entre dias, os achados de dias
 anteriores referem-se ao commit indicado na tabela.
@@ -248,7 +264,7 @@ Verificação de leitura, sem execução de testes, contra `origin/main` em `8c5
 
 **[00-relatorio.md](00-relatorio.md)** é o documento único e autossuficiente: resumo executivo com os 10 problemas mais importantes,
 avaliação por área, padrões recorrentes, estrutura e arquitetura, qualidade dos testes, melhorias ordenadas por benefício/esforço,
-cobertura e limitações, e os 1055 achados dos quatro dias com o texto original, por severidade e por área. Os diários e o `04-` são anexo de rastreio.
+cobertura e limitações, os 974 achados por fechar com o texto original, e a lista dos fechados. Os diários, o `04-` e o `05-` são o anexo com os 1100 achados.
 
 ## Resumo do dia 4
 
