@@ -87,4 +87,15 @@ describe('offerAlertKey', () => {
   it('differs per reason so an expiry warning is not swallowed by the announcement', () => {
     expect(offerAlertKey(offer(), 'new-free-offer')).not.toBe(offerAlertKey(offer(), 'expiring-soon'));
   });
+
+  it('stays silent about an offer the owner already owns', () => {
+    const decision = evaluateFreeOfferAlert({
+      offer: offer(),
+      now: NOW,
+      alreadyAlertedKeys: new Set(),
+      isOwned: true,
+    });
+
+    expect(decision).toEqual({ status: 'skip', reason: 'already-owned', key: offerAlertKey(offer(), 'new-free-offer') });
+  });
 });

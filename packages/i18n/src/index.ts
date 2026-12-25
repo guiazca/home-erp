@@ -42,6 +42,7 @@ import errorsBenefitCards from '../locales/pt-PT/errors-benefit-cards.json';
 import errorsPriceTracking from '../locales/pt-PT/errors-price-tracking.json';
 import errorsMail from '../locales/pt-PT/errors-mail.json';
 import errorsVideoDownloads from '../locales/pt-PT/errors-video-downloads.json';
+import videoDownloads from '../locales/pt-PT/video-downloads.json';
 import errorsBills from '../locales/pt-PT/errors-bills.json';
 import errorsHealth from '../locales/pt-PT/errors-health.json';
 import errorsAttachments from '../locales/pt-PT/errors-attachments.json';
@@ -104,6 +105,7 @@ export const resources = {
     consumption,
     forms,
     priceTracking,
+    videoDownloads,
     calendar,
     utilities,
     backup,
