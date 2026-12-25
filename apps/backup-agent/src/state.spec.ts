@@ -56,6 +56,17 @@ describe('Store: configuração e operações', () => {
     expect(s.config.destinationId).toBe('usb');
   });
 
+  it('ao retirar uma operação do histórico, o seu ficheiro de registo também é apagado (senior review 02 L6-08)', () => {
+    const dir = tmp();
+    const s = new Store(dir, defaults);
+    const first = s.createJob({ kind: 'backup', trigger: 'manual', destinationId: 'default' });
+    s.appendLog(first.id, 'linha antiga');
+    expect(fs.existsSync(path.join(dir, 'logs', `${first.id}.log`))).toBe(true);
+    for (let i = 0; i < 200; i++) s.createJob({ kind: 'backup', trigger: 'manual', destinationId: 'default' });
+    expect(s.findJob(first.id)).toBeUndefined();
+    expect(fs.existsSync(path.join(dir, 'logs', `${first.id}.log`))).toBe(false);
+  });
+
   it('encontra uma operação pelo id; um id desconhecido não encontra nada', () => {
     const s = new Store(tmp(), defaults);
     const job = s.createJob({ kind: 'backup', trigger: 'manual', destinationId: 'default' });
