@@ -112,6 +112,15 @@ describe('navigation: the administrator sees the settings link and the attention
     expect(await screen.findByRole('link', { name: 'Configurações' })).toBeTruthy();
   });
 
+  it('hides the settings link from a user who is not the instance administrator (WEB-01-09)', async () => {
+    signedIn({ 'GET /instance': { body: { registrationOpen: false, isInstanceAdmin: false } } });
+    openApp();
+
+    // Wait for the navigation to render, so the absence is not just "not loaded yet".
+    expect(await screen.findByRole('link', { name: 'Transações' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Configurações' })).toBeNull();
+  });
+
   it('marks the attention count as high when any item is high priority', async () => {
     signedIn({ 'GET /finance/inbox/counts': { body: { open: 3, high: 1 } } });
     openApp();
