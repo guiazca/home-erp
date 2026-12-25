@@ -822,6 +822,10 @@ export class RecurringService {
       if (transaction.status === 'CANCELLED' || (transaction.kind !== 'EXPENSE' && transaction.kind !== 'INCOME') || !line) {
         throw new BadRequestException({ messageCode: 'RECURRING_SETTLE_ONLY_ACTIVE_EXPENSE_INCOME' });
       }
+      // Several category lines: there is no single amount to compare the charge with (senior review 01b FIN-106).
+      if (transaction.postings.length > 1) {
+        throw new BadRequestException({ messageCode: 'RECURRING_SETTLE_MULTIPLE_CATEGORY_LINES' });
+      }
       if (transaction.expectedChargeId) throw new BadRequestException({ messageCode: 'RECURRING_TRANSACTION_ALREADY_LINKED' });
 
       // Conditional: two matches of the same charge cannot both succeed.
