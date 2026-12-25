@@ -23,8 +23,9 @@ que o CI e a release partilham e que só corre no GitHub Actions.
 A integração do agente de backup é o *script* [`ci-backup.sh`](../../scripts/ci-backup.sh),
 também partilhado com a release. Cobre: consistência de um backup que diz ter
 corrido (BKP-001, BKP-002), restauro que falha ou é interrompido (BKP-007, BKP-010),
+dois restauros no mesmo segundo (BKP-021),
 limpeza do ensaio de restauro, manifesto do conjunto (RV-04) e exclusão mútua entre
-operações (BKP-015, bloqueio). Não repete a suite inteira. Corre com um
+operações (BKP-015, bloqueio, com os *scripts* reais de restauro e backup). Não repete a suite inteira. Corre com um
 `flock` presente: sem ele, o *script* para, em vez de passar sem testar o bloqueio.
 Limitações: não mede minutos de CI (ainda não foi medido); não cobre restauro em
 produção nem dados reais, que estão fora do âmbito por decisão.

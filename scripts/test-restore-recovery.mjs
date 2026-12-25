@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // A live restore that fails or is cut must never claim more than it knows, nor
 // delete a copy of the data it cannot prove disposable (QA-001 BKP-007, BKP-010).
+// Nor may it reuse the names of another restore (BKP-021), or run at the same time
+// as another operation (BKP-015).
 //
 //   node scripts/test-restore-recovery.mjs
 //
@@ -121,7 +123,7 @@ function recordLosses(before, output = '') {
 /** The installation as it is before each case: data, a file, and a control row newer than the backup. */
 function reset() {
   must(
-    `rm -f /inject/fault /inject/pg-down ${FLAG}; find /data/files -mindepth 1 -delete; mkdir -p /data/files/h; printf synthetic > /data/files/h/original`,
+    `rm -f /inject/fault /inject/pg-down /inject/frozen-second /inject/held /inject/release ${FLAG}; find /data/files -mindepth 1 -delete; mkdir -p /data/files/h; printf synthetic > /data/files/h/original`,
   );
   for (const db of databases()) sql(`drop database "${db}" with (force)`);
   sql('create database homeerp template homeerp_seed');
@@ -252,11 +254,26 @@ if [[ -f /inject/fault ]]; then
       down-after) /inject/real/psql "$@"; touch /inject/pg-down; echo 'psql: error: connection lost (injected)' >&2; exit 2 ;;
       fail) echo 'psql: error: injected failure' >&2; exit 1 ;;
       cut) kill -9 "$PPID"; exit 1 ;;
+      hold) touch /inject/held; until [[ -f /inject/release ]]; do sleep 0.1; done ;;
       drop-target) /inject/real/psql -X -q -d postgres -c 'drop database homeerp with (force)' >&2 ;;
     esac
   fi
 fi
 exec /inject/real/psql "$@"
+`,
+    '755',
+  );
+  // Two restores in the same second: the clock the names come from can be stopped.
+  writeInAgent(
+    '/inject/bin/date',
+    `#!/usr/bin/env bash
+if [[ -f /inject/frozen-second ]]; then
+  case "$*" in
+    '-u +%Y%m%dT%H%M%SZ') echo "$(cat /inject/frozen-second)Z"; exit 0 ;;
+    '-u +%Y%m%dT%H%M%S') cat /inject/frozen-second; exit 0 ;;
+  esac
+fi
+exec /bin/date "$@"
 `,
     '755',
   );
@@ -745,6 +762,76 @@ function residualLosses() {
   check('nothing was lost', [], losses);
 }
 
+/** BKP-021: the names of a restore carry the second, and two restores can fall in the same one. */
+function sameSecond() {
+  const second = '20261128T150000';
+  const taken = `homeerp_pre_restore_${second}Z`;
+  const next = `homeerp_pre_restore_${second}Z-1`;
+
+  section('W1. Two restores in the same second keep one copy each');
+  reset();
+  must(`printf ${second} > /inject/frozen-second`);
+  check('first restore', 0, restore().status);
+  check('its copy carries the stopped second, with the newer data', [[taken], true], [copies(), hasControl(taken)]);
+  check('second restore', 0, restore().status);
+  check('the second one took another name', [taken, next], copies());
+  check('the copy of the first one still has the newer data', true, hasControl(taken));
+  check('and so do the folders of replaced files', [`.pre-restore-${second}Z`, `.pre-restore-${second}Z-1`], oldFileDirs().sort());
+
+  // Each name on its own: any one of the four has to be enough to choose another.
+  for (const [label, plant] of [
+    ['the copy of the previous database', () => sql(`create database "${taken}" template homeerp_seed`)],
+    ['the database being prepared', () => sql(`create database "homeerp_restore_${second}Z" template homeerp_schema`)],
+    ['the folder of replaced files', () => must(`mkdir /data/files/.pre-restore-${second}Z`)],
+    ['the folder of files being prepared', () => must(`mkdir /data/files/.restore-staging-${second}Z`)],
+  ]) {
+    section(`W2. The name is taken only by ${label}`);
+    reset();
+    must(`printf ${second} > /inject/frozen-second`);
+    plant();
+    check('the restore succeeds', 0, restore().status);
+    check('under another name, with the newer data in its copy', [true, true], [copies().includes(next), hasControl(next)]);
+  }
+}
+
+/** BKP-015: the interface runs restore-live.sh, and recover.sh runs restore-full.sh in the same volume. */
+function oneAtATime() {
+  const command = (script) => `PATH=/inject/bin:$PATH MAINTENANCE_FILE=${FLAG} MAINTENANCE_SETTLE_S=0 ${SCRIPTS}/${script}`;
+  const live = `restore-live.sh ${backupDir} --maintenance`;
+  const full = `restore-full.sh ${backupDir}`;
+  const waitFor = (file) => {
+    for (let i = 0; sh(`test -f ${file}`).status !== 0; i++) {
+      if (i > 300) throw new Error(`${file} did not appear`);
+      spawnSync('sleep', ['0.2']);
+    }
+  };
+
+  for (const [label, first, others] of [
+    ['X1. While the interface restores', live, { 'recover.sh': full, 'another restore': live, 'a backup': 'backup.sh' }],
+    ['X2. While recover.sh restores', full, { 'the interface': live, 'another recover.sh': full }],
+  ]) {
+    section(label);
+    reset();
+    must('rm -f /data/agent/first.*');
+    // Held in the middle of the work: the new database exists and the swap has not started.
+    writeInAgent('/inject/fault', 'hold|COMMENT ON DATABASE "homeerp_restore_\n');
+    docker('exec', '-d', AGENT, 'bash', '-c', `${command(first)} > /data/agent/first.log 2>&1; echo $? > /data/agent/first.rc`);
+    waitFor('/inject/held');
+    const before = [databases(), flagExists(), must('ls -1A /backups')];
+    for (const [name, script] of Object.entries(others)) {
+      const r = sh(`BACKUP_DIR=/backups ${command(script)} 2>&1`);
+      check(`${name} is refused with 75`, [75, true], [r.status, /já existe outra operação/.test(r.stdout)]);
+    }
+    check('the refused ones changed nothing, the write block included', before, [databases(), flagExists(), must('ls -1A /backups')]);
+    must('touch /inject/release');
+    waitFor('/data/agent/first.rc');
+    const status = must('cat /data/agent/first.rc');
+    check('the first one finishes normally', '0', status);
+    if (status !== '0') console.log(must('tail -15 /data/agent/first.log'));
+    check('and the lock is free again', 0, restore().status);
+  }
+}
+
 function tearDown() {
   quiet('rm', '-f', '-v', AGENT, PG);
   quiet('network', 'rm', NET);
@@ -765,6 +852,9 @@ try {
   repeatedRecovery();
   interruptedWithoutCopy();
   puttingBack();
+  sameSecond();
+  oneAtATime();
+  // Last: it ends with the losses recorded in every section.
   residualLosses();
 } finally {
   tearDown();
