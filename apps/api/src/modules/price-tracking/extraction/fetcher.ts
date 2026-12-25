@@ -136,7 +136,10 @@ export async function checkRobots(pageUrl: string, deps: FetchDeps, cache: Robot
     const result = await safeFetch(`${origin}/robots.txt`, deps);
     if (result.ok) {
       entry = cache.set(origin, result.text, false);
-    } else if (result.status !== undefined && result.status >= 400 && result.status < 500 && result.status !== 429) {
+    } else if (result.reason === 'challenge' || result.reason === 'blocked' || result.reason === 'rate-limited') {
+      // A challenge or refusal says nothing about the rules: never read it as "no file".
+      entry = cache.set(origin, null, true);
+    } else if (result.status !== undefined && result.status >= 400 && result.status < 500) {
       entry = cache.set(origin, null, false);
     } else {
       entry = cache.set(origin, null, true);

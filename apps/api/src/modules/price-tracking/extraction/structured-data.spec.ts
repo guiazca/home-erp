@@ -96,4 +96,35 @@ describe('extractProduct', () => {
   it('returns null when the page has no product data', () => {
     expect(extractProduct(page('<title>Notícias</title>', '<p>Olá</p>'))).toBeNull();
   });
+
+  it('never pairs a price from one source with the currency of another', () => {
+    const html = page(
+      `<meta property="product:price:amount" content="59"><meta property="product:price:currency" content="USD">` +
+        ldJson({
+          '@type': 'Product',
+          name: 'Cadeira',
+          offers: { '@type': 'Offer', price: 'consultar', priceCurrency: 'EUR' },
+        }),
+    );
+    const data = extractProduct(html, 'https://shop.example.eu/produto/1');
+    expect(data?.price).toBe('59');
+    expect(data?.currency).toBe('USD');
+  });
+
+  it('drops an image that is not an http(s) URL, such as a data: URI', () => {
+    const html = page(
+      ldJson({
+        '@type': 'Product',
+        name: 'Lampada',
+        image: 'data:image/svg+xml;base64,PHN2Zz4=',
+        offers: { price: '10', priceCurrency: 'EUR' },
+      }),
+    );
+    expect(extractProduct(html, 'https://shop.example.eu/produto/1')?.imageUrl).toBeNull();
+  });
+
+  it('resolves a relative image against the page URL', () => {
+    const html = page(ldJson({ '@type': 'Product', name: 'Lampada', image: '/img/a.jpg', offers: { price: '10', priceCurrency: 'EUR' } }));
+    expect(extractProduct(html, 'https://shop.example.eu/produto/1')?.imageUrl).toBe('https://shop.example.eu/img/a.jpg');
+  });
 });

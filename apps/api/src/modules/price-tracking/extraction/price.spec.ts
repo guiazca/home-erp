@@ -21,4 +21,13 @@ describe('normalizePrice (exact decimal, no floats)', () => {
   it('keeps zero as a valid price', () => {
     expect(normalizePrice('0')).toBe('0');
   });
+
+  it.each(['1.234', '1,234', '19.999', '1,500'])('rejects %s, which may be a thousands separator or a decimal', (raw) => {
+    expect(normalizePrice(raw)).toBeNull();
+  });
+
+  it('accepts one or two decimal places after a single separator', () => {
+    expect(normalizePrice('1,50')).toBe('1.5');
+    expect(normalizePrice('1.99')).toBe('1.99');
+  });
 });
