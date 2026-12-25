@@ -27,6 +27,22 @@ incomplete() {
   exit 1
 }
 
+# O commit leva o ÍNDICE, não a árvore de trabalho (L11-08): um segredo em stage que depois
+# é apagado da árvore passaria. Verifica-se também o índice, exportado para uma pasta
+# temporária, com este mesmo script (a pasta não é um repositório, por isso não recursa).
+if [[ "${1:-}" != "--all" && -z "${SECRET_SCAN_INDEX_PASS:-}" ]] && git rev-parse --git-dir >/dev/null 2>&1; then
+  self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  index_tree="$(mktemp -d "${TMPDIR:-/tmp}/secret-scan-index.XXXXXX")" || incomplete 'não foi possível criar a pasta temporária do índice'
+  git checkout-index -a --prefix="$index_tree/" || { rm -rf "$index_tree"; incomplete 'não foi possível exportar o índice'; }
+  index_status=0
+  (cd "$index_tree" && SECRET_SCAN_INDEX_PASS=1 bash "$self" --all) || index_status=$?
+  rm -rf "$index_tree"
+  if [[ $index_status -ne 0 ]]; then
+    printf '%s[SUSPEITO]%s o índice (o que vai para o commit) tem achados, ver a saída acima\n' "$RED" "$NC"
+    findings=$((findings + 1))
+  fi
+fi
+
 # Compatível com bash 3.2 (o que o macOS traz) — sem mapfile.
 # Separados por NUL: sem isso o git cita nomes não ASCII e esses ficheiros
 # ficavam por verificar. A lista vai para um ficheiro porque o estado de uma
@@ -226,8 +242,11 @@ fi
 # --- Resultado ----------------------------------------------------------------
 echo
 if [[ $findings -eq 0 ]]; then
-  echo "${GRN}Secret scan limpo — ${#filtered[@]} ficheiros verificados.${NC}"
-  echo "${YEL}Lembrete: isto apanha o óbvio. Lê o diff.${NC}"
+  # A passagem pelo índice (ver acima) não anuncia «limpo»: só o resultado final conta.
+  if [[ -z "${SECRET_SCAN_INDEX_PASS:-}" ]]; then
+    echo "${GRN}Secret scan limpo — ${#filtered[@]} ficheiros verificados.${NC}"
+    echo "${YEL}Lembrete: isto apanha o óbvio. Lê o diff.${NC}"
+  fi
   exit 0
 fi
 

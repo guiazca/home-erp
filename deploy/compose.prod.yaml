@@ -13,6 +13,7 @@
 # Com Infisical Agent (ver docs/operations/06-instalacao-producao.md):
 #   ENV_FILE=/srv/homelab/secrets/home-erp/.env \
 #   BACKUP_AGENT_ENV_FILE=/srv/homelab/secrets/home-erp/backup-agent.env \
+#   POSTGRES_ENV_FILE=/srv/homelab/secrets/home-erp/postgres.env \
 #   docker compose -f compose.prod.yaml up -d
 #
 # Regras: a base de dados nunca é publicada; a API só é acessível pela rede
@@ -29,7 +30,9 @@ services:
   postgres:
     image: postgres:17-bookworm
     restart: unless-stopped
-    env_file: ${ENV_FILE:-.env}
+    # Ficheiro PRÓPRIO, só com POSTGRES_USER, POSTGRES_DB e POSTGRES_PASSWORD. Nunca o
+    # ENV_FILE da API: SESSION_SECRET, DATABASE_URL e tokens não entram neste contentor (L09-01).
+    env_file: ${POSTGRES_ENV_FILE:-.env.postgres}
     environment:
       TZ: UTC
       PGTZ: UTC

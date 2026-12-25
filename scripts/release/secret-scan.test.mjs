@@ -196,3 +196,14 @@ test('leaves references, placeholders and ordinary code alone', () => {
   });
   assert.equal(status, 0, output);
 });
+
+// L11-08: the commit carries the index. A secret staged and then removed from the work tree
+// must still be reported.
+test('a secret staged and then removed from the work tree is still caught', () => {
+  const { status, output } = scan({ 'config.ts': `const password = ${quoted};\n` }, (dir) =>
+    writeFileSync(join(dir, 'config.ts'), 'const password = process.env.DB_PASSWORD;\n'),
+  );
+  assert.equal(status, 1, output);
+  assert.match(output, /o índice/);
+  assert.ok(!output.includes(FAKE), 'the report must not print the value');
+});

@@ -1,4 +1,4 @@
-import { normalizePrice } from './price';
+import { normalizePrice, numberPriceText } from './price';
 import { type Availability, mapAvailability } from './availability';
 
 export type ProductData = {
@@ -94,7 +94,7 @@ function fromJsonLd(html: string): Partial<ProductData> | null {
   return {
     name: typeof product.name === 'string' ? product.name.trim() : null,
     imageUrl: imageFrom(product.image),
-    price: normalizePrice(rawPrice as string | number | undefined),
+    price: normalizePrice(typeof rawPrice === 'number' ? numberPriceText(rawPrice) : typeof rawPrice === 'string' ? rawPrice : null),
     currency: rawCurrency && /^[a-zA-Z]{3}$/.test(rawCurrency) ? rawCurrency.toUpperCase() : null,
     availability: mapAvailability(offer && typeof offer.availability === 'string' ? offer.availability : undefined),
   };

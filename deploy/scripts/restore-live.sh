@@ -261,33 +261,24 @@ has_column() { # <tabela> <coluna> [<banco>]
   local db="${3:-$DB}"
   [[ "$(psql -X -q -At -d "$db" -c "select count(*) from information_schema.columns where table_schema in ('core','finance') and table_name='$1' and column_name='$2'" 2>/dev/null)" == "1" ]]
 }
-# Try to export access from the current database. If the current database is
-# inaccessible (closed or inconsistent), try to find a pre_restore copy that
-# may hold the actual current state from an interrupted restore (BKP-011).
+# The access state comes from the CURRENT database only. When it cannot be read, the
+# restore stops: no copy of an earlier restore stands in for it (L10-05), and the
+# reconciliation never runs on a partial picture (L09-06). Nothing has been changed yet:
+# the reconciliation runs on the new database.
 recover_access_state() {
-  local source_db="$DB" recovered=0
-  if ! export_current cur_users.csv 'select id, "passwordHash", "hashVersion", "isActive" from core.users'; then
-    # Find the most recent pre_restore database, which may be the actual current
-    # state left from an interrupted restore that the user is now recovering from.
-    local pre_restore
-    pre_restore="$(adm -c "select datname from pg_database where $(pre_restore_where "$DB") order by $(copy_order) limit 1" 2>/dev/null)"
-    if [[ -n "$pre_restore" ]]; then
-      source_db="$pre_restore"
-      recovered=1
-      echo "[restore-live] a base atual está inacessível; usando cópia de um restauro anterior para recuperar os acessos" >&2
-    fi
+  if [[ "$HAD_DB" == 0 ]]; then
+    # No current database: there is no access state to keep, so the files are empty.
+    : > "$WORK/cur_users.csv"; : > "$WORK/cur_members.csv"; : > "$WORK/cur_admin.csv"
+    return 0
   fi
   REVOKED='"revokedAt", "revokedById"'
-  has_column household_memberships revokedAt "$source_db" || REVOKED='null::timestamptz, null::uuid'
-  if export_current cur_users.csv 'select id, "passwordHash", "hashVersion", "isActive" from core.users' "$source_db" \
-    && export_current cur_members.csv "select id, \"householdId\", \"userId\", role, $REVOKED from core.household_memberships" "$source_db" \
-    && export_current cur_admin.csv 'select "adminUserId" from core.instance_settings where id = 1 and "adminUserId" is not null' "$source_db"; then
-    [[ "$recovered" == 0 ]] || echo "[restore-live] acessos recuperados com êxito da cópia anterior" >&2
-  else
-    # Never a partial picture: without all of it, everyone but the administrator is blocked.
-    : > "$WORK/cur_users.csv"; : > "$WORK/cur_members.csv"; : > "$WORK/cur_admin.csv"
-    echo "[restore-live] AVISO: não foi possível ler os acessos atuais. Só o administrador pode entrar; reveja os restantes acessos." >&2
+  has_column household_memberships revokedAt || REVOKED='null::timestamptz, null::uuid'
+  if export_current cur_users.csv 'select id, "passwordHash", "hashVersion", "isActive" from core.users' \
+    && export_current cur_members.csv "select id, \"householdId\", \"userId\", role, $REVOKED from core.household_memberships" \
+    && export_current cur_admin.csv 'select "adminUserId" from core.instance_settings where id = 1 and "adminUserId" is not null'; then
+    return 0
   fi
+  die "não foi possível ler os acessos da base atual; o restauro não avança e nada foi alterado. Não se usa cópia de restauros anteriores para isto."
 }
 recover_access_state
 (cd "$WORK" && psql -X -q -v ON_ERROR_STOP=1 --single-transaction -d "$NEWDB" -f "$DEPLOY_DIR/scripts/reconcile-access.sql") \
