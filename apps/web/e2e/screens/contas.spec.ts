@@ -237,10 +237,8 @@ test.describe('editar conta', () => {
     await goToScreen(page, 'Contas');
     await rowOf(page, 'Conta em conflito').getByRole('button', { name: 'Editar', exact: true }).click();
 
-    // The server tolerates 1 s of clock drift before it reports a stale form, so the stored
-    // timestamp must move by more than that: wait past it before the other change lands.
-    await page.waitForTimeout(1100);
     // Another change lands first: the stored account moves on, so this form is now stale.
+    // The server compares the form's updatedAt exactly, so no wait is needed for the conflict.
     const other = await page.request.patch(`/api/v1/finance/accounts/${accountId}`, { data: { notes: 'Alteração noutro lugar' } });
     expect(other.ok()).toBeTruthy();
 
@@ -252,7 +250,9 @@ test.describe('editar conta', () => {
     await expect(page.getByText('Dados desatualizados:', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Fechar e recarregar', exact: true }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Editar conta' })).toHaveCount(0);
-    await expect(rowOf(page, 'Conta em conflito')).toBeVisible();
+    // The local name must not have been saved: the stored name is the original one, exactly.
+    await expect(page.getByRole('cell', { name: 'Conta em conflito', exact: true })).toBeVisible();
+    await expect(page.getByText('Conta em conflito, versão local', { exact: false })).toHaveCount(0);
   });
 
   test('sem nome, Guardar fica desativado', async ({ page }) => {
@@ -335,7 +335,8 @@ test('com movimento futuro, a linha mostra o saldo previsto', async ({ page }) =
   const accountId = await seedAccount(page, { name: 'Conta com movimento futuro', openingBalance: '0.00' });
   await seedExpense(page, accountId, TOMORROW, `contas-futuro-${Date.now()}`);
   await goToScreen(page, 'Contas');
-  await expect(rowOf(page, 'Conta com movimento futuro')).toContainText('previsto');
+  // Opening balance 0,00 and a 12,50 expense tomorrow: the projected balance is -12,50.
+  await expect(rowOf(page, 'Conta com movimento futuro')).toContainText(/previsto\s+[-−]\s?12,50/);
 });
 
 test('um leitor vê as contas, não vê ações de escrita e o servidor recusa criar uma conta', async ({ page, browser }) => {

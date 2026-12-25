@@ -10,6 +10,7 @@ import { findCategoryId, recordExpense } from './seed.helper';
 // the app's own registration. Synthetic data only: the names and amounts below are test values.
 
 test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+// Order dependency (documented): Later tests use the card and purchases of earlier ones (CARD, created at the top): run the whole file, not one test with --grep.
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -78,6 +79,8 @@ test('uma compra no cartão aumenta a dívida e aparece nas faturas', async ({ p
 
   await section.getByRole('button', { name: 'Ver faturas', exact: true }).click();
   await expect(section.getByRole('button', { name: 'Fechar faturas', exact: true })).toBeVisible();
+  // The purchase is in an invoice: the list is no longer the empty state.
+  await expect(section.getByText('Sem faturas. Registe uma compra neste cartão.', { exact: true })).toHaveCount(0);
 });
 
 test('o formulário recusa um dia de fecho fora de 1 a 31 e não cria o cartão', async ({ page }) => {

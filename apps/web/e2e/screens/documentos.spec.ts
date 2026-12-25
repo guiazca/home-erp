@@ -98,7 +98,10 @@ test('importar como despesa tira o documento da caixa e a despesa aparece em Tra
   await expect(page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-2' })).toHaveCount(0);
 
   await goToScreen(page, 'Transações');
-  await expect(page.getByRole('table')).toContainText('12,50');
+  // The expense is the document's line: the amount, in the chosen account and category, in one row.
+  await expect(
+    page.getByRole('row').filter({ hasText: '12,50' }).filter({ hasText: 'Conta do QR dois' }).filter({ hasText: 'Supermercado' }),
+  ).toHaveCount(1);
 });
 
 test('rejeitar retira o documento da caixa e não cria despesa', async ({ page }) => {
@@ -115,7 +118,9 @@ test('rejeitar retira o documento da caixa e não cria despesa', async ({ page }
   await expect(page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-3' })).toHaveCount(0);
 
   await goToScreen(page, 'Transações');
-  await expect(page.getByRole('table')).not.toContainText('7,80');
+  // Positive control: the table is rendered with rows (so the absence below means something).
+  await expect(page.getByRole('row').filter({ hasText: '12,50' }).first()).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: '7,80' })).toHaveCount(0);
 });
 
 test('uma falha ao carregar a caixa é dita, não mostra «nenhum documento»', async ({ page }) => {

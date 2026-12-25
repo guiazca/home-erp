@@ -94,6 +94,11 @@ test('o formulário não é enviado sem nome nem com dia do mês fora de 1 a 31'
   await loginAs(page, ACCOUNT);
   await goToScreen(page, 'Recorrências');
   await page.getByRole('button', { name: 'Nova recorrência', exact: true }).click();
+  // Count the requests that would create a rule: an invalid form must send none of them.
+  const rulePosts: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/v1/finance/recurring') && request.method() === 'POST') rulePosts.push(request.url());
+  });
 
   await page.getByLabel('Dia do mês', { exact: true }).fill('40');
   await page.getByRole('button', { name: 'Criar recorrência', exact: true }).click();
@@ -101,8 +106,10 @@ test('o formulário não é enviado sem nome nem com dia do mês fora de 1 a 31'
 
   await page.getByLabel('Dia do mês', { exact: true }).fill('10');
   await page.getByRole('button', { name: 'Criar recorrência', exact: true }).click();
-  // The name is required: the browser keeps the form open.
+  // The name is required: the browser keeps the form open and says which field is missing.
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveJSProperty('validity.valueMissing', true);
   await expect(page.getByRole('heading', { level: 2, name: 'Nova recorrência' })).toBeVisible();
+  expect(rulePosts).toHaveLength(0);
 });
 
 test('a frequência semanal esconde o dia do mês', async ({ page }) => {
@@ -204,6 +211,11 @@ test('com mais de dez vencimentos, a lista mostra só os dez mais próximos', as
   }
   await goToScreen(page, 'Recorrências');
   await expect(page.getByText('Mostram-se só os 10 vencimentos mais próximos.', { exact: true })).toBeVisible();
+  // The message is not enough: the upcoming-dues table must show exactly ten rows.
+  const upcoming = page
+    .locator('section.card')
+    .filter({ has: page.getByText('Mostram-se só os 10 vencimentos mais próximos.', { exact: true }) });
+  await expect(upcoming.locator('tbody tr')).toHaveCount(10);
 });
 
 test('quem só pode ler não vê ações de criar, editar, pausar nem descartar', async ({ page }) => {
@@ -258,13 +270,15 @@ test('uma assinatura cancelada com data de fim mostra a última cobrança e quan
 
   // The end date asks how the last charge is paid and shows the last charge the rule will make.
   await expect(page.getByLabel('Forma de pagamento', { exact: true })).toBeVisible();
-  await expect(page.getByText(/^Última cobrança: /)).toBeVisible();
+  await expect(page.getByText(/^Última cobrança: \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
 
   await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/recurring') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar recorrência', exact: true }).click(),
   ]);
   const listRow = page.getByRole('row').filter({ hasText: 'Assinatura cancelada sintética' }).filter({ hasText: 'Mensal' });
-  await expect(listRow.getByText(/^Termina em /)).toBeVisible();
+  // The end date typed in the form is the one shown: day/month/year (the format of the CSV exports).
+  const end = daysAhead(90).split('-');
+  await expect(listRow.getByText(`Termina em ${end[2]}/${end[1]}/${end[0]}`, { exact: true })).toBeVisible();
   await expect(listRow.getByText('Ativa', { exact: true })).toBeVisible();
 });

@@ -98,7 +98,11 @@ test('um ativo de renda fixa cria-se, aparece na lista e sai com o filtro de out
   await expect(row).toContainText('CDB');
 
   // The class filter hides a fixed-income asset when another class is chosen.
-  await page.getByLabel('Classe', { exact: true }).last().selectOption('ACAO');
+  const classFilter = page.getByLabel('Classe', { exact: true }).last();
+  await classFilter.selectOption('ACAO');
+  await expect(classFilter).toHaveValue('ACAO');
+  // Positive control: the list is still rendered with the filter on (not an error or a blank screen).
+  await expect(page.getByRole('table')).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'CDB sintético' })).toHaveCount(0);
 });
 

@@ -9,6 +9,7 @@ import { goToScreen } from './navigation.helper';
 // the app's own registration. Synthetic data only: the source and the values are test values.
 
 test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+// Order dependency (documented): Later tests use the source and rate of earlier ones: run the whole file, not one test with --grep.
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -182,6 +183,11 @@ test.describe('formulário de registo', () => {
     await goToScreen(page, 'Dashboard');
     await page.getByRole('dialog', { name: 'Sair sem guardar?' }).getByRole('button', { name: 'Descartar alterações' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+
+    // The discarded rate was not saved: coming back shows the rate that was stored before.
+    await goToScreen(page, 'Câmbio');
+    await expect(rateField(page)).toHaveValue('0,180');
+    await expect(rateField(page)).not.toHaveValue('0,190');
   });
 });
 

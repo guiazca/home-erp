@@ -2,7 +2,7 @@ import { type Page } from '@playwright/test';
 import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs } from './auth.helper';
-import { createAccount, findCategoryId, recordExpense } from './seed.helper';
+import { createAccount, findCategoryId, recordExpense, recordIncome } from './seed.helper';
 
 // Screen test: Transações (TransactionsPage).
 // Starts from an empty development database. The first user is created through
@@ -59,10 +59,19 @@ test('o utilizador vê a lista vazia e os botões de registo', async ({ page }) 
   await expect(page.getByText('Registe a primeira com os botões acima.', { exact: true })).toBeVisible();
 });
 
-test('a pesquisa e o filtro por tipo sem resultados são ditos', async ({ page }) => {
+test('a pesquisa e o filtro por tipo sem resultados são ditos; o filtro por tipo muda a lista', async ({ page }) => {
   await registerAndLogin(page);
   await page.goto('/transacoes');
   await expect(page.getByText('Sem transações.', { exact: true })).toBeVisible();
+
+  // A income and an expense: the type filter must hide one of them, not just keep the list as it is.
+  const account = await createAccount(page, 'Conta de filtro sintética');
+  const salary = await findCategoryId(page, 'Salário');
+  const groceries = await findCategoryId(page, 'Supermercado');
+  await recordIncome(page, { accountId: account, categoryId: salary, amount: '300.00', description: 'Receita de filtro sintética' });
+  await recordExpense(page, { accountId: account, categoryId: groceries, amount: '45.00', description: 'Despesa de filtro sintética' });
+  await page.goto('/transacoes');
+  await expect(page.getByText('Despesa de filtro sintética', { exact: true })).toBeVisible();
 
   // The search is sent to the API; wait for that answer before checking the message.
   await Promise.all([
@@ -72,11 +81,14 @@ test('a pesquisa e o filtro por tipo sem resultados são ditos', async ({ page }
   await expect(page.getByText('Nenhuma transação corresponde à pesquisa ou ao filtro.', { exact: true })).toBeVisible();
   await expect(page.getByText('Sem transações.', { exact: true })).toHaveCount(0);
 
+  // Clear the search, then filter by type: only the income stays.
   await Promise.all([
     page.waitForResponse((r) => r.url().includes('kind=INCOME') && r.ok()),
+    page.getByLabel('Pesquisar').fill(''),
     page.getByLabel('Tipo').selectOption('INCOME'),
   ]);
-  await expect(page.getByText('Nenhuma transação corresponde à pesquisa ou ao filtro.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Receita de filtro sintética', { exact: true })).toBeVisible();
+  await expect(page.getByText('Despesa de filtro sintética', { exact: true })).toHaveCount(0);
 });
 
 test('o painel de exportação abre e fecha', async ({ page }) => {
@@ -302,7 +314,7 @@ async function seedExpense(page: Page, ids: { accountId: string; categoryId: str
 }
 
 test('o utilizador anula um movimento com motivo', async ({ page }) => {
-  await loginAs(page, ACCOUNT);
+  await registerAndLogin(page); // creates the account when this test runs alone
   const ids = await seedAccountAndCategory(page);
   await seedExpense(page, ids, 'Despesa sintética a anular', `anular-${Date.now()}`);
 
@@ -316,14 +328,16 @@ test('o utilizador anula um movimento com motivo', async ({ page }) => {
   await dialog.getByLabel('Motivo (pelo menos 3 caracteres)').fill('Engano sintético');
 
   await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/v1/finance/transactions/') && r.request().method() === 'DELETE' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/finance\/transactions\/[^/]+$/.test(r.url()) && r.request().method() === 'DELETE' && r.ok()),
     dialog.getByRole('button', { name: 'Anular movimento' }).click(),
   ]);
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  // The reversed movement leaves the list.
+  await expect(page.getByText('Despesa sintética a anular', { exact: true })).toHaveCount(0);
 });
 
 test('a lista pagina quando há mais de cem movimentos', async ({ page }) => {
-  await loginAs(page, ACCOUNT);
+  await registerAndLogin(page); // creates the account when this test runs alone
   const ids = await seedAccountAndCategory(page);
   // The list asks for 100 rows per page; 101 movements produce a second page.
   for (let i = 0; i < 101; i += 1) {
@@ -331,18 +345,23 @@ test('a lista pagina quando há mais de cem movimentos', async ({ page }) => {
   }
 
   await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/finance/transactions?') && r.ok()), page.goto('/transacoes')]);
+  // The newest 101 are these movements: the first page holds 100 of them, the next page the last one.
+  const ours = page.getByRole('row').filter({ hasText: 'Movimento sintético ' });
+  await expect(ours).toHaveCount(100);
   await Promise.all([
     page.waitForResponse((r) => r.url().includes('cursor=') && r.ok()),
     page.getByRole('button', { name: 'Próxima página →' }).click(),
   ]);
   await expect(page.getByRole('button', { name: '← Primeira página' })).toBeVisible();
+  await expect(ours).toHaveCount(1);
 
   await page.getByRole('button', { name: '← Primeira página' }).click();
   await expect(page.getByRole('button', { name: '← Primeira página' })).toHaveCount(0);
+  await expect(ours).toHaveCount(100);
 });
 
 test('uma compra com cartão em moeda estrangeira regista o valor faturado e o valor original à parte', async ({ page }) => {
-  await loginAs(page, ACCOUNT);
+  await registerAndLogin(page); // creates the account when this test runs alone
   const categories = await page.request.get('/api/v1/finance/categories/flat');
   const expense = ((await categories.json()) as { id: string; type: string; parentId: string | null }[]).find(
     (c) => c.type === 'EXPENSE' && c.parentId,
@@ -357,7 +376,7 @@ test('uma compra com cartão em moeda estrangeira regista o valor faturado e o v
   await page.goto('/transacoes');
   await page.getByRole('button', { name: 'Despesa', exact: true }).click();
   await page.getByLabel('Descrição', { exact: true }).fill('Compra sintética no Brasil');
-  await page.getByLabel(/^Valor/).fill('18,5');
+  await page.getByLabel('Valor', { exact: true }).fill('18,5');
   await page.getByLabel('Categoria', { exact: true }).selectOption(expense!.id);
   await page.getByLabel('Pago com', { exact: true }).selectOption(`card:${cardId}`);
   await page.getByLabel('Valor original', { exact: true }).fill('100,5');
