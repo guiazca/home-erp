@@ -196,6 +196,82 @@ describe('OAuth for remote MCP clients (ADR-0051)', () => {
     await expect(oauth.revoke('x'.repeat(40))).resolves.toBeUndefined();
   });
 
+  it('the code, access token and refresh token expire on the ADR-0051 clock: 60 s, 1 h and 90 days (senior review L5-04)', async () => {
+    const h = await makeHousehold(prisma, 'OAuthTtl');
+    const userId = await makeUser(h.householdId, 'ttl');
+    const clientId = await registerClient();
+    const SLACK_MS = 5_000;
+
+    const code = await approve(userId, h.householdId, clientId);
+    const codeRow = await prisma.oAuthCode.findUniqueOrThrow({ where: { codeHash: hashToken(code) } });
+    expect(Math.abs(codeRow.expiresAt.getTime() - Date.now() - 60_000)).toBeLessThan(SLACK_MS);
+
+    const issued = await oauth.token(tokenForm(code, clientId));
+    const session = await prisma.session.findUniqueOrThrow({ where: { tokenHash: hashToken(issued.access_token) } });
+    expect(Math.abs(session.expiresAt.getTime() - Date.now() - 3_600_000)).toBeLessThan(SLACK_MS);
+    const refreshRow = await prisma.oAuthRefreshToken.findUniqueOrThrow({ where: { tokenHash: hashToken(issued.refresh_token) } });
+    expect(Math.abs(refreshRow.expiresAt.getTime() - Date.now() - 90 * 24 * 3_600_000)).toBeLessThan(SLACK_MS);
+
+    // Each clock ends the credential on its own: the access token after its hour, the refresh token after 90 days.
+    await prisma.session.update({ where: { id: session.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    expect(await auth.validateSession(issued.access_token)).toBeNull();
+    await prisma.oAuthRefreshToken.update({ where: { id: refreshRow.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    await expectOAuthError(
+      oauth.token({ grant_type: 'refresh_token', refresh_token: issued.refresh_token, client_id: clientId }),
+      'invalid_grant',
+    );
+  });
+
+  it('a membership revoked after the grant was issued ends the access token at once, and the grant at the next refresh (senior review L5-05)', async () => {
+    const h = await makeHousehold(prisma, 'OAuthMemberLate');
+    const userId = await makeUser(h.householdId, 'memberlate');
+    const clientId = await registerClient();
+
+    const code = await approve(userId, h.householdId, clientId);
+    const issued = await oauth.token(tokenForm(code, clientId));
+    expect(await auth.validateSession(issued.access_token)).toMatchObject({ householdId: h.householdId });
+
+    await prisma.householdMembership.updateMany({ where: { userId, householdId: h.householdId }, data: { revokedAt: new Date() } });
+    expect(await auth.validateSession(issued.access_token)).toBeNull();
+    await expectOAuthError(
+      oauth.token({ grant_type: 'refresh_token', refresh_token: issued.refresh_token, client_id: clientId }),
+      'invalid_grant',
+    );
+    const grant = await prisma.oAuthGrant.findFirstOrThrow({ where: { householdId: h.householdId, userId } });
+    expect(grant.revokedAt).not.toBeNull();
+  });
+
+  it('revoking all the user sessions closes the access token at once (senior review L5-06)', async () => {
+    const h = await makeHousehold(prisma, 'OAuthSessionRevoke');
+    const userId = await makeUser(h.householdId, 'sessionrevoke');
+    const clientId = await registerClient();
+
+    const code = await approve(userId, h.householdId, clientId);
+    const issued = await oauth.token(tokenForm(code, clientId));
+    await auth.revokeAllSessions(userId);
+
+    expect(await auth.validateSession(issued.access_token)).toBeNull();
+  });
+
+  // KNOWN GAP, not fixed here (senior review L5-06, ADR-0051 §7). ADR-0051 §7 says revoking the user's
+  // sessions also invalidates the associated OAuth grants. Today `revokeAllSessions` closes the access
+  // token, but the refresh token still issues new tokens. `it.fails` keeps the suite green while the gap
+  // exists and turns red once it is fixed: then change it to `it` and remove this comment.
+  it.fails('revoking all the user sessions also ends the OAuth grant, so a refresh token stops working (ADR-0051 §7)', async () => {
+    const h = await makeHousehold(prisma, 'OAuthSessionRevokeGrant');
+    const userId = await makeUser(h.householdId, 'sessionrevokegrant');
+    const clientId = await registerClient();
+
+    const code = await approve(userId, h.householdId, clientId);
+    const issued = await oauth.token(tokenForm(code, clientId));
+    await auth.revokeAllSessions(userId);
+
+    await expectOAuthError(
+      oauth.token({ grant_type: 'refresh_token', refresh_token: issued.refresh_token, client_id: clientId }),
+      'invalid_grant',
+    );
+  });
+
   it('refuses to issue a grant to a user who lost access to the household before the exchange', async () => {
     const h = await makeHousehold(prisma, 'OAuthGone');
     const userId = await makeUser(h.householdId, 'gone');
