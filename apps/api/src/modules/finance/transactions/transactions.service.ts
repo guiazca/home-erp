@@ -83,13 +83,7 @@ export class TransactionsService {
     },
     actorId?: string,
   ): Promise<{ id: string; cardStatementId?: string }> {
-    if (!input.accountId && !input.cardId) {
-      throw new BadRequestException({ messageCode: 'TRANSACTION_ACCOUNT_OR_CARD_REQUIRED' });
-    }
-    if (input.accountId && input.cardId) {
-      throw new BadRequestException({ messageCode: 'TRANSACTION_ACCOUNT_AND_CARD_EXCLUSIVE' });
-    }
-    assertCurrencyPrecision(input.amount, input.currency, 'amount');
+    this.assertExpenseInput(input);
 
     const original = this.originalOf(input);
     if (original && !input.cardId) {
@@ -126,14 +120,29 @@ export class TransactionsService {
     return this.replayOnKeyRace(() => this.prisma.$transaction((tx) => this.createExpenseInTx(tx, householdId, input, actorId)), replay);
   }
 
-  /** The write of an expense, inside the caller's transaction. Corrections use it too. */
-  /** Runs inside the caller's transaction, so other writes can commit with it (e.g. document approval, FIN-30). */
+  /** One account or one card, and no more decimals than the currency has (D8). */
+  private assertExpenseInput(input: { accountId?: string; cardId?: string; amount: string; currency: string }): void {
+    if (!input.accountId && !input.cardId) {
+      throw new BadRequestException({ messageCode: 'TRANSACTION_ACCOUNT_OR_CARD_REQUIRED' });
+    }
+    if (input.accountId && input.cardId) {
+      throw new BadRequestException({ messageCode: 'TRANSACTION_ACCOUNT_AND_CARD_EXCLUSIVE' });
+    }
+    assertCurrencyPrecision(input.amount, input.currency, 'amount');
+  }
+
+  /**
+   * The write of an expense, inside the caller's transaction, so other writes can commit with it
+   * (corrections; document approval, FIN-30). It checks its own input: not every caller comes
+   * through `createExpense`.
+   */
   async createExpenseInTx(
     tx: Prisma.TransactionClient,
     householdId: string,
     input: ExpenseInput,
     actorId?: string,
   ): Promise<{ id: string; cardStatementId?: string }> {
+    this.assertExpenseInput(input);
     const original = this.originalOf(input);
     let payingAccountId = input.accountId;
     let cardStatementId: string | undefined;

@@ -251,7 +251,7 @@ export class BenefitCardsService {
       },
       select: { accountId: true, amount: true, transaction: { select: { benefitValidUntil: true } } },
     });
-    // Credits that are not loads (opening balance, transfers in, refunds, adjustments) have no validity.
+    // Credits that are not loads (transfers in, refunds, adjustments) have no validity.
     const outsideCredits = await this.prisma.posting.findMany({
       where: {
         accountId: { in: ids },
@@ -270,7 +270,9 @@ export class BenefitCardsService {
           amount: l.amount.toString(),
           validUntil: l.transaction.benefitValidUntil ? formatIso(l.transaction.benefitValidUntil) : null,
         }));
-      const outside = add('0', ...outsideCredits.filter((p) => p.accountId === card.id).map((p) => p.amount.toString()));
+      // The opening balance is a column of the account, not a posting: without it, spending on a card
+      // that started with money would not be taken from the dated loads first (ADR-0039 §3).
+      const outside = add(card.openingBalance, ...outsideCredits.filter((p) => p.accountId === card.id).map((p) => p.amount.toString()));
       validity.set(
         card.id,
         validityOfBalance(loads, card.balance, todayIso, settings.get(card.id)?.validityAlertDays ?? VALIDITY_ALERT_DAYS, outside),

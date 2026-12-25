@@ -211,6 +211,22 @@ describe('readOfx gaps (IMP-R10)', () => {
     expect(line.amount).toBe('-1.00');
     expect(line.description).toBe('Sintetico minusculo');
   });
+
+  it('reads a movement whose own tag is in lower case', () => {
+    const text = body('<stmttrn><trntype>DEBIT<dtposted>20261105<trnamt>-1.00<fitid>E4<name>Sintetico</stmttrn>');
+    expect(lineAt(text, 0).amount).toBe('-1.00');
+  });
+
+  it('still refuses two statements when their tags are in lower case', () => {
+    const one = '<stmtrs><STMTTRN><DTPOSTED>20261105<TRNAMT>-1.00<FITID>E5<NAME>Sintetico</STMTTRN></stmtrs>';
+    expect(readOfx(`<OFX>${one}${one}</OFX>`)).toEqual({ ok: false, code: 'IMPORT_OFX_MULTIPLE_STATEMENTS' });
+  });
+
+  // A NUL or a lone surrogate cannot be stored, and a code past U+10FFFF made the reader throw: a 500, not a refusal.
+  it.each(['&#0;', '&#x0;', '&#xD800;', '&#99999999;'])('leaves the impossible character reference %s as written', (entity) => {
+    const text = body(`<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261105<TRNAMT>-1.00<FITID>E6<NAME>Cafe ${entity} Sintetico</STMTTRN>`);
+    expect(lineAt(text, 0).description).toBe(`Cafe ${entity} Sintetico`);
+  });
 });
 
 describe('OFX value parsers', () => {
