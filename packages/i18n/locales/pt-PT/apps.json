@@ -1,7 +1,6 @@
 {
   "title": "Módulos",
-  "intro": "Todos os módulos vêm com esta versão. Instalar um módulo abre os seus ecrãs e as suas funções nesta instalação.",
-  "readOnly": "Só o administrador da instância pode instalar ou desativar módulos.",
+  "intro": "Todos os módulos vêm com esta versão. Instalar um módulo abre os seus ecrãs e as suas funções nesta instalação; desativar guarda os dados.",
   "status": {
     "active": "Ativo",
     "disabled": "Desativado",
@@ -30,7 +29,11 @@
   "notActive": {
     "title": "{{name}} não está ativo",
     "body": "Este módulo não está ativo nesta instalação. Os dados dele continuam guardados.",
-    "manage": "Gerir módulos",
+    "manage": "Ver os módulos",
     "askAdmin": "Peça ao administrador da instância para o ativar."
-  }
+  },
+  "noScreens": "Este módulo ainda não tem ecrãs nesta versão.",
+  "manage": "Gerir módulos",
+  "none": "Ainda não há módulos ativos. Peça ao administrador da instância para instalar um.",
+  "noneForAdmin": "Ainda não há módulos ativos. Instale um em «Gerir módulos»."
 }

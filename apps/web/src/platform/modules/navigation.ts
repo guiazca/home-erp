@@ -26,7 +26,7 @@ export interface ModuleEntry {
 }
 
 export const MODULES: readonly ModuleEntry[] = [
-  { id: 'dashboard', group: 'today', path: '/', labelKey: 'nav.links.dashboard', access: 'read', app: 'finance' },
+  { id: 'dashboard', group: 'today', path: '/financeiro', labelKey: 'nav.links.dashboard', access: 'read', app: 'finance' },
   { id: 'attention', group: 'today', path: '/atencao', labelKey: 'nav.links.attention', access: 'read', app: 'finance' },
   { id: 'calendar', group: 'today', path: '/calendario', labelKey: 'nav.links.calendar', access: 'read', app: 'finance' },
   { id: 'transactions', group: 'today', path: '/transacoes', labelKey: 'nav.links.transactions', access: 'read', app: 'finance' },
@@ -55,7 +55,14 @@ export const MODULES: readonly ModuleEntry[] = [
     access: 'read',
     instanceAdminOnly: true,
   },
-  { id: 'apps', group: 'home', path: '/modulos', labelKey: 'nav.links.apps', access: 'read', instanceAdminOnly: true },
+  {
+    id: 'price-tracking',
+    group: 'today',
+    path: '/acompanhamento-precos',
+    labelKey: 'nav.links.priceTracking',
+    access: 'read',
+    app: 'price-tracking',
+  },
 ];
 
 export interface NavViewer {
@@ -68,6 +75,29 @@ export interface NavViewer {
    * is hidden then, and the server still refuses what it must.
    */
   activeApps?: readonly string[];
+  /**
+   * Which part of the system the menu is for: an application key shows only that application,
+   * `null` only the platform. Absent: everything the person may see.
+   */
+  scope?: string | null;
+}
+
+/** The first screen of each application that has screens, by application key. */
+export const APP_HOMES: Readonly<Record<string, string>> = {
+  finance: '/financeiro',
+  'price-tracking': '/acompanhamento-precos',
+};
+
+/** The path of the home screen, where the person picks an application. */
+export const HOME_PATH = '/';
+
+/**
+ * The application a page belongs to, or null for the platform (home screen, profile, family,
+ * settings and any path the registry does not know).
+ */
+export function appOfPath(pathname: string): string | null {
+  const entry = MODULES.find((m) => pathname === m.path || pathname.startsWith(`${m.path}/`));
+  return entry?.app ?? null;
 }
 
 /** Whether an application is active, as far as the interface knows. Presentation only. */
@@ -88,6 +118,7 @@ export function visibleModules(viewer: NavViewer, modules: readonly ModuleEntry[
     if (m.instanceAdminOnly && !viewer.instanceAdmin) return false;
     if (m.access === 'write' && viewer.readOnly) return false;
     if (m.app !== undefined && !isAppActive(m.app, viewer.activeApps)) return false;
+    if (viewer.scope !== undefined && (m.app ?? null) !== viewer.scope) return false;
     if (!m.alwaysVisible && viewer.hiddenModules?.includes(m.id)) return false;
     return true;
   });
@@ -100,7 +131,7 @@ export function visibleModules(viewer: NavViewer, modules: readonly ModuleEntry[
  * still decided by the server.
  */
 export function startPathFor(startPage: string | null, viewer: NavViewer): string | null {
-  if (!startPage || startPage === '/') return null;
+  if (!startPage || startPage === HOME_PATH) return null;
   const entry = MODULES.find((m) => m.path === startPage);
   if (!entry) return null;
   return visibleModules(viewer).some((m) => m.id === entry.id) ? entry.path : null;

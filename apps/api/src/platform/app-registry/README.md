@@ -10,6 +10,7 @@
 - Um guard global recusa `/api/v1/<chave>/...` quando a aplicação não está ativa (`APP_NOT_ACTIVE`). A interface só esconde o que o servidor já recusa.
 - Só o administrador da instância instala e desativa. Cada mudança grava um evento de auditoria.
 - Desativar não apaga dados.
+- Na interface, `/` é o ecrã inicial: um quadrado por aplicação ativa com ecrãs, e um clique entra nela. Dentro de uma aplicação o menu mostra só essa aplicação e a volta ao início. O painel do Financeiro passou para `/financeiro`. Cada pessoa escolhe a sua página inicial no perfil; sem escolha, fica no ecrã inicial.
 
 **Rotas:** `GET /api/v1/apps`, `POST /api/v1/apps/:key/install`, `POST /api/v1/apps/:key/deactivate`.
 
@@ -25,6 +26,8 @@
 - Não para tarefas em segundo plano de uma aplicação desativada.
 - Não há ativação por agregado nem acesso por membro.
 - O servidor MCP e os scripts de backup não foram verificados com aplicações desativadas.
+- Os testes E2E (Playwright) não foram corridos nem adaptados: os que abrem `/` à espera do painel do Financeiro precisam de passar a abrir `/financeiro`.
+- A lista de páginas iniciais continua escrita à mão no servidor (`platform/people/start-pages.ts`) e na interface.
 
 **Testes:** `app-manifests.spec.ts` (manifestos, prefixos das rotas), `platform/app-registry/*.spec.ts`, `test/integration/http/app-activation-http.itest.ts`.
 

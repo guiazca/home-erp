@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, NavMenu, problemMessage } from './ui';
 import { navGroupsFor } from './platform/modules/nav-groups';
-import { isAppActive, menuChoices, startPathFor } from './platform/modules/navigation';
+import { APP_HOMES, HOME_PATH, appOfPath, isAppActive, menuChoices, startPathFor } from './platform/modules/navigation';
 import { ThemeSelect } from './theme/ThemeSelect';
 import { BrandLogo } from './ui/BrandLogo';
 import { FamilyPage } from './platform/pages/FamilyPage';
@@ -117,7 +117,9 @@ function SignOut({ onSignedOut }: { onSignedOut: () => void }) {
 
 /** Title of each page (catalog key under `pages`), shown in the document title (QA-001 UI-011). */
 const PAGE_TITLE_KEYS: Record<string, string> = {
-  '/': 'pages.home',
+  '/': 'pages.start',
+  '/financeiro': 'pages.home',
+  '/acompanhamento-precos': 'pages.priceTracking',
   '/atencao': 'pages.attention',
   '/transacoes': 'pages.transactions',
   '/contas': 'pages.accounts',
@@ -140,7 +142,6 @@ const PAGE_TITLE_KEYS: Record<string, string> = {
   '/importar': 'pages.import',
   '/configuracoes/utilizadores': 'pages.users',
   '/configuracoes/backup': 'pages.backup',
-  '/modulos': 'pages.apps',
 };
 
 export function App() {
@@ -219,12 +220,14 @@ export function App() {
   });
   const activeApps = useMemo(() => appRegistry?.apps.filter((a) => a.status === 'active').map((a) => a.key), [appRegistry]);
   const financeActive = isAppActive('finance', activeApps);
+  // The application the current page belongs to, or null on the home screen and the platform pages.
+  const scope = appOfPath(useLocation().pathname);
 
   const { data: counts, isError: countsError } = useQuery<InboxCounts>({
     queryKey: ['inbox-counts'],
     queryFn: () => api.get<InboxCounts>('/finance/inbox/counts'),
-    // The count belongs to Finance: with Finance off there is nothing to ask.
-    enabled: Boolean(me) && appsFetched && financeActive,
+    // The count belongs to Finance: it is asked only inside Finance, and only while Finance is on.
+    enabled: Boolean(me) && appsFetched && financeActive && scope === 'finance',
   });
 
   const { data: instance } = useQuery<InstanceInfo>({
@@ -312,18 +315,21 @@ export function App() {
 
   // A page of an application waits for the list of applications, so that it never asks the
   // server for something that is switched off. The server refuses those routes either way.
-  const appPage = (app: string, page: ReactElement, whenOff?: ReactElement): ReactElement => {
+  const appPage = (app: string, page: ReactElement): ReactElement => {
     if (!appsFetched) return <div className="empty">{tc('loading')}</div>;
     if (isAppActive(app, activeApps)) return page;
-    return whenOff ?? <AppNotActive app={app} canManage={Boolean(appRegistry?.canManage)} />;
+    return <AppNotActive app={app} canManage={Boolean(appRegistry?.canManage)} />;
   };
 
-  const navGroups = navGroupsFor(
+  // The menu belongs to where the person is: inside an application, only that application;
+  // on the home screen and the platform pages, only the platform.
+  const appGroups = navGroupsFor(
     {
       readOnly: Boolean(me.readOnly),
       instanceAdmin: Boolean(instance?.isInstanceAdmin),
       hiddenModules: me.preferences?.hiddenModules,
       activeApps,
+      scope,
     },
     {
       attention:
@@ -342,6 +348,11 @@ export function App() {
     },
     t,
   );
+  // Everywhere but the home screen, the first entry is the way back to it.
+  const navGroups =
+    location.pathname === HOME_PATH
+      ? appGroups
+      : [{ title: t('nav.groups.switch'), links: [{ to: HOME_PATH, label: t('nav.links.allApps') }] }, ...appGroups];
 
   return (
     <div className="app">
@@ -367,9 +378,9 @@ export function App() {
           </div>
         )}
         <Routes>
-          {/* The first screen is Finance's dashboard; with Finance off, the profile is the way in. */}
-          <Route path="/" element={appPage('finance', <DashboardPage me={view} />, <Navigate to="/perfil" replace />)} />
-          <Route path="/modulos" element={<AppsPage />} />
+          {/* The home screen: the person picks the application to enter. */}
+          <Route path="/" element={<AppsPage homes={APP_HOMES} />} />
+          <Route path="/financeiro" element={appPage('finance', <DashboardPage me={view} />)} />
           <Route path="/atencao" element={appPage('finance', <InboxPage me={view} />)} />
           <Route path="/transacoes" element={appPage('finance', <TransactionsPage me={view} />)} />
           <Route path="/contas" element={appPage('finance', <AccountsPage me={view} />)} />

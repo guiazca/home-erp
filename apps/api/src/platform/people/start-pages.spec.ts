@@ -10,6 +10,11 @@ describe('start page registry', () => {
     expect(START_PAGES).toContain('/importar');
   });
 
+  it('offers the home screen and the first screen of each application that has screens (ADR-0059)', () => {
+    // '/' is the home screen, where the person picks an application; it is what "no preference" means.
+    expect(paths('VIEWER')).toEqual(expect.arrayContaining(['/', '/financeiro', '/acompanhamento-precos']));
+  });
+
   it('offers read-only members only the pages that do not change data', () => {
     const readable = paths('VIEWER');
     expect(readable).toContain('/transacoes');

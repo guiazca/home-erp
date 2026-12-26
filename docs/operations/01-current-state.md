@@ -32,7 +32,7 @@ pnpm setup && pnpm dev
 ## Estrutura e rotas (desde a integração do #576, 23/12/2026)
 
 - **Três níveis**: plataforma, aplicação e módulo ([ADR-0052](../decisions/ADR-0052-estrutura-multi-aplicacoes.md), proposto).
-- **Aplicações por instância** (26/12, protótipo de estudo): o administrador da instância instala e desativa aplicações no ecrã «Módulos»; o servidor recusa as rotas de uma aplicação que não está ativa, e o menu segue o mesmo estado. As quatro aplicações já ligadas ficam instaladas pela migration. Limites em [`platform/app-registry`](../../apps/api/src/platform/app-registry/README.md). E2E não corrido.
+- **Aplicações por instância** (26/12, protótipo de estudo): o administrador da instância instala e desativa aplicações no ecrã inicial («Gerir módulos»); o servidor recusa as rotas de uma aplicação que não está ativa, e o menu segue o mesmo estado. `/` é o ecrã inicial, com um quadrado por aplicação; dentro de uma aplicação o menu mostra só essa; o painel do Financeiro passou para `/financeiro`. As quatro aplicações já ligadas ficam instaladas pela migration. Limites em [`platform/app-registry`](../../apps/api/src/platform/app-registry/README.md). E2E não corrido.
 - **API**: `apps/api/src/modules/finance/` (Finanças), `apps/api/src/platform/` (plataforma), `apps/api/src/shared/` (catálogo de erros).
 - **Web**: `apps/web/src/modules/finance/pages/` e `apps/web/src/platform/pages/`.
 - **Rotas**: as financeiras estão em `/api/v1/finance/...`; as da plataforma mantêm-se em `/api/v1/...`. As rotas antigas de finanças devolvem 404.

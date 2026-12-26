@@ -16,7 +16,7 @@ export function AppNotActive({ app, canManage }: { app: string; canManage: boole
         <p className="flush">{t('notActive.body')}</p>
         {canManage ? (
           <p className="flush">
-            <Link to="/modulos">{t('notActive.manage')}</Link>
+            <Link to="/">{t('notActive.manage')}</Link>
           </p>
         ) : (
           <p className="small muted flush">{t('notActive.askAdmin')}</p>

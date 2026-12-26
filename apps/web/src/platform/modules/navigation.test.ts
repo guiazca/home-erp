@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LOCALE, resources } from '@home-erp/i18n';
-import { MODULES, NAV_GROUP_ORDER, isAppActive, menuChoices, startPathFor, visibleModules, type ModuleEntry } from './navigation';
+import {
+  APP_HOMES,
+  HOME_PATH,
+  MODULES,
+  NAV_GROUP_ORDER,
+  appOfPath,
+  isAppActive,
+  menuChoices,
+  startPathFor,
+  visibleModules,
+  type ModuleEntry,
+} from './navigation';
 
 const paths = (list: readonly ModuleEntry[]) => list.map((m) => m.path);
 
@@ -127,35 +138,31 @@ describe('navigation catalog keys', () => {
 
 describe('applications: a module belongs to the platform or to one application (ADR-0059)', () => {
   const viewer = { readOnly: false, instanceAdmin: true };
+  const ids = (list: readonly ModuleEntry[]) => list.map((m) => m.id);
 
-  it('only the family, the profile, the settings and the applications screen belong to the platform', () => {
-    expect(MODULES.filter((m) => m.app === undefined).map((m) => m.id)).toEqual(['family', 'profile', 'settings', 'apps']);
-    expect(new Set(MODULES.map((m) => m.app).filter(Boolean))).toEqual(new Set(['finance']));
+  it('only the family, the profile and the settings belong to the platform', () => {
+    expect(ids(MODULES.filter((m) => m.app === undefined))).toEqual(['family', 'profile', 'settings']);
+    expect(new Set(MODULES.map((m) => m.app).filter(Boolean))).toEqual(new Set(['finance', 'price-tracking']));
   });
 
   it('removes every module of an application that is not active, and keeps the platform ones', () => {
-    const visible = visibleModules({ ...viewer, activeApps: ['mail'] });
-    expect(visible.map((m) => m.id)).toEqual(['family', 'profile', 'settings', 'apps']);
+    expect(ids(visibleModules({ ...viewer, activeApps: ['mail'] }))).toEqual(['family', 'profile', 'settings']);
   });
 
   it('shows the modules of an active application', () => {
     const visible = paths(visibleModules({ ...viewer, activeApps: ['finance'] }));
     expect(visible).toContain('/transacoes');
     expect(visible).toContain('/perfil');
+    expect(visible).not.toContain('/acompanhamento-precos');
   });
 
   it('before the list of applications is known, nothing is hidden: the server still refuses', () => {
-    expect(visibleModules(viewer)).toEqual(visibleModules({ ...viewer, activeApps: ['finance'] }));
-  });
-
-  it('offers the applications screen only to the instance administrator', () => {
-    expect(paths(visibleModules({ readOnly: false, instanceAdmin: false }))).not.toContain('/modulos');
-    expect(paths(visibleModules(viewer))).toContain('/modulos');
+    expect(visibleModules(viewer)).toEqual(visibleModules({ ...viewer, activeApps: ['finance', 'price-tracking'] }));
   });
 
   it('does not offer, as a menu choice, a module of an application that is not active', () => {
-    expect(menuChoices({ readOnly: false, activeApps: [] })).toEqual([{ ...MODULES.find((m) => m.id === 'family')! }]);
-    expect(menuChoices({ readOnly: false, activeApps: ['finance'] }).map((m) => m.id)).toContain('transactions');
+    expect(ids(menuChoices({ readOnly: false, activeApps: [] }))).toEqual(['family']);
+    expect(ids(menuChoices({ readOnly: false, activeApps: ['finance'] }))).toContain('transactions');
   });
 
   it('does not open a preferred start page whose application was switched off', () => {
@@ -167,5 +174,59 @@ describe('applications: a module belongs to the platform or to one application (
     expect(isAppActive('finance', undefined)).toBe(true);
     expect(isAppActive('finance', ['finance'])).toBe(true);
     expect(isAppActive('finance', ['mail'])).toBe(false);
+  });
+});
+
+describe('home screen: the person picks an application, and the menu shows only that one', () => {
+  const viewer = { readOnly: false, instanceAdmin: true };
+  const ids = (list: readonly ModuleEntry[]) => list.map((m) => m.id);
+
+  it('the home screen is not a module of any application', () => {
+    expect(MODULES.map((m) => m.path)).not.toContain(HOME_PATH);
+    expect(appOfPath(HOME_PATH)).toBeNull();
+  });
+
+  it('every application with screens opens on a page of its own', () => {
+    for (const [app, home] of Object.entries(APP_HOMES)) {
+      expect(MODULES.find((m) => m.path === home)?.app, home).toBe(app);
+      expect(appOfPath(home)).toBe(app);
+    }
+  });
+
+  it('tells which application a page belongs to, sub-pages included', () => {
+    expect(appOfPath('/transacoes')).toBe('finance');
+    expect(appOfPath('/financeiro')).toBe('finance');
+    expect(appOfPath('/acompanhamento-precos')).toBe('price-tracking');
+    expect(appOfPath('/contratos/123')).toBe('finance');
+  });
+
+  it('treats the platform pages and unknown paths as the platform', () => {
+    for (const path of ['/perfil', '/familia', '/configuracoes', '/configuracoes/backup', '/nao-existe', '/contas-falsas']) {
+      expect(appOfPath(path), path).toBeNull();
+    }
+  });
+
+  it('inside an application, lists only that application', () => {
+    const finance = visibleModules({ ...viewer, scope: 'finance' });
+    expect(finance.length).toBeGreaterThan(10);
+    expect(new Set(finance.map((m) => m.app))).toEqual(new Set(['finance']));
+    expect(ids(visibleModules({ ...viewer, scope: 'price-tracking' }))).toEqual(['price-tracking']);
+  });
+
+  it('on the home screen and the platform pages, lists only the platform', () => {
+    expect(ids(visibleModules({ ...viewer, scope: null }))).toEqual(['family', 'profile', 'settings']);
+  });
+
+  it('a scope never shows what the person could not see without it', () => {
+    const all = ids(visibleModules({ readOnly: true, instanceAdmin: false, hiddenModules: ['cards'] }));
+    const scoped = ids(visibleModules({ readOnly: true, instanceAdmin: false, hiddenModules: ['cards'], scope: 'finance' }));
+    for (const id of scoped) expect(all).toContain(id);
+    expect(scoped).not.toContain('cards');
+    expect(scoped).not.toContain('import');
+  });
+
+  it('the home screen as a start page means staying on it', () => {
+    expect(startPathFor(HOME_PATH, viewer)).toBeNull();
+    expect(startPathFor('/financeiro', viewer)).toBe('/financeiro');
   });
 });

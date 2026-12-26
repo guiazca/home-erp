@@ -6,7 +6,8 @@
       "money": "Dinheiro",
       "commitments": "Compromissos",
       "analysis": "Análise",
-      "home": "Casa"
+      "home": "Casa",
+      "switch": "Módulos"
     },
     "links": {
       "dashboard": "Dashboard",
@@ -31,14 +32,14 @@
       "rules": "Regras",
       "rates": "Câmbio",
       "settings": "Configurações",
-      "apps": "Módulos"
+      "priceTracking": "Seguidor de preços",
+      "allApps": "Todos os módulos"
     },
     "attentionCount": "{{total}} itens por rever",
     "attentionUnavailable": "Contagem de itens por rever indisponível",
     "attentionUnavailableHint": "Não foi possível obter a contagem"
   },
   "pages": {
-    "apps": "Módulos",
     "home": "Dashboard",
     "attention": "Precisa de atenção",
     "transactions": "Transações",
@@ -61,7 +62,9 @@
     "documents": "Documentos por rever",
     "import": "Importar",
     "users": "Utilizadores",
-    "backup": "Backup"
+    "backup": "Backup",
+    "start": "Início",
+    "priceTracking": "Seguidor de preços"
   },
   "documentTitle": "{{page}} · Home ERP",
   "maintenance": {
