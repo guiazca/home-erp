@@ -138,9 +138,11 @@ describe('recurring rules: editing clears what the user emptied', () => {
     renderWithClient(<RecurringPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Nome alterado fictício' } });
     fireEvent.submit(screen.getByLabelText('Nome').closest('form')!);
 
     const alert = await screen.findByText('Dia inválido fictício.');
-    expect(within(alert.closest('form')!).getByLabelText('Nome')).toBeTruthy();
+    // The refusal keeps what the person typed, so they can correct it and save again.
+    expect(within(alert.closest('form')!).getByLabelText<HTMLInputElement>('Nome').value).toBe('Nome alterado fictício');
   });
 });

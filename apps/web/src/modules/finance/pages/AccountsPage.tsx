@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Account, type Me } from '../../../lib/api';
 import { formatMoney, isNegative, todayIso } from '../../../lib/format';
-import { amountFieldText, amountRule, toApiDecimal } from '../../../lib/amount';
+import { amountFieldText, amountRule, sameDecimal, toApiDecimal } from '../../../lib/amount';
 import { StatusBadge } from '../../../lib/StatusBadge';
 import { PersonSelect, personName, usePeople } from '../../../lib/people';
 import { canWrite } from '../../../lib/permissions';
@@ -58,7 +58,15 @@ export function AccountsPage({ me }: { me: Me }) {
 
   const error = create.error instanceof ApiError ? create.error.problem : null;
 
-  if (isLoading) return <div className="empty">{t('loading')}</div>;
+  if (isLoading)
+    return (
+      <>
+        <div className="page-header">
+          <h1>{t('title')}</h1>
+        </div>
+        <div className="empty">{t('loading')}</div>
+      </>
+    );
 
   // Cartões alimentação não são contas bancárias: têm a sua própria página.
   const assets = accounts?.filter((a) => a.kind === 'ASSET' && a.type !== 'MEAL_BENEFIT') ?? [];
@@ -390,7 +398,7 @@ function BalanceCell({ account, locale }: { account: Account; locale: string }) 
   return (
     <>
       {formatMoney(current, account.currency, locale)}
-      {current !== account.balance && (
+      {!sameDecimal(current, account.balance) && (
         <div className="small muted">{t('row.forecast', { balance: formatMoney(account.balance, account.currency, locale) })}</div>
       )}
     </>

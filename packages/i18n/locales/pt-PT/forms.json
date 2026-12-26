@@ -19,7 +19,8 @@
     "description": "Descrição",
     "category": "Categoria",
     "account": "Conta",
-    "date": "Data"
+    "date": "Data",
+    "accountRequired": "Escolha a conta onde a receita entra."
   },
   "chooseOption": "Escolher…",
   "optional": "Opcional",

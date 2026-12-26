@@ -46,8 +46,9 @@ export function BalanceTrendChart({ months, locale }: { months: BalanceTrend[]; 
   return (
     <div className="trend">
       {currencies.map((currency) => {
-        const rows = months.map((m) => ({ month: m.month, balance: m.byCurrency.find((c) => c.currency === currency)?.balance ?? '0' }));
-        const values = rows.map((r) => plotValue(r.balance));
+        // A month without a balance in this currency is a gap, never a zero: the account may not exist yet.
+        const rows = months.map((m) => ({ month: m.month, balance: m.byCurrency.find((c) => c.currency === currency)?.balance ?? null }));
+        const values = rows.flatMap((r) => (r.balance === null ? [] : [plotValue(r.balance)]));
         const high = magnitude(Math.max(0, ...values));
         const low = -magnitude(Math.max(0, -Math.min(0, ...values)));
         const span = high - low || 1;
@@ -62,7 +63,7 @@ export function BalanceTrendChart({ months, locale }: { months: BalanceTrend[]; 
           from: monthLabel(rows[0]!.month, locale),
           to: monthLabel(rows[rows.length - 1]!.month, locale),
         });
-        const points = rows.map((r, index) => `${x(index)},${y(plotValue(r.balance))}`).join(' ');
+        const points = rows.flatMap((r, index) => (r.balance === null ? [] : [`${x(index)},${y(plotValue(r.balance))}`])).join(' ');
 
         return (
           <figure className="trend__figure" key={currency}>
@@ -79,9 +80,17 @@ export function BalanceTrendChart({ months, locale }: { months: BalanceTrend[]; 
               <polyline className="balance__line" points={points} fill="none" />
               {rows.map((row, index) => (
                 <g key={row.month}>
-                  <circle className="balance__point" cx={x(index)} cy={y(plotValue(row.balance))} r={4}>
-                    <title>{`${monthLabel(row.month, locale)} · ${t('balance.title')}: ${formatMoney(row.balance, currency, locale)}`}</title>
-                  </circle>
+                  {row.balance !== null && (
+                    <circle className="balance__point" cx={x(index)} cy={y(plotValue(row.balance))} r={4}>
+                      <title>
+                        {t('trend.tooltip', {
+                          month: monthLabel(row.month, locale),
+                          kind: t('balance.title'),
+                          amount: formatMoney(row.balance, currency, locale),
+                        })}
+                      </title>
+                    </circle>
+                  )}
                   <text className="trend__tick" x={x(index)} y={HEIGHT - 8} textAnchor="middle">
                     {monthLabel(row.month, locale)}
                   </text>
@@ -103,7 +112,7 @@ export function BalanceTrendChart({ months, locale }: { months: BalanceTrend[]; 
                     {rows.map((row) => (
                       <tr key={row.month}>
                         <td>{monthLabel(row.month, locale)}</td>
-                        <td className="num">{formatMoney(row.balance, currency, locale)}</td>
+                        <td className="num">{row.balance === null ? '—' : formatMoney(row.balance, currency, locale)}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -48,6 +48,27 @@ describe('BalanceTrendChart', () => {
     expect(rows[1]!.textContent).toMatch(/1\s?060,00/);
   });
 
+  it('shows a month without a balance in that currency as a gap, not as zero', () => {
+    renderWithClient(<BalanceTrendChart months={months} locale="pt-PT" />);
+
+    // BRL has no balance in 2026-10 (the account did not exist yet): the table says so instead of 0,00.
+    const figure = document.querySelectorAll('figure.trend__figure')[0] as HTMLElement;
+    const rows = within(figure).getAllByRole('row').slice(1);
+    expect(rows[0]!.textContent).toContain('—');
+    expect(rows[0]!.textContent).not.toMatch(/0,00/);
+    // A month without a value gets no point on the chart.
+    expect(figure.querySelectorAll('circle.balance__point')).toHaveLength(1);
+  });
+
+  it('names each point as "month · Saldo: amount" for the tooltip', () => {
+    renderWithClient(<BalanceTrendChart months={months} locale="pt-PT" />);
+
+    const figure = document.querySelectorAll('figure.trend__figure')[1] as HTMLElement;
+    const titles = Array.from(figure.querySelectorAll('circle.balance__point > title')).map((n) => n.textContent ?? '');
+    expect(titles).toHaveLength(2);
+    expect(titles[1]).toMatch(/^\S+ · Saldo: 1\s?060,00/);
+  });
+
   it('says so when there is nothing to show', () => {
     renderWithClient(<BalanceTrendChart months={[]} locale="pt-PT" />);
     expect(screen.getByText('Ainda não há saldos para mostrar.')).toBeTruthy();

@@ -42,6 +42,7 @@
     "amountSent": "Valor enviado",
     "amountReceived": "Valor recebido ({{currency}})",
     "date": "Data",
-    "description": "Descrição"
+    "description": "Descrição",
+    "amountSentIn": "Valor enviado ({{currency}})"
   }
 }

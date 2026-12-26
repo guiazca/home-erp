@@ -52,6 +52,22 @@ describe('AccessSection', () => {
     await waitFor(() => expect(calls.find((c) => c.path === '/members/m2/revoke')?.body).toEqual({ reason: 'já não ajuda' }));
   });
 
+  it('keeps the withdrawal dialog and the reason open when the server refuses it (WEB-12-17)', async () => {
+    mockApi({
+      'GET /members': { body: list },
+      'POST /members/m2/revoke': { status: 409, body: { type: 'x', title: 'Recusado fictício.', status: 409 } },
+    });
+    renderWithClient(<AccessSection writable />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Retirar o acesso de Par Ficticio' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Motivo'), { target: { value: 'motivo escrito à mão' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Retirar acesso' }));
+
+    expect(await screen.findByText('Recusado fictício.')).toBeTruthy();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>('Motivo').value).toBe('motivo escrito à mão');
+  });
+
   it('creates a recovery link only after confirmation, and keeps the token in the fragment', async () => {
     const token = 't'.repeat(43);
     const calls = mockApi({

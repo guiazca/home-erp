@@ -355,7 +355,7 @@
   },
   {
     "file": "apps/web/src/lib/api.ts",
-    "line": 64,
+    "line": 71,
     "text": "[api] pedido sem resposta: ",
     "reason": "Só para o programador (não chega ao ecrã). Decisão do dono: textos de desenvolvimento ficam fora do catálogo."
   },

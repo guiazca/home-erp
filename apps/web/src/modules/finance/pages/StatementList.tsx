@@ -2,7 +2,7 @@ import { ErrorAlert, Button } from '../../../ui';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type CardSummary, type Statement } from '../../../lib/api';
-import { STATEMENT_STATUS_LABELS, formatDate, formatMoney, signOf } from '../../../lib/format';
+import { formatDate, formatMoney, signOf, statementStatusLabel } from '../../../lib/format';
 
 export function StatementList({
   card,
@@ -77,7 +77,7 @@ export function StatementList({
                               : 'badge--neutral'
                       }`}
                     >
-                      {STATEMENT_STATUS_LABELS[s.status] ?? s.status}
+                      {statementStatusLabel(s.status)}
                     </span>
                   </td>
                   <td>

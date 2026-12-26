@@ -42,7 +42,7 @@ describe('report and rate presentation (UI-020, part)', () => {
     expect(await screen.findByText(/1 BRL = 0,165 EUR/)).toBeTruthy();
     expect(screen.queryByText(/2026-03-05/)).toBeNull();
     expect(screen.queryByText('2026-03-07')).toBeNull();
-    expect(screen.getByText(/05\/03\/2026|5 de mar|05 de mar/i)).toBeTruthy();
+    expect(screen.getByText(/05\/03\/2026/)).toBeTruthy();
   });
 
   it('shows ISO dates and decimal rates in the Portuguese format on the annual report', async () => {

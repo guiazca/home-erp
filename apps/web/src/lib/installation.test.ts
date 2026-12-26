@@ -33,10 +33,8 @@ describe('idioma da instalação (ADR-0048)', () => {
   });
 
   it('com a API parada (ligação recusada), devolve null e desenha com o idioma por omissão', async () => {
-    // Nada escuta na porta 9: a ligação é recusada de imediato, como com a API desligada.
-    const result = await loadInstallation((signal) =>
-      fetch('http://127.0.0.1:9/api/v1/instance/public', { signal }).then((r) => r.json() as Promise<PublicInstance>),
-    );
+    // A ligação recusada é simulada: o teste não depende de nada à escuta numa porta da máquina (WEB-02-15).
+    const result = await loadInstallation(() => Promise.reject<PublicInstance>(new TypeError('connect ECONNREFUSED (simulado)')));
 
     expect(result).toBeNull();
     expect(installationLocale()).toBe('pt-PT');

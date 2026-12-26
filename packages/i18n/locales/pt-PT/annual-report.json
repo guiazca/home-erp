@@ -35,5 +35,9 @@
   "category": "Categoria",
   "allCategories": "Todas",
   "currency": "Moeda",
-  "allCurrencies": "Todas"
+  "allCurrencies": "Todas",
+  "rateSource": {
+    "manual": "manual",
+    "other": "outra fonte"
+  }
 }
