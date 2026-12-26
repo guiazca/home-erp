@@ -4,13 +4,14 @@ import {
   ConflictException,
   Controller,
   Get,
+  HttpCode,
   NotFoundException,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
 } from '@nestjs/common';
-import { IsOptional, Matches, ValidateIf, IsString } from 'class-validator';
+import { IsOptional, IsString, MaxLength, Matches, ValidateIf } from 'class-validator';
 import { Auth, HouseholdId } from '../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import { PriceTrackingService } from './application/price-tracking.service';
@@ -21,6 +22,13 @@ import { IsCurrencyCode } from '../../shared/validation';
 const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
 
 const KEY = /^[A-Za-z0-9_-]{8,80}$/;
+
+export class AddItemDto {
+  /** Checked for shape and allowed hosts only; the page is read later, by a job. */
+  @IsString()
+  @MaxLength(2048)
+  url!: string;
+}
 
 export class RecordObservationDto {
   @IsString()
@@ -94,6 +102,23 @@ export class PriceTrackingController {
     return {
       observations: history.map(toObservationView),
     };
+  }
+
+  /**
+   * Registers a URL for tracking. Answers 202 with the item still pending: the first read
+   * happens in a job (ADR-0053 §8). A URL already tracked answers 202 with its current item.
+   */
+  @Post('items')
+  @HttpCode(202)
+  async requestItem(
+    @HouseholdId() householdId: string,
+    @Body() body: AddItemDto,
+  ): Promise<{ status: 'queued' | 'existing'; item: TrackedItemView }> {
+    const result = await this.service.requestItem(householdId, body.url);
+    if (result.status === 'rejected') {
+      throw new BadRequestException({ messageCode: 'PRICE_TRACKING_URL_INVALID', reason: result.reason });
+    }
+    return { status: result.status, item: toView(result.item) };
   }
 
   /** Records a price reported by an AI client (ADR-0056). Appends to the history only. */

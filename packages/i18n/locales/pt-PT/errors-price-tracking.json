@@ -3,5 +3,6 @@
   "PRICE_TRACKING_TARGET_INVALID": "O preço-alvo tem de ser um valor positivo, com até 6 casas decimais, e a moeda um código ISO de 3 letras.",
   "PRICE_TRACKING_PRICE_INVALID": "O preço tem de ser um valor positivo, com ponto decimal e até 6 casas decimais.",
   "PRICE_TRACKING_CURRENCY_INVALID": "A moeda tem de ser um código ISO de 3 letras.",
-  "PRICE_TRACKING_KEY_REUSED": "Esta chave de repetição já foi usada com outro preço."
+  "PRICE_TRACKING_KEY_REUSED": "Esta chave de repetição já foi usada com outro preço.",
+  "PRICE_TRACKING_URL_INVALID": "O endereço não é aceite. Use um endereço https público de uma loja reconhecida."
 }

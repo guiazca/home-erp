@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryPriceTrackingRepository } from './application/in-memory-repository';
 import { PriceTrackingService } from './application/price-tracking.service';
 import type { TrackedItem } from './application/ports';
-import { PriceTrackingController, RecordObservationDto, SetTargetDto } from './price-tracking.controller';
+import { AddItemDto, PriceTrackingController, RecordObservationDto, SetTargetDto } from './price-tracking.controller';
 import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import { RobotsCache } from './extraction';
 
@@ -44,6 +44,7 @@ function setup() {
     robots: new RobotsCache(),
     now: () => new Date('2026-12-24T09:00:00Z'),
     newId: () => 'id-novo',
+    queue: { enqueue: () => Promise.resolve('job-novo') },
   });
   return { repo, controller: new PriceTrackingController(service) };
 }
@@ -125,6 +126,29 @@ describe('PriceTrackingController.recordObservation', () => {
     const body = Object.assign(new RecordObservationDto(), { price: '19,90', currency: 'EUR' });
     await expect(controller.recordObservation(HOUSE_A, AUTH, ITEM_A, body)).rejects.toMatchObject({
       response: { messageCode: 'PRICE_TRACKING_PRICE_INVALID' },
+    });
+  });
+});
+
+describe('PriceTrackingController.requestItem', () => {
+  it('accepts a URL, stores it as pending and answers 202 with the item, without the household id', async () => {
+    const { controller } = setup();
+    const body = Object.assign(new AddItemDto(), { url: 'https://shop.example.eu/produto/9' });
+
+    const result = await controller.requestItem(HOUSE_A, body);
+
+    expect(result).toMatchObject({
+      status: 'queued',
+      item: { id: 'id-novo', sourceUrl: 'https://shop.example.eu/produto/9', lastFailureReason: 'pending' },
+    });
+    expect(result.item).not.toHaveProperty('householdId');
+  });
+
+  it('refuses a URL that is not allowed, with a message code and the reason', async () => {
+    const { controller } = setup();
+    const body = Object.assign(new AddItemDto(), { url: 'http://192.168.0.10/produto' });
+    await expect(controller.requestItem(HOUSE_A, body)).rejects.toMatchObject({
+      response: { messageCode: 'PRICE_TRACKING_URL_INVALID', reason: 'host' },
     });
   });
 });
