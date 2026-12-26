@@ -30,13 +30,15 @@
       "profile": "O meu perfil",
       "rules": "Regras",
       "rates": "Câmbio",
-      "settings": "Configurações"
+      "settings": "Configurações",
+      "apps": "Módulos"
     },
     "attentionCount": "{{total}} itens por rever",
     "attentionUnavailable": "Contagem de itens por rever indisponível",
     "attentionUnavailableHint": "Não foi possível obter a contagem"
   },
   "pages": {
+    "apps": "Módulos",
     "home": "Dashboard",
     "attention": "Precisa de atenção",
     "transactions": "Transações",

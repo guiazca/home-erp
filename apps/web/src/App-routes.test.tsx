@@ -141,3 +141,76 @@ describe('navigation: the administrator sees the settings link and the attention
     expect(badge.className).toContain('badge--warning');
   });
 });
+
+describe('applications: the shell follows what is active on the instance (ADR-0059)', () => {
+  const apps = (financeStatus: 'active' | 'disabled', canManage = false) => ({
+    'GET /apps': {
+      body: {
+        canManage,
+        apps: [
+          { key: 'finance', status: financeStatus, dependsOn: [] },
+          { key: 'price-tracking', status: 'active', dependsOn: [] },
+        ],
+      },
+    },
+  });
+
+  it('with Finance off, a Finance page says so, the menu has no Finance entries, and Finance is never asked', async () => {
+    const calls = signedIn(apps('disabled'));
+    openApp('/contas');
+
+    expect(await screen.findByRole('heading', { name: 'Financeiro não está ativo' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Transações' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'O meu perfil' })).toBeTruthy();
+    expect(calls.filter((c) => c.path.startsWith('/finance/'))).toEqual([]);
+  });
+
+  it('with Finance off, the root opens the profile instead of the Finance dashboard', async () => {
+    const calls = signedIn({ ...apps('disabled'), 'GET /profile': { status: 404 }, 'GET /auth/sessions': { body: [] } });
+    openApp('/');
+
+    await waitFor(() => expect(document.title).toBe('O meu perfil · Home ERP'));
+    expect(calls.filter((c) => c.path.startsWith('/finance/'))).toEqual([]);
+  });
+
+  it('with Finance off, a preferred Finance start page is not opened', async () => {
+    signedIn({
+      ...apps('disabled'),
+      'GET /auth/me': { body: { ...ME, preferences: { startPage: '/atencao', language: null } } },
+      'GET /profile': { status: 404 },
+      'GET /auth/sessions': { body: [] },
+    });
+    openApp('/');
+
+    await waitFor(() => expect(document.title).toBe('O meu perfil · Home ERP'));
+  });
+
+  it('with Finance on, the page and its menu are there as before', async () => {
+    signedIn(apps('active'));
+    openApp('/contas');
+
+    expect(await screen.findByText('Conta Sintética')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Transações' })).toBeTruthy();
+  });
+
+  it('when the list of applications cannot be read, nothing is hidden: the server still decides', async () => {
+    signedIn({ 'GET /apps': { status: 500, body: { title: 'erro' } } });
+    openApp('/contas');
+
+    expect(await screen.findByText('Conta Sintética')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Transações' })).toBeTruthy();
+  });
+
+  it('offers the applications screen in the menu only to the instance administrator', async () => {
+    signedIn({ ...apps('active', true), 'GET /instance': { body: { registrationOpen: false, isInstanceAdmin: true } } });
+    openApp('/contas');
+
+    expect(await screen.findByRole('link', { name: 'Módulos' })).toBeTruthy();
+    cleanup();
+
+    signedIn(apps('active'));
+    openApp('/contas');
+    await screen.findByText('Conta Sintética');
+    expect(screen.queryByRole('link', { name: 'Módulos' })).toBeNull();
+  });
+});

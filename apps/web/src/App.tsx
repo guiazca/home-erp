@@ -1,19 +1,21 @@
 import { OAuthConsentPage } from './platform/pages/OAuthConsentPage';
 import { ResetPasswordPage, resetTokenFromUrl } from './platform/pages/ResetPasswordPage';
 import { setHouseholdTimeZone } from './lib/format';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, NavMenu, problemMessage } from './ui';
 import { navGroupsFor } from './platform/modules/nav-groups';
-import { menuChoices, startPathFor } from './platform/modules/navigation';
+import { isAppActive, menuChoices, startPathFor } from './platform/modules/navigation';
 import { ThemeSelect } from './theme/ThemeSelect';
 import { BrandLogo } from './ui/BrandLogo';
 import { FamilyPage } from './platform/pages/FamilyPage';
 import { CalendarPage } from './modules/finance/pages/CalendarPage';
 import { ProfilePage, START_PAGE_KEYS } from './platform/pages/ProfilePage';
-import { api, ApiError, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
+import { AppsPage } from './platform/pages/AppsPage';
+import { AppNotActive } from './platform/pages/AppNotActive';
+import { api, ApiError, type AppRegistry, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
 import { LoginPage } from './platform/pages/LoginPage';
 import { DashboardPage } from './modules/finance/pages/DashboardPage';
 import { AccountsPage } from './modules/finance/pages/AccountsPage';
@@ -138,6 +140,7 @@ const PAGE_TITLE_KEYS: Record<string, string> = {
   '/importar': 'pages.import',
   '/configuracoes/utilizadores': 'pages.users',
   '/configuracoes/backup': 'pages.backup',
+  '/modulos': 'pages.apps',
 };
 
 export function App() {
@@ -207,10 +210,21 @@ export function App() {
   // Before any page renders: forms take their default dates from it.
   setHouseholdTimeZone(me?.household.timezone);
 
+  // Applications active on the instance (ADR-0059). Until the list arrives nothing is hidden;
+  // the server refuses the routes of an application that is not active either way.
+  const { data: appRegistry, isFetched: appsFetched } = useQuery<AppRegistry>({
+    queryKey: ['apps'],
+    queryFn: () => api.get<AppRegistry>('/apps'),
+    enabled: Boolean(me),
+  });
+  const activeApps = useMemo(() => appRegistry?.apps.filter((a) => a.status === 'active').map((a) => a.key), [appRegistry]);
+  const financeActive = isAppActive('finance', activeApps);
+
   const { data: counts, isError: countsError } = useQuery<InboxCounts>({
     queryKey: ['inbox-counts'],
     queryFn: () => api.get<InboxCounts>('/finance/inbox/counts'),
-    enabled: Boolean(me),
+    // The count belongs to Finance: with Finance off there is nothing to ask.
+    enabled: Boolean(me) && appsFetched && financeActive,
   });
 
   const { data: instance } = useQuery<InstanceInfo>({
@@ -225,18 +239,21 @@ export function App() {
   const navigate = useNavigate();
   const startApplied = useRef(false);
   useEffect(() => {
-    if (!me || startApplied.current) return;
+    // After the applications answered (or failed to): a start page of an application that is
+    // off must not be opened just because the list had not arrived yet.
+    if (!me || !appsFetched || startApplied.current) return;
     startApplied.current = true;
     // Only a page whose module the person still sees (not hidden in the profile).
     const start = startPathFor(me.preferences?.startPage ?? null, {
       readOnly: Boolean(me.readOnly),
       instanceAdmin: false,
       hiddenModules: me.preferences?.hiddenModules,
+      activeApps,
     });
     if (location.pathname === '/' && start && start in START_PAGE_KEYS) {
       void navigate(start, { replace: true });
     }
-  }, [me, location.pathname, navigate]);
+  }, [me, appsFetched, activeApps, location.pathname, navigate]);
 
   // Each page names itself in the title, so tabs and history tell the pages apart (QA-001 UI-011).
   useEffect(() => {
@@ -293,11 +310,20 @@ export function App() {
   // The personal format preference only changes how numbers and dates are shown.
   const view: Me = me.preferences?.language ? { ...me, household: { ...me.household, locale: me.preferences.language } } : me;
 
+  // A page of an application waits for the list of applications, so that it never asks the
+  // server for something that is switched off. The server refuses those routes either way.
+  const appPage = (app: string, page: ReactElement, whenOff?: ReactElement): ReactElement => {
+    if (!appsFetched) return <div className="empty">{tc('loading')}</div>;
+    if (isAppActive(app, activeApps)) return page;
+    return whenOff ?? <AppNotActive app={app} canManage={Boolean(appRegistry?.canManage)} />;
+  };
+
   const navGroups = navGroupsFor(
     {
       readOnly: Boolean(me.readOnly),
       instanceAdmin: Boolean(instance?.isInstanceAdmin),
       hiddenModules: me.preferences?.hiddenModules,
+      activeApps,
     },
     {
       attention:
@@ -341,37 +367,39 @@ export function App() {
           </div>
         )}
         <Routes>
-          <Route path="/" element={<DashboardPage me={view} />} />
-          <Route path="/atencao" element={<InboxPage me={view} />} />
-          <Route path="/transacoes" element={<TransactionsPage me={view} />} />
-          <Route path="/contas" element={<AccountsPage me={view} />} />
-          <Route path="/relatorio" element={<ReportPage me={view} />} />
-          <Route path="/relatorio-anual" element={<AnnualReportPage me={view} />} />
-          <Route path="/conciliacao" element={<TransferPairingPage me={view} />} />
-          <Route path="/regras" element={<RulesPage me={view} />} />
-          <Route path="/cambio" element={<RatesPage me={view} />} />
-          <Route path="/orcamento" element={<BudgetPage me={view} />} />
-          <Route path="/cartoes" element={<CardsPage me={view} />} />
-          <Route path="/beneficios" element={<BenefitCardsPage me={view} />} />
-          <Route path="/investimentos" element={<InvestmentsPage me={view} />} />
-          <Route path="/acompanhamento-precos" element={<PriceTrackingPage me={view} />} />
-          <Route path="/recorrencias" element={<RecurringPage me={view} />} />
+          {/* The first screen is Finance's dashboard; with Finance off, the profile is the way in. */}
+          <Route path="/" element={appPage('finance', <DashboardPage me={view} />, <Navigate to="/perfil" replace />)} />
+          <Route path="/modulos" element={<AppsPage />} />
+          <Route path="/atencao" element={appPage('finance', <InboxPage me={view} />)} />
+          <Route path="/transacoes" element={appPage('finance', <TransactionsPage me={view} />)} />
+          <Route path="/contas" element={appPage('finance', <AccountsPage me={view} />)} />
+          <Route path="/relatorio" element={appPage('finance', <ReportPage me={view} />)} />
+          <Route path="/relatorio-anual" element={appPage('finance', <AnnualReportPage me={view} />)} />
+          <Route path="/conciliacao" element={appPage('finance', <TransferPairingPage me={view} />)} />
+          <Route path="/regras" element={appPage('finance', <RulesPage me={view} />)} />
+          <Route path="/cambio" element={appPage('finance', <RatesPage me={view} />)} />
+          <Route path="/orcamento" element={appPage('finance', <BudgetPage me={view} />)} />
+          <Route path="/cartoes" element={appPage('finance', <CardsPage me={view} />)} />
+          <Route path="/beneficios" element={appPage('finance', <BenefitCardsPage me={view} />)} />
+          <Route path="/investimentos" element={appPage('finance', <InvestmentsPage me={view} />)} />
+          <Route path="/acompanhamento-precos" element={appPage('price-tracking', <PriceTrackingPage me={view} />)} />
+          <Route path="/recorrencias" element={appPage('finance', <RecurringPage me={view} />)} />
           <Route path="/familia" element={<FamilyPage me={view} />} />
-          <Route path="/calendario" element={<CalendarPage me={view} />} />
+          <Route path="/calendario" element={appPage('finance', <CalendarPage me={view} />)} />
           <Route path="/oauth/consent" element={<OAuthConsentPage />} />
           <Route
             path="/perfil"
             element={
               <ProfilePage
                 me={me}
-                menuModules={menuChoices({ readOnly: Boolean(me.readOnly) }).map((m) => ({ id: m.id, label: t(m.labelKey) }))}
+                menuModules={menuChoices({ readOnly: Boolean(me.readOnly), activeApps }).map((m) => ({ id: m.id, label: t(m.labelKey) }))}
               />
             }
           />
-          <Route path="/servicos" element={<UtilitiesPage me={view} />} />
-          <Route path="/contratos" element={<ContractsPage me={view} />} />
-          <Route path="/documentos" element={<DocumentInboxPage me={view} />} />
-          <Route path="/importar" element={<ImportPage me={view} />} />
+          <Route path="/servicos" element={appPage('finance', <UtilitiesPage me={view} />)} />
+          <Route path="/contratos" element={appPage('finance', <ContractsPage me={view} />)} />
+          <Route path="/documentos" element={appPage('finance', <DocumentInboxPage me={view} />)} />
+          <Route path="/importar" element={appPage('finance', <ImportPage me={view} />)} />
           <Route path="/configuracoes" element={<Navigate to="/configuracoes/backup" replace />} />
           <Route path="/configuracoes/utilizadores" element={<UsersSettingsPage me={view} />} />
           <Route path="/configuracoes/backup" element={<BackupPage me={view} />} />

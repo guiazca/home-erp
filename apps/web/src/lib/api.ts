@@ -966,3 +966,16 @@ export interface InstanceInfo {
   language: string;
   supportedLanguages: readonly string[];
 }
+
+/** An application of this release and its state on the instance (ADR-0059). */
+export interface AppInfo {
+  key: string;
+  status: 'available' | 'active' | 'disabled';
+  dependsOn: readonly string[];
+}
+
+export interface AppRegistry {
+  apps: AppInfo[];
+  /** Whether this user may install and switch applications off. The server decides. */
+  canManage: boolean;
+}

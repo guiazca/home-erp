@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LOCALE, resources } from '@home-erp/i18n';
-import { MODULES, NAV_GROUP_ORDER, menuChoices, startPathFor, visibleModules, type ModuleEntry } from './navigation';
+import { MODULES, NAV_GROUP_ORDER, isAppActive, menuChoices, startPathFor, visibleModules, type ModuleEntry } from './navigation';
 
 const paths = (list: readonly ModuleEntry[]) => list.map((m) => m.path);
 
@@ -122,5 +122,50 @@ describe('navigation catalog keys', () => {
     for (const group of NAV_GROUP_ORDER) {
       expect(shell.nav.groups[group], `nav.groups.${group}`).toBeTruthy();
     }
+  });
+});
+
+describe('applications: a module belongs to the platform or to one application (ADR-0059)', () => {
+  const viewer = { readOnly: false, instanceAdmin: true };
+
+  it('only the family, the profile, the settings and the applications screen belong to the platform', () => {
+    expect(MODULES.filter((m) => m.app === undefined).map((m) => m.id)).toEqual(['family', 'profile', 'settings', 'apps']);
+    expect(new Set(MODULES.map((m) => m.app).filter(Boolean))).toEqual(new Set(['finance']));
+  });
+
+  it('removes every module of an application that is not active, and keeps the platform ones', () => {
+    const visible = visibleModules({ ...viewer, activeApps: ['mail'] });
+    expect(visible.map((m) => m.id)).toEqual(['family', 'profile', 'settings', 'apps']);
+  });
+
+  it('shows the modules of an active application', () => {
+    const visible = paths(visibleModules({ ...viewer, activeApps: ['finance'] }));
+    expect(visible).toContain('/transacoes');
+    expect(visible).toContain('/perfil');
+  });
+
+  it('before the list of applications is known, nothing is hidden: the server still refuses', () => {
+    expect(visibleModules(viewer)).toEqual(visibleModules({ ...viewer, activeApps: ['finance'] }));
+  });
+
+  it('offers the applications screen only to the instance administrator', () => {
+    expect(paths(visibleModules({ readOnly: false, instanceAdmin: false }))).not.toContain('/modulos');
+    expect(paths(visibleModules(viewer))).toContain('/modulos');
+  });
+
+  it('does not offer, as a menu choice, a module of an application that is not active', () => {
+    expect(menuChoices({ readOnly: false, activeApps: [] })).toEqual([{ ...MODULES.find((m) => m.id === 'family')! }]);
+    expect(menuChoices({ readOnly: false, activeApps: ['finance'] }).map((m) => m.id)).toContain('transactions');
+  });
+
+  it('does not open a preferred start page whose application was switched off', () => {
+    expect(startPathFor('/transacoes', { ...viewer, activeApps: [] })).toBeNull();
+    expect(startPathFor('/transacoes', { ...viewer, activeApps: ['finance'] })).toBe('/transacoes');
+  });
+
+  it('isAppActive: unknown list counts as active, a known list decides', () => {
+    expect(isAppActive('finance', undefined)).toBe(true);
+    expect(isAppActive('finance', ['finance'])).toBe(true);
+    expect(isAppActive('finance', ['mail'])).toBe(false);
   });
 });

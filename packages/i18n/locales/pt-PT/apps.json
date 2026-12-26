@@ -1,0 +1,36 @@
+{
+  "title": "Módulos",
+  "intro": "Todos os módulos vêm com esta versão. Instalar um módulo abre os seus ecrãs e as suas funções nesta instalação.",
+  "readOnly": "Só o administrador da instância pode instalar ou desativar módulos.",
+  "status": {
+    "active": "Ativo",
+    "disabled": "Desativado",
+    "available": "Disponível"
+  },
+  "dependsOn": "Precisa de: {{names}}",
+  "install": "Instalar",
+  "activate": "Ativar",
+  "deactivate": "Desativar",
+  "deactivateTitle": "Desativar {{name}}?",
+  "deactivateBody": "Os ecrãs e as funções deste módulo deixam de estar disponíveis para todas as pessoas desta instalação. Os dados ficam guardados e voltam quando o módulo for ativado de novo.",
+  "names": {
+    "finance": "Financeiro",
+    "mail": "Central de e-mails",
+    "price-tracking": "Seguidor de preços",
+    "video-downloads": "Downloader de vídeos",
+    "game-deals": "Monitor de jogos"
+  },
+  "descriptions": {
+    "finance": "Contas, cartões, faturas, recorrências, orçamento e relatórios.",
+    "mail": "Contas de e-mail da casa.",
+    "price-tracking": "Preços de produtos ao longo do tempo.",
+    "video-downloads": "Pedidos de descarregamento de vídeos.",
+    "game-deals": "Ofertas de jogos gratuitos."
+  },
+  "notActive": {
+    "title": "{{name}} não está ativo",
+    "body": "Este módulo não está ativo nesta instalação. Os dados dele continuam guardados.",
+    "manage": "Gerir módulos",
+    "askAdmin": "Peça ao administrador da instância para o ativar."
+  }
+}
