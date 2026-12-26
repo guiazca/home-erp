@@ -24,7 +24,9 @@ const scheduleInclude = (from: Date, to: Date) =>
     category: { select: { type: true } },
     charges: {
       where: { dueDate: { gte: from, lte: to } },
-      include: { transaction: { select: { status: true } } },
+      include: {
+        transaction: { select: { status: true, postings: { where: { categoryId: { not: null } }, select: { amount: true } } } },
+      },
     },
   }) satisfies Prisma.RecurringRuleInclude;
 

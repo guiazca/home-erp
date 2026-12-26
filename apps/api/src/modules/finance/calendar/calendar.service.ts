@@ -360,6 +360,8 @@ export class CalendarService {
               : charge?.status === 'MISSING' || due < today
                 ? 'OVERDUE'
                 : 'FORECAST';
+          // What the linked movement paid, which may differ from what was expected (FIN-012).
+          const paidLine = paid ? charge.transaction?.postings[0] : undefined;
           const viaCard = rule.account?.kind === 'LIABILITY';
           const viaBenefit = !income && rule.account?.type === 'MEAL_BENEFIT';
           return {
@@ -383,6 +385,7 @@ export class CalendarService {
             direction: income ? 'IN' : 'OUT',
             amount: amount ? money(amount) : null,
             outstanding: paid ? '0.000000' : amount ? money(amount) : null,
+            paidAmount: paidLine ? money(paidLine.amount.abs()) : undefined,
             currency: rule.currency,
             countsInTotal: !viaCard && !viaBenefit,
             paidWithBenefit: viaBenefit || undefined,
