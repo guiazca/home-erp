@@ -227,6 +227,8 @@ export function ImportPage({ me }: { me: Me }) {
     { label: 'page.readFailedWhat.cards', query: cardsQuery },
   ].filter((r) => r.query.isError);
   const card = cards?.find((c) => c.accountId === accountId);
+  // A file without a currency column gives lines without one: the chosen account says which (FIN-052).
+  const accountCurrency = accounts?.find((a) => a.id === accountId)?.currency ?? me.household.baseCurrency;
   const cardLines = (preview?.records ?? []).map((record) => (record.cardCredit ? cardSelection(record, cardChoices[record.id]) : null));
   const readyCardLines = cardLines.filter((l) => l !== null && l !== 'incomplete');
   const incompleteCardLines = cardLines.includes('incomplete');
@@ -718,7 +720,7 @@ export function ImportPage({ me }: { me: Me }) {
                           ))}
                         </td>
                         <td className={`num ${record.amount && isNegative(record.amount) ? 'negative' : 'positive'}`}>
-                          {record.amount ? formatMoney(record.amount, record.currency ?? 'EUR', locale) : '—'}
+                          {record.amount ? formatMoney(record.amount, record.currency ?? accountCurrency, locale) : '—'}
                         </td>
                         <td>
                           <span className={`badge ${verdict.className}`}>{t(verdict.label)}</span>
