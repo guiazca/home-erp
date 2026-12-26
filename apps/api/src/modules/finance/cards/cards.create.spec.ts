@@ -37,3 +37,33 @@ describe('CardsService.create payment account', () => {
     await expect(service.create('h1', baseInput)).rejects.toBeInstanceOf(BadRequestException);
   });
 });
+
+// FIN-96: create used to accept a blank name and store it untrimmed; update refuses a blank name.
+describe('CardsService.create name', () => {
+  it('refuses a name that is only spaces', async () => {
+    const service = buildService(null);
+    await expect(service.create('h1', { ...baseInput, name: '   ', paymentAccountId: undefined })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+
+  it('stores the name trimmed', async () => {
+    let stored: { name?: string } | undefined;
+    const tx = {
+      household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ timezone: 'Europe/Lisbon' })) },
+      financialAccount: {
+        create: vi.fn((a: { data: { name?: string } }) => {
+          stored = a.data;
+          return Promise.reject(new Error('stop'));
+        }),
+      },
+    };
+    const prisma = {
+      financialAccount: { findFirst: vi.fn() },
+      $transaction: vi.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    const service = new CardsService(prisma as unknown as PrismaService);
+    await expect(service.create('h1', { ...baseInput, name: '  Visa  ', paymentAccountId: undefined })).rejects.toThrow('stop');
+    expect(stored?.name).toBe('Visa');
+  });
+});
