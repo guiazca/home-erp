@@ -96,6 +96,27 @@ describe('seed de desenvolvimento: administrador da instância', () => {
   );
 
   it(
+    'volta a correr depois de um par de transferência ter sido criado (FIN-035)',
+    async () => {
+      expect(runSeed()).toBe(0);
+      const { householdId } = await prisma.householdMembership.findFirstOrThrow({ where: { userId: (await demoUserId())! } });
+      const [debit, credit, transfer] = await prisma.transaction.findMany({ where: { householdId }, take: 3, select: { id: true } });
+      await prisma.transferPair.create({
+        data: {
+          id: uuidv7(),
+          householdId,
+          debitTransactionId: debit!.id,
+          creditTransactionId: credit!.id,
+          transferTransactionId: transfer!.id,
+        },
+      });
+
+      expect(runSeed()).toBe(0);
+    },
+    SEED_TIMEOUT,
+  );
+
+  it(
     'não substitui um administrador real já definido',
     async () => {
       const realAdmin = await createUser(REAL_ADMIN_EMAIL, 'Administrador real');
