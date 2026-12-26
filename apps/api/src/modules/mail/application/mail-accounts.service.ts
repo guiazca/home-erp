@@ -1,7 +1,12 @@
 import { canManageMailAccount, canReadMailAccount, type MailAccountAccess, type MailActor } from '../domain/mail-access';
 import type { MailAccountRecord, MailAccountsRepository, MailProviderName } from './mail-accounts.ports';
 
-export type MailAccountsErrorCode = 'MAIL_ACCOUNT_NOT_FOUND' | 'MAIL_ACCOUNT_FORBIDDEN' | 'MAIL_ACCOUNT_LABEL_INVALID';
+export type MailAccountsErrorCode =
+  | 'MAIL_ACCOUNT_NOT_FOUND'
+  | 'MAIL_ACCOUNT_FORBIDDEN'
+  | 'MAIL_ACCOUNT_LABEL_INVALID'
+  | 'MAIL_OAUTH_STATE_INVALID'
+  | 'MAIL_OAUTH_EXCHANGE_FAILED';
 
 /** Error with a stable message code. The HTTP layer maps it; no stack or internals leave here. */
 export class MailAccountsError extends Error {
