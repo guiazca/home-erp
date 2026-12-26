@@ -49,6 +49,7 @@ import {
   lockMovement,
   recordedNear,
   standingCopies,
+  LINE_TRANSACTION,
   type FileRule,
 } from './import-ledger-guards';
 import { linkRecord } from './import-linking';
@@ -433,7 +434,8 @@ export class ImportsService implements OnModuleInit {
     if (batch.status === 'CONFIRMED') throw new BadRequestException({ messageCode: 'IMPORT_ALREADY_CONFIRMED' });
     assertDistinctRecords(selections);
     const claimed = await this.prisma.importBatch.updateMany({
-      where: { id: batchId, householdId, confirmationState: { not: 'RUNNING' } },
+      // The status is part of the claim: a run that finished since the read above closed the batch (FIN-015).
+      where: { id: batchId, householdId, status: { not: 'CONFIRMED' }, confirmationState: { not: 'RUNNING' } },
       data: {
         confirmationState: 'RUNNING',
         confirmationTotal: selections.length,
@@ -443,7 +445,11 @@ export class ImportsService implements OnModuleInit {
         confirmationResult: Prisma.DbNull,
       },
     });
-    if (claimed.count === 0) throw new ConflictException({ messageCode: 'IMPORT_CONFIRMATION_RUNNING' });
+    if (claimed.count === 0) {
+      const now = await this.prisma.importBatch.findFirst({ where: { id: batchId, householdId }, select: { status: true } });
+      if (now?.status === 'CONFIRMED') throw new BadRequestException({ messageCode: 'IMPORT_ALREADY_CONFIRMED' });
+      throw new ConflictException({ messageCode: 'IMPORT_CONFIRMATION_RUNNING' });
+    }
     const run = this.confirmInBackground(householdId, batchId, selections, actorId, afterConfirm);
     // The caller decides whether to wait; a failure is stored on the batch either way.
     run.catch(() => undefined);
@@ -876,7 +882,7 @@ export class ImportsService implements OnModuleInit {
             });
             await countLine(tx, householdId, batchId, record.id, actorId);
             return true;
-          });
+          }, LINE_TRANSACTION);
 
           done(claimed);
         } catch (error) {

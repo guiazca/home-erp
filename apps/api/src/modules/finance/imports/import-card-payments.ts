@@ -13,6 +13,7 @@ import {
   lockImportQueues,
   recordedSince,
   type FileRule,
+  LINE_TRANSACTION,
 } from './import-ledger-guards';
 import { reason } from './reason';
 
@@ -181,5 +182,5 @@ export async function importCardPayment(
     });
     await countLine(tx, householdId, batchId, record.id, actorId);
     return true;
-  });
+  }, LINE_TRANSACTION);
 }

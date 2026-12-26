@@ -8,6 +8,12 @@ import { actorTypeOf } from '../../../shared/audit-actor';
 
 export type FileRule = ReturnType<typeof fileDuplicateRule>;
 
+/**
+ * Limits of the transaction that books one line. It may queue behind another confirmation
+ * of the same account, so it gets more than the default five seconds (FIN-015).
+ */
+export const LINE_TRANSACTION = { maxWait: 10_000, timeout: 30_000 };
+
 /** How far apart two records of one payment can be dated. */
 export const around = (date: Date) => ({
   gte: new Date(date.getTime() - 5 * 86_400_000),
