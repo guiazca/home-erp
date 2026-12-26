@@ -114,8 +114,7 @@ function DocumentRow({
   const similar = useQuery<SimilarMovement[]>({
     queryKey: ['document-similar', item.id, target],
     enabled: target !== '',
-    queryFn: () =>
-      api.get<SimilarMovement[]>(`/finance/documents/inbox/${item.id}/similar?${new URLSearchParams(source)}`),
+    queryFn: () => api.get<SimilarMovement[]>(`/finance/documents/inbox/${item.id}/similar?${new URLSearchParams(source)}`),
   });
   const matches = similar.data ?? [];
 
