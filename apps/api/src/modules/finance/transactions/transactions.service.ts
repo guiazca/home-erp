@@ -19,6 +19,7 @@ import { releaseCharge } from '../recurring/charge-alerts';
 import { revokeStaleAdjustments } from '../contracts/bill-settlement';
 import { releaseLinksForCancellation } from '../refunds/refund-guards';
 import { snapshotOf } from './transaction-snapshot';
+import { assertAccountCurrency, assertCategoryType, replayOnKeyRace, upsertMerchant } from './movement-writes';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
 import { formatIso, installmentCycles } from '../../../shared/dates';
 import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits, toDecimal, moneyText } from '../../../shared/money';
@@ -144,10 +145,7 @@ export class TransactionsService {
       if (existing) return existing;
     }
 
-    return this.replayOnKeyRace(
-      () => this.prisma.$transaction((tx) => this.createExpenseInTx(tx, householdId, input, actorId, digest)),
-      replay,
-    );
+    return replayOnKeyRace(() => this.prisma.$transaction((tx) => this.createExpenseInTx(tx, householdId, input, actorId, digest)), replay);
   }
 
   /** One account or one card, and no more decimals than the currency has (D8). */
@@ -180,7 +178,7 @@ export class TransactionsService {
 
     await this.assertCategoryType(tx, householdId, input.categoryId, 'EXPENSE');
     if (input.accountId) {
-      await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
+      await assertAccountCurrency(tx, householdId, input.accountId, input.currency);
       // A charge posted to a card's own account belongs to a statement too.
       cardStatementId = await this.cards.statementForAccount(tx, householdId, input.accountId, input.date);
     }
@@ -202,7 +200,7 @@ export class TransactionsService {
       cardStatementId = await this.cards.resolveStatement(householdId, input.cardId, input.date, tx);
     }
 
-    const merchantId = input.merchantName ? await this.upsertMerchant(tx, householdId, input.merchantName) : undefined;
+    const merchantId = input.merchantName ? await upsertMerchant(tx, householdId, input.merchantName) : undefined;
 
     const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
 
@@ -276,14 +274,14 @@ export class TransactionsService {
       if (existing) return existing;
     }
 
-    return this.replayOnKeyRace(
+    return replayOnKeyRace(
       () =>
         this.prisma.$transaction(async (tx) => {
           await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
-          await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
+          await assertAccountCurrency(tx, householdId, input.accountId, input.currency);
           // Money into a card account is a refund to the card (payments are CARD_PAYMENT).
           const cardStatementId = await this.cards.statementForAccount(tx, householdId, input.accountId, input.date);
-          const merchantId = input.merchantName ? await this.upsertMerchant(tx, householdId, input.merchantName) : undefined;
+          const merchantId = input.merchantName ? await upsertMerchant(tx, householdId, input.merchantName) : undefined;
 
           const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
 
@@ -524,7 +522,7 @@ export class TransactionsService {
       if (existing) return existing;
     }
 
-    return this.replayOnKeyRace(
+    return replayOnKeyRace(
       () => this.prisma.$transaction((tx) => this.createTransferInTx(tx, householdId, input, actorId, isCrossCurrency, digest)),
       replay,
     );
@@ -563,8 +561,8 @@ export class TransactionsService {
     }
 
     // Cada conta só recebe/envia na sua própria moeda.
-    await this.assertAccountCurrency(tx, householdId, input.fromAccountId, input.currency);
-    await this.assertAccountCurrency(tx, householdId, input.toAccountId, isCrossCurrency ? input.receivedCurrency! : input.currency);
+    await assertAccountCurrency(tx, householdId, input.fromAccountId, input.currency);
+    await assertAccountCurrency(tx, householdId, input.toAccountId, isCrossCurrency ? input.receivedCurrency! : input.currency);
     let exchangeRateId: string | undefined;
 
     if (isCrossCurrency && input.exchangeRate) {
@@ -759,7 +757,7 @@ export class TransactionsService {
     });
     if (!card) throw new NotFoundException({ messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
     // O pagamento sai de uma conta na moeda do cartão.
-    await this.assertAccountCurrency(tx, householdId, input.fromAccountId, card.currency);
+    await assertAccountCurrency(tx, householdId, input.fromAccountId, card.currency);
     // Paid with money held: a card (this one or another) cannot settle a statement.
     const source = await tx.financialAccount.findFirst({
       where: { id: input.fromAccountId, householdId, kind: 'ASSET' },
@@ -1044,7 +1042,7 @@ export class TransactionsService {
       const planId = newId();
       // Card first, then merchant, like a single card purchase: the other order deadlocks.
       await this.cards.lockCard(input.cardId, tx);
-      const merchantId = input.merchantName ? await this.upsertMerchant(tx, householdId, input.merchantName) : undefined;
+      const merchantId = input.merchantName ? await upsertMerchant(tx, householdId, input.merchantName) : undefined;
 
       await tx.installmentPlan.create({
         data: {
@@ -1610,63 +1608,6 @@ export class TransactionsService {
     }
   }
 
-  /** O movimento tem de ser na moeda da conta onde é lançado (nunca uma moeda diferente em silêncio). */
-  private async assertAccountCurrency(
-    tx: Prisma.TransactionClient,
-    householdId: string,
-    accountId: string,
-    currency: string,
-  ): Promise<void> {
-    const account = await tx.financialAccount.findFirst({
-      where: { id: accountId, householdId },
-      select: { currency: true },
-    });
-    if (!account) throw new NotFoundException({ messageCode: 'TRANSACTION_ACCOUNT_NOT_FOUND' });
-    if (account.currency.toUpperCase() !== currency.toUpperCase()) {
-      throw new BadRequestException({
-        messageCode: 'TRANSACTION_MOVEMENT_CURRENCY_NOT_ACCOUNT_CURRENCY',
-        messageParams: { currency: currency.toUpperCase(), accountCurrency: account.currency },
-      });
-    }
-  }
-
-  /** Despesas só aceitam categorias de despesa; receitas, categorias de receita. */
-  private async assertCategoryType(
-    tx: Prisma.TransactionClient,
-    householdId: string,
-    categoryId: string,
-    type: 'EXPENSE' | 'INCOME',
-  ): Promise<void> {
-    const category = await tx.category.findFirst({
-      where: { id: categoryId, householdId },
-      select: { type: true, isArchived: true },
-    });
-    if (!category) throw new NotFoundException({ messageCode: 'TRANSACTION_CATEGORY_NOT_FOUND' });
-    if (category.isArchived) throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_ARCHIVED' });
-    if (category.type !== type) {
-      throw new BadRequestException(
-        type === 'EXPENSE'
-          ? { messageCode: 'TRANSACTION_CATEGORY_EXPENSE_TYPE_MISMATCH' }
-          : { messageCode: 'TRANSACTION_CATEGORY_INCOME_TYPE_MISMATCH' },
-      );
-    }
-  }
-
-  private async upsertMerchant(tx: Prisma.TransactionClient, householdId: string, name: string): Promise<string> {
-    const normalized = name.trim().toLowerCase().replace(/\s+/g, ' ');
-    // ON CONFLICT DO NOTHING, then read: a concurrent writer of the same new name
-    // makes this one wait and reuse its row instead of failing on the unique index.
-    await tx.merchant.createMany({
-      data: [{ id: newId(), householdId, name: name.trim(), normalizedName: normalized }],
-      skipDuplicates: true,
-    });
-    const merchant = await tx.merchant.findUniqueOrThrow({
-      where: { householdId_normalizedName: { householdId, normalizedName: normalized } },
-      select: { id: true },
-    });
-    return merchant.id;
-  }
-
   // -------------------------------------------------------------------------
   // Classificação
   // -------------------------------------------------------------------------
@@ -1858,24 +1799,8 @@ export class TransactionsService {
     };
   }
 
-  /**
-   * Dois pedidos com a mesma chave em simultâneo: o segundo perde na restrição única
-   * (P2002 em idempotencyKey). Nesse caso repete-se o replay normal, com a mesma
-   * verificação de conflito, e devolve-se a transação que o primeiro gravou.
-   */
-  private async replayOnKeyRace<T>(attempt: () => Promise<T>, replay: () => Promise<T | null>): Promise<T> {
-    try {
-      return await attempt();
-    } catch (error) {
-      const raced =
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002' &&
-        JSON.stringify(error.meta?.target ?? '').includes('idempotencyKey');
-      if (!raced) throw error;
-      const existing = await replay();
-      if (existing) return existing;
-      throw error;
-    }
+  private assertCategoryType(...args: Parameters<typeof assertCategoryType>) {
+    return assertCategoryType(...args);
   }
 
   /**
