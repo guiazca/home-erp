@@ -22,7 +22,12 @@ import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const rates = new ExchangeRatesService(prisma);
-const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
+const dashboard = new DashboardService(
+  prisma,
+  accounts,
+  new CalendarService(prisma),
+  new ReportsService(prisma, new ExchangeRatesService(prisma)),
+);
 const owner = (householdId: string) => ({ userId: 'user-owner', householdId, role: 'OWNER', sessionId: 'session-owner', personId: null });
 const reports = new ReportsController(new ReportsService(prisma, rates));
 const budgets = new BudgetsController(new BudgetsService(prisma));

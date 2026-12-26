@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type TransactionKind, type TransactionStatus, type Provenance } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
+import { keyWithDigest } from './request-digest';
 import { newId } from '../../../shared/id';
 import { add, moneyDigits, toDecimal, toMoneyString } from '../../../shared/money';
 import { actorTypeOf } from '../../../shared/audit-actor';
@@ -53,6 +54,8 @@ export interface CreateTransactionInput {
   importedRecordId?: string;
   billId?: string;
   idempotencyKey?: string;
+  /** Digest of the request the key came with (FIN-009); kept on the creation audit event. */
+  requestDigest?: string;
   reversalOfId?: string;
   /** Last civil day a benefit load is valid (issue #287). Null when not registered. */
   benefitValidUntil?: Date;
@@ -127,7 +130,7 @@ export class LedgerService {
           action: `transaction.created.${input.kind.toLowerCase()}`,
           entityType: 'Transaction',
           entityId: transactionId,
-          idempotencyKey: input.idempotencyKey,
+          idempotencyKey: keyWithDigest(input.idempotencyKey, input.requestDigest),
         },
       });
 
@@ -212,7 +215,7 @@ export class LedgerService {
         action: `transaction.created.${input.kind.toLowerCase()}`,
         entityType: 'Transaction',
         entityId: ids[i]!,
-        idempotencyKey: input.idempotencyKey,
+        idempotencyKey: keyWithDigest(input.idempotencyKey, input.requestDigest),
       })),
     });
 

@@ -25,6 +25,14 @@
     "rowAria": "Anular a compra parcelada de {{description}} de {{date}}",
     "rowButton": "Anular compra"
   },
+  "unpair": {
+    "title": "Desfazer o emparelhamento de «{{description}}»?",
+    "body": "Este movimento é anulado e os dois movimentos originais voltam a contar, tal como estavam antes de serem emparelhados.",
+    "reasonLabel": "Motivo",
+    "confirm": "Desfazer emparelhamento",
+    "rowButton": "Desfazer par",
+    "rowAria": "Desfazer o emparelhamento de {{description}} de {{date}}"
+  },
   "cancel": {
     "title": "Anular «{{description}}»?",
     "confirm": "Anular movimento",

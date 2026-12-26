@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './app';
 
@@ -181,7 +182,12 @@ describe('erros do filtro de problemas (rota real)', () => {
   });
 
   it('nenhum erro devolvido ao cliente contém pilha de execução', async () => {
-    const res = await t.http().post('/api/v1/finance/transactions/expense').set('Cookie', a.cookie).send({ amount: 1 }).expect(400);
+    const res = await t
+      .http()
+      .post('/api/v1/finance/transactions/expense')
+      .set('Cookie', a.cookie)
+      .send({ idempotencyKey: randomUUID(), amount: 1 })
+      .expect(400);
     expect(JSON.stringify(res.body)).not.toMatch(/\n\s+at |\.ts:\d+/);
   });
 });

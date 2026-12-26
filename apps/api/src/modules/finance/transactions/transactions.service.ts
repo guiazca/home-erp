@@ -8,6 +8,8 @@ import { expenseAmounts, AMOUNTS_SELECT } from '../refunds/refund-amounts';
 import { statementOutstanding } from '../cards/statement-math';
 import { newId } from '../../../shared/id';
 import { idempotentWrite } from '../../../shared/idempotent-write';
+import { rateMatchesAmounts } from './exchange-rate-check';
+import { requestDigest, sameRequest } from '../ledger/request-digest';
 import { carryImportedLines } from '../imports/imported-lines';
 import { assertPerson } from '../../../platform/people/assert-person';
 import { closeDebitAlerts } from '../contracts/debit-alerts';
@@ -124,6 +126,7 @@ export class TransactionsService {
     }
 
     const expectedAccountLines: Array<[string, string]> = [[expectedPayingAccountId!, negate(input.amount).toString()]];
+    const digest = requestDigest('expense', input);
     const replay = () =>
       this.findIdempotentTransaction(
         householdId,
@@ -133,13 +136,17 @@ export class TransactionsService {
         expectedAccountLines,
         input.categoryId,
         original,
+        digest,
       );
     if (input.idempotencyKey) {
       const existing = await replay();
       if (existing) return existing;
     }
 
-    return this.replayOnKeyRace(() => this.prisma.$transaction((tx) => this.createExpenseInTx(tx, householdId, input, actorId)), replay);
+    return this.replayOnKeyRace(
+      () => this.prisma.$transaction((tx) => this.createExpenseInTx(tx, householdId, input, actorId, digest)),
+      replay,
+    );
   }
 
   /** One account or one card, and no more decimals than the currency has (D8). */
@@ -163,6 +170,7 @@ export class TransactionsService {
     householdId: string,
     input: ExpenseInput,
     actorId?: string,
+    digest?: string,
   ): Promise<{ id: string; cardStatementId?: string }> {
     this.assertExpenseInput(input);
     const original = this.originalOf(input);
@@ -209,6 +217,7 @@ export class TransactionsService {
         cardStatementId,
         actorId,
         idempotencyKey: namespacedKey,
+        requestDigest: digest,
         originalAmount: original?.amount,
         originalCurrency: original?.currency,
         postings: [
@@ -249,8 +258,18 @@ export class TransactionsService {
 
     // Check for idempotent replay BEFORE the main transaction
     const expectedAccountLines: Array<[string, string]> = [[input.accountId, input.amount]];
+    const digest = requestDigest('income', input);
     const replay = () =>
-      this.findIdempotentTransaction(householdId, input.idempotencyKey, 'INCOME', input.date, expectedAccountLines, input.categoryId);
+      this.findIdempotentTransaction(
+        householdId,
+        input.idempotencyKey,
+        'INCOME',
+        input.date,
+        expectedAccountLines,
+        input.categoryId,
+        null,
+        digest,
+      );
     if (input.idempotencyKey) {
       const existing = await replay();
       if (existing) return existing;
@@ -278,6 +297,7 @@ export class TransactionsService {
               cardStatementId,
               actorId,
               idempotencyKey: namespacedKey,
+              requestDigest: digest,
               postings: [
                 { accountId: input.accountId, amount: input.amount, currency: input.currency },
                 {
@@ -327,6 +347,8 @@ export class TransactionsService {
     // The column is unique across households: the prefix keeps keys independent.
     const key = `card-refund:${householdId}:${input.idempotencyKey}`;
 
+    const digest = requestDigest('card-refund', input);
+
     const replay = async () => {
       const found = await this.prisma.transaction.findFirst({
         where: { householdId, idempotencyKey: key },
@@ -339,7 +361,8 @@ export class TransactionsService {
         found.description === input.description &&
         found.postings.some((p) => p.categoryId === input.categoryId) &&
         found.postings.some((p) => p.accountId === card.accountId && p.amount.equals(input.amount)) &&
-        (found.refundsGiven[0]?.expenseTransactionId ?? undefined) === input.purchaseTransactionId;
+        (found.refundsGiven[0]?.expenseTransactionId ?? undefined) === input.purchaseTransactionId &&
+        (await sameRequest(this.prisma, householdId, found.id, digest));
       if (!same) {
         throw new ConflictException({ messageCode: 'TRANSACTION_REFUND_FORM_ALREADY_RECORDED' });
       }
@@ -382,6 +405,7 @@ export class TransactionsService {
             date: input.date,
             cardStatementId,
             idempotencyKey: key,
+            requestDigest: digest,
             actorId,
             postings: [
               { accountId: card.accountId, amount: input.amount, currency: card.currency },
@@ -465,8 +489,15 @@ export class TransactionsService {
       // It would be ignored in silence, and only `amount` would move.
       throw new BadRequestException({ messageCode: 'TRANSACTION_TRANSFER_SAME_CURRENCY_RECEIVED_MISMATCH' });
     }
-    if (input.exchangeRate && !toDecimal(input.exchangeRate).greaterThan(0)) {
-      throw new BadRequestException({ messageCode: 'TRANSACTION_EXCHANGE_RATE_NOT_POSITIVE' });
+    if (input.exchangeRate) {
+      if (!toDecimal(input.exchangeRate).greaterThan(0)) {
+        throw new BadRequestException({ messageCode: 'TRANSACTION_EXCHANGE_RATE_NOT_POSITIVE' });
+      }
+      const received = isCrossCurrency ? input.receivedAmount! : input.amount;
+      const receivedCurrency = isCrossCurrency ? input.receivedCurrency! : input.currency;
+      if (!rateMatchesAmounts(input.amount, received, input.exchangeRate, receivedCurrency)) {
+        throw new BadRequestException({ messageCode: 'TRANSACTION_EXCHANGE_RATE_MISMATCH' });
+      }
     }
 
     // Check for idempotent replay BEFORE the main transaction. The expected lines come
@@ -475,14 +506,25 @@ export class TransactionsService {
     const expectedAccountLines = this.transferPostings(input, isCrossCurrency)
       .filter((p) => p.accountId)
       .map((p) => [p.accountId!, p.amount] as [string, string]);
-    const replay = () => this.findIdempotentTransaction(householdId, input.idempotencyKey, 'TRANSFER', input.date, expectedAccountLines);
+    const digest = requestDigest('transfer', input);
+    const replay = () =>
+      this.findIdempotentTransaction(
+        householdId,
+        input.idempotencyKey,
+        'TRANSFER',
+        input.date,
+        expectedAccountLines,
+        undefined,
+        null,
+        digest,
+      );
     if (input.idempotencyKey) {
       const existing = await replay();
       if (existing) return existing;
     }
 
     return this.replayOnKeyRace(
-      () => this.prisma.$transaction((tx) => this.createTransferInTx(tx, householdId, input, actorId, isCrossCurrency)),
+      () => this.prisma.$transaction((tx) => this.createTransferInTx(tx, householdId, input, actorId, isCrossCurrency, digest)),
       replay,
     );
   }
@@ -494,6 +536,7 @@ export class TransactionsService {
     input: Parameters<TransactionsService['createTransfer']>[1],
     actorId: string | undefined,
     isCrossCurrency: boolean,
+    digest?: string,
   ): Promise<{ id: string }> {
     // Uma tarifa sem categoria era aceite e ignorada em silêncio (o dinheiro
     // da tarifa nunca saía da conta). Recusa-se; e a categoria tem de ser de despesa.
@@ -567,6 +610,7 @@ export class TransactionsService {
         notes: input.notes,
         actorId,
         idempotencyKey: namespacedKey,
+        requestDigest: digest,
         postings,
       },
       tx,
@@ -661,6 +705,7 @@ export class TransactionsService {
     }
     // The column is unique across households: the prefix keeps keys independent.
     const key = `card-payment:${householdId}:${input.idempotencyKey}`;
+    const digest = requestDigest('card-payment', input);
     const replay = async () => {
       const found = await this.prisma.transaction.findFirst({
         where: { householdId, idempotencyKey: key },
@@ -672,14 +717,17 @@ export class TransactionsService {
         found.date.getTime() === input.date.getTime() &&
         found.cardStatement?.cardId === input.cardId &&
         (input.statementId === undefined || found.cardStatementId === input.statementId) &&
-        found.postings.some((p) => p.accountId === input.fromAccountId && p.amount.negated().equals(input.amount));
+        found.postings.some((p) => p.accountId === input.fromAccountId && p.amount.negated().equals(input.amount)) &&
+        (await sameRequest(this.prisma, householdId, found.id, digest));
       if (!same) {
         throw new ConflictException({ messageCode: 'TRANSACTION_PAYMENT_FORM_ALREADY_RECORDED' });
       }
       return { id: found.id };
     };
     return idempotentWrite(replay, () =>
-      this.prisma.$transaction((tx) => this.payCardStatementInTx(tx, householdId, input, actorId, { idempotencyKey: key, typed: true })),
+      this.prisma.$transaction((tx) =>
+        this.payCardStatementInTx(tx, householdId, input, actorId, { idempotencyKey: key, requestDigest: digest, typed: true }),
+      ),
     );
   }
 
@@ -694,7 +742,14 @@ export class TransactionsService {
     actorId?: string,
     /** `typed`: the amount was entered by a person (D8 applies); imports and pairings are not. */
     /** `description`: the text of an imported statement line, kept instead of the generated one. */
-    options: { provenance?: 'NORMALIZED'; importedRecordId?: string; idempotencyKey?: string; typed?: boolean; description?: string } = {},
+    options: {
+      provenance?: 'NORMALIZED';
+      importedRecordId?: string;
+      idempotencyKey?: string;
+      requestDigest?: string;
+      typed?: boolean;
+      description?: string;
+    } = {},
   ): Promise<{ id: string }> {
     const { typed, ...origin } = options;
     const card = await tx.card.findFirst({
@@ -925,15 +980,16 @@ export class TransactionsService {
     // The key lives on the movement of the first installment: the column is unique across
     // households, so the prefix keeps keys independent, and no second plan can be committed.
     const key = input.idempotencyKey ? `installment-purchase:${householdId}:${input.idempotencyKey}` : undefined;
+    const digest = requestDigest('installment-purchase', input);
     const replay = async () => {
       if (!key) return null;
       const found = await this.prisma.transaction.findFirst({
         where: { householdId, idempotencyKey: key },
-        select: { postings: { select: { categoryId: true } }, installment: { select: { plan: true } } },
+        select: { id: true, postings: { select: { categoryId: true } }, installment: { select: { plan: true } } },
       });
       if (!found) return null;
       const plan = found.installment?.plan;
-      // The first statement month is not stored on the plan, so it is not compared.
+      // The first statement month is not stored on the plan: only the digest compares it.
       const same =
         plan !== undefined &&
         plan.cardId === input.cardId &&
@@ -944,18 +1000,20 @@ export class TransactionsService {
         plan.purchaseDate.getTime() === input.purchaseDate.getTime() &&
         plan.description === input.description &&
         (plan.merchantName ?? undefined) === (input.merchantName ?? undefined) &&
-        found.postings.some((p) => p.categoryId === input.categoryId);
+        found.postings.some((p) => p.categoryId === input.categoryId) &&
+        (await sameRequest(this.prisma, householdId, found.id, digest));
       if (!same) throw new ConflictException({ messageCode: 'TRANSACTION_INSTALMENT_FORM_ALREADY_RECORDED' });
       return { planId: plan.id, installments: plan.installmentCount };
     };
 
-    return idempotentWrite(replay, () => this.recordInstallmentPurchase(householdId, input, key, actorId));
+    return idempotentWrite(replay, () => this.recordInstallmentPurchase(householdId, input, key, digest, actorId));
   }
 
   private recordInstallmentPurchase(
     householdId: string,
     input: Parameters<TransactionsService['createInstallmentPurchase']>[1],
     idempotencyKey: string | undefined,
+    digest: string,
     actorId?: string,
   ): Promise<{ planId: string; installments: number }> {
     return this.prisma.$transaction(async (tx) => {
@@ -1031,6 +1089,7 @@ export class TransactionsService {
           cardStatementId: statementIds[index]!,
           installmentId: installmentIds[index]!,
           idempotencyKey: index === 0 ? idempotencyKey : undefined,
+          requestDigest: digest,
           actorId,
           postings: [
             {
@@ -1183,6 +1242,8 @@ export class TransactionsService {
           },
         },
         merchant: { select: { name: true } },
+        // An active pair whose result this movement is (FIN-019).
+        pairsAsTransfer: { where: { reversedAt: null }, select: { id: true } },
         installment: {
           include: { plan: { select: { id: true, installmentCount: true, description: true, purchaseDate: true } } },
         },
@@ -1216,6 +1277,7 @@ export class TransactionsService {
     installment: { sequence: number; plan: { id: string; installmentCount: number; description: string; purchaseDate: Date } } | null;
     reversalOfId?: string | null;
     responsiblePersonId?: string | null;
+    pairsAsTransfer?: { id: string }[];
     refundsReceived: { amount: Prisma.Decimal }[];
     refundsGiven: { amount: Prisma.Decimal }[];
     _count: { refundsReceived: number; refundsGiven: number };
@@ -1244,6 +1306,8 @@ export class TransactionsService {
       status: t.status,
       description: t.description,
       date: formatIso(t.date),
+      /** The result of an active pairing: undone by unpairing, never by cancelling. */
+      paired: (t.pairsAsTransfer?.length ?? 0) > 0,
       merchant: t.merchant?.name ?? null,
       category: categoryPosting?.category
         ? { id: categoryPosting.category.id, name: categoryPosting.category.name, type: categoryPosting.category.type }
@@ -1305,7 +1369,8 @@ export class TransactionsService {
         select: { id: true },
       });
       if (paired) throw new BadRequestException({ messageCode: 'TRANSFER_CANCEL_WHILE_PAIRED' });
-      return this.cancelInTx(tx, householdId, existing, reason, actorId);
+      const cancelled = await this.cancelInTx(tx, householdId, existing, reason, actorId);
+      return { id: cancelled.id, status: cancelled.status };
     });
   }
 
@@ -1852,6 +1917,7 @@ export class TransactionsService {
     expectedCategoryId?: string,
     /** Null when the purchase has no original currency: a stored one would then differ. */
     expectedOriginal: { amount: string; currency: string } | null = null,
+    digest?: string,
   ): Promise<{ id: string; cardStatementId?: string } | null> {
     if (!idempotencyKey) return null;
 
@@ -1892,7 +1958,7 @@ export class TransactionsService {
       lines(expectedAccountLines) === lines(actualAccountLines) &&
       originalSame;
 
-    if (!same) {
+    if (!same || (digest !== undefined && !(await sameRequest(this.prisma, householdId, found.id, digest)))) {
       throw new ConflictException({ messageCode: 'TRANSACTION_MOVEMENT_FORM_ALREADY_RECORDED' });
     }
 

@@ -1,3 +1,4 @@
+import { requestDigest, sameRequest } from '../ledger/request-digest';
 import { householdToday } from '../../../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -73,6 +74,8 @@ interface ReplayShape {
   description?: string;
   /** Top-ups: the stored validity must match, including "none" (null). */
   validUntil?: string | null;
+  /** The whole request (FIN-009). */
+  digest: string;
 }
 
 export interface PurchaseInput extends MovementInput {
@@ -938,6 +941,7 @@ export class BenefitCardsService {
     assertPositive(input.amount);
     const same: ReplayShape = {
       kind: 'BENEFIT_LOAD',
+      digest: requestDigest('benefit-top-up', { ...input, cardId: id }),
       date: input.date,
       accountLines: [[id, input.amount]],
       description: input.description?.trim() || undefined,
@@ -1008,6 +1012,7 @@ export class BenefitCardsService {
 
     const same: ReplayShape = {
       kind: 'EXPENSE',
+      digest: requestDigest('benefit-purchase', { ...input, cardId: id }),
       date: input.date,
       accountLines: [[id, cardDebit], ...(other ? [[other.accountId, negate(other.amount).toString()] as [string, string]] : [])],
       categoryId: input.categoryId,
@@ -1059,6 +1064,7 @@ export class BenefitCardsService {
     assertPositive(input.amount);
     const same: ReplayShape = {
       kind: 'EXPENSE',
+      digest: requestDigest('benefit-reversal', { ...input, cardId: id, purchaseId }),
       date: input.date,
       accountLines: [[id, input.amount]],
       reversalOfId: purchaseId,
@@ -1116,7 +1122,8 @@ export class BenefitCardsService {
         (shape.description === undefined || found.description === shape.description) &&
         (shape.categoryId === undefined || found.postings.some((p) => p.categoryId === shape.categoryId)) &&
         (shape.validUntil === undefined || (found.benefitValidUntil ? formatIso(found.benefitValidUntil) : null) === shape.validUntil) &&
-        lines(shape.accountLines) === lines(found.postings.filter((p) => p.accountId).map((p) => [p.accountId!, p.amount.toString()]));
+        lines(shape.accountLines) === lines(found.postings.filter((p) => p.accountId).map((p) => [p.accountId!, p.amount.toString()])) &&
+        (await sameRequest(this.prisma, householdId, found.id, shape.digest));
       if (!same) {
         throw new ConflictException({ messageCode: 'BENEFIT_FORM_ALREADY_RECORDED' });
       }
@@ -1124,7 +1131,9 @@ export class BenefitCardsService {
     };
 
     return idempotentWrite(replay, async () => {
-      const id = await this.prisma.$transaction(async (tx) => this.ledger.createTransaction(await build(tx, key), tx));
+      const id = await this.prisma.$transaction(async (tx) =>
+        this.ledger.createTransaction({ ...(await build(tx, key)), requestDigest: shape.digest }, tx),
+      );
       return { id, replayed: false };
     });
   }

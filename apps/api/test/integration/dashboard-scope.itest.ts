@@ -14,7 +14,12 @@ import { newId } from '../../src/shared/id';
 const { prisma, ledger, accounts, transactions, refunds } = connect();
 const benefits = new BenefitCardsService(prisma, ledger, accounts);
 const reports = new ReportsService(prisma, new ExchangeRatesService(prisma));
-const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
+const dashboard = new DashboardService(
+  prisma,
+  accounts,
+  new CalendarService(prisma),
+  new ReportsService(prisma, new ExchangeRatesService(prisma)),
+);
 const OWNER = { role: 'OWNER', personId: null } as const;
 const REFERENCE = new Date('2026-11-15T00:00:00.000Z');
 

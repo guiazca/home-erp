@@ -2,13 +2,18 @@ import { IsOptionalNotNull } from '../../../shared/validation';
 import { Body, Controller, Get, Post, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
 import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import type { Category, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
 import { newId } from '../../../shared/id';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
+
+/** What the API says about one category after writing it, never the stored row (FIN-023). */
+function presentCategory({ id, name, type, parentId, icon, color, isArchived, sortOrder }: Category) {
+  return { id, name, type, parentId, icon, color, isArchived, sortOrder };
+}
 
 @Injectable()
 export class CategoriesService {
@@ -85,7 +90,7 @@ export class CategoriesService {
         auditChanges(null, category, ['name', 'type', 'parentId']),
         actorId,
       );
-      return category;
+      return presentCategory(category);
     });
   }
 
@@ -118,7 +123,7 @@ export class CategoriesService {
         auditChanges(existing, input, ['name', 'isArchived']),
         actorId,
       );
-      return updated;
+      return presentCategory(updated);
     });
   }
 

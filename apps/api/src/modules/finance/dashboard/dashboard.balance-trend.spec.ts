@@ -3,6 +3,7 @@ import { DashboardService } from './dashboard.controller';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 import type { CalendarService } from '../calendar/calendar.service';
 import type { AccountsService } from '../accounts/accounts.service';
+import type { ReportsService } from '../reports/reports.service';
 
 vi.mock('../../../platform/visibility/holder-visibility', () => ({
   hiddenAccountIds: vi.fn(() => Promise.resolve([])),
@@ -19,18 +20,28 @@ describe('balance trend includes accounts with movements before their opening da
     const prisma = {
       household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ timezone: 'UTC' })) },
       financialAccount: {
-        findMany: vi.fn(() =>
-          Promise.resolve([
-            // Opened on 20 Dec, but with imported history from October: must count for October.
-            { id: CHECKING, currency: 'EUR', openingBalance: { toString: () => '0' }, openingBalanceDate: new Date('2026-12-20') },
-          ]),
+        findMany: vi.fn(({ where }: { where: { status?: string } }) =>
+          // No closed account in this household.
+          Promise.resolve(
+            where.status === 'CLOSED'
+              ? []
+              : [
+                  // Opened on 20 Dec, but with imported history from October: must count for October.
+                  { id: CHECKING, currency: 'EUR', openingBalance: { toString: () => '0' }, openingBalanceDate: new Date('2026-12-20') },
+                ],
+          ),
         ),
       },
       posting: {
         groupBy: vi.fn(() => Promise.resolve([{ accountId: CHECKING, currency: 'EUR', _sum: { amount: { toString: () => '150' } } }])),
       },
     };
-    const service = new DashboardService(prisma as unknown as PrismaService, {} as AccountsService, {} as CalendarService);
+    const service = new DashboardService(
+      prisma as unknown as PrismaService,
+      {} as AccountsService,
+      {} as CalendarService,
+      {} as ReportsService,
+    );
 
     const trend = (await (service as unknown as { balanceTrend: (...a: unknown[]) => Promise<unknown[]> }).balanceTrend(
       'H',

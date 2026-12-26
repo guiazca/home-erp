@@ -9,6 +9,7 @@ import { ContractsService } from '../../src/modules/finance/contracts/contracts.
 import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
 import { ProvidersService } from '../../src/modules/finance/providers/providers.service';
 import { BillsService } from '../../src/modules/finance/bills/bills.service';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
 import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
 import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
 import { newId } from '../../src/shared/id';
@@ -20,7 +21,12 @@ const contracts = new ContractsService(prisma);
 const audit = new ContractAuditService(prisma);
 const providers = new ProvidersService(prisma);
 const bills = new BillsService(prisma);
-const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
+const dashboard = new DashboardService(
+  prisma,
+  accounts,
+  new CalendarService(prisma),
+  new ReportsService(prisma, new ExchangeRatesService(prisma)),
+);
 
 beforeAll(async () => {
   await prisma.$connect();

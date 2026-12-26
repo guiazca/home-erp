@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './app';
 
@@ -230,7 +231,15 @@ describe('relatórios', () => {
       .http()
       .post('/api/v1/finance/transactions/expense')
       .set('Cookie', a.cookie)
-      .send({ accountId: acc, categoryId: expense.id, amount: '12.50', currency: 'EUR', date: '2026-03-05', description })
+      .send({
+        idempotencyKey: randomUUID(),
+        accountId: acc,
+        categoryId: expense.id,
+        amount: '12.50',
+        currency: 'EUR',
+        date: '2026-03-05',
+        description,
+      })
       .expect(201);
 
     const range = 'from=2026-01-01&to=2026-12-31';

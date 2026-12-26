@@ -26,7 +26,12 @@ import { newId } from '../../src/shared/id';
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const refunds = new RefundsService(prisma);
 const benefits = new BenefitCardsService(prisma, ledger, accounts);
-const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
+const dashboard = new DashboardService(
+  prisma,
+  accounts,
+  new CalendarService(prisma),
+  new ReportsService(prisma, new ExchangeRatesService(prisma)),
+);
 const rates = new ExchangeRatesService(prisma);
 const reports = new ReportsService(prisma, rates);
 const budgets = new BudgetsService(prisma);

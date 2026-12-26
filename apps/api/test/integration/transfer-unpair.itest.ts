@@ -120,8 +120,13 @@ describe('2. pairing and unpairing a plain transfer between bank accounts (issue
     expect(
       await prisma.transferPair.count({ where: { householdId: H.householdId, transferTransactionId: transferId, reversedAt: null } }),
     ).toBe(1);
+    // The list says which movement came from a pairing, so the screen can offer to undo it (FIN-019).
+    const listed = async () =>
+      (await transactions.list(H.householdId, { role: 'OWNER', personId: null }, {})).items.map((t) => [t.id, t.paired]);
+    expect(await listed()).toEqual([[transferId, true]]);
 
     await pairing.unpair(H.householdId, transferId, 'Par errado, a teste', ACTOR);
+    expect((await listed()).map(([, paired]) => paired)).toEqual([false, false]);
 
     expect(await statusOf(debit)).toBe('CLEARED');
     expect(await statusOf(credit)).toBe('CLEARED');

@@ -143,6 +143,18 @@ export function TransactionsPage({ me }: { me: Me }) {
     },
   });
 
+  // A movement made by pairing is undone, not cancelled: the two originals come back (FIN-019).
+  const [unpairing, setUnpairing] = useState<Transaction | null>(null);
+  const unpair = useMutation({
+    mutationFn: (v: { id: string; reason: string }) => api.post(`/finance/transfers/${v.id}/unpair`, { reason: v.reason }),
+    onSuccess: () => {
+      for (const key of ['transfer-candidates', 'statements', 'calendar', 'report-monthly', 'report-balances', 'inbox']) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
+      invalidate();
+    },
+  });
+
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['transactions'] });
     void queryClient.invalidateQueries({ queryKey: ['accounts'] });
@@ -204,6 +216,7 @@ export function TransactionsPage({ me }: { me: Me }) {
 
       <ErrorAlert error={accountsError ?? categoriesError ?? cardsError} />
       <ErrorAlert error={cancel.error} />
+      <ErrorAlert error={unpair.error} />
       {correcting && (
         <CorrectExpenseForm
           transaction={correcting}
@@ -255,6 +268,22 @@ export function TransactionsPage({ me }: { me: Me }) {
           }}
         >
           <p>{t('cancelPlan.body', { total: cancellingPlan.total })}</p>
+        </ConfirmDialog>
+      )}
+
+      {unpairing && (
+        <ConfirmDialog
+          title={t('unpair.title', { description: unpairing.description })}
+          confirmLabel={t('unpair.confirm')}
+          danger
+          reasonLabel={t('unpair.reasonLabel')}
+          onCancel={() => setUnpairing(null)}
+          onConfirm={(reason) => {
+            unpair.mutate({ id: unpairing.id, reason });
+            setUnpairing(null);
+          }}
+        >
+          <p>{t('unpair.body')}</p>
         </ConfirmDialog>
       )}
 
@@ -421,7 +450,20 @@ export function TransactionsPage({ me }: { me: Me }) {
                           {t('correct.rowButton')}
                         </Button>
                       )}
-                      {canWrite(me) && (
+                      {canWrite(me) && tx.paired && (
+                        <Button
+                          variant="secondary"
+                          className="small"
+                          onClick={() => {
+                            unpair.reset();
+                            setUnpairing(tx);
+                          }}
+                          aria-label={t('unpair.rowAria', { description: tx.description, date: formatDate(tx.date, locale) })}
+                        >
+                          {t('unpair.rowButton')}
+                        </Button>
+                      )}
+                      {canWrite(me) && !tx.paired && (
                         <Button
                           variant="secondary"
                           className="small"

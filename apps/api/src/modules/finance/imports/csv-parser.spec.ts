@@ -12,7 +12,6 @@ import {
   parseDate,
   toRows,
   normalizeRows,
-  thousandsLookalikeLines,
 } from './csv-parser';
 import { reasonText } from './reason';
 
@@ -398,26 +397,30 @@ describe('an amount that may be thousands (financial audit, FIN-013)', () => {
       { date: 'd', description: 't', amount: 'v', decimalSeparator },
       'acc',
       currency,
-    );
+    )[0]!;
 
   it.each([
     ['1.250', '.' as const],
     ['-12.500', '.' as const],
     ['999,000', ',' as const],
-  ])('points at %s in a two-decimal currency, and keeps the value as written', (value, separator) => {
-    const records = read(value, separator);
-    expect(thousandsLookalikeLines(records, 'EUR')).toEqual([2]);
-    expect(records[0]!.errors).toEqual([]);
+    ['EUR 1.000', '.' as const],
+  ])('refuses %s in a two-decimal currency, saying what to fix', (value, separator) => {
+    const record = read(value, separator);
+    expect(record.amount).toBeNull();
+    expect(record.errors.map(reasonText).join(' ')).toContain('separador decimal');
   });
 
   it.each([
-    ['1.25', 'EUR'],
-    ['0.125', 'EUR'],
-    ['1234.500', 'EUR'],
-    ['1,250.500', 'EUR'],
-    ['1.2500', 'EUR'],
-    ['1.250', 'KWD'],
-  ])('says nothing about %s in %s', (value, currency) => {
-    expect(thousandsLookalikeLines(read(value, '.', currency), currency)).toEqual([]);
+    ['1.25', '.' as const, 'EUR'],
+    ['0.125', '.' as const, 'EUR'],
+    ['1234.500', '.' as const, 'EUR'],
+    ['1,250.500', '.' as const, 'EUR'],
+    ['1.2500', '.' as const, 'EUR'],
+    ['1.250', ',' as const, 'EUR'],
+    ['1.250', '.' as const, 'KWD'],
+  ])('takes %s (%s) in %s', (value, separator, currency) => {
+    const record = read(value, separator, currency);
+    expect(record.errors).toEqual([]);
+    expect(record.amount).not.toBeNull();
   });
 });

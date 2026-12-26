@@ -139,12 +139,12 @@ describe('manual statement import into a benefit card', () => {
       date: day('2026-11-01'),
       description: 'Compra',
     });
-    const preview = await upload(H.householdId, id, 'date;description;amount\n2026-11-04;Estorno;1.234');
+    const preview = await upload(H.householdId, id, 'date;description;amount\n2026-11-04;Estorno;1.2345');
     const result = await imports.confirm(H.householdId, preview.batchId, [
       { recordId: preview.records[0]!.id, benefitKind: 'REVERSAL', reversalOfTransactionId: purchase.id },
     ]);
     expect(result).toMatchObject({ imported: 1, skipped: 0, errors: [] });
-    expect(await balance(H.householdId, id)).toBe('91.234000');
+    expect(await balance(H.householdId, id)).toBe('91.234500');
   });
 
   it('never guesses what a positive line is; a refund is linked to its purchase and capped', async () => {

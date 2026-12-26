@@ -454,9 +454,16 @@ export function currencyCode(value: string): string {
 }
 
 /**
- * Reads an amount cell of a row in a given currency, or says why it cannot.
- * Decimals beyond the currency's are kept: a statement line is taken as the bank
- * wrote it (D8 applies to what a person types).
+ * One to three digits, a separator and exactly three: in a currency with fewer decimals it
+ * could as well be a thousands group ("1.250" read as 1.25 instead of 1250, financial audit
+ * FIN-013), a factor of a thousand nobody would see.
+ */
+const THOUSANDS_LOOKALIKE = /^-?[1-9]\d{0,2}\.\d{3}$/;
+
+/**
+ * Reads an amount cell of a row in a given currency, or says why it cannot. A value that may be
+ * thousands is refused; other decimals beyond the currency's are kept: a statement line is taken
+ * as the bank wrote it (D8 applies to what a person types).
  */
 function readCell(
   row: ParsedRow,
@@ -469,6 +476,10 @@ function readCell(
   if (!read) {
     const shown = cell.length > 40 ? `${cell.slice(0, 40)}…` : cell;
     return { problem: reason('IMPORT_REASON_AMOUNT_UNREADABLE', { column, shown, separator: decimalSeparator }) };
+  }
+  // The amount is canonical ("."), so grouped thousands ("1.250,00") never match.
+  if (minorUnits(currency) < 3 && THOUSANDS_LOOKALIKE.test(read.amount)) {
+    return { problem: reason('IMPORT_REASON_AMOUNT_AMBIGUOUS', { column, shown: cell, currency, separator: decimalSeparator }) };
   }
   if (read.currency && !(SYMBOLS[read.currency] ?? [read.currency]).includes(currency)) {
     return { problem: reason('IMPORT_REASON_AMOUNT_OTHER_CURRENCY', { readCurrency: read.currency, column, currency }) };
@@ -614,16 +625,6 @@ export function normalizeRows(rows: ParsedRow[], mapping: ColumnMapping, account
       errors,
     };
   });
-}
-
-/**
- * Lines whose amount has exactly three decimals in a currency with fewer, and could as well
- * be a thousands group ("1.250" read as 1.25 instead of 1250, financial audit FIN-013).
- * The value is still taken as the bank wrote it: these lines are only pointed at.
- */
-export function thousandsLookalikeLines(records: NormalizedRecord[], currency: string): number[] {
-  if (minorUnits(currency) >= 3) return [];
-  return records.filter((r) => r.amount !== null && /^-?[1-9]\d{0,2}\.\d{3}$/.test(r.amount)).map((r) => r.lineNumber);
 }
 
 /**
