@@ -27,6 +27,21 @@ Fonte central das issues desta auditoria. Referência: `origin/main` em `0f8d654
 | P4 | 17 | FIN-030 a FIN-045, FIN-060 |
 | **Total** | **60** | |
 
+## Estado das correções
+
+O catálogo descreve o código em `0f8d6547`. Esta tabela regista o que mudou depois, e só isso.
+Estado em 26/12/2026:
+
+| Issue | Estado | Onde | O que ficou por fazer |
+| --- | --- | --- | --- |
+| FIN-001 | Corrigida em branch, PR [#690](https://github.com/guiazca/home-erp/pull/690) aberto, por integrar | `fix/fin-audit-stage-1`, commit `90c41407` | O responsável, as etiquetas e os anexos do movimento original continuam a não passar para o corrigido |
+| FIN-002 | Corrigida em branch, PR #690 aberto, por integrar | commit `5b4cb07a` | O mês da primeira fatura não é comparado na repetição; a chave é opcional na API; a falha de rede sem mensagem é a FIN-047 |
+| FIN-046 | Corrigida em branch, PR #690 aberto, por integrar | commit `f5018cfb` | Não foi acrescentado `ErrorBoundary` nem `errorElement`: um erro de render noutro ecrã ainda derruba a aplicação |
+
+As restantes 57 issues estão como descritas. Verificação do PR #690: testes de regressão vistos a
+falhar antes e a passar depois; `pnpm typecheck` e `pnpm -r lint` passam; 2258 testes unitários da
+API, 1167 de integração e 1437 do web passam. Nada foi verificado num browser e os E2E não correram.
+
 | Categoria | Issues |
 | --- | --- |
 | Duplicação e idempotência | FIN-001, 002, 006, 007, 009, 014, 057 |

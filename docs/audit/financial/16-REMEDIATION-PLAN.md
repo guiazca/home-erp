@@ -23,6 +23,12 @@ Condição para instalar em produção.
 Critério de saída: os três testes de regressão de [17](17-TEST-PLAN.md), secção 1, falham antes e
 passam depois; suites completas verdes.
 
+**Estado em 26/12/2026:** as três correções estão no PR
+[#690](https://github.com/guiazca/home-erp/pull/690), aberto e por integrar. O critério de saída foi
+cumprido na branch. Duas diferenças face à tabela: na FIN-002 a chave ficou guardada no movimento da
+primeira parcela, sem migration; na FIN-046 o `ErrorBoundary` e o `errorElement` não foram feitos.
+O detalhe está em [15](15-ISSUES-BACKLOG.md), «Estado das correções».
+
 ## Etapa 2 — Integridade e erros visíveis (P2)
 
 | Issue | Correção | Esforço | Precisa de aprovação |
