@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import { decryptToken } from '../domain/token-cipher';
-import type { GmailTokenResponse } from '../domain/gmail-oauth';
+import { GMAIL_READONLY_SCOPE, type GmailTokenResponse } from '../domain/gmail-oauth';
 import type { MailActor } from '../domain/mail-access';
 import { InMemoryMailAccountsRepository } from './in-memory-mail-accounts-repository';
 import { InMemoryGmailConnectionStores } from './in-memory-gmail-connection';
@@ -28,7 +28,7 @@ const GRANT: GmailTokenResponse = {
   access_token: 'fake-access-token',
   refresh_token: 'fake-refresh-token',
   expires_in: 3600,
-  scope: 'https://www.googleapis.com/auth/gmail.metadata',
+  scope: GMAIL_READONLY_SCOPE,
   token_type: 'Bearer',
 };
 
@@ -80,13 +80,13 @@ const startFor = async (h: Harness, who: MailActor = titular) => {
 };
 
 describe('GmailConnectionService.start', () => {
-  it('returns a Gmail authorization URL with metadata scope, PKCE and state, and no secret', async () => {
+  it('returns a Gmail authorization URL with read-only scope, PKCE and state, and no secret', async () => {
     const h = setup();
     const { authorizationUrl } = await h.service.start(titular, ACCOUNT_ID);
     const url = new URL(authorizationUrl);
 
     expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
-    expect(url.searchParams.get('scope')).toBe('https://www.googleapis.com/auth/gmail.metadata');
+    expect(url.searchParams.get('scope')).toBe(GMAIL_READONLY_SCOPE);
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
     expect(url.searchParams.get('state')).toBeTruthy();
     expect(authorizationUrl).not.toContain('fake-client-secret');
