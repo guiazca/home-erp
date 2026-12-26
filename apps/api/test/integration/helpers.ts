@@ -56,3 +56,16 @@ export async function makeHousehold(prisma: PrismaService, label = 'IT') {
   });
   return { householdId, expenseCategoryId, incomeCategoryId };
 }
+
+/** Oracle: opening balance plus every non-cancelled posting in the account's currency. */
+export async function balanceOf(prisma: PrismaService, householdId: string, accountId: string): Promise<string> {
+  const account = await prisma.financialAccount.findFirstOrThrow({
+    where: { id: accountId, householdId },
+    select: { openingBalance: true, currency: true },
+  });
+  const postings = await prisma.posting.findMany({
+    where: { accountId, currency: account.currency, transaction: { householdId, status: { not: 'CANCELLED' } } },
+    select: { amount: true },
+  });
+  return sumAmounts([account.openingBalance, ...postings.map((p) => p.amount)]).toFixed(6);
+}

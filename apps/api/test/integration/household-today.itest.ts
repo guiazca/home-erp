@@ -28,7 +28,13 @@ const dashboard = new DashboardService(
   new CalendarService(prisma),
   new ReportsService(prisma, new ExchangeRatesService(prisma)),
 );
-const owner = (householdId: string) => ({ userId: 'user-owner', householdId, role: 'OWNER', sessionId: 'session-owner', personId: null });
+const owner = (householdId: string) => ({
+  userId: '00000000-0000-4000-8000-0000000000a1',
+  householdId,
+  role: 'OWNER',
+  sessionId: 'session-owner',
+  personId: null,
+});
 const reports = new ReportsController(new ReportsService(prisma, rates));
 const budgets = new BudgetsController(new BudgetsService(prisma));
 const recurring = new RecurringService(prisma);

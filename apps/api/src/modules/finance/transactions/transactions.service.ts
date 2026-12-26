@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { cursorTake, toCursorPage } from '../../../shared/cursor-page';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { LedgerService, type PostingInput } from '../ledger/ledger.service';
@@ -198,7 +199,7 @@ export class TransactionsService {
       }
       payingAccountId = card.accountId;
       // A alocação à fatura acontece no domínio.
-      cardStatementId = await this.cards.resolveStatement(input.cardId, input.date, tx);
+      cardStatementId = await this.cards.resolveStatement(householdId, input.cardId, input.date, tx);
     }
 
     const merchantId = input.merchantName ? await this.upsertMerchant(tx, householdId, input.merchantName) : undefined;
@@ -396,7 +397,7 @@ export class TransactionsService {
             throw new BadRequestException({ messageCode: 'TRANSACTION_PURCHASE_FULLY_REFUNDED' });
           }
         }
-        const cardStatementId = await this.cards.resolveStatement(input.cardId, input.date, tx);
+        const cardStatementId = await this.cards.resolveStatement(householdId, input.cardId, input.date, tx);
         const id = await this.ledger.createTransaction(
           {
             householdId,
@@ -825,7 +826,7 @@ export class TransactionsService {
       }
     }
     // Nothing owed at all: an advance, placed where its credit reaches what follows.
-    const statementId = target?.id ?? (await this.cards.resolveLastClosedStatement(input.cardId, input.date, tx));
+    const statementId = target?.id ?? (await this.cards.resolveLastClosedStatement(householdId, input.cardId, input.date, tx));
 
     if (bankExpense) {
       // Locked and read again: a cancel that ran meanwhile locks only the transaction, not the
@@ -1254,17 +1255,11 @@ export class TransactionsService {
       // `id` makes the order total. Without it the cursor skips and repeats tied
       // rows, and Prisma pages in memory instead of sending a LIMIT.
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-      take: limit + 1,
-      ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
+      ...cursorTake(limit, filters.cursor),
     });
 
-    const hasMore = rows.length > limit;
-    const page = hasMore ? rows.slice(0, limit) : rows;
-
-    return {
-      items: page.map((t) => this.presentTransaction(t)),
-      nextCursor: hasMore ? page[page.length - 1]!.id : null,
-    };
+    const page = toCursorPage(rows, limit);
+    return { items: page.items.map((t) => this.presentTransaction(t)), nextCursor: page.nextCursor };
   }
 
   private presentTransaction(t: {

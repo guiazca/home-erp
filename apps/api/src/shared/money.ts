@@ -15,7 +15,6 @@ import { textOrCode } from './error-catalog';
 Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_EVEN });
 
 export const MONEY_SCALE = 6;
-export const RATE_SCALE = 12;
 
 /** Número de casas decimais em que a moeda é efetivamente cotada. */
 // ISO 4217. Every currency not listed has two. The web keeps the same table.
@@ -105,10 +104,6 @@ export function moneyText(value: MoneyInput, currency?: string): string {
  */
 export function percentText(value: MoneyInput, decimals = 1): string {
   return toDecimal(value).toFixed(decimals).replace('.', ',');
-}
-
-export function toRateString(value: MoneyInput): string {
-  return toDecimal(value).toFixed(RATE_SCALE);
 }
 
 export function add(...values: MoneyInput[]): Decimal {
@@ -202,15 +197,4 @@ export function splitIntoInstallments(total: MoneyInput, count: number, currency
 export function toFixedNoNegativeZero(value: MoneyInput, decimalPlaces: number): string {
   const formatted = toDecimal(value).toFixed(decimalPlaces);
   return /^-0(\.0+)?$/.test(formatted) ? formatted.slice(1) : formatted;
-}
-
-/**
- * Invariante da partida dobrada: a soma das linhas de uma transação é zero.
- *
- * Só é verificável dentro de uma mesma moeda. Transações multimoeda equilibram
- * por moeda — uma transferência EUR→BRL tem duas moedas e cada uma tem de
- * fechar contra a sua contrapartida de conversão.
- */
-export function sumsToZero(amounts: MoneyInput[]): boolean {
-  return add(...amounts).isZero();
 }

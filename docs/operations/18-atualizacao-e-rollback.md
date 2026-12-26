@@ -54,6 +54,23 @@ localmente.
 3. Confirmar: todos os contentores saudáveis; saldos iguais aos de antes;
    titulares das contas e cartões preservados; faturas pagas continuam pagas.
 
+### Pressupostos das migrations de dados
+
+Só interessam a uma base que ainda não as aplicou (por exemplo, vinda da 0.3.0).
+Correm sozinhas no arranque da API, por isso confirmar estes pontos sobre uma
+**cópia** restaurada do backup, antes de atualizar.
+
+- `20261126200000_bill_payments`: só passa a ligação débito→fatura quando o débito
+  tem uma linha de categoria positiva **na moeda da fatura**; as restantes ligações
+  ficam por passar e a fatura aparece sem esse pagamento. Conta com uma só linha
+  dessas por débito: com duas, a chave repete-se e a migration falha.
+- `20261126290000_imported_record_links`: reconhece os pares já emparelhados pela
+  nota do movimento («Emparelhadas como transferência (…») e pelos identificadores
+  nela escritos. Uma nota alterada à mão não é ligada.
+- `20261126250000_card_credit_carry`: calcula o saldo a favor a partir dos totais e
+  valores pagos **guardados** em cada fatura de cartão, por ordem de fecho. Não os
+  recalcula a partir dos movimentos.
+
 ## Rollback
 
 **O rollback é sempre o par «imagens antigas + backup anterior à atualização».**

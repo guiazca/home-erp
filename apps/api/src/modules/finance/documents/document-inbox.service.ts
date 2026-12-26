@@ -1,5 +1,6 @@
 import { formatIso } from '../../../shared/dates';
 import { toMoneyString } from '../../../shared/money';
+import { textOrCode } from '../../../shared/error-catalog';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
@@ -125,8 +126,8 @@ export class DocumentInboxService {
 
   /**
    * Aprovação humana (ADR-0038): cria UMA despesa a partir do documento, com a conta ou o
-   * cartão e a categoria escolhidos pelo utilizador. A chave de idempotência é o id do
-   * documento: repetir a aprovação devolve a mesma despesa.
+   * cartão e a categoria escolhidos pelo utilizador. Só um documento
+   * pendente é aprovado: repetir a aprovação responde que já foi revisto, sem criar outra.
    */
   async approve(
     householdId: string,
@@ -201,7 +202,7 @@ export class DocumentInboxService {
           amount: item.grossTotal.toString(),
           currency: DOCUMENT_CURRENCY,
           date: item.documentDate,
-          description: `Fatura ${item.documentNumber}`,
+          description: textOrCode('DOCUMENT_EXPENSE_DESCRIPTION', { number: item.documentNumber }),
           idempotencyKey: `inbox-${id}`,
         },
         actor.userId,

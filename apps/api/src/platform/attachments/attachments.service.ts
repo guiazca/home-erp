@@ -6,6 +6,7 @@ import {
   NotFoundException,
   PayloadTooLargeException,
 } from '@nestjs/common';
+import { actorTypeOf } from '../../shared/audit-actor';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { STORAGE_PORT, type StoragePort } from '../storage/storage.port';
@@ -123,7 +124,7 @@ export class AttachmentsService {
         data: {
           ...auditStamp(),
           householdId,
-          actorType: 'HUMAN',
+          actorType: actorTypeOf(actorId),
           actorId,
           action: 'attachment.added',
           entityType: 'contractId' in target ? 'Contract' : 'Bill',

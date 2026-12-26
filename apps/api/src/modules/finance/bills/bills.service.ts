@@ -753,8 +753,9 @@ export class BillsService {
       return textOrCode('BILL_NARR_SAME', { provider: input.providerName });
     }
 
+    const fromZero = percent.isZero() && toDecimal(input.previousTotal).isZero() && delta.greaterThan(0);
     const parts = [
-      textOrCode(delta.greaterThan(0) ? 'BILL_NARR_ROSE' : 'BILL_NARR_FELL', {
+      textOrCode(fromZero ? 'BILL_NARR_ROSE_FROM_ZERO' : delta.greaterThan(0) ? 'BILL_NARR_ROSE' : 'BILL_NARR_FELL', {
         provider: input.providerName,
         amount: moneyText(delta.abs(), input.currency),
         percent: percentText(percent.abs()),
@@ -855,11 +856,13 @@ export class BillsService {
     const percent = toDecimal(comparison.totalDeltaPercent);
     const threshold = toDecimal(VARIANCE_ALERT_THRESHOLD_PERCENT);
 
-    if (percent.abs().lessThanOrEqualTo(threshold)) {
+    // Against a previous bill of zero there is no percentage: any amount owed now is a variance.
+    const fromZero = percent.isZero() && toDecimal(comparison.totalDelta).greaterThan(0);
+    if (!fromZero && percent.abs().lessThanOrEqualTo(threshold)) {
       return { discrepancies: 0 };
     }
 
-    const increased = percent.greaterThan(0);
+    const increased = fromZero || percent.greaterThan(0);
     const alertType = alertTypeFor({ increased, ...comparison });
 
     const discrepancyId = newId();
@@ -880,7 +883,7 @@ export class BillsService {
           billId,
           type: alertType,
           severity: increased ? 'HIGH' : 'LOW',
-          title: textOrCode(increased ? 'BILL_ALERT_TITLE_UP' : 'BILL_ALERT_TITLE_DOWN', {
+          title: textOrCode(fromZero ? 'BILL_ALERT_TITLE_FROM_ZERO' : increased ? 'BILL_ALERT_TITLE_UP' : 'BILL_ALERT_TITLE_DOWN', {
             provider: bill.provider.name,
             percent: percentText(percent.abs(), 0),
           }),
@@ -897,7 +900,7 @@ export class BillsService {
           },
           actualAmount: bill.totalAmount,
           deltaAmount: new Prisma.Decimal(comparison.totalDelta),
-          deltaPercent: new Prisma.Decimal(comparison.totalDeltaPercent),
+          deltaPercent: fromZero ? null : new Prisma.Decimal(comparison.totalDeltaPercent),
           currency: bill.currency,
           detectedByRule: 'bill-variance-decomposition',
           ruleVersion: 1,
@@ -910,7 +913,7 @@ export class BillsService {
           householdId,
           kind: 'DISCREPANCY',
           severity: increased ? 'HIGH' : 'LOW',
-          title: textOrCode(increased ? 'BILL_ALERT_ROSE' : 'BILL_ALERT_FELL', {
+          title: textOrCode(fromZero ? 'BILL_ALERT_FROM_ZERO' : increased ? 'BILL_ALERT_ROSE' : 'BILL_ALERT_FELL', {
             provider: bill.provider.name,
             percent: percentText(percent.abs(), 0),
           }),

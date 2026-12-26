@@ -89,6 +89,8 @@ export class OrphanCollector {
       modifiedAt: b.modifiedAt,
     }));
     report.scanned += blobs.length;
+    // Never a blob, so nothing refers to it: only its age protects a write still going on.
+    await this.storage.removeAbandonedWrites?.(householdId, new Date(this.clock().getTime() - this.graceMs));
     const rows = await this.prisma.fileObject.findMany({
       where: { householdId },
       select: { storageKey: true },

@@ -252,6 +252,18 @@ export default tseslint.config(
     },
   },
 
+  // Ficheiros fora de qualquer tsconfig do ESLint (a ferramenta à parte, que corre com
+  // `node --test`, e o guarda do seed, verificado por `pnpm typecheck`): analisados
+  // sem as regras que precisam de tipos.
+  {
+    files: ['apps/instagram-downloader/**/*.ts', 'apps/api/prisma/seed-safety.ts'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: {
+      parserOptions: { projectService: false },
+      globals: { ...globals.node },
+    },
+  },
+
   // --- Testes e seed --------------------------------------------------------
   {
     files: ['**/*.spec.ts', '**/*.test.ts'],

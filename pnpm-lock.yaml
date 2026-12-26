@@ -151,6 +151,8 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@22.20.8)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
 
+  apps/instagram-downloader: {}
+
   apps/mcp-server:
     dependencies:
       '@modelcontextprotocol/sdk':

@@ -3,7 +3,7 @@ import { Prisma, type TransactionKind, type TransactionStatus, type Provenance }
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { keyWithDigest } from './request-digest';
 import { newId } from '../../../shared/id';
-import { add, moneyDigits, toDecimal, toMoneyString } from '../../../shared/money';
+import { add, moneyDigits, toDecimal } from '../../../shared/money';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { auditStamp } from '../../../platform/audit/audit-event';
 
@@ -360,22 +360,5 @@ export class LedgerService {
         throw new NotFoundException({ messageCode: 'LEDGER_CATEGORY_NOT_FOUND' });
       }
     }
-  }
-
-  /** Saldo de uma conta: saldo inicial mais a soma dos movimentos não cancelados. */
-  async accountBalance(householdId: string, accountId: string): Promise<string> {
-    const account = await this.prisma.financialAccount.findFirst({
-      where: { id: accountId, householdId },
-      select: { openingBalance: true, currency: true },
-    });
-    if (!account) throw new NotFoundException({ messageCode: 'LEDGER_ACCOUNT_NOT_FOUND' });
-
-    // Only postings in the account's own currency (see AccountsService).
-    const sum = await this.prisma.posting.aggregate({
-      where: { accountId, currency: account.currency, transaction: { status: { not: 'CANCELLED' } } },
-      _sum: { amount: true },
-    });
-
-    return toMoneyString(add(account.openingBalance.toString(), (sum._sum.amount ?? new Prisma.Decimal(0)).toString()));
   }
 }

@@ -1,4 +1,6 @@
 import type { TransactionKind } from '@prisma/client';
+import { actorTypeOf } from '../../../shared/audit-actor';
+import { newId } from '../../../shared/id';
 import { add, toDecimal, toMoneyString } from '../../../shared/money';
 import { householdToday } from '../../../shared/household-today';
 import { Injectable } from '@nestjs/common';
@@ -137,6 +139,22 @@ export class ReportsService {
     }));
     // Linked refunds count in the month of the credit, before any person view or conversion.
     return applyRefundLinks(movements, await loadRefundEffects(this.prisma, householdId, from, to, hidden));
+  }
+
+  /** Audit event of a file of household data leaving the system. */
+  async recordExport(householdId: string, actorId: string, detail: string): Promise<void> {
+    await this.prisma.auditEvent.create({
+      data: {
+        id: newId(),
+        householdId,
+        actorType: actorTypeOf(actorId),
+        actorId,
+        action: 'report.exported',
+        entityType: 'Household',
+        entityId: householdId,
+        reason: detail,
+      },
+    });
   }
 
   /**
@@ -289,7 +307,7 @@ export class ReportsService {
     const accountInfo = new Map(
       (accountIds.length
         ? await this.prisma.financialAccount.findMany({
-            where: { id: { in: accountIds } },
+            where: { id: { in: accountIds }, householdId },
             select: { id: true, name: true, type: true, currency: true },
           })
         : []

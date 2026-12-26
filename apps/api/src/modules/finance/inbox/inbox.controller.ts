@@ -170,7 +170,12 @@ export class InboxService {
         },
       }),
       this.prisma.reviewItem.count({
-        where: { householdId, status: 'OPEN', severity: 'HIGH', AND: [vis] },
+        where: {
+          householdId,
+          severity: 'HIGH',
+          AND: [vis],
+          OR: [{ status: 'OPEN' }, { status: 'SNOOZED', snoozedUntil: { lte: today } }],
+        },
       }),
     ]);
     return { open, high };
@@ -335,6 +340,10 @@ export class InboxService {
         data: { status: 'SNOOZED', snoozedUntil: until },
       });
       if (count === 0) throw new ConflictException({ messageCode: 'INBOX_ITEM_NOT_OPEN' });
+      // A date already gone would snooze nothing. The refusal rolls the change back.
+      if (until < (await householdToday(tx, householdId))) {
+        throw new BadRequestException({ messageCode: 'INBOX_SNOOZE_DATE_PAST' });
+      }
       await tx.auditEvent.create({
         data: {
           ...auditStamp(),
@@ -465,11 +474,29 @@ export class InboxService {
     );
     const settled = open.filter((item) => item.subjectId === null || !stillUncategorized.has(item.subjectId)).map((item) => item.id);
     if (settled.length === 0) return 0;
-    await this.prisma.reviewItem.updateMany({
-      where: { householdId, id: { in: settled }, status: { in: ['OPEN', 'SNOOZED'] } },
-      data: { status: 'RESOLVED', resolvedAt: new Date(), resolution: textOrCode('INBOX_UNCATEGORIZED_SETTLED') },
+    return this.prisma.$transaction(async (tx) => {
+      let closed = 0;
+      for (const id of settled) {
+        // Conditional on the status: one closed by a person meanwhile keeps their answer.
+        const { count } = await tx.reviewItem.updateMany({
+          where: { id, householdId, status: { in: ['OPEN', 'SNOOZED'] } },
+          data: { status: 'RESOLVED', resolvedAt: new Date(), resolution: textOrCode('INBOX_UNCATEGORIZED_SETTLED') },
+        });
+        if (count === 0) continue;
+        await tx.auditEvent.create({
+          data: {
+            id: newId(),
+            householdId,
+            actorType: 'SYSTEM',
+            action: 'inbox.auto_resolved',
+            entityType: 'ReviewItem',
+            entityId: id,
+          },
+        });
+        closed += 1;
+      }
+      return closed;
     });
-    return settled.length;
   }
 
   private async flagUncategorized(householdId: string): Promise<number> {
@@ -584,9 +611,9 @@ export class InboxController {
     @Query('cursor') cursor?: string,
     @Query('limit') limit?: string,
   ) {
-    // As on origin/main, no query value is rejected with 400: an unknown status
-    // still takes the RESOLVED branch in the service.
-    // A malformed cursor yields an empty page (same as a cursor from another household).
+    // No query value is rejected with 400: an unknown status or a malformed cursor
+    // yields an empty page (same as a cursor from another household).
+    if (status && !['OPEN', 'RESOLVED', 'ALL'].includes(status)) return { items: [], nextCursor: null };
     if (cursor && !UUID_RE.test(String(cursor))) return { items: [], nextCursor: null };
     const parsedLimit = Number(limit);
     return this.inbox.list(householdId, auth, status ?? 'OPEN', {

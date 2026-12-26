@@ -19,7 +19,11 @@ function build(
     if (where.status === undefined) return Promise.resolve({ id: 'old' });
     return Promise.resolve(JSON.stringify(where.status).includes(existing.status) ? { id: 'old' } : null);
   });
-  const db = { $queryRaw: vi.fn(() => Promise.resolve([])), reviewItem: { findFirst, create: created } };
+  const db = {
+    $queryRaw: vi.fn(() => Promise.resolve([])),
+    reviewItem: { findFirst, create: created, updateMany },
+    auditEvent: { create: vi.fn(() => Promise.resolve({})) },
+  };
   const prisma = {
     transaction: {
       findMany: vi.fn(({ where, cursor }: { where: { id?: unknown }; cursor?: unknown }) => {
@@ -52,7 +56,7 @@ describe('uncategorized alerts (senior review, 01b FIN-39)', () => {
     await service.runChecks(H);
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ id: { in: ['item-1'] }, status: { in: ['OPEN', 'SNOOZED'] } }),
+        where: expect.objectContaining({ id: 'item-1', status: { in: ['OPEN', 'SNOOZED'] } }),
         data: expect.objectContaining({ status: 'RESOLVED' }),
       }),
     );

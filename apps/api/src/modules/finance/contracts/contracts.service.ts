@@ -97,7 +97,8 @@ function assertCoherent(current: Contract, input: ContractInput): void {
     ['discountAmount', input.discountAmount],
     ['toleranceAmount', input.toleranceAmount],
   ] as const) {
-    if (value) assertCurrencyPrecision(value, current.currency, field);
+    // The currency the contract ends up with, when this request changes it too.
+    if (value) assertCurrencyPrecision(value, input.currency?.toUpperCase() ?? current.currency, field);
   }
   const start = input.startDate ?? formatIso(current.startDate);
   const end = input.endDate === undefined ? (current.endDate ? formatIso(current.endDate) : null) : input.endDate;

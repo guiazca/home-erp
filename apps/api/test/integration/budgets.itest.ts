@@ -287,4 +287,17 @@ describe('thresholds and multi-currency (PostgreSQL)', () => {
     expect((await line(m)).spent).toBe('0.000000');
     expect((await forCurrency(m, 'EUR', B)).totals.totalSpent).toBe('700.000000');
   });
+
+  it('refuses a limit with more decimals than the currency (FIN-032)', async () => {
+    const m = nextMonth();
+    const limit = { month: m, categoryId: A.expenseCategoryId };
+    for (const [currency, plannedAmount] of [
+      ['EUR', '100.005'],
+      ['JPY', '100.5'],
+    ] as const) {
+      const error = await budgets.setLimit(A.householdId, { ...limit, currency, plannedAmount }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(BadRequestException);
+    }
+    expect((await status(m)).byCurrency).toEqual([]);
+  });
 });

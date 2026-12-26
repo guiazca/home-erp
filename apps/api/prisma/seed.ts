@@ -107,6 +107,8 @@ async function main(): Promise<void> {
         for (const householdId of householdIds) {
           // Dependency order matters wherever a foreign key does not cascade.
           await tx.refundLink.deleteMany({ where: { householdId } });
+          // A transfer pair restricts the deletion of its transactions.
+          await tx.transferPair.deleteMany({ where: { householdId } });
           await tx.transaction.deleteMany({ where: { householdId } });
           await tx.installment.deleteMany({ where: { plan: { householdId } } });
           await tx.installmentPlan.deleteMany({ where: { householdId } });

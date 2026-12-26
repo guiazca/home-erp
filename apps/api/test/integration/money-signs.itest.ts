@@ -23,7 +23,7 @@ beforeAll(async () => {
   categoryId = H.expenseCategoryId;
   cardId = (await cards.create(h, { name: 'Cartão', currency: 'EUR', closingDay: 1, dueDay: 10 })).id;
   await accounts.create(h, { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' });
-  statementId = await cards.resolveStatement(cardId, day('2026-03-05'));
+  statementId = await cards.resolveStatement(h, cardId, day('2026-03-05'));
   planId = newId();
   await prisma.installmentPlan.create({ data: plan(planId, '10', '10') });
   ruleId = newId();
