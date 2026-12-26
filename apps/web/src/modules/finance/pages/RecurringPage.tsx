@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { useTranslation } from 'react-i18next';
 import { api, type Account, type Category, type Me, type RecurringFrequency, type RecurringRule } from '../../../lib/api';
 import { formatDate, formatMoney, todayIso } from '../../../lib/format';
-import { amountFieldText, amountRule, toApiDecimal, toFieldText } from '../../../lib/amount';
+import { amountFieldText, amountRule, readField, toApiDecimal, toFieldText } from '../../../lib/amount';
 import type { ContractItem } from '../../../lib/contracts';
 import { PersonSelect } from '../../../lib/people';
 import { Badge, Button, DecimalInput, ErrorAlert, QueryState, SelectField, TextField, useFocusOnOpen } from '../../../ui';
@@ -297,7 +297,10 @@ function RuleForm({
   const scheduleStart = rule?.startDate ?? startDate;
   const previewParams = new URLSearchParams({ startDate: scheduleStart, frequency, endDate, billingTiming });
   if (!weekly) previewParams.set('dayOfMonth', day);
-  if (!variable && amount) previewParams.set('expectedAmount', toApiDecimal(amount, amountRule(currency), storedAmount));
+  // Read, never converted, while rendering: a half-typed amount («45,») is not a number yet, and a
+  // conversion that throws here would take the whole form down (financial audit, FIN-046).
+  const typedAmount = !variable && amount ? readField(amount, amountRule(currency), storedAmount) : null;
+  if (typedAmount?.ok) previewParams.set('expectedAmount', typedAmount.value);
   const preview = useQuery<{ lastChargeDate: string; estimatedAmount: string | null }>({
     queryKey: ['recurring-end-preview', previewParams.toString()],
     queryFn: () =>
@@ -308,12 +311,14 @@ function RuleForm({
   // Derived, not copied: until the owner edits it, the field shows the API's estimate for the current schedule.
   const shownEstimate = estimateEdited ? estimate : computedEstimate ? amountFieldText(computedEstimate, currency) : '';
   // The corrected estimate goes with a partial final charge only.
-  const endFields = endDate
-    ? {
-        billingTiming,
-        endEstimate: billingTiming === 'ARREARS' && shownEstimate ? toApiDecimal(shownEstimate, amountRule(currency)) : undefined,
-      }
-    : undefined;
+  // Converted when the form is sent, not while it is drawn (FIN-046).
+  const endFieldsToSend = () =>
+    endDate
+      ? {
+          billingTiming,
+          endEstimate: billingTiming === 'ARREARS' && shownEstimate ? toApiDecimal(shownEstimate, amountRule(currency)) : undefined,
+        }
+      : undefined;
 
   const save = useMutation({
     mutationFn: () => {
@@ -336,7 +341,7 @@ function RuleForm({
           responsiblePersonId: responsiblePersonId || null,
           // Empty removes the end date: the rule is open-ended again.
           endDate: endDate || null,
-          ...endFields,
+          ...endFieldsToSend(),
         });
       }
       return api.post('/finance/recurring', {
@@ -344,7 +349,7 @@ function RuleForm({
         currency,
         startDate,
         endDate: endDate || undefined,
-        ...endFields,
+        ...endFieldsToSend(),
         isVariable: variable || !amount,
         expectedAmount: variable || !amount ? undefined : toApiDecimal(amount, amountRule(currency)),
         categoryId: categoryId || undefined,
