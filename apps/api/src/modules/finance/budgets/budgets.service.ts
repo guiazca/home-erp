@@ -11,6 +11,7 @@ import { endOfMonth, formatIso, startOfMonth } from '../../../shared/dates';
 import { refundsByCategory } from '../refunds/refund-reads';
 import { committedCharges } from '../recurring/commitments';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { assertCurrencyPrecision } from '../../../shared/money-input';
 
 /**
  * Orçamento por categoria, com a noção de COMPROMETIDO.
@@ -165,6 +166,8 @@ export class BudgetsService {
       const budget = await this.lockBudget(tx, householdId, periodStart, periodEnd, currency);
       const where = { budgetId_categoryId_currency: { budgetId: budget, categoryId: input.categoryId, currency } };
       const previous = await tx.budgetLine.findUnique({ where });
+      // A stored historical value with more decimals can be saved back (decision D8).
+      assertCurrencyPrecision(input.plannedAmount, currency, 'plannedAmount', previous?.plannedAmount.toString());
       const next = new Prisma.Decimal(planned.toString());
 
       if (previous && previous.plannedAmount.equals(next)) {
