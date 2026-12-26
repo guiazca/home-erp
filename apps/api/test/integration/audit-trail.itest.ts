@@ -108,12 +108,20 @@ describe('concurrent changes of category (CON-012)', () => {
     }
   });
 
-  it('against a cancellation of the same movement: no deadlock', async () => {
+  it('against a cancellation of the same movement: no deadlock, and nothing changes after the cancel', async () => {
     const w = await world();
     for (let round = 0; round < ROUNDS; round++) {
       const id = await w.movement();
-      const results = await Promise.allSettled([transactions.recategorize(w.h, id, w.others[0]!), transactions.cancel(w.h, id, 'engano')]);
-      expect(results.map((r) => r.status)).toEqual(['fulfilled', 'fulfilled']);
+      const [recategorised, cancelled] = await Promise.allSettled([
+        transactions.recategorize(w.h, id, w.others[0]!),
+        transactions.cancel(w.h, id, 'engano'),
+      ]);
+      expect(cancelled.status).toBe('fulfilled');
+      // Whoever locks second decides on what is there: a cancelled movement keeps its category (FIN-017).
+      if (recategorised.status === 'rejected') expect(recategorised.reason).toMatchObject({ status: 400 });
+      const revisions = await prisma.transactionRevision.findMany({ where: { transactionId: id }, orderBy: { revision: 'asc' } });
+      const last = revisions.at(-1)!.previousState as { status?: string };
+      expect(last.status).toBe('CLEARED');
     }
   });
 

@@ -254,10 +254,11 @@ export class TransferPairingService {
     fee?: { amount: string; categoryId: string },
   ) {
     if (debitId === creditId) throw new BadRequestException({ messageCode: 'TRANSFER_SAME_TRANSACTION' });
-    const rows = await this.prisma.transaction.findMany({
+    const query = {
       where: { id: { in: [debitId, creditId] }, householdId },
       include: { postings: true, reversals: { where: { status: { not: 'CANCELLED' } }, select: { id: true } } },
-    });
+    } satisfies Prisma.TransactionFindManyArgs;
+    const rows = await this.prisma.transaction.findMany(query);
     const debit = rows.find((r) => r.id === debitId);
     const credit = rows.find((r) => r.id === creditId);
     if (!debit || !credit) throw new NotFoundException({ messageCode: 'TRANSFER_TRANSACTION_NOT_FOUND' });
@@ -361,15 +362,16 @@ export class TransferPairingService {
       for (const id of [debitId, creditId].sort()) {
         await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       }
-      const stillFree = await tx.transaction.count({
-        where: {
-          id: { in: [debitId, creditId] },
-          householdId,
-          status: { not: 'CANCELLED' },
-          reversals: { none: { status: { not: 'CANCELLED' } } },
-        },
-      });
-      if (stillFree !== 2) throw new ConflictException({ messageCode: 'TRANSFER_CHANGED_CONCURRENTLY' });
+      // Read again: what is cancelled, snapshotted and checked is the state under the lock (FIN-017).
+      const locked = await tx.transaction.findMany(query);
+      const debit = locked.find((r) => r.id === debitId);
+      const credit = locked.find((r) => r.id === creditId);
+      if (!debit || !credit || [debit, credit].some((t) => t.status === 'CANCELLED' || t.reversals.length > 0)) {
+        throw new ConflictException({ messageCode: 'TRANSFER_CHANGED_CONCURRENTLY' });
+      }
+      if (debit.expectedChargeId || credit.expectedChargeId) {
+        throw new BadRequestException({ messageCode: 'TRANSFER_CHARGE_LINKED_NOT_PAIRABLE' });
+      }
       // Pairing cancels both originals, which would silently undo a refund link.
       if ((await countActiveLinks(tx, householdId, [debitId, creditId])) > 0) {
         throw new BadRequestException({ messageCode: 'TRANSFER_REFUND_LINKED' });

@@ -23,7 +23,12 @@ function build(rows: ReturnType<typeof tx>[], householdOfRows = 'h1', rates: Rat
   const dbTx = {
     auditEvent: { create: vi.fn() },
     $queryRaw: vi.fn(() => Promise.resolve([])),
-    transaction: { count: vi.fn(() => Promise.resolve(2)) },
+    // The movements as read again under the row lock.
+    transaction: {
+      findMany: vi.fn(({ where }: { where: { id: { in: string[] } } }) =>
+        Promise.resolve(rows.filter((r) => where.id.in.includes(r.id)).map((r) => ({ reversals: [], ...r }))),
+      ),
+    },
     refundLink: { count: vi.fn(() => Promise.resolve(0)) },
     importedRecord: { findMany: vi.fn(() => Promise.resolve([])) },
     transferPair: { create: vi.fn(() => Promise.resolve({ id: 'pair-1' })) },

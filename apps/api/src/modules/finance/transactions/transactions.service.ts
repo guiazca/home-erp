@@ -1556,7 +1556,11 @@ export class TransactionsService {
     }
     const changed = await this.prisma.$transaction(async (tx) => {
       // Same row lock as a refund: a purchase and its refunds stay in one category.
-      await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      // The status is read with the lock: a cancel may have run since the check above (FIN-017).
+      const [current] = await tx.$queryRaw<
+        Array<{ status: string }>
+      >`SELECT status FROM finance.transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      if (current?.status === 'CANCELLED') throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_CANCELLED' });
       // The previous category is read after the lock (CON-012, ADR-0027): a change
       // that ran first is what this one replaces and what its audit event says.
       const previous = await tx.posting.findUniqueOrThrow({
