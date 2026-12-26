@@ -440,6 +440,8 @@ describe('a repeated request is recognised before the amount is judged', () => {
     // A booked line never changes (ADR-0057), so the old rows are forged with the triggers off.
     await prisma.$transaction([
       prisma.$executeRaw`SET LOCAL session_replication_role = replica`,
+      // Nor did it keep a digest of the request (FIN-009).
+      prisma.$executeRaw`UPDATE core.audit_events SET "idempotencyKey" = split_part("idempotencyKey", '#', 1) WHERE "entityId" IN (${first.topUp.id}::uuid, ${first.buy.id}::uuid)`,
       prisma.$executeRaw`UPDATE finance.postings SET amount = amount + 0.005 * sign(amount) WHERE "transactionId" IN (${first.topUp.id}::uuid, ${first.buy.id}::uuid)`,
     ]);
     await prisma.calendarEvent.update({ where: { id: first.event.id }, data: { amount: '7.005' } });

@@ -323,6 +323,7 @@ describe('reembolsos', () => {
       .post('/api/v1/finance/transactions/expense')
       .set('Cookie', a.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         accountId: account.body.id as string,
         categoryId: await categoryOf(a, 'EXPENSE'),
         amount: '12.00',

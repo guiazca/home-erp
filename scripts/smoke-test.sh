@@ -11,6 +11,7 @@
 set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/target-guard.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/money-key.sh"
 TARGET="${1:-http://127.0.0.1:3333}"
 assert_local_target "$TARGET"
 API="$TARGET/api/v1"
@@ -36,7 +37,7 @@ api() {
   local method="$1" path="$2" body="${3:-}"
   if [[ -n "$body" ]]; then
     curl -s -b "$JAR" -c "$JAR" -X "$method" "$API$path" \
-      -H 'Content-Type: application/json' -d "$body"
+      -H 'Content-Type: application/json' -d "$(keyed "$path" "$body")"
   else
     curl -s -b "$JAR" -c "$JAR" -X "$method" "$API$path"
   fi
@@ -179,7 +180,7 @@ check "acesso direto por id a conta alheia é recusado" "404" "$STATUS"
 
 STATUS=$(curl -s -b "$JAR2" -o /dev/null -w '%{http_code}' -X POST "$API/finance/transactions/expense" \
   -H 'Content-Type: application/json' \
-  -d "{\"accountId\":\"$ACC1_ID\",\"categoryId\":\"$CAT_SUPER\",\"amount\":\"1.00\",\"currency\":\"EUR\",\"date\":\"2026-08-10\",\"description\":\"ataque\"}")
+  -d "{\"idempotencyKey\":\"smoke-intruso-0001\",\"accountId\":\"$ACC1_ID\",\"categoryId\":\"$CAT_SUPER\",\"amount\":\"1.00\",\"currency\":\"EUR\",\"date\":\"2026-08-10\",\"description\":\"ataque\"}")
 check "escrita em conta alheia é recusada" "404" "$STATUS"
 rm -f "$JAR2"
 

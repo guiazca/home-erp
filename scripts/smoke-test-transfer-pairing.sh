@@ -6,6 +6,7 @@
 
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/target-guard.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/money-key.sh"
 TARGET="${1:-http://127.0.0.1:3333}"
 assert_local_target "$TARGET"
 API="$TARGET/api/v1"
@@ -14,8 +15,8 @@ trap 'rm -f "$JAR" "$JAR2"' EXIT
 GRN=$'\033[0;32m'; RED=$'\033[0;31m'; NC=$'\033[0m'
 pass=0; fail=0
 check() { if [[ "$2" == "$3" ]]; then printf '%s  ok  %s%s (%s)\n' "$GRN" "$NC" "$1" "$3"; pass=$((pass+1)); else printf '%s FAIL %s%s\n      esperado: %s\n      obtido:   %s\n' "$RED" "$NC" "$1" "$2" "$3"; fail=$((fail+1)); fi; }
-call() { local j="$1" m="$2" p="$3" b="${4:-}"; if [[ -n "$b" ]]; then curl -s -b "$j" -c "$j" -X "$m" "$API$p" -H 'Content-Type: application/json' --data-raw "$b"; else curl -s -b "$j" -c "$j" -X "$m" "$API$p"; fi; }
-code() { local j="$1" m="$2" p="$3" b="${4:-}"; curl -s -o /dev/null -w '%{http_code}' -b "$j" -X "$m" "$API$p" -H 'Content-Type: application/json' ${b:+--data-raw "$b"}; }
+call() { local j="$1" m="$2" p="$3" b="${4:-}"; if [[ -n "$b" ]]; then curl -s -b "$j" -c "$j" -X "$m" "$API$p" -H 'Content-Type: application/json' --data-raw "$(keyed "$p" "$b")"; else curl -s -b "$j" -c "$j" -X "$m" "$API$p"; fi; }
+code() { local j="$1" m="$2" p="$3" b="${4:-}"; curl -s -o /dev/null -w '%{http_code}' -b "$j" -X "$m" "$API$p" -H 'Content-Type: application/json' ${b:+--data-raw "$(keyed "$p" "$b")"}; }
 jqv() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const o=JSON.parse(s);const v=$1;console.log(v===undefined||v===null?'':v)}catch(e){console.log('ERRO_JSON')}})"; }
 json() { node -e 'const a=process.argv.slice(1),o={};for(let i=0;i<a.length;i+=2)o[a[i]]=a[i+1];console.log(JSON.stringify(o))' "$@"; }
 # Um saldo vazio não é zero: fica «vazio» e a verificação falha (L12-12).

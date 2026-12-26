@@ -1,6 +1,12 @@
 // Cliente mínimo para os testes de auditoria: cookie jar + asserções. Sem dependências.
 const REQUEST_TIMEOUT_MS = 30_000;
+/** Routes that record money require an idempotency key (financial audit, FIN-009). */
+const MONEY_ROUTE =
+  /^\/finance\/(transactions\/(expense|income|transfer|card-payment|card-refund|installment-purchase)|benefit-cards\/[^/]+\/(top-ups|purchases(\/[^/]+\/reversals)?))$/;
+
 export function createClient(base, { legacyFinance = false } = {}) {
+  // A new key per call, unless the script states one. Old versions (legacy) take the body as it is.
+  const keyed = (path, body) => (!legacyFinance && MONEY_ROUTE.test(path) ? { idempotencyKey: crypto.randomUUID(), ...body } : body);
   let cookie = '';
   // Name -> "name=value". Cookies accumulate across responses (senior review L11-22).
   const jar = new Map();
@@ -42,7 +48,7 @@ export function createClient(base, { legacyFinance = false } = {}) {
   return {
     raw,
     get: (p) => raw('GET', p),
-    post: (p, b) => raw('POST', p, b ?? {}),
+    post: (p, b) => raw('POST', p, keyed(p, b ?? {})),
     patch: (p, b) => raw('PATCH', p, b ?? {}),
     put: (p, b) => raw('PUT', p, b ?? {}),
     del: (p, b) => raw('DELETE', p, b),

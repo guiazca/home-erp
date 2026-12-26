@@ -35,7 +35,7 @@ export async function recordExpense(
   options: { categoryId: string; amount: string; description: string; accountId?: string; cardId?: string },
 ): Promise<void> {
   const response = await page.request.post('/api/v1/finance/transactions/expense', {
-    data: { ...options, currency: 'EUR', date: TODAY },
+    data: { idempotencyKey: crypto.randomUUID(), ...options, currency: 'EUR', date: TODAY },
   });
   expect(response.ok(), `recordExpense: ${response.status()} ${await response.text()}`).toBeTruthy();
 }
@@ -46,7 +46,7 @@ export async function recordIncome(
   options: { accountId: string; categoryId: string; amount: string; description: string },
 ): Promise<void> {
   const response = await page.request.post('/api/v1/finance/transactions/income', {
-    data: { ...options, currency: 'EUR', date: TODAY },
+    data: { idempotencyKey: crypto.randomUUID(), ...options, currency: 'EUR', date: TODAY },
   });
   expect(response.ok()).toBeTruthy();
 }

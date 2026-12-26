@@ -156,7 +156,15 @@ test('um par em moedas diferentes, na taxa registada para o dia, é proposto e e
   const salary = await findCategoryId(page, 'Salário');
   await recordExpense(page, { accountId: from, categoryId: groceries, amount: '100.00', description: 'Saída em câmbio sintética' });
   const income = await page.request.post('/api/v1/finance/transactions/income', {
-    data: { accountId: to, categoryId: salary, amount: '200.00', currency: 'USD', date: today, description: 'Entrada em câmbio sintética' },
+    data: {
+      idempotencyKey: crypto.randomUUID(),
+      accountId: to,
+      categoryId: salary,
+      amount: '200.00',
+      currency: 'USD',
+      date: today,
+      description: 'Entrada em câmbio sintética',
+    },
   });
   expect(income.ok(), await income.text()).toBeTruthy();
 
