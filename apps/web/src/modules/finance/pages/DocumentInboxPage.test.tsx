@@ -87,7 +87,7 @@ describe('DocumentInboxPage (#231)', () => {
     fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: CATEGORY.id } });
 
     const link = await screen.findByRole('button', { name: 'É este movimento' });
-    expect((screen.getByRole('button', { name: 'Importar como despesa' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Importar como despesa' }).disabled).toBe(true);
     fireEvent.click(link);
 
     await waitFor(() =>
