@@ -11,7 +11,7 @@ import { createAccount, findCategoryId, recordExpense, recordIncome } from './se
 // income and transfer forms (with their save, conflict and network-failure paths), the category change
 // with its rule proposal, cancellation and pagination. The installment form is covered by the cards screen.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {

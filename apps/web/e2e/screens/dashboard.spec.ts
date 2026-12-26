@@ -10,7 +10,7 @@ import { createAccount, findCategoryId, recordExpense, recordIncome } from './se
 // the app's own registration. Synthetic data only: the names and amounts below are test values.
 // The API calls in this file only set the starting state; what the test checks is what the screen shows.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {

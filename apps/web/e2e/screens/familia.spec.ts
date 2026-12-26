@@ -7,7 +7,7 @@ import { goToScreen } from './navigation.helper';
 // Starts from an empty development database. The first user is created through
 // the app's own registration and is the instance administrator. Synthetic data only.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {

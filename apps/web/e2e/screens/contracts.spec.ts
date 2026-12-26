@@ -6,9 +6,8 @@ import { resetDevelopmentDatabase } from './reset-database';
 // Screen test: Contratos → formulário de contrato (ContractTermsFields).
 // Starts from an empty development database. The first user is created through
 // the app's own registration. Synthetic data only: the provider name is a test value.
-// Not run yet: the owner runs the whole Playwright suite at the end of the work.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 // Order dependency (documented): Later tests use the contract created by an earlier test: run the whole file, not one test with --grep.
 test.describe.configure({ mode: 'serial' });
 

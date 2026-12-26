@@ -18,25 +18,27 @@ export interface MailActor {
   personId: string | null;
 }
 
+/** Household role name as stored by the household module; compared in one place (L03-24). */
+const OWNER_ROLE = 'OWNER';
+
 const isHolder = (actor: MailActor, account: MailAccountAccess): boolean =>
   actor.personId !== null && actor.personId === account.holderPersonId;
 
 const sameHousehold = (actor: MailActor, account: MailAccountAccess): boolean => actor.householdId === account.householdId;
 
-/** Read the mailbox metadata: the titular always, OWNER only with owner_visible. */
-export const canReadMailAccount = (actor: MailActor, account: MailAccountAccess): boolean => {
+/** The one rule shared by read and manage: the titular always, OWNER only with owner_visible (L03-24). */
+const canActOnAccount = (actor: MailActor, account: MailAccountAccess): boolean => {
   if (!sameHousehold(actor, account) || account.disconnected) return false;
   if (isHolder(actor, account)) return true;
-  return actor.role === 'OWNER' && account.ownerVisible;
+  return actor.role === OWNER_ROLE && account.ownerVisible;
 };
+
+/** Read the mailbox metadata: the titular always, OWNER only with owner_visible. */
+export const canReadMailAccount = (actor: MailActor, account: MailAccountAccess): boolean => canActOnAccount(actor, account);
 
 /**
  * Connect, renew, disconnect and clean up. The titular always can. OWNER can only when the
  * titular set owner_visible (owner decision, 24/12/2026). Members and viewers never can.
  * Every cleanup action still needs a click from the user (no automatic actions).
  */
-export const canManageMailAccount = (actor: MailActor, account: MailAccountAccess): boolean => {
-  if (!sameHousehold(actor, account) || account.disconnected) return false;
-  if (isHolder(actor, account)) return true;
-  return actor.role === 'OWNER' && account.ownerVisible;
-};
+export const canManageMailAccount = (actor: MailActor, account: MailAccountAccess): boolean => canActOnAccount(actor, account);

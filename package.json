@@ -13,7 +13,7 @@
     "dev:api": "pnpm --filter @home-erp/api dev",
     "dev:web": "pnpm --filter @home-erp/web dev",
     "build": "pnpm -r build",
-    "lint": "eslint apps",
+    "lint": "eslint apps packages",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "db:up": "docker compose up -d postgres",

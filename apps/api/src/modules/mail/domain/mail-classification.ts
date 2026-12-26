@@ -43,8 +43,19 @@ export interface SubscriptionGroup {
 
 const hasUnsubscribe = (value: string | null): value is string => value !== null && value.trim().length > 0;
 
+/**
+ * Reduces a sender to a comparable address: the part inside `<...>` when present, trimmed and
+ * lower-cased. Grouping by this key keeps case and display-name variants of one address together.
+ */
+export const normalizeSender = (sender: string): string => {
+  const address = /<([^>]+)>/.exec(sender)?.[1] ?? sender;
+  return address.trim().toLowerCase();
+};
+
 export const classifyMessage = (message: MailMessageMetadata, now: Date, policy: MailPolicy): MessageClassification => {
   const ageMs = now.getTime() - message.receivedAt.getTime();
+  // An unreadable date must not become "not old" silently (L03-26): reject it at the domain boundary.
+  if (Number.isNaN(ageMs)) throw new RangeError(`Invalid receivedAt for message ${message.providerMessageId}`);
 
   return {
     providerMessageId: message.providerMessageId,
@@ -65,8 +76,9 @@ export const groupSubscriptions = (messages: MailMessageMetadata[]): Subscriptio
   for (const message of messages) {
     if (!hasUnsubscribe(message.listUnsubscribe)) continue;
 
-    const group = bySender.get(message.sender) ?? {
-      sender: message.sender,
+    const sender = normalizeSender(message.sender);
+    const group = bySender.get(sender) ?? {
+      sender,
       messageCount: 0,
       totalBytes: 0,
       providerMessageIds: [],
@@ -75,7 +87,7 @@ export const groupSubscriptions = (messages: MailMessageMetadata[]): Subscriptio
     group.messageCount += 1;
     group.totalBytes += message.sizeBytes;
     group.providerMessageIds.push(message.providerMessageId);
-    bySender.set(message.sender, group);
+    bySender.set(sender, group);
   }
 
   return [...bySender.values()].sort((a, b) => b.totalBytes - a.totalBytes);

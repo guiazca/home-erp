@@ -8,7 +8,7 @@ import { loginAs, registerAccount } from './auth.helper';
 // the app's own registration. The CSV is synthetic: the values below are test data,
 // never a real bank statement.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -189,7 +189,6 @@ const SYNTHETIC_OFX = [
   '',
 ].join('\r\n');
 
-/** Opens the import with the synthetic OFX in the account, lines analysed and both selected with categories. */
 /**
  * The same synthetic statement under another tag: other account, descriptions and transaction ids,
  * so a second import is not read as a repeat of the first one.
@@ -198,6 +197,7 @@ function statementFor(tag: string): string {
   return SYNTHETIC_OFX.replaceAll('OFX sintetica', `OFX ${tag}sintetica`).replaceAll('FIT-OFX-', `FIT-${tag.toUpperCase()}-`);
 }
 
+/** Opens the import with the synthetic OFX in the account, lines analysed and both selected with categories. */
 async function prepareOfxImport(page: Page, tag = ''): Promise<void> {
   await loginAs(page, ACCOUNT);
   const created = await page.request.post('/api/v1/finance/accounts', {

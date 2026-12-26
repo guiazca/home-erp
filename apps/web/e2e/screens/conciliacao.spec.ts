@@ -7,7 +7,7 @@ import { createAccount, findCategoryId, recordExpense, recordIncome } from './se
 // Starts from an empty development database. The first user is created through
 // the app's own registration. Synthetic data only.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 // Order dependency (documented): Later tests use the pairs and the empty-list state of earlier ones: run the whole file, not one test with --grep.
 test.describe.configure({ mode: 'serial' });
 

@@ -37,7 +37,7 @@ DB="$PGDATABASE"
 [[ "$DB" =~ ^[A-Za-z0-9_]+$ ]] || die "nome de base inválido"
 
 # Generate a unique timestamp: collision detection (BKP-021).
-# If a restore with the same timestamp already exists, generate a new one with microsecond precision.
+# If a restore with the same timestamp already exists, generate a new one with a counter suffix.
 get_unique_stamp() {
   local base="$(date -u +%Y%m%dT%H%M%SZ)" attempt=0 testdb olddb testdir rc
   local stamp="$base"
@@ -63,7 +63,7 @@ get_unique_stamp() {
       echo "$stamp"
       return 0
     fi
-    # Append microseconds to generate unique timestamp
+    # Append an attempt counter (not microseconds) to generate a unique timestamp
     attempt=$((attempt + 1))
     local micro=$((attempt % 1000000))
     stamp=$(date -u +%Y%m%dT%H%M%S)Z-${micro}

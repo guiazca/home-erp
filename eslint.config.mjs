@@ -254,7 +254,7 @@ export default tseslint.config(
 
   // --- Testes e seed --------------------------------------------------------
   {
-    files: ['**/*.spec.ts', '**/*.test.ts', 'apps/api/prisma/seed.ts'],
+    files: ['**/*.spec.ts', '**/*.test.ts'],
     languageOptions: {
       globals: { ...globals.node },
     },

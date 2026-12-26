@@ -1,4 +1,5 @@
 // Cliente mínimo para os testes de auditoria: cookie jar + asserções. Sem dependências.
+const REQUEST_TIMEOUT_MS = 30_000;
 export function createClient(base, { legacyFinance = false } = {}) {
   let cookie = '';
   // Name -> "name=value". Cookies accumulate across responses (senior review L11-22).
@@ -10,6 +11,7 @@ export function createClient(base, { legacyFinance = false } = {}) {
     const binary = body instanceof Uint8Array;
     const res = await fetch(`${base}/api/v1${route}`, {
       method,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       headers: {
         ...(body !== undefined && !binary ? { 'Content-Type': 'application/json' } : {}),
         ...(cookie ? { cookie } : {}),

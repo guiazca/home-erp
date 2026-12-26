@@ -20,6 +20,7 @@ for _ in $(seq 1 60); do
   docker exec ci-postgres pg_isready -h 127.0.0.1 -U postgres -d homeerp_ci_it -q && break
   sleep 1
 done
+docker exec ci-postgres pg_isready -h 127.0.0.1 -U postgres -d homeerp_ci_it -q || { echo "PostgreSQL não ficou pronto." >&2; exit 1; }
 cd "$(dirname "$0")/../apps/api"
 DATABASE_URL="$URL" pnpm exec prisma migrate deploy
 # The migrations must produce exactly the schema.

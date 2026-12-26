@@ -7,7 +7,7 @@ export default defineConfig({
     include: ['src/**/*.spec.ts'],
     coverage: {
       provider: 'v8',
-      // Todo o código de produção entra, incluindo ficheiros sem testes (all: true).
+      // Todo o código de produção em src/ entra na cobertura, incluindo ficheiros sem testes.
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.spec.ts'],
       reporter: ['text-summary', 'html', 'json', 'json-summary'],

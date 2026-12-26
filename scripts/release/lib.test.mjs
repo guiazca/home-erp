@@ -116,3 +116,7 @@ test('changelogSection extrai só a secção pedida', () => {
   assert.equal(changelogSection(log, '0.2'), null);
   assert.equal(changelogSection(log, '9.9.9'), null);
 });
+
+test('developmentVersion recusa buildNumber 0, como buildManifest (L11-27)', () => {
+  assert.throws(() => developmentVersion('0.3.0-alpha.0', 0), /Número de build inválido/);
+});

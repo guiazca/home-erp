@@ -9,7 +9,7 @@ import { createAccount, findCategoryId, recordExpense, setBudgetLimit, TODAY } f
 // second household, on the same screen, gets its own empty state and no trace of the record.
 // Movements are covered in jornada.spec.ts. Synthetic data only.
 
-const APP_URL = process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}`;
+const APP_URL = process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}`;
 test.use({ baseURL: APP_URL });
 test.describe.configure({ mode: 'serial' });
 

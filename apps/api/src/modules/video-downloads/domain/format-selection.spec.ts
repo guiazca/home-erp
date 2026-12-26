@@ -51,3 +51,13 @@ describe('selectFormat', () => {
     expect(selectFormat(tied, { kind: 'audio' })?.id).toBe('first');
   });
 });
+
+describe('selectFormat ordering (L04-06)', () => {
+  it('prefers a higher resolution even when a lower one has a much higher bitrate', () => {
+    const pair: MediaFormat[] = [
+      { id: 'low-high-bitrate', kind: 'video', height: 1080, bitrateKbps: 2_000_000, sizeBytes: null },
+      { id: 'high-res', kind: 'video', height: 1081, bitrateKbps: 100, sizeBytes: null },
+    ];
+    expect(selectFormat(pair, { kind: 'video' })?.id).toBe('high-res');
+  });
+});
