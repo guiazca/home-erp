@@ -1,4 +1,7 @@
 {
+  "TRANSACTION_INSTALMENT_PLAN_NOT_FOUND": "Compra parcelada não encontrada.",
+  "TRANSACTION_INSTALMENT_PLAN_ALREADY_CANCELLED": "Esta compra parcelada já está anulada.",
+  "TRANSACTION_INSTALMENT_PLAN_REFUNDED": "A prestação {{sequence}} de {{total}} tem reembolsos ligados. Desfaça-os primeiro. Nada foi anulado.",
   "TRANSACTION_ACCOUNT_OR_CARD_REQUIRED": "Indique uma conta ou um cartão.",
   "TRANSACTION_ACCOUNT_AND_CARD_EXCLUSIVE": "Indique apenas uma conta ou um cartão, não ambos.",
   "TRANSACTION_ORIGINAL_CURRENCY_CARD_ONLY": "A moeda original só se indica em compras com cartão.",

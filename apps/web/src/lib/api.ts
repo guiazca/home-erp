@@ -246,7 +246,7 @@ export interface Transaction {
   /** There are refund links to look at, including undone ones. */
   refundHistory?: boolean;
   responsiblePersonId?: string | null;
-  installment: { sequence: number; total: number; planDescription: string; purchaseDate?: string } | null;
+  installment: { planId: string; sequence: number; total: number; planDescription: string; purchaseDate?: string } | null;
 }
 
 export interface CardSummary {

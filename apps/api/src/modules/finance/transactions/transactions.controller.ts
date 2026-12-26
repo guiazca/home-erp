@@ -280,6 +280,21 @@ export class TransactionsController {
     return result;
   }
 
+  /** Voids every installment of a purchase at once, or refuses and changes nothing. */
+  @Delete('installment-plans/:planId')
+  async cancelInstallmentPlan(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('planId', ParseUUIDPipe) planId: string,
+    @Body() dto: CancelDto,
+  ) {
+    const { transactionIds, ...result } = await this.transactions.cancelInstallmentPlan(householdId, planId, dto.reason, auth, auth.userId);
+    await this.audit
+      .reauditAfterRefundChange(householdId, transactionIds)
+      .catch(logFailure(this.logger, 're-audit after installment plan cancellation failed'));
+    return result;
+  }
+
   @Delete(':id')
   async cancel(
     @HouseholdId() householdId: string,

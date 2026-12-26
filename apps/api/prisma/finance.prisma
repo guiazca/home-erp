@@ -122,6 +122,7 @@ enum StatementStatus {
   @@schema("finance")
 }
 
+/// Only BILLED and CANCELLED are written: the statement says whether it was paid.
 enum InstallmentStatus {
   SCHEDULED
   BILLED // já entrou numa fatura

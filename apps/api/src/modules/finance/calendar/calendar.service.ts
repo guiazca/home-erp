@@ -239,7 +239,7 @@ export class CalendarService {
     return rows.map((i) => {
       const inStatement = i.cardStatement !== null;
       const settled = i.cardStatement !== null && statementOutstanding(i.cardStatement).isZero();
-      const status: Status = settled || i.status === 'PAID' ? 'PAID' : i.dueDate < today ? 'OVERDUE' : 'CONFIRMED';
+      const status: Status = settled ? 'PAID' : i.dueDate < today ? 'OVERDUE' : 'CONFIRMED';
       return {
         id: `installment:${i.id}`,
         source: 'INSTALLMENT' as const,

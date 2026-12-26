@@ -874,9 +874,8 @@ export class TransactionsService {
   /**
    * Regista a compra UMA vez e deriva a série de parcelas.
    *
-   * Cada parcela é alocada à fatura do seu vencimento. As parcelas futuras
-   * existem como Expected e entram no fluxo previsto, mas ainda não são gasto
-   * realizado.
+   * Cada parcela é alocada à fatura do seu vencimento e lançada logo como despesa,
+   * com essa data (estado BILLED): as futuras já contam nos relatórios do seu mês.
    */
   async createInstallmentPurchase(
     householdId: string,
@@ -1185,7 +1184,7 @@ export class TransactionsService {
         },
         merchant: { select: { name: true } },
         installment: {
-          include: { plan: { select: { installmentCount: true, description: true, purchaseDate: true } } },
+          include: { plan: { select: { id: true, installmentCount: true, description: true, purchaseDate: true } } },
         },
         refundsReceived: { where: { unlinkedAt: null }, select: { amount: true } },
         refundsGiven: { where: { unlinkedAt: null }, select: { amount: true } },
@@ -1214,7 +1213,7 @@ export class TransactionsService {
     description: string;
     date: Date;
     merchant: { name: string } | null;
-    installment: { sequence: number; plan: { installmentCount: number; description: string; purchaseDate: Date } } | null;
+    installment: { sequence: number; plan: { id: string; installmentCount: number; description: string; purchaseDate: Date } } | null;
     reversalOfId?: string | null;
     responsiblePersonId?: string | null;
     refundsReceived: { amount: Prisma.Decimal }[];
@@ -1278,6 +1277,7 @@ export class TransactionsService {
       responsiblePersonId: t.responsiblePersonId ?? null,
       installment: t.installment
         ? {
+            planId: t.installment.plan.id,
             sequence: t.installment.sequence,
             total: t.installment.plan.installmentCount,
             planDescription: t.installment.plan.description,
@@ -1309,6 +1309,84 @@ export class TransactionsService {
     });
   }
 
+  /**
+   * Voids a whole installment purchase (financial audit, FIN-027): every installment still
+   * standing is cancelled in one database transaction, or none is.
+   */
+  async cancelInstallmentPlan(householdId: string, planId: string, reason: string, viewer: Viewer, actorId?: string) {
+    const found = await this.prisma.installmentPlan.findFirst({
+      where: { id: planId, householdId },
+      select: { card: { select: { accountId: true } } },
+    });
+    if (!found) throw new NotFoundException({ messageCode: 'TRANSACTION_INSTALMENT_PLAN_NOT_FOUND' });
+    await this.assertAccountsVisible(householdId, [found.card?.accountId], viewer);
+
+    const correlationId = newId();
+    return this.prisma.$transaction(
+      async (tx) => {
+        // The movements first, then the card: the order of a single cancellation.
+        await tx.$queryRaw`
+          SELECT t.id FROM finance.transactions t JOIN finance.installments i ON i.id = t."installmentId"
+          WHERE i."planId" = ${planId}::uuid AND t."householdId" = ${householdId}::uuid
+          ORDER BY t.id FOR UPDATE OF t`;
+        const standing = await tx.transaction.findMany({
+          where: { householdId, installment: { planId }, status: { not: 'CANCELLED' } },
+          include: { postings: true, installment: { select: { sequence: true, plan: { select: { installmentCount: true } } } } },
+          orderBy: { installment: { sequence: 'asc' } },
+        });
+        if (standing.length === 0) throw new BadRequestException({ messageCode: 'TRANSACTION_INSTALMENT_PLAN_ALREADY_CANCELLED' });
+
+        const ids = standing.map((t) => t.id);
+        const blocker =
+          (await tx.refundLink
+            .findFirst({
+              where: { householdId, expenseTransactionId: { in: ids }, unlinkedAt: null },
+              select: { expenseTransactionId: true },
+            })
+            ?.then((l) => l?.expenseTransactionId)) ??
+          (await tx.transaction
+            .findFirst({ where: { householdId, reversalOfId: { in: ids }, status: { not: 'CANCELLED' } }, select: { reversalOfId: true } })
+            .then((r) => r?.reversalOfId));
+        const blocked = standing.find((t) => t.id === blocker);
+        if (blocked) {
+          throw new BadRequestException({
+            messageCode: 'TRANSACTION_INSTALMENT_PLAN_REFUNDED',
+            messageParams: { sequence: blocked.installment!.sequence, total: blocked.installment!.plan.installmentCount },
+          });
+        }
+
+        const statements = new Set<string>();
+        for (const movement of standing) {
+          // Statements are recalculated once, below, not once per installment.
+          await this.cancelInTx(tx, householdId, movement, reason, actorId, correlationId, statements);
+        }
+        const [statementId] = statements;
+        // Every installment of a plan is on the same card.
+        if (statementId) await this.cards.recalculateStatement(statementId, tx);
+        await tx.installment.updateMany({ where: { planId }, data: { status: 'CANCELLED' } });
+        await tx.installmentPlan.update({ where: { id: planId }, data: { isCancelled: true } });
+        await tx.auditEvent.create({
+          data: {
+            ...auditStamp(),
+            householdId,
+            actorType: actorTypeOf(actorId),
+            actorId,
+            action: 'installment_plan.cancelled',
+            entityType: 'InstallmentPlan',
+            entityId: planId,
+            reason,
+            changedFields: ['isCancelled'],
+            changes: auditChanges({ isCancelled: false }, { isCancelled: true }, ['isCancelled']),
+            correlationId,
+          },
+        });
+        return { planId, cancelled: standing.length, transactionIds: ids };
+      },
+      // Up to 120 installments.
+      { timeout: 60_000 },
+    );
+  }
+
   /** Cancela dentro de uma transação existente. Guarda revisão e auditoria; não apaga nada. */
   async cancelInTx(
     tx: Prisma.TransactionClient,
@@ -1317,6 +1395,8 @@ export class TransactionsService {
     reason: string,
     actorId?: string,
     correlationId?: string,
+    /** When given, the statement to recalculate is added here instead of being recalculated now. */
+    deferredStatements?: Set<string>,
   ) {
     const id = existing.id;
     if (existing.status === 'CANCELLED') {
@@ -1386,7 +1466,8 @@ export class TransactionsService {
     });
 
     if (existing.cardStatementId) {
-      await this.cards.recalculateStatement(existing.cardStatementId, tx);
+      if (deferredStatements) deferredStatements.add(existing.cardStatementId);
+      else await this.cards.recalculateStatement(existing.cardStatementId, tx);
     }
 
     return updated;
