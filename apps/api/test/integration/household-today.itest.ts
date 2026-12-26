@@ -32,7 +32,7 @@ const inbox = new InboxService(prisma, recurring, audit);
 const contracts = new ContractsService(prisma);
 const benefitService = new BenefitCardsService(prisma, ledger, accounts);
 const benefits = new BenefitCardsController(benefitService, audit);
-const pairing = new TransferPairingService(prisma, transactions, rates);
+const pairing = new TransferPairingService(prisma, transactions, rates, cards);
 
 beforeAll(async () => {
   await prisma.$connect();

@@ -7,6 +7,7 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { outstandingAfterChange } from '../cards/statement-math';
 import { formatIso } from '../../../shared/dates';
 import { TransactionsService } from '../transactions/transactions.service';
+import { CardsService } from '../cards/cards.service';
 import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
 import { pickRate } from '../exchange-rates/rate-policy';
 import { negate, toDecimal, toMoneyString } from '../../../shared/money';
@@ -48,6 +49,7 @@ export class TransferPairingService {
     private readonly prisma: PrismaService,
     private readonly transactions: TransactionsService,
     private readonly rates: ExchangeRatesService,
+    private readonly cards: CardsService,
   ) {}
 
   /**
@@ -456,8 +458,8 @@ export class TransferPairingService {
   }
 
   /**
-   * Desfaz um emparelhamento (issue #112, fase 1). Só para transferências entre contas
-   * bancárias sem fatura, parcela, conta prevista, fatura de cartão ou reembolso ligado.
+   * Desfaz um emparelhamento (issue #112, fase 1, e pagamentos de fatura, FIN-019). Só para
+   * movimentos sem fatura de serviço, parcela, conta prevista ou reembolso ligado.
    * Numa só transação: cancela a transferência (com revisão e auditoria), repõe os
    * originais no estado que tinham antes do par, e devolve as linhas importadas a cada
    * original. Nunca apaga nada; o par fica marcado como desfeito.
@@ -479,12 +481,15 @@ export class TransferPairingService {
       const credit = await load(pair.creditTransactionId);
       if (!transfer || !debit || !credit) throw new NotFoundException({ messageCode: 'TRANSFER_TRANSACTION_NOT_FOUND' });
 
-      // Only a plain transfer between bank accounts is reversed in this phase.
-      if (transfer.kind !== 'TRANSFER' || transfer.status === 'CANCELLED') {
+      // A plain transfer between bank accounts, or a card statement payment (FIN-019).
+      const cardPayment = transfer.kind === 'CARD_PAYMENT';
+      if ((transfer.kind !== 'TRANSFER' && !cardPayment) || transfer.status === 'CANCELLED') {
         throw new BadRequestException({ messageCode: 'TRANSFER_UNPAIR_NOT_SUPPORTED' });
       }
       for (const t of [debit, credit]) {
-        if (t.installmentId || t.expectedChargeId || t.billId || t.cardStatementId || t.reversalOfId) {
+        // The credit that became a card payment was on the card account, so it has a statement.
+        const statementExpected = cardPayment && t.id === credit.id;
+        if (t.installmentId || t.expectedChargeId || t.billId || (t.cardStatementId && !statementExpected) || t.reversalOfId) {
           throw new BadRequestException({ messageCode: 'TRANSFER_UNPAIR_NOT_SUPPORTED' });
         }
       }
@@ -562,6 +567,8 @@ export class TransferPairingService {
       await this.transactions.cancelInTx(tx, householdId, transfer, reason, actorId, correlationId);
       await restore(debit, pair.debitImportedRecordIds);
       await restore(credit, pair.creditImportedRecordIds);
+      // The restored credit lowers its statement again; the cancel above only saw the payment.
+      if (credit.cardStatementId) await this.cards.recalculateStatement(credit.cardStatementId, tx);
 
       await tx.transferPair.update({
         where: { id: pair.id },

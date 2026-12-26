@@ -30,7 +30,7 @@ const dashboard = new DashboardService(prisma, accounts, new CalendarService(pri
 const rates = new ExchangeRatesService(prisma);
 const reports = new ReportsService(prisma, rates);
 const budgets = new BudgetsService(prisma);
-const pairing = new TransferPairingService(prisma, transactions, rates);
+const pairing = new TransferPairingService(prisma, transactions, rates, cards);
 const imports = new ImportsService(prisma, ledger, new FilesystemStorage(mkdtempSync(join(tmpdir(), 'refunds-it-'))), cards, transactions);
 
 beforeAll(async () => {

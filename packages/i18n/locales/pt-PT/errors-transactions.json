@@ -50,7 +50,7 @@
   "TRANSACTION_PAYMENT_SEPARATE_MOVEMENT_AUDIT": "Pagamento declarado como movimento distinto de uma despesa da mesma conta.",
   "TRANSACTION_CANCEL_CARD_PAYMENT_REASON": "Associada ao pagamento da fatura de {{card}}",
   "TRANSACTION_CORRECTION_NOT_SUPPORTED": "Esta transação não pode ser corrigida por aqui. Cancele-a com o motivo e lance a correção de novo.",
-  "TRANSFER_CANCEL_WHILE_PAIRED": "Esta transferência está emparelhada. Desfaça o par para repor as linhas originais, em vez de a cancelar.",
+  "TRANSFER_CANCEL_WHILE_PAIRED": "Este movimento resultou de um emparelhamento. Desfaça o par para repor as linhas originais, em vez de o cancelar.",
   "TRANSFER_CHARGE_LINKED_NOT_PAIRABLE": "Este movimento está ligado a uma cobrança prevista. Não pode ser emparelhado como transferência.",
   "TRANSACTION_CARD_PAYMENT_DESCRIPTION": "Pagamento de fatura — {{cardName}}"
 }

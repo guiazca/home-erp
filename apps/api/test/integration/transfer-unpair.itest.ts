@@ -9,7 +9,7 @@ import { newId } from '../../src/shared/id';
 const { prisma, accounts, cards, transactions } = connect();
 const ACTOR = newId();
 const OTHER_ACTOR = newId();
-const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma));
+const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma), cards);
 
 beforeAll(async () => {
   await prisma.$connect();
@@ -270,17 +270,36 @@ describe('3. the fee of a transfer is an expense, and pairing writes no exchange
 });
 
 describe('4. what cannot be unpaired in this phase is refused (issue #112, item 1, phase 1 limits)', () => {
-  it('a pair whose transfer is a card payment is refused, and the cards stay paid as they were', async () => {
+  it('a card payment made from a pair is not cancelled directly, and unpairing gives back both originals', async () => {
     const H = await makeHousehold(prisma, 'UNP-CARD');
     const bank = await bankAccount(H.householdId);
     const card = (await cards.create(H.householdId, { name: 'Cartão', currency: 'EUR', closingDay: 20, dueDay: 28 })).id;
     const cardAccount = (await prisma.card.findUniqueOrThrow({ where: { id: card } })).accountId;
     const debit = await spend(H, bank, '30');
     const credit = await receive(H, cardAccount, '30');
+    const statements = () =>
+      prisma.cardStatement.findMany({
+        where: { cardId: card },
+        orderBy: { closingDate: 'asc' },
+        select: { id: true, totalAmount: true, paidAmount: true, status: true },
+      });
+    const before = await statements();
     const { transferId } = await pairing.pair(H.householdId, debit, credit, ACTOR, undefined, true);
 
-    await expect(pairing.unpair(H.householdId, transferId, 'cartão', ACTOR)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(transactions.cancel(H.householdId, transferId, 'engano', ACTOR)).rejects.toBeInstanceOf(BadRequestException);
     expect(await statusOf(transferId)).toBe('CLEARED');
+
+    const other = await makeHousehold(prisma, 'UNP-CARD-B');
+    await expect(pairing.unpair(other.householdId, transferId, 'alheio', OTHER_ACTOR)).rejects.toBeInstanceOf(NotFoundException);
+
+    await pairing.unpair(H.householdId, transferId, 'par errado', ACTOR);
+    expect(await statusOf(transferId)).toBe('CANCELLED');
+    expect(await statusOf(debit)).toBe('CLEARED');
+    expect(await statusOf(credit)).toBe('CLEARED');
+    expect(await balance(H.householdId, bank)).toBe('970.000000');
+    expect(await balance(H.householdId, cardAccount)).toBe('30.000000');
+    // The payment may have opened the last closed statement; the one the credit was on is as before.
+    expect(await statements()).toEqual(expect.arrayContaining(before));
   });
 
   it('an imported line that was given to the transfer comes back to the original it belonged to', async () => {

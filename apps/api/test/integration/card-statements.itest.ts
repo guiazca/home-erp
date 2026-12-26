@@ -648,7 +648,7 @@ describe('positive lines of a card statement (decision C4-A)', () => {
 });
 
 describe('reconciling a bank debit with money arriving on a card (decision C6-A)', () => {
-  const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma));
+  const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma), cards);
   async function pairWorld(label: string, amount = '60') {
     const w = await world(label);
     const nov = await w.buy('100');
@@ -1002,7 +1002,7 @@ describe('card payments in imports and reconciliation (decision C9)', () => {
     await imports.confirm(w.h, card.batchId, [{ recordId: card.records[0]!.id, cardLine: 'REFUND', categoryId: w.incomeCategoryId }]);
     const side = async (recordId: string) =>
       (await prisma.transaction.findFirstOrThrow({ where: { householdId: w.h, importedRecordId: recordId } })).id;
-    const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma));
+    const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma), cards);
     const { transferId } = await pairing.pair(
       w.h,
       await side(bank.records[0]!.id),
@@ -1022,8 +1022,12 @@ describe('card payments in imports and reconciliation (decision C9)', () => {
     }
     expect(await bankBalance(w)).toBe('4950.00');
 
-    // Cancelling the payment frees both lines: either file can be imported again.
-    await transactions.cancel(w.h, transferId, 'engano');
+    // The payment is undone through its pair (FIN-019), which gives each line back to its original:
+    // cancelling those frees the lines, and either file can be imported again.
+    await expect(transactions.cancel(w.h, transferId, 'engano')).rejects.toMatchObject({ status: 400 });
+    await pairing.unpair(w.h, transferId, 'engano');
+    for (const file of [bankFile, cardFile]) expect((await file()).records[0]!.verdict).toBe('EXACT');
+    for (const record of [bank.records[0]!.id, card.records[0]!.id]) await transactions.cancel(w.h, await side(record), 'engano');
     for (const file of [bankFile, cardFile]) expect((await file()).records[0]!.verdict).toBe('NEW');
   });
 
@@ -1045,7 +1049,7 @@ describe('card payments in imports and reconciliation (decision C9)', () => {
     await imports.confirm(w.h, into.batchId, [{ recordId: into.records[0]!.id, categoryId: w.incomeCategoryId }]);
     const side = async (recordId: string) =>
       (await prisma.transaction.findFirstOrThrow({ where: { householdId: w.h, importedRecordId: recordId } })).id;
-    const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma));
+    const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma), cards);
     const { transferId } = await pairing.pair(w.h, await side(out.records[0]!.id), await side(into.records[0]!.id));
     // As the data was before the migration.
     await prisma.importedRecordLink.deleteMany({ where: { householdId: w.h } });
@@ -1059,7 +1063,7 @@ describe('card payments in imports and reconciliation (decision C9)', () => {
   it('reconciliation pays above the debt only with the confirmation, and can pay in advance', async () => {
     const w = await world('C9-PAIR');
     const { cardStatementId } = await w.buy('40');
-    const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma));
+    const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma), cards);
     const sides = async (amount: string) => ({
       debit: (
         await transactions.createExpense(w.h, {

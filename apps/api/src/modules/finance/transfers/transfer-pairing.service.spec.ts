@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { TransferPairingService } from './transfer-pairing.service';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
+import type { CardsService } from '../cards/cards.service';
 import type { TransactionsService } from '../transactions/transactions.service';
 import type { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
 import type { RateRow } from '../exchange-rates/rate-policy';
@@ -53,6 +54,7 @@ function build(rows: ReturnType<typeof tx>[], householdOfRows = 'h1', rates: Rat
     prisma as unknown as PrismaService,
     transactions as unknown as TransactionsService,
     exchangeRates as unknown as ExchangeRatesService,
+    {} as CardsService,
   );
   return { service, transactions, prisma, dbTx };
 }

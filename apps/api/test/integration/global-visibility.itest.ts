@@ -19,7 +19,7 @@ import type { Viewer } from '../../src/platform/visibility/holder-visibility';
 const { prisma, accounts, transactions, cards, refunds } = connect();
 const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
 const reports = new ReportsService(prisma, new ExchangeRatesService(prisma));
-const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma));
+const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma), cards);
 
 const OWNER: Viewer = { role: 'OWNER', personId: null };
 const MONTH = new Date('2026-11-15T12:00:00Z');
