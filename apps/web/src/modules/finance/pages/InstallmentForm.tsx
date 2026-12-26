@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError, type CardSummary, type Category } from '../../../lib/api';
 import { todayIso } from '../../../lib/format';
 import { amountRule, installmentPreview, toApiDecimal } from '../../../lib/amount';
+import { generateIdempotencyKey } from '../../../lib/idempotency';
 import { DecimalInput } from '../../../ui';
 import { FormShell } from './FormShell';
 
@@ -26,6 +27,9 @@ export function InstallmentForm({
   const [description, setDescription] = useState('');
   const [purchaseDate, setDate] = useState(todayIso());
   const [firstStatementMonth, setFirstMonth] = useState('');
+  // One key per opened form: a repeated request records one plan, not two.
+  const [idempotencyKey] = useState(generateIdempotencyKey);
+  const [errorStatus, setErrorStatus] = useState<'idle' | 'error' | 'uncertain'>('idle');
 
   const cardCurrency = cards.find((c) => c.id === cardId)?.currency;
 
@@ -41,8 +45,11 @@ export function InstallmentForm({
         purchaseDate,
         description,
         firstStatementMonth: firstStatementMonth || undefined,
+        idempotencyKey,
       }),
     onSuccess: onDone,
+    // 409: this form already recorded a purchase with other data. Sending again is not offered.
+    onError: (error) => setErrorStatus(error instanceof ApiError && error.status === 409 ? 'uncertain' : 'error'),
   });
 
   const preview = installmentPreview(totalAmount, installmentCount, cardCurrency ?? defaultCurrency);
@@ -57,6 +64,7 @@ export function InstallmentForm({
       onSubmit={() => mutation.mutate()}
       pending={mutation.isPending}
       error={mutation.error instanceof ApiError ? mutation.error.problem : null}
+      status={errorStatus}
     >
       {cards.length === 0 && (
         <div className="alert alert--error" role="alert">
