@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   addMonths,
+  cycleClosingIn,
   daysInMonth,
   formatIso,
   installmentCycles,
@@ -59,6 +60,27 @@ describe('dates', () => {
     it('não transborda ao passar de 31 para um mês curto', () => {
       // O erro clássico seria 2026-01-31 + 1 mês = 2026-03-03.
       expect(formatIso(addMonths(parseIso('2026-01-31'), 1))).toBe('2026-02-28');
+    });
+  });
+
+  // FIN-99: in short months the due day can land on the closing day, or before it.
+  describe('vencimento sempre posterior ao fecho (FIN-99)', () => {
+    it('passa para o mês seguinte quando o dia resolvido coincide com o fecho', () => {
+      // Closing 30, due 31: in April both resolve to 30 April.
+      const c = cycleClosingIn(2026, 4, 30, 31);
+      expect(formatIso(c.closingDate)).toBe('2026-04-30');
+      expect(formatIso(c.dueDate)).toBe('2026-05-31');
+    });
+
+    it('vencimento posterior ao fecho em todos os pares de dias e meses', () => {
+      for (let closing = 1; closing <= 31; closing++) {
+        for (let due = 1; due <= 31; due++) {
+          for (let month = 1; month <= 12; month++) {
+            const c = cycleClosingIn(2026, month, closing, due);
+            expect(c.dueDate.getTime(), `closing ${closing} due ${due} month ${month}`).toBeGreaterThan(c.closingDate.getTime());
+          }
+        }
+      }
     });
   });
 
