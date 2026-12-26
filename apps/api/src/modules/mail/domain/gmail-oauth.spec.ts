@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  GMAIL_METADATA_SCOPE,
+  GMAIL_READONLY_SCOPE,
   buildGmailAuthorizationUrl,
   createOAuthState,
   createPkcePair,
@@ -50,10 +50,10 @@ describe('buildGmailAuthorizationUrl (ADR-0055, points 3 and default 3)', () => 
     codeChallenge: 'challenge-synthetic-value-0123456789abc',
   };
 
-  it('requests only the metadata scope, with PKCE and offline access', () => {
+  it('requests only the read-only scope, with PKCE and offline access', () => {
     const url = new URL(buildGmailAuthorizationUrl(params));
     expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
-    expect(url.searchParams.get('scope')).toBe(GMAIL_METADATA_SCOPE);
+    expect(url.searchParams.get('scope')).toBe(GMAIL_READONLY_SCOPE);
     expect(url.searchParams.get('response_type')).toBe('code');
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
     expect(url.searchParams.get('code_challenge')).toBe(params.codeChallenge);
@@ -63,9 +63,9 @@ describe('buildGmailAuthorizationUrl (ADR-0055, points 3 and default 3)', () => 
   });
 
   it('never asks for the full mailbox scope', () => {
-    expect(GMAIL_METADATA_SCOPE).toBe('https://www.googleapis.com/auth/gmail.metadata');
-    expect(GMAIL_METADATA_SCOPE).not.toContain('gmail.modify');
-    expect(GMAIL_METADATA_SCOPE).not.toContain('https://mail.google.com/');
+    expect(GMAIL_READONLY_SCOPE).toBe('https://www.googleapis.com/auth/gmail.readonly');
+    expect(GMAIL_READONLY_SCOPE).not.toContain('gmail.modify');
+    expect(GMAIL_READONLY_SCOPE).not.toContain('https://mail.google.com/');
   });
 
   it('refuses a redirect URI that is not https or localhost', () => {
@@ -87,7 +87,7 @@ describe('exchangeGmailCode (ADR-0055, point 3)', () => {
       access_token: 'fake-acc',
       refresh_token: 'fake-ref',
       expires_in: 3600,
-      scope: GMAIL_METADATA_SCOPE,
+      scope: GMAIL_READONLY_SCOPE,
       token_type: 'Bearer',
     });
 
@@ -100,7 +100,7 @@ describe('exchangeGmailCode (ADR-0055, point 3)', () => {
     expect(tokens).toEqual({ accessToken: 'fake-acc', refreshToken: 'fake-ref', expiresInSeconds: 3600 });
   });
 
-  it('rejects a grant whose scope is wider than the metadata scope', async () => {
+  it('rejects a grant whose scope is wider than the read-only scope', async () => {
     const post = vi.fn().mockResolvedValue({
       access_token: 'a',
       refresh_token: 'r',
@@ -112,7 +112,7 @@ describe('exchangeGmailCode (ADR-0055, point 3)', () => {
   });
 
   it('rejects a response without a refresh token', async () => {
-    const post = vi.fn().mockResolvedValue({ access_token: 'a', expires_in: 3600, scope: GMAIL_METADATA_SCOPE, token_type: 'Bearer' });
+    const post = vi.fn().mockResolvedValue({ access_token: 'a', expires_in: 3600, scope: GMAIL_READONLY_SCOPE, token_type: 'Bearer' });
     await expect(exchangeGmailCode(grant, post)).rejects.toThrow(/refresh/);
   });
 
