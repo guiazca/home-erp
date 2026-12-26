@@ -38,10 +38,13 @@ corre fora do browser. Um cliente de IA precisa de uma credencial que:
    - uma credencial `apiReadOnly` recusa todo o método que não seja GET, HEAD ou
      OPTIONS, qualquer que seja o papel (inclui OWNER);
    - uma credencial `apiReadOnly` só entra nas rotas marcadas com
-     `@ApiReadOnlyAllowed()`. São oito, todas `GET`, as que o MCP usa: contas e
-     totais, categorias, movimentos, cartões, faturas de cartão, orçamentos e
-     contratos. O conjunto é fixado por teste, e acrescentar uma rota é uma decisão
-     de revisão;
+     `@ApiReadOnlyAllowed()`. São doze, todas `GET`, as que o MCP usa: contas e
+     totais, categorias, movimentos, cartões, faturas de cartão, orçamentos,
+     contratos e, desde 26/12/2026 por aprovação do proprietário (auditoria
+     financeira, FIN-008), calendário, regras recorrentes, carteiras e ativos de
+     investimento. O conjunto é fixado por teste, que também verifica que todas as
+     rotas lidas pelo MCP estão nele; acrescentar uma rota é uma decisão de
+     revisão;
    - um cabeçalho `Bearer` mal formado recusa o pedido, mesmo com cookie, sem cair
      para o cookie. Outro esquema (p.ex. `Basic`, posto por um proxy) é ignorado e a
      sessão do browser continua a valer.

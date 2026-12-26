@@ -32,6 +32,9 @@ function fakes(opts: { item?: typeof PENDING_ITEM | null; updated?: number } = {
   const prisma = {
     documentInboxItem: { findFirst, updateMany },
     auditEvent: { create: audit },
+    // No similar movement is recorded in these cases.
+    transaction: { findMany: vi.fn(() => Promise.resolve([])) },
+    card: { findFirst: vi.fn(() => Promise.resolve({ accountId: ACCOUNT })) },
     // Approval is one transaction: the document state, the expense and the audit commit together (FIN-30).
     $transaction: vi.fn((fn: (t: unknown) => Promise<unknown>) => fn(prisma)),
   };

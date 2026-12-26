@@ -47,7 +47,12 @@
     "paymentsLabel": "Pagamentos da fatura de {{date}}",
     "moreError": "Não foi possível carregar mais faturas. As linhas acima continuam válidas.",
     "showMore": "Mostrar mais",
-    "loadingMore": "A carregar…"
+    "loadingMore": "A carregar…",
+    "edit": "Corrigir",
+    "editLabel": "Corrigir a fatura de {{date}}",
+    "void": "Anular",
+    "voidLabel": "Anular a fatura de {{date}}",
+    "voidedBadge": "Anulada"
   },
   "compare": {
     "title": "Comparar períodos",
@@ -91,7 +96,11 @@
     "currentReading": "Leitura atual",
     "note": "Sem consumo, só é possível comparar valores totais; com consumo, a comparação separa o efeito do consumo do efeito do preço.",
     "submit": "Registar fatura",
-    "submitting": "A registar…"
+    "submitting": "A registar…",
+    "editTitle": "Corrigir fatura — {{provider}}",
+    "save": "Guardar correção",
+    "saving": "A guardar…",
+    "registerAnyway": "É outra fatura, registar mesmo assim"
   },
   "lineTypes": {
     "ENERGY": "Consumo",
@@ -121,5 +130,12 @@
     "revokeConfirm": "Anular decisão",
     "reason": "Motivo",
     "revokeBody": "O valor volta a ficar com regularização pendente. A decisão fica no histórico."
+  },
+  "voidForm": {
+    "title": "Anular fatura",
+    "note": "Deixa de contar no calendário, nos totais e nas comparações. Fica na lista, marcada como anulada.",
+    "reason": "Motivo",
+    "submit": "Anular fatura",
+    "submitting": "A anular…"
   }
 }

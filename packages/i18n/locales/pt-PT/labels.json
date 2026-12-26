@@ -93,20 +93,6 @@
     "thisField": "Este campo",
     "tooLarge": "O valor é demasiado grande."
   },
-  "saveErrors": {
-    "unknown": "Erro desconhecido",
-    "keyReused": "Esta chave já foi usada com dados diferentes. Revise o formulário.",
-    "timeout": "Tempo limite ultrapassado. Verifique a sua ligação e tente novamente.",
-    "serverUnavailable": "Servidor indisponível. Tente novamente em alguns momentos.",
-    "maintenance": "Serviço em manutenção. Tente novamente em alguns momentos.",
-    "connectionLost": "Ligação perdida. Tente novamente.",
-    "serverError": "Erro no servidor. Tente novamente.",
-    "negative": "O valor não pode ser negativo.",
-    "category": "A categoria escolhida não é válida para este tipo de movimento.",
-    "currency": "A moeda não corresponde à da conta.",
-    "invoice": "Esta fatura tem uma situação que impede o pagamento.",
-    "fallback": "Erro ao guardar. Tente novamente."
-  },
   "api": {
     "connectionLost": "Ligação perdida. Verifique a sua rede e tente novamente.",
     "requestFailed": "Não foi possível concluir o pedido. Tente novamente.",

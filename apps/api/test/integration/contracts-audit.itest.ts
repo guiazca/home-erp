@@ -63,6 +63,8 @@ async function setup(label: string, terms: Record<string, unknown> = {}) {
         contractId: contract.id,
         currency: 'EUR',
         totalAmount,
+        // Several bills of one period and amount on purpose (two meters).
+        allowDuplicate: true,
         periodStart: day('2026-10-01'),
         periodEnd: day('2026-10-31'),
         issueDate: day('2026-10-31'),

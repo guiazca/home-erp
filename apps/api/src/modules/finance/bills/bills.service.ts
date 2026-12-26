@@ -1,8 +1,16 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { textOrCode } from '../../../shared/error-catalog';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
-import { ACTIVE_ADJUSTMENTS, activePayments, billStanding, type Adjustment, type DebitRow } from '../contracts/bill-settlement';
+import {
+  ACTIVE_ADJUSTMENTS,
+  activePayments,
+  billStanding,
+  lockBillStanding,
+  type Adjustment,
+  type DebitRow,
+} from '../contracts/bill-settlement';
+import { AUTO_RESOLUTION } from '../contracts/debit-alerts';
 import { newId } from '../../../shared/id';
 import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { formatIso } from '../../../shared/dates';
@@ -66,6 +74,7 @@ type HistoryBill = Parameters<typeof settlementSummary>[0] & {
   consumption: Prisma.Decimal | null;
   consumptionUnit: string | null;
   readingKind: ReadingKind | null;
+  voidedAt?: Date | null;
   lines: Array<{ lineType: string; amount: Prisma.Decimal }>;
 };
 
@@ -95,6 +104,7 @@ function presentHistoryRow(bill: HistoryBill) {
 
   return {
     id: bill.id,
+    voided: bill.voidedAt != null,
     periodStart: formatIso(bill.periodStart),
     periodEnd: formatIso(bill.periodEnd),
     totalAmount: toMoneyString(bill.totalAmount.toString()),
@@ -180,6 +190,8 @@ export class BillsService {
       consumption?: string;
       consumptionUnit?: string;
       readingKind?: ReadingKind;
+      /** The person saw the warning: this really is another bill. */
+      allowDuplicate?: boolean;
       lines?: Array<{
         description: string;
         lineType?: string;
@@ -241,6 +253,24 @@ export class BillsService {
         }
       }
 
+      // The same bill typed twice is owed twice (financial audit, FIN-004). The provider row
+      // makes two identical requests queue, so the second sees the first.
+      await tx.$queryRaw`SELECT id FROM finance.providers WHERE id = ${input.providerId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+      if (!input.allowDuplicate) {
+        const same = await tx.bill.count({
+          where: {
+            householdId,
+            providerId: input.providerId,
+            voidedAt: null,
+            OR: [
+              ...(input.billNumber ? [{ billNumber: input.billNumber }] : []),
+              { periodStart: input.periodStart, periodEnd: input.periodEnd, totalAmount: new Prisma.Decimal(input.totalAmount) },
+            ],
+          },
+        });
+        if (same > 0) throw new ConflictException({ messageCode: 'BILL_POSSIBLE_DUPLICATE' });
+      }
+
       const bill = await tx.bill.create({
         data: {
           id: billId,
@@ -294,11 +324,167 @@ export class BillsService {
     });
   }
 
+  /** One bill as it was typed, to correct it. */
+  async findOne(householdId: string, billId: string) {
+    const bill = await this.prisma.bill.findFirst({
+      where: { id: billId, householdId },
+      include: { lines: { orderBy: { sortOrder: 'asc' } } },
+    });
+    if (!bill) throw new NotFoundException({ messageCode: 'BILL_NOT_FOUND' });
+    return {
+      id: bill.id,
+      providerId: bill.providerId,
+      contractId: bill.contractId,
+      billNumber: bill.billNumber,
+      periodStart: formatIso(bill.periodStart),
+      periodEnd: formatIso(bill.periodEnd),
+      issueDate: formatIso(bill.issueDate),
+      dueDate: formatIso(bill.dueDate),
+      totalAmount: toMoneyString(bill.totalAmount.toString()),
+      currency: bill.currency,
+      previousReading: bill.previousReading?.toString() ?? null,
+      currentReading: bill.currentReading?.toString() ?? null,
+      consumption: bill.consumption?.toString() ?? null,
+      consumptionUnit: bill.consumptionUnit,
+      readingKind: bill.readingKind,
+      voided: bill.voidedAt !== null,
+      lines: bill.lines.map((l) => ({ lineType: l.lineType, amount: toMoneyString(l.amount.toString()) })),
+    };
+  }
+
+  /**
+   * Corrects what was typed (financial audit, FIN-004). A bill is not an entry of the ledger, so it
+   * is edited in place; the audit event names the fields that changed. Provider, contract and
+   * currency stay: with another one it is another bill, to void and register again.
+   */
+  async update(
+    householdId: string,
+    billId: string,
+    input: {
+      billNumber?: string;
+      periodStart: Date;
+      periodEnd: Date;
+      issueDate: Date;
+      dueDate: Date;
+      totalAmount: string;
+      previousReading?: string;
+      currentReading?: string;
+      consumption?: string;
+      consumptionUnit?: string;
+      readingKind?: ReadingKind;
+      lines?: Array<{ description: string; lineType?: string; quantity?: string; unit?: string; unitPrice?: string; amount: string }>;
+    },
+    actorId?: string,
+  ) {
+    if (input.periodEnd < input.periodStart) throw new BadRequestException({ messageCode: 'BILL_PERIOD_INVERTED' });
+    return this.prisma.$transaction(async (tx) => {
+      const found = await this.lockEditable(tx, householdId, billId);
+      const { bill } = found;
+      assertCurrencyPrecision(input.totalAmount, bill.currency, 'totalAmount');
+      for (const line of input.lines ?? []) assertCurrencyPrecision(line.amount, bill.currency, 'lines.amount');
+      const total = new Prisma.Decimal(input.totalAmount);
+      const totalChanged = !total.equals(bill.totalAmount);
+      // Decisions about returned money were taken over the old amount.
+      if (totalChanged && bill.adjustments.length > 0) throw new BadRequestException({ messageCode: 'BILL_HAS_DECISIONS' });
+      if (total.isNegative() && bill.payments.length > 0) throw new BadRequestException({ messageCode: 'BILL_HAS_PAYMENTS' });
+
+      const consumption =
+        input.consumption ??
+        (input.previousReading && input.currentReading ? subtract(input.currentReading, input.previousReading).toString() : undefined);
+      const decimal = (value?: string) => (value ? new Prisma.Decimal(value) : null);
+      const next = {
+        billNumber: input.billNumber ?? null,
+        periodStart: input.periodStart,
+        periodEnd: input.periodEnd,
+        issueDate: input.issueDate,
+        dueDate: input.dueDate,
+        totalAmount: total,
+        previousReading: decimal(input.previousReading),
+        currentReading: decimal(input.currentReading),
+        consumption: decimal(consumption),
+        consumptionUnit: input.consumptionUnit ?? null,
+        readingKind: input.readingKind ?? null,
+      };
+      const changedFields = (Object.keys(next) as Array<keyof typeof next>).filter((k) => String(next[k]) !== String(bill[k]));
+      await tx.bill.update({ where: { id: billId }, data: next });
+      // Lines sent replace the ones typed before; omitted, they stay as they are.
+      if (input.lines) await tx.billLine.deleteMany({ where: { billId } });
+      await tx.billLine.createMany({
+        data: (input.lines ?? []).map((line, index) => ({
+          id: newId(),
+          billId,
+          description: line.description,
+          lineType: line.lineType ?? 'OTHER',
+          quantity: decimal(line.quantity),
+          unit: line.unit,
+          unitPrice: decimal(line.unitPrice),
+          amount: new Prisma.Decimal(line.amount),
+          currency: bill.currency,
+          sortOrder: index,
+        })),
+      });
+      // The comparison with the previous bill was about the old figures.
+      if (totalChanged) await this.closeAlerts(tx, householdId, billId);
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: actorTypeOf(actorId),
+          actorId,
+          action: 'bill.updated',
+          entityType: 'Bill',
+          entityId: billId,
+          changedFields,
+        },
+      });
+      return { id: billId, contractId: bill.contractId };
+    });
+  }
+
+  /** Takes a bill registered by mistake out of every total, keeping it in the history. */
+  async voidBill(householdId: string, billId: string, reason: string, actorId?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const { bill } = await this.lockEditable(tx, householdId, billId);
+      // Money linked or decided on it would be left pointing at nothing: undo that first.
+      if (bill.payments.length > 0) throw new BadRequestException({ messageCode: 'BILL_HAS_PAYMENTS' });
+      if (bill.adjustments.length > 0) throw new BadRequestException({ messageCode: 'BILL_HAS_DECISIONS' });
+      await tx.bill.update({ where: { id: billId }, data: { voidedAt: new Date(), voidedById: actorId, voidReason: reason.trim() } });
+      await this.closeAlerts(tx, householdId, billId);
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: actorTypeOf(actorId),
+          actorId,
+          action: 'bill.voided',
+          entityType: 'Bill',
+          entityId: billId,
+          reason: reason.trim(),
+        },
+      });
+      return { id: billId, contractId: bill.contractId };
+    });
+  }
+
+  private async lockEditable(tx: Prisma.TransactionClient, householdId: string, billId: string) {
+    const found = await lockBillStanding(tx, householdId, billId);
+    if (!found) throw new NotFoundException({ messageCode: 'BILL_NOT_FOUND' });
+    if (found.bill.voidedAt) throw new BadRequestException({ messageCode: 'BILL_VOIDED' });
+    return found;
+  }
+
+  private async closeAlerts(tx: Prisma.TransactionClient, householdId: string, billId: string) {
+    await tx.reviewItem.updateMany({
+      where: { householdId, status: { in: ['OPEN', 'SNOOZED'] }, discrepancy: { billId } },
+      data: { status: 'RESOLVED', resolvedAt: new Date(), resolution: AUTO_RESOLUTION },
+    });
+  }
+
   /** Mapa histórico de um fornecedor: valor, consumo e preço por unidade. */
   async history(householdId: string, providerId: string) {
     // The 36 newest bills (FIN-004), shown oldest first.
     const newest = await this.prisma.bill.findMany({
-      where: { householdId, providerId },
+      where: { householdId, providerId, voidedAt: null },
       include: { lines: true, payments: activePayments(householdId), adjustments: ACTIVE_ADJUSTMENTS },
       orderBy: [{ periodEnd: 'desc' }, { id: 'desc' }],
       take: 36,
@@ -343,7 +529,7 @@ export class BillsService {
    */
   async consumptionSeries(householdId: string, providerId: string) {
     const rows = await this.prisma.bill.findMany({
-      where: { householdId, providerId, totalAmount: { gte: 0 } },
+      where: { householdId, providerId, voidedAt: null, totalAmount: { gte: 0 } },
       include: { lines: true },
       orderBy: [{ periodEnd: 'asc' }, { id: 'asc' }],
       take: CONSUMPTION_BILL_LIMIT + 1,
@@ -407,6 +593,7 @@ export class BillsService {
             periodEnd: { lt: current.periodEnd },
             // A credit is not a previous consumption to compare with.
             totalAmount: { gte: 0 },
+            voidedAt: null,
           },
           include: { lines: true, provider: { select: { name: true } } },
           // The id breaks ties between bills of the same period end, so the choice is stable.
