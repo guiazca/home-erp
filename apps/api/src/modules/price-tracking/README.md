@@ -1,9 +1,9 @@
 # Seguidor de preços (API)
 
 **Chave:** `price-tracking` · **Issue de origem:** [#26](https://github.com/guiazca/home-erp/issues/26) (fechada; texto em [backlog de ideias](../../../../../docs/plans/23-ideias-backlog.md))
-**Estado:** Gate 5C, aberto a 24/12/2026 ([ADR-0053](../../../../../docs/decisions/ADR-0053-seguidor-de-precos.md)). Entregue: extração em `extraction/` (JSON-LD, metadados, `robots.txt`, validação de URL), esquema, serviço e rotas de leitura e de preço-alvo (`GET /api/v1/price-tracking/items`, `GET .../items/:id/observations`, `PATCH .../items/:id/target`). Por fazer: adicionar por URL e verificação periódica (ver nota abaixo), worker e Storybook. A interface está em `apps/web/src/modules/price-tracking/`.
+**Estado:** Gate 5C, aberto a 24/12/2026 ([ADR-0053](../../../../../docs/decisions/ADR-0053-seguidor-de-precos.md)). Entregue: extração em `extraction/` (JSON-LD, metadados, `robots.txt`, validação de URL), esquema, serviço e rotas de leitura e de preço-alvo (`GET /api/v1/price-tracking/items`, `GET .../items/:id/observations`, `PATCH .../items/:id/target`). Adicionar por URL: `POST /api/v1/price-tracking/items` valida a URL sem a ler e responde 202 com o item `pendente` (`lastCheckedAt` nulo, `lastFailureReason: pending`); a primeira leitura é a tarefa `price-tracking.fetch-item` em `platform/jobs`. Por fazer: consumidor da fila (worker), verificação periódica, notificações e Storybook. A interface está em `apps/web/src/modules/price-tracking/`.
 
-**Nota:** o pedido de adicionar produto por URL faz uma extração de rede, e o ADR-0053 §8 proíbe trabalho externo dentro de um pedido HTTP. Essa rota fica por expor até o proprietário decidir o caminho (fila assíncrona com estado `pendente` ou outra solução).
+**Nota:** a tarefa `fetch-item` existe e está testada (`jobs/fetch-item.ts`), mas **nada a consome ainda**: o processo que corre o worker não foi decidido. Até lá, um item criado por URL fica `pendente` e sem leitura. Um item pendente não recebe segunda tarefa ao repetir o pedido. Por resolver: reenfileirar itens pendentes antigos, se a tarefa inicial se perder entre a escrita do item e o enfileiramento.
 
 **Objetivo:** acompanhar o preço de produtos e de passagens de avião ao longo do tempo e avisar quando atingem um valor-alvo.
 
