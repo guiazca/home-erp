@@ -149,16 +149,32 @@ estiver, recusa a instalação com uma mensagem clara. Pôr esse programa ou con
 correr é uma operação do owner no host, documentada, fora da aplicação. A API não
 controla o Docker nem executa comandos de instalação.
 
+### 6. Ecrã inicial e menu por módulo
+
+Pedido do proprietário a 26/12/2026: não misturar todos os módulos num só menu.
+
+- `/` é o **ecrã inicial**: um quadrado por módulo ativo que tenha ecrãs, com o símbolo
+  do módulo. Um clique entra nele.
+- **Dentro de um módulo, o menu mostra só esse módulo**, mais a volta ao ecrã inicial.
+  As páginas da plataforma (família, perfil, configurações) têm o seu próprio menu.
+- Instalar, ativar e desativar ficam no ecrã inicial, numa secção que só o
+  administrador da instância vê.
+- Nenhum módulo é dono de `/`. O painel do Financeiro passa para `/financeiro`.
+- **Cada pessoa escolhe a sua página inicial** no perfil. Sem escolha, fica no ecrã
+  inicial. Uma página de um módulo desativado não é aberta.
+- Desativar um módulo vale para toda a instalação e é só do administrador. Esconder
+  uma entrada do próprio menu continua a ser uma escolha de cada pessoa.
+
 ## Como funcionaria
 
-1. Instalação nova: o owner regista-se e vê só a plataforma (perfil, família,
-   definições) e o ecrã «Módulos», com tudo como «disponível».
+1. Instalação nova: o owner regista-se e vê o ecrã inicial, sem quadrados, e a secção
+   de gestão com tudo como «disponível».
 2. O owner instala o Financeiro. O servidor confirma que é o administrador da
    instância, cria as categorias por omissão, grava o estado e a auditoria.
-3. O menu passa a mostrar as entradas do Financeiro e as rotas `/api/v1/finance/...`
-   passam a responder.
+3. O ecrã inicial ganha o quadrado do Financeiro e as rotas `/api/v1/finance/...`
+   passam a responder. Quem entra vê só o menu do Financeiro.
 4. Um membro sem ser o owner não vê o botão e, se chamar a rota, recebe recusa.
-5. O owner desativa o Seguidor de preços: o menu perde a entrada, as rotas recusam e as
+5. O owner desativa o Seguidor de preços: o quadrado desaparece, as rotas recusam e as
    tarefas param. Os dados ficam. Reativar repõe o módulo.
 
 ## Alternativas consideradas
