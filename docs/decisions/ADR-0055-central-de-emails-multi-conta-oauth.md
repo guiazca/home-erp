@@ -197,3 +197,41 @@ Mais rápido de começar, mas força refactor quando Outlook chegar. Recusada.
 - O proprietário decidir partilhar a caixa entre membros por omissão (decisão por defeito 2).
 - Surgir a necessidade de classificação por IA ou de integração com o Financeiro (pontos 7 e 8).
 - A implementação de Outlook exigir mudanças no adaptador do ponto 2.
+
+## Emenda proposta (26/12/2026): leitura com `gmail.readonly`
+
+| Campo        | Valor                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------- |
+| **Estado**   | Proposta. Não entra em vigor até o proprietário a aceitar. Até lá, valem os pontos 3 e 6 acima.          |
+| **Pedido**   | Proprietário, 25/12/2026: opção B (tamanhos exatos de anexos, com `gmail.readonly`), em resposta a uma análise das alternativas. |
+
+### Motivo
+
+Com o âmbito `gmail.metadata` o Gmail não devolve os tamanhos de cada parte da mensagem. Só se conhece o tamanho total
+(`sizeEstimate`), que inclui os anexos, mas não o tamanho de cada anexo. Para identificar anexos volumosos com exatidão
+é preciso o âmbito `gmail.readonly`, que dá acesso ao conteúdo das mensagens. Isto contraria o ponto 6, que proíbe guardar
+corpos, e o ponto 3, que fixa o âmbito só de metadados. Esta emenda trata desse conflito.
+
+### Alteração ao ponto 3 (âmbito OAuth)
+
+- O âmbito passa a ser `https://www.googleapis.com/auth/gmail.readonly`. Continua a não ser pedido nenhum âmbito de escrita, envio ou apagamento.
+- O ecrã de consentimento que a interface mostra ao titular passa a dizer explicitamente que a aplicação **lê o conteúdo** das mensagens para calcular tamanhos, e que **não guarda** esse conteúdo.
+- O âmbito é sensível para o fornecedor. A verificação e os requisitos atuais do Google devem ser confirmados antes da implementação. Se o Google recusar ou atrasar a verificação, a fase de leitura fica bloqueada e volta-se à opção A (tamanho total com `sizeEstimate`), por nova decisão do proprietário.
+
+### Alteração ao ponto 6 (minimização)
+
+- Continua proibido **guardar** corpos de mensagens e conteúdo de anexos. Só se guardam metadados: remetente, assunto truncado, data, tamanho total, rótulos de newsletter, número de anexos e tamanho somado dos anexos.
+- O corpo é usado **só em memória**, durante o cálculo dos tamanhos, e descartado no mesmo pedido. Não é escrito em logs, em respostas da API, em erros, nem em testes.
+- O corpo nunca é enviado a IA (ponto 7) e nunca é usado para seguir ligações (ponto 4).
+- Os testes usam apenas mensagens fictícias, como até aqui.
+
+### Consequências
+
+- Positivas: anexos volumosos identificados com exatidão; a limpeza em lote pode mostrar tamanhos reais.
+- Negativas: a aplicação passa a receber conteúdo de correio privado, ainda que não o guarde. Aumenta a superfície de risco e a responsabilidade de quem opera a instância. O consentimento tem de ser pedido de novo a qualquer conta ligada com o âmbito anterior (hoje nenhuma conta real está ligada).
+- Risco aceite: atraso ou recusa da verificação do Google, com a opção A como plano de recuo.
+
+### Fora desta emenda
+
+- Ligação a contas reais, que continua a exigir ordem expressa do proprietário para cada ativação.
+- Sincronização, que continua bloqueada até ao outbox (ADR-0011).
