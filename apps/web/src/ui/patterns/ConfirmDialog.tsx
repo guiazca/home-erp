@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextField } from '../fields/TextField';
 import { Button } from '../primitives/Button';
+import { restoreFocus } from './restoreFocus';
 
 const MIN_REASON = 3;
 
@@ -42,7 +43,7 @@ export function ConfirmDialog({
     const opener = document.activeElement as HTMLElement | null;
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
-    return () => opener?.focus?.();
+    return () => restoreFocus(opener);
   }, []);
 
   return (
