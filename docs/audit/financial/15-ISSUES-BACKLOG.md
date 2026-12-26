@@ -37,18 +37,25 @@ Estado em 26/12/2026:
 | FIN-001 | Corrigida em branch, PR [#690](https://github.com/guiazca/home-erp/pull/690) aberto, por integrar | `fix/fin-audit-stage-1`, commit `90c41407` | O responsável, as etiquetas e os anexos do movimento original continuam a não passar para o corrigido |
 | FIN-002 | Corrigida em branch, PR #690 aberto, por integrar | commit `5b4cb07a` | O mês da primeira fatura não é comparado na repetição; a chave é opcional na API; a falha de rede sem mensagem é a FIN-047 |
 | FIN-046 | Corrigida em branch, PR #690 aberto, por integrar | commit `f5018cfb` | Não foi acrescentado `ErrorBoundary` nem `errorElement`: um erro de render noutro ecrã ainda derruba a aplicação |
+| FIN-003 | Corrigida em branch (etapa 2), por integrar | `fix/fin-audit-stage-2` | — |
+| FIN-004 | Corrigida em branch (etapa 2), por integrar | idem; migration aditiva `20261226100000_bill_void` | Fornecedor, contrato e moeda não se alteram (anula-se e regista-se de novo). Mudar o valor é recusado enquanto houver decisões sobre dinheiro devolvido; anular, enquanto houver pagamentos ligados ou decisões |
+| FIN-005 | Corrigida em branch (etapa 2), por integrar | idem; migration `20261226110000_ledger_invariants`, ADR-0057 | A moeda da linha não é comparada com a da conta na base; as linhas antigas não são verificadas |
+| FIN-007 | Corrigida em branch (etapa 2), por integrar | idem | Só compara com despesas não canceladas da mesma conta ou cartão, do mesmo valor, até 3 dias |
+| FIN-008 | Corrigida em branch (etapa 2), por integrar | idem; ADR-0034 atualizada | — |
 | FIN-006 | Corrigida em branch (etapa 2), por integrar | `fix/fin-audit-stage-2` | — |
 | FIN-047 | Corrigida em branch (etapa 2), por integrar | idem | — |
 | FIN-048 | Corrigida em branch (etapa 2), por integrar | idem | `ImportBatchLines` já mostrava uma mensagem do catálogo e ficou como estava |
 | FIN-049 | Corrigida em branch (etapa 2), por integrar | idem | Em vez de grupos por efeito, todas as consultas ficam desatualizadas após qualquer escrita bem sucedida; as listas por ecrã ficaram, agora redundantes |
 | FIN-050 | Corrigida em branch (etapa 2), por integrar | idem | Só o texto: o ecrã continua sem oferecer o desemparelhamento |
 
-As restantes 52 issues estão como descritas. Verificação do PR #690: testes de regressão vistos a
+As restantes 47 issues estão como descritas. Verificação do PR #690: testes de regressão vistos a
 falhar antes e a passar depois; `pnpm typecheck` e `pnpm -r lint` passam; 2258 testes unitários da
 API, 1167 de integração e 1437 do web passam. Nada foi verificado num browser e os E2E não correram.
 
-Verificação da etapa 2: `pnpm typecheck` e `pnpm -r lint` passam; 2258 testes unitários da API, 1170
-de integração e 1431 do web passam. Nada foi verificado num browser e os E2E não correram.
+Verificação da etapa 2: `pnpm typecheck`, `pnpm -r lint` e `pnpm format:check` passam; 2261 testes
+unitários da API, 1184 de integração, 1436 do web, 70 do servidor MCP e 314 do agente de backup
+passam. Os testes das FIN-003, 004, 005 e 007 foram escritos com a correção, sem terem sido vistos a
+falhar antes. Nada foi verificado num browser e os E2E não correram.
 
 | Categoria | Issues |
 | --- | --- |

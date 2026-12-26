@@ -43,9 +43,9 @@ O detalhe está em [15](15-ISSUES-BACKLOG.md), «Estado das correções».
 | FIN-049 | módulo único de invalidação por efeito | M | não |
 | FIN-005 | trigger diferido de soma zero e de imutabilidade dos lançamentos | M | **migration e ADR** |
 
-**Estado em 26/12/2026:** FIN-006, FIN-047, FIN-048, FIN-049 e FIN-050 estão corrigidas em
-`fix/fin-audit-stage-2`, por integrar. FIN-003, FIN-004, FIN-005, FIN-007 e FIN-008 esperam as
-decisões indicadas na tabela.
+**Estado em 26/12/2026:** as dez issues desta tabela estão corrigidas em `fix/fin-audit-stage-2`,
+por integrar, com as decisões indicadas aprovadas pelo proprietário nesse dia. Na FIN-004 a
+correção também permite editar a fatura, incluindo o valor.
 
 ## Etapa 3 — Idempotência e concorrência
 
