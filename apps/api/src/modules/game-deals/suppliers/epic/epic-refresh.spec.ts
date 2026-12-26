@@ -127,4 +127,25 @@ describe('createEpicRefresher', () => {
 
     expect(again).toEqual({ status: 'unavailable', reason: 'network' });
   });
+
+  it('releases the lock when the store throws during the run', async () => {
+    const base = createInMemoryFreeOfferStore();
+    let failNext = true;
+    const store = {
+      ...base,
+      replaceActiveOffers: (...args: Parameters<typeof base.replaceActiveOffers>) => {
+        if (failNext) {
+          failNext = false;
+          return Promise.reject(new Error('store unavailable'));
+        }
+        return base.replaceActiveOffers(...args);
+      },
+    };
+    const refresh = createEpicRefresher({ fetchJson: payloadFetcher(), store, now: () => NOW });
+
+    await expect(refresh()).rejects.toThrow('store unavailable');
+    const again = await refresh();
+
+    expect(again).toEqual({ status: 'ok', stored: 1 });
+  });
 });

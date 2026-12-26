@@ -32,4 +32,22 @@ describe('selectFormat', () => {
   it('respects a maximum size in bytes when given', () => {
     expect(selectFormat(formats, { kind: 'video', maxSizeBytes: 50_000_000 })?.id).toBe('v720');
   });
+
+  it('keeps a format whose size is unknown (null) under a maximum size, a deliberate choice', () => {
+    const unknownSize: MediaFormat[] = [{ id: 'unknown', kind: 'video', height: 720, bitrateKbps: 2000, sizeBytes: null }];
+    expect(selectFormat(unknownSize, { kind: 'video', maxSizeBytes: 1 })?.id).toBe('unknown');
+  });
+
+  it('applies the maximum size to audio-only formats too', () => {
+    expect(selectFormat(formats, { kind: 'audio', maxSizeBytes: 5_000_000 })?.id).toBe('a128');
+    expect(selectFormat(formats, { kind: 'audio', maxSizeBytes: 3_000_000 })).toBeNull();
+  });
+
+  it('on a tie in score, keeps the first format listed', () => {
+    const tied: MediaFormat[] = [
+      { id: 'first', kind: 'audio', height: null, bitrateKbps: 128, sizeBytes: null },
+      { id: 'second', kind: 'audio', height: null, bitrateKbps: 128, sizeBytes: null },
+    ];
+    expect(selectFormat(tied, { kind: 'audio' })?.id).toBe('first');
+  });
 });

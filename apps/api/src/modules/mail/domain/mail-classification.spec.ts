@@ -84,4 +84,17 @@ describe('groupSubscriptions (ADR-0055, point 4)', () => {
   it('returns an empty list when there are no subscriptions', () => {
     expect(groupSubscriptions([message()])).toEqual([]);
   });
+
+  it('does not copy a body or attachment content from the input into the result or the groups', () => {
+    const SENTINEL = 'CONTEUDO-SENTINELA-NAO-COPIAR';
+    // Extra fields a caller must never be able to leak through the classifier (senior review L03-27).
+    const withContent = {
+      ...message({ listUnsubscribe: '<mailto:unsub@example.test>' }),
+      body: SENTINEL,
+      attachmentContent: SENTINEL,
+    } as MailMessageMetadata;
+
+    expect(JSON.stringify(classifyMessage(withContent, NOW, POLICY))).not.toContain(SENTINEL);
+    expect(JSON.stringify(groupSubscriptions([withContent]))).not.toContain(SENTINEL);
+  });
 });
