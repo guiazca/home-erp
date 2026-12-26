@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { RecurringPage } from './RecurringPage';
 import { InboxPage } from './InboxPage';
-import { MatchCharge } from './CalendarPage';
+import { MatchCharge } from './CalendarEventDetail';
 import { ME, mockApi, renderWithClient, type FetchCall } from '../../../test-utils';
 import type { CalendarEvent } from '../../../lib/calendar';
 
