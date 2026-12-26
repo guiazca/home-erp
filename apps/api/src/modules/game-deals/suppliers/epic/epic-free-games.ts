@@ -52,6 +52,10 @@ function activeWindow(element: Json, now: Date): { startsAt: Date; endsAt: Date 
   return null;
 }
 
+function isIntegerValue(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value);
+}
+
 /** Maps one catalogue element to a supplier offer, or null when it is malformed or not current. */
 function toSupplierOffer(element: unknown, now: Date): SupplierOffer | null {
   if (!isObject(element)) return null;
@@ -63,7 +67,7 @@ function toSupplierOffer(element: unknown, now: Date): SupplierOffer | null {
   const original = total.originalPrice;
   const final = total.discountPrice;
   const currency = total.currencyCode;
-  if (!Number.isInteger(original) || !Number.isInteger(final) || typeof currency !== 'string') return null;
+  if (!isIntegerValue(original) || !isIntegerValue(final) || typeof currency !== 'string') return null;
 
   const window = activeWindow(element, now);
   if (!window) return null;
@@ -74,8 +78,8 @@ function toSupplierOffer(element: unknown, now: Date): SupplierOffer | null {
     title: element.title,
     url: `${EPIC_PRODUCT_URL}${element.productSlug}`,
     // Integers from JSON, converted once at the boundary. Money is never computed with number.
-    originalPriceCents: BigInt(original as number),
-    finalPriceCents: BigInt(final as number),
+    originalPriceCents: BigInt(original),
+    finalPriceCents: BigInt(final),
     currency,
     startsAt: window.startsAt,
     endsAt: window.endsAt,

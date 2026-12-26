@@ -52,7 +52,8 @@ export interface PriceTrackingRepository {
   listItems(householdId: string): Promise<TrackedItem[]>;
   findItem(householdId: string, itemId: string): Promise<TrackedItem | null>;
   findItemBySourceUrl(householdId: string, sourceUrl: string): Promise<TrackedItem | null>;
-  insertItem(item: TrackedItem): Promise<void>;
+  /** Stores the item and, when given, its first observation in one atomic write (L03-12). */
+  insertItem(item: TrackedItem, firstObservation?: NewObservation): Promise<void>;
   updateItem(householdId: string, itemId: string, patch: TrackedItemPatch): Promise<void>;
   insertObservation(observation: NewObservation): Promise<void>;
   /** Stores a price reported by an AI client together with its audit event (ADR-0056). */

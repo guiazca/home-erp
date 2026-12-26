@@ -121,7 +121,13 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
             disabled={me.readOnly}
             hint={me.readOnly ? t('displayName.readOnlyHint') : undefined}
           />
-          <SelectField label={t('language.label')} value={f.language} onChange={set('language')} hint={t('language.hint')}>
+          <SelectField
+            label={t('language.label')}
+            value={f.language}
+            onChange={set('language')}
+            hint={t('language.hint')}
+            disabled={me.readOnly}
+          >
             <option value="">{t('language.installation', { locale: me.household.locale })}</option>
             {supportedLanguages().map((code) => (
               <option key={code} value={code}>
@@ -133,6 +139,7 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
             label={t('country.label')}
             value={f.country}
             onChange={set('country')}
+            disabled={me.readOnly}
             maxLength={2}
             pattern="[A-Za-z]{2}"
             placeholder="PT"
@@ -143,6 +150,7 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
             label={t('currency.label')}
             value={f.currency}
             onChange={set('currency')}
+            disabled={me.readOnly}
             maxLength={3}
             pattern="[A-Za-z]{3}"
             placeholder={me.household.baseCurrency}
@@ -152,17 +160,19 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
             label={t('timezone.label')}
             value={f.timezone}
             onChange={set('timezone')}
+            disabled={me.readOnly}
             maxLength={60}
             placeholder={me.household.timezone}
             hint={t('timezone.hint')}
           />
-          <SelectField label={t('startPage.label')} value={f.startPage} onChange={set('startPage')}>
+          <SelectField label={t('startPage.label')} value={f.startPage} onChange={set('startPage')} disabled={me.readOnly}>
             <option value="">{t('startPage.dashboard')}</option>
             {profile.startPages
               .filter((path) => path !== '/')
               .map((path) => (
                 <option key={path} value={path}>
-                  {t(START_PAGE_KEYS[path] ?? 'startPage.dashboard')}
+                  {/* An unmapped path shows its own path, not the dashboard's name (WEB-13-16). */}
+                  {START_PAGE_KEYS[path] ? t(START_PAGE_KEYS[path]) : path}
                 </option>
               ))}
           </SelectField>

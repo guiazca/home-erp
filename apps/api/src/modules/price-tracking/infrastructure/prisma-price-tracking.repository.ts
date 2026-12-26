@@ -79,8 +79,8 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
     return row ? toItem(row) : null;
   }
 
-  async insertItem(item: TrackedItem): Promise<void> {
-    await this.prisma.priceTrackingItem.create({
+  async insertItem(item: TrackedItem, firstObservation?: NewObservation): Promise<void> {
+    const created = this.prisma.priceTrackingItem.create({
       data: {
         id: item.id,
         householdId: item.householdId,
@@ -98,6 +98,11 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
         createdAt: item.createdAt,
       },
     });
+    if (!firstObservation) {
+      await created;
+      return;
+    }
+    await this.prisma.$transaction([created, this.prisma.priceTrackingObservation.create({ data: observationData(firstObservation) })]);
   }
 
   async updateItem(householdId: string, itemId: string, patch: TrackedItemPatch): Promise<void> {
