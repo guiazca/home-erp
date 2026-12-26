@@ -681,7 +681,12 @@ describe('issue #288: confirming or rejecting a bank source (ADR-0017)', () => {
     });
     const edit = prisma.$transaction(async (tx) => {
       await tx.transaction.update({ where: { id: bankTransactionId }, data: { description: 'Editada' } });
-      await tx.posting.update({ where: { id: outflow.id }, data: { amount: '-170' } });
+      // A booked line never changes (ADR-0057): the movement's lines are written again.
+      const lines = await tx.posting.findMany({ where: { transactionId: bankTransactionId } });
+      await tx.posting.deleteMany({ where: { transactionId: bankTransactionId } });
+      await tx.posting.createMany({
+        data: lines.map((l) => ({ ...l, id: newId(), amount: l.id === outflow.id ? '-170' : '170' })),
+      });
       started();
       await releaseP;
     });
