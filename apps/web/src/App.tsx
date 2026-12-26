@@ -211,7 +211,7 @@ export function App() {
   // Before any page renders: forms take their default dates from it.
   setHouseholdTimeZone(me?.household.timezone);
 
-  // Applications active on the instance (ADR-0059). Until the list arrives nothing is hidden;
+  // Applications active on the instance (ADR-0060). Until the list arrives nothing is hidden;
   // the server refuses the routes of an application that is not active either way.
   const { data: appRegistry, isFetched: appsFetched } = useQuery<AppRegistry>({
     queryKey: ['apps'],

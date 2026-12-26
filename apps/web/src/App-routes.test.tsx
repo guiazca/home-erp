@@ -142,7 +142,7 @@ describe('navigation: the administrator sees the settings link and the attention
   });
 });
 
-describe('applications: the shell follows what is active on the instance (ADR-0059)', () => {
+describe('applications: the shell follows what is active on the instance (ADR-0060)', () => {
   const apps = (financeStatus: 'active' | 'disabled', canManage = false) => ({
     'GET /apps': {
       body: {

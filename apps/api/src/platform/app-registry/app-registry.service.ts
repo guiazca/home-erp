@@ -20,7 +20,7 @@ export interface AppRegistryView {
 type Actor = { userId: string; householdId: string };
 
 /**
- * Which applications of this release are installed on the instance (ADR-0059). Installing is a
+ * Which applications of this release are installed on the instance (ADR-0060). Installing is a
  * data operation: all the code ships with every release, and this only decides whether the
  * routes of an application answer. Only the instance administrator changes it.
  */

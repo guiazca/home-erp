@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 /**
  * What a page of an application shows while that application is not active on the instance
- * (ADR-0059). The server already refuses its routes; this replaces a page full of refusals.
+ * (ADR-0060). The server already refuses its routes; this replaces a page full of refusals.
  */
 export function AppNotActive({ app, canManage }: { app: string; canManage: boolean }) {
   const { t } = useTranslation('apps');

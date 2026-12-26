@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './app';
 
 /**
- * Instalar e desativar aplicações pela rota HTTP real (ADR-0059), contra PostgreSQL
+ * Instalar e desativar aplicações pela rota HTTP real (ADR-0060), contra PostgreSQL
  * descartável. Dados sintéticos. O que se prova: só o administrador da instância muda o
  * estado, e o servidor recusa as rotas de uma aplicação que não está ativa.
  */

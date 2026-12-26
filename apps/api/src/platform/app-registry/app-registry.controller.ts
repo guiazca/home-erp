@@ -3,7 +3,7 @@ import type { AuthenticatedContext } from '../auth/auth.service';
 import { Auth } from '../auth/session.guard';
 import { AppRegistryService } from './app-registry.service';
 
-/** Applications of this release and their state on the instance (ADR-0059). */
+/** Applications of this release and their state on the instance (ADR-0060). */
 @Controller('apps')
 export class AppRegistryController {
   constructor(private readonly registry: AppRegistryService) {}

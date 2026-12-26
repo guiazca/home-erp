@@ -435,7 +435,7 @@ model BackgroundJob {
   @@schema("core")
 }
 
-/// Applications installed on this instance (ADR-0059). No row: the application ships with the
+/// Applications installed on this instance (ADR-0060). No row: the application ships with the
 /// release but was never installed. Switching one off keeps the row and all of its data.
 model AppInstallation {
   /// The application key from its manifest (ADR-0052). Not a foreign key: the manifests are code.

@@ -1,4 +1,4 @@
--- CreateTable: applications installed on this instance (ADR-0059).
+-- CreateTable: applications installed on this instance (ADR-0060).
 -- No row means the application ships with the release but was never installed.
 CREATE TABLE "core"."app_installations" (
     "key" VARCHAR(40) NOT NULL,

@@ -19,7 +19,7 @@ export interface ModuleEntry {
   /** Nunca escondido pela pessoa: a página de perfil é o caminho de volta às escolhas. */
   alwaysVisible?: boolean;
   /**
-   * Key of the application the module belongs to (ADR-0059). Absent: it belongs to the
+   * Key of the application the module belongs to (ADR-0060). Absent: it belongs to the
    * platform and is there whatever applications the instance has.
    */
   app?: string;

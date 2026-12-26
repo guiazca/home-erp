@@ -5,7 +5,7 @@ import { APP_MANIFESTS_OF_THIS_RELEASE } from './app-manifests';
 import { manifestProblems } from './platform/app-registry/app-manifest';
 
 /**
- * The activation guard decides by the first segment of the route (ADR-0059). These tests keep
+ * The activation guard decides by the first segment of the route (ADR-0060). These tests keep
  * the three things it relies on in agreement: the manifests, the routes and the wiring.
  */
 const SRC = __dirname;

@@ -967,7 +967,7 @@ export interface InstanceInfo {
   supportedLanguages: readonly string[];
 }
 
-/** An application of this release and its state on the instance (ADR-0059). */
+/** An application of this release and its state on the instance (ADR-0060). */
 export interface AppInfo {
   key: string;
   status: 'available' | 'active' | 'disabled';

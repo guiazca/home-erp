@@ -136,7 +136,7 @@ describe('navigation catalog keys', () => {
   });
 });
 
-describe('applications: a module belongs to the platform or to one application (ADR-0059)', () => {
+describe('applications: a module belongs to the platform or to one application (ADR-0060)', () => {
   const viewer = { readOnly: false, instanceAdmin: true };
   const ids = (list: readonly ModuleEntry[]) => list.map((m) => m.id);
 

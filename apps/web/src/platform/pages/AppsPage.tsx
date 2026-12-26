@@ -9,7 +9,7 @@ import { AppSymbol } from './AppSymbol';
 const TONE = { active: 'positive', disabled: 'warning', available: 'neutral' } as const;
 
 /**
- * Ecrã inicial: um quadrado por módulo em que a pessoa pode entrar (ADR-0059). Um clique entra
+ * Ecrã inicial: um quadrado por módulo em que a pessoa pode entrar (ADR-0060). Um clique entra
  * no módulo; dentro dele, o menu mostra só esse módulo. Todo o código vem com a versão; instalar
  * e desativar mudam só o que o servidor aceita, e quem pode fazê-lo é decidido pela API
  * (`canManage`): para os outros, a gestão nem aparece.

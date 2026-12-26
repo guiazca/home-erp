@@ -5,7 +5,7 @@ import { AppRegistryService } from './app-registry.service';
 
 /**
  * Global guard: a route of an application that is not active on this instance is refused
- * (ADR-0059). The server decides; the interface only hides what is already refused here.
+ * (ADR-0060). The server decides; the interface only hides what is already refused here.
  * It runs after the session guard, so a request without a session is told so first.
  */
 @Injectable()

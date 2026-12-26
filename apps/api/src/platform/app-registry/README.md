@@ -1,7 +1,7 @@
 # Registo de aplicações (plataforma)
 
 **Issue de origem:** [#29](https://github.com/guiazca/home-erp/issues/29) e [#30](https://github.com/guiazca/home-erp/issues/30) (fechadas; texto em [backlog de ideias](../../../../../docs/plans/23-ideias-backlog.md))
-**Estado:** protótipo de estudo da proposta ADR-0059 (ainda não aceite). Instala e desativa aplicações por instância.
+**Estado:** protótipo de estudo da proposta ADR-0060 (ainda não aceite). Instala e desativa aplicações por instância.
 
 **O que faz:**
 

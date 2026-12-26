@@ -85,7 +85,7 @@ import { CorrelationMiddleware } from './platform/http/correlation.middleware';
     // Guard GLOBAL: uma rota nova fica protegida por omissão. Expor exige um
     // @Public() explícito e visível na revisão. Invariante I2.
     { provide: APP_GUARD, useClass: SessionGuard },
-    // After the session guard: a route of an application that is not active is refused. ADR-0059.
+    // After the session guard: a route of an application that is not active is refused. ADR-0060.
     { provide: APP_GUARD, useExisting: AppActivationGuard },
   ],
 })

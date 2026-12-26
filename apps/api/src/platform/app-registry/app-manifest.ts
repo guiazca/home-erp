@@ -1,5 +1,5 @@
 /**
- * What an application declares about itself (ADR-0052, ADR-0059). The manifest is code that
+ * What an application declares about itself (ADR-0052, ADR-0060). The manifest is code that
  * ships with the release: nothing here is read from outside the repository.
  */
 export interface AppManifest {
