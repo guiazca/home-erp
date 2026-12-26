@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryMailAccountsRepository } from './in-memory-mail-accounts-repository';
 import { MailAccountsError, MailAccountsService } from './mail-accounts.service';
 import type { MailActor } from '../domain/mail-access';
+import type { MailAccountAuditEntry } from './mail-accounts.ports';
 
 /** Synthetic identifiers only (ADR-0055, point 6). No real mailbox is used. */
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
@@ -10,7 +11,12 @@ const TITULAR = '0190b0a0-0000-7000-8000-000000000001';
 const OTHER_MEMBER = '0190b0a0-0000-7000-8000-000000000002';
 const OWNER = '0190b0a0-0000-7000-8000-000000000003';
 
-const actor = (householdId: string, role: string, personId: string | null): MailActor => ({ householdId, role, personId });
+const actor = (householdId: string, role: string, personId: string | null): MailActor => ({
+  householdId,
+  role,
+  personId,
+  userId: `user-${personId ?? 'none'}`,
+});
 
 const titular = actor(HOUSE_A, 'MEMBER', TITULAR);
 const otherMember = actor(HOUSE_A, 'MEMBER', OTHER_MEMBER);
@@ -20,13 +26,15 @@ const foreignOwner = actor(HOUSE_B, 'OWNER', OWNER);
 
 function setup() {
   const repo = new InMemoryMailAccountsRepository();
+  const audits: MailAccountAuditEntry[] = [];
   let counter = 0;
   const service = new MailAccountsService({
     repo,
+    audit: { recordChange: (entry) => void audits.push(entry) },
     now: () => new Date('2026-12-25T10:00:00Z'),
     newId: () => `acc-${++counter}`,
   });
-  return { repo, service };
+  return { repo, service, audits };
 }
 
 describe('MailAccountsService.connect', () => {
@@ -96,12 +104,47 @@ describe('MailAccountsService.list', () => {
 });
 
 describe('MailAccountsService.setOwnerVisible', () => {
-  it('lets only the titular change the flag, and records the change', async () => {
+  it('lets only the titular change the flag', async () => {
     const { service } = setup();
     const created = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
 
     const updated = await service.setOwnerVisible(titular, created.id, true);
     expect(updated.ownerVisible).toBe(true);
+  });
+
+  it('records the change in the audit trail with the actor and only the changed field name', async () => {
+    const { service, audits } = setup();
+    const created = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
+
+    await service.setOwnerVisible(titular, created.id, true);
+
+    expect(audits).toEqual([
+      {
+        householdId: HOUSE_A,
+        accountId: created.id,
+        actorUserId: titular.userId,
+        changedFields: ['ownerVisible'],
+        occurredAt: new Date('2026-12-25T10:00:00Z'),
+      },
+    ]);
+  });
+
+  it('does not record an audit entry when the flag keeps its value', async () => {
+    const { service, audits } = setup();
+    const created = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: true });
+
+    await service.setOwnerVisible(titular, created.id, true);
+
+    expect(audits).toEqual([]);
+  });
+
+  it('does not record an audit entry for a refused change', async () => {
+    const { service, audits } = setup();
+    const created = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: true });
+
+    await expect(service.setOwnerVisible(owner, created.id, false)).rejects.toBeInstanceOf(MailAccountsError);
+
+    expect(audits).toEqual([]);
   });
 
   it('refuses the OWNER, who cannot change the flag for the titular', async () => {

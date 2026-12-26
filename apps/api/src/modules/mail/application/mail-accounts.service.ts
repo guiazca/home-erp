@@ -1,5 +1,5 @@
 import { canManageMailAccount, canReadMailAccount, type MailAccountAccess, type MailActor } from '../domain/mail-access';
-import type { MailAccountRecord, MailAccountsRepository, MailProviderName } from './mail-accounts.ports';
+import type { MailAccountAuditPort, MailAccountRecord, MailAccountsRepository, MailProviderName } from './mail-accounts.ports';
 
 export type MailAccountsErrorCode = 'MAIL_ACCOUNT_NOT_FOUND' | 'MAIL_ACCOUNT_FORBIDDEN' | 'MAIL_ACCOUNT_LABEL_INVALID';
 
@@ -24,6 +24,7 @@ export interface MailAccountView {
 
 export interface MailAccountsDeps {
   repo: MailAccountsRepository;
+  audit: MailAccountAuditPort;
   now: () => Date;
   newId: () => string;
 }
@@ -90,7 +91,15 @@ export class MailAccountsService {
   async setOwnerVisible(actor: MailActor, id: string, ownerVisible: boolean): Promise<MailAccountView> {
     const record = await this.loadReadable(actor, id);
     if (!isTitular(actor, record)) throw new MailAccountsError('MAIL_ACCOUNT_FORBIDDEN');
+    if (record.ownerVisible === ownerVisible) return toView(record);
     await this.deps.repo.update(actor.householdId, id, { ownerVisible });
+    await this.deps.audit.recordChange({
+      householdId: actor.householdId,
+      accountId: id,
+      actorUserId: actor.userId ?? null,
+      changedFields: ['ownerVisible'],
+      occurredAt: this.deps.now(),
+    });
     return toView({ ...record, ownerVisible });
   }
 
