@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatMoney } from '../../../lib/format';
+import { axisPadding, TICK_GAP } from './chart-axis';
 
 export interface BalanceTrend {
   /** `YYYY-MM`, oldest first: the balance at the end of that month. */
@@ -9,7 +10,6 @@ export interface BalanceTrend {
 
 const WIDTH = 640;
 const HEIGHT = 240;
-const PAD_LEFT = 56;
 const PAD_RIGHT = 12;
 const PAD_TOP = 12;
 const PAD_BOTTOM = 28;
@@ -53,11 +53,12 @@ export function BalanceTrendChart({ months, locale }: { months: BalanceTrend[]; 
         const low = -magnitude(Math.max(0, -Math.min(0, ...values)));
         const span = high - low || 1;
         const plotHeight = HEIGHT - PAD_TOP - PAD_BOTTOM;
-        const plotWidth = WIDTH - PAD_LEFT - PAD_RIGHT;
+        const ticks = [...new Set([high, 0, low])];
+        const padLeft = axisPadding(ticks.map((tick) => formatMoney(String(tick), currency, locale)));
+        const plotWidth = WIDTH - padLeft - PAD_RIGHT;
         const step = rows.length > 1 ? plotWidth / (rows.length - 1) : 0;
         const y = (value: number) => PAD_TOP + ((high - value) / span) * plotHeight;
-        const x = (index: number) => PAD_LEFT + (rows.length > 1 ? index * step : plotWidth / 2);
-        const ticks = [...new Set([high, 0, low])];
+        const x = (index: number) => padLeft + (rows.length > 1 ? index * step : plotWidth / 2);
         const summary = t('balance.summary', {
           currency,
           from: monthLabel(rows[0]!.month, locale),
@@ -71,8 +72,8 @@ export function BalanceTrendChart({ months, locale }: { months: BalanceTrend[]; 
             <svg className="trend__svg" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={summary}>
               {ticks.map((tick) => (
                 <g key={tick}>
-                  <line className="trend__grid" x1={PAD_LEFT} x2={WIDTH - PAD_RIGHT} y1={y(tick)} y2={y(tick)} />
-                  <text className="trend__tick" x={PAD_LEFT - 6} y={y(tick) + 4} textAnchor="end">
+                  <line className="trend__grid" x1={padLeft} x2={WIDTH - PAD_RIGHT} y1={y(tick)} y2={y(tick)} />
+                  <text className="trend__tick" x={padLeft - TICK_GAP} y={y(tick) + 4} textAnchor="end">
                     {formatMoney(String(tick), currency, locale)}
                   </text>
                 </g>

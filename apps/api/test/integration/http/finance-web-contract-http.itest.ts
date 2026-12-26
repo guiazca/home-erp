@@ -35,7 +35,7 @@ const NOT_READ: Record<string, string> = {
     '[].consumptionCharge [].dailyAmount [].dailyConsumption [].periodDays [].readingKind [].taxAmount [].unitPriceNet',
   'GET /finance/bills/list/:id':
     '.items[].consumptionCharge .items[].dailyAmount .items[].dailyConsumption .items[].periodDays .items[].readingKind .items[].taxAmount .items[].unitPriceNet',
-  'GET /finance/calendar': '.events[].accountId .events[].categoryId .events[].contractId .events[].inPlan',
+  'GET /finance/calendar': '.events[].accountId .events[].contractId .events[].inPlan',
   'GET /finance/calendar/alerts': '.items[].source .items[].status .today',
   'GET /finance/calendar/events/:id': '.id',
   'GET /finance/calendar/projection': '.from .to .today .totals',

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { api, ApiError, type Me } from '../../lib/api';
@@ -8,6 +8,8 @@ import { BrandLogo } from '../../ui/BrandLogo';
 
 /** `/#convite=<token>`: the fragment never reaches a server or its logs. */
 const inviteFromUrl = () => /^#convite=([A-Za-z0-9_-]{20,100})$/.exec(window.location.hash)?.[1] ?? null;
+// UI-023: a `#convite=` with an invalid format is ignored, but the user is told so.
+const inviteFromUrlIsMalformed = () => window.location.hash.startsWith('#convite=') && inviteFromUrl() === null;
 
 interface InvitePreview {
   householdName: string;
@@ -18,10 +20,21 @@ interface InvitePreview {
 export function LoginPage() {
   const { t } = useTranslation('login');
   const queryClient = useQueryClient();
-  const [inviteToken] = useState(inviteFromUrl);
-  // UI-023: a `#convite=` with an invalid format is ignored, but the user is told so.
-  const [inviteMalformed] = useState(() => window.location.hash.startsWith('#convite=') && inviteFromUrl() === null);
+  const [inviteToken, setInviteToken] = useState(inviteFromUrl);
+  const [inviteMalformed, setInviteMalformed] = useState(inviteFromUrlIsMalformed);
   const [mode, setMode] = useState<'login' | 'register'>(inviteToken ? 'register' : 'login');
+  // A link pasted into a tab that is already open only changes the fragment: the page is not reloaded.
+  useEffect(() => {
+    const readInvite = () => {
+      const token = inviteFromUrl();
+      setInviteMalformed(inviteFromUrlIsMalformed());
+      if (!token) return;
+      setInviteToken(token);
+      setMode('register');
+    };
+    window.addEventListener('hashchange', readInvite);
+    return () => window.removeEventListener('hashchange', readInvite);
+  }, []);
   const invite = useQuery<InvitePreview>({
     queryKey: ['invite-preview', inviteToken],
     queryFn: () => api.post<InvitePreview>('/auth/invites/preview', { token: inviteToken }),

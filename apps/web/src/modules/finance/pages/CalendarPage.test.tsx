@@ -312,6 +312,63 @@ describe('the twelve-month projection (issue #2)', () => {
     const section = await screen.findByRole('region', { name: 'Compromissos dos próximos 12 meses' });
     expect(await within(section).findByRole('cell', { name: 'Cartão Ficticio' })).toBeTruthy();
     expect(within(section).getByRole('cell', { name: 'novembro de 2026' })).toBeTruthy();
+    // Nine columns do not fit a phone: the table becomes a labelled list there.
+    const table = within(section).getByRole('table');
+    expect(table.classList.contains('table--stack')).toBe(true);
+    expect(within(section).getByRole('cell', { name: 'novembro de 2026' }).getAttribute('data-label')).toBe('Mês');
     expect(within(section).getByText(/1 sem valor/)).toBeTruthy();
+  });
+});
+
+// The server refuses a receipt for an expense charge (and the reverse) when the rule has a category.
+describe('matching a charge offers only movements the server accepts', () => {
+  const movement = (id: string, kind: 'INCOME' | 'EXPENSE', description: string) => ({
+    id,
+    kind,
+    description,
+    date: TODAY,
+    amount: '10.000000',
+    currency: manualEvent.currency ?? 'EUR',
+    status: 'CONFIRMED',
+    reversalOfId: null,
+  });
+
+  const openMatch = async (extra: Record<string, unknown>) => {
+    const chargeEvent = {
+      ...manualEvent,
+      id: 'e3',
+      source: 'RECURRING',
+      title: 'Cobrança sintética',
+      manual: null,
+      expectedChargeId: 'c1',
+      currency: 'EUR',
+      direction: 'OUT',
+      ...extra,
+    };
+    const body = { from: TODAY, to: TODAY, today: TODAY, timezone: 'Europe/Lisbon', events: [chargeEvent], totalsByCurrency: [] };
+    const items = [movement('t1', 'EXPENSE', 'Pagamento sintético'), movement('t2', 'INCOME', 'Salário sintético')];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const u = String(url);
+        const answer = u.includes('/finance/transactions') ? { items, nextCursor: null } : u.includes('/finance/calendar?') ? body : [];
+        return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+      }),
+    );
+    renderWithClient(<CalendarPage me={ME} />);
+    fireEvent.click((await screen.findAllByText('Cobrança sintética'))[0]!);
+    const select = await screen.findByLabelText('Já foi pago? Escolha o movimento');
+    await waitFor(() => expect(select.textContent).toContain('Pagamento sintético'));
+    return select;
+  };
+
+  it('leaves receipts out of an expense charge', async () => {
+    const select = await openMatch({ categoryId: 'cat-expense', direction: 'OUT' });
+    expect(select.textContent).not.toContain('Salário sintético');
+  });
+
+  it('offers both kinds for a rule without a category, which accepts either', async () => {
+    const select = await openMatch({ categoryId: null });
+    expect(select.textContent).toContain('Salário sintético');
   });
 });

@@ -16,6 +16,8 @@ const VERDICT: Record<PreviewRecord['verdict'], { label: string; className: stri
   EXACT: { label: 'verdict.exact', className: 'badge--negative' },
 };
 
+const UNREADABLE = { label: 'verdict.error', className: 'badge--negative' };
+
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
 /** The lines of the analysed file, with every choice the person makes about each one. The page holds the choices. */
@@ -84,8 +86,9 @@ export function ImportPreviewTable({
           </thead>
           <tbody>
             {preview.records.map((record) => {
-              const verdict = VERDICT[record.verdict];
               const blocked = record.errors.length > 0;
+              // A line that cannot be read is not a new movement.
+              const verdict = blocked ? UNREADABLE : VERDICT[record.verdict];
               const checked = record.id in selected;
               const asksCard = Boolean(record.cardCredit && card);
               // Until it is said to be another movement, such a line takes no category.

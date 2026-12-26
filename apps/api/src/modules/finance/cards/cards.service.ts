@@ -732,7 +732,9 @@ export class CardsService {
       orderBy: { closingDate: 'desc' },
     });
 
-    return statements.map((s) => presentStatement(s, today));
+    // A voided installment plan leaves its future cycles with nothing on them: there is nothing to show yet.
+    const empty = (s: CardStatement) => s.totalAmount.isZero() && s.paidAmount.isZero() && s.creditBroughtForward.isZero();
+    return statements.filter((s) => s.periodStart <= today || !empty(s)).map((s) => presentStatement(s, today));
   }
 
   /** Detalhe de uma fatura, com as suas transações. */

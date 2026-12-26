@@ -785,6 +785,8 @@ export interface RecurringCharge {
   dueDate: string;
   expectedAmount: string | null;
   status: 'EXPECTED' | 'MISSING' | 'MATCHED' | 'DISMISSED';
+  /** Due before the household's today and still not matched; decided by the server. */
+  overdue?: boolean;
 }
 
 export interface RecurringRule {

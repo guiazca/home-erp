@@ -12,7 +12,7 @@ import { closeMissingAlert } from './charge-alerts';
 import { chargeKey, loadSchedules } from './bill-substitution';
 import { moneyDigits, percentText, toMoneyString } from '../../../shared/money';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
-import { textOrCode } from '../../../shared/error-catalog';
+import { textOrCode, activeLocale } from '../../../shared/error-catalog';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { dueOnOrAfter, planEnd, type BillingTiming, type Schedule } from './end-plan';
 import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
@@ -43,6 +43,10 @@ const OCCURRENCES_AHEAD = 6;
 const CATCH_UP_LIMIT = 520;
 /** More than the weeks of any stop worth walking through. */
 const CATCH_UP_SCAN = 5200;
+
+/** A due date inside a sentence, as the installation language writes dates. */
+const readableDate = (date: Date) =>
+  new Intl.DateTimeFormat(activeLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(date);
 
 /**
  * A dimensão Expected.
@@ -102,6 +106,7 @@ export class RecurringService {
       _count: { _all: true },
     });
     const discardedByRule = new Map(discarded.map((d) => [d.ruleId, d._count._all]));
+    const today = await householdToday(this.prisma, householdId);
 
     return rules.map((rule) => ({
       dismissedCount: discardedByRule.get(rule.id) ?? 0,
@@ -129,6 +134,8 @@ export class RecurringService {
         dueDate: formatIso(c.dueDate),
         expectedAmount: c.expectedAmount ? toMoneyString(c.expectedAmount.toString()) : null,
         status: c.status,
+        // The same rule as the calendar: the due day itself is not overdue yet.
+        overdue: c.dueDate < today,
       })),
     }));
   }
@@ -740,7 +747,7 @@ export class RecurringService {
             title: textOrCode('RECURRING_DISCREPANCY_MISSING_TITLE', { name: charge.rule.name }),
             explanation: textOrCode('RECURRING_DISCREPANCY_MISSING_EXPLANATION', {
               name: charge.rule.name,
-              dueDate: formatIso(charge.dueDate),
+              dueDate: readableDate(charge.dueDate),
               toleranceDays: charge.rule.toleranceDays,
             }),
             evidence: {
@@ -764,7 +771,7 @@ export class RecurringService {
             kind: 'MISSING_CHARGE',
             severity: 'MEDIUM',
             title: textOrCode('RECURRING_REVIEW_MISSING_TITLE', { name: charge.rule.name }),
-            description: textOrCode('RECURRING_REVIEW_MISSING_DESCRIPTION', { dueDate: formatIso(charge.dueDate) }),
+            description: textOrCode('RECURRING_REVIEW_MISSING_DESCRIPTION', { dueDate: readableDate(charge.dueDate) }),
             financialImpact: charge.expectedAmount,
             currency: charge.currency,
             subjectType: 'ExpectedCharge',

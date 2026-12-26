@@ -1,5 +1,6 @@
 {
   "CATEGORIZATION_RULE_NOT_FOUND": "Regra não encontrada.",
+  "CATEGORIZATION_RULE_DUPLICATE": "Já existe uma regra igual, com a mesma condição e categoria.",
   "CATEGORIZATION_PATTERN_TOO_SHORT": "O padrão tem de ter pelo menos 3 caracteres úteis.",
   "CATEGORY_NOT_FOUND": "Categoria não encontrada.",
   "CATEGORY_PARENT_NOT_FOUND": "Categoria-mãe não encontrada.",

@@ -187,8 +187,10 @@ export function MatchCharge({ me, event, onDone }: { me: Me; event: CalendarEven
       onDone();
     },
   });
+  // With a category the rule has a direction, and the server refuses the other kind; without one it accepts either.
+  const kinds = !event.categoryId ? ['EXPENSE', 'INCOME'] : [event.direction === 'IN' ? 'INCOME' : 'EXPENSE'];
   const options = (recent.data?.pages.flatMap((page) => page.items) ?? []).filter(
-    (tx) => tx.currency === event.currency && (tx.kind === 'EXPENSE' || tx.kind === 'INCOME') && !tx.reversalOfId,
+    (tx) => tx.currency === event.currency && kinds.includes(tx.kind) && !tx.reversalOfId,
   );
   return (
     <div className="form-row">

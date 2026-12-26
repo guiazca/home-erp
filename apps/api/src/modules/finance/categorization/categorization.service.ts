@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import { normalizeDescription } from '../imports/csv-parser';
@@ -46,6 +46,18 @@ export class CategorizationService {
     this.validate(input.matchType ?? 'CONTAINS', input.pattern);
     await this.assertCategory(householdId, input.categoryId);
     const rule = await this.prisma.$transaction(async (tx) => {
+      // The lock makes two identical requests wait for each other: the second one finds the first rule.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`categorization-rules:${householdId}`}))`;
+      const twin = await tx.categorizationRule.findFirst({
+        where: {
+          householdId,
+          categoryId: input.categoryId,
+          matchType: input.matchType ?? 'CONTAINS',
+          pattern: { equals: input.pattern.trim(), mode: 'insensitive' },
+        },
+        select: { id: true },
+      });
+      if (twin) throw new ConflictException({ messageCode: 'CATEGORIZATION_RULE_DUPLICATE' });
       const created = await tx.categorizationRule.create({
         data: {
           id: newId(),
