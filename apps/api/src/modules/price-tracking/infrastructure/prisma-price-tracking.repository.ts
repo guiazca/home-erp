@@ -1,6 +1,14 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
-import type { NewAlert, NewObservation, PriceTrackingRepository, ReportContext, TrackedItem, TrackedItemPatch } from '../application/ports';
+import type {
+  CheckCandidate,
+  NewAlert,
+  NewObservation,
+  PriceTrackingRepository,
+  ReportContext,
+  TrackedItem,
+  TrackedItemPatch,
+} from '../application/ports';
 import type { Availability } from '../extraction';
 import { auditStamp } from '../../../platform/audit/audit-event';
 
@@ -67,6 +75,14 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
   async listItems(householdId: string): Promise<TrackedItem[]> {
     const rows = await this.prisma.priceTrackingItem.findMany({ where: { householdId }, orderBy: { createdAt: 'asc' } });
     return rows.map(toItem);
+  }
+
+  async listCheckCandidates(householdId: string): Promise<CheckCandidate[]> {
+    const rows = await this.prisma.priceTrackingItem.findMany({
+      where: { householdId },
+      select: { id: true, lastCheckedAt: true, status: true },
+    });
+    return rows.map((r) => ({ id: r.id, lastCheckedAt: r.lastCheckedAt, status: r.status }));
   }
 
   async findItem(householdId: string, itemId: string): Promise<TrackedItem | null> {

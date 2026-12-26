@@ -1,4 +1,12 @@
-import type { NewAlert, NewObservation, PriceTrackingRepository, ReportContext, TrackedItem, TrackedItemPatch } from './ports';
+import type {
+  CheckCandidate,
+  NewAlert,
+  NewObservation,
+  PriceTrackingRepository,
+  ReportContext,
+  TrackedItem,
+  TrackedItemPatch,
+} from './ports';
 
 /** Reference implementation for tests. Keeps the household filter on every read. */
 export class InMemoryPriceTrackingRepository implements PriceTrackingRepository {
@@ -9,6 +17,15 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
 
   listItems(householdId: string): Promise<TrackedItem[]> {
     return Promise.resolve([...this.items.values()].filter((i) => i.householdId === householdId));
+  }
+
+  listCheckCandidates(householdId: string): Promise<CheckCandidate[]> {
+    // The reference store has no pause, so every item is active here.
+    return Promise.resolve(
+      [...this.items.values()]
+        .filter((i) => i.householdId === householdId)
+        .map((i) => ({ id: i.id, lastCheckedAt: i.lastCheckedAt, status: 'ACTIVE' as const })),
+    );
   }
 
   findItem(householdId: string, itemId: string): Promise<TrackedItem | null> {
