@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { balanceOf, connect, makeHousehold } from './helpers';
+import { Prisma } from '@prisma/client';
 
 const { prisma, accounts, cards, transactions } = connect();
 let H: Awaited<ReturnType<typeof makeHousehold>>;
@@ -34,9 +35,9 @@ describe('transfers', () => {
         description: 't',
       })
       .catch((e: unknown) => e);
-    const moved = Number(await bal(a.id));
+    const moved = new Prisma.Decimal(await bal(a.id));
     // Ou recusa, ou debita a taxa: nunca aceita e ignora.
-    expect(r instanceof Error || moved === 898).toBe(true);
+    expect(r instanceof Error || moved.equals(898)).toBe(true);
   });
 
   it('a fee category must be an expense category', async () => {
@@ -106,7 +107,7 @@ describe('cancellation side effects', () => {
     expect((await prisma.cardStatement.findUniqueOrThrow({ where: { id: statementId } })).status).toBe('PAID');
     await transactions.cancel(H.householdId, pay.id, 'engano');
     const s = await prisma.cardStatement.findUniqueOrThrow({ where: { id: statementId } });
-    expect(Number(s.paidAmount)).toBe(0);
+    expect(s.paidAmount.toFixed(2)).toBe('0.00');
     expect(s.status).not.toBe('PAID');
   });
 
@@ -133,7 +134,7 @@ describe('cancellation side effects', () => {
     const after = await prisma.installment.findUniqueOrThrow({ where: { id: inst.id } });
     expect(after.status).toBe('CANCELLED');
     const st = await prisma.cardStatement.findUniqueOrThrow({ where: { id: inst.cardStatementId! } });
-    expect(Number(st.totalAmount)).toBe(0);
+    expect(st.totalAmount.toFixed(2)).toBe('0.00');
   });
 
   it('cannot cancel a transaction of another household', async () => {
@@ -147,6 +148,6 @@ describe('cancellation side effects', () => {
       description: 'x',
     });
     await expect(transactions.cancel(O.householdId, t.id, 'x')).rejects.toThrow();
-    expect(Number(await bal(a.id))).toBe(995);
+    expect(new Prisma.Decimal(await bal(a.id)).toFixed(2)).toBe('995.00');
   });
 });

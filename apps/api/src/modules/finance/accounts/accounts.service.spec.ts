@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { AccountsService } from './accounts.service';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 interface Where {
   where: { id: string; householdId: string };
@@ -95,7 +96,7 @@ describe('AccountsService balances with cross-currency transfers', () => {
     };
     const service = new AccountsService(prisma as unknown as PrismaService);
     const [bb] = await service.listWithBalances('h1', { role: 'OWNER', personId: null });
-    expect(Number(bb!.balance)).toBe(400);
+    expect(new Prisma.Decimal(bb!.balance).toFixed(2)).toBe('400.00');
   });
 });
 

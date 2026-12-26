@@ -4,7 +4,7 @@ import { refusalOf } from './refusal-text';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, sumAmounts } from './helpers';
 import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
 import { ImportsService } from '../../src/modules/finance/imports/imports.service';
 import { FilesystemStorage } from '../../src/platform/storage/filesystem-storage';
@@ -256,10 +256,8 @@ describe('monthly benefit report', () => {
       closingBalance: '200.000000',
     });
     for (const c of family.cards) {
-      expect(Number(c.openingBalance) + Number(c.topUps) + Number(c.otherIn) - Number(c.purchases) + Number(c.reversals)).toBeCloseTo(
-        Number(c.closingBalance),
-        6,
-      );
+      const closing = sumAmounts([c.openingBalance, c.topUps, c.otherIn, c.reversals]).minus(c.purchases);
+      expect(closing.toFixed(6)).toBe(c.closingBalance);
     }
     expect(family.topUps.map((t) => t.amount)).toEqual(['180.000000']);
     expect(family.byCategory).toEqual([expect.objectContaining({ amount: '50.000000' })]);

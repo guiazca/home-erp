@@ -8,7 +8,7 @@ import { NotFoundException } from '@nestjs/common';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, sumAmounts } from './helpers';
 import { ImportsService } from '../../src/modules/finance/imports/imports.service';
 import { FilesystemStorage } from '../../src/platform/storage/filesystem-storage';
 import { newId } from '../../src/shared/id';
@@ -16,6 +16,7 @@ import { replayMigrationSql } from './migration-replay';
 import { TransferPairingService } from '../../src/modules/finance/transfers/transfer-pairing.service';
 import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
 import { ReportsService } from '../../src/modules/finance/reports/reports.service';
+import { Prisma } from '@prisma/client';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const imports = new ImportsService(prisma, ledger, new FilesystemStorage(mkdtempSync(join(tmpdir(), 'cards-it-'))), cards, transactions);
@@ -27,7 +28,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-const two = (value: string) => Number(value).toFixed(2);
+const two = (value: string) => new Prisma.Decimal(value).toFixed(2);
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
 /** Card closing on the 20th and due on the 28th, plus a bank account. */
@@ -759,9 +760,9 @@ describe('a transfer never settles a card: it goes through a payment (decision C
   /** Debt = what the statements still ask for, less the credit at the end of the chain. */
   const coherent = async (w: Awaited<ReturnType<typeof world>>) => {
     const chain = await w.chain();
-    const owed = chain.reduce((sum, row) => sum + Number(row[4]), 0);
-    const credit = Number(chain.at(-1)?.[5] ?? 0);
-    expect(two(await w.debt())).toBe(two(String(credit - owed)));
+    const owed = sumAmounts(chain.map((row) => row[4]!));
+    const credit = new Prisma.Decimal(chain.at(-1)?.[5] ?? 0);
+    expect(two(await w.debt())).toBe(credit.minus(owed).toFixed(2));
   };
   const pay = (w: Awaited<ReturnType<typeof world>>, amount: string, extra: Record<string, unknown> = {}) =>
     transactions.payCardStatement(w.h, { cardId: w.card, fromAccountId: w.bank, amount, date: day('2026-11-25'), ...extra });
@@ -800,7 +801,7 @@ describe('a transfer never settles a card: it goes through a payment (decision C
     const before = await books(w);
     await pay(w, '30');
     await pay(w, '20');
-    expect(await books(w)).toEqual({ ...before, bank: two(String(Number(before.bank) - 50)), card: '-50.00' });
+    expect(await books(w)).toEqual({ ...before, bank: new Prisma.Decimal(before.bank).minus(50).toFixed(2), card: '-50.00' });
     expect((await w.chain())[0]!.slice(1, 7)).toEqual(['100.00', '50.00', '0.00', '50.00', '0.00', 'PARTIALLY_PAID']);
     await coherent(w);
   });

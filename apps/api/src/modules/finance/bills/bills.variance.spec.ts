@@ -60,9 +60,9 @@ describe('variância de faturas: decomposição (#148)', () => {
 
     const c = await service.compareBills(HH, CUR, PREV);
 
-    expect(Number(c.priceEffect)).toBeCloseTo(0, 6);
-    expect(Number(c.consumptionEffect)).toBeCloseTo(0, 6);
-    expect(Number(c.unexplained)).toBeCloseTo(25, 6);
+    expect(D(c.priceEffect!).toFixed(6)).toBe('0.000000');
+    expect(D(c.consumptionEffect!).toFixed(6)).toBe('0.000000');
+    expect(D(c.unexplained!).toFixed(6)).toBe('25.000000');
   });
 
   it('sem leituras de consumo, a causa não é atribuída a consumo nem a preço', async () => {

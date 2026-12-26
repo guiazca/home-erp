@@ -3,7 +3,7 @@
  * does. Real PostgreSQL, synthetic data only.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, sumAmounts } from './helpers';
 import { ReportsService } from '../../src/modules/finance/reports/reports.service';
 import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
 import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
@@ -81,6 +81,6 @@ describe('dashboard: mixed payment counted by the part of each account (FIN-21)'
     const { H, a, b } = await mixedPurchase('DSM-SUM');
     const byA = await dashboard.summary(H.householdId, OWNER, REFERENCE, { accountId: a.id });
     const byB = await dashboard.summary(H.householdId, OWNER, REFERENCE, { accountId: b.id });
-    expect(Number(byA.month.expense) + Number(byB.month.expense)).toBe(40);
+    expect(sumAmounts([byA.month.expense, byB.month.expense]).toFixed(6)).toBe('40.000000');
   });
 });
