@@ -205,6 +205,7 @@ export async function buildPreview(
     NOT: holdsLineOf(accountId),
   });
 
+  const underOtherIdentifier = new Set<string>();
   const results: PreviewRecord[] = [];
   // One lookup per line, not a scan of the whole statement for each stored record (IMP-R03).
   const sourceByLine = new Map(normalized.map((n) => [n.lineNumber, n]));
@@ -230,6 +231,8 @@ export async function buildPreview(
         });
       }
     };
+
+    if (judgement.doubt?.needsDeclaration) underOtherIdentifier.add(record.id);
 
     // 1. A mesma regra da confirmação: contagem de linhas iguais e identificador.
     if (judgement.duplicate) {
@@ -304,7 +307,8 @@ export async function buildPreview(
       description: record.parsedDescription,
       externalId: record.externalId,
       verdict,
-      declarationRequired: !cardCreditLine && declarationNeeded(verdict, null),
+      // The same money under another bank identifier books only when declared (financial audit, FIN-006).
+      declarationRequired: !cardCreditLine && (declarationNeeded(verdict, null) || judgement.doubt?.needsDeclaration === true),
       duplicateReason: why,
       duplicateOfId,
       errors: source?.errors ?? [],
@@ -360,7 +364,7 @@ export async function buildPreview(
           : null,
       recordedCardPayment: recorded ? { linkTo: recorded.transactionId } : null,
       cardCredit: r.cardCredit && {
-        refundDeclarationRequired: declarationNeeded(r.verdict, 'REFUND'),
+        refundDeclarationRequired: declarationNeeded(r.verdict, 'REFUND') || underOtherIdentifier.has(r.id),
         existingPayment,
         suggestion: r.verdict === 'EXACT' ? null : suggestCardLine(r.description, existingPayment !== null),
       },
