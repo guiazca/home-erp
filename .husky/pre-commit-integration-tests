@@ -9,6 +9,22 @@ if [ -z "$TEST_DATABASE_URL" ]; then
   exit 0
 fi
 
+# Os testes de integração apagam tabelas. Só correm contra um servidor local e uma base
+# cujo nome seja de teste (L01-07): uma URL de desenvolvimento ou de produção é recusada.
+rest="${TEST_DATABASE_URL#*://}"
+hostpart="${rest#*@}"
+host="${hostpart%%[:/]*}"
+db="${hostpart#*/}"
+db="${db%%\?*}"
+case "$host" in
+  localhost|127.0.0.1|'[::1]'|::1) ;;
+  *) echo "❌ TEST_DATABASE_URL aponta para «$host»: os testes de integração só correm em localhost."; exit 1 ;;
+esac
+case "$db" in
+  *_test|*_test_*|*_ci|*_ci_*) ;;
+  *) echo "❌ A base «$db» não tem nome de teste (esperado: sufixo _test): recusado para não apagar dados."; exit 1 ;;
+esac
+
 echo "🧪 Running integration tests..."
 cd apps/api || exit 1
 

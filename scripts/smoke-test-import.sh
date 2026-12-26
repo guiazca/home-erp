@@ -7,7 +7,10 @@
 
 set -euo pipefail
 
-API="${1:-http://127.0.0.1:3333}/api/v1"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/target-guard.sh"
+TARGET="${1:-http://127.0.0.1:3333}"
+assert_local_target "$TARGET"
+API="$TARGET/api/v1"
 JAR="$(mktemp -t homeerp-import.XXXXXX)"
 trap 'rm -f "$JAR" "${JAR2:-}"' EXIT
 

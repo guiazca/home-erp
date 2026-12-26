@@ -68,6 +68,11 @@ export function createChecker(title) {
     N = '\x1b[0m';
   return {
     section: (s) => console.log(`\n${s}`),
+    // Uma secção saltada conta como falha: sem isto o relatório dava «0 falhas» e código 0 (L12-10).
+    skip(label) {
+      failures.push(`saltado: ${label}`);
+      console.log(`${R} SALTADO ${N}${label}`);
+    },
     check(...args) {
       const [label, expected, actual] = args;
       // A callback is never called here, and JSON.stringify makes it equal to a missing value: such a

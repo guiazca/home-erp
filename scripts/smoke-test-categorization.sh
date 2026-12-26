@@ -6,7 +6,10 @@
 
 set -euo pipefail
 
-API="${1:-http://127.0.0.1:3333}/api/v1"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/target-guard.sh"
+TARGET="${1:-http://127.0.0.1:3333}"
+assert_local_target "$TARGET"
+API="$TARGET/api/v1"
 JAR="$(mktemp -t homeerp-cat.XXXXXX)"; JAR2="$(mktemp -t homeerp-cat2.XXXXXX)"
 trap 'rm -f "$JAR" "$JAR2"' EXIT
 GRN=$'\033[0;32m'; RED=$'\033[0;31m'; NC=$'\033[0m'
@@ -34,6 +37,7 @@ OTHER_CAT=$(echo "$CATS2" | jqv "o.filter(c=>c.type==='EXPENSE'&&c.parentId)[0].
 echo "1. Regras (CRUD)"
 check "lista inicial vazia" "0" "$(call "$JAR" GET /finance/categorization/rules | jqv "o.length")"
 RULE=$(call "$JAR" POST /finance/categorization/rules "$(json pattern "Loja Exemplo" matchType STARTS_WITH categoryId "$EXP1")" | jqv "o.id")
+[[ -n "$RULE" ]] || { echo "FALHA: regra de preparação não criada; as verificações de isolamento não teriam alvo" >&2; exit 1; }
 check "regra criada" "1" "$(call "$JAR" GET /finance/categorization/rules | jqv "o.length")"
 check "padrão curto rejeitado" "400" "$(code "$JAR" POST /finance/categorization/rules "$(json pattern ab categoryId "$EXP1")")"
 check "tipo REGEX não suportado" "400" "$(code "$JAR" POST /finance/categorization/rules "$(json pattern abcd matchType REGEX categoryId "$EXP1")")"
@@ -49,6 +53,7 @@ SEL=$(node -e 'const r=JSON.parse(process.argv[1]).records;console.log(JSON.stri
 call "$JAR" POST "/finance/imports/$(echo "$P" | jqv "o.batchId")/confirm" "$SEL" >/dev/null
 TXS=$(call "$JAR" GET '/finance/transactions?limit=50')
 TX=$(echo "$TXS" | jqv "o.items.find(t=>t.description.startsWith('OUTRO')).id")
+[[ -n "$TX" ]] || { echo "FALHA: transação de preparação não encontrada; as verificações de isolamento não teriam alvo" >&2; exit 1; }
 
 echo "3. Corrigir a categoria + proposta de regra"
 check "recategorizar" "200" "$(code "$JAR" PATCH "/finance/transactions/$TX/category" "$(json categoryId "$EXP2")")"
@@ -59,7 +64,9 @@ PROP=$(call "$JAR" GET "/finance/transactions/$TX/rule-proposal")
 check "proposta de padrão" "outro sitio" "$(echo "$PROP" | jqv "o.proposal.pattern")"
 check "proposta não cria regra sozinha" "1" "$(call "$JAR" GET /finance/categorization/rules | jqv "o.length")"
 check "confirmação humana cria a regra" "1" "$(call "$JAR" POST /finance/categorization/rules "$(json pattern "outro sitio" matchType STARTS_WITH categoryId "$EXP2")" | jqv "o.id?1:0")"
-check "já coberta: sem nova proposta" "" "$(call "$JAR" GET "/finance/transactions/$TX/rule-proposal" | jqv "o.proposal")"
+# Primeiro o código (um 404 ou 500 em JSON sem o campo não pode contar como «sem proposta», L12-13).
+check "já coberta: pedido responde 200" "200" "$(code "$JAR" GET "/finance/transactions/$TX/rule-proposal")"
+check "já coberta: sem nova proposta" "sem" "$(call "$JAR" GET "/finance/transactions/$TX/rule-proposal" | jqv "o.proposal==null?'sem':'com'")"
 check "desativar regra" "204" "$(code "$JAR" PATCH "/finance/categorization/rules/$RULE" "$(json isActive false)")"
 P=$(call "$JAR" POST /finance/imports "$BODY")
 check "regra desativada não sugere" "" "$(echo "$P" | jqv "o.records[0].suggestedCategoryId")"

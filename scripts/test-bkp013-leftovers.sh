@@ -78,7 +78,10 @@ databases | sed 's/^/   base: /'
 ls -A "$WORK/files" | sed 's/^/   ficheiro: /'
 
 # Each expectation fails the script on its own, with the reason.
-databases | grep -qx "$ORPHAN_DB" && fail "a base órfã $ORPHAN_DB não foi apagada" || echo "✓ base órfã apagada"
+# Uma consulta que falha não pode contar como «apagada» (L13-09): a lista é lida primeiro.
+DBS_AFTER="$(databases)" || fail "não foi possível listar as bases depois do restauro"
+if grep -qx "$ORPHAN_DB" <<< "$DBS_AFTER"; then fail "a base órfã $ORPHAN_DB não foi apagada"; fi
+echo "✓ base órfã apagada"
 [[ ! -e "$WORK/files/$ORPHAN_STAGING" ]] || fail "a pasta órfã $ORPHAN_STAGING não foi apagada"
 echo "✓ pasta órfã apagada"
 databases | grep -qx "$PROTECTED_DB" || fail "a base protegida $PROTECTED_DB foi apagada"

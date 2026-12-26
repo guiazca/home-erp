@@ -10,7 +10,10 @@
 
 set -euo pipefail
 
-API="${1:-http://127.0.0.1:3333}/api/v1"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/target-guard.sh"
+TARGET="${1:-http://127.0.0.1:3333}"
+assert_local_target "$TARGET"
+API="$TARGET/api/v1"
 JAR="$(mktemp -t homeerp-cookies.XXXXXX)"
 trap 'rm -f "$JAR"' EXIT
 
@@ -60,7 +63,8 @@ CAT_SUPER=$(echo "$CATS" | jqv "(o.find(c=>c.name==='Supermercado')||{}).id")
 CAT_SALARIO=$(echo "$CATS" | jqv "(o.find(c=>c.name==='Salário')||{}).id")
 CAT_ELETRO=$(echo "$CATS" | jqv "(o.find(c=>c.name==='Eletrónica')||{}).id")
 CAT_TAXAS=$(echo "$CATS" | jqv "(o.find(c=>c.name==='Taxas bancárias')||{}).id")
-[[ -n "$CAT_SUPER" ]] && check "categorias por omissão criadas" "ok" "ok"
+# Sem as quatro categorias a verificação falha em vez de desaparecer (L13-14).
+check "categorias por omissão criadas" "ok" "$([[ -n "$CAT_SUPER" && -n "$CAT_SALARIO" && -n "$CAT_ELETRO" && -n "$CAT_TAXAS" ]] && echo ok || echo em-falta)"
 
 # --- 1. Contas --------------------------------------------------------------
 echo

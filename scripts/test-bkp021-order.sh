@@ -55,10 +55,12 @@ want="$(printf '%s\n' "$want" | sed 's/^/  /')"
 echo "   ✓ listing order is correct"
 echo ""
 
-echo "✅ TEST 4: the rollback in restore-live.sh uses the same ordering"
-grep -q 'order by \$(copy_order)' "$ROOT/deploy/scripts/restore-live.sh" \
-  || { echo "   ✗ FAILED: restore-live.sh does not use copy_order()"; exit 1; }
-echo "   ✓ restore-live.sh uses copy_order()"
+echo "✅ TEST 4: restore-live.sh picks its copies through newest_copy(), which uses the same ordering"
+grep -q 'newest_copy "\$DB"' "$ROOT/deploy/scripts/restore-live.sh" \
+  || { echo "   ✗ FAILED: restore-live.sh does not use newest_copy()"; exit 1; }
+grep -q 'order by \$(copy_order)' "$ROOT/deploy/scripts/lib.sh" \
+  || { echo "   ✗ FAILED: newest_copy() in lib.sh does not use copy_order()"; exit 1; }
+echo "   ✓ restore-live.sh uses newest_copy(), ordered by copy_order()"
 echo ""
 
 echo "✅ All BKP-021 ordering tests passed!"

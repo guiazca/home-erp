@@ -305,10 +305,12 @@ function scenarios() {
     '#!/usr/bin/env bash\nwhile [[ -f /inject/loop-on ]]; do /inject/add-import.sh; sleep 0.02; done\ntouch /inject/loop-done\n',
     '755',
   );
+  // Um ROUNDS inválido (0, NaN, texto) não pode deixar a asserção abaixo vacuamente verdadeira (L13-08).
+  const rounds = Number(process.env.ROUNDS ?? 8);
+  if (!Number.isInteger(rounds) || rounds < 1) throw new Error(`ROUNDS tem de ser um inteiro >= 1 (recebido: ${process.env.ROUNDS})`);
   must('rm -f /inject/loop-done && touch /inject/loop-on');
   docker('exec', '-d', AGENT, '/inject/loop.sh');
   const rows = [fileCount()];
-  const rounds = Number(process.env.ROUNDS ?? 8);
   try {
     for (let i = 1; i <= rounds; i++) {
       // Two sets cannot share a timestamp name; backup.sh waits for the next second.
@@ -320,6 +322,7 @@ function scenarios() {
       'rm -f /inject/loop-on; for _ in $(seq 1 100); do [[ -f /inject/loop-done ]] && break; sleep 0.1; done; test -f /inject/loop-done',
     );
   }
+  check('todas as rondas correram', rounds + 1, rows.length);
   check(
     'imports really happened during every round',
     true,

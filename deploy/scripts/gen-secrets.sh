@@ -5,7 +5,8 @@ set -euo pipefail
 
 OUT="${1:-$(dirname "$0")/../.env}"
 AGENT_OUT="${2:-$(dirname "$OUT")/.env.backup-agent}"
-for f in "$OUT" "$AGENT_OUT"; do
+PG_OUT="$(dirname "$OUT")/.env.postgres"
+for f in "$OUT" "$AGENT_OUT" "$PG_OUT"; do
   if [[ -e "$f" ]]; then
     echo "Recusado: $f já existe. Apague-o conscientemente ou indique outro caminho." >&2
     exit 1
@@ -37,5 +38,13 @@ POSTGRES_PASSWORD=${PG_PASS}
 BACKUP_AGENT_TOKEN=${TOKEN}
 ENV
 chmod 600 "$AGENT_OUT"
+# Segredos do contentor postgres: só as variáveis que a imagem lê (L09-01).
+cat > "$PG_OUT" <<ENV
+POSTGRES_USER=homeerp
+POSTGRES_DB=homeerp
+POSTGRES_PASSWORD=${PG_PASS}
+ENV
+chmod 600 "$PG_OUT"
+echo "Criado $PG_OUT (0600), só com as variáveis do PostgreSQL."
 echo "Criado $AGENT_OUT (0600), só com os segredos do serviço de backup."
 echo "Criado $OUT (0600). Guarde uma cópia dos segredos num sítio seguro (ex.: Vaultwarden/Infisical)."

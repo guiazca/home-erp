@@ -1,8 +1,9 @@
 -- Access reconciliation of a restored database (decision D12). Runs on the NEW
 -- database, before it replaces the current one, in one transaction.
 --
--- The files hold the access state of the CURRENT database; they are empty when it
--- could not be read. Rule: nobody leaves a restore with more access than they had
+-- The files hold the access state of the CURRENT database. restore-live.sh stops
+-- before it gets here when that state cannot be read in full (L09-06): these files
+-- are never empty for a database that had users. Rule: nobody leaves a restore with more access than they had
 -- right before it, nor than they had in the backup. A link the current state does
 -- not know is blocked until the administrator reviews it.
 \set ON_ERROR_STOP on

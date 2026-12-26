@@ -3,8 +3,9 @@
 //
 //   node scripts/smoke-test-contracts.mjs [http://127.0.0.1:3333]
 import { createClient, createChecker, uniqueEmail, PASSWORD } from './lib/client.mjs';
+import { assertLocalTarget } from './lib/target-guard.mjs';
 
-const BASE = process.argv[2] ?? 'http://127.0.0.1:3333';
+const BASE = assertLocalTarget(process.argv[2] ?? 'http://127.0.0.1:3333');
 const { section, check, done } = createChecker('contratos');
 
 async function household(label) {
@@ -89,6 +90,9 @@ check('faturas do contrato', 1, (await A.c.get(`/finance/contracts/${contract}/b
 check('histórico do contrato', 'contract.created', (await A.c.get(`/finance/contracts/${contract}/history`)).json.items[0].action);
 
 section('4. Isolamento');
+// Sem contrato, débito e fatura, as rotas testariam ids indefinidos e o 404 passaria por construção (L12-18).
+if (!contract || !debit || !bill || !paid)
+  throw new Error('preparação incompleta (contrato, débito, fatura ou pagamento): a secção de isolamento não teria alvo');
 const attempts = [
   await B.c.get(url),
   await B.c.post(url),
