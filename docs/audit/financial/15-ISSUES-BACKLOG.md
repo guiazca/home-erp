@@ -30,7 +30,7 @@ Fonte central das issues desta auditoria. Referência: `origin/main` em `0f8d654
 ## Estado das correções
 
 O catálogo descreve o código em `0f8d6547`. Esta tabela regista o que mudou depois, e só isso.
-Estado em 26/12/2026:
+Estado em 26/12/2026 (as etapas 1 e 2 já estão integradas na `main`, pelos PR #690 e #691):
 
 | Issue | Estado | Onde | O que ficou por fazer |
 | --- | --- | --- | --- |
@@ -47,8 +47,25 @@ Estado em 26/12/2026:
 | FIN-048 | Corrigida em branch (etapa 2), por integrar | idem | `ImportBatchLines` já mostrava uma mensagem do catálogo e ficou como estava |
 | FIN-049 | Corrigida em branch (etapa 2), por integrar | idem | Em vez de grupos por efeito, todas as consultas ficam desatualizadas após qualquer escrita bem sucedida; as listas por ecrã ficaram, agora redundantes |
 | FIN-050 | Corrigida em branch (etapa 2), por integrar | idem | Só o texto: o ecrã continua sem oferecer o desemparelhamento |
+| FIN-013 | Corrigida em parte em branch (P3), por integrar | `fix/fin-audit-p3` | Avisa na importação, mas continua a importar o valor como está escrito; recusar é decisão do proprietário |
+| FIN-014 | Corrigida em parte em branch (P3), por integrar | `fix/fin-audit-p3` | Cobranças semanais com identificador constante continuam dadas como duplicadas |
+| FIN-015 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | — |
+| FIN-016 | Corrigida em parte em branch (P3), por integrar | `fix/fin-audit-p3` | Sem limite à descompressão do PDF nem formato de um banco real |
+| FIN-017 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | — |
+| FIN-018 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | — |
+| FIN-019 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | O ecrã não tem ação para desemparelhar: quem só usa a aplicação recebe a recusa sem saída |
+| FIN-024 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | As contas existentes não são verificadas |
+| FIN-026 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | Um `.env` sem `NODE_ENV` deixa de arrancar |
+| FIN-051 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | — |
+| FIN-052 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | — |
+| FIN-053 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | — |
+| FIN-054 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | — |
+| FIN-055 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | As descrições das linhas de fatura continuam no código; são dados gravados |
+| FIN-056 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | — |
+| FIN-057 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | — |
+| FIN-059 | Corrigida em branch (P3), por integrar | `fix/fin-audit-p3` | O relatório anual continua a mostrar «outra fonte» |
 
-As restantes 47 issues estão como descritas. Verificação do PR #690: testes de regressão vistos a
+As restantes 30 issues estão como descritas. Verificação do PR #690: testes de regressão vistos a
 falhar antes e a passar depois; `pnpm typecheck` e `pnpm -r lint` passam; 2258 testes unitários da
 API, 1167 de integração e 1437 do web passam. Nada foi verificado num browser e os E2E não correram.
 
@@ -56,6 +73,10 @@ Verificação da etapa 2: `pnpm typecheck`, `pnpm -r lint` e `pnpm format:check`
 unitários da API, 1184 de integração, 1436 do web, 70 do servidor MCP e 314 do agente de backup
 passam. Os testes das FIN-003, 004, 005 e 007 foram escritos com a correção, sem terem sido vistos a
 falhar antes. Nada foi verificado num browser e os E2E não correram.
+
+Verificação do primeiro lote P3: `pnpm typecheck`, `pnpm -r lint` e `pnpm format:check` passam;
+2292 testes unitários da API, 1192 de integração e 1450 do web passam. Nada foi verificado num browser
+e os E2E não correram.
 
 | Categoria | Issues |
 | --- | --- |
