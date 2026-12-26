@@ -485,7 +485,7 @@ export class InboxService {
         if (count === 0) continue;
         await tx.auditEvent.create({
           data: {
-            id: newId(),
+            ...auditStamp(),
             householdId,
             actorType: 'SYSTEM',
             action: 'inbox.auto_resolved',

@@ -1,6 +1,6 @@
 import type { TransactionKind } from '@prisma/client';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { newId } from '../../../shared/id';
+import { auditStamp } from '../../../platform/audit/audit-event';
 import { add, toDecimal, toMoneyString } from '../../../shared/money';
 import { householdToday } from '../../../shared/household-today';
 import { Injectable } from '@nestjs/common';
@@ -145,7 +145,7 @@ export class ReportsService {
   async recordExport(householdId: string, actorId: string, detail: string): Promise<void> {
     await this.prisma.auditEvent.create({
       data: {
-        id: newId(),
+        ...auditStamp(),
         householdId,
         actorType: actorTypeOf(actorId),
         actorId,
