@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type CardSummary, type Category, type Transaction, type UnassignedMovement } from '../../../lib/api';
+import { useInvalidate } from '../../../lib/use-invalidate';
 import {
   Alert,
   Button,
@@ -27,22 +28,17 @@ interface UnassignedPage {
 
 /** Everything that can change when money moves on a card. */
 function useCardRefresh(cardId: string) {
-  const queryClient = useQueryClient();
-  return () => {
-    for (const key of [
-      ['statements', cardId],
-      ['unassigned', cardId],
-      ['cards'],
-      ['accounts'],
-      ['dashboard'],
-      ['transactions'],
-      ['calendar'],
-      ['report-monthly'],
-      ['budget'],
-    ]) {
-      void queryClient.invalidateQueries({ queryKey: key });
-    }
-  };
+  return useInvalidate([
+    ['statements', cardId],
+    ['unassigned', cardId],
+    ['cards'],
+    ['accounts'],
+    ['dashboard'],
+    ['transactions'],
+    ['calendar'],
+    ['report-monthly'],
+    ['budget'],
+  ]);
 }
 
 /** «Registar devolução» (decision C5-A): an amount returned to this card, optionally naming the purchase. */

@@ -367,43 +367,43 @@
   },
   {
     "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 177,
+    "line": 150,
     "text": "Descrição",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
-    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 411,
+    "file": "apps/web/src/modules/finance/pages/import-file.ts",
+    "line": 49,
     "text": "Data lançamento",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
-    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 438,
+    "file": "apps/web/src/modules/finance/pages/import-file.ts",
+    "line": 75,
     "text": "Data lançamento",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
-    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 439,
+    "file": "apps/web/src/modules/finance/pages/import-file.ts",
+    "line": 76,
     "text": "Descrição",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
-    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 450,
+    "file": "apps/web/src/modules/finance/pages/import-file.ts",
+    "line": 87,
     "text": "débito",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
-    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 450,
+    "file": "apps/web/src/modules/finance/pages/import-file.ts",
+    "line": 87,
     "text": "saída",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
-    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 451,
+    "file": "apps/web/src/modules/finance/pages/import-file.ts",
+    "line": 88,
     "text": "crédito",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },

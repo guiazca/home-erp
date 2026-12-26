@@ -25,7 +25,7 @@ const EUR_TO = account({ id: 'a-eur-2', name: 'Poupança Euro Fictícia', curren
 const BRL_TO = account({ id: 'a-brl', name: 'Conta Real Fictícia', currency: 'BRL' });
 
 const render = (accounts: Account[], onDone = vi.fn()) => {
-  renderWithClient(<TransferForm accounts={accounts} cards={[]} locale="pt-PT" onDone={onDone} />);
+  renderWithClient(<TransferForm accounts={accounts} cards={[]} locale="pt-PT" baseCurrency="EUR" onDone={onDone} />);
   return onDone;
 };
 
@@ -135,5 +135,15 @@ describe('transfer: a failed save says what it knows about the result', () => {
     expect((first!.body as { idempotencyKey: string }).idempotencyKey).not.toBe(
       (second!.body as { idempotencyKey: string }).idempotencyKey,
     );
+  });
+});
+
+describe('transfer: the amount format before an account is chosen', () => {
+  // FIN-060: the fallback was always the euro, whatever the currency of the household.
+  it('follows the base currency of the household', () => {
+    renderWithClient(<TransferForm accounts={[EUR_FROM]} cards={[]} locale="pt-PT" baseCurrency="KWD" onDone={vi.fn()} />);
+    const amount = screen.getByLabelText<HTMLInputElement>(/Valor enviado/);
+    fireEvent.change(amount, { target: { value: '10,125' } });
+    expect(amount.validationMessage).toBe('');
   });
 });

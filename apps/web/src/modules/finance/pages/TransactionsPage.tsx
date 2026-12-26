@@ -202,7 +202,15 @@ export function TransactionsPage({ me }: { me: Me }) {
       {mode === 'income' && (
         <IncomeForm accounts={bankAccounts} categories={incomeCategories} defaultCurrency={me.household.baseCurrency} onDone={invalidate} />
       )}
-      {mode === 'transfer' && <TransferForm accounts={assetAccounts} cards={allCards ?? []} locale={locale} onDone={invalidate} />}
+      {mode === 'transfer' && (
+        <TransferForm
+          accounts={assetAccounts}
+          cards={allCards ?? []}
+          locale={locale}
+          baseCurrency={me.household.baseCurrency}
+          onDone={invalidate}
+        />
+      )}
       {mode === 'installment' && (
         <InstallmentForm
           cards={cards ?? []}

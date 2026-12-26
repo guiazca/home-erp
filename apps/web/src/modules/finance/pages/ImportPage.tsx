@@ -7,36 +7,25 @@ import {
   type Category,
   type ColumnMapping,
   type ImportBatchPage,
-  type ImportPreview,
   type Me,
   type PreviewRecord,
 } from '../../../lib/api';
 import { useCursorPaging } from '../../../lib/use-cursor-paging';
-import { ImportCategoryForm, NEW_CATEGORY } from './ImportCategoryForm';
 import { ImportDetectedStep, ImportUploadStep } from './ImportFileSteps';
 import { ImportHistory } from './ImportHistory';
 import { ImportMappingForm } from './ImportMappingForm';
 import { ImportPreviewSummary } from './ImportPreviewSummary';
-import { guessColumn, hintBrazilBank } from './import-detection';
-import { formatDate, formatMoney, isNegative } from '../../../lib/format';
 import { Alert, problemMessage, UnsavedChangesGuard } from '../../../ui';
-import { CardLineChoice, RecordedCardPayment, cardSelection, type BankPaymentChoice, type CardChoice } from './CardLineChoice';
-import { SeparateMovementDeclaration, refusalKind, type LineRefusals, sameLineKey, separateMovementFlag } from './separate-movement';
-import { LinkedMovementChoice } from './LinkedMovementChoice';
-import { MAX_STATEMENT_BYTES, UNREADABLE_STATEMENT, readStatement, toBase64, type StatementEncoding } from './decode-statement';
+import { cardSelection, type BankPaymentChoice, type CardChoice } from './CardLineChoice';
+import { refusalKind, type LineRefusals, sameLineKey, separateMovementFlag } from './separate-movement';
+import { MAX_STATEMENT_BYTES, UNREADABLE_STATEMENT } from './decode-statement';
 import { canWrite } from '../../../lib/permissions';
-import {
-  LineList,
-  NO_SUGGESTION,
-  notImportedLines,
-  unansweredCount,
-  whyNotSent,
-  type FileAccounting,
-  type NotImported,
-} from './import-outcome';
+import { LineList, NO_SUGGESTION, notImportedLines, unansweredCount, whyNotSent, type NotImported } from './import-outcome';
 import { finishConfirmation, isOutcomeUnknown, type ConfirmStart, type ConfirmationStatus } from './import-confirmation';
-import { reasonText } from '../../../lib/problem-text';
 import { useTranslation } from 'react-i18next';
+import { ImportPreviewTable } from './ImportPreviewTable';
+import { DEFAULT_MAPPING, interpretStatementFile, type OriginalFile } from './import-file';
+import { linkOffer, type Preview } from './import-selection';
 
 /**
  * Importação de extratos.
@@ -50,8 +39,6 @@ import { useTranslation } from 'react-i18next';
 
 type Step = 'upload' | 'detected' | 'mapping' | 'preview';
 
-type Preview = ImportPreview & FileAccounting;
-
 type ImportOutcome = {
   imported: number;
   refused: boolean;
@@ -60,20 +47,6 @@ type ImportOutcome = {
 };
 
 type Selection = { recordId: string } & Record<string, unknown>;
-
-/** Each file starts from this: nothing chosen for one file applies to the next. */
-const DEFAULT_MAPPING: ColumnMapping = {
-  date: '',
-  description: '',
-  dateFormat: 'DMY',
-  decimalSeparator: ',',
-};
-
-const VERDICT: Record<PreviewRecord['verdict'], { label: string; className: string }> = {
-  NEW: { label: 'verdict.new', className: 'badge--positive' },
-  PROBABLE: { label: 'verdict.probable', className: 'badge--warning' },
-  EXACT: { label: 'verdict.exact', className: 'badge--negative' },
-};
 
 export function ImportPage({ me }: { me: Me }) {
   const { t } = useTranslation('imports');
@@ -89,7 +62,7 @@ export function ImportPage({ me }: { me: Me }) {
   const [content, setContent] = useState('');
   // The original bytes as they were read, sent instead of the text (IMP-021).
   // A PDF is binary and has no text encoding; the server reads its text (issue #282).
-  const [original, setOriginal] = useState<{ base64: string; encoding?: StatementEncoding } | null>(null);
+  const [original, setOriginal] = useState<OriginalFile | null>(null);
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState<ColumnMapping>(DEFAULT_MAPPING);
   const [amountMode, setAmountMode] = useState<'single' | 'split'>('split');
@@ -231,8 +204,6 @@ export function ImportPage({ me }: { me: Me }) {
   const cardLines = (preview?.records ?? []).map((record) => (record.cardCredit ? cardSelection(record, cardChoices[record.id]) : null));
   const readyCardLines = cardLines.filter((l) => l !== null && l !== 'incomplete');
   const incompleteCardLines = cardLines.includes('incomplete');
-  /** A manual movement this line may be linked to; a card payment has its own choice. */
-  const linkOffer = (r: PreviewRecord) => (r.linkCandidate && !r.recordedCardPayment && !r.cardCredit ? r.linkCandidate : null);
   const linkedBankLines = (preview?.records ?? []).flatMap((r) => {
     const target = r.recordedCardPayment?.linkTo ?? linkOffer(r)?.transactionId;
     return bankChoices[r.id] === 'LINK' && target ? [{ recordId: r.id, linkToTransactionId: target }] : [];
@@ -375,84 +346,24 @@ export function ImportPage({ me }: { me: Me }) {
         refuse(t('page.readAsText'));
         return;
       }
-      // A PDF is binary: it is sent as its bytes, and the server reads its text (issue #282).
-      if (new TextDecoder('latin1').decode(new Uint8Array(reader.result, 0, Math.min(5, reader.result.byteLength))) === '%PDF-') {
-        setContent('');
-        setOriginal({ base64: toBase64(reader.result) });
-        setFilename(file.name);
-        setHintedBank('PDF');
-        setMapping(DEFAULT_MAPPING);
-        setAmountMode('split');
-        setStep('detected');
+      const read = interpretStatementFile(reader.result);
+      if (read.kind === 'refused') {
+        refuse(read.reason === 'unreadable' ? UNREADABLE_STATEMENT : t('page.noColumns'));
         return;
       }
-      const statement = readStatement(reader.result);
-      if (statement === null) {
-        refuse(UNREADABLE_STATEMENT);
-        return;
-      }
-      const text = statement.text;
-      const kept = { base64: toBase64(reader.result), encoding: statement.encoding };
-      // OFX is read on the server; here it is only recognised by its header, as banks are.
-      const bank = hintBrazilBank(text) ?? (/^OFXHEADER:|<OFX>/m.test(text.slice(0, 8192)) ? 'OFX' : null);
-      if (bank) {
-        setContent(text);
-        setOriginal(kept);
-        setFilename(file.name);
-        setHintedBank(bank);
-        setMapping(DEFAULT_MAPPING);
-        setAmountMode('split');
-        setStep('detected');
-        return;
-      }
-      const lines = text.split('\n');
-      // Extratos com bloco de metadados (ex.: Millennium BCP): o cabeçalho é a
-      // linha com «Data lançamento» e «Montante», não a primeira do ficheiro.
-      const headerIdx = lines.findIndex((l) => l.includes('Data lançamento') && l.includes('Montante'));
-      const firstLine = lines[headerIdx >= 0 ? headerIdx : 0] ?? '';
-      // Deteta o separador da mesma forma que o servidor, para o mapeamento
-      // mostrar as colunas certas antes de enviar o que quer que seja.
-      const delimiter = [';', ',', '\t', '|']
-        .map((d) => ({ d, count: firstLine.split(d).length - 1 }))
-        .sort((a, b) => b.count - a.count)[0];
-
-      const cols = firstLine
-        .replace(/^\uFEFF/, '')
-        .split(delimiter && delimiter.count > 0 ? delimiter.d : ',')
-        .map((h) => h.replace(/^"|"$/g, '').trim())
-        .filter(Boolean);
-
-      if (cols.length < 2) {
-        refuse(t('page.noColumns'));
-        return;
-      }
-
-      setContent(text);
-      setOriginal(kept);
+      setContent(read.content);
+      setOriginal(read.original);
       setFilename(file.name);
-      setHeaders(cols);
-      setMapping(
-        headerIdx >= 0
-          ? {
-              ...DEFAULT_MAPPING,
-              date: 'Data lançamento',
-              description: 'Descrição',
-              amount: 'Montante',
-              debit: undefined,
-              credit: undefined,
-              dateFormat: 'DMY',
-              decimalSeparator: '.',
-            }
-          : {
-              ...DEFAULT_MAPPING,
-              date: guessColumn(cols, ['data', 'date', 'dt']) ?? '',
-              description: guessColumn(cols, ['desc', 'histor', 'movimento', 'memo']) ?? '',
-              debit: guessColumn(cols, ['debit', 'débito', 'debito', 'saida', 'saída']),
-              credit: guessColumn(cols, ['credit', 'crédito', 'credito', 'entrada']),
-              amount: guessColumn(cols, ['valor', 'amount', 'montante', 'importe']),
-            },
-      );
-      setAmountMode(headerIdx >= 0 ? 'single' : 'split');
+      if (read.kind === 'detected') {
+        setHintedBank(read.bank);
+        setMapping(DEFAULT_MAPPING);
+        setAmountMode('split');
+        setStep('detected');
+        return;
+      }
+      setHeaders(read.headers);
+      setMapping(read.mapping);
+      setAmountMode(read.amountMode);
       setStep('mapping');
     };
     reader.onerror = () => {
@@ -596,242 +507,30 @@ export function ImportPage({ me }: { me: Me }) {
             <ImportPreviewSummary preview={preview} />
           </section>
 
-          <section className="card">
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{t('table.import')}</th>
-                    <th>{t('table.line')}</th>
-                    <th>{t('table.date')}</th>
-                    <th>{t('table.description')}</th>
-                    <th className="num">{t('table.amount')}</th>
-                    <th>{t('table.state')}</th>
-                    <th>{t('table.category')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {preview.records.map((record) => {
-                    const verdict = VERDICT[record.verdict];
-                    const blocked = record.errors.length > 0;
-                    const checked = record.id in selected;
-                    const asksCard = Boolean(record.cardCredit && card);
-                    // Until it is said to be another movement, such a line takes no category.
-                    const offer = linkOffer(record);
-                    const asksBank = (Boolean(record.recordedCardPayment) || Boolean(offer)) && bankChoices[record.id] !== 'SEPARATE';
-
-                    return (
-                      <tr key={record.id}>
-                        <td>
-                          {asksCard || asksBank ? (
-                            <span className="small muted">
-                              {cardChoices[record.id]?.kind || bankChoices[record.id] === 'LINK' ? t('yes') : t('no')}
-                            </span>
-                          ) : (
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              disabled={blocked}
-                              style={{ width: 'auto' }}
-                              aria-label={t('ariaImportLine', { line: record.lineNumber })}
-                              onChange={(e) => {
-                                if (!e.target.checked && checked) {
-                                  setHeldCategory((current) => ({
-                                    ...current,
-                                    [record.id]: selected[record.id] ?? '',
-                                  }));
-                                }
-                                setSelected((current) => {
-                                  const next = { ...current };
-                                  if (e.target.checked) {
-                                    // Never a default category: only what the person chose
-                                    // before, or what a rule suggested.
-                                    next[record.id] = heldCategory[record.id] ?? record.suggestedCategoryId ?? '';
-                                  } else {
-                                    delete next[record.id];
-                                  }
-                                  return next;
-                                });
-                                if (!e.target.checked) {
-                                  setCreatingFor((current) => (current === record.id ? null : current));
-                                }
-                                setDeclared((current) => ({
-                                  ...current,
-                                  [record.id]: false,
-                                }));
-                                setDeclaredRecorded((current) => ({
-                                  ...current,
-                                  [record.id]: false,
-                                }));
-                              }}
-                            />
-                          )}
-                        </td>
-                        <td className="muted small">{record.lineNumber}</td>
-                        <td className="muted">{record.date ? formatDate(record.date, locale) : '—'}</td>
-                        <td>
-                          {record.description ?? '—'}
-                          {record.duplicateReason && <div className="small muted">{reasonText(record.duplicateReason)}</div>}
-                          {record.verdict === 'PROBABLE' && !asksCard && !asksBank && (
-                            <div className="small">
-                              {t('page.probable.warning')}{' '}
-                              {!offer && !record.recordedCardPayment && <>{t('page.probable.noSuggestion')} </>}
-                              {t('page.probable.leaveUnmarked')}
-                            </div>
-                          )}
-                          {Object.values(refusalOf(record) ?? {}).map((message) => (
-                            <div key={message} className="small">
-                              {t('page.refusedLine')} {message}
-                            </div>
-                          ))}
-                          {(record.declarationRequired || refusalOf(record)?.imported) && checked && !asksCard && !asksBank && (
-                            <SeparateMovementDeclaration
-                              kind="imported"
-                              line={record.lineNumber}
-                              checked={declared[record.id] ?? false}
-                              onChange={(next) =>
-                                setDeclared((current) => ({
-                                  ...current,
-                                  [record.id]: next,
-                                }))
-                              }
-                            />
-                          )}
-                          {/* A recorded card payment in the preview has its own choice, which says the same. */}
-                          {refusalOf(record)?.recorded && !record.recordedCardPayment && !offer && checked && !asksCard && (
-                            <SeparateMovementDeclaration
-                              kind="recorded"
-                              line={record.lineNumber}
-                              checked={declaredRecorded[record.id] ?? false}
-                              onChange={(next) =>
-                                setDeclaredRecorded((current) => ({
-                                  ...current,
-                                  [record.id]: next,
-                                }))
-                              }
-                            />
-                          )}
-                          {record.errors.map((err, i) => (
-                            <div key={i} className="small negative">
-                              {reasonText(err)}
-                            </div>
-                          ))}
-                        </td>
-                        <td className={`num ${record.amount && isNegative(record.amount) ? 'negative' : 'positive'}`}>
-                          {record.amount ? formatMoney(record.amount, record.currency ?? accountCurrency, locale) : '—'}
-                        </td>
-                        <td>
-                          <span className={`badge ${verdict.className}`}>{t(verdict.label)}</span>
-                        </td>
-                        <td>
-                          {record.recordedCardPayment && (
-                            <RecordedCardPayment
-                              line={record.lineNumber}
-                              value={bankChoices[record.id] ?? ''}
-                              onChange={(next) => chooseBank(record.id, next)}
-                            />
-                          )}
-                          {offer && (
-                            <LinkedMovementChoice
-                              line={record.lineNumber}
-                              candidate={offer}
-                              locale={locale}
-                              value={bankChoices[record.id] ?? ''}
-                              onChange={(next) => chooseBank(record.id, next)}
-                            />
-                          )}
-                          {asksCard ? (
-                            <>
-                              <CardLineChoice
-                                record={record}
-                                choice={cardChoices[record.id] ?? { kind: '' }}
-                                onChange={(next) => {
-                                  // Another kind of line, or none: an open creation form no longer applies.
-                                  setCreatingFor((current) => (current === record.id ? null : current));
-                                  setCardChoices((current) => ({
-                                    ...current,
-                                    [record.id]: next,
-                                  }));
-                                }}
-                                onNewCategory={() => setCreatingFor(record.id)}
-                                cardId={card!.id}
-                                refusals={refusalOf(record)}
-                                currency={card!.currency}
-                                categories={leafCategories}
-                                accounts={accounts ?? []}
-                                locale={locale}
-                              />
-                              {creatingFor === record.id && (
-                                <ImportCategoryForm
-                                  type="INCOME"
-                                  mains={(categories ?? []).filter((c) => !c.parentId && c.type === 'INCOME')}
-                                  onCreated={(created) => {
-                                    // Only a refund line that is still a refund takes it.
-                                    setCardChoices((current) => {
-                                      const choice = current[record.id];
-                                      if (choice?.kind !== 'REFUND') return current;
-                                      return { ...current, [record.id]: { ...choice, categoryId: created.id } };
-                                    });
-                                    setCreatingFor(null);
-                                  }}
-                                  onCancel={() => setCreatingFor(null)}
-                                />
-                              )}
-                            </>
-                          ) : asksBank ? null : (
-                            <>
-                              <select
-                                value={selected[record.id] ?? heldCategory[record.id] ?? ''}
-                                disabled={!checked}
-                                aria-label={t('ariaCategoryLine', { line: record.lineNumber })}
-                                onChange={(e) => {
-                                  if (e.target.value === NEW_CATEGORY) {
-                                    setCreatingFor(record.id);
-                                    return;
-                                  }
-                                  setSelected((current) => ({
-                                    ...current,
-                                    [record.id]: e.target.value,
-                                  }));
-                                }}
-                              >
-                                <option value="">{t('choose')}</option>
-                                {leafCategories
-                                  .filter((c) => c.type === (record.amount && isNegative(record.amount) ? 'EXPENSE' : 'INCOME'))
-                                  .map((c) => (
-                                    <option key={c.id} value={c.id}>
-                                      {c.path}
-                                    </option>
-                                  ))}
-                                <option value={NEW_CATEGORY}>{t('createCategory')}</option>
-                              </select>
-                              {creatingFor === record.id && (
-                                <ImportCategoryForm
-                                  type={record.amount && isNegative(record.amount) ? 'EXPENSE' : 'INCOME'}
-                                  mains={(categories ?? []).filter(
-                                    (c) => !c.parentId && c.type === (record.amount && isNegative(record.amount) ? 'EXPENSE' : 'INCOME'),
-                                  )}
-                                  onCreated={(created) => {
-                                    // Selected in this line only; the other choices stay as they are.
-                                    setSelected((current) => ({
-                                      ...current,
-                                      [record.id]: created.id,
-                                    }));
-                                    setCreatingFor(null);
-                                  }}
-                                  onCancel={() => setCreatingFor(null)}
-                                />
-                              )}
-                            </>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          <ImportPreviewTable
+            preview={preview}
+            card={card}
+            accounts={accounts}
+            categories={categories}
+            leafCategories={leafCategories}
+            accountCurrency={accountCurrency}
+            locale={locale}
+            selected={selected}
+            setSelected={setSelected}
+            heldCategory={heldCategory}
+            setHeldCategory={setHeldCategory}
+            declared={declared}
+            setDeclared={setDeclared}
+            declaredRecorded={declaredRecorded}
+            setDeclaredRecorded={setDeclaredRecorded}
+            cardChoices={cardChoices}
+            setCardChoices={setCardChoices}
+            bankChoices={bankChoices}
+            chooseBank={chooseBank}
+            creatingFor={creatingFor}
+            setCreatingFor={setCreatingFor}
+            refusalOf={refusalOf}
+          />
 
           <div className="card spread">
             <span className="small muted" role="status">

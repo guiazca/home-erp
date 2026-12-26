@@ -7,7 +7,7 @@ import { UtilitiesPage } from './UtilitiesPage';
 import { RecurringPage } from './RecurringPage';
 import { BillSettlement } from './BillSettlement';
 import { BenefitCardsPage } from './BenefitCardsPage';
-import { EventForm } from './CalendarPage';
+import { EventForm } from './CalendarEventForm';
 import { formatMoney } from '../../../lib/format';
 import type { Account } from '../../../lib/api';
 import { ME, mockApi, renderWithClient } from '../../../test-utils';

@@ -120,7 +120,7 @@ describe('purchase form guards on a meal benefit card', () => {
 
     expect(await screen.findByText('Outro pagamento demasiado alto fictício.')).toBeTruthy();
     const preview = calls.find((c) => c.path.endsWith('/purchases/preview'))?.body as { amount: string; otherAmount: string };
-    expect([Number(preview.amount), Number(preview.otherAmount)]).toEqual([20, 30]);
+    expect(preview).toMatchObject({ amount: '20.00', otherAmount: '30.00' });
     expect(purchasesSent(calls)).toHaveLength(0);
   });
 });

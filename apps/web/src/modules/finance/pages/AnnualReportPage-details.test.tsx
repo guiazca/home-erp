@@ -115,12 +115,20 @@ describe('AnnualReportPage: the summary and its warnings', () => {
     expect(screen.getByText('Conversões com taxas manuais (taxa manual do dia):')).toBeTruthy();
   });
 
-  it('names a rate source by its label, never by the raw code the server sent', async () => {
+  // FIN-059: what the person wrote as the source is shown as written, as in the monthly report.
+  it('shows a source the person typed as typed', async () => {
     mockApi({
       [`GET ${PATH}`]: {
         body: reportBody({
           ratesUsed: [
-            { fromCurrency: 'BRL', toCurrency: 'EUR', rate: '0.170000', referenceDate: `${YEAR}-06-30`, source: 'ECB', movements: 1 },
+            {
+              fromCurrency: 'BRL',
+              toCurrency: 'EUR',
+              rate: '0.170000',
+              referenceDate: `${YEAR}-06-30`,
+              source: 'Banco Fictício, balcão',
+              movements: 1,
+            },
           ],
         }),
       },
@@ -129,8 +137,7 @@ describe('AnnualReportPage: the summary and its warnings', () => {
     });
     renderWithClient(<AnnualReportPage me={ME} />);
 
-    expect(await screen.findByText(/fonte: outra fonte; 1 movimento\(s\)/)).toBeTruthy();
-    expect(screen.queryByText(/ECB/)).toBeNull();
+    expect(await screen.findByText(/fonte: Banco Fictício, balcão; 1 movimento\(s\)/)).toBeTruthy();
   });
 
   it('shows the load error when the report cannot be fetched', async () => {
