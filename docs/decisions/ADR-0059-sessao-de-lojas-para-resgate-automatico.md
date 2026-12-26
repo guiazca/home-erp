@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 | --- | --- |
-| **Estado** | Proposto |
+| **Estado** | Aceite |
 | **Data** | 2026-12-26 |
 | **Gate** | 1 |
-| **Aprovador** | Proprietário (ainda não decidido) |
+| **Aprovador** | Proprietário (aprovou a Alternativa A em 2026-12-26) |
 | **Substitui** | — |
 | **Substituído por** | — |
 
@@ -31,7 +31,7 @@ quando; se a sessão expira em horas ou dias; se a Epic aceita sessões reutiliz
 
 ## Decisão
 
-Ainda não decidida. Este documento propõe as opções para o proprietário escolher.
+Alternativa A aceite pelo proprietário em 2026-12-26: cofre de credenciais na plataforma, com acesso restrito por `householdId` e por aplicação. O `game-deals` guarda apenas `accountRef`. Falta decidir a origem da chave de cifra do cofre, que fica para um ADR próprio.
 
 ## Alternativas consideradas
 
