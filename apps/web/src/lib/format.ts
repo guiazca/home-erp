@@ -80,6 +80,19 @@ export function formatDateTime(iso: string, locale = installationLocale()): stri
   return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 }
 
+/**
+ * The time of an instant (ISO timestamp) in the household's time zone, not the device's: the
+ * expiry of a link must read the same to whoever is reading it. Without a usable zone, the device's.
+ */
+export function formatTime(iso: string, locale = installationLocale()): string {
+  const options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
+  try {
+    return new Intl.DateTimeFormat(locale, { ...options, timeZone: householdTimeZone }).format(new Date(iso));
+  } catch {
+    return new Intl.DateTimeFormat(locale, options).format(new Date(iso));
+  }
+}
+
 export function formatDateShort(iso: string, locale = installationLocale()): string {
   const [year, month, day] = iso.split('-').map(Number);
   if (!year || !month || !day) return iso;

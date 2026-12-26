@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
+import { formatTime } from '../../lib/format';
 import { Alert, Button, ConfirmDialog, DataTable, ErrorAlert, QueryState } from '../../ui';
 
 export interface Member {
@@ -60,7 +61,7 @@ export function AccessSection({ writable }: { writable: boolean }) {
             <strong>{t('accessSection.recoveryCopyNow')}</strong>
             {t('accessSection.recoveryBody', {
               name: recovery.name,
-              time: new Date(recovery.expiresAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
+              time: formatTime(recovery.expiresAt),
             })}
           </p>
           <input aria-label={t('accessSection.recoveryLinkLabel')} readOnly value={recovery.link} onFocus={(e) => e.target.select()} />

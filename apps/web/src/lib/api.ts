@@ -43,7 +43,9 @@ export class NetworkError extends Error {
   }
 }
 
-const BASE = '/api/v1';
+/** Base path of the API. The app's requests and the image URLs it builds both use it. */
+export const API_BASE = '/api/v1';
+const BASE = API_BASE;
 
 /** Statuses that mean the request never got a usable answer from the server (proxy or gateway). */
 const GATEWAY_STATUSES = new Set([502, 503, 504]);
@@ -663,12 +665,6 @@ export interface TransferCandidates {
     } | null;
   }>;
   crossCurrencyNote: string;
-}
-
-export interface Member {
-  membershipId: string;
-  displayName: string;
-  role: string;
 }
 
 export interface CurrencyAnnual {
