@@ -133,6 +133,21 @@ describe('the time limit covers the body', () => {
   });
 });
 
+describe('the time limit covers the request itself', () => {
+  it('gives up on a request that never answers, and reports a timeout', async () => {
+    const d: FetchDeps = {
+      resolve: () => Promise.resolve([PUBLIC]),
+      // Only rejects once the signal aborts: a server that never sends its headers (senior review L03-16).
+      transport: (_url, signal) =>
+        new Promise<RawResponse>((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+        }),
+      timeoutMs: 20,
+    };
+    await expect(safeFetch('https://shop.example.eu/p', d)).resolves.toEqual({ ok: false, reason: 'timeout' });
+  });
+});
+
 // L03-02: the name was resolved again by the runtime, and could then answer with a private address.
 describe('the connection goes to the address that was checked', () => {
   let close: () => void = () => undefined;

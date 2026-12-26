@@ -39,7 +39,6 @@ const concurrencyOf = (github) => ({
 
 test('concurrency is declared once, for the whole workflow', () => {
   assert.equal(workflow.filter((line) => line.trim() === 'concurrency:').length, 1);
-  assert.ok(workflow.includes('concurrency:'));
 });
 
 // A group shared by two runs is enough to lose one: even without

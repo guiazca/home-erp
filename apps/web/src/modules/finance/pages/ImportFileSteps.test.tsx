@@ -43,6 +43,18 @@ describe('ImportDetectedStep: the destination account and its warnings', () => {
     expect(screen.queryByText(/Este extrato está em BRL/)).toBeNull();
   });
 
+  it('does not warn about BRL before an account is chosen (WEB-06-19)', () => {
+    render(<ImportDetectedStep {...baseProps} accountId="" />);
+
+    expect(screen.queryByText(/Este extrato está em BRL/)).toBeNull();
+  });
+
+  it('does not warn about BRL while the accounts are still loading (WEB-06-19)', () => {
+    render(<ImportDetectedStep {...baseProps} accounts={undefined} />);
+
+    expect(screen.queryByText(/Este extrato está em BRL/)).toBeNull();
+  });
+
   it('shows no accounts and disables the button when no account is chosen yet', () => {
     render(<ImportDetectedStep {...baseProps} accounts={undefined} accountId="" />);
 

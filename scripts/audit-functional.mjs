@@ -14,6 +14,9 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(BASE)) {
 const t = createChecker('auditoria funcional');
 const { check, section } = t;
 
+// A refused request is a client error (4xx). A 5xx must not count as a validation that worked.
+const clientError = (status) => status >= 400 && status < 500;
+
 async function newUser(label) {
   const c = createClient(BASE);
   const r = await c.post('/auth/register', { email: uniqueEmail(label), password: PASSWORD, displayName: label });
@@ -109,6 +112,8 @@ section('1. Autenticação e sessão');
   const wrong = await createClient(BASE).post('/auth/login', { email: em, password: WRONG });
   const unknown = await createClient(BASE).post('/auth/login', { email: uniqueEmail('nao-existe'), password: WRONG });
   check('login errado = 401', 401, wrong.status);
+  // Both answers must carry a message: two undefined values are not the same message.
+  check('login errado tem mensagem', true, typeof wrong.json?.detail === 'string');
   check('utilizador inexistente = 401 com a mesma mensagem', wrong.json?.detail, unknown.json?.detail);
   const hdr = await fetch(`${BASE}/api/v1/auth/me`);
   check('cabeçalho x-powered-by não anunciado', null, hdr.headers.get('x-powered-by'));
@@ -191,11 +196,11 @@ section('3. Despesas, receitas, edição e anulação');
     (await A.post('/finance/transactions/expense', exp({ categoryId: '00000000-0000-4000-8000-000000000002' }))).status,
   );
   const zero = await A.post('/finance/transactions/expense', exp({ amount: '0.00' }));
-  check('despesa de valor zero é recusada', true, zero.status >= 400);
+  check('despesa de valor zero é recusada', true, clientError(zero.status));
   const wrongCcy = await A.post('/finance/transactions/expense', exp({ currency: 'USD' }));
-  check('despesa em USD numa conta EUR é recusada', true, wrongCcy.status >= 400);
+  check('despesa em USD numa conta EUR é recusada', true, clientError(wrongCcy.status));
   const cat = await A.post('/finance/transactions/expense', exp({ categoryId: INC.id }));
-  check('despesa com categoria de receita é recusada', true, cat.status >= 400);
+  check('despesa com categoria de receita é recusada', true, clientError(cat.status));
 
   const before = await bal(A, eur);
   const e1 = (await A.post('/finance/transactions/expense', exp({ amount: '123.45' }))).json.id;
@@ -299,12 +304,14 @@ let card;
     date: '2026-10-21',
     statementId: stId,
   });
-  check('pagar mais do que a fatura devia ser recusado', true, over.status >= 400);
+  check('pagar mais do que a fatura devia ser recusado', true, clientError(over.status));
   check(
     'pagamento com conta de outra moeda',
     true,
-    (await A.post('/finance/transactions/card-payment', { cardId: card, fromAccountId: brl, amount: '10.00', date: '2026-10-21' }))
-      .status >= 400,
+    clientError(
+      (await A.post('/finance/transactions/card-payment', { cardId: card, fromAccountId: brl, amount: '10.00', date: '2026-10-21' }))
+        .status,
+    ),
   );
 
   const inst = (n, total, over = {}) =>
@@ -535,6 +542,8 @@ section('7. Caixa de entrada financeira');
   check('lista legível', true, Array.isArray(page.items));
   const counts = (await A.get('/finance/inbox/counts')).json;
   check('contagem coerente com a lista', open.length, counts.open);
+  // The resolve and invalid-action checks need an open item: an empty list must fail, not pass silently.
+  check('há itens abertos para testar a resolução', true, open.length > 0);
   if (open.length) {
     check(
       'resolver item',
@@ -574,7 +583,9 @@ section('8. Exportação CSV');
   check('descarregado como anexo', true, (r.headers.get('content-disposition') ?? '').includes('attachment'));
   const lines = r.text.split('\r\n');
   check('cabeçalho', 'date,kind,status,description,account,category,amount,currency', lines[0]);
-  check('fórmula não fica ativa no Excel (CSV injection)', false, /(^|,)=HYPERLINK/.test(r.text));
+  // The formula is neutralised whether or not the field is quoted: a cell that starts with = + @ is active in Excel.
+  // Negative amounts start with '-' and are not formulas, so '-' is left out of the test.
+  check('fórmula não fica ativa no Excel (CSV injection), citada ou não', false, /(^|,)"?[=+@]/m.test(r.text));
   check('vírgulas e aspas escapadas', true, r.text.includes('"Com, vírgula e ""aspas"""'));
   check(
     'outro household exporta CSV vazio',
@@ -603,7 +614,7 @@ section('8. Exportação CSV');
   check(
     'simples: cada transferência é uma só linha, com destino',
     true,
-    trf.every((l) => l.split(',').length >= 11 && l.split(',')[8] !== ''),
+    trf.length > 0 && trf.every((l) => l.split(',').length >= 11 && l.split(',')[8] !== ''),
   );
   check(
     'filtro por tipo',
@@ -668,6 +679,8 @@ section('10. Isolamento entre households (todas as áreas)');
 {
   const ids = {};
   ids.account = eur;
+  // The balance before B's attempts: compared with the value at the end, not with itself.
+  const balanceOfAStart = await bal(A, ids.account);
   ids.provider = (await A.get('/finance/providers')).json[0]?.id;
   ids.card = card;
   const statements = (await A.get(`/finance/cards/${card}/statements`)).json;
@@ -714,7 +727,8 @@ section('10. Isolamento entre households (todas as áreas)');
       (await B.get('/finance/categorization/rules')).json.length,
     ],
   );
-  const tryCreate = async (label, r) => check(`criar usando recurso alheio: ${label}`, true, r.status >= 400 && r.status < 500);
+  // A foreign resource is refused as not found (404), or as forbidden (403); any other 4xx is a validation.
+  const tryCreate = async (label, r) => check(`criar usando recurso alheio: ${label}`, true, [403, 404].includes(r.status));
   await tryCreate(
     'despesa na conta de A',
     await B.post('/finance/transactions/expense', {
@@ -807,11 +821,7 @@ section('10. Isolamento entre households (todas as áreas)');
   );
   const bImp = await B.get(`/finance/imports/${ids.tx}/preview`);
   check('pré-visualização de importação alheia', true, bImp.status === 404 || bImp.status === 400);
-  check(
-    'saldo de A inalterado pelas tentativas de B',
-    true,
-    Number((await A.get('/finance/accounts')).json.find((a) => a.id === ids.account).balance) === (await bal(A, ids.account)),
-  );
+  check('saldo de A inalterado pelas tentativas de B', balanceOfAStart, await bal(A, ids.account));
 }
 
 t.done();

@@ -204,6 +204,26 @@ describe('criar cartão', () => {
     expect(await screen.findByText('O dia de fecho tem de estar entre 1 e 31')).toBeTruthy();
     expect(screen.getByLabelText('Nome')).toBeTruthy();
   });
+
+  it('uma recusa com código mostra o texto do catálogo, não o detail do servidor', async () => {
+    mockApi(
+      routes([], {
+        'POST /finance/cards': {
+          status: 403,
+          body: { type: 'x', title: 'Proibido', status: 403, detail: 'Texto em bruto do servidor', messageCode: 'AUTH_ACCESS_READ_ONLY' },
+        },
+      }),
+    );
+    renderPage();
+
+    await screen.findByText('Ainda não há cartões.');
+    fireEvent.click(screen.getByRole('button', { name: 'Novo cartão' }));
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Visa Nova' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar cartão' }));
+
+    expect(await screen.findByText('O seu acesso é só de leitura.')).toBeTruthy();
+    expect(screen.queryByText('Texto em bruto do servidor')).toBeNull();
+  });
 });
 
 describe('editar cartão', () => {

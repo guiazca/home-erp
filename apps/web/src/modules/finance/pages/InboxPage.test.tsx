@@ -158,3 +158,18 @@ describe('prazos a cumprir (C5, issue #28)', () => {
     expect(await screen.findByText('Não foi possível carregar os prazos a cumprir.')).toBeTruthy();
   });
 });
+
+describe('falhas das ações da caixa de entrada (WEB-07-02)', () => {
+  it('uma falha ao resolver mostra o erro no cartão e o cartão continua visível', async () => {
+    mockApi({
+      'GET /finance/inbox': { body: { items: [item], nextCursor: null } },
+      'PATCH /finance/inbox/i1/resolve': { status: 500, body: { title: 'Falha interna', status: 500 } },
+    });
+    renderWithClient(<InboxPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Resolvido' }));
+
+    expect(await screen.findByText('Falha interna')).toBeTruthy();
+    expect(screen.getByText('Diferença no pagamento')).toBeTruthy();
+  });
+});

@@ -152,6 +152,25 @@ describe('MCP endpoint: credentials and transport', () => {
     }
   });
 
+  it('answers a body over the size limit with 413', async () => {
+    const oversized = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', pad: 'x'.repeat(300 * 1024) });
+    const res = await fetch(baseUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${TOKEN_A}` },
+      body: oversized,
+    });
+    expect(res.status).toBe(413);
+  });
+
+  it('answers a body that is not JSON with 400', async () => {
+    const res = await fetch(baseUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${TOKEN_A}` },
+      body: '{ isto não é json',
+    });
+    expect(res.status).toBe(400);
+  });
+
   it('refuses a path other than /mcp', async () => {
     const res = await fetch(baseUrl.replace('/mcp', '/other'), { method: 'POST', headers: { authorization: `Bearer ${TOKEN_A}` } });
     expect(res.status).toBe(404);

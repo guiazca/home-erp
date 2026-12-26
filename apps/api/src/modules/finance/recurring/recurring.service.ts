@@ -395,9 +395,11 @@ export class RecurringService {
       }
 
       const nowActive = input.isActive ?? current.isActive;
-      // Same rule as create (FIN-107): a name of only spaces must not be stored as ''.
-      const name = input.name === undefined ? current.name : input.name.trim();
-      if (input.name !== undefined && !name) throw new BadRequestException({ messageCode: 'RECURRING_NAME_REQUIRED' });
+      // FIN-107: a name of spaces only is refused, as create does, instead of being saved empty.
+      if (input.name !== undefined && !input.name.trim()) {
+        throw new BadRequestException({ messageCode: 'RECURRING_NAME_REQUIRED' });
+      }
+      const name = input.name?.trim() ?? current.name;
       const frequency = input.frequency ?? current.frequency;
       const accountId = input.accountId === undefined ? current.accountId : input.accountId;
       if (nowActive) {

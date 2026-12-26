@@ -3,9 +3,9 @@ import { addIsoDays } from '../../../lib/calendar';
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, type InboxItem, type Me } from '../../../lib/api';
+import { api, type InboxItem, type Me } from '../../../lib/api';
 import { formatDate, formatMoney, formatPercent, todayIso } from '../../../lib/format';
-import { Alert, Badge, Button, Checkbox, EmptyState, QueryState, SelectField, TextField } from '../../../ui';
+import { Badge, Button, Checkbox, EmptyState, ErrorAlert, QueryState, SelectField, TextField } from '../../../ui';
 
 /**
  * Financial Inbox.
@@ -54,7 +54,6 @@ function AnswerForm({ item, onSaved }: { item: InboxItem; onSaved: () => void })
       }),
     onSuccess: onSaved,
   });
-  const error = save.error ? (save.error instanceof ApiError ? save.error.message : t('answerForm.saveError')) : null;
 
   return (
     <form
@@ -93,7 +92,7 @@ function AnswerForm({ item, onSaved }: { item: InboxItem; onSaved: () => void })
           </span>
         )}
       </div>
-      {error && <Alert>{error}</Alert>}
+      <ErrorAlert error={save.error} />
     </form>
   );
 }
@@ -206,6 +205,7 @@ export function InboxPage({ me }: { me: Me }) {
         )}
       </div>
 
+      <ErrorAlert error={runChecks.error} />
       <DeadlineAlerts locale={locale} />
 
       {items.length === 0 ? (
@@ -354,6 +354,7 @@ export function InboxPage({ me }: { me: Me }) {
                     </Button>
                   </div>
                 )}
+                {writable && <ErrorAlert error={resolve.error ?? snooze.error} />}
               </article>
             );
           })}

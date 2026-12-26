@@ -82,9 +82,10 @@ describe('PriceTrackingService.addItem', () => {
     expect(repo.items.size).toBe(0);
   });
 
-  it('stores the item without a price when the page has no price, and says why', async () => {
-    const { service } = world({ [PAGE]: () => ok('<html><title>Em breve</title></html>') });
+  it('rejects a page without product data and stores nothing', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok('<html><title>Em breve</title></html>') });
     await expect(service.addItem(HOUSE_A, PAGE)).resolves.toEqual({ status: 'rejected', reason: 'no-product-data' });
+    expect(repo.items.size).toBe(0);
   });
 });
 

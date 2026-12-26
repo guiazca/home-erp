@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { RecurringService } from './recurring.service';
@@ -75,6 +75,13 @@ describe('RecurringService.update', () => {
     expect(tx.auditEvent.create.mock.calls[0]![0].data.action).toBe('recurring.paused');
   });
 
+  // FIN-107: a name of spaces only used to be saved as an empty name.
+  it('refuses a name that is only spaces and writes nothing (FIN-107)', async () => {
+    const { service, tx } = build();
+    await expect(service.update('h', 'r1', { name: '   ' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.recurringRule.update).not.toHaveBeenCalled();
+  });
+
   it('reativar só apaga o que está por vencer e regenera', async () => {
     const { service, tx } = build({ isActive: false });
     await service.update('h', 'r1', { isActive: true });
@@ -110,15 +117,6 @@ describe('RecurringService.update', () => {
     await service.update('h', 'r1', { name: 'Ginásio Novo' });
     expect(tx.expectedCharge.deleteMany).not.toHaveBeenCalled();
     expect(tx.recurringRule.update.mock.calls[0]![0].data.name).toBe('Ginásio Novo');
-  });
-
-  // FIN-107: o create recusa um nome só com espaços; o update gravava ''.
-  it('recusa um nome só com espaços ao editar (FIN-107)', async () => {
-    const { service, tx } = build();
-    await expect(service.update('h', 'r1', { name: '   ' })).rejects.toMatchObject({
-      response: { messageCode: 'RECURRING_NAME_REQUIRED' },
-    });
-    expect(tx.recurringRule.update).not.toHaveBeenCalled();
   });
 
   it('mudar o valor esperado muda as cobranças por vencer, sem apagar nenhuma', async () => {

@@ -41,3 +41,15 @@ describe('isPathAllowed (robots.txt for our user agent)', () => {
     expect(isPathAllowed('User-agent: *\nDisallow: /*.pdf$', UA, '/ficha.pdf?v=2')).toBe(true);
   });
 });
+
+describe('isPathAllowed group matching', () => {
+  it('matches the product token exactly, not as a substring of our agent name', () => {
+    // "Home" is a substring of "HomeERPPriceTracker": a group for another crawler must not apply to us.
+    expect(isPathAllowed('User-agent: Home\nDisallow: /\n', UA, '/produto/1')).toBe(true);
+    expect(isPathAllowed('User-agent: Price\nDisallow: /\n', UA, '/produto/1')).toBe(true);
+  });
+
+  it('still applies a group that names our exact token', () => {
+    expect(isPathAllowed('User-agent: homeerppricetracker\nDisallow: /\n', UA, '/produto/1')).toBe(false);
+  });
+});

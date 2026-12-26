@@ -105,6 +105,22 @@ describe('enabling and disabling a rule', () => {
 
     expect(await screen.findByText('Regra em uso fictícia.')).toBeTruthy();
   });
+
+  it('shows the catalog text of a coded refusal, not the server detail', async () => {
+    mockApi({
+      'GET /finance/categorization/rules': { body: [rule()] },
+      'GET /finance/categories/flat': categories,
+      'PATCH /finance/categorization/rules/r1': {
+        status: 403,
+        body: { title: 'Proibido', status: 403, detail: 'Texto em bruto do servidor.', messageCode: 'AUTH_ACCESS_READ_ONLY' },
+      },
+    });
+    renderWithClient(<RulesPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Desativar' }));
+
+    expect(await screen.findByText('O seu acesso é só de leitura.')).toBeTruthy();
+    expect(screen.queryByText('Texto em bruto do servidor.')).toBeNull();
+  });
 });
 
 describe('the rule list while it cannot be read', () => {

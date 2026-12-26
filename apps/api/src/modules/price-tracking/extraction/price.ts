@@ -16,8 +16,11 @@ const PLAIN = /^\d+([.,]\d{1,2})?$/;
 export function normalizePrice(raw: string | number | null | undefined): string | null {
   let text: string;
   if (typeof raw === 'number') {
+    // A number with more than two decimals is almost always a binary float artifact (0.1 + 0.2),
+    // so it is rejected rather than stored as a price.
     if (!Number.isFinite(raw)) return null;
     text = String(raw);
+    if (/\.\d{3,}$/.test(text)) return null;
   } else if (typeof raw === 'string') {
     text = raw.trim();
   } else {

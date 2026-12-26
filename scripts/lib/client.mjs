@@ -40,6 +40,14 @@ export function createClient(base, { legacyFinance = false } = {}) {
   };
 }
 
+// JSON.stringify turns undefined and NaN into the same values as missing or null, so a check
+// on them must not pass. Such values are refused as expectations and count as mismatches as actuals.
+function comparable(value) {
+  if (value === undefined) return false;
+  if (typeof value === 'number' && !Number.isFinite(value)) return false;
+  return true;
+}
+
 export function createChecker(title) {
   let pass = 0;
   const failures = [];
@@ -55,7 +63,7 @@ export function createChecker(title) {
       if (args.length !== 3 || typeof expected === 'function' || typeof actual === 'function') {
         throw new TypeError(`check(label, expected, actual) needs the two values to compare: ${label}`);
       }
-      const ok = JSON.stringify(expected) === JSON.stringify(actual);
+      const ok = comparable(expected) && comparable(actual) && JSON.stringify(expected) === JSON.stringify(actual);
       if (ok) {
         pass++;
         console.log(`${G}  ok  ${N}${label} (${JSON.stringify(actual)})`);
@@ -64,6 +72,7 @@ export function createChecker(title) {
         console.log(`${R} FAIL ${N}${label}\n      esperado: ${JSON.stringify(expected)}\n      obtido:   ${JSON.stringify(actual)}`);
       }
     },
+    failed: () => failures.length,
     done() {
       console.log(`\n${failures.length ? R : G}${pass} verificações passaram, ${failures.length} falhas${N} — ${title}`);
       process.exit(failures.length ? 1 : 0);

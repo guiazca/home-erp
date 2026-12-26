@@ -206,7 +206,7 @@ export function BackupPage({ me }: { me: Me }) {
   const running = st.running;
   const needsAttention = jobs.data?.find((j) => j.status === 'needs_attention') ?? null;
   const lastGood = jobs.data?.find((j) => j.kind === 'backup' && j.status === 'succeeded') ?? null;
-  const busy = Boolean(running) || runNow.isPending;
+  const busy = Boolean(running) || runNow.isPending || verify.isPending || rehearse.isPending;
 
   return (
     <>

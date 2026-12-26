@@ -15,7 +15,13 @@ import { MaintenanceController } from '../../src/platform/maintenance/maintenanc
 import { MaintenanceMiddleware } from '../../src/platform/maintenance/maintenance.middleware';
 import { MaintenanceService } from '../../src/platform/maintenance/maintenance.service';
 
-const flag = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'quiesce-')), 'maintenance.json');
+// Every directory made here is removed after each test (senior review L04-13).
+const flagDirs: string[] = [];
+const flag = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'quiesce-'));
+  flagDirs.push(dir);
+  return path.join(dir, 'maintenance.json');
+};
 const block = (file: string, jobId = 'job-1') => fs.writeFileSync(file, JSON.stringify({ since: 's', phase: 'Restauro', jobId }));
 
 const gate = () => {
@@ -30,6 +36,7 @@ afterEach(() => {
     server.closeAllConnections();
     server.close();
   }
+  for (const dir of flagDirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
 /** A real HTTP server with the maintenance middleware in front of one slow write. */

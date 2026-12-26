@@ -1,8 +1,8 @@
-import { Alert, Button, DecimalInput, ErrorAlert, SelectField, TextField, UnsavedChangesGuard, useIsDirty } from '../../../ui';
+import { Button, DecimalInput, ErrorAlert, SelectField, TextField, UnsavedChangesGuard, useIsDirty } from '../../../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, type Account, type CardSummary, type Me } from '../../../lib/api';
+import { api, type Account, type CardSummary, type Me } from '../../../lib/api';
 import { StatusBadge } from '../../../lib/StatusBadge';
 import { PersonSelect } from '../../../lib/people';
 import { formatMoney, signOf } from '../../../lib/format';
@@ -65,8 +65,6 @@ export function CardsPage({ me }: { me: Me }) {
     },
   });
 
-  const error = create.error instanceof ApiError ? create.error.problem : null;
-
   const dirty = useIsDirty([name, closingDay, dueDay, creditLimit, currency, paymentAccountId, holderPersonId]);
   if (isLoading) return <div className="empty">{t('loading')}</div>;
 
@@ -92,7 +90,7 @@ export function CardsPage({ me }: { me: Me }) {
               create.mutate();
             }}
           >
-            {error && <Alert>{error.detail ?? error.title}</Alert>}
+            <ErrorAlert error={create.error} />
             <div className="form-row">
               <TextField label={t('form.name')} value={name} onChange={setName} required />
               <TextField label={t('form.closingDay')} type="number" min={1} max={31} value={closingDay} onChange={setClosingDay} required />
