@@ -95,7 +95,8 @@ describe('IncomeForm: a failed save says what it knows about the result', () => 
     render();
     fill('a-bank');
 
-    expect(await screen.findByText(/Erro:/)).toBeTruthy();
+    // The server's detail is not shown for a 500; the screen says it is a server error.
+    expect(await screen.findByText(/Erro no servidor\. Tente novamente\./)).toBeTruthy();
     expect(screen.queryByText(/O resultado é incerto/)).toBeNull();
   });
 
