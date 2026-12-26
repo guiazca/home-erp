@@ -112,7 +112,11 @@ describe('calendar: marking a charge as paid (UI-004)', () => {
       vi.fn(() => Promise.resolve(new Response(JSON.stringify(FAILED.body), { status: 500 }))),
     );
     render(<CalendarPage me={ME} />);
-    await waitFor(() => expect(alertsText()).toContain('Falha fictícia do servidor.'));
+    // The alert must be inside the month's own section, not one of the other sections that fail too.
+    await waitFor(() => {
+      const month = document.querySelector<HTMLElement>('section[aria-labelledby="month-title"]');
+      expect(month?.querySelector('[role="alert"]')?.textContent).toContain('Falha fictícia do servidor.');
+    });
   });
 });
 
