@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Category, type Transaction } from '../../../lib/api';
 import { amountFieldText, amountRule, sameDecimal, toApiDecimal } from '../../../lib/amount';
-import { Button, DecimalInput } from '../../../ui';
+import { Button, DecimalInput, useIsDirty } from '../../../ui';
 import { FormShell } from './FormShell';
 
 /**
@@ -16,7 +16,7 @@ export function canCorrect(tx: Transaction): boolean {
     tx.status !== 'CANCELLED' &&
     tx.installment === null &&
     tx.accounts.length === 1 &&
-    tx.accounts[0]!.kind === 'ASSET' &&
+    tx.accounts[0]?.kind === 'ASSET' &&
     sameDecimal(tx.refundLinked, '0')
   );
 }
@@ -41,12 +41,11 @@ export function CorrectExpenseForm({
   const [date, setDate] = useState(transaction.date.slice(0, 10));
   const [merchantName, setMerchantName] = useState(transaction.merchant ?? '');
   const [reason, setReason] = useState('');
-  const [errorStatus, setErrorStatus] = useState<'idle' | 'pending' | 'error' | 'uncertain'>('idle');
 
   const mutation = useMutation({
     mutationFn: () =>
       api.post(`/finance/transactions/${transaction.id}/correct`, {
-        accountId: transaction.accounts[0]!.id,
+        accountId: transaction.accounts[0]?.id,
         categoryId,
         amount: toApiDecimal(amount, amountRule(currency)),
         currency,
@@ -55,16 +54,20 @@ export function CorrectExpenseForm({
         merchantName: merchantName.trim() || undefined,
         reason,
       }),
-    onSuccess: () => {
-      setErrorStatus('idle');
-      onDone();
-    },
-    onError: (error) => {
-      setErrorStatus(error instanceof ApiError && error.status === 409 ? 'uncertain' : 'error');
-    },
+    onSuccess: () => onDone(),
   });
+  // Derived from the mutation, so it cannot disagree with it. A 409 leaves the result uncertain.
+  const errorStatus = mutation.isPending
+    ? 'pending'
+    : mutation.isError
+      ? mutation.error instanceof ApiError && mutation.error.status === 409
+        ? 'uncertain'
+        : 'error'
+      : 'idle';
 
-  const dirty = amount !== amountFieldText(transaction.amount, currency) || description !== transaction.description || reason !== '';
+  // Senior review (WEB-05-01): every editable field counts, not only amount, description and reason.
+  // The first render is the baseline.
+  const dirty = useIsDirty([amount, description, categoryId, date, merchantName, reason]);
 
   return (
     <FormShell
@@ -72,10 +75,7 @@ export function CorrectExpenseForm({
       hint={t('correct.hint')}
       dirty={dirty}
       focusOnMount
-      onSubmit={() => {
-        setErrorStatus('pending');
-        mutation.mutate();
-      }}
+      onSubmit={() => mutation.mutate()}
       pending={mutation.isPending}
       error={mutation.error}
       networkMessage={t('correct.networkError')}

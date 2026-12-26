@@ -48,7 +48,8 @@
         "created": "Fornecedor criado",
         "updated": "Dados alterados",
         "archived": "Arquivado",
-        "reactivated": "Reativado"
+        "reactivated": "Reativado",
+        "other": "Alteração registada"
       },
       "fields": {
         "name": "nome",
@@ -66,17 +67,17 @@
   },
   "priceHistory": {
     "summary": "Preços por data de início ({{count}})",
-    "since": "Desde {{date}}:",
+    "entry": "Desde {{date}}: {{price}}{{discount}}, tolerância {{tolerance}}{{superseded}}",
     "variable": "valor variável",
     "noValue": "sem valor",
-    "discount": ", desconto {{amount}}",
+    "discount": ", desconto {{amount}}{{until}}",
     "discountUntil": " até {{date}}",
-    "tolerance": ", tolerância {{amount}}",
     "superseded": " · substituído por uma correção"
   },
   "history": {
     "summary": "Histórico de alterações ({{count}})",
-    "more": "Mostrar mais alterações"
+    "more": "Mostrar mais alterações",
+    "empty": "Sem alterações registadas."
   },
   "debit": {
     "search": "Pesquisar débitos",
@@ -87,7 +88,8 @@
     "noneMatches": "Nenhum débito em {{currency}} corresponde à pesquisa.",
     "none": "Sem débitos em {{currency}}.",
     "firstPage": "← Primeira página",
-    "nextPage": "Próxima página →"
+    "nextPage": "Próxima página →",
+    "failed": "Não foi possível carregar os débitos. Tente de novo."
   },
   "checks": {
     "title": "Conferir cobranças — {{name}}",
@@ -114,7 +116,8 @@
     "update": "Atualizar «Precisa de atenção»",
     "alertsNew": "{{count}} alerta(s) novo(s) ou reaberto(s).",
     "alertsClosed": "{{count}} alerta(s) fechado(s).",
-    "noChanges": "Sem alterações: nada é repetido."
+    "noChanges": "Sem alterações: nada é repetido.",
+    "unknownStatus": "Estado desconhecido"
   },
   "unlinkDialog": {
     "title": "Desligar este pagamento?",

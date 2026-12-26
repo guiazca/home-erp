@@ -5,7 +5,6 @@ import { api, type Category, type Me, type Transaction } from '../../../lib/api'
 import {
   AUDIT_STATUS,
   FREQUENCY_LABELS,
-  editable,
   endsWithin,
   type AuditResult,
   type ContractBill,
@@ -13,15 +12,19 @@ import {
   type ProviderFull,
   isWebLink,
 } from '../../../lib/contracts';
-import { formatDate, formatMoney, todayIso } from '../../../lib/format';
+import { civilDateOf, formatDate, formatMoney, todayIso } from '../../../lib/format';
 import { amountFieldText, amountRule, readDecimal, toApiDecimal } from '../../../lib/amount';
 import { Alert, Button, ConfirmDialog, ErrorAlert, MoneyField, UnsavedChangesGuard, useFocusOnOpen, useIsDirty } from '../../../ui';
+import { useDebouncedValue } from '../../../lib/use-debounced-value';
 import { BillSettlement } from './BillSettlement';
 import { canWrite } from '../../../lib/permissions';
 import { ContractPartiesAndPrice } from './ContractPartiesAndPrice';
 import { ContractPriceChange } from './ContractPriceChange';
 import { ContractTermsFields } from './ContractTermsFields';
 import type { ContractDraft, LockPreset } from './contract-draft';
+
+/** Days ahead at which a promotion's end is flagged in the list (WEB-05-17: named, not a bare number). */
+const CONTRACT_ENDING_WARNING_DAYS = 60;
 
 /**
  * Contratos e fornecedores, com a conferência contrato × fatura × banco.
@@ -83,7 +86,7 @@ export function ContractsPage({ me }: { me: Me }) {
 
       {/* Depois de criar o primeiro fornecedor o painel continua aberto. */}
       {(showProviders || (writable && suppliers.length === 0)) && (
-        <Providers providers={suppliers} writable={writable} onSaved={() => setShowProviders(true)} />
+        <Providers providers={suppliers} writable={writable} locale={locale} onSaved={() => setShowProviders(true)} />
       )}
       {editing && writable && (
         <ContractForm
@@ -152,7 +155,7 @@ export function ContractsPage({ me }: { me: Me }) {
                         {c.promoEndsOn ? t('row.discountUntil', { date: formatDate(c.promoEndsOn, locale) }) : ''}
                       </div>
                     )}
-                    {c.isActive && c.discountAmount && c.promoEndsOn && endsWithin(c.promoEndsOn, today, 60) && (
+                    {c.isActive && c.discountAmount && c.promoEndsOn && endsWithin(c.promoEndsOn, today, CONTRACT_ENDING_WARNING_DAYS) && (
                       <span className="badge badge--warning">{t('row.discountEnding')}</span>
                     )}
                   </td>
@@ -172,7 +175,17 @@ export function ContractsPage({ me }: { me: Me }) {
   );
 }
 
-function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]; writable: boolean; onSaved: () => void }) {
+function Providers({
+  providers,
+  writable,
+  locale,
+  onSaved,
+}: {
+  providers: ProviderFull[];
+  writable: boolean;
+  locale: string;
+  onSaved: () => void;
+}) {
   const { t } = useTranslation('contracts');
   const refresh = useRefresh();
   const [editing, setEditing] = useState<ProviderFull | null>(null);
@@ -204,7 +217,8 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
             name,
             notes: notes || undefined,
             serviceType: serviceType || undefined,
-            country: country || undefined,
+            // Same normalisation as the edit (WEB-05-08): upper case, so a code never depends on the path.
+            country: country ? country.toUpperCase() : undefined,
           }),
     onSuccess: () => {
       onSaved();
@@ -311,7 +325,7 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
                         {t('providers.history.open')}
                       </Button>
                     </div>
-                    {historyOf === p.id && <ProviderHistory providerId={p.id} />}
+                    {historyOf === p.id && <ProviderHistory providerId={p.id} locale={locale} />}
                   </td>
                 </tr>
               ))}
@@ -339,19 +353,23 @@ interface ProviderHistoryEvent {
 }
 
 /** Audit trail of one supplier, page by page (DE-12). Shows the names of the changed fields, never their values. */
-function ProviderHistory({ providerId }: { providerId: string }) {
-  const { t } = useTranslation('contracts');
-  const history = useInfiniteQuery({
-    queryKey: ['provider-history', providerId],
+/**
+ * One cursor-paged history («Mostrar mais»), shared by the provider and the contract histories
+ * (WEB-05-07: the same pattern was written twice and had already diverged).
+ */
+function usePagedHistory<T>(queryKey: readonly unknown[], path: string) {
+  return useInfiniteQuery({
+    queryKey,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
-      api.get<{ items: ProviderHistoryEvent[]; nextCursor: string | null }>(
-        pageParam
-          ? `/finance/providers/${providerId}/history?cursor=${encodeURIComponent(pageParam)}`
-          : `/finance/providers/${providerId}/history`,
-      ),
+      api.get<{ items: T[]; nextCursor: string | null }>(pageParam ? `${path}?cursor=${encodeURIComponent(pageParam)}` : path),
     getNextPageParam: (last) => last.nextCursor,
   });
+}
+
+function ProviderHistory({ providerId, locale }: { providerId: string; locale: string }) {
+  const { t } = useTranslation('contracts');
+  const history = usePagedHistory<ProviderHistoryEvent>(['provider-history', providerId], `/finance/providers/${providerId}/history`);
   const events = history.data?.pages.flatMap((p) => p.items) ?? [];
   if (history.isLoading) return <div className="small muted">{t('loading')}</div>;
   if (history.isError) return <ErrorAlert error={history.error} />;
@@ -362,8 +380,11 @@ function ProviderHistory({ providerId }: { providerId: string }) {
         {events.map((e, i) => (
           // The list only grows at the end, so the position is a stable key.
           <li key={i}>
-            {formatDate(e.occurredAt.slice(0, 10))} —{' '}
-            {PROVIDER_ACTION_KEYS[e.action] ? t(`providers.history.actions.${PROVIDER_ACTION_KEYS[e.action]}`) : e.action}
+            {/* WEB-05-12: the civil day of the household, not the UTC day of the instant. */}
+            {formatDate(civilDateOf(e.occurredAt), locale)} —{' '}
+            {PROVIDER_ACTION_KEYS[e.action]
+              ? t(`providers.history.actions.${PROVIDER_ACTION_KEYS[e.action]}`)
+              : t('providers.history.actions.other')}
             {e.changedFields.length > 0 && (
               <>
                 {' '}
@@ -507,7 +528,8 @@ function ContractForm({
     },
   });
 
-  const dirty = useIsDirty([JSON.stringify(f), priceFrom, confirmPast]);
+  // WEB-05-02: the lock-in preset is part of the form too; choosing a fixed duration alone is a change.
+  const dirty = useIsDirty([JSON.stringify(f), priceFrom, confirmPast, lockPreset]);
   const heading = useRef<HTMLHeadingElement>(null);
   useFocusOnOpen(heading);
   return (
@@ -564,30 +586,39 @@ function ContractForm({
             {t('cancel')}
           </Button>
         </div>
-        {contract && Boolean(contract.priceHistory?.length) && <PriceHistory contract={contract} />}
-        {contract && <History contractId={contract.id} />}
+        {contract && Boolean(contract.priceHistory?.length) && <PriceHistory contract={contract} locale={me.household.locale} />}
+        {contract && <History contractId={contract.id} locale={me.household.locale} />}
       </form>
     </>
   );
 }
 
-function PriceHistory({ contract }: { contract: ContractItem }) {
+function PriceHistory({ contract, locale }: { contract: ContractItem; locale: string }) {
   const { t } = useTranslation('contracts');
+  const prices = contract.priceHistory ?? [];
   return (
     <details style={{ marginTop: 'var(--space-3)' }}>
-      <summary>{t('priceHistory.summary', { count: contract.priceHistory!.length })}</summary>
+      <summary>{t('priceHistory.summary', { count: prices.length })}</summary>
       <ul className="small muted">
-        {contract.priceHistory!.map((v, index) => (
+        {prices.map((v, index) => (
           <li key={index}>
-            {t('priceHistory.since', { date: v.effectiveFrom })}{' '}
-            {v.priceType === 'VARIABLE'
-              ? t('priceHistory.variable')
-              : `${v.contractedAmount ? editable(v.contractedAmount) : t('priceHistory.noValue')} ${contract.currency}`}
-            {v.discountAmount
-              ? `${t('priceHistory.discount', { amount: editable(v.discountAmount) })}${v.discountEndsOn ? t('priceHistory.discountUntil', { date: v.discountEndsOn }) : ''}`
-              : ''}
-            {t('priceHistory.tolerance', { amount: editable(v.toleranceAmount) })}
-            {v.superseded ? t('priceHistory.superseded') : ''}
+            {t('priceHistory.entry', {
+              date: formatDate(v.effectiveFrom, locale),
+              price:
+                v.priceType === 'VARIABLE'
+                  ? t('priceHistory.variable')
+                  : v.contractedAmount
+                    ? formatMoney(v.contractedAmount, contract.currency, locale)
+                    : t('priceHistory.noValue'),
+              discount: v.discountAmount
+                ? t('priceHistory.discount', {
+                    amount: formatMoney(v.discountAmount, contract.currency, locale),
+                    until: v.discountEndsOn ? t('priceHistory.discountUntil', { date: formatDate(v.discountEndsOn, locale) }) : '',
+                  })
+                : '',
+              tolerance: formatMoney(v.toleranceAmount, contract.currency, locale),
+              superseded: v.superseded ? t('priceHistory.superseded') : '',
+            })}
           </li>
         ))}
       </ul>
@@ -602,30 +633,24 @@ interface HistoryEvent {
 }
 
 /** Audit trail of the contract, page by page (DE-12): «Mostrar mais» reads the next page. */
-function History({ contractId }: { contractId: string }) {
+function History({ contractId, locale }: { contractId: string; locale: string }) {
   const { t } = useTranslation('contracts');
-  const history = useInfiniteQuery({
-    queryKey: ['contract-history', contractId],
-    initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) =>
-      api.get<{ items: HistoryEvent[]; nextCursor: string | null }>(
-        pageParam
-          ? `/finance/contracts/${contractId}/history?cursor=${encodeURIComponent(pageParam)}`
-          : `/finance/contracts/${contractId}/history`,
-      ),
-    getNextPageParam: (last) => last.nextCursor,
-  });
+  const history = usePagedHistory<HistoryEvent>(['contract-history', contractId], `/finance/contracts/${contractId}/history`);
   const changes = (history.data?.pages.flatMap((p) => p.items) ?? []).filter((h) => h.changes);
+  if (history.isLoading) return <div className="small muted">{t('loading')}</div>;
   // A page may hold only untracked events: the next page can still hold a price change, so the
   // button stays whenever there is a next page, and the error alert is only for a real error.
-  if (changes.length === 0 && !history.hasNextPage) return <ErrorAlert error={history.error} />;
+  if (changes.length === 0 && !history.hasNextPage) {
+    return history.isError ? <ErrorAlert error={history.error} /> : <div className="small muted">{t('history.empty')}</div>;
+  }
   return (
     <details style={{ marginTop: 'var(--space-3)' }}>
       <summary>{t('history.summary', { count: changes.length })}</summary>
       <ul className="small muted">
-        {changes.map((h) => (
-          <li key={h.occurredAt}>
-            {h.occurredAt.slice(0, 10)} — {h.changes}
+        {changes.map((h, index) => (
+          // The list only grows at the end; an occurredAt can repeat when one save writes two events (WEB-05-11).
+          <li key={index}>
+            {formatDate(civilDateOf(h.occurredAt), locale)} — {h.changes}
           </li>
         ))}
       </ul>
@@ -643,20 +668,26 @@ function History({ contractId }: { contractId: string }) {
 function useDebitOptions(currency: string) {
   const [search, setSearch] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
+  // One request per pause in typing, not per key (WEB-05-06).
+  const debouncedSearch = useDebouncedValue(search, 300);
 
+  // Which expenses can be a bank debit (currency, no reversals) is decided by the API, page by page:
+  // filtering the page here would show «none» while the next page had some.
   const query = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
-    queryKey: ['transactions', 'debit-options', search, cursor],
+    queryKey: ['transactions', 'debit-options', currency, debouncedSearch, cursor],
     queryFn: () => {
       const q = new URLSearchParams();
       q.set('kind', 'EXPENSE');
+      q.set('currency', currency);
+      q.set('excludeReversals', 'true');
       q.set('limit', '200');
-      if (search) q.set('search', search);
+      if (debouncedSearch) q.set('search', debouncedSearch);
       if (cursor) q.set('cursor', cursor);
       return api.get(`/finance/transactions?${q.toString()}`);
     },
   });
 
-  const options = (query.data?.items ?? []).filter((t) => t.currency === currency && !t.reversalOfId);
+  const options = query.data?.items ?? [];
   const paging: DebitPaging = {
     currency,
     search,
@@ -665,6 +696,7 @@ function useDebitOptions(currency: string) {
     setCursor,
     nextCursor: query.data?.nextCursor ?? null,
     loading: query.isLoading,
+    failed: query.isError,
   };
   return { options, error: query.error, paging };
 }
@@ -677,6 +709,7 @@ interface DebitPaging {
   setCursor: (c: string | null) => void;
   nextCursor: string | null;
   loading: boolean;
+  failed: boolean;
 }
 
 function DebitSelect({
@@ -697,7 +730,7 @@ function DebitSelect({
   paging: DebitPaging;
 }) {
   const { t } = useTranslation('contracts');
-  const { currency, search, setSearch, cursor, setCursor, nextCursor, loading } = paging;
+  const { currency, search, setSearch, cursor, setCursor, nextCursor, loading, failed } = paging;
   // A choice that left the list (other page, other search, linked meanwhile) is
   // dropped: the screen must never send a debit the person no longer sees.
   const visible = options.some((tx) => tx.id === value);
@@ -734,6 +767,11 @@ function DebitSelect({
       {loading ? (
         <p className="small muted" role="status">
           {t('debit.loading')}
+        </p>
+      ) : failed ? (
+        // WEB-05-06: «none» is only said when the request worked; a failure is not an empty result.
+        <p className="small muted" role="alert">
+          {t('debit.failed')}
         </p>
       ) : (
         options.length === 0 && (
@@ -910,12 +948,15 @@ function AuditPanel({
   const audit = useQuery<AuditResult>({ queryKey: ['contract-audit', path], queryFn: () => api.get<AuditResult>(path) });
   const record = useMutation({ mutationFn: () => api.post<AuditResult>(path), onSuccess: refresh });
   const link = useMutation({
-    mutationFn: (transactionId: string) =>
-      // `r` exists whenever this can be pressed: the panel renders nothing without it.
-      api.post(`/finance/bills/${billId}/payments`, {
+    mutationFn: (transactionId: string) => {
+      // The panel renders nothing without the audit data; a missing one must not be sent as a payment.
+      const currency = audit.data?.currency;
+      if (!currency) return Promise.reject(new Error('audit not loaded'));
+      return api.post(`/finance/bills/${billId}/payments`, {
         transactionId,
-        amount: share ? toApiDecimal(share, amountRule(audit.data!.currency)) : undefined,
-      }),
+        amount: share ? toApiDecimal(share, amountRule(currency)) : undefined,
+      });
+    },
     onSuccess: () => {
       setToLink('');
       setShare('');
@@ -935,7 +976,9 @@ function AuditPanel({
   if (audit.isLoading) return <p className="empty small">{t('audit.comparing')}</p>;
   if (!audit.data) return <ErrorAlert error={audit.error} />;
   const r = audit.data;
-  const status = AUDIT_STATUS[r.status];
+  // WEB-05-09: a status the catalogue does not know shows a neutral label instead of breaking the screen.
+  const knownStatus: Partial<Record<string, { label: string; badge: string }>> = AUDIT_STATUS;
+  const status = knownStatus[r.status] ?? { label: t('audit.unknownStatus'), badge: 'badge--neutral' };
   const money = (v: string | null) => (v === null ? '—' : formatMoney(v, r.currency, locale));
   const shareReadable = share === '' || readDecimal(share, amountRule(r.currency)).ok;
   const linked = new Set(r.payments.map((p) => p.transactionId));
@@ -966,14 +1009,15 @@ function AuditPanel({
       {r.findings
         // With a bill, the settlement panel below asks the question itself.
         .filter((finding) => !(billId && finding.type === 'SETTLEMENT_PENDING'))
-        .map((finding) => (
-          <Alert tone="warning" key={finding.type}>
+        .map((finding, index) => (
+          // The position: two findings of one type are possible (WEB-05-11).
+          <Alert tone="warning" key={index}>
             <strong>{finding.title}.</strong> {finding.explanation}
           </Alert>
         ))}
       {billId && <BillSettlement billId={billId} locale={locale} writable={writable} />}
-      {r.notes.map((note) => (
-        <p className="small muted" style={{ margin: 0 }} key={note}>
+      {r.notes.map((note, index) => (
+        <p className="small muted" style={{ margin: 0 }} key={index}>
           {note}
         </p>
       ))}

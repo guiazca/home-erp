@@ -43,7 +43,9 @@ function bill(id: string, total: string, consumption: string | null, lines: Line
 }
 
 function build(current: ReturnType<typeof bill>, previous: ReturnType<typeof bill>) {
-  const findFirst = vi.fn(({ where }: { where: { id: string } }) => Promise.resolve(where.id === CUR ? current : previous));
+  // The previous bill is the one before this period: an explicit previous bill must end before the current one (FIN-78).
+  const earlier = { ...previous, periodEnd: new Date('2026-09-30T00:00:00Z') };
+  const findFirst = vi.fn(({ where }: { where: { id: string } }) => Promise.resolve(where.id === CUR ? current : earlier));
   const prisma = { bill: { findFirst } };
   return new BillsService(prisma as unknown as PrismaService);
 }

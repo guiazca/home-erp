@@ -227,7 +227,8 @@ describe('ContractsPage: suppliers', () => {
     fireEvent.click(within(row).getByRole('button', { name: 'Histórico' }));
 
     const items = (await within(row).findAllByRole('listitem')).map((li) => li.textContent);
-    expect(items).toEqual(['01/12/2026 — Fornecedor criado', '02/12/2026 — Arquivado', '03/12/2026 — provider.merged']);
+    // WEB-05-10: an action the catalogue does not know is said in words, never as its code.
+    expect(items).toEqual(['01/12/2026 — Fornecedor criado', '02/12/2026 — Arquivado', '03/12/2026 — Alteração registada']);
   });
 });
 
@@ -280,10 +281,11 @@ describe('ContractsPage: the price history of a contract', () => {
     const items = within(summary.closest('details')!)
       .getAllByRole('listitem')
       .map((li) => li.textContent);
+    // WEB-05-03: the same money and date formats as the rest of the screen, one catalogue sentence per price.
     expect(items).toEqual([
-      'Desde 2026-01-01: 39.90 EUR, desconto 5.00 até 2026-06-30, tolerância 0.50 · substituído por uma correção',
-      'Desde 2026-07-01: valor variável, tolerância 0.00',
-      'Desde 2026-08-01: sem valor EUR, tolerância 0.00',
+      'Desde 01/01/2026: 39,90 €, desconto 5,00 € até 30/06/2026, tolerância 0,50 € · substituído por uma correção',
+      'Desde 01/07/2026: valor variável, tolerância 0,00 €',
+      'Desde 01/08/2026: sem valor, tolerância 0,00 €',
     ]);
   });
 });
@@ -293,7 +295,7 @@ describe('ContractsPage: a debit without a bill has no bill settlement to ask ab
     const calls = mockApi({
       ...routes(),
       'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
-      'GET /finance/transactions?kind=EXPENSE&limit=200': {
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': {
         body: { items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '49.900000', currency: 'EUR' }] },
       },
       'GET /finance/contracts/c1/debits/t1/audit': {

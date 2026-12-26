@@ -211,7 +211,7 @@ const contractRoutes = {
   'GET /people': empty,
   'GET /finance/contracts/c1/history': { body: { items: [], nextCursor: null } },
   'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
-  'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: [] } },
+  'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': { body: { items: [] } },
 };
 
 describe('failed reads on rules, investments, backups and contract checks (UI-004)', () => {
@@ -273,7 +273,7 @@ describe('failed reads on rules, investments, backups and contract checks (UI-00
     expect(screen.queryByText('Sem registo.')).toBeNull();
   });
 
-  it.each(['GET /finance/transactions?kind=EXPENSE&limit=200', 'GET /finance/contracts/c1/bills'])(
+  it.each(['GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200', 'GET /finance/contracts/c1/bills'])(
     'contract checks: says so when %s fails',
     async (route) => {
       mockApi({ ...contractRoutes, [route]: FAILED });

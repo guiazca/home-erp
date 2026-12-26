@@ -19,6 +19,8 @@
   "CONTRACT_PROVIDER_ARCHIVED": "O fornecedor está arquivado. Reative-o para criar novos contratos.",
   "CONTRACT_CATEGORY_NOT_FOUND": "Categoria não encontrada.",
   "CONTRACT_ONE_EXPENSE_CATEGORY": "Um contrato só pode ter uma categoria de despesa.",
+  "CONTRACT_LOCK_IN_BEFORE_START": "A fidelização não pode acabar antes do início do contrato.",
+  "CONTRACT_PROMO_BEFORE_START": "A promoção não pode acabar antes do início do contrato.",
   "CONTRACT_LOCK_IN_EXCLUSIVE": "Indique a data ou a duração da fidelização, não as duas.",
   "CONTRACT_AUDIT_AMOUNT_ABOVE_REMAINING": "O valor tem de ser positivo e não exceder o que falta atribuir ({{remaining}}).",
   "CONTRACT_AUDIT_DEBIT_CURRENCY": "O débito tem de ser em {{currency}}. Moedas diferentes não se comparam.",

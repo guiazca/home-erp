@@ -49,6 +49,7 @@
   "TRANSACTION_PAYMENT_BANK_EXPENSE_DUPLICATE": "Já existe uma despesa nesta conta, em datas próximas ({{description}}). Associe-a a este pagamento ou confirme que é outro movimento.",
   "TRANSACTION_PAYMENT_SEPARATE_MOVEMENT_AUDIT": "Pagamento declarado como movimento distinto de uma despesa da mesma conta.",
   "TRANSACTION_CANCEL_CARD_PAYMENT_REASON": "Associada ao pagamento da fatura de {{card}}",
+  "TRANSACTION_ALREADY_CORRECTED": "Esta transação já foi corrigida. A correção está registada no movimento {{replacementId}}.",
   "TRANSACTION_CORRECTION_NOT_SUPPORTED": "Esta transação não pode ser corrigida por aqui. Cancele-a com o motivo e lance a correção de novo.",
   "TRANSFER_CANCEL_WHILE_PAIRED": "Esta transferência está emparelhada. Desfaça o par para repor as linhas originais, em vez de a cancelar.",
   "TRANSFER_CHARGE_LINKED_NOT_PAIRABLE": "Este movimento está ligado a uma cobrança prevista. Não pode ser emparelhado como transferência.",

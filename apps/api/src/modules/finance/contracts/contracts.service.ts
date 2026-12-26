@@ -78,6 +78,15 @@ export function assertDateOrder(startDate: string, endDate?: string | null): voi
   }
 }
 
+/**
+ * Senior review 01b FIN-77: a lock-in or a promotion that ends before the contract starts is refused,
+ * as an end before the start already is. The end of the lock-in is kept when the start moves.
+ */
+export function assertDatesAfterStart(startDate: string, lockInUntil?: string | null, promoEndsOn?: string | null): void {
+  if (lockInUntil && lockInUntil < startDate) throw new BadRequestException({ messageCode: 'CONTRACT_LOCK_IN_BEFORE_START' });
+  if (promoEndsOn && promoEndsOn < startDate) throw new BadRequestException({ messageCode: 'CONTRACT_PROMO_BEFORE_START' });
+}
+
 /** A discount is a positive part of a known contracted price. */
 export function assertDiscount(contracted: string | null, discount: string | null): void {
   if (discount === null) return;
@@ -101,6 +110,12 @@ function assertCoherent(current: Contract, input: ContractInput): void {
   const start = input.startDate ?? formatIso(current.startDate);
   const end = input.endDate === undefined ? (current.endDate ? formatIso(current.endDate) : null) : input.endDate;
   assertDateOrder(start, end);
+  const resolvedLockIn = resolveLockInUntil(input, start);
+  assertDatesAfterStart(
+    start,
+    resolvedLockIn === undefined ? (current.lockInUntil ? formatIso(current.lockInUntil) : null) : resolvedLockIn,
+    input.promoEndsOn === undefined ? (current.promoEndsOn ? formatIso(current.promoEndsOn) : null) : input.promoEndsOn,
+  );
   const stored = (v: { toString(): string } | null | undefined) => (v ? v.toString() : null);
   assertDiscount(
     input.contractedAmount === undefined ? stored(current.contractedAmount) : input.contractedAmount || null,
@@ -216,6 +231,7 @@ export class ContractsService {
     if (input.discountAmount) assertCurrencyPrecision(input.discountAmount, cur, 'discountAmount');
     if (input.toleranceAmount) assertCurrencyPrecision(input.toleranceAmount, cur, 'toleranceAmount');
     const lockInUntil = resolveLockInUntil(input, input.startDate);
+    assertDatesAfterStart(input.startDate, lockInUntil, input.promoEndsOn);
     await this.assertProvider(householdId, input.providerId);
     if (input.categoryId) await this.assertCategory(householdId, input.categoryId);
     for (const personId of [input.holderPersonId, input.responsiblePersonId]) {

@@ -40,7 +40,7 @@ export class LinkRefundDto {
 }
 
 export class UnlinkRefundDto {
-  @IsString() @Length(1, 500) reason!: string;
+  @IsString() @Length(3, 500) reason!: string;
 }
 
 export class CandidatesQuery {
