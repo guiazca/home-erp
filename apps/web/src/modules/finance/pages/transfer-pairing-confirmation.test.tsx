@@ -54,7 +54,7 @@ describe('UI-019: pairing needs an explicit confirmation', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmar: é uma transferência' }));
 
     expect(screen.getByText(/as duas transações originais ficam canceladas/i)).toBeTruthy();
-    expect(screen.getByText(/não há desemparelhamento/i)).toBeTruthy();
+    expect(screen.getByText(/não permite desfazer o emparelhamento/i)).toBeTruthy();
     expect(post).not.toHaveBeenCalled();
   });
 
