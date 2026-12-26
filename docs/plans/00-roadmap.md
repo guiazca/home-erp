@@ -21,6 +21,15 @@ pendências de aprovação.
 
 ---
 
+## Data da versão final
+
+**1 de janeiro de 2027, às 00:00** (decisão do proprietário, 26/12/2026). Antes disso: integrar as
+correções da [auditoria financeira](../audit/financial/15-ISSUES-BACKLOG.md) e fazer o teste completo
+no browser ([roteiro](../reports/qa/roteiro-browser-20261226.md)).
+
+A data não autoriza, por si, a *release*, a *tag* nem a instalação em produção: cada uma continua a
+precisar de ordem própria ([AGENTS.md](../../AGENTS.md)).
+
 ## Estado dos módulos
 
 | Módulo | Estado | Pendências e bloqueios reais |
