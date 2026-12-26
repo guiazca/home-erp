@@ -64,7 +64,13 @@ export function CorrectExpenseForm({
     },
   });
 
-  const dirty = amount !== amountFieldText(transaction.amount, currency) || description !== transaction.description || reason !== '';
+  const dirty =
+    amount !== amountFieldText(transaction.amount, currency) ||
+    description !== transaction.description ||
+    categoryId !== (transaction.category?.id ?? '') ||
+    date !== transaction.date.slice(0, 10) ||
+    merchantName !== (transaction.merchant ?? '') ||
+    reason !== '';
 
   return (
     <FormShell
@@ -100,7 +106,7 @@ export function CorrectExpenseForm({
             <option value="">{t('correct.chooseCategory')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {c.path}
               </option>
             ))}
           </select>

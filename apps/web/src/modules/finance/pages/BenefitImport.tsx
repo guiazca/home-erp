@@ -6,7 +6,8 @@ import type { BenefitCard, BenefitMovement } from '../../../lib/benefits';
 import { useIsDirty } from '../../../ui';
 import { refusalKind, sameLineKey, separateMovementFlag, type LineRefusals } from './separate-movement';
 import { UNREADABLE_STATEMENT, decodeStatement } from './decode-statement';
-import { NO_SUGGESTION, notImportedLines, unansweredCount, whyNotSent, type ConfirmResponse } from './import-outcome';
+import { NO_SUGGESTION, notImportedLines, unansweredCount, whyNotSent } from './import-outcome';
+import { finishConfirmation, isOutcomeUnknown, type ConfirmationStatus, type ConfirmStart } from './import-confirmation';
 import { BenefitImportConfirmation } from './BenefitImportConfirmation';
 import { BenefitImportDone } from './BenefitImportDone';
 import { BenefitImportFileStep } from './BenefitImportFileStep';
@@ -137,8 +138,17 @@ export function BenefitImport({
           : { ...base, benefitKind: c.benefitKind || undefined, reversalOfTransactionId: c.reversalOfTransactionId || undefined };
       });
 
+  // The same as the statement import: a long confirmation answers at once and is followed (#157).
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const confirm = useMutation({
-    mutationFn: (sent: Selection[]) => api.post<ConfirmResponse>(`/finance/imports/${preview!.batchId}/confirm`, { selections: sent }),
+    mutationFn: async (sent: Selection[]) => {
+      const batchId = preview!.batchId;
+      const start = await api.post<ConfirmStart>(`/finance/imports/${batchId}/confirm`, { selections: sent });
+      return finishConfirmation(start, batchId, (path) => api.get<ConfirmationStatus>(path), {
+        onProgress: (status) => setProgress({ done: status.done, total: status.total }),
+      });
+    },
+    onSettled: () => setProgress(null),
     onSuccess: (result) => {
       // Added to what the line already received: answering one refusal may reveal the other.
       setRefusals((current) => {
@@ -246,7 +256,10 @@ export function BenefitImport({
       undeclared={undeclared}
       ready={ready}
       confirmError={confirm.error}
+      // While the outcome is unknown the batch may already be recorded: no second send (FIN-057).
+      confirmUncertain={confirm.isError && isOutcomeUnknown(confirm.error)}
       confirmPending={confirm.isPending}
+      confirmProgress={progress}
       onConfirm={() => confirm.mutate(selections())}
       onClose={onClose}
     />

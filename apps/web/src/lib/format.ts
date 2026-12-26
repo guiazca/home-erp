@@ -75,6 +75,15 @@ export function formatDate(iso: string, locale = installationLocale()): string {
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
+/** A month (YYYY-MM) as its name and year; text that is not one is returned as it came. */
+export function formatMonth(month: string, locale = installationLocale()): string {
+  const [year, number] = month.split('-').map(Number);
+  if (!year || !number) return month;
+  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(year, number - 1, 1)),
+  );
+}
+
 /** An instant (ISO timestamp) as local date and time. */
 export function formatDateTime(iso: string, locale = installationLocale()): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));

@@ -367,43 +367,43 @@
   },
   {
     "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 178,
+    "line": 177,
     "text": "Descrição",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 410,
-    "text": "Data lançamento",
-    "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
-  },
-  {
-    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 437,
+    "line": 411,
     "text": "Data lançamento",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
     "line": 438,
+    "text": "Data lançamento",
+    "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
+  },
+  {
+    "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
+    "line": 439,
     "text": "Descrição",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 449,
+    "line": 450,
     "text": "débito",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 449,
+    "line": 450,
     "text": "saída",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },
   {
     "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 450,
+    "line": 451,
     "text": "crédito",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },

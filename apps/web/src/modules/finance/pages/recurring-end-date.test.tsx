@@ -71,7 +71,7 @@ describe('recurring rule end date', () => {
     mockApi({
       ...routes,
       'GET /finance/recurring': { body: [base] },
-      'GET /finance/recurring/end-preview?startDate=2026-01-05&frequency=MONTHLY&endDate=2026-06-30&billingTiming=ARREARS&dayOfMonth=5&expectedAmount=15.99':
+      'GET /finance/recurring/end-preview?startDate=2026-01-05&frequency=MONTHLY&endDate=2026-06-30&billingTiming=ARREARS&dayOfMonth=5&expectedAmount=15.99&currency=EUR':
         {
           body: { lastChargeDate: '2026-07-05', estimatedAmount: '11.19' },
         },
@@ -84,6 +84,24 @@ describe('recurring rule end date', () => {
 
     expect(await screen.findByText('Última cobrança: 05/07/2026')).toBeTruthy();
     expect(screen.getByLabelText('Valor da última cobrança, estimado (EUR)')).toHaveProperty('value', '11,19');
+  });
+
+  it('asks for the preview in the currency of the rule, not the default one (FIN-051)', async () => {
+    const calls = mockApi({
+      ...routes,
+      'GET /finance/recurring': { body: [{ ...base, currency: 'JPY', expectedAmount: '1500.000000' }] },
+      'GET /finance/recurring/end-preview?startDate=2026-01-05&frequency=MONTHLY&endDate=2026-06-30&billingTiming=ADVANCE&dayOfMonth=5&expectedAmount=1500&currency=JPY':
+        { body: { lastChargeDate: '2026-06-05', estimatedAmount: null } },
+    });
+    renderWithClient(<RecurringPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Data de fim (opcional, ex.: subscrição cancelada)'), { target: { value: '2026-06-30' } });
+
+    expect(await screen.findByText('Última cobrança: 05/06/2026')).toBeTruthy();
+    expect(calls.filter((c) => c.path.startsWith('/finance/recurring/end-preview')).every((c) => c.path.includes('currency=JPY'))).toBe(
+      true,
+    );
   });
 
   it('the edit form shows the end date the rule has', async () => {

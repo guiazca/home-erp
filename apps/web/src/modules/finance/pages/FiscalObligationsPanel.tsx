@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../../lib/api';
 import { todayIso } from '../../../lib/format';
 import { Button, ErrorAlert, SelectField, TextField } from '../../../ui';
+import { formatDate } from '../../../lib/format';
 
 /**
  * Structural reference from GET /finance/calendar/fiscal-catalogue. The server owns the ids and
@@ -105,7 +106,7 @@ export function FiscalObligationsPanel() {
                     {t('fiscal.source')}
                   </a>
                 )}
-                <span className="small muted"> · {t('fiscal.checkedOn', { date: o.checkedOn })}</span>
+                <span className="small muted"> · {t('fiscal.checkedOn', { date: formatDate(o.checkedOn) })}</span>
               </p>
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'end' }}>
                 <TextField

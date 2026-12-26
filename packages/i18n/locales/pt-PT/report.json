@@ -78,5 +78,8 @@
   "allCategories": "Todas",
   "currency": "Moeda",
   "allCurrencies": "Todas",
-  "peopleErrorWithReason": "Não foi possível carregar as pessoas. {{reason}}"
+  "peopleErrorWithReason": "Não foi possível carregar as pessoas. {{reason}}",
+  "rateSource": {
+    "manual": "manual"
+  }
 }

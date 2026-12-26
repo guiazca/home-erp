@@ -279,11 +279,11 @@ describe('ContractsPage: the price history of a contract', () => {
     const summary = await screen.findByText('Preços por data de início (3)');
     const items = within(summary.closest('details')!)
       .getAllByRole('listitem')
-      .map((li) => li.textContent);
+      .map((li) => li.textContent.replace(/\u00a0/g, ' '));
     expect(items).toEqual([
-      'Desde 2026-01-01: 39.90 EUR, desconto 5.00 até 2026-06-30, tolerância 0.50 · substituído por uma correção',
-      'Desde 2026-07-01: valor variável, tolerância 0.00',
-      'Desde 2026-08-01: sem valor EUR, tolerância 0.00',
+      'Desde 01/01/2026: 39,90 €, desconto 5,00 € até 30/06/2026, tolerância 0,50 € · substituído por uma correção',
+      'Desde 01/07/2026: valor variável, tolerância 0,00 €',
+      'Desde 01/08/2026: sem valor, tolerância 0,00 €',
     ]);
   });
 });

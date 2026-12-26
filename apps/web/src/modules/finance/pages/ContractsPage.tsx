@@ -5,7 +5,6 @@ import { api, type Category, type Me, type Transaction } from '../../../lib/api'
 import {
   AUDIT_STATUS,
   FREQUENCY_LABELS,
-  editable,
   endsWithin,
   type AuditResult,
   type ContractBill,
@@ -13,7 +12,7 @@ import {
   type ProviderFull,
   isWebLink,
 } from '../../../lib/contracts';
-import { formatDate, formatMoney, todayIso } from '../../../lib/format';
+import { formatDate, civilDateOf, formatMoney, todayIso } from '../../../lib/format';
 import { amountFieldText, amountRule, readDecimal, toApiDecimal } from '../../../lib/amount';
 import { Alert, Button, ConfirmDialog, ErrorAlert, MoneyField, UnsavedChangesGuard, useFocusOnOpen, useIsDirty } from '../../../ui';
 import { BillSettlement } from './BillSettlement';
@@ -83,7 +82,7 @@ export function ContractsPage({ me }: { me: Me }) {
 
       {/* Depois de criar o primeiro fornecedor o painel continua aberto. */}
       {(showProviders || (writable && suppliers.length === 0)) && (
-        <Providers providers={suppliers} writable={writable} onSaved={() => setShowProviders(true)} />
+        <Providers providers={suppliers} locale={locale} writable={writable} onSaved={() => setShowProviders(true)} />
       )}
       {editing && writable && (
         <ContractForm
@@ -172,7 +171,17 @@ export function ContractsPage({ me }: { me: Me }) {
   );
 }
 
-function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]; writable: boolean; onSaved: () => void }) {
+function Providers({
+  providers,
+  locale,
+  writable,
+  onSaved,
+}: {
+  providers: ProviderFull[];
+  locale: string;
+  writable: boolean;
+  onSaved: () => void;
+}) {
   const { t } = useTranslation('contracts');
   const refresh = useRefresh();
   const [editing, setEditing] = useState<ProviderFull | null>(null);
@@ -311,7 +320,7 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
                         {t('providers.history.open')}
                       </Button>
                     </div>
-                    {historyOf === p.id && <ProviderHistory providerId={p.id} />}
+                    {historyOf === p.id && <ProviderHistory providerId={p.id} locale={locale} />}
                   </td>
                 </tr>
               ))}
@@ -339,7 +348,7 @@ interface ProviderHistoryEvent {
 }
 
 /** Audit trail of one supplier, page by page (DE-12). Shows the names of the changed fields, never their values. */
-function ProviderHistory({ providerId }: { providerId: string }) {
+function ProviderHistory({ providerId, locale }: { providerId: string; locale: string }) {
   const { t } = useTranslation('contracts');
   const history = useInfiniteQuery({
     queryKey: ['provider-history', providerId],
@@ -362,7 +371,7 @@ function ProviderHistory({ providerId }: { providerId: string }) {
         {events.map((e, i) => (
           // The list only grows at the end, so the position is a stable key.
           <li key={i}>
-            {formatDate(e.occurredAt.slice(0, 10))} —{' '}
+            {formatDate(civilDateOf(e.occurredAt), locale)} —{' '}
             {PROVIDER_ACTION_KEYS[e.action] ? t(`providers.history.actions.${PROVIDER_ACTION_KEYS[e.action]}`) : e.action}
             {e.changedFields.length > 0 && (
               <>
@@ -564,14 +573,15 @@ function ContractForm({
             {t('cancel')}
           </Button>
         </div>
-        {contract && Boolean(contract.priceHistory?.length) && <PriceHistory contract={contract} />}
-        {contract && <History contractId={contract.id} />}
+        {contract && Boolean(contract.priceHistory?.length) && <PriceHistory contract={contract} locale={me.household.locale} />}
+        {contract && <History contractId={contract.id} locale={me.household.locale} />}
       </form>
     </>
   );
 }
 
-function PriceHistory({ contract }: { contract: ContractItem }) {
+function PriceHistory({ contract, locale }: { contract: ContractItem; locale: string }) {
+  const money = (amount: string) => formatMoney(amount, contract.currency, locale);
   const { t } = useTranslation('contracts');
   return (
     <details style={{ marginTop: 'var(--space-3)' }}>
@@ -579,14 +589,16 @@ function PriceHistory({ contract }: { contract: ContractItem }) {
       <ul className="small muted">
         {contract.priceHistory!.map((v, index) => (
           <li key={index}>
-            {t('priceHistory.since', { date: v.effectiveFrom })}{' '}
+            {t('priceHistory.since', { date: formatDate(v.effectiveFrom, locale) })}{' '}
             {v.priceType === 'VARIABLE'
               ? t('priceHistory.variable')
-              : `${v.contractedAmount ? editable(v.contractedAmount) : t('priceHistory.noValue')} ${contract.currency}`}
+              : v.contractedAmount
+                ? money(v.contractedAmount)
+                : t('priceHistory.noValue')}
             {v.discountAmount
-              ? `${t('priceHistory.discount', { amount: editable(v.discountAmount) })}${v.discountEndsOn ? t('priceHistory.discountUntil', { date: v.discountEndsOn }) : ''}`
+              ? `${t('priceHistory.discount', { amount: money(v.discountAmount) })}${v.discountEndsOn ? t('priceHistory.discountUntil', { date: formatDate(v.discountEndsOn, locale) }) : ''}`
               : ''}
-            {t('priceHistory.tolerance', { amount: editable(v.toleranceAmount) })}
+            {t('priceHistory.tolerance', { amount: money(v.toleranceAmount) })}
             {v.superseded ? t('priceHistory.superseded') : ''}
           </li>
         ))}
@@ -602,7 +614,7 @@ interface HistoryEvent {
 }
 
 /** Audit trail of the contract, page by page (DE-12): «Mostrar mais» reads the next page. */
-function History({ contractId }: { contractId: string }) {
+function History({ contractId, locale }: { contractId: string; locale: string }) {
   const { t } = useTranslation('contracts');
   const history = useInfiniteQuery({
     queryKey: ['contract-history', contractId],
@@ -625,7 +637,7 @@ function History({ contractId }: { contractId: string }) {
       <ul className="small muted">
         {changes.map((h) => (
           <li key={h.occurredAt}>
-            {h.occurredAt.slice(0, 10)} — {h.changes}
+            {formatDate(civilDateOf(h.occurredAt), locale)} — {h.changes}
           </li>
         ))}
       </ul>

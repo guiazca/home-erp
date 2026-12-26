@@ -49,7 +49,9 @@ export function RatesPage({ me }: { me: Me }) {
   const isLoading = ratesQuery.isLoading;
   const rates = ratesQuery.data?.pages.flatMap((p) => p.items);
 
-  const [fromCurrency, setFrom] = useState('BRL');
+  // The other currency of the person, when there is one; otherwise it is left to be written.
+  const preferred = me.preferences?.currency;
+  const [fromCurrency, setFrom] = useState(preferred && preferred !== me.household.baseCurrency ? preferred : '');
   const [toCurrency, setTo] = useState(me.household.baseCurrency);
   const [rate, setRate] = useState('');
   const [referenceDate, setDate] = useState(todayIso());
@@ -95,10 +97,10 @@ export function RatesPage({ me }: { me: Me }) {
               <TextField label={t('form.from')} value={fromCurrency} maxLength={3} onChange={(v) => setFrom(v.toUpperCase())} required />
               <TextField label={t('form.to')} value={toCurrency} maxLength={3} onChange={(v) => setTo(v.toUpperCase())} required />
               <TextField
-                label={t('form.rate', { from: fromCurrency, to: toCurrency })}
+                label={t('form.rate', { from: fromCurrency || '…', to: toCurrency })}
                 value={rate}
                 inputMode="decimal"
-                placeholder="0.1650"
+                placeholder={t('form.ratePlaceholder')}
                 onChange={setRate}
                 required
                 invalid={rateReading !== null && !rateReading.ok}

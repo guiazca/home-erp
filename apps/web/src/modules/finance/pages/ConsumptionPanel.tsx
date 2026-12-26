@@ -22,7 +22,7 @@ function daysInYear(year: number): number {
   return leap ? 366 : 365;
 }
 
-export function ConsumptionPanel({ providerId, locale }: { providerId: string; locale: string }) {
+export function ConsumptionPanel({ providerId, locale, baseCurrency }: { providerId: string; locale: string; baseCurrency: string }) {
   const { t } = useTranslation('consumption');
   const series = useQuery<ConsumptionSeries>({
     queryKey: ['bill-consumption', providerId],
@@ -135,7 +135,7 @@ export function ConsumptionPanel({ providerId, locale }: { providerId: string; l
                       {y.coveredDays < daysInYear(y.year) && <span className="small muted"> {t('yearly.partial')}</span>}
                     </td>
                     <td className="num">{y.consumption ? formatQuantity(y.consumption, locale) : '—'}</td>
-                    <td className="num">{formatMoney(y.amount, data.bills[0]?.currency ?? 'EUR', locale)}</td>
+                    <td className="num">{formatMoney(y.amount, data.bills[0]?.currency ?? baseCurrency, locale)}</td>
                     <td className="num">
                       {y.actualBills} / {y.estimatedBills} / {y.unknownBills}
                     </td>

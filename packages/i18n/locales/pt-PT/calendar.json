@@ -56,7 +56,8 @@
     "endSeries": "Terminar a série",
     "noExpense": "Marcar como concluído não regista nenhuma despesa.",
     "discardHint": "Se esta cobrança não vai chegar, descarte-a:",
-    "goToSource": "Ir para a origem"
+    "goToSource": "Ir para a origem",
+    "chargeLabel": "{{name}} de {{date}}"
   },
   "upcoming": {
     "title": "Por resolver: atrasados (até {{overdue}} dias) e próximos {{upcoming}} dias",
@@ -183,5 +184,9 @@
         "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
       }
     }
+  },
+  "confirmEndSeries": {
+    "title": "Terminar a série?",
+    "confirm": "Confirmar e terminar"
   }
 }

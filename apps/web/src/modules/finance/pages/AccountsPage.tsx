@@ -27,7 +27,7 @@ export function AccountsPage({ me }: { me: Me }) {
   const [name, setName] = useState('');
   const [type, setType] = useState<string>('CHECKING');
   const [currency, setCurrency] = useState(me.preferences?.currency ?? me.household.baseCurrency);
-  const [country, setCountry] = useState('PT');
+  const [country, setCountry] = useState(me.preferences?.country ?? '');
   const [institutionName, setInstitutionName] = useState('');
   const [openingBalance, setOpeningBalance] = useState('0');
   const [holderPersonId, setHolder] = useState('');

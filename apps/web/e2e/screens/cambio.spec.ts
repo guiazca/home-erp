@@ -42,9 +42,11 @@ test('o utilizador regista uma taxa e vê-a na tabela', async ({ page }) => {
   await registerAccount(page, ACCOUNT);
 
   await goToScreen(page, 'Câmbio');
+
+  await page.getByLabel('De', { exact: true }).fill('BRL');
   await expect(page.getByRole('heading', { level: 1, name: 'Taxas de câmbio (relatórios)' })).toBeVisible();
   await expect(page.getByText('Ainda não há taxas registadas.', { exact: true })).toBeVisible();
-  await expect(page.getByText('Sem taxa, os valores em BRL ficam por converter nos relatórios.')).toBeVisible();
+  await expect(page.getByText('Sem taxa, os valores noutras moedas ficam por converter nos relatórios.')).toBeVisible();
 
   await rateField(page).fill('0,165');
   await page.getByLabel('Fonte').fill('Fonte sintética');
@@ -59,6 +61,7 @@ test('o utilizador regista uma taxa e vê-a na tabela', async ({ page }) => {
 test('uma taxa que não se lê não é enviada e o campo diz porquê', async ({ page }) => {
   await loginAs(page, ACCOUNT);
   await goToScreen(page, 'Câmbio');
+  await page.getByLabel('De', { exact: true }).fill('BRL');
   await rateField(page).fill('1.2.3');
   await expect(page.getByText('Não é possível ler esta taxa. Exemplos: 0.165 ou 0,165.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Registar taxa', exact: true })).toBeDisabled();
@@ -88,6 +91,7 @@ test.describe('formulário de registo', () => {
   test('as moedas passam a maiúsculas e a etiqueta da taxa acompanha o par', async ({ page }) => {
     await loginAs(page, ACCOUNT);
     await goToScreen(page, 'Câmbio');
+    await page.getByLabel('De', { exact: true }).fill('BRL');
     await page.getByLabel('Para', { exact: true }).fill('usd');
     await expect(page.getByLabel('Para', { exact: true })).toHaveValue('USD');
     await expect(page.getByLabel(/^Taxa \(1 BRL = \? USD\)/)).toBeVisible();
@@ -96,6 +100,7 @@ test.describe('formulário de registo', () => {
   test('sem fonte, o formulário não é enviado e nada aparece na tabela', async ({ page }) => {
     await loginAs(page, ACCOUNT);
     await goToScreen(page, 'Câmbio');
+    await page.getByLabel('De', { exact: true }).fill('BRL');
     // Wait for the table to load before counting its rows.
     await expect(page.getByRole('cell', { name: 'Fonte sintética', exact: true })).toBeVisible();
     const rowsBefore = await page.getByRole('row').count();
@@ -110,6 +115,7 @@ test.describe('formulário de registo', () => {
   test('uma fonte com menos de 3 caracteres não é enviada', async ({ page }) => {
     await loginAs(page, ACCOUNT);
     await goToScreen(page, 'Câmbio');
+    await page.getByLabel('De', { exact: true }).fill('BRL');
     // Wait for the table to load before counting its rows.
     await expect(page.getByRole('cell', { name: 'Fonte sintética', exact: true })).toBeVisible();
     const rowsBefore = await page.getByRole('row').count();
@@ -123,6 +129,7 @@ test.describe('formulário de registo', () => {
   test('uma taxa com vírgula é aceite e volta a aparecer com a vírgula', async ({ page }) => {
     await loginAs(page, ACCOUNT);
     await goToScreen(page, 'Câmbio');
+    await page.getByLabel('De', { exact: true }).fill('BRL');
     await rateField(page).fill('1.234,5');
     await expect(page.getByRole('button', { name: 'Registar taxa', exact: true })).toBeEnabled();
     await rateField(page).fill('0,1650');
@@ -137,6 +144,7 @@ test.describe('formulário de registo', () => {
   test('uma taxa com mais de 12 casas decimais é recusada no campo', async ({ page }) => {
     await loginAs(page, ACCOUNT);
     await goToScreen(page, 'Câmbio');
+    await page.getByLabel('De', { exact: true }).fill('BRL');
     // With a comma the decimals are read by the app's own rule (12 places); 13 places are refused.
     await rateField(page).fill('0,1234567890123');
     await expect(page.getByRole('button', { name: 'Registar taxa', exact: true })).toBeDisabled();
@@ -154,6 +162,7 @@ test.describe('formulário de registo', () => {
       });
     });
     await goToScreen(page, 'Câmbio');
+    await page.getByLabel('De', { exact: true }).fill('BRL');
     await rateField(page).fill('0,175');
     await page.getByLabel('Fonte', { exact: true }).fill('Fonte que falha');
     await page.getByRole('button', { name: 'Registar taxa', exact: true }).click();
@@ -164,6 +173,7 @@ test.describe('formulário de registo', () => {
   test('sair com o formulário preenchido pede confirmação; «Voltar» mantém o que foi escrito', async ({ page }) => {
     await loginAs(page, ACCOUNT);
     await goToScreen(page, 'Câmbio');
+    await page.getByLabel('De', { exact: true }).fill('BRL');
     await rateField(page).fill('0,180');
 
     await goToScreen(page, 'Dashboard');
@@ -178,6 +188,7 @@ test.describe('formulário de registo', () => {
   test('«Descartar alterações» sai sem registar a taxa', async ({ page }) => {
     await loginAs(page, ACCOUNT);
     await goToScreen(page, 'Câmbio');
+    await page.getByLabel('De', { exact: true }).fill('BRL');
     await rateField(page).fill('0,190');
 
     await goToScreen(page, 'Dashboard');
@@ -186,6 +197,7 @@ test.describe('formulário de registo', () => {
 
     // The discarded rate was not saved: coming back shows the rate that was stored before.
     await goToScreen(page, 'Câmbio');
+    await page.getByLabel('De', { exact: true }).fill('BRL');
     await expect(rateField(page)).toHaveValue('0,180');
     await expect(rateField(page)).not.toHaveValue('0,190');
   });

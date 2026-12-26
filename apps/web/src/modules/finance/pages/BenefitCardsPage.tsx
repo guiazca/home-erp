@@ -262,7 +262,7 @@ export function BenefitCardsPage({ me }: { me: Me }) {
                           key={s.validUntil}
                           className={`small ${card.validity.expiringSoon.some((e) => e.validUntil === s.validUntil) ? 'negative' : 'muted'}`}
                         >
-                          {t('list.validUntil', { amount: money(s.amount, card.currency), date: formatDate(s.validUntil) })}
+                          {t('list.validUntil', { amount: money(s.amount, card.currency), date: formatDate(s.validUntil, locale) })}
                         </div>
                       ))}
                       {card.validity.expired !== '0' && (
@@ -330,7 +330,7 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
   const [lastFour, setLastFour] = useState(card?.lastFour ?? '');
   const [holder, setHolder] = useState(card?.holderPersonId ?? '');
   const [currency, setCurrency] = useState(card?.currency ?? me.preferences?.currency ?? me.household.baseCurrency);
-  const [country, setCountry] = useState(card?.country ?? 'PT');
+  const [country, setCountry] = useState(card?.country ?? me.preferences?.country ?? '');
   const [storedOpening] = useState(() => (card ? amountFieldText(card.openingBalance, card.currency) : ''));
   const [openingBalance, setOpening] = useState(card ? storedOpening : '0');
   const [storedExpected] = useState(() => (card ? amountFieldText(card.expectedTopUp?.amount, card.currency) : ''));
@@ -583,7 +583,7 @@ function CardDetail({
         {writable && action?.type === 'import' && reversible.isSuccess && (
           <BenefitImport me={me} card={card} movements={reversible.data.movements} onClose={close} />
         )}
-        {writable && action?.type === 'purchase' && <PurchaseForm card={card} onDone={close} />}
+        {writable && action?.type === 'purchase' && <PurchaseForm card={card} locale={locale} onDone={close} />}
         {writable && action?.type === 'reverse' && (
           <ReversalForm key={action.movement.transactionId} card={card} purchase={action.movement} onDone={close} />
         )}
@@ -621,7 +621,10 @@ function CardDetail({
                       <div className="small muted">
                         {formatDate(m.date, locale)}
                         {m.kind === 'EXPENSE' && m.category ? ` · ${m.category}` : null}
-                        {m.otherPayments.map((o) => ` · + ${formatMoney(o.amount, card.currency, locale)} de ${o.accountName}`)}
+                        {m.otherPayments.map(
+                          (o) =>
+                            ` · ${t('detail.otherPayment', { amount: formatMoney(o.amount, card.currency, locale), account: o.accountName })}`,
+                        )}
                       </div>
                       {!cancelled && active && writable && (
                         <div className="row" style={{ marginTop: 'var(--space-1)' }}>
@@ -823,7 +826,7 @@ function TopUpForm({ card, onDone }: { card: BenefitCard; onDone: () => void }) 
   );
 }
 
-function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void }) {
+function PurchaseForm({ card, locale, onDone }: { card: BenefitCard; locale: string; onDone: () => void }) {
   const { t } = useTranslation('benefits');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayIso());
@@ -966,8 +969,8 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
         >
           <p>
             {t('purchase.overdrawBody', {
-              balance: formatMoney(overdraw.preview.balance, card.currency),
-              after: formatMoney(overdraw.preview.balanceAfter, card.currency),
+              balance: formatMoney(overdraw.preview.balance, card.currency, locale),
+              after: formatMoney(overdraw.preview.balanceAfter, card.currency, locale),
             })}
           </p>
         </ConfirmDialog>
