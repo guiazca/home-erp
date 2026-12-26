@@ -78,7 +78,11 @@ const DECLARATION = /Linha 2: Declaro que esta linha repete uma já importada/;
 const RECORDED = /Linha 2: Declaro que não é o pagamento, a despesa ou outro movimento já registado/;
 
 describe('card refund equal to one already imported (TRC-006, review F2)', () => {
-  const REFUND = { amount: '12.000000', verdict: 'EXACT', cardCredit: { suggestion: null, existingPayment: null } };
+  const REFUND = {
+    amount: '12.000000',
+    verdict: 'EXACT',
+    cardCredit: { refundDeclarationRequired: true, suggestion: null, existingPayment: null },
+  };
   const chooseRefund = async () => {
     fireEvent.change(await screen.findByLabelText('O que é a linha 2'), { target: { value: 'REFUND' } });
     await screen.findByRole('option', { name: 'Casa › Reembolsos' });
@@ -160,7 +164,11 @@ describe('a line refused as a possible duplicate can be declared (review F3)', (
   });
 
   it('blocks a card refund refused as a recorded movement until it is declared', async () => {
-    const calls = open(CARD, { amount: '12.000000', cardCredit: { suggestion: null, existingPayment: null } }, REFUSED);
+    const calls = open(
+      CARD,
+      { amount: '12.000000', cardCredit: { refundDeclarationRequired: false, suggestion: null, existingPayment: null } },
+      REFUSED,
+    );
     const chooseRefund = async () => {
       fireEvent.change(await screen.findByLabelText('O que é a linha 2'), { target: { value: 'REFUND' } });
       await screen.findByRole('option', { name: 'Casa › Reembolsos' });
@@ -193,7 +201,7 @@ describe('a line refused as a possible duplicate can be declared (review F3)', (
   it('keeps one box for each declaration of a new card payment, each with its own flag', async () => {
     const calls = open(
       CARD,
-      { amount: '30.000000', verdict: 'EXACT', cardCredit: { suggestion: null, existingPayment: null } },
+      { amount: '30.000000', verdict: 'EXACT', cardCredit: { refundDeclarationRequired: true, suggestion: null, existingPayment: null } },
       { imported: 1, skipped: 0 },
     );
     await preview(CARD);

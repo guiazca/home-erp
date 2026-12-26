@@ -30,12 +30,17 @@ const line = (over: Partial<PreviewRecord> = {}): PreviewRecord => ({
   description: 'PAGAMENTO',
   externalId: null,
   verdict: 'NEW',
+  declarationRequired: false,
   duplicateReason: null,
   duplicateOfId: null,
   errors: [],
   suggestedCategoryId: null,
   suggestedCategoryName: null,
-  cardCredit: { suggestion: { kind: 'PAYMENT', reason: { code: 'IMPORT_REASON_CARD_DESCRIPTION_PAYMENT' } }, existingPayment: null },
+  cardCredit: {
+    refundDeclarationRequired: false,
+    suggestion: { kind: 'PAYMENT', reason: { code: 'IMPORT_REASON_CARD_DESCRIPTION_PAYMENT' } },
+    existingPayment: null,
+  },
   ...over,
 });
 
@@ -57,7 +62,13 @@ describe('positive card lines (C4-A)', () => {
   });
 
   it('links a recorded payment instead of creating another', () => {
-    const record = line({ cardCredit: { suggestion: null, existingPayment: { transactionId: 't9', daysApart: 1, ambiguous: false } } });
+    const record = line({
+      cardCredit: {
+        refundDeclarationRequired: false,
+        suggestion: null,
+        existingPayment: { transactionId: 't9', daysApart: 1, ambiguous: false },
+      },
+    });
     expect(cardSelection(record, { kind: 'PAYMENT' })).toEqual({ recordId: 'r1', cardLine: 'PAYMENT', linkToTransactionId: 't9' });
   });
 

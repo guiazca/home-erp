@@ -277,6 +277,10 @@ export async function buildPreview(
       suggestedCategoryName = matchedRule.category.name;
     }
 
+    // A positive (or zero) line of a card account is a credit the person classifies: its declaration
+    // is `cardCredit.refundDeclarationRequired`. A card expense keeps the bank rule (confirmation
+    // discards an exact repeat unless it is declared). Same split as the confirmation's isCardCredit.
+    const cardCreditLine = card !== null && record.parsedAmount !== null && !record.parsedAmount.isNegative();
     let cardCredit: PreviewRecord['cardCredit'] = null;
     if (card && record.parsedAmount?.greaterThan(0) && record.parsedDate) {
       const recorded = candidatesIn(paymentPostings, record.parsedAmount, record.parsedDate, AROUND_DAYS);
@@ -300,7 +304,7 @@ export async function buildPreview(
       description: record.parsedDescription,
       externalId: record.externalId,
       verdict,
-      declarationRequired: !card && declarationNeeded(verdict, null),
+      declarationRequired: !cardCreditLine && declarationNeeded(verdict, null),
       duplicateReason: why,
       duplicateOfId,
       errors: source?.errors ?? [],

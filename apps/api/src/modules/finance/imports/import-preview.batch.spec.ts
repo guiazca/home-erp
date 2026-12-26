@@ -92,3 +92,30 @@ describe('the preview says which lines need a declaration (declarationRequired)'
     expect(record!.declarationRequired).toBe(false);
   });
 });
+
+describe('a card account: the declaration of an exact repeat (WEB-06-05 follow-up)', () => {
+  // The confirmation discards an exact repeat unless it is declared, for card expenses too.
+  // A card expense therefore keeps the declaration; a positive card line is decided by its kind.
+  // An exact repeat is a line already imported by an earlier batch of the same account.
+  const earlier = (n: number, amount: string, day: number, description: string) => ({
+    ...line(n, amount, day, description),
+    batchId: 'outra',
+  });
+
+  it('an exact card expense needs a declaration', async () => {
+    const { ports: p, prisma } = ports([earlier(1, '-50.00', 3, 'Loja sintetica D')], []);
+    (prisma.card.findFirst as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 'c1' });
+    const [record] = await buildPreview(p, HOUSEHOLD, BATCH, ACCOUNT, []);
+    expect(record!.verdict).toBe('EXACT');
+    expect(record!.declarationRequired).toBe(true);
+  });
+
+  it('an exact card credit is decided by its kind, not by the bank rule', async () => {
+    const { ports: p, prisma } = ports([earlier(1, '120.00', 4, 'Estorno sintetico E')], []);
+    (prisma.card.findFirst as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 'c1' });
+    const [record] = await buildPreview(p, HOUSEHOLD, BATCH, ACCOUNT, []);
+    expect(record!.verdict).toBe('EXACT');
+    expect(record!.declarationRequired).toBe(false);
+    expect(record!.cardCredit!.refundDeclarationRequired).toBe(true);
+  });
+});

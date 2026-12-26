@@ -470,13 +470,14 @@ export function ImportPage({ me }: { me: Me }) {
       // Linking books nothing, so it needs no declaration.
       if (!choice?.kind || (choice.kind === 'PAYMENT' && r.cardCredit.existingPayment)) return false;
       return (
-        ((Boolean(refused?.imported) || (choice.kind === 'REFUND' && r.verdict === 'EXACT')) && !choice.separateMovement) ||
+        ((Boolean(refused?.imported) || (choice.kind === 'REFUND' && r.cardCredit?.refundDeclarationRequired === true)) &&
+          !choice.separateMovement) ||
         (Boolean(refused?.recorded) && !choice.notRecordedMovement)
       );
     }
     if (!(r.id in selected)) return false;
     return (
-      ((r.verdict === 'EXACT' || Boolean(refused?.imported)) && !declared[r.id]) ||
+      ((r.declarationRequired || Boolean(refused?.imported)) && !declared[r.id]) ||
       (Boolean(refused?.recorded) && bankChoices[r.id] !== 'SEPARATE' && !declaredRecorded[r.id])
     );
   });
@@ -683,7 +684,7 @@ export function ImportPage({ me }: { me: Me }) {
                               {t('page.refusedLine')} {message}
                             </div>
                           ))}
-                          {(record.verdict === 'EXACT' || refusalOf(record)?.imported) && checked && !asksCard && !asksBank && (
+                          {(record.declarationRequired || refusalOf(record)?.imported) && checked && !asksCard && !asksBank && (
                             <SeparateMovementDeclaration
                               kind="imported"
                               line={record.lineNumber}
