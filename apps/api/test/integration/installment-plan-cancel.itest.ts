@@ -39,7 +39,7 @@ async function purchase(s: Session) {
       currency: 'EUR',
       purchaseDate: '2026-03-05',
       description: 'Televisão fictícia',
-      idempotencyKey: `plan-${Math.random()}`,
+      idempotencyKey: `plan-${Math.random().toString(36).slice(2, 12)}`,
     })
     .expect(201);
   return { planId: res.body.planId as string, cardId: card.body.id as string };
