@@ -1,3 +1,5 @@
+import { formatIso } from '../../../shared/dates';
+import { toMoneyString } from '../../../shared/money';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
@@ -129,7 +131,16 @@ export class DocumentInboxService {
     householdId: string,
     actor: InboxActor,
     id: string,
-    input: { accountId?: string; cardId?: string; categoryId: string; currency: string },
+    input: {
+      accountId?: string;
+      cardId?: string;
+      categoryId: string;
+      currency: string;
+      /** The document is this movement, already recorded: nothing new is booked. */
+      linkToTransactionId?: string;
+      /** The person saw the similar movements and says this is another expense. */
+      separateMovement?: boolean;
+    },
   ): Promise<{ transactionId: string }> {
     const item = await this.prisma.documentInboxItem.findFirst({
       where: { id, householdId, status: 'PENDING' },
@@ -155,6 +166,29 @@ export class DocumentInboxService {
         data: { status: 'IMPORTED' },
       });
       if (moved.count === 0) throw new ConflictException({ messageCode: 'DOCUMENT_STATE_CHANGED_DURING_IMPORT' });
+
+      // The bank statement may have brought this purchase already (financial audit, FIN-007).
+      // A refusal here rolls the state change back with everything else.
+      const similar = input.separateMovement ? [] : await this.findSimilar(tx, householdId, item, input);
+      if (input.linkToTransactionId) {
+        if (!similar.some((m) => m.id === input.linkToTransactionId)) {
+          throw new BadRequestException({ messageCode: 'DOCUMENT_LINK_NOT_SIMILAR' });
+        }
+        await tx.auditEvent.create({
+          data: {
+            id: newId(),
+            householdId,
+            actorType: actor.actor,
+            actorId: actor.userId,
+            action: 'document_inbox.linked',
+            entityType: 'DocumentInboxItem',
+            entityId: id,
+            correlationId: input.linkToTransactionId,
+          },
+        });
+        return { id: input.linkToTransactionId };
+      }
+      if (similar.length > 0) throw new ConflictException({ messageCode: 'DOCUMENT_SIMILAR_MOVEMENT' });
 
       const expense = await this.transactions.createExpenseInTx(
         tx,
@@ -188,6 +222,54 @@ export class DocumentInboxService {
       return expense;
     });
     return { transactionId: created.id };
+  }
+
+  /** Movements of the chosen account or card that may already be this document. */
+  async similar(householdId: string, id: string, source: { accountId?: string; cardId?: string }) {
+    const item = await this.prisma.documentInboxItem.findFirst({ where: { id, householdId, status: 'PENDING' } });
+    if (!item) throw new NotFoundException({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
+    return this.findSimilar(this.prisma, householdId, item, source);
+  }
+
+  /** Same amount within three days, and not yet the movement of another document. */
+  private async findSimilar(
+    client: Prisma.TransactionClient,
+    householdId: string,
+    item: { grossTotal: Prisma.Decimal; documentDate: Date },
+    source: { accountId?: string; cardId?: string },
+  ): Promise<Array<{ id: string; date: string; description: string; amount: string }>> {
+    const accountId = source.cardId
+      ? (await client.card.findFirst({ where: { id: source.cardId, householdId }, select: { accountId: true } }))?.accountId
+      : source.accountId;
+    if (!accountId) return [];
+    const day = 86_400_000;
+    const rows = await client.transaction.findMany({
+      where: {
+        householdId,
+        kind: 'EXPENSE',
+        status: { not: 'CANCELLED' },
+        date: {
+          gte: new Date(item.documentDate.getTime() - 3 * day),
+          lte: new Date(item.documentDate.getTime() + 3 * day),
+        },
+        postings: { some: { accountId, amount: item.grossTotal.negated() } },
+      },
+      select: { id: true, date: true, description: true },
+      orderBy: { date: 'asc' },
+    });
+    if (rows.length === 0) return [];
+    const taken = await client.auditEvent.findMany({
+      where: {
+        householdId,
+        action: { in: ['document_inbox.imported', 'document_inbox.linked'] },
+        correlationId: { in: rows.map((r) => r.id) },
+      },
+      select: { correlationId: true },
+    });
+    const takenIds = new Set(taken.map((e) => e.correlationId));
+    return rows
+      .filter((r) => !takenIds.has(r.id))
+      .map((r) => ({ id: r.id, date: formatIso(r.date), description: r.description, amount: toMoneyString(item.grossTotal.toString()) }));
   }
 
   /** Rejeição humana: o documento sai da pilha e não cria nada nas finanças. */

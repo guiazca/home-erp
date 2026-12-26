@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, type Account, type Category, type CardSummary, type Me } from '../../../lib/api';
 import { formatDate, formatMoney } from '../../../lib/format';
 import { canWrite } from '../../../lib/permissions';
-import { Button, EmptyState, ErrorAlert, Loading, SelectField } from '../../../ui';
+import { Button, Checkbox, EmptyState, ErrorAlert, Loading, SelectField } from '../../../ui';
 
 /**
  * Pilha de documentos por rever (#231, ADR-0037 e ADR-0038). Aprovar cria uma despesa com
@@ -25,6 +25,13 @@ export interface DocumentInboxItem {
 
 /** The Portuguese tax QR gives its totals in euros. The API refuses any other currency or destination. */
 const DOCUMENT_CURRENCY = 'EUR';
+
+interface SimilarMovement {
+  id: string;
+  date: string;
+  description: string;
+  amount: string;
+}
 
 interface InboxPage {
   items: DocumentInboxItem[];
@@ -99,6 +106,18 @@ function DocumentRow({
   const [target, setTarget] = useState(''); // "account:<id>" ou "card:<id>"
   const [categoryId, setCategoryId] = useState('');
   const [error, setError] = useState<unknown>(null);
+  const [separate, setSeparate] = useState(false);
+
+  const [kind, sourceId] = target.split(':');
+  const source: { accountId?: string; cardId?: string } = kind === 'account' ? { accountId: sourceId } : { cardId: sourceId };
+  // What the chosen account or card already holds that may be this very purchase.
+  const similar = useQuery<SimilarMovement[]>({
+    queryKey: ['document-similar', item.id, target],
+    enabled: target !== '',
+    queryFn: () =>
+      api.get<SimilarMovement[]>(`/finance/documents/inbox/${item.id}/similar?${new URLSearchParams(source as Record<string, string>)}`),
+  });
+  const matches = similar.data ?? [];
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['document-inbox'] });
@@ -106,14 +125,14 @@ function DocumentRow({
   };
 
   const approve = useMutation({
-    mutationFn: () => {
-      const [kind, id] = target.split(':');
-      return api.post(`/finance/documents/inbox/${item.id}/approve`, {
-        ...(kind === 'account' ? { accountId: id } : { cardId: id }),
+    mutationFn: (linkToTransactionId: string | void) =>
+      api.post(`/finance/documents/inbox/${item.id}/approve`, {
+        ...source,
         categoryId,
         currency: DOCUMENT_CURRENCY,
-      });
-    },
+        linkToTransactionId: linkToTransactionId || undefined,
+        separateMovement: (!linkToTransactionId && separate) || undefined,
+      }),
     onSuccess: () => {
       setError(null);
       refresh();
@@ -131,7 +150,7 @@ function DocumentRow({
   });
 
   const busy = approve.isPending || reject.isPending;
-  const ready = target !== '' && categoryId !== '';
+  const ready = target !== '' && categoryId !== '' && (matches.length === 0 || separate);
 
   return (
     <li className="inbox-item">
@@ -158,7 +177,12 @@ function DocumentRow({
           <SelectField
             label={t('item.accountOrCard')}
             value={target}
-            onChange={setTarget}
+            onChange={(next) => {
+              setTarget(next);
+              // The answer belonged to the movements of the other account.
+              setSeparate(false);
+              setError(null);
+            }}
             hint={t('item.currencyHint', { currency: DOCUMENT_CURRENCY })}
           >
             <option value="">{t('item.choose')}</option>
@@ -181,6 +205,27 @@ function DocumentRow({
               </option>
             ))}
           </SelectField>
+          <ErrorAlert error={similar.error} />
+          {matches.length > 0 && (
+            <div role="group" aria-label={t('item.similarTitle')}>
+              <p className="flush">{t('item.similarTitle')}</p>
+              <ul>
+                {matches.map((m) => (
+                  <li key={m.id}>
+                    {t('item.similarLine', {
+                      date: formatDate(m.date, locale),
+                      description: m.description,
+                      amount: formatMoney(m.amount, DOCUMENT_CURRENCY, locale),
+                    })}{' '}
+                    <Button variant="secondary" onClick={() => approve.mutate(m.id)} disabled={categoryId === '' || busy}>
+                      {t('item.link')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              <Checkbox label={t('item.separate')} checked={separate} onChange={setSeparate} />
+            </div>
+          )}
           <Button onClick={() => approve.mutate()} disabled={!ready || busy} busy={approve.isPending} busyLabel={t('item.saving')}>
             {t('item.approve')}
           </Button>
