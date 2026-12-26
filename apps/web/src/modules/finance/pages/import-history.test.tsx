@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { ImportPage } from './ImportPage';
+import { setHouseholdTimeZone } from '../../../lib/format';
 import { ME, mockApi, renderWithClient } from '../../../test-utils';
 
 afterEach(() => {
@@ -41,6 +42,50 @@ const open = (preview: { status?: number; body: unknown }) => {
   });
   renderWithClient(<ImportPage me={ME} />);
 };
+
+describe('import history: date and paging of the lines (WEB-06-20, WEB-06-21)', () => {
+  afterEach(() => setHouseholdTimeZone(undefined));
+
+  it('shows the day a batch was made in the household time zone, not the UTC day (WEB-06-20)', async () => {
+    setHouseholdTimeZone('America/Sao_Paulo');
+    // 01:30 UTC on the 25th is 22:30 on the 24th in São Paulo.
+    mockApi({
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/cards': { body: [] },
+      'GET /finance/imports': { body: { items: [{ ...BATCH, createdAt: '2026-12-25T01:30:00.000Z' }], nextCursor: null } },
+    });
+    renderWithClient(<ImportPage me={ME} />);
+
+    const viewLines = await screen.findByRole('button', { name: /Ver linhas/ });
+    expect(viewLines.getAttribute('aria-label')).toContain('24/12/2026');
+    expect(viewLines.getAttribute('aria-label')).not.toContain('25/12/2026');
+  });
+
+  it('keeps the lines of the page on screen while the next page loads (WEB-06-21)', async () => {
+    const NOT_IMPORTED = { imported: false, transaction: null };
+    let releaseSecondPage!: () => void;
+    const secondPageReady = new Promise<void>((resolve) => (releaseSecondPage = resolve));
+    mockApi({
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
+      'GET /finance/cards': { body: [] },
+      'GET /finance/imports': { body: { items: [BATCH], nextCursor: null } },
+      'GET /finance/imports/b-1/preview': (call) =>
+        call.path.includes('cursor=p2')
+          ? secondPageReady.then(() => ({ body: { account: { currency: 'EUR' }, records: [line(2, NOT_IMPORTED)], nextCursor: null } }))
+          : { body: { account: { currency: 'EUR' }, records: [line(1, NOT_IMPORTED)], nextCursor: 'p2' } },
+    });
+    renderWithClient(<ImportPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Ver linhas/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Próxima página →' }));
+
+    // While page 2 is pending, page 1 stays visible: the list must not vanish.
+    expect(screen.queryByText(/Linha sintética 1/)).toBeTruthy();
+    releaseSecondPage();
+    expect(await screen.findByText(/Linha sintética 2/)).toBeTruthy();
+  });
+});
 
 describe('import history: where each line went (TRC-008)', () => {
   it('opens a batch and shows each destination, with the stored reason of a line not imported', async () => {
