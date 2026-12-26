@@ -35,5 +35,9 @@
   "BILL_SERIES_NOT_COMPARABLE": "Unidades ou moedas diferentes: não se comparam.",
   "BILL_SERIES_NO_CONSUMPTION": "Sem consumo registado numa das faturas.",
   "BILL_SERIES_UNKNOWN_READING": "Tipo de leitura desconhecido: não é possível concluir.",
-  "BILL_SERIES_ESTIMATED_READING": "Leitura estimada: não é possível concluir a variação de consumo."
+  "BILL_SERIES_ESTIMATED_READING": "Leitura estimada: não é possível concluir a variação de consumo.",
+  "BILL_POSSIBLE_DUPLICATE": "Já há uma fatura deste fornecedor com o mesmo número, ou com o mesmo período e valor. Confirme que é outra fatura antes de a registar.",
+  "BILL_VOIDED": "Esta fatura foi anulada.",
+  "BILL_HAS_PAYMENTS": "Esta fatura tem pagamentos ligados. Desligue-os primeiro.",
+  "BILL_HAS_DECISIONS": "Esta fatura tem decisões sobre dinheiro devolvido. Retire-as primeiro."
 }

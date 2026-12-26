@@ -851,6 +851,11 @@ model Bill {
 
   isPaid Boolean @default(false)
 
+  /// Registada por engano: fica no histórico e deixa de contar.
+  voidedAt   DateTime? @db.Timestamptz(6)
+  voidedById String?   @db.Uuid
+  voidReason String?
+
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 

@@ -823,9 +823,31 @@ export interface BillHistoryItem {
   consumptionUnit: string | null;
   averageUnitPrice: string | null;
   lineCount: number;
+  /** Registered by mistake: kept in the list, counted nowhere. */
+  voided?: boolean;
   /** Money returned on this bill: still to explain, or already decided. */
   pendingSettlement?: string;
   hasSettlement?: boolean;
+}
+
+/** One bill as it was typed, to correct it. */
+export interface BillDetail {
+  id: string;
+  contractId: string | null;
+  billNumber: string | null;
+  periodStart: string;
+  periodEnd: string;
+  issueDate: string;
+  dueDate: string;
+  totalAmount: string;
+  currency: string;
+  previousReading: string | null;
+  currentReading: string | null;
+  consumption: string | null;
+  consumptionUnit: string | null;
+  readingKind: 'ACTUAL' | 'ESTIMATED' | null;
+  voided: boolean;
+  lines: Array<{ lineType: string; amount: string }>;
 }
 
 /** Histórico de consumo normalizado por dia (issue #285). Valores como strings da API. */

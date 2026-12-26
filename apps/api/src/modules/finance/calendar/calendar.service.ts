@@ -261,7 +261,7 @@ export class CalendarService {
 
   private async bills({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
     const bills = await this.prisma.bill.findMany({
-      where: { householdId, dueDate: { gte: from, lte: to } },
+      where: { householdId, voidedAt: null, dueDate: { gte: from, lte: to } },
       include: {
         provider: { select: { name: true } },
         contract: { select: { name: true, holderPersonId: true, responsiblePersonId: true } },

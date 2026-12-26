@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, type BillHistoryItem, type BillVariance, type Me, type Provider } from '../../../lib/api';
+import { api, ApiError, type BillDetail, type BillHistoryItem, type BillVariance, type Me, type Provider } from '../../../lib/api';
 import { formatDate, formatMoney, formatPercent, formatQuantity, signOf, todayIso } from '../../../lib/format';
-import { amountRule, quantityRule, toApiDecimal } from '../../../lib/amount';
+import { amountFieldText, amountRule, quantityRule, toApiDecimal, toFieldText } from '../../../lib/amount';
 import type { ContractItem } from '../../../lib/contracts';
 import { BillPayments } from './ContractsPage';
 import { BillSettlement } from './BillSettlement';
@@ -194,6 +194,13 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
   const [againstId, setAgainstId] = useState('');
   const [settlementId, setSettlementId] = useState('');
   const [openBill, setOpenBill] = useState<{ id: string; currency: string } | null>(null);
+  const [editId, setEditId] = useState('');
+  const [voidId, setVoidId] = useState('');
+  const edited = useQuery<BillDetail>({
+    queryKey: ['bill', editId],
+    queryFn: () => api.get<BillDetail>(`/finance/bills/${editId}`),
+    enabled: editId !== '',
+  });
 
   const history = useQuery<BillHistoryItem[]>({
     queryKey: ['bill-history', provider.id],
@@ -291,6 +298,11 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
                         </td>
                         <td className="num">
                           {formatMoney(b.totalAmount, b.currency, locale)}
+                          {b.voided && (
+                            <div>
+                              <span className="badge badge--info">{t('bills.voidedBadge')}</span>
+                            </div>
+                          )}
                           {b.totalAmount.startsWith('-') && (
                             <div>
                               <span className="badge badge--info">{t('bills.creditBadge')}</span>
@@ -311,16 +323,38 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
                               </Button>
                             </div>
                           )}
-                          <div>
-                            <Button
-                              variant="secondary"
-                              aria-expanded={openBill?.id === b.id}
-                              onClick={() => setOpenBill(openBill?.id === b.id ? null : { id: b.id, currency: b.currency })}
-                              aria-label={t('bills.paymentsLabel', { date: formatDate(b.periodStart, locale) })}
-                            >
-                              {t('bills.payments')}
-                            </Button>
-                          </div>
+                          {!b.voided && (
+                            <div>
+                              <Button
+                                variant="secondary"
+                                aria-expanded={openBill?.id === b.id}
+                                onClick={() => setOpenBill(openBill?.id === b.id ? null : { id: b.id, currency: b.currency })}
+                                aria-label={t('bills.paymentsLabel', { date: formatDate(b.periodStart, locale) })}
+                              >
+                                {t('bills.payments')}
+                              </Button>
+                              {canWrite(me) && (
+                                <>
+                                  <Button
+                                    variant="secondary"
+                                    aria-expanded={editId === b.id}
+                                    onClick={() => setEditId(editId === b.id ? '' : b.id)}
+                                    aria-label={t('bills.editLabel', { date: formatDate(b.periodStart, locale) })}
+                                  >
+                                    {t('bills.edit')}
+                                  </Button>
+                                  <Button
+                                    variant="secondary"
+                                    aria-expanded={voidId === b.id}
+                                    onClick={() => setVoidId(voidId === b.id ? '' : b.id)}
+                                    aria-label={t('bills.voidLabel', { date: formatDate(b.periodStart, locale) })}
+                                  >
+                                    {t('bills.void')}
+                                  </Button>
+                                </>
+                              )}
+                            </div>
+                          )}
                         </td>
                         <td className="num">
                           {b.consumption ? `${formatQuantity(b.consumption, locale)} ${b.consumptionUnit ?? ''}` : '—'}
@@ -360,6 +394,18 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
               )}
             </>
           )}
+
+          {editId && <ErrorAlert error={edited.error} />}
+          {editId && edited.data?.id === editId && (
+            <BillForm
+              key={editId}
+              provider={provider}
+              defaultCurrency={edited.data.currency}
+              bill={edited.data}
+              onDone={() => setEditId('')}
+            />
+          )}
+          {voidId && <VoidBillForm key={voidId} billId={voidId} onDone={() => setVoidId('')} />}
 
           {/* The payments panel already shows the settlement of its bill: do not show it twice. */}
           {settlementId && settlementId !== openBill?.id && (
@@ -500,47 +546,109 @@ function VarianceView({ v, locale }: { v: BillVariance; locale: string }) {
   );
 }
 
-function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; defaultCurrency: string; onDone: () => void }) {
+function VoidBillForm({ billId, onDone }: { billId: string; onDone: () => void }) {
   const { t } = useTranslation('utilities');
-  const [periodStart, setStart] = useState('');
-  const [periodEnd, setEnd] = useState('');
-  const [issueDate, setIssue] = useState(todayIso());
-  const [dueDate, setDue] = useState(todayIso());
-  const [totalAmount, setTotal] = useState('');
+  const [reason, setReason] = useState('');
+  const voidBill = useMutation({ mutationFn: () => api.post(`/finance/bills/${billId}/void`, { reason }), onSuccess: onDone });
+  return (
+    <form
+      className="card stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!voidBill.isPending) voidBill.mutate();
+      }}
+    >
+      <h3 style={{ margin: 0 }}>{t('voidForm.title')}</h3>
+      <p className="small muted" style={{ margin: 0 }}>
+        {t('voidForm.note')}
+      </p>
+      <ErrorAlert error={voidBill.error} />
+      <div className="field">
+        <label htmlFor="void-reason">{t('voidForm.reason')}</label>
+        <input id="void-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} required />
+      </div>
+      <div className="row">
+        <Button type="submit" busy={voidBill.isPending} busyLabel={t('voidForm.submitting')}>
+          {t('voidForm.submit')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Registers a bill, or corrects `bill`: provider, contract and currency stay as they are. */
+function BillForm({
+  provider,
+  defaultCurrency,
+  bill,
+  onDone,
+}: {
+  provider: Provider;
+  defaultCurrency: string;
+  bill?: BillDetail;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation('utilities');
+  const quantity = (stored: string | null | undefined) => toFieldText(stored, 0);
+  const lineText = (type: string) =>
+    amountFieldText(bill?.lines.find((l) => l.lineType === type)?.amount, bill?.currency ?? defaultCurrency);
+  const [periodStart, setStart] = useState(bill?.periodStart ?? '');
+  const [periodEnd, setEnd] = useState(bill?.periodEnd ?? '');
+  const [issueDate, setIssue] = useState(bill?.issueDate ?? todayIso());
+  const [dueDate, setDue] = useState(bill?.dueDate ?? todayIso());
+  const [totalAmount, setTotal] = useState(amountFieldText(bill?.totalAmount, bill?.currency ?? defaultCurrency));
   const [currency, setCurrency] = useState(defaultCurrency);
-  const [billNumber, setNumber] = useState('');
+  const [billNumber, setNumber] = useState(bill?.billNumber ?? '');
   const [contractId, setContractId] = useState('');
   const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/finance/contracts') });
   const ownContracts = (contracts.data ?? []).filter((c) => c.provider.id === provider.id);
-  const [consumption, setConsumption] = useState('');
-  const [unit, setUnit] = useState(provider.serviceType === 'water' ? 'm³' : provider.serviceType === 'gas' ? 'm³' : 'kWh');
-  const [previousReading, setPrev] = useState('');
-  const [currentReading, setCur] = useState('');
-  const [readingKind, setReadingKind] = useState('');
+  const [consumption, setConsumption] = useState(quantity(bill?.consumption));
+  const [unit, setUnit] = useState(
+    bill?.consumptionUnit ?? (provider.serviceType === 'water' ? 'm³' : provider.serviceType === 'gas' ? 'm³' : 'kWh'),
+  );
+  const [previousReading, setPrev] = useState(quantity(bill?.previousReading));
+  const [currentReading, setCur] = useState(quantity(bill?.currentReading));
+  const [readingKind, setReadingKind] = useState<string>(bill?.readingKind ?? '');
   // Valores por tipo de linha: sem eles, a separação entre consumo, impostos e taxas não existe.
-  const [lineAmounts, setLineAmounts] = useState<Record<BillLineType, string>>({ ENERGY: '', TAX: '', FIXED_FEE: '', OTHER: '' });
+  const initialLines: Record<BillLineType, string> = {
+    ENERGY: lineText('ENERGY'),
+    TAX: lineText('TAX'),
+    FIXED_FEE: lineText('FIXED_FEE'),
+    OTHER: lineText('OTHER'),
+  };
+  const [lineAmounts, setLineAmounts] = useState(initialLines);
+  const linesTouched = (Object.keys(initialLines) as BillLineType[]).some((type) => lineAmounts[type] !== initialLines[type]);
 
   const create = useMutation({
-    mutationFn: () =>
-      api.post('/finance/bills', {
-        providerId: provider.id,
-        contractId: contractId || undefined,
+    mutationFn: (allowDuplicate: boolean | void) => {
+      const fields = {
         billNumber: billNumber || undefined,
         periodStart,
         periodEnd,
         issueDate,
         dueDate,
         totalAmount: toApiDecimal(totalAmount, amountRule(currency, true)),
-        currency,
         consumption: consumption ? toApiDecimal(consumption, quantityRule(true)) : undefined,
         consumptionUnit: consumption || previousReading || currentReading ? unit : undefined,
         previousReading: previousReading ? toApiDecimal(previousReading, quantityRule(true)) : undefined,
         currentReading: currentReading ? toApiDecimal(currentReading, quantityRule(true)) : undefined,
         readingKind: consumption && readingKind ? readingKind : undefined,
-        lines: billLines(lineAmounts, currency),
-      }),
+      };
+      // Untouched lines are not sent: what the API holds about each one stays.
+      return bill
+        ? api.patch(`/finance/bills/${bill.id}`, { ...fields, lines: linesTouched ? (billLines(lineAmounts, currency) ?? []) : undefined })
+        : api.post('/finance/bills', {
+            ...fields,
+            providerId: provider.id,
+            contractId: contractId || undefined,
+            currency,
+            lines: billLines(lineAmounts, currency),
+            allowDuplicate: allowDuplicate || undefined,
+          });
+    },
     onSuccess: onDone,
   });
+  const duplicate = create.error instanceof ApiError && create.error.problem.messageCode === 'BILL_POSSIBLE_DUPLICATE';
 
   const dirty = useIsDirty([
     periodStart,
@@ -566,14 +674,21 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
         style={{ marginBottom: 'var(--space-4)' }}
         onSubmit={(e) => {
           e.preventDefault();
-          if (!create.isPending) create.mutate();
+          if (!create.isPending) create.mutate(false);
         }}
       >
         <h2 ref={heading} tabIndex={-1} style={{ margin: 0 }}>
-          {t('billForm.title', { provider: provider.name })}
+          {t(bill ? 'billForm.editTitle' : 'billForm.title', { provider: provider.name })}
         </h2>
         <ErrorAlert error={contracts.error} />
         <ErrorAlert error={create.error} />
+        {duplicate && (
+          <div className="row">
+            <Button variant="secondary" onClick={() => create.mutate(true)}>
+              {t('billForm.registerAnyway')}
+            </Button>
+          </div>
+        )}
         <div className="form-row">
           <div className="field">
             <label htmlFor="b-start">{t('billForm.periodStart')}</label>
@@ -606,7 +721,7 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
           ))}
         </div>
         <div className="form-row">
-          {ownContracts.length > 0 && (
+          {!bill && ownContracts.length > 0 && (
             <div className="field">
               <label htmlFor="b-contract">{t('billForm.contract')}</label>
               <select
@@ -633,7 +748,14 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
           </div>
           <div className="field">
             <label htmlFor="b-cur">{t('billForm.currency')}</label>
-            <input id="b-cur" value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} required />
+            <input
+              id="b-cur"
+              value={currency}
+              maxLength={3}
+              onChange={(e) => setCurrency(e.target.value.toUpperCase())}
+              disabled={Boolean(bill)}
+              required
+            />
           </div>
           <div className="field">
             <label htmlFor="b-num">{t('billForm.billNumber')}</label>
@@ -670,8 +792,8 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
           {t('billForm.note')}
         </p>
         <div className="row">
-          <Button type="submit" busy={create.isPending} busyLabel={t('billForm.submitting')}>
-            {t('billForm.submit')}
+          <Button type="submit" busy={create.isPending} busyLabel={t(bill ? 'billForm.saving' : 'billForm.submitting')}>
+            {t(bill ? 'billForm.save' : 'billForm.submit')}
           </Button>
         </div>
       </form>
