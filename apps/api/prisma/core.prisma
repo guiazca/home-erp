@@ -155,6 +155,7 @@ model HouseholdInvite {
   person    Person?   @relation(fields: [personId], references: [id], onDelete: SetNull)
 
   @@index([householdId])
+  @@index([personId])
   @@map("household_invites")
   @@schema("core")
 }
@@ -348,6 +349,7 @@ model Attachment {
   @@index([transactionId])
   @@index([billId])
   @@index([contractId])
+  @@index([fileId])
   @@map("attachments")
   @@schema("core")
 }

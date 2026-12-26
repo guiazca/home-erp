@@ -365,6 +365,7 @@ model Category {
 
   @@unique([householdId, parentId, name])
   @@index([householdId, type])
+  @@index([parentId])
   @@map("categories")
   @@schema("finance")
 }
@@ -475,6 +476,9 @@ model Transaction {
   @@index([householdId, status])
   @@index([cardStatementId])
   @@index([reversalOfId])
+  @@index([billId])
+  @@index([merchantId])
+  @@index([responsiblePersonId])
   @@map("transactions")
   @@schema("finance")
 }
@@ -506,6 +510,7 @@ model Posting {
   @@index([transactionId])
   @@index([accountId])
   @@index([categoryId])
+  @@index([exchangeRateId])
   @@map("postings")
   @@schema("finance")
 }
@@ -564,6 +569,9 @@ model Card {
   plans          InstallmentPlan[]
 
   @@index([householdId, status])
+  @@index([accountId])
+  @@index([institutionId])
+  @@index([paymentAccountId])
   @@map("cards")
   @@schema("finance")
 }
@@ -634,6 +642,7 @@ model InstallmentPlan {
   installments Installment[]
 
   @@index([householdId])
+  @@index([cardId])
   @@map("installment_plans")
   @@schema("finance")
 }
@@ -660,6 +669,7 @@ model Installment {
 
   @@unique([planId, sequence])
   @@index([dueDate, status])
+  @@index([cardStatementId])
   @@map("installments")
   @@schema("finance")
 }
@@ -707,6 +717,10 @@ model RecurringRule {
   charges           ExpectedCharge[]
 
   @@index([householdId, isActive])
+  @@index([accountId])
+  @@index([categoryId])
+  @@index([contractId])
+  @@index([responsiblePersonId])
   @@map("recurring_rules")
   @@schema("finance")
 }
@@ -820,6 +834,10 @@ model Contract {
   priceVersions ContractPriceVersion[]
 
   @@index([householdId, isActive])
+  @@index([categoryId])
+  @@index([holderPersonId])
+  @@index([providerId])
+  @@index([responsiblePersonId])
   @@map("contracts")
   @@schema("finance")
 }
@@ -872,6 +890,7 @@ model Bill {
 
   @@index([householdId, periodEnd(sort: Desc)])
   @@index([providerId, periodEnd(sort: Desc)])
+  @@index([contractId])
   @@map("bills")
   @@schema("finance")
 }
@@ -1014,6 +1033,8 @@ model ImportBatch {
   records   ImportedRecord[]
 
   @@index([householdId, createdAt(sort: Desc)])
+  @@index([accountId])
+  @@index([fileId])
   @@map("import_batches")
   @@schema("finance")
 }
@@ -1150,6 +1171,7 @@ model CategorizationRule {
   category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 
   @@index([householdId, isActive, priority])
+  @@index([categoryId])
   @@map("categorization_rules")
   @@schema("finance")
 }
@@ -1187,6 +1209,7 @@ model BudgetLine {
   category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
 
   @@unique([budgetId, categoryId, currency])
+  @@index([categoryId])
   @@map("budget_lines")
   @@schema("finance")
 }
@@ -1222,6 +1245,7 @@ model Discrepancy {
   reviewItem ReviewItem?
 
   @@index([householdId, createdAt(sort: Desc)])
+  @@index([billId])
   @@map("discrepancies")
   @@schema("finance")
 }
@@ -1329,6 +1353,8 @@ model InvestmentPortfolio {
 
   @@unique([householdId, name])
   @@index([householdId, status])
+  @@index([holderPersonId])
+  @@index([institutionId])
   @@map("investment_portfolios")
   @@schema("finance")
 }
@@ -1401,6 +1427,7 @@ model CalendarEvent {
 
   @@unique([householdId, idempotencyKey])
   @@index([householdId, startDate])
+  @@index([personId])
   @@map("calendar_events")
   @@schema("finance")
 }
@@ -1521,6 +1548,8 @@ model TransferPair {
 
   @@index([householdId])
   @@index([transferTransactionId])
+  @@index([debitTransactionId])
+  @@index([creditTransactionId])
   @@map("transfer_pairs")
   @@schema("finance")
 }
