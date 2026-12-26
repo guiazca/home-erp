@@ -8,15 +8,19 @@
  * race is answered with the transaction the winner wrote (see replayOnKeyRace in
  * transactions.service.ts). These tests run in the integration suite, not skipped.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ConflictException } from '@nestjs/common';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, unbalancedMovements } from './helpers';
 import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
 
 beforeAll(async () => {
   await prisma.$connect();
+});
+// Whatever the race, the books close: every movement to zero in each currency.
+afterEach(async () => {
+  expect(await unbalancedMovements(prisma)).toEqual([]);
 });
 afterAll(async () => {
   await prisma.$disconnect();

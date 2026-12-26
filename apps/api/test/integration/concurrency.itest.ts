@@ -1,5 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, makeHousehold } from './helpers';
+import { Prisma } from '@prisma/client';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { balanceOf, connect, makeHousehold, sumAmounts, unbalancedMovements } from './helpers';
 
 const { prisma, accounts, cards, transactions } = connect();
 
@@ -7,6 +8,10 @@ let H: Awaited<ReturnType<typeof makeHousehold>>;
 beforeAll(async () => {
   await prisma.$connect();
   H = await makeHousehold(prisma, 'CONC');
+});
+// Whatever the race, the books close: every movement to zero in each currency.
+afterEach(async () => {
+  expect(await unbalancedMovements(prisma, H.householdId)).toEqual([]);
 });
 afterAll(async () => {
   await prisma.$disconnect();
@@ -64,11 +69,12 @@ describe('card statement payments under concurrency', () => {
       },
       _sum: { amount: true },
     });
-    expect(Number(paid._sum.amount)).toBeLessThanOrEqual(100);
+    expect(paid._sum.amount?.toFixed(2)).toBe('80.00');
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
 
     const statement = await prisma.cardStatement.findUniqueOrThrow({ where: { id: statementId } });
-    expect(Number(statement.paidAmount)).toBe(Number(paid._sum.amount));
+    expect(statement.paidAmount.toFixed(2)).toBe('80.00');
+    expect(await balanceOf(prisma, H.householdId, bank.id)).toBe('9920.000000');
   });
 
   // Only purchases run concurrently here; cancellation under concurrency is not covered by this test.
@@ -91,8 +97,9 @@ describe('card statement payments under concurrency', () => {
       _sum: { amount: true },
     });
     const statements = await prisma.cardStatement.findMany({ where: { cardId: card.id } });
-    const sum = statements.reduce((acc, s) => acc + Number(s.totalAmount), 0);
-    expect(sum).toBe(-Number(real._sum.amount));
+    const sum = sumAmounts(statements.map((s) => s.totalAmount));
+    expect(sum.toFixed(2)).toBe('130.00');
+    expect(real._sum.amount?.negated().toFixed(2)).toBe('130.00');
   });
 });
 
@@ -187,9 +194,10 @@ describe('mixed load on a single statement (deadlock stress)', () => {
           where: { accountId: card.accountId, transaction: { cardStatementId: s.id, status: { not: 'CANCELLED' }, kind: 'CARD_PAYMENT' } },
           _sum: { amount: true },
         });
-        expect(Number(s.totalAmount)).toBe(0 - Number(purchases._sum.amount ?? 0));
-        expect(Number(s.paidAmount)).toBe(Number(payments._sum.amount ?? 0));
-        expect(Number(s.paidAmount)).toBeLessThanOrEqual(Number(s.totalAmount));
+        const zero = new Prisma.Decimal(0);
+        expect(s.totalAmount.toFixed(2)).toBe(zero.minus(purchases._sum.amount ?? zero).toFixed(2));
+        expect(s.paidAmount.toFixed(2)).toBe((payments._sum.amount ?? zero).toFixed(2));
+        expect(s.paidAmount.lessThanOrEqualTo(s.totalAmount)).toBe(true);
       }
     }
   });
@@ -234,7 +242,14 @@ describe('mixed load on a single statement (deadlock stress)', () => {
       linkToTransactionId: debit.id,
     } as never);
     const cancel = transactions.cancel(H.householdId, debit.id, 'Cancelamento concorrente');
-    await Promise.allSettled([pay, cancel]);
+    const [paid] = await Promise.allSettled([pay, cancel]);
+
+    // One payment at most, and the money left the bank once or not at all.
+    const payments = await prisma.transaction.count({
+      where: { kind: 'CARD_PAYMENT', cardStatementId: purchase.cardStatementId, status: { not: 'CANCELLED' } },
+    });
+    expect(payments).toBe(paid.status === 'fulfilled' ? 1 : 0);
+    expect(await balanceOf(prisma, H.householdId, bank.id)).toBe(paid.status === 'fulfilled' ? '9940.000000' : '10000.000000');
 
     const cancelled = await prisma.auditEvent.count({
       where: { householdId: H.householdId, action: 'transaction.cancelled', entityId: debit.id },
@@ -265,5 +280,18 @@ describe('mixed load on a single statement (deadlock stress)', () => {
         expect(String(r.reason?.message ?? r.reason)).not.toMatch(/deadlock|40P01|P2028/i);
       }
     }
+    // The cancellation always goes through, and a cancelled purchase keeps no live link.
+    expect(results[1]!.status).toBe('fulfilled');
+    expect(await prisma.refundLink.count({ where: { expenseTransactionId: purchase.id, unlinkedAt: null } })).toBe(0);
+    const statement = await prisma.cardStatement.findUniqueOrThrow({ where: { id: statementId } });
+    const kept = await prisma.posting.findMany({
+      where: { accountId: card.accountId, transaction: { cardStatementId: statementId, status: { not: 'CANCELLED' } } },
+      select: { amount: true },
+    });
+    expect(statement.totalAmount.toFixed(2)).toBe(
+      sumAmounts(kept.map((p) => p.amount))
+        .negated()
+        .toFixed(2),
+    );
   });
 });

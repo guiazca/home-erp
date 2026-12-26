@@ -25,6 +25,20 @@ export function fixedAmount(value: { toString(): string }, places: number): stri
 }
 
 /**
+ * Oracle of the double entry (standard §3.3), in SQL of its own: the movements that do
+ * not close to zero in some currency, of one household or of the whole disposable
+ * database. Always expected to be empty.
+ */
+export function unbalancedMovements(prisma: PrismaService, householdId?: string) {
+  return prisma.$queryRaw<Array<{ id: string; currency: string; total: string }>>`
+    SELECT p."transactionId"::text AS id, p.currency, SUM(p.amount)::text AS total
+    FROM finance.postings p JOIN finance.transactions t ON t.id = p."transactionId"
+    WHERE ${householdId ?? null}::uuid IS NULL OR t."householdId" = ${householdId ?? null}::uuid
+    GROUP BY p."transactionId", p.currency
+    HAVING SUM(p.amount) <> 0`;
+}
+
+/**
  * Base descartável. Recusa qualquer alvo que não seja uma base de loopback terminada
  * em "_it" (ver database-guard.ts): estes testes criam e apagam dados, e nunca devem
  * tocar na base de desenvolvimento nem numa base remota.

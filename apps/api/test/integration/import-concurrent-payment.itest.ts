@@ -10,8 +10,8 @@
  * 2. confirm (expense) locks only accountId
  * 3. If cardAccount ≠ accountId, they can proceed in parallel without conflict
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, makeHousehold } from './helpers';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { connect, makeHousehold, unbalancedMovements } from './helpers';
 import { ImportsService, type PreviewRecord } from '../../src/modules/finance/imports/imports.service';
 import { newId } from '../../src/shared/id';
 
@@ -27,6 +27,10 @@ const imports = new ImportsService(prisma, ledger, storage as never, cards, tran
 
 beforeAll(async () => {
   await prisma.$connect();
+});
+// Whatever the race, the books close: every movement to zero in each currency.
+afterEach(async () => {
+  expect(await unbalancedMovements(prisma)).toEqual([]);
 });
 afterAll(async () => {
   await prisma.$disconnect();

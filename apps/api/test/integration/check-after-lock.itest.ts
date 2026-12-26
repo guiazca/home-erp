@@ -3,10 +3,10 @@
  * PostgreSQL. Each case holds the lock in a second transaction, changes the movement, and only then
  * lets the operation under test go on. Synthetic data only.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, unbalancedMovements } from './helpers';
 import { TransferPairingService } from '../../src/modules/finance/transfers/transfer-pairing.service';
 import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
 import { newId } from '../../src/shared/id';
@@ -17,6 +17,10 @@ const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
 beforeAll(async () => {
   await prisma.$connect();
+});
+// Whatever the race, the books close: every movement to zero in each currency.
+afterEach(async () => {
+  expect(await unbalancedMovements(prisma)).toEqual([]);
 });
 afterAll(async () => {
   await prisma.$disconnect();

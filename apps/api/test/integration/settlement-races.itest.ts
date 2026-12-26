@@ -3,9 +3,9 @@
  * raced against what invalidates it, several rounds, with the invariant read by
  * an independent query. Real PostgreSQL, synthetic data only.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { refusalOf, refusalText } from './refusal-text';
-import { connect, makeHousehold, fixedAmount } from './helpers';
+import { connect, makeHousehold, fixedAmount, unbalancedMovements } from './helpers';
 import { ContractAuditService } from '../../src/modules/finance/contracts/contract-audit.service';
 import { BillAdjustmentsService } from '../../src/modules/finance/contracts/bill-adjustments.service';
 import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
@@ -19,6 +19,10 @@ const ROUNDS = 8;
 
 beforeAll(async () => {
   await prisma.$connect();
+});
+// Whatever the race, the books close: every movement to zero in each currency.
+afterEach(async () => {
+  expect(await unbalancedMovements(prisma)).toEqual([]);
 });
 afterAll(async () => {
   await prisma.$disconnect();
