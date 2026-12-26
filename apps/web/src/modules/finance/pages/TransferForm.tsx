@@ -151,7 +151,7 @@ export function TransferForm({
         </div>
         <div className="field">
           <label htmlFor="t-amount">
-            {t('form.amountSent')} {fromAccount ? `(${fromAccount.currency})` : ''}
+            {fromAccount ? t('form.amountSentIn', { currency: fromAccount.currency }) : t('form.amountSent')}
           </label>
           <DecimalInput id="t-amount" value={amount} onChange={setAmount} rule={amountRule(fromAccount?.currency ?? 'EUR')} required />
         </div>

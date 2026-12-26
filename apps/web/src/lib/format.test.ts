@@ -10,6 +10,7 @@ import {
   formatPercent,
   setHouseholdTimeZone,
   signOf,
+  statementStatusLabel,
 } from './format';
 
 // O Intl usa espaços não separáveis; normalizam-se para comparar texto legível.
@@ -54,6 +55,16 @@ describe('formatMoney', () => {
   it('uses zero decimals for JPY and three for KWD', () => {
     expect(plain(formatMoney('1500', 'JPY', 'en-US'))).toBe('¥1,500');
     expect(plain(formatMoney('1.5', 'KWD', 'en-US'))).toContain('1.500');
+  });
+});
+
+describe('statementStatusLabel', () => {
+  it('names a known statement status in the catalog', () => {
+    expect(statementStatusLabel('OPEN')).toBe('Em aberto');
+  });
+
+  it('never shows an unknown status code as it came', () => {
+    expect(statementStatusLabel('SOMETHING_NEW')).toBe('Estado desconhecido');
   });
 });
 

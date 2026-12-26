@@ -205,3 +205,8 @@ export const KIND_LABELS: Record<string, string> = catalogRecord(KIND_KEYS, (kin
 export const STATEMENT_STATUS_LABELS: Record<string, string> = catalogRecord(STATEMENT_STATUS_KEYS, (status) =>
   i18next.t(`movements.statement.${status}`, { ns: 'labels' }),
 );
+
+/** The label of a statement status; an unknown code reads as "unknown", never as the raw code. */
+export function statementStatusLabel(status: string): string {
+  return STATEMENT_STATUS_LABELS[status] ?? i18next.t('movements.statement.unknown', { ns: 'labels' });
+}

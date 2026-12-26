@@ -51,7 +51,12 @@ export function PersonSelect({
           ))}
       </SelectField>
       {people.isError && (
-        <Alert>{`${i18next.t('people.loadFailed', { ns: 'labels' })} ${problemMessage(people.error) ?? ''}`.trim()}</Alert>
+        <Alert>
+          {/* One sentence from the catalog, with the server's reason as a parameter: never phrases joined in code. */}
+          {problemMessage(people.error)
+            ? i18next.t('people.loadFailedWithReason', { ns: 'labels', reason: problemMessage(people.error) })
+            : i18next.t('people.loadFailed', { ns: 'labels' })}
+        </Alert>
       )}
     </>
   );

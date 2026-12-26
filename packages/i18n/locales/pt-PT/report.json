@@ -77,5 +77,6 @@
   "category": "Categoria",
   "allCategories": "Todas",
   "currency": "Moeda",
-  "allCurrencies": "Todas"
+  "allCurrencies": "Todas",
+  "peopleErrorWithReason": "Não foi possível carregar as pessoas. {{reason}}"
 }

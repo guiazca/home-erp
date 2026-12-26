@@ -74,6 +74,14 @@ describe('transfer: the sent amount is in the currency of the account it leaves'
   });
 });
 
+describe('transfer: the amount label names the currency it is sent in', () => {
+  it('labels the sent amount with the currency of the chosen source account', () => {
+    render([EUR_FROM, EUR_TO]);
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: 'a-eur' } });
+    expect(document.querySelector('label[for="t-amount"]')?.textContent).toBe('Valor enviado (EUR)');
+  });
+});
+
 describe('transfer: a failed save says what it knows about the result', () => {
   it('treats a 409 as an uncertain result, not as a plain error', async () => {
     mockApi({ 'POST /finance/transactions/transfer': { status: 409, body: { type: 'x', title: 'Conflito', status: 409 } } });

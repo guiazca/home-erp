@@ -76,7 +76,11 @@ export function ReportPage({ me }: { me: Me }) {
                 </option>
               ))}
             </SelectField>
-            {people.isError && <Alert>{`${t('peopleError')} ${problemMessage(people.error) ?? ''}`.trim()}</Alert>}
+            {people.isError && (
+              <Alert>
+                {problemMessage(people.error) ? t('peopleErrorWithReason', { reason: problemMessage(people.error) }) : t('peopleError')}
+              </Alert>
+            )}
           </div>
           {accounts.isError && <ErrorAlert error={accounts.error} />}
           <SelectField label={t('account')} value={account} onChange={setAccount}>
