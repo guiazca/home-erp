@@ -164,8 +164,8 @@ describe('confirmation atomicity (IMP-014)', () => {
       error = err;
     }
 
-    // Per service: "Esta importação já foi confirmada."
-    expect(error).toBeDefined();
+    // Per service: "Esta importação já foi confirmada." `error` starts as null, so a thrown value is required.
+    expect(error).not.toBeNull();
     expect(refusalText(error)).toContain('Esta importação já foi confirmada');
 
     // === Verify no duplicates ===
@@ -230,7 +230,7 @@ describe('confirmation atomicity (IMP-014)', () => {
     });
 
     // If error was thrown (not caught), the error should contain the injected message
-    expect(error1).toBeDefined();
+    expect(error1).toBeInstanceOf(Error);
     expect(error1?.message).toContain('Injected failure');
 
     // Check partial state after interruption
