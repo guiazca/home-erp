@@ -60,6 +60,15 @@ describe('BalanceTrendChart', () => {
     expect(figure.querySelectorAll('circle.balance__point')).toHaveLength(1);
   });
 
+  it('names each point as "month · Saldo: amount" for the tooltip', () => {
+    renderWithClient(<BalanceTrendChart months={months} locale="pt-PT" />);
+
+    const figure = document.querySelectorAll('figure.trend__figure')[1] as HTMLElement;
+    const titles = Array.from(figure.querySelectorAll('circle.balance__point > title')).map((n) => n.textContent ?? '');
+    expect(titles).toHaveLength(2);
+    expect(titles[1]).toMatch(/^\S+ · Saldo: 1\s?060,00/);
+  });
+
   it('says so when there is nothing to show', () => {
     renderWithClient(<BalanceTrendChart months={[]} locale="pt-PT" />);
     expect(screen.getByText('Ainda não há saldos para mostrar.')).toBeTruthy();

@@ -82,7 +82,13 @@ export function BalanceTrendChart({ months, locale }: { months: BalanceTrend[]; 
                 <g key={row.month}>
                   {row.balance !== null && (
                     <circle className="balance__point" cx={x(index)} cy={y(plotValue(row.balance))} r={4}>
-                      <title>{`${monthLabel(row.month, locale)} · ${t('balance.title')}: ${formatMoney(row.balance, currency, locale)}`}</title>
+                      <title>
+                        {t('trend.tooltip', {
+                          month: monthLabel(row.month, locale),
+                          kind: t('balance.title'),
+                          amount: formatMoney(row.balance, currency, locale),
+                        })}
+                      </title>
                     </circle>
                   )}
                   <text className="trend__tick" x={x(index)} y={HEIGHT - 8} textAnchor="middle">
