@@ -258,3 +258,40 @@ describe('AccountsService create name', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
+
+describe('AccountsService create kind and type (financial audit, FIN-024)', () => {
+  it.each([
+    ['LIABILITY', 'CHECKING'],
+    ['LIABILITY', 'SAVINGS'],
+    ['LIABILITY', 'MEAL_BENEFIT'],
+    ['ASSET', 'LOAN'],
+    ['ASSET', 'MORTGAGE'],
+  ] as const)('refuses a %s account of type %s before writing anything', async (kind, type) => {
+    const prisma = { financialAccount: { aggregate: vi.fn() }, $transaction: vi.fn() };
+    const service = new AccountsService(prisma as unknown as PrismaService);
+
+    const error = await service.create(HOUSEHOLD_A, { name: 'X', kind, type, currency: 'EUR' }).catch((e: unknown) => e);
+
+    expect((error as BadRequestException).getResponse()).toEqual({ messageCode: 'ACCOUNT_KIND_TYPE_MISMATCH' });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['ASSET', 'CHECKING'],
+    ['ASSET', 'MEAL_BENEFIT'],
+    ['ASSET', 'OTHER'],
+    ['LIABILITY', 'LOAN'],
+    ['LIABILITY', 'MORTGAGE'],
+    ['LIABILITY', 'OTHER'],
+  ] as const)('accepts a %s account of type %s', async (kind, type) => {
+    const prisma = {
+      financialAccount: { aggregate: vi.fn(() => Promise.resolve({ _max: { sortOrder: 0 } })) },
+      $transaction: vi.fn(() => Promise.resolve({ id: 'a' })),
+    };
+    const service = new AccountsService(prisma as unknown as PrismaService);
+
+    await service.create(HOUSEHOLD_A, { name: 'X', kind, type, currency: 'EUR' });
+
+    expect(prisma.$transaction).toHaveBeenCalledOnce();
+  });
+});

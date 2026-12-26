@@ -34,6 +34,15 @@ export interface AccountBalance {
   updatedAt: Date;
 }
 
+/**
+ * What each side of the balance sheet may hold (FIN-024). Neither field can be edited later, so a
+ * checking account created as a liability could never pay a card statement.
+ */
+const TYPES_BY_KIND: Record<AccountKind, readonly AccountType[]> = {
+  ASSET: ['CHECKING', 'SAVINGS', 'CASH', 'WALLET', 'DIGITAL', 'OTHER', 'MEAL_BENEFIT'],
+  LIABILITY: ['CREDIT_CARD', 'LOAN', 'MORTGAGE', 'OTHER'],
+};
+
 @Injectable()
 export class AccountsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -202,6 +211,9 @@ export class AccountsService {
     // and cannot be paid or edited.
     if (input.type === 'CREDIT_CARD') {
       throw new BadRequestException({ messageCode: 'ACCOUNT_CREDIT_CARD_CREATE_ON_CARDS_PAGE' });
+    }
+    if (!TYPES_BY_KIND[input.kind].includes(input.type)) {
+      throw new BadRequestException({ messageCode: 'ACCOUNT_KIND_TYPE_MISMATCH' });
     }
     // The body allows null here, which means the same as leaving it out.
     if (input.openingBalance) {
