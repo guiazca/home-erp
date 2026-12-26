@@ -3,7 +3,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
-import { CategoriesController, CategoriesService } from '../../src/modules/finance/categories/categories.controller';
+import { CategoriesController } from '../../src/modules/finance/categories/categories.controller';
+import { CategoriesService } from '../../src/modules/finance/categories/categories.service';
 import { RecurringController } from '../../src/modules/finance/recurring/recurring.controller';
 import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
 import { ExchangeRatesController } from '../../src/modules/finance/exchange-rates/exchange-rates.controller';

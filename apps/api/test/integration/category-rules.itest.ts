@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { replayMigrationSql } from './migration-replay';
-import { CategoriesService } from '../../src/modules/finance/categories/categories.controller';
+import { CategoriesService } from '../../src/modules/finance/categories/categories.service';
 import { CategorizationService } from '../../src/modules/finance/categorization/categorization.service';
 import { BudgetsService } from '../../src/modules/finance/budgets/budgets.service';
 import { ensureTopUpCategory } from '../../src/modules/finance/benefit-cards/benefit-cards.service';

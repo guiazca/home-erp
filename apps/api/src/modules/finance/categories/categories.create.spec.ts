@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { CategoriesService } from './categories.controller';
+import { CategoriesService } from './categories.service';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 
 const H = '00000000-0000-4000-8000-00000000000a';
