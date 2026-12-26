@@ -63,7 +63,7 @@ export function InstallmentForm({
       hint={t('installment.hint')}
       onSubmit={() => mutation.mutate()}
       pending={mutation.isPending}
-      error={mutation.error instanceof ApiError ? mutation.error.problem : null}
+      error={mutation.error}
       status={errorStatus}
     >
       {cards.length === 0 && (

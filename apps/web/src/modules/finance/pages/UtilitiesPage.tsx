@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, type BillHistoryItem, type BillVariance, type Me, type Provider } from '../../../lib/api';
+import { api, type BillHistoryItem, type BillVariance, type Me, type Provider } from '../../../lib/api';
 import { formatDate, formatMoney, formatPercent, formatQuantity, signOf, todayIso } from '../../../lib/format';
 import { amountRule, quantityRule, toApiDecimal } from '../../../lib/amount';
 import type { ContractItem } from '../../../lib/contracts';
@@ -138,7 +138,6 @@ function ProviderForm({ onDone }: { onDone: (id: string) => void }) {
     mutationFn: () => api.post<Provider>('/finance/providers', { name, serviceType, country: country || undefined }),
     onSuccess: (p) => onDone(p.id),
   });
-  const error = create.error instanceof ApiError ? create.error.problem : null;
   const dirty = useIsDirty([name, serviceType, country]);
   const heading = useRef<HTMLHeadingElement>(null);
   useFocusOnOpen(heading);
@@ -156,7 +155,7 @@ function ProviderForm({ onDone }: { onDone: (id: string) => void }) {
         <h2 ref={heading} tabIndex={-1} style={{ margin: 0 }}>
           {t('providerForm.title')}
         </h2>
-        {error && <Alert>{error.detail ?? error.title}</Alert>}
+        <ErrorAlert error={create.error} />
         <div className="form-row">
           <div className="field">
             <label htmlFor="pv-name">{t('providerForm.name')}</label>
@@ -400,13 +399,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
                 </select>
               </div>
             </div>
-            {variance.isError && (
-              <Alert>
-                {variance.error instanceof ApiError
-                  ? (variance.error.problem.detail ?? variance.error.problem.title)
-                  : t('compare.genericError')}
-              </Alert>
-            )}
+            <ErrorAlert error={variance.error} />
             {variance.data && <VarianceView v={variance.data} locale={locale} />}
           </div>
         </>
@@ -548,7 +541,6 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
       }),
     onSuccess: onDone,
   });
-  const error = create.error instanceof ApiError ? create.error.problem : null;
 
   const dirty = useIsDirty([
     periodStart,
@@ -581,7 +573,7 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
           {t('billForm.title', { provider: provider.name })}
         </h2>
         <ErrorAlert error={contracts.error} />
-        {error && <Alert>{error.detail ?? error.title}</Alert>}
+        <ErrorAlert error={create.error} />
         <div className="form-row">
           <div className="field">
             <label htmlFor="b-start">{t('billForm.periodStart')}</label>

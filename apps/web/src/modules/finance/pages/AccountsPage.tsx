@@ -56,8 +56,6 @@ export function AccountsPage({ me }: { me: Me }) {
     },
   });
 
-  const error = create.error instanceof ApiError ? create.error.problem : null;
-
   if (isLoading)
     return (
       <>
@@ -94,7 +92,7 @@ export function AccountsPage({ me }: { me: Me }) {
               create.mutate();
             }}
           >
-            {error && <Alert>{error.detail ?? error.title}</Alert>}
+            <ErrorAlert error={create.error} />
 
             <div className="form-row">
               <TextField label={t('form.name')} value={name} onChange={setName} required placeholder={t('form.namePlaceholder')} />
@@ -260,8 +258,6 @@ function AccountRow({
     </ConfirmDialog>
   );
 
-  const problem = toggle.error instanceof ApiError ? toggle.error.problem : null;
-
   return (
     <tr className={archived ? 'row--archived' : undefined}>
       <td>
@@ -278,11 +274,9 @@ function AccountRow({
           </div>
         )}
         {confirmation}
-        {problem && (
-          <div style={{ marginTop: 'var(--space-2)' }}>
-            <Alert>{problem.detail ?? problem.title}</Alert>
-          </div>
-        )}
+        <div style={{ marginTop: 'var(--space-2)' }}>
+          <ErrorAlert error={toggle.error} />
+        </div>
       </td>
       <td className="muted">
         {t(`types.${account.type}`, { defaultValue: account.type })}
@@ -359,7 +353,7 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
             </Button>
           </Alert>
         )}
-        {problem && !isConflict && <Alert>{problem.detail ?? problem.title}</Alert>}
+        {!isConflict && <ErrorAlert error={save.error} />}
         <div className="form-row">
           <TextField label={t('editor.name')} value={name} onChange={setName} required maxLength={100} />
           <TextField label={t('editor.notes')} value={notes} onChange={setNotes} maxLength={1000} />

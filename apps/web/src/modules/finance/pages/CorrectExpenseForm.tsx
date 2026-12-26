@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, NetworkError, type Category, type Transaction } from '../../../lib/api';
+import { api, ApiError, type Category, type Transaction } from '../../../lib/api';
 import { amountFieldText, amountRule, sameDecimal, toApiDecimal } from '../../../lib/amount';
 import { Button, DecimalInput } from '../../../ui';
 import { FormShell } from './FormShell';
@@ -77,13 +77,8 @@ export function CorrectExpenseForm({
         mutation.mutate();
       }}
       pending={mutation.isPending}
-      error={
-        mutation.error instanceof ApiError
-          ? { ...mutation.error.problem, status: mutation.error.status }
-          : mutation.error instanceof NetworkError
-            ? { title: t('correct.networkError'), detail: mutation.error.message, status: 0 }
-            : null
-      }
+      error={mutation.error}
+      networkMessage={t('correct.networkError')}
       status={errorStatus}
     >
       <div className="form-row">

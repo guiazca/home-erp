@@ -115,6 +115,6 @@ describe('CorrectExpenseForm: what a failed correction says', () => {
     fillReason();
     fireEvent.submit(screen.getByLabelText(/Motivo da correção/).closest('form')!);
 
-    expect(await screen.findByText(/Ligação perdida\. Verifique a sua rede/)).toBeTruthy();
+    expect(await screen.findByText(/A correção pode não ter sido lançada/)).toBeTruthy();
   });
 });
