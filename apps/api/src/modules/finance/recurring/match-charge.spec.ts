@@ -24,7 +24,7 @@ function build() {
         Promise.resolve({
           id: TRANSACTION,
           kind: 'EXPENSE',
-          status: 'ACTIVE',
+          status: 'CLEARED',
           expectedChargeId: null,
           postings: [{ currency: 'EUR', amount: new Prisma.Decimal(-10), categoryId: 'category' }],
         }),
@@ -39,7 +39,9 @@ describe('RecurringService.matchCharge isolation', () => {
   it('only updates a charge that belongs to the household of the request', async () => {
     const { service, updateMany } = build();
 
-    await expect(service.matchCharge(HOUSEHOLD, CHARGE, TRANSACTION)).rejects.toThrow();
+    await expect(service.matchCharge(HOUSEHOLD, CHARGE, TRANSACTION)).rejects.toMatchObject({
+      response: { messageCode: 'RECURRING_CHARGE_ALREADY_SETTLED' },
+    });
 
     // The conditional update must carry the household, not only the id the client sent.
     expect(updateMany).toHaveBeenCalledTimes(1);
