@@ -128,7 +128,9 @@ describe('BenefitImportConfirmation: the lines of the statement', () => {
     );
 
     expect(screen.getByText('A confirmação anterior recusou esta linha: Linha já importada fictícia')).toBeTruthy();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Linha 4: declaro que repete uma linha já importada e é outro movimento' }));
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: /Linha 4: Declaro que esta linha repete uma já importada e é outro movimento\./ }),
+    );
 
     expect(update).toHaveBeenCalledWith('r4', { separateMovement: true });
   });
@@ -144,7 +146,9 @@ describe('BenefitImportConfirmation: the lines of the statement', () => {
       [RECORDS.expense],
     );
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Linha 1: declaro que não é o movimento já registado' }));
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: /Linha 1: Declaro que não é o pagamento, a despesa ou outro movimento já registado/ }),
+    );
 
     expect(update).toHaveBeenCalledWith('r1', { notRecordedMovement: true });
   });

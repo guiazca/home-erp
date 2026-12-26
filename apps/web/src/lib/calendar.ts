@@ -59,7 +59,7 @@ export function statusLabel(event: Pick<CalendarEvent, 'status' | 'direction' | 
     }
   }
   if (event.source === 'MANUAL' && event.status === 'PAID') return i18next.t('calendar.manualDone', { ns: 'labels' });
-  return STATUS_LABELS[event.status]?.label ?? event.status;
+  return STATUS_LABELS[event.status]?.label ?? i18next.t('calendar.statusUnknown', { ns: 'labels' });
 }
 
 const iso = (year: number, month: number, day: number) => new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);

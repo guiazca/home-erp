@@ -1,8 +1,8 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BackupSchedule, BackupStatus, Me } from '../../lib/api';
-import { Alert, Button } from '../../ui';
-import { formatBytes, formatDateTime, problem, WEEKDAY_KEYS } from './backup-display';
+import { Button, ErrorAlert } from '../../ui';
+import { formatBytes, formatDateTime, WEEKDAY_KEYS } from './backup-display';
 
 type Dest = BackupStatus['destinations'][number] | undefined;
 
@@ -119,7 +119,7 @@ export function BackupScheduleForm({
           : t('schedule.nextAutomatic', { date: formatDateTime(st.config.nextRun, locale) })}{' '}
         {t('schedule.retention', { keep: st.config.retention.keepLast })}
       </p>
-      {problem(save.error, t('unexpected')) && <Alert>{problem(save.error, t('unexpected'))}</Alert>}
+      <ErrorAlert error={save.error} />
       <div className="row">
         <Button type="submit" disabled={!dirty} busy={save.isPending} busyLabel={t('schedule.saving')}>
           {t('schedule.save')}

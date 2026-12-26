@@ -52,6 +52,10 @@ describe('releaseLinksForCancellation', () => {
     });
     await releaseLinksForCancellation(tx as never, HOUSEHOLD, 'credit-1', 'duplicate', 'user-1');
 
+    expect(tx.refundLink.findMany).toHaveBeenCalledWith({
+      where: { householdId: HOUSEHOLD, creditTransactionId: 'credit-1', unlinkedAt: null },
+      select: expect.any(Object),
+    });
     expect(tx.refundLink.update).toHaveBeenCalledWith({
       where: { id: 'link-1' },
       data: {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RobotsCache, type FetchDeps, type RawResponse } from '../extraction';
 import { InMemoryPriceTrackingRepository } from './in-memory-repository';
 import { PriceTrackingService } from './price-tracking.service';
@@ -67,6 +67,17 @@ describe('PriceTrackingService.addItem', () => {
     expect(calls.length).toBe(before);
   });
 
+  it('creates its own item when another household already tracks the same URL', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok(productPage('24.90')) });
+    await service.addItem(HOUSE_A, PAGE);
+    const second = await service.addItem(HOUSE_B, PAGE);
+    expect(second.status).toBe('created');
+    if (second.status !== 'created') return;
+    expect(second.item.householdId).toBe(HOUSE_B);
+    expect(await repo.listItems(HOUSE_A)).toHaveLength(1);
+    expect(await repo.listItems(HOUSE_B)).toHaveLength(1);
+  });
+
   it('rejects a private address before any request', async () => {
     const { service, calls } = world({});
     await expect(service.addItem(HOUSE_A, 'http://192.168.0.10/produto')).resolves.toEqual({ status: 'rejected', reason: 'host' });
@@ -82,9 +93,29 @@ describe('PriceTrackingService.addItem', () => {
     expect(repo.items.size).toBe(0);
   });
 
-  it('stores the item without a price when the page has no price, and says why', async () => {
-    const { service } = world({ [PAGE]: () => ok('<html><title>Em breve</title></html>') });
+  it('rejects a page without product data and stores nothing', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok('<html><title>Em breve</title></html>') });
     await expect(service.addItem(HOUSE_A, PAGE)).resolves.toEqual({ status: 'rejected', reason: 'no-product-data' });
+    expect(repo.items.size).toBe(0);
+  });
+});
+
+describe('PriceTrackingService.addItem reasons and atomic first write', () => {
+  it('says why there is no observation when the page has a price but no currency', async () => {
+    const html =
+      '<html><head><meta property="og:title" content="Sem moeda"><meta property="product:price:amount" content="10.00"></head><body></body></html>';
+    const { service, repo } = world({ [PAGE]: () => ok(html) });
+    const result = await service.addItem(HOUSE_A, PAGE);
+    expect(result).toMatchObject({ status: 'created', item: { lastFailureReason: 'currency-not-found' } });
+    expect(repo.observations).toHaveLength(0);
+  });
+
+  it('hands the first observation to the same write as the item', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok(productPage('24.90')) });
+    const spy = vi.spyOn(repo, 'insertItem');
+    await service.addItem(HOUSE_A, PAGE);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0]?.[1]).toMatchObject({ price: '24.9', currency: 'EUR' });
   });
 });
 
@@ -104,6 +135,22 @@ describe('PriceTrackingService.refreshItem', () => {
     expect(second).toMatchObject({ ok: true, alerted: false });
     expect(repo.alerts).toHaveLength(1);
     expect(repo.observations).toHaveLength(3);
+  });
+
+  it('alerts once when two refreshes of the same item run at the same time', async () => {
+    let price = '60.00';
+    const { service, repo, calls } = world({ [PAGE]: () => ok(productPage(price)) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    await service.setTarget(HOUSE_A, added.item.id, '50.00', 'EUR');
+
+    price = '49.90';
+    const before = calls.length;
+    const [a, b] = await Promise.all([service.refreshItem(HOUSE_A, added.item.id), service.refreshItem(HOUSE_A, added.item.id)]);
+    expect(a).toMatchObject({ ok: true, alerted: true });
+    expect(b).toEqual(a);
+    expect(calls.slice(before).filter((u) => u === PAGE)).toHaveLength(1);
+    expect(repo.alerts).toHaveLength(1);
   });
 
   it('keeps the last price and records the reason when a later check is refused', async () => {

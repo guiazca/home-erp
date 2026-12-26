@@ -2,12 +2,13 @@ import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
+import { stubReadOnlyMe } from './readonly.helper';
 
 // Screen test: Regras de categorização (RulesPage).
 // Starts from an empty development database. The first user is created through
 // the app's own registration. Synthetic data only: the patterns below are test values.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -57,11 +58,7 @@ test('uma regra com menos de três caracteres não é aceite pelo formulário', 
 test('quem só pode ler não vê o botão de criar regra', async ({ page }) => {
   // UI-only check: the server still refuses writes (ADR-0020). Only the readOnly flag of the real /auth/me answer changes.
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/auth/me', async (route) => {
-    const response = await route.fetch();
-    const me = await response.json();
-    await route.fulfill({ response, json: { ...me, readOnly: true } });
-  });
+  await stubReadOnlyMe(page);
   // A full load asks for /auth/me again; the app would otherwise keep the answer it already has.
   await page.goto('/');
   await goToScreen(page, 'Regras');

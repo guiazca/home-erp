@@ -1,5 +1,17 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { formatDate, formatDateShort, formatMoney, formatQuantity, formatRate, isNegative, formatPercent, signOf } from './format';
+import {
+  formatDate,
+  formatDateShort,
+  formatMoney,
+  formatQuantity,
+  formatRate,
+  formatTime,
+  isNegative,
+  formatPercent,
+  setHouseholdTimeZone,
+  signOf,
+  statementStatusLabel,
+} from './format';
 
 // O Intl usa espaços não separáveis; normalizam-se para comparar texto legível.
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
@@ -43,6 +55,31 @@ describe('formatMoney', () => {
   it('uses zero decimals for JPY and three for KWD', () => {
     expect(plain(formatMoney('1500', 'JPY', 'en-US'))).toBe('¥1,500');
     expect(plain(formatMoney('1.5', 'KWD', 'en-US'))).toContain('1.500');
+  });
+});
+
+describe('statementStatusLabel', () => {
+  it('names a known statement status in the catalog', () => {
+    expect(statementStatusLabel('OPEN')).toBe('Em aberto');
+  });
+
+  it('never shows an unknown status code as it came', () => {
+    expect(statementStatusLabel('SOMETHING_NEW')).toBe('Estado desconhecido');
+  });
+});
+
+describe('formatTime', () => {
+  afterEach(() => setHouseholdTimeZone(undefined));
+
+  it('reads an instant in the household time zone, not the device one', () => {
+    // 12:30 UTC is 09:30 in São Paulo (UTC-3, no daylight saving since 2019) whatever the device zone is.
+    setHouseholdTimeZone('America/Sao_Paulo');
+    expect(formatTime('2026-03-05T12:30:00Z', 'pt-PT')).toBe('09:30');
+  });
+
+  it('falls back to the device zone when the household zone is not usable', () => {
+    setHouseholdTimeZone('Zona/Inexistente');
+    expect(formatTime('2026-03-05T12:30:00Z', 'pt-PT')).toMatch(/^\d{2}:\d{2}$/);
   });
 });
 

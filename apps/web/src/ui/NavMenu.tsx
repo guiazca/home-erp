@@ -24,6 +24,12 @@ export function NavMenu({ groups }: { groups: NavGroup[] }) {
         aria-expanded={open}
         aria-controls="main-nav"
         onClick={() => setOpen(!open)}
+        onKeyDown={(e) => {
+          // The toggle is outside the nav, so Escape pressed on it must close the menu here.
+          if (e.key === 'Escape' && open) {
+            setOpen(false);
+          }
+        }}
       >
         {t('menu')}
       </button>

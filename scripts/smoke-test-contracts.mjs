@@ -62,7 +62,11 @@ check('ler não cria alertas', 0, (await A.c.get('/finance/inbox')).json.items.l
 check('registar cria um alerta', 1, (await A.c.post(url)).json.alerts.created);
 check('repetir não cria outro', 0, (await A.c.post(url)).json.alerts.created);
 check('um item na Inbox', 1, (await A.c.get('/finance/inbox')).json.items.length);
-check('o débito não foi alterado', '49.900000', (await A.c.get('/finance/transactions?limit=5')).json.items[0].amount);
+check(
+  'o débito não foi alterado',
+  '49.900000',
+  (await A.c.get('/finance/transactions?limit=5')).json.items.find((t) => t.id === debit)?.amount,
+);
 
 section('3. Fatura e banco');
 const bill = (

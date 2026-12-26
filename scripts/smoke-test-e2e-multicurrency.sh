@@ -24,6 +24,10 @@ jqv() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{con
 num() { node -e "console.log(Number(process.argv[1]).toFixed(4))" "$1"; }
 
 # SMOKE_EMAIL fixa o utilizador principal (útil para inspecionar os dados no browser).
+# Só se aceita um endereço de teste: o script grava dados na base de teste (L12-23).
+if [[ -n "${SMOKE_EMAIL:-}" && "$SMOKE_EMAIL" != *@exemplo.local ]]; then
+  echo "SMOKE_EMAIL tem de terminar em @exemplo.local (dados de teste, nunca um endereço real)." >&2; exit 1
+fi
 register() { local email="$2-$(date +%s)-$RANDOM@exemplo.local"; [[ "$2" == "e2e" && -n "${SMOKE_EMAIL:-}" ]] && email="$SMOKE_EMAIL"
   curl -s -c "$1" -X POST "$API/auth/register" -H 'Content-Type: application/json' \
   -d "{\"email\":\"$email\",\"password\":\"palavra-passe-de-teste-123\",\"displayName\":\"$2\"}" >/dev/null; }
@@ -110,7 +114,7 @@ check "EUR receitas" "1500.0000" "$(num "$(cur EUR income)")"
 check "EUR despesas" "3.2900" "$(num "$(cur EUR expenses)")"
 check "BRL receitas" "5500.0000" "$(num "$(cur BRL income)")"
 check "BRL despesas" "2515.0200" "$(num "$(cur BRL expenses)")"
-check "transferências fora dos totais" "2" "$(echo "$R" | jqv "o.byCurrency.length")"
+check "totais com as duas moedas (EUR e BRL)" "2" "$(echo "$R" | jqv "o.byCurrency.length")"
 check "total base só EUR (BRL por converter)" "3.2900" "$(num "$(echo "$R" | jqv "o.expenses")")"
 check "5 movimentos BRL por converter" "5" "$(echo "$R" | jqv "o.unconvertedCount")"
 check "valores não convertidos em BRL" "2515.0200" "$(num "$(echo "$R" | jqv "o.unconverted[0].expenses")")"

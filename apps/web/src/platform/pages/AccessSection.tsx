@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
+import { formatTime } from '../../lib/format';
 import { Alert, Button, ConfirmDialog, DataTable, ErrorAlert, QueryState } from '../../ui';
 
 export interface Member {
@@ -60,7 +61,7 @@ export function AccessSection({ writable }: { writable: boolean }) {
             <strong>{t('accessSection.recoveryCopyNow')}</strong>
             {t('accessSection.recoveryBody', {
               name: recovery.name,
-              time: new Date(recovery.expiresAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
+              time: formatTime(recovery.expiresAt),
             })}
           </p>
           <input aria-label={t('accessSection.recoveryLinkLabel')} readOnly value={recovery.link} onFocus={(e) => e.target.select()} />
@@ -159,9 +160,9 @@ export function AccessSection({ writable }: { writable: boolean }) {
           reasonLabel={t('accessSection.reason')}
           onCancel={() => setRevoking(null)}
           onConfirm={(reason) => {
+            // The dialog closes only when the server accepts: a refused revoke keeps the reason written (WEB-12-17).
             const id = revoking.membershipId;
-            setRevoking(null);
-            revoke.mutate({ id, reason });
+            revoke.mutate({ id, reason }, { onSuccess: () => setRevoking(null) });
           }}
         >
           <p>{t('accessSection.revokeBody')}</p>

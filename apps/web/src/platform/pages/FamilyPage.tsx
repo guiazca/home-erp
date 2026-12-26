@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type InstanceInfo, type Me } from '../../lib/api';
+import { civilDateOf, formatDate } from '../../lib/format';
 import { canWrite } from '../../lib/permissions';
 import { PersonSelect, usePeople, type Person } from '../../lib/people';
 import { Alert, Badge, Button, DataTable, ErrorAlert, FormCard, QueryState, SelectField, TextField, useIsDirty } from '../../ui';
@@ -186,7 +187,7 @@ function Invites({ writable }: { writable: boolean }) {
     queryKey: ['invites'],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
-      api.get<{ items: Invite[]; nextCursor: string | null }>(pageParam ? `/invites?cursor=${pageParam}` : '/invites'),
+      api.get<{ items: Invite[]; nextCursor: string | null }>(pageParam ? `/invites?cursor=${encodeURIComponent(pageParam)}` : '/invites'),
     getNextPageParam: (last) => last.nextCursor,
   });
   const inviteList = invites.data?.pages.flatMap((p) => p.items);
@@ -265,7 +266,7 @@ function Invites({ writable }: { writable: boolean }) {
                 columns={[
                   { header: t('invites.recipient'), cell: (i) => i.person?.displayName ?? i.email ?? t('invites.newPersonCell') },
                   { header: t('people.access'), cell: (i) => t(i.role === 'VIEWER' ? ROLE_LABEL_KEYS.VIEWER : ROLE_LABEL_KEYS.MEMBER) },
-                  { header: t('invites.validUntil'), cell: (i) => i.expiresAt.slice(0, 10) },
+                  { header: t('invites.validUntil'), cell: (i) => formatDate(civilDateOf(i.expiresAt)) },
                   {
                     header: t('invites.status'),
                     cell: (i) => <Badge tone={INVITE_TONE[i.status]}>{t(INVITE_LABEL_KEY[i.status])}</Badge>,

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs } from './auth.helper';
@@ -8,7 +9,7 @@ import { createAccount, findCategoryId, recordExpense, recordIncome } from './se
 // the app's own registration. Synthetic data only.
 
 test.use({
-  baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}`,
+  baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}`,
 });
 test.describe.configure({ mode: 'serial' });
 
@@ -133,9 +134,15 @@ test('um ano fora de 2000 a 2100 não pede o relatório; o CSV descarrega o ano 
     year.fill('2020'),
   ]);
   await expect(csv).toHaveAttribute('href', '/api/v1/finance/reports/export/annual?year=2020');
+  // The file name is fixed (annual-report.csv), so the year is checked in the request and in the content.
   const download = page.waitForEvent('download');
+  const exported = page.waitForRequest((r) => r.url().includes('/api/v1/finance/reports/export/annual?year=2020'));
   await csv.click();
-  expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+  await exported;
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.csv$/);
+  const content = await readFile(await file.path(), 'utf8');
+  expect(content).toContain('2020');
   await page.unroute('**/api/v1/finance/reports/annual*');
 });
 

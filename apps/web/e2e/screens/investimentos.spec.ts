@@ -2,12 +2,14 @@ import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
+import { viewerPage } from './viewer.helper';
+import { stubReadOnlyMe } from './readonly.helper';
 
 // Screen test: Investimentos (InvestmentsPage).
 // Starts from an empty development database. The first user is created through
 // the app's own registration. Synthetic data only: the names below are test values.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -43,11 +45,7 @@ test('o utilizador cria uma carteira e vê-a na lista', async ({ page }) => {
 test('quem só pode ler não vê ações de criar carteira nem de criar ativo', async ({ page }) => {
   // UI-only check: the server still refuses writes (ADR-0020). Only the readOnly flag of the real /auth/me answer changes.
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/auth/me', async (route) => {
-    const response = await route.fetch();
-    const me = await response.json();
-    await route.fulfill({ response, json: { ...me, readOnly: true } });
-  });
+  await stubReadOnlyMe(page);
   // A full load asks for /auth/me again; the app would otherwise keep the answer it already has.
   await page.goto('/');
   await goToScreen(page, 'Investimentos');
@@ -98,7 +96,11 @@ test('um ativo de renda fixa cria-se, aparece na lista e sai com o filtro de out
   await expect(row).toContainText('CDB');
 
   // The class filter hides a fixed-income asset when another class is chosen.
-  await page.getByLabel('Classe', { exact: true }).last().selectOption('ACAO');
+  const classFilter = page.getByLabel('Classe', { exact: true }).last();
+  await classFilter.selectOption('ACAO');
+  await expect(classFilter).toHaveValue('ACAO');
+  // Positive control: the list is still rendered with the filter on (not an error or a blank screen).
+  await expect(page.getByRole('table')).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'CDB sintético' })).toHaveCount(0);
 });
 
@@ -155,4 +157,18 @@ test('«Cancelar» no formulário de ativo fecha-o sem criar nada', async ({ pag
   await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await expect(page.locator('form').filter({ hasText: 'Novo ativo' })).toHaveCount(0);
   await expect(page.getByText('Ativo que não deve existir', { exact: true })).toHaveCount(0);
+});
+
+test('um leitor não cria carteira pela API: o servidor recusa, não só o ecrã', async ({ page, browser }) => {
+  await loginAs(page, ACCOUNT);
+  const viewer = await viewerPage(page, browser, {
+    email: 'leitor.investimentos.teste@example.com',
+    password: 'palavra-passe-fake-leitor-123',
+    displayName: 'Leitor sintético',
+  });
+  const refused = await viewer.request.post('/api/v1/finance/investments/portfolios', { data: { name: 'Carteira do leitor' } });
+  expect(refused.status()).toBe(403);
+
+  const list = await page.request.get('/api/v1/finance/investments/portfolios');
+  expect(await list.text()).not.toContain('Carteira do leitor');
 });

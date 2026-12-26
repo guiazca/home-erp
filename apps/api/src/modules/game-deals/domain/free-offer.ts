@@ -24,7 +24,11 @@ export interface SupplierOffer {
   requiresSubscription: boolean;
 }
 
-export type RejectionReason = 'not-free' | 'expired' | 'invalid-dates' | 'subscription-only';
+export type RejectionReason = 'not-free' | 'not-started' | 'expired' | 'invalid-dates' | 'invalid-text' | 'subscription-only';
+
+/** Column limits in the game_deals free-offer catalog migration (title VARCHAR(300), url VARCHAR(1000)). */
+const MAX_TITLE_LENGTH = 300;
+const MAX_URL_LENGTH = 1000;
 
 export interface FreeOffer {
   key: string;
@@ -39,6 +43,12 @@ export interface FreeOffer {
 
 export type ClassificationResult = { status: 'free'; offer: FreeOffer } | { status: 'rejected'; reason: RejectionReason };
 
+function isStorableText(title: string, url: string): boolean {
+  if (title.length > MAX_TITLE_LENGTH) return false;
+  if (url.length > MAX_URL_LENGTH) return false;
+  return url.startsWith('https://');
+}
+
 export function classifySupplierOffer(offer: SupplierOffer, now: Date): ClassificationResult {
   if (offer.finalPriceCents !== 0n) {
     return { status: 'rejected', reason: 'not-free' };
@@ -48,8 +58,16 @@ export function classifySupplierOffer(offer: SupplierOffer, now: Date): Classifi
     return { status: 'rejected', reason: 'invalid-dates' };
   }
 
+  if (offer.startsAt && offer.startsAt.getTime() > now.getTime()) {
+    return { status: 'rejected', reason: 'not-started' };
+  }
+
   if (offer.endsAt && offer.endsAt.getTime() <= now.getTime()) {
     return { status: 'rejected', reason: 'expired' };
+  }
+
+  if (!isStorableText(offer.title, offer.url)) {
+    return { status: 'rejected', reason: 'invalid-text' };
   }
 
   if (offer.requiresSubscription) {

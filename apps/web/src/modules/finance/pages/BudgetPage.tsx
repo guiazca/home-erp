@@ -1,5 +1,4 @@
 import {
-  Alert,
   Badge,
   Button,
   ConfirmDialog,
@@ -17,7 +16,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   api,
-  ApiError,
   type BudgetCurrencyStatus,
   type BudgetLevel,
   type BudgetLineStatus,
@@ -272,7 +270,6 @@ function LineCard({
     mutationFn: () => api.del(`/finance/budgets/limits?month=${month}-15&categoryId=${line.categoryId}&currency=${currency}`),
     onSuccess: onChanged,
   });
-  const problem = remove.error instanceof ApiError ? remove.error.problem : null;
 
   // The edit form replaces the «Editar limite» button, which leaves the page with the focus. The focus goes
   // into the amount field when the form opens, and back to the button when the form closes.
@@ -308,7 +305,7 @@ function LineCard({
       )}
       {signOf(line.committed) > 0 && <div className="small muted budget-note">{t('line.committed', { amount: fmt(line.committed) })}</div>}
 
-      {problem && <Alert>{problem.detail ?? problem.title}</Alert>}
+      <ErrorAlert error={remove.error} />
 
       {editing ? (
         <LineLimitForm
@@ -382,12 +379,10 @@ function LineLimitForm({
       }),
     onSuccess: onSaved,
   });
-  const problem = save.error instanceof ApiError ? save.error.problem : null;
-
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
-      {problem && <Alert>{problem.detail ?? problem.title}</Alert>}
+      <ErrorAlert error={save.error} />
       <form
         className="budget-edit"
         onSubmit={(e) => {
@@ -444,7 +439,6 @@ function LimitForm({
       }),
     onSuccess: onDone,
   });
-  const error = save.error instanceof ApiError ? save.error.problem : null;
 
   const dirty = useIsDirty([categoryId, currency, amount]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -462,7 +456,7 @@ function LimitForm({
         <h2 ref={heading} tabIndex={-1} className="flush">
           {t('form.title')}
         </h2>
-        {error && <Alert>{error.detail ?? error.title}</Alert>}
+        <ErrorAlert error={save.error} />
         <div className="form-row">
           <SelectField label={t('form.category')} value={categoryId} onChange={setCategoryId} required>
             <option value="">{t('form.chooseCategory')}</option>

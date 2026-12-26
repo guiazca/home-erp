@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
-  "description": "Validação de URLs do Instagram para a futura ferramenta de descarregamento. Ainda sem download nem interface.",
+  "description": "Ferramenta de descarregamento do Instagram em desenvolvimento: validação de URLs, adaptador yt-dlp, servidor HTTP e interface simples.",
   "scripts": {
     "test": "node --test src/*.spec.ts"
   }

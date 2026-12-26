@@ -193,7 +193,11 @@ check('histórico preservado', [false, 'ligado à compra errada'], [history.link
 check('despesa volta ao bruto', ['100.000000', '0.000000', '100.000000'], [history.gross, history.refunded, history.net]);
 
 section('8. Alertas de contratos acompanham os reembolsos');
-const alerts = async () => (await A.c.get('/finance/inbox')).json;
+const alerts = async () => {
+  const res = await A.c.get('/finance/inbox');
+  if (res.status !== 200) throw new Error(`/finance/inbox respondeu ${res.status}`);
+  return res.json;
+};
 const openCount = async () => {
   const body = await alerts();
   const items = Array.isArray(body) ? body : (body.items ?? []);

@@ -59,7 +59,26 @@ describe('transfer: the sent amount is in the currency of the account it leaves'
 
     await waitFor(() => expect(send(calls)).toBeDefined());
     expect(send(calls)!.body).toMatchObject({ receivedCurrency: 'BRL', currency: 'EUR' });
-    expect(send(calls)!.body).toHaveProperty('receivedAmount');
+    // 140 BRL as typed, in the decimal form the API expects (not just "some value").
+    expect(String((send(calls)!.body as { receivedAmount: string }).receivedAmount)).toMatch(/^140(\.0+)?$/);
+  });
+
+  it('clears the destination when the person picks it as the source', () => {
+    render([EUR_FROM, EUR_TO]);
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: 'a-eur' } });
+    fireEvent.change(screen.getByLabelText('Para'), { target: { value: 'a-eur-2' } });
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: 'a-eur-2' } });
+
+    // The destination list no longer offers the source, so the stored destination must not survive it.
+    expect(screen.getByLabelText<HTMLSelectElement>('Para').value).toBe('');
+  });
+});
+
+describe('transfer: the amount label names the currency it is sent in', () => {
+  it('labels the sent amount with the currency of the chosen source account', () => {
+    render([EUR_FROM, EUR_TO]);
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: 'a-eur' } });
+    expect(document.querySelector('label[for="t-amount"]')?.textContent).toBe('Valor enviado (EUR)');
   });
 });
 
@@ -95,5 +114,26 @@ describe('transfer: a failed save says what it knows about the result', () => {
     fillAndSubmit('a-eur-2', '25');
 
     expect(await screen.findByText(/Ligação perdida/)).toBeTruthy();
+  });
+
+  it('sends a new idempotency key after a definite refusal, so the corrected retry is a new request', async () => {
+    const calls = mockApi({
+      'POST /finance/transactions/transfer': {
+        status: 422,
+        body: { type: 'x', title: 'Dados inválidos', status: 422, detail: 'Valor inválido.' },
+      },
+    });
+    render([EUR_FROM, EUR_TO]);
+    fillAndSubmit('a-eur-2', '25');
+    expect(await screen.findByText('Valor inválido.')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/Valor enviado/), { target: { value: '30' } });
+    fireEvent.submit(screen.getByLabelText('Descrição').closest('form')!);
+    await waitFor(() => expect(calls.filter((c) => c.path === '/finance/transactions/transfer')).toHaveLength(2));
+
+    const [first, second] = calls.filter((c) => c.path === '/finance/transactions/transfer');
+    expect((first!.body as { idempotencyKey: string }).idempotencyKey).not.toBe(
+      (second!.body as { idempotencyKey: string }).idempotencyKey,
+    );
   });
 });

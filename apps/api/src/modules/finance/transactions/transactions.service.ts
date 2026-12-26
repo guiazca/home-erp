@@ -19,6 +19,7 @@ import { firstMatchingRule, matchesRule, proposePattern } from '../categorizatio
 import { formatIso, installmentCycles } from '../../../shared/dates';
 import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits, toDecimal, moneyText } from '../../../shared/money';
 import { hiddenAccountIds, noHiddenPostings, type Viewer } from '../../../platform/visibility/holder-visibility';
+import { likeLiteral } from '../../../shared/like';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { transferLegs } from '../../../shared/transfer-legs';
 import { actorTypeOf } from '../../../shared/audit-actor';
@@ -1086,7 +1087,7 @@ export class TransactionsService {
           }
         : {}),
       ...(filters.kind ? { kind: filters.kind as Prisma.EnumTransactionKindFilter } : {}),
-      ...(filters.search ? { description: { contains: filters.search, mode: 'insensitive' } } : {}),
+      ...(filters.search ? { description: { contains: likeLiteral(filters.search), mode: 'insensitive' } } : {}),
       ...(filters.accountId || filters.categoryId || filters.holderPersonId
         ? {
             postings: {

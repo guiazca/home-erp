@@ -20,6 +20,13 @@ describe('finishConfirmation (#157)', () => {
     expect(fetchStatus).not.toHaveBeenCalled();
   });
 
+  it('keeps waiting for a queued (IDLE) confirmation instead of reporting a failure', async () => {
+    const fetchStatus = vi.fn().mockResolvedValueOnce(status({ state: 'DONE', done: 10, result: RESULT }));
+    const result = await finishConfirmation(status({ state: 'IDLE', done: 0 }), 'b1', fetchStatus, noWait);
+    expect(result).toBe(RESULT);
+    expect(fetchStatus).toHaveBeenCalledTimes(1);
+  });
+
   it('follows a running confirmation until it is done and returns its result', async () => {
     const fetchStatus = vi
       .fn()

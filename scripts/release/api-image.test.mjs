@@ -80,5 +80,7 @@ test('the check fails on a development dependency, scoped or not', () => {
 });
 
 test('the check fails when there is no installation to look at', () => {
-  assert.equal(check([]).status, 1);
+  const result = check([]);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /nothing was checked/);
 });

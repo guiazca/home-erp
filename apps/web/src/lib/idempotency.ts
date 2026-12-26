@@ -1,15 +1,13 @@
 import i18next from '../i18n';
 
 /**
- * Generate unique idempotency key for transaction creation.
- * Format: 8-80 chars, alphanumeric + hyphen + underscore
- * Persists across retries to prevent duplicate transactions on network failures.
+ * The one idempotency key generator of the app: 128 random bits from the Web Crypto API, as 32 hex
+ * characters (8-80 chars, letters and digits, accepted by the API). `getRandomValues` (unlike
+ * `randomUUID`) also works over plain HTTP on the home network. Use it once per filled-in form, and
+ * keep it across retries so a repeated request cannot record the movement twice.
  */
 export function generateIdempotencyKey(): string {
-  const timestamp = Date.now().toString(36);
-  const random = Math.random().toString(36).substring(2, 15);
-  const random2 = Math.random().toString(36).substring(2, 15);
-  return `key-${timestamp}-${random}${random2}`.substring(0, 80);
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /**

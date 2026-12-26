@@ -13,6 +13,10 @@ para experiências locais; não é distribuível.
 
 ## O que existe
 
+- `src/server.ts` e `src/main.ts`: servidor HTTP (`/api/resolve`, `/api/download` e a interface
+  estática de `src/public/`). Escuta em `127.0.0.1` por defeito; a imagem usa `0.0.0.0`.
+- `src/download.ts` e `src/exec-runner.ts`: adaptador yt-dlp, com timeout e pasta temporária
+  por pedido.
 - `src/url.ts`: `parseInstagramUrl` aceita apenas URLs HTTPS de `instagram.com` com
   caminhos de conteúdo público (`/p/`, `/reel/`, `/reels/`, `/tv/`, `/stories/<utilizador>/<id>`).
   Devolve um URL canónico reconstruído a partir das partes validadas. O URL original

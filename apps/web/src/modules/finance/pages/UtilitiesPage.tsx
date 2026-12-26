@@ -207,7 +207,9 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
   const list = useInfiniteQuery({
     queryKey: ['bill-list', provider.id],
     queryFn: ({ pageParam }: { pageParam: string | null }) =>
-      api.get<BillListPage>(`/finance/bills/list/${provider.id}?limit=${BILL_PAGE}${pageParam ? `&cursor=${pageParam}` : ''}`),
+      api.get<BillListPage>(
+        `/finance/bills/list/${provider.id}?limit=${BILL_PAGE}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`,
+      ),
     initialPageParam: null as string | null,
     getNextPageParam: (last: BillListPage) => last.nextCursor,
   });

@@ -7,6 +7,7 @@
  *  - só primitivos (--brand-*, --slate-*) que existam em styles.css (sem gralhas);
  *  - cada primitivo com cor em hex (#rgb, #rrggbb ou #rrggbbaa);
  *  - todos os primitivos que a camada semântica usa (derivados de styles.css, não de uma lista).
+ *    O seletor de tema continua a avisar em runtime para temas montados sem o contrato.
  */
 
 export const PRIMITIVE = /^--(brand|slate)-[a-z0-9-]+$/;

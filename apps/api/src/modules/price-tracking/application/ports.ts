@@ -45,12 +45,16 @@ export type NewAlert = {
  * Persistence port. Every method takes the household explicitly and must filter by it.
  * Implementations never return a row that belongs to another household.
  */
+/** Fields an update may change. The owner (householdId) and the identifier (id) never change. */
+export type TrackedItemPatch = Omit<Partial<TrackedItem>, 'id' | 'householdId'>;
+
 export interface PriceTrackingRepository {
   listItems(householdId: string): Promise<TrackedItem[]>;
   findItem(householdId: string, itemId: string): Promise<TrackedItem | null>;
   findItemBySourceUrl(householdId: string, sourceUrl: string): Promise<TrackedItem | null>;
-  insertItem(item: TrackedItem): Promise<void>;
-  updateItem(householdId: string, itemId: string, patch: Partial<TrackedItem>): Promise<void>;
+  /** Stores the item and, when given, its first observation in one atomic write (L03-12). */
+  insertItem(item: TrackedItem, firstObservation?: NewObservation): Promise<void>;
+  updateItem(householdId: string, itemId: string, patch: TrackedItemPatch): Promise<void>;
   insertObservation(observation: NewObservation): Promise<void>;
   /** Stores a price reported by an AI client together with its audit event (ADR-0056). */
   insertReportedObservation(observation: NewObservation, context: ReportContext): Promise<void>;

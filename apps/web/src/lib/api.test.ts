@@ -8,6 +8,7 @@ import { ApiError } from './api';
 
 describe('API client error handling (CON-018, UI-003)', () => {
   let fetchMock: ReturnType<typeof vi.fn<(...args: unknown[]) => Promise<unknown>>>;
+  const originalFetch = global.fetch;
 
   beforeEach(() => {
     fetchMock = vi.fn<(...args: unknown[]) => Promise<unknown>>();
@@ -15,6 +16,7 @@ describe('API client error handling (CON-018, UI-003)', () => {
   });
 
   afterEach(() => {
+    global.fetch = originalFetch;
     vi.clearAllMocks();
   });
 
@@ -116,26 +118,50 @@ describe('API client error handling (CON-018, UI-003)', () => {
         text: () => Promise.resolve('<html><body>Gateway Timeout</body></html>'),
       });
 
-      // Import dynamically to test
       const { api } = await import('./api');
 
-      await expect(api.get('/test')).rejects.toThrow();
-      // Should not throw SyntaxError from JSON.parse, but ApiError
+      const error = await api.get('/test').catch((e: unknown) => e);
+
+      // A parse failure (SyntaxError) must never escape: the status is kept in an ApiError.
+      expect(error).toBeInstanceOf(ApiError);
+      expect((error as ApiError).status).toBe(504);
+      expect((error as ApiError).problem.title).toBe('Servidor indisponível');
+      expect((error as ApiError).problem.messageCode).toBe('NETWORK_UNAVAILABLE');
+    });
+
+    it('does not tell the user the network is down when a 404 answers without JSON', async () => {
+      fetchMock.mockResolvedValueOnce({
+        status: 404,
+        ok: false,
+        text: () => Promise.resolve('<html><body>Not Found</body></html>'),
+      });
+
+      const { api } = await import('./api');
+      const { problemMessage } = await import('../ui/feedback/messages');
+
+      const error = await api.get('/test').catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect((error as ApiError).status).toBe(404);
+      expect(problemMessage(error)).toBe('Não foi possível concluir o pedido. Tente novamente.');
+      expect(problemMessage(error)).not.toContain('rede');
     });
 
     it('keeps the original failure as the cause, and logs it, so a flaky test can say why (#179)', async () => {
       const original = new TypeError('Failed to fetch');
       fetchMock.mockRejectedValueOnce(original);
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const { api, NetworkError } = await import('./api');
+        const error = await api.get('/test').catch((e: unknown) => e);
 
-      const { api, NetworkError } = await import('./api');
-      const error = await api.get('/test').catch((e: unknown) => e);
-
-      expect(error).toBeInstanceOf(NetworkError);
-      expect((error as Error).message).toBe('Ligação perdida. Verifique a sua rede e tente novamente.');
-      expect((error as Error).cause).toBe(original);
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('TypeError: Failed to fetch'));
-      warn.mockRestore();
+        expect(error).toBeInstanceOf(NetworkError);
+        expect((error as Error).message).toBe('Ligação perdida. Verifique a sua rede e tente novamente.');
+        expect((error as Error).cause).toBe(original);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('TypeError: Failed to fetch'));
+      } finally {
+        warn.mockRestore();
+      }
     });
 
     it('handles network timeout as NetworkError', async () => {

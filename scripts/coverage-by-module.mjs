@@ -11,7 +11,11 @@ if (!file) {
   console.error('Uso: node scripts/coverage-by-module.mjs <coverage-summary.json> [profundidade]');
   process.exit(1);
 }
-const depth = Number(depthArg);
+const depth = depthArg === undefined ? Infinity : Number(depthArg);
+if (!(depth === Infinity || (Number.isInteger(depth) && depth > 0))) {
+  console.error('A profundidade tem de ser um inteiro positivo.');
+  process.exit(1);
+}
 const summary = JSON.parse(readFileSync(file, 'utf8'));
 const METRICS = ['lines', 'statements', 'functions', 'branches'];
 

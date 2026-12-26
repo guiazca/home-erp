@@ -127,13 +127,14 @@ export function cycleClosingIn(year: number, month: number, closingDay: number, 
 
   // Vencimento: se o dia de vencimento é posterior ao de fecho, cai no mesmo
   // mês; caso contrário, no mês seguinte.
-  const dueDate =
-    dueDay > closingDay
-      ? resolveDayInMonth(year, month, dueDay)
-      : (() => {
-          const nc = toCivil(addMonths(startOfMonth(closingDate), 1));
-          return resolveDayInMonth(nc.year, nc.month, dueDay);
-        })();
+  // FIN-99: in short months the due day can resolve to the closing day (or before it),
+  // so the due date then moves to the next month too: it is always after the closing.
+  const nextMonthDue = () => {
+    const nc = toCivil(addMonths(startOfMonth(closingDate), 1));
+    return resolveDayInMonth(nc.year, nc.month, dueDay);
+  };
+  const sameMonthDue = dueDay > closingDay ? resolveDayInMonth(year, month, dueDay) : null;
+  const dueDate = sameMonthDue && sameMonthDue.getTime() > closingDate.getTime() ? sameMonthDue : nextMonthDue();
 
   return { periodStart, periodEnd: closingDate, closingDate, dueDate };
 }

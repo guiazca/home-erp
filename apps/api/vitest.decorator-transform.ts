@@ -8,7 +8,8 @@ const ts = require('typescript') as typeof import('typescript');
  * O esbuild (usado pelo Vitest) não emite `emitDecoratorMetadata`, e sem ele o Nest
  * não consegue injetar as dependências do AppModule nos testes HTTP. Este plugin
  * transpila só o código da API com o próprio `typescript` do repositório (sem
- * dependência nova), com as opções de `tsconfig.json`. Os helpers vêm de
+ * dependência nova), com opções fixas neste ficheiro que espelham o `tsconfig.json`
+ * (não as lê dele: se o tsconfig mudar, atualizar aqui). Os helpers vêm de
  * `test/integration/decorator-helpers.setup.ts`, para não contarem na cobertura de produção.
  * Aplica-se só a este projeto.
  */

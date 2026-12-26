@@ -5,7 +5,7 @@ import { resetDevelopmentDatabase } from './reset-database';
 // Starts from an empty development database. The first user is created through
 // the app's own registration and becomes the instance administrator. Synthetic data only.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -44,10 +44,15 @@ test('o administrador fecha e reabre o registo', async ({ page }) => {
   await expect(page.getByText('Fechado', { exact: true })).toBeVisible();
   await expect(page.getByText('Ninguém consegue criar uma conta nova')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Abrir o registo' })).toBeVisible();
+  // The change is saved on the server, not only on the screen: a reload still shows it closed.
+  await page.reload();
+  await expect(page.getByText('Fechado', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Abrir o registo' }).click();
   await expect(page.getByText('Aberto', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Fechar o registo' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Aberto', { exact: true })).toBeVisible();
 });
 
 test('uma falha ao carregar é dita, não mostra um ecrã vazio', async ({ page }) => {

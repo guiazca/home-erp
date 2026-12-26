@@ -144,6 +144,11 @@ export function App() {
   const { t } = useTranslation('shell');
   const { t: tc } = useTranslation('common');
   const [leavingReason, setLeavingReason] = useState<'session-ended' | 'cache-restored' | null>(null);
+  // The recovery token is read once and removed from the address and history at once (WEB-01-12).
+  const [resetToken] = useState(resetTokenFromUrl);
+  useEffect(() => {
+    if (resetToken) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }, [resetToken]);
   const left = useRef(false);
   // Once: the screen is emptied first, and then the page is loaded again.
   const leave = useCallback((reason: 'session-ended' | 'cache-restored', load: () => void) => {
@@ -267,7 +272,6 @@ export function App() {
   if (leavingReason) return <LeavingScreen reason={leavingReason} />;
 
   // A recovery link works whether or not this browser has a session.
-  const resetToken = resetTokenFromUrl();
   if (resetToken) return <ResetPasswordPage token={resetToken} />;
 
   if (maintenance?.active || maintenanceHint || (error instanceof ApiError && error.status === 503)) {

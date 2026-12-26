@@ -80,6 +80,19 @@ export function formatDateTime(iso: string, locale = installationLocale()): stri
   return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 }
 
+/**
+ * The time of an instant (ISO timestamp) in the household's time zone, not the device's: the
+ * expiry of a link must read the same to whoever is reading it. Without a usable zone, the device's.
+ */
+export function formatTime(iso: string, locale = installationLocale()): string {
+  const options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
+  try {
+    return new Intl.DateTimeFormat(locale, { ...options, timeZone: householdTimeZone }).format(new Date(iso));
+  } catch {
+    return new Intl.DateTimeFormat(locale, options).format(new Date(iso));
+  }
+}
+
 export function formatDateShort(iso: string, locale = installationLocale()): string {
   const [year, month, day] = iso.split('-').map(Number);
   if (!year || !month || !day) return iso;
@@ -168,6 +181,19 @@ export function todayIso(now: Date = new Date()): string {
 
 export const currentMonth = (now?: Date): string => todayIso(now).slice(0, 7);
 
+/**
+ * The civil date (YYYY-MM-DD) of an instant in the household's time zone. Slicing the ISO string takes the
+ * UTC date, which near midnight is another day for the household (WEB-13-05).
+ */
+export function civilDateOf(instant: string): string {
+  const date = new Date(instant);
+  try {
+    return civil(date, householdTimeZone);
+  } catch {
+    return civil(date);
+  }
+}
+
 const KIND_KEYS = ['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT', 'ADJUSTMENT', 'OPENING_BALANCE', 'BENEFIT_LOAD'] as const;
 const STATEMENT_STATUS_KEYS = ['OPEN', 'CLOSED', 'PAID', 'PARTIALLY_PAID', 'OVERDUE'] as const;
 
@@ -179,3 +205,8 @@ export const KIND_LABELS: Record<string, string> = catalogRecord(KIND_KEYS, (kin
 export const STATEMENT_STATUS_LABELS: Record<string, string> = catalogRecord(STATEMENT_STATUS_KEYS, (status) =>
   i18next.t(`movements.statement.${status}`, { ns: 'labels' }),
 );
+
+/** The label of a statement status; an unknown code reads as "unknown", never as the raw code. */
+export function statementStatusLabel(status: string): string {
+  return STATEMENT_STATUS_LABELS[status] ?? i18next.t('movements.statement.unknown', { ns: 'labels' });
+}

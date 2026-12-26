@@ -1,9 +1,9 @@
-# Home ERP — produção (Debian 13, linux/amd64, servidor doméstico).
+# Home ERP — produção (Debian 12 / bookworm, linux/amd64, servidor doméstico).
 #
 #   cd deploy
 #   ./scripts/gen-secrets.sh            # cria .env (0600) com segredos aleatórios
 #   docker login                        # o repositório do Docker Hub é privado
-#   HOME_ERP_VERSION=0.2.0 docker compose -f compose.prod.yaml up -d
+#   HOME_ERP_VERSION=<versão publicada> docker compose -f compose.prod.yaml up -d
 #
 # Imagens publicadas pelo workflow «Publish Docker images»:
 #   guiazca/home-erp:api-<versão>  e  guiazca/home-erp:web-<versão>

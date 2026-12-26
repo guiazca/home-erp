@@ -3,9 +3,9 @@ import { addIsoDays } from '../../../lib/calendar';
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, type InboxItem, type Me } from '../../../lib/api';
+import { api, type InboxItem, type Me } from '../../../lib/api';
 import { formatDate, formatMoney, formatPercent, todayIso } from '../../../lib/format';
-import { Alert, Badge, Button, Checkbox, EmptyState, QueryState, SelectField, TextField } from '../../../ui';
+import { Badge, Button, Checkbox, EmptyState, ErrorAlert, QueryState, SelectField, TextField } from '../../../ui';
 
 /**
  * Financial Inbox.
@@ -54,7 +54,6 @@ function AnswerForm({ item, onSaved }: { item: InboxItem; onSaved: () => void })
       }),
     onSuccess: onSaved,
   });
-  const error = save.error ? (save.error instanceof ApiError ? save.error.message : t('answerForm.saveError')) : null;
 
   return (
     <form
@@ -93,7 +92,7 @@ function AnswerForm({ item, onSaved }: { item: InboxItem; onSaved: () => void })
           </span>
         )}
       </div>
-      {error && <Alert>{error}</Alert>}
+      <ErrorAlert error={save.error} />
     </form>
   );
 }
@@ -150,6 +149,9 @@ function DeadlineAlerts({ locale }: { locale: string }) {
   );
 }
 
+/** How long «Adiar» hides an alert. */
+const SNOOZE_DAYS = 7;
+
 export function InboxPage({ me }: { me: Me }) {
   const { t } = useTranslation('inbox');
   const locale = me.household.locale;
@@ -163,7 +165,9 @@ export function InboxPage({ me }: { me: Me }) {
     queryKey: ['inbox'],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      api.get<{ items: InboxItem[]; nextCursor: string | null }>(pageParam ? `/finance/inbox?cursor=${pageParam}` : '/finance/inbox'),
+      api.get<{ items: InboxItem[]; nextCursor: string | null }>(
+        pageParam ? `/finance/inbox?cursor=${encodeURIComponent(pageParam)}` : '/finance/inbox',
+      ),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
@@ -184,7 +188,7 @@ export function InboxPage({ me }: { me: Me }) {
 
   const snooze = useMutation({
     mutationFn: (id: string) => {
-      return api.patch(`/finance/inbox/${id}/snooze`, { until: addIsoDays(todayIso(), 7) });
+      return api.patch(`/finance/inbox/${id}/snooze`, { until: addIsoDays(todayIso(), SNOOZE_DAYS) });
     },
     onSuccess: invalidate,
   });
@@ -207,6 +211,8 @@ export function InboxPage({ me }: { me: Me }) {
       </div>
 
       <DeadlineAlerts locale={locale} />
+
+      <ErrorAlert error={runChecks.error} />
 
       {items.length === 0 ? (
         <EmptyState title={t('empty.title')}>{t('empty.hint')}</EmptyState>
@@ -354,9 +360,12 @@ export function InboxPage({ me }: { me: Me }) {
                     </Button>
                   </div>
                 )}
+                {writable && <ErrorAlert error={resolve.error ?? snooze.error} />}
               </article>
             );
           })}
+          {/* A page that fails to load keeps the items already shown, and says why the next ones did not come (WEB-07-12). */}
+          {inbox.isError && <ErrorAlert error={inbox.error} />}
           {inbox.hasNextPage && (
             <Button variant="secondary" disabled={inbox.isFetchingNextPage} onClick={() => void inbox.fetchNextPage()}>
               {t('loadMore')}

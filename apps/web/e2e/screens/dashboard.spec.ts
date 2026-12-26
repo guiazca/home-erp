@@ -10,7 +10,7 @@ import { createAccount, findCategoryId, recordExpense, recordIncome } from './se
 // the app's own registration. Synthetic data only: the names and amounts below are test values.
 // The API calls in this file only set the starting state; what the test checks is what the screen shows.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -153,12 +153,19 @@ test('uma fatura de serviço a vencer nos 30 dias entra em «Próximos 30 dias»
 
 test('um cartão alimentação entra no dashboard fora do saldo e leva a Cartões alimentação', async ({ page }) => {
   await loginAs(page, ACCOUNT);
+  await page.goto('/');
+  await goToScreen(page, 'Dashboard');
+  // The total balance before the benefit card exists: the card must not change it.
+  const totalBefore = await cardWithTitle(page, 'Saldo total').textContent();
+  expect(totalBefore).toMatch(/€/);
+
   await seedBenefitCard(page, 'Cartão alimentação sintético', '80.00');
 
   await page.goto('/');
   await goToScreen(page, 'Dashboard');
   const benefit = cardWithTitle(page, 'Cartões alimentação EUR');
   await expect(benefit).toContainText(/80,00\s*€/);
+  await expect(cardWithTitle(page, 'Saldo total')).toHaveText(totalBefore ?? '');
 
   await benefit.getByRole('link', { name: 'Não incluído no saldo', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Cartões alimentação' })).toBeVisible();

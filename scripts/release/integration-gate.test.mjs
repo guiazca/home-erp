@@ -99,7 +99,7 @@ function runGate(fail = '') {
       );
       chmodSync(join(dir, name), 0o755);
     }
-    const env = { ...process.env, PATH: `${dir}:/usr/bin:/bin`, GITHUB_ACTIONS: 'true', FAIL: fail };
+    const env = { ...process.env, PATH: `${dir}:/usr/bin:/bin`, GITHUB_ACTIONS: 'true', CI: 'true', FAIL: fail };
     const result = spawnSync('bash', [SCRIPT], { env, encoding: 'utf8', timeout: 30_000 });
     return { status: result.status, calls: existsSync(calls) ? readFileSync(calls, 'utf8') : '' };
   } finally {

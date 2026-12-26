@@ -75,7 +75,8 @@ export function parseInstagramUrl(input: string): InstagramUrlResult {
     };
   }
 
-  const pathInfo = first === undefined ? undefined : CONTENT_PATHS[first];
+  // Own keys only: `constructor` or `toString` must not resolve to inherited members.
+  const pathInfo = first !== undefined && Object.hasOwn(CONTENT_PATHS, first) ? CONTENT_PATHS[first] : undefined;
   if (pathInfo === undefined || second === undefined || third !== undefined) {
     return { ok: false, error: 'unsupported-path' };
   }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type Account, type Category, type Me, type RecurringFrequency, type RecurringRule } from '../../../lib/api';
@@ -305,14 +305,13 @@ function RuleForm({
     enabled: Boolean(endDate) && Boolean(scheduleStart),
   });
   const computedEstimate = preview.data?.estimatedAmount ?? null;
-  useEffect(() => {
-    if (!estimateEdited) setEstimate(computedEstimate ? amountFieldText(computedEstimate, currency) : '');
-  }, [computedEstimate, currency, estimateEdited]);
+  // Derived, not copied: until the owner edits it, the field shows the API's estimate for the current schedule.
+  const shownEstimate = estimateEdited ? estimate : computedEstimate ? amountFieldText(computedEstimate, currency) : '';
   // The corrected estimate goes with a partial final charge only.
   const endFields = endDate
     ? {
         billingTiming,
-        endEstimate: billingTiming === 'ARREARS' && estimate ? toApiDecimal(estimate, amountRule(currency)) : undefined,
+        endEstimate: billingTiming === 'ARREARS' && shownEstimate ? toApiDecimal(shownEstimate, amountRule(currency)) : undefined,
       }
     : undefined;
 
@@ -401,7 +400,7 @@ function RuleForm({
             <label htmlFor="rc-estimate">{t('form.endEstimate', { currency })}</label>
             <DecimalInput
               id="rc-estimate"
-              value={estimate}
+              value={shownEstimate}
               placeholder={t('form.amountPlaceholder')}
               onChange={(v) => {
                 setEstimateEdited(true);

@@ -8,7 +8,7 @@ test('parseSemver aceita semver 2.0.0 e recusa o resto', () => {
   for (const bad of ['1.2', '01.2.3', 'v1.2.3', '1.2.3-', '1.2.3-01', '', 'latest', '1.2.3.4']) {
     assert.throws(() => parseSemver(bad), /Versão inválida/, bad);
   }
-  assert.throws(() => parseSemver(undefined));
+  assert.throws(() => parseSemver(undefined), /Versão inválida/);
 });
 
 test('compareSemver segue a precedência do semver.org §11', () => {
@@ -38,17 +38,19 @@ test('channelOf deriva o canal da versão e recusa formas fora do contrato', () 
   assert.equal(channelOf('0.3.0'), 'stable');
   assert.equal(channelOf('0.3.0-beta.1'), 'beta');
   assert.equal(channelOf('0.3.0-alpha.42'), 'development');
-  for (const bad of ['0.3.0-rc.1', '0.3.0-beta', '0.3.0-beta.1.2', '0.3.0-gamma.1', '0.3.0-dev.1', '0.3.0+abc', '0.3.0-beta.01']) {
-    assert.throws(() => channelOf(bad), undefined, bad);
+  for (const bad of ['0.3.0-rc.1', '0.3.0-beta', '0.3.0-beta.1.2', '0.3.0-gamma.1', '0.3.0-dev.1', '0.3.0+abc']) {
+    assert.throws(() => channelOf(bad), /Pré-lançamento não suportado|Metadado de build/, bad);
   }
+  // Leading zeros are not valid semver at all, so they fail before the channel check.
+  assert.throws(() => channelOf('0.3.0-beta.01'), /Versão inválida/);
 });
 
 test('developmentVersion exige package.json em -alpha.N e fica abaixo da estável futura', () => {
   assert.equal(developmentVersion('0.3.0-alpha.0', 57), '0.3.0-alpha.57');
   assert.equal(compareSemver(developmentVersion('0.3.0-alpha.0', 57), '0.3.0'), -1);
   assert.throws(() => developmentVersion('0.3.0', 1), /-alpha\.N/);
-  assert.throws(() => developmentVersion('0.3.0-beta.1', 1));
-  assert.throws(() => developmentVersion('0.3.0-alpha.0', -1));
+  assert.throws(() => developmentVersion('0.3.0-beta.1', 1), /-alpha\.N/);
+  assert.throws(() => developmentVersion('0.3.0-alpha.0', -1), /Número de build inválido/);
 });
 
 const sha = 'a'.repeat(40);
@@ -80,14 +82,14 @@ test('buildManifest produz o contrato v1 para a estável', () => {
   assert.equal(m.changelogUrl, 'https://github.com/guiazca/home-erp/blob/v0.3.0/CHANGELOG.md');
 });
 
-const dev0 = () => buildManifest(input({ version: '0.4.0-alpha.9' })).releaseUrl;
+const developmentReleaseUrl = () => buildManifest(input({ version: '0.4.0-alpha.9' })).releaseUrl;
 
 test('buildManifest: beta tem release própria; development usa a rolante', () => {
   const b = buildManifest(input({ version: '0.4.0-beta.2' }));
   assert.equal(b.channel, 'beta');
   assert.equal(b.prerelease, true);
   assert.equal(b.releaseUrl, 'https://github.com/guiazca/home-erp/releases/tag/v0.4.0-beta.2');
-  assert.equal(dev0(), 'https://github.com/guiazca/home-erp/releases/tag/channel-development');
+  assert.equal(developmentReleaseUrl(), 'https://github.com/guiazca/home-erp/releases/tag/channel-development');
   const dev = buildManifest(input({ version: '0.4.0-alpha.9' }));
   assert.equal(dev.channel, 'development');
   assert.equal(dev.tag, null);
@@ -103,7 +105,7 @@ test('buildManifest recusa entradas incompletas ou incoerentes', () => {
   assert.throws(() => buildManifest(input({ buildNumber: 0 })), /build/);
   assert.throws(() => buildManifest(input({ builtAt: 'ontem' })), /Data/);
   assert.throws(() => buildManifest(input({ channel: 'beta' })), /não corresponde/);
-  assert.throws(() => buildManifest(input({ version: '0.3.0-rc.1' })));
+  assert.throws(() => buildManifest(input({ version: '0.3.0-rc.1' })), /Pré-lançamento não suportado/);
 });
 
 test('changelogSection extrai só a secção pedida', () => {
@@ -113,4 +115,8 @@ test('changelogSection extrai só a secção pedida', () => {
   assert.equal(changelogSection(log, '0.2.0'), '- b');
   assert.equal(changelogSection(log, '0.2'), null);
   assert.equal(changelogSection(log, '9.9.9'), null);
+});
+
+test('developmentVersion recusa buildNumber 0, como buildManifest (L11-27)', () => {
+  assert.throws(() => developmentVersion('0.3.0-alpha.0', 0), /Número de build inválido/);
 });

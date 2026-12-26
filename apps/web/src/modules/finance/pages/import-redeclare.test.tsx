@@ -74,8 +74,8 @@ const send = async (calls: FetchCall[], times: number) => {
   return bodies(calls)[times - 1]!;
 };
 
-const DECLARATION = /Linha 2: declaro que repete uma linha já importada/;
-const RECORDED = /Linha 2: declaro que não é o movimento já registado/;
+const DECLARATION = /Linha 2: Declaro que esta linha repete uma já importada/;
+const RECORDED = /Linha 2: Declaro que não é o pagamento, a despesa ou outro movimento já registado/;
 
 describe('card refund equal to one already imported (TRC-006, review F2)', () => {
   const REFUND = { amount: '12.000000', verdict: 'EXACT', cardCredit: { suggestion: null, existingPayment: null } };

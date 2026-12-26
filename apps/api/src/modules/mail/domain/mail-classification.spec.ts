@@ -84,4 +84,37 @@ describe('groupSubscriptions (ADR-0055, point 4)', () => {
   it('returns an empty list when there are no subscriptions', () => {
     expect(groupSubscriptions([message()])).toEqual([]);
   });
+
+  it('does not copy a body or attachment content from the input into the result or the groups', () => {
+    const SENTINEL = 'CONTEUDO-SENTINELA-NAO-COPIAR';
+    // Extra fields a caller must never be able to leak through the classifier (senior review L03-27).
+    const withContent = {
+      ...message({ listUnsubscribe: '<mailto:unsub@example.test>' }),
+      body: SENTINEL,
+      attachmentContent: SENTINEL,
+    } as MailMessageMetadata;
+
+    expect(JSON.stringify(classifyMessage(withContent, NOW, POLICY))).not.toContain(SENTINEL);
+    expect(JSON.stringify(groupSubscriptions([withContent]))).not.toContain(SENTINEL);
+  });
+});
+
+describe('classifyMessage invalid dates (L03-26)', () => {
+  it('rejects an invalid received date instead of silently classifying it as not old', () => {
+    const invalid = message({ receivedAt: new Date('not-a-date') });
+    expect(() => classifyMessage(invalid, NOW, POLICY)).toThrow(RangeError);
+  });
+});
+
+describe('groupSubscriptions sender normalisation (L03-25)', () => {
+  it('groups case and display-name variants of the same address together', () => {
+    const messages = [
+      message({ providerMessageId: 'a', sender: 'News@Example.test', sizeBytes: 100, listUnsubscribe: '<mailto:u@x.test>' }),
+      message({ providerMessageId: 'b', sender: 'Loja <news@example.test>', sizeBytes: 200, listUnsubscribe: '<mailto:u@x.test>' }),
+      message({ providerMessageId: 'c', sender: 'news@example.test', sizeBytes: 300, listUnsubscribe: '<mailto:u@x.test>' }),
+    ];
+    const groups = groupSubscriptions(messages);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({ sender: 'news@example.test', messageCount: 3, totalBytes: 600 });
+  });
 });

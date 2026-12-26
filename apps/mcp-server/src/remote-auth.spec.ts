@@ -63,7 +63,7 @@ describe('without OAuth, the check is not made and the behaviour is unchanged', 
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     try {
-      await fetch(`${base}/mcp`, {
+      const res = await fetch(`${base}/mcp`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -73,6 +73,9 @@ describe('without OAuth, the check is not made and the behaviour is unchanged', 
         body: INIT,
       });
       expect(get).not.toHaveBeenCalled();
+      // The transport answers the initialise request itself; no 401 challenge and no server error.
+      expect(res.status).toBe(200);
+      expect(res.headers.get('www-authenticate')).toBeNull();
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }

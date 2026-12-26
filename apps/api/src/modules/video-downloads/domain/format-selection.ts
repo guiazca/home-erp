@@ -24,6 +24,13 @@ export function selectFormat(formats: readonly MediaFormat[], request: FormatReq
   });
   if (candidates.length === 0) return null;
 
-  const score = (f: MediaFormat) => (request.kind === 'video' ? (f.height ?? 0) * 1_000_000 + f.bitrateKbps : f.bitrateKbps);
-  return candidates.reduce((best, f) => (score(f) > score(best) ? f : best));
+  // Video: higher resolution wins, bitrate only breaks ties. Audio: bitrate alone.
+  const isBetter = (f: MediaFormat, best: MediaFormat): boolean => {
+    if (request.kind === 'video') {
+      const heightDiff = (f.height ?? 0) - (best.height ?? 0);
+      if (heightDiff !== 0) return heightDiff > 0;
+    }
+    return f.bitrateKbps > best.bitrateKbps;
+  };
+  return candidates.reduce((best, f) => (isBetter(f, best) ? f : best));
 }

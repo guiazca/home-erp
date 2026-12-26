@@ -4,7 +4,7 @@
 # contra a API real e com dois households (isolamento).
 #
 # Dados exclusivamente fictícios. Usar uma base descartável (nunca a de uso real).
-# Uso: scripts/smoke-test-account-card-management.sh [http://127.0.0.1:3333]
+# Uso: scripts/smoke-test-investments.sh [http://127.0.0.1:3333]
 
 set -euo pipefail
 
@@ -44,8 +44,6 @@ register() {
   curl -s -o /dev/null -w '%{http_code}' -b "$1" -c "$1" -X POST "$API/auth/register" -H 'Content-Type: application/json' \
     -d "{\"email\":\"$2\",\"password\":\"palavra-passe-de-teste-123\",\"displayName\":\"Teste\",\"householdName\":\"$3\",\"baseCurrency\":\"EUR\"}"
 }
-echo "== Smoke: gestão de contas e cartões =="
-S="$(date +%s)"
 echo "== Smoke: cadastro de investimentos =="
 S="$(date +%s)"
 check "registo A" 201 "$(register "$JA" "inv-a-$S@exemplo.local" "Casa A")"

@@ -111,8 +111,9 @@ try {
   // ---------------------------------------------------------------------
   section('2. Primeiro administrador sem condições de corrida');
   const clients = Array.from({ length: 8 }, () => createClient(BASE));
+  const emails = clients.map((_, i) => uniqueEmail(`par${i}`));
   const results = await Promise.all(
-    clients.map((c, i) => c.post('/auth/register', { email: uniqueEmail(`par${i}`), password: PASSWORD, displayName: `P${i}` })),
+    clients.map((c, i) => c.post('/auth/register', { email: emails[i], password: PASSWORD, displayName: `P${i}` })),
   );
   check(
     '8 registos simultâneos numa instância vazia: todos aceites (cadastro aberto por omissão)',
@@ -123,7 +124,7 @@ try {
   check('exatamente UM administrador da instância', 1, views.filter((v) => v.json?.isInstanceAdmin === true).length);
   const adminIdx = views.findIndex((v) => v.json?.isInstanceAdmin);
   const adminEmail = psql(`select email from core.users where id = (select "adminUserId" from core.instance_settings)`);
-  check('o administrador registado é um dos utilizadores criados', true, adminEmail.length > 0);
+  check('o administrador registado é um dos utilizadores criados', true, emails.includes(adminEmail));
   const ADMIN = clients[adminIdx];
   const OTHER = clients[adminIdx === 0 ? 1 : 0];
 

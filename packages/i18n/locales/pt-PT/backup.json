@@ -9,8 +9,7 @@
   "containerHint": "Verifique se o contentor {{container}} está em execução ({{doc}}).",
   "maintenance": {
     "title": "Sistema em manutenção — escritas bloqueadas ({{phase}}).",
-    "recoveryStart": "Siga o procedimento «Recuperação sem a API» em {{doc}}",
-    "recoveryEnd": ": só um restauro que termine com sucesso retira o bloqueio.",
+    "recovery": "Há uma operação que requer atenção. Siga o procedimento «Recuperação sem a API» em {{doc}} (<code>deploy/scripts/recover.sh</code>): só um restauro que termine com sucesso retira o bloqueio.",
     "inProgress": " A operação está em curso."
   },
   "warning": {
@@ -24,7 +23,7 @@
     "running": "A executar…",
     "action": "Fazer backup agora",
     "inProgress": "Em curso",
-    "phase": " — {{phase}}"
+    "progress": "{{kind}} — {{phase}}"
   },
   "jobKind": {
     "backup": "Backup",
@@ -98,18 +97,14 @@
   },
   "restore": {
     "title": "Restaurar {{name}}",
-    "warningLead": "Isto ",
-    "warningStrong": "substitui a base de dados e os ficheiros atuais",
-    "warningRest": " pelo conteúdo deste backup. Tudo o que foi registado depois dele deixa de estar visível.",
+    "warning": "Isto <strong>substitui a base de dados e os ficheiros atuais</strong> pelo conteúdo deste backup. Tudo o que foi registado depois dele deixa de estar visível.",
     "step1": "O backup é verificado e restaurado primeiro num ambiente isolado.",
     "step2": "É criado um backup de segurança do estado atual (guardado, nunca apagado automaticamente).",
     "step3": "A aplicação fica em manutenção (todos os pedidos recusados) durante o restauro, que demora alguns minutos.",
     "step4": "A base e os ficheiros são trocados; se a verificação final falhar, o estado anterior é reposto.",
     "accessLabel": "Acessos:",
     "accessBody": " mantêm-se as palavras-passe atuais, os acessos retirados continuam retirados, quem está em só leitura continua assim e o registo público fica fechado. O que não puder ser confirmado fica bloqueado até o rever em Família → Acessos. Todas as sessões terminam: terá de entrar de novo.",
-    "migrationsBefore": "Antes de restaurar, o ensaio isolado compara as migrations do backup com as da base atual. Um backup de esquema mais recente, divergente ou inconsistente é sempre recusado; um de esquema mais antigo só se restaura pelo procedimento de recuperação no anfitrião (",
-    "migrationsCommand": "recover.sh --allow-older-schema",
-    "migrationsAfter": "), porque o restauro não altera o esquema.",
+    "migrations": "Antes de restaurar, o ensaio isolado compara as migrations do backup com as da base atual. Um backup de esquema mais recente, divergente ou inconsistente é sempre recusado; um de esquema mais antigo só se restaura pelo procedimento de recuperação no anfitrião (<code>recover.sh --allow-older-schema</code>), porque o restauro não altera o esquema.",
     "unverifiedTitle": "Não foi possível determinar a compatibilidade das versões.",
     "unverifiedBody": "O backup foi criado pela versão «{{backupVersion}}» e a instalada é «{{installed}}»; não são versões SemVer comparáveis. O esquema e as restantes verificações continuam a ser aplicados.",
     "noVersion": "não registada",
@@ -134,6 +129,7 @@
     "viewLog": "Ver registo",
     "closeLog": "Fechar registo",
     "noLog": "Sem registo.",
+    "failedDetail": "A operação falhou. Consulte o registo no servidor.",
     "loadingLog": "A carregar…"
   }
 }

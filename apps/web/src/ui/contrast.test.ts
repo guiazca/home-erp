@@ -159,3 +159,15 @@ describe('arquivados', () => {
     },
   );
 });
+
+describe('styles.css uses only defined tokens and no fallback values (WEB-14-07, rule 16)', () => {
+  it('has no var() with a fallback value', () => {
+    expect(css).not.toMatch(/var\(--[a-z0-9-]+\s*,/);
+  });
+
+  it('uses only tokens that :root defines', () => {
+    const used = [...css.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]!);
+    const undefinedTokens = [...new Set(used)].filter((name) => !(name in rootTokens));
+    expect(undefinedTokens).toEqual([]);
+  });
+});

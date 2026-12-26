@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
-import type { NewAlert, NewObservation, PriceTrackingRepository, ReportContext, TrackedItem } from '../application/ports';
+import type { NewAlert, NewObservation, PriceTrackingRepository, ReportContext, TrackedItem, TrackedItemPatch } from '../application/ports';
 import type { Availability } from '../extraction';
 
 type ItemRow = {
@@ -79,8 +79,8 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
     return row ? toItem(row) : null;
   }
 
-  async insertItem(item: TrackedItem): Promise<void> {
-    await this.prisma.priceTrackingItem.create({
+  async insertItem(item: TrackedItem, firstObservation?: NewObservation): Promise<void> {
+    const created = this.prisma.priceTrackingItem.create({
       data: {
         id: item.id,
         householdId: item.householdId,
@@ -98,9 +98,14 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
         createdAt: item.createdAt,
       },
     });
+    if (!firstObservation) {
+      await created;
+      return;
+    }
+    await this.prisma.$transaction([created, this.prisma.priceTrackingObservation.create({ data: observationData(firstObservation) })]);
   }
 
-  async updateItem(householdId: string, itemId: string, patch: Partial<TrackedItem>): Promise<void> {
+  async updateItem(householdId: string, itemId: string, patch: TrackedItemPatch): Promise<void> {
     const data: Prisma.PriceTrackingItemUncheckedUpdateManyInput = {};
     if (patch.name !== undefined) data.name = patch.name;
     if (patch.imageUrl !== undefined) data.imageUrl = patch.imageUrl;
@@ -112,11 +117,19 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
     if (patch.lastCheckedAt !== undefined) data.lastCheckedAt = patch.lastCheckedAt;
     if (patch.lastFailureReason !== undefined) data.lastFailureReason = patch.lastFailureReason;
     // updateMany with the household in the filter: another household's row is never touched.
-    await this.prisma.priceTrackingItem.updateMany({ where: { id: itemId, householdId }, data });
+    const result = await this.prisma.priceTrackingItem.updateMany({ where: { id: itemId, householdId }, data });
+    if (result.count !== 1) throw new Error('price-tracking item not found for this household');
   }
 
   async insertObservation(observation: NewObservation): Promise<void> {
+    await this.assertItemOwnedBy(observation.householdId, observation.itemId);
     await this.prisma.priceTrackingObservation.create({ data: observationData(observation) });
+  }
+
+  /** An observation must point at an item of the same household; the write itself carries no household filter. */
+  private async assertItemOwnedBy(householdId: string, itemId: string): Promise<void> {
+    const owned = await this.prisma.priceTrackingItem.findFirst({ where: { id: itemId, householdId }, select: { id: true } });
+    if (!owned) throw new Error('price-tracking item not found for this household');
   }
 
   async insertReportedObservation(observation: NewObservation, context: ReportContext): Promise<void> {

@@ -55,6 +55,29 @@ describe('classifySupplierOffer', () => {
     expect(result).toEqual({ status: 'rejected', reason: 'not-free' });
   });
 
+  it('rejects an offer that has not started yet, even with a future end date', () => {
+    const result = classifySupplierOffer(offer({ startsAt: new Date('2026-12-30T16:00:00Z') }), NOW);
+
+    expect(result).toEqual({ status: 'rejected', reason: 'not-started' });
+  });
+
+  it('rejects a title longer than the stored column allows', () => {
+    const result = classifySupplierOffer(offer({ title: 'x'.repeat(301) }), NOW);
+
+    expect(result).toEqual({ status: 'rejected', reason: 'invalid-text' });
+  });
+
+  it('rejects a url that is not https or is longer than the stored column allows', () => {
+    expect(classifySupplierOffer(offer({ url: 'http://store.example.test/p/1' }), NOW)).toEqual({
+      status: 'rejected',
+      reason: 'invalid-text',
+    });
+    expect(classifySupplierOffer(offer({ url: `https://store.example.test/${'a'.repeat(1000)}` }), NOW)).toEqual({
+      status: 'rejected',
+      reason: 'invalid-text',
+    });
+  });
+
   it('rejects an offer whose end date has passed', () => {
     const result = classifySupplierOffer(offer({ endsAt: new Date('2026-12-23T16:00:00Z') }), NOW);
 

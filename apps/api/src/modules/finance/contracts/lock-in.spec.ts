@@ -9,8 +9,12 @@ describe('lock-in end from a duration', () => {
     ['2026-01-01', 12, '2026-12-31'],
     ['2026-03-15', 6, '2026-09-14'],
     ['2026-01-01', 24, '2027-12-31'],
-    ['2026-08-31', 6, '2027-02-27'],
-    ['2027-11-30', 3, '2028-02-28'],
+    // FIN-68: a start on day 29-31 whose day does not exist in the target month ends on the month end.
+    ['2026-08-31', 6, '2027-02-28'],
+    ['2026-08-30', 6, '2027-02-28'],
+    ['2026-08-28', 6, '2027-02-27'],
+    // 2028 is a leap year: the month end is 29 February.
+    ['2027-11-30', 3, '2028-02-29'],
     ['2027-12-15', 6, '2028-06-14'],
   ])('starts %s for %i months and ends %s', (start, months, end) => {
     expect(lockInEndFromMonths(start, months)).toBe(end);

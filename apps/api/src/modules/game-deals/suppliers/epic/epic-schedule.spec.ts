@@ -80,6 +80,17 @@ describe('startPeriodicRefresh', () => {
     expect(runs).toBe(1);
   });
 
+  it('keeps the schedule alive when refresh throws synchronously', async () => {
+    const timers = fakeTimers();
+    const refresh = (): Promise<EpicRefreshResult> => {
+      throw new Error('sync boom');
+    };
+    const schedule = startPeriodicRefresh({ refresh, intervalMs: 1000, timers: timers.timers });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(timers.pendingCount()).toBe(1);
+    schedule.stop();
+  });
+
   it('keeps the schedule alive when a run throws unexpectedly', async () => {
     const timers = fakeTimers();
     let runs = 0;

@@ -52,7 +52,8 @@
     "month": "Mês",
     "empty": "Ainda não há movimentos nos últimos 6 meses.",
     "summary": "Receitas e despesas de {{currency}}, de {{from}} a {{to}}, por mês.",
-    "showValues": "Ver valores em tabela"
+    "showValues": "Ver valores em tabela",
+    "tooltip": "{{month}} · {{kind}}: {{amount}}"
   },
   "balance": {
     "section": "Evolução dos saldos (fim de cada mês)",

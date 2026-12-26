@@ -53,13 +53,16 @@ async function createUser(email: string, displayName: string): Promise<string> {
 }
 
 /** Corre o seed real com o ambiente indicado; devolve o código de saída. */
-function runSeed(env: NodeJS.ProcessEnv = {}): number {
-  const result = spawnSync('pnpm', ['exec', 'tsx', 'prisma/seed.ts'], {
+function runSeedResult(env: NodeJS.ProcessEnv = {}) {
+  return spawnSync('pnpm', ['exec', 'tsx', 'prisma/seed.ts'], {
     cwd: apiRoot,
     env: { ...process.env, DATABASE_URL: url, ...env },
     encoding: 'utf8',
   });
-  return result.status ?? -1;
+}
+
+function runSeed(env: NodeJS.ProcessEnv = {}): number {
+  return runSeedResult(env).status ?? -1;
 }
 
 beforeEach(async () => {
@@ -118,7 +121,11 @@ describe('seed de desenvolvimento: administrador da instância', () => {
   it(
     'recusa correr com NODE_ENV=production e não cria dados',
     async () => {
-      expect(runSeed({ NODE_ENV: 'production' })).not.toBe(0);
+      const refusal = runSeedResult({ NODE_ENV: 'production' });
+      // A spawn failure (-1 or no status) must not pass as a refusal: the seed must have run and thrown its message.
+      expect(refusal.error).toBeUndefined();
+      expect(refusal.status).toBe(1);
+      expect(refusal.stderr).toContain('NODE_ENV=production');
       expect(await demoUserId()).toBeUndefined();
       expect(await adminUserId()).toBeNull();
     },
