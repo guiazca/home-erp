@@ -13,11 +13,14 @@ export function TransferForm({
   accounts,
   cards,
   locale,
+  baseCurrency,
   onDone,
 }: {
   accounts: Account[];
   cards: CardSummary[];
   locale: string;
+  /** Decides the amount format until an account is chosen. */
+  baseCurrency: string;
   onDone: () => void;
 }) {
   const { t } = useTranslation('transfers');
@@ -147,7 +150,13 @@ export function TransferForm({
           <label htmlFor="t-amount">
             {fromAccount ? t('form.amountSentIn', { currency: fromAccount.currency }) : t('form.amountSent')}
           </label>
-          <DecimalInput id="t-amount" value={amount} onChange={setAmount} rule={amountRule(fromAccount?.currency ?? 'EUR')} required />
+          <DecimalInput
+            id="t-amount"
+            value={amount}
+            onChange={setAmount}
+            rule={amountRule(fromAccount?.currency ?? baseCurrency)}
+            required
+          />
         </div>
         {crossCurrency && (
           <div className="field">
@@ -156,7 +165,7 @@ export function TransferForm({
               id="t-received"
               value={receivedAmount}
               onChange={setReceivedAmount}
-              rule={amountRule(toAccount?.currency ?? 'EUR')}
+              rule={amountRule(toAccount?.currency ?? baseCurrency)}
               required
             />
           </div>
