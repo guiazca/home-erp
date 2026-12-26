@@ -8,6 +8,7 @@ import { expenseAmounts, AMOUNTS_SELECT } from '../refunds/refund-amounts';
 import { statementOutstanding } from '../cards/statement-math';
 import { newId } from '../../../shared/id';
 import { idempotentWrite } from '../../../shared/idempotent-write';
+import { carryImportedLines } from '../imports/imported-lines';
 import { assertPerson } from '../../../platform/people/assert-person';
 import { closeDebitAlerts } from '../contracts/debit-alerts';
 import { textOrCode } from '../../../shared/error-catalog';
@@ -1394,6 +1395,10 @@ export class TransactionsService {
 
       await this.cancelInTx(tx, householdId, existing, reason, actorId, correlationId);
       const created = await this.createExpenseInTx(tx, householdId, expense, actorId);
+      // The corrected movement is the same bank line as the one it replaces. Without this the
+      // cancellation frees the line, and loading the statement again records the expense twice
+      // (financial audit, FIN-001).
+      await carryImportedLines(tx, householdId, [id], created.id);
 
       await tx.auditEvent.create({
         data: {
