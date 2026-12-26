@@ -22,5 +22,10 @@ if [ -d "$DIR" ]; then
     IDS="${IDS:+$IDS, }\"$id\""
   done
 fi
-mkdir -p /tmp/home-erp
-printf 'window.__HOME_ERP_CONFIG__ = { theme: "%s", themes: [%s] };\n' "$THEME" "$IDS" > /tmp/home-erp/config.js
+# /tmp é partilhado: só se escreve numa pasta que o root criou, não ligada e com dono root (L10-10).
+CONFIG_DIR=/tmp/home-erp
+if [ -L "$CONFIG_DIR" ]; then echo "$CONFIG_DIR é um link simbólico; recuso escrever nele" >&2; exit 1; fi
+mkdir -p "$CONFIG_DIR"
+if [ "$(stat -c %u "$CONFIG_DIR")" != 0 ]; then echo "$CONFIG_DIR não pertence ao root; recuso escrever nele" >&2; exit 1; fi
+rm -f "$CONFIG_DIR/config.js"
+printf 'window.__HOME_ERP_CONFIG__ = { theme: "%s", themes: [%s] };\n' "$THEME" "$IDS" > "$CONFIG_DIR/config.js"
