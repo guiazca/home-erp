@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 import { errorText } from '../../../shared/error-catalog';
 import { isCurrencyCode } from '../../../shared/validation';
+import { minorUnits } from '../../../shared/money';
 import { reason, type Reason } from './reason';
 
 /**
@@ -613,6 +614,16 @@ export function normalizeRows(rows: ParsedRow[], mapping: ColumnMapping, account
       errors,
     };
   });
+}
+
+/**
+ * Lines whose amount has exactly three decimals in a currency with fewer, and could as well
+ * be a thousands group ("1.250" read as 1.25 instead of 1250, financial audit FIN-013).
+ * The value is still taken as the bank wrote it: these lines are only pointed at.
+ */
+export function thousandsLookalikeLines(records: NormalizedRecord[], currency: string): number[] {
+  if (minorUnits(currency) >= 3) return [];
+  return records.filter((r) => r.amount !== null && /^-?[1-9]\d{0,2}\.\d{3}$/.test(r.amount)).map((r) => r.lineNumber);
 }
 
 /**

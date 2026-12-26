@@ -29,6 +29,7 @@
   "IMPORT_WARNING_MILLENNIUM_CURRENCY": "A moeda do extrato ({{statementCurrency}}) difere da moeda da conta ({{accountCurrency}}).",
   "IMPORT_WARNING_MILLENNIUM_SUM": "A soma dos movimentos não bate com a variação do saldo do extrato; verifique se o ficheiro está completo.",
   "IMPORT_WARNING_PREVIOUS_LOAD": "Este ficheiro já foi carregado para esta conta em {{date}}. Os movimentos repetidos são marcados como duplicados.",
+  "IMPORT_WARNING_AMOUNT_THOUSANDS_LOOKALIKE": "Há {{count}} linha(s) com valores de três casas decimais (linhas: {{lines}}), mas {{currency}} usa menos. Se o ponto ou a vírgula separa milhares, o valor foi lido mil vezes menor: corrija o separador decimal antes de confirmar.",
   "IMPORT_REASON_IDENTIFIER_UNTRUSTED": "O identificador {{identifier}} repete-se com conteúdos diferentes: não foi usado para detetar duplicados.",
   "IMPORT_REASON_IDENTIFIER_IMPORTED_OTHER_VALUE": "O identificador {{identifier}} já foi importado com outro valor.",
   "IMPORT_REASON_IDENTIFIER_IMPORTED": "Identificador {{identifier}} já importado.",
