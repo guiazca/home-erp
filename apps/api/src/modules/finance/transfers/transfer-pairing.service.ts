@@ -496,6 +496,23 @@ export class TransferPairingService {
         throw new ConflictException({ messageCode: 'TRANSFER_CHANGED_CONCURRENTLY' });
       }
 
+      // Restoring puts money back on the accounts: not on one that no longer takes movements (FIN-018).
+      // FOR SHARE, as the ledger does, so an archive cannot finish in between.
+      const accountIds = [...debit.postings, ...credit.postings].flatMap((p) => (p.accountId ? [p.accountId] : []));
+      const accounts = await tx.$queryRaw<Array<{ name: string; status: string }>>`
+        SELECT name, status::text AS status
+        FROM finance.financial_accounts
+        WHERE id = ANY(${accountIds}::uuid[]) AND "householdId" = ${householdId}::uuid
+        FOR SHARE`;
+      const inactive = accounts.find((account) => account.status !== 'ACTIVE');
+      if (inactive) {
+        throw new BadRequestException({
+          messageCode: inactive.status === 'ARCHIVED' ? 'LEDGER_ACCOUNT_ARCHIVED' : 'LEDGER_ACCOUNT_CLOSED',
+          messageParams: { name: inactive.name },
+        });
+      }
+      const correlationId = newId();
+
       // The state each original had before it was cancelled: the status of its last revision.
       const restore = async (original: typeof debit, records: string[]) => {
         const last = await tx.transactionRevision.findFirst({ where: { transactionId: original.id }, orderBy: { revision: 'desc' } });
@@ -518,6 +535,21 @@ export class TransferPairingService {
             actorId,
           },
         });
+        // Each movement has its own history (ADR-0049): the pair's event alone does not say it came back.
+        await tx.auditEvent.create({
+          data: {
+            id: newId(),
+            householdId,
+            actorType: actorTypeOf(actorId),
+            actorId,
+            action: 'transaction.restored',
+            entityType: 'Transaction',
+            entityId: original.id,
+            reason,
+            changedFields: ['status'],
+            correlationId,
+          },
+        });
         for (const recordId of records) {
           await tx.importedRecordLink.upsert({
             where: { importedRecordId: recordId },
@@ -527,7 +559,7 @@ export class TransferPairingService {
         }
       };
 
-      await this.transactions.cancelInTx(tx, householdId, transfer, reason, actorId);
+      await this.transactions.cancelInTx(tx, householdId, transfer, reason, actorId, correlationId);
       await restore(debit, pair.debitImportedRecordIds);
       await restore(credit, pair.creditImportedRecordIds);
 
@@ -546,6 +578,7 @@ export class TransferPairingService {
           entityId: transferId,
           reason,
           changedFields: ['status'],
+          correlationId,
         },
       });
       return { debitTransactionId: debit.id, creditTransactionId: credit.id };

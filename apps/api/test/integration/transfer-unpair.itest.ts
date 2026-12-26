@@ -180,6 +180,40 @@ describe('2. pairing and unpairing a plain transfer between bank accounts (issue
   });
 });
 
+describe('what unpairing restores (financial audit, FIN-018)', () => {
+  async function paired(label: string) {
+    const H = await makeHousehold(prisma, label);
+    const a = await bankAccount(H.householdId);
+    const b = await bankAccount(H.householdId);
+    const debit = await spend(H, a, '25');
+    const credit = await receive(H, b, '25');
+    const { transferId } = await pairing.pair(H.householdId, debit, credit, ACTOR);
+    return { ...H, a, b, debit, credit, transferId };
+  }
+
+  it('records one audit event for each original, tied to the unpairing', async () => {
+    const W = await paired('UNP-AUDIT');
+    await pairing.unpair(W.householdId, W.transferId, 'par errado', ACTOR);
+
+    const events = await prisma.auditEvent.findMany({ where: { householdId: W.householdId, action: 'transaction.restored' } });
+    expect(events.map((e) => e.entityId).sort()).toEqual([W.debit, W.credit].sort());
+    const unpaired = await prisma.auditEvent.findFirstOrThrow({ where: { householdId: W.householdId, action: 'transfer.unpaired' } });
+    expect(events.every((e) => e.correlationId !== null && e.correlationId === unpaired.correlationId)).toBe(true);
+  });
+
+  it('refuses to put a movement back on an archived account, and writes nothing', async () => {
+    const W = await paired('UNP-ARCH');
+    await accounts.archive(W.householdId, W.b);
+
+    await expect(pairing.unpair(W.householdId, W.transferId, 'conta arquivada', ACTOR)).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(await statusOf(W.transferId)).toBe('CLEARED');
+    expect(await statusOf(W.debit)).toBe('CANCELLED');
+    expect(await statusOf(W.credit)).toBe('CANCELLED');
+    expect(await prisma.auditEvent.count({ where: { householdId: W.householdId, action: 'transaction.restored' } })).toBe(0);
+  });
+});
+
 describe('3. the fee of a transfer is an expense, and pairing writes no exchange rate (issue #112, items 3 and 4)', () => {
   it('a bank fee paired in the same currency becomes an expense of its category; unpairing removes it with the transfer', async () => {
     const H = await makeHousehold(prisma, 'FEE-SAME');
