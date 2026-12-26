@@ -11,7 +11,7 @@ import { endOfMonth, formatIso, startOfMonth } from '../../../shared/dates';
 import { refundsByCategory } from '../refunds/refund-reads';
 import { committedCharges } from '../recurring/commitments';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditChanges, auditStamp } from '../../../shared/audit-event';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 /**
  * Orçamento por categoria, com a noção de COMPROMETIDO.

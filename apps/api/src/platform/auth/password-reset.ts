@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { newId } from '../../shared/id';
 import { sha256Hex } from '../../shared/hash';
-import { auditStamp } from '../../shared/audit-event';
+import { auditStamp } from '../audit/audit-event';
 
 /** A recovery link lasts one hour. */
 export const RESET_TTL_MS = 60 * 60_000;

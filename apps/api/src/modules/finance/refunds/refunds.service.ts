@@ -20,7 +20,7 @@ import {
 } from './refund-amounts';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditStamp } from '../../../shared/audit-event';
+import { auditStamp } from '../../../platform/audit/audit-event';
 
 export interface Allocation {
   expenseTransactionId: string;

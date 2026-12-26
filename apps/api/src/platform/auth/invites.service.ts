@@ -9,7 +9,7 @@ import { newId } from '../../shared/id';
 import { sha256Hex } from '../../shared/hash';
 import { cursorTake, pageSize, toCursorPage } from '../../shared/cursor-page';
 import { CredentialThrottle, type Attempt } from './credential-throttle';
-import { auditStamp } from '../../shared/audit-event';
+import { auditStamp } from '../audit/audit-event';
 
 export const DEFAULT_INVITE_DAYS = 7;
 export const MAX_INVITE_DAYS = 30;

@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 import type { NewAlert, NewObservation, PriceTrackingRepository, ReportContext, TrackedItem, TrackedItemPatch } from '../application/ports';
 import type { Availability } from '../extraction';
-import { auditStamp } from '../../../shared/audit-event';
+import { auditStamp } from '../../../platform/audit/audit-event';
 
 type ItemRow = {
   id: string;

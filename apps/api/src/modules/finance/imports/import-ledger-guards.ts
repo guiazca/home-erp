@@ -4,7 +4,7 @@ import type { fileDuplicateRule, StandingCopy } from './duplicate-rule';
 import { holdsLineOf, standingLines } from './imported-lines';
 import { ruleContent } from './import-reading';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditStamp } from '../../../shared/audit-event';
+import { auditStamp } from '../../../platform/audit/audit-event';
 
 export type FileRule = ReturnType<typeof fileDuplicateRule>;
 

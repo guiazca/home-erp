@@ -26,7 +26,7 @@ import {
   type SeriesBill,
 } from './consumption-series';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditChanges, auditStamp } from '../../../shared/audit-event';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 /** Faturas lidas para o histórico de consumo de um fornecedor. Mais do que isto mostra-se como truncado. */
 export const CONSUMPTION_BILL_LIMIT = 500;

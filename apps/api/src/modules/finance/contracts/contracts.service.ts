@@ -15,7 +15,7 @@ import { toTerms } from './contract-terms';
 import { lockInMonthsOf, resolveLockInUntil } from './lock-in';
 import { ContractAuditService } from './contract-audit.service';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditChanges, auditStamp } from '../../../shared/audit-event';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 export interface ContractInput {
   providerId?: string;

@@ -19,7 +19,7 @@ import { IsCivilDate } from '../../../shared/validation';
 import { divergenceReadModels, type DivergenceSource } from './divergence-context';
 import { ownSubjectKeys, visibleSubject } from './subject-scope';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditStamp } from '../../../shared/audit-event';
+import { auditStamp } from '../../../platform/audit/audit-event';
 
 /**
  * Financial Inbox.

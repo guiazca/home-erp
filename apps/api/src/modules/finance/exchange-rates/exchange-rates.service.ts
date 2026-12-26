@@ -5,7 +5,7 @@ import { newId } from '../../../shared/id';
 import type { RateRow } from './rate-policy';
 import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditChanges, auditStamp } from '../../../shared/audit-event';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 @Injectable()
 export class ExchangeRatesService {

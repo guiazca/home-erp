@@ -70,7 +70,7 @@ import {
   type StatementEncoding,
 } from './import-reading';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditStamp } from '../../../shared/audit-event';
+import { auditStamp } from '../../../platform/audit/audit-event';
 export type { DuplicateVerdict, PreviewLinkCandidate, PreviewRecord, StatementEncoding };
 
 /**

@@ -3,7 +3,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../../shared/id';
 import { likeLiteral } from '../../shared/like';
-import { auditChanges, auditStamp } from '../../shared/audit-event';
+import { auditChanges, auditStamp } from '../audit/audit-event';
 
 export interface PersonInput {
   displayName?: string;

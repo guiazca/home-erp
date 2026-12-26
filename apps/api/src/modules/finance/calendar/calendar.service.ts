@@ -27,7 +27,7 @@ import {
 } from './events';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditStamp } from '../../../shared/audit-event';
+import { auditStamp } from '../../../platform/audit/audit-event';
 
 export const MAX_RANGE_DAYS = 400;
 /** Overdue lines older than this leave the deadline alerts; they stay in the calendar. */

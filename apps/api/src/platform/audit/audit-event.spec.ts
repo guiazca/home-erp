@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { Prisma } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 import { auditChanges, auditStamp } from './audit-event';
-import { runWithRequestId } from './request-context';
+import { runWithRequestId } from '../../shared/request-context';
 
 describe('auditChanges', () => {
   it('keeps the values before and after, only for what changed', () => {
@@ -43,7 +43,7 @@ describe('auditStamp', () => {
   });
 
   it('is used by every audit event the application writes', () => {
-    const root = resolve(__dirname, '..');
+    const root = resolve(__dirname, '../..');
     const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'));
     const missing = files.flatMap((file) =>
       readFileSync(join(root, file), 'utf8')

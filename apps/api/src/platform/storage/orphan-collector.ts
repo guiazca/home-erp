@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { selectOrphans, type StoredBlob } from './orphan-files';
 import type { StoragePort } from './storage.port';
-import { auditStamp } from '../../shared/audit-event';
+import { auditStamp } from '../audit/audit-event';
 
 export interface CollectionReport {
   scanned: number;

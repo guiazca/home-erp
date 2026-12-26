@@ -15,7 +15,7 @@ import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { textOrCode } from '../../../shared/error-catalog';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { dueOnOrAfter, planEnd, type BillingTiming, type Schedule } from './end-plan';
-import { auditChanges, auditStamp } from '../../../shared/audit-event';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 /** The schedule a rule's charges follow. */
 function scheduleOf(rule: { startDate: Date; frequency: Frequency; dayOfMonth: number | null }): Schedule {

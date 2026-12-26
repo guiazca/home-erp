@@ -25,7 +25,7 @@ import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { transferLegs } from '../../../shared/transfer-legs';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { RULE_ORDER } from '../categorization/rule-order';
-import { auditChanges, auditStamp } from '../../../shared/audit-event';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 /** Same window the import uses to match a bank line with a recorded movement (five days each side). */
 const BANK_MATCH_WINDOW_MS = 5 * 86_400_000;

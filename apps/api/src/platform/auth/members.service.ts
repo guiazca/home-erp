@@ -5,7 +5,7 @@ import { InstanceService } from '../instance/instance.service';
 import { canWrite, type AssignableRole } from './access-roles';
 import { lockResetsOf } from './password-reset';
 import { revokeUserGrants } from '../oauth/revoke-user-grants';
-import { auditChanges, auditStamp } from '../../shared/audit-event';
+import { auditChanges, auditStamp } from '../audit/audit-event';
 
 type Actor = { userId: string; householdId: string };
 

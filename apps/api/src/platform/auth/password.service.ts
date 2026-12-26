@@ -7,7 +7,7 @@ import { CredentialThrottle } from './credential-throttle';
 import { CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from './passwords';
 import { hashResetToken, issueResetToken, lockResetsOf } from './password-reset';
 import { generateSessionToken } from './auth.service';
-import { auditStamp } from '../../shared/audit-event';
+import { auditStamp } from '../audit/audit-event';
 
 /** Change and recovery of passwords (ADR-0020). */
 @Injectable()

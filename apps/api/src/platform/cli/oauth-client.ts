@@ -11,7 +11,7 @@
  * grant is revoked. Grant rows stay, as history, and keep the client id as plain text.
  */
 import { PrismaClient } from '@prisma/client';
-import { auditStamp } from '../../shared/audit-event';
+import { auditStamp } from '../audit/audit-event';
 
 type Db = PrismaClient;
 

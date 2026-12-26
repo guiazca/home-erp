@@ -23,7 +23,7 @@ import { CredentialThrottle } from './credential-throttle';
 import { lockResetsOf } from './password-reset';
 import { revokeUserGrants } from '../oauth/revoke-user-grants';
 import { CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from './passwords';
-import { auditStamp } from '../../shared/audit-event';
+import { auditStamp } from '../audit/audit-event';
 
 /**
  * Autenticação interna com sessões. ADR-0009.

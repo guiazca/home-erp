@@ -5,7 +5,7 @@ import { newId } from '../../../shared/id';
 import { normalizeCode, validateAssetFields, type AssetRuleIssue } from './asset-rules';
 import { errorText } from '../../../shared/error-catalog';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditStamp } from '../../../shared/audit-event';
+import { auditStamp } from '../../../platform/audit/audit-event';
 
 const CURRENCY = 'BRL';
 

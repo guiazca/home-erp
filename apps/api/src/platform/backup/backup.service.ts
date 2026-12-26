@@ -2,7 +2,7 @@ import { BadGatewayException, ForbiddenException, HttpException, Injectable, Log
 import { PrismaService } from '../prisma/prisma.service';
 import { loggableError } from '../prisma/loggable-error';
 import { InstanceService } from '../instance/instance.service';
-import { auditStamp } from '../../shared/audit-event';
+import { auditStamp } from '../audit/audit-event';
 
 export const BACKUP_NAME_RE = /^home-erp(-prerestore)?-\d{8}T\d{6}Z$/;
 /** ADR-0035: backup is for the household OWNER, and also needs the instance administrator. */

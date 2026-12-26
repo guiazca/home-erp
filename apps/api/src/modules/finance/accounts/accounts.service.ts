@@ -9,7 +9,7 @@ import { likeLiteral } from '../../../shared/like';
 import { add, toDecimal, toMoneyString } from '../../../shared/money';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditChanges, auditStamp } from '../../../shared/audit-event';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 export interface AccountBalance {
   id: string;

@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import { auditStamp } from '../../shared/audit-event';
+import { auditStamp } from '../audit/audit-event';
 
 /**
  * Ends every OAuth grant of a user, or only those of one household (ADR-0051 §7). Closing

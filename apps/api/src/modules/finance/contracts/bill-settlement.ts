@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { textOrCode } from '../../../shared/error-catalog';
 import { add, moneyText, toDecimal, toMoneyString } from '../../../shared/money';
 import { settleDebit } from './allocations';
-import { auditStamp } from '../../../shared/audit-event';
+import { auditStamp } from '../../../platform/audit/audit-event';
 
 /**
  * How a service bill stands, from the debits linked to it, the money returned on

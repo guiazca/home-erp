@@ -10,7 +10,7 @@
 import { PrismaClient } from '@prisma/client';
 import { revokeUserGrants } from '../oauth/revoke-user-grants';
 import { restorableMembershipIds } from './restore-access-plan';
-import { auditStamp } from '../../shared/audit-event';
+import { auditStamp } from '../audit/audit-event';
 
 async function main(): Promise<void> {
   const email = process.argv[2]?.trim().toLowerCase();

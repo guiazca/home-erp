@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { activeLocale, isSupportedLocale, setActiveLocale, supportedLocales } from '../../shared/error-catalog';
 import { PrismaService } from '../prisma/prisma.service';
 import { installationEvidence, markInstallation, storageDir } from './installation';
-import { auditStamp } from '../../shared/audit-event';
+import { auditStamp } from '../audit/audit-event';
 
 export interface InstanceView {
   registrationOpen: boolean;

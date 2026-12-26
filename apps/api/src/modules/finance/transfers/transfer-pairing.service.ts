@@ -26,7 +26,7 @@ import {
   type PairItem,
 } from './transfer-pairing';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditChanges, auditStamp } from '../../../shared/audit-event';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 const DAY_MS = 86_400_000;
 /**

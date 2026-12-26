@@ -5,7 +5,7 @@ import { newId } from '../../../shared/id';
 import { likeLiteral } from '../../../shared/like';
 import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditChanges, auditStamp } from '../../../shared/audit-event';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 export interface ProviderInput {
   name?: string;

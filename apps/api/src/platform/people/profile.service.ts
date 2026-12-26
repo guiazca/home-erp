@@ -7,7 +7,7 @@ import { isTimeZone } from '../../shared/today';
 import { AVATAR_MAX_BYTES, detectAvatarType, type AvatarType } from './avatar';
 import { START_PAGES, startPagesFor } from './start-pages';
 import { normalizeHiddenModules } from './hidden-modules';
-import { auditChanges, auditStamp } from '../../shared/audit-event';
+import { auditChanges, auditStamp } from '../audit/audit-event';
 
 export { START_PAGES };
 /** A preference for number and date formatting may only name a language the installation has (ADR-0048). */

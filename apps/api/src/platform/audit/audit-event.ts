@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
-import { newId } from './id';
-import { currentRequestId } from './request-context';
+import { newId } from '../../shared/id';
+import { currentRequestId } from '../../shared/request-context';
 
 /** Identity of an audit event: spread into the data of every `auditEvent.create`. */
 export function auditStamp(): { id: string; requestId: string | undefined } {
@@ -27,7 +27,7 @@ function sanitize(key: string, value: unknown): Prisma.InputJsonValue | null {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, sanitize(NUMBER_KEY.test(key) ? key : k, v)]));
   }
   if (typeof value === 'boolean') return value;
-  const text = String(value);
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
   if (NUMBER_KEY.test(key)) return lastFour(text);
   return UUID.test(text) ? text : text.replace(FULL_NUMBER, lastFour);
 }

@@ -23,7 +23,7 @@ import { AUTO_RESOLUTION, closeDebitAlerts, isAutoResolution } from './debit-ale
 import { AUDIT_RULE, AUDIT_RULE_VERSION, auditThreeLevels, type AuditResult, type Finding } from './three-level-audit';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditStamp } from '../../../shared/audit-event';
+import { auditStamp } from '../../../platform/audit/audit-event';
 
 export { AUTO_RESOLUTION };
 

@@ -12,7 +12,7 @@ import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page'
 import { textOrCode } from '../../../shared/error-catalog';
 import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditChanges, auditStamp } from '../../../shared/audit-event';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 /** What putting one movement on the statement of its date would change, statement by statement. */
 function previewAssignment(card: { closingDay: number; dueDay: number }, statements: CardStatement[], date: Date, effect: Prisma.Decimal) {

@@ -8,7 +8,7 @@ import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../../../platform/auth/se
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
 import { newId } from '../../../shared/id';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditChanges, auditStamp } from '../../../shared/audit-event';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 @Injectable()
 export class CategoriesService {

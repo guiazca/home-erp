@@ -21,7 +21,7 @@ import {
 } from './oauth-rules';
 import { randomBytes } from 'node:crypto';
 import { FixedWindowLimiter, type LimitResult } from './oauth-rate-limit';
-import { auditStamp } from '../../shared/audit-event';
+import { auditStamp } from '../audit/audit-event';
 
 // Clients are re-registered on every reconnect, so the cap is a bound on abuse, not a quota.
 // Registration itself is rate limited (see `limits.register`); ADR-0051 covers the rest.

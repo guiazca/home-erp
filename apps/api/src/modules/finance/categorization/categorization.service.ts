@@ -5,7 +5,7 @@ import { normalizeDescription } from '../imports/csv-parser';
 import { MATCH_TYPES } from './rule-matcher';
 import { RULE_ORDER } from './rule-order';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditChanges, auditStamp } from '../../../shared/audit-event';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 export interface RuleInput {
   name?: string;

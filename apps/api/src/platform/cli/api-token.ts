@@ -14,7 +14,7 @@ import { PrismaClient } from '@prisma/client';
 import { generateSessionToken } from '../auth/auth.service';
 import { newId } from '../../shared/id';
 import { canWrite } from '../auth/access-roles';
-import { auditStamp } from '../../shared/audit-event';
+import { auditStamp } from '../audit/audit-event';
 
 export const MAX_API_TOKEN_DAYS = 90;
 

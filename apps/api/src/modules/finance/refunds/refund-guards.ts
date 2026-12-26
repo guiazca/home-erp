@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { moneyDigits } from '../../../shared/money';
 import { textOrCode } from '../../../shared/error-catalog';
 import { actorTypeOf } from '../../../shared/audit-actor';
-import { auditStamp } from '../../../shared/audit-event';
+import { auditStamp } from '../../../platform/audit/audit-event';
 
 /**
  * Called by whatever cancels a transaction, inside its database transaction and
