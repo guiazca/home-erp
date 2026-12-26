@@ -21,7 +21,7 @@ backup ou concorrência e não se testam num browser.
 | --- | --- | --- |
 | A | `main` | P1 e P2 da auditoria |
 | B | branch `fix/fin-audit-p3` (PR #695) | primeiro lote P3 |
-| C | a mesma branch, **depois** de os lotes seguintes entrarem | restantes P3; antes de testar, confirmar no `15-ISSUES-BACKLOG.md` da branch que estão corrigidos |
+| C | a mesma branch | restantes P3 e P4 |
 | D e E | qualquer das duas | defeitos anteriores e passagem por todos os ecrãs |
 
 Testar tudo na `fix/fin-audit-p3` cobre as quatro partes.
@@ -60,7 +60,7 @@ Testar tudo na `fix/fin-audit-p3` cobre as quatro partes.
 | FIN-057 | Importação de cartão alimentação, carregar duas vezes em confirmar | Não importa em dobro |
 | FIN-059 | Mudar só a categoria no formulário de correção e sair | Avisa que há alterações por gravar |
 
-## C. Restantes P3 (só depois de entrarem na branch)
+## C. Restantes P3 e P4
 
 | # | Fazer | Deve acontecer |
 | --- | --- | --- |
@@ -74,6 +74,14 @@ Testar tudo na `fix/fin-audit-p3` cobre as quatro partes.
 | FIN-022 | Criar duas categorias principais com o mesmo nome | A segunda é recusada |
 | FIN-023 | Editar uma conta com IBAN sem mexer no IBAN e gravar | O IBAN não se perde nem é substituído por máscara |
 | FIN-027 | Anular uma compra parcelada inteira | Pede confirmação; anula todas as parcelas |
+| FIN-032 | Orçamento em EUR com três casas decimais | Recusado |
+| FIN-037 | Adiar um item da caixa de entrada para uma data passada | Recusado |
+| FIN-040 | Numa recorrência, mudar o valor e pausar ou retomar no mesmo pedido | A cobrança de hoje fica com o valor novo |
+| FIN-042 | Ver uma fatura de cartão com pagamentos | Os pagamentos têm valor, não zero |
+| FIN-043 | Fatura de serviço depois de uma de zero | Há alerta, sem percentagem |
+| Categorias | Arquivar uma categoria com subcategorias ativas | Recusado |
+| Eventos | Criar um evento quinzenal ou bimestral | Aceite |
+| FIN-060 | Contratos, cartões de benefícios, calendário, serviços e importação: criar, editar, cancelar | Tudo como antes; o foco volta ao botão que abriu o formulário |
 
 ## D. Defeitos anteriores que se veem no ecrã
 
