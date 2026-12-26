@@ -1,9 +1,13 @@
 import { Module } from '@nestjs/common';
+import type { SourceProvider } from './domain/source-url';
 import { PrismaService } from '../../platform/prisma/prisma.service';
 import { newId } from '../../shared/id';
 import { VideoDownloadJobService } from './application/job-service';
 import { PrismaDownloadJobRepository } from './infrastructure/prisma-job-repository';
 import { VideoDownloadsController } from './video-downloads.controller';
+
+/** Sources the owner approved for this instance. Each one is still subject to the terms of its platform. */
+export const ENABLED_PROVIDERS: ReadonlySet<SourceProvider> = new Set<SourceProvider>(['youtube', 'instagram']);
 
 @Module({
   controllers: [VideoDownloadsController],
@@ -14,8 +18,7 @@ import { VideoDownloadsController } from './video-downloads.controller';
       useFactory: (prisma: PrismaService) =>
         new VideoDownloadJobService({
           repo: new PrismaDownloadJobRepository(prisma),
-          // No provider is enabled by default: each source needs its legal and terms review first.
-          enabledProviders: new Set(),
+          enabledProviders: ENABLED_PROVIDERS,
           now: () => new Date(),
           newId,
         }),

@@ -7,7 +7,7 @@
 
 import { ipv4Parts, isPrivateAddress, isPrivateIpv4 } from '../../../shared/ip-address';
 
-export type SourceProvider = 'youtube';
+export type SourceProvider = 'youtube' | 'instagram';
 
 export type SourceRejection = 'invalid' | 'scheme' | 'credentials' | 'port' | 'private-host' | 'provider-disabled';
 
@@ -20,6 +20,7 @@ function portAllowed(protocol: string, port: string): boolean {
 
 const PROVIDER_HOSTS: Record<SourceProvider, readonly string[]> = {
   youtube: ['youtube.com', 'youtu.be'],
+  instagram: ['instagram.com', 'instagr.am'],
 };
 
 function isPrivateLiteral(host: string): boolean {

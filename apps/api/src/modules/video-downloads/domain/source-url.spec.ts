@@ -72,3 +72,25 @@ describe('validateSourceUrl', () => {
     });
   });
 });
+
+describe('Instagram provider', () => {
+  const both = new Set<SourceProvider>(['youtube', 'instagram']);
+
+  it.each(['https://www.instagram.com/reel/abc123/', 'https://instagram.com/p/abc123/', 'https://instagr.am/p/abc123/'])(
+    'accepts %s when instagram is enabled',
+    (raw) => {
+      expect(validateSourceUrl(raw, both)).toMatchObject({ ok: true, provider: 'instagram' });
+    },
+  );
+
+  it('rejects instagram URLs while instagram is not enabled', () => {
+    expect(validateSourceUrl('https://www.instagram.com/reel/abc123/', new Set<SourceProvider>(['youtube']))).toEqual({
+      ok: false,
+      reason: 'provider-disabled',
+    });
+  });
+
+  it('rejects a lookalike host that only contains the provider name', () => {
+    expect(validateSourceUrl('https://instagram.com.evil.test/p/abc', both)).toEqual({ ok: false, reason: 'provider-disabled' });
+  });
+});
