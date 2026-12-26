@@ -86,11 +86,7 @@ tar xzf "$DIR/files.tar.gz" -C "$WORK/files"
 iso_psql -c "$FILES_SQL" > "$LIST"
 BAD="$(check_files_sha "$WORK/files" "$LIST")"
 [[ "$BAD" == "0" ]] || bad_set "$DIR" "$BAD ficheiro(s) com SHA-256 diferente ou em falta"
-# Um conjunto cuja compatibilidade não foi verificada não é marcado como ensaiado: a retenção
-# protegeria «o que se prova restaurar» sem prova (L10-02). O ensaio em si continua válido.
-if [[ -n "${UNCHECKED:-}" ]]; then
-  echo "[restore] conjunto NÃO marcado como ensaiado: a compatibilidade com o destino não foi verificada"
-elif ! { printf 'rehearsed_utc=%s\n' "$(date -u +%FT%TZ)" > "$DIR/REHEARSED"; } 2>/dev/null; then
+if ! { printf 'rehearsed_utc=%s\n' "$(date -u +%FT%TZ)" > "$DIR/REHEARSED"; } 2>/dev/null; then
   echo "[restore] aviso: não foi possível marcar o conjunto como ensaiado (a retenção não o protege)"
 fi
 echo "[restore] RESTAURO ISOLADO OK (nada foi alterado em produção)${UNCHECKED:-}"

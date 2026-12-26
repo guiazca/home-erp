@@ -121,7 +121,7 @@ function holdWrites() {
       for (let i = 0; i < 100; i++) {
         if (
           sql(
-            "select count(*) from pg_locks l join pg_stat_activity a using (pid) where a.application_name = 'q8-lock' and l.mode = 'ExclusiveLock' and l.relation = 'reporting_rates'::regclass and l.granted",
+            "select count(*) from pg_locks l join pg_stat_activity a using (pid) where a.application_name = 'q8-lock' and l.mode = 'ExclusiveLock' and l.relation = 'finance.reporting_rates'::regclass and l.granted",
           ) === '1'
         )
           return;

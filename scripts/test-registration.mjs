@@ -90,7 +90,11 @@ try {
     const sqlText = execFileSync('cat', ['apps/api/prisma/migrations/20261122090000_instance_settings/migration.sql'], {
       encoding: 'utf8',
     });
-    psql(sqlText.slice(sqlText.indexOf('INSERT INTO "core.instance_settings"')));
+    // The backfill is the INSERT at the end of the migration. If the marker is missing the test must
+    // fail, not replay a fragment (a slice from -1 ran a single ';' and the checks below failed for no reason).
+    const at = sqlText.indexOf('INSERT INTO "instance_settings"');
+    if (at < 0) throw new Error('migração sem o INSERT de backfill: o teste tem de ser atualizado');
+    psql(`set search_path to core; ${sqlText.slice(at)}`); // the migration's tables live in the core schema
     check(
       'o administrador é o utilizador mais antigo',
       '00000000-0000-7000-8000-000000000001',
