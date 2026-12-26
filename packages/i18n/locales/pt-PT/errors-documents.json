@@ -23,5 +23,6 @@
   "DOCUMENT_SIMILAR_MOVEMENT": "Já existe um movimento com este valor por volta desta data. Ligue o documento a esse movimento ou confirme que é outra despesa.",
   "DOCUMENT_LINK_NOT_SIMILAR": "O movimento escolhido já não corresponde a este documento. Volte a escolher.",
   "DOCUMENT_CURRENCY_FIXED": "O total deste documento está em {{currency}}. Escolha uma conta ou um cartão nessa moeda, ou registe a despesa à mão.",
+  "DOCUMENT_EXPENSE_DESCRIPTION": "Fatura {{number}}",
   "QR_FISCAL_INVALID": "QR fiscal recusado: {{details}}"
 }

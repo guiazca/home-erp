@@ -172,11 +172,13 @@ export class CalendarService {
           id: `statement:${s.id}`,
           source: 'CARD_STATEMENT',
           date: formatIso(s.dueDate),
-          title: `Fatura — ${s.card.name}`,
+          title: textOrCode('CALENDAR_STATEMENT_TITLE', { card: s.card.name }),
           detail:
             [
               s.closingDate >= today ? textOrCode('CALENDAR_STATEMENT_CYCLE_OPEN') : null,
-              s.creditApplied.greaterThan(0) ? `Saldo a favor aplicado: ${moneyText(s.creditApplied, s.currency)}.` : null,
+              s.creditApplied.greaterThan(0)
+                ? textOrCode('CALENDAR_STATEMENT_CREDIT_APPLIED', { amount: moneyText(s.creditApplied, s.currency) })
+                : null,
             ]
               .filter(Boolean)
               .join(' ') || null,
