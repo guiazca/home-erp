@@ -4,7 +4,7 @@
  * movement, never changes the balance, and refuses what does not match.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, makeHousehold } from './helpers';
+import { balanceOf, connect, makeHousehold } from './helpers';
 import { ImportsService } from '../../src/modules/finance/imports/imports.service';
 import { newId } from '../../src/shared/id';
 
@@ -67,7 +67,7 @@ async function world(label: string, manualDate: string, statementLine: string) {
     });
   const batch = await load(statementLine);
   const movements = () => prisma.transaction.count({ where: { householdId: H.householdId } });
-  const balance = () => ledger.accountBalance(H.householdId, bank);
+  const balance = () => balanceOf(prisma, H.householdId, bank);
   return { ...H, bank, manual, batch, load, movements, balance };
 }
 

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, makeHousehold } from './helpers';
+import { balanceOf, connect, makeHousehold } from './helpers';
 
-const { prisma, accounts, cards, transactions, ledger } = connect();
+const { prisma, accounts, cards, transactions } = connect();
 let H: Awaited<ReturnType<typeof makeHousehold>>;
 let O: Awaited<ReturnType<typeof makeHousehold>>;
 beforeAll(async () => {
@@ -17,7 +17,7 @@ let seq = 0;
 const nextDate = () => new Date(Date.UTC(YEAR + seq++, 5, 10));
 const acct = (h = H, currency = 'EUR') =>
   accounts.create(h.householdId, { name: 'C', kind: 'ASSET', type: 'CHECKING', currency, openingBalance: '1000.00' });
-const bal = (id: string, h = H) => ledger.accountBalance(h.householdId, id);
+const bal = (id: string, h = H) => balanceOf(prisma, h.householdId, id);
 
 describe('transfers', () => {
   it('a fee without a fee category is refused instead of silently dropped', async () => {

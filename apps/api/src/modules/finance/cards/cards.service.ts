@@ -376,11 +376,11 @@ export class CardsService {
    * Idempotente por (cardId, closingDate): chamar duas vezes para o mesmo ciclo
    * devolve a mesma fatura.
    */
-  async resolveStatement(cardId: string, purchaseDate: Date, client?: Prisma.TransactionClient): Promise<string> {
+  async resolveStatement(householdId: string, cardId: string, purchaseDate: Date, client?: Prisma.TransactionClient): Promise<string> {
     const db = client ?? this.prisma;
 
     const card = await db.card.findUniqueOrThrow({
-      where: { id: cardId },
+      where: { id: cardId, householdId },
       select: { closingDay: true, dueDay: true, currency: true },
     });
 
@@ -404,10 +404,13 @@ export class CardsService {
    * Statement of the last cycle already closed on `date`: where an advance goes
    * when nothing is owed, so that its credit reaches every following statement.
    */
-  async resolveLastClosedStatement(cardId: string, date: Date, client: Prisma.TransactionClient): Promise<string> {
-    const card = await client.card.findUniqueOrThrow({ where: { id: cardId }, select: { closingDay: true, dueDay: true } });
+  async resolveLastClosedStatement(householdId: string, cardId: string, date: Date, client: Prisma.TransactionClient): Promise<string> {
+    const card = await client.card.findUniqueOrThrow({
+      where: { id: cardId, householdId },
+      select: { closingDay: true, dueDay: true },
+    });
     const { periodStart } = resolveStatementCycle(date, card.closingDay, card.dueDay);
-    return this.resolveStatement(cardId, new Date(periodStart.getTime() - 86_400_000), client);
+    return this.resolveStatement(householdId, cardId, new Date(periodStart.getTime() - 86_400_000), client);
   }
 
   /**
@@ -423,7 +426,7 @@ export class CardsService {
     date: Date,
   ): Promise<string | undefined> {
     const card = await this.cardOfAccount(client, householdId, accountId);
-    return card ? this.resolveStatement(card.id, date, client) : undefined;
+    return card ? this.resolveStatement(householdId, card.id, date, client) : undefined;
   }
 
   /**
@@ -661,7 +664,7 @@ export class CardsService {
       const before = await tx.cardStatement.findMany({ where: { cardId }, orderBy: { closingDate: 'asc' } });
       const effect = add(...movement.postings.filter((p) => p.accountId === card.accountId).map((p) => p.amount.toString())).negated();
       const preview = previewAssignment(card, before, movement.date, new Prisma.Decimal(effect.toString()));
-      const statementId = await this.resolveStatement(cardId, movement.date, tx);
+      const statementId = await this.resolveStatement(householdId, cardId, movement.date, tx);
 
       const revisions = await tx.transactionRevision.count({ where: { transactionId } });
       await tx.transactionRevision.create({

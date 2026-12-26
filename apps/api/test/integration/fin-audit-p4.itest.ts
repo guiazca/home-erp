@@ -92,7 +92,13 @@ describe('inbox details (FIN-037)', () => {
 
 describe('an import whose preview fails (FIN-036)', () => {
   it('is not left as still being read', async () => {
-    const account = await accounts.create(H.householdId, { name: 'Imp', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '0.00' });
+    const account = await accounts.create(H.householdId, {
+      name: 'Imp',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      openingBalance: '0.00',
+    });
     const preview = vi.spyOn(imports as unknown as { buildPreview: () => Promise<never> }, 'buildPreview');
     preview.mockRejectedValueOnce(new Error('synthetic'));
     await expect(
@@ -112,7 +118,11 @@ describe('an export of household data (FIN-038)', () => {
   it('leaves an audit event without its content', async () => {
     const controller = new ReportsController(new ReportsService(prisma, new ExchangeRatesService(prisma)));
     const userId = newId();
-    await controller.exportTransactions(H.householdId, { userId, role: 'OWNER' } as never, { from: '2026-01-01', to: '2026-01-31' } as never);
+    await controller.exportTransactions(
+      H.householdId,
+      { userId, role: 'OWNER' } as never,
+      { from: '2026-01-01', to: '2026-01-31' } as never,
+    );
     const event = await prisma.auditEvent.findFirstOrThrow({ where: { householdId: H.householdId, action: 'report.exported' } });
     expect([event.actorId, event.reason]).toEqual([userId, 'transactions.csv from=2026-01-01 to=2026-01-31']);
   });
