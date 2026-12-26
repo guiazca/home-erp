@@ -34,7 +34,7 @@ const series = (over: Record<string, unknown> = {}) => ({
 
 const render = (body: unknown, status = 200) => {
   mockApi({ 'GET /finance/bills/consumption/p1': { status, body } });
-  return renderWithClient(<ConsumptionPanel providerId="p1" locale="pt-PT" />);
+  return renderWithClient(<ConsumptionPanel providerId="p1" locale="pt-PT" baseCurrency="EUR" />);
 };
 
 describe('consumption panel: nothing to show when no bill has been registered', () => {

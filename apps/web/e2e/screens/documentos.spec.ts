@@ -113,7 +113,10 @@ test('rejeitar retira o documento da caixa e não cria despesa', async ({ page }
   await expect(item).toBeVisible();
   await Promise.all([
     page.waitForResponse((r) => /\/api\/v1\/finance\/documents\/inbox\/[^/]+\/reject$/.test(r.url()) && r.ok()),
-    item.getByRole('button', { name: 'Rejeitar', exact: true }).click(),
+    item
+      .getByRole('button', { name: 'Rejeitar', exact: true })
+      .click()
+      .then(() => page.getByRole('dialog').getByRole('button', { name: 'Rejeitar documento', exact: true }).click()),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-3' })).toHaveCount(0);
 

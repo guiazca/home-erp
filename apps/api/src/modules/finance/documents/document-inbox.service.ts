@@ -1,5 +1,6 @@
 import { formatIso } from '../../../shared/dates';
 import { toMoneyString } from '../../../shared/money';
+import { textOrCode } from '../../../shared/error-catalog';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
@@ -8,6 +9,8 @@ import { sha256Hex } from '../../../shared/hash';
 import { pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { parseQrFiscal, type QrFiscal } from './qr-fiscal';
 import { TransactionsService } from '../transactions/transactions.service';
+import { auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /** The Portuguese tax QR has no currency field: its totals are always in euros. */
 const DOCUMENT_CURRENCY = 'EUR';
@@ -58,7 +61,7 @@ export class DocumentInboxService {
         });
         await tx.auditEvent.create({
           data: {
-            id: newId(),
+            ...auditStamp(),
             householdId,
             actorType: actor.actor,
             actorId: actor.userId,
@@ -124,8 +127,8 @@ export class DocumentInboxService {
 
   /**
    * Aprovação humana (ADR-0038): cria UMA despesa a partir do documento, com a conta ou o
-   * cartão e a categoria escolhidos pelo utilizador. A chave de idempotência é o id do
-   * documento: repetir a aprovação devolve a mesma despesa.
+   * cartão e a categoria escolhidos pelo utilizador. Só um documento
+   * pendente é aprovado: repetir a aprovação responde que já foi revisto, sem criar outra.
    */
   async approve(
     householdId: string,
@@ -176,7 +179,7 @@ export class DocumentInboxService {
         }
         await tx.auditEvent.create({
           data: {
-            id: newId(),
+            ...auditStamp(),
             householdId,
             actorType: actor.actor,
             actorId: actor.userId,
@@ -200,7 +203,7 @@ export class DocumentInboxService {
           amount: item.grossTotal.toString(),
           currency: DOCUMENT_CURRENCY,
           date: item.documentDate,
-          description: `Fatura ${item.documentNumber}`,
+          description: textOrCode('DOCUMENT_EXPENSE_DESCRIPTION', { number: item.documentNumber }),
           idempotencyKey: `inbox-${id}`,
         },
         actor.userId,
@@ -209,7 +212,7 @@ export class DocumentInboxService {
       // correlationId liga o documento ao movimento criado (sem alterar o esquema).
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actor.actor,
           actorId: actor.userId,
@@ -247,7 +250,7 @@ export class DocumentInboxService {
       where: {
         householdId,
         kind: 'EXPENSE',
-        status: { not: 'CANCELLED' },
+        status: COUNTED_STATUS,
         date: {
           gte: new Date(item.documentDate.getTime() - 3 * day),
           lte: new Date(item.documentDate.getTime() + 3 * day),
@@ -283,7 +286,7 @@ export class DocumentInboxService {
       if (moved.count === 0) throw new NotFoundException({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actor.actor,
           actorId: actor.userId,

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Account, type CardSummary, type Statement } from '../../../lib/api';
-import { FormCard, MoneyField, SelectField, StaleDataAlert, TextField, useIsDirty } from '../../../ui';
+import { ConfirmDialog, FormCard, MoneyField, SelectField, StaleDataAlert, TextField, useIsDirty } from '../../../ui';
 import { formatDate, formatMoney, signOf, todayIso } from '../../../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../../../lib/amount';
 import { generateIdempotencyKey } from '../../../lib/idempotency';
@@ -114,100 +114,118 @@ export function CardPaymentForm({
   const bankAlert = bankChoice === null && apiAmount !== null && (bankConflict || (candidates.data ?? []).length > 0);
   const formError = bankConflict && bankAlert ? undefined : (pay.error ?? statements.error);
 
+  // A ticked box alone is easy to leave on: paying beyond what is owed is asked once more (FIN-056).
+  const [asking, setAsking] = useState(false);
   const dirty = useIsDirty([fromAccountId, statementChoice, typed, allowExcess, date, bankChoice]);
   return (
-    <FormCard
-      dirty={dirty}
-      title={t('payment.title', { name: card.name })}
-      hint={t('payment.hint')}
-      submitLabel={t('payment.submit')}
-      pending={pay.isPending}
-      error={formError}
-      focusOnMount
-      onSubmit={() => pay.mutate()}
-      onCancel={onCancel}
-    >
-      <div className="form-row">
-        <SelectField label={t('payment.from')} value={fromAccountId} onChange={setFrom} required>
-          <option value="">{t('payment.choose')}</option>
-          {sources.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name} ({a.currency})
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label={t('payment.statement')}
-          value={statementId}
-          onChange={(id) => {
-            setStatement(id);
-            setTyped(null);
+    <>
+      <FormCard
+        dirty={dirty}
+        title={t('payment.title', { name: card.name })}
+        hint={t('payment.hint')}
+        submitLabel={t('payment.submit')}
+        pending={pay.isPending}
+        error={formError}
+        focusOnMount
+        onSubmit={() => (allowExcess && apiAmount !== null ? setAsking(true) : pay.mutate())}
+        onCancel={onCancel}
+      >
+        <div className="form-row">
+          <SelectField label={t('payment.from')} value={fromAccountId} onChange={setFrom} required>
+            <option value="">{t('payment.choose')}</option>
+            {sources.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} ({a.currency})
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label={t('payment.statement')}
+            value={statementId}
+            onChange={(id) => {
+              setStatement(id);
+              setTyped(null);
+            }}
+          >
+            {owing.map((s) => (
+              <option key={s.id} value={s.id}>
+                {t('payment.statementOption', {
+                  closing: formatDate(s.closingDate, locale),
+                  outstanding: formatMoney(s.outstanding, s.currency, locale),
+                })}
+              </option>
+            ))}
+            {/* "Nothing is owed" is only true once the server has answered. */}
+            {owing.length === 0 && (
+              <option value="">
+                {statements.data
+                  ? t('payment.noneOwing')
+                  : statements.isError
+                    ? t('payment.statementsMissing')
+                    : t('payment.loadingStatements')}
+              </option>
+            )}
+          </SelectField>
+          <MoneyField
+            label={t('payment.amount', { currency: card.currency })}
+            hint={t('payment.amountHint')}
+            currency={card.currency}
+            prefilled={prefilled}
+            value={amount}
+            onChange={setTyped}
+            required
+          />
+          <TextField label={t('payment.date')} type="date" value={date} onChange={setDate} required />
+        </div>
+        <label className="row small">
+          <input type="checkbox" style={{ width: 'auto' }} checked={allowExcess} onChange={(e) => setAllowExcess(e.target.checked)} />
+          {t('payment.allowExcess')}
+        </label>
+        {bankAlert && (
+          <div className="alert alert--warning" role="alert">
+            <p>
+              {t('payment.bankWarning', { amount: formatMoney(apiAmount, card.currency, locale) })}
+              {(candidates.data ?? []).length > 0 ? t('payment.bankCandidatesHint') : t('payment.bankNoCandidatesHint')}
+            </p>
+            {candidates.data && candidates.isError && <StaleDataAlert />}
+            {(candidates.data ?? []).map((c) => (
+              <div key={c.id} className="row small">
+                <span>
+                  {formatDate(c.date, locale)} · {c.description}
+                </span>
+                <button type="button" onClick={() => setBankChoice({ kind: 'link', id: c.id })}>
+                  {t('payment.linkExpense')}
+                </button>
+              </div>
+            ))}
+            <button type="button" onClick={() => setBankChoice({ kind: 'separate' })}>
+              {t('payment.otherMovement')}
+            </button>
+          </div>
+        )}
+        {bankChoice !== null && (
+          <p className="small" role="status">
+            {bankChoice.kind === 'link' ? t('payment.linkedChoice') : t('payment.separateChoice')}{' '}
+            <button type="button" onClick={() => setBankChoice(null)}>
+              {t('payment.change')}
+            </button>
+          </p>
+        )}
+      </FormCard>
+      {/* Outside the form: a dialog's own <form> must not be nested in it. */}
+      {asking && apiAmount !== null && (
+        <ConfirmDialog
+          title={t('confirmExcess.title')}
+          confirmLabel={t('confirmExcess.confirm')}
+          onCancel={() => setAsking(false)}
+          onConfirm={() => {
+            setAsking(false);
+            pay.mutate();
           }}
         >
-          {owing.map((s) => (
-            <option key={s.id} value={s.id}>
-              {t('payment.statementOption', {
-                closing: formatDate(s.closingDate, locale),
-                outstanding: formatMoney(s.outstanding, s.currency, locale),
-              })}
-            </option>
-          ))}
-          {/* "Nothing is owed" is only true once the server has answered. */}
-          {owing.length === 0 && (
-            <option value="">
-              {statements.data
-                ? t('payment.noneOwing')
-                : statements.isError
-                  ? t('payment.statementsMissing')
-                  : t('payment.loadingStatements')}
-            </option>
-          )}
-        </SelectField>
-        <MoneyField
-          label={t('payment.amount', { currency: card.currency })}
-          hint={t('payment.amountHint')}
-          currency={card.currency}
-          prefilled={prefilled}
-          value={amount}
-          onChange={setTyped}
-          required
-        />
-        <TextField label={t('payment.date')} type="date" value={date} onChange={setDate} required />
-      </div>
-      <label className="row small">
-        <input type="checkbox" style={{ width: 'auto' }} checked={allowExcess} onChange={(e) => setAllowExcess(e.target.checked)} />
-        {t('payment.allowExcess')}
-      </label>
-      {bankAlert && (
-        <div className="alert alert--warning" role="alert">
-          <p>
-            {t('payment.bankWarning', { amount: formatMoney(apiAmount, card.currency, locale) })}
-            {(candidates.data ?? []).length > 0 ? t('payment.bankCandidatesHint') : t('payment.bankNoCandidatesHint')}
-          </p>
-          {candidates.data && candidates.isError && <StaleDataAlert />}
-          {(candidates.data ?? []).map((c) => (
-            <div key={c.id} className="row small">
-              <span>
-                {formatDate(c.date, locale)} · {c.description}
-              </span>
-              <button type="button" onClick={() => setBankChoice({ kind: 'link', id: c.id })}>
-                {t('payment.linkExpense')}
-              </button>
-            </div>
-          ))}
-          <button type="button" onClick={() => setBankChoice({ kind: 'separate' })}>
-            {t('payment.otherMovement')}
-          </button>
-        </div>
+          <p>{t('confirmExcess.body', { amount: formatMoney(apiAmount, card.currency, locale) })}</p>
+        </ConfirmDialog>
       )}
-      {bankChoice !== null && (
-        <p className="small" role="status">
-          {bankChoice.kind === 'link' ? t('payment.linkedChoice') : t('payment.separateChoice')}{' '}
-          <button type="button" onClick={() => setBankChoice(null)}>
-            {t('payment.change')}
-          </button>
-        </p>
-      )}
-    </FormCard>
+    </>
   );
 }

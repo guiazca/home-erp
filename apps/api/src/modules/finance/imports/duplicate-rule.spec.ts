@@ -69,6 +69,14 @@ describe('bank identifier', () => {
     expect(duplicateRule([rewritten], [copy('x', { externalId: 'R1' })])('a').duplicate?.of).toBe('x');
   });
 
+  it('does not call a recurring charge with a constant identifier a duplicate (financial audit, FIN-014)', () => {
+    const nextMonth = line('a', 2, { externalId: 'MANDATE', date: new Date('2026-12-03T00:00:00.000Z') });
+    const judged = duplicateRule([nextMonth], [copy('x', { externalId: 'MANDATE' })])('a');
+    expect(judged).toMatchObject({ duplicate: null, accepted: true, doubt: { of: 'x' } });
+    expect(judged.doubt!.needsDeclaration).toBeUndefined();
+    expect(reasonText(judged.doubt!.reason)).toContain('MANDATE');
+  });
+
   it('only raises a doubt for another value', () => {
     const judged = duplicateRule([rewritten], [copy('x', { externalId: 'R1', amount: '-9' })])('a');
     expect(judged).toMatchObject({ duplicate: null, accepted: true, doubt: { of: 'x' } });

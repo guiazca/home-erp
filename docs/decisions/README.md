@@ -68,6 +68,7 @@ Ver [Protocolo de Mudança](../constitution/05-change-protocol.md) para os crit�
 | [0055](ADR-0055-central-de-emails-multi-conta-oauth.md)         | Central de e-mails: várias contas por agregado, OAuth próprio por conta, leitura antes de ação e isolamento por titular                                                                                                    | **Proposto** (24/12/2026)                         | A definir (autorização a serviço externo)                   |
 | [0056](ADR-0056-escrita-mcp-historico-de-precos.md) | Escrita pelo MCP só no histórico de preços do Seguidor de preços, com marca de origem, auditoria e sem efeitos colaterais | Aceite (25/12/2026) | 5C e 10 (exceção ao ADR-0038, ponto 3) |
 | [0057](ADR-0057-invariantes-do-livro-na-base-de-dados.md) | A base de dados recusa movimentos desequilibrados e a reescrita de montante, conta ou moeda de uma linha já contabilizada | Aceite (26/12/2026) | Fora de Gate (complementa ADR-0013) |
+| [0058](ADR-0058-trilho-de-auditoria-so-de-acrescento.md) | O trilho de auditoria guarda valores antes e depois e o id do pedido; a base de dados recusa alterar ou apagar auditoria e revisões | Aceite (26/12/2026) | Fora de Gate (auditoria, I8) |
 
 
 

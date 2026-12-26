@@ -1,9 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { newId } from '../../../shared/id';
 import { moneyDigits } from '../../../shared/money';
 import { textOrCode } from '../../../shared/error-catalog';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../platform/audit/audit-event';
 
 /**
  * Called by whatever cancels a transaction, inside its database transaction and
@@ -36,7 +36,7 @@ export async function releaseLinksForCancellation(
     });
     await tx.auditEvent.create({
       data: {
-        id: newId(),
+        ...auditStamp(),
         householdId,
         actorType: actorTypeOf(actorId),
         actorId,

@@ -7,6 +7,7 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { outstandingAfterChange } from '../cards/statement-math';
 import { formatIso } from '../../../shared/dates';
 import { TransactionsService } from '../transactions/transactions.service';
+import { CardsService } from '../cards/cards.service';
 import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
 import { pickRate } from '../exchange-rates/rate-policy';
 import { negate, toDecimal, toMoneyString } from '../../../shared/money';
@@ -25,6 +26,8 @@ import {
   type PairItem,
 } from './transfer-pairing';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 const DAY_MS = 86_400_000;
 /**
@@ -48,6 +51,7 @@ export class TransferPairingService {
     private readonly prisma: PrismaService,
     private readonly transactions: TransactionsService,
     private readonly rates: ExchangeRatesService,
+    private readonly cards: CardsService,
   ) {}
 
   /**
@@ -67,7 +71,7 @@ export class TransferPairingService {
       householdId,
       AND: [noHiddenPostings(hidden)],
       kind: { in: ['EXPENSE', 'INCOME'] },
-      status: { not: 'CANCELLED' },
+      status: COUNTED_STATUS,
       // Benefit card movements are never half of a bank transfer.
       postings: { none: { account: { type: 'MEAL_BENEFIT' } } },
       // Something identified as a refund (or refunded) is not a transfer.
@@ -254,10 +258,11 @@ export class TransferPairingService {
     fee?: { amount: string; categoryId: string },
   ) {
     if (debitId === creditId) throw new BadRequestException({ messageCode: 'TRANSFER_SAME_TRANSACTION' });
-    const rows = await this.prisma.transaction.findMany({
+    const query = {
       where: { id: { in: [debitId, creditId] }, householdId },
-      include: { postings: true, reversals: { where: { status: { not: 'CANCELLED' } }, select: { id: true } } },
-    });
+      include: { postings: true, reversals: { where: { status: COUNTED_STATUS }, select: { id: true } } },
+    } satisfies Prisma.TransactionFindManyArgs;
+    const rows = await this.prisma.transaction.findMany(query);
     const debit = rows.find((r) => r.id === debitId);
     const credit = rows.find((r) => r.id === creditId);
     if (!debit || !credit) throw new NotFoundException({ messageCode: 'TRANSFER_TRANSACTION_NOT_FOUND' });
@@ -361,15 +366,16 @@ export class TransferPairingService {
       for (const id of [debitId, creditId].sort()) {
         await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       }
-      const stillFree = await tx.transaction.count({
-        where: {
-          id: { in: [debitId, creditId] },
-          householdId,
-          status: { not: 'CANCELLED' },
-          reversals: { none: { status: { not: 'CANCELLED' } } },
-        },
-      });
-      if (stillFree !== 2) throw new ConflictException({ messageCode: 'TRANSFER_CHANGED_CONCURRENTLY' });
+      // Read again: what is cancelled, snapshotted and checked is the state under the lock (FIN-017).
+      const locked = await tx.transaction.findMany(query);
+      const debit = locked.find((r) => r.id === debitId);
+      const credit = locked.find((r) => r.id === creditId);
+      if (!debit || !credit || [debit, credit].some((t) => t.status === 'CANCELLED' || t.reversals.length > 0)) {
+        throw new ConflictException({ messageCode: 'TRANSFER_CHANGED_CONCURRENTLY' });
+      }
+      if (debit.expectedChargeId || credit.expectedChargeId) {
+        throw new BadRequestException({ messageCode: 'TRANSFER_CHARGE_LINKED_NOT_PAIRABLE' });
+      }
       // Pairing cancels both originals, which would silently undo a refund link.
       if ((await countActiveLinks(tx, householdId, [debitId, creditId])) > 0) {
         throw new BadRequestException({ messageCode: 'TRANSFER_REFUND_LINKED' });
@@ -437,7 +443,7 @@ export class TransferPairingService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -446,6 +452,7 @@ export class TransferPairingService {
           entityId: created.id,
           reason,
           changedFields: ['kind'],
+          changes: auditChanges({ kind: debit.kind }, { kind: 'TRANSFER' }, ['kind']),
         },
       });
       return created.id;
@@ -454,8 +461,8 @@ export class TransferPairingService {
   }
 
   /**
-   * Desfaz um emparelhamento (issue #112, fase 1). Só para transferências entre contas
-   * bancárias sem fatura, parcela, conta prevista, fatura de cartão ou reembolso ligado.
+   * Desfaz um emparelhamento (issue #112, fase 1, e pagamentos de fatura, FIN-019). Só para
+   * movimentos sem fatura de serviço, parcela, conta prevista ou reembolso ligado.
    * Numa só transação: cancela a transferência (com revisão e auditoria), repõe os
    * originais no estado que tinham antes do par, e devolve as linhas importadas a cada
    * original. Nunca apaga nada; o par fica marcado como desfeito.
@@ -477,12 +484,15 @@ export class TransferPairingService {
       const credit = await load(pair.creditTransactionId);
       if (!transfer || !debit || !credit) throw new NotFoundException({ messageCode: 'TRANSFER_TRANSACTION_NOT_FOUND' });
 
-      // Only a plain transfer between bank accounts is reversed in this phase.
-      if (transfer.kind !== 'TRANSFER' || transfer.status === 'CANCELLED') {
+      // A plain transfer between bank accounts, or a card statement payment (FIN-019).
+      const cardPayment = transfer.kind === 'CARD_PAYMENT';
+      if ((transfer.kind !== 'TRANSFER' && !cardPayment) || transfer.status === 'CANCELLED') {
         throw new BadRequestException({ messageCode: 'TRANSFER_UNPAIR_NOT_SUPPORTED' });
       }
       for (const t of [debit, credit]) {
-        if (t.installmentId || t.expectedChargeId || t.billId || t.cardStatementId || t.reversalOfId) {
+        // The credit that became a card payment was on the card account, so it has a statement.
+        const statementExpected = cardPayment && t.id === credit.id;
+        if (t.installmentId || t.expectedChargeId || t.billId || (t.cardStatementId && !statementExpected) || t.reversalOfId) {
           throw new BadRequestException({ messageCode: 'TRANSFER_UNPAIR_NOT_SUPPORTED' });
         }
       }
@@ -493,6 +503,23 @@ export class TransferPairingService {
       if (debit.status !== 'CANCELLED' || credit.status !== 'CANCELLED') {
         throw new ConflictException({ messageCode: 'TRANSFER_CHANGED_CONCURRENTLY' });
       }
+
+      // Restoring puts money back on the accounts: not on one that no longer takes movements (FIN-018).
+      // FOR SHARE, as the ledger does, so an archive cannot finish in between.
+      const accountIds = [...debit.postings, ...credit.postings].flatMap((p) => (p.accountId ? [p.accountId] : []));
+      const accounts = await tx.$queryRaw<Array<{ name: string; status: string }>>`
+        SELECT name, status::text AS status
+        FROM finance.financial_accounts
+        WHERE id = ANY(${accountIds}::uuid[]) AND "householdId" = ${householdId}::uuid
+        FOR SHARE`;
+      const inactive = accounts.find((account) => account.status !== 'ACTIVE');
+      if (inactive) {
+        throw new BadRequestException({
+          messageCode: inactive.status === 'ARCHIVED' ? 'LEDGER_ACCOUNT_ARCHIVED' : 'LEDGER_ACCOUNT_CLOSED',
+          messageParams: { name: inactive.name },
+        });
+      }
+      const correlationId = newId();
 
       // The state each original had before it was cancelled: the status of its last revision.
       const restore = async (original: typeof debit, records: string[]) => {
@@ -516,6 +543,22 @@ export class TransferPairingService {
             actorId,
           },
         });
+        // Each movement has its own history (ADR-0049): the pair's event alone does not say it came back.
+        await tx.auditEvent.create({
+          data: {
+            ...auditStamp(),
+            householdId,
+            actorType: actorTypeOf(actorId),
+            actorId,
+            action: 'transaction.restored',
+            entityType: 'Transaction',
+            entityId: original.id,
+            reason,
+            changedFields: ['status'],
+            changes: auditChanges({ status: original.status }, { status: previous ?? 'POSTED' }, ['status']),
+            correlationId,
+          },
+        });
         for (const recordId of records) {
           await tx.importedRecordLink.upsert({
             where: { importedRecordId: recordId },
@@ -525,9 +568,11 @@ export class TransferPairingService {
         }
       };
 
-      await this.transactions.cancelInTx(tx, householdId, transfer, reason, actorId);
+      await this.transactions.cancelInTx(tx, householdId, transfer, reason, actorId, correlationId);
       await restore(debit, pair.debitImportedRecordIds);
       await restore(credit, pair.creditImportedRecordIds);
+      // The restored credit lowers its statement again; the cancel above only saw the payment.
+      if (credit.cardStatementId) await this.cards.recalculateStatement(credit.cardStatementId, tx);
 
       await tx.transferPair.update({
         where: { id: pair.id },
@@ -535,7 +580,7 @@ export class TransferPairingService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -544,6 +589,8 @@ export class TransferPairingService {
           entityId: transferId,
           reason,
           changedFields: ['status'],
+          changes: auditChanges(transfer, { status: 'CANCELLED' }, ['status']),
+          correlationId,
         },
       });
       return { debitTransactionId: debit.id, creditTransactionId: credit.id };

@@ -154,6 +154,7 @@ describe('DocumentInboxPage: what a document carries and what is sent', () => {
     );
     renderWithClient(<DocumentInboxPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Rejeitar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rejeitar documento' }));
 
     expect(await screen.findByText('Documento já tratado fictício.')).toBeTruthy();
   });

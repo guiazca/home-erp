@@ -17,6 +17,8 @@ export interface StoragePort {
   exists(householdId: string, key: string): Promise<boolean>;
   /** Every blob of a household, with its modification time (for the collector). */
   list(householdId: string): Promise<StoredBlobInfo[]>;
+  /** Removes files left half written by an interrupted `put`, older than `before`. */
+  removeAbandonedWrites?(householdId: string, before: Date): Promise<number>;
   /** SHA-256 hex digest of the stored blob. */
   checksum(householdId: string, key: string): Promise<string>;
 }

@@ -190,9 +190,9 @@ describe('buildBalanceSummary per currency', () => {
       baseAmount: null,
     });
     const s = buildBalanceSummary([p('a', 'EUR', '100'), p('b', 'BRL', '500'), p('c', 'BRL', '-50')], 'EUR');
-    expect(s.byCurrency.map((c) => [c.currency, Number(c.balance)])).toEqual([
-      ['BRL', 450],
-      ['EUR', 100],
+    expect(s.byCurrency.map((c) => [c.currency, c.balance])).toEqual([
+      ['BRL', '450.000000'],
+      ['EUR', '100.000000'],
     ]);
   });
 });
@@ -211,8 +211,8 @@ describe('buildBalanceSummary cross-currency transfer legs', () => {
       [p('bb', 'BRL', 'BRL', '-600'), p('bb', 'BRL', 'EUR', '-100'), p('mil', 'EUR', 'EUR', '100'), p('mil', 'EUR', 'BRL', '600')],
       'EUR',
     );
-    const bal = Object.fromEntries(s.accounts.map((a) => [a.accountId, Number(a.balance)]));
-    expect(bal).toEqual({ bb: -600, mil: 100 });
+    const bal = Object.fromEntries(s.accounts.map((a) => [a.accountId, a.balance]));
+    expect(bal).toEqual({ bb: '-600.000000', mil: '100.000000' });
     expect(s.unconvertedCount).toBe(1);
   });
 });

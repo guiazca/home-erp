@@ -12,7 +12,12 @@ import { newId } from '../../src/shared/id';
 const { prisma, accounts, cards, transactions } = connect();
 const reports = new ReportsService(prisma, new ExchangeRatesService(prisma));
 const budgets = new BudgetsService(prisma);
-const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
+const dashboard = new DashboardService(
+  prisma,
+  accounts,
+  new CalendarService(prisma),
+  new ReportsService(prisma, new ExchangeRatesService(prisma)),
+);
 
 beforeAll(async () => {
   await prisma.$connect();

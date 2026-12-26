@@ -70,6 +70,7 @@ describe('lançamentos especiais e responsáveis', () => {
       .post('/api/v1/finance/transactions/installment-purchase')
       .set('Cookie', a.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         cardId: card.body.id,
         categoryId: category,
         totalAmount: '300.00',
@@ -88,6 +89,7 @@ describe('lançamentos especiais e responsáveis', () => {
       .post('/api/v1/finance/transactions/installment-purchase')
       .set('Cookie', a.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         cardId: RANDOM,
         categoryId: category,
         totalAmount: '10.00',
@@ -108,6 +110,7 @@ describe('lançamentos especiais e responsáveis', () => {
       .post('/api/v1/finance/transactions/expense')
       .set('Cookie', a.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         accountId: acc,
         categoryId: expense,
         amount: '20.00',
@@ -138,6 +141,7 @@ describe('lançamentos especiais e responsáveis', () => {
       .post('/api/v1/finance/transactions/expense')
       .set('Cookie', a.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         accountId: acc,
         categoryId: expense,
         amount: '5.00',
@@ -174,6 +178,7 @@ describe('lançamentos especiais e responsáveis', () => {
       .post('/api/v1/finance/transactions/transfer')
       .set('Cookie', a.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         fromAccountId: eur,
         toAccountId: brl.body.id,
         amount: '100.00',
@@ -278,6 +283,7 @@ describe('ligações de auditoria, reembolso e recorrências', () => {
       .post('/api/v1/finance/transactions/expense')
       .set('Cookie', b.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         accountId: accountB,
         categoryId: await categoryOf(b, 'EXPENSE'),
         amount: '9.99',

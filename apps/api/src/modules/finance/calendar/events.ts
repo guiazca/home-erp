@@ -30,6 +30,8 @@ export interface CalendarEvent {
   amount: string | null;
   /** What is still to pay; null when there is no known figure. */
   outstanding: string | null;
+  /** On a paid line linked to a movement, what that movement paid (FIN-012). */
+  paidAmount?: string;
   currency: string | null;
   /** False for lines already inside another event (an installment inside its statement). */
   countsInTotal: boolean;
@@ -233,7 +235,8 @@ export function projectionRows(events: CalendarEvent[]): ProjectionRow[] {
     };
     if (e.amount !== null) entry.planned = entry.planned.plus(e.amount);
     if (e.status === 'PAID') {
-      if (e.amount !== null) entry.realized = entry.realized.plus(e.amount);
+      const settled = e.paidAmount ?? e.amount;
+      if (settled !== null) entry.realized = entry.realized.plus(settled);
     } else if (e.outstanding === null) {
       entry.row.withoutAmount += 1;
     } else {

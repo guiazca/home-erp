@@ -5,6 +5,9 @@ import type { StoragePort, StoredBlobInfo } from './storage.port';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** `.<key>.<random>.tmp`, the staging name of `put`. */
+const STAGING = /^\.[0-9a-f-]{36}\.[0-9a-f-]{36}\.tmp$/i;
+
 /**
  * Filesystem adapter. Physical names are server-generated UUIDs, never derived
  * from user input (invariant I10); both segments are validated so a crafted
@@ -79,6 +82,32 @@ export class FilesystemStorage implements StoragePort {
     return createHash('sha256')
       .update(await this.get(householdId, key))
       .digest('hex');
+  }
+
+  async removeAbandonedWrites(householdId: string, before: Date): Promise<number> {
+    if (!UUID.test(householdId)) throw new Error('Invalid storage key.');
+    const directory = join(this.root, householdId);
+    let names: string[];
+    try {
+      names = await readdir(directory);
+    } catch {
+      return 0;
+    }
+    let removed = 0;
+    for (const name of names) {
+      // Only the temporary names `put` creates; anything else in the folder is left alone.
+      if (!STAGING.test(name)) continue;
+      const file = join(directory, name);
+      try {
+        if ((await stat(file)).mtime >= before) continue;
+        await rm(file, { force: true });
+        removed += 1;
+      } catch (error) {
+        // Gone meanwhile: nothing left to remove.
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      }
+    }
+    return removed;
   }
 
   async list(householdId: string): Promise<StoredBlobInfo[]> {

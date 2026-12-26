@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ConflictException } from '@nestjs/common';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, sumAmounts } from './helpers';
 import { ImportsService } from '../../src/modules/finance/imports/imports.service';
 import { newId } from '../../src/shared/id';
 
@@ -84,7 +84,7 @@ async function world(label: string) {
       },
       select: { amount: true },
     });
-    return rows.reduce((sum, r) => sum + Number(r.amount), 0);
+    return sumAmounts(rows.map((r) => r.amount)).toFixed(2);
   };
   /** Spend: the category leg of every active expense of the household (the other leg is the money). */
   const householdSpend = async () => {
@@ -95,7 +95,7 @@ async function world(label: string) {
       },
       select: { amount: true },
     });
-    return rows.reduce((sum, r) => sum + Number(r.amount), 0);
+    return sumAmounts(rows.map((r) => r.amount)).toFixed(2);
   };
   const outstanding = async () => {
     const s = await prisma.cardStatement.findUniqueOrThrow({ where: { id: statementId } });
@@ -126,13 +126,13 @@ describe('card payment over an imported bank expense (IMP-008 reverse order)', (
     const payment = await W.pay({ linkToTransactionId: expense.id });
 
     expect(await W.outflows(W.bank, '-100')).toBe(1);
-    expect(await W.bankExpenses()).toBe(0);
+    expect(await W.bankExpenses()).toBe('0.00');
     expect((await prisma.transaction.findUniqueOrThrow({ where: { id: expense.id } })).status).toBe('CANCELLED');
     // The purchases remain the only expense; the statement is paid.
     const statement = await W.outstanding();
     expect(statement.paidAmount.toString()).toBe('100');
     // Spend = the 300 purchases only: the debit is not counted a second time.
-    expect(await W.householdSpend()).toBe(300);
+    expect(await W.householdSpend()).toBe('300.00');
     // Traceability: the imported line still points to the movement that replaced it, and to the payment.
     const link = await prisma.importedRecordLink.findUnique({ where: { importedRecordId: batch } });
     expect(link?.transactionId).toBe(payment.id);
@@ -149,7 +149,7 @@ describe('card payment over an imported bank expense (IMP-008 reverse order)', (
     await W.pay({ separateMovement: true });
 
     expect(await W.outflows(W.bank, '-100')).toBe(2);
-    expect(await W.bankExpenses()).toBe(-100);
+    expect(await W.bankExpenses()).toBe('-100.00');
   });
 
   it('an expense of another household is never offered nor linked', async () => {

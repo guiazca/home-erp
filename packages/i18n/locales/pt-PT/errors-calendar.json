@@ -18,6 +18,8 @@
   "CALENDAR_BILL_REOPENED": "{{amount}} devolvidos, de novo em dívida.",
   "CALENDAR_BILL_NO_DEBIT": "Sem débito ligado a esta fatura.",
   "CALENDAR_STATEMENT_CYCLE_OPEN": "Ciclo ainda aberto: o valor pode mudar.",
+  "CALENDAR_STATEMENT_TITLE": "Fatura — {{card}}",
+  "CALENDAR_STATEMENT_CREDIT_APPLIED": "Saldo a favor aplicado: {{amount}}.",
   "CALENDAR_SERIES_ENDED_UNTIL": "até {{date}}",
   "CALENDAR_RECURRING_DISMISSED_WITH_REASON": "Descartada: {{reason}}",
   "CALENDAR_RECURRING_DISMISSED_NO_REASON": "Descartada: sem motivo registado",

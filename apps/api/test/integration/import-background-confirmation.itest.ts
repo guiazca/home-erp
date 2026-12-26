@@ -5,8 +5,8 @@
  * - Duas confirmações ao mesmo tempo nunca criam movimentos a dobrar.
  * - O estado de uma importação não é visível para outro household.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { NotFoundException } from '@nestjs/common';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
 import { ImportsService } from '../../src/modules/finance/imports/imports.service';
 
@@ -96,6 +96,7 @@ describe('background confirmation (#157)', () => {
     const refused = outcomes.filter((o) => o.status === 'rejected');
     expect(refused.length).toBeLessThanOrEqual(1);
     expect(await W.movements()).toBe(6);
+    expect(await W.batchRow()).toMatchObject({ status: 'CONFIRMED', confirmationState: 'DONE' });
   });
 
   it('a batch of another household shows no confirmation and cannot be started', async () => {
@@ -104,5 +105,24 @@ describe('background confirmation (#157)', () => {
     await expect(imports.getConfirmation(B.householdId, A.batchId, OWNER)).rejects.toBeInstanceOf(NotFoundException);
     await expect(imports.startConfirm(B.householdId, A.batchId, A.selections)).rejects.toBeInstanceOf(NotFoundException);
     expect(await A.movements()).toBe(0);
+  });
+});
+
+describe('a start that lost the race against a finished run (financial audit, FIN-015)', () => {
+  it('is refused and leaves the confirmed batch as DONE', async () => {
+    const W = await world('FIN-015');
+    await (
+      await imports.startConfirm(W.householdId, W.batchId, W.selections)
+    ).run;
+
+    // The second request read the status before the first run closed the batch.
+    const stale = vi.spyOn(prisma.importBatch, 'findFirst').mockResolvedValueOnce({ status: 'PREVIEWED' } as never);
+    await expect(imports.startConfirm(W.householdId, W.batchId, W.selections).then((s) => s.run)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    stale.mockRestore();
+
+    expect(await W.batchRow()).toMatchObject({ status: 'CONFIRMED', confirmationState: 'DONE', confirmationError: null });
+    expect(await W.movements()).toBe(6);
   });
 });

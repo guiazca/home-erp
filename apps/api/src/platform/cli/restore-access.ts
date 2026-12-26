@@ -8,9 +8,9 @@
  *   docker compose -f compose.prod.yaml exec api node dist/platform/cli/restore-access.js <email>    # restores one
  */
 import { PrismaClient } from '@prisma/client';
-import { newId } from '../../shared/id';
 import { revokeUserGrants } from '../oauth/revoke-user-grants';
 import { restorableMembershipIds } from './restore-access-plan';
+import { auditStamp } from '../audit/audit-event';
 
 async function main(): Promise<void> {
   const email = process.argv[2]?.trim().toLowerCase();
@@ -51,7 +51,7 @@ async function main(): Promise<void> {
       for (const membership of user.memberships.filter((m) => restorable.includes(m.id))) {
         await tx.auditEvent.create({
           data: {
-            id: newId(),
+            ...auditStamp(),
             householdId: membership.householdId,
             actorType: 'SYSTEM',
             action: 'member.access_restored',

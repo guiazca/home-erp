@@ -40,3 +40,18 @@ describe('loadConfig deployment settings', () => {
     expect(c.trustProxy).toBe('loopback,uniquelocal');
   });
 });
+
+describe('loadConfig NODE_ENV (financial audit, FIN-026)', () => {
+  it.each(['prod', 'Production', 'staging', '', undefined])('refuses to start with NODE_ENV=%s', (value) => {
+    base();
+    if (value === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = value;
+    expect(() => loadConfig()).toThrow(/NODE_ENV/);
+  });
+
+  it.each(['development', 'test', 'production'])('accepts %s', (value) => {
+    base();
+    process.env.NODE_ENV = value;
+    expect(loadConfig().nodeEnv).toBe(value);
+  });
+});

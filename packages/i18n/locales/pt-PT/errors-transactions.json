@@ -1,4 +1,7 @@
 {
+  "TRANSACTION_INSTALMENT_PLAN_NOT_FOUND": "Compra parcelada não encontrada.",
+  "TRANSACTION_INSTALMENT_PLAN_ALREADY_CANCELLED": "Esta compra parcelada já está anulada.",
+  "TRANSACTION_INSTALMENT_PLAN_REFUNDED": "A prestação {{sequence}} de {{total}} tem reembolsos ligados. Desfaça-os primeiro. Nada foi anulado.",
   "TRANSACTION_ACCOUNT_OR_CARD_REQUIRED": "Indique uma conta ou um cartão.",
   "TRANSACTION_ACCOUNT_AND_CARD_EXCLUSIVE": "Indique apenas uma conta ou um cartão, não ambos.",
   "TRANSACTION_ORIGINAL_CURRENCY_CARD_ONLY": "A moeda original só se indica em compras com cartão.",
@@ -7,6 +10,7 @@
   "TRANSACTION_PURCHASE_FULLY_REFUNDED": "Esta compra já foi totalmente devolvida. Registe a devolução sem a associar.",
   "TRANSACTION_TRANSFER_SAME_ACCOUNT": "A conta de origem e a de destino têm de ser diferentes.",
   "TRANSACTION_EXCHANGE_RATE_NOT_POSITIVE": "A taxa de câmbio tem de ser maior do que zero.",
+  "TRANSACTION_EXCHANGE_RATE_MISMATCH": "A taxa de câmbio não corresponde aos valores: o valor enviado, a essa taxa (moeda recebida por cada unidade enviada), tem de dar o valor recebido. Corrija a taxa ou um dos valores, ou deixe a taxa em branco.",
   "TRANSACTION_FEE_CATEGORY_REQUIRED": "Indique a categoria da tarifa de transferência.",
   "TRANSACTION_TRANSFER_FROM_CREDIT_CARD": "Não é possível transferir a partir de um cartão de crédito. Os adiantamentos de dinheiro ainda não são suportados.",
   "TRANSACTION_PAYMENT_ASSET_ACCOUNT_REQUIRED": "O pagamento tem de sair de uma conta de ativo.",
@@ -51,7 +55,7 @@
   "TRANSACTION_CANCEL_CARD_PAYMENT_REASON": "Associada ao pagamento da fatura de {{card}}",
   "TRANSACTION_ALREADY_CORRECTED": "Esta transação já foi corrigida. A correção está registada no movimento {{replacementId}}.",
   "TRANSACTION_CORRECTION_NOT_SUPPORTED": "Esta transação não pode ser corrigida por aqui. Cancele-a com o motivo e lance a correção de novo.",
-  "TRANSFER_CANCEL_WHILE_PAIRED": "Esta transferência está emparelhada. Desfaça o par para repor as linhas originais, em vez de a cancelar.",
+  "TRANSFER_CANCEL_WHILE_PAIRED": "Este movimento resultou de um emparelhamento. Desfaça o par para repor as linhas originais, em vez de o cancelar.",
   "TRANSFER_CHARGE_LINKED_NOT_PAIRABLE": "Este movimento está ligado a uma cobrança prevista. Não pode ser emparelhado como transferência.",
   "TRANSACTION_CARD_PAYMENT_DESCRIPTION": "Pagamento de fatura — {{cardName}}"
 }

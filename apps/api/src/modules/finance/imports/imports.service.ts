@@ -48,6 +48,7 @@ import {
   lockMovement,
   recordedNear,
   standingCopies,
+  LINE_TRANSACTION,
   type FileRule,
 } from './import-ledger-guards';
 import { linkRecord } from './import-linking';
@@ -68,6 +69,7 @@ import {
   type StatementEncoding,
 } from './import-reading';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../platform/audit/audit-event';
 export type { DuplicateVerdict, PreviewLinkCandidate, PreviewRecord, StatementEncoding };
 
 /**
@@ -130,6 +132,14 @@ export function closingUpdate(stillRefused: number): {
     ? { data: { status: 'PREVIEWED' }, changedFields: [] }
     : { data: { status: 'CONFIRMED', confirmedAt: new Date() }, changedFields: ['status'] };
 }
+/** The type stored for the original, by what its bytes proved to be (FIN-016). Unrecognised text is read as CSV. */
+const STORED_AS: Record<DetectedFormat, { format: string; mime: string }> = {
+  ofx: { format: 'ofx', mime: 'application/x-ofx' },
+  pdf: { format: 'pdf', mime: 'application/pdf' },
+  text: { format: 'csv', mime: 'text/csv' },
+  binary: { format: 'csv', mime: 'text/csv' },
+};
+
 /** A large statement needs more than the default five seconds (IMP-R03). */
 const IMPORT_TRANSACTION = { timeout: 60_000 };
 
@@ -284,7 +294,7 @@ export class ImportsService implements OnModuleInit {
             householdId,
             storageKey,
             originalName: input.filename,
-            mimeDeclared: 'text/csv',
+            mimeDeclared: STORED_AS[detected].mime,
             sizeBytes: original.length,
             sha256: fileHash,
             textEncoding: statement.encoding,
@@ -296,7 +306,7 @@ export class ImportsService implements OnModuleInit {
             householdId,
             accountId: account.id,
             fileId,
-            format: 'csv',
+            format: STORED_AS[detected].format,
             adapter: input.adapter ?? 'generic-csv',
             status: 'PARSED',
             totalRecords: normalized.length,
@@ -341,7 +351,16 @@ export class ImportsService implements OnModuleInit {
 
     const skipped = skippedLines(records, brazil ? brazil.headerLineNumber : generic!.header!.lineNumber, rows, brazil?.notes);
 
-    const preview = await this.buildPreview(householdId, batchId, account.id, normalized);
+    let preview: PreviewRecord[];
+    try {
+      preview = await this.buildPreview(householdId, batchId, account.id, normalized);
+    } catch (error) {
+      // The batch and its lines are kept, but not left looking as if still being read.
+      await this.prisma.importBatch
+        .updateMany({ where: { id: batchId, householdId }, data: { status: 'FAILED' } })
+        .catch(logFailure(this.logger, 'import preview failure not recorded'));
+      throw error;
+    }
 
     await this.prisma.importBatch.update({
       where: { id: batchId },
@@ -422,7 +441,8 @@ export class ImportsService implements OnModuleInit {
     if (batch.status === 'CONFIRMED') throw new BadRequestException({ messageCode: 'IMPORT_ALREADY_CONFIRMED' });
     assertDistinctRecords(selections);
     const claimed = await this.prisma.importBatch.updateMany({
-      where: { id: batchId, householdId, confirmationState: { not: 'RUNNING' } },
+      // The status is part of the claim: a run that finished since the read above closed the batch (FIN-015).
+      where: { id: batchId, householdId, status: { not: 'CONFIRMED' }, confirmationState: { not: 'RUNNING' } },
       data: {
         confirmationState: 'RUNNING',
         confirmationTotal: selections.length,
@@ -432,7 +452,11 @@ export class ImportsService implements OnModuleInit {
         confirmationResult: Prisma.DbNull,
       },
     });
-    if (claimed.count === 0) throw new ConflictException({ messageCode: 'IMPORT_CONFIRMATION_RUNNING' });
+    if (claimed.count === 0) {
+      const now = await this.prisma.importBatch.findFirst({ where: { id: batchId, householdId }, select: { status: true } });
+      if (now?.status === 'CONFIRMED') throw new BadRequestException({ messageCode: 'IMPORT_ALREADY_CONFIRMED' });
+      throw new ConflictException({ messageCode: 'IMPORT_CONFIRMATION_RUNNING' });
+    }
     const run = this.confirmInBackground(householdId, batchId, selections, actorId, afterConfirm);
     // The caller decides whether to wait; a failure is stored on the batch either way.
     run.catch(() => undefined);
@@ -865,7 +889,7 @@ export class ImportsService implements OnModuleInit {
             });
             await countLine(tx, householdId, batchId, record.id, actorId);
             return true;
-          });
+          }, LINE_TRANSACTION);
 
           done(claimed);
         } catch (error) {
@@ -893,7 +917,7 @@ export class ImportsService implements OnModuleInit {
         await tx.importBatch.update({ where: { id: batchId }, data: closing.data });
         await tx.auditEvent.create({
           data: {
-            id: newId(),
+            ...auditStamp(),
             householdId,
             actorType: actorTypeOf(actorId),
             actorId,

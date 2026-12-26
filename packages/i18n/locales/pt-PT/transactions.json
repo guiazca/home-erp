@@ -18,12 +18,27 @@
     "cardPayment": "Pagamento de fatura",
     "benefitLoad": "Carregamento de benefício"
   },
+  "cancelPlan": {
+    "title": "Anular a compra parcelada «{{description}}»?",
+    "confirm": "Anular compra inteira",
+    "body": "Anula todas as {{total}} prestações de uma só vez: deixam de contar nos saldos, faturas e relatórios. Os registos e o motivo ficam no histórico. Não se pode desfazer. Se alguma prestação tiver reembolsos, nada é anulado.",
+    "rowAria": "Anular a compra parcelada de {{description}} de {{date}}",
+    "rowButton": "Anular compra"
+  },
+  "unpair": {
+    "title": "Desfazer o emparelhamento de «{{description}}»?",
+    "body": "Este movimento é anulado e os dois movimentos originais voltam a contar, tal como estavam antes de serem emparelhados.",
+    "reasonLabel": "Motivo",
+    "confirm": "Desfazer emparelhamento",
+    "rowButton": "Desfazer par",
+    "rowAria": "Desfazer o emparelhamento de {{description}} de {{date}}"
+  },
   "cancel": {
     "title": "Anular «{{description}}»?",
     "confirm": "Anular movimento",
     "reasonLabel": "Motivo (pelo menos 3 caracteres)",
     "body": "Deixa de contar nos saldos, faturas e relatórios. O registo e o motivo ficam no histórico. Não se pode desfazer: se for engano, registe de novo.",
-    "bodyInstallment": "Deixa de contar nos saldos, faturas e relatórios. O registo e o motivo ficam no histórico. Não se pode desfazer: se for engano, registe de novo. Anula só esta prestação, não a compra parcelada inteira.",
+    "bodyInstallment": "Deixa de contar nos saldos, faturas e relatórios. O registo e o motivo ficam no histórico. Não se pode desfazer: se for engano, registe de novo. Anula só esta prestação; para a compra inteira use «Anular compra».",
     "rowAria": "Anular {{description}} de {{date}}",
     "rowButton": "Anular"
   },

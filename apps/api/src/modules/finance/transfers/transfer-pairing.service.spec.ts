@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { TransferPairingService } from './transfer-pairing.service';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
+import type { CardsService } from '../cards/cards.service';
 import type { TransactionsService } from '../transactions/transactions.service';
 import type { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
 import type { RateRow } from '../exchange-rates/rate-policy';
@@ -23,7 +24,12 @@ function build(rows: ReturnType<typeof tx>[], householdOfRows = 'h1', rates: Rat
   const dbTx = {
     auditEvent: { create: vi.fn() },
     $queryRaw: vi.fn(() => Promise.resolve([])),
-    transaction: { count: vi.fn(() => Promise.resolve(2)) },
+    // The movements as read again under the row lock.
+    transaction: {
+      findMany: vi.fn(({ where }: { where: { id: { in: string[] } } }) =>
+        Promise.resolve(rows.filter((r) => where.id.in.includes(r.id)).map((r) => ({ reversals: [], ...r }))),
+      ),
+    },
     refundLink: { count: vi.fn(() => Promise.resolve(0)) },
     importedRecord: { findMany: vi.fn(() => Promise.resolve([])) },
     transferPair: { create: vi.fn(() => Promise.resolve({ id: 'pair-1' })) },
@@ -48,6 +54,7 @@ function build(rows: ReturnType<typeof tx>[], householdOfRows = 'h1', rates: Rat
     prisma as unknown as PrismaService,
     transactions as unknown as TransactionsService,
     exchangeRates as unknown as ExchangeRatesService,
+    {} as CardsService,
   );
   return { service, transactions, prisma, dbTx };
 }

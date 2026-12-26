@@ -30,32 +30,77 @@ Fonte central das issues desta auditoria. Referência: `origin/main` em `0f8d654
 ## Estado das correções
 
 O catálogo descreve o código em `0f8d6547`. Esta tabela regista o que mudou depois, e só isso.
-Estado em 26/12/2026:
+Estado em 26/12/2026: as 60 issues foram tratadas. As dos PR #690 e #691 já estão na `main`; as do
+PR #695 estão por integrar. «Corrigida em parte» indica o que falta.
 
 | Issue | Estado | Onde | O que ficou por fazer |
 | --- | --- | --- | --- |
-| FIN-001 | Corrigida em branch, PR [#690](https://github.com/guiazca/home-erp/pull/690) aberto, por integrar | `fix/fin-audit-stage-1`, commit `90c41407` | O responsável, as etiquetas e os anexos do movimento original continuam a não passar para o corrigido |
-| FIN-002 | Corrigida em branch, PR #690 aberto, por integrar | commit `5b4cb07a` | O mês da primeira fatura não é comparado na repetição; a chave é opcional na API; a falha de rede sem mensagem é a FIN-047 |
-| FIN-046 | Corrigida em branch, PR #690 aberto, por integrar | commit `f5018cfb` | Não foi acrescentado `ErrorBoundary` nem `errorElement`: um erro de render noutro ecrã ainda derruba a aplicação |
-| FIN-003 | Corrigida em branch (etapa 2), por integrar | `fix/fin-audit-stage-2` | — |
-| FIN-004 | Corrigida em branch (etapa 2), por integrar | idem; migration aditiva `20261226100000_bill_void` | Fornecedor, contrato e moeda não se alteram (anula-se e regista-se de novo). Mudar o valor é recusado enquanto houver decisões sobre dinheiro devolvido; anular, enquanto houver pagamentos ligados ou decisões |
-| FIN-005 | Corrigida em branch (etapa 2), por integrar | idem; migration `20261226110000_ledger_invariants`, ADR-0057 | A moeda da linha não é comparada com a da conta na base; as linhas antigas não são verificadas |
-| FIN-007 | Corrigida em branch (etapa 2), por integrar | idem | Só compara com despesas não canceladas da mesma conta ou cartão, do mesmo valor, até 3 dias |
-| FIN-008 | Corrigida em branch (etapa 2), por integrar | idem; ADR-0034 atualizada | — |
-| FIN-006 | Corrigida em branch (etapa 2), por integrar | `fix/fin-audit-stage-2` | — |
-| FIN-047 | Corrigida em branch (etapa 2), por integrar | idem | — |
-| FIN-048 | Corrigida em branch (etapa 2), por integrar | idem | `ImportBatchLines` já mostrava uma mensagem do catálogo e ficou como estava |
-| FIN-049 | Corrigida em branch (etapa 2), por integrar | idem | Em vez de grupos por efeito, todas as consultas ficam desatualizadas após qualquer escrita bem sucedida; as listas por ecrã ficaram, agora redundantes |
-| FIN-050 | Corrigida em branch (etapa 2), por integrar | idem | Só o texto: o ecrã continua sem oferecer o desemparelhamento |
+| FIN-001 | Integrada na `main` | PR #690 | O responsável, as etiquetas e os anexos do movimento original não passam para o corrigido |
+| FIN-002 | Integrada na `main` | PR #690 | O mês da primeira fatura não é comparado na repetição |
+| FIN-003 | Integrada na `main` | PR #691 | — |
+| FIN-004 | Integrada na `main` | PR #691 | Fornecedor, contrato e moeda não se alteram: anula-se e regista-se de novo |
+| FIN-005 | Integrada na `main` | PR #691 | A moeda da linha não é comparada com a da conta na base; linhas antigas não verificadas |
+| FIN-006 | Integrada na `main` | PR #691 | — |
+| FIN-007 | Integrada na `main` | PR #691 | Só compara com despesas da mesma conta ou cartão, do mesmo valor, até 3 dias |
+| FIN-008 | Integrada na `main` | PR #691 | — |
+| FIN-009 | Corrigida | PR #695 | As rotas protegidas por estado não exigem chave |
+| FIN-010 | Corrigida | PR #695 | As categorias de topo continuam por moeda original |
+| FIN-011 | Corrigida | PR #695 | A página dos cartões de benefícios ainda inclui movimentos futuros no saldo |
+| FIN-012 | Corrigida | PR #695 | — |
+| FIN-013 | Corrigida | PR #695 | — |
+| FIN-014 | Corrigida em parte | PR #695 | Cobranças semanais com identificador constante continuam dadas como duplicadas; mudar isso enfraquecia a deteção de reimportações |
+| FIN-015 | Corrigida | PR #695 | — |
+| FIN-016 | Corrigida em parte | PR #695 | Sem limite à descompressão do PDF nem formato de um banco real |
+| FIN-017 | Corrigida | PR #695 | — |
+| FIN-018 | Corrigida | PR #695 | — |
+| FIN-019 | Corrigida | PR #695 | — |
+| FIN-020 | Corrigida | PR #695 | — |
+| FIN-021 | Corrigida | PR #695 | Sem valores antes/depois em eventos de calendário, investimentos, anexos, caixa de entrada e acertos de fatura; nenhum ecrã os mostra |
+| FIN-022 | Corrigida | PR #695 | A atualização pára se houver categorias principais com o mesmo nome |
+| FIN-023 | Corrigida | PR #695 | Outros módulos (fornecedores, investimentos) ainda devolvem a linha gravada |
+| FIN-024 | Corrigida | PR #695 | As contas existentes não são verificadas |
+| FIN-025 | Corrigida | PR #695 | Só para linhas novas ou alteradas (`NOT VALID`) |
+| FIN-026 | Corrigida | PR #695 | Um `.env` sem `NODE_ENV` deixa de arrancar |
+| FIN-027 | Corrigida | PR #695 | Os valores `SCHEDULED` e `PAID` continuam na base, sem uso |
+| FIN-028 | Corrigida | PR #695 | Cobertura tecla a tecla só no formulário de recorrências; matriz de idempotência não auditada rota a rota |
+| FIN-029 | Corrigida | PR #695 | Nada foi medido; agregações de histórico inteiro e exportação inalteradas |
+| FIN-030 | Corrigida em parte | PR #695 | Enumerações e tabelas sem uso (pedem migration) e código inativo por decisão (ADR-0050) |
+| FIN-031 | Corrigida | PR #695 | — |
+| FIN-032 | Corrigida | PR #695 | — |
+| FIN-033 | Corrigida em parte | PR #695 | O invariante I13 diz que as migrations não correm no arranque e o `entrypoint` corre-as; falta decidir a redação |
+| FIN-034 | Corrigida em parte | PR #695 | Só documentado: a API tem de correr numa única instância |
+| FIN-035 | Corrigida | PR #695 | — |
+| FIN-036 | Corrigida em parte | PR #695 | Um lote fecha como confirmado com linhas por tratar; não há prazo de retenção de lotes abandonados |
+| FIN-037 | Corrigida | PR #695 | Um `status` desconhecido devolve lista vazia, sem 400 |
+| FIN-038 | Corrigida em parte | PR #695 | A exportação é feita em memória e não inclui notas, etiquetas nem comerciante |
+| FIN-039 | Corrigida | PR #695 | — |
+| FIN-040 | Corrigida | PR #695 | — |
+| FIN-041 | Corrigida | PR #695 | — |
+| FIN-042 | Corrigida em parte | PR #695 | Falta o ecrã de detalhe da fatura |
+| FIN-043 | Corrigida em parte | PR #695 | A comparação na API continua a devolver 0%; o ecrã já não mostra percentagem |
+| FIN-044 | Corrigida | PR #695 | Valores já gravados e não reenviados não são verificados |
+| FIN-045 | Corrigida | PR #695 | 4 avisos de lint |
+| FIN-046 | Integrada na `main` | PR #690 | Sem `ErrorBoundary`: um erro de render noutro ecrã ainda derruba a aplicação |
+| FIN-047 | Integrada na `main` | PR #691 | — |
+| FIN-048 | Integrada na `main` | PR #691 | — |
+| FIN-049 | Integrada na `main` | PR #691 | Todas as consultas ficam desatualizadas após qualquer escrita |
+| FIN-050 | Corrigida | PR #695 | — |
+| FIN-051 | Corrigida | PR #695 | — |
+| FIN-052 | Corrigida | PR #695 | — |
+| FIN-053 | Corrigida | PR #695 | — |
+| FIN-054 | Corrigida | PR #695 | — |
+| FIN-055 | Corrigida | PR #695 | As descrições das linhas de fatura continuam no código; são dados gravados |
+| FIN-056 | Corrigida | PR #695 | — |
+| FIN-057 | Corrigida | PR #695 | — |
+| FIN-058 | Corrigida | PR #695 | O teste compara só respostas, não pedidos, com o relógio fixo; há campos declarados que nunca chegam com valor (lista no teste) |
+| FIN-059 | Corrigida | PR #695 | — |
+| FIN-060 | Corrigida | PR #695 | Três invólucros de formulário continuam separados; `ImportPage.tsx` com 584 linhas |
 
-As restantes 47 issues estão como descritas. Verificação do PR #690: testes de regressão vistos a
-falhar antes e a passar depois; `pnpm typecheck` e `pnpm -r lint` passam; 2258 testes unitários da
-API, 1167 de integração e 1437 do web passam. Nada foi verificado num browser e os E2E não correram.
-
-Verificação da etapa 2: `pnpm typecheck`, `pnpm -r lint` e `pnpm format:check` passam; 2261 testes
-unitários da API, 1184 de integração, 1436 do web, 70 do servidor MCP e 314 do agente de backup
-passam. Os testes das FIN-003, 004, 005 e 007 foram escritos com a correção, sem terem sido vistos a
-falhar antes. Nada foi verificado num browser e os E2E não correram.
+Verificação do PR #695 com tudo junto: `pnpm typecheck`, `pnpm -r lint`, `pnpm lint`,
+`pnpm format:check` e a verificação de textos passam; 2306 testes unitários da API, 1243 de
+integração, 1459 do web, 70 do servidor MCP e 314 do agente de backup passam. A atualização de uma
+base descartável com os dados de demonstração para o esquema novo passou. Nem todos os testes foram
+vistos a falhar antes da correção. Nada foi verificado num browser e os E2E não correram.
 
 | Categoria | Issues |
 | --- | --- |

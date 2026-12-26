@@ -14,6 +14,7 @@ import { PrismaClient } from '@prisma/client';
 import { generateSessionToken } from '../auth/auth.service';
 import { newId } from '../../shared/id';
 import { canWrite } from '../auth/access-roles';
+import { auditStamp } from '../audit/audit-event';
 
 export const MAX_API_TOKEN_DAYS = 90;
 
@@ -52,7 +53,7 @@ export async function issueApiToken(prisma: Db, email: string, days = 30, option
     });
     await tx.auditEvent.create({
       data: {
-        id: newId(),
+        ...auditStamp(),
         householdId: membership.householdId,
         actorType: 'SYSTEM',
         action: 'api_token.issued',
@@ -99,7 +100,7 @@ export async function revokeApiTokens(prisma: Db, email: string): Promise<number
     for (const session of active) {
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId: session.apiHouseholdId!,
           actorType: 'SYSTEM',
           action: 'api_token.revoked',

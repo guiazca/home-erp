@@ -37,7 +37,6 @@
   "currency": "Moeda",
   "allCurrencies": "Todas",
   "rateSource": {
-    "manual": "manual",
-    "other": "outra fonte"
+    "manual": "manual"
   }
 }

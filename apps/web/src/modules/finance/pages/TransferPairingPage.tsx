@@ -173,11 +173,11 @@ const pairKey = (c: TransferCandidates['candidates'][number]) => `${c.debit.tran
 
 /**
  * Consequences shown before pairing (UI-019, decision D11 option A). Pairing cancels the two
- * originals; the application cannot undo it, so the person is told how the movements come back.
+ * originals, so the person is told where it can be undone (FIN-019, FIN-050).
  */
 function PairingConfirm({ pending, onConfirm, onCancel }: { pending: boolean; onConfirm: () => void; onCancel: () => void }) {
   const { t } = useTranslation('transfers');
-  // The focus goes to the warning, not to the pairing button: pairing cancels two transactions and is not undone.
+  // The focus goes to the warning, not to the pairing button: pairing cancels two transactions.
   const warning = useRef<HTMLDivElement>(null);
   useFocusOnOpen(warning);
   return (

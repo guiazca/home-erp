@@ -40,6 +40,8 @@ function buildService(
   const prisma = {
     $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
     transaction: tx.transaction,
+    // A row recorded before request digests existed: only its stored fields compare.
+    auditEvent: { findFirst: vi.fn(() => Promise.resolve(null)) },
   };
   const cards = {
     resolveStatement: vi.fn(),

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyReportingRates, convertAmount, pickRate, type RateRow } from './rate-policy';
+import { Prisma } from '@prisma/client';
 
 const rate = (id: string, ref: string, value: string, created = '2026-11-01T00:00:00Z', from = 'BRL'): RateRow => ({
   id,
@@ -50,7 +51,7 @@ describe('applyReportingRates', () => {
       [rate('b', '2026-10-20', '0.17')],
       'EUR',
     );
-    expect(Number(transactions[0]!.postings[0]!.baseAmount)).toBe(17);
+    expect(new Prisma.Decimal(transactions[0]!.postings[0]!.baseAmount!).toFixed(6)).toBe('17.000000');
     expect(transactions[1]!.postings[0]!.baseAmount).toBeNull();
     expect(transactions[2]!.postings[0]!.baseAmount).toBeNull();
     expect(usage).toHaveLength(1);
@@ -74,7 +75,7 @@ describe('applyReportingRates', () => {
 
   it('keeps an existing base amount', () => {
     const { transactions, usage } = applyReportingRates([tx('2026-10-25', 'BRL', '99.00')], [rate('b', '2026-10-20', '0.17')], 'EUR');
-    expect(Number(transactions[0]!.postings[0]!.baseAmount)).toBe(99);
+    expect(new Prisma.Decimal(transactions[0]!.postings[0]!.baseAmount!).toFixed(6)).toBe('99.000000');
     expect(usage).toEqual([]);
   });
 

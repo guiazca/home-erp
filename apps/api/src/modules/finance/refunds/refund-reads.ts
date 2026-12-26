@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { add, toDecimal, toMoneyString } from '../../../shared/money';
 import { noHiddenPostings } from '../../../platform/visibility/holder-visibility';
 import { splitByPayers, type RefundEffect } from './refund-effects';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /**
  * Optional narrowing of a dashboard read. Only the expense side of a link is narrowed:
@@ -22,10 +23,10 @@ const countedIn = (
 ): Prisma.RefundLinkWhereInput => ({
   householdId,
   unlinkedAt: null,
-  credit: { householdId, kind: 'INCOME', status: { not: 'CANCELLED' }, date: { gte: from, lte: to } },
+  credit: { householdId, kind: 'INCOME', status: COUNTED_STATUS, date: { gte: from, lte: to } },
   expense: {
     householdId,
-    status: { not: 'CANCELLED' },
+    status: COUNTED_STATUS,
     ...(scope.accountId ? { postings: { some: { accountId: scope.accountId } } } : {}),
     // Senior review 01b FIN-110: the category narrows the query itself, not only the rows read back.
     ...(scope.categoryId ? { AND: [{ postings: { some: { categoryId: scope.categoryId } } }] } : {}),

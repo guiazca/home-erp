@@ -80,16 +80,23 @@ function required(name: string, locale: string): string {
   return value;
 }
 
-export function loadConfig(): AppConfig {
-  const nodeEnv = (process.env.NODE_ENV ?? 'development') as AppConfig['nodeEnv'];
-  const isProduction = nodeEnv === 'production';
+const NODE_ENVS: ReadonlyArray<AppConfig['nodeEnv']> = ['development', 'test', 'production'];
 
+export function loadConfig(): AppConfig {
   // Os textos de arranque usam APP_LOCALE quando é válido; sem ele, pt-PT. Inválido: falha no arranque.
   const requestedLocale = process.env.APP_LOCALE?.trim() || DEFAULT_LOCALE;
   if (!isSupportedLocale(requestedLocale)) {
     throw new Error(textOrCodeIn(DEFAULT_LOCALE, 'ENV_APP_LOCALE_UNSUPPORTED', { value: requestedLocale }));
   }
   const appLocale = requestedLocale;
+
+  // Anything but "production" exposes error details and the API docs, so a missing or misspelt
+  // value must not fall back to development (FIN-026, invariant I15).
+  const nodeEnv = process.env.NODE_ENV as AppConfig['nodeEnv'];
+  if (!NODE_ENVS.includes(nodeEnv)) {
+    throw new Error(textOrCodeIn(appLocale, 'ENV_NODE_ENV_INVALID', { value: nodeEnv ?? '' }));
+  }
+  const isProduction = nodeEnv === 'production';
 
   const sessionSecret = required('SESSION_SECRET', appLocale);
   if (sessionSecret.length < 32) {

@@ -21,6 +21,7 @@ import { detectStatementFormat } from './statement-format';
 import { standingCopies } from './import-ledger-guards';
 import { RULE_ORDER } from '../categorization/rule-order';
 import { hiddenAccountIds, visibleByAccountField, type Viewer } from '../../../platform/visibility/holder-visibility';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /** What the preview reads: the database and the stored file. */
 const rereadLogger = new Logger('ImportPreview');
@@ -158,7 +159,7 @@ export async function buildPreview(
   const judge = duplicateRule(file, await standingCopies(ports.prisma, householdId, accountId, batchId, accountCurrency, stored));
   const rules = await ports.prisma.categorizationRule.findMany({
     where: { householdId, isActive: true },
-    include: { category: { select: { id: true, name: true, type: true } } },
+    include: { category: { select: { id: true, name: true, type: true, isArchived: true } } },
     orderBy: RULE_ORDER,
   });
 
@@ -167,7 +168,7 @@ export async function buildPreview(
   const dated = stored.filter(
     (r): r is typeof r & { parsedAmount: Prisma.Decimal; parsedDate: Date } => !!r.parsedAmount && !!r.parsedDate,
   );
-  const similarPostings = await nearbyPostings(ports.prisma, accountId, dated, SIMILAR_DAYS, { householdId, status: { not: 'CANCELLED' } });
+  const similarPostings = await nearbyPostings(ports.prisma, accountId, dated, SIMILAR_DAYS, { householdId, status: COUNTED_STATUS });
   // The same test as before, per line: a movement in the line's own currency, free of this account's lines.
   const similarOf = new Map<string, { count: number; sameMoney: string[] }>();
   for (const record of dated) {
@@ -201,7 +202,7 @@ export async function buildPreview(
   const paymentPostings = await nearbyPostings(ports.prisma, accountId, paymentSide, AROUND_DAYS, {
     householdId,
     kind: 'CARD_PAYMENT',
-    status: { not: 'CANCELLED' },
+    status: COUNTED_STATUS,
     NOT: holdsLineOf(accountId),
   });
 
@@ -272,7 +273,7 @@ export async function buildPreview(
     // A rule for a shop's purchases says nothing about money coming back from it.
     const sideType = record.parsedAmount?.isNegative() ? 'EXPENSE' : 'INCOME';
     const matchedRule = firstMatchingRule(
-      rules.filter((r) => r.category.type === sideType),
+      rules.filter((r) => r.category.type === sideType && !r.category.isArchived),
       record.parsedDescription ?? '',
     );
     if (matchedRule) {

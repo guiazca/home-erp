@@ -10,9 +10,9 @@ import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/e
 import { addDays } from '../../src/shared/dates';
 import { newId } from '../../src/shared/id';
 
-const { prisma, accounts, transactions } = connect();
+const { prisma, accounts, cards, transactions } = connect();
 const recurring = new RecurringService(prisma);
-const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma));
+const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma), cards);
 
 const ROUNDS = 12;
 

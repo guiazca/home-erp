@@ -249,6 +249,8 @@ describe('values and dates (IMP-005, IMP-006, TRC-016, IMP-019, IMP-015)', () =>
     ['5 USD', '.'],
     ['R$ 5,00', ','],
     ['1 234.567,00', ','],
+    // May be thousands in a two-decimal currency (FIN-013).
+    ['1.234', '.'],
   ] as const)('refuses "%s" with decimal "%s"', async (value, sep) => {
     const r = await one(value, sep);
     expect(good(r)).toEqual([]);
@@ -262,7 +264,6 @@ describe('values and dates (IMP-005, IMP-006, TRC-016, IMP-019, IMP-015)', () =>
     ['€ 1.234,56', ',', '1234.56'],
     ['-1,234.56', '.', '-1234.56'],
     ['(45.20)', '.', '-45.2'],
-    ['1.234', '.', '1.234'],
     ['45.20-', '.', '-45.2'],
     ['+7.00', '.', '7'],
     ['EUR -1.234,50', ',', '-1234.5'],

@@ -74,18 +74,30 @@ export function pdfTextToCsv(text: string): string {
 }
 
 /**
+ * A statement is a few pages of text. The PDF is compressed, so the upload limit does not bound
+ * what it expands into: these limits do, for the pages read and the text kept (FIN-016).
+ * The PDF layout read here is experimental: one synthetic line format, no known bank's.
+ */
+const MAX_PDF_PAGES = 200;
+const MAX_PDF_TEXT = 2_000_000;
+
+/**
  * Text of a PDF with a text layer. Scanned or damaged files have none, or cannot be
  * read at all: both are refused, never OCR'd or guessed.
  */
 export async function extractPdfText(bytes: Buffer): Promise<string> {
-  const { extractText } = await import('unpdf');
+  const { extractText, getDocumentProxy } = await import('unpdf');
   let text: string;
   try {
-    const result = await extractText(new Uint8Array(bytes), { mergePages: true });
+    const document = await getDocumentProxy(new Uint8Array(bytes));
+    if (document.numPages > MAX_PDF_PAGES) throw new BadRequestException({ messageCode: 'IMPORT_PDF_TOO_LARGE' });
+    const result = await extractText(document, { mergePages: true });
     text = result.text;
-  } catch {
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
     throw new BadRequestException({ messageCode: 'IMPORT_PDF_UNREADABLE' });
   }
+  if (text.length > MAX_PDF_TEXT) throw new BadRequestException({ messageCode: 'IMPORT_PDF_TOO_LARGE' });
   if (text.trim() === '') throw new BadRequestException({ messageCode: 'IMPORT_PDF_NO_TEXT' });
   return text;
 }

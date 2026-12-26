@@ -58,6 +58,27 @@ describe('OFX into importer rows', () => {
   });
 });
 
+/** A document of blank pages, which is all the page limit looks at. */
+function pdfWithPages(count: number): Buffer {
+  const kids = Array.from({ length: count }, (_, i) => `${i + 3} 0 R`).join(' ');
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    `<< /Type /Pages /Kids [${kids}] /Count ${count} >>`,
+    ...Array<string>(count).fill('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>'),
+  ];
+  let out = '%PDF-1.4\n';
+  const offsets: number[] = [];
+  objects.forEach((body, i) => {
+    offsets.push(out.length);
+    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const off of offsets) out += `${String(off).padStart(10, '0')} 00000 n \n`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, 'latin1');
+}
+
 describe('PDF text into importer rows', () => {
   it('refuses a line of blanks in time, instead of backtracking on it (senior review, 01 IMP-R11)', () => {
     // The old pattern took about 17 s on 4000 blanks; the file is untrusted input.
@@ -100,6 +121,10 @@ describe('PDF text extraction', () => {
   it('refuses bytes with a PDF signature that are not a readable document', async () => {
     const broken = Buffer.from('%PDF-1.4 nada aqui');
     await expect(extractPdfText(broken)).rejects.toMatchObject({ response: { messageCode: 'IMPORT_PDF_UNREADABLE' } });
+  });
+
+  it('refuses a PDF with more pages than a statement has, before reading them (financial audit, FIN-016)', async () => {
+    await expect(extractPdfText(pdfWithPages(201))).rejects.toMatchObject({ response: { messageCode: 'IMPORT_PDF_TOO_LARGE' } });
   });
 
   it('gates a PDF-named file by its signature', () => {

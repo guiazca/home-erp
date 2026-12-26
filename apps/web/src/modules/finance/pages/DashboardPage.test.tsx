@@ -45,6 +45,7 @@ const summary: DashboardSummary = {
       },
       { currency: 'EUR', income: '0.000000', expense: '40.000000', grossExpense: '40.000000', refunds: '0.000000', net: '-40.000000' },
     ],
+    unconverted: [{ currency: 'BRL', income: '1000.000000', expense: '300.000000' }],
   },
   upcoming: {
     items: [
@@ -64,17 +65,19 @@ const summary: DashboardSummary = {
 };
 
 describe('DashboardPage', () => {
-  it('shows one month total per currency and flags installments already inside a statement', async () => {
+  it('shows the report totals in the base currency, each original currency apart, and flags installments', async () => {
     mockApi({ 'GET /finance/dashboard/summary': { body: summary } });
     renderWithClient(<DashboardPage me={ME} />);
 
-    expect(await screen.findByText('Despesas do mês BRL')).toBeTruthy();
-    expect(screen.getByText('Despesas do mês EUR')).toBeTruthy();
-    expect(screen.getByText(/300,00\s*R\$/)).toBeTruthy();
+    // The main figures are the monthly report's, in the base currency (FIN-010).
+    expect(await screen.findByText('Despesas do mês')).toBeTruthy();
+    expect(screen.queryByText('Despesas do mês BRL')).toBeNull();
+    expect(screen.getByText(/Totais convertidos para EUR.*BRL: receitas.*Sem taxa de câmbio, fora dos totais: BRL/)).toBeTruthy();
     expect(screen.getByText('Parcela · já na fatura')).toBeTruthy();
-    // Gross and refunds are told apart only where there are refunds.
-    expect(screen.getByText(/Brutas 360,00\s*R\$ · reembolsos 60,00\s*R\$/)).toBeTruthy();
     expect(screen.getByText('Transferências não contam')).toBeTruthy();
+    // With one currency chosen, its own figures; gross and refunds are told apart where there are refunds.
+    fireEvent.change(screen.getByLabelText('Moeda'), { target: { value: 'BRL' } });
+    expect(screen.getByText(/Brutas 360,00\s*R\$ · reembolsos 60,00\s*R\$/)).toBeTruthy();
   });
 
   it('labels each card statement status as the cards page does', async () => {
@@ -145,9 +148,16 @@ describe('DashboardPage', () => {
 
 describe('DashboardPage monthly trend', () => {
   const trend: DashboardSummary['monthlyTrend'] = [
-    { month: '2026-10', byCurrency: [{ currency: 'BRL', income: '1000.000000', expense: '0.000000' }] },
+    {
+      month: '2026-10',
+      total: { currency: 'EUR', income: '0.000000', expense: '0.000000' },
+      unconverted: [{ currency: 'BRL', income: '1000.000000', expense: '0.000000' }],
+      byCurrency: [{ currency: 'BRL', income: '1000.000000', expense: '0.000000' }],
+    },
     {
       month: '2026-11',
+      total: { currency: 'EUR', income: '0.000000', expense: '40.000000' },
+      unconverted: [{ currency: 'BRL', income: '0.000000', expense: '300.000000' }],
       byCurrency: [
         { currency: 'BRL', income: '0.000000', expense: '300.000000' },
         { currency: 'EUR', income: '0.000000', expense: '40.000000' },
@@ -173,7 +183,16 @@ describe('DashboardPage monthly trend', () => {
   });
 
   it('says so when there are no movements in the window', async () => {
-    mockApi({ 'GET /finance/dashboard/summary': { body: { ...summary, monthlyTrend: [{ month: '2026-10', byCurrency: [] }] } } });
+    mockApi({
+      'GET /finance/dashboard/summary': {
+        body: {
+          ...summary,
+          monthlyTrend: [
+            { month: '2026-10', total: { currency: 'EUR', income: '0.000000', expense: '0.000000' }, unconverted: [], byCurrency: [] },
+          ],
+        },
+      },
+    });
     renderWithClient(<DashboardPage me={ME} />);
 
     expect(await screen.findByText('Ainda não há movimentos nos últimos 6 meses.')).toBeTruthy();
@@ -200,9 +219,9 @@ describe('DashboardPage filters', () => {
     mockApi({ 'GET /finance/dashboard/summary': { body: summary } });
     renderWithClient(<DashboardPage me={ME} />);
 
-    expect(await screen.findByText('Despesas do mês BRL')).toBeTruthy();
+    expect(await screen.findByText('Despesas do mês')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Moeda'), { target: { value: 'EUR' } });
-    expect(screen.queryByText('Despesas do mês BRL')).toBeNull();
+    expect(screen.queryByText(/300,00\s*R\$/)).toBeNull();
     // With one currency the label drops its suffix; the value is what proves the EUR figure is shown.
     expect(screen.getAllByText(/40,00\s*€/).length).toBeGreaterThan(0);
   });
@@ -214,7 +233,7 @@ describe('DashboardPage filters', () => {
     });
     renderWithClient(<DashboardPage me={ME} />);
 
-    await screen.findByText('Despesas do mês BRL');
+    await screen.findByText('Despesas do mês');
     fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '2026-10' } });
     await waitFor(() => expect(calls.some((c) => c.path === '/finance/dashboard/summary?month=2026-10')).toBe(true));
     fireEvent.click(await screen.findByRole('button', { name: 'Mês em curso' }));
@@ -230,7 +249,7 @@ describe('DashboardPage filters', () => {
     });
     renderWithClient(<DashboardPage me={ME} />);
 
-    await screen.findByText('Despesas do mês BRL');
+    await screen.findByText('Despesas do mês');
     fireEvent.change(screen.getByLabelText('Conta'), { target: { value: 'a' } });
     await waitFor(() => expect(calls.some((c) => c.path === '/finance/dashboard/summary?accountId=a')).toBe(true));
     await screen.findByRole('option', { name: 'Casa / Luz' });

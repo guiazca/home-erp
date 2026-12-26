@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CategoriesService } from './categories.controller';
+import { CategoriesService } from './categories.service';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 
 // UI-029: the seed's sortOrder interleaves subcategories of different parents

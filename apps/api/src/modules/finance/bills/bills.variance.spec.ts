@@ -62,9 +62,9 @@ describe('variância de faturas: decomposição (#148)', () => {
 
     const c = await service.compareBills(HH, CUR, PREV);
 
-    expect(Number(c.priceEffect)).toBeCloseTo(0, 6);
-    expect(Number(c.consumptionEffect)).toBeCloseTo(0, 6);
-    expect(Number(c.unexplained)).toBeCloseTo(25, 6);
+    expect(D(c.priceEffect!).toFixed(6)).toBe('0.000000');
+    expect(D(c.consumptionEffect!).toFixed(6)).toBe('0.000000');
+    expect(D(c.unexplained!).toFixed(6)).toBe('25.000000');
   });
 
   it('sem leituras de consumo, a causa não é atribuída a consumo nem a preço', async () => {
@@ -76,6 +76,28 @@ describe('variância de faturas: decomposição (#148)', () => {
 
     expect(c.consumptionEffect).toBeNull();
     expect(c.priceEffect).toBeNull();
+  });
+});
+
+describe('variance against a previous bill of zero (FIN-043)', () => {
+  it('raises an alert without a percentage', async () => {
+    const previous = bill(PREV, '0', null, []);
+    const current = bill(CUR, '40', null, []);
+    const tx = {
+      $queryRaw: vi.fn(() => Promise.resolve([])),
+      discrepancy: { count: vi.fn(() => Promise.resolve(0)), create: vi.fn((_: unknown) => Promise.resolve({})) },
+      reviewItem: { create: vi.fn(() => Promise.resolve({})) },
+    };
+    const prisma = {
+      bill: {
+        findFirst: vi.fn(({ where }: { where: { id?: string } }) => Promise.resolve(where.id === CUR ? current : previous)),
+        findFirstOrThrow: vi.fn(() => Promise.resolve(current)),
+      },
+      $transaction: (run: (client: typeof tx) => unknown) => Promise.resolve(run(tx)),
+    };
+    const service = new BillsService(prisma as unknown as PrismaService);
+    await expect(service.analyseBill(HH, CUR)).resolves.toEqual({ discrepancies: 1 });
+    expect(tx.discrepancy.create.mock.calls[0]![0]).toMatchObject({ data: { deltaPercent: null, severity: 'HIGH' } });
   });
 });
 

@@ -42,7 +42,7 @@ export function ExpenseForm({
   const isCard = source.startsWith('card:');
   const originalCode = originalCurrency.trim().toUpperCase();
   // Só informativo: o servidor recusa a moeda igual à do cartão e um valor sem moeda (ou o contrário).
-  const originalRule = amountRule(originalCode.length === 3 ? originalCode : 'EUR');
+  const originalRule = amountRule(originalCode.length === 3 ? originalCode : defaultCurrency);
 
   const mutation = useMutation({
     mutationFn: () => {

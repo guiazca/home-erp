@@ -15,6 +15,7 @@ import { toTerms } from './contract-terms';
 import { lockInMonthsOf, resolveLockInUntil } from './lock-in';
 import { ContractAuditService } from './contract-audit.service';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 export interface ContractInput {
   providerId?: string;
@@ -105,7 +106,8 @@ function assertCoherent(current: Contract, input: ContractInput): void {
     ['discountAmount', input.discountAmount],
     ['toleranceAmount', input.toleranceAmount],
   ] as const) {
-    if (value) assertCurrencyPrecision(value, current.currency, field);
+    // The currency the contract ends up with, when this request changes it too.
+    if (value) assertCurrencyPrecision(value, input.currency?.toUpperCase() ?? current.currency, field);
   }
   const start = input.startDate ?? formatIso(current.startDate);
   const end = input.endDate === undefined ? (current.endDate ? formatIso(current.endDate) : null) : input.endDate;
@@ -270,7 +272,7 @@ export class ContractsService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -278,6 +280,16 @@ export class ContractsService {
           entityType: 'Contract',
           entityId: id,
           changedFields: ['name', 'providerId', 'contractedAmount'],
+          changes: auditChanges(null, created, [
+            'name',
+            'providerId',
+            'contractedAmount',
+            'discountAmount',
+            'currency',
+            'frequency',
+            'startDate',
+            'endDate',
+          ]),
         },
       });
     });
@@ -348,7 +360,7 @@ export class ContractsService {
       const priceFrom = await this.recordPrice(tx, householdId, before, after, input, actorId);
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -356,6 +368,7 @@ export class ContractsService {
           entityType: 'Contract',
           entityId: id,
           changedFields: Object.keys(data),
+          changes: auditChanges(before, data, Object.keys(data)),
           // Previous → new, so a later price dispute can be reconstructed.
           reason:
             TRACKED.filter((f) => f in data)

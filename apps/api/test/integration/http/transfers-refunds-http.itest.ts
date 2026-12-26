@@ -43,7 +43,15 @@ async function expense(s: Session, accountId: string, amount: string, date: stri
     .http()
     .post('/api/v1/finance/transactions/expense')
     .set('Cookie', s.cookie)
-    .send({ accountId, categoryId: await categoryOf(s, 'EXPENSE'), amount, currency: 'EUR', date, description })
+    .send({
+      idempotencyKey: randomUUID(),
+      accountId,
+      categoryId: await categoryOf(s, 'EXPENSE'),
+      amount,
+      currency: 'EUR',
+      date,
+      description,
+    })
     .expect(201);
   return res.body.id as string;
 }
@@ -53,7 +61,15 @@ async function income(s: Session, accountId: string, amount: string, date: strin
     .http()
     .post('/api/v1/finance/transactions/income')
     .set('Cookie', s.cookie)
-    .send({ accountId, categoryId: await categoryOf(s, 'INCOME'), amount, currency: 'EUR', date, description })
+    .send({
+      idempotencyKey: randomUUID(),
+      accountId,
+      categoryId: await categoryOf(s, 'INCOME'),
+      amount,
+      currency: 'EUR',
+      date,
+      description,
+    })
     .expect(201);
   return res.body.id as string;
 }

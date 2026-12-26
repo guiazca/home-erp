@@ -19,5 +19,10 @@
     "similarLine": "{{date}} · {{description}} · {{amount}}",
     "link": "É este movimento",
     "separate": "É outra despesa"
+  },
+  "confirmReject": {
+    "title": "Rejeitar este documento?",
+    "body": "«{{name}}» sai da caixa sem criar despesa e não há como o recuperar neste ecrã.",
+    "confirm": "Rejeitar documento"
   }
 }

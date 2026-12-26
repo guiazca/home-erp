@@ -42,7 +42,17 @@ const amountText = (amount: string, currency: string, locale: string): string =>
   /^[A-Za-z]{3}$/.test(currency) ? formatMoney(amount, currency, locale) : `${amount} ${currency}`;
 
 /** Where each line of a past import went. Read only. */
-export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string; locale: string; onClose: () => void }) {
+export function ImportBatchLines({
+  batchId,
+  locale,
+  baseCurrency,
+  onClose,
+}: {
+  batchId: string;
+  locale: string;
+  baseCurrency: string;
+  onClose: () => void;
+}) {
   const { t } = useTranslation('imports');
   const paging = useCursorPaging(batchId);
   const batch = useQuery<PastBatch>({
@@ -85,7 +95,7 @@ export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string
                 lineNumber: r.lineNumber,
                 date: r.date ? formatDate(r.date, locale) : '—',
                 description: r.description ?? '—',
-                amount: r.amount ? amountText(r.amount, r.currency ?? batch.data.account?.currency ?? 'EUR', locale) : '—',
+                amount: r.amount ? amountText(r.amount, r.currency ?? batch.data.account?.currency ?? baseCurrency, locale) : '—',
                 destination: destinationText(r.destination),
               })}
             </li>

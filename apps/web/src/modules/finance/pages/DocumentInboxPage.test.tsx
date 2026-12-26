@@ -138,6 +138,7 @@ describe('DocumentInboxPage (#231)', () => {
     );
     renderWithClient(<DocumentInboxPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Rejeitar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rejeitar documento' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/reject'))).toBe(true));
   });
 

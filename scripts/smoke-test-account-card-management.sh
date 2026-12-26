@@ -9,6 +9,7 @@
 set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/target-guard.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/money-key.sh"
 TARGET="${1:-http://127.0.0.1:3333}"
 assert_local_target "$TARGET"
 API="$TARGET/api/v1"
@@ -26,7 +27,7 @@ check() {
 api() {
   local jar="$1" method="$2" path="$3" body="${4:-}" out
   if [[ -n "$body" ]]; then
-    out=$(curl -s -w '\n%{http_code}' -b "$jar" -c "$jar" -X "$method" "$API$path" -H 'Content-Type: application/json' -d "$body")
+    out=$(curl -s -w '\n%{http_code}' -b "$jar" -c "$jar" -X "$method" "$API$path" -H 'Content-Type: application/json' -d "$(keyed "$path" "$body")")
   else
     out=$(curl -s -w '\n%{http_code}' -b "$jar" -c "$jar" -X "$method" "$API$path")
   fi

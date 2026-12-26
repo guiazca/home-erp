@@ -148,5 +148,10 @@
     "advance": "Antecipado (nenhuma fatura em dívida)",
     "allowExcessAria": "Aceitar excedente na linha {{line}}",
     "allowExcess": "O excedente fica como saldo a favor"
+  },
+  "confirmExcess": {
+    "title": "Pagar a mais ou antecipadamente?",
+    "body": "Vai pagar {{amount}}. O que a fatura não pedir fica como saldo a favor no cartão.",
+    "confirm": "Confirmar e pagar"
   }
 }

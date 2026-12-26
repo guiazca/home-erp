@@ -9,6 +9,8 @@ import { likeLiteral } from '../../../shared/like';
 import { add, toDecimal, toMoneyString } from '../../../shared/money';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 export interface AccountBalance {
   id: string;
@@ -33,6 +35,15 @@ export interface AccountBalance {
   /** Version for optimistic concurrency control (stale form detection). */
   updatedAt: Date;
 }
+
+/**
+ * What each side of the balance sheet may hold (FIN-024). Neither field can be edited later, so a
+ * checking account created as a liability could never pay a card statement.
+ */
+const TYPES_BY_KIND: Record<AccountKind, readonly AccountType[]> = {
+  ASSET: ['CHECKING', 'SAVINGS', 'CASH', 'WALLET', 'DIGITAL', 'OTHER', 'MEAL_BENEFIT'],
+  LIABILITY: ['CREDIT_CARD', 'LOAN', 'MORTGAGE', 'OTHER'],
+};
 
 @Injectable()
 export class AccountsService {
@@ -64,7 +75,7 @@ export class AccountsService {
         where: {
           accountId: { in: accounts.map((a) => a.id) },
           // Transações canceladas não contam para o saldo.
-          transaction: { status: { not: 'CANCELLED' }, ...(date ? { date } : {}) },
+          transaction: { status: COUNTED_STATUS, ...(date ? { date } : {}) },
         },
         _sum: { amount: true },
       });
@@ -203,6 +214,9 @@ export class AccountsService {
     if (input.type === 'CREDIT_CARD') {
       throw new BadRequestException({ messageCode: 'ACCOUNT_CREDIT_CARD_CREATE_ON_CARDS_PAGE' });
     }
+    if (!TYPES_BY_KIND[input.kind].includes(input.type)) {
+      throw new BadRequestException({ messageCode: 'ACCOUNT_KIND_TYPE_MISMATCH' });
+    }
     // The body allows null here, which means the same as leaving it out.
     if (input.openingBalance) {
       assertCurrencyPrecision(input.openingBalance, input.currency, 'openingBalance');
@@ -244,11 +258,12 @@ export class AccountsService {
           extraIdentifiers: input.extraIdentifiers,
           sortOrder: (maxOrder._max.sortOrder ?? 0) + 1,
         },
+        include: { institution: true },
       });
 
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -256,6 +271,16 @@ export class AccountsService {
           entityType: 'FinancialAccount',
           entityId: id,
           changedFields: ['name', 'kind', 'type', 'currency', 'openingBalance'],
+          changes: auditChanges(null, account, [
+            'name',
+            'kind',
+            'type',
+            'currency',
+            'openingBalance',
+            'openingBalanceDate',
+            'holderPersonId',
+            'iban',
+          ]),
         },
       });
 
@@ -327,9 +352,9 @@ export class AccountsService {
     };
 
     return this.prisma.$transaction(async (tx) => {
+      // Lock first, then read: the audit says what this change did, even against another.
+      await tx.$queryRaw`SELECT id FROM finance.financial_accounts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
       if (expectedUpdatedAt !== undefined) {
-        // Lock first, then compare: a save that lands between the read and the write cannot slip through.
-        await tx.$queryRaw`SELECT id FROM finance.financial_accounts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
         const current = await tx.financialAccount.findFirst({ where: { id, householdId }, select: { updatedAt: true } });
         if (!current) throw new NotFoundException({ messageCode: 'ACCOUNT_NOT_FOUND' });
         if (current.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
@@ -339,7 +364,6 @@ export class AccountsService {
       if (input.openingBalance !== undefined) {
         // Conflicts with the FOR SHARE that every movement takes on its accounts: one
         // being written commits before the count, a later one waits for this change.
-        await tx.$queryRaw`SELECT id FROM finance.financial_accounts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
         const movements = await tx.posting.count({ where: { accountId: id } });
         if (movements > 0) {
           throw new BadRequestException({ messageCode: 'ACCOUNT_OPENING_BALANCE_LOCKED' });
@@ -354,10 +378,11 @@ export class AccountsService {
       const changedFields = Object.entries(data)
         .filter(([, v]) => v !== undefined)
         .map(([k]) => k);
-      const account = await tx.financialAccount.update({ where: { id }, data });
+      const before = await tx.financialAccount.findFirst({ where: { id, householdId } });
+      const account = await tx.financialAccount.update({ where: { id }, data, include: { institution: true } });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -365,6 +390,7 @@ export class AccountsService {
           entityType: 'FinancialAccount',
           entityId: id,
           changedFields,
+          changes: auditChanges(before, data, changedFields),
           // A change of holder keeps both ids, so ownership history can be rebuilt.
           reason:
             input.holderPersonId !== undefined && input.holderPersonId !== existing.holderPersonId
@@ -412,7 +438,7 @@ export class AccountsService {
       if (count !== 1) throw new ConflictException({ messageCode: 'ACCOUNT_CHANGED_CONCURRENTLY' });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -420,6 +446,7 @@ export class AccountsService {
           entityType: 'FinancialAccount',
           entityId: id,
           changedFields: ['status'],
+          changes: auditChanges({ status: from }, { status: to }, ['status']),
         },
       });
       return { id, status: to };

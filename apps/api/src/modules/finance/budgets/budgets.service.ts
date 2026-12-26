@@ -11,6 +11,9 @@ import { endOfMonth, formatIso, startOfMonth } from '../../../shared/dates';
 import { refundsByCategory } from '../refunds/refund-reads';
 import { committedCharges } from '../recurring/commitments';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
+import { assertCurrencyPrecision } from '../../../shared/money-input';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /**
  * Orçamento por categoria, com a noção de COMPROMETIDO.
@@ -165,6 +168,8 @@ export class BudgetsService {
       const budget = await this.lockBudget(tx, householdId, periodStart, periodEnd, currency);
       const where = { budgetId_categoryId_currency: { budgetId: budget, categoryId: input.categoryId, currency } };
       const previous = await tx.budgetLine.findUnique({ where });
+      // A stored historical value with more decimals can be saved back (decision D8).
+      assertCurrencyPrecision(input.plannedAmount, currency, 'plannedAmount', previous?.plannedAmount.toString());
       const next = new Prisma.Decimal(planned.toString());
 
       if (previous && previous.plannedAmount.equals(next)) {
@@ -181,7 +186,7 @@ export class BudgetsService {
 
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -189,6 +194,7 @@ export class BudgetsService {
           entityType: 'Budget',
           entityId: budget,
           changedFields: ['plannedAmount'],
+          changes: auditChanges(previous, { plannedAmount: next }, ['plannedAmount']),
           reason: `category=${input.categoryId} currency=${currency} previous=${previous ? toMoneyString(previous.plannedAmount.toString()) : 'none'} new=${toMoneyString(planned)}`,
         },
       });
@@ -216,7 +222,7 @@ export class BudgetsService {
       await tx.budgetLine.delete({ where });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -224,6 +230,7 @@ export class BudgetsService {
           entityType: 'Budget',
           entityId: budget.id,
           changedFields: ['plannedAmount'],
+          changes: auditChanges(previous, null, ['plannedAmount']),
           reason: `category=${input.categoryId} currency=${currency} previous=${toMoneyString(previous.plannedAmount.toString())}`,
         },
       });
@@ -253,9 +260,10 @@ export class BudgetsService {
   private async assertExpenseCategory(householdId: string, categoryId: string) {
     const category = await this.prisma.category.findFirst({
       where: { id: categoryId, householdId },
-      select: { type: true },
+      select: { type: true, isArchived: true },
     });
     if (!category) throw new NotFoundException({ messageCode: 'BUDGET_CATEGORY_NOT_FOUND' });
+    if (category.isArchived) throw new BadRequestException({ messageCode: 'CATEGORY_ARCHIVED' });
     if (category.type !== 'EXPENSE') {
       throw new BadRequestException({ messageCode: 'BUDGET_CATEGORY_NOT_EXPENSE' });
     }
@@ -285,7 +293,7 @@ export class BudgetsService {
         AND: [noHiddenPostings(hidden)],
         // A transfer's only category line is its fee, which is spending (D15).
         kind: { in: ['EXPENSE', 'TRANSFER'] },
-        status: { notIn: ['CANCELLED', 'PLANNED'] },
+        status: COUNTED_STATUS,
         date: { gte: periodStart, lte: periodEnd },
       },
     };

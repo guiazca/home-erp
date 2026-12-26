@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { Decimal } from 'decimal.js';
 import { add, toDecimal } from '../../../shared/money';
+import { COUNTED_STATUS, isCounted } from '../ledger/counted-movements';
 
 /** What a transaction must carry for its refundable amounts to be computed. */
 export const AMOUNTS_SELECT = {
@@ -13,7 +14,7 @@ export const AMOUNTS_SELECT = {
   reversalOfId: true,
   postings: { select: { accountId: true, categoryId: true, amount: true, currency: true } },
   reversals: {
-    where: { status: { not: 'CANCELLED' } },
+    where: { status: COUNTED_STATUS },
     select: { postings: { where: { categoryId: { not: null } }, select: { amount: true } } },
   },
   refundsReceived: { where: { unlinkedAt: null }, select: { amount: true } },
@@ -64,7 +65,7 @@ export interface ExpenseAmounts {
 /** Why a transaction cannot be refunded, or null when it can. */
 export function expenseProblem(t: AmountsRow): Refusal | null {
   if (t.kind !== 'EXPENSE') return { code: 'REFUND_EXPENSE_NOT_EXPENSE' };
-  if (t.status === 'CANCELLED' || t.status === 'PLANNED') return { code: 'REFUND_EXPENSE_NOT_ACTIVE' };
+  if (!isCounted(t.status)) return { code: 'REFUND_EXPENSE_NOT_ACTIVE' };
   if (t.reversalOfId) return { code: 'REFUND_REVERSAL_NOT_REFUNDABLE' };
   const category = t.postings.filter((p) => p.categoryId !== null);
   if (category.length !== 1 || !toDecimal(category[0]!.amount.toString()).greaterThan(0)) {
@@ -91,7 +92,7 @@ export interface CreditAmounts {
 
 export function creditProblem(t: AmountsRow): Refusal | null {
   if (t.kind !== 'INCOME') return { code: 'REFUND_CREDIT_NOT_INCOME' };
-  if (t.status === 'CANCELLED' || t.status === 'PLANNED') return { code: 'REFUND_CREDIT_NOT_ACTIVE' };
+  if (!isCounted(t.status)) return { code: 'REFUND_CREDIT_NOT_ACTIVE' };
   const money = t.postings.filter((p) => p.accountId !== null);
   if (money.length !== 1 || !toDecimal(money[0]!.amount.toString()).greaterThan(0)) {
     return { code: 'REFUND_CREDIT_SINGLE_AMOUNT' };

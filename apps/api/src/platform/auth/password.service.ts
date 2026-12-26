@@ -2,12 +2,12 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { InstanceService } from '../instance/instance.service';
-import { newId } from '../../shared/id';
 import { revokeUserGrants } from '../oauth/revoke-user-grants';
 import { CredentialThrottle } from './credential-throttle';
 import { CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from './passwords';
 import { hashResetToken, issueResetToken, lockResetsOf } from './password-reset';
 import { generateSessionToken } from './auth.service';
+import { auditStamp } from '../audit/audit-event';
 
 /** Change and recovery of passwords (ADR-0020). */
 @Injectable()
@@ -144,7 +144,7 @@ export class PasswordService {
 
   private audit(tx: Prisma.TransactionClient, householdId: string, actorId: string, action: string, userId: string) {
     return tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'User', entityId: userId },
+      data: { ...auditStamp(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'User', entityId: userId },
     });
   }
 }

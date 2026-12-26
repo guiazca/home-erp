@@ -11,6 +11,9 @@ import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
 /** Montantes viajam como string. Um decimal não sobrevive a JSON como número. */
 const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
 
+/** Every route that records money requires one: a repeated request records once (FIN-009). */
+const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,80}$/;
+
 export class CreateExpenseDto {
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() cardId?: string;
@@ -21,7 +24,7 @@ export class CreateExpenseDto {
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
-  @IsOptional() @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey?: string;
+  @Matches(IDEMPOTENCY_KEY, { message: 'VALIDATION_IDEMPOTENCY_KEY_REQUIRED' }) idempotencyKey!: string;
   /** Compra em moeda estrangeira no cartão: valor e moeda originais (issue #2). */
   @IsOptional() @Matches(MONEY, { message: 'VALIDATION_ORIGINAL_AMOUNT_NOT_DECIMAL' }) originalAmount?: string;
   @IsOptional() @IsCurrencyCode() originalCurrency?: string;
@@ -36,7 +39,7 @@ export class CreateIncomeDto {
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
-  @IsOptional() @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey?: string;
+  @Matches(IDEMPOTENCY_KEY, { message: 'VALIDATION_IDEMPOTENCY_KEY_REQUIRED' }) idempotencyKey!: string;
 }
 
 export class CreateTransferDto {
@@ -52,7 +55,7 @@ export class CreateTransferDto {
   @IsCivilDate() date!: string;
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
-  @IsOptional() @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey?: string;
+  @Matches(IDEMPOTENCY_KEY, { message: 'VALIDATION_IDEMPOTENCY_KEY_REQUIRED' }) idempotencyKey!: string;
 }
 
 export class PayCardDto {
@@ -67,10 +70,7 @@ export class PayCardDto {
   @IsOptional() @IsUUID() linkToTransactionId?: string;
   /** The person states this payment is another movement than the bank expense shown. */
   @IsOptional() @IsBoolean() separateMovement?: boolean;
-  /** Required with allowExcess: without the limit, only the key stops a double submit. */
-  @ValidateIf((o: PayCardDto, v) => o.allowExcess === true || v !== undefined)
-  @Matches(/^[A-Za-z0-9_-]{8,80}$/, { message: 'VALIDATION_IDEMPOTENCY_KEY_REQUIRED' })
-  idempotencyKey?: string;
+  @Matches(IDEMPOTENCY_KEY, { message: 'VALIDATION_IDEMPOTENCY_KEY_REQUIRED' }) idempotencyKey!: string;
 }
 
 export class CardPaymentCandidatesQuery {
@@ -88,7 +88,7 @@ export class CardRefundDto {
   @IsCivilDate() date!: string;
   @IsString() @Length(1, 200) description!: string;
   @IsOptionalNotNull() @IsUUID() purchaseTransactionId?: string;
-  @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey!: string;
+  @Matches(IDEMPOTENCY_KEY, { message: 'VALIDATION_IDEMPOTENCY_KEY_REQUIRED' }) idempotencyKey!: string;
 }
 
 export class CreateInstallmentDto {
@@ -102,7 +102,7 @@ export class CreateInstallmentDto {
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
   @IsOptional() @Matches(MONEY) financedAmount?: string;
-  @IsOptional() @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey?: string;
+  @Matches(IDEMPOTENCY_KEY, { message: 'VALIDATION_IDEMPOTENCY_KEY_REQUIRED' }) idempotencyKey!: string;
 }
 
 export class ListTransactionsQuery {
@@ -283,6 +283,21 @@ export class TransactionsController {
     await this.audit
       .reauditAfterRefundChange(householdId, [id, result.id])
       .catch(logFailure(this.logger, 're-audit after correction failed'));
+    return result;
+  }
+
+  /** Voids every installment of a purchase at once, or refuses and changes nothing. */
+  @Delete('installment-plans/:planId')
+  async cancelInstallmentPlan(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('planId', ParseUUIDPipe) planId: string,
+    @Body() dto: CancelDto,
+  ) {
+    const { transactionIds, ...result } = await this.transactions.cancelInstallmentPlan(householdId, planId, dto.reason, auth, auth.userId);
+    await this.audit
+      .reauditAfterRefundChange(householdId, transactionIds)
+      .catch(logFailure(this.logger, 're-audit after installment plan cancellation failed'));
     return result;
   }
 

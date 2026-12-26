@@ -1,9 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type TransactionKind, type TransactionStatus, type Provenance } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
+import { keyWithDigest } from './request-digest';
 import { newId } from '../../../shared/id';
-import { add, moneyDigits, toDecimal, toMoneyString } from '../../../shared/money';
+import { add, moneyDigits, toDecimal } from '../../../shared/money';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../platform/audit/audit-event';
 
 /**
  * O primitivo contabilístico.
@@ -52,6 +54,8 @@ export interface CreateTransactionInput {
   importedRecordId?: string;
   billId?: string;
   idempotencyKey?: string;
+  /** Digest of the request the key came with (FIN-009); kept on the creation audit event. */
+  requestDigest?: string;
   reversalOfId?: string;
   /** Last civil day a benefit load is valid (issue #287). Null when not registered. */
   benefitValidUntil?: Date;
@@ -119,14 +123,14 @@ export class LedgerService {
       // Auditoria escrita na MESMA transação do facto de negócio.
       await client.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId: input.householdId,
           actorType: actorTypeOf(input.actorId),
           actorId: input.actorId,
           action: `transaction.created.${input.kind.toLowerCase()}`,
           entityType: 'Transaction',
           entityId: transactionId,
-          idempotencyKey: input.idempotencyKey,
+          idempotencyKey: keyWithDigest(input.idempotencyKey, input.requestDigest),
         },
       });
 
@@ -204,14 +208,14 @@ export class LedgerService {
     // Auditoria na mesma transação, uma por transação, como no caminho unitário.
     await tx.auditEvent.createMany({
       data: inputs.map((input, i) => ({
-        id: newId(),
+        ...auditStamp(),
         householdId: input.householdId,
         actorType: actorTypeOf(input.actorId),
         actorId: input.actorId,
         action: `transaction.created.${input.kind.toLowerCase()}`,
         entityType: 'Transaction',
         entityId: ids[i]!,
-        idempotencyKey: input.idempotencyKey,
+        idempotencyKey: keyWithDigest(input.idempotencyKey, input.requestDigest),
       })),
     });
 
@@ -356,22 +360,5 @@ export class LedgerService {
         throw new NotFoundException({ messageCode: 'LEDGER_CATEGORY_NOT_FOUND' });
       }
     }
-  }
-
-  /** Saldo de uma conta: saldo inicial mais a soma dos movimentos não cancelados. */
-  async accountBalance(householdId: string, accountId: string): Promise<string> {
-    const account = await this.prisma.financialAccount.findFirst({
-      where: { id: accountId, householdId },
-      select: { openingBalance: true, currency: true },
-    });
-    if (!account) throw new NotFoundException({ messageCode: 'LEDGER_ACCOUNT_NOT_FOUND' });
-
-    // Only postings in the account's own currency (see AccountsService).
-    const sum = await this.prisma.posting.aggregate({
-      where: { accountId, currency: account.currency, transaction: { status: { not: 'CANCELLED' } } },
-      _sum: { amount: true },
-    });
-
-    return toMoneyString(add(account.openingBalance.toString(), (sum._sum.amount ?? new Prisma.Decimal(0)).toString()));
   }
 }

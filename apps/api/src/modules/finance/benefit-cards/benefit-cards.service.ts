@@ -1,3 +1,4 @@
+import { requestDigest, sameRequest } from '../ledger/request-digest';
 import { householdToday } from '../../../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -15,6 +16,8 @@ import { hiddenAccountIds, visibleAccountsWhere, type Viewer } from '../../../pl
 import { validityOfBalance, type ValidityBucket, type ValiditySummary } from './benefit-expiry';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { textOrCode } from '../../../shared/error-catalog';
+import { auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /** Days before a benefit balance's validity ends when the card asks for attention (issue #287). */
 export const VALIDITY_ALERT_DAYS = 30;
@@ -72,6 +75,8 @@ interface ReplayShape {
   description?: string;
   /** Top-ups: the stored validity must match, including "none" (null). */
   validUntil?: string | null;
+  /** The whole request (FIN-009). */
+  digest: string;
 }
 
 export interface PurchaseInput extends MovementInput {
@@ -93,8 +98,15 @@ export async function ensureTopUpCategory(tx: Prisma.TransactionClient, househol
     select: { id: true },
   });
   if (found) return found.id;
+  // Root names are unique: an expense category the household gave this name keeps it.
+  const taken = await tx.category.count({ where: { householdId, parentId: null, name: TOP_UP_CATEGORY } });
+  const name = taken > 0 ? `${TOP_UP_CATEGORY} (2)` : TOP_UP_CATEGORY;
+  if (taken > 0) {
+    const suffixed = await tx.category.findFirst({ where: { householdId, parentId: null, type: 'INCOME', name }, select: { id: true } });
+    if (suffixed) return suffixed.id;
+  }
   const id = newId();
-  await tx.category.create({ data: { id, householdId, name: TOP_UP_CATEGORY, type: 'INCOME' } });
+  await tx.category.create({ data: { id, householdId, name, type: 'INCOME' } });
   return id;
 }
 
@@ -118,7 +130,7 @@ export async function assertReversible(
     where: { id: purchaseId, householdId },
     include: {
       postings: true,
-      reversals: { where: { status: { not: 'CANCELLED' } }, include: { postings: true } },
+      reversals: { where: { status: COUNTED_STATUS }, include: { postings: true } },
       refundsReceived: { where: { unlinkedAt: null }, select: { amount: true } },
     },
   });
@@ -259,7 +271,7 @@ export class BenefitCardsService {
       this.prisma.posting.findMany({
         where: {
           accountId: { in: ids },
-          transaction: { householdId, status: { not: 'CANCELLED' }, date: { gte: from, lte: to } },
+          transaction: { householdId, status: COUNTED_STATUS, date: { gte: from, lte: to } },
         },
         select: {
           accountId: true,
@@ -281,7 +293,7 @@ export class BenefitCardsService {
     const loadLines = await this.prisma.posting.findMany({
       where: {
         accountId: { in: ids },
-        transaction: { householdId, kind: 'BENEFIT_LOAD', status: { not: 'CANCELLED' } },
+        transaction: { householdId, kind: 'BENEFIT_LOAD', status: COUNTED_STATUS },
       },
       select: { accountId: true, amount: true, transaction: { select: { benefitValidUntil: true } } },
     });
@@ -290,7 +302,7 @@ export class BenefitCardsService {
       where: {
         accountId: { in: ids },
         amount: { gt: 0 },
-        transaction: { householdId, kind: { not: 'BENEFIT_LOAD' }, status: { not: 'CANCELLED' } },
+        transaction: { householdId, kind: { not: 'BENEFIT_LOAD' }, status: COUNTED_STATUS },
       },
       select: { accountId: true, amount: true },
     });
@@ -414,7 +426,7 @@ export class BenefitCardsService {
       select: { id: true, name: true, type: true, currency: true, holderPersonId: true, openingBalance: true, openingBalanceDate: true },
       orderBy: { name: 'asc' },
     });
-    const posted = { householdId, status: { not: 'CANCELLED' as const } };
+    const posted = { householdId, status: COUNTED_STATUS };
     // Balances are summed by the database: loading the history of every asset
     // account exceeded the query parameter limit and failed the whole report.
     const sums = await this.prisma.posting.groupBy({
@@ -635,7 +647,7 @@ export class BenefitCardsService {
 
     const reversibleFilter: Prisma.PostingWhereInput = {
       amount: { lt: 0 },
-      transaction: { householdId, kind: 'EXPENSE', status: { not: 'CANCELLED' }, reversalOfId: null },
+      transaction: { householdId, kind: 'EXPENSE', status: COUNTED_STATUS, reversalOfId: null },
     };
     const page: Prisma.PostingWhereInput[] = [scope, ...(query.reversibleOnly ? [reversibleFilter] : [])];
     if (anchor) page.push(olderThan(anchor));
@@ -659,7 +671,7 @@ export class BenefitCardsService {
               provenance: true,
               reversalOfId: true,
               reversals: {
-                where: { status: { not: 'CANCELLED' } },
+                where: { status: COUNTED_STATUS },
                 select: { postings: { where: { accountId: id }, select: { amount: true } } },
               },
               postings: {
@@ -690,7 +702,7 @@ export class BenefitCardsService {
             await findLines(tx),
             await tx.posting.aggregate({
               where: {
-                AND: [scope, { transaction: { status: { not: 'CANCELLED' } } }, ...(anchor ? [olderThan(anchor)] : [])],
+                AND: [scope, { transaction: { status: COUNTED_STATUS } }, ...(anchor ? [olderThan(anchor)] : [])],
               },
               _sum: { amount: true },
             }),
@@ -768,7 +780,7 @@ export class BenefitCardsService {
       where: {
         householdId,
         kind: 'BENEFIT_LOAD',
-        status: { not: 'CANCELLED' },
+        status: COUNTED_STATUS,
         postings: { some: { accountId: id } },
       },
       select: {
@@ -798,7 +810,7 @@ export class BenefitCardsService {
         transaction: {
           householdId,
           kind: 'TRANSFER',
-          status: { not: 'CANCELLED' },
+          status: COUNTED_STATUS,
           date: { gte: from, lte: to },
         },
       },
@@ -882,8 +894,8 @@ export class BenefitCardsService {
             NOT: { topUpId: input.topUpId, bankTransactionId: input.bankTransactionId },
             OR: [{ topUpId: input.topUpId }, { bankTransactionId: input.bankTransactionId }],
             // A link whose load or movement was cancelled no longer holds it (senior review, 01 FIN-05).
-            topUp: { status: { not: 'CANCELLED' } },
-            bankTransaction: { status: { not: 'CANCELLED' } },
+            topUp: { status: COUNTED_STATUS },
+            bankTransaction: { status: COUNTED_STATUS },
           },
           select: { id: true },
         });
@@ -911,7 +923,7 @@ export class BenefitCardsService {
 
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(viewer.userId),
           actorId: viewer.userId,
@@ -930,6 +942,7 @@ export class BenefitCardsService {
     assertPositive(input.amount);
     const same: ReplayShape = {
       kind: 'BENEFIT_LOAD',
+      digest: requestDigest('benefit-top-up', { ...input, cardId: id }),
       date: input.date,
       accountLines: [[id, input.amount]],
       description: input.description?.trim() || undefined,
@@ -1000,6 +1013,7 @@ export class BenefitCardsService {
 
     const same: ReplayShape = {
       kind: 'EXPENSE',
+      digest: requestDigest('benefit-purchase', { ...input, cardId: id }),
       date: input.date,
       accountLines: [[id, cardDebit], ...(other ? [[other.accountId, negate(other.amount).toString()] as [string, string]] : [])],
       categoryId: input.categoryId,
@@ -1051,6 +1065,7 @@ export class BenefitCardsService {
     assertPositive(input.amount);
     const same: ReplayShape = {
       kind: 'EXPENSE',
+      digest: requestDigest('benefit-reversal', { ...input, cardId: id, purchaseId }),
       date: input.date,
       accountLines: [[id, input.amount]],
       reversalOfId: purchaseId,
@@ -1108,7 +1123,8 @@ export class BenefitCardsService {
         (shape.description === undefined || found.description === shape.description) &&
         (shape.categoryId === undefined || found.postings.some((p) => p.categoryId === shape.categoryId)) &&
         (shape.validUntil === undefined || (found.benefitValidUntil ? formatIso(found.benefitValidUntil) : null) === shape.validUntil) &&
-        lines(shape.accountLines) === lines(found.postings.filter((p) => p.accountId).map((p) => [p.accountId!, p.amount.toString()]));
+        lines(shape.accountLines) === lines(found.postings.filter((p) => p.accountId).map((p) => [p.accountId!, p.amount.toString()])) &&
+        (await sameRequest(this.prisma, householdId, found.id, shape.digest));
       if (!same) {
         throw new ConflictException({ messageCode: 'BENEFIT_FORM_ALREADY_RECORDED' });
       }
@@ -1116,7 +1132,9 @@ export class BenefitCardsService {
     };
 
     return idempotentWrite(replay, async () => {
-      const id = await this.prisma.$transaction(async (tx) => this.ledger.createTransaction(await build(tx, key), tx));
+      const id = await this.prisma.$transaction(async (tx) =>
+        this.ledger.createTransaction({ ...(await build(tx, key)), requestDigest: shape.digest }, tx),
+      );
       return { id, replayed: false };
     });
   }

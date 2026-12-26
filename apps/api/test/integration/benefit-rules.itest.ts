@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { refusalOf } from './refusal-text';
 import { connect, makeHousehold, sumAmounts } from './helpers';
 import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
 import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
 import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
 import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
@@ -15,7 +17,7 @@ import { newId } from '../../src/shared/id';
 const { prisma, ledger, accounts, transactions } = connect();
 const benefits = new BenefitCardsService(prisma, ledger, accounts);
 const calendar = new CalendarService(prisma);
-const dashboard = new DashboardService(prisma, accounts, calendar);
+const dashboard = new DashboardService(prisma, accounts, calendar, new ReportsService(prisma, new ExchangeRatesService(prisma)));
 const recurring = new RecurringService(prisma);
 
 beforeAll(async () => {

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './app';
 
@@ -66,12 +67,7 @@ describe('cartões de alimentação', () => {
       .http()
       .post(`/api/v1/finance/benefit-cards/${card}/purchases`)
       .set('Cookie', a.cookie)
-      .send({
-        amount: '18.40',
-        date: '2026-03-02',
-        description: 'Almoço sintético',
-        categoryId: category,
-      })
+      .send({ idempotencyKey: randomUUID(), amount: '18.40', date: '2026-03-02', description: 'Almoço sintético', categoryId: category })
       .expect(201);
 
     const movements = await t.http().get(`/api/v1/finance/benefit-cards/${card}/movements`).set('Cookie', a.cookie).expect(200);
@@ -121,7 +117,7 @@ describe('cartões de alimentação', () => {
       .http()
       .post(`/api/v1/finance/benefit-cards/${card}/top-ups`)
       .set('Cookie', a.cookie)
-      .send({ amount: '10,00', date: '2026-03-01' })
+      .send({ idempotencyKey: randomUUID(), amount: '10,00', date: '2026-03-01' })
       .expect(400);
     await t
       .http()
@@ -165,6 +161,7 @@ describe('cartões de alimentação', () => {
       .post(`${base}/purchases`)
       .set('Cookie', a.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         amount: '30.30',
         date: '2026-03-02',
         description: 'Compra mista prevista',
@@ -207,18 +204,13 @@ describe('cartões de alimentação', () => {
       .http()
       .post(`/api/v1/finance/benefit-cards/${card}/top-ups`)
       .set('Cookie', b.cookie)
-      .send({ amount: '5.00', date: '2026-03-01' })
+      .send({ idempotencyKey: randomUUID(), amount: '5.00', date: '2026-03-01' })
       .expect(404);
     await t
       .http()
       .post(`/api/v1/finance/benefit-cards/${card}/purchases`)
       .set('Cookie', b.cookie)
-      .send({
-        amount: '5.00',
-        date: '2026-03-01',
-        description: 'Intrusão',
-        categoryId: category,
-      })
+      .send({ idempotencyKey: randomUUID(), amount: '5.00', date: '2026-03-01', description: 'Intrusão', categoryId: category })
       .expect(404);
     await t.http().get(`/api/v1/finance/benefit-cards/${card}/movements`).set('Cookie', b.cookie).expect(404);
     await t.http().get(`/api/v1/finance/benefit-cards/${card}/payment-accounts`).set('Cookie', b.cookie).expect(404);

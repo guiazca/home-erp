@@ -3,6 +3,7 @@ import { DashboardService } from './dashboard.controller';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 import type { CalendarService } from '../calendar/calendar.service';
 import type { AccountsService } from '../accounts/accounts.service';
+import type { ReportsService } from '../reports/reports.service';
 
 vi.mock('../../../platform/visibility/holder-visibility', () => ({
   hiddenAccountIds: vi.fn(() => Promise.resolve([])),
@@ -19,7 +20,7 @@ describe('dashboard upcoming commitments use the real instant for "today" (FIN-0
     const prisma = {
       household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ timezone: 'America/Sao_Paulo' })) },
     } as unknown as PrismaService;
-    const service = new DashboardService(prisma, {} as AccountsService, { events } as unknown as CalendarService);
+    const service = new DashboardService(prisma, {} as AccountsService, { events } as unknown as CalendarService, {} as ReportsService);
 
     // 2 a.m. UTC on 10 Dec is 23:00 on 9 Dec in São Paulo: the household's today is still 9 Dec.
     const instant = new Date('2026-12-10T02:00:00.000Z');

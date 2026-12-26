@@ -86,6 +86,29 @@ describe('filtering by account or card', () => {
   });
 });
 
+describe('filtering by currency (FIN-053)', () => {
+  it('asks the server only once the three letters are written', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
+    const calls = mockApi({
+      'GET /finance/calendar?from=2026-11-01&to=2026-11-30': { body: response },
+      'GET /finance/calendar?from=2025-12-21&to=2027-01-25': { body: response },
+      'GET /finance/calendar?from=2026-11-01&to=2026-11-30&currency=BRL': { body: { ...response, events: [] } },
+      'GET /finance/calendar?from=2025-12-21&to=2027-01-25&currency=BRL': { body: { ...response, events: [] } },
+      'GET /people': { body: [] },
+    });
+    renderWithClient(<CalendarPage me={ME} />);
+
+    const field = await screen.findByLabelText('Moeda');
+    fireEvent.change(field, { target: { value: 'b' } });
+    fireEvent.change(field, { target: { value: 'br' } });
+    fireEvent.change(field, { target: { value: 'brl' } });
+
+    await waitFor(() => expect(calls.some((c) => c.path.includes('currency=BRL'))).toBe(true));
+    expect(calls.filter((c) => c.path.includes('currency=') && !c.path.includes('currency=BRL'))).toEqual([]);
+  });
+});
+
 describe('removing a manual event (#281)', () => {
   const routesFor = (extra: Record<string, unknown>) => ({
     'GET /finance/calendar?from=2026-11-01&to=2026-11-30': { body: response },
@@ -288,7 +311,7 @@ describe('the twelve-month projection (issue #2)', () => {
 
     const section = await screen.findByRole('region', { name: 'Compromissos dos próximos 12 meses' });
     expect(await within(section).findByRole('cell', { name: 'Cartão Ficticio' })).toBeTruthy();
-    expect(within(section).getByRole('cell', { name: '2026-11' })).toBeTruthy();
+    expect(within(section).getByRole('cell', { name: 'novembro de 2026' })).toBeTruthy();
     expect(within(section).getByText(/1 sem valor/)).toBeTruthy();
   });
 });

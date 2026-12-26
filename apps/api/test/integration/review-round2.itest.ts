@@ -92,7 +92,7 @@ describe('import dedup', () => {
     const H = await makeHousehold(prisma, 'R2-FORMAT');
     const card = await benefitCard(H.householdId);
     await confirmAll(H.householdId, await upload(H.householdId, card, [HEADER, '2026-11-05;Carregamento;120.00']), H.expenseCategoryId);
-    for (const amount of ['120.0', '120', '120.000']) {
+    for (const amount of ['120.0', '120', '120.0000']) {
       await confirmAll(
         H.householdId,
         await upload(H.householdId, card, [HEADER, `2026-11-05;  CARREGAMENTO ;${amount}`]),

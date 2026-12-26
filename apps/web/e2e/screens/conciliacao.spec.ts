@@ -90,7 +90,7 @@ test('um débito e um crédito iguais em contas diferentes aparecem como par; ca
   // Nothing is sent before the explicit confirmation: the warning shows first, with the consequences.
   await pair.getByRole('button', { name: 'Confirmar: é uma transferência', exact: true }).click();
   await expect(page.getByText(/^Ao emparelhar, as duas transações originais ficam canceladas/)).toBeVisible();
-  await expect(page.getByText(/^Este ecrã não permite desfazer o emparelhamento/)).toBeVisible();
+  await expect(page.getByText(/^Se confirmar por engano, pode desfazer o emparelhamento/)).toBeVisible();
 
   await pair.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await expect(page.getByText(/^Ao emparelhar, as duas transações originais ficam canceladas/)).toHaveCount(0);
@@ -156,7 +156,15 @@ test('um par em moedas diferentes, na taxa registada para o dia, é proposto e e
   const salary = await findCategoryId(page, 'Salário');
   await recordExpense(page, { accountId: from, categoryId: groceries, amount: '100.00', description: 'Saída em câmbio sintética' });
   const income = await page.request.post('/api/v1/finance/transactions/income', {
-    data: { accountId: to, categoryId: salary, amount: '200.00', currency: 'USD', date: today, description: 'Entrada em câmbio sintética' },
+    data: {
+      idempotencyKey: crypto.randomUUID(),
+      accountId: to,
+      categoryId: salary,
+      amount: '200.00',
+      currency: 'USD',
+      date: today,
+      description: 'Entrada em câmbio sintética',
+    },
   });
   expect(income.ok(), await income.text()).toBeTruthy();
 

@@ -64,7 +64,7 @@ async function readJsonUrl(req: IncomingMessage): Promise<string> {
 }
 
 function safeFilename(name: string): string {
-  return name.replace(/[^A-Za-z0-9._ \-\[\]()]/g, '_').slice(0, 150) || 'download';
+  return name.replace(/[^A-Za-z0-9._ \-[\]()]/g, '_').slice(0, 150) || 'download';
 }
 
 function contentTypeFor(file: string): string {

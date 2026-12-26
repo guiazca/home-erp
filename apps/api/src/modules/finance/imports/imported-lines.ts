@@ -1,7 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import { newId } from '../../../shared/id';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
-const ACTIVE = { status: { not: 'CANCELLED' as const } };
+const ACTIVE = { status: COUNTED_STATUS };
 
 /**
  * Imported lines that still stand for a movement (D16): the one that created or

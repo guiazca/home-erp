@@ -219,6 +219,9 @@ describe('paying a card (C9)', () => {
     fireEvent.change(screen.getByLabelText('Valor (EUR)'), { target: { value: '50' } });
     fireEvent.click(screen.getByRole('checkbox'));
     submit();
+    // Nothing is sent before the question is answered.
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar e pagar' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ allowExcess: true, amount: '50' }));
     expect((calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>).statementId).toBeUndefined();
   });

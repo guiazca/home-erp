@@ -74,5 +74,12 @@
     "title": "Nada precisa da sua atenção.",
     "hint": "Quando o sistema encontrar uma divergência, uma cobrança em falta ou algo por categorizar, aparece aqui — sempre com a evidência que sustenta a conclusão."
   },
-  "loadMore": "Carregar mais"
+  "loadMore": "Carregar mais",
+  "confirmClose": {
+    "resolveTitle": "Marcar como resolvido?",
+    "dismissTitle": "Ignorar este alerta?",
+    "body": "«{{title}}» sai da lista e não há como o reabrir neste ecrã.",
+    "resolveConfirm": "Confirmar resolução",
+    "dismissConfirm": "Confirmar e ignorar"
+  }
 }

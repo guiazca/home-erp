@@ -62,6 +62,11 @@ Abrir `http://<WEB_BIND>:<WEB_PORT>` e criar a conta do agregado.
 
 **Depois de criar a conta, feche o registo**: em Configurações → Utilizadores, com a sessão do administrador da instância, passe o registo de «Aberto» a «Fechado» (ver [documento 10](10-registo-de-utilizadores.md)). O registo fica **aberto por omissão**; sem este passo, qualquer pessoa com acesso à porta pode criar uma conta na instalação. HTTPS por proxy reverso (Traefik do OnPromise) é uma decisão futura; quando existir, ligar o serviço `web` à rede `proxy` num ficheiro de override e pôr `COOKIE_SECURE=true`.
 
+**Uma só instância da API.** Não correr duas sobre a mesma base: os trabalhos em
+segundo plano contam com um único processo. No arranque, a API dá por
+interrompidas todas as confirmações de importação em curso, incluindo as de outra
+instância.
+
 ## 4. Atualizar
 
 ```bash

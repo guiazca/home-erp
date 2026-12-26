@@ -180,6 +180,28 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
     ).resolves.toBeTruthy();
   });
 
+  it('refuses a rate that does not turn the amount sent into the amount received (FIN-020)', async () => {
+    const w = await world('FX-RATE');
+    const real = await w.account('BRL');
+    const send = (amount: string, receivedAmount: string, exchangeRate: string) =>
+      transactions.createTransfer(w.h, {
+        fromAccountId: w.bank,
+        toAccountId: real,
+        amount,
+        currency: 'EUR',
+        receivedAmount,
+        receivedCurrency: 'BRL',
+        exchangeRate,
+        date: day('2026-03-10'),
+        description: 'cambio',
+      });
+    await refused(w.h, () => send('100.00', '550.00', '9.99'), /taxa de câmbio/);
+    await refused(w.h, () => send('100.00', '550.00', '5.51'), /taxa de câmbio/);
+    await expect(send('100.00', '550.00', '5.5')).resolves.toBeTruthy();
+    // A rate quoted with four decimals or more is the rounding of the two amounts.
+    await expect(send('600.00', '100.00', '0.1667')).resolves.toBeTruthy();
+  });
+
   it('on a card payment, except to clear exactly what is already owed', async () => {
     const w = await world('D8-PAY');
     await transactions.createExpense(w.h, {
@@ -440,6 +462,8 @@ describe('a repeated request is recognised before the amount is judged', () => {
     // A booked line never changes (ADR-0057), so the old rows are forged with the triggers off.
     await prisma.$transaction([
       prisma.$executeRaw`SET LOCAL session_replication_role = replica`,
+      // Nor did it keep a digest of the request (FIN-009).
+      prisma.$executeRaw`UPDATE core.audit_events SET "idempotencyKey" = split_part("idempotencyKey", '#', 1) WHERE "entityId" IN (${first.topUp.id}::uuid, ${first.buy.id}::uuid)`,
       prisma.$executeRaw`UPDATE finance.postings SET amount = amount + 0.005 * sign(amount) WHERE "transactionId" IN (${first.topUp.id}::uuid, ${first.buy.id}::uuid)`,
     ]);
     await prisma.calendarEvent.update({ where: { id: first.event.id }, data: { amount: '7.005' } });

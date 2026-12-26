@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type BillSettlementDetail } from '../../../lib/api';
 import { Alert, Button, ConfirmDialog, ErrorAlert, MoneyField } from '../../../ui';
-import { formatDate, formatMoney, signOf } from '../../../lib/format';
+import { civilDateOf, formatDate, formatMoney, signOf } from '../../../lib/format';
 import { amountFieldText, amountRule, readField } from '../../../lib/amount';
 
 type Kind = 'REDUCTION' | 'REOPENED';
@@ -87,7 +87,7 @@ export function BillSettlement({ billId, locale, writable }: { billId: string; l
           {s.adjustments.map((a) => (
             <li key={a.id} className="spread">
               <span className="small">
-                {formatDate(a.createdAt.slice(0, 10), locale)} · {kindLabel(a.kind)} · {money(a.amount)}
+                {formatDate(civilDateOf(a.createdAt), locale)} · {kindLabel(a.kind)} · {money(a.amount)}
                 {a.revokedAt ? t('settlement.revokedSuffix', { reason: a.revokeReason }) : ''}
               </span>
               {!a.revokedAt && writable && (

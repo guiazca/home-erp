@@ -4,7 +4,7 @@ import { refusalOf } from './refusal-text';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, sumAmounts } from './helpers';
 import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
 import { ImportsService } from '../../src/modules/finance/imports/imports.service';
 import { FilesystemStorage } from '../../src/platform/storage/filesystem-storage';
@@ -139,12 +139,12 @@ describe('manual statement import into a benefit card', () => {
       date: day('2026-11-01'),
       description: 'Compra',
     });
-    const preview = await upload(H.householdId, id, 'date;description;amount\n2026-11-04;Estorno;1.234');
+    const preview = await upload(H.householdId, id, 'date;description;amount\n2026-11-04;Estorno;1.2345');
     const result = await imports.confirm(H.householdId, preview.batchId, [
       { recordId: preview.records[0]!.id, benefitKind: 'REVERSAL', reversalOfTransactionId: purchase.id },
     ]);
     expect(result).toMatchObject({ imported: 1, skipped: 0, errors: [] });
-    expect(await balance(H.householdId, id)).toBe('91.234000');
+    expect(await balance(H.householdId, id)).toBe('91.234500');
   });
 
   it('never guesses what a positive line is; a refund is linked to its purchase and capped', async () => {
@@ -256,10 +256,8 @@ describe('monthly benefit report', () => {
       closingBalance: '200.000000',
     });
     for (const c of family.cards) {
-      expect(Number(c.openingBalance) + Number(c.topUps) + Number(c.otherIn) - Number(c.purchases) + Number(c.reversals)).toBeCloseTo(
-        Number(c.closingBalance),
-        6,
-      );
+      const closing = sumAmounts([c.openingBalance, c.topUps, c.otherIn, c.reversals]).minus(c.purchases);
+      expect(closing.toFixed(6)).toBe(c.closingBalance);
     }
     expect(family.topUps.map((t) => t.amount)).toEqual(['180.000000']);
     expect(family.byCategory).toEqual([expect.objectContaining({ amount: '50.000000' })]);

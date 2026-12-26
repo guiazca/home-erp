@@ -128,10 +128,27 @@ export function TransactionsPage({ me }: { me: Me }) {
   // Cancelling keeps the record and its history; the server refuses what would break links.
   const [cancelling, setCancelling] = useState<Transaction | null>(null);
   const [correcting, setCorrecting] = useState<Transaction | null>(null);
+  // A whole installment purchase is voided by its plan, a single movement by its id.
+  const [cancellingPlan, setCancellingPlan] = useState<NonNullable<Transaction['installment']> | null>(null);
   const cancel = useMutation({
-    mutationFn: (v: { id: string; reason: string }) => api.del(`/finance/transactions/${v.id}`, { reason: v.reason }),
+    mutationFn: (v: { id: string; reason: string } | { planId: string; reason: string }) =>
+      api.del('planId' in v ? `/finance/transactions/installment-plans/${v.planId}` : `/finance/transactions/${v.id}`, {
+        reason: v.reason,
+      }),
     onSuccess: () => {
       for (const key of ['statements', 'calendar', 'report-monthly', 'report-balances', 'bill-settlement', 'contract-audit', 'inbox']) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
+      invalidate();
+    },
+  });
+
+  // A movement made by pairing is undone, not cancelled: the two originals come back (FIN-019).
+  const [unpairing, setUnpairing] = useState<Transaction | null>(null);
+  const unpair = useMutation({
+    mutationFn: (v: { id: string; reason: string }) => api.post(`/finance/transfers/${v.id}/unpair`, { reason: v.reason }),
+    onSuccess: () => {
+      for (const key of ['transfer-candidates', 'statements', 'calendar', 'report-monthly', 'report-balances', 'inbox']) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
       invalidate();
@@ -185,7 +202,15 @@ export function TransactionsPage({ me }: { me: Me }) {
       {mode === 'income' && (
         <IncomeForm accounts={bankAccounts} categories={incomeCategories} defaultCurrency={me.household.baseCurrency} onDone={invalidate} />
       )}
-      {mode === 'transfer' && <TransferForm accounts={assetAccounts} cards={allCards ?? []} locale={locale} onDone={invalidate} />}
+      {mode === 'transfer' && (
+        <TransferForm
+          accounts={assetAccounts}
+          cards={allCards ?? []}
+          locale={locale}
+          baseCurrency={me.household.baseCurrency}
+          onDone={invalidate}
+        />
+      )}
       {mode === 'installment' && (
         <InstallmentForm
           cards={cards ?? []}
@@ -199,6 +224,7 @@ export function TransactionsPage({ me }: { me: Me }) {
 
       <ErrorAlert error={accountsError ?? categoriesError ?? cardsError} />
       <ErrorAlert error={cancel.error} />
+      <ErrorAlert error={unpair.error} />
       {correcting && (
         <CorrectExpenseForm
           transaction={correcting}
@@ -234,6 +260,38 @@ export function TransactionsPage({ me }: { me: Me }) {
           }}
         >
           <p>{cancelling.installment ? t('cancel.bodyInstallment') : t('cancel.body')}</p>
+        </ConfirmDialog>
+      )}
+
+      {cancellingPlan && (
+        <ConfirmDialog
+          title={t('cancelPlan.title', { description: cancellingPlan.planDescription })}
+          confirmLabel={t('cancelPlan.confirm')}
+          danger
+          reasonLabel={t('cancel.reasonLabel')}
+          onCancel={() => setCancellingPlan(null)}
+          onConfirm={(reason) => {
+            cancel.mutate({ planId: cancellingPlan.planId, reason });
+            setCancellingPlan(null);
+          }}
+        >
+          <p>{t('cancelPlan.body', { total: cancellingPlan.total })}</p>
+        </ConfirmDialog>
+      )}
+
+      {unpairing && (
+        <ConfirmDialog
+          title={t('unpair.title', { description: unpairing.description })}
+          confirmLabel={t('unpair.confirm')}
+          danger
+          reasonLabel={t('unpair.reasonLabel')}
+          onCancel={() => setUnpairing(null)}
+          onConfirm={(reason) => {
+            unpair.mutate({ id: unpairing.id, reason });
+            setUnpairing(null);
+          }}
+        >
+          <p>{t('unpair.body')}</p>
         </ConfirmDialog>
       )}
 
@@ -400,7 +458,20 @@ export function TransactionsPage({ me }: { me: Me }) {
                           {t('correct.rowButton')}
                         </Button>
                       )}
-                      {canWrite(me) && (
+                      {canWrite(me) && tx.paired && (
+                        <Button
+                          variant="secondary"
+                          className="small"
+                          onClick={() => {
+                            unpair.reset();
+                            setUnpairing(tx);
+                          }}
+                          aria-label={t('unpair.rowAria', { description: tx.description, date: formatDate(tx.date, locale) })}
+                        >
+                          {t('unpair.rowButton')}
+                        </Button>
+                      )}
+                      {canWrite(me) && !tx.paired && (
                         <Button
                           variant="secondary"
                           className="small"
@@ -411,6 +482,19 @@ export function TransactionsPage({ me }: { me: Me }) {
                           aria-label={t('cancel.rowAria', { description: tx.description, date: formatDate(tx.date, locale) })}
                         >
                           {t('cancel.rowButton')}
+                        </Button>
+                      )}
+                      {canWrite(me) && tx.installment && (
+                        <Button
+                          variant="secondary"
+                          className="small"
+                          onClick={() => {
+                            cancel.reset();
+                            setCancellingPlan(tx.installment);
+                          }}
+                          aria-label={t('cancelPlan.rowAria', { description: tx.description, date: formatDate(tx.date, locale) })}
+                        >
+                          {t('cancelPlan.rowButton')}
                         </Button>
                       )}
                     </td>

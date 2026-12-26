@@ -1,12 +1,19 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { newId } from '../../../shared/id';
 import type { fileDuplicateRule, StandingCopy } from './duplicate-rule';
 import { holdsLineOf, standingLines } from './imported-lines';
 import { ruleContent } from './import-reading';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 export type FileRule = ReturnType<typeof fileDuplicateRule>;
+
+/**
+ * Limits of the transaction that books one line. It may queue behind another confirmation
+ * of the same account, so it gets more than the default five seconds (FIN-015).
+ */
+export const LINE_TRANSACTION = { maxWait: 10_000, timeout: 30_000 };
 
 /** How far apart two records of one payment can be dated. */
 export const around = (date: Date) => ({
@@ -35,7 +42,7 @@ export async function countLine(
   if (counted.count !== 1) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
   await tx.auditEvent.create({
     data: {
-      id: newId(),
+      ...auditStamp(),
       householdId,
       actorType: actorTypeOf(actorId),
       actorId,
@@ -66,7 +73,7 @@ export async function recordedSince(
       amount,
       transaction: {
         householdId,
-        status: { not: 'CANCELLED' },
+        status: COUNTED_STATUS,
         date: {
           gte: new Date(date.getTime() - 3 * 86_400_000),
           lte: new Date(date.getTime() + 3 * 86_400_000),
@@ -115,7 +122,7 @@ export async function auditDeclaration(
   if (!overridden && !declarations.separateMovement && !declarations.notRecordedMovement) return;
   await tx.auditEvent.create({
     data: {
-      id: newId(),
+      ...auditStamp(),
       householdId,
       actorType: actorTypeOf(actorId),
       actorId,
@@ -174,7 +181,7 @@ export async function recordedNear(
       amount,
       transaction: {
         householdId,
-        status: { not: 'CANCELLED' },
+        status: COUNTED_STATUS,
         date: {
           gte: new Date(date.getTime() - 3 * 86_400_000),
           lte: new Date(date.getTime() + 3 * 86_400_000),

@@ -100,7 +100,7 @@ export function CorrectExpenseForm({
             <option value="">{t('correct.chooseCategory')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {c.path}
               </option>
             ))}
           </select>

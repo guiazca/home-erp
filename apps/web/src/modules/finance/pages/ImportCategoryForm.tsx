@@ -14,6 +14,9 @@ export const NEW_CATEGORY = '__nova__';
  * categoria principal primeiro (mesmo pedido, mesmo tipo). Usa o endpoint de
  * categorias existente; quem chama recebe a categoria criada.
  */
+/** What creating a category answers: no `path`, which only the flat list carries (FIN-058). */
+type CreatedCategory = Omit<Category, 'path'>;
+
 export function ImportCategoryForm({
   type,
   mains,
@@ -22,7 +25,7 @@ export function ImportCategoryForm({
 }: {
   type: 'INCOME' | 'EXPENSE';
   mains: Category[];
-  onCreated: (category: Category) => void;
+  onCreated: (category: CreatedCategory) => void;
   onCancel: () => void;
 }) {
   const { t } = useTranslation('imports');
@@ -45,12 +48,12 @@ export function ImportCategoryForm({
     mutationFn: async () => {
       let parent = parentId;
       if (creatingMain) {
-        const main = await api.post<Category>('/finance/categories', { name: mainName.trim(), type });
+        const main = await api.post<CreatedCategory>('/finance/categories', { name: mainName.trim(), type });
         // Kept in the form: a retry after a failed subcategory does not create the main again.
         parent = main.id;
         setParentId(main.id);
       }
-      return api.post<Category>('/finance/categories', { name: name.trim(), type, parentId: parent });
+      return api.post<CreatedCategory>('/finance/categories', { name: name.trim(), type, parentId: parent });
     },
     onSuccess: (created) => {
       if (open.current) onCreated(created);

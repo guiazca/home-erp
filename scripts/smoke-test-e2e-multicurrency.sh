@@ -17,9 +17,10 @@ check() {
   if [[ "$2" == "$3" ]]; then printf '%s  ok  %s%s (%s)\n' "$GRN" "$NC" "$1" "$3"; pass=$((pass+1))
   else printf '%s FAIL %s%s\n      esperado: %s\n      obtido:   %s\n' "$RED" "$NC" "$1" "$2" "$3"; fail=$((fail+1)); fi
 }
-api()  { local j="$JAR"; if [[ -n "${3:-}" ]]; then curl -s -b "$j" -c "$j" -X "$1" "$API$2" -H 'Content-Type: application/json' -d "$3"; else curl -s -b "$j" -c "$j" -X "$1" "$API$2"; fi; }
-api2() { if [[ -n "${3:-}" ]]; then curl -s -b "$JAR2" -c "$JAR2" -X "$1" "$API$2" -H 'Content-Type: application/json' -d "$3"; else curl -s -b "$JAR2" -c "$JAR2" -X "$1" "$API$2"; fi; }
-code() { curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -X "$1" "$API$2" -H 'Content-Type: application/json' -d "$3"; }
+source "$(dirname "${BASH_SOURCE[0]}")/lib/money-key.sh"
+api()  { local j="$JAR"; if [[ -n "${3:-}" ]]; then curl -s -b "$j" -c "$j" -X "$1" "$API$2" -H 'Content-Type: application/json' -d "$(keyed "$2" "$3")"; else curl -s -b "$j" -c "$j" -X "$1" "$API$2"; fi; }
+api2() { if [[ -n "${3:-}" ]]; then curl -s -b "$JAR2" -c "$JAR2" -X "$1" "$API$2" -H 'Content-Type: application/json' -d "$(keyed "$2" "$3")"; else curl -s -b "$JAR2" -c "$JAR2" -X "$1" "$API$2"; fi; }
+code() { curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -X "$1" "$API$2" -H 'Content-Type: application/json' -d "$(keyed "$2" "$3")"; }
 jqv() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const o=JSON.parse(s);const v=$1;console.log(v===undefined||v===null?'':v)}catch(e){console.log('ERRO_JSON')}})"; }
 num() { node -e "console.log(Number(process.argv[1]).toFixed(4))" "$1"; }
 

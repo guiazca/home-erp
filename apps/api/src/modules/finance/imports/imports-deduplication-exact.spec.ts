@@ -118,8 +118,7 @@ describe('TRC-013 (D9): Exact duplicate handling', () => {
       expect(result.doubt?.of).toBe('x');
     });
 
-    // Pending: the response that reports silently discarded lines is produced by
-    // ImportsService.confirm, so it needs an integration test (IMP-T05 / IMP-T08).
-    it.todo('reports silently discarded exact duplicates in the confirmation response (service level)');
+    // The response that reports a discarded line is produced by ImportsService.confirm:
+    // test/integration/import-duplicates.itest.ts, «a line discarded as a duplicate (D1)».
   });
 });

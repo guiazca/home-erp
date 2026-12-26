@@ -179,7 +179,10 @@ test('uma série mensal abre a edição da série com a repetição, e termina a
 
   await Promise.all([
     page.waitForResponse((r) => /\/api\/v1\/finance\/calendar\/events\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
-    page.getByRole('button', { name: 'Terminar a série', exact: true }).click(),
+    page
+      .getByRole('button', { name: 'Terminar a série', exact: true })
+      .click()
+      .then(() => page.getByRole('dialog').getByRole('button', { name: 'Confirmar e terminar', exact: true }).click()),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: 'Editar evento', exact: true })).toHaveCount(0);
 

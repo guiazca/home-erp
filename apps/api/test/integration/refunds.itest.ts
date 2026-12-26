@@ -10,7 +10,7 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, sumAmounts } from './helpers';
 import { RefundsService } from '../../src/modules/finance/refunds/refunds.service';
 import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
 import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
@@ -26,11 +26,16 @@ import { newId } from '../../src/shared/id';
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const refunds = new RefundsService(prisma);
 const benefits = new BenefitCardsService(prisma, ledger, accounts);
-const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
+const dashboard = new DashboardService(
+  prisma,
+  accounts,
+  new CalendarService(prisma),
+  new ReportsService(prisma, new ExchangeRatesService(prisma)),
+);
 const rates = new ExchangeRatesService(prisma);
 const reports = new ReportsService(prisma, rates);
 const budgets = new BudgetsService(prisma);
-const pairing = new TransferPairingService(prisma, transactions, rates);
+const pairing = new TransferPairingService(prisma, transactions, rates, cards);
 const imports = new ImportsService(prisma, ledger, new FilesystemStorage(mkdtempSync(join(tmpdir(), 'refunds-it-'))), cards, transactions);
 
 beforeAll(async () => {
@@ -101,7 +106,7 @@ const eur = async (h: string, month = NOV) => {
   return { income: c.income, gross: c.grossExpenses, refunds: c.refunds, net: c.expenses };
 };
 const activeLinks = (h: string) => prisma.refundLink.findMany({ where: { householdId: h, unlinkedAt: null } });
-const activeSum = async (h: string) => (await activeLinks(h)).reduce((s, l) => s + Number(l.amount), 0);
+const activeSum = async (h: string) => sumAmounts((await activeLinks(h)).map((l) => l.amount)).toFixed(2);
 const balances = async (h: string) =>
   (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).map((a) => [a.id, a.balance]).sort();
 const ok = (results: PromiseSettledResult<unknown>[]) => results.filter((r) => r.status === 'fulfilled').length;
@@ -175,7 +180,7 @@ describe('refund links: rules', () => {
       const results = await Promise.allSettled([w.link(a, [purchase, '70']), w.link(b, [purchase, '70'])]);
       expect(ok(results)).toBe(1);
       expectCleanRefusals(results);
-      expect(await activeSum(w.h)).toBe(70);
+      expect(await activeSum(w.h)).toBe('70.00');
     }
   });
 
@@ -188,7 +193,7 @@ describe('refund links: rules', () => {
     await expect(await refusalOf(w.link(back, [third, '10.01']))).toMatch(/falta identificar/);
     await expect(w.link(back, [second, '5'])).rejects.toBeInstanceOf(ConflictException);
     await expect(await refusalOf(w.link(back, [third, '5'], [third, '5']))).toMatch(/mais do que uma vez/);
-    expect(await activeSum(w.h)).toBe(140);
+    expect(await activeSum(w.h)).toBe('140.00');
   });
 
   it('R5 different currencies are refused; EUR and BRL never mix', async () => {
@@ -410,7 +415,7 @@ describe('refund links: analysis', () => {
     const [a, r] = [await monthly(w.h, NOV, ana), await monthly(w.h, NOV, rui)];
     expect([a.income, a.expenses]).toEqual(['0.000000', '50.000000']);
     expect([r.income, r.expenses]).toEqual(['50.000000', '0.000000']);
-    expect(Number(a.net) + Number(r.net)).toBe(Number(after.net));
+    expect(sumAmounts([a.net, r.net]).toFixed(6)).toBe(after.net);
   });
 
   it('A3 budget shows gross, refunded and net per category and currency, and judges the limit on the net', async () => {
@@ -525,7 +530,7 @@ describe('refund links: installments and distributions (decision 3A)', () => {
     const [c1, c2] = [await w.receive('120'), await w.receive('80')];
     await w.link(c1, [x, '70'], [y, '50']);
     await w.link(c2, [x, '30'], [y, '50']);
-    expect(await activeSum(w.h)).toBe(200);
+    expect(await activeSum(w.h)).toBe('200.00');
     for (const id of [x, y])
       expect(await refunds.detail(w.h, id, { role: 'OWNER', personId: null })).toMatchObject({ refunded: '100.000000', net: '0.000000' });
     expect((await eur(w.h)).income).toBe('0.000000');
@@ -601,7 +606,7 @@ describe('refund links: concurrency', () => {
       const results = await Promise.allSettled(Array.from({ length: 5 }, () => w.link(back, [purchase, '100'])));
       expect(ok(results)).toBe(1);
       expectCleanRefusals(results);
-      expect(await activeSum(w.h)).toBe(100);
+      expect(await activeSum(w.h)).toBe('100.00');
     }
   });
 
@@ -613,7 +618,7 @@ describe('refund links: concurrency', () => {
       const results = await Promise.allSettled(targets.map((t) => w.link(back, [t, '100'])));
       expect(ok(results)).toBe(1);
       expectCleanRefusals(results);
-      expect(await activeSum(w.h)).toBe(100);
+      expect(await activeSum(w.h)).toBe('100.00');
     }
   });
 
@@ -624,7 +629,7 @@ describe('refund links: concurrency', () => {
       const [a, b] = [await w.receive('100'), await w.receive('100')];
       const results = await Promise.allSettled([w.link(a, [x, '50'], [y, '50']), w.link(b, [y, '50'], [x, '50'])]);
       expect(results.map((r) => (r.status === 'rejected' ? String(r.reason) : 'ok'))).toEqual(['ok', 'ok']);
-      expect(await activeSum(w.h)).toBe(200);
+      expect(await activeSum(w.h)).toBe('200.00');
     }
   });
 
@@ -637,7 +642,7 @@ describe('refund links: concurrency', () => {
       expect(ok(results)).toBe(1);
       expectCleanRefusals(results);
       const status = (await prisma.transaction.findUniqueOrThrow({ where: { id: purchase } })).status;
-      expect(status === 'CANCELLED' ? await activeSum(w.h) : 60 - (await activeSum(w.h))).toBe(0);
+      expect(await activeSum(w.h)).toBe(status === 'CANCELLED' ? '0.00' : '60.00');
     }
   });
 
@@ -664,7 +669,7 @@ describe('refund links: concurrency', () => {
       expect(ok(results)).toBe(1);
       expectCleanRefusals(results);
       const status = (await prisma.transaction.findUniqueOrThrow({ where: { id: back } })).status;
-      expect(await activeSum(w.h)).toBe(status === 'CANCELLED' ? 0 : 45);
+      expect(await activeSum(w.h)).toBe(status === 'CANCELLED' ? '0.00' : '45.00');
     }
   });
 
@@ -739,7 +744,7 @@ describe('refund links: isolation and audit', () => {
     ]);
     expect(await eur(b.h)).toEqual({ income: '50.000000', gross: '50.000000', refunds: '0.000000', net: '50.000000' });
     expect(await activeLinks(b.h)).toHaveLength(0);
-    expect(await activeSum(a.h)).toBe(20);
+    expect(await activeSum(a.h)).toBe('20.00');
   });
 
   it('I2 every link and unlink writes one audit event in the same transaction; a failure leaves nothing', async () => {
@@ -823,7 +828,7 @@ describe('money never refunds a later purchase (decision C10)', () => {
     expect(await activeLinks(w.h)).toEqual([]);
     expect(await prisma.auditEvent.count({ where: { householdId: w.h, action: 'refund.linked' } })).toBe(0);
     await w.link(credit, [sameDay, '10']);
-    expect(await activeSum(w.h)).toBe(10);
+    expect(await activeSum(w.h)).toBe('10.00');
   });
 
   it('judges installments by the purchase date, not by their due dates', async () => {
@@ -847,7 +852,7 @@ describe('money never refunds a later purchase (decision C10)', () => {
     const after = await w.receive('30', '2026-11-06');
     // The third installment is due months later and can still be refunded.
     await w.link(after, [parts[2]!.id, '10']);
-    expect(await activeSum(w.h)).toBe(10);
+    expect(await activeSum(w.h)).toBe('10.00');
     const listed = await transactions.list(w.h, { role: 'OWNER', personId: null }, { kind: 'EXPENSE' });
     expect(listed.items.find((t) => t.id === parts[2]!.id)!.installment!.purchaseDate).toBe('2026-11-05');
   });
@@ -889,7 +894,7 @@ describe('money never refunds a later purchase (decision C10)', () => {
     expect((await refunds.detail(w.h, credit, { role: 'OWNER', personId: null })).links.map((l) => [l.active, l.beforePurchase])).toEqual([
       [true, true],
     ]);
-    expect(await activeSum(w.h)).toBe(10);
+    expect(await activeSum(w.h)).toBe('10.00');
   });
 });
 

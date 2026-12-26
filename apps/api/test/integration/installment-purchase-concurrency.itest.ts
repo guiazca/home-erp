@@ -3,13 +3,17 @@
  * Before the batched writes, six purchases of 120 installments at once gave three
  * P2028 (transaction past Prisma's limit). Synthetic data only; disposable `_it` base.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, makeHousehold, sumAmounts } from './helpers';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { connect, makeHousehold, sumAmounts, unbalancedMovements } from './helpers';
 
 const { prisma, cards, transactions } = connect();
 
 beforeAll(async () => {
   await prisma.$connect();
+});
+// Whatever the race, the books close: every movement to zero in each currency.
+afterEach(async () => {
+  expect(await unbalancedMovements(prisma)).toEqual([]);
 });
 afterAll(async () => {
   await prisma.$disconnect();

@@ -134,7 +134,12 @@ export function RecurringPage({ me }: { me: Me }) {
                     )}
                   </td>
                   <td>
-                    {canWrite(me) && <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />}
+                    {canWrite(me) && (
+                      <DiscardCharge
+                        chargeId={charge.id}
+                        label={t('upcoming.chargeLabel', { name: rule.name, date: formatDate(charge.dueDate, locale) })}
+                      />
+                    )}
                   </td>
                 </tr>
               ))}
@@ -301,6 +306,8 @@ function RuleForm({
   // conversion that throws here would take the whole form down (financial audit, FIN-046).
   const typedAmount = !variable && amount ? readField(amount, amountRule(currency), storedAmount) : null;
   if (typedAmount?.ok) previewParams.set('expectedAmount', typedAmount.value);
+  // The API rounds the estimate to the minor units of this currency; without it, it assumes EUR (FIN-051).
+  previewParams.set('currency', currency);
   const preview = useQuery<{ lastChargeDate: string; estimatedAmount: string | null }>({
     queryKey: ['recurring-end-preview', previewParams.toString()],
     queryFn: () =>

@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { selectOrphans, type StoredBlob } from './orphan-files';
 import type { StoragePort } from './storage.port';
-import { newId } from '../../shared/id';
+import { auditStamp } from '../audit/audit-event';
 
 export interface CollectionReport {
   scanned: number;
@@ -89,6 +89,8 @@ export class OrphanCollector {
       modifiedAt: b.modifiedAt,
     }));
     report.scanned += blobs.length;
+    // Never a blob, so nothing refers to it: only its age protects a write still going on.
+    await this.storage.removeAbandonedWrites?.(householdId, new Date(this.clock().getTime() - this.graceMs));
     const rows = await this.prisma.fileObject.findMany({
       where: { householdId },
       select: { storageKey: true },
@@ -98,7 +100,7 @@ export class OrphanCollector {
       try {
         await this.prisma.auditEvent.create({
           data: {
-            id: newId(),
+            ...auditStamp(),
             householdId,
             actorType: 'SYSTEM',
             action: 'storage.orphan_removed',
