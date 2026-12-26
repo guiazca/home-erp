@@ -51,7 +51,7 @@ const routes = (over: Record<string, unknown> = {}) => ({
   'GET /people': { body: [] },
   'GET /finance/contracts/c1/history': { body: { items: [], nextCursor: null } },
   'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
-  'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: [], nextCursor: null } },
+  'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': { body: { items: [], nextCursor: null } },
   ...over,
 });
 
@@ -108,7 +108,7 @@ describe('ContractsPage: the debit picker pages through the list', () => {
   it('offers the next page, and no first-page button, on the first page of several', async () => {
     mockApi({
       ...routes(),
-      'GET /finance/transactions?kind=EXPENSE&limit=200': {
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': {
         body: {
           items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '49.900000', currency: 'EUR' }],
           nextCursor: 'n2',

@@ -80,6 +80,51 @@ describe('CorrectExpenseForm: what is prefilled and what is sent', () => {
   });
 });
 
+// Whether the unsaved-changes guard is armed: it cancels the page unload while the form is dirty.
+const guardArmed = () => {
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
+describe('CorrectExpenseForm: unsaved changes (senior review WEB-05-01)', () => {
+  it('is not armed while nothing was changed', () => {
+    render();
+    expect(guardArmed()).toBe(false);
+  });
+
+  it('is armed when only the category changes', () => {
+    render();
+    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'cat2' } });
+    expect(guardArmed()).toBe(true);
+  });
+
+  it('is armed when only the date changes', () => {
+    render();
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-11-12' } });
+    expect(guardArmed()).toBe(true);
+  });
+
+  it('is armed when only the merchant changes', () => {
+    render();
+    fireEvent.change(screen.getByLabelText('Estabelecimento'), { target: { value: 'Loja Ficticia' } });
+    expect(guardArmed()).toBe(true);
+  });
+
+  it('sends the currency of the original with the corrected amount', async () => {
+    const calls = mockApi({
+      'POST /finance/transactions/t1/correct': { body: { id: 't9', cancelledId: 't1', correlationId: 'c' } },
+    });
+    const { onDone } = render();
+    fillReason();
+    fireEvent.submit(screen.getByLabelText(/Motivo da correção/).closest('form')!);
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    const body = calls.find((c) => c.path === '/finance/transactions/t1/correct')!.body as Record<string, unknown>;
+    expect(body).toMatchObject({ currency: 'EUR', amount: '1.00' });
+  });
+});
+
 describe('CorrectExpenseForm: what a failed correction says', () => {
   it('treats a 409 as an uncertain result and blocks a blind second save', async () => {
     mockApi({ 'POST /finance/transactions/t1/correct': { status: 409, body: { type: 'x', title: 'Conflito', status: 409 } } });

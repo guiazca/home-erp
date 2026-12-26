@@ -55,7 +55,7 @@ describe('ContractsPage', () => {
     mockApi({
       ...routes,
       'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
-      'GET /finance/transactions?kind=EXPENSE&limit=200': {
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': {
         body: { items: [{ id: 't1', date: '2026-10-20', description: 'Débito', amount: '49.900000', currency: 'EUR' }] },
       },
       'GET /finance/contracts/c1/debits/t1/audit': {

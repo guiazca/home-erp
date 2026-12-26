@@ -5,6 +5,9 @@ import { DecimalInput } from '../../../ui';
 import type { Dispatch, SetStateAction } from 'react';
 import type { ContractDraft, LockPreset } from './contract-draft';
 
+/** Longest notice period accepted, in days (WEB-05-17: the API's limit, named here). */
+const NOTICE_MAX_DAYS = 730;
+
 type ContractTermsFieldsProps = {
   f: ContractDraft;
   set: (key: keyof ContractDraft) => (e: { target: { value: string } }) => void;
@@ -65,13 +68,16 @@ export function ContractTermsFields({ f, set, setF, stored, contract, lockPreset
           type="date"
           value={lockInUntil}
           disabled={lockPreset !== 'CUSTOM'}
+          aria-describedby={lockPreset !== 'CUSTOM' && lockPreset !== 'NONE' && lockInUntil === '' ? 'ct-lockin-hint' : undefined}
           onChange={(e) => {
             setLockPreset('CUSTOM');
             setF({ ...f, lockInUntil: e.target.value });
           }}
         />
         {lockPreset !== 'CUSTOM' && lockPreset !== 'NONE' && lockInUntil === '' && (
-          <span className="small muted">{t('lockInComputed')}</span>
+          <span id="ct-lockin-hint" className="small muted">
+            {t('lockInComputed')}
+          </span>
         )}
       </div>
       <div className="field">
@@ -81,7 +87,7 @@ export function ContractTermsFields({ f, set, setF, stored, contract, lockPreset
           type="number"
           inputMode="numeric"
           min={0}
-          max={730}
+          max={NOTICE_MAX_DAYS}
           step={1}
           value={f.noticePeriodDays}
           onChange={set('noticePeriodDays')}
@@ -100,11 +106,14 @@ export function ContractTermsFields({ f, set, setF, stored, contract, lockPreset
           id="ct-doc"
           type="url"
           value={f.documentUrl}
+          aria-describedby="ct-doc-hint"
           onChange={set('documentUrl')}
           maxLength={2048}
           placeholder={t('documentPlaceholder')}
         />
-        <p className="small muted">{t('documentHint')}</p>
+        <p id="ct-doc-hint" className="small muted">
+          {t('documentHint')}
+        </p>
       </div>
       <div className="field">
         <label htmlFor="ct-ref">{t('customerRefLabel')}</label>

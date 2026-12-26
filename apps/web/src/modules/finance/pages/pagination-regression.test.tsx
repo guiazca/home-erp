@@ -197,8 +197,12 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
     const calls = mockApi({
       ...base,
       'GET /finance/bills/b1/audit': { body: audit() },
-      'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: 'd199' } },
-      'GET /finance/transactions?kind=EXPENSE&limit=200&cursor=d199': { body: { items: [old], nextCursor: null } },
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': {
+        body: { items: recent, nextCursor: 'd199' },
+      },
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200&cursor=d199': {
+        body: { items: [old], nextCursor: null },
+      },
     });
     await openBill();
     await screen.findByRole('option', { name: /Despesa recente 0/ });
@@ -206,7 +210,7 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Próxima página/ }));
     await screen.findByRole('option', { name: /Internet de março/ });
-    expect(gets(calls)).toContain('/finance/transactions?kind=EXPENSE&limit=200&cursor=d199');
+    expect(gets(calls)).toContain('/finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200&cursor=d199');
 
     fireEvent.change(screen.getByLabelText('Ligar um débito a esta fatura'), { target: { value: 'd200' } });
     fireEvent.click(linkButton());
@@ -219,8 +223,12 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
     const calls = mockApi({
       ...base,
       'GET /finance/bills/b1/audit': { body: audit() },
-      'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: 'd199' } },
-      'GET /finance/transactions?kind=EXPENSE&limit=200&search=mar%C3%A7o': { body: { items: [old], nextCursor: null } },
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': {
+        body: { items: recent, nextCursor: 'd199' },
+      },
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200&search=mar%C3%A7o': {
+        body: { items: [old], nextCursor: null },
+      },
     });
     await openBill();
     await screen.findByRole('option', { name: /Despesa recente 0/ });
@@ -228,7 +236,7 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Pesquisar débitos' }), { target: { value: 'março' } });
     await screen.findByRole('option', { name: /Internet de março/ });
     expect(screen.queryByRole('option', { name: /Despesa recente 0/ })).toBeNull();
-    expect(gets(calls).at(-1)).toBe('/finance/transactions?kind=EXPENSE&limit=200&search=mar%C3%A7o');
+    expect(gets(calls).at(-1)).toBe('/finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200&search=mar%C3%A7o');
 
     fireEvent.change(screen.getByLabelText('Ligar um débito a esta fatura'), { target: { value: 'd200' } });
     fireEvent.click(linkButton());
@@ -240,9 +248,15 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
     const calls = mockApi({
       ...base,
       'GET /finance/bills/b1/audit': { body: audit() },
-      'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: 'd199' } },
-      'GET /finance/transactions?kind=EXPENSE&limit=200&cursor=d199': { body: { items: [old], nextCursor: null } },
-      'GET /finance/transactions?kind=EXPENSE&limit=200&search=Despesa': { body: { items: recent.slice(0, 3), nextCursor: null } },
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': {
+        body: { items: recent, nextCursor: 'd199' },
+      },
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200&cursor=d199': {
+        body: { items: [old], nextCursor: null },
+      },
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200&search=Despesa': {
+        body: { items: recent.slice(0, 3), nextCursor: null },
+      },
     });
     const select = await openBill();
     await screen.findByRole('option', { name: /Despesa recente 5 ·/ });
@@ -281,7 +295,7 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
         return { body: audit(auditCalls === 1 ? [p('d9')] : [p('d5')]) };
       },
       'DELETE /finance/bills/b1/payments/d9': { status: 204 },
-      'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: null } },
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': { body: { items: recent, nextCursor: null } },
     });
     const select = await openBill();
     await screen.findByRole('option', { name: /Despesa recente 5 ·/ });
@@ -315,7 +329,7 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
         ]),
       },
       'DELETE /finance/bills/b1/payments/d9': { status: 204 },
-      'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: recent, nextCursor: null } },
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': { body: { items: recent, nextCursor: null } },
     });
     await openBill();
     fireEvent.click(await screen.findByRole('button', { name: 'Desligar' }));
@@ -330,10 +344,13 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
     mockApi({
       ...base,
       'GET /finance/bills/b1/audit': { body: audit() },
-      'GET /finance/transactions?kind=EXPENSE&limit=200': {
-        body: { items: recent.map((t) => ({ ...t, currency: 'BRL' })), nextCursor: 'd199' },
+      // The API filters by currency (WEB-05-06): a page with no EUR expense comes back empty, with a next page.
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': {
+        body: { items: [], nextCursor: 'd199' },
       },
-      'GET /finance/transactions?kind=EXPENSE&limit=200&cursor=d199': { body: { items: [old], nextCursor: null } },
+      'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200&cursor=d199': {
+        body: { items: [old], nextCursor: null },
+      },
     });
     await openBill();
 
