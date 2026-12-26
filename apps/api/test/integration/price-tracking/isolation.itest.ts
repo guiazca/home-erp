@@ -84,8 +84,10 @@ describe('price tracking household isolation', () => {
     await expect(service.refreshItem(b.householdId, added.item.id)).resolves.toBeNull();
     await expect(service.setTarget(b.householdId, added.item.id, '10.00', 'EUR')).resolves.toBeNull();
 
-    // Even a raw update that names the other household's id leaves the row unchanged.
-    await repo.updateItem(b.householdId, added.item.id, { lastFailureReason: 'indevido' });
+    // Even a raw update that names the other household's id is refused and leaves the row unchanged.
+    await expect(repo.updateItem(b.householdId, added.item.id, { lastFailureReason: 'indevido' })).rejects.toThrow(
+      'price-tracking item not found for this household',
+    );
     const row = await prisma.priceTrackingItem.findUnique({ where: { id: added.item.id } });
     expect(row?.lastFailureReason).toBeNull();
     expect(row?.targetPrice).toBeNull();

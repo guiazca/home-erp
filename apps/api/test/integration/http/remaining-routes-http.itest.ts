@@ -152,7 +152,7 @@ describe('lançamentos especiais e responsáveis', () => {
     await t.http().get(`/api/v1/finance/transactions/${id}/rule-proposal`).set('Cookie', b.cookie).expect(404);
   });
 
-  it('transferência entre moedas com montante recebido, e o estorno de um cartão de benefício fica ligado à compra', async () => {
+  it('transferência entre moedas com montante recebido', async () => {
     const eur = await accountOf(a, 'Conta EUR resto');
     const brl = await t
       .http()

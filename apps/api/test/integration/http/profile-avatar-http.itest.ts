@@ -40,7 +40,7 @@ describe('avatar do perfil (HTTP)', () => {
     await t.http().get('/api/v1/profile/avatar').set('Cookie', a.cookie).expect(404);
   });
 
-  it('recusa conteúdo que não é uma imagem aceite, mesmo que se diga PNG', async () => {
+  it('recusa um SVG enviado sem tipo declarado', async () => {
     await t
       .http()
       .put('/api/v1/profile/avatar')
