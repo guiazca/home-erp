@@ -13,6 +13,7 @@ import { textOrCode } from '../../../shared/error-catalog';
 import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS, countedSql } from '../ledger/counted-movements';
 
 /** What putting one movement on the statement of its date would change, statement by statement. */
 function previewAssignment(card: { closingDay: number; dueDay: number }, statements: CardStatement[], date: Date, effect: Prisma.Decimal) {
@@ -103,7 +104,7 @@ export class CardsService {
       by: ['accountId'],
       where: {
         accountId: { in: cards.map((card) => card.accountId) },
-        transaction: { householdId, status: { not: 'CANCELLED' } },
+        transaction: { householdId, status: COUNTED_STATUS },
       },
       _sum: { amount: true },
     });
@@ -552,7 +553,7 @@ export class CardsService {
       JOIN finance.postings p ON p."transactionId" = t.id
       JOIN finance.cards c ON c."accountId" = p."accountId"
       JOIN finance.card_statements s ON s.id = t."cardStatementId" AND s."cardId" = c.id
-      WHERE c.id = ${cardId}::uuid AND t.status <> 'CANCELLED'
+      WHERE c.id = ${cardId}::uuid AND ${countedSql(Prisma.sql`t.status`)}
       GROUP BY t."cardStatementId"`;
     const byId = new Map(sums.map((row) => [row.id, row]));
     const cycles = statements.map((s) => ({
@@ -608,7 +609,7 @@ export class CardsService {
     const where: Prisma.TransactionWhereInput = {
       householdId,
       cardStatementId: null,
-      status: { not: 'CANCELLED' },
+      status: COUNTED_STATUS,
       kind: { in: ['EXPENSE', 'INCOME'] },
       postings: { some: { accountId: card.accountId } },
     };
@@ -742,7 +743,7 @@ export class CardsService {
       include: {
         card: { select: { id: true, name: true, currency: true, accountId: true } },
         transactions: {
-          where: { status: { not: 'CANCELLED' }, AND: [noHiddenPostings(hidden)] },
+          where: { status: COUNTED_STATUS, AND: [noHiddenPostings(hidden)] },
           include: {
             postings: { include: { category: { select: { name: true } } } },
             merchant: { select: { name: true } },

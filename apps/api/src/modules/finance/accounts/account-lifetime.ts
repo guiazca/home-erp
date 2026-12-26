@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /**
  * The last day each closed account of a household existed (financial audit, FIN-011). There is no
@@ -13,7 +14,7 @@ export async function closedAccountEnds(db: Prisma.TransactionClient, householdI
   const ends = await Promise.all(
     closed.map(async (account) => {
       const last = await db.posting.findFirst({
-        where: { accountId: account.id, transaction: { householdId, status: { not: 'CANCELLED' } } },
+        where: { accountId: account.id, transaction: { householdId, status: COUNTED_STATUS } },
         orderBy: { transaction: { date: 'desc' } },
         select: { transaction: { select: { date: true } } },
       });

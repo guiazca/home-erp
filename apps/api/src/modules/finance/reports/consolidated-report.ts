@@ -1,4 +1,5 @@
 import { add, negate, toDecimal, toMoneyString } from '../../../shared/money';
+import { isCounted } from '../ledger/counted-movements';
 
 /** Minimal projection of a posting needed by the consolidated report. */
 export interface ReportPosting {
@@ -185,7 +186,7 @@ export function buildConsolidatedReport(transactions: ReportTransaction[], baseC
 
   for (const counted of transactions) {
     const tx = countsAsExpense(counted) ? { ...counted, kind: 'EXPENSE' } : counted;
-    if (!COUNTED_KINDS.has(tx.kind) || tx.status === 'CANCELLED') continue;
+    if (!COUNTED_KINDS.has(tx.kind) || !isCounted(tx.status)) continue;
     const categoryPosting = tx.postings.find((p) => p.categoryId !== null);
     const accountPosting = tx.postings.find((p) => p.accountId !== null);
     if (!categoryPosting) continue;

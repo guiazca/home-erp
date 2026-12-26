@@ -3,6 +3,7 @@ import { textOrCode } from '../../../shared/error-catalog';
 import { add, moneyText, toDecimal, toMoneyString } from '../../../shared/money';
 import { settleDebit } from './allocations';
 import { auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /**
  * How a service bill stands, from the debits linked to it, the money returned on
@@ -12,7 +13,7 @@ import { auditStamp } from '../../../platform/audit/audit-event';
 
 export const DEBIT_INCLUDE = {
   postings: { include: { account: { select: { name: true } } } },
-  reversals: { where: { status: { not: 'CANCELLED' } }, include: { postings: true } },
+  reversals: { where: { status: COUNTED_STATUS }, include: { postings: true } },
   billPayments: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], include: { bill: { select: { totalAmount: true } } } },
   refundsReceived: { where: { unlinkedAt: null }, select: { amount: true, currency: true } },
 } satisfies Prisma.TransactionInclude;
@@ -90,7 +91,7 @@ export function billStanding(
 }
 
 export const activePayments = (householdId: string) => ({
-  where: { householdId, transaction: { kind: 'EXPENSE' as const, status: { not: 'CANCELLED' as const } } },
+  where: { householdId, transaction: { kind: 'EXPENSE' as const, status: COUNTED_STATUS } },
   include: { transaction: { include: DEBIT_INCLUDE } },
 });
 

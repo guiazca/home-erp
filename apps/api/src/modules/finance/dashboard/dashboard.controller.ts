@@ -18,6 +18,7 @@ import { ReportsService } from '../reports/reports.service';
 import type { ConsolidatedReport } from '../reports/consolidated-report';
 import { IsCivilMonthOrDate } from '../../../shared/validation';
 import { activeLocale } from '../../../shared/error-catalog';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /**
  * Dashboard.
@@ -117,7 +118,7 @@ export class DashboardService {
           by: ['accountId', 'currency'],
           where: {
             accountId: { in: accounts.map((a) => a.id) },
-            transaction: { status: { not: 'CANCELLED' }, date: { lte: cutoff } },
+            transaction: { status: COUNTED_STATUS, date: { lte: cutoff } },
           },
           _sum: { amount: true },
         });

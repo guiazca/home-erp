@@ -17,6 +17,7 @@ import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { assertAccountCurrency } from './movement-writes';
 import { TransactionCancellation } from './transaction-cancellation';
 import { TransactionQueries } from './transaction-queries';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /** Same window the import uses to match a bank line with a recorded movement (five days each side). */
 const BANK_MATCH_WINDOW_MS = 5 * 86_400_000;
@@ -266,7 +267,7 @@ export class CardStatementPayments {
         transaction: {
           householdId,
           kind: 'EXPENSE',
-          status: { not: 'CANCELLED' },
+          status: COUNTED_STATUS,
           date: { gte: new Date(date.getTime() - BANK_MATCH_WINDOW_MS), lte: new Date(date.getTime() + BANK_MATCH_WINDOW_MS) },
         },
       },

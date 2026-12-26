@@ -17,6 +17,7 @@ import { validityOfBalance, type ValidityBucket, type ValiditySummary } from './
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { textOrCode } from '../../../shared/error-catalog';
 import { auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /** Days before a benefit balance's validity ends when the card asks for attention (issue #287). */
 export const VALIDITY_ALERT_DAYS = 30;
@@ -129,7 +130,7 @@ export async function assertReversible(
     where: { id: purchaseId, householdId },
     include: {
       postings: true,
-      reversals: { where: { status: { not: 'CANCELLED' } }, include: { postings: true } },
+      reversals: { where: { status: COUNTED_STATUS }, include: { postings: true } },
       refundsReceived: { where: { unlinkedAt: null }, select: { amount: true } },
     },
   });
@@ -270,7 +271,7 @@ export class BenefitCardsService {
       this.prisma.posting.findMany({
         where: {
           accountId: { in: ids },
-          transaction: { householdId, status: { not: 'CANCELLED' }, date: { gte: from, lte: to } },
+          transaction: { householdId, status: COUNTED_STATUS, date: { gte: from, lte: to } },
         },
         select: {
           accountId: true,
@@ -292,7 +293,7 @@ export class BenefitCardsService {
     const loadLines = await this.prisma.posting.findMany({
       where: {
         accountId: { in: ids },
-        transaction: { householdId, kind: 'BENEFIT_LOAD', status: { not: 'CANCELLED' } },
+        transaction: { householdId, kind: 'BENEFIT_LOAD', status: COUNTED_STATUS },
       },
       select: { accountId: true, amount: true, transaction: { select: { benefitValidUntil: true } } },
     });
@@ -301,7 +302,7 @@ export class BenefitCardsService {
       where: {
         accountId: { in: ids },
         amount: { gt: 0 },
-        transaction: { householdId, kind: { not: 'BENEFIT_LOAD' }, status: { not: 'CANCELLED' } },
+        transaction: { householdId, kind: { not: 'BENEFIT_LOAD' }, status: COUNTED_STATUS },
       },
       select: { accountId: true, amount: true },
     });
@@ -425,7 +426,7 @@ export class BenefitCardsService {
       select: { id: true, name: true, type: true, currency: true, holderPersonId: true, openingBalance: true, openingBalanceDate: true },
       orderBy: { name: 'asc' },
     });
-    const posted = { householdId, status: { not: 'CANCELLED' as const } };
+    const posted = { householdId, status: COUNTED_STATUS };
     // Balances are summed by the database: loading the history of every asset
     // account exceeded the query parameter limit and failed the whole report.
     const sums = await this.prisma.posting.groupBy({
@@ -646,7 +647,7 @@ export class BenefitCardsService {
 
     const reversibleFilter: Prisma.PostingWhereInput = {
       amount: { lt: 0 },
-      transaction: { householdId, kind: 'EXPENSE', status: { not: 'CANCELLED' }, reversalOfId: null },
+      transaction: { householdId, kind: 'EXPENSE', status: COUNTED_STATUS, reversalOfId: null },
     };
     const page: Prisma.PostingWhereInput[] = [scope, ...(query.reversibleOnly ? [reversibleFilter] : [])];
     if (anchor) page.push(olderThan(anchor));
@@ -670,7 +671,7 @@ export class BenefitCardsService {
               provenance: true,
               reversalOfId: true,
               reversals: {
-                where: { status: { not: 'CANCELLED' } },
+                where: { status: COUNTED_STATUS },
                 select: { postings: { where: { accountId: id }, select: { amount: true } } },
               },
               postings: {
@@ -701,7 +702,7 @@ export class BenefitCardsService {
             await findLines(tx),
             await tx.posting.aggregate({
               where: {
-                AND: [scope, { transaction: { status: { not: 'CANCELLED' } } }, ...(anchor ? [olderThan(anchor)] : [])],
+                AND: [scope, { transaction: { status: COUNTED_STATUS } }, ...(anchor ? [olderThan(anchor)] : [])],
               },
               _sum: { amount: true },
             }),
@@ -779,7 +780,7 @@ export class BenefitCardsService {
       where: {
         householdId,
         kind: 'BENEFIT_LOAD',
-        status: { not: 'CANCELLED' },
+        status: COUNTED_STATUS,
         postings: { some: { accountId: id } },
       },
       select: {
@@ -809,7 +810,7 @@ export class BenefitCardsService {
         transaction: {
           householdId,
           kind: 'TRANSFER',
-          status: { not: 'CANCELLED' },
+          status: COUNTED_STATUS,
           date: { gte: from, lte: to },
         },
       },
@@ -893,8 +894,8 @@ export class BenefitCardsService {
             NOT: { topUpId: input.topUpId, bankTransactionId: input.bankTransactionId },
             OR: [{ topUpId: input.topUpId }, { bankTransactionId: input.bankTransactionId }],
             // A link whose load or movement was cancelled no longer holds it (senior review, 01 FIN-05).
-            topUp: { status: { not: 'CANCELLED' } },
-            bankTransaction: { status: { not: 'CANCELLED' } },
+            topUp: { status: COUNTED_STATUS },
+            bankTransaction: { status: COUNTED_STATUS },
           },
           select: { id: true },
         });

@@ -20,6 +20,7 @@ import { divergenceReadModels, type DivergenceSource } from './divergence-contex
 import { ownSubjectKeys, visibleSubject } from './subject-scope';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /**
  * Financial Inbox.
@@ -465,7 +466,7 @@ export class InboxService {
           where: {
             householdId,
             id: { in: subjects },
-            status: { not: 'CANCELLED' },
+            status: COUNTED_STATUS,
             postings: { none: { categoryId: { not: null } } },
           },
           select: { id: true },
@@ -507,7 +508,7 @@ export class InboxService {
       const batch = await this.prisma.transaction.findMany({
         where: {
           householdId,
-          status: { not: 'CANCELLED' },
+          status: COUNTED_STATUS,
           kind: { in: ['EXPENSE', 'INCOME'] },
           postings: { none: { categoryId: { not: null } } },
         },

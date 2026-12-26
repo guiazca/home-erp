@@ -12,6 +12,7 @@ import { actorTypeOf } from '../../../shared/audit-actor';
 import { newId } from '../../../shared/id';
 import { snapshotOf } from './transaction-snapshot';
 import { TransactionQueries } from './transaction-queries';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /** Voiding movements. Nothing is ever deleted: invariant I8. */
 export class TransactionCancellation {
@@ -42,7 +43,7 @@ export class TransactionCancellation {
           WHERE i."planId" = ${planId}::uuid AND t."householdId" = ${householdId}::uuid
           ORDER BY t.id FOR UPDATE OF t`;
         const standing = await tx.transaction.findMany({
-          where: { householdId, installment: { planId }, status: { not: 'CANCELLED' } },
+          where: { householdId, installment: { planId }, status: COUNTED_STATUS },
           include: { postings: true, installment: { select: { sequence: true, plan: { select: { installmentCount: true } } } } },
           orderBy: { installment: { sequence: 'asc' } },
         });
@@ -57,7 +58,7 @@ export class TransactionCancellation {
             })
             ?.then((l) => l?.expenseTransactionId)) ??
           (await tx.transaction
-            .findFirst({ where: { householdId, reversalOfId: { in: ids }, status: { not: 'CANCELLED' } }, select: { reversalOfId: true } })
+            .findFirst({ where: { householdId, reversalOfId: { in: ids }, status: COUNTED_STATUS }, select: { reversalOfId: true } })
             .then((r) => r?.reversalOfId));
         const blocked = standing.find((t) => t.id === blocker);
         if (blocked) {
@@ -115,7 +116,7 @@ export class TransactionCancellation {
       throw new BadRequestException({ messageCode: 'TRANSACTION_ALREADY_CANCELLED' });
     }
     const activeReversals = await tx.transaction.count({
-      where: { householdId, reversalOfId: id, status: { not: 'CANCELLED' } },
+      where: { householdId, reversalOfId: id, status: COUNTED_STATUS },
     });
     if (activeReversals > 0) {
       throw new BadRequestException({ messageCode: 'TRANSACTION_PURCHASE_HAS_REFUNDS' });

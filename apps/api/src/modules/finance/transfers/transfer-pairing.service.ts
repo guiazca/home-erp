@@ -27,6 +27,7 @@ import {
 } from './transfer-pairing';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 const DAY_MS = 86_400_000;
 /**
@@ -70,7 +71,7 @@ export class TransferPairingService {
       householdId,
       AND: [noHiddenPostings(hidden)],
       kind: { in: ['EXPENSE', 'INCOME'] },
-      status: { not: 'CANCELLED' },
+      status: COUNTED_STATUS,
       // Benefit card movements are never half of a bank transfer.
       postings: { none: { account: { type: 'MEAL_BENEFIT' } } },
       // Something identified as a refund (or refunded) is not a transfer.
@@ -259,7 +260,7 @@ export class TransferPairingService {
     if (debitId === creditId) throw new BadRequestException({ messageCode: 'TRANSFER_SAME_TRANSACTION' });
     const query = {
       where: { id: { in: [debitId, creditId] }, householdId },
-      include: { postings: true, reversals: { where: { status: { not: 'CANCELLED' } }, select: { id: true } } },
+      include: { postings: true, reversals: { where: { status: COUNTED_STATUS }, select: { id: true } } },
     } satisfies Prisma.TransactionFindManyArgs;
     const rows = await this.prisma.transaction.findMany(query);
     const debit = rows.find((r) => r.id === debitId);

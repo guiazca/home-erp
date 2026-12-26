@@ -10,6 +10,7 @@ import { pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { parseQrFiscal, type QrFiscal } from './qr-fiscal';
 import { TransactionsService } from '../transactions/transactions.service';
 import { auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /** The Portuguese tax QR has no currency field: its totals are always in euros. */
 const DOCUMENT_CURRENCY = 'EUR';
@@ -249,7 +250,7 @@ export class DocumentInboxService {
       where: {
         householdId,
         kind: 'EXPENSE',
-        status: { not: 'CANCELLED' },
+        status: COUNTED_STATUS,
         date: {
           gte: new Date(item.documentDate.getTime() - 3 * day),
           lte: new Date(item.documentDate.getTime() + 3 * day),

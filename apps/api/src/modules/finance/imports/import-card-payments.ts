@@ -16,6 +16,7 @@ import {
   LINE_TRANSACTION,
 } from './import-ledger-guards';
 import { reason } from './reason';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /** What the card-payment import needs from the rest of the application. */
 export interface CardPaymentPorts {
@@ -43,7 +44,7 @@ export async function cardPaymentsFrom(
       transaction: {
         householdId,
         kind: 'CARD_PAYMENT',
-        status: { not: 'CANCELLED' },
+        status: COUNTED_STATUS,
         date: around(date),
         NOT: holdsLineOf(accountId),
       },
@@ -134,7 +135,7 @@ export async function importCardPayment(
         transaction: {
           householdId,
           kind: 'EXPENSE',
-          status: { not: 'CANCELLED' },
+          status: COUNTED_STATUS,
           date: around(record.parsedDate!),
         },
       },

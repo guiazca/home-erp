@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { cardPaymentsFrom, importCardPayment, type CardPaymentPorts } from './import-card-payments';
 import type { FileRule } from './import-ledger-guards';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /*
  * A card line the person identifies as the payment of a statement. The refusals below
@@ -124,6 +125,6 @@ describe('cardPaymentsFrom: card payments that a bank line may stand for', () =>
     const query = findMany.mock.calls[0]![0] as { where: { accountId: string; amount: Prisma.Decimal; transaction: object } };
     expect(query.where.accountId).toBe('acc-bank');
     expect(query.where.amount.toString()).toBe('-50');
-    expect(query.where.transaction).toMatchObject({ householdId: 'h1', kind: 'CARD_PAYMENT', status: { not: 'CANCELLED' } });
+    expect(query.where.transaction).toMatchObject({ householdId: 'h1', kind: 'CARD_PAYMENT', status: COUNTED_STATUS });
   });
 });

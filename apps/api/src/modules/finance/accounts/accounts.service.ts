@@ -10,6 +10,7 @@ import { add, toDecimal, toMoneyString } from '../../../shared/money';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 export interface AccountBalance {
   id: string;
@@ -74,7 +75,7 @@ export class AccountsService {
         where: {
           accountId: { in: accounts.map((a) => a.id) },
           // Transações canceladas não contam para o saldo.
-          transaction: { status: { not: 'CANCELLED' }, ...(date ? { date } : {}) },
+          transaction: { status: COUNTED_STATUS, ...(date ? { date } : {}) },
         },
         _sum: { amount: true },
       });

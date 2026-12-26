@@ -28,6 +28,7 @@ import {
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 export const MAX_RANGE_DAYS = 400;
 /** Overdue lines older than this leave the deadline alerts; they stay in the calendar. */
@@ -480,7 +481,7 @@ export class CalendarService {
         transaction: {
           householdId,
           kind: 'BENEFIT_LOAD',
-          status: { not: 'CANCELLED' },
+          status: COUNTED_STATUS,
           date: { gte: civilDate(toCivil(from).year, toCivil(from).month, 1), lte: addDays(to, 31) },
         },
       },

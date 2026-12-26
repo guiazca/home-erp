@@ -13,6 +13,7 @@ import { committedCharges } from '../recurring/commitments';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /**
  * Orçamento por categoria, com a noção de COMPROMETIDO.
@@ -292,7 +293,7 @@ export class BudgetsService {
         AND: [noHiddenPostings(hidden)],
         // A transfer's only category line is its fee, which is spending (D15).
         kind: { in: ['EXPENSE', 'TRANSFER'] },
-        status: { notIn: ['CANCELLED', 'PLANNED'] },
+        status: COUNTED_STATUS,
         date: { gte: periodStart, lte: periodEnd },
       },
     };

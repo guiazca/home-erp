@@ -5,6 +5,7 @@ import { holdsLineOf, standingLines } from './imported-lines';
 import { ruleContent } from './import-reading';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 export type FileRule = ReturnType<typeof fileDuplicateRule>;
 
@@ -72,7 +73,7 @@ export async function recordedSince(
       amount,
       transaction: {
         householdId,
-        status: { not: 'CANCELLED' },
+        status: COUNTED_STATUS,
         date: {
           gte: new Date(date.getTime() - 3 * 86_400_000),
           lte: new Date(date.getTime() + 3 * 86_400_000),
@@ -180,7 +181,7 @@ export async function recordedNear(
       amount,
       transaction: {
         householdId,
-        status: { not: 'CANCELLED' },
+        status: COUNTED_STATUS,
         date: {
           gte: new Date(date.getTime() - 3 * 86_400_000),
           lte: new Date(date.getTime() + 3 * 86_400_000),

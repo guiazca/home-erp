@@ -7,6 +7,7 @@ import { add, toMoneyString } from '../../../shared/money';
 import { hiddenAccountIds, noHiddenPostings, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { likeLiteral } from '../../../shared/like';
 import { transferLegs } from '../../../shared/transfer-legs';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /** Reading movements: the listing and the checks of what a viewer may see. */
 export class TransactionQueries {
@@ -73,7 +74,7 @@ export class TransactionQueries {
 
     const where: Prisma.TransactionWhereInput = {
       householdId,
-      status: { not: 'CANCELLED' },
+      status: COUNTED_STATUS,
       AND: [noHiddenPostings(hidden)],
       ...(filters.responsiblePersonId ? { responsiblePersonId: filters.responsiblePersonId } : {}),
       ...(filters.from || filters.to

@@ -6,6 +6,7 @@ import { actorTypeOf } from '../../../shared/audit-actor';
 import { newId } from '../../../shared/id';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
 import { RULE_ORDER } from '../categorization/rule-order';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /** Most recent movements counted when proposing a rule (a suggestion, not a listing). */
 const SIMILAR_ANALYSIS_LIMIT = 2000;
@@ -77,7 +78,7 @@ export class TransactionClassification {
           householdId,
           OR: [
             { id: transactionId, reversalOfId: { not: null } },
-            { reversalOfId: transactionId, status: { not: 'CANCELLED' } },
+            { reversalOfId: transactionId, status: COUNTED_STATUS },
           ],
         },
       });
@@ -182,7 +183,7 @@ export class TransactionClassification {
     // Análise para uma sugestão, não uma listagem: conta só os movimentos mais
     // recentes. `truncated` diz que o número é um mínimo (nada é alterado aqui).
     const recent = await this.prisma.transaction.findMany({
-      where: { householdId, kind: transaction.kind, status: { not: 'CANCELLED' }, id: { not: transactionId } },
+      where: { householdId, kind: transaction.kind, status: COUNTED_STATUS, id: { not: transactionId } },
       orderBy: { date: 'desc' },
       take: SIMILAR_ANALYSIS_LIMIT + 1,
       select: { description: true },

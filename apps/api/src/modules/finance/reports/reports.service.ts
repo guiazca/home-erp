@@ -25,6 +25,7 @@ import {
   restrictToOwner,
   type ReportTransaction,
 } from './consolidated-report';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /** Optional views of the monthly report. Each one only narrows the movements; none adds any. */
 export interface MonthlyReportFilters {
@@ -101,7 +102,7 @@ export class ReportsService {
         AND: [noHiddenPostings(hidden)],
         // Transfers come for their fees only; one without a fee has no category line.
         OR: [{ kind: { in: ['EXPENSE', 'INCOME'] } }, { kind: 'TRANSFER', postings: { some: { categoryId: { not: null } } } }],
-        status: { not: 'CANCELLED' },
+        status: COUNTED_STATUS,
         date: { gte: from, lte: to },
       },
       select: {
@@ -196,7 +197,7 @@ export class ReportsService {
     const rows = await this.prisma.transaction.findMany({
       where: {
         householdId,
-        status: { not: 'CANCELLED' },
+        status: COUNTED_STATUS,
         date: { gte: from, lte: to },
         AND: [noHiddenPostings(hidden)],
         ...(options.kind ? { kind: options.kind } : {}),
@@ -286,7 +287,7 @@ export class ReportsService {
       ...(holderPersonId ? { account: { holderPersonId } } : {}),
       transaction: {
         householdId,
-        status: { not: 'CANCELLED' as const },
+        status: COUNTED_STATUS,
         date: { lte: cutoff },
         AND: [noHiddenPostings(hidden)],
       },
