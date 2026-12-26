@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { BillSettlement } from './BillSettlement';
+import { setHouseholdTimeZone } from '../../../lib/format';
 import { mockApi, renderWithClient } from '../../../test-utils';
 import type { BillSettlementDetail } from '../../../lib/api';
 
@@ -69,5 +70,25 @@ describe('BillSettlement (C7-C)', () => {
     fireEvent.change(within(dialog).getByLabelText('Motivo'), { target: { value: 'engano' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Anular decisão' }));
     await waitFor(() => expect(calls.find((c) => c.path.endsWith('/revoke'))?.body).toEqual({ reason: 'engano' }));
+  });
+
+  it("dates a decision in the household's time zone, not in UTC (FIN-054)", async () => {
+    setHouseholdTimeZone('Europe/Lisbon');
+    const adjustments = [
+      {
+        id: 'a1',
+        kind: 'REOPENED' as const,
+        amount: '20.000000',
+        note: null,
+        // 00:30 of the next day in Lisbon (summer time).
+        createdAt: '2026-07-01T23:30:00Z',
+        revokedAt: null,
+        revokeReason: null,
+      },
+    ];
+    mockApi({ 'GET /finance/bills/b1/settlement': { body: detail({ pending: '0.000000', adjustments }) } });
+    renderWithClient(<BillSettlement billId="b1" locale="pt-PT" writable />);
+    expect(await screen.findByText(/^02\/07\/2026/)).toBeTruthy();
+    setHouseholdTimeZone(undefined);
   });
 });

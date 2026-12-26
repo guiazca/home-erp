@@ -11,7 +11,7 @@ function service() {
     user: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ displayName: 'Ana' })), update: vi.fn(() => Promise.resolve({})) },
     person: { updateMany: vi.fn(() => Promise.resolve({ count: 1 })), findFirst: vi.fn(() => Promise.resolve(null)) },
     householdMembership: { findFirst: vi.fn(() => Promise.resolve({ role: 'OWNER', user: { displayName: 'Ana' } })) },
-    userPreference: { upsert: vi.fn(() => Promise.resolve({})) },
+    userPreference: { findUnique: vi.fn(() => Promise.resolve(null)), upsert: vi.fn(() => Promise.resolve({})) },
     auditEvent: { create: vi.fn((_a: { data: { changedFields: string[] } }) => Promise.resolve({})) },
   };
   const prisma = {

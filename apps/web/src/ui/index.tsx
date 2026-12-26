@@ -27,3 +27,4 @@ export { FormCard } from './patterns/FormCard';
 export { ConfirmDialog } from './patterns/ConfirmDialog';
 export { UnsavedChangesGuard, useIsDirty } from './patterns/UnsavedChangesGuard';
 export { useFocusOnOpen } from './patterns/useFocusOnOpen';
+export { useFocusAndRestore } from './patterns/useFocusAndRestore';

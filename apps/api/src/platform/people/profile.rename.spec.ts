@@ -20,7 +20,7 @@ function service(takenBy: { id: string } | null) {
     },
     person: { updateMany: vi.fn(() => Promise.resolve({ count: 1 })), findFirst: personFindFirst },
     householdMembership: { findFirst: vi.fn(() => Promise.resolve({ role: 'OWNER', user: { displayName: 'Ana Antiga' } })) },
-    userPreference: { upsert: vi.fn(() => Promise.resolve({})) },
+    userPreference: { findUnique: vi.fn(() => Promise.resolve(null)), upsert: vi.fn(() => Promise.resolve({})) },
     auditEvent: { create: vi.fn(() => Promise.resolve({})) },
   };
   const prisma = {

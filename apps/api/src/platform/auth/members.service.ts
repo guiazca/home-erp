@@ -2,10 +2,10 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { InstanceService } from '../instance/instance.service';
-import { newId } from '../../shared/id';
 import { canWrite, type AssignableRole } from './access-roles';
 import { lockResetsOf } from './password-reset';
 import { revokeUserGrants } from '../oauth/revoke-user-grants';
+import { auditChanges, auditStamp } from '../audit/audit-event';
 
 type Actor = { userId: string; householdId: string };
 
@@ -55,7 +55,15 @@ export class MembersService {
       if (member.role === role) return { membershipId, role, changed: false };
       if (member.role === 'OWNER') await this.assertNotLastOwner(tx, member);
       await tx.householdMembership.update({ where: { id: membershipId }, data: { role } });
-      await this.audit(tx, actor, 'member.role_changed', membershipId, `${member.role} → ${role}`, ['role']);
+      await this.audit(
+        tx,
+        actor,
+        'member.role_changed',
+        membershipId,
+        `${member.role} → ${role}`,
+        ['role'],
+        auditChanges(member, { role }, ['role']),
+      );
       return { membershipId, role, changed: true };
     });
   }
@@ -91,7 +99,15 @@ export class MembersService {
         where: { userId: member.userId, householdId: actor.householdId, usedAt: null, revokedAt: null },
         data: { revokedAt: new Date() },
       });
-      await this.audit(tx, actor, 'member.access_revoked', membershipId, reason?.trim() || null, ['revokedAt']);
+      await this.audit(
+        tx,
+        actor,
+        'member.access_revoked',
+        membershipId,
+        reason?.trim() || null,
+        ['revokedAt'],
+        auditChanges({ access: true }, { access: false }, ['access']),
+      );
       return { membershipId, sessionsEnded: sessions };
     });
   }
@@ -104,7 +120,15 @@ export class MembersService {
       await tx.householdMembership.update({ where: { id: membershipId }, data: { revokedAt: null, revokedById: null } });
       // If this becomes the household in use, open sessions must not move silently.
       if ((await this.currentMembership(tx, member.userId)) === membershipId) await this.endSessions(tx, member.userId);
-      await this.audit(tx, actor, 'member.access_restored', membershipId, null, ['revokedAt']);
+      await this.audit(
+        tx,
+        actor,
+        'member.access_restored',
+        membershipId,
+        null,
+        ['revokedAt'],
+        auditChanges({ access: false }, { access: true }, ['access']),
+      );
       return { membershipId };
     });
   }
@@ -161,10 +185,11 @@ export class MembersService {
     entityId: string,
     reason: string | null,
     changedFields: string[],
+    changes: Prisma.InputJsonObject,
   ) {
     return tx.auditEvent.create({
       data: {
-        id: newId(),
+        ...auditStamp(),
         householdId: actor.householdId,
         actorType: 'HUMAN',
         actorId: actor.userId,
@@ -173,6 +198,7 @@ export class MembersService {
         entityId,
         reason,
         changedFields,
+        changes,
       },
     });
   }

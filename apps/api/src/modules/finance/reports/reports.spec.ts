@@ -9,6 +9,7 @@ import {
 } from './consolidated-report';
 import { ReportsService } from './reports.service';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
+import { add } from '../../../shared/money';
 
 const ALICE = 'owner-a';
 const BOB = 'owner-b';
@@ -62,8 +63,8 @@ describe('buildConsolidatedReport', () => {
 
   it('person totals add up to the consolidated total', () => {
     const r = buildConsolidatedReport([expense(ALICE, 'a', '10'), expense(BOB, 'b', '5.25')], 'EUR');
-    const sum = r.expensesByPerson.reduce((s, p) => s + Number(p.total), 0);
-    expect(sum).toBeCloseTo(Number(r.expenses), 6);
+    const sum = add(...r.expensesByPerson.map((p) => p.total));
+    expect(sum.toFixed(6)).toBe(r.expenses);
   });
 
   it('ignores transfers, card payments and cancelled movements', () => {
@@ -472,12 +473,13 @@ describe('ReportsService account, category and currency filters (issue #7)', () 
 
   it('the yearly report takes the same views, and a foreign account matches nothing', async () => {
     const s = service(prisma());
-    const eur = (r: Awaited<ReturnType<ReportsService['annual']>>) => Number(r.byCurrency.find((c) => c.currency === 'EUR')?.expenses ?? 0);
-    expect(eur(await s.annual('h', 2026, viewer))).toBe(40);
-    expect(eur(await s.annual('h', 2026, viewer, { accountId: 'acc-a' }))).toBe(10);
-    expect(eur(await s.annual('h', 2026, viewer, { categoryId: 'c2' }))).toBe(30);
+    const eur = (r: Awaited<ReturnType<ReportsService['annual']>>) =>
+      r.byCurrency.find((c) => c.currency === 'EUR')?.expenses ?? '0.000000';
+    expect(eur(await s.annual('h', 2026, viewer))).toBe('40.000000');
+    expect(eur(await s.annual('h', 2026, viewer, { accountId: 'acc-a' }))).toBe('10.000000');
+    expect(eur(await s.annual('h', 2026, viewer, { categoryId: 'c2' }))).toBe('30.000000');
     const brl = await s.annual('h', 2026, viewer, { currency: 'BRL' });
     expect(brl.byCurrency.map((c) => c.currency)).toEqual(['BRL']);
-    expect(eur(await s.annual('h', 2026, viewer, { accountId: 'acc-of-another-household' }))).toBe(0);
+    expect(eur(await s.annual('h', 2026, viewer, { accountId: 'acc-of-another-household' }))).toBe('0.000000');
   });
 });

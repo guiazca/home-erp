@@ -50,6 +50,7 @@
   "IMPORT_COLUMNS_AVAILABLE": "Colunas disponíveis: {{columns}}.",
   "IMPORT_PDF_UNREADABLE": "Não foi possível ler este PDF. Pode estar danificado ou protegido por palavra-passe. Exporte o extrato em OFX ou CSV.",
   "IMPORT_PDF_NO_TEXT": "Este PDF não tem texto legível, por exemplo por ser uma digitalização. Nada foi importado. Exporte o extrato em OFX ou CSV.",
+  "IMPORT_PDF_TOO_LARGE": "Este PDF é demasiado grande para um extrato. Exporte o extrato em OFX ou CSV.",
   "IMPORT_PDF_LAYOUT_UNSUPPORTED": "A linha {{line}} do PDF não é um movimento com data, descrição e valor. Nada foi importado: exporte o extrato em OFX ou CSV.",
   "IMPORT_OFX_NO_TRANSACTIONS": "O ficheiro OFX não tem movimentos.",
   "IMPORT_OFX_MULTIPLE_STATEMENTS": "O ficheiro OFX tem mais do que um extrato (contas ou moedas diferentes). Exporte cada conta em ficheiro separado.",

@@ -14,13 +14,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// A person who also keeps money in reais: that is what the «from» field starts with.
+const BRL_ME = { ...ME, preferences: { country: null, language: null, currency: 'BRL', timezone: null, startPage: null } };
+
 const routes = { 'GET /finance/exchange-rates': { body: { items: [], nextCursor: null } } };
 
 /** Types a rate, submits the form, and returns the rate the API was sent (or null when nothing was sent). */
 async function submitRate(text: string) {
   cleanup();
   const calls = mockApi({ ...routes, 'POST /finance/exchange-rates': { status: 201, body: { id: 'r1' } } });
-  renderWithClient(<RatesPage me={ME} />);
+  renderWithClient(<RatesPage me={BRL_ME} />);
   fireEvent.change(screen.getByLabelText('Taxa (1 BRL = ? EUR)'), { target: { value: text } });
   fireEvent.change(screen.getByLabelText('Fonte'), { target: { value: 'Fonte ficticia' } });
   const button = screen.getByRole('button', { name: 'Registar taxa' });
@@ -30,11 +33,20 @@ async function submitRate(text: string) {
   return { sent: (calls.find((c) => c.method === 'POST')!.body as { rate: string }).rate, calls };
 }
 
+describe('RatesPage — predefinições (FIN-055)', () => {
+  it('não assume uma moeda de origem sem preferência da pessoa', () => {
+    mockApi(routes);
+    renderWithClient(<RatesPage me={ME} />);
+    expect(screen.getByLabelText<HTMLInputElement>('De').value).toBe('');
+    expect(screen.getByLabelText<HTMLInputElement>('Para').value).toBe('EUR');
+  });
+});
+
 // WEB-07-01: only refusals of the server were shown; without a connection the button just came back.
 describe('RatesPage — sem ligação', () => {
   it('avisa e mantém o que foi escrito', async () => {
     mockApi({ ...routes, 'POST /finance/exchange-rates': () => Promise.reject(new TypeError('Failed to fetch')) });
-    renderWithClient(<RatesPage me={ME} />);
+    renderWithClient(<RatesPage me={BRL_ME} />);
     fireEvent.change(screen.getByLabelText('Taxa (1 BRL = ? EUR)'), { target: { value: '0,165' } });
     fireEvent.change(screen.getByLabelText('Fonte'), { target: { value: 'Fonte ficticia' } });
     fireEvent.click(screen.getByRole('button', { name: 'Registar taxa' }));
@@ -56,7 +68,7 @@ describe('RatesPage — formato da taxa', () => {
 
   it('diz como leu o valor quando há separadores: «1.165» aparece como «Lido como 1,165»', () => {
     mockApi({ ...routes });
-    renderWithClient(<RatesPage me={ME} />);
+    renderWithClient(<RatesPage me={BRL_ME} />);
     fireEvent.change(screen.getByLabelText('Taxa (1 BRL = ? EUR)'), { target: { value: '1.165' } });
 
     expect(screen.getByText('Lido como 1,165.')).toBeTruthy();

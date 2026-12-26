@@ -163,6 +163,7 @@ test('com uma conta em dólares, o filtro de moeda mostra só essa moeda', async
   const salary = await findCategoryId(page, 'Salário');
   const income = await page.request.post('/api/v1/finance/transactions/income', {
     data: {
+      idempotencyKey: crypto.randomUUID(),
       accountId: usdId,
       categoryId: salary,
       amount: '40.00',

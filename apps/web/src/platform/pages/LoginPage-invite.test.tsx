@@ -117,6 +117,38 @@ describe('invite link (#convite=)', () => {
   });
 });
 
+describe('invite link pasted into a tab that is already open', () => {
+  // Only the fragment changes, so the browser does not reload the page.
+  it('takes the invite, and registers into the invited household', async () => {
+    const calls = mockApi({
+      'GET /instance/public': { body: PUBLIC_OPEN },
+      'POST /auth/invites/preview': { body: { householdName: 'Casa Silva', personName: null, email: null } },
+      'POST /auth/register': { body: ME },
+    });
+    renderWithClient(<LoginPage />);
+    expect(screen.getByText('Entrar na sua casa')).toBeTruthy();
+
+    window.location.hash = `#convite=${TOKEN}`;
+    fireEvent(window, new HashChangeEvent('hashchange'));
+
+    await screen.findByText(/Convite para/);
+    fillRegister();
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+    await waitFor(() => expect(registerCall(calls)).toBeDefined());
+    expect(registerCall(calls)).toMatchObject({ inviteToken: TOKEN });
+  });
+
+  it('says that a malformed invite pasted later was ignored', async () => {
+    mockApi({ 'GET /instance/public': { body: PUBLIC_OPEN } });
+    renderWithClient(<LoginPage />);
+
+    window.location.hash = '#convite=curto';
+    fireEvent(window, new HashChangeEvent('hashchange'));
+
+    expect((await screen.findByRole('status')).textContent).toMatch(/convite.*não é válido/i);
+  });
+});
+
 describe('registration without an invite', () => {
   it('sends the household name that was typed', async () => {
     const calls = mockApi({ 'GET /instance/public': { body: PUBLIC_OPEN }, 'POST /auth/register': { body: ME } });

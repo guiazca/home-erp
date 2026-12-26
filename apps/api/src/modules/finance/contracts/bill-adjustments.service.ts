@@ -5,6 +5,7 @@ import { toDecimal, toMoneyString, moneyText } from '../../../shared/money';
 import { lockBillStanding } from './bill-settlement';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../platform/audit/audit-event';
 
 /** The decisions a person takes about money returned on a paid bill (C7-C). */
 @Injectable()
@@ -70,7 +71,7 @@ export class BillAdjustmentsService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -99,7 +100,7 @@ export class BillAdjustmentsService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,

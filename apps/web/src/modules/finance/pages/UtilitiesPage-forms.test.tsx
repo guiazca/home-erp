@@ -47,7 +47,9 @@ describe('utilities: creating a supplier', () => {
       'GET /finance/bills/history/p2': { body: [] },
       'GET /finance/bills/list/p2?limit=20': { body: { items: [], nextCursor: null } },
     });
-    renderWithClient(<UtilitiesPage me={ME} />);
+    renderWithClient(
+      <UtilitiesPage me={{ ...ME, preferences: { country: 'PT', language: null, currency: null, timezone: null, startPage: null } }} />,
+    );
 
     fireEvent.click(await screen.findByRole('button', { name: 'Novo fornecedor' }));
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Fornecedor Novo' } });

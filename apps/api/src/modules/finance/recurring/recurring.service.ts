@@ -12,9 +12,10 @@ import { closeMissingAlert } from './charge-alerts';
 import { chargeKey, loadSchedules } from './bill-substitution';
 import { moneyDigits, percentText, toMoneyString } from '../../../shared/money';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
-import { textOrCode } from '../../../shared/error-catalog';
+import { textOrCode, activeLocale } from '../../../shared/error-catalog';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { dueOnOrAfter, planEnd, type BillingTiming, type Schedule } from './end-plan';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 /** The schedule a rule's charges follow. */
 function scheduleOf(rule: { startDate: Date; frequency: Frequency; dayOfMonth: number | null }): Schedule {
@@ -42,6 +43,10 @@ const OCCURRENCES_AHEAD = 6;
 const CATCH_UP_LIMIT = 520;
 /** More than the weeks of any stop worth walking through. */
 const CATCH_UP_SCAN = 5200;
+
+/** A due date inside a sentence, as the installation language writes dates. */
+const readableDate = (date: Date) =>
+  new Intl.DateTimeFormat(activeLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(date);
 
 /**
  * A dimensão Expected.
@@ -101,6 +106,7 @@ export class RecurringService {
       _count: { _all: true },
     });
     const discardedByRule = new Map(discarded.map((d) => [d.ruleId, d._count._all]));
+    const today = await householdToday(this.prisma, householdId);
 
     return rules.map((rule) => ({
       dismissedCount: discardedByRule.get(rule.id) ?? 0,
@@ -128,6 +134,8 @@ export class RecurringService {
         dueDate: formatIso(c.dueDate),
         expectedAmount: c.expectedAmount ? toMoneyString(c.expectedAmount.toString()) : null,
         status: c.status,
+        // The same rule as the calendar: the due day itself is not overdue yet.
+        overdue: c.dueDate < today,
       })),
     }));
   }
@@ -257,13 +265,26 @@ export class RecurringService {
       await this.syncFinalCharge(tx, rule, input.endEstimate);
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
           action: 'recurring.created',
           entityType: 'RecurringRule',
           entityId: ruleId,
+          changes: auditChanges(null, rule, [
+            'name',
+            'expectedAmount',
+            'currency',
+            'frequency',
+            'dayOfMonth',
+            'startDate',
+            'endDate',
+            'accountId',
+            'categoryId',
+            'contractId',
+            'isActive',
+          ]),
         },
       });
       return rule;
@@ -458,18 +479,16 @@ export class RecurringService {
         },
       });
 
-      if (toggled) {
-        // Pausing, and resuming, drop only what is not due yet.
-        await tx.expectedCharge.deleteMany({ where: { ruleId: id, status: 'EXPECTED', dueDate: { gt: today } } });
-      } else if (nowActive) {
-        if (amountChanged) {
-          await tx.expectedCharge.updateMany({
-            where: { ruleId: id, status: 'EXPECTED', dueDate: { gte: today } },
-            data: { expectedAmount: updated.expectedAmount },
-          });
-        }
-        if (scheduleChanged) await this.reschedule(tx, current.frequency, updated, today);
+      // Pausing, and resuming, drop only what is not due yet.
+      if (toggled) await tx.expectedCharge.deleteMany({ where: { ruleId: id, status: 'EXPECTED', dueDate: { gt: today } } });
+      // A new amount also applies to the charge due today, whether or not the rule is paused or resumed with it.
+      if (amountChanged && (toggled || nowActive)) {
+        await tx.expectedCharge.updateMany({
+          where: { ruleId: id, status: 'EXPECTED', dueDate: { gte: today } },
+          data: { expectedAmount: updated.expectedAmount },
+        });
       }
+      if (!toggled && nowActive && scheduleChanged) await this.reschedule(tx, current.frequency, updated, today);
       // A charge that falls after the new end is not owed. One already due stays as a record (D10).
       if ((endChanged || timingChanged) && updated.endDate) {
         const cutoff = cutoffOf(updated) ?? today;
@@ -491,13 +510,26 @@ export class RecurringService {
 
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
           action: toggled ? (nowActive ? 'recurring.resumed' : 'recurring.paused') : 'recurring.updated',
           entityType: 'RecurringRule',
           entityId: id,
+          changes: auditChanges(current, updated, [
+            'name',
+            'expectedAmount',
+            'currency',
+            'frequency',
+            'dayOfMonth',
+            'startDate',
+            'endDate',
+            'accountId',
+            'categoryId',
+            'contractId',
+            'isActive',
+          ]),
         },
       });
       return { id, isActive: nowActive };
@@ -546,7 +578,7 @@ export class RecurringService {
       await closeMissingAlert(tx, householdId, chargeId, textOrCode('RECURRING_ALERT_CHARGE_DISMISSED', { reason: why }));
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -559,6 +591,7 @@ export class RecurringService {
             ruleId: charge.ruleId,
           }),
           changedFields: ['status'],
+          changes: auditChanges(null, { status: 'DISMISSED' }, ['status']),
         },
       });
       return { id: chargeId, status: 'DISMISSED' as const };
@@ -714,7 +747,7 @@ export class RecurringService {
             title: textOrCode('RECURRING_DISCREPANCY_MISSING_TITLE', { name: charge.rule.name }),
             explanation: textOrCode('RECURRING_DISCREPANCY_MISSING_EXPLANATION', {
               name: charge.rule.name,
-              dueDate: formatIso(charge.dueDate),
+              dueDate: readableDate(charge.dueDate),
               toleranceDays: charge.rule.toleranceDays,
             }),
             evidence: {
@@ -738,7 +771,7 @@ export class RecurringService {
             kind: 'MISSING_CHARGE',
             severity: 'MEDIUM',
             title: textOrCode('RECURRING_REVIEW_MISSING_TITLE', { name: charge.rule.name }),
-            description: textOrCode('RECURRING_REVIEW_MISSING_DESCRIPTION', { dueDate: formatIso(charge.dueDate) }),
+            description: textOrCode('RECURRING_REVIEW_MISSING_DESCRIPTION', { dueDate: readableDate(charge.dueDate) }),
             financialImpact: charge.expectedAmount,
             currency: charge.currency,
             subjectType: 'ExpectedCharge',
@@ -863,7 +896,7 @@ export class RecurringService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,

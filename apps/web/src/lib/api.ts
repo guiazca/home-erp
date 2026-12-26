@@ -164,6 +164,8 @@ export interface Preferences {
   startPage: string | null;
   /** Menu modules the person hid. Presentation only: it never changes what the person may open. */
   hiddenModules?: string[];
+  /** Theme chosen on the account (`auto`, `light`, `dark` or an installed id); null keeps the device's. */
+  theme?: string | null;
 }
 
 // Investimentos (incremento 1: só cadastro; sem valores nem posições).
@@ -243,10 +245,12 @@ export interface Transaction {
   reversalOfId?: string | null;
   /** Active refund links: received for this expense, or the identified part of this credit. */
   refundLinked: string;
+  /** The result of an active pairing: undone by unpairing, never by cancelling. */
+  paired?: boolean;
   /** There are refund links to look at, including undone ones. */
   refundHistory?: boolean;
   responsiblePersonId?: string | null;
-  installment: { sequence: number; total: number; planDescription: string; purchaseDate?: string } | null;
+  installment: { planId: string; sequence: number; total: number; planDescription: string; purchaseDate?: string } | null;
 }
 
 export interface CardSummary {
@@ -313,7 +317,10 @@ export interface DashboardSummary {
   /** Meal benefit cards: restricted value, never part of balancesByCurrency. */
   benefitsByCurrency?: Record<string, string>;
   accounts: Account[];
-  /** income/expense/net: base currency only. byCurrency: one total per original currency. */
+  /**
+   * The monthly report's figures: the main ones converted to the base currency, `byCurrency` in each
+   * original currency (never added together), `unconverted` what has no rate and is outside them.
+   */
   month: {
     income: string;
     expense: string;
@@ -321,10 +328,13 @@ export interface DashboardSummary {
     grossExpense: string;
     refunds: string;
     byCurrency: Array<{ currency: string; income: string; expense: string; grossExpense: string; refunds: string; net: string }>;
+    unconverted: Array<{ currency: string; income: string; expense: string }>;
   };
-  /** Last six months, oldest first. Income and expense per currency; never summed across currencies. */
+  /** Last six months, oldest first: the same figures as `month`, for each of them. */
   monthlyTrend?: Array<{
     month: string;
+    total: { currency: string; income: string; expense: string };
+    unconverted: Array<{ currency: string; income: string; expense: string }>;
     byCurrency: Array<{ currency: string; income: string; expense: string }>;
   }>;
   /** Balance of the asset accounts at the end of each of the last six months; never summed across currencies. */
@@ -777,6 +787,8 @@ export interface RecurringCharge {
   dueDate: string;
   expectedAmount: string | null;
   status: 'EXPECTED' | 'MISSING' | 'MATCHED' | 'DISMISSED';
+  /** Due before the household's today and still not matched; decided by the server. */
+  overdue?: boolean;
 }
 
 export interface RecurringRule {
@@ -955,4 +967,17 @@ export interface InstanceInfo {
   /** Idioma da instalação e os que pode ter (ADR-0048). */
   language: string;
   supportedLanguages: readonly string[];
+}
+
+/** An application of this release and its state on the instance (ADR-0060). */
+export interface AppInfo {
+  key: string;
+  status: 'available' | 'active' | 'disabled';
+  dependsOn: readonly string[];
+}
+
+export interface AppRegistry {
+  apps: AppInfo[];
+  /** Whether this user may install and switch applications off. The server decides. */
+  canManage: boolean;
 }

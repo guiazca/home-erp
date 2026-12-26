@@ -1,6 +1,7 @@
 {
   "ACCOUNT_NOT_FOUND": "Conta não encontrada.",
   "ACCOUNT_INSTITUTION_NOT_FOUND": "Instituição não encontrada.",
+  "ACCOUNT_KIND_TYPE_MISMATCH": "Este tipo de conta não é compatível com a natureza escolhida (ativo ou passivo).",
   "ACCOUNT_CREDIT_CARD_CREATE_ON_CARDS_PAGE": "Um cartão de crédito cria-se na página de cartões.",
   "ACCOUNT_CARD_EDIT_ON_CARDS_PAGE": "A conta de um cartão edita-se na página de cartões.",
   "ACCOUNT_NAME_EMPTY": "O nome não pode estar vazio.",

@@ -389,7 +389,7 @@ describe('BudgetPage', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
     const sent = calls.find((c) => c.method === 'PUT')?.body as { month: string; plannedAmount: string };
     expect(sent.month).toBe(`${previous}-15`);
-    expect(Number(sent.plannedAmount)).toBe(150);
+    expect(sent.plannedAmount).toBe('150.00');
   });
 
   it('depois de guardar, editar outra vez começa com o limite novo', async () => {

@@ -10,7 +10,6 @@ import {
   roundToCurrency,
   splitIntoInstallments,
   subtract,
-  sumsToZero,
   toMoneyString,
 } from './money';
 
@@ -100,24 +99,6 @@ describe('money', () => {
       expect(() => splitIntoInstallments('100', 0, 'EUR')).toThrow();
       expect(() => splitIntoInstallments('100', -3, 'EUR')).toThrow();
       expect(() => splitIntoInstallments('100', 2.5, 'EUR')).toThrow();
-    });
-  });
-
-  describe('sumsToZero — invariante da partida dobrada', () => {
-    it('aceita uma transferência equilibrada', () => {
-      expect(sumsToZero(['-500.00', '500.00'])).toBe(true);
-    });
-
-    it('aceita uma transação com várias linhas', () => {
-      expect(sumsToZero(['-1000.00', '6180.00', '-12.00', '-68.00', '-5100.00'])).toBe(true);
-    });
-
-    it('rejeita linhas desequilibradas', () => {
-      expect(sumsToZero(['-500.00', '499.99'])).toBe(false);
-    });
-
-    it('deteta desequilíbrios de um único cêntimo', () => {
-      expect(sumsToZero(['-0.01', '0.02'])).toBe(false);
     });
   });
 

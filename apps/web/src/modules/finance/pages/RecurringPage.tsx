@@ -14,13 +14,17 @@ const FREQUENCIES: RecurringFrequency[] = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIM
 
 const CHARGE_STATUS: Record<
   string,
-  { key: 'expected' | 'missing' | 'matched' | 'dismissed'; tone: 'info' | 'negative' | 'positive' | 'neutral' }
+  { key: 'expected' | 'overdue' | 'missing' | 'matched' | 'dismissed'; tone: 'info' | 'negative' | 'positive' | 'neutral' }
 > = {
   EXPECTED: { key: 'expected', tone: 'info' },
   MISSING: { key: 'missing', tone: 'negative' },
   MATCHED: { key: 'matched', tone: 'positive' },
   DISMISSED: { key: 'dismissed', tone: 'neutral' },
 };
+
+/** An expected charge the server says is past due reads as the calendar does. */
+const chargeStatus = (charge: { status: string; overdue?: boolean }) =>
+  charge.status === 'EXPECTED' && charge.overdue ? ({ key: 'overdue', tone: 'negative' } as const) : CHARGE_STATUS[charge.status];
 
 /**
  * Recorrências: o que costuma ser cobrado e quando. As datas esperadas são
@@ -127,14 +131,19 @@ export function RecurringPage({ me }: { me: Me }) {
                     {charge.expectedAmount ? formatMoney(charge.expectedAmount, rule.currency, locale) : t('upcoming.variable')}
                   </td>
                   <td>
-                    {CHARGE_STATUS[charge.status] ? (
-                      <Badge tone={CHARGE_STATUS[charge.status]?.tone}>{t(`charge.${CHARGE_STATUS[charge.status]?.key}`)}</Badge>
+                    {chargeStatus(charge) ? (
+                      <Badge tone={chargeStatus(charge)?.tone}>{t(`charge.${chargeStatus(charge)!.key}`)}</Badge>
                     ) : (
                       <Badge>{charge.status}</Badge>
                     )}
                   </td>
                   <td>
-                    {canWrite(me) && <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />}
+                    {canWrite(me) && (
+                      <DiscardCharge
+                        chargeId={charge.id}
+                        label={t('upcoming.chargeLabel', { name: rule.name, date: formatDate(charge.dueDate, locale) })}
+                      />
+                    )}
                   </td>
                 </tr>
               ))}
@@ -301,6 +310,8 @@ function RuleForm({
   // conversion that throws here would take the whole form down (financial audit, FIN-046).
   const typedAmount = !variable && amount ? readField(amount, amountRule(currency), storedAmount) : null;
   if (typedAmount?.ok) previewParams.set('expectedAmount', typedAmount.value);
+  // The API rounds the estimate to the minor units of this currency; without it, it assumes EUR (FIN-051).
+  previewParams.set('currency', currency);
   const preview = useQuery<{ lastChargeDate: string; estimatedAmount: string | null }>({
     queryKey: ['recurring-end-preview', previewParams.toString()],
     queryFn: () =>

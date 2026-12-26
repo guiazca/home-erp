@@ -75,10 +75,6 @@ export function endOfMonth(date: Date): Date {
   return civilDate(c.year, c.month, daysInMonth(c.year, c.month));
 }
 
-export function compareDates(a: Date, b: Date): number {
-  return a.getTime() - b.getTime();
-}
-
 export function isSameOrBefore(a: Date, b: Date): boolean {
   return a.getTime() <= b.getTime();
 }
@@ -169,32 +165,4 @@ export function installmentCycles(
     cycles.push(cycleClosingIn(Math.floor(total / 12), (total % 12) + 1, closingDay, dueDay));
   }
   return cycles;
-}
-
-/** Gera as datas de vencimento de uma série de parcelas. */
-export function installmentDueDates(
-  firstDueDate: Date,
-  count: number,
-  frequency: 'MONTHLY' | 'WEEKLY' | 'BIWEEKLY' | 'QUARTERLY' | 'ANNUAL' = 'MONTHLY',
-): Date[] {
-  const dates: Date[] = [];
-  for (let i = 0; i < count; i++) {
-    switch (frequency) {
-      case 'WEEKLY':
-        dates.push(addDays(firstDueDate, i * 7));
-        break;
-      case 'BIWEEKLY':
-        dates.push(addDays(firstDueDate, i * 14));
-        break;
-      case 'QUARTERLY':
-        dates.push(addMonths(firstDueDate, i * 3));
-        break;
-      case 'ANNUAL':
-        dates.push(addMonths(firstDueDate, i * 12));
-        break;
-      default:
-        dates.push(addMonths(firstDueDate, i));
-    }
-  }
-  return dates;
 }

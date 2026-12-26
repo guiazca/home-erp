@@ -111,6 +111,18 @@ describe('extrato OFX: moeda e conta', () => {
   });
 });
 
+describe('extrato OFX: metadados (auditoria financeira, FIN-016)', () => {
+  it('grava o formato ofx e o tipo do OFX', async () => {
+    const conta = await account('EUR');
+    const batch = await upload(conta.id, statement('EUR'));
+    const stored = await prisma.importBatch.findUniqueOrThrow({
+      where: { id: batch.batchId },
+      select: { format: true, file: { select: { mimeDeclared: true } } },
+    });
+    expect(stored).toEqual({ format: 'ofx', file: { mimeDeclared: 'application/x-ofx' } });
+  });
+});
+
 describe('extrato OFX: linhas, datas e montantes', () => {
   it('as linhas válidas chegam com montantes exatos (seis casas, MONEY_SCALE); a data impossível é uma exceção sem data inferida', async () => {
     const conta = await account('EUR');

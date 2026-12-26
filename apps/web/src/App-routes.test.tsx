@@ -110,17 +110,17 @@ describe('reset link: a password reset address opens the reset form', () => {
 describe('navigation: the administrator sees the settings link and the attention count', () => {
   it('offers the settings page only to the instance administrator', async () => {
     signedIn({ 'GET /instance': { body: { registrationOpen: false, isInstanceAdmin: true } } });
-    openApp();
+    openApp('/');
 
     expect(await screen.findByRole('link', { name: 'Configurações' })).toBeTruthy();
   });
 
   it('hides the settings link from a user who is not the instance administrator (WEB-01-09)', async () => {
     signedIn({ 'GET /instance': { body: { registrationOpen: false, isInstanceAdmin: false } } });
-    openApp();
+    openApp('/');
 
     // Wait for the navigation to render, so the absence is not just "not loaded yet".
-    expect(await screen.findByRole('link', { name: 'Transações' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'O meu perfil' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Configurações' })).toBeNull();
   });
 
@@ -139,5 +139,134 @@ describe('navigation: the administrator sees the settings link and the attention
 
     const badge = await screen.findByLabelText('2 itens por rever');
     expect(badge.className).toContain('badge--warning');
+  });
+});
+
+describe('applications: the shell follows what is active on the instance (ADR-0060)', () => {
+  const apps = (financeStatus: 'active' | 'disabled', canManage = false) => ({
+    'GET /apps': {
+      body: {
+        canManage,
+        apps: [
+          { key: 'finance', status: financeStatus, dependsOn: [] },
+          { key: 'price-tracking', status: 'active', dependsOn: [] },
+        ],
+      },
+    },
+  });
+  const financeCalls = (calls: Array<{ path: string }>) => calls.filter((c) => c.path.startsWith('/finance/'));
+
+  it('with Finance off, a Finance page says so, the menu has no Finance entries, and Finance is never asked', async () => {
+    const calls = signedIn(apps('disabled'));
+    openApp('/contas');
+
+    expect(await screen.findByRole('heading', { name: 'Financeiro não está ativo' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Transações' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Todos os módulos' })).toBeTruthy();
+    expect(financeCalls(calls)).toEqual([]);
+  });
+
+  it('with Finance off, a preferred Finance start page is not opened: the person stays on the home screen', async () => {
+    const calls = signedIn({
+      ...apps('disabled'),
+      'GET /auth/me': { body: { ...ME, preferences: { startPage: '/atencao', language: null } } },
+    });
+    openApp('/');
+
+    // The other application is there to enter; Finance has no square while it is off.
+    expect(await screen.findByRole('link', { name: 'Seguidor de preços' })).toBeTruthy();
+    expect(document.title).toBe('Início · Home ERP');
+    expect(screen.queryByRole('link', { name: 'Financeiro' })).toBeNull();
+    expect(financeCalls(calls)).toEqual([]);
+  });
+
+  it('with Finance on, the page and its menu are there as before', async () => {
+    signedIn(apps('active'));
+    openApp('/contas');
+
+    expect(await screen.findByText('Conta Sintética')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Transações' })).toBeTruthy();
+  });
+
+  it('when the list of applications cannot be read, nothing is hidden: the server still decides', async () => {
+    signedIn({ 'GET /apps': { status: 500, body: { title: 'erro' } } });
+    openApp('/contas');
+
+    expect(await screen.findByText('Conta Sintética')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Transações' })).toBeTruthy();
+  });
+});
+
+describe('home screen: the person picks an application and sees only that one', () => {
+  const apps = (canManage = false) => ({
+    'GET /apps': {
+      body: {
+        canManage,
+        apps: [
+          { key: 'finance', status: 'active', dependsOn: [] },
+          { key: 'price-tracking', status: 'active', dependsOn: [] },
+        ],
+      },
+    },
+  });
+
+  it('opens on the home screen, with a way into each application and only the platform in the menu', async () => {
+    const calls = signedIn(apps());
+    openApp('/');
+
+    expect((await screen.findByRole('link', { name: 'Financeiro' })).getAttribute('href')).toBe('/financeiro');
+    expect(screen.getByRole('link', { name: 'Seguidor de preços' }).getAttribute('href')).toBe('/acompanhamento-precos');
+    expect(document.title).toBe('Início · Home ERP');
+    expect(screen.getByRole('link', { name: 'O meu perfil' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Transações' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Todos os módulos' })).toBeNull();
+    // Nothing of Finance is asked before the person enters it.
+    expect(calls.filter((c) => c.path.startsWith('/finance/'))).toEqual([]);
+  });
+
+  it('inside an application, the menu has only that application and the way back', async () => {
+    signedIn(apps());
+    openApp('/contas');
+
+    expect(await screen.findByText('Conta Sintética')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Transações' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Todos os módulos' }).getAttribute('href')).toBe('/');
+    expect(screen.queryByRole('link', { name: 'O meu perfil' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Família' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Seguidor de preços' })).toBeNull();
+  });
+
+  it('the Finance dashboard has its own address', async () => {
+    signedIn(apps());
+    openApp('/financeiro');
+
+    expect((await screen.findByRole('link', { name: 'Dashboard' })).getAttribute('href')).toBe('/financeiro');
+    expect(document.title).toBe('Dashboard · Home ERP');
+  });
+
+  it('a person who chose an application as their first screen goes straight into it', async () => {
+    signedIn({ ...apps(), 'GET /auth/me': { body: { ...ME, preferences: { startPage: '/financeiro', language: null } } } });
+    openApp('/');
+
+    await waitFor(() => expect(document.title).toBe('Dashboard · Home ERP'));
+  });
+
+  it('only the instance administrator can switch applications off from the home screen', async () => {
+    signedIn(apps(true));
+    openApp('/');
+    expect((await screen.findAllByRole('button', { name: 'Desativar' })).length).toBe(2);
+    cleanup();
+
+    signedIn(apps(false));
+    openApp('/');
+    await screen.findByRole('link', { name: 'Financeiro' });
+    expect(screen.queryByRole('button', { name: 'Desativar' })).toBeNull();
+  });
+
+  it('the old applications address leads to the home screen', async () => {
+    signedIn(apps());
+    openApp('/modulos');
+
+    expect(await screen.findByRole('link', { name: 'Financeiro' })).toBeTruthy();
   });
 });

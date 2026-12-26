@@ -12,8 +12,8 @@ import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/e
 import { TransferPairingService } from '../../src/modules/finance/transfers/transfer-pairing.service';
 import { newId } from '../../src/shared/id';
 
-const { prisma, accounts, transactions } = connect();
-const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma));
+const { prisma, accounts, cards, transactions } = connect();
+const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma), cards);
 
 beforeAll(async () => {
   await prisma.$connect();

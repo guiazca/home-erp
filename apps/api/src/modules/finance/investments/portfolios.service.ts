@@ -4,6 +4,7 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import { assertPerson } from '../../../platform/people/assert-person';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../platform/audit/audit-event';
 
 const CURRENCY = 'BRL';
 
@@ -158,7 +159,7 @@ export class PortfoliosService {
   ) {
     return tx.auditEvent.create({
       data: {
-        id: newId(),
+        ...auditStamp(),
         householdId,
         actorType: actorTypeOf(actorId),
         actorId,

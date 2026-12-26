@@ -747,3 +747,39 @@ describe('projection totals: incoming, outgoing and net (issue #533)', () => {
     expect(isolated.totals).toEqual([expect.objectContaining({ incoming: '9999.000000', outgoing: '0.000000', net: '9999.000000' })]);
   });
 });
+
+describe('projection: realized is what the linked movement paid (financial audit, FIN-012)', () => {
+  it('for a variable rule and for a fixed rule paid with another amount', async () => {
+    const S = await setup('CAL-PAID');
+    const rule = (name: string, expectedAmount?: string) =>
+      recurring.create(S.householdId, {
+        name,
+        currency: 'EUR',
+        frequency: 'MONTHLY',
+        startDate: day('2026-11-25'),
+        expectedAmount,
+        accountId: S.bank,
+      });
+    for (const [name, expected, paid] of [
+      ['Eletricidade', undefined, '87.40'],
+      ['Renda', '800', '950.00'],
+    ] as const) {
+      const { id } = await rule(name, expected);
+      const data = { id: newId(), ruleId: id, dueDate: day('2026-11-25'), expectedAmount: expected ?? null, currency: 'EUR' };
+      const charge = await prisma.expectedCharge.upsert({
+        where: { ruleId_dueDate: { ruleId: id, dueDate: data.dueDate } },
+        create: data,
+        update: {},
+      });
+      await recurring.matchCharge(S.householdId, charge.id, await S.debit(paid));
+    }
+
+    const projection = await calendar.projection(S.householdId, { from: day('2026-11-01'), to: day('2026-11-30') }, NOW, {
+      role: 'OWNER',
+      personId: null,
+    });
+
+    expect(add(...projection.rows.map((r) => r.realized)).toString()).toBe('1037.4');
+    expect(add(...projection.rows.map((r) => r.planned)).toString()).toBe('800');
+  });
+});

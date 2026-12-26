@@ -10,7 +10,8 @@
     "source": "Fonte",
     "sourcePlaceholder": "Onde consultou a taxa",
     "submit": "Registar taxa",
-    "submitting": "A registar…"
+    "submitting": "A registar…",
+    "ratePlaceholder": "0,1650"
   },
   "reading": {
     "invalid": "Não é possível ler esta taxa. Exemplos: 0.165 ou 0,165."
@@ -23,7 +24,7 @@
   },
   "empty": {
     "title": "Ainda não há taxas registadas.",
-    "hint": "Sem taxa, os valores em BRL ficam por converter nos relatórios."
+    "hint": "Sem taxa, os valores noutras moedas ficam por converter nos relatórios."
   },
   "loadMore": "Carregar mais"
 }

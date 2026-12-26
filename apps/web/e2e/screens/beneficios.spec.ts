@@ -369,6 +369,7 @@ test('uma saída do banco com o mesmo valor é sugerida como origem de um carreg
   const targetId = ((await target.json()) as { id: string }).id;
   const transfer = await page.request.post('/api/v1/finance/transactions/transfer', {
     data: {
+      idempotencyKey: crypto.randomUUID(),
       fromAccountId: accountId,
       toAccountId: targetId,
       amount: '20.00',

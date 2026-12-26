@@ -12,10 +12,12 @@ const PAY = '00000000-0000-4000-8000-0000000000c3';
 function make(card: { status: string; householdId: string }, pay?: { status: string; kind: string }) {
   const tx = {
     card: {
+      findFirst: vi.fn(() => null),
       update: vi.fn((_a: { data: Record<string, unknown> }) => ({})),
       updateMany: vi.fn((_a: { where: Record<string, unknown> }) => ({ count: 1 })),
     },
     financialAccount: { update: vi.fn() },
+    $queryRaw: vi.fn(),
     auditEvent: { create: vi.fn() },
   };
   const prisma = {

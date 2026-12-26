@@ -70,6 +70,8 @@ const flow = async (title, fn) => {
 const api = (calls) =>
   b.evaluate(`(async () => {
   const req = async (method, path, body) => {
+    // Routes that record money require an idempotency key (FIN-009).
+    if (method === 'POST' && path.startsWith('/finance/transactions/')) body = { idempotencyKey: 'e2e-' + Date.now() + '-' + Math.floor(Math.random() * 1e9), ...body };
     const r = await fetch('/api/v1' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
     const text = await r.text();
     if (!r.ok) throw new Error(method + ' ' + path + ' ' + r.status + ' ' + text);
@@ -426,7 +428,7 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
   const refusedTransfer = await b.evaluate(`(async () => {
     const accounts = await (await fetch('/api/v1/finance/accounts')).json();
     const card = (await (await fetch('/api/v1/finance/cards')).json()).find((c) => c.name === 'Visa Ficticia');
-    const r = await fetch('/api/v1/finance/transactions/transfer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fromAccountId: accounts.find((a) => a.name === 'Banco Ficticio').id, toAccountId: card.accountId, amount: '1.00', currency: 'EUR', date: '${today}', description: 'x' }) });
+    const r = await fetch('/api/v1/finance/transactions/transfer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idempotencyKey: 'e2e-card-transfer', fromAccountId: accounts.find((a) => a.name === 'Banco Ficticio').id, toAccountId: card.accountId, amount: '1.00', currency: 'EUR', date: '${today}', description: 'x' }) });
     return [r.status, (await r.json()).detail];
   })()`);
   ok('a API recusa uma transferência para o cartão', refusedTransfer[0] === 400 && refusedTransfer[1].includes('pagamento do cartão'));

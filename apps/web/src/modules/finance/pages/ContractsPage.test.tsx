@@ -251,3 +251,18 @@ describe('ContractsPage supplier form', () => {
     expect(calls.some((c) => c.method === 'GET' && c.path === '/finance/providers/p1/history')).toBe(true);
   });
 });
+
+describe('new contract form focus (UI-013)', () => {
+  it('returns the focus to «Novo contrato» when the form closes', async () => {
+    mockApi(routes);
+    renderWithClient(<ContractsPage me={ME} />);
+    const trigger = await screen.findByRole('button', { name: 'Novo contrato' });
+    await waitFor(() => expect(trigger.hasAttribute('disabled')).toBe(false));
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+  });
+});

@@ -1,3 +1,4 @@
+import { signOf } from '../../../lib/format';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +7,8 @@ import type { BenefitCard, BenefitMovement } from '../../../lib/benefits';
 import { useIsDirty } from '../../../ui';
 import { refusalKind, sameLineKey, separateMovementFlag, type LineRefusals } from './separate-movement';
 import { UNREADABLE_STATEMENT, decodeStatement } from './decode-statement';
-import { NO_SUGGESTION, notImportedLines, unansweredCount, whyNotSent, type ConfirmResponse } from './import-outcome';
+import { NO_SUGGESTION, notImportedLines, unansweredCount, whyNotSent } from './import-outcome';
+import { finishConfirmation, isOutcomeUnknown, type ConfirmationStatus, type ConfirmStart } from './import-confirmation';
 import { BenefitImportConfirmation } from './BenefitImportConfirmation';
 import { BenefitImportDone } from './BenefitImportDone';
 import { BenefitImportFileStep } from './BenefitImportFileStep';
@@ -52,7 +54,7 @@ export function BenefitImport({
   const [readError, setReadError] = useState<string | null>(null);
   const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
   const expenseCategories = (categories.data ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);
-  const reversible = movements.filter((m) => m.status !== 'CANCELLED' && m.reversibleAmount !== '0.000000');
+  const reversible = movements.filter((m) => m.status !== 'CANCELLED' && signOf(m.reversibleAmount) !== 0);
 
   // Each chosen file is a new attempt: late answers of a replaced one are ignored.
   const attempt = useRef(0);
@@ -137,8 +139,17 @@ export function BenefitImport({
           : { ...base, benefitKind: c.benefitKind || undefined, reversalOfTransactionId: c.reversalOfTransactionId || undefined };
       });
 
+  // The same as the statement import: a long confirmation answers at once and is followed (#157).
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const confirm = useMutation({
-    mutationFn: (sent: Selection[]) => api.post<ConfirmResponse>(`/finance/imports/${preview!.batchId}/confirm`, { selections: sent }),
+    mutationFn: async (sent: Selection[]) => {
+      const batchId = preview!.batchId;
+      const start = await api.post<ConfirmStart>(`/finance/imports/${batchId}/confirm`, { selections: sent });
+      return finishConfirmation(start, batchId, (path) => api.get<ConfirmationStatus>(path), {
+        onProgress: (status) => setProgress({ done: status.done, total: status.total }),
+      });
+    },
+    onSettled: () => setProgress(null),
     onSuccess: (result) => {
       // Added to what the line already received: answering one refusal may reveal the other.
       setRefusals((current) => {
@@ -246,7 +257,10 @@ export function BenefitImport({
       undeclared={undeclared}
       ready={ready}
       confirmError={confirm.error}
+      // While the outcome is unknown the batch may already be recorded: no second send (FIN-057).
+      confirmUncertain={confirm.isError && isOutcomeUnknown(confirm.error)}
       confirmPending={confirm.isPending}
+      confirmProgress={progress}
       onConfirm={() => confirm.mutate(selections())}
       onClose={onClose}
     />

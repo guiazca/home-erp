@@ -12,10 +12,12 @@
     "status": "Estado",
     "actions": "Ações",
     "variable": "Variável",
-    "limited": "Mostram-se só os {{count}} vencimentos mais próximos."
+    "limited": "Mostram-se só os {{count}} vencimentos mais próximos.",
+    "chargeLabel": "{{name}} de {{date}}"
   },
   "charge": {
     "expected": "Esperada",
+    "overdue": "Vencida",
     "missing": "Em falta",
     "matched": "Encontrada",
     "dismissed": "Descartada"

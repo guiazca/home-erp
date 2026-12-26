@@ -5,7 +5,6 @@ import {
   daysInMonth,
   formatIso,
   installmentCycles,
-  installmentDueDates,
   parseIso,
   resolveDayInMonth,
   resolveStatementCycle,
@@ -145,24 +144,6 @@ describe('dates', () => {
     it('vencimento a 29 em fevereiro de ano bissexto mantém o dia 29', () => {
       const c = resolveStatementCycle(parseIso('2028-01-20'), 10, 29);
       expect(formatIso(c.dueDate)).toBe('2028-02-29');
-    });
-  });
-
-  describe('installmentDueDates', () => {
-    it('gera parcelas mensais', () => {
-      const dates = installmentDueDates(parseIso('2026-09-10'), 3);
-      expect(dates.map(formatIso)).toEqual(['2026-09-10', '2026-10-10', '2026-11-10']);
-    });
-
-    it('gera dez parcelas atravessando o ano', () => {
-      const dates = installmentDueDates(parseIso('2026-09-10'), 10);
-      expect(dates).toHaveLength(10);
-      expect(formatIso(dates[9]!)).toBe('2027-06-10');
-    });
-
-    it('não transborda quando a primeira parcela é a 31', () => {
-      const dates = installmentDueDates(parseIso('2026-01-31'), 3);
-      expect(dates.map(formatIso)).toEqual(['2026-01-31', '2026-02-28', '2026-03-31']);
     });
   });
 

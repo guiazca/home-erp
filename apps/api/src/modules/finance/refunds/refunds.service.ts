@@ -20,6 +20,8 @@ import {
 } from './refund-amounts';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 export interface Allocation {
   expenseTransactionId: string;
@@ -297,7 +299,7 @@ export class RefundsService {
         householdId,
         kind: 'EXPENSE',
         AND: [noHiddenPostings(hidden)],
-        status: { notIn: ['CANCELLED', 'PLANNED'] },
+        status: COUNTED_STATUS,
         reversalOfId: null,
         postings: { some: { categoryId: { not: null }, currency: money.currency } },
         // The refund cannot be older than the purchase. Installments are dated on
@@ -406,7 +408,7 @@ export class RefundsService {
   ) {
     await tx.auditEvent.create({
       data: {
-        id: newId(),
+        ...auditStamp(),
         householdId,
         actorType: actorTypeOf(actorId),
         actorId,

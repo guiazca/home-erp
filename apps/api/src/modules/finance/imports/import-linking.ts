@@ -5,6 +5,7 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { holdsLineOf } from './imported-lines';
 import { around, countLine, lockAccountRow, lockImportQueues, lockMovement, type FileRule } from './import-ledger-guards';
 import { reason } from './reason';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 /** What the link needs from the database. */
 export interface LinkPorts {
@@ -51,7 +52,7 @@ export async function linkRecord(
       // One line of each account per movement.
       transaction: {
         householdId,
-        status: { not: 'CANCELLED' },
+        status: COUNTED_STATUS,
         NOT: holdsLineOf(accountId),
       },
     },
@@ -105,7 +106,7 @@ export async function linkRecord(
       where: {
         id: transactionId,
         householdId,
-        status: { not: 'CANCELLED' },
+        status: COUNTED_STATUS,
         postings: {
           some: { accountId, amount: record.parsedAmount as never },
         },

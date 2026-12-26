@@ -49,7 +49,7 @@ describe('settleDebit with linked refunds', () => {
     const r = settleDebit('100', '10', [bill('a', '40', '40'), bill('b', '60', '50')]);
     expect(paidOf(r)).toEqual({ a: '40.000000', b: '50.000000' });
     const thirds = settleDebit('33', '1', [bill('a', '11', '10'), bill('b', '11', '10'), bill('c', '11', '10')]);
-    expect([...thirds.paid.values()].reduce((s, v) => s + Number(v), 0)).toBeCloseTo(32, 6);
+    expect(add(...thirds.paid.values()).toFixed(6)).toBe('32.000000');
   });
 
   it('without linked refunds it is the allocation rule unchanged', () => {

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './app';
 
@@ -110,6 +111,7 @@ describe('movimentos', () => {
       .post('/api/v1/finance/transactions/expense')
       .set('Cookie', a.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         accountId: acc,
         categoryId: expense,
         amount: '12.50',
@@ -124,6 +126,7 @@ describe('movimentos', () => {
       .post('/api/v1/finance/transactions/income')
       .set('Cookie', a.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         accountId: acc,
         categoryId: income,
         amount: '1000.00',
@@ -138,6 +141,7 @@ describe('movimentos', () => {
       .post('/api/v1/finance/transactions/transfer')
       .set('Cookie', a.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         fromAccountId: acc,
         toAccountId: other,
         amount: '100.00',
@@ -152,6 +156,7 @@ describe('movimentos', () => {
     const acc = await createAccount(a, 'Conta validação');
     const expense = await categoryOf(a, 'EXPENSE');
     const body = (amount: string) => ({
+      idempotencyKey: randomUUID(),
       accountId: acc,
       categoryId: expense,
       amount,
@@ -172,6 +177,7 @@ describe('movimentos', () => {
       .post('/api/v1/finance/transactions/expense')
       .set('Cookie', a.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         accountId: acc,
         categoryId: expense,
         amount: '1.00',
@@ -195,6 +201,7 @@ describe('movimentos', () => {
       .post('/api/v1/finance/transactions/expense')
       .set('Cookie', a.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         accountId: acc,
         categoryId: expense,
         amount: '7.00',
@@ -222,6 +229,7 @@ describe('movimentos', () => {
       .post('/api/v1/finance/transactions/expense')
       .set('Cookie', a.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         accountId: acc,
         categoryId: expense,
         amount: '9.00',

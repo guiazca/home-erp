@@ -11,7 +11,7 @@
  * grant is revoked. Grant rows stay, as history, and keep the client id as plain text.
  */
 import { PrismaClient } from '@prisma/client';
-import { newId } from '../../shared/id';
+import { auditStamp } from '../audit/audit-event';
 
 type Db = PrismaClient;
 
@@ -32,7 +32,7 @@ export async function removeOAuthClient(prisma: Db, clientId: string): Promise<{
     for (const grant of grants) {
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId: grant.householdId,
           actorType: 'SYSTEM',
           action: 'oauth.revoked',

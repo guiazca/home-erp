@@ -1,5 +1,5 @@
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
-import { newId } from '../../../shared/id';
+import { auditStamp } from '../../../platform/audit/audit-event';
 import type { MailAccountAuditEntry, MailAccountAuditPort } from '../application/mail-accounts.ports';
 
 /**
@@ -12,7 +12,7 @@ export class PrismaMailAccountAuditPort implements MailAccountAuditPort {
   async recordChange(entry: MailAccountAuditEntry): Promise<void> {
     await this.prisma.auditEvent.create({
       data: {
-        id: newId(),
+        ...auditStamp(),
         householdId: entry.householdId,
         actorType: 'HUMAN',
         actorId: entry.actorUserId,

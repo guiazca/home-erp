@@ -3,11 +3,11 @@ import { likeLiteral } from '../../shared/like';
 import { canWrite } from '../auth/access-roles';
 import { supportedLocales } from '../../shared/error-catalog';
 import { PrismaService } from '../prisma/prisma.service';
-import { newId } from '../../shared/id';
 import { isTimeZone } from '../../shared/today';
 import { AVATAR_MAX_BYTES, detectAvatarType, type AvatarType } from './avatar';
 import { START_PAGES, startPagesFor } from './start-pages';
 import { normalizeHiddenModules } from './hidden-modules';
+import { auditChanges, auditStamp } from '../audit/audit-event';
 
 export { START_PAGES };
 /** A preference for number and date formatting may only name a language the installation has (ADR-0048). */
@@ -20,6 +20,7 @@ export interface PreferencesInput {
   timezone?: string | null;
   startPage?: string | null;
   hiddenModules?: string[];
+  theme?: string | null;
 }
 
 export interface Preferences {
@@ -29,6 +30,7 @@ export interface Preferences {
   timezone: string | null;
   startPage: string | null;
   hiddenModules: string[];
+  theme: string | null;
 }
 
 const EMPTY: Preferences = {
@@ -38,6 +40,7 @@ const EMPTY: Preferences = {
   timezone: null,
   startPage: null,
   hiddenModules: [],
+  theme: null,
 };
 
 /** The authenticated user's own profile. Nothing here takes a user id from the client. */
@@ -55,6 +58,7 @@ export class ProfileService {
       timezone: row.timezone,
       startPage: row.startPage,
       hiddenModules: row.hiddenModules,
+      theme: row.theme,
     };
   }
 
@@ -128,6 +132,7 @@ export class ProfileService {
       timezone: p.timezone,
       startPage: p.startPage,
       hiddenModules: p.hiddenModules === undefined ? undefined : normalizeHiddenModules(p.hiddenModules),
+      theme: p.theme,
     };
 
     await this.prisma.$transaction(async (tx) => {
@@ -155,12 +160,13 @@ export class ProfileService {
           data: { displayName },
         });
       }
+      const previousPreferences = await tx.userPreference.findUnique({ where: { userId } });
       if (Object.values(data).some((v) => v !== undefined)) {
         await tx.userPreference.upsert({ where: { userId }, create: { userId, ...data }, update: data });
       }
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: 'HUMAN',
           actorId: userId,
@@ -173,6 +179,12 @@ export class ProfileService {
               .filter(([, v]) => v !== undefined)
               .map(([k]) => k),
           ],
+          changes: {
+            ...auditChanges({ displayName: previousName }, { displayName: previousName === undefined ? undefined : displayName }, [
+              'displayName',
+            ]),
+            ...auditChanges(previousPreferences, data, Object.keys(data)),
+          },
         },
       });
     });
@@ -194,7 +206,7 @@ export class ProfileService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: 'HUMAN',
           actorId: userId,
@@ -213,7 +225,7 @@ export class ProfileService {
       await tx.userAvatar.deleteMany({ where: { userId } });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: 'HUMAN',
           actorId: userId,

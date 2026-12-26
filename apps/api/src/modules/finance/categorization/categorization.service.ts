@@ -1,10 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import { normalizeDescription } from '../imports/csv-parser';
 import { MATCH_TYPES } from './rule-matcher';
 import { RULE_ORDER } from './rule-order';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 
 export interface RuleInput {
   name?: string;
@@ -45,6 +46,18 @@ export class CategorizationService {
     this.validate(input.matchType ?? 'CONTAINS', input.pattern);
     await this.assertCategory(householdId, input.categoryId);
     const rule = await this.prisma.$transaction(async (tx) => {
+      // The lock makes two identical requests wait for each other: the second one finds the first rule.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`categorization-rules:${householdId}`}))`;
+      const twin = await tx.categorizationRule.findFirst({
+        where: {
+          householdId,
+          categoryId: input.categoryId,
+          matchType: input.matchType ?? 'CONTAINS',
+          pattern: { equals: input.pattern.trim(), mode: 'insensitive' },
+        },
+        select: { id: true },
+      });
+      if (twin) throw new ConflictException({ messageCode: 'CATEGORIZATION_RULE_DUPLICATE' });
       const created = await tx.categorizationRule.create({
         data: {
           id: newId(),
@@ -58,7 +71,7 @@ export class CategorizationService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -66,6 +79,7 @@ export class CategorizationService {
           entityType: 'CategorizationRule',
           entityId: created.id,
           changedFields: ['pattern', 'matchType', 'categoryId'],
+          changes: auditChanges(null, created, ['name', 'matchType', 'pattern', 'categoryId', 'priority', 'isActive']),
         },
       });
       return created;
@@ -79,9 +93,12 @@ export class CategorizationService {
     if (input.pattern !== undefined || input.matchType !== undefined) {
       this.validate(input.matchType ?? existing.matchType, input.pattern ?? existing.pattern);
     }
-    if (input.categoryId) await this.assertCategory(householdId, input.categoryId);
+    // Keeping the category it already has is not a choice of an archived one.
+    if (input.categoryId && input.categoryId !== existing.categoryId) await this.assertCategory(householdId, input.categoryId);
     await this.prisma.$transaction(async (tx) => {
-      await tx.categorizationRule.update({
+      await tx.$queryRaw`SELECT id FROM finance.categorization_rules WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const before = await tx.categorizationRule.findFirst({ where: { id, householdId } });
+      const after = await tx.categorizationRule.update({
         where: { id },
         data: {
           ...(input.name !== undefined ? { name: input.name.trim() } : {}),
@@ -95,7 +112,7 @@ export class CategorizationService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -103,6 +120,7 @@ export class CategorizationService {
           entityType: 'CategorizationRule',
           entityId: id,
           changedFields: Object.keys(input),
+          changes: auditChanges(before, after, ['name', 'matchType', 'pattern', 'categoryId', 'priority', 'isActive']),
         },
       });
     });
@@ -115,7 +133,7 @@ export class CategorizationService {
       await tx.categorizationRule.delete({ where: { id } });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -123,6 +141,7 @@ export class CategorizationService {
           entityType: 'CategorizationRule',
           entityId: id,
           changedFields: [],
+          changes: auditChanges(existing, null, ['name', 'matchType', 'pattern', 'categoryId', 'priority', 'isActive']),
         },
       });
     });
@@ -140,12 +159,13 @@ export class CategorizationService {
     }
   }
 
-  /** A categoria tem de ser do mesmo household. */
+  /** The category must be of this household and not archived. Either type: imports pick by the sign of the line. */
   private async assertCategory(householdId: string, categoryId: string): Promise<void> {
     const found = await this.prisma.category.findFirst({
       where: { id: categoryId, householdId },
-      select: { id: true },
+      select: { isArchived: true },
     });
     if (!found) throw new NotFoundException({ messageCode: 'CATEGORY_NOT_FOUND' });
+    if (found.isArchived) throw new BadRequestException({ messageCode: 'CATEGORY_ARCHIVED' });
   }
 }

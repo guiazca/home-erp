@@ -6,7 +6,11 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
  * function, so tests use a fake provider and no real Google credentials exist in the code.
  */
 
-export const GMAIL_METADATA_SCOPE = 'https://www.googleapis.com/auth/gmail.metadata';
+/**
+ * Read-only scope, per the ADR-0055 amendment (proposal, PR #698). Bodies are read in memory to
+ * compute attachment sizes and are never stored (ADR-0055, point 6, as amended).
+ */
+export const GMAIL_READONLY_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
 const AUTHORIZATION_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 
@@ -57,7 +61,7 @@ export const buildGmailAuthorizationUrl = (params: GmailAuthorizationParams): st
   url.searchParams.set('client_id', params.clientId);
   url.searchParams.set('redirect_uri', params.redirectUri);
   url.searchParams.set('response_type', 'code');
-  url.searchParams.set('scope', GMAIL_METADATA_SCOPE);
+  url.searchParams.set('scope', GMAIL_READONLY_SCOPE);
   url.searchParams.set('state', params.state);
   url.searchParams.set('code_challenge', params.codeChallenge);
   url.searchParams.set('code_challenge_method', 'S256');
@@ -106,8 +110,8 @@ export const exchangeGmailCode = async (grant: GmailCodeGrant, post: OAuthPost):
     throw new Error('Gmail token exchange failed');
   }
 
-  if (response.scope !== GMAIL_METADATA_SCOPE) {
-    throw new Error('Gmail grant scope does not match the metadata scope');
+  if (response.scope !== GMAIL_READONLY_SCOPE) {
+    throw new Error('Gmail grant scope does not match the read-only scope');
   }
   if (!response.access_token || !response.refresh_token || typeof response.expires_in !== 'number') {
     throw new Error('Gmail token response is missing a refresh token or expiry');

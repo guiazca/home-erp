@@ -1,4 +1,4 @@
-import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -25,6 +25,18 @@ describe('FilesystemStorage', () => {
     expect(await storage.checksum(household, key)).toBe(createHash('sha256').update(data).digest('hex'));
     await storage.delete(household, key);
     expect(await storage.exists(household, key)).toBe(false);
+  });
+
+  it('removes abandoned temporary files, and only those (FIN-039)', async () => {
+    const key = randomUUID();
+    await storage.put(household, key, Buffer.from('a'));
+    const abandoned = join(dir, household, `.${randomUUID()}.${randomUUID()}.tmp`);
+    const foreign = join(dir, household, 'notes.tmp');
+    await writeFile(abandoned, 'partial');
+    await writeFile(foreign, 'x');
+    expect(await storage.removeAbandonedWrites(household, new Date(Date.now() - 60_000))).toBe(0);
+    expect(await storage.removeAbandonedWrites(household, new Date(Date.now() + 60_000))).toBe(1);
+    expect((await readdir(join(dir, household))).sort()).toEqual([key, 'notes.tmp'].sort());
   });
 
   it('never overwrites a stored original', async () => {

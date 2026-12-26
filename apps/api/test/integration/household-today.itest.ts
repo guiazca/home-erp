@@ -22,8 +22,19 @@ import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const rates = new ExchangeRatesService(prisma);
-const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
-const owner = (householdId: string) => ({ userId: 'user-owner', householdId, role: 'OWNER', sessionId: 'session-owner', personId: null });
+const dashboard = new DashboardService(
+  prisma,
+  accounts,
+  new CalendarService(prisma),
+  new ReportsService(prisma, new ExchangeRatesService(prisma)),
+);
+const owner = (householdId: string) => ({
+  userId: '00000000-0000-4000-8000-0000000000a1',
+  householdId,
+  role: 'OWNER',
+  sessionId: 'session-owner',
+  personId: null,
+});
 const reports = new ReportsController(new ReportsService(prisma, rates));
 const budgets = new BudgetsController(new BudgetsService(prisma));
 const recurring = new RecurringService(prisma);
@@ -32,7 +43,7 @@ const inbox = new InboxService(prisma, recurring, audit);
 const contracts = new ContractsService(prisma);
 const benefitService = new BenefitCardsService(prisma, ledger, accounts);
 const benefits = new BenefitCardsController(benefitService, audit);
-const pairing = new TransferPairingService(prisma, transactions, rates);
+const pairing = new TransferPairingService(prisma, transactions, rates, cards);
 
 beforeAll(async () => {
   await prisma.$connect();

@@ -14,7 +14,7 @@ function make(role: string | null) {
     user: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ displayName: 'Ana' })), update: vi.fn(() => Promise.resolve({})) },
     person: { updateMany: vi.fn(() => Promise.resolve({ count: 0 })), findFirst: vi.fn(() => Promise.resolve(null)) },
     householdMembership: { findFirst: vi.fn(() => Promise.resolve(membership)) },
-    userPreference: { upsert: vi.fn(() => Promise.resolve({})) },
+    userPreference: { findUnique: vi.fn(() => Promise.resolve(null)), upsert: vi.fn(() => Promise.resolve({})) },
     userAvatar: { deleteMany: vi.fn(() => Promise.resolve({ count: 1 })) },
     auditEvent: { create: vi.fn(() => Promise.resolve({})) },
   };

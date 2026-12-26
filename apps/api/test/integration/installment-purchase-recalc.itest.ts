@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '@prisma/client';
-import { connect, makeHousehold } from './helpers';
+import { connect, makeHousehold, sumAmounts } from './helpers';
 
 const { prisma, cards, transactions } = connect();
 
@@ -43,7 +43,7 @@ describe('installment purchase recalculates the card once (PRF-003)', () => {
 
     const statements = await prisma.cardStatement.findMany({ where: { cardId: card } });
     expect(statements).toHaveLength(36);
-    const total = statements.reduce((sum, s) => sum + Number(s.totalAmount), 0);
+    const total = sumAmounts(statements.map((s) => s.totalAmount));
     expect(total.toFixed(2)).toBe('3600.00');
   }, 60_000);
 

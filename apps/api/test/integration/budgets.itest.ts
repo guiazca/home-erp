@@ -3,6 +3,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 import { BudgetsService } from '../../src/modules/finance/budgets/budgets.service';
+import { Prisma } from '@prisma/client';
 
 const { prisma, accounts, cards, transactions, ledger } = connect();
 const budgets = new BudgetsService(prisma);
@@ -190,17 +191,17 @@ describe('what counts as spending', () => {
       include: { postings: { where: { categoryId: { not: null } } } },
     });
     expect(rows).toHaveLength(3);
-    const byMonth = new Map<string, number>();
+    const byMonth = new Map<string, Prisma.Decimal>();
     for (const t of rows) {
       const k = t.date.toISOString().slice(0, 7);
-      byMonth.set(k, (byMonth.get(k) ?? 0) + Number(t.postings[0]!.amount));
+      byMonth.set(k, (byMonth.get(k) ?? new Prisma.Decimal(0)).plus(t.postings[0]!.amount));
     }
     expect(byMonth.size).toBeGreaterThan(1); // repartido por meses, não 100 num só
     for (const [k, expected] of byMonth) {
       const [y, mo] = k.split('-').map(Number);
       const s = await status(new Date(Date.UTC(y!, mo! - 1, 15)));
       // Só estas parcelas existem nesse mês (ano aleatório por execução).
-      expect(Number(s.byCurrency.find((c) => c.currency === 'EUR')!.totals.totalSpent)).toBeCloseTo(expected, 6);
+      expect(new Prisma.Decimal(s.byCurrency.find((c) => c.currency === 'EUR')!.totals.totalSpent).toFixed(6)).toBe(expected.toFixed(6));
     }
   });
 
@@ -286,5 +287,18 @@ describe('thresholds and multi-currency (PostgreSQL)', () => {
     await budgets.setLimit(A.householdId, { month: m, categoryId: A.expenseCategoryId, currency: 'EUR', plannedAmount: '100.00' });
     expect((await line(m)).spent).toBe('0.000000');
     expect((await forCurrency(m, 'EUR', B)).totals.totalSpent).toBe('700.000000');
+  });
+
+  it('refuses a limit with more decimals than the currency (FIN-032)', async () => {
+    const m = nextMonth();
+    const limit = { month: m, categoryId: A.expenseCategoryId };
+    for (const [currency, plannedAmount] of [
+      ['EUR', '100.005'],
+      ['JPY', '100.5'],
+    ] as const) {
+      const error = await budgets.setLimit(A.householdId, { ...limit, currency, plannedAmount }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(BadRequestException);
+    }
+    expect((await status(m)).byCurrency).toEqual([]);
   });
 });

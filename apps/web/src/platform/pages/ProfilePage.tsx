@@ -18,7 +18,8 @@ interface Profile {
 
 /** Start pages the user can pick, by path. The label is a key of the «profile» catalog. */
 export const START_PAGE_KEYS: Record<string, string> = {
-  '/': 'startPage.dashboard',
+  '/': 'startPage.home',
+  '/financeiro': 'startPage.dashboard',
   '/atencao': 'startPage.attention',
   '/calendario': 'startPage.calendar',
   '/transacoes': 'startPage.transactions',
@@ -28,6 +29,7 @@ export const START_PAGE_KEYS: Record<string, string> = {
   '/relatorio': 'startPage.monthlyReport',
   '/contratos': 'startPage.contracts',
   '/importar': 'startPage.import',
+  '/acompanhamento-precos': 'startPage.priceTracking',
 };
 
 /** A menu entry the person may hide, already translated by the app that owns the registry. */
@@ -166,7 +168,7 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
             hint={t('timezone.hint')}
           />
           <SelectField label={t('startPage.label')} value={f.startPage} onChange={set('startPage')} disabled={me.readOnly}>
-            <option value="">{t('startPage.dashboard')}</option>
+            <option value="">{t('startPage.home')}</option>
             {profile.startPages
               .filter((path) => path !== '/')
               .map((path) => (

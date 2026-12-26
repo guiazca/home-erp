@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { AccountsService } from './accounts.service';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 interface Where {
   where: { id: string; householdId: string };
@@ -19,7 +20,11 @@ function makeService(opts: { membershipHouseholds: Record<string, string> }) {
     opts.membershipHouseholds[where.id] === where.householdId ? { isActive: true } : null,
   );
   const accountUpdate = vi.fn(({ data }: UpdateArgs) => ({ id: ACCOUNT, ...data }));
-  const tx = { financialAccount: { update: accountUpdate }, auditEvent: { create: vi.fn() } };
+  const tx = {
+    financialAccount: { findFirst: vi.fn(() => null), update: accountUpdate },
+    auditEvent: { create: vi.fn() },
+    $queryRaw: vi.fn(),
+  };
   const prisma = {
     person: { findFirst: membershipFind },
     financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT, holderPersonId: null, currency: 'EUR', openingBalance: '0' })) },
@@ -91,7 +96,7 @@ describe('AccountsService balances with cross-currency transfers', () => {
     };
     const service = new AccountsService(prisma as unknown as PrismaService);
     const [bb] = await service.listWithBalances('h1', { role: 'OWNER', personId: null });
-    expect(Number(bb!.balance)).toBe(400);
+    expect(new Prisma.Decimal(bb!.balance).toFixed(2)).toBe('400.00');
   });
 });
 
@@ -153,7 +158,7 @@ describe('AccountsService opening balance and institution', () => {
     const institutionCreate = vi.fn();
     const institutionFind = vi.fn(() => (institutionExists ? { id: 'inst-1' } : null));
     const tx = {
-      financialAccount: { update: accountUpdate },
+      financialAccount: { findFirst: vi.fn(() => null), update: accountUpdate },
       institution: { findFirst: institutionFind, create: institutionCreate },
       auditEvent: { create: vi.fn() },
       // The row lock and the count happen inside the transaction.
@@ -256,5 +261,42 @@ describe('AccountsService create name', () => {
     expect((error as BadRequestException).getResponse()).toEqual({ messageCode: 'ACCOUNT_NAME_EMPTY' });
     expect(prisma.financialAccount.aggregate).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe('AccountsService create kind and type (financial audit, FIN-024)', () => {
+  it.each([
+    ['LIABILITY', 'CHECKING'],
+    ['LIABILITY', 'SAVINGS'],
+    ['LIABILITY', 'MEAL_BENEFIT'],
+    ['ASSET', 'LOAN'],
+    ['ASSET', 'MORTGAGE'],
+  ] as const)('refuses a %s account of type %s before writing anything', async (kind, type) => {
+    const prisma = { financialAccount: { aggregate: vi.fn() }, $transaction: vi.fn() };
+    const service = new AccountsService(prisma as unknown as PrismaService);
+
+    const error = await service.create(HOUSEHOLD_A, { name: 'X', kind, type, currency: 'EUR' }).catch((e: unknown) => e);
+
+    expect((error as BadRequestException).getResponse()).toEqual({ messageCode: 'ACCOUNT_KIND_TYPE_MISMATCH' });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['ASSET', 'CHECKING'],
+    ['ASSET', 'MEAL_BENEFIT'],
+    ['ASSET', 'OTHER'],
+    ['LIABILITY', 'LOAN'],
+    ['LIABILITY', 'MORTGAGE'],
+    ['LIABILITY', 'OTHER'],
+  ] as const)('accepts a %s account of type %s', async (kind, type) => {
+    const prisma = {
+      financialAccount: { aggregate: vi.fn(() => Promise.resolve({ _max: { sortOrder: 0 } })) },
+      $transaction: vi.fn(() => Promise.resolve({ id: 'a' })),
+    };
+    const service = new AccountsService(prisma as unknown as PrismaService);
+
+    await service.create(HOUSEHOLD_A, { name: 'X', kind, type, currency: 'EUR' });
+
+    expect(prisma.$transaction).toHaveBeenCalledOnce();
   });
 });

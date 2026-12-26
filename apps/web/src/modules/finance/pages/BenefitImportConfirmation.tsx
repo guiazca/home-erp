@@ -24,7 +24,9 @@ type BenefitImportConfirmationProps = {
   undeclared: PreviewRecord[];
   ready: (r: PreviewRecord) => boolean;
   confirmError: unknown;
+  confirmUncertain: boolean;
   confirmPending: boolean;
+  confirmProgress: { done: number; total: number } | null;
   onConfirm: () => void;
   onClose: () => void;
 };
@@ -45,11 +47,14 @@ export function BenefitImportConfirmation({
   undeclared,
   ready,
   confirmError,
+  confirmUncertain,
   confirmPending,
+  confirmProgress,
   onConfirm,
   onClose,
 }: BenefitImportConfirmationProps) {
   const { t } = useTranslation('benefits');
+  const { t: ti } = useTranslation('imports');
   // The file step is replaced by this one when the file is previewed: the focus goes to its title.
   const heading = useRef<HTMLHeadingElement>(null);
   useFocusOnOpen(heading);
@@ -67,6 +72,7 @@ export function BenefitImportConfirmation({
       ))}
       <FileLines physicalLines={preview.physicalLines} skippedLines={preview.skippedLines} />
       <ErrorAlert error={confirmError} />
+      {confirmUncertain && <Alert tone="warning">{ti('page.mayHaveRecorded')}</Alert>}
       <DataTable
         caption={t('import.linesCaption')}
         rows={preview.records}
@@ -198,12 +204,13 @@ export function BenefitImportConfirmation({
         )}
         <Button
           busy={confirmPending}
-          disabled={selected.length === 0 || !selected.every(ready) || undeclared.length > 0}
+          busyLabel={confirmProgress ? ti('page.importingProgress', confirmProgress) : ti('page.importing')}
+          disabled={confirmUncertain || selected.length === 0 || !selected.every(ready) || undeclared.length > 0}
           onClick={onConfirm}
         >
           {t('import.importCount', { count: selected.length })}
         </Button>
-        <Button variant="secondary" onClick={onClose}>
+        <Button variant="secondary" onClick={onClose} disabled={confirmPending}>
           {t('cancel')}
         </Button>
       </div>

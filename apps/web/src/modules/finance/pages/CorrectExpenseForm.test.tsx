@@ -163,3 +163,30 @@ describe('CorrectExpenseForm: what a failed correction says', () => {
     expect(await screen.findByText(/A correção pode não ter sido lançada/)).toBeTruthy();
   });
 });
+
+describe('CorrectExpenseForm: category path and unsaved changes (FIN-059)', () => {
+  const closingAsksFirst = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it('offers each category with its whole path', () => {
+    render();
+
+    expect(screen.getByRole('option', { name: 'Despesas / Transporte' })).toBeTruthy();
+  });
+
+  it.each([
+    ['Categoria', 'cat2'],
+    ['Data', '2026-11-12'],
+    ['Estabelecimento', 'Loja Ficticia'],
+  ])('counts a change of «%s» as unsaved', (label, value) => {
+    render();
+    expect(closingAsksFirst()).toBe(false);
+
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+    expect(closingAsksFirst()).toBe(true);
+  });
+});

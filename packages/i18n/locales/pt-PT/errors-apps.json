@@ -1,0 +1,8 @@
+{
+  "APP_NOT_ACTIVE": "Este módulo não está ativo nesta instalação.",
+  "APP_ADMIN_ONLY": "Apenas o administrador da instância pode instalar ou desativar módulos.",
+  "APP_UNKNOWN": "Este módulo não existe nesta versão.",
+  "APP_DEPENDENCY_NOT_ACTIVE": "Este módulo precisa de outros módulos ativos. Ative-os primeiro.",
+  "APP_NOT_INSTALLED": "Este módulo ainda não foi instalado.",
+  "APP_REQUIRED_BY_ACTIVE": "Há um módulo ativo que depende deste. Desative-o primeiro."
+}

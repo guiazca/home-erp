@@ -19,6 +19,7 @@ export interface CalendarEvent {
   link: string;
   manual?: { eventId: string; nominalDate: string; recurring: boolean; kind: string };
   expectedChargeId?: string;
+  categoryId?: string | null;
 }
 
 export interface CalendarResponse {

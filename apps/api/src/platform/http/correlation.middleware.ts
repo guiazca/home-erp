@@ -1,6 +1,7 @@
 import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { newId } from '../../shared/id';
+import { runWithRequestId } from '../../shared/request-context';
 
 /**
  * Correlation id gerado ou propagado, presente em logs e em respostas de erro.
@@ -47,6 +48,6 @@ export class CorrelationMiddleware implements NestMiddleware {
     // The client dropped the connection before the response finished.
     res.on('close', () => logCompletion(!res.writableFinished));
 
-    next();
+    runWithRequestId(correlationId, () => next());
   }
 }

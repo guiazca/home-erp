@@ -54,6 +54,7 @@ import errorsVisibility from '../locales/pt-PT/errors-visibility.json';
 import errorsExchangeRates from '../locales/pt-PT/errors-exchange-rates.json';
 import errorsSystem from '../locales/pt-PT/errors-system.json';
 import errorsInstance from '../locales/pt-PT/errors-instance.json';
+import errorsApps from '../locales/pt-PT/errors-apps.json';
 import errorsReports from '../locales/pt-PT/errors-reports.json';
 import errorsInbox from '../locales/pt-PT/errors-inbox.json';
 import errorsLedger from '../locales/pt-PT/errors-ledger.json';
@@ -68,6 +69,7 @@ import contractsTerms from '../locales/pt-PT/contracts-terms.json';
 import consumption from '../locales/pt-PT/consumption.json';
 import forms from '../locales/pt-PT/forms.json';
 import priceTracking from '../locales/pt-PT/price-tracking.json';
+import apps from '../locales/pt-PT/apps.json';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
@@ -105,6 +107,7 @@ export const resources = {
     consumption,
     forms,
     priceTracking,
+    apps,
     videoDownloads,
     calendar,
     utilities,
@@ -123,6 +126,7 @@ export const resources = {
       ...errorsExchangeRates,
       ...errorsSystem,
       ...errorsInstance,
+      ...errorsApps,
       ...errorsReports,
       ...errorsInbox,
       ...errorsLedger,

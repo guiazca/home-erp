@@ -148,13 +148,14 @@ export function RulesPage({ me }: { me: Me }) {
                   <td className="num">
                     {writable && (
                       <>
-                        <Button variant="secondary" onClick={() => toggle.mutate(r)}>
+                        <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(r)}>
                           {r.isActive ? t('table.disable') : t('table.enable')}
                         </Button>{' '}
                         <Button
                           variant="secondary"
                           aria-label={t('table.deleteLabel', { pattern: r.pattern })}
                           onClick={() => setDeleting(r)}
+                          disabled={remove.isPending}
                         >
                           {t('table.delete')}
                         </Button>

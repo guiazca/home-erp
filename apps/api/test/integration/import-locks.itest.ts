@@ -5,8 +5,8 @@
  * is checked by querying the ledger, not by trusting the answers. A deadlock or
  * any other server error rejects the call and fails the round.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, makeHousehold } from './helpers';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { connect, makeHousehold, unbalancedMovements } from './helpers';
 import { ImportsService, type PreviewRecord } from '../../src/modules/finance/imports/imports.service';
 import { newId } from '../../src/shared/id';
 import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
@@ -23,6 +23,10 @@ const imports = new ImportsService(prisma, ledger, storage as never, cards, tran
 
 beforeAll(async () => {
   await prisma.$connect();
+});
+// Whatever the race, the books close: every movement to zero in each currency.
+afterEach(async () => {
+  expect(await unbalancedMovements(prisma)).toEqual([]);
 });
 afterAll(async () => {
   await prisma.$disconnect();

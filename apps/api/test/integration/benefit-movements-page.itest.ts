@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { BenefitCardsService } from '../../src/modules/finance/benefit-cards/benefit-cards.service';
 import { newId } from '../../src/shared/id';
+import { Prisma } from '@prisma/client';
 
 const { prisma, ledger, accounts } = connect();
 const benefits = new BenefitCardsService(prisma, ledger, accounts);
@@ -76,13 +77,12 @@ describe('benefit card movements, paged', () => {
 
     // Newest first: the balance after a row minus its amount is the balance after the older row.
     for (let i = 0; i + 1 < rows.length; i++) {
-      const after = Number(rows[i]!.balanceAfter);
-      const older = Number(rows[i + 1]!.balanceAfter);
-      expect(after - Number(rows[i]!.amount)).toBeCloseTo(older, 6);
+      const before = new Prisma.Decimal(rows[i]!.balanceAfter!).minus(rows[i]!.amount);
+      expect(before.toFixed(6)).toBe(rows[i + 1]!.balanceAfter);
     }
     // The oldest row's balance before it is the opening balance of 100.
     const last = rows[rows.length - 1]!;
-    expect(Number(last.balanceAfter) - Number(last.amount)).toBeCloseTo(100, 6);
+    expect(new Prisma.Decimal(last.balanceAfter!).minus(last.amount).toFixed(6)).toBe('100.000000');
     // The newest balance is the card's current balance.
     expect(rows[0]!.balanceAfter).toBe('75.000000');
   });

@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsObject, IsOptional, IsString, Length, Matches, ValidateNested } from 'class-validator';
 import { AVATAR_MAX_BYTES } from './avatar';
 import { MAX_HIDDEN_MODULES, MODULE_ID_PATTERN } from './hidden-modules';
+import { THEME_PREFERENCE_PATTERN } from './theme-preference';
 import { PeopleService } from './people.service';
 import { LANGUAGES, ProfileService, START_PAGES } from './profile.service';
 import { Auth, HouseholdId, AllowedForReadOnly } from '../auth/session.guard';
@@ -27,6 +28,7 @@ export class PreferencesDto {
   @IsOptional() @IsString() @Length(1, 60) timezone?: string | null;
   @IsOptional() @IsIn(START_PAGES) startPage?: string | null;
   @IsOptional() @IsArray() @ArrayMaxSize(MAX_HIDDEN_MODULES) @Matches(MODULE_ID_PATTERN, { each: true }) hiddenModules?: string[];
+  @IsOptional() @Matches(THEME_PREFERENCE_PATTERN) theme?: string | null;
 }
 
 export class AvatarDto {

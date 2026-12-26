@@ -38,3 +38,41 @@ describe('ConfirmDialog returns the focus to its opener (UI-013)', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remover' }));
   });
 });
+
+/** As after voiding a record: confirming removes the row that held the trigger, at once or on the next refetch. */
+function VoidHarness({ later }: { later: boolean }) {
+  const [asking, setAsking] = useState(false);
+  const [voided, setVoided] = useState(false);
+  return (
+    <main>
+      {!voided && <button onClick={() => setAsking(true)}>Anular</button>}
+      {asking && (
+        <ConfirmDialog
+          title="Anular?"
+          confirmLabel="Confirmar anulação"
+          onConfirm={() => {
+            setAsking(false);
+            if (later) setTimeout(() => setVoided(true), 20);
+            else setVoided(true);
+          }}
+          onCancel={() => setAsking(false)}
+        />
+      )}
+    </main>
+  );
+}
+
+describe('ConfirmDialog when its opener is gone', () => {
+  it.each([
+    ['at once', false],
+    ['after a refetch', true],
+  ])('moves the focus to the page content when the trigger is removed %s', async (_, later) => {
+    render(<VoidHarness later={later} />);
+    const trigger = screen.getByRole('button', { name: 'Anular' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar anulação' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Anular' })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')));
+  });
+});

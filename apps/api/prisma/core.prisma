@@ -155,6 +155,7 @@ model HouseholdInvite {
   person    Person?   @relation(fields: [personId], references: [id], onDelete: SetNull)
 
   @@index([householdId])
+  @@index([personId])
   @@map("household_invites")
   @@schema("core")
 }
@@ -168,6 +169,8 @@ model UserPreference {
   currency  String? @db.Char(3)
   timezone  String?
   startPage String?
+  /// Theme id the person chose on their account (a system mode or an installed theme). Null: use the device's choice.
+  theme     String?
   /// Menu modules the person hid (ids from the web registry). Presentation only: access is unchanged.
   hiddenModules String[] @default([])
 
@@ -348,6 +351,7 @@ model Attachment {
   @@index([transactionId])
   @@index([billId])
   @@index([contractId])
+  @@index([fileId])
   @@map("attachments")
   @@schema("core")
 }
@@ -365,7 +369,11 @@ model AuditEvent {
 
   /// Nomes dos campos alterados. Valores sensíveis REDIGIDOS. Invariante I6.
   changedFields String[] @default([])
+  /// Values before and after, masked (FIN-021). Append-only in the database, ADR-0058.
+  changes       Json?
   reason        String?
+  /// Id of the HTTP request; `correlationId` links the events of one operation.
+  requestId     String?
 
   correlationId  String? @db.Uuid
   idempotencyKey String?
@@ -426,6 +434,19 @@ model BackgroundJob {
   @@index([status, runAfter])
   @@index([householdId])
   @@map("jobs")
+  @@schema("core")
+}
+
+/// Applications installed on this instance (ADR-0060). No row: the application ships with the
+/// release but was never installed. Switching one off keeps the row and all of its data.
+model AppInstallation {
+  /// The application key from its manifest (ADR-0052). Not a foreign key: the manifests are code.
+  key         String   @id @db.VarChar(40)
+  active      Boolean  @default(true)
+  installedAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@map("app_installations")
   @@schema("core")
 }
 

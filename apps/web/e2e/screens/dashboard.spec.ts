@@ -5,7 +5,7 @@ import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
 import { createAccount, findCategoryId, recordExpense, recordIncome } from './seed.helper';
 
-// Screen test: Dashboard (DashboardPage, /).
+// Screen test: Dashboard (DashboardPage, /financeiro).
 // Starts from an empty development database. The first user is created through
 // the app's own registration. Synthetic data only: the names and amounts below are test values.
 // The API calls in this file only set the starting state; what the test checks is what the screen shows.
@@ -132,7 +132,7 @@ test('uma falha ao carregar o resumo é dita, não mostra um ecrã vazio', async
       body: JSON.stringify({ title: 'Erro', status: 500, detail: 'Falha fictícia do servidor.' }),
     }),
   );
-  await page.goto('/');
+  await page.goto('/financeiro');
   await expect(page.getByRole('alert')).toContainText('Falha fictícia do servidor.');
   await expect(page.getByText('Ainda não há contas.', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toHaveCount(0);

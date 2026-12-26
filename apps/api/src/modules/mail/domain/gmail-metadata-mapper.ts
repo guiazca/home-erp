@@ -1,7 +1,7 @@
 import type { MailMessageMetadata } from './mail-classification';
 
 /**
- * Maps a Gmail API message resource (format=metadata, gmail.metadata scope) to the metadata the
+ * Maps a Gmail API message resource (format=metadata or full, gmail.readonly scope; bodies are never returned to the caller) to the metadata the
  * application keeps (ADR-0055, points 2 and 6). Pure: no I/O, no HTTP client, no body handling.
  * Only headers and part sizes are read; message bodies are never stored.
  */

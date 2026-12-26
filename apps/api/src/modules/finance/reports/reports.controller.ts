@@ -84,6 +84,11 @@ function parseExportQuery(query: ExportQuery, today: Date) {
   };
 }
 
+/** What the audit trail keeps of an export: the form and the period, never the content. */
+function exportDetail(form: string, from: Date, to: Date): string {
+  return `${form} from=${from.toISOString().slice(0, 10)} to=${to.toISOString().slice(0, 10)}`;
+}
+
 @Controller('finance/reports')
 export class ReportsController {
   constructor(private readonly reports: ReportsService) {}
@@ -112,21 +117,28 @@ export class ReportsController {
   @Header('Content-Disposition', 'attachment; filename="transactions.csv"')
   async exportTransactions(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: ExportQuery) {
     const { from, to, options } = parseExportQuery(query, await this.reports.today(householdId));
-    return this.reports.exportTransactionsCsv(householdId, from, to, options, auth);
+    const csv = await this.reports.exportTransactionsCsv(householdId, from, to, options, auth);
+    await this.reports.recordExport(householdId, auth.userId, exportDetail('transactions.csv', from, to));
+    return csv;
   }
 
   @Get('export/transactions.json')
   @Header('Content-Disposition', 'attachment; filename="transactions.json"')
   async exportTransactionsJson(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: ExportQuery) {
     const { from, to, options } = parseExportQuery(query, await this.reports.today(householdId));
-    return this.reports.exportTransactionsJson(householdId, from, to, options, auth);
+    const json = await this.reports.exportTransactionsJson(householdId, from, to, options, auth);
+    await this.reports.recordExport(householdId, auth.userId, exportDetail('transactions.json', from, to));
+    return json;
   }
 
   @Get('export/annual')
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="annual-report.csv"')
   async exportAnnual(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: AnnualReportQuery) {
-    return this.reports.exportAnnualCsv(householdId, await this.yearOf(householdId, query.year), auth, annualViews(query));
+    const year = await this.yearOf(householdId, query.year);
+    const csv = await this.reports.exportAnnualCsv(householdId, year, auth, annualViews(query));
+    await this.reports.recordExport(householdId, auth.userId, `annual.csv year=${year}`);
+    return csv;
   }
 
   /** Only reads the household when the request leaves the date out. */

@@ -73,7 +73,7 @@ export class TopUpDto {
   @Matches(MONEY) amount!: string;
   @IsCivilDate() date!: string;
   @IsOptional() @IsString() @Length(1, 200) description?: string;
-  @IsOptional() @Matches(KEY) idempotencyKey?: string;
+  @Matches(KEY, { message: 'VALIDATION_IDEMPOTENCY_KEY_REQUIRED' }) idempotencyKey!: string;
   /** Último dia válido do carregamento, se o emissor o indicar (issue #287). */
   @IsOptional() @IsCivilDate() validUntil?: string;
 }
@@ -90,7 +90,7 @@ export class PurchaseDto {
   @IsString() @Length(1, 200) description!: string;
   @IsUUID() categoryId!: string;
   @IsOptional() @IsObject() @ValidateNested() @Type(() => OtherPaymentDto) otherPayment?: OtherPaymentDto;
-  @IsOptional() @Matches(KEY) idempotencyKey?: string;
+  @Matches(KEY, { message: 'VALIDATION_IDEMPOTENCY_KEY_REQUIRED' }) idempotencyKey!: string;
 }
 
 export class PurchasePreviewDto {

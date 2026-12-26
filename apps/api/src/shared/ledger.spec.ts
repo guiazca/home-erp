@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { add, splitIntoInstallments, toDecimal } from './money';
-import { formatIso, resolveStatementCycle, installmentDueDates, parseIso } from './dates';
+import { formatIso, resolveStatementCycle, parseIso } from './dates';
 
 /**
  * Propriedades do livro-razão.
@@ -110,18 +110,6 @@ describe('invariantes do livro-razão', () => {
         const cycle = resolveStatementCycle(purchase, 31, 10);
         expect(cycle.closingDate).toBeInstanceOf(Date);
         expect(Number.isNaN(cycle.closingDate.getTime())).toBe(false);
-      }
-    });
-  });
-
-  describe('propriedade: as parcelas nunca recuam no tempo', () => {
-    it('cada vencimento é posterior ao anterior', () => {
-      for (const startDay of [1, 15, 28, 29, 30, 31]) {
-        const first = parseIso(`2026-01-${String(startDay).padStart(2, '0')}`);
-        const dates = installmentDueDates(first, 24, 'MONTHLY');
-        for (let i = 1; i < dates.length; i++) {
-          expect(dates[i]!.getTime()).toBeGreaterThan(dates[i - 1]!.getTime());
-        }
       }
     });
   });

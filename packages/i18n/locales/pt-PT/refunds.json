@@ -50,5 +50,13 @@
     "note": "Nota (opcional)",
     "associate": "Associar",
     "cancel": "Cancelar"
+  },
+  "row": {
+    "view": "Ver reembolsos",
+    "add": "Reembolso…",
+    "viewAria": "Ver reembolsos de {{description}}",
+    "addAria": "Reembolso de {{description}}",
+    "identified": "Identificado: {{amount}}",
+    "refunded": "Reembolsado: {{amount}}"
   }
 }

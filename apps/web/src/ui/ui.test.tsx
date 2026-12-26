@@ -325,3 +325,22 @@ describe('ui components', () => {
     expect(document.activeElement).toBe(screen.getByRole('alert'));
   });
 });
+
+// A double click must not send a form twice, even when the answer arrives between the two clicks.
+describe('Button: submit and double click', () => {
+  it('submits once for a double click and keeps single clicks and the keyboard working', () => {
+    const submit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    render(
+      <form onSubmit={submit}>
+        <Button type="submit">Criar</Button>
+      </form>,
+    );
+    const button = screen.getByRole('button', { name: 'Criar' });
+
+    fireEvent.click(button, { detail: 1 });
+    fireEvent.click(button, { detail: 2 });
+    expect(submit).toHaveBeenCalledTimes(1);
+    fireEvent.click(button, { detail: 0 });
+    expect(submit).toHaveBeenCalledTimes(2);
+  });
+});

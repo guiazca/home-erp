@@ -100,6 +100,7 @@ describe('reembolso de cartão: ids de outra casa no corpo do pedido', () => {
       .post('/api/v1/finance/transactions/expense')
       .set('Cookie', s.cookie)
       .send({
+        idempotencyKey: randomUUID(),
         cardId,
         categoryId: await categoryOf(s, 'EXPENSE'),
         amount: '30.00',

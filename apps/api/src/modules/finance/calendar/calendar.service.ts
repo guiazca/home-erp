@@ -27,6 +27,8 @@ import {
 } from './events';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS } from '../ledger/counted-movements';
 
 export const MAX_RANGE_DAYS = 400;
 /** Overdue lines older than this leave the deadline alerts; they stay in the calendar. */
@@ -172,11 +174,13 @@ export class CalendarService {
           id: `statement:${s.id}`,
           source: 'CARD_STATEMENT',
           date: formatIso(s.dueDate),
-          title: `Fatura — ${s.card.name}`,
+          title: textOrCode('CALENDAR_STATEMENT_TITLE', { card: s.card.name }),
           detail:
             [
               s.closingDate >= today ? textOrCode('CALENDAR_STATEMENT_CYCLE_OPEN') : null,
-              s.creditApplied.greaterThan(0) ? `Saldo a favor aplicado: ${moneyText(s.creditApplied, s.currency)}.` : null,
+              s.creditApplied.greaterThan(0)
+                ? textOrCode('CALENDAR_STATEMENT_CREDIT_APPLIED', { amount: moneyText(s.creditApplied, s.currency) })
+                : null,
             ]
               .filter(Boolean)
               .join(' ') || null,
@@ -238,7 +242,7 @@ export class CalendarService {
     return rows.map((i) => {
       const inStatement = i.cardStatement !== null;
       const settled = i.cardStatement !== null && statementOutstanding(i.cardStatement).isZero();
-      const status: Status = settled || i.status === 'PAID' ? 'PAID' : i.dueDate < today ? 'OVERDUE' : 'CONFIRMED';
+      const status: Status = settled ? 'PAID' : i.dueDate < today ? 'OVERDUE' : 'CONFIRMED';
       return {
         id: `installment:${i.id}`,
         source: 'INSTALLMENT' as const,
@@ -360,6 +364,8 @@ export class CalendarService {
               : charge?.status === 'MISSING' || due < today
                 ? 'OVERDUE'
                 : 'FORECAST';
+          // What the linked movement paid, which may differ from what was expected (FIN-012).
+          const paidLine = paid ? charge.transaction?.postings[0] : undefined;
           const viaCard = rule.account?.kind === 'LIABILITY';
           const viaBenefit = !income && rule.account?.type === 'MEAL_BENEFIT';
           return {
@@ -383,6 +389,7 @@ export class CalendarService {
             direction: income ? 'IN' : 'OUT',
             amount: amount ? money(amount) : null,
             outstanding: paid ? '0.000000' : amount ? money(amount) : null,
+            paidAmount: paidLine ? money(paidLine.amount.abs()) : undefined,
             currency: rule.currency,
             countsInTotal: !viaCard && !viaBenefit,
             paidWithBenefit: viaBenefit || undefined,
@@ -474,7 +481,7 @@ export class CalendarService {
         transaction: {
           householdId,
           kind: 'BENEFIT_LOAD',
-          status: { not: 'CANCELLED' },
+          status: COUNTED_STATUS,
           date: { gte: civilDate(toCivil(from).year, toCivil(from).month, 1), lte: addDays(to, 31) },
         },
       },
@@ -800,7 +807,16 @@ export class CalendarService {
 
   private audit(tx: Prisma.TransactionClient, householdId: string, action: string, entityId: string, actorId?: string, reason?: string) {
     return tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: actorTypeOf(actorId), actorId, action, entityType: 'CalendarEvent', entityId, reason },
+      data: {
+        ...auditStamp(),
+        householdId,
+        actorType: actorTypeOf(actorId),
+        actorId,
+        action,
+        entityType: 'CalendarEvent',
+        entityId,
+        reason,
+      },
     });
   }
 }

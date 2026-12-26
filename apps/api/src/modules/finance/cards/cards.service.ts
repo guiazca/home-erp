@@ -12,6 +12,8 @@ import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page'
 import { textOrCode } from '../../../shared/error-catalog';
 import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
+import { COUNTED_STATUS, countedSql } from '../ledger/counted-movements';
 
 /** What putting one movement on the statement of its date would change, statement by statement. */
 function previewAssignment(card: { closingDay: number; dueDay: number }, statements: CardStatement[], date: Date, effect: Prisma.Decimal) {
@@ -102,7 +104,7 @@ export class CardsService {
       by: ['accountId'],
       where: {
         accountId: { in: cards.map((card) => card.accountId) },
-        transaction: { householdId, status: { not: 'CANCELLED' } },
+        transaction: { householdId, status: COUNTED_STATUS },
       },
       _sum: { amount: true },
     });
@@ -231,13 +233,14 @@ export class CardsService {
 
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
           action: 'card.created',
           entityType: 'Card',
           entityId: cardId,
+          changes: auditChanges(null, card, ['name', 'lastFour', 'creditLimit', 'currency', 'closingDay', 'dueDay', 'paymentAccountId']),
         },
       });
 
@@ -296,6 +299,8 @@ export class CardsService {
       .map(([k]) => k);
 
     return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM finance.cards WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+      const before = await tx.card.findFirst({ where: { id, householdId } });
       const updated = await tx.card.update({ where: { id }, data });
       // A conta de passivo do cartão chama-se como o cartão.
       if (name) await tx.financialAccount.update({ where: { id: card.accountId }, data: { name } });
@@ -305,7 +310,7 @@ export class CardsService {
       }
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -313,6 +318,12 @@ export class CardsService {
           entityType: 'Card',
           entityId: id,
           changedFields: holderChanged ? [...changedFields, 'holderPersonId'] : changedFields,
+          changes: {
+            ...auditChanges(before, data, changedFields),
+            ...(holderChanged
+              ? auditChanges({ holderPersonId: previousHolder }, { holderPersonId: input.holderPersonId }, ['holderPersonId'])
+              : {}),
+          },
           reason: holderChanged ? `holderPersonId: ${previousHolder ?? 'shared'} → ${input.holderPersonId ?? 'shared'}` : undefined,
         },
       });
@@ -355,7 +366,7 @@ export class CardsService {
       await tx.financialAccount.update({ where: { id: card.accountId }, data: { status: to } });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -363,6 +374,7 @@ export class CardsService {
           entityType: 'Card',
           entityId: id,
           changedFields: ['status'],
+          changes: auditChanges({ status: from }, { status: to }, ['status']),
         },
       });
 
@@ -376,11 +388,11 @@ export class CardsService {
    * Idempotente por (cardId, closingDate): chamar duas vezes para o mesmo ciclo
    * devolve a mesma fatura.
    */
-  async resolveStatement(cardId: string, purchaseDate: Date, client?: Prisma.TransactionClient): Promise<string> {
+  async resolveStatement(householdId: string, cardId: string, purchaseDate: Date, client?: Prisma.TransactionClient): Promise<string> {
     const db = client ?? this.prisma;
 
     const card = await db.card.findUniqueOrThrow({
-      where: { id: cardId },
+      where: { id: cardId, householdId },
       select: { closingDay: true, dueDay: true, currency: true },
     });
 
@@ -404,10 +416,13 @@ export class CardsService {
    * Statement of the last cycle already closed on `date`: where an advance goes
    * when nothing is owed, so that its credit reaches every following statement.
    */
-  async resolveLastClosedStatement(cardId: string, date: Date, client: Prisma.TransactionClient): Promise<string> {
-    const card = await client.card.findUniqueOrThrow({ where: { id: cardId }, select: { closingDay: true, dueDay: true } });
+  async resolveLastClosedStatement(householdId: string, cardId: string, date: Date, client: Prisma.TransactionClient): Promise<string> {
+    const card = await client.card.findUniqueOrThrow({
+      where: { id: cardId, householdId },
+      select: { closingDay: true, dueDay: true },
+    });
     const { periodStart } = resolveStatementCycle(date, card.closingDay, card.dueDay);
-    return this.resolveStatement(cardId, new Date(periodStart.getTime() - 86_400_000), client);
+    return this.resolveStatement(householdId, cardId, new Date(periodStart.getTime() - 86_400_000), client);
   }
 
   /**
@@ -423,7 +438,7 @@ export class CardsService {
     date: Date,
   ): Promise<string | undefined> {
     const card = await this.cardOfAccount(client, householdId, accountId);
-    return card ? this.resolveStatement(card.id, date, client) : undefined;
+    return card ? this.resolveStatement(householdId, card.id, date, client) : undefined;
   }
 
   /**
@@ -538,7 +553,7 @@ export class CardsService {
       JOIN finance.postings p ON p."transactionId" = t.id
       JOIN finance.cards c ON c."accountId" = p."accountId"
       JOIN finance.card_statements s ON s.id = t."cardStatementId" AND s."cardId" = c.id
-      WHERE c.id = ${cardId}::uuid AND t.status <> 'CANCELLED'
+      WHERE c.id = ${cardId}::uuid AND ${countedSql(Prisma.sql`t.status`)}
       GROUP BY t."cardStatementId"`;
     const byId = new Map(sums.map((row) => [row.id, row]));
     const cycles = statements.map((s) => ({
@@ -594,7 +609,7 @@ export class CardsService {
     const where: Prisma.TransactionWhereInput = {
       householdId,
       cardStatementId: null,
-      status: { not: 'CANCELLED' },
+      status: COUNTED_STATUS,
       kind: { in: ['EXPENSE', 'INCOME'] },
       postings: { some: { accountId: card.accountId } },
     };
@@ -661,7 +676,7 @@ export class CardsService {
       const before = await tx.cardStatement.findMany({ where: { cardId }, orderBy: { closingDate: 'asc' } });
       const effect = add(...movement.postings.filter((p) => p.accountId === card.accountId).map((p) => p.amount.toString())).negated();
       const preview = previewAssignment(card, before, movement.date, new Prisma.Decimal(effect.toString()));
-      const statementId = await this.resolveStatement(cardId, movement.date, tx);
+      const statementId = await this.resolveStatement(householdId, cardId, movement.date, tx);
 
       const revisions = await tx.transactionRevision.count({ where: { transactionId } });
       await tx.transactionRevision.create({
@@ -679,7 +694,7 @@ export class CardsService {
       await this.recalculateCard(cardId, tx);
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -687,6 +702,7 @@ export class CardsService {
           entityType: 'Transaction',
           entityId: transactionId,
           changedFields: ['cardStatementId'],
+          changes: auditChanges(movement, { cardStatementId: statementId }, ['cardStatementId']),
           reason: preview.changes
             .map((c) =>
               textOrCode('CARD_STATEMENT_ASSIGNMENT_CHANGE', {
@@ -716,7 +732,9 @@ export class CardsService {
       orderBy: { closingDate: 'desc' },
     });
 
-    return statements.map((s) => presentStatement(s, today));
+    // A voided installment plan leaves its future cycles with nothing on them: there is nothing to show yet.
+    const empty = (s: CardStatement) => s.totalAmount.isZero() && s.paidAmount.isZero() && s.creditBroughtForward.isZero();
+    return statements.filter((s) => s.periodStart <= today || !empty(s)).map((s) => presentStatement(s, today));
   }
 
   /** Detalhe de uma fatura, com as suas transações. */
@@ -725,9 +743,9 @@ export class CardsService {
     const statement = await this.prisma.cardStatement.findFirst({
       where: { id: statementId, card: { householdId, ...visibleCardsWhere(hidden) } },
       include: {
-        card: { select: { id: true, name: true, currency: true } },
+        card: { select: { id: true, name: true, currency: true, accountId: true } },
         transactions: {
-          where: { status: { not: 'CANCELLED' }, AND: [noHiddenPostings(hidden)] },
+          where: { status: COUNTED_STATUS, AND: [noHiddenPostings(hidden)] },
           include: {
             postings: { include: { category: { select: { name: true } } } },
             merchant: { select: { name: true } },
@@ -741,9 +759,11 @@ export class CardsService {
 
     return {
       ...presentStatement(statement, await householdToday(this.prisma, householdId, now)),
-      card: statement.card,
+      card: { id: statement.card.id, name: statement.card.name, currency: statement.card.currency },
       transactions: statement.transactions.map((t) => {
         const categoryPosting = t.postings.find((p) => p.categoryId);
+        // A payment has no category line: its amount is the one booked on the card account.
+        const amountPosting = categoryPosting ?? t.postings.find((p) => p.accountId === statement.card.accountId);
         return {
           id: t.id,
           date: formatIso(t.date),
@@ -751,7 +771,7 @@ export class CardsService {
           kind: t.kind,
           merchant: t.merchant?.name ?? null,
           category: categoryPosting?.category?.name ?? null,
-          amount: toMoneyString((categoryPosting?.amount ?? new Prisma.Decimal(0)).toString()),
+          amount: toMoneyString((amountPosting?.amount ?? new Prisma.Decimal(0)).toString()),
           /** Original amount in another currency, when the purchase had one (issue #2). */
           originalAmount: t.originalAmount ? toMoneyString(t.originalAmount.toString()) : null,
           originalCurrency: t.originalCurrency ?? null,

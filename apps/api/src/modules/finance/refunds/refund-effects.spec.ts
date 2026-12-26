@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyRefundLinks, type RefundEffect } from './refund-effects';
 import { buildConsolidatedReport, restrictToOwner, type ReportPosting, type ReportTransaction } from '../reports/consolidated-report';
+import { add } from '../../../shared/money';
 
 const line = (over: Partial<ReportPosting>): ReportPosting => ({
   accountId: null,
@@ -97,8 +98,8 @@ describe('applyRefundLinks', () => {
     const original: ReportTransaction = { id: 'e', date: new Date('2026-11-02'), kind: 'EXPENSE', status: 'CLEARED', postings: mixed };
     const applied = applyRefundLinks([original, credit('10', 'rui')], [effect('10', mixed)]);
     const household = buildConsolidatedReport(applied, 'EUR');
-    const total = (rows: { total: string }[]) => rows.reduce((s, r) => s + Number(r.total), 0);
-    expect(total(household.expensesByPerson)).toBeCloseTo(20, 6);
+    const total = (rows: { total: string }[]) => add(...rows.map((r) => r.total)).toFixed(6);
+    expect(total(household.expensesByPerson)).toBe('20.000000');
     const ana = buildConsolidatedReport(restrictToOwner(applied, 'ana'), 'EUR');
     const rui = buildConsolidatedReport(restrictToOwner(applied, 'rui'), 'EUR');
     expect([ana.expenses, rui.expenses]).toEqual(['6.666667', '13.333333']);

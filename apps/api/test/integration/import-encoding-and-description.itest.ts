@@ -1,49 +1,63 @@
 /**
- * IMP-021: Original file with accented characters must be preserved.
- * TRC-021: Payment description from imported record must be used.
- *
- * Note: Full integration tests require database setup. This file documents
- * the expected behavior and test structure for future CI integration.
+ * IMP-021 / TRC-021: the accents of a statement reach the movement booked from it, whether
+ * the bank wrote the file in UTF-8 or in Windows-1252. Real PostgreSQL, synthetic data.
+ * The bytes kept and the preview are covered by import-original-bytes.itest.ts; the
+ * description of a card payment by import-card-description.itest.ts.
  */
-import { describe, it, expect } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { connect, makeHousehold } from './helpers';
+import { ImportsService } from '../../src/modules/finance/imports/imports.service';
+import { newId } from '../../src/shared/id';
 
-describe('IMP-021: Original file encoding preservation', () => {
-  it('should detect encoding corruption (replacement characters)', () => {
-    // Accented characters that become U+FFFD when encoding is incorrect
-    const corruptedText = 'PADARIA SÃO JOÃO'; // correct
-    const withReplacementChar = 'PADARIA S�O JO�O'; // corrupted
+const { prisma, ledger, accounts, cards, transactions } = connect();
+const storage = {
+  put: () => Promise.resolve(),
+  get: () => Promise.resolve(Buffer.from('')),
+  delete: () => Promise.resolve(),
+  exists: () => Promise.resolve(true),
+  checksum: () => Promise.resolve('x'),
+};
+const imports = new ImportsService(prisma, ledger, storage as never, cards, transactions);
+const MAPPING = { date: 'date', description: 'description', amount: 'amount' };
+const TEXT = 'date,description,amount\n2026-11-02,PADARIA SÃO JOÃO — Descrição,-4.00\n';
 
-    expect(corruptedText).toContain('Ã');
-    expect(withReplacementChar).toContain('�');
-  });
-
-  it('should preserve original file bytes exactly as received', () => {
-    const original = Buffer.from('Data;Descrição;Montante\n06-10-2026;PADARIA SÃO JOÃO;-4,00\n', 'utf8');
-
-    // The buffer should contain the exact bytes, not corrupted characters
-    const utf8String = original.toString('utf8');
-    expect(utf8String).toContain('Descrição');
-    expect(utf8String).toContain('SÃO JOÃO');
-  });
+beforeAll(async () => {
+  await prisma.$connect();
+});
+afterAll(async () => {
+  await prisma.$disconnect();
 });
 
-describe('TRC-021: Imported payment description', () => {
-  it('should use imported description for card payments', () => {
-    // Expected behavior: description from preview is what gets saved
-    const previewDescription = 'PAGAMENTO REF 998877';
-    const hardcodedFallback = 'Pagamento de fatura — Cartão 5';
+describe('accents of an imported statement reach the movement (IMP-021, TRC-021)', () => {
+  it.each([
+    ['utf-8', 'utf8', TEXT],
+    // Windows-1252 has no byte for the dash in latin1: the file of such a bank carries a hyphen.
+    ['windows-1252', 'latin1', TEXT.replace('—', '-')],
+  ] as const)('books the description of a %s file as written', async (encoding, nodeEncoding, content) => {
+    const H = await makeHousehold(prisma, 'ENCODING');
+    const accountId = (
+      await accounts.create(H.householdId, {
+        name: `Conta ${newId().slice(-6)}`,
+        kind: 'ASSET',
+        type: 'CHECKING',
+        currency: 'EUR',
+        openingBalance: '100.00',
+      })
+    ).id;
+    const batch = await imports.createBatch(H.householdId, {
+      accountId,
+      filename: 'synthetic.csv',
+      contentBase64: Buffer.from(content, nodeEncoding).toString('base64'),
+      encoding,
+      mapping: MAPPING,
+    });
 
-    // The fix should use previewDescription when available
-    const selectedDescription = previewDescription ?? hardcodedFallback;
-    expect(selectedDescription).toBe('PAGAMENTO REF 998877');
-    expect(selectedDescription).not.toBe(hardcodedFallback);
-  });
+    const result = await imports.confirm(H.householdId, batch.batchId, [
+      { recordId: batch.records[0]!.id, categoryId: H.expenseCategoryId },
+    ]);
 
-  it('should fall back to default when no imported description', () => {
-    const previewDescription: string | undefined = undefined;
-    const hardcodedFallback = 'Pagamento de fatura — Cartão 5';
-
-    const selectedDescription = previewDescription ?? hardcodedFallback;
-    expect(selectedDescription).toBe(hardcodedFallback);
+    expect(result).toMatchObject({ imported: 1, errors: [] });
+    const booked = await prisma.transaction.findFirstOrThrow({ where: { householdId: H.householdId } });
+    expect(booked.description).toBe(content.split('\n')[1]!.split(',')[1]);
   });
 });

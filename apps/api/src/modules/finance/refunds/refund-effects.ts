@@ -1,5 +1,6 @@
 import { add, negate, toDecimal, toMoneyString } from '../../../shared/money';
 import type { ReportPosting, ReportTransaction } from '../reports/consolidated-report';
+import { isCounted } from '../ledger/counted-movements';
 
 /** One active link, with what the reports need from both sides. */
 export interface RefundEffect {
@@ -75,7 +76,7 @@ export function applyRefundLinks(transactions: (ReportTransaction & { id?: strin
 
   return transactions.flatMap((t) => {
     const links = t.id ? byCredit.get(t.id) : undefined;
-    if (!links || t.kind !== 'INCOME' || t.status === 'CANCELLED') return [t];
+    if (!links || t.kind !== 'INCOME' || !isCounted(t.status)) return [t];
     const income = t.postings.find((p) => p.categoryId !== null);
     if (!income) return [t];
 

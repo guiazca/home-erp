@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
-import { BillPayments } from './ContractsPage';
+import { BillPayments } from './ContractChecks';
 import { BillSettlement } from './BillSettlement';
 import { mockApi, renderWithClient } from '../../../test-utils';
 

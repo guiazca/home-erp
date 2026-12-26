@@ -395,9 +395,17 @@ describe('profile and preferences', () => {
       country: 'BR',
       startPage: '/calendario',
       hiddenModules: [],
+      theme: null,
     });
     expect(mine.person!.displayName).toBe(mine.user.displayName);
     expect(theirs.preferences.startPage).toBeNull();
+
+    // The theme is each user's own: choosing one changes nobody else's, and clearing it leaves none.
+    await profile.update(joined.userId, joined.householdId, { preferences: { theme: 'dark' } });
+    expect((await profile.get(joined.userId, joined.householdId)).preferences.theme).toBe('dark');
+    expect((await profile.get(admin.userId, admin.householdId)).preferences.theme).toBeNull();
+    await profile.update(joined.userId, joined.householdId, { preferences: { theme: null } });
+    expect((await profile.get(joined.userId, joined.householdId)).preferences.theme).toBeNull();
     expect(await prisma.household.findUniqueOrThrow({ where: { id: admin.householdId } })).toEqual(household);
     await expect(profile.update(joined.userId, joined.householdId, { preferences: { timezone: 'Marte/Olympus' } })).rejects.toBeInstanceOf(
       BadRequestException,

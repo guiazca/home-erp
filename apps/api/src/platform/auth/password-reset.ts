@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { newId } from '../../shared/id';
 import { sha256Hex } from '../../shared/hash';
+import { auditStamp } from '../audit/audit-event';
 
 /** A recovery link lasts one hour. */
 export const RESET_TTL_MS = 60 * 60_000;
@@ -51,7 +52,7 @@ export async function issueResetToken(
   if (input.householdId) {
     await tx.auditEvent.create({
       data: {
-        id: newId(),
+        ...auditStamp(),
         householdId: input.householdId,
         actorType: input.createdById ? 'HUMAN' : 'SYSTEM',
         actorId: input.createdById,
