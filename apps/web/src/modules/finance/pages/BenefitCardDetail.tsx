@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type Me } from '../../../lib/api';
 import { type BenefitCard, type BenefitMovement, type BenefitMovementPage } from '../../../lib/benefits';
-import { KIND_LABELS, formatDate, formatMoney, isNegative } from '../../../lib/format';
+import { KIND_LABELS, formatDate, formatMoney, isNegative, signOf } from '../../../lib/format';
 import { BenefitImport } from './BenefitImport';
 import { Button, ConfirmDialog, ErrorAlert } from '../../../ui';
 import { useBenefitRefresh } from './benefit-refresh';
@@ -155,7 +155,7 @@ export function CardDetail({
             <tbody>
               {movements.map((m) => {
                 const cancelled = m.status === 'CANCELLED';
-                const reversible = !cancelled && m.reversibleAmount !== '0.000000';
+                const reversible = !cancelled && signOf(m.reversibleAmount) !== 0;
                 return (
                   <tr key={m.transactionId} className={cancelled ? 'row--archived' : undefined}>
                     <td>

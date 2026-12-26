@@ -1,3 +1,4 @@
+import { signOf } from '../../../lib/format';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -53,7 +54,7 @@ export function BenefitImport({
   const [readError, setReadError] = useState<string | null>(null);
   const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
   const expenseCategories = (categories.data ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);
-  const reversible = movements.filter((m) => m.status !== 'CANCELLED' && m.reversibleAmount !== '0.000000');
+  const reversible = movements.filter((m) => m.status !== 'CANCELLED' && signOf(m.reversibleAmount) !== 0);
 
   // Each chosen file is a new attempt: late answers of a replaced one are ignored.
   const attempt = useRef(0);

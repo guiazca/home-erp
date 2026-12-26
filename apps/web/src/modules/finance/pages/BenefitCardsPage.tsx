@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, type Me } from '../../../lib/api';
 import { PersonSelect, personName, usePeople } from '../../../lib/people';
 import { type BenefitOverview } from '../../../lib/benefits';
-import { formatDate, formatMoney, isNegative } from '../../../lib/format';
+import { formatDate, formatMoney, isNegative, signOf } from '../../../lib/format';
 import { StatusBadge } from '../../../lib/StatusBadge';
 import { BenefitReport } from './BenefitReport';
 import { Button, ErrorAlert } from '../../../ui';
@@ -125,7 +125,7 @@ export function BenefitCardsPage({ me }: { me: Me }) {
                           {t('list.validUntil', { amount: money(s.amount, card.currency), date: formatDate(s.validUntil, locale) })}
                         </div>
                       ))}
-                      {card.validity.expired !== '0' && (
+                      {signOf(card.validity.expired) !== 0 && (
                         <div className="small negative">{t('list.expired', { amount: money(card.validity.expired, card.currency) })}</div>
                       )}
                     </td>
