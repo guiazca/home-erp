@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, type Account, type Category, type CardSummary, type Me } from '../../../lib/api';
 import { formatDate, formatMoney } from '../../../lib/format';
 import { canWrite } from '../../../lib/permissions';
-import { Button, Checkbox, EmptyState, ErrorAlert, Loading, SelectField } from '../../../ui';
+import { ConfirmDialog, Button, Checkbox, EmptyState, ErrorAlert, Loading, SelectField } from '../../../ui';
 
 /**
  * Pilha de documentos por rever (#231, ADR-0037 e ADR-0038). Aprovar cria uma despesa com
@@ -148,6 +148,7 @@ function DocumentRow({
     onError: (e) => setError(e),
   });
 
+  const [rejecting, setRejecting] = useState(false);
   const busy = approve.isPending || reject.isPending;
   const ready = target !== '' && categoryId !== '' && (matches.length === 0 || separate);
 
@@ -228,10 +229,30 @@ function DocumentRow({
           <Button onClick={() => approve.mutate()} disabled={!ready || busy} busy={approve.isPending} busyLabel={t('item.saving')}>
             {t('item.approve')}
           </Button>
-          <Button variant="secondary" onClick={() => reject.mutate()} disabled={busy} busy={reject.isPending} busyLabel={t('item.saving')}>
+          <Button
+            variant="secondary"
+            onClick={() => setRejecting(true)}
+            disabled={busy}
+            busy={reject.isPending}
+            busyLabel={t('item.saving')}
+          >
             {t('item.reject')}
           </Button>
         </div>
+      )}
+      {rejecting && (
+        <ConfirmDialog
+          title={t('confirmReject.title')}
+          confirmLabel={t('confirmReject.confirm')}
+          danger
+          onCancel={() => setRejecting(false)}
+          onConfirm={() => {
+            setRejecting(false);
+            reject.mutate();
+          }}
+        >
+          <p>{t('confirmReject.body', { name: `${item.documentType} ${item.documentNumber}` })}</p>
+        </ConfirmDialog>
       )}
     </li>
   );

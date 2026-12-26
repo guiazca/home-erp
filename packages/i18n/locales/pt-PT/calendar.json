@@ -184,5 +184,9 @@
         "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
       }
     }
+  },
+  "confirmEndSeries": {
+    "title": "Terminar a série?",
+    "confirm": "Confirmar e terminar"
   }
 }

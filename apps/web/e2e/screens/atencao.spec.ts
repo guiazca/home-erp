@@ -256,14 +256,20 @@ test('«Resolvido» tira o item da lista, e «Ignorar» tira o seguinte', async 
 
   await Promise.all([
     page.waitForResponse((r) => /\/api\/v1\/finance\/inbox\/[^/]+\/resolve$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
-    itemFor(page, 'Cartão validade B').getByRole('button', { name: 'Resolvido', exact: true }).click(),
+    itemFor(page, 'Cartão validade B')
+      .getByRole('button', { name: 'Resolvido', exact: true })
+      .click()
+      .then(() => page.getByRole('dialog').getByRole('button', { name: 'Confirmar resolução', exact: true }).click()),
   ]);
   await expect(itemFor(page, 'Cartão validade B')).toHaveCount(0);
   await expect(itemFor(page, 'Cartão validade C')).toBeVisible();
 
   await Promise.all([
     page.waitForResponse((r) => /\/api\/v1\/finance\/inbox\/[^/]+\/resolve$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
-    itemFor(page, 'Cartão validade C').getByRole('button', { name: 'Ignorar', exact: true }).click(),
+    itemFor(page, 'Cartão validade C')
+      .getByRole('button', { name: 'Ignorar', exact: true })
+      .click()
+      .then(() => page.getByRole('dialog').getByRole('button', { name: 'Confirmar e ignorar', exact: true }).click()),
   ]);
   await expect(itemFor(page, 'Cartão validade C')).toHaveCount(0);
   await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();

@@ -20,7 +20,19 @@ import { newIdempotencyKey } from '../../../lib/benefits';
 import { formatDate, formatMonth, formatMoney, todayIso } from '../../../lib/format';
 import { amountFieldText, amountRule, readField, toApiDecimal } from '../../../lib/amount';
 import { PersonSelect, personName, usePeople } from '../../../lib/people';
-import { Button, DataTable, ErrorAlert, FormCard, Loading, MoneyField, SelectField, StatCard, TextField, useIsDirty } from '../../../ui';
+import {
+  ConfirmDialog,
+  Button,
+  DataTable,
+  ErrorAlert,
+  FormCard,
+  Loading,
+  MoneyField,
+  SelectField,
+  StatCard,
+  TextField,
+  useIsDirty,
+} from '../../../ui';
 import { DiscardCharge } from './DiscardCharge';
 import { FiscalObligationsPanel } from './FiscalObligationsPanel';
 
@@ -387,12 +399,12 @@ function EventDetail({
                 </Button>
               )}
               {(event.status === 'PAID' || event.status === 'CANCELLED') && (
-                <Button variant="secondary" onClick={() => occurrence.mutate({ status: null })}>
+                <Button variant="secondary" disabled={occurrence.isPending} onClick={() => occurrence.mutate({ status: null })}>
                   {t('event.reopen')}
                 </Button>
               )}
               {event.status !== 'CANCELLED' && (
-                <Button variant="secondary" onClick={() => occurrence.mutate({ status: 'CANCELLED' })}>
+                <Button variant="secondary" disabled={occurrence.isPending} onClick={() => occurrence.mutate({ status: 'CANCELLED' })}>
                   {t('event.cancelDate')}
                 </Button>
               )}
@@ -407,7 +419,7 @@ function EventDetail({
               <div className="field" style={{ justifyContent: 'flex-end' }}>
                 <Button
                   variant="secondary"
-                  disabled={!newDate || newDate === event.date}
+                  disabled={!newDate || newDate === event.date || occurrence.isPending}
                   onClick={() => occurrence.mutate({ movedTo: newDate })}
                 >
                   {t('event.move')}
@@ -427,7 +439,7 @@ function EventDetail({
                   <Button variant="secondary" onClick={() => remove.mutate()} busy={remove.isPending}>
                     {t('event.confirmRemove')}
                   </Button>
-                  <Button variant="secondary" onClick={() => setConfirmingRemoval(false)}>
+                  <Button variant="secondary" disabled={remove.isPending} onClick={() => setConfirmingRemoval(false)}>
                     {t('event.keep')}
                   </Button>
                 </>
@@ -590,67 +602,84 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
     },
   });
 
+  const [endingSeries, setEndingSeries] = useState(false);
   const dirty = useIsDirty([JSON.stringify(f)]);
   return (
-    <FormCard
-      dirty={dirty}
-      title={eventId ? t('form.editTitle') : t('form.newTitle')}
-      hint={t('form.hint')}
-      pending={save.isPending}
-      error={save.error}
-      focusOnMount
-      onSubmit={() => save.mutate(false)}
-      onCancel={onDone}
-    >
-      <div className="form-row">
-        <TextField label={t('form.title')} value={f.title} onChange={set('title')} required maxLength={140} />
-        <SelectField label={t('form.category')} value={f.kind} onChange={set('kind')}>
-          <option value="TAX">{t('form.kindTax')}</option>
-          <option value="INSURANCE">{t('form.kindInsurance')}</option>
-          <option value="OTHER">{t('form.kindOther')}</option>
-        </SelectField>
-        <TextField label={t('form.startDate')} type="date" value={f.startDate} onChange={set('startDate')} required />
-        <SelectField label={t('form.repeat')} value={f.frequency} onChange={set('frequency')}>
-          <option value="">{t('form.onceOnly')}</option>
-          <option value="WEEKLY">{t('form.weekly')}</option>
-          <option value="MONTHLY">{t('form.monthly')}</option>
-          <option value="QUARTERLY">{t('form.quarterly')}</option>
-          <option value="SEMIANNUAL">{t('form.semiannual')}</option>
-          <option value="ANNUAL">{t('form.annual')}</option>
-        </SelectField>
-        {f.frequency && <TextField label={t('form.until')} type="date" value={f.endDate} onChange={set('endDate')} />}
-      </div>
-      <div className="form-row">
-        <MoneyField
-          label={t('form.amount')}
-          currency={f.currency}
-          prefilled={storedAmount}
-          value={f.amount}
-          onChange={set('amount')}
-          placeholder={t('form.unknownAmount')}
-        />
-        <TextField label={t('form.currency')} value={f.currency} onChange={set('currency')} maxLength={3} pattern="[A-Za-z]{3}" />
-        <SelectField
-          label={t('form.amountIs')}
-          value={f.amountIsEstimate ? '1' : '0'}
-          onChange={(v) => setF({ ...f, amountIsEstimate: v === '1' })}
+    <>
+      <FormCard
+        dirty={dirty}
+        title={eventId ? t('form.editTitle') : t('form.newTitle')}
+        hint={t('form.hint')}
+        pending={save.isPending}
+        error={save.error}
+        focusOnMount
+        onSubmit={() => save.mutate(false)}
+        onCancel={onDone}
+      >
+        <div className="form-row">
+          <TextField label={t('form.title')} value={f.title} onChange={set('title')} required maxLength={140} />
+          <SelectField label={t('form.category')} value={f.kind} onChange={set('kind')}>
+            <option value="TAX">{t('form.kindTax')}</option>
+            <option value="INSURANCE">{t('form.kindInsurance')}</option>
+            <option value="OTHER">{t('form.kindOther')}</option>
+          </SelectField>
+          <TextField label={t('form.startDate')} type="date" value={f.startDate} onChange={set('startDate')} required />
+          <SelectField label={t('form.repeat')} value={f.frequency} onChange={set('frequency')}>
+            <option value="">{t('form.onceOnly')}</option>
+            <option value="WEEKLY">{t('form.weekly')}</option>
+            <option value="MONTHLY">{t('form.monthly')}</option>
+            <option value="QUARTERLY">{t('form.quarterly')}</option>
+            <option value="SEMIANNUAL">{t('form.semiannual')}</option>
+            <option value="ANNUAL">{t('form.annual')}</option>
+          </SelectField>
+          {f.frequency && <TextField label={t('form.until')} type="date" value={f.endDate} onChange={set('endDate')} />}
+        </div>
+        <div className="form-row">
+          <MoneyField
+            label={t('form.amount')}
+            currency={f.currency}
+            prefilled={storedAmount}
+            value={f.amount}
+            onChange={set('amount')}
+            placeholder={t('form.unknownAmount')}
+          />
+          <TextField label={t('form.currency')} value={f.currency} onChange={set('currency')} maxLength={3} pattern="[A-Za-z]{3}" />
+          <SelectField
+            label={t('form.amountIs')}
+            value={f.amountIsEstimate ? '1' : '0'}
+            onChange={(v) => setF({ ...f, amountIsEstimate: v === '1' })}
+          >
+            <option value="1">{t('form.estimate')}</option>
+            <option value="0">{t('form.confirmed')}</option>
+          </SelectField>
+          <PersonSelect label={t('form.who')} value={f.personId} onChange={set('personId')} emptyLabel={t('form.householdShared')} />
+        </div>
+        <TextField label={t('form.notes')} value={f.description} onChange={set('description')} maxLength={1000} />
+        {eventId && (
+          <p>
+            {/* Not a form submit: the amount has to be checked here too. */}
+            <Button variant="secondary" disabled={!amountReadable || save.isPending} onClick={() => setEndingSeries(true)}>
+              {t('form.endSeries')}
+            </Button>{' '}
+            <span className="small muted">{t('form.endSeriesNote')}</span>
+          </p>
+        )}
+      </FormCard>
+      {/* Outside the form: a dialog's own <form> must not be nested in it. */}
+      {endingSeries && (
+        <ConfirmDialog
+          title={t('confirmEndSeries.title')}
+          confirmLabel={t('confirmEndSeries.confirm')}
+          onCancel={() => setEndingSeries(false)}
+          onConfirm={() => {
+            setEndingSeries(false);
+            save.mutate(true);
+          }}
         >
-          <option value="1">{t('form.estimate')}</option>
-          <option value="0">{t('form.confirmed')}</option>
-        </SelectField>
-        <PersonSelect label={t('form.who')} value={f.personId} onChange={set('personId')} emptyLabel={t('form.householdShared')} />
-      </div>
-      <TextField label={t('form.notes')} value={f.description} onChange={set('description')} maxLength={1000} />
-      {eventId && (
-        <p>
-          {/* Not a form submit: the amount has to be checked here too. */}
-          <Button variant="secondary" disabled={!amountReadable || save.isPending} onClick={() => save.mutate(true)}>
-            {t('form.endSeries')}
-          </Button>{' '}
-          <span className="small muted">{t('form.endSeriesNote')}</span>
-        </p>
+          <p>{t('form.endSeriesNote')}</p>
+        </ConfirmDialog>
       )}
-    </FormCard>
+    </>
   );
 }
 

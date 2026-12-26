@@ -5,7 +5,7 @@ import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from '@tansta
 import { useTranslation } from 'react-i18next';
 import { api, type InboxItem, type Me } from '../../../lib/api';
 import { formatDate, formatMoney, formatPercent, todayIso } from '../../../lib/format';
-import { Badge, Button, Checkbox, EmptyState, ErrorAlert, QueryState, SelectField, TextField } from '../../../ui';
+import { ConfirmDialog, Badge, Button, Checkbox, EmptyState, ErrorAlert, QueryState, SelectField, TextField } from '../../../ui';
 
 /**
  * Financial Inbox.
@@ -186,6 +186,9 @@ export function InboxPage({ me }: { me: Me }) {
     onSuccess: invalidate,
   });
 
+  // Both end the alert for good, so each is confirmed first (FIN-056).
+  const [closing, setClosing] = useState<{ id: string; title: string; action: 'RESOLVED' | 'DISMISSED' } | null>(null);
+
   const snooze = useMutation({
     mutationFn: (id: string) => {
       return api.patch(`/finance/inbox/${id}/snooze`, { until: addIsoDays(todayIso(), SNOOZE_DAYS) });
@@ -345,7 +348,7 @@ export function InboxPage({ me }: { me: Me }) {
 
                 {writable && (
                   <div className="row inbox-actions">
-                    <Button onClick={() => resolve.mutate({ id: item.id, action: 'RESOLVED' })} disabled={resolve.isPending}>
+                    <Button onClick={() => setClosing({ id: item.id, title: item.title, action: 'RESOLVED' })} disabled={resolve.isPending}>
                       {t('resolved')}
                     </Button>
                     <Button variant="secondary" onClick={() => snooze.mutate(item.id)} disabled={snooze.isPending}>
@@ -353,7 +356,7 @@ export function InboxPage({ me }: { me: Me }) {
                     </Button>
                     <Button
                       variant="secondary"
-                      onClick={() => resolve.mutate({ id: item.id, action: 'DISMISSED' })}
+                      onClick={() => setClosing({ id: item.id, title: item.title, action: 'DISMISSED' })}
                       disabled={resolve.isPending}
                     >
                       {t('ignore')}
@@ -372,6 +375,19 @@ export function InboxPage({ me }: { me: Me }) {
             </Button>
           )}
         </div>
+      )}
+      {closing && (
+        <ConfirmDialog
+          title={closing.action === 'RESOLVED' ? t('confirmClose.resolveTitle') : t('confirmClose.dismissTitle')}
+          confirmLabel={closing.action === 'RESOLVED' ? t('confirmClose.resolveConfirm') : t('confirmClose.dismissConfirm')}
+          onCancel={() => setClosing(null)}
+          onConfirm={() => {
+            setClosing(null);
+            resolve.mutate({ id: closing.id, action: closing.action });
+          }}
+        >
+          <p>{t('confirmClose.body', { title: closing.title })}</p>
+        </ConfirmDialog>
       )}
     </>
   );

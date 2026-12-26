@@ -166,6 +166,7 @@ describe('prazos a cumprir (C5, issue #28)', () => {
     renderWithClient(<InboxPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ignorar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar e ignorar' }));
 
     expect(await screen.findByText('Falha fictícia ao resolver.')).toBeTruthy();
   });
@@ -193,8 +194,23 @@ describe('falhas das ações da caixa de entrada (WEB-07-02)', () => {
     renderWithClient(<InboxPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Resolvido' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar resolução' }));
 
     expect(await screen.findByText('Falha interna')).toBeTruthy();
     expect(screen.getByText('Diferença no pagamento')).toBeTruthy();
+  });
+});
+
+describe('actions that end an alert are confirmed first (FIN-056)', () => {
+  it.each(['Resolvido', 'Ignorar'])('«%s» sends nothing until confirmed, and nothing when the person goes back', async (name) => {
+    const calls = mockApi({ 'GET /finance/inbox': { body: { items: [item], nextCursor: null } } });
+    renderWithClient(<InboxPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name }));
+    expect(screen.getByRole('dialog').textContent).toContain('Diferença no pagamento');
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
   });
 });
