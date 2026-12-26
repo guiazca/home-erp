@@ -74,6 +74,17 @@ describe('TransferPairingService.pair', () => {
     expect(input).not.toHaveProperty('exchangeRate');
   });
 
+  // FIN-116: a fee with more decimals than its currency is refused, as D8 refuses it elsewhere.
+  it('refuses a fee with more decimals than its currency and changes nothing (FIN-116)', async () => {
+    // The debit is capital plus fee (200.000 + 0.005), so without the check the pair would go through.
+    const { service, transactions } = build([tx('d', 'A', '-200.005'), tx('c', 'B', '200.00')]);
+    await expect(service.pair('h1', 'd', 'c', 'u1', undefined, undefined, { amount: '0.005', categoryId: 'cat' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(transactions.createTransferInTx).not.toHaveBeenCalled();
+    expect(transactions.cancelInTx).not.toHaveBeenCalled();
+  });
+
   it('refuses a pair that breaks the rules and changes nothing', async () => {
     const { service, transactions } = build([tx('d', 'A', '-200.00'), tx('c', 'B', '199.00')]);
     await expect(service.pair('h1', 'd', 'c')).rejects.toBeInstanceOf(BadRequestException);

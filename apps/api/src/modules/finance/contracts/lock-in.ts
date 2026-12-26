@@ -6,14 +6,16 @@ export const MAX_LOCK_IN_MONTHS = 120;
 
 /**
  * Last day of a lock-in of `months` months from `startIso` (YYYY-MM-DD): the day
- * before the same day `months` later, clamped to the month end. Start 1 Jan + 12
+ * before the same day `months` later; when that day does not exist, the month end. Start 1 Jan + 12
  * months ends 31 Dec. Calendar arithmetic only, so no time zone can move it.
  */
 export function lockInEndFromMonths(startIso: string, months: number): string {
   const start = parseIso(startIso);
   const monthIndex = start.getUTCMonth() + months;
   const sameDay = resolveDayInMonth(start.getUTCFullYear() + Math.floor(monthIndex / 12), (monthIndex % 12) + 1, start.getUTCDate());
-  // Day 0 of the month is the last day of the month before: the day before `sameDay`.
+  // FIN-68: when the start day does not exist in the target month, the lock-in runs to
+  // that month's end (the clamped day itself). Otherwise it ends the day before `sameDay`.
+  if (sameDay.getUTCDate() !== start.getUTCDate()) return formatIso(sameDay);
   const end = civilDate(sameDay.getUTCFullYear(), sameDay.getUTCMonth() + 1, sameDay.getUTCDate() - 1);
   return formatIso(end);
 }
