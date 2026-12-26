@@ -53,6 +53,15 @@ export function comparableText(value: string | null): string {
 
 const sameMoney = (a: LineContent, b: LineContent) => a.amount === b.amount && a.currency.toUpperCase() === b.currency.toUpperCase();
 
+/**
+ * How far apart two downloads may date one movement and still share its identifier. Beyond it,
+ * an equal identifier and value is a recurring charge with a constant reference, not the same
+ * money (financial audit, FIN-014). Below the shortest month, so a monthly debit is never dropped.
+ */
+const IDENTIFIER_WINDOW_MS = 20 * 86_400_000;
+const near = (a: LineContent, b: LineContent) =>
+  !a.date || !b.date || Math.abs(a.date.getTime() - b.date.getTime()) <= IDENTIFIER_WINDOW_MS;
+
 /** Date, value, currency and text; null for a line that was not fully read. */
 export function lineKey(line: LineContent): string | null {
   if (!line.date || line.amount === null) return null;
@@ -129,11 +138,14 @@ export function fileDuplicateRule(file: FileLine[]) {
       let doubt: LineJudgement['doubt'] = null;
       if (trusted !== null) {
         const known = copiesById.get(trusted) ?? [];
-        const equalMoney = known.filter((c) => sameMoney(c, line));
+        const sameValue = known.filter((c) => sameMoney(c, line));
+        const equalMoney = sameValue.filter((c) => near(c, line));
         byId = count(idPositions.get(line.id)!, fileById.get(trusted)!.length, equalMoney);
         const other = known.find((c) => !c.sameBatch);
         if (equalMoney.length === 0 && other) {
-          doubt = { of: other.id, reason: reason('IMPORT_REASON_IDENTIFIER_IMPORTED_OTHER_VALUE', { identifier: trusted }) };
+          const code =
+            sameValue.length > 0 ? 'IMPORT_REASON_IDENTIFIER_IMPORTED_OTHER_DATE' : 'IMPORT_REASON_IDENTIFIER_IMPORTED_OTHER_VALUE';
+          doubt = { of: other.id, reason: reason(code, { identifier: trusted }) };
         }
         // The same movement under another identifier: a bank that regenerates identifiers on each
         // download. Not decided alone, because two equal purchases can both be real (senior review, 01 IMP-R04).

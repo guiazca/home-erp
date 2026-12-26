@@ -368,3 +368,26 @@ describe('a line discarded as a duplicate (D1)', () => {
     expect(await expenses(W.householdId, W.bank)).toBe(2);
   });
 });
+
+describe('a constant identifier on a recurring charge (financial audit, FIN-014)', () => {
+  it('books both months, and only within the same household', async () => {
+    const W = await world('DUP-MANDATE');
+    const other = await world('DUP-MANDATE-B');
+    const mapping = { ...MAPPING, externalId: 'ref' };
+    const month = (date: string) => `date,description,amount,ref\n${date},Mensalidade sintetica,-20.00,MANDATO-1\n`;
+    for (const [account, date] of [
+      [W, '2026-10-03'],
+      [other, '2026-11-03'],
+      [W, '2026-11-03'],
+    ] as const) {
+      const preview = await load(account.householdId, account.bank, month(date), mapping);
+      expect(preview.records[0]!.verdict).not.toBe('EXACT');
+      const result = await imports.confirm(account.householdId, preview.batchId, [
+        { recordId: preview.records[0]!.id, categoryId: account.expenseCategoryId },
+      ]);
+      expect(result).toMatchObject({ imported: 1, errors: [] });
+    }
+    expect(await expenses(W.householdId, W.bank)).toBe(2);
+    expect(await expenses(other.householdId, other.bank)).toBe(1);
+  });
+});
