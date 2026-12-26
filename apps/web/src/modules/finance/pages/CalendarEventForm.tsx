@@ -103,7 +103,9 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
           <SelectField label={t('form.repeat')} value={f.frequency} onChange={set('frequency')}>
             <option value="">{t('form.onceOnly')}</option>
             <option value="WEEKLY">{t('form.weekly')}</option>
+            <option value="BIWEEKLY">{t('form.biweekly')}</option>
             <option value="MONTHLY">{t('form.monthly')}</option>
+            <option value="BIMONTHLY">{t('form.bimonthly')}</option>
             <option value="QUARTERLY">{t('form.quarterly')}</option>
             <option value="SEMIANNUAL">{t('form.semiannual')}</option>
             <option value="ANNUAL">{t('form.annual')}</option>
