@@ -7,6 +7,7 @@ import { canWrite } from '../../lib/permissions';
 import { Button, EmptyState, QueryState } from '../../ui';
 import { listObservations, listTrackedItems, type TrackedItemView } from './api';
 import { ObservationsTable } from './ObservationsTable';
+import { PriceChart } from './PriceChart';
 import { TargetEditor } from './TargetEditor';
 
 /** Lista dos produtos acompanhados, o histórico do escolhido e a edição do preço-alvo. */
@@ -61,7 +62,14 @@ export function PriceTrackingPage({ me }: { me: Me }) {
       {selected && (
         <section className="card section-gap-sm" aria-label={selected.name ?? t('unnamed')}>
           <h2>{selected.name ?? t('unnamed')}</h2>
-          <QueryState query={history}>{(observations) => <ObservationsTable observations={observations} />}</QueryState>
+          <QueryState query={history}>
+            {(observations) => (
+              <>
+                <PriceChart observations={observations} targetPrice={selected.targetPrice} label={t('chartLabel')} />
+                <ObservationsTable observations={observations} />
+              </>
+            )}
+          </QueryState>
         </section>
       )}
     </>

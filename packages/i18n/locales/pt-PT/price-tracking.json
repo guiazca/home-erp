@@ -10,6 +10,7 @@
   "viewHistory": "Ver histórico de {{name}}",
   "historyTitle": "Histórico de preços",
   "historyEmpty": "Ainda não há observações de preço.",
+  "chartLabel": "Evolução do preço",
   "columns": {
     "product": "Produto",
     "price": "Preço atual",
