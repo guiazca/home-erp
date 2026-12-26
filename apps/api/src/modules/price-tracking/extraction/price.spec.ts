@@ -31,3 +31,13 @@ describe('normalizePrice (exact decimal, no floats)', () => {
     expect(normalizePrice('1.99')).toBe('1.99');
   });
 });
+
+describe('normalizePrice numbers', () => {
+  it('rejects a binary float artifact instead of storing it as a price', () => {
+    expect(normalizePrice(0.1 + 0.2)).toBeNull();
+  });
+
+  it('accepts a plain number with cents', () => {
+    expect(normalizePrice(19.99)).toBe('19.99');
+  });
+});

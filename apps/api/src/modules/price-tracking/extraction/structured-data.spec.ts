@@ -81,6 +81,14 @@ describe('extractProduct', () => {
     });
   });
 
+  it('reports meta as the price source when JSON-LD has no price', () => {
+    const html = page(
+      ldJson({ '@type': 'Product', name: 'Sem preço no bloco', offers: { '@type': 'Offer' } }),
+      '<meta property="product:price:amount" content="10.00"><meta property="product:price:currency" content="EUR">',
+    );
+    expect(extractProduct(html)).toMatchObject({ price: '10', source: 'meta' });
+  });
+
   it('reads itemprop price when nothing structured exists', () => {
     const html = page('', '<span itemprop="price" content="12.00">12,00 €</span><meta itemprop="priceCurrency" content="EUR">');
     expect(extractProduct(html)).toMatchObject({ price: '12', currency: 'EUR', source: 'meta' });
