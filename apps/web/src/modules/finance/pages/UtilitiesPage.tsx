@@ -5,7 +5,7 @@ import { api, ApiError, type BillDetail, type BillHistoryItem, type BillVariance
 import { formatDate, formatMoney, formatPercent, formatQuantity, signOf, todayIso } from '../../../lib/format';
 import { amountFieldText, amountRule, quantityRule, toApiDecimal, toFieldText } from '../../../lib/amount';
 import type { ContractItem } from '../../../lib/contracts';
-import { BillPayments } from './ContractsPage';
+import { BillPayments } from './ContractChecks';
 import { BillSettlement } from './BillSettlement';
 import { ConsumptionPanel } from './ConsumptionPanel';
 import { Alert, Button, DecimalInput, ErrorAlert, QueryState, UnsavedChangesGuard, useFocusOnOpen, useIsDirty } from '../../../ui';
