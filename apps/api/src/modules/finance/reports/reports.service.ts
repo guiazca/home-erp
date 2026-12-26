@@ -13,6 +13,7 @@ import { loadRefundEffects } from '../refunds/refund-reads';
 import { hiddenAccountIds, noHiddenPostings, visibleAccountsWhere, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { buildAnnualReport } from './annual-report';
 import { likeLiteral } from '../../../shared/like';
+import { closedAccountEnds, goneBy } from '../accounts/account-lifetime';
 import { buildAnnualCsv, buildSimpleTransactionsCsv, buildTransactionsCsv, toSimpleRow } from './export-csv';
 import {
   buildConsolidatedReport,
@@ -246,21 +247,29 @@ export class ReportsService {
     };
   }
 
-  /** Balances per account and net worth up to the end of the month, plus unpaired transfer candidates. */
+  /**
+   * Balances per account and net worth up to the end of the month (today, for the month under way),
+   * plus unpaired transfer candidates.
+   */
   async balances(householdId: string, month: Date, viewer: Viewer, holderPersonId?: string) {
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
       select: { baseCurrency: true },
     });
+    const today = await householdToday(this.prisma, householdId);
+    // The month under way is cut at today, as on the dashboard (FIN-011).
+    const underWay = startOfMonth(month).getTime() <= today.getTime() && today.getTime() < endOfMonth(month).getTime();
+    const cutoff = underWay ? today : endOfMonth(month);
+    const gone = goneBy(await closedAccountEnds(this.prisma, householdId), startOfMonth(month));
     // The database sums the postings per account and currency: the history is never loaded.
     const posted = {
-      accountId: { not: null },
+      accountId: { not: null, notIn: gone },
       ...(holderPersonId ? { account: { holderPersonId } } : {}),
       transaction: {
         householdId,
         status: { not: 'CANCELLED' as const },
-        date: { lte: endOfMonth(month) },
+        date: { lte: cutoff },
         AND: [noHiddenPostings(hidden)],
       },
     };
@@ -315,11 +324,11 @@ export class ReportsService {
     // Same definition as the account list: opening balance + movements. An account
     // opened after the reported month only counts if it already had movements.
     const accounts = await this.prisma.financialAccount.findMany({
-      where: { householdId, ...(holderPersonId ? { holderPersonId } : {}), ...visibleAccountsWhere(viewer) },
+      where: { householdId, ...(holderPersonId ? { holderPersonId } : {}), ...visibleAccountsWhere(viewer), id: { notIn: gone } },
       select: { id: true, name: true, type: true, currency: true, openingBalance: true, openingBalanceDate: true },
     });
     const moved = new Set(sums.map((g) => g.accountId));
-    for (const a of accounts.filter((a) => moved.has(a.id) || a.openingBalanceDate <= endOfMonth(month))) {
+    for (const a of accounts.filter((a) => moved.has(a.id) || a.openingBalanceDate <= cutoff)) {
       const cell = cellFor(a.id, a.name, a.currency, a.type === 'MEAL_BENEFIT', a.currency);
       const opening = a.openingBalance.toString();
       cell.amount = toMoneyString(add(cell.amount, opening));

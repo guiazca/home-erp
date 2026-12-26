@@ -19,8 +19,9 @@ describe('balance trend includes accounts with movements before their opening da
     const prisma = {
       household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ timezone: 'UTC' })) },
       financialAccount: {
-        findMany: vi.fn(() =>
-          Promise.resolve([
+        findMany: vi.fn(({ where }: { where: { status?: string } }) =>
+          // No closed account in this household.
+          Promise.resolve(where.status === 'CLOSED' ? [] : [
             // Opened on 20 Dec, but with imported history from October: must count for October.
             { id: CHECKING, currency: 'EUR', openingBalance: { toString: () => '0' }, openingBalanceDate: new Date('2026-12-20') },
           ]),

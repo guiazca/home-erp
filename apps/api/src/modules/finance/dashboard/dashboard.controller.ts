@@ -21,6 +21,7 @@ import { add, subtract, toDecimal, toMoneyString } from '../../../shared/money';
 import { addDays, addMonths, endOfMonth, formatIso, startOfMonth } from '../../../shared/dates';
 import { refundsByCategory, totalPerCurrency, type RefundScope } from '../refunds/refund-reads';
 import { restrictToAccount } from '../reports/consolidated-report';
+import { closedAccountEnds, goneBy } from '../accounts/account-lifetime';
 import { IsCivilMonthOrDate } from '../../../shared/validation';
 import { activeLocale } from '../../../shared/error-catalog';
 
@@ -110,12 +111,13 @@ export class DashboardService {
       where: {
         householdId,
         kind: 'ASSET',
-        status: { not: 'CLOSED' },
         type: { not: 'MEAL_BENEFIT' },
         ...visibleAccountsWhere(viewer),
       },
       select: { id: true, currency: true, openingBalance: true, openingBalanceDate: true },
     });
+    // A closed account still counts in the months in which it existed (FIN-011).
+    const ends = await closedAccountEnds(this.prisma, householdId);
     const months = [5, 4, 3, 2, 1, 0]
       .map((back) => startOfMonth(addMonths(monthStart, -back)))
       .filter((from) => from.getTime() <= today.getTime());
@@ -133,7 +135,8 @@ export class DashboardService {
         });
         // Same rule as the reports and the account list: opened by the cut-off, or already moved by it.
         const moved = new Set(sums.map((s) => s.accountId));
-        const open = accounts.filter((a) => a.openingBalanceDate.getTime() <= cutoff.getTime() || moved.has(a.id));
+        const gone = new Set(goneBy(ends, from));
+        const open = accounts.filter((a) => !gone.has(a.id) && (a.openingBalanceDate.getTime() <= cutoff.getTime() || moved.has(a.id)));
         const totals: Record<string, string> = {};
         for (const account of open) {
           const movement = sums.find((s) => s.accountId === account.id && s.currency === account.currency);

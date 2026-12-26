@@ -1,0 +1,75 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { connect, makeHousehold } from './helpers';
+import { DashboardService } from '../../src/modules/finance/dashboard/dashboard.controller';
+import { CalendarService } from '../../src/modules/finance/calendar/calendar.service';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
+import { householdToday } from '../../src/shared/household-today';
+import { addDays, addMonths, endOfMonth, startOfMonth } from '../../src/shared/dates';
+import { newId } from '../../src/shared/id';
+
+/** Financial audit FIN-010 and FIN-011: dashboard and monthly report give the same answers. */
+const { prisma, accounts, transactions } = connect();
+const rates = new ExchangeRatesService(prisma);
+const reports = new ReportsService(prisma, rates);
+const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
+const owner = { role: 'OWNER', personId: null } as const;
+const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
+
+beforeAll(async () => {
+  await prisma.$connect();
+});
+afterAll(async () => {
+  await prisma.$disconnect();
+});
+
+const account = (householdId: string, currency: string, openingBalance = '1000') =>
+  accounts.create(householdId, {
+    name: `Conta ${currency} ${newId().slice(-6)}`,
+    kind: 'ASSET',
+    type: 'CHECKING',
+    currency,
+    openingBalance,
+    openingBalanceDate: day('2026-01-01'),
+  });
+
+describe('balances of the current month (FIN-011)', () => {
+  it('are cut at today everywhere, and a closed account counts while it existed', async () => {
+    const H = await makeHousehold(prisma, 'CUT');
+    const today = await householdToday(prisma, H.householdId);
+    const open = await account(H.householdId, 'EUR', '100');
+    const closed = await account(H.householdId, 'EUR', '50');
+    const lastMonth = addDays(startOfMonth(today), -1);
+    const spend = (accountId: string, amount: string, date: Date) =>
+      transactions.createExpense(H.householdId, {
+        accountId,
+        categoryId: H.expenseCategoryId,
+        amount,
+        currency: 'EUR',
+        date,
+        description: 'x',
+      });
+    // Emptied last month, then closed.
+    await spend(closed.id, '50.00', lastMonth);
+    await prisma.financialAccount.update({ where: { id: closed.id }, data: { status: 'CLOSED' } });
+    // Dated after today: not part of any balance of this month yet.
+    await spend(open.id, '30.00', addDays(today, 1));
+    const twoMonthsAgo = startOfMonth(addMonths(today, -2));
+
+    const listed = (await accounts.listWithBalances(H.householdId, owner)).find((a) => a.id === open.id)!;
+    const balances = await reports.balances(H.householdId, today, owner);
+    const { balanceTrend } = await dashboard.summary(H.householdId, owner);
+
+    expect(listed.currentBalance).toBe('100.000000');
+    expect(balances.accounts.map((a) => [a.accountId, a.balance])).toEqual([[open.id, '100.000000']]);
+    const trendAt = (d: Date) => balanceTrend.find((m) => m.month === d.toISOString().slice(0, 7))?.byCurrency[0]?.balance;
+    expect(trendAt(today)).toBe('100.000000');
+    // Both accounts existed then: 100 + 50.
+    expect(trendAt(twoMonthsAgo)).toBe('150.000000');
+    const before = await reports.balances(H.householdId, endOfMonth(twoMonthsAgo), owner);
+    expect(before.accounts.map((a) => a.balance).sort()).toEqual(['100.000000', '50.000000']);
+    // A past month is cut at its end.
+    const past = await reports.balances(H.householdId, lastMonth, owner);
+    expect(past.accounts.map((a) => a.balance).sort()).toEqual(['0.000000', '100.000000']);
+  });
+});
