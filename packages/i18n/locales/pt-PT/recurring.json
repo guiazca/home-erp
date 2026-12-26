@@ -17,6 +17,7 @@
   },
   "charge": {
     "expected": "Esperada",
+    "overdue": "Vencida",
     "missing": "Em falta",
     "matched": "Encontrada",
     "dismissed": "Descartada"

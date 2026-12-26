@@ -5,7 +5,7 @@ import type { ContractItem } from '../../../lib/contracts';
 import { monthRange, shiftMonth } from '../../../lib/calendar';
 import { formatMonth, formatMoney } from '../../../lib/format';
 import { personName, usePeople } from '../../../lib/people';
-import { ErrorAlert } from '../../../ui';
+import { DataTable, ErrorAlert } from '../../../ui';
 
 interface ProjectionRowView {
   month: string;
@@ -61,42 +61,35 @@ export function ProjectionSection({
       {projection.isError && <ErrorAlert error={projection.error} />}
       {projection.data?.rows?.length === 0 && <p className="empty small">{t('projection.empty')}</p>}
       {projection.data?.rows && projection.data.rows.length > 0 && (
-        <table>
-          <caption className="visually-hidden">{t('projection.title')}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t('projection.month')}</th>
-              <th scope="col">{t('projection.currency')}</th>
-              <th scope="col">{t('projection.person')}</th>
-              <th scope="col">{t('projection.account')}</th>
-              <th scope="col">{t('projection.category')}</th>
-              <th scope="col">{t('projection.contract')}</th>
-              <th scope="col">{t('projection.planned')}</th>
-              <th scope="col">{t('projection.committed')}</th>
-              <th scope="col">{t('projection.realized')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {projection.data.rows.map((r, i) => (
-              <tr key={`${r.month}-${r.currency}-${i}`}>
-                <td>{formatMonth(r.month, locale)}</td>
-                <td>{r.currency}</td>
-                <td>{r.personId === null ? t('projection.household') : personName(people.data, r.personId)}</td>
-                <td>{name(accounts.data, r.accountId)}</td>
-                <td>{name(categories.data, r.categoryId)}</td>
-                <td>{name(contracts.data, r.contractId)}</td>
-                <td>{formatMoney(r.planned, r.currency, locale)}</td>
-                <td>
+        <DataTable
+          caption={t('projection.title')}
+          rows={projection.data.rows.map((r, i) => ({ ...r, key: `${r.month}-${r.currency}-${i}` }))}
+          rowKey={(r) => r.key}
+          columns={[
+            { header: t('projection.month'), cell: (r) => formatMonth(r.month, locale) },
+            { header: t('projection.currency'), cell: (r) => r.currency },
+            {
+              header: t('projection.person'),
+              cell: (r) => (r.personId === null ? t('projection.household') : personName(people.data, r.personId)),
+            },
+            { header: t('projection.account'), cell: (r) => name(accounts.data, r.accountId) },
+            { header: t('projection.category'), cell: (r) => name(categories.data, r.categoryId) },
+            { header: t('projection.contract'), cell: (r) => name(contracts.data, r.contractId) },
+            { header: t('projection.planned'), cell: (r) => formatMoney(r.planned, r.currency, locale) },
+            {
+              header: t('projection.committed'),
+              cell: (r) => (
+                <>
                   {formatMoney(r.committed, r.currency, locale)}
                   {r.withoutAmount > 0 && (
                     <span className="small muted"> · {t('projection.withoutAmount', { count: r.withoutAmount })}</span>
                   )}
-                </td>
-                <td>{formatMoney(r.realized, r.currency, locale)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </>
+              ),
+            },
+            { header: t('projection.realized'), cell: (r) => formatMoney(r.realized, r.currency, locale) },
+          ]}
+        />
       )}
     </section>
   );

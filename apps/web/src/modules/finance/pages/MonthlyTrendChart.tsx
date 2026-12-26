@@ -10,6 +10,9 @@ export interface MonthlyTrend {
 const WIDTH = 640;
 const HEIGHT = 240;
 const PAD_LEFT = 56;
+/** Width of one character of an 11px tick label, and its gap to the axis. */
+const TICK_CHAR_WIDTH = 6.5;
+const TICK_GAP = 6;
 const PAD_RIGHT = 12;
 const PAD_TOP = 12;
 const PAD_BOTTOM = 28;
@@ -64,7 +67,9 @@ export function MonthlyTrendChart({ months, locale }: { months: MonthlyTrend[]; 
         const max = Math.max(0, ...rows.flatMap((r) => [plotValue(r.income), plotValue(r.expense)]));
         const ceiling = plotCeiling(max);
         const plotHeight = HEIGHT - PAD_TOP - PAD_BOTTOM;
-        const plotWidth = WIDTH - PAD_LEFT - PAD_RIGHT;
+        // The axis moves right when the top value has a longer label than the usual room for it.
+        const padLeft = Math.max(PAD_LEFT, formatMoney(String(ceiling), currency, locale).length * TICK_CHAR_WIDTH + TICK_GAP);
+        const plotWidth = WIDTH - padLeft - PAD_RIGHT;
         const groupWidth = plotWidth / rows.length;
         const barWidth = Math.min(22, groupWidth * 0.33);
         const y = (value: number) => PAD_TOP + plotHeight - (value / ceiling) * plotHeight;
@@ -81,14 +86,14 @@ export function MonthlyTrendChart({ months, locale }: { months: MonthlyTrend[]; 
             <svg className="trend__svg" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={summary}>
               {ticks.map((tick) => (
                 <g key={tick}>
-                  <line className="trend__grid" x1={PAD_LEFT} x2={WIDTH - PAD_RIGHT} y1={y(tick)} y2={y(tick)} />
-                  <text className="trend__tick" x={PAD_LEFT - 6} y={y(tick) + 4} textAnchor="end">
+                  <line className="trend__grid" x1={padLeft} x2={WIDTH - PAD_RIGHT} y1={y(tick)} y2={y(tick)} />
+                  <text className="trend__tick" x={padLeft - TICK_GAP} y={y(tick) + 4} textAnchor="end">
                     {formatMoney(String(tick), currency, locale)}
                   </text>
                 </g>
               ))}
               {rows.map((row, index) => {
-                const groupX = PAD_LEFT + index * groupWidth + (groupWidth - barWidth * 2 - 2) / 2;
+                const groupX = padLeft + index * groupWidth + (groupWidth - barWidth * 2 - 2) / 2;
                 const label = monthLabel(row.month, locale);
                 const incomeValue = plotValue(row.income);
                 const expenseValue = plotValue(row.expense);
@@ -118,7 +123,7 @@ export function MonthlyTrendChart({ months, locale }: { months: MonthlyTrend[]; 
                         {t('trend.tooltip', { month: label, kind: t('trend.expense'), amount: formatMoney(row.expense, currency, locale) })}
                       </title>
                     </rect>
-                    <text className="trend__tick" x={PAD_LEFT + index * groupWidth + groupWidth / 2} y={HEIGHT - 8} textAnchor="middle">
+                    <text className="trend__tick" x={padLeft + index * groupWidth + groupWidth / 2} y={HEIGHT - 8} textAnchor="middle">
                       {label}
                     </text>
                   </g>

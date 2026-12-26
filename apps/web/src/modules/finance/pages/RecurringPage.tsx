@@ -14,13 +14,17 @@ const FREQUENCIES: RecurringFrequency[] = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIM
 
 const CHARGE_STATUS: Record<
   string,
-  { key: 'expected' | 'missing' | 'matched' | 'dismissed'; tone: 'info' | 'negative' | 'positive' | 'neutral' }
+  { key: 'expected' | 'overdue' | 'missing' | 'matched' | 'dismissed'; tone: 'info' | 'negative' | 'positive' | 'neutral' }
 > = {
   EXPECTED: { key: 'expected', tone: 'info' },
   MISSING: { key: 'missing', tone: 'negative' },
   MATCHED: { key: 'matched', tone: 'positive' },
   DISMISSED: { key: 'dismissed', tone: 'neutral' },
 };
+
+/** An expected charge the server says is past due reads as the calendar does. */
+const chargeStatus = (charge: { status: string; overdue?: boolean }) =>
+  charge.status === 'EXPECTED' && charge.overdue ? ({ key: 'overdue', tone: 'negative' } as const) : CHARGE_STATUS[charge.status];
 
 /**
  * Recorrências: o que costuma ser cobrado e quando. As datas esperadas são
@@ -127,8 +131,8 @@ export function RecurringPage({ me }: { me: Me }) {
                     {charge.expectedAmount ? formatMoney(charge.expectedAmount, rule.currency, locale) : t('upcoming.variable')}
                   </td>
                   <td>
-                    {CHARGE_STATUS[charge.status] ? (
-                      <Badge tone={CHARGE_STATUS[charge.status]?.tone}>{t(`charge.${CHARGE_STATUS[charge.status]?.key}`)}</Badge>
+                    {chargeStatus(charge) ? (
+                      <Badge tone={chargeStatus(charge)?.tone}>{t(`charge.${chargeStatus(charge)!.key}`)}</Badge>
                     ) : (
                       <Badge>{charge.status}</Badge>
                     )}

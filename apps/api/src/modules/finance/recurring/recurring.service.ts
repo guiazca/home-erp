@@ -102,6 +102,7 @@ export class RecurringService {
       _count: { _all: true },
     });
     const discardedByRule = new Map(discarded.map((d) => [d.ruleId, d._count._all]));
+    const today = await householdToday(this.prisma, householdId);
 
     return rules.map((rule) => ({
       dismissedCount: discardedByRule.get(rule.id) ?? 0,
@@ -129,6 +130,8 @@ export class RecurringService {
         dueDate: formatIso(c.dueDate),
         expectedAmount: c.expectedAmount ? toMoneyString(c.expectedAmount.toString()) : null,
         status: c.status,
+        // The same rule as the calendar: the due day itself is not overdue yet.
+        overdue: c.dueDate < today,
       })),
     }));
   }

@@ -111,7 +111,8 @@
   "verdict": {
     "new": "Novo",
     "probable": "Talvez duplicado",
-    "exact": "Duplicado"
+    "exact": "Duplicado",
+    "error": "Com erro"
   },
   "table": {
     "import": "Importar",

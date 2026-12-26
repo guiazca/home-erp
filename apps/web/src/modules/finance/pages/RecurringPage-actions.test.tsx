@@ -146,3 +146,22 @@ describe('recurring rules: editing clears what the user emptied', () => {
     expect(within(alert.closest('form')!).getByLabelText<HTMLInputElement>('Nome').value).toBe('Nome alterado fictício');
   });
 });
+
+describe('recurring rules: a charge whose date has passed', () => {
+  const charge = { id: 'ch1', dueDate: '2026-09-05', expectedAmount: '39.900000', status: 'EXPECTED' };
+
+  it('is shown as overdue, as the calendar does', async () => {
+    mockApi(routes({ 'GET /finance/recurring': { body: [{ ...rule, nextCharges: [{ ...charge, overdue: true }] }] } }));
+    renderWithClient(<RecurringPage me={ME} />);
+
+    expect((await screen.findAllByText('Vencida')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Esperada')).toBeNull();
+  });
+
+  it('stays expected while it is not due', async () => {
+    mockApi(routes({ 'GET /finance/recurring': { body: [{ ...rule, nextCharges: [{ ...charge, overdue: false }] }] } }));
+    renderWithClient(<RecurringPage me={ME} />);
+
+    expect((await screen.findAllByText('Esperada')).length).toBeGreaterThan(0);
+  });
+});

@@ -90,6 +90,13 @@ const confirmTwo = async () => {
 };
 
 describe('statement import: every line has a visible outcome (XIMP-002, IMP-011)', () => {
+  it('does not call a line with an error new', async () => {
+    await openPreview();
+    const row = screen.getByLabelText('Importar linha 6').closest('tr')!;
+    expect(within(row).getByText('Com erro')).toBeTruthy();
+    expect(within(row).queryByText('Novo')).toBeNull();
+  });
+
   it('shows the lines of the file that are not records, before confirming', async () => {
     await openPreview();
     const list = screen.getByRole('list', { name: 'Linhas do ficheiro que não são registos' });
