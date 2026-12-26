@@ -18,8 +18,10 @@ const SUPPLIER = 'epic';
  * Periodic refresh of the Epic free-offer catalogue.
  *
  * Rules:
- * - A failed or malformed fetch never changes the stored catalogue. Otherwise a
- *   temporary outage would look like "no free games" and deactivate everything.
+ * - A failed, malformed or empty fetch never changes the stored catalogue. A temporary
+ *   outage, or a schema change that drops every element, would otherwise look like
+ *   "no free games" and deactivate everything. An empty catalogue is treated as
+ *   invalid. Offers that are really over are not shown: consumers check the end date.
  * - Only a successful fetch replaces the Epic offers; other suppliers are untouched.
  * - A run that starts while another is in progress is skipped, so two schedulers
  *   cannot write the catalogue at the same time. The lock is released even on failure.
@@ -40,6 +42,9 @@ export function createEpicRefresher(deps: EpicRefresherDeps): () => Promise<Epic
       const fetched = await fetchEpicFreeGames(deps.fetchJson, now);
       if (fetched.status === 'unavailable') {
         return { status: 'unavailable', reason: fetched.reason };
+      }
+      if (fetched.offers.length === 0) {
+        return { status: 'unavailable', reason: 'invalid-payload' };
       }
       await deps.store.replaceActiveOffers(SUPPLIER, fetched.offers, now);
       return { status: 'ok', stored: fetched.offers.length };

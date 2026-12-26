@@ -82,7 +82,7 @@ check "descrição com vírgula preservada" "COMPRA CONTINENTE, LISBOA" "$(echo 
 
 # Nada foi criado ainda.
 check "nenhuma transação criada antes de confirmar" "0" "$(api GET '/finance/transactions?limit=100' | jqv "o.items.length")"
-check "saldo intacto antes de confirmar" "1000.000000" "$(api GET /finance/accounts | jqv "o[0].balance")"
+check "saldo intacto antes de confirmar" "1000.000000" "$(api GET /finance/accounts | jqv "(o.find(a=>a.id===\"$ACC_ID\")||{}).balance")"
 
 echo
 echo "2. Confirmação"
@@ -96,7 +96,7 @@ check "4 transações importadas" "4" "$(echo "$CONFIRM" | jqv "o.imported")"
 check "transações visíveis" "4" "$(api GET '/finance/transactions?limit=100' | jqv "o.items.length")"
 
 # 1000 - 45.20 - 13.99 + 250 - 60 = 1130.81
-check "saldo após importação" "1130.810000" "$(api GET /finance/accounts | jqv "o[0].balance")"
+check "saldo após importação" "1130.810000" "$(api GET /finance/accounts | jqv "(o.find(a=>a.id===\"$ACC_ID\")||{}).balance")"
 
 echo
 echo "3. Reimportar o MESMO ficheiro"

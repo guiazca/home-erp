@@ -24,7 +24,7 @@ const doc = (n: number, extra: Record<string, unknown> = {}) => ({
 });
 const ACCOUNT = { id: ID(91), name: 'Conta corrente', currency: 'EUR' };
 const CARD = { id: ID(92), name: 'Cartão fictício', currency: 'EUR' };
-const CATEGORY = { id: ID(93), name: 'Saúde', type: 'EXPENSE', parentId: null };
+const CATEGORY = { id: ID(93), name: 'Saúde', type: 'EXPENSE', parentId: null, path: 'Saúde' };
 
 const base = (inbox: unknown, extra: Record<string, unknown> = {}) => ({
   'GET /finance/documents/inbox': { body: inbox },
@@ -35,6 +35,19 @@ const base = (inbox: unknown, extra: Record<string, unknown> = {}) => ({
 });
 
 describe('DocumentInboxPage: paging the queue', () => {
+  it('encodes the cursor of the next page in the URL (WEB-06-13)', async () => {
+    const calls = mockApi(
+      base(
+        { items: [doc(1)], nextCursor: 'a+b/c=' },
+        { 'GET /finance/documents/inbox?cursor=a%2Bb%2Fc%3D': { body: { items: [doc(2)], nextCursor: null } } },
+      ),
+    );
+    renderWithClient(<DocumentInboxPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Carregar mais' }));
+
+    await waitFor(() => expect(calls.map((c) => c.path)).toContain('/finance/documents/inbox?cursor=a%2Bb%2Fc%3D'));
+  });
+
   it('loads the next page with its cursor when "Carregar mais" is pressed', async () => {
     mockApi(
       base(

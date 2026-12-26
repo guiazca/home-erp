@@ -79,6 +79,13 @@ export class MembersService {
       // restored access never brings an old refresh token back.
       await revokeUserGrants(tx, member.userId, { reason: 'membership-ended', householdId: actor.householdId });
       const sessions = wasCurrent ? await this.endSessions(tx, member.userId) : 0;
+      // Read-only API credentials are bound to the household they were issued for. They are
+      // ended here, not left to the membership check, so that restoring the access does not
+      // silently bring an old credential back (senior review L2-07).
+      await tx.session.updateMany({
+        where: { userId: member.userId, apiReadOnly: true, apiHouseholdId: actor.householdId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
       // A recovery link issued here must not outlive the access.
       await tx.passwordResetToken.updateMany({
         where: { userId: member.userId, householdId: actor.householdId, usedAt: null, revokedAt: null },

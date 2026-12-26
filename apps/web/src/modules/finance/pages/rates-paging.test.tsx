@@ -25,6 +25,22 @@ const rate = (n: number) => ({
 });
 
 describe('RatesPage — paginação', () => {
+  it('uma falha em "Carregar mais" mantém as taxas já mostradas e diz o que falhou', async () => {
+    mockApi({
+      'GET /finance/exchange-rates': { body: { items: [rate(1), rate(2)], nextCursor: 'rate-2' } },
+      'GET /finance/exchange-rates?cursor=rate-2': { status: 500, body: { title: 'Falha interna', status: 500 } },
+    });
+
+    renderWithClient(<RatesPage me={ME} />);
+
+    expect(await screen.findByText('Fonte ficticia 1')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Carregar mais' }));
+
+    expect(await screen.findByText('Falha interna')).toBeTruthy();
+    expect(screen.getByText('Fonte ficticia 1')).toBeTruthy();
+    expect(screen.getByText('Fonte ficticia 2')).toBeTruthy();
+  });
+
   it('mostra a primeira página e pede a seguinte com "Carregar mais"', async () => {
     const calls = mockApi({
       'GET /finance/exchange-rates': { body: { items: [rate(1), rate(2)], nextCursor: 'rate-2' } },

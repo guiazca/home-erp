@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 // Moves between screens the way a user does: through the main menu, not by typing URLs.
 
@@ -11,10 +11,12 @@ import type { Page } from '@playwright/test';
  */
 export async function goToScreen(page: Page, label: string): Promise<void> {
   const toggle = page.getByRole('button', { name: 'Menu', exact: true });
+  const menu = page.getByRole('navigation', { name: 'Principal', exact: true });
+  // Wait until the layout shows one of them: a check made before the render would skip the click.
+  await expect(toggle.or(menu).first()).toBeVisible();
   if (await toggle.isVisible()) {
     await toggle.click();
   }
-  const menu = page.getByRole('navigation', { name: 'Principal', exact: true });
   // A link with a count badge (for example 'Precisa de atenção 1 itens por rever') has the
   // count in its accessible name, so the badged form is matched too: the label, then a number.
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

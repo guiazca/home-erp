@@ -126,14 +126,21 @@ export function RatesPage({ me }: { me: Me }) {
         </>
       )}
 
-      {isLoading ? (
-        <Loading label={t('loading')} />
-      ) : ratesQuery.isError ? (
-        <div className="card section-gap-sm">
+      {ratesQuery.isError && (rates ?? []).length > 0 && (
+        <div className="section-gap-sm">
           <ErrorAlert error={ratesQuery.error} />
         </div>
+      )}
+      {isLoading ? (
+        <Loading label={t('loading')} />
       ) : (rates ?? []).length === 0 ? (
-        <EmptyState title={t('empty.title')}>{t('empty.hint')}</EmptyState>
+        ratesQuery.isError ? (
+          <div className="card section-gap-sm">
+            <ErrorAlert error={ratesQuery.error} />
+          </div>
+        ) : (
+          <EmptyState title={t('empty.title')}>{t('empty.hint')}</EmptyState>
+        )
       ) : (
         <div className="card table-wrap section-gap-sm">
           <table>

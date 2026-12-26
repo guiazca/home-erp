@@ -30,3 +30,34 @@ describe('download job state machine', () => {
     expect(canTransition('running', 'queued')).toBe(false);
   });
 });
+
+describe('download job state machine, full matrix', () => {
+  // The allowed pairs are written out here, not read from TRANSITIONS, so that adding or
+  // removing a transition in the source fails this test (senior review L04-09).
+  const ALLOWED: ReadonlyArray<readonly [string, string]> = [
+    ['queued', 'running'],
+    ['queued', 'cancelled'],
+    ['running', 'completed'],
+    ['running', 'failed'],
+    ['running', 'cancelled'],
+    ['failed', 'queued'],
+    ['cancelled', 'queued'],
+  ];
+  const STATES = ['queued', 'running', 'completed', 'failed', 'cancelled'] as const;
+
+  for (const from of STATES) {
+    for (const to of STATES) {
+      const expected = ALLOWED.some(([a, b]) => a === from && b === to);
+      it(`${from} -> ${to} is ${expected ? 'allowed' : 'forbidden'}`, () => {
+        expect(canTransition(from, to)).toBe(expected);
+      });
+    }
+  }
+
+  it('nextStates lists exactly the allowed targets of every state', () => {
+    for (const from of STATES) {
+      const expected = ALLOWED.filter(([a]) => a === from).map(([, b]) => b);
+      expect([...nextStates(from)].sort()).toEqual([...expected].sort());
+    }
+  });
+});

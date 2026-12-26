@@ -5,7 +5,9 @@ const MAX_PRICE = new Decimal('1000000000');
 // Only three shapes are accepted. Anything ambiguous is rejected, never guessed.
 const EUROPEAN_THOUSANDS = /^\d{1,3}(\.\d{3})+,\d+$/;
 const US_THOUSANDS = /^\d{1,3}(,\d{3})+\.\d+$/;
-const PLAIN = /^\d+([.,]\d+)?$/;
+// One separator followed by one or two digits is a decimal; three digits could be a thousands
+// separator (1.234 or 1,234), so they are refused rather than guessed.
+const PLAIN = /^\d+([.,]\d{1,2})?$/;
 
 /**
  * Turns a raw price into a decimal string with a dot, or null when it is not a
@@ -14,8 +16,11 @@ const PLAIN = /^\d+([.,]\d+)?$/;
 export function normalizePrice(raw: string | number | null | undefined): string | null {
   let text: string;
   if (typeof raw === 'number') {
+    // A number with more than two decimals is almost always a binary float artifact (0.1 + 0.2),
+    // so it is rejected rather than stored as a price.
     if (!Number.isFinite(raw)) return null;
     text = String(raw);
+    if (/\.\d{3,}$/.test(text)) return null;
   } else if (typeof raw === 'string') {
     text = raw.trim();
   } else {
