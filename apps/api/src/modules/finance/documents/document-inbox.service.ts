@@ -125,8 +125,8 @@ export class DocumentInboxService {
 
   /**
    * Aprovação humana (ADR-0038): cria UMA despesa a partir do documento, com a conta ou o
-   * cartão e a categoria escolhidos pelo utilizador. A chave de idempotência é o id do
-   * documento: repetir a aprovação devolve a mesma despesa.
+   * cartão e a categoria escolhidos pelo utilizador. Só um documento
+   * pendente é aprovado: repetir a aprovação responde que já foi revisto, sem criar outra.
    */
   async approve(
     householdId: string,
