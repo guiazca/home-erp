@@ -77,6 +77,28 @@ describe('variância de faturas: decomposição (#148)', () => {
   });
 });
 
+describe('variance against a previous bill of zero (FIN-043)', () => {
+  it('raises an alert without a percentage', async () => {
+    const previous = bill(PREV, '0', null, []);
+    const current = bill(CUR, '40', null, []);
+    const tx = {
+      $queryRaw: vi.fn(() => Promise.resolve([])),
+      discrepancy: { count: vi.fn(() => Promise.resolve(0)), create: vi.fn((_: unknown) => Promise.resolve({})) },
+      reviewItem: { create: vi.fn(() => Promise.resolve({})) },
+    };
+    const prisma = {
+      bill: {
+        findFirst: vi.fn(({ where }: { where: { id?: string } }) => Promise.resolve(where.id === CUR ? current : previous)),
+        findFirstOrThrow: vi.fn(() => Promise.resolve(current)),
+      },
+      $transaction: (run: (client: typeof tx) => unknown) => Promise.resolve(run(tx)),
+    };
+    const service = new BillsService(prisma as unknown as PrismaService);
+    await expect(service.analyseBill(HH, CUR)).resolves.toEqual({ discrepancies: 1 });
+    expect(tx.discrepancy.create.mock.calls[0]![0]).toMatchObject({ data: { deltaPercent: null, severity: 'HIGH' } });
+  });
+});
+
 describe('classificação da alerta de variância (#148)', () => {
   it('sem leituras, uma subida é de causa desconhecida, nunca de consumo', () => {
     expect(alertTypeFor({ increased: true, taxEffect: '0', consumptionEffect: null, priceEffect: null })).toBe('AMOUNT_INCREASE');
