@@ -112,7 +112,7 @@ export function ReportPage({ me }: { me: Me }) {
       </div>
 
       {isLoading && <Loading />}
-      {isError && <Alert>{t('loadError')}</Alert>}
+      {isError && <ErrorAlert error={monthly.error} />}
 
       {balances.isError && (
         <div className="card report-results">

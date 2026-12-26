@@ -16,7 +16,7 @@ import {
 import { IsBoolean, IsEnum, IsIn, IsInt, IsOptional, Max, Min, IsString, IsUUID, Length, Matches, ValidateIf } from 'class-validator';
 import { CalendarService, type ManualEventInput } from './calendar.service';
 import { DEFAULT_ALERT_DAYS, SOURCES, STATUSES, type Source, type Status } from './events';
-import { Auth, HouseholdId } from '../../../platform/auth/session.guard';
+import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull, isCivilDate } from '../../../shared/validation';
 import { parseIso } from '../../../shared/dates';
@@ -82,6 +82,7 @@ const optionalDate = (value: string | null | undefined) => (value === undefined 
 export class CalendarController {
   constructor(private readonly calendar: CalendarService) {}
 
+  @ApiReadOnlyAllowed()
   @Get()
   events(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() q: CalendarQueryDto) {
     return this.calendar.events(householdId, { ...q, from: parseIso(q.from), to: parseIso(q.to) }, new Date(), auth);

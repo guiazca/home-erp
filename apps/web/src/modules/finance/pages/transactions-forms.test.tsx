@@ -261,7 +261,7 @@ describe('despesa', () => {
     fireEvent.change(screen.getByLabelText('Pago com'), { target: { value: 'a-bank' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    expect(await screen.findByText(/A categoria escolhida não é válida/)).toBeTruthy();
+    expect(await screen.findByText(/A categoria pertence a outro tipo de movimento/)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Nova despesa' })).toBeTruthy();
   });
 });

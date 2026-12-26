@@ -1,12 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import './i18n';
 import { App } from './App';
 import './styles.css';
 import { applyInitialTheme } from './theme/theme';
 import { api } from './lib/api';
+import { createQueryClient } from './lib/query-client';
 import { loadInstallation, type PublicInstance } from './lib/installation';
 
 /**
@@ -14,18 +15,16 @@ import { loadInstallation, type PublicInstance } from './lib/installation';
  * espelhe o modelo de domínio do backend — essa duplicação é uma fonte
  * permanente de divergência. Ver princípio 10 da arquitetura.
  */
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: (failureCount, error) => {
-        // Não insistir em 401/403/404 — não vão melhorar com repetição.
-        const status = (error as { status?: number })?.status;
-        if (status && status >= 400 && status < 500) return false;
-        return failureCount < 2;
-      },
-      staleTime: 30_000,
-      refetchOnWindowFocus: false,
+const queryClient = createQueryClient({
+  queries: {
+    retry: (failureCount, error) => {
+      // Não insistir em 401/403/404 — não vão melhorar com repetição.
+      const status = (error as { status?: number })?.status;
+      if (status && status >= 400 && status < 500) return false;
+      return failureCount < 2;
     },
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   },
 });
 

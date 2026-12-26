@@ -361,7 +361,7 @@
   },
   {
     "file": "apps/web/src/main.tsx",
-    "line": 41,
+    "line": 40,
     "text": "Elemento #root não encontrado.",
     "reason": "Só para o programador (não chega ao ecrã). Decisão do dono: textos de desenvolvimento ficam fora do catálogo."
   },

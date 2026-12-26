@@ -1,7 +1,8 @@
 import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Post, Query } from '@nestjs/common';
-import { IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { IsCurrencyCode } from '../../../shared/validation';
 import { DocumentInboxService } from './document-inbox.service';
+import { TransactionsService } from '../transactions/transactions.service';
 import { ApiSubmitInboxAllowed, Auth, HouseholdId } from '../../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
 import { UUID_RE } from '../../../shared/id';
@@ -11,6 +12,13 @@ export class ApproveDocumentDto {
   @IsOptional() @IsUUID() cardId?: string;
   @IsUUID() categoryId!: string;
   @IsCurrencyCode() currency!: string;
+  @IsOptional() @IsUUID() linkToTransactionId?: string;
+  @IsOptional() @IsBoolean() separateMovement?: boolean;
+}
+
+export class SimilarMovementsQuery {
+  @IsOptional() @IsUUID() accountId?: string;
+  @IsOptional() @IsUUID() cardId?: string;
 }
 
 export class SubmitQrDto {
@@ -20,7 +28,10 @@ export class SubmitQrDto {
 
 @Controller('finance/documents/inbox')
 export class DocumentInboxController {
-  constructor(private readonly inbox: DocumentInboxService) {}
+  constructor(
+    private readonly inbox: DocumentInboxService,
+    private readonly transactions: TransactionsService,
+  ) {}
 
   /** Pendentes de revisão. Só sessões do browser: a credencial de submissão não lê a pilha. */
   @Get()
@@ -33,12 +44,27 @@ export class DocumentInboxController {
     });
   }
 
+  @Get(':id/similar')
+  async similar(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id') id: string,
+    @Query() source: SimilarMovementsQuery,
+  ) {
+    if (!UUID_RE.test(id)) throw new NotFoundException({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
+    if (!!source.accountId === !!source.cardId) {
+      throw new BadRequestException({ messageCode: 'DOCUMENT_ACCOUNT_AND_CARD_EXCLUSIVE' });
+    }
+    await this.transactions.assertPaymentSourcesVisible(householdId, source, auth);
+    return this.inbox.similar(householdId, id, source);
+  }
+
   /**
    * Aprovação humana: cria a despesa escolhida pelo utilizador. Não tem ApiSubmitInboxAllowed,
    * por isso uma credencial de IA nunca chega aqui (ADR-0038).
    */
   @Post(':id/approve')
-  approve(
+  async approve(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id') id: string,
@@ -48,6 +74,7 @@ export class DocumentInboxController {
     if (!!dto.accountId === !!dto.cardId) {
       throw new BadRequestException({ messageCode: 'DOCUMENT_ACCOUNT_AND_CARD_EXCLUSIVE' });
     }
+    await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
     return this.inbox.approve(householdId, { userId: auth.userId, actor: 'HUMAN' }, id, dto);
   }
 

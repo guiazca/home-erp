@@ -391,7 +391,7 @@ export class ContractsService {
       where: { householdId, contractId, supersededAt: null, effectiveFrom: { lt: parseIso(from) } },
     });
     const bills = await this.prisma.bill.findMany({
-      where: { householdId, contractId, ...(earlier > 0 ? { periodEnd: { gte: parseIso(from) } } : {}) },
+      where: { householdId, contractId, voidedAt: null, ...(earlier > 0 ? { periodEnd: { gte: parseIso(from) } } : {}) },
       select: { id: true },
       orderBy: { periodEnd: 'asc' },
     });

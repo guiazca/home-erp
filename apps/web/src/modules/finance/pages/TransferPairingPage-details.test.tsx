@@ -103,7 +103,7 @@ describe('TransferPairingPage: a refused pairing', () => {
     expect(await screen.findByText('Par inválido fictício')).toBeTruthy();
   });
 
-  it('shows the generic pairing error when the request never reaches the server', async () => {
+  it('says the server could not be reached when the request never gets there', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((_url: string, init?: { method?: string }) => {
@@ -115,7 +115,7 @@ describe('TransferPairingPage: a refused pairing', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmar: é uma transferência' }));
     fireEvent.click(screen.getByRole('button', { name: 'Emparelhar' }));
 
-    await waitFor(() => expect(screen.getByText('Erro ao emparelhar.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Não foi possível contactar o servidor.')).toBeTruthy());
   });
 });
 

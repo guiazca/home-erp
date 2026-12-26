@@ -36,6 +36,7 @@
   "TRANSACTION_TRANSFER_RECEIVED_AMOUNT_REQUIRED": "Numa transferência entre moedas diferentes é obrigatório indicar o valor recebido.",
   "TRANSACTION_TRANSFER_SAME_CURRENCY_RECEIVED_MISMATCH": "Na mesma moeda, o valor recebido tem de ser igual ao enviado. Uma tarifa indica-se à parte.",
   "TRANSACTION_TRANSFER_TO_CREDIT_CARD": "O destino é um cartão de crédito: registe um pagamento do cartão, que abate a dívida e a fatura. Se paga a partir de uma conta noutra moeda, transfira primeiro para uma conta na moeda do cartão.",
+  "TRANSACTION_INSTALMENT_FORM_ALREADY_RECORDED": "Este formulário já registou uma compra parcelada com dados diferentes. Feche-o, confirme o cartão e registe de novo se for preciso.",
   "TRANSACTION_PAYMENT_FORM_ALREADY_RECORDED": "Este formulário já registou um pagamento com dados diferentes. Feche-o, confirme o cartão e registe de novo se for preciso.",
   "TRANSACTION_PAYMENT_NOTHING_OUTSTANDING": "Este cartão não tem valor em dívida. Para um pagamento antecipado, confirme que o valor fica como saldo a favor.",
   "TRANSACTION_PAYMENT_EXCEEDS_OUTSTANDING": "O pagamento ({{amount}}) excede o valor em dívida da fatura ({{outstanding}}). Para pagar a mais, confirme que o excedente fica como saldo a favor.",

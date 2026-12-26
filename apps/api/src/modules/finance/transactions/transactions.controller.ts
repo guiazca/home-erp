@@ -102,6 +102,7 @@ export class CreateInstallmentDto {
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
   @IsOptional() @Matches(MONEY) financedAmount?: string;
+  @IsOptional() @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey?: string;
 }
 
 export class ListTransactionsQuery {

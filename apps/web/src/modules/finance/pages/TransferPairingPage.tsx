@@ -2,9 +2,9 @@ import { canWrite } from '../../../lib/permissions';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, type Me, type PairSide, type TransferCandidates } from '../../../lib/api';
+import { api, type Me, type PairSide, type TransferCandidates } from '../../../lib/api';
 import { formatDate, formatMoney, formatRate, signOf } from '../../../lib/format';
-import { Badge, Button, Checkbox, ErrorAlert, Alert, Loading, SelectField, useFocusOnOpen } from '../../../ui';
+import { Badge, Button, Checkbox, ErrorAlert, Alert, Loading, SelectField, useFocusOnOpen, problemMessage } from '../../../ui';
 
 /**
  * Emparelhar transferências entre contas. O sistema só propõe; nada é ligado
@@ -63,7 +63,7 @@ export function TransferPairingPage({ me }: { me: Me }) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
     },
-    onError: (e) => setError(e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : t('pairError')),
+    onError: (e) => setError(problemMessage(e)),
   });
 
   const side = (s: PairSide) => (
