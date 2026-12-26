@@ -725,7 +725,7 @@ export class CardsService {
     const statement = await this.prisma.cardStatement.findFirst({
       where: { id: statementId, card: { householdId, ...visibleCardsWhere(hidden) } },
       include: {
-        card: { select: { id: true, name: true, currency: true } },
+        card: { select: { id: true, name: true, currency: true, accountId: true } },
         transactions: {
           where: { status: { not: 'CANCELLED' }, AND: [noHiddenPostings(hidden)] },
           include: {
@@ -741,9 +741,11 @@ export class CardsService {
 
     return {
       ...presentStatement(statement, await householdToday(this.prisma, householdId, now)),
-      card: statement.card,
+      card: { id: statement.card.id, name: statement.card.name, currency: statement.card.currency },
       transactions: statement.transactions.map((t) => {
         const categoryPosting = t.postings.find((p) => p.categoryId);
+        // A payment has no category line: its amount is the one booked on the card account.
+        const amountPosting = categoryPosting ?? t.postings.find((p) => p.accountId === statement.card.accountId);
         return {
           id: t.id,
           date: formatIso(t.date),
@@ -751,7 +753,7 @@ export class CardsService {
           kind: t.kind,
           merchant: t.merchant?.name ?? null,
           category: categoryPosting?.category?.name ?? null,
-          amount: toMoneyString((categoryPosting?.amount ?? new Prisma.Decimal(0)).toString()),
+          amount: toMoneyString((amountPosting?.amount ?? new Prisma.Decimal(0)).toString()),
           /** Original amount in another currency, when the purchase had one (issue #2). */
           originalAmount: t.originalAmount ? toMoneyString(t.originalAmount.toString()) : null,
           originalCurrency: t.originalCurrency ?? null,

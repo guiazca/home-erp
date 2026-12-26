@@ -117,3 +117,23 @@ describe('an export of household data (FIN-038)', () => {
     expect([event.actorId, event.reason]).toEqual([userId, 'transactions.csv from=2026-01-01 to=2026-01-31']);
   });
 });
+
+describe('the payments in a statement (FIN-042)', () => {
+  it('show the amount booked on the card account', async () => {
+    const h = H.householdId;
+    const bank = await accounts.create(h, { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '500.00' });
+    const card = await cards.create(h, { name: 'Cartão P4', currency: 'EUR', closingDay: 20, dueDay: 28 });
+    await transactions.createExpense(h, {
+      cardId: card.id,
+      categoryId: H.expenseCategoryId,
+      amount: '40.00',
+      currency: 'EUR',
+      date: new Date('2026-11-04'),
+      description: 'Compra',
+    });
+    const statement = await prisma.cardStatement.findFirstOrThrow({ where: { cardId: card.id } });
+    await transactions.payCardStatement(h, { cardId: card.id, fromAccountId: bank.id, amount: '15.00', date: new Date('2026-11-25') });
+    const detail = await cards.statementDetail(h, statement.id, { role: 'OWNER', personId: null });
+    expect(detail.transactions.map((t) => t.amount)).toEqual(['40.000000', '15.000000']);
+  });
+});
