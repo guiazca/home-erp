@@ -90,7 +90,7 @@ test('um débito e um crédito iguais em contas diferentes aparecem como par; ca
   // Nothing is sent before the explicit confirmation: the warning shows first, with the consequences.
   await pair.getByRole('button', { name: 'Confirmar: é uma transferência', exact: true }).click();
   await expect(page.getByText(/^Ao emparelhar, as duas transações originais ficam canceladas/)).toBeVisible();
-  await expect(page.getByText(/^Este ecrã não permite desfazer o emparelhamento/)).toBeVisible();
+  await expect(page.getByText(/^Se confirmar por engano, pode desfazer o emparelhamento/)).toBeVisible();
 
   await pair.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await expect(page.getByText(/^Ao emparelhar, as duas transações originais ficam canceladas/)).toHaveCount(0);

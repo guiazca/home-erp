@@ -243,6 +243,8 @@ export interface Transaction {
   reversalOfId?: string | null;
   /** Active refund links: received for this expense, or the identified part of this credit. */
   refundLinked: string;
+  /** The result of an active pairing: undone by unpairing, never by cancelling. */
+  paired?: boolean;
   /** There are refund links to look at, including undone ones. */
   refundHistory?: boolean;
   responsiblePersonId?: string | null;

@@ -1215,6 +1215,8 @@ export class TransactionsService {
           },
         },
         merchant: { select: { name: true } },
+        // An active pair whose result this movement is (FIN-019).
+        pairsAsTransfer: { where: { reversedAt: null }, select: { id: true } },
         installment: {
           include: { plan: { select: { installmentCount: true, description: true, purchaseDate: true } } },
         },
@@ -1248,6 +1250,7 @@ export class TransactionsService {
     installment: { sequence: number; plan: { installmentCount: number; description: string; purchaseDate: Date } } | null;
     reversalOfId?: string | null;
     responsiblePersonId?: string | null;
+    pairsAsTransfer?: { id: string }[];
     refundsReceived: { amount: Prisma.Decimal }[];
     refundsGiven: { amount: Prisma.Decimal }[];
     _count: { refundsReceived: number; refundsGiven: number };
@@ -1276,6 +1279,8 @@ export class TransactionsService {
       status: t.status,
       description: t.description,
       date: formatIso(t.date),
+      /** The result of an active pairing: undone by unpairing, never by cancelling. */
+      paired: (t.pairsAsTransfer?.length ?? 0) > 0,
       merchant: t.merchant?.name ?? null,
       category: categoryPosting?.category
         ? { id: categoryPosting.category.id, name: categoryPosting.category.name, type: categoryPosting.category.type }
