@@ -40,6 +40,8 @@ const service = new PriceTrackingService({
   robots: new RobotsCache(),
   now: () => new Date(),
   newId,
+  // The job queue is not exercised by these isolation checks.
+  queue: { enqueue: () => Promise.reject(new Error('fila não esperada')) },
 });
 
 const households: string[] = [];

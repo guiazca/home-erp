@@ -43,6 +43,7 @@ function world(pages: Record<string, () => RawResponse>) {
     robots: new RobotsCache(),
     now: () => new Date('2026-12-24T08:00:00Z'),
     newId: () => `id-${++n}`,
+    queue: { enqueue: () => Promise.resolve('job-teste') },
   });
   return { service, repo, calls };
 }

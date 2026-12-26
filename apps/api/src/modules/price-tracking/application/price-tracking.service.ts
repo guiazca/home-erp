@@ -13,13 +13,29 @@ import {
 import { idempotentWrite } from '../../../shared/idempotent-write';
 import type { NewObservation, PriceTrackingRepository, ReportContext, TrackedItem } from './ports';
 
+/** Background work queue. The PostgreSQL adapter (platform/jobs) implements it. */
+export type FetchQueue = {
+  enqueue(input: { householdId: string; kind: string; payload: unknown; runAfter: Date }): Promise<string>;
+};
+
 export type ServiceDeps = {
   repo: PriceTrackingRepository;
   fetch: FetchDeps;
   robots: RobotsCache;
   now: () => Date;
   newId: () => string;
+  queue: FetchQueue;
 };
+
+/** Job kind for the first read of a new item. Its payload is `{ itemId }`. */
+export const FETCH_ITEM_JOB = 'price-tracking.fetch-item';
+/** Stored as the failure reason until the first read finishes. */
+const PENDING_REASON = 'pending';
+
+export type UrlRejection = Extract<ReturnType<typeof validateTargetUrl>, { ok: false }>['reason'];
+
+export type RequestResult =
+  { status: 'queued'; item: TrackedItem } | { status: 'existing'; item: TrackedItem } | { status: 'rejected'; reason: UrlRejection };
 
 export type AddResult =
   | { status: 'created' | 'existing'; item: TrackedItem }
@@ -72,6 +88,40 @@ export class PriceTrackingService {
 
   listItems(householdId: string): Promise<TrackedItem[]> {
     return this.deps.repo.listItems(householdId);
+  }
+
+  /**
+   * Registers a URL for tracking without reading the page: the first read runs in a job,
+   * so a slow or hostile store never holds the HTTP request (ADR-0053 §8). A URL that is
+   * already pending gets no second job, so a double submit stores one first observation.
+   */
+  async requestItem(householdId: string, rawUrl: string): Promise<RequestResult> {
+    const check = validateTargetUrl(rawUrl);
+    if (!check.ok) return { status: 'rejected', reason: check.reason };
+
+    const existing = await this.deps.repo.findItemBySourceUrl(householdId, check.url);
+    if (existing) return { status: 'existing', item: existing };
+
+    const now = this.deps.now();
+    const item: TrackedItem = {
+      id: this.deps.newId(),
+      householdId,
+      sourceUrl: check.url,
+      storeKey: STORE_KEY,
+      name: null,
+      imageUrl: null,
+      currency: null,
+      lastPrice: null,
+      availability: 'UNKNOWN',
+      targetPrice: null,
+      targetCurrency: null,
+      lastCheckedAt: null,
+      lastFailureReason: PENDING_REASON,
+      createdAt: now,
+    };
+    await this.deps.repo.insertItem(item);
+    await this.deps.queue.enqueue({ householdId, kind: FETCH_ITEM_JOB, payload: { itemId: item.id }, runAfter: now });
+    return { status: 'queued', item };
   }
 
   async addItem(householdId: string, rawUrl: string): Promise<AddResult> {
