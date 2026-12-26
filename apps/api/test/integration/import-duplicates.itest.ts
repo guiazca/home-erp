@@ -344,7 +344,7 @@ describe('a line discarded as a duplicate (D1)', () => {
 
     // Discarded, reported, and nothing booked: the counters and the movements stay as they were.
     expect(result).toMatchObject({ imported: 0, errors: [] });
-    expect(result.skippedLines).toHaveLength(1);
+    expect(result.skippedLines).toEqual([{ recordId: second.records[0]!.id, reason: { code: 'IMPORT_REASON_ALREADY_IMPORTED' } }]);
     expect(await expenses(W.householdId, W.bank)).toBe(1);
     // It was never imported: no movement, no link, and the preview says so.
     expect(await prisma.importedRecord.findUniqueOrThrow({ where: { id: second.records[0]!.id } })).toMatchObject({
