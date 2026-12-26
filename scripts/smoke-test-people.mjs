@@ -4,14 +4,17 @@
 //
 //   node scripts/smoke-test-people.mjs [http://127.0.0.1:3333]
 import { createClient, createChecker, uniqueEmail, PASSWORD } from './lib/client.mjs';
+import { assertLocalTarget } from './lib/target-guard.mjs';
 
-const BASE = process.argv[2] ?? 'http://127.0.0.1:3333';
-const { section, check, done } = createChecker('pessoas e convites');
+const BASE = assertLocalTarget(process.argv[2] ?? 'http://127.0.0.1:3333');
+const { section, check, done, skip } = createChecker('pessoas e convites');
 const register = async (c, email, name, extra = {}) => c.post('/auth/register', { email, password: PASSWORD, displayName: name, ...extra });
 
 const admin = createClient(BASE);
 await register(admin, uniqueEmail('p-admin'), 'Admin Ficticio');
-const isAdmin = (await admin.get('/instance')).json.isInstanceAdmin;
+const instance = await admin.get('/instance');
+check('GET /instance responde', 200, instance.status);
+const isAdmin = instance.json?.isInstanceAdmin === true;
 
 section('1. Pessoas sem login e perfil');
 check(
@@ -51,7 +54,7 @@ check('fuso inválido = 400', 400, (await admin.patch('/profile', { preferences:
 check('não se altera o email pelo perfil', 400, (await admin.patch('/profile', { email: 'outro@exemplo.local' })).status);
 
 if (!isAdmin) {
-  console.log('      (a base não está vazia: os convites exigem o administrador da instância)');
+  skip('secções 2 e 3: os convites exigem o administrador da instância (a base não está vazia)');
   done();
 }
 
@@ -86,11 +89,10 @@ check('membro não cria convites = 403', 403, (await member.post('/invites', {})
 check('membro não lista convites = 403', 403, (await member.get('/invites')).status);
 check('membro não abre o registo = 403', 403, (await member.patch('/instance/registration', { open: true })).status);
 check('membro não vê backups = 403', 403, (await member.get('/backup/backups')).status);
-check(
-  'membro não muda o nome de quem tem acesso = 400',
-  400,
-  (await member.patch(`/people/${(await admin.get('/profile')).json.person.id}`, { displayName: 'Z' })).status,
-);
+// Esta recusa vem do serviço (PERSON_NAME_CHANGE_ON_PROFILE), não de validação: afirma-se o código (L12-15).
+const renamed = await member.patch(`/people/${(await admin.get('/profile')).json.person.id}`, { displayName: 'Z' });
+check('membro não muda o nome de quem tem acesso = 400', 400, renamed.status);
+check('… pelo motivo certo', 'PERSON_NAME_CHANGE_ON_PROFILE', renamed.json?.messageCode);
 check('preferências são individuais', null, (await member.get('/auth/me')).json.preferences.startPage);
 const revocable = await admin.post('/invites', {});
 check('anular = 200', 200, (await admin.post(`/invites/${revocable.json.id}/revoke`)).status);

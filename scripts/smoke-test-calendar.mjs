@@ -2,8 +2,9 @@
 //
 //   node scripts/smoke-test-calendar.mjs [http://127.0.0.1:3333]
 import { createClient, createChecker, uniqueEmail, PASSWORD } from './lib/client.mjs';
+import { assertLocalTarget } from './lib/target-guard.mjs';
 
-const BASE = process.argv[2] ?? 'http://127.0.0.1:3333';
+const BASE = assertLocalTarget(process.argv[2] ?? 'http://127.0.0.1:3333');
 const { section, check, done } = createChecker('calendário');
 async function household(label) {
   const c = createClient(BASE);
@@ -85,6 +86,8 @@ check(
 );
 
 section('4. Isolamento');
+// Sem evento criado a secção testaria /events/undefined e o 404 passaria por construção (L12-18).
+if (!first.json?.id) throw new Error('evento de preparação não criado: a secção de isolamento não teria alvo');
 const foreign = [
   await B.get(`/finance/calendar/events/${first.json.id}`),
   await B.patch(`/finance/calendar/events/${first.json.id}`, { title: 'x' }),

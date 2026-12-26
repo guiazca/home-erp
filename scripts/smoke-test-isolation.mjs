@@ -18,10 +18,11 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient, createChecker, uniqueEmail, PASSWORD } from './lib/client.mjs';
+import { assertLocalTarget } from './lib/target-guard.mjs';
 
-const BASE = process.argv[2] ?? 'http://127.0.0.1:3333';
+const BASE = assertLocalTarget(process.argv[2] ?? 'http://127.0.0.1:3333');
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'api', 'src');
-const { section, check, done } = createChecker('isolamento entre households');
+const { section, check, done, skip } = createChecker('isolamento entre households');
 const MARK = 'SEGREDOA';
 const NIL = '00000000-0000-4000-8000-000000000000';
 /** A synthetic attachment, sent as bytes. */
@@ -619,12 +620,14 @@ await reference('conta com titular', ['person'], (i) => [
   { name: name(), kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: i.person },
 ]);
 await reference('alterar titular', ['person'], (i) => ['PATCH', `/finance/accounts/${B.account}`, { holderPersonId: i.person }]);
+// Sem instituição a probe não corre: isso é uma falha explícita, não um silêncio (L12-07).
 if (A.institution && B.institution)
   await reference('conta com instituição', ['institution'], (i) => [
     'POST',
     '/finance/accounts',
     { name: name(), kind: 'ASSET', type: 'CHECKING', currency: 'EUR', institutionId: i.institution },
   ]);
+else skip('conta com instituição: a conta de preparação não devolveu institutionId');
 await reference('cartão', ['person', 'account'], (i) => [
   'POST',
   '/finance/cards',
@@ -791,7 +794,9 @@ await reference(
     const p = await preview();
     const res = await B.c.post(`/finance/imports/${p.batch}/confirm`, { selections: [selection(p.record)] });
     // The route answers 201 with the line refused or skipped: nothing may be imported.
+    // Um 4xx ou 5xx também é falha: um crash causado por dados alheios não pode passar (L12-06).
     if (res.status < 300 && res.json.imported !== 0) refFailures.push(`importação [${label}] importou ${res.json.imported}`);
+    else if (res.status >= 300 && ![400, 403, 404, 409].includes(res.status)) refFailures.push(`importação [${label}] → ${res.status}`);
     if (res.text.includes(MARK)) refFailures.push(`importação [${label}] devolve dados alheios`);
   }
 }
@@ -822,6 +827,8 @@ await reference(
     const p = await preview();
     const res = await B.c.post(`/finance/imports/${p.batch}/confirm`, { selections: [selection(p.record)] });
     if (res.status < 300 && res.json.imported !== 0) refFailures.push(`importação de cartão [${label}] importou ${res.json.imported}`);
+    else if (res.status >= 300 && ![400, 403, 404, 409].includes(res.status))
+      refFailures.push(`importação de cartão [${label}] → ${res.status}`);
     if (res.text.includes(MARK)) refFailures.push(`importação de cartão [${label}] devolve dados alheios`);
   }
   const p = await preview();
@@ -900,8 +907,10 @@ check(
 
 // ---------------------------------------------------------------------------
 section('6. Administrador da instância');
-if (!(await A.c.get('/instance')).json.isInstanceAdmin) {
-  console.log('  saltado: a base não estava vazia, por isso A não é o administrador da instância');
+const instance = await A.c.get('/instance');
+check('GET /instance responde', 200, instance.status);
+if (instance.status !== 200 || !instance.json.isInstanceAdmin) {
+  skip('secções 6 a 10: A não é o administrador da instância (a base não estava vazia)');
 } else {
   const aMembership = (await ok(A.c.get('/members'), 'membros')).find((m) => m.isMe).membershipId;
   const adminOnly = [
@@ -1027,7 +1036,8 @@ if (!(await A.c.get('/instance')).json.isInstanceAdmin) {
   );
   check('não muda o seu nome nos registos', 403, (await reader.patch('/profile', { displayName: 'Outro Nome' })).status);
   const second = createClient(BASE);
-  await second.post('/auth/login', { email: readerEmail, password: PASSWORD });
+  // Sem sessão válida no login, o 401 de /auth/me passava sem testar nada (L12-09).
+  check('a outra sessão inicia sessão', 200, (await second.post('/auth/login', { email: readerEmail, password: PASSWORD })).status);
   check(
     'muda a sua palavra-passe',
     200,

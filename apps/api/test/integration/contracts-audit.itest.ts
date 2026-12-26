@@ -63,6 +63,8 @@ async function setup(label: string, terms: Record<string, unknown> = {}) {
         contractId: contract.id,
         currency: 'EUR',
         totalAmount,
+        // Several bills of one period and amount on purpose (two meters).
+        allowDuplicate: true,
         periodStart: day('2026-10-01'),
         periodEnd: day('2026-10-31'),
         issueDate: day('2026-10-31'),
@@ -242,6 +244,16 @@ describe('isolation between households', () => {
     const txA = await A.debit('39.90');
     const txB = await B.debit('39.90');
     const h = B.householdId;
+    const billInput = (providerId: string, contractId: string) => ({
+      providerId,
+      contractId,
+      currency: 'EUR',
+      totalAmount: '10',
+      periodStart: day('2026-10-01'),
+      periodEnd: day('2026-10-31'),
+      issueDate: day('2026-10-31'),
+      dueDate: day('2026-11-05'),
+    });
     const attempts = [
       () => audit.auditBill(h, billA, true),
       () => audit.auditDebit(h, A.contractId, txB, true),
@@ -257,6 +269,28 @@ describe('isolation between households', () => {
       () => providers.update(h, A.providerId, { name: 'x' }),
       () =>
         recurring.create(h, { name: 'r', currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-01-01'), contractId: A.contractId }),
+      // Cross-household references on create: provider, contract, account and category of A.
+      () => bills.create(h, billInput(A.providerId, B.contractId)),
+      () => bills.create(h, billInput(B.providerId, A.contractId)),
+      () =>
+        recurring.create(h, {
+          name: 'r',
+          currency: 'EUR',
+          frequency: 'MONTHLY',
+          startDate: day('2026-01-01'),
+          accountId: A.bankId,
+          categoryId: B.expenseCategoryId,
+        }),
+      () =>
+        recurring.create(h, {
+          name: 'r',
+          currency: 'EUR',
+          frequency: 'MONTHLY',
+          startDate: day('2026-01-01'),
+          accountId: B.bankId,
+          categoryId: A.expenseCategoryId,
+        }),
+      () => contracts.create(h, { providerId: A.providerId, name: 'x', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '1' }),
     ];
     for (const attempt of attempts) await expect(attempt()).rejects.toBeInstanceOf(NotFoundException);
     expect((await providers.list(h)).map((p) => p.id)).toEqual([B.providerId]);
@@ -368,9 +402,16 @@ describe('one debit paying several bills', () => {
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(2);
     const allocated = await prisma.billPayment.aggregate({ where: { transactionId: debit }, _sum: { amount: true } });
     expect(allocated._sum.amount!.toString()).toBe('80');
+    // Each refusal has its own type, not any error (a 500 would pass a bare toThrow()).
     for (const amount of ['0', '20.000001']) {
-      await expect(audit.linkPayment(S.householdId, targets[0]!, await S.debit('20'), undefined, amount)).rejects.toThrow();
+      await expect(audit.linkPayment(S.householdId, targets[0]!, await S.debit('20'), undefined, amount)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
     }
+    // The smallest valid overshoot of the 20 that remains on a fresh debit is refused too.
+    await expect(audit.linkPayment(S.householdId, await S.bill('40'), await S.debit('20'), undefined, '20.01')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
   it('an overpaying debit linked without an amount is still detected', async () => {

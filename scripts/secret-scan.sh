@@ -27,6 +27,22 @@ incomplete() {
   exit 1
 }
 
+# O commit leva o ÍNDICE, não a árvore de trabalho (L11-08): um segredo em stage que depois
+# é apagado da árvore passaria. Verifica-se também o índice, exportado para uma pasta
+# temporária, com este mesmo script (a pasta não é um repositório, por isso não recursa).
+if [[ "${1:-}" != "--all" && -z "${SECRET_SCAN_INDEX_PASS:-}" ]] && git rev-parse --git-dir >/dev/null 2>&1; then
+  self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  index_tree="$(mktemp -d "${TMPDIR:-/tmp}/secret-scan-index.XXXXXX")" || incomplete 'não foi possível criar a pasta temporária do índice'
+  git checkout-index -a --prefix="$index_tree/" || { rm -rf "$index_tree"; incomplete 'não foi possível exportar o índice'; }
+  index_status=0
+  (cd "$index_tree" && SECRET_SCAN_INDEX_PASS=1 bash "$self" --all) || index_status=$?
+  rm -rf "$index_tree"
+  if [[ $index_status -ne 0 ]]; then
+    printf '%s[SUSPEITO]%s o índice (o que vai para o commit) tem achados, ver a saída acima\n' "$RED" "$NC"
+    findings=$((findings + 1))
+  fi
+fi
+
 # Compatível com bash 3.2 (o que o macOS traz) — sem mapfile.
 # Separados por NUL: sem isso o git cita nomes não ASCII e esses ficheiros
 # ficavam por verificar. A lista vai para um ficheiro porque o estado de uma
@@ -135,8 +151,11 @@ done
 # da linha (um comentário, o nome da variável) não desculpa nada.
 # Referências e valores mascarados não são literais.
 reference='^([$<{]|[*]+$)'
-# Exemplos manifestamente falsos.
-placeholder='example|placeholder|changeme|CHANGE_ME|your[_-]|xxx|<.*>|dummy|fake|sample|redacted'
+# Exemplos manifestamente falsos. Ancorados: o padrão tem de estar no início do valor,
+# ou ser um segmento separado por «-» ou «_» (ex.: «senha-fake-123»). Uma subcadeia dentro
+# de um segredo aleatório («Kq9fakeXz2») não o desculpa (L11-07).
+placeholder_prefix='^(example|placeholder|changeme|CHANGE_ME|your[_-]|<.*>)'
+placeholder_segment='(^|[-_])(dummy|fake|sample|redacted|x{3,})([-_]|$)'
 # Valores sintéticos que já estão no repositório (testes, seeds, evidência da
 # QA-001, que não se edita). Comparação com o valor INTEIRO: outro valor no mesmo
 # ficheiro continua a ser assinalado. Para um valor novo, usa «dummy» ou «fake»
@@ -146,6 +165,7 @@ known_fixtures=(
   'synthetic-password-123'
   'synthetic-passphrase-trc-001'
   'synthetic-consistency-only'
+  'Kq9fakeXz2LmRt8Wp' # exemplo citado no relatório da revisão sénior (docs/reports, L11-07)
   'qa-synthetic-password-123'
   'qa-perf-synthetic-password-123'
   'palavra-passe-de-teste-123'
@@ -158,7 +178,7 @@ known_fixtures=(
 )
 
 excused() {
-  [[ "$1" =~ $reference || "$1" =~ $placeholder ]] && return 0
+  [[ "$1" =~ $reference || "$1" =~ $placeholder_prefix || "$1" =~ $placeholder_segment ]] && return 0
   local known
   for known in "${known_fixtures[@]}"; do
     [[ "$1" == "$known" ]] && return 0
@@ -222,8 +242,11 @@ fi
 # --- Resultado ----------------------------------------------------------------
 echo
 if [[ $findings -eq 0 ]]; then
-  echo "${GRN}Secret scan limpo — ${#filtered[@]} ficheiros verificados.${NC}"
-  echo "${YEL}Lembrete: isto apanha o óbvio. Lê o diff.${NC}"
+  # A passagem pelo índice (ver acima) não anuncia «limpo»: só o resultado final conta.
+  if [[ -z "${SECRET_SCAN_INDEX_PASS:-}" ]]; then
+    echo "${GRN}Secret scan limpo — ${#filtered[@]} ficheiros verificados.${NC}"
+    echo "${YEL}Lembrete: isto apanha o óbvio. Lê o diff.${NC}"
+  fi
   exit 0
 fi
 

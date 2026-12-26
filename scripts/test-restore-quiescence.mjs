@@ -121,7 +121,7 @@ function holdWrites() {
       for (let i = 0; i < 100; i++) {
         if (
           sql(
-            "select count(*) from pg_locks l join pg_stat_activity a using (pid) where a.application_name = 'q8-lock' and l.mode = 'ExclusiveLock' and l.relation = 'reporting_rates'::regclass and l.granted",
+            "select count(*) from pg_locks l join pg_stat_activity a using (pid) where a.application_name = 'q8-lock' and l.mode = 'ExclusiveLock' and l.relation = 'finance.reporting_rates'::regclass and l.granted",
           ) === '1'
         )
           return;
@@ -219,11 +219,17 @@ section('1. Uma escrita em curso adia o backup de segurança até terminar');
     safetySets().filter((s) => !sets.includes(s)),
   );
   slow.lock.release();
-  check('a escrita em curso é confirmada', 201, await slow.response);
+  // During a restore every request gets 503 (maintenance.middleware.ts), including one already running:
+  // a write that ends during the replacement would land on the database being replaced (see the PR).
+  check('a escrita em curso é recusada com 503 (modo de manutenção)', 503, await slow.response);
   const r = await inspect(id, sets, copies);
   check('o restauro conclui', ['succeeded', 1, 1], [r.job.status, r.newSets.length, r.newCopies.length]);
-  check('a escrita confirmada está no backup de segurança', true, r.newSets.length === 1 && inBackup(r.newSets[0], rates).has('em curso'));
-  check('e na base posta de lado', true, r.newCopies.length === 1 && rates(r.newCopies[0]).has('em curso'));
+  check(
+    'a escrita recusada não está no backup de segurança',
+    true,
+    r.newSets.length === 1 && !inBackup(r.newSets[0], rates).has('em curso'),
+  );
+  check('nem na base posta de lado', true, r.newCopies.length === 1 && !rates(r.newCopies[0]).has('em curso'));
 }
 
 section('2. Escritas que não terminam a tempo: o restauro desiste sem alterar nada');
@@ -249,9 +255,9 @@ section('2. Escritas que não terminam a tempo: o restauro desiste sem alterar n
     [safetySets().filter((s) => !sets.includes(s)), databases().filter((d) => !copies.includes(d)), flagOn()],
   );
   slow.lock.release();
-  check('a escrita demorada acaba confirmada', 201, await slow.response);
+  check('a escrita demorada é recusada com 503, não acaba gravada', 503, await slow.response);
   await serviceBack();
-  check('e os dados são os de antes, mais essa escrita', [...before, 'demorada'].sort(), [...rates()].sort());
+  check('e os dados são os de antes, sem essa escrita', before, [...rates()].sort());
 }
 
 section('3. A API deixa de responder durante a espera');

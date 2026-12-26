@@ -5,7 +5,10 @@
 # contagem e com isolamento entre households. Dados inventados.
 
 set -euo pipefail
-API="${1:-http://127.0.0.1:3333}/api/v1"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/target-guard.sh"
+TARGET="${1:-http://127.0.0.1:3333}"
+assert_local_target "$TARGET"
+API="$TARGET/api/v1"
 JAR="$(mktemp -t homeerp-tp.XXXXXX)"; JAR2="$(mktemp -t homeerp-tp2.XXXXXX)"
 trap 'rm -f "$JAR" "$JAR2"' EXIT
 GRN=$'\033[0;32m'; RED=$'\033[0;31m'; NC=$'\033[0m'
@@ -15,7 +18,8 @@ call() { local j="$1" m="$2" p="$3" b="${4:-}"; if [[ -n "$b" ]]; then curl -s -
 code() { local j="$1" m="$2" p="$3" b="${4:-}"; curl -s -o /dev/null -w '%{http_code}' -b "$j" -X "$m" "$API$p" -H 'Content-Type: application/json' ${b:+--data-raw "$b"}; }
 jqv() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const o=JSON.parse(s);const v=$1;console.log(v===undefined||v===null?'':v)}catch(e){console.log('ERRO_JSON')}})"; }
 json() { node -e 'const a=process.argv.slice(1),o={};for(let i=0;i<a.length;i+=2)o[a[i]]=a[i+1];console.log(JSON.stringify(o))' "$@"; }
-num() { node -e "console.log(Number(process.argv[1]).toFixed(4))" "$1"; }
+# Um saldo vazio não é zero: fica «vazio» e a verificação falha (L12-12).
+num() { [[ -n "$1" ]] || { echo "vazio"; return; }; node -e "console.log(Number(process.argv[1]).toFixed(4))" "$1"; }
 reg() { curl -s -c "$1" -X POST "$API/auth/register" -H 'Content-Type: application/json' -d "{\"email\":\"$2-$(date +%s)-$RANDOM@exemplo.local\",\"password\":\"palavra-passe-de-teste-123\",\"displayName\":\"$2\"}" >/dev/null; }
 reg "$JAR" tp; reg "$JAR2" outro
 

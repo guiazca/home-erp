@@ -117,7 +117,10 @@ describe('the balance report', () => {
 
     const report = await reports.balances(w.householdId, day('2026-03-15'), { role: 'OWNER', personId: null });
     // Oracle: 100 opening minus the 5 that stands.
-    expect(JSON.stringify(report)).toContain('95.000000');
+    // The balance field of the account itself, not a substring anywhere in the report.
+    expect(report.accounts.filter((a) => a.accountId === w.account)).toEqual([
+      expect.objectContaining({ balance: '95.000000', currency: 'EUR' }),
+    ]);
     expect(JSON.stringify(report)).not.toContain('65.000000');
   });
 });

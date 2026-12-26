@@ -61,7 +61,7 @@ async function world(label: string) {
   });
   const movements = () => prisma.transaction.count({ where: { householdId: H.householdId } });
   // createBatch names the id `batchId`; a missing id would make every "not found" test pass for the wrong reason.
-  expect(batch.batchId).toBeTruthy();
+  expect(batch.batchId).toEqual(expect.any(String));
   return { ...H, bank, manual, batch, batchId: batch.batchId, movements };
 }
 

@@ -46,6 +46,7 @@ export class BillAdjustmentsService {
     return this.prisma.$transaction(async (tx) => {
       const found = await lockBillStanding(tx, householdId, billId);
       if (!found) throw new NotFoundException({ messageCode: 'CONTRACT_BILL_NOT_FOUND' });
+      if (found.bill.voidedAt) throw new BadRequestException({ messageCode: 'BILL_VOIDED' });
       const amount = toDecimal(input.amount);
       if (!amount.greaterThan(0)) throw new BadRequestException({ messageCode: 'CONTRACT_AMOUNT_NOT_POSITIVE' });
       assertCurrencyPrecision(input.amount, found.bill.currency, 'amount', found.standing.pending);

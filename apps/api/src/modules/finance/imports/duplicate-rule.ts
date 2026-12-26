@@ -33,7 +33,7 @@ export interface LineJudgement {
   /** Confirmation: the line may be imported without a separate-movement statement. */
   accepted: boolean;
   /** The bank identifier is known on a movement of another value: only a person can tell. */
-  doubt: { of: string; reason: Reason } | null;
+  doubt: { of: string; reason: Reason; needsDeclaration?: true } | null;
   /** Set when the bank identifier repeats and was therefore not used. */
   identifierWarning: Reason | null;
 }
@@ -142,6 +142,8 @@ export function fileDuplicateRule(file: FileLine[]) {
           doubt = {
             of: sameUnderOther.id,
             reason: reason('IMPORT_REASON_SAME_MOVEMENT_OTHER_IDENTIFIER', { other: sameUnderOther.externalId! }),
+            // It may be the same money: it books only when the person says it is another movement.
+            needsDeclaration: true,
           };
         }
       }

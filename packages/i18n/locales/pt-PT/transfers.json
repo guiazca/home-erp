@@ -20,7 +20,7 @@
   "pair": "Emparelhar",
   "cancel": "Cancelar",
   "pairingWarning": "Ao emparelhar, as duas transações originais ficam canceladas e deixam de aparecer na lista, na pesquisa e na exportação. Fica uma única transferência, que não conta como despesa nem como receita.",
-  "noUndo": "Não há desemparelhamento na aplicação: para recuperar os movimentos, tem de os registar de novo à mão ou voltar a importar os ficheiros, o que cria movimentos novos.",
+  "noUndo": "Este ecrã não permite desfazer o emparelhamento. Confirme que os dois movimentos são mesmo a mesma transferência antes de continuar.",
   "cardPayment": {
     "select": "Fatura paga ({{card}})",
     "closing": "Fecho {{closing}} · em aberto {{outstanding}}",

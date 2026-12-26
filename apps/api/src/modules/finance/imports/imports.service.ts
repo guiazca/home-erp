@@ -927,10 +927,13 @@ export class ImportsService implements OnModuleInit {
     accountCurrency: string,
     fileRule: FileRule,
     record: { id: string; parsedDate: Date | null; externalId: string | null },
+    booking = true,
   ): Promise<boolean> {
     // Only the copies of this line's date or identifier can change its verdict.
     const copies = await standingCopies(tx, householdId, accountId, batchId, accountCurrency, [record]);
-    return fileRule(copies)(record.id).accepted;
+    const judged = fileRule(copies)(record.id);
+    // Linking books nothing, so only booking asks for the declaration of a doubtful line.
+    return judged.accepted && !(booking && judged.doubt?.needsDeclaration);
   }
 
   /**
@@ -965,7 +968,7 @@ export class ImportsService implements OnModuleInit {
         actorId,
       },
       fileRule,
-      (tx) => this.acceptsLine(tx, householdId, accountId, batchId, accountCurrency, fileRule, record),
+      (tx) => this.acceptsLine(tx, householdId, accountId, batchId, accountCurrency, fileRule, record, false),
     );
   }
 

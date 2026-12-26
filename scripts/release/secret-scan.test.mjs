@@ -73,6 +73,14 @@ const mustFind = [
   ['a comment saying "sample"', 'a.ts', `const secret = ${quoted}; // sample\n`],
   ['a key name that holds a placeholder word', 'a.ts', `const dummySecret = ${quoted};\n`],
   ['a placeholder beside a real value on one line', 'a.ts', `const a = { password: "changeme-changeme", secret: ${quoted} };\n`],
+  // Valores construídos aqui para não haver segredo literal no repositório; a subcadeia não desculpa.
+  [
+    'a random value that contains the word fake',
+    'a.ts',
+    `const secret = '${'Zq7' + 'fake'}${'Zq7Zq7Zq7'}';\n`,
+    'Zq7' + 'fake' + 'Zq7Zq7Zq7',
+  ],
+  ['a random value that contains xxx', 'a.ts', `const secret = '${'Zq7' + 'xxx'}${'Zq7Zq7Zq7'}';\n`, 'Zq7' + 'xxx' + 'Zq7Zq7Zq7'],
 ];
 
 for (const [label, file, body, value] of mustFind) {
@@ -187,4 +195,15 @@ test('leaves references, placeholders and ordinary code alone', () => {
     'a.md': [url('${DB_PASSWORD}'), url('<password>'), url('***'), url('CHANGE_ME_dev_only'), ''].join('\n'),
   });
   assert.equal(status, 0, output);
+});
+
+// L11-08: the commit carries the index. A secret staged and then removed from the work tree
+// must still be reported.
+test('a secret staged and then removed from the work tree is still caught', () => {
+  const { status, output } = scan({ 'config.ts': `const password = ${quoted};\n` }, (dir) =>
+    writeFileSync(join(dir, 'config.ts'), 'const password = process.env.DB_PASSWORD;\n'),
+  );
+  assert.equal(status, 1, output);
+  assert.match(output, /o índice/);
+  assert.ok(!output.includes(FAKE), 'the report must not print the value');
 });

@@ -61,6 +61,7 @@ export async function loadSchedules(
     where: {
       householdId,
       contractId: { not: null },
+      voidedAt: null,
       // A credit does not stand in for the charge that is still to come.
       totalAmount: { gte: 0 },
       dueDate: { lte: addDays(to > horizon ? to : horizon, MAX_REACH_DAYS) },

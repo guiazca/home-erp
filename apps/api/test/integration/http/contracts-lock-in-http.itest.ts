@@ -39,7 +39,9 @@ async function contractOf(s: Session, body: Record<string, unknown>): Promise<{ 
     .http()
     .post('/api/v1/finance/contracts')
     .set('Cookie', s.cookie)
-    .send({ providerId: await providerOf(s), name: 'Plano fidelizado', currency: 'EUR', startDate: '2026-01-01', ...body });
+    .send({ providerId: await providerOf(s), name: 'Plano fidelizado', currency: 'EUR', startDate: '2026-01-01', ...body })
+    // A refused creation must fail here, not later as a match against undefined.
+    .expect(201);
   return res.body as { id: string };
 }
 

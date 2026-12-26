@@ -3,6 +3,7 @@
  * from the batch's history (TRC-008), on a real PostgreSQL. Synthetic data only.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
 import { ImportsService } from '../../src/modules/finance/imports/imports.service';
 import { newId } from '../../src/shared/id';
@@ -114,6 +115,8 @@ describe('the reason of a line not imported is stored and shown (TRC-008)', () =
   it('never shows a batch of another household', async () => {
     const W = await world();
     const other = await makeHousehold(prisma, 'REFUSAL-OTHER');
-    await expect(imports.getPreview(other.householdId, W.batchId, { role: 'OWNER', personId: null })).rejects.toThrow();
+    await expect(imports.getPreview(other.householdId, W.batchId, { role: 'OWNER', personId: null })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });

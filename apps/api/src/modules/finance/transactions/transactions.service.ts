@@ -8,6 +8,7 @@ import { expenseAmounts, AMOUNTS_SELECT } from '../refunds/refund-amounts';
 import { statementOutstanding } from '../cards/statement-math';
 import { newId } from '../../../shared/id';
 import { idempotentWrite } from '../../../shared/idempotent-write';
+import { carryImportedLines } from '../imports/imported-lines';
 import { assertPerson } from '../../../platform/people/assert-person';
 import { closeDebitAlerts } from '../contracts/debit-alerts';
 import { textOrCode } from '../../../shared/error-catalog';
@@ -919,6 +920,8 @@ export class TransactionsService {
       description: string;
       merchantName?: string;
       financedAmount?: string;
+      /** One per filled-in form: the same key records one plan (financial audit, FIN-002). */
+      idempotencyKey?: string;
     },
     actorId?: string,
   ): Promise<{ planId: string; installments: number }> {
@@ -948,6 +951,42 @@ export class TransactionsService {
       throw new BadRequestException({ messageCode: 'TRANSACTION_FIRST_INSTALMENT_BILL_TOO_EARLY' });
     }
 
+    // The key lives on the movement of the first installment: the column is unique across
+    // households, so the prefix keeps keys independent, and no second plan can be committed.
+    const key = input.idempotencyKey ? `installment-purchase:${householdId}:${input.idempotencyKey}` : undefined;
+    const replay = async () => {
+      if (!key) return null;
+      const found = await this.prisma.transaction.findFirst({
+        where: { householdId, idempotencyKey: key },
+        select: { postings: { select: { categoryId: true } }, installment: { select: { plan: true } } },
+      });
+      if (!found) return null;
+      const plan = found.installment?.plan;
+      // The first statement month is not stored on the plan, so it is not compared.
+      const same =
+        plan !== undefined &&
+        plan.cardId === input.cardId &&
+        plan.principalAmount.equals(total.toString()) &&
+        plan.financedAmount.equals(financedTotal.toString()) &&
+        plan.currency === input.currency.toUpperCase() &&
+        plan.installmentCount === input.installmentCount &&
+        plan.purchaseDate.getTime() === input.purchaseDate.getTime() &&
+        plan.description === input.description &&
+        (plan.merchantName ?? undefined) === (input.merchantName ?? undefined) &&
+        found.postings.some((p) => p.categoryId === input.categoryId);
+      if (!same) throw new ConflictException({ messageCode: 'TRANSACTION_INSTALMENT_FORM_ALREADY_RECORDED' });
+      return { planId: plan.id, installments: plan.installmentCount };
+    };
+
+    return idempotentWrite(replay, () => this.recordInstallmentPurchase(householdId, input, key, actorId));
+  }
+
+  private recordInstallmentPurchase(
+    householdId: string,
+    input: Parameters<TransactionsService['createInstallmentPurchase']>[1],
+    idempotencyKey: string | undefined,
+    actorId?: string,
+  ): Promise<{ planId: string; installments: number }> {
     return this.prisma.$transaction(async (tx) => {
       const card = await tx.card.findFirst({
         where: { id: input.cardId, householdId },
@@ -1020,6 +1059,7 @@ export class TransactionsService {
           merchantId,
           cardStatementId: statementIds[index]!,
           installmentId: installmentIds[index]!,
+          idempotencyKey: index === 0 ? idempotencyKey : undefined,
           actorId,
           postings: [
             {
@@ -1410,6 +1450,10 @@ export class TransactionsService {
 
       await this.cancelInTx(tx, householdId, existing, reason, actorId, correlationId);
       const created = await this.createExpenseInTx(tx, householdId, expense, actorId);
+      // The corrected movement is the same bank line as the one it replaces. Without this the
+      // cancellation frees the line, and loading the statement again records the expense twice
+      // (financial audit, FIN-001).
+      await carryImportedLines(tx, householdId, [id], created.id);
 
       await tx.auditEvent.create({
         data: {

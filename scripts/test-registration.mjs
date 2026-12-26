@@ -65,17 +65,20 @@ execFileSync(
   ],
   { stdio: 'ignore' },
 );
-for (let i = 0; i < 40; i++) {
-  try {
-    psql('select 1');
-    break;
-  } catch {
-    await sleep(1000);
-  }
-}
-execFileSync('node_modules/.bin/prisma', ['migrate', 'deploy'], { cwd: 'apps/api', env, stdio: 'ignore' });
-
 try {
+  // A espera e o migrate ficam dentro do try: se falharem, o contentor é removido no finally (L14-09).
+  let ready = false;
+  for (let i = 0; i < 40 && !ready; i++) {
+    try {
+      psql('select 1');
+      ready = true;
+    } catch {
+      await sleep(1000);
+    }
+  }
+  if (!ready) throw new Error(`PostgreSQL de teste não ficou pronto em 40 s (${PG})`);
+  execFileSync('node_modules/.bin/prisma', ['migrate', 'deploy'], { cwd: 'apps/api', env, stdio: 'ignore' });
+
   // ---------------------------------------------------------------------
   section('1. Migration: administrador de instalações existentes (backfill)');
   {
@@ -87,7 +90,11 @@ try {
     const sqlText = execFileSync('cat', ['apps/api/prisma/migrations/20261122090000_instance_settings/migration.sql'], {
       encoding: 'utf8',
     });
-    psql(sqlText.slice(sqlText.indexOf('INSERT INTO "core.instance_settings"')));
+    // The backfill is the INSERT at the end of the migration. If the marker is missing the test must
+    // fail, not replay a fragment (a slice from -1 ran a single ';' and the checks below failed for no reason).
+    const at = sqlText.indexOf('INSERT INTO "instance_settings"');
+    if (at < 0) throw new Error('migração sem o INSERT de backfill: o teste tem de ser atualizado');
+    psql(`set search_path to core; ${sqlText.slice(at)}`); // the migration's tables live in the core schema
     check(
       'o administrador é o utilizador mais antigo',
       '00000000-0000-7000-8000-000000000001',

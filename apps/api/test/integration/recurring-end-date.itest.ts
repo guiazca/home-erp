@@ -41,9 +41,19 @@ describe('recurring rule end date', () => {
       endDate: end,
     });
 
-    const dues = await expectedDueDates(rule.id);
-    expect(dues.length).toBeGreaterThan(0);
-    expect(dues.every((d) => d.getTime() <= end.getTime())).toBe(true);
+    // Oracle: the same rule without an end date, cut at `end`. The capped rule must be exactly that prefix.
+    const open = await recurring.create(H.householdId, {
+      name: 'Subscrição sem fim',
+      expectedAmount: '15.99',
+      currency: 'EUR',
+      frequency: 'MONTHLY',
+      startDate: today,
+      endDate: addDays(today, 365),
+    });
+    const expected = (await expectedDueDates(open.id)).map((d) => d.getTime()).filter((t) => t <= end.getTime());
+    const dues = (await expectedDueDates(rule.id)).map((d) => d.getTime());
+    expect(expected.length).toBeGreaterThan(0);
+    expect(dues).toEqual(expected);
   });
 
   it('refuses an end date before the start date', async () => {
@@ -72,12 +82,13 @@ describe('recurring rule end date', () => {
       startDate: today,
       endDate: addDays(today, 90),
     });
+    const before = (await expectedDueDates(rule.id)).map((d) => d.getTime());
     const shorter = addDays(today, 10);
     await recurring.update(H.householdId, rule.id, { endDate: shorter }, undefined);
 
-    const dues = await expectedDueDates(rule.id);
-    expect(dues.every((d) => d.getTime() <= shorter.getTime())).toBe(true);
-    // The change is a cut, not a wipe: the start falls inside the new end, so it stays expected.
+    // Exact: the charges that fall on or before the new end are kept, in order, and nothing else is.
+    const dues = (await expectedDueDates(rule.id)).map((d) => d.getTime());
+    expect(dues).toEqual(before.filter((t) => t <= shorter.getTime()));
     expect(dues.length).toBeGreaterThan(0);
   });
 

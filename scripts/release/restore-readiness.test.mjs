@@ -47,12 +47,18 @@ test('readiness is checked over TCP and succeeds once the final server answers',
   assert.match(r.log, /pg_isready -h 127\.0\.0\.1/);
 });
 
+// The function must reach the TCP check and give up after its 30 attempts with
+// status 1. A different non-zero status (missing lib, unset variable) is a failure here.
+const tcpAttempts = (log) => log.split('\n').filter((line) => /pg_isready -h 127\.0\.0\.1/.test(line)).length;
+
 test('a socket-only answer (temporary init server) does not count as ready', () => {
   const r = run('socket');
-  assert.notEqual(r.status, 0, 'socket readiness must not pass the gate');
+  assert.equal(r.status, 1, r.stderr);
+  assert.equal(tcpAttempts(r.log), 30, 'every attempt was made over TCP');
 });
 
 test('a server that never becomes ready fails the restore instead of continuing', () => {
   const r = run('never');
-  assert.notEqual(r.status, 0);
+  assert.equal(r.status, 1, r.stderr);
+  assert.equal(tcpAttempts(r.log), 30, 'every attempt was made over TCP');
 });

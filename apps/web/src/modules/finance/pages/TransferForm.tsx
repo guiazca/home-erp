@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, NetworkError, type Account, type CardSummary } from '../../../lib/api';
+import { api, ApiError, type Account, type CardSummary } from '../../../lib/api';
 import { todayIso } from '../../../lib/format';
 import { amountRule, toApiDecimal } from '../../../lib/amount';
 import { generateIdempotencyKey } from '../../../lib/idempotency';
@@ -106,13 +106,7 @@ export function TransferForm({
         mutation.mutate();
       }}
       pending={mutation.isPending}
-      error={
-        mutation.error instanceof ApiError
-          ? { ...mutation.error.problem, status: mutation.error.status }
-          : mutation.error instanceof NetworkError
-            ? { title: t('form.networkError'), detail: mutation.error.message, status: 0 }
-            : null
-      }
+      error={mutation.error}
       status={errorStatus}
     >
       <div className="form-row">

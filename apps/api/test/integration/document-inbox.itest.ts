@@ -88,3 +88,71 @@ describe('document inbox review (#231, ADR-0038)', () => {
     expect(pending.items.map((i) => i.id)).not.toContain(S.itemId);
   });
 });
+
+describe('a document whose purchase is already recorded (financial audit, FIN-007)', () => {
+  /** The statement brought the purchase two days after the invoice date. */
+  async function recorded(label: string) {
+    const S = await setup(label);
+    const movement = await transactions.createExpense(S.householdId, {
+      accountId: S.accountId,
+      categoryId: S.expenseCategoryId,
+      amount: '123.00',
+      currency: 'EUR',
+      date: new Date('2026-12-03T00:00:00.000Z'),
+      description: 'Compra no extrato',
+    });
+    const body = { accountId: S.accountId, categoryId: S.expenseCategoryId, currency: 'EUR' };
+    const count = () => prisma.transaction.count({ where: { householdId: S.householdId } });
+    const status = async () => (await prisma.documentInboxItem.findUniqueOrThrow({ where: { id: S.itemId } })).status;
+    return { S, movement, body, count, status };
+  }
+
+  it('offers the movement and refuses a silent second expense', async () => {
+    const r = await recorded('INBOX-SIMILAR');
+
+    expect((await inbox.similar(r.S.householdId, r.S.itemId, r.body)).map((m) => m.id)).toEqual([r.movement.id]);
+    await expect(inbox.approve(r.S.householdId, HUMAN(r.S.userId), r.S.itemId, r.body)).rejects.toMatchObject({
+      response: { messageCode: 'DOCUMENT_SIMILAR_MOVEMENT' },
+    });
+    expect(await r.count()).toBe(1);
+    expect(await r.status()).toBe('PENDING');
+  });
+
+  it('linking closes the document without booking anything, and the movement is not offered again', async () => {
+    const r = await recorded('INBOX-LINK');
+
+    const result = await inbox.approve(r.S.householdId, HUMAN(r.S.userId), r.S.itemId, {
+      ...r.body,
+      linkToTransactionId: r.movement.id,
+    });
+
+    expect(result.transactionId).toBe(r.movement.id);
+    expect(await r.count()).toBe(1);
+    expect(await r.status()).toBe('IMPORTED');
+    const second = await inbox.submitQr(
+      r.S.householdId,
+      HUMAN(r.S.userId),
+      RAW.replace('G:FT SINT/1', 'G:FT SINT/2').replace('H:ATSINT-1', 'H:ATSINT-2'),
+    );
+    expect(await inbox.similar(r.S.householdId, second.id, r.body)).toEqual([]);
+  });
+
+  it('books a second expense when the person says it is another one', async () => {
+    const r = await recorded('INBOX-SEPARATE');
+
+    await inbox.approve(r.S.householdId, HUMAN(r.S.userId), r.S.itemId, { ...r.body, separateMovement: true });
+
+    expect(await r.count()).toBe(2);
+  });
+
+  it('refuses a link to a movement of another household', async () => {
+    const r = await recorded('INBOX-LINK-A');
+    const other = await recorded('INBOX-LINK-B');
+
+    await expect(
+      inbox.approve(r.S.householdId, HUMAN(r.S.userId), r.S.itemId, { ...r.body, linkToTransactionId: other.movement.id }),
+    ).rejects.toMatchObject({ response: { messageCode: 'DOCUMENT_LINK_NOT_SIMILAR' } });
+    expect(await r.status()).toBe('PENDING');
+    expect(await inbox.similar(r.S.householdId, r.S.itemId, { accountId: other.S.accountId })).toEqual([]);
+  });
+});

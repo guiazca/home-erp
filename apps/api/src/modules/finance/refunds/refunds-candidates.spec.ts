@@ -6,7 +6,7 @@ const amount = (value: string) => ({ toString: () => value });
 const credit = {
   id: 'credit-1',
   kind: 'INCOME',
-  status: 'POSTED',
+  status: 'CLEARED',
   date: new Date('2026-12-01'),
   description: 'Reembolso',
   reversalOfId: null,
@@ -19,7 +19,7 @@ function expense(i: number) {
   return {
     id: `exp-${i}`,
     kind: 'EXPENSE',
-    status: 'POSTED',
+    status: 'CLEARED',
     date: new Date('2026-11-30'),
     description: `Compra ${i}`,
     reversalOfId: null,

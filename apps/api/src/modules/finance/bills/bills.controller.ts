@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsObject,
@@ -58,6 +59,34 @@ export class CreateBillDto {
   @ValidateNested({ each: true })
   @Type(() => BillLineDto)
   lines?: BillLineDto[];
+
+  @IsOptional() @IsBoolean() allowDuplicate?: boolean;
+}
+
+/** What can be corrected: everything typed but the provider, the contract and the currency. */
+export class UpdateBillDto {
+  @IsOptional() @IsString() @Length(1, 60) billNumber?: string;
+  @IsCivilDate() periodStart!: string;
+  @IsCivilDate() periodEnd!: string;
+  @IsCivilDate() issueDate!: string;
+  @IsCivilDate() dueDate!: string;
+  @Matches(MONEY) totalAmount!: string;
+  @IsOptional() @Matches(QUANTITY) previousReading?: string;
+  @IsOptional() @Matches(QUANTITY) currentReading?: string;
+  @IsOptional() @Matches(QUANTITY) consumption?: string;
+  @IsOptional() @IsString() @Length(1, 20) consumptionUnit?: string;
+  @IsOptional() @IsIn(['ACTUAL', 'ESTIMATED']) readingKind?: 'ACTUAL' | 'ESTIMATED';
+
+  @IsOptional()
+  @IsArray()
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => BillLineDto)
+  lines?: BillLineDto[];
+}
+
+export class VoidBillDto {
+  @IsString() @Length(1, 500) @Matches(/\S/) reason!: string;
 }
 
 export class BillAdjustmentDto {
@@ -102,6 +131,47 @@ export class BillsController {
     // The bill is saved: a failed comparison must not make the client save it
     // again. "Verificar agora" repeats it.
     if (bill.contractId) await this.reaudit(householdId, bill.id);
+    return bill;
+  }
+
+  @Get(':id')
+  findOne(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.bills.findOne(householdId, id);
+  }
+
+  @Patch(':id')
+  async update(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateBillDto,
+  ) {
+    const bill = await this.bills.update(
+      householdId,
+      id,
+      {
+        ...dto,
+        periodStart: new Date(dto.periodStart),
+        periodEnd: new Date(dto.periodEnd),
+        issueDate: new Date(dto.issueDate),
+        dueDate: new Date(dto.dueDate),
+      },
+      auth.userId,
+    );
+    if (bill.contractId) await this.reaudit(householdId, id);
+    return bill;
+  }
+
+  @Post(':id/void')
+  async voidBill(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: VoidBillDto,
+  ) {
+    const bill = await this.bills.voidBill(householdId, id, dto.reason, auth.userId);
+    // Closes the contract alerts the bill had raised.
+    if (bill.contractId) await this.reaudit(householdId, id);
     return bill;
   }
 

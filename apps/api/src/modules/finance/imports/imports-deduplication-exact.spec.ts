@@ -30,14 +30,15 @@ describe('TRC-013 (D9): Exact duplicate handling', () => {
   describe('duplicate-rule detection (unit level)', () => {
     describe('exact duplicate (all data identical)', () => {
       it('marks line as not accepted when same account holds identical line', () => {
-        // RED: This test verifies the duplicate-rule behavior (already passes)
         const file = [line('a', 1)];
         const existing = [copy('x')]; // Exact same: date, amount, currency, description
 
         const judge = duplicateRule(file, existing);
         const result = judge('a');
 
-        // Expected: line is marked as duplicate, not accepted
+        expect(result.duplicate).not.toBeNull();
+        expect(result.duplicate?.of).toBe('x');
+        expect(result.accepted).toBe(false);
         expect(result.duplicate).not.toBeNull();
         expect(result.accepted).toBe(false);
       });
@@ -96,7 +97,7 @@ describe('TRC-013 (D9): Exact duplicate handling', () => {
     });
   });
 
-  describe('confirmation behavior (integration level)', () => {
+  describe('confirmation verdict (pure rule; the service response is not covered here)', () => {
     it('automatically discards exact duplicates without throwing exceptions', () => {
       // Exact duplicates are discarded without asking for a declaration: the line is not
       // accepted, and no doubt (the D9 declaration request) is raised for it.
@@ -107,7 +108,18 @@ describe('TRC-013 (D9): Exact duplicate handling', () => {
       expect(result.doubt).toBeNull();
     });
 
-    it.todo('should still require declaration when line is similar (D9) but not exact duplicate');
-    it.todo('should return warning/info when lines are silently discarded in response');
+    it('raises a doubt when the bank identifier repeats on a movement of another value (D9)', () => {
+      const judge = duplicateRule(
+        [line('a', 1, { externalId: 'BANK-1', amount: '-2.5' })],
+        [copy('x', { externalId: 'BANK-1', amount: '-9.0' })],
+      );
+      const result = judge('a');
+
+      expect(result.doubt?.of).toBe('x');
+    });
+
+    // Pending: the response that reports silently discarded lines is produced by
+    // ImportsService.confirm, so it needs an integration test (IMP-T05 / IMP-T08).
+    it.todo('reports silently discarded exact duplicates in the confirmation response (service level)');
   });
 });

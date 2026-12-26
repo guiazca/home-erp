@@ -20,9 +20,24 @@ const instructions = dockerfile
   .map((line) => line.trim())
   .filter(Boolean);
 
+// Docker reads instructions without regard to case, and a failure can be swallowed
+// by `|| true`, `|| :`, `|| exit 0`, `|| echo …` or `; true` (L11-13).
+function swallowsFailure(line) {
+  return line.toUpperCase().startsWith('RUN') && /(\|\|\s*(true|:|exit\s+0|echo\b)|;\s*true\b)/i.test(line);
+}
+
 test('no step of the API image swallows a failure', () => {
-  const swallowed = instructions.filter((line) => line.startsWith('RUN') && /\|\|\s*(true|:)(\s|$)/.test(line));
+  const swallowed = instructions.filter(swallowsFailure);
   assert.deepEqual(swallowed, []);
+});
+
+test('the swallow check catches lower-case RUN and the other ways to hide a failure', () => {
+  assert.equal(swallowsFailure('run apt-get install -y x || exit 0'), true);
+  assert.equal(swallowsFailure('RUN make || true'), true);
+  assert.equal(swallowsFailure('run make || :'), true);
+  assert.equal(swallowsFailure('RUN make || echo failed'), true);
+  assert.equal(swallowsFailure('RUN make; true'), true);
+  assert.equal(swallowsFailure('RUN pnpm install --frozen-lockfile'), false);
 });
 
 test('the runtime node_modules come from a production-only stage that is checked', () => {

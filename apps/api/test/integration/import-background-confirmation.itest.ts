@@ -6,6 +6,7 @@
  * - O estado de uma importação não é visível para outro household.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
 import { ImportsService } from '../../src/modules/finance/imports/imports.service';
 
@@ -100,8 +101,8 @@ describe('background confirmation (#157)', () => {
   it('a batch of another household shows no confirmation and cannot be started', async () => {
     const A = await world('IMP-157-ISO-A');
     const B = await makeHousehold(prisma, 'IMP-157-ISO-B');
-    await expect(imports.getConfirmation(B.householdId, A.batchId, OWNER)).rejects.toThrow();
-    await expect(imports.startConfirm(B.householdId, A.batchId, A.selections)).rejects.toThrow();
+    await expect(imports.getConfirmation(B.householdId, A.batchId, OWNER)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(imports.startConfirm(B.householdId, A.batchId, A.selections)).rejects.toBeInstanceOf(NotFoundException);
     expect(await A.movements()).toBe(0);
   });
 });

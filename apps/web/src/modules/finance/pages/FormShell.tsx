@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { NetworkError } from '../../../lib/api';
 import { useFocusErrorAlert } from '../../../lib/focus-error';
-import { translateError } from '../../../lib/idempotency';
-import { Button, UnsavedChangesGuard } from '../../../ui';
+import { Button, UnsavedChangesGuard, problemMessage } from '../../../ui';
 
 export function FormShell({
   title,
@@ -11,6 +11,7 @@ export function FormShell({
   onSubmit,
   pending,
   error,
+  networkMessage,
   status,
   dirty = false,
   focusOnMount = false,
@@ -20,7 +21,10 @@ export function FormShell({
   children: React.ReactNode;
   onSubmit: () => void;
   pending: boolean;
-  error: { title: string; detail?: string; status?: number } | null;
+  /** The failure of the request, as thrown: a lost connection has its own message too. */
+  error: unknown;
+  /** Said instead of the generic text when no answer came, for a write that must be checked before retrying. */
+  networkMessage?: string;
   status?: 'idle' | 'pending' | 'error' | 'uncertain';
   /** Unsaved input: asks before the user leaves the page (UI-022). */
   dirty?: boolean;
@@ -37,7 +41,8 @@ export function FormShell({
     heading.current?.focus();
     return () => opener?.focus?.();
   }, [focusOnMount]);
-  const message = error ? translateError({ status: error.status, detail: error.detail, title: error.title }) : null;
+  // A request with no answer keeps the client's own words about the connection.
+  const message = error instanceof NetworkError ? (networkMessage ?? error.message) : problemMessage(error);
   useFocusErrorAlert(formRef, message, pending);
   return (
     <>
@@ -54,9 +59,9 @@ export function FormShell({
           {title}
         </h2>
         {hint && <p className="small muted formulario-dica">{hint}</p>}
-        {error && (
+        {message && (
           <div className="alert alert--error" role="alert">
-            <strong>{t('errorPrefix')}</strong> {translateError({ status: error.status, detail: error.detail, title: error.title })}
+            <strong>{t('errorPrefix')}</strong> {message}
             {status === 'uncertain' && <p className="small formulario-incerto">{t('uncertainResult')}</p>}
           </div>
         )}

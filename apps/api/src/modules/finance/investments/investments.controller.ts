@@ -1,7 +1,7 @@
 import { IsCivilDate, IsOptionalNotNull } from '../../../shared/validation';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { IsEnum, IsOptional, IsString, IsUUID, Length, ValidateIf } from 'class-validator';
-import { Auth, HouseholdId } from '../../../platform/auth/session.guard';
+import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
 import { AssetsService } from './assets.service';
 import { PortfoliosService } from './portfolios.service';
@@ -64,6 +64,7 @@ export class InvestmentsController {
     return this.portfolios.listInstitutions(householdId);
   }
 
+  @ApiReadOnlyAllowed()
   @Get('portfolios')
   listPortfolios(@HouseholdId() householdId: string, @Query() q: ListPortfoliosQuery) {
     return this.portfolios.list(householdId, q.status);
@@ -99,6 +100,7 @@ export class InvestmentsController {
     return this.portfolios.reactivate(householdId, id, auth.userId);
   }
 
+  @ApiReadOnlyAllowed()
   @Get('assets')
   listAssets(@HouseholdId() householdId: string, @Query() q: ListAssetsQuery) {
     return this.assets.list(householdId, { assetClass: q.class, status: q.status, q: q.q });

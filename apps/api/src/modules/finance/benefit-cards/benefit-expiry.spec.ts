@@ -134,6 +134,18 @@ describe('remainingByValidity', () => {
 });
 
 describe('validityOfBalance', () => {
+  it('a card that owes money, with a negative opening balance and no loads, shows nothing to expire (FIN-003)', () => {
+    const report = validityOfBalance([], '-13.00', TODAY, 30, '-10.00');
+    expect(report.scheduled).toEqual([]);
+    expect(report.withoutValidity).toBe('0');
+  });
+
+  it('a negative adjustment does not show more value than the card holds (FIN-003)', () => {
+    // 100 loaded, -10 adjusted, 10 spent: 80 is left, not 90.
+    const report = validityOfBalance([{ amount: '100.00', validUntil: '2027-06-30' }], '80.00', TODAY, 30, '-10.00');
+    expect(report.scheduled.map((b) => b.amount)).toEqual(['80']);
+  });
+
   it('splits the card balance by the loads that still exist', () => {
     // Carregou 50 até 30/06 e 30 até 10/01; gastou 40. Sobra 40 no lote de 30/06.
     const report = validityOfBalance(

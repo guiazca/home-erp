@@ -10,9 +10,9 @@
 // As exceções estão em scripts/i18n/exceptions.json: cada uma fixa um ficheiro, uma
 // linha e um texto, com o motivo. Uma exceção que já não casa com código real é erro.
 
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,13 +39,15 @@ export function isExcludedFile(name) {
 const ACCENT = /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/;
 const PT_WORDS =
   /\b(não|para|uma|erro|sem|pelo|pela|também|obrigatório|inválido|guardar|cancelar|carregar|nenhum|nenhuma|está|estão|pode|podem|foram|são)\b/i;
-// Contrações e preposições sem acento (#450, fase 1). Só em minúsculas: «Do not» em inglês
-// não conta. «num» e «numa» saíram: «num» é a classe CSS de alinhamento numérico no código.
+// Contrações e preposições sem acento (#450, fase 1). Só contam junto com uma palavra
+// que o inglês não usa: «to do» e «do it» em inglês não podem dar falso positivo.
+// «num» e «numa» saíram: «num» é a classe CSS de alinhamento numérico no código.
 const PT_CONTRACTIONS = /\b(do|da|dos|das|ao|aos|entre|sobre|desde)\b/;
+const PT_HINT = /\b(acima|abaixo|esperado|valor|conta|cada|todos|todas|mais|menos|dados|nome|pagamento|encargos)\b/i;
 
 /** Um texto parece português de utilizador. */
 export function looksPortuguese(text) {
-  return ACCENT.test(text) || PT_WORDS.test(text) || PT_CONTRACTIONS.test(text);
+  return ACCENT.test(text) || PT_WORDS.test(text) || (PT_CONTRACTIONS.test(text) && PT_HINT.test(text));
 }
 
 function* walk(dir) {
@@ -168,6 +170,9 @@ function main(argv) {
   return findings.length || stale.length ? 1 : 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Compara caminhos reais: quando o script é chamado por um link simbólico, o URL do
+// módulo tem o caminho real e a comparação direta falhava em silêncio (saída 0, sem scan).
+const invokedDirectly = process.argv[1] !== undefined && fileURLToPath(import.meta.url) === realpathSync(process.argv[1]);
+if (invokedDirectly) {
   process.exitCode = main(process.argv);
 }

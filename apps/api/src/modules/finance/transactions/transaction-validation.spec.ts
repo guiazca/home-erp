@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { TransactionsService } from './transactions.service';
@@ -78,12 +77,16 @@ const expense = { accountId: 'a', categoryId: 'c', amount: '10.00', currency: 'E
 describe('transaction validation (audit 2026-11-21)', () => {
   it('rejects an expense in a currency different from the account', async () => {
     const { service, createTransaction } = build({ accountCurrency: 'BRL' });
-    await expect(service.createExpense('h', expense)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.createExpense('h', expense)).rejects.toMatchObject({
+      response: { messageCode: 'TRANSACTION_MOVEMENT_CURRENCY_NOT_ACCOUNT_CURRENCY' },
+    });
     expect(createTransaction).not.toHaveBeenCalled();
   });
 
   it('rejects an expense with an income category and an income with an expense category', async () => {
-    await expect(build({ categoryType: 'INCOME' }).service.createExpense('h', expense)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(build({ categoryType: 'INCOME' }).service.createExpense('h', expense)).rejects.toMatchObject({
+      response: { messageCode: 'TRANSACTION_CATEGORY_EXPENSE_TYPE_MISMATCH' },
+    });
     await expect(
       build({ categoryType: 'EXPENSE' }).service.createIncome('h', {
         accountId: 'a',
@@ -93,7 +96,7 @@ describe('transaction validation (audit 2026-11-21)', () => {
         date: new Date(),
         description: 'x',
       }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toMatchObject({ response: { messageCode: 'TRANSACTION_CATEGORY_INCOME_TYPE_MISMATCH' } });
   });
 
   it('accepts a valid expense', async () => {
@@ -104,17 +107,19 @@ describe('transaction validation (audit 2026-11-21)', () => {
 
   it('rejects a card purchase in another currency', async () => {
     const { service } = build({ cardCurrency: 'BRL' });
-    await expect(service.createExpense('h', { ...expense, accountId: undefined, cardId: 'card' })).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(service.createExpense('h', { ...expense, accountId: undefined, cardId: 'card' })).rejects.toMatchObject({
+      response: { messageCode: 'TRANSACTION_PURCHASE_CURRENCY_NOT_CARD_CURRENCY' },
+    });
   });
 
   it('rejects a card payment above the statement balance and from an account in another currency', async () => {
     const pay = { cardId: 'card', fromAccountId: 'a', amount: '70.00', date: new Date('2026-10-20'), statementId: 'st1' };
-    await expect(build({ outstanding: ['100', '40'] }).service.payCardStatement('h', pay)).rejects.toBeInstanceOf(BadRequestException);
-    await expect(build({ accountCurrency: 'BRL' }).service.payCardStatement('h', { ...pay, amount: '10.00' })).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(build({ outstanding: ['100', '40'] }).service.payCardStatement('h', pay)).rejects.toMatchObject({
+      response: { messageCode: 'TRANSACTION_PAYMENT_EXCEEDS_OUTSTANDING' },
+    });
+    await expect(build({ accountCurrency: 'BRL' }).service.payCardStatement('h', { ...pay, amount: '10.00' })).rejects.toMatchObject({
+      response: { messageCode: 'TRANSACTION_MOVEMENT_CURRENCY_NOT_ACCOUNT_CURRENCY' },
+    });
     const ok = build({ outstanding: ['100', '40'] });
     await ok.service.payCardStatement('h', { ...pay, amount: '60.00' });
     expect(ok.createTransaction).toHaveBeenCalledOnce();
@@ -122,7 +127,9 @@ describe('transaction validation (audit 2026-11-21)', () => {
 
   it('caps a card payment without statementId at the oldest outstanding statement', async () => {
     const pay = { cardId: 'card', fromAccountId: 'a', amount: '70.00', date: new Date('2026-10-20') };
-    await expect(build({ outstanding: ['100', '40'] }).service.payCardStatement('h', pay)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(build({ outstanding: ['100', '40'] }).service.payCardStatement('h', pay)).rejects.toMatchObject({
+      response: { messageCode: 'TRANSACTION_PAYMENT_EXCEEDS_OUTSTANDING' },
+    });
     const ok = build({ outstanding: ['100', '40'] });
     await ok.service.payCardStatement('h', { ...pay, amount: '60.00' });
     expect(ok.createTransaction).toHaveBeenCalledOnce();
@@ -133,7 +140,9 @@ describe('transaction validation (audit 2026-11-21)', () => {
 
   it('rejects a card payment when there is nothing owed', async () => {
     const pay = { cardId: 'card', fromAccountId: 'a', amount: '1.00', date: new Date('2026-10-20') };
-    await expect(build({ noStatements: true }).service.payCardStatement('h', pay)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(build({ noStatements: true }).service.payCardStatement('h', pay)).rejects.toMatchObject({
+      response: { messageCode: 'TRANSACTION_PAYMENT_NOTHING_OUTSTANDING' },
+    });
   });
 });
 

@@ -44,6 +44,12 @@ ACK="${ACK#,}"
 [[ "$NAME" =~ ^home-erp(-prerestore)?-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "Nome de backup inválido." >&2; exit 1; }
 
 echo "Vai SUBSTITUIR a base de dados e os ficheiros do projeto «${PROJECT}» pelo backup $NAME."
+# Alvo completo antes do pedido de confirmação (L09-05): a confirmação de um nome não basta.
+echo "  destino autorizado:  $DEST"
+echo "  projeto Compose:     $PROJECT"
+echo "  base de dados:       ${POSTGRES_DB:-<POSTGRES_DB não definido neste ambiente>}"
+echo "  servidor (host):     ${POSTGRES_HOST:-<POSTGRES_HOST não definido: o padrão do compose>}"
+echo "  volumes substituídos: ${PROJECT}-pgdata e ${PROJECT}-files"
 echo "O estado atual fica guardado (backup de segurança + cópias .pre-restore)."
 read -r -p "Escreva RESTAURAR $NAME para continuar: " answer
 [[ "$answer" == "RESTAURAR $NAME" ]] || { echo "Cancelado."; exit 1; }
