@@ -1216,6 +1216,8 @@ model Discrepancy {
   reviewItem ReviewItem?
 
   @@index([householdId, createdAt(sort: Desc)])
+  // Senior review 01b FIN-79: the alert sweep reads the discrepancies of a bill.
+  @@index([billId])
   @@map("discrepancies")
   @@schema("finance")
 }

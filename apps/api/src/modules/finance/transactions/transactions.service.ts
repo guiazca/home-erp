@@ -51,6 +51,41 @@ const SIMILAR_ANALYSIS_LIMIT = 2000;
 /** The input of a card or account expense. */
 type ExpenseInput = Parameters<TransactionsService['createExpense']>[1];
 
+/**
+ * The names of the fields of a correction that differ from the movement it replaces. A field with the
+ * same value is not a change, even when the correction sends it. Merchant names are not compared (the
+ * movement stores only the merchant id), so a sent merchant name counts as a change.
+ */
+export function changedExpenseFields(
+  existing: Prisma.TransactionGetPayload<{ include: { postings: true } }>,
+  expense: ExpenseInput,
+): string[] {
+  const payingLine = existing.postings.find((p) => p.accountId);
+  const categoryLine = existing.postings.find((p) => p.categoryId);
+  const changed: string[] = [];
+  const differs = (field: string, isDifferent: boolean) => {
+    if (isDifferent) changed.push(field);
+  };
+  if (expense.accountId !== undefined) differs('accountId', expense.accountId !== payingLine?.accountId);
+  if (expense.cardId) differs('cardId', true);
+  if (expense.categoryId !== undefined) differs('categoryId', expense.categoryId !== categoryLine?.categoryId);
+  if (expense.amount !== undefined) {
+    differs('amount', !payingLine || !payingLine.amount.abs().equals(new Prisma.Decimal(expense.amount)));
+  }
+  if (expense.currency !== undefined) differs('currency', expense.currency !== payingLine?.currency);
+  if (expense.date !== undefined) differs('date', expense.date.getTime() !== existing.date.getTime());
+  if (expense.description !== undefined) differs('description', expense.description !== existing.description);
+  if (expense.notes !== undefined) differs('notes', (expense.notes ?? '') !== (existing.notes ?? ''));
+  if (expense.merchantName !== undefined) differs('merchantName', true);
+  if (expense.tags !== undefined) differs('tags', [...expense.tags].sort().join('|') !== [...existing.tags].sort().join('|'));
+  if (expense.originalAmount !== undefined) {
+    differs('originalAmount', !existing.originalAmount || !existing.originalAmount.equals(new Prisma.Decimal(expense.originalAmount)));
+  }
+  if (expense.originalCurrency !== undefined) differs('originalCurrency', expense.originalCurrency !== existing.originalCurrency);
+  if (expense.idempotencyKey !== undefined) differs('idempotencyKey', true);
+  return changed;
+}
+
 @Injectable()
 export class TransactionsService {
   constructor(
@@ -112,6 +147,7 @@ export class TransactionsService {
         expectedAccountLines,
         input.categoryId,
         original,
+        { description: input.description, notes: input.notes },
       );
     if (input.idempotencyKey) {
       const existing = await replay();
@@ -229,7 +265,19 @@ export class TransactionsService {
     // Check for idempotent replay BEFORE the main transaction
     const expectedAccountLines: Array<[string, string]> = [[input.accountId, input.amount]];
     const replay = () =>
-      this.findIdempotentTransaction(householdId, input.idempotencyKey, 'INCOME', input.date, expectedAccountLines, input.categoryId);
+      this.findIdempotentTransaction(
+        householdId,
+        input.idempotencyKey,
+        'INCOME',
+        input.date,
+        expectedAccountLines,
+        input.categoryId,
+        null,
+        {
+          description: input.description,
+          notes: input.notes,
+        },
+      );
     if (input.idempotencyKey) {
       const existing = await replay();
       if (existing) return existing;
@@ -1062,6 +1110,8 @@ export class TransactionsService {
       responsiblePersonId?: string;
       kind?: string;
       search?: string;
+      currency?: string;
+      excludeReversals?: boolean;
       limit?: number;
       cursor?: string;
     },
@@ -1073,7 +1123,11 @@ export class TransactionsService {
     const where: Prisma.TransactionWhereInput = {
       householdId,
       status: { not: 'CANCELLED' },
-      AND: [noHiddenPostings(hidden)],
+      AND: [
+        noHiddenPostings(hidden),
+        ...(filters.currency ? [{ postings: { some: { currency: filters.currency } } }] : []),
+        ...(filters.excludeReversals ? [{ reversalOfId: null }] : []),
+      ],
       ...(filters.responsiblePersonId ? { responsiblePersonId: filters.responsiblePersonId } : {}),
       ...(filters.from || filters.to
         ? { date: { ...(filters.from ? { gte: filters.from } : {}), ...(filters.to ? { lte: filters.to } : {}) } }
@@ -1351,6 +1405,7 @@ export class TransactionsService {
         include: { postings: true },
       });
       if (!existing) throw new NotFoundException({ messageCode: 'TRANSACTION_NOT_FOUND' });
+      if (existing.status === 'CANCELLED') await this.assertNotAlreadyCorrected(tx, householdId, id);
       await this.assertCorrectable(tx, householdId, existing);
 
       await this.cancelInTx(tx, householdId, existing, reason, actorId, correlationId);
@@ -1366,13 +1421,34 @@ export class TransactionsService {
           entityType: 'Transaction',
           entityId: created.id,
           reason,
-          // Names of the fields given, never their values (invariant I6).
-          changedFields: Object.keys(expense).filter((k) => expense[k as keyof typeof expense] !== undefined),
+          // Names of the fields that differ from the cancelled movement, never their values (invariant I6).
+          // Senior review 01b FIN-109: a field sent with its old value did not change.
+          changedFields: changedExpenseFields(existing, expense),
           correlationId,
         },
       });
       return { id: created.id, cancelledId: id, correlationId };
     });
+  }
+
+  /**
+   * Senior review 01b FIN-113: a repeated correction after a lost response found the original already
+   * cancelled and answered «not supported», which hid that the correction had been applied. The cancellation
+   * and the replacement share a correlation id, so the replacement is named instead.
+   */
+  private async assertNotAlreadyCorrected(tx: Prisma.TransactionClient, householdId: string, id: string) {
+    const cancellation = await tx.auditEvent.findFirst({
+      where: { householdId, entityType: 'Transaction', entityId: id, action: 'transaction.cancelled', correlationId: { not: null } },
+      select: { correlationId: true },
+    });
+    if (!cancellation?.correlationId) return;
+    const replacement = await tx.auditEvent.findFirst({
+      where: { householdId, entityType: 'Transaction', action: 'transaction.corrected', correlationId: cancellation.correlationId },
+      select: { entityId: true },
+    });
+    if (replacement) {
+      throw new ConflictException({ messageCode: 'TRANSACTION_ALREADY_CORRECTED', messageParams: { replacementId: replacement.entityId } });
+    }
   }
 
   private async assertCorrectable(
@@ -1701,6 +1777,8 @@ export class TransactionsService {
     expectedCategoryId?: string,
     /** Null when the purchase has no original currency: a stored one would then differ. */
     expectedOriginal: { amount: string; currency: string } | null = null,
+    /** Senior review 01b FIN-108: a repeated key with other text is a different request, not a replay. */
+    expectedText?: { description: string; notes?: string },
   ): Promise<{ id: string; cardStatementId?: string } | null> {
     if (!idempotencyKey) return null;
 
@@ -1739,7 +1817,9 @@ export class TransactionsService {
       found.date.getTime() === expectedDate.getTime() &&
       (expectedCategoryId === undefined || found.postings.some((p) => p.categoryId === expectedCategoryId)) &&
       lines(expectedAccountLines) === lines(actualAccountLines) &&
-      originalSame;
+      originalSame &&
+      (expectedText === undefined ||
+        (found.description === expectedText.description && (found.notes ?? '') === (expectedText.notes ?? '')));
 
     if (!same) {
       throw new ConflictException({ messageCode: 'TRANSACTION_MOVEMENT_FORM_ALREADY_RECORDED' });

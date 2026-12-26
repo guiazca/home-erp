@@ -20,6 +20,8 @@ function buildService(
     kind: 'EXPENSE' | 'INCOME' | 'TRANSFER';
     status: string;
     date: Date;
+    description?: string;
+    notes?: string | null;
     postings: Array<{ accountId?: string; amount: Prisma.Decimal; categoryId?: string }>;
   } | null,
 ) {
@@ -74,6 +76,7 @@ describe('transaction idempotency (CON-008)', () => {
       kind: 'EXPENSE' as const,
       status: 'ACTIVE',
       date: new Date('2026-11-30'),
+      description: 'Test expense',
       postings: [
         { accountId: 'account-id', amount: new Prisma.Decimal('-100.00') },
         { amount: new Prisma.Decimal('100.00'), categoryId: 'category-id' },
@@ -99,12 +102,42 @@ describe('transaction idempotency (CON-008)', () => {
     );
   });
 
+  // Regression for senior review 01b FIN-108: the same key with another description is another request.
+  it('refuses a repeated key whose description differs, instead of replaying the old movement', async () => {
+    const existingTx = {
+      id: 'existing-tx-id',
+      kind: 'EXPENSE' as const,
+      status: 'ACTIVE',
+      date: new Date('2026-11-30'),
+      description: 'Test expense',
+      notes: null,
+      postings: [
+        { accountId: 'account-id', amount: new Prisma.Decimal('-100.00') },
+        { amount: new Prisma.Decimal('100.00'), categoryId: 'category-id' },
+      ],
+    };
+    const { service, ledgerCreateTransaction } = buildService(existingTx);
+    await expect(
+      service.createExpense('household-id', {
+        accountId: 'account-id',
+        categoryId: 'category-id',
+        amount: '100.00',
+        currency: 'EUR',
+        date: new Date('2026-11-30'),
+        description: 'Netflix',
+        idempotencyKey: 'key-123',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(ledgerCreateTransaction).not.toHaveBeenCalled();
+  });
+
   it('throws ConflictException when the same key is used with different data', async () => {
     const existingTx = {
       id: 'existing-tx-id',
       kind: 'EXPENSE' as const,
       status: 'ACTIVE',
       date: new Date('2026-11-30'),
+      description: 'Test expense',
       postings: [
         { accountId: 'account-id', amount: new Prisma.Decimal('-100.00') },
         { amount: new Prisma.Decimal('100.00'), categoryId: 'category-id' },
