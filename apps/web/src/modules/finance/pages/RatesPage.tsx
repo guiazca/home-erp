@@ -42,7 +42,7 @@ export function RatesPage({ me }: { me: Me }) {
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       api.get<{ items: ReportingRate[]; nextCursor: string | null }>(
-        pageParam ? `/finance/exchange-rates?cursor=${pageParam}` : '/finance/exchange-rates',
+        pageParam ? `/finance/exchange-rates?cursor=${encodeURIComponent(pageParam)}` : '/finance/exchange-rates',
       ),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });

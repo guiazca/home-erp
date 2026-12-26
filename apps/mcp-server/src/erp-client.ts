@@ -42,6 +42,7 @@ export interface ErpClient {
 }
 
 const TIMEOUT_MS = 10_000;
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 
 export function createErpClient(baseUrl: string, fetchImpl: typeof fetch = fetch): ErpClient {
   let base: URL;
@@ -52,6 +53,12 @@ export function createErpClient(baseUrl: string, fetchImpl: typeof fetch = fetch
   }
   if (base.protocol !== 'http:' && base.protocol !== 'https:') {
     throw new Error('HOME_ERP_API_URL tem de ser um URL absoluto http ou https.');
+  }
+  // The token travels in every request: plain http is allowed only to this machine.
+  // config.ts applies the same rule at start-up; repeating it here protects every caller.
+  const loopback = LOOPBACK_HOSTS.has(base.hostname.replace(/^\[|\]$/g, ''));
+  if (base.protocol === 'http:' && !loopback) {
+    throw new Error('HOME_ERP_API_URL em http só é aceite para loopback (127.0.0.1, localhost ou ::1); use https.');
   }
   const root = base.toString().replace(/\/$/, '');
 

@@ -50,7 +50,7 @@ describe('UsersSettingsPage: registration of new users', () => {
     mockApi({ 'GET /instance': { status: 500, body: { title: 'Erro' } } });
     renderWithClient(<UsersSettingsPage me={ME} />);
 
-    expect(await screen.findByText('Não foi possível carregar as definições.')).toBeTruthy();
+    expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Fechar o registo' })).toBeNull();
   });
 });

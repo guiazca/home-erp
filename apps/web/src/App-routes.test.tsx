@@ -98,9 +98,12 @@ describe('reset link: a password reset address opens the reset form', () => {
       replace: vi.fn(),
       reload: vi.fn(),
     });
+    const replace = vi.spyOn(window.history, 'replaceState');
     openApp('/');
 
     expect(await screen.findByLabelText('Nova palavra-passe')).toBeTruthy();
+    // The token leaves the address bar and the history entry once it has been read (WEB-01-12).
+    expect(replace).toHaveBeenCalledWith(null, '', '/');
   });
 });
 
@@ -110,6 +113,15 @@ describe('navigation: the administrator sees the settings link and the attention
     openApp();
 
     expect(await screen.findByRole('link', { name: 'Configurações' })).toBeTruthy();
+  });
+
+  it('hides the settings link from a user who is not the instance administrator (WEB-01-09)', async () => {
+    signedIn({ 'GET /instance': { body: { registrationOpen: false, isInstanceAdmin: false } } });
+    openApp();
+
+    // Wait for the navigation to render, so the absence is not just "not loaded yet".
+    expect(await screen.findByRole('link', { name: 'Transações' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Configurações' })).toBeNull();
   });
 
   it('marks the attention count as high when any item is high priority', async () => {

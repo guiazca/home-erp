@@ -409,31 +409,31 @@
   },
   {
     "file": "apps/web/src/theme/themeContract.ts",
-    "line": 33,
+    "line": 34,
     "text": "conteúdo fora do bloco do tema: ",
     "reason": "Só para o programador (não chega ao ecrã). Decisão do dono: textos de desenvolvimento ficam fora do catálogo."
   },
   {
     "file": "apps/web/src/theme/themeContract.ts",
-    "line": 40,
+    "line": 41,
     "text": ": só primitivos --brand-* ou --slate-* podem ser sobrepostos",
     "reason": "Só para o programador (não chega ao ecrã). Decisão do dono: textos de desenvolvimento ficam fora do catálogo."
   },
   {
     "file": "apps/web/src/theme/themeContract.ts",
-    "line": 41,
+    "line": 42,
     "text": ": não existe em styles.css (gralha?)",
     "reason": "Só para o programador (não chega ao ecrã). Decisão do dono: textos de desenvolvimento ficam fora do catálogo."
   },
   {
     "file": "apps/web/src/theme/themeContract.ts",
-    "line": 42,
+    "line": 43,
     "text": "\" não é hex (#rgb, #rrggbb ou #rrggbbaa)",
     "reason": "Só para o programador (não chega ao ecrã). Decisão do dono: textos de desenvolvimento ficam fora do catálogo."
   },
   {
     "file": "apps/web/src/theme/themeContract.ts",
-    "line": 46,
+    "line": 47,
     "text": "faltam primitivos usados pela camada semântica: ",
     "reason": "Só para o programador (não chega ao ecrã). Decisão do dono: textos de desenvolvimento ficam fora do catálogo."
   },

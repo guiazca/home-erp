@@ -76,7 +76,7 @@ export function CardPaymentForm({
     enabled: Boolean(fromAccountId && apiAmount && date),
     queryFn: () =>
       api.get<BankCandidate[]>(
-        `/finance/transactions/card-payment-candidates?fromAccountId=${fromAccountId}&amount=${apiAmount}&date=${date}`,
+        `/finance/transactions/card-payment-candidates?${new URLSearchParams({ fromAccountId, amount: apiAmount ?? '', date })}`,
       ),
   });
   const pay = useMutation({
