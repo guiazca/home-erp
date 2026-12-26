@@ -48,6 +48,14 @@ export async function finishConfirmation(
   throw confirmationTimeout(status.error ?? 'IMPORT_CONFIRMATION_FAILED');
 }
 
+/**
+ * Whether a failed confirmation may still have been recorded: a lost connection, or a proxy that gave up
+ * while the server was working (PRF-004). While so, the person is told and the import button stays off.
+ */
+export function isOutcomeUnknown(error: unknown): boolean {
+  return !(error instanceof ApiError) || [408, 502, 504].includes(error.status);
+}
+
 function confirmationTimeout(messageCode: string): ApiError {
   return new ApiError({ type: 'about:blank', title: 'Import confirmation', status: 504, messageCode }, 504);
 }

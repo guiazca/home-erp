@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   api,
-  ApiError,
   type Account,
   type CardSummary,
   type Category,
@@ -35,7 +34,7 @@ import {
   type FileAccounting,
   type NotImported,
 } from './import-outcome';
-import { finishConfirmation, type ConfirmStart, type ConfirmationStatus } from './import-confirmation';
+import { finishConfirmation, isOutcomeUnknown, type ConfirmStart, type ConfirmationStatus } from './import-confirmation';
 import { reasonText } from '../../../lib/problem-text';
 import { useTranslation } from 'react-i18next';
 
@@ -486,8 +485,7 @@ export function ImportPage({ me }: { me: Me }) {
   const uncategorised = (preview?.records ?? []).filter((r) => selected[r.id] === '');
   // Every failure is shown, including a lost connection (not an ApiError), never silently.
   // A lost confirmation may still have been recorded: say so before the person repeats it.
-  // A proxy timeout (408/502/504) is the same case: the server may still be working on it (PRF-004).
-  const confirmOutcomeUnknown = !(confirm.error instanceof ApiError) || [408, 502, 504].includes(confirm.error.status);
+  const confirmOutcomeUnknown = isOutcomeUnknown(confirm.error);
   // While the outcome is unknown the batch may already be recorded: the import button stays off until a new attempt (WEB-11-03).
   const confirmUncertain = confirm.isError && confirmOutcomeUnknown;
   const error = analyse.error
