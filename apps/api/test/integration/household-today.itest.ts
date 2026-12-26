@@ -143,7 +143,11 @@ describe('what is due today is still today', () => {
       data: { id: newId(), ruleId: id, dueDate: day('2026-11-30'), expectedAmount: '100', currency: 'EUR', status: 'EXPECTED' },
     });
     at(SP_EVENING);
-    expect((await dashboard.summary(w.h, owner(w.h))).upcoming.items.map((i) => i.dueDate)).toContain('2026-11-30');
+    const items = (await dashboard.summary(w.h, owner(w.h))).upcoming.items;
+    // Exact: one commitment, with its amount and currency, on the household's civil day.
+    expect(items.filter((i) => i.dueDate === '2026-11-30')).toEqual([
+      expect.objectContaining({ amount: '100.000000', currency: 'EUR', includedInStatement: false }),
+    ]);
   });
 
   it('recurring charges include today, in the household’s calendar', async () => {

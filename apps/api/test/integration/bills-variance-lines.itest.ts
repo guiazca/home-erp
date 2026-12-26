@@ -115,8 +115,9 @@ describe('residual cases of the variance (#148)', () => {
     const current = await w.bill('2026-10-31', '50.00', false, { consumption: '150' });
     const variance = await bills.compareBills(w.h, current);
     expect(variance).toMatchObject({ ...NO_EFFECTS, totalDelta: '30.000000' });
-    expect(Number(variance.consumptionDelta)).toBe(50);
-    expect(Number(variance.consumptionDeltaPercent)).toBe(50);
+    // Exact decimal text, never Number (ADR-0013): a float would hide differences below its precision.
+    expect(variance.consumptionDelta).toBe('50.000000');
+    expect(variance.consumptionDeltaPercent).toBe('50.00');
     expect(variance.narrative).toContain('Sem decomposição');
   });
 
@@ -131,9 +132,7 @@ describe('residual cases of the variance (#148)', () => {
       ],
     });
     const variance = await bills.compareBills(w.h, current);
-    expect(Number(variance.priceEffect)).toBe(0);
-    expect(Number(variance.consumptionEffect)).toBe(0);
-    expect(Number(variance.unexplained)).toBe(25);
+    expect(variance).toMatchObject({ priceEffect: '0.000000', consumptionEffect: '0.000000', unexplained: '25.000000' });
     expect(variance.narrative).not.toMatch(/tarifa mais/);
     await bills.analyseBill(w.h, current);
     const alert = await prisma.discrepancy.findFirstOrThrow({ where: { householdId: w.h, billId: current } });
