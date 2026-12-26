@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { DownloadFailure, type DownloadPort, type DownloadRequest } from './job-runner';
+import { DownloadJobExecutor } from './job-executor';
+import { InMemoryDownloadJobRepository } from './in-memory-job-repository';
+import type { DownloadJobRecord } from './job-service';
+
+const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
+const HOUSE_B = '0190b0a0-0000-7000-8000-00000000000b';
+const NOW = new Date('2026-12-26T10:00:00Z');
+const LIMIT = 1_000n;
+
+function queuedJob(overrides: Partial<DownloadJobRecord> = {}): DownloadJobRecord {
+  return {
+    id: 'job-1',
+    householdId: HOUSE_A,
+    sourceUrl: 'https://www.youtube.com/watch?v=abc123',
+    formatId: 'video-720',
+    state: 'queued',
+    attempt: 0,
+    bytes: 0n,
+    failureReason: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  };
+}
+
+function setup(download: DownloadPort['download'], jobs: DownloadJobRecord[] = [queuedJob()]) {
+  const repo = new InMemoryDownloadJobRepository();
+  for (const job of jobs) repo.jobs.set(job.id, job);
+  const calls: DownloadRequest[] = [];
+  const port: DownloadPort = {
+    download: (request) => {
+      calls.push(request);
+      return download(request);
+    },
+  };
+  const executor = new DownloadJobExecutor({ repo, download: port, maxBytesPerJob: LIMIT, now: () => NOW });
+  return { repo, executor, calls };
+}
+
+describe('DownloadJobExecutor.execute', () => {
+  it('runs a queued job, records its size and marks it completed', async () => {
+    const { executor, repo, calls } = setup(() => Promise.resolve({ bytes: 400n }));
+
+    const result = await executor.execute(HOUSE_A, 'job-1');
+
+    expect(result).toEqual({ status: 'completed', bytes: 400n });
+    expect(calls).toEqual([expect.objectContaining({ sourceUrl: queuedJob().sourceUrl, formatId: 'video-720', maxBytes: LIMIT })]);
+    expect(repo.jobs.get('job-1')).toMatchObject({ state: 'completed', attempt: 1, bytes: 400n, failureReason: null });
+  });
+
+  it('records the domain failure reason of a transient adapter failure', async () => {
+    const { executor, repo } = setup(() => Promise.reject(new DownloadFailure('network')));
+
+    const result = await executor.execute(HOUSE_A, 'job-1');
+
+    expect(result).toEqual({ status: 'failed', reason: 'network' });
+    expect(repo.jobs.get('job-1')).toMatchObject({ state: 'failed', attempt: 1, failureReason: 'network' });
+  });
+
+  it('treats an unexpected adapter error as provider-unavailable and never leaks its message', async () => {
+    const { executor, repo } = setup(() => Promise.reject(new Error('spawn /secret/path ENOENT')));
+
+    const result = await executor.execute(HOUSE_A, 'job-1');
+
+    expect(result).toEqual({ status: 'failed', reason: 'provider-unavailable' });
+    expect(repo.jobs.get('job-1')?.failureReason).toBe('provider-unavailable');
+    expect(Object.values(repo.jobs.get('job-1')!).some((v) => typeof v === 'string' && v.includes('secret'))).toBe(false);
+  });
+
+  it('fails with storage-full when the adapter reports more bytes than the per-job limit', async () => {
+    const { executor, repo } = setup(() => Promise.resolve({ bytes: LIMIT + 1n }));
+
+    const result = await executor.execute(HOUSE_A, 'job-1');
+
+    expect(result).toEqual({ status: 'failed', reason: 'storage-full' });
+    expect(repo.jobs.get('job-1')).toMatchObject({ state: 'failed', bytes: 0n, failureReason: 'storage-full' });
+  });
+
+  it('does not run a job that belongs to another household', async () => {
+    const { executor, calls, repo } = setup(() => Promise.resolve({ bytes: 1n }));
+
+    const result = await executor.execute(HOUSE_B, 'job-1');
+
+    expect(result).toEqual({ status: 'not-found' });
+    expect(calls).toHaveLength(0);
+    expect(repo.jobs.get('job-1')?.state).toBe('queued');
+  });
+
+  it.each(['running', 'completed', 'failed', 'cancelled'] as const)('refuses to start a %s job', async (state) => {
+    const { executor, calls } = setup(() => Promise.resolve({ bytes: 1n }), [queuedJob({ state })]);
+
+    const result = await executor.execute(HOUSE_A, 'job-1');
+
+    expect(result).toEqual({ status: 'invalid-state', state });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('counts a re-run as a new attempt after a failed job is re-queued', async () => {
+    const { executor, repo } = setup(() => Promise.reject(new DownloadFailure('network')));
+    await executor.execute(HOUSE_A, 'job-1');
+    repo.jobs.set('job-1', { ...repo.jobs.get('job-1')!, state: 'queued' });
+
+    await executor.execute(HOUSE_A, 'job-1');
+
+    expect(repo.jobs.get('job-1')?.attempt).toBe(2);
+  });
+});
