@@ -94,8 +94,15 @@ export async function ensureTopUpCategory(tx: Prisma.TransactionClient, househol
     select: { id: true },
   });
   if (found) return found.id;
+  // Root names are unique: an expense category the household gave this name keeps it.
+  const taken = await tx.category.count({ where: { householdId, parentId: null, name: TOP_UP_CATEGORY } });
+  const name = taken > 0 ? `${TOP_UP_CATEGORY} (2)` : TOP_UP_CATEGORY;
+  if (taken > 0) {
+    const suffixed = await tx.category.findFirst({ where: { householdId, parentId: null, type: 'INCOME', name }, select: { id: true } });
+    if (suffixed) return suffixed.id;
+  }
   const id = newId();
-  await tx.category.create({ data: { id, householdId, name: TOP_UP_CATEGORY, type: 'INCOME' } });
+  await tx.category.create({ data: { id, householdId, name, type: 'INCOME' } });
   return id;
 }
 

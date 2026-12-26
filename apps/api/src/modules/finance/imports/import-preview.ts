@@ -158,7 +158,7 @@ export async function buildPreview(
   const judge = duplicateRule(file, await standingCopies(ports.prisma, householdId, accountId, batchId, accountCurrency, stored));
   const rules = await ports.prisma.categorizationRule.findMany({
     where: { householdId, isActive: true },
-    include: { category: { select: { id: true, name: true, type: true } } },
+    include: { category: { select: { id: true, name: true, type: true, isArchived: true } } },
     orderBy: RULE_ORDER,
   });
 
@@ -272,7 +272,7 @@ export async function buildPreview(
     // A rule for a shop's purchases says nothing about money coming back from it.
     const sideType = record.parsedAmount?.isNegative() ? 'EXPENSE' : 'INCOME';
     const matchedRule = firstMatchingRule(
-      rules.filter((r) => r.category.type === sideType),
+      rules.filter((r) => r.category.type === sideType && !r.category.isArchived),
       record.parsedDescription ?? '',
     );
     if (matchedRule) {

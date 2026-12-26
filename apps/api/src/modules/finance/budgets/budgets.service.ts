@@ -256,9 +256,10 @@ export class BudgetsService {
   private async assertExpenseCategory(householdId: string, categoryId: string) {
     const category = await this.prisma.category.findFirst({
       where: { id: categoryId, householdId },
-      select: { type: true },
+      select: { type: true, isArchived: true },
     });
     if (!category) throw new NotFoundException({ messageCode: 'BUDGET_CATEGORY_NOT_FOUND' });
+    if (category.isArchived) throw new BadRequestException({ messageCode: 'CATEGORY_ARCHIVED' });
     if (category.type !== 'EXPENSE') {
       throw new BadRequestException({ messageCode: 'BUDGET_CATEGORY_NOT_EXPENSE' });
     }

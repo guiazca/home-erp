@@ -81,7 +81,8 @@ export class CategorizationService {
     if (input.pattern !== undefined || input.matchType !== undefined) {
       this.validate(input.matchType ?? existing.matchType, input.pattern ?? existing.pattern);
     }
-    if (input.categoryId) await this.assertCategory(householdId, input.categoryId);
+    // Keeping the category it already has is not a choice of an archived one.
+    if (input.categoryId && input.categoryId !== existing.categoryId) await this.assertCategory(householdId, input.categoryId);
     await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM finance.categorization_rules WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const before = await tx.categorizationRule.findFirst({ where: { id, householdId } });
@@ -146,12 +147,13 @@ export class CategorizationService {
     }
   }
 
-  /** A categoria tem de ser do mesmo household. */
+  /** The category must be of this household and not archived. Either type: imports pick by the sign of the line. */
   private async assertCategory(householdId: string, categoryId: string): Promise<void> {
     const found = await this.prisma.category.findFirst({
       where: { id: categoryId, householdId },
-      select: { id: true },
+      select: { isArchived: true },
     });
     if (!found) throw new NotFoundException({ messageCode: 'CATEGORY_NOT_FOUND' });
+    if (found.isArchived) throw new BadRequestException({ messageCode: 'CATEGORY_ARCHIVED' });
   }
 }

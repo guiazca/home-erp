@@ -7,5 +7,8 @@
   "CATEGORY_DEPTH_EXCEEDED": "As categorias só podem ter dois níveis: a categoria-mãe já é uma subcategoria.",
   "CATEGORY_TYPE_MISMATCH": "A subcategoria tem de ser do mesmo tipo (receita ou despesa) que a categoria-mãe.",
   "CATEGORY_NAME_TAKEN": "Já existe uma categoria com este nome.",
+  "CATEGORY_ARCHIVED": "A categoria está arquivada. Escolha outra.",
+  "CATEGORY_HAS_ACTIVE_CHILDREN": "Arquive primeiro as subcategorias desta categoria.",
+  "CATEGORY_PARENT_ARCHIVED_REACTIVATE": "Reative primeiro a categoria-mãe.",
   "CATEGORIZATION_MATCH_TYPE_INVALID": "Tipo de correspondência inválido. Use: {{types}}."
 }

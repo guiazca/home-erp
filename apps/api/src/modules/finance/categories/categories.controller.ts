@@ -53,25 +53,20 @@ export class CategoriesService {
   }
 
   async create(householdId: string, input: { name: string; type: 'INCOME' | 'EXPENSE'; parentId?: string }, actorId?: string) {
-    if (input.parentId) {
-      const parent = await this.prisma.category.findFirst({
-        where: { id: input.parentId, householdId },
-        select: { type: true, parentId: true, isArchived: true },
-      });
-      if (!parent) throw new NotFoundException({ messageCode: 'CATEGORY_PARENT_NOT_FOUND' });
-      if (parent.isArchived) throw new BadRequestException({ messageCode: 'CATEGORY_PARENT_ARCHIVED' });
-      // The tree shows two levels; a grandchild would never appear, so it is refused here.
-      if (parent.parentId !== null) throw new BadRequestException({ messageCode: 'CATEGORY_DEPTH_EXCEEDED' });
-      if (parent.type !== input.type) throw new BadRequestException({ messageCode: 'CATEGORY_TYPE_MISMATCH' });
-    } else {
-      // The unique index does not cover roots (parentId NULL), so the name is checked here.
-      const sameName = await this.prisma.category.findFirst({
-        where: { householdId, name: input.name, parentId: null },
-        select: { id: true },
-      });
-      if (sameName) throw new ConflictException({ messageCode: 'CATEGORY_NAME_TAKEN' });
-    }
-    return this.prisma.$transaction(async (tx) => {
+    return this.refusingTakenName(async (tx) => {
+      if (input.parentId) {
+        // Locked, so the parent cannot be archived while the subcategory is being written.
+        await this.lock(tx, householdId, input.parentId);
+        const parent = await tx.category.findFirst({
+          where: { id: input.parentId, householdId },
+          select: { type: true, parentId: true, isArchived: true },
+        });
+        if (!parent) throw new NotFoundException({ messageCode: 'CATEGORY_PARENT_NOT_FOUND' });
+        if (parent.isArchived) throw new BadRequestException({ messageCode: 'CATEGORY_PARENT_ARCHIVED' });
+        // The tree shows two levels; a grandchild would never appear, so it is refused here.
+        if (parent.parentId !== null) throw new BadRequestException({ messageCode: 'CATEGORY_DEPTH_EXCEEDED' });
+        if (parent.type !== input.type) throw new BadRequestException({ messageCode: 'CATEGORY_TYPE_MISMATCH' });
+      }
       const category = await tx.category.create({
         data: {
           id: newId(),
@@ -95,12 +90,21 @@ export class CategoriesService {
   }
 
   async update(householdId: string, id: string, input: { name?: string; isArchived?: boolean }, actorId?: string) {
-    return this.prisma.$transaction(async (tx) => {
+    return this.refusingTakenName(async (tx) => {
       // Locked, then read: the event says what this change did, even against another.
-      // NO KEY UPDATE does not hold up movements being filed under the category.
-      await tx.$queryRaw`SELECT id FROM finance.categories WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+      await this.lock(tx, householdId, id);
       const existing = await tx.category.findFirst({ where: { id, householdId } });
       if (!existing) throw new NotFoundException({ messageCode: 'CATEGORY_NOT_FOUND' });
+      // An archived parent hides its subcategories in the tree, so neither is left behind it.
+      if (input.isArchived === true) {
+        const active = await tx.category.count({ where: { householdId, parentId: id, isArchived: false } });
+        if (active > 0) throw new BadRequestException({ messageCode: 'CATEGORY_HAS_ACTIVE_CHILDREN' });
+      }
+      if (input.isArchived === false && existing.parentId) {
+        await this.lock(tx, householdId, existing.parentId);
+        const parent = await tx.category.findFirst({ where: { id: existing.parentId, householdId }, select: { isArchived: true } });
+        if (parent?.isArchived) throw new BadRequestException({ messageCode: 'CATEGORY_PARENT_ARCHIVED_REACTIVATE' });
+      }
       const updated = await tx.category.update({ where: { id }, data: input });
       const toggled = input.isArchived !== undefined && input.isArchived !== existing.isArchived;
       await this.audit(
@@ -116,6 +120,21 @@ export class CategoriesService {
       );
       return updated;
     });
+  }
+
+  /** NO KEY UPDATE does not hold up movements being filed under the category. */
+  private lock(tx: Prisma.TransactionClient, householdId: string, id: string) {
+    return tx.$queryRaw`SELECT id FROM finance.categories WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+  }
+
+  /** The unique indexes (roots and subcategories) decide a taken name, also under concurrency. */
+  private async refusingTakenName<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    try {
+      return await this.prisma.$transaction(work);
+    } catch (error) {
+      if ((error as { code?: unknown }).code === 'P2002') throw new ConflictException({ messageCode: 'CATEGORY_NAME_TAKEN' });
+      throw error;
+    }
   }
 
   private audit(
