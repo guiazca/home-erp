@@ -165,3 +165,41 @@ describe('PriceTrackingPage', () => {
     expect(screen.queryByRole('button', { name: 'Definir preço-alvo de Teclado mecânico' })).toBeNull();
   });
 });
+
+describe('PriceTrackingPage history chart', () => {
+  it('draws the price evolution above the history table once it loads', async () => {
+    mockApi({
+      'GET /price-tracking/items': { body: { items: [item()] } },
+      [`GET ${HISTORY}`]: {
+        body: {
+          observations: [
+            {
+              id: 'o1',
+              price: '42.000000',
+              currency: 'EUR',
+              availability: 'IN_STOCK',
+              checkedAt: '2026-12-20T10:00:00.000Z',
+              origin: 'fetch',
+            },
+            {
+              id: 'o2',
+              price: '39.900000',
+              currency: 'EUR',
+              availability: 'IN_STOCK',
+              checkedAt: '2026-12-24T10:00:00.000Z',
+              origin: 'fetch',
+            },
+          ],
+        },
+      },
+    });
+    renderWithClient(<PriceTrackingPage me={ME} />);
+
+    const row = await screen.findByRole('row', { name: /Teclado mecânico/ });
+    fireEvent.click(within(row).getByRole('button', { name: /Ver histórico de Teclado mecânico/ }));
+
+    const chart = await screen.findByRole('img', { name: 'Evolução do preço' });
+    expect(chart.querySelectorAll('circle')).toHaveLength(2);
+    expect(chart.querySelector('[data-testid="target-line"]')).not.toBeNull();
+  });
+});
