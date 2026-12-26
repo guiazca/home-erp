@@ -23,7 +23,7 @@ function build(existing: { householdId: string; linked?: boolean }) {
     financialAccount: { findFirst: vi.fn(() => Promise.resolve({ status: 'ACTIVE', currency: 'EUR' })) },
     importBatch: {
       findFirst: vi.fn(({ where }: { where: { householdId: string } }) =>
-        Promise.resolve(where.householdId === HOUSEHOLD ? { id: 'b1', accountId: ACCOUNT, status: 'PREVIEW' } : null),
+        Promise.resolve(where.householdId === HOUSEHOLD ? { id: 'b1', accountId: ACCOUNT, status: 'PREVIEWED' } : null),
       ),
       update: vi.fn(),
     },
@@ -99,6 +99,8 @@ describe('ImportsService.confirm link action', () => {
 
   it('does not find a batch of another household', async () => {
     const { service } = build({ householdId: HOUSEHOLD });
-    await expect(service.confirm(OTHER_HOUSEHOLD, 'b1', [{ recordId: REC, linkToTransactionId: TX }])).rejects.toThrow();
+    await expect(service.confirm(OTHER_HOUSEHOLD, 'b1', [{ recordId: REC, linkToTransactionId: TX }])).rejects.toMatchObject({
+      response: { messageCode: 'IMPORT_NOT_FOUND' },
+    });
   });
 });

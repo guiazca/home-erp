@@ -72,7 +72,7 @@ describe('transaction idempotency (CON-008)', () => {
     const existingTx = {
       id: 'existing-tx-id',
       kind: 'EXPENSE' as const,
-      status: 'ACTIVE',
+      status: 'CLEARED',
       date: new Date('2026-11-30'),
       postings: [
         { accountId: 'account-id', amount: new Prisma.Decimal('-100.00') },
@@ -103,7 +103,7 @@ describe('transaction idempotency (CON-008)', () => {
     const existingTx = {
       id: 'existing-tx-id',
       kind: 'EXPENSE' as const,
-      status: 'ACTIVE',
+      status: 'CLEARED',
       date: new Date('2026-11-30'),
       postings: [
         { accountId: 'account-id', amount: new Prisma.Decimal('-100.00') },
@@ -175,7 +175,7 @@ describe('transaction idempotency (CON-008)', () => {
     const existingTransfer = {
       id: 'existing-transfer-id',
       kind: 'TRANSFER' as const,
-      status: 'ACTIVE',
+      status: 'CLEARED',
       date: new Date('2026-11-30'),
       postings: [
         { accountId: 'from-account', amount: new Prisma.Decimal('-100.00') },
@@ -205,7 +205,7 @@ describe('transaction idempotency (CON-008)', () => {
     const existingTransfer = {
       id: 'existing-fx-transfer-id',
       kind: 'TRANSFER' as const,
-      status: 'ACTIVE',
+      status: 'CLEARED',
       date: new Date('2026-11-30'),
       postings: [
         { accountId: 'from-account', amount: new Prisma.Decimal('-100.00') },

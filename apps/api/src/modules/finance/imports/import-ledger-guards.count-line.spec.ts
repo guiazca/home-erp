@@ -20,7 +20,9 @@ function txWith(batchHousehold: string) {
 describe('countLine household isolation (senior review 02 L1-02)', () => {
   it('refuses a batch that belongs to another household and writes nothing', async () => {
     const { tx, updateMany, auditCreate } = txWith(HOUSEHOLD_B);
-    await expect(countLine(tx, HOUSEHOLD_A, BATCH_B, RECORD, 'u1')).rejects.toThrow();
+    await expect(countLine(tx, HOUSEHOLD_A, BATCH_B, RECORD, 'u1')).rejects.toMatchObject({
+      response: { messageCode: 'IMPORT_NOT_FOUND' },
+    });
     expect(updateMany).toHaveBeenCalledWith({ where: { id: BATCH_B, householdId: HOUSEHOLD_A }, data: expect.anything() });
     expect(auditCreate).not.toHaveBeenCalled();
   });

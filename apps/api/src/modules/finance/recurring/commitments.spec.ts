@@ -81,8 +81,26 @@ type BillWhere = {
   dueDate?: { lte: Date };
 };
 
+/**
+ * A debit that paid `amount` of the bill, shaped as the payment include returns it. The
+ * fake does not apply the payment filter (kind and status): the fixtures are already active.
+ */
+function paymentOf(bill: Bill, amount: string) {
+  return {
+    transaction: {
+      id: `pay-${bill.id}-${amount}`,
+      kind: 'EXPENSE',
+      status: 'CLEARED',
+      postings: [{ categoryId: 'cat-food', currency: bill.currency, amount: dec(amount), account: { name: 'Conta' } }],
+      reversals: [],
+      billPayments: [{ billId: bill.id, amount: dec(amount), bill: { totalAmount: bill.totalAmount } }],
+      refundsReceived: [],
+    },
+  };
+}
+
 /** Honours the household, id, contract, amount and due-date filters of the reads. */
-function fakeDb(rules: ReturnType<typeof rule>[], bills: Bill[] = []) {
+function fakeDb(rules: ReturnType<typeof rule>[], bills: Bill[] = [], paid: Record<string, string[]> = {}) {
   const billMatches = (b: Bill, where: BillWhere) =>
     (where.householdId === undefined || b.householdId === where.householdId) &&
     (where.id === undefined || where.id.in.includes(b.id)) &&
@@ -92,7 +110,11 @@ function fakeDb(rules: ReturnType<typeof rule>[], bills: Bill[] = []) {
   return {
     bill: {
       findMany: vi.fn((args: { where: BillWhere }) =>
-        Promise.resolve(bills.filter((b) => billMatches(b, args.where)).map((b) => ({ ...b, payments: [], adjustments: [] }))),
+        Promise.resolve(
+          bills
+            .filter((b) => billMatches(b, args.where))
+            .map((b) => ({ ...b, payments: (paid[b.id] ?? []).map((amount) => paymentOf(b, amount)), adjustments: [] })),
+        ),
       ),
     },
     recurringRule: {
@@ -227,6 +249,26 @@ describe('committedCharges: what is promised and not yet paid', () => {
 
       // The charge expects 80 and the bill came in at 100: the bill is what is owed.
       expect(await run(db)).toEqual([{ categoryId: 'cat-food', currency: 'EUR', amount: '100' }]);
+    });
+
+    it('counts only what a partly paid bill still asks for', async () => {
+      const db = fakeDb(
+        [rule({ contractId: 'contract-1', charges: [charge('c1', '2026-03-10')] })],
+        [bill({ totalAmount: dec('100'), dueDate: D('2026-03-11') })],
+        { 'bill-1': ['40'] },
+      );
+
+      expect(await run(db)).toEqual([{ categoryId: 'cat-food', currency: 'EUR', amount: '60' }]);
+    });
+
+    it('counts nothing once the bill is paid in full', async () => {
+      const db = fakeDb(
+        [rule({ contractId: 'contract-1', charges: [charge('c1', '2026-03-10')] })],
+        [bill({ totalAmount: dec('100'), dueDate: D('2026-03-11') })],
+        { 'bill-1': ['60', '40'] },
+      );
+
+      expect(await run(db)).toEqual([]);
     });
 
     it('counts a missing charge that a bill stands for, since the bill is what is owed', async () => {

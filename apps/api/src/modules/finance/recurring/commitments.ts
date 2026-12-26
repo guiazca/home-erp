@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { ACTIVE_ADJUSTMENTS, activePayments, billStanding } from '../contracts/bill-settlement';
+import { toDecimal } from '../../../shared/money';
 import { chargeKey, loadSchedules } from './bill-substitution';
 
 export interface Commitment {
@@ -54,7 +55,8 @@ export async function committedCharges(
         bill.payments.map((p) => p.transaction),
         bill.adjustments,
       );
-      return [{ categoryId, currency: bill.currency, amount: outstanding }];
+      // Nothing once paid (see the header): a fully paid bill leaves no line behind.
+      return toDecimal(outstanding).greaterThan(0) ? [{ categoryId, currency: bill.currency, amount: outstanding }] : [];
     }
     if (charge.status !== 'EXPECTED' || (!rule.isActive && charge.dueDate > period.today)) return [];
     const amount = charge.expectedAmount ?? rule.expectedAmount;
