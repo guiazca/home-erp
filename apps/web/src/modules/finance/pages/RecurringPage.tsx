@@ -134,7 +134,12 @@ export function RecurringPage({ me }: { me: Me }) {
                     )}
                   </td>
                   <td>
-                    {canWrite(me) && <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />}
+                    {canWrite(me) && (
+                      <DiscardCharge
+                        chargeId={charge.id}
+                        label={t('upcoming.chargeLabel', { name: rule.name, date: formatDate(charge.dueDate, locale) })}
+                      />
+                    )}
                   </td>
                 </tr>
               ))}

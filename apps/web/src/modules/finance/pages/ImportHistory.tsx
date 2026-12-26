@@ -12,10 +12,21 @@ type HistoryProps = {
   onOpenBatch: (batchId: string | null) => void;
   onMove: (next: string | null) => void;
   locale: Me['household']['locale'];
+  baseCurrency: string;
 };
 
 /** The past imports, one page at a time, and the lines of the one opened. */
-export function ImportHistory({ batches, loading, cursor, nextCursor, openBatch, onOpenBatch, onMove, locale }: HistoryProps) {
+export function ImportHistory({
+  batches,
+  loading,
+  cursor,
+  nextCursor,
+  openBatch,
+  onOpenBatch,
+  onMove,
+  locale,
+  baseCurrency,
+}: HistoryProps) {
   const { t } = useTranslation('imports');
   return (
     <section className="card" style={{ marginTop: 'var(--space-5)' }}>
@@ -85,7 +96,7 @@ export function ImportHistory({ batches, loading, cursor, nextCursor, openBatch,
           )}
         </div>
       )}
-      {openBatch && <ImportBatchLines batchId={openBatch} locale={locale} onClose={() => onOpenBatch(null)} />}
+      {openBatch && <ImportBatchLines batchId={openBatch} locale={locale} baseCurrency={baseCurrency} onClose={() => onOpenBatch(null)} />}
     </section>
   );
 }

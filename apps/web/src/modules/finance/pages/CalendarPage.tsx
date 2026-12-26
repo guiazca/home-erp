@@ -452,7 +452,7 @@ function EventDetail({
                   <p className="small muted">{t('event.discardHint')}</p>
                   <DiscardCharge
                     chargeId={event.expectedChargeId}
-                    label={`${event.title} de ${formatDate(event.date, locale)}`}
+                    label={t('event.chargeLabel', { name: event.title, date: formatDate(event.date, locale) })}
                     onDone={onClose}
                   />
                 </>

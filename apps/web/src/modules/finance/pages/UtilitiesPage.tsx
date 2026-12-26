@@ -88,6 +88,7 @@ export function UtilitiesPage({ me }: { me: Me }) {
 
       {canWrite(me) && showProvider && (
         <ProviderForm
+          defaultCountry={me.preferences?.country ?? ''}
           onDone={(id) => {
             setShowProvider(false);
             setProviderId(id);
@@ -129,11 +130,11 @@ function serviceLabel(type: string | null, t: (key: string) => string): string {
   return (SERVICE_TYPE_KEYS as readonly string[]).includes(key) ? t(`serviceTypes.${key}`) : type;
 }
 
-function ProviderForm({ onDone }: { onDone: (id: string) => void }) {
+function ProviderForm({ defaultCountry, onDone }: { defaultCountry: string; onDone: (id: string) => void }) {
   const { t } = useTranslation('utilities');
   const [name, setName] = useState('');
   const [serviceType, setServiceType] = useState('electricity');
-  const [country, setCountry] = useState('PT');
+  const [country, setCountry] = useState(defaultCountry);
   const create = useMutation({
     mutationFn: () => api.post<Provider>('/finance/providers', { name, serviceType, country: country || undefined }),
     onSuccess: (p) => onDone(p.id),
@@ -415,7 +416,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
             <BillPayments key={openBill.id} billId={openBill.id} currency={openBill.currency} locale={locale} writable={canWrite(me)} />
           )}
 
-          <ConsumptionPanel providerId={provider.id} locale={locale} />
+          <ConsumptionPanel providerId={provider.id} locale={locale} baseCurrency={me.household.baseCurrency} />
 
           <h2 style={{ marginTop: 'var(--space-6)' }}>{t('compare.title')}</h2>
           <div className="card stack">

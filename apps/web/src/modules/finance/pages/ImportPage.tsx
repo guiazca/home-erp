@@ -871,6 +871,7 @@ export function ImportPage({ me }: { me: Me }) {
       {step === 'upload' && historyRestarted && <Alert tone="info">{t('page.historyRestarted')}</Alert>}
       {step === 'upload' && ((historyCursor !== null && !historyGone) || (batches && batches.length > 0)) && (
         <ImportHistory
+          baseCurrency={me.household.baseCurrency}
           batches={batches}
           loading={batchesQuery.isFetching}
           cursor={historyCursor}

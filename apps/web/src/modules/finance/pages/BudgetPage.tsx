@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
+  type Account,
   api,
   type BudgetCurrencyStatus,
   type BudgetLevel,
@@ -428,6 +429,8 @@ function LimitForm({
   const [categoryId, setCategoryId] = useState('');
   const [currency, setCurrency] = useState(defaultCurrency);
   const [amount, setAmount] = useState('');
+  // A first limit may be in a currency the month does not show yet: any account currency is offered.
+  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
 
   const save = useMutation({
     mutationFn: () =>
@@ -467,7 +470,7 @@ function LimitForm({
             ))}
           </SelectField>
           <SelectField label={t('form.currency')} value={currency} onChange={setCurrency}>
-            {[...new Set([...currencies, 'EUR', 'BRL'])].map((c) => (
+            {[...new Set([...currencies, ...(accounts.data ?? []).map((a) => a.currency)])].map((c) => (
               <option key={c}>{c}</option>
             ))}
           </SelectField>
