@@ -164,6 +164,8 @@ export interface Preferences {
   startPage: string | null;
   /** Menu modules the person hid. Presentation only: it never changes what the person may open. */
   hiddenModules?: string[];
+  /** Theme chosen on the account (`auto`, `light`, `dark` or an installed id); null keeps the device's. */
+  theme?: string | null;
 }
 
 // Investimentos (incremento 1: só cadastro; sem valores nem posições).

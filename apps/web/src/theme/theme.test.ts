@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { applyInitialTheme, applyTheme, currentTheme, resolveTheme, installedThemes, storeTheme } from './theme';
+import { accountThemeToApply, applyInitialTheme, applyTheme, currentTheme, resolveTheme, installedThemes, storeTheme } from './theme';
 
 const cfg = (c: unknown) => ((window as Window & { __HOME_ERP_CONFIG__?: unknown }).__HOME_ERP_CONFIG__ = c);
 const INSTALLED = ['alto-contraste'];
@@ -124,5 +124,20 @@ describe('completude em runtime', () => {
       expect(await gaps).toEqual(['--brand-ice', '--brand-navy', '--slate-50']);
       central.remove();
     });
+  });
+});
+
+describe('tema da conta', () => {
+  it('um modo do sistema ou um tema da instalação aplica-se ao entrar', () => {
+    expect(accountThemeToApply('dark', INSTALLED)).toBe('dark');
+    expect(accountThemeToApply('auto', INSTALLED)).toBe('auto');
+    expect(accountThemeToApply('alto-contraste', INSTALLED)).toBe('alto-contraste');
+  });
+  it('um tema que a instalação deixou de montar não se aplica', () => {
+    expect(accountThemeToApply('outro-tema', INSTALLED)).toBeNull();
+  });
+  it('sem tema na conta, nada muda no dispositivo', () => {
+    expect(accountThemeToApply(null, INSTALLED)).toBeNull();
+    expect(accountThemeToApply(undefined, INSTALLED)).toBeNull();
   });
 });

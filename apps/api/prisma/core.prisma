@@ -169,6 +169,8 @@ model UserPreference {
   currency  String? @db.Char(3)
   timezone  String?
   startPage String?
+  /// Theme id the person chose on their account (a system mode or an installed theme). Null: use the device's choice.
+  theme     String?
   /// Menu modules the person hid (ids from the web registry). Presentation only: access is unchanged.
   hiddenModules String[] @default([])
 
