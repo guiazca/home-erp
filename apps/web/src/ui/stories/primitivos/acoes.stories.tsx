@@ -17,7 +17,7 @@ const meta = {
   argTypes: {
     variant: { description: 'Estilo: `primary` (omissão), `secondary` ou `danger`.' },
     busy: { description: 'Desativa o botão e mostra o texto de espera. Usar durante um envio.' },
-    busyLabel: { description: 'Texto mostrado enquanto `busy` (omissão: «A guardar…»).' },
+    busyLabel: { description: 'Texto mostrado enquanto `busy` (omissão: o texto do próprio botão).' },
   },
 } satisfies Meta<typeof Button>;
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RobotsCache, type FetchDeps, type RawResponse } from '../extraction';
 import { InMemoryPriceTrackingRepository } from './in-memory-repository';
 import { PriceTrackingService } from './price-tracking.service';
@@ -86,6 +86,25 @@ describe('PriceTrackingService.addItem', () => {
     const { service, repo } = world({ [PAGE]: () => ok('<html><title>Em breve</title></html>') });
     await expect(service.addItem(HOUSE_A, PAGE)).resolves.toEqual({ status: 'rejected', reason: 'no-product-data' });
     expect(repo.items.size).toBe(0);
+  });
+});
+
+describe('PriceTrackingService.addItem reasons and atomic first write', () => {
+  it('says why there is no observation when the page has a price but no currency', async () => {
+    const html =
+      '<html><head><meta property="og:title" content="Sem moeda"><meta property="product:price:amount" content="10.00"></head><body></body></html>';
+    const { service, repo } = world({ [PAGE]: () => ok(html) });
+    const result = await service.addItem(HOUSE_A, PAGE);
+    expect(result).toMatchObject({ status: 'created', item: { lastFailureReason: 'currency-not-found' } });
+    expect(repo.observations).toHaveLength(0);
+  });
+
+  it('hands the first observation to the same write as the item', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok(productPage('24.90')) });
+    const spy = vi.spyOn(repo, 'insertItem');
+    await service.addItem(HOUSE_A, PAGE);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0]?.[1]).toMatchObject({ price: '24.9', currency: 'EUR' });
   });
 });
 

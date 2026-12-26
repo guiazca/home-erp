@@ -21,8 +21,9 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
     return Promise.resolve(item ?? null);
   }
 
-  insertItem(item: TrackedItem): Promise<void> {
+  insertItem(item: TrackedItem, firstObservation?: NewObservation): Promise<void> {
     this.items.set(item.id, { ...item });
+    if (firstObservation) this.observations.push(firstObservation);
     return Promise.resolve();
   }
 

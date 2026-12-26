@@ -164,11 +164,20 @@ describe('ConfirmDialog em envio', () => {
 });
 
 describe('ui components', () => {
-  it('Button: busy disables and says what is happening; defaults to type=button', () => {
-    render(<Button busy>Guardar</Button>);
-    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'A guardar…' });
+  it('Button: busy disables and keeps its own text unless a busy label is given; defaults to type=button', () => {
+    render(<Button busy>Eliminar</Button>);
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Eliminar' });
     expect(button.disabled).toBe(true);
     expect(button.type).toBe('button');
+  });
+
+  it('Button: shows the busy label that the action gives', () => {
+    render(
+      <Button busy busyLabel="A verificar…">
+        Verificar
+      </Button>,
+    );
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'A verificar…' }).disabled).toBe(true);
   });
 
   it('fields have an accessible name and hint; MoneyField keeps the typed string', () => {

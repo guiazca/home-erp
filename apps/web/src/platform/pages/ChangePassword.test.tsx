@@ -25,3 +25,18 @@ describe('ChangePassword shows each server message next to its field (#153)', ()
     expect(screen.getByLabelText('Palavra-passe atual').getAttribute('aria-invalid')).toBeNull();
   });
 });
+
+describe('ChangePassword mismatch message follows the fields (WEB-13-15)', () => {
+  it('clears the mismatch once the two new passwords agree', async () => {
+    mockApi({});
+    renderWithClient(<ChangePassword />);
+    fireEvent.change(screen.getByLabelText('Palavra-passe atual'), { target: { value: 'atual-sintetica-1' } });
+    fireEvent.change(screen.getByLabelText('Nova palavra-passe'), { target: { value: 'nova-sintetica-123' } });
+    fireEvent.change(screen.getByLabelText('Repetir a nova'), { target: { value: 'outra-sintetica-456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mudar palavra-passe' }));
+    await screen.findByText('As duas palavras-passe novas não são iguais.');
+
+    fireEvent.change(screen.getByLabelText('Repetir a nova'), { target: { value: 'nova-sintetica-123' } });
+    await waitFor(() => expect(screen.queryByText('As duas palavras-passe novas não são iguais.')).toBeNull());
+  });
+});

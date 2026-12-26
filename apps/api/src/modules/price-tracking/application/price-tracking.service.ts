@@ -37,7 +37,15 @@ export type AddResult =
         | FetchFailureReason;
     };
 
-export type RefreshResult = { ok: true; alerted: boolean; price: string } | { ok: false; reason: string };
+export type RefreshFailureReason = FetchFailureReason | 'disallowed' | 'robots-unavailable' | 'price-not-found' | 'currency-not-found';
+
+export type RefreshResult = { ok: true; alerted: boolean; price: string } | { ok: false; reason: RefreshFailureReason };
+
+function missingPriceReason(data: { price: string | null; currency: string | null }): 'price-not-found' | 'currency-not-found' | null {
+  if (!data.price) return 'price-not-found';
+  if (!data.currency) return 'currency-not-found';
+  return null;
+}
 
 export type TargetResult = { status: 'updated'; item: TrackedItem } | { status: 'invalid'; reason: 'target-price' | 'target-currency' };
 
@@ -97,22 +105,25 @@ export class PriceTrackingService {
       targetPrice: null,
       targetCurrency: null,
       lastCheckedAt: now,
-      lastFailureReason: data.price ? null : 'price-not-found',
+      // A price without a currency is stored as the item but not as an observation: say why (L03-11).
+      lastFailureReason: missingPriceReason(data),
       createdAt: now,
     };
-    await this.deps.repo.insertItem(item);
-    if (data.price && data.currency) {
-      await this.deps.repo.insertObservation({
-        id: this.deps.newId(),
-        householdId,
-        itemId: item.id,
-        price: data.price,
-        currency: data.currency,
-        availability: data.availability,
-        checkedAt: now,
-        origin: 'fetch',
-      });
-    }
+    const firstObservation =
+      data.price && data.currency
+        ? {
+            id: this.deps.newId(),
+            householdId,
+            itemId: item.id,
+            price: data.price,
+            currency: data.currency,
+            availability: data.availability,
+            checkedAt: now,
+            origin: 'fetch' as const,
+          }
+        : undefined;
+    // The item and its first observation are one write, so a crash cannot leave one without the other (L03-12).
+    await this.deps.repo.insertItem(item, firstObservation);
     return { status: 'created', item };
   }
 
@@ -174,7 +185,7 @@ export class PriceTrackingService {
     if (!item) return null;
     const now = this.deps.now();
 
-    const fail = async (reason: string): Promise<RefreshResult> => {
+    const fail = async (reason: RefreshFailureReason): Promise<RefreshResult> => {
       await this.deps.repo.updateItem(householdId, itemId, { lastCheckedAt: now, lastFailureReason: reason });
       return { ok: false, reason };
     };
@@ -186,7 +197,9 @@ export class PriceTrackingService {
     if (!page.ok) return fail(page.reason);
 
     const data = extractProduct(page.text, page.url);
-    if (!data || !data.price || !data.currency) return fail('price-not-found');
+    if (!data) return fail('price-not-found');
+    if (!data.price) return fail('price-not-found');
+    if (!data.currency) return fail('currency-not-found');
 
     const decision = decideTargetAlert({
       targetPrice: item.targetPrice,
