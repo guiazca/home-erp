@@ -9,6 +9,7 @@ import { Alert, NavMenu, problemMessage } from './ui';
 import { navGroupsFor } from './platform/modules/nav-groups';
 import { menuChoices, startPathFor } from './platform/modules/navigation';
 import { ThemeSelect } from './theme/ThemeSelect';
+import { accountThemeToApply, applyTheme, installedThemes, storeTheme } from './theme/theme';
 import { BrandLogo } from './ui/BrandLogo';
 import { FamilyPage } from './platform/pages/FamilyPage';
 import { CalendarPage } from './modules/finance/pages/CalendarPage';
@@ -219,6 +220,17 @@ export function App() {
     enabled: Boolean(me),
   });
 
+  // The theme saved on the account follows the person to this device, once per session.
+  const themeApplied = useRef(false);
+  useEffect(() => {
+    if (!me || themeApplied.current) return;
+    themeApplied.current = true;
+    const theme = accountThemeToApply(me.preferences?.theme, installedThemes());
+    if (theme) {
+      storeTheme(theme);
+      applyTheme(theme);
+    }
+  }, [me]);
   // Preferred start page: applied once, only when the app is opened at the root, so
   // the Dashboard link and deep links keep working. Unknown pages fall back to it.
   const location = useLocation();

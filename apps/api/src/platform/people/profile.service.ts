@@ -20,6 +20,7 @@ export interface PreferencesInput {
   timezone?: string | null;
   startPage?: string | null;
   hiddenModules?: string[];
+  theme?: string | null;
 }
 
 export interface Preferences {
@@ -29,6 +30,7 @@ export interface Preferences {
   timezone: string | null;
   startPage: string | null;
   hiddenModules: string[];
+  theme: string | null;
 }
 
 const EMPTY: Preferences = {
@@ -38,6 +40,7 @@ const EMPTY: Preferences = {
   timezone: null,
   startPage: null,
   hiddenModules: [],
+  theme: null,
 };
 
 /** The authenticated user's own profile. Nothing here takes a user id from the client. */
@@ -55,6 +58,7 @@ export class ProfileService {
       timezone: row.timezone,
       startPage: row.startPage,
       hiddenModules: row.hiddenModules,
+      theme: row.theme,
     };
   }
 
@@ -128,6 +132,7 @@ export class ProfileService {
       timezone: p.timezone,
       startPage: p.startPage,
       hiddenModules: p.hiddenModules === undefined ? undefined : normalizeHiddenModules(p.hiddenModules),
+      theme: p.theme,
     };
 
     await this.prisma.$transaction(async (tx) => {

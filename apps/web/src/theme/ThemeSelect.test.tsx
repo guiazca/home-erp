@@ -4,6 +4,12 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { ThemeSelect } from './ThemeSelect';
 import { readStoredTheme, themeGaps } from './theme';
 import { renderWithClient } from '../test-utils';
+import { api } from '../lib/api';
+
+vi.mock('../lib/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/api')>();
+  return { ...actual, api: { ...actual.api, patch: vi.fn(() => Promise.resolve({})) } };
+});
 
 // The gap check reads the central sheet, which jsdom does not load: its answer is set per test.
 vi.mock('./theme', async (importOriginal) => {
@@ -81,5 +87,26 @@ describe('ThemeSelect: a theme missing central values says which ones', () => {
 
     await screen.findByRole('combobox');
     expect(screen.queryByRole('status')).toBeNull();
+  });
+});
+
+describe('ThemeSelect: a choice is also saved on the account', () => {
+  it('sends the chosen theme to the profile, so it follows the person to other devices', () => {
+    renderWithClient(<ThemeSelect />);
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'dark' } });
+
+    expect(api.patch).toHaveBeenCalledWith('/profile', { preferences: { theme: 'dark' } });
+  });
+
+  it('keeps the device choice when the save fails', async () => {
+    vi.mocked(api.patch).mockRejectedValueOnce(new Error('offline'));
+    renderWithClient(<ThemeSelect />);
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'light' } });
+
+    await Promise.resolve();
+    expect(readStoredTheme()).toBe('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
   });
 });

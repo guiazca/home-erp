@@ -72,6 +72,15 @@ export function applyTheme(choice: string, doc: Document = document): void {
 }
 
 /** Chamado no arranque, antes de React montar. */
+/**
+ * The theme saved on the person's account, when this installation can show it. Null keeps the
+ * device's own choice: an account has no theme until the person picks one, and a theme the
+ * installation no longer mounts does not apply.
+ */
+export function accountThemeToApply(account: unknown, themes: readonly string[]): string | null {
+  return isKnownTheme(account, themes) ? account : null;
+}
+
 export function applyInitialTheme(win: Window = window): string {
   const choice = currentTheme(win);
   applyTheme(choice, win.document);
