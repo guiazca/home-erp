@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NetworkError } from '../../../lib/api';
 import { useFocusErrorAlert } from '../../../lib/focus-error';
-import { Button, UnsavedChangesGuard, problemMessage } from '../../../ui';
+import { Button, UnsavedChangesGuard, problemMessage, useFocusAndRestore } from '../../../ui';
 
 export function FormShell({
   title,
@@ -34,13 +34,7 @@ export function FormShell({
   const { t } = useTranslation('forms');
   const formRef = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  // Closing the form removes its focused button: the focus goes back to the trigger that opened it.
-  useEffect(() => {
-    if (!focusOnMount) return;
-    const opener = document.activeElement as HTMLElement | null;
-    heading.current?.focus();
-    return () => opener?.focus?.();
-  }, [focusOnMount]);
+  useFocusAndRestore(heading, focusOnMount);
   // A request with no answer keeps the client's own words about the connection.
   const message = error instanceof NetworkError ? (networkMessage ?? error.message) : problemMessage(error);
   useFocusErrorAlert(formRef, message, pending);
