@@ -12,6 +12,7 @@ import { applyRefundLinks } from '../refunds/refund-effects';
 import { loadRefundEffects } from '../refunds/refund-reads';
 import { hiddenAccountIds, noHiddenPostings, visibleAccountsWhere, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { buildAnnualReport } from './annual-report';
+import { likeLiteral } from '../../../shared/like';
 import { buildAnnualCsv, buildSimpleTransactionsCsv, buildTransactionsCsv, toSimpleRow } from './export-csv';
 import {
   buildConsolidatedReport,
@@ -180,7 +181,7 @@ export class ReportsService {
         date: { gte: from, lte: to },
         AND: [noHiddenPostings(hidden)],
         ...(options.kind ? { kind: options.kind } : {}),
-        ...(options.search ? { description: { contains: options.search, mode: 'insensitive' as const } } : {}),
+        ...(options.search ? { description: { contains: likeLiteral(options.search), mode: 'insensitive' as const } } : {}),
         ...postingFilter,
       },
       orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
