@@ -458,18 +458,16 @@ export class RecurringService {
         },
       });
 
-      if (toggled) {
-        // Pausing, and resuming, drop only what is not due yet.
-        await tx.expectedCharge.deleteMany({ where: { ruleId: id, status: 'EXPECTED', dueDate: { gt: today } } });
-      } else if (nowActive) {
-        if (amountChanged) {
-          await tx.expectedCharge.updateMany({
-            where: { ruleId: id, status: 'EXPECTED', dueDate: { gte: today } },
-            data: { expectedAmount: updated.expectedAmount },
-          });
-        }
-        if (scheduleChanged) await this.reschedule(tx, current.frequency, updated, today);
+      // Pausing, and resuming, drop only what is not due yet.
+      if (toggled) await tx.expectedCharge.deleteMany({ where: { ruleId: id, status: 'EXPECTED', dueDate: { gt: today } } });
+      // A new amount also applies to the charge due today, whether or not the rule is paused or resumed with it.
+      if (amountChanged && (toggled || nowActive)) {
+        await tx.expectedCharge.updateMany({
+          where: { ruleId: id, status: 'EXPECTED', dueDate: { gte: today } },
+          data: { expectedAmount: updated.expectedAmount },
+        });
       }
+      if (!toggled && nowActive && scheduleChanged) await this.reschedule(tx, current.frequency, updated, today);
       // A charge that falls after the new end is not owed. One already due stays as a record (D10).
       if ((endChanged || timingChanged) && updated.endDate) {
         const cutoff = cutoffOf(updated) ?? today;
