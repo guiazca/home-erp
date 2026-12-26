@@ -1,5 +1,6 @@
 import { householdToday } from '../../../shared/household-today';
 import { textOrCode } from '../../../shared/error-catalog';
+import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
@@ -305,6 +306,8 @@ export class TransferPairingService {
     // With a fee, the debit is capital plus fee (the fee leaves the same account, in the debit currency).
     // The capital is what pairs with the credit; the fee becomes an expense of its own category.
     const feeValue = fee ? toDecimal(fee.amount) : null;
+    // FIN-116: the fee is typed by a person, so D8 applies to it in the currency of the debit.
+    if (fee) assertCurrencyPrecision(fee.amount, d.currency, 'feeAmount');
     if (feeValue !== null && (!feeValue.isPositive() || feeValue.gte(toDecimal(d.amount).abs()))) {
       throw new BadRequestException({ messageCode: 'TRANSFER_FEE_OUT_OF_RANGE' });
     }

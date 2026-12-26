@@ -16,6 +16,12 @@ function percent(value: string, locale: string): string {
   return `${formatDecimal(value, locale, { maximumFractionDigits: 1, signDisplay: 'exceptZero' })} %`;
 }
 
+/** Days in a Gregorian year: a year is complete when its covered days reach this. */
+function daysInYear(year: number): number {
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  return leap ? 366 : 365;
+}
+
 export function ConsumptionPanel({ providerId, locale }: { providerId: string; locale: string }) {
   const { t } = useTranslation('consumption');
   const series = useQuery<ConsumptionSeries>({
@@ -126,7 +132,7 @@ export function ConsumptionPanel({ providerId, locale }: { providerId: string; l
                     <td className="num">{y.bills}</td>
                     <td className="num">
                       {y.coveredDays}
-                      {y.coveredDays < 365 && <span className="small muted"> {t('yearly.partial')}</span>}
+                      {y.coveredDays < daysInYear(y.year) && <span className="small muted"> {t('yearly.partial')}</span>}
                     </td>
                     <td className="num">{y.consumption ? formatQuantity(y.consumption, locale) : '—'}</td>
                     <td className="num">{formatMoney(y.amount, data.bills[0]?.currency ?? 'EUR', locale)}</td>

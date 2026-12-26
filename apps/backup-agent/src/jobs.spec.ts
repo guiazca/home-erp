@@ -295,11 +295,10 @@ describe('JobManager', () => {
       const { jobs, calls } = setup(okBackup);
       jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`, ['legacy', 'newer-version', 'legacy']);
       await jobs.idle();
-      expect(
-        calls
-          .filter((c) => ['restore-isolated.sh', 'restore-live.sh'].includes(c.script))
-          .every((c) => c.env.COMPAT_ACK === 'legacy,newer-version'),
-      ).toBe(true);
+      const restoreCalls = calls.filter((c) => ['restore-isolated.sh', 'restore-live.sh'].includes(c.script));
+      // An empty list would make every() vacuously true: require at least one call.
+      expect(restoreCalls.length).toBeGreaterThan(0);
+      expect(restoreCalls.every((c) => c.env.COMPAT_ACK === 'legacy,newer-version')).toBe(true);
     });
 
     it('older-schema e empty-target NÃO são aceites pelo serviço (só pelo recover.sh)', () => {
@@ -433,6 +432,7 @@ describe('servidor HTTP', () => {
     expect((await call('POST', '/v1/exec', { cmd: 'id' })).status).toBe(404);
     expect((await call('POST', '/v1/backups', { path: '/etc', destinationId: '/etc' })).status).toBe(202);
     await ctx.jobs.idle();
+    expect(ctx.calls.length).toBeGreaterThan(0);
     expect(ctx.calls.every((c) => c.script === 'backup.sh' && c.env.BACKUP_DIR === ctx.dest)).toBe(true);
   });
 

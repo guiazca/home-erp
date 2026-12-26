@@ -1,3 +1,4 @@
+import { signOf } from './format';
 /** Contracts of the refund API (ADR-0019). All figures come computed by the server. */
 
 export interface RefundLinkRow {
@@ -45,4 +46,4 @@ export interface RefundCandidates {
 }
 
 /** True for any amount string other than zero. */
-export const hasValue = (value: string | undefined): boolean => value !== undefined && /[1-9]/.test(value);
+export const hasValue = (value: string | undefined): boolean => value !== undefined && signOf(value) !== 0;

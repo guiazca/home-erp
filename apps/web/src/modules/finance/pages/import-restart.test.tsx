@@ -166,7 +166,8 @@ describe('benefit card import: new and unreadable files (IMP-022)', () => {
     await chooseBenefit();
     const release = holdAnalysis();
     submit('Pré-visualizar');
-    await waitFor(() => expect(screen.getByRole('button', { name: /A / }).hasAttribute('disabled')).toBe(true));
+    // The button keeps its own text while busy; it is the disabled state that shows the analysis runs.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pré-visualizar' }).hasAttribute('disabled')).toBe(true));
     pick(HEADER, 'b.csv');
     await new Promise((resolve) => setTimeout(resolve, 20));
     await release();

@@ -99,8 +99,12 @@ test('every defect class is routed to, and each of its sections serves developer
     const all = readFileSync(file, 'utf8').split(/^## /m).slice(1);
     // Every section is a defect pattern, except these notes.
     const sections = all.filter((s) => !NOTES.has(s.split('\n')[0]));
-    if (!sections.some((s) => /^QA-001:/m.test(s))) problems.push(`${name}: no section states its QA-001 origin`);
     for (const section of sections) {
+      const heading = section.split('\n')[0];
+      // A section states its origin as «QA-001:» or as remediation findings («Achados da remediação:»).
+      if (!/^(QA-001:|Achados da remediação:)/m.test(section)) {
+        problems.push(`${name} / ${heading}: no QA-001 origin`);
+      }
       for (const role of ['Prevenir', 'Detetar', 'Rever']) {
         if (!section.includes(`**${role}:**`)) problems.push(`${name} / ${section.split('\n')[0]}: no ${role}`);
       }

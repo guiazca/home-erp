@@ -180,8 +180,9 @@ describe('PasswordService.issue', () => {
     await expect(t.service.issue(admin, 'membership-1')).rejects.toMatchObject({
       response: { messageCode: 'AUTH_RECOVERY_ACCOUNT_SHARED' },
     });
+    // Only an active membership counts: a household that already withdrew access no longer shares the password (senior review L2-08).
     expect(t.tx.householdMembership.count).toHaveBeenCalledWith({
-      where: { userId: 'target-user', householdId: { not: 'household-1' } },
+      where: { userId: 'target-user', householdId: { not: 'household-1' }, revokedAt: null },
     });
   });
 

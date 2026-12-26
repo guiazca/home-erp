@@ -10,6 +10,7 @@ import { createAccount } from './seed.helper';
 // the app's own registration. Synthetic data only: the titles below are test values.
 
 test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
+// Order dependency (documented): Later tests use the events of earlier ones (the series of the 'Série sintética' test, for example): run the whole file, not one test with --grep.
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -181,6 +182,16 @@ test('uma série mensal abre a edição da série com a repetição, e termina a
     page.getByRole('button', { name: 'Terminar a série', exact: true }).click(),
   ]);
   await expect(page.getByRole('heading', { level: 2, name: 'Editar evento', exact: true })).toHaveCount(0);
+
+  // The series stops: the next month no longer shows it, and the current month keeps it (the past stays).
+  const monthTitle = page.locator('#month-title');
+  const current = await monthTitle.textContent();
+  await page.getByRole('button', { name: 'Mês seguinte', exact: true }).click();
+  await expect(monthTitle).not.toHaveText(current ?? '');
+  await expect(page.getByRole('button', { name: /Série sintética/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Mês anterior', exact: true }).click();
+  await expect(monthTitle).toHaveText(current ?? '');
+  await expect(page.getByRole('button', { name: /Série sintética/ }).first()).toBeVisible();
 });
 
 test('quem só pode ler vê o calendário sem «Novo evento» nem ações sobre os eventos', async ({ page }) => {

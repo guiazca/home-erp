@@ -49,6 +49,19 @@ describe('ErpClient', () => {
     await expect(client.get('/finance/accounts', TOKEN)).rejects.toBeInstanceOf(ErpUnavailableError);
   });
 
+  it('refuses plain http to a host that is not loopback, before any request is sent', () => {
+    const fetchImpl = fakeFetch(new Response('{}'));
+    expect(() => createErpClient('http://api.exemplo.pt/api/v1', fetchImpl)).toThrow('HOME_ERP_API_URL');
+    expect(() => createErpClient('http://192.168.1.20:3000/api/v1', fetchImpl)).toThrow('HOME_ERP_API_URL');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('accepts plain http only on loopback and any https host', () => {
+    for (const url of ['http://localhost:3000/api/v1', 'http://[::1]:3000/api/v1', 'https://api.exemplo.pt/api/v1']) {
+      expect(() => createErpClient(url, fakeFetch(new Response('{}')))).not.toThrow();
+    }
+  });
+
   it('refuses a base URL that is not http or https', () => {
     expect(() => createErpClient('file:///etc/passwd', fakeFetch(new Response('{}')))).toThrow('HOME_ERP_API_URL');
   });

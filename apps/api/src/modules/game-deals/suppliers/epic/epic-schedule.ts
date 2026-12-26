@@ -39,8 +39,15 @@ export function startPeriodicRefresh(deps: PeriodicRefreshDeps): PeriodicRefresh
   const tick = (): void => {
     handle = undefined;
     if (stopped) return;
-    // Both outcomes reschedule, so an unexpected throw cannot end the schedule.
-    deps.refresh().then(scheduleNext, scheduleNext);
+    // Both outcomes reschedule, so an unexpected throw cannot end the schedule. A synchronous
+    // throw from refresh is turned into a rejection too (L03-19), so it cannot escape tick().
+    let run: Promise<EpicRefreshResult>;
+    try {
+      run = deps.refresh();
+    } catch (error) {
+      run = Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+    run.then(scheduleNext, scheduleNext);
   };
 
   tick();

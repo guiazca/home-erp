@@ -13,6 +13,30 @@ updates:
       github-actions:
         patterns: ["*"]
 
+  # Imagens base dos Dockerfile (ARG *_IMAGE com valor por defeito). Majors revistos à mão,
+  # como nas Actions: uma mudança de major de Node ou Postgres altera o runtime de produção.
+  - package-ecosystem: docker
+    directory: "/deploy"
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      docker-base-images:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: "/apps/instagram-downloader"
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      docker-base-images:
+        patterns: ["*"]
+
   - package-ecosystem: npm
     directory: "/"
     schedule:

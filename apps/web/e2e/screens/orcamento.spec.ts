@@ -4,6 +4,7 @@ import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
 import { CURRENT_BUDGET_MONTH, createAccount, findCategoryId, recordExpense, setBudgetLimit, TODAY } from './seed.helper';
+import { stubReadOnlyMe } from './readonly.helper';
 
 // Screen test: Orçamentos (BudgetPage).
 // Starts from an empty development database. The first user is created through
@@ -154,11 +155,7 @@ test('mudar de mês pede ao servidor esse mês e «Mês atual» volta ao present
 test('quem só pode ler não vê «Novo limite», «Editar limite» nem «Eliminar limite»', async ({ page }) => {
   // UI-only check: the server still refuses writes (ADR-0020). Only the readOnly flag of the real /auth/me answer changes.
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/auth/me', async (route) => {
-    const response = await route.fetch();
-    const me = await response.json();
-    await route.fulfill({ response, json: { ...me, readOnly: true } });
-  });
+  await stubReadOnlyMe(page);
   await page.goto('/');
   await goToScreen(page, 'Orçamento');
   await expect(lineOf(page, 'Supermercado')).toBeVisible();

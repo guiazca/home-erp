@@ -24,7 +24,8 @@
       "PARTIALLY_PAID": "Recebido em parte",
       "OVERDUE": "Em atraso"
     },
-    "manualDone": "Concluído"
+    "manualDone": "Concluído",
+    "statusUnknown": "Estado desconhecido"
   },
   "contracts": {
     "audit": {
@@ -60,7 +61,8 @@
       "CLOSED": "Fechada",
       "PAID": "Paga",
       "PARTIALLY_PAID": "Parcialmente paga",
-      "OVERDUE": "Vencida"
+      "OVERDUE": "Vencida",
+      "unknown": "Estado desconhecido"
     }
   },
   "closed": {
@@ -77,7 +79,8 @@
   "people": {
     "shared": "Partilhado",
     "sharedOrNone": "Partilhado / sem titular",
-    "loadFailed": "Não foi possível carregar as pessoas."
+    "loadFailed": "Não foi possível carregar as pessoas.",
+    "loadFailedWithReason": "Não foi possível carregar as pessoas. {{reason}}"
   },
   "amount": {
     "negativeNotAllowed": "Escreva um valor sem sinal negativo.",
@@ -106,6 +109,7 @@
   },
   "api": {
     "connectionLost": "Ligação perdida. Verifique a sua rede e tente novamente.",
+    "requestFailed": "Não foi possível concluir o pedido. Tente novamente.",
     "status": {
       "504": "Servidor indisponível",
       "503": "Serviço em manutenção",

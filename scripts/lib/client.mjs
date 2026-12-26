@@ -2,6 +2,8 @@
 const REQUEST_TIMEOUT_MS = 30_000;
 export function createClient(base, { legacyFinance = false } = {}) {
   let cookie = '';
+  // Name -> "name=value". Cookies accumulate across responses (senior review L11-22).
+  const jar = new Map();
   async function raw(method, path, body, extraHeaders = {}) {
     // Versões antes de /api/v1/finance expõem os recursos financeiros na raiz.
     const route = legacyFinance ? path.replace(/^\/finance\//, '/') : path;
@@ -19,7 +21,15 @@ export function createClient(base, { legacyFinance = false } = {}) {
       redirect: 'manual',
     });
     const set = res.headers.getSetCookie?.() ?? [];
-    if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; ');
+    for (const header of set) {
+      const [pair, ...attributes] = header.split(';');
+      const name = pair.split('=')[0].trim();
+      const maxAge = attributes.map((a) => a.trim()).find((a) => /^max-age=/i.test(a));
+      // Max-Age=0 removes the cookie; it is not kept as "name=".
+      if (maxAge && Number(maxAge.split('=')[1]) <= 0) jar.delete(name);
+      else jar.set(name, pair.trim());
+    }
+    cookie = [...jar.values()].join('; ');
     const text = await res.text();
     let json = null;
     try {
@@ -42,6 +52,14 @@ export function createClient(base, { legacyFinance = false } = {}) {
   };
 }
 
+// JSON.stringify turns undefined and NaN into the same values as missing or null, so a check
+// on them must not pass. Such values are refused as expectations and count as mismatches as actuals.
+function comparable(value) {
+  if (value === undefined) return false;
+  if (typeof value === 'number' && !Number.isFinite(value)) return false;
+  return true;
+}
+
 export function createChecker(title) {
   let pass = 0;
   const failures = [];
@@ -57,7 +75,7 @@ export function createChecker(title) {
       if (args.length !== 3 || typeof expected === 'function' || typeof actual === 'function') {
         throw new TypeError(`check(label, expected, actual) needs the two values to compare: ${label}`);
       }
-      const ok = JSON.stringify(expected) === JSON.stringify(actual);
+      const ok = comparable(expected) && comparable(actual) && JSON.stringify(expected) === JSON.stringify(actual);
       if (ok) {
         pass++;
         console.log(`${G}  ok  ${N}${label} (${JSON.stringify(actual)})`);
@@ -66,6 +84,7 @@ export function createChecker(title) {
         console.log(`${R} FAIL ${N}${label}\n      esperado: ${JSON.stringify(expected)}\n      obtido:   ${JSON.stringify(actual)}`);
       }
     },
+    failed: () => failures.length,
     done() {
       console.log(`\n${failures.length ? R : G}${pass} verificações passaram, ${failures.length} falhas${N} — ${title}`);
       process.exit(failures.length ? 1 : 0);

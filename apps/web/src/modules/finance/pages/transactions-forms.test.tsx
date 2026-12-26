@@ -128,7 +128,7 @@ describe('despesa', () => {
       description: 'Jantar fictício',
     });
     expect(body).not.toHaveProperty('accountId');
-    expect(String(body.idempotencyKey)).toMatch(/^key-/);
+    expect(String(body.idempotencyKey)).toMatch(/^[0-9a-f]{32}$/);
     expect(body).not.toHaveProperty('originalAmount');
     expect(body).not.toHaveProperty('originalCurrency');
   });
@@ -291,6 +291,8 @@ describe('receita', () => {
 
     fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Salário fictício' } });
     fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '2.000' } });
+    // The separators are read as thousands, and the form says so before anything is sent.
+    expect(screen.getByText('Lido como 2000 EUR.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'inc-sal' } });
     fireEvent.change(screen.getByLabelText('Conta'), { target: { value: 'a-brl' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));

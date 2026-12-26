@@ -23,7 +23,7 @@ export default defineConfig({
     exclude: ['e2e/**', '**/node_modules/**', '**/dist/**'],
     coverage: {
       provider: 'v8',
-      // Todo o código de produção entra, incluindo ficheiros sem testes (all: true).
+      // Todo o código de produção entra, incluindo ficheiros sem testes: o âmbito é dado por `include`.
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test-utils.tsx'],
       reporter: ['text-summary', 'html', 'json', 'json-summary'],

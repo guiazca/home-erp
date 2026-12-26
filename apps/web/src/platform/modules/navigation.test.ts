@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_LOCALE, resources } from '@home-erp/i18n';
 import { MODULES, NAV_GROUP_ORDER, menuChoices, startPathFor, visibleModules, type ModuleEntry } from './navigation';
 
 const paths = (list: readonly ModuleEntry[]) => list.map((m) => m.path);
@@ -14,9 +15,10 @@ describe('module registry', () => {
     }
   });
 
-  it('keeps the navigation order: each group in the order its modules were registered', () => {
-    const groups = NAV_GROUP_ORDER.filter((g) => MODULES.some((m) => m.group === g));
-    expect(groups).toEqual(['today', 'money', 'commitments', 'analysis', 'home']);
+  it('gives every group a place in the navigation order, and no module a group that has no place', () => {
+    // The order is the one the menu renders in; a module in a group missing from it would never be shown (WEB-12-12).
+    expect(new Set(NAV_GROUP_ORDER).size).toBe(NAV_GROUP_ORDER.length);
+    for (const m of MODULES) expect(NAV_GROUP_ORDER).toContain(m.group);
   });
 });
 
@@ -100,5 +102,25 @@ describe('start page preference', () => {
     expect(startPathFor('/', open)).toBeNull();
     expect(startPathFor('/nao-existe', open)).toBeNull();
     expect(startPathFor(null, open)).toBeNull();
+  });
+});
+
+describe('navigation catalog keys', () => {
+  // The menu shows the key itself when the catalog lacks it, so every key the registry names must exist.
+  const shell = (
+    resources[DEFAULT_LOCALE] as unknown as { shell: { nav: { links: Record<string, string>; groups: Record<string, string> } } }
+  ).shell;
+
+  it('every module label is in the shell catalog', () => {
+    for (const m of MODULES) {
+      const key = m.labelKey.replace(/^nav\.links\./, '');
+      expect(shell.nav.links[key], m.labelKey).toBeTruthy();
+    }
+  });
+
+  it('every group title is in the shell catalog', () => {
+    for (const group of NAV_GROUP_ORDER) {
+      expect(shell.nav.groups[group], `nav.groups.${group}`).toBeTruthy();
+    }
   });
 });

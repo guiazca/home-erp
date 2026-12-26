@@ -11,7 +11,20 @@ import { createAccount, findCategoryId } from './seed.helper';
 // The items come from the server's own checks: a benefit balance that expires soon, and a bill
 // that falls due soon. The API calls below only set that starting state; every action is a click.
 
-const TODAY = new Date().toISOString().slice(0, 10);
+/**
+ * Dates are counted in the server's time zone (Europe/Lisbon, the same as the backend's
+ * "vence em N dias"), not in UTC: near midnight the two calendars disagree by one day.
+ */
+const SERVER_TIME_ZONE = 'Europe/Lisbon';
+const lisbonDay = new Intl.DateTimeFormat('en-CA', { timeZone: SERVER_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** The ISO date (YYYY-MM-DD) of the server's today, shifted by the given number of days. */
+function lisbonDateShifted(days: number): string {
+  const [year, month, day] = lisbonDay.format(new Date()).split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+const TODAY = lisbonDateShifted(0);
 
 test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
@@ -29,9 +42,7 @@ test.beforeAll(() => {
 
 /** An ISO date (YYYY-MM-DD) the given number of days after today. */
 function daysFromToday(days: number): string {
-  const date = new Date();
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
+  return lisbonDateShifted(days);
 }
 
 /** The DD/MM/YYYY form the validity titles use. */
@@ -188,7 +199,8 @@ test('uma fatura a vencer em 2 dias aparece em «Prazos a cumprir», com o valor
   await expect(deadlines.getByText('Pagamentos por fazer, em atraso ou com vencimento nos próximos', { exact: false })).toBeVisible();
   await expect(deadlines.getByText('Vence em 2 dias', { exact: true })).toBeVisible();
   await expect(deadlines.getByText(/75,00\s*€/)).toBeVisible();
-  await expect(deadlines.getByRole('link', { name: 'Abrir origem', exact: true })).toHaveAttribute('href', /.+/);
+  // The link goes to the bill's own page: a path that ends with an id, not just any non-empty href.
+  await expect(deadlines.getByRole('link', { name: 'Abrir origem', exact: true })).toHaveAttribute('href', /^\/[^#]*[0-9a-f-]{8,}$/);
   // Still no item in the queue: a deadline is shown beside it, not as an action item.
   await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();
 });
@@ -215,19 +227,21 @@ test('«Verificar agora» cria um item de saldo a expirar, com o seu tipo e a su
 
 test('«Adiar 7 dias» tira o item da lista; uma nova verificação não o volta a criar', async ({ page }) => {
   await loginAs(page, ACCOUNT);
+  // Its own item, seeded here: it does not depend on the test above having run first.
+  await seedExpiringBalance(page, 'Cartão adiar sintético', 5);
   await goToScreen(page, 'Precisa de atenção');
-  const item = itemFor(page, 'Cartão validade A');
+  const item = itemFor(page, 'Cartão adiar sintético');
   await expect(item).toBeVisible();
 
   await Promise.all([
     page.waitForResponse((r) => /\/api\/v1\/finance\/inbox\/[^/]+\/snooze$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
     item.getByRole('button', { name: 'Adiar 7 dias', exact: true }).click(),
   ]);
-  await expect(itemFor(page, 'Cartão validade A')).toHaveCount(0);
+  await expect(itemFor(page, 'Cartão adiar sintético')).toHaveCount(0);
   await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();
 
   await runChecks(page);
-  await expect(itemFor(page, 'Cartão validade A')).toHaveCount(0);
+  await expect(itemFor(page, 'Cartão adiar sintético')).toHaveCount(0);
 });
 
 test('«Resolvido» tira o item da lista, e «Ignorar» tira o seguinte', async ({ page }) => {
@@ -448,4 +462,9 @@ test('uma resposta a um grupo de divergências aplica-se a todos os alertas seme
   expect(await answerResponse.json()).toMatchObject({ answer: 'HIGHER_CONSUMPTION', status: 'RESOLVED' });
   await expect(itemFor(page, 'Grupo sintético A')).toHaveCount(0);
   await expect(itemFor(page, 'Grupo sintético B')).toHaveCount(0);
+  // The group answer must be saved on the server, not only removed from the screen: reload and check again.
+  await page.goto('/');
+  await goToScreen(page, 'Precisa de atenção');
+  await expect(itemFor(page, 'Grupo sintético B')).toHaveCount(0);
+  await expect(itemFor(page, 'Grupo sintético A')).toHaveCount(0);
 });

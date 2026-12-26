@@ -57,7 +57,7 @@ export function SeparateMovementDeclaration({
     <label className="row small">
       <input type="checkbox" style={{ width: 'auto' }} checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {/* The line number is announced first; the visible text stays part of the name (WCAG 2.5.3, WEB-12-01). */}
-      <span className="visually-hidden">{t('separate.lineLabel', { line })}</span> {t(`separate.${kind}.text`)} {t('separate.recordedNote')}
+      <span className="visually-hidden">{t('separate.lineLabel', { line })}</span> {t(`separate.${kind}.textWithNote`)}
     </label>
   );
 }

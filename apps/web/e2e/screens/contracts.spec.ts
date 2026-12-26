@@ -8,6 +8,7 @@ import { resetDevelopmentDatabase } from './reset-database';
 // the app's own registration. Synthetic data only: the provider name is a test value.
 
 test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
+// Order dependency (documented): Later tests use the contract created by an earlier test: run the whole file, not one test with --grep.
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -23,7 +24,9 @@ test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
 
-test('o formulário de contrato mostra as condições e a fidelização calcula a data', async ({ page }) => {
+test('o formulário de contrato mostra os campos da fidelização e as suas ajudas (o cálculo da data não é verificado aqui)', async ({
+  page,
+}) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Criar', exact: true }).click();
   await page.getByLabel('O seu nome').fill(ACCOUNT.name);

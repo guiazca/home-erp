@@ -14,7 +14,7 @@ echo "[verify] SHA-256"
 # O manifesto tem de cobrir exatamente os três ficheiros (um manifesto truncado não prova nada).
 # Backups antigos: 3 ficheiros. Backups 0.2.0+ (meta=2): 4, incluindo migrations.txt.
 LISTED="$(cut -c67- SHA256SUMS | LC_ALL=C sort | tr '\n' ' ')"
-if grep -q 'meta=2' INFO.txt; then
+if grep -qw 'meta=2' INFO.txt; then
   # INFO.txt is covered too: it says whether the set is restorable (originals_damaged).
   [[ "$LISTED" == "INFO.txt counts.txt db.dump files.tar.gz migrations.txt " ]] || bad_set . "SHA256SUMS não cobre INFO.txt, db.dump, files.tar.gz, counts.txt e migrations.txt"
 else

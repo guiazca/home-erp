@@ -17,6 +17,7 @@ import {
 import { formatDate, formatMoney, signOf, todayIso } from '../../../lib/format';
 import { amountRule, toApiDecimal } from '../../../lib/amount';
 import { useCursorPaging } from '../../../lib/use-cursor-paging';
+import { generateIdempotencyKey } from '../../../lib/idempotency';
 
 /** One page of movements without a statement (DE-12): the cursor is the id of its last row. */
 interface UnassignedPage {
@@ -44,14 +45,12 @@ function useCardRefresh(cardId: string) {
   };
 }
 
-const newKey = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
 /** «Registar devolução» (decision C5-A): an amount returned to this card, optionally naming the purchase. */
 export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; locale: string; onClose: () => void }) {
   const { t } = useTranslation('cards');
   const refresh = useCardRefresh(card.id);
   // One key per opened form: sending it twice records the refund once.
-  const [idempotencyKey] = useState(newKey);
+  const [idempotencyKey] = useState(generateIdempotencyKey);
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayIso());
   const [categoryId, setCategoryId] = useState('');

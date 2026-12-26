@@ -117,3 +117,10 @@ test('não aceita texto que não seja um URL', () => {
   });
   assert.deepEqual(parseInstagramUrl('not a url'), { ok: false, error: 'invalid-url' });
 });
+
+test('recusa nomes herdados de objetos como categoria de conteúdo', () => {
+  for (const name of ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__']) {
+    const result = parseInstagramUrl(`https://www.instagram.com/${name}/AbC_-123/`);
+    assert.deepEqual(result, { ok: false, error: 'unsupported-path' }, name);
+  }
+});

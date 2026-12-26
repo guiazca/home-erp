@@ -510,7 +510,7 @@ section('9. Falha depois da troca: rollback automático');
 {
   const before = counts();
   const filesBefore = agentSh('cd /data/files && find . -type f ! -path "./.*" | sort | xargs sha256sum | sha256sum').stdout.trim();
-  const env = { ...agentEnv, MAINTENANCE_FILE: '/data/agent/maintenance.json', RESTORE_TEST_FAIL_AFTER_SWAP: '1' };
+  const env = { ...agentEnv, MAINTENANCE_FILE: '/data/agent/maintenance.json', RESTORE_TEST_MODE: '1', RESTORE_TEST_FAIL_AFTER_SWAP: '1' };
   const res = agentSh(`/opt/home-erp/scripts/restore-live.sh /backups/default/${B1} --maintenance`, env);
   check('restore-live falha com código 2 (reposto)', 2, res.status);
   check('a base ficou como estava', before, counts());

@@ -29,4 +29,27 @@ describe('isPathAllowed (robots.txt for our user agent)', () => {
     const robots = '# comentário\nUser-agent: * # todos\n\nDisallow: /privado # fim\n';
     expect(isPathAllowed(robots, UA, '/privado')).toBe(false);
   });
+
+  it('honours wildcards in rules, as crawlers do', () => {
+    expect(isPathAllowed('User-agent: *\nDisallow: /*/checkout', UA, '/loja/checkout')).toBe(false);
+    expect(isPathAllowed('User-agent: *\nDisallow: /*/checkout', UA, '/loja/produto')).toBe(true);
+    expect(isPathAllowed('User-agent: *\nDisallow: /*?sort=', UA, '/categoria?sort=preco')).toBe(false);
+  });
+
+  it('honours the $ end anchor', () => {
+    expect(isPathAllowed('User-agent: *\nDisallow: /*.pdf$', UA, '/ficha.pdf')).toBe(false);
+    expect(isPathAllowed('User-agent: *\nDisallow: /*.pdf$', UA, '/ficha.pdf?v=2')).toBe(true);
+  });
+});
+
+describe('isPathAllowed group matching', () => {
+  it('matches the product token exactly, not as a substring of our agent name', () => {
+    // "Home" is a substring of "HomeERPPriceTracker": a group for another crawler must not apply to us.
+    expect(isPathAllowed('User-agent: Home\nDisallow: /\n', UA, '/produto/1')).toBe(true);
+    expect(isPathAllowed('User-agent: Price\nDisallow: /\n', UA, '/produto/1')).toBe(true);
+  });
+
+  it('still applies a group that names our exact token', () => {
+    expect(isPathAllowed('User-agent: homeerppricetracker\nDisallow: /\n', UA, '/produto/1')).toBe(false);
+  });
 });

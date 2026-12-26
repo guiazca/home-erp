@@ -248,3 +248,26 @@ describe('ProfilePage menu modules', () => {
     expect(calls.find((c) => c.method === 'PATCH')?.body).not.toHaveProperty('preferences.hiddenModules');
   });
 });
+
+describe('ProfilePage for a read-only member and unmapped start pages (WEB-13-13, WEB-13-16)', () => {
+  it('disables every preference field, not only the display name', async () => {
+    mockApi(profileRoutes());
+    renderWithDataRouter(<ProfilePage me={{ ...ME, readOnly: true }} menuModules={MENU} />);
+
+    await screen.findByText('teste@exemplo.local');
+    expect(fieldByLabel('Nome de apresentação').disabled).toBe(true);
+    expect(fieldByLabel('País').disabled).toBe(true);
+    expect(fieldByLabel('Formato de números e datas').disabled).toBe(true);
+    expect(fieldByLabel('Página inicial').disabled).toBe(true);
+  });
+
+  it('shows the path itself for a start page without a name, not the dashboard name', async () => {
+    mockApi(profileRoutes({ 'GET /profile': { body: { ...profile, startPages: ['/', '/pagina-nova'] } } }));
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
+
+    await screen.findByText('teste@exemplo.local');
+    const select = screen.getByLabelText<HTMLSelectElement>('Página inicial');
+    const labels = Array.from(select.options, (o: HTMLOptionElement) => o.textContent);
+    expect(labels).toContain('/pagina-nova');
+  });
+});

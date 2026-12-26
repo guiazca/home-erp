@@ -16,4 +16,14 @@ describe('SeparateMovementDeclaration accessible name (WEB-12-01)', () => {
     fireEvent.click(box);
     expect(onChange).toHaveBeenCalledWith(true);
   });
+
+  it('reads the whole sentence, with the note that the declaration is kept, from one catalog key', () => {
+    render(<SeparateMovementDeclaration kind="recorded" line={7} checked={false} onChange={() => undefined} />);
+
+    expect(
+      screen.getByRole('checkbox', {
+        name: 'Linha 7: Declaro que não é o pagamento, a despesa ou outro movimento já registado com este valor. A declaração fica registada.',
+      }),
+    ).toBeTruthy();
+  });
 });

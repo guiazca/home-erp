@@ -131,7 +131,9 @@ export async function openBrowser({ width = 1280, height = 900, artifacts } = {}
     theme,
     sleep,
     goto: async (url) => {
-      await send('Page.navigate', { url });
+      const navigation = await send('Page.navigate', { url });
+      // A failed navigation keeps the previous page: the checks after it would read stale content.
+      if (navigation?.errorText) throw new Error(`navegação falhou para ${url}: ${navigation.errorText}`);
       await sleep(600);
       await waitFor(`document.readyState === 'complete'`);
     },

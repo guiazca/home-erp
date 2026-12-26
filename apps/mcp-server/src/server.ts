@@ -49,7 +49,7 @@ const GENERIC_FAILURE = 'Erro interno do servidor MCP.';
 export function createMcpHandler(options: HandlerOptions) {
   const { erp, allowedOrigins, audit, oauth } = options;
 
-  return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url ?? '/', 'http://localhost');
 
     // Public metadata (RFC 9728): no credential and no Origin check, it carries no data.
@@ -95,6 +95,7 @@ export function createMcpHandler(options: HandlerOptions) {
       body = await readJson(req);
     } catch (error) {
       const tooLarge = error instanceof RangeError;
+      if (tooLarge) res.setHeader('connection', 'close');
       return sendJson(res, tooLarge ? 413 : 400, { error: tooLarge ? 'Pedido demasiado grande.' : 'JSON inválido.' });
     }
 
@@ -121,6 +122,20 @@ export function createMcpHandler(options: HandlerOptions) {
     });
     await server.connect(transport);
     await transport.handleRequest(req, res, body);
+  }
+
+  // A rejected promise here would end the whole process (the caller does not await it), so
+  // any failure becomes a generic 500 for this request only.
+  return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    try {
+      await route(req, res);
+    } catch {
+      if (!res.headersSent) {
+        sendJson(res, 500, { error: GENERIC_FAILURE });
+      } else if (!res.writableEnded) {
+        res.end();
+      }
+    }
   };
 }
 
@@ -225,8 +240,10 @@ function readJson(req: IncomingMessage): Promise<unknown> {
     req.on('data', (chunk: Buffer) => {
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
+        // Destroying the socket here reset the connection before the client could read the 413
+        // (senior review L06-05). The rest of the body is discarded and the answer is sent instead.
         reject(new RangeError('too large'));
-        req.destroy();
+        req.resume();
         return;
       }
       chunks.push(chunk);

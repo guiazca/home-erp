@@ -2,6 +2,7 @@ import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
+import { stubReadOnlyMe } from './readonly.helper';
 
 // Screen test: Perfil (ProfilePage, with the password change).
 // Starts from an empty development database. The first user is created through
@@ -55,11 +56,7 @@ test('a palavra-passe nova e a repetição têm de ser iguais', async ({ page })
 test('quem só pode ler vê o nome de apresentação bloqueado', async ({ page }) => {
   // UI-only check: the server still refuses writes (ADR-0020). Only the readOnly flag of the real /auth/me answer changes.
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/auth/me', async (route) => {
-    const response = await route.fetch();
-    const me = await response.json();
-    await route.fulfill({ response, json: { ...me, readOnly: true } });
-  });
+  await stubReadOnlyMe(page);
   // A full load asks for /auth/me again; the app would otherwise keep the answer it already has.
   await page.goto('/');
   await goToScreen(page, 'O meu perfil');

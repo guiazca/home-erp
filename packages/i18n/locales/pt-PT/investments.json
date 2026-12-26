@@ -41,7 +41,9 @@
       "noInstitution": "Sem instituição",
       "holder": "Titular",
       "note": "A moeda é BRL e não se altera. Todos os membros do household veem as carteiras."
-    }
+    },
+    "onlyArchivedTitle": "Todas as carteiras estão arquivadas.",
+    "onlyArchivedHint": "Marque «Mostrar arquivadas» para as ver."
   },
   "assets": {
     "title": "Ativos",
@@ -79,6 +81,10 @@
       "rateNote": "Nota sobre a taxa (texto)",
       "rateNotePlaceholder": "102% do CDI",
       "note": "A classe, o código e a moeda (BRL) não se alteram depois de criado. O indexador e a taxa são só descrição: nada é calculado."
-    }
+    },
+    "onlyArchivedTitle": "Todos os ativos estão arquivados.",
+    "onlyArchivedHint": "Marque «Mostrar arquivados» para os ver.",
+    "noneInClassTitle": "Não há ativos nesta classe.",
+    "noneInClassHint": "Escolha outra classe, ou «Todas»."
   }
 }

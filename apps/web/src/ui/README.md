@@ -9,22 +9,27 @@ cores. Regras:
 - Nome acessível obrigatório (`label` nos campos, `title` nos diálogos).
 - Cada componente tem teste de comportamento em `ui.test.tsx`.
 
-| Componente | Para quê |
-| --- | --- |
-| `Button` | `primary` (omissão), `secondary`, `danger`; estado `busy` |
-| `Input`, `Select` | primitivas sem rótulo nem regra de negócio; `invalid` marca `aria-invalid`; base de todos os campos |
-| `Field` | rótulo ligado ao controlo e ajuda; usado por `TextField`, `SelectField` e `MoneyField` |
-| `TextField`, `SelectField` | `Field` + `Input`/`Select`; descrição do chamador somada à ajuda, nunca substituída |
-| `DecimalInput` | `Input` + regra de montante (`rule`); sem rótulo, para usos dentro de outro campo |
-| `MoneyField` | `Field` + `DecimalInput` com a moeda e o sinal; o padrão de montante com rótulo |
-| `FormCard` | formulário com título, ajuda, erro, guardar e cancelar |
-| `Alert`, `ErrorAlert`, `problemMessage` | mensagens anunciadas por leitores de ecrã |
-| `Loading`, `EmptyState`, `QueryState` | carregamento, vazio e erro iguais em todo o lado |
-| `StaleDataAlert` | aviso de dados em cache desatualizados quando a atualização falhou (#135) |
-| `StatCard` | um número com rótulo |
-| `DataTable` | tabela que em telemóvel passa a lista, sem esconder colunas |
-| `ConfirmDialog` | confirmação em `<dialog>` nativo, no lugar de `window.confirm`; `busy` desativa a confirmação |
-| `NavMenu` | navegação agrupada, com botão de menu em ecrãs estreitos |
+| Componente                              | Para quê                                                                                                               |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `Button`                                | `primary` (omissão), `secondary`, `danger`; estado `busy`                                                              |
+| `Input`, `Select`                       | primitivas sem rótulo nem regra de negócio; `invalid` marca `aria-invalid`; base de todos os campos                    |
+| `Badge`                                 | palavra curta de estado (pago, atrasado, arquivado) com o seu tom; o texto transmite o sentido                         |
+| `Field`                                 | rótulo ligado ao controlo e ajuda; usado por `TextField`, `SelectField` e `MoneyField`                                 |
+| `TextField`, `SelectField`              | `Field` + `Input`/`Select`; descrição do chamador somada à ajuda, nunca substituída                                    |
+| `DateField`                             | `TextField` com `type="date"`                                                                                          |
+| `Checkbox`                              | caixa de seleção com rótulo ligado ao controlo                                                                         |
+| `DecimalInput`                          | `Input` + regra de montante (`rule`); sem rótulo, para usos dentro de outro campo                                      |
+| `MoneyField`                            | `Field` + `DecimalInput` com a moeda e o sinal; o padrão de montante com rótulo                                        |
+| `FormCard`                              | formulário com título, ajuda, erro, guardar e cancelar                                                                 |
+| `Alert`, `ErrorAlert`, `problemMessage` | mensagens anunciadas por leitores de ecrã                                                                              |
+| `Loading`, `EmptyState`, `QueryState`   | carregamento, vazio e erro iguais em todo o lado                                                                       |
+| `StaleDataAlert`                        | aviso de dados em cache desatualizados quando a atualização falhou (#135)                                              |
+| `StatCard`                              | um número com rótulo                                                                                                   |
+| `DataTable`                             | tabela que em telemóvel passa a lista, sem esconder colunas                                                            |
+| `ConfirmDialog`                         | confirmação em `<dialog>` nativo, no lugar de `window.confirm`; `busy` desativa a confirmação                          |
+| `UnsavedChangesGuard`, `useIsDirty`     | aviso antes de sair com alterações por guardar; `useIsDirty` compara os valores atuais com os da primeira renderização |
+| `useFocusOnOpen`                        | move o foco para o alvo quando um painel abre                                                                          |
+| `NavMenu`                               | navegação agrupada, com botão de menu em ecrãs estreitos                                                               |
 
 Migração: incremental, uma página de cada vez.
 

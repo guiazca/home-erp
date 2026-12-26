@@ -211,7 +211,8 @@ section('1. Uma escrita em curso adia o backup de segurança até terminar');
   const id = await startRestore(client, base);
   await waitJob(id, waiting);
   await sleep(4000);
-  check('o restauro está à espera', ['running', 'A aguardar o fim das escritas'], [agentJob(id).status, agentJob(id).phase]);
+  const waitingJob = agentJob(id);
+  check('o restauro está à espera', ['running', 'A aguardar o fim das escritas'], [waitingJob.status, waitingJob.phase]);
   check(
     'sem backup de segurança enquanto a escrita não termina',
     [],

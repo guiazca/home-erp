@@ -57,8 +57,8 @@ Recusada por agora: exige um seletor na interface e um sítio para guardar a esc
 - O contrato não mudou: o tema só sobrepõe primitivos, e o teste de contraste (`src/ui/contrast.test.ts`) lê `deploy/themes-examples/` e `deploy/themes/`. **Antes de montar um tema novo, correr esse teste com o ficheiro no lugar** (`pnpm --filter @home-erp/web test contrast`). Um tema da instalação que falhe o contraste não é validado pelo build de produção.
 - `alto-contraste` deixa de estar no bundle e passa a exemplo em `deploy/themes-examples/`.
 
-## Temas parciais herdam do tema central (19/12/2026)
+## Completude dos temas instalados (26/12/2026)
 
-- Um tema da instalação **pode ser parcial**. O que não define herda o valor do tema central, por cascata. Não há obrigação de acompanhar cada primitivo novo.
-- O contrato de build (`src/theme/installed-themes.test.ts`) verifica a forma (um bloco, só primitivos, nomes existentes, cores hex, sem regras fora do bloco) e o contraste (`src/ui/contrast.test.ts`).
-- Em runtime, o seletor mostra um aviso com os primitivos que faltam. O tema é aplicado na mesma; os valores em falta são os do tema central.
+- Substitui a regra de 19/12 («temas parciais herdam do tema central»). Um tema da instalação define **todos** os primitivos que a camada semântica usa (derivados de `styles.css`); um tema parcial falha o contrato de build.
+- O contrato de build (`src/theme/installed-themes.test.ts`) verifica a forma (um bloco, só primitivos, nomes existentes, cores hex, sem regras fora do bloco), a completude e o contraste (`src/ui/contrast.test.ts`).
+- Em runtime, o seletor continua a mostrar um aviso com os primitivos que faltam, para temas montados sem passar o contrato. O tema é aplicado na mesma; os valores em falta são os do tema central.

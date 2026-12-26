@@ -12,7 +12,9 @@ export function ResetPasswordPage({ token }: { token: string }) {
   const { t } = useTranslation('resetPassword');
   const [newPassword, setNew] = useState('');
   const [repeat, setRepeat] = useState('');
-  const [mismatch, setMismatch] = useState(false);
+  // The mismatch shows after a submit attempt and follows the fields until they agree (WEB-13-15).
+  const [attempted, setAttempted] = useState(false);
+  const mismatch = attempted && newPassword !== repeat;
   const reset = useMutation({
     mutationFn: () => api.post('/auth/password-reset', { token, newPassword }),
     // The link is spent: take it out of the address bar and history.
@@ -38,7 +40,7 @@ export function ResetPasswordPage({ token }: { token: string }) {
             error={reset.error}
             inlineFields={['newPassword']}
             onSubmit={() => {
-              setMismatch(newPassword !== repeat);
+              setAttempted(true);
               if (newPassword === repeat) reset.mutate();
             }}
           >

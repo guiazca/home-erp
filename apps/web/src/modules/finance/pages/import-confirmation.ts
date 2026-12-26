@@ -31,7 +31,8 @@ export async function finishConfirmation(
   const interval = options.intervalMs ?? 1500;
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   let status = start;
-  while (status.state === 'RUNNING') {
+  // IDLE is a queued job that has not started yet: it may still run, so it is waited for, not a failure (WEB-10-11).
+  while (status.state === 'RUNNING' || status.state === 'IDLE') {
     options.onProgress?.(status);
     await sleep(interval);
     try {

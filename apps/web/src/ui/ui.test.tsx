@@ -164,11 +164,20 @@ describe('ConfirmDialog em envio', () => {
 });
 
 describe('ui components', () => {
-  it('Button: busy disables and says what is happening; defaults to type=button', () => {
-    render(<Button busy>Guardar</Button>);
-    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'A guardar…' });
+  it('Button: busy disables and keeps its own text unless a busy label is given; defaults to type=button', () => {
+    render(<Button busy>Eliminar</Button>);
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Eliminar' });
     expect(button.disabled).toBe(true);
     expect(button.type).toBe('button');
+  });
+
+  it('Button: shows the busy label that the action gives', () => {
+    render(
+      <Button busy busyLabel="A verificar…">
+        Verificar
+      </Button>,
+    );
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'A verificar…' }).disabled).toBe(true);
   });
 
   it('fields have an accessible name and hint; MoneyField keeps the typed string', () => {
@@ -280,6 +289,18 @@ describe('ui components', () => {
     fireEvent.keyDown(link, { key: 'Escape' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     // The nav is hidden on narrow screens: focus left on its link would be lost.
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it('NavMenu closes with Escape when the menu was opened by its toggle (WEB-14-11)', () => {
+    render(withDataRouter(<NavMenu groups={[{ title: 'Dia a dia', links: [{ to: '/', label: 'Dashboard' }] }]} />));
+    const toggle = screen.getByRole('button', { name: 'Menu' });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    // Focus stays on the toggle after a click, outside the nav: Escape must still close the menu.
+    toggle.focus();
+    fireEvent.keyDown(toggle, { key: 'Escape' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(toggle);
   });
 
