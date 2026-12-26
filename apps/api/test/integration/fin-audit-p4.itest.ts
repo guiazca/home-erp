@@ -1,17 +1,20 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
 import { ContractsService } from '../../src/modules/finance/contracts/contracts.service';
 import { RecurringService } from '../../src/modules/finance/recurring/recurring.service';
 import { householdToday } from '../../src/shared/household-today';
 import { InboxService } from '../../src/modules/finance/inbox/inbox.controller';
+import { ImportsService } from '../../src/modules/finance/imports/imports.service';
 import { newId } from '../../src/shared/id';
 
 // Regression tests for the P4 findings of the financial audit.
-const { prisma } = connect();
+const { prisma, accounts, cards, transactions, ledger } = connect();
 const contracts = new ContractsService(prisma);
 const recurring = new RecurringService(prisma);
 const inbox = new InboxService(prisma, recurring);
+const storage = { put: () => Promise.resolve(), delete: () => Promise.resolve() };
+const imports = new ImportsService(prisma, ledger, storage as never, cards, transactions);
 
 let H: Awaited<ReturnType<typeof makeHousehold>>;
 let providerId: string;
@@ -81,5 +84,23 @@ describe('inbox details (FIN-037)', () => {
     expect((await prisma.reviewItem.findUniqueOrThrow({ where: { id } })).status).toBe('RESOLVED');
     const event = await prisma.auditEvent.findFirstOrThrow({ where: { householdId: H.householdId, entityId: id } });
     expect([event.action, event.actorType]).toEqual(['inbox.auto_resolved', 'SYSTEM']);
+  });
+});
+
+describe('an import whose preview fails (FIN-036)', () => {
+  it('is not left as still being read', async () => {
+    const account = await accounts.create(H.householdId, { name: 'Imp', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '0.00' });
+    const preview = vi.spyOn(imports as unknown as { buildPreview: () => Promise<never> }, 'buildPreview');
+    preview.mockRejectedValueOnce(new Error('synthetic'));
+    await expect(
+      imports.createBatch(H.householdId, {
+        accountId: account.id,
+        filename: 'synthetic.csv',
+        content: 'date;description;amount\n01/10/2026;Linha;-1,00\n',
+        mapping: { date: 'date', description: 'description', amount: 'amount', dateFormat: 'DMY', decimalSeparator: ',' },
+      }),
+    ).rejects.toThrow('synthetic');
+    const batch = await prisma.importBatch.findFirstOrThrow({ where: { householdId: H.householdId, accountId: account.id } });
+    expect(batch.status).toBe('FAILED');
   });
 });

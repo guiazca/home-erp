@@ -352,7 +352,16 @@ export class ImportsService implements OnModuleInit {
 
     const skipped = skippedLines(records, brazil ? brazil.headerLineNumber : generic!.header!.lineNumber, rows, brazil?.notes);
 
-    const preview = await this.buildPreview(householdId, batchId, account.id, normalized);
+    let preview: PreviewRecord[];
+    try {
+      preview = await this.buildPreview(householdId, batchId, account.id, normalized);
+    } catch (error) {
+      // The batch and its lines are kept, but not left looking as if still being read.
+      await this.prisma.importBatch
+        .updateMany({ where: { id: batchId, householdId }, data: { status: 'FAILED' } })
+        .catch(logFailure(this.logger, 'import preview failure not recorded'));
+      throw error;
+    }
 
     await this.prisma.importBatch.update({
       where: { id: batchId },
