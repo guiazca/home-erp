@@ -1,12 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { type BillVariance } from '../../../lib/api';
-import { formatDate, formatMoney, formatPercent, formatQuantity } from '../../../lib/format';
+import { formatDate, formatMoney, formatPercent, formatQuantity, signOf } from '../../../lib/format';
 
-export function VarianceView({ v, locale }: { v: BillVariance; locale: string }) {
+export function VarianceView({ v, locale, baseCurrency }: { v: BillVariance; locale: string; baseCurrency: string }) {
   const { t } = useTranslation('utilities');
-  const cur = v.current?.currency ?? 'EUR';
+  const cur = v.current?.currency ?? baseCurrency;
   const unit = v.current?.consumptionUnit ?? '';
   const sign = (n: string) => (n.startsWith('-') ? 'negative' : n === '0' || /^0(\.0+)?$/.test(n) ? '' : 'positive');
+  // A change from zero (or from a credit) has no percentage; the API answers 0 for it.
+  const hasPercent = signOf(v.previous?.totalAmount) > 0;
   const rows: [string, string | null, boolean][] = [
     [t('compare.consumptionEffect'), v.consumptionEffect, true],
     [t('compare.priceEffect'), v.priceEffect, true],
@@ -43,7 +45,8 @@ export function VarianceView({ v, locale }: { v: BillVariance; locale: string })
                 <td>{formatMoney(v.previous.totalAmount, cur, locale)}</td>
                 <td>{formatMoney(v.current.totalAmount, cur, locale)}</td>
                 <td className={`num ${sign(v.totalDelta)}`}>
-                  {formatMoney(v.totalDelta, cur, locale)} ({formatPercent(v.totalDeltaPercent, locale)})
+                  {formatMoney(v.totalDelta, cur, locale)}
+                  {hasPercent ? ` (${formatPercent(v.totalDeltaPercent, locale)})` : ''}
                 </td>
               </tr>
               <tr>

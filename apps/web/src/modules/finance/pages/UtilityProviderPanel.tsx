@@ -280,7 +280,7 @@ export function ProviderPanel({ provider, me, locale }: { provider: Provider; me
               </div>
             </div>
             <ErrorAlert error={variance.error} />
-            {variance.data && <VarianceView v={variance.data} locale={locale} />}
+            {variance.data && <VarianceView baseCurrency={me.household.baseCurrency} v={variance.data} locale={locale} />}
           </div>
         </>
       )}
