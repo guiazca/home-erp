@@ -8,6 +8,7 @@ import { createAccount, findCategoryId, recordExpense, recordIncome } from './se
 // the app's own registration. Synthetic data only.
 
 test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+// Order dependency (documented): Later tests use the pairs and the empty-list state of earlier ones: run the whole file, not one test with --grep.
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -166,10 +167,21 @@ test('um par em moedas diferentes, na taxa registada para o dia, é proposto e e
   const pair = page.locator('.card').filter({ hasText: 'Saída em câmbio sintética' });
   await expect(pair).toContainText('Entrada em câmbio sintética');
   await pair.getByRole('button', { name: 'Confirmar: é uma transferência', exact: true }).click();
-  await Promise.all([
+  const [pairResponse] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/transfers/pair') && r.request().method() === 'POST' && r.ok()),
     pair.getByRole('button', { name: 'Emparelhar', exact: true }).click(),
   ]);
+  // The server created one transfer: its id comes back in the answer.
+  expect(((await pairResponse.json()) as { transferId?: string }).transferId).toMatch(/^[0-9a-f-]{36}$/);
   // Other pairs of earlier tests may remain in the list; this one must leave it.
   await expect(page.getByText('Saída em câmbio sintética')).toHaveCount(0);
+
+  // Both legs are now one transfer in the transactions list: the debit at 100,00 and the credit.
+  await page.goto('/transacoes');
+  await expect(page.getByRole('row').filter({ hasText: 'Saída em câmbio sintética' }).filter({ hasText: 'Transferência' })).toHaveCount(1);
+  await expect(page.getByRole('row').filter({ hasText: 'Entrada em câmbio sintética' }).filter({ hasText: 'Transferência' })).toHaveCount(
+    1,
+  );
+  await expect(page.getByRole('row').filter({ hasText: 'Saída em câmbio sintética' })).toContainText(/100,00/);
+  await expect(page.getByRole('row').filter({ hasText: 'Entrada em câmbio sintética' })).toContainText(/200,00/);
 });

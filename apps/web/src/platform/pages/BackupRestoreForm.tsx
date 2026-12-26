@@ -1,8 +1,8 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { BackupSet, BackupStatus } from '../../lib/api';
-import { Alert, Button } from '../../ui';
-import { acksShownFor, problem } from './backup-display';
+import { Button, ErrorAlert } from '../../ui';
+import { Trans, useTranslation } from 'react-i18next';
+import { acksShownFor } from './backup-display';
 
 type AcksShown = ReturnType<typeof acksShownFor>;
 
@@ -23,7 +23,7 @@ type RestoreFormProps = {
   setAckUnverified: Dispatch<SetStateAction<boolean>>;
   restore: { mutate: (name: string) => void; error: unknown; isPending: boolean };
   busy: boolean;
-  setRestoring: Dispatch<SetStateAction<string | null>>;
+  onCancel: () => void;
 };
 
 /** Protocol token the API checks in the typed confirmation: data, not UI text, so it is not translated. */
@@ -47,7 +47,7 @@ export function BackupRestoreForm({
   setAckUnverified,
   restore,
   busy,
-  setRestoring,
+  onCancel,
 }: RestoreFormProps) {
   const { t } = useTranslation('backup');
   const expected = `${CONFIRM_PHRASE} ${restoring}`;
@@ -64,9 +64,7 @@ export function BackupRestoreForm({
         {t('restore.title', { name: restoring })}
       </h2>
       <p style={{ margin: 0 }}>
-        {t('restore.warningLead')}
-        <strong>{t('restore.warningStrong')}</strong>
-        {t('restore.warningRest')}
+        <Trans ns="backup" i18nKey="restore.warning" components={{ strong: <strong /> }} />
       </p>
       <ol className="small" style={{ margin: 0, paddingLeft: 'var(--space-5)' }}>
         <li>{t('restore.step1')}</li>
@@ -79,9 +77,7 @@ export function BackupRestoreForm({
         {t('restore.accessBody')}
       </p>
       <p className="small muted" style={{ margin: 0 }}>
-        {t('restore.migrationsBefore')}
-        <code>{t('restore.migrationsCommand')}</code>
-        {t('restore.migrationsAfter')}
+        <Trans ns="backup" i18nKey="restore.migrations" components={{ code: <code /> }} />
       </p>
       {shownAcks.unverified && (
         <div className="alert alert--warning" role="alert">
@@ -129,18 +125,26 @@ export function BackupRestoreForm({
           />
         </div>
       </div>
-      {problem(restore.error, t('unexpected')) && <Alert>{problem(restore.error, t('unexpected'))}</Alert>}
+      <ErrorAlert error={restore.error} />
       <div className="row">
         <Button
           type="submit"
           style={{ background: 'var(--color-negative)' }}
-          disabled={confirm !== expected || !password || (shownAcks.unverified && !ackUnverified) || busy}
+          // Every acknowledgement shown for this backup is required, not only the unverified-version one (WEB-13-08).
+          disabled={
+            confirm !== expected ||
+            !password ||
+            (shownAcks.legacy && !ackLegacy) ||
+            (shownAcks.newer && !ackNewer) ||
+            (shownAcks.unverified && !ackUnverified) ||
+            busy
+          }
           busy={restore.isPending}
           busyLabel={t('restore.submitting')}
         >
           {t('restore.submit')}
         </Button>
-        <Button variant="secondary" onClick={() => setRestoring(null)}>
+        <Button variant="secondary" onClick={onCancel}>
           {t('restore.cancel')}
         </Button>
       </div>

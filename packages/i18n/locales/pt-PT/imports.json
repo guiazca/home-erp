@@ -51,7 +51,7 @@
       "label": "declaro que não é o movimento já registado",
       "text": "Declaro que não é o pagamento, a despesa ou outro movimento já registado com este valor."
     },
-    "ariaLabel": "Linha {{line}}: {{label}}",
+    "lineLabel": "Linha {{line}}:",
     "recordedNote": "A declaração fica registada."
   },
   "outcome": {
@@ -83,6 +83,8 @@
     "noColumns": "Não foi possível reconhecer colunas neste ficheiro.",
     "readFile": "Não foi possível ler o ficheiro.",
     "mayHaveRecorded": "A importação pode já ter sido gravada: confirme no histórico antes de repetir.",
+    "unanswered_one": "1 linha enviada ficou sem resposta do servidor: não se sabe se foi gravada. Confirme no histórico antes de repetir.",
+    "unanswered_other": "{{count}} linhas enviadas ficaram sem resposta do servidor: não se sabe se foram gravadas. Confirme no histórico antes de repetir.",
     "outcome": "Importadas: {{imported}}. Não importadas: {{notImported}}.",
     "linesNotImported": "Linhas não importadas",
     "reuploadHint": "Carregue o ficheiro outra vez para tentar de novo; as linhas já importadas aparecem como duplicadas.",

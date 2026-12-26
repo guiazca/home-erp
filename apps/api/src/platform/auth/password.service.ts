@@ -75,7 +75,12 @@ export class PasswordService {
       // ADR-0035: the instance administrator also holds backup and restore; a link for an OWNER would let
       // one person take over an owner's account and meet both conditions alone.
       if (member.role === 'OWNER') throw new BadRequestException({ messageCode: 'AUTH_RECOVERY_OWNER_REFUSED' });
-      if ((await tx.householdMembership.count({ where: { userId: member.userId, householdId: { not: actor.householdId } } })) > 0) {
+      // Only active memberships count: a household that already withdrew access no longer shares the password (L2-08).
+      if (
+        (await tx.householdMembership.count({
+          where: { userId: member.userId, householdId: { not: actor.householdId }, revokedAt: null },
+        })) > 0
+      ) {
         throw new BadRequestException({ messageCode: 'AUTH_RECOVERY_ACCOUNT_SHARED' });
       }
       const { token, expiresAt } = await issueResetToken(tx, {

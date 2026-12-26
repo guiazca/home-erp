@@ -82,9 +82,10 @@ describe('PriceTrackingService.addItem', () => {
     expect(repo.items.size).toBe(0);
   });
 
-  it('stores the item without a price when the page has no price, and says why', async () => {
-    const { service } = world({ [PAGE]: () => ok('<html><title>Em breve</title></html>') });
+  it('rejects a page without product data and stores nothing', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok('<html><title>Em breve</title></html>') });
     await expect(service.addItem(HOUSE_A, PAGE)).resolves.toEqual({ status: 'rejected', reason: 'no-product-data' });
+    expect(repo.items.size).toBe(0);
   });
 });
 
@@ -104,6 +105,22 @@ describe('PriceTrackingService.refreshItem', () => {
     expect(second).toMatchObject({ ok: true, alerted: false });
     expect(repo.alerts).toHaveLength(1);
     expect(repo.observations).toHaveLength(3);
+  });
+
+  it('alerts once when two refreshes of the same item run at the same time', async () => {
+    let price = '60.00';
+    const { service, repo, calls } = world({ [PAGE]: () => ok(productPage(price)) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    await service.setTarget(HOUSE_A, added.item.id, '50.00', 'EUR');
+
+    price = '49.90';
+    const before = calls.length;
+    const [a, b] = await Promise.all([service.refreshItem(HOUSE_A, added.item.id), service.refreshItem(HOUSE_A, added.item.id)]);
+    expect(a).toMatchObject({ ok: true, alerted: true });
+    expect(b).toEqual(a);
+    expect(calls.slice(before).filter((u) => u === PAGE)).toHaveLength(1);
+    expect(repo.alerts).toHaveLength(1);
   });
 
   it('keeps the last price and records the reason when a later check is refused', async () => {

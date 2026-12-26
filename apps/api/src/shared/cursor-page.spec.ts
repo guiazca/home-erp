@@ -59,4 +59,12 @@ describe('cursor paging boundaries (#173)', () => {
     expect(pageSize(500)).toBe(PAGE_MAX);
     expect(pageSize(36)).toBe(36);
   });
+
+  // FIN-100: a zero, negative or NaN size used to pass through (NaN and 0 break the cursor).
+  it('falls back to the default for sizes that are not positive integers (FIN-100)', () => {
+    expect(pageSize(0)).toBe(PAGE_DEFAULT);
+    expect(pageSize(-5)).toBe(PAGE_DEFAULT);
+    expect(pageSize(Number.NaN)).toBe(PAGE_DEFAULT);
+    expect(pageSize(2.5)).toBe(2);
+  });
 });

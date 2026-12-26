@@ -152,6 +152,25 @@ describe('MCP endpoint: credentials and transport', () => {
     }
   });
 
+  it('answers a body over the size limit with 413', async () => {
+    const oversized = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', pad: 'x'.repeat(300 * 1024) });
+    const res = await fetch(baseUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${TOKEN_A}` },
+      body: oversized,
+    });
+    expect(res.status).toBe(413);
+  });
+
+  it('answers a body that is not JSON with 400', async () => {
+    const res = await fetch(baseUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${TOKEN_A}` },
+      body: '{ isto não é json',
+    });
+    expect(res.status).toBe(400);
+  });
+
   it('refuses a path other than /mcp', async () => {
     const res = await fetch(baseUrl.replace('/mcp', '/other'), { method: 'POST', headers: { authorization: `Bearer ${TOKEN_A}` } });
     expect(res.status).toBe(404);
@@ -333,5 +352,37 @@ describe('MCP audit trail', () => {
     expect(serialised).not.toContain(TOKEN_A);
     expect(serialised).not.toContain('valor-sensivel-xyz');
     expect(tools[0]!.argumentNames).toEqual(['search']);
+  });
+});
+
+describe('MCP handler: a failure inside a request never stops the process', () => {
+  it('answers 500 with no detail, and keeps serving the next request', async () => {
+    const handler = createMcpHandler({
+      erp: createErpClient('http://127.0.0.1:9/api/v1', fakeUpstream),
+      allowedOrigins: [],
+      audit: () => {
+        throw new Error('falha simulada no registo de auditoria');
+      },
+    });
+    const isolated = createServer((req, res) => void handler(req, res));
+    await new Promise<void>((resolve) => isolated.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${(isolated.address() as AddressInfo).port}`;
+    try {
+      // A refused Origin reaches audit(), which throws here.
+      const failed = await fetch(`${base}/mcp`, {
+        method: 'POST',
+        headers: { origin: 'https://evil.example', authorization: `Bearer ${TOKEN_A}`, 'content-type': 'application/json' },
+        body: '{}',
+      });
+      expect(failed.status).toBe(500);
+      const text = await failed.text();
+      expect(text).not.toContain('falha simulada');
+      expect(text).not.toContain('at ');
+
+      const next = await fetch(`${base}/inexistente`);
+      expect(next.status).toBe(404);
+    } finally {
+      await new Promise<void>((resolve) => isolated.close(() => resolve()));
+    }
   });
 });

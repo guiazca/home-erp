@@ -41,16 +41,18 @@ test('sem conta escolhida, o ficheiro fica desativado', async ({ page }) => {
 
 test('com conta escolhida, o CSV sintético avança para o passo seguinte', async ({ page }) => {
   await loginAs(page, ACCOUNT);
+  // A name unique to this test: the account list keeps the accounts of earlier tests.
+  const accountName = uniqueAccountName();
 
   // Create a current account through the API the page itself uses; the session cookie is shared.
   const created = await page.request.post('/api/v1/finance/accounts', {
-    data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+    data: { name: accountName, kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
   expect(created.ok()).toBeTruthy();
 
   await page.goto('/importar');
   await expect(page.getByLabel('Ficheiro CSV')).toBeDisabled();
-  await page.getByLabel('Conta', { exact: true }).selectOption({ label: 'Conta corrente sintética (EUR)' });
+  await page.getByLabel('Conta', { exact: true }).selectOption({ label: `${accountName} (EUR)` });
   await expect(page.getByLabel('Ficheiro CSV')).toBeEnabled();
 
   // The file is read in the browser first; the column step shows before anything is sent.
@@ -65,8 +67,10 @@ test('com conta escolhida, o CSV sintético avança para o passo seguinte', asyn
 
 test('uma falha ao enviar o ficheiro é dita na mesma página, sem voltar ao primeiro passo', async ({ page }) => {
   await loginAs(page, ACCOUNT);
+  // A name unique to this test: the account list keeps the accounts of earlier tests.
+  const accountName = uniqueAccountName();
   await page.request.post('/api/v1/finance/accounts', {
-    data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+    data: { name: accountName, kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
   await page.route('**/api/v1/finance/imports', (route) => {
     if (route.request().method() !== 'POST') return route.continue();
@@ -78,7 +82,7 @@ test('uma falha ao enviar o ficheiro é dita na mesma página, sem voltar ao pri
   });
 
   await page.goto('/importar');
-  await page.getByLabel('Conta', { exact: true }).selectOption({ label: 'Conta corrente sintética (EUR)' });
+  await page.getByLabel('Conta', { exact: true }).selectOption({ label: `${accountName} (EUR)` });
   await page.getByLabel('Ficheiro CSV').setInputFiles({
     name: 'extrato-sintetico.csv',
     mimeType: 'text/csv',
@@ -90,9 +94,14 @@ test('uma falha ao enviar o ficheiro é dita na mesma página, sem voltar ao pri
   await expect(page.getByRole('heading', { level: 2, name: '2. Indicar o que é cada coluna' })).toBeVisible();
 });
 
-async function uploadSyntheticCsv(page: Page) {
+/** A current-account name unique to one test, so the account list never has two with the same name. */
+function uniqueAccountName(): string {
+  return `Conta corrente ${Date.now()}-${Math.random().toString(36).slice(2, 6)} sintética`;
+}
+
+async function uploadSyntheticCsv(page: Page, accountName: string) {
   await page.goto('/importar');
-  await page.getByLabel('Conta', { exact: true }).selectOption({ label: 'Conta corrente sintética (EUR)' });
+  await page.getByLabel('Conta', { exact: true }).selectOption({ label: `${accountName} (EUR)` });
   await page.getByLabel('Ficheiro CSV').setInputFiles({
     name: 'extrato-sintetico.csv',
     mimeType: 'text/csv',
@@ -104,10 +113,12 @@ async function uploadSyntheticCsv(page: Page) {
 
 test('um CSV sem layout reconhecido pede o mapeamento das colunas', async ({ page }) => {
   await loginAs(page, ACCOUNT);
+  // A name unique to this test: the account list keeps the accounts of earlier tests.
+  const accountName = uniqueAccountName();
   await page.request.post('/api/v1/finance/accounts', {
-    data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+    data: { name: accountName, kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
-  await uploadSyntheticCsv(page);
+  await uploadSyntheticCsv(page, accountName);
 
   await expect(page.getByRole('heading', { level: 2, name: '2. Indicar o que é cada coluna' })).toBeVisible();
   await expect(page.getByText('extrato-sintetico.csv', { exact: true })).toBeVisible();
@@ -118,10 +129,12 @@ test('um CSV sem layout reconhecido pede o mapeamento das colunas', async ({ pag
 
 test('o mapeamento leva à pré-visualização e Recomeçar volta ao primeiro passo', async ({ page }) => {
   await loginAs(page, ACCOUNT);
+  // A name unique to this test: the account list keeps the accounts of earlier tests.
+  const accountName = uniqueAccountName();
   await page.request.post('/api/v1/finance/accounts', {
-    data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+    data: { name: accountName, kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
   });
-  await uploadSyntheticCsv(page);
+  await uploadSyntheticCsv(page, accountName);
   await expect(page.getByRole('heading', { level: 2, name: '2. Indicar o que é cada coluna' })).toBeVisible();
   // The CSV has no debit/credit split: map the amount column in the single-column mode.
   await page.getByLabel('Uma coluna com sinal', { exact: true }).check();

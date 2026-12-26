@@ -177,7 +177,7 @@ function DocumentRow({
             <option value="">{t('item.choose')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {c.path}
               </option>
             ))}
           </SelectField>

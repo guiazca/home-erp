@@ -53,7 +53,7 @@ export function BackupJobsHistory({ jobs, jobDetail, locale, damagedSets, openJo
                     </td>
                     <td>
                       <span className={`badge ${JOB_STATUS_BADGE[j.status]}`}>{t(`jobStatus.${j.status}`)}</span>
-                      {j.error && <div className="small negative">{j.error}</div>}
+                      {j.error && <div className="small negative">{t('jobs.failedDetail')}</div>}
                     </td>
                     <td className="num">{formatBytes(j.sizeBytes)}</td>
                     <td>

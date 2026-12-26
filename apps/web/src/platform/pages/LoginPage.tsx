@@ -85,7 +85,7 @@ export function LoginPage() {
               values={{ householdName: invite.data.householdName, personName: invite.data.personName }}
               components={{ strong: <strong /> }}
             />
-            {invite.data.email ? ` ${t('invite.useEmail', { email: invite.data.email })}` : ''}
+            {invite.data.email && <p>{t('invite.useEmail', { email: invite.data.email })}</p>}
           </Alert>
         )}
         {inviteToken && mode === 'register' && invite.isError && (

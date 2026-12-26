@@ -29,9 +29,26 @@ const ACCOUNT_USD = 'Conta em dólares do painel';
 
 let accountReady = false;
 
-test.beforeAll(() => {
+/**
+ * Creates the starting state once, before any test: the movements the amounts below depend on.
+ * Every test then starts from the same data, so each one can run alone with `--grep`.
+ */
+test.beforeAll(async ({ browser }) => {
   resetDevelopmentDatabase();
   accountReady = false;
+  const context = await browser.newContext({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
+  const page = await context.newPage();
+  await adminPage(page);
+  const accountA = await createAccount(page, ACCOUNT_A);
+  const accountB = await createAccount(page, ACCOUNT_B);
+  const salary = await findCategoryId(page, 'Salário');
+  const groceries = await findCategoryId(page, 'Supermercado');
+  const restaurants = await findCategoryId(page, 'Restaurantes');
+  await recordIncome(page, { accountId: accountA, categoryId: salary, amount: '1000.00', description: 'Salário A sintético' });
+  await recordExpense(page, { accountId: accountA, categoryId: groceries, amount: '200.00', description: 'Compras A sintéticas' });
+  await recordIncome(page, { accountId: accountB, categoryId: salary, amount: '300.00', description: 'Salário B sintético' });
+  await recordExpense(page, { accountId: accountB, categoryId: restaurants, amount: '50.00', description: 'Jantar B sintético' });
+  await context.close();
 });
 
 /** Registers the household once per file, then logs in on later tests. */
@@ -58,16 +75,6 @@ async function optionValue(page: Page, selectId: string, text: string): Promise<
 
 test('o filtro de conta mostra só os movimentos dessa conta; «Limpar» devolve o total', async ({ page }) => {
   await adminPage(page);
-  const a = await createAccount(page, ACCOUNT_A);
-  const b = await createAccount(page, ACCOUNT_B);
-  const salary = await findCategoryId(page, 'Salário');
-  const groceries = await findCategoryId(page, 'Supermercado');
-  const restaurants = await findCategoryId(page, 'Restaurantes');
-  await recordIncome(page, { accountId: a, categoryId: salary, amount: '1000.00', description: 'Salário A sintético' });
-  await recordExpense(page, { accountId: a, categoryId: groceries, amount: '200.00', description: 'Compras A sintéticas' });
-  await recordIncome(page, { accountId: b, categoryId: salary, amount: '300.00', description: 'Salário B sintético' });
-  await recordExpense(page, { accountId: b, categoryId: restaurants, amount: '50.00', description: 'Jantar B sintético' });
-
   await page.goto('/');
   await goToScreen(page, 'Dashboard');
   await expect(statCard(page, 'Saldo total')).toContainText(/1[\s\u00a0]050,00\s*€/);

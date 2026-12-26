@@ -87,7 +87,7 @@ test('edita a relação de uma pessoa, arquiva-a e reativa-a', async ({ page }) 
   await expect(newPersonRow.getByText('Arquivada', { exact: true })).toBeVisible();
 
   await Promise.all([
-    page.waitForResponse((r) => /\/api\/v1/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
+    page.waitForResponse((r) => /\/api\/v1\/people\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH' && r.ok()),
     newPersonRow.getByRole('button', { name: 'Reativar', exact: true }).click(),
   ]);
   await expect(newPersonRow.getByText('Arquivada', { exact: true })).toHaveCount(0);

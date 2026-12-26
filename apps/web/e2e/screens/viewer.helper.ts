@@ -36,6 +36,9 @@ export async function viewerPage(owner: Page, browser: Browser, viewer: ViewerAc
     data: { email: viewer.email, password: viewer.password },
   });
   if (!login.ok()) {
+    // Only a wrong password or a missing user means the viewer must be invited. Any other answer
+    // (rate limit, server error) is reported as it is, not hidden behind a new invitation.
+    expect(login.status(), `login do leitor recusado: HTTP ${login.status()}`).toBe(401);
     const token = await inviteViewer(owner, viewer.email);
     const registered = await page.request.post('/api/v1/auth/register', {
       data: { ...viewer, inviteToken: token },
