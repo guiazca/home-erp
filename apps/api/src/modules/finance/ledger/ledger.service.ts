@@ -16,10 +16,10 @@ import { actorTypeOf } from '../../../shared/audit-actor';
  *   - cada linha toca exatamente uma conta ou uma categoria;
  *   - contas e categorias pertencem ao household do pedido (invariante I1).
  *
- * The database enforces only part of this: one target per line, a non-zero
- * amount and upper-case currency codes (migration 20260808161500). The zero sum
- * and the household membership exist only here. The check is kept in the
- * application so the error is useful; the database still refuses the first three
+ * The database enforces all but the household membership, which exists only here:
+ * one target per line, a non-zero amount, upper-case currency codes (migration
+ * 20260808161500), and the zero sum with booked lines kept as written (ADR-0057).
+ * The checks stay in the application so the error is useful; the database refuses
  * even if a new path forgets to validate.
  */
 
@@ -242,7 +242,8 @@ export class LedgerService {
 
       const currency = posting.currency.toUpperCase();
       const list = byCurrency.get(currency) ?? [];
-      list.push(posting.amount);
+      // As the column will store it (6 decimals): what balances only before rounding is refused here.
+      list.push(toDecimal(posting.amount).toDecimalPlaces(6, Prisma.Decimal.ROUND_HALF_UP).toFixed());
       byCurrency.set(currency, list);
     }
 

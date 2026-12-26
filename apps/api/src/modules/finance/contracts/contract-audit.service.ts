@@ -102,7 +102,7 @@ export class ContractAuditService {
   async billsOfContract(householdId: string, contractId: string, filters: { limit?: number; cursor?: string } = {}) {
     await this.contract(householdId, contractId);
     const limit = pageSize(filters.limit);
-    const where = { householdId, contractId };
+    const where = { householdId, contractId, voidedAt: null };
     // The cursor only marks a position: it must be a bill of this contract and household.
     if (filters.cursor) {
       const owned = await this.prisma.bill.findFirst({ where: { ...where, id: filters.cursor }, select: { id: true } });
@@ -137,8 +137,15 @@ export class ContractAuditService {
     return this.prisma.$transaction(async (tx) => {
       // The row lock makes concurrent allocations of one debit queue up.
       await this.lockTransaction(tx, householdId, transactionId);
-      const bill = await tx.bill.findFirst({ where: { id: billId, householdId }, select: { currency: true, totalAmount: true } });
+      // And the bill row makes a voiding of the same bill queue too.
+      await tx.$queryRaw`SELECT id FROM finance.bills WHERE id = ${billId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+      const bill = await tx.bill.findFirst({
+        where: { id: billId, householdId },
+        select: { currency: true, totalAmount: true, voidedAt: true },
+      });
       if (!bill) throw new NotFoundException({ messageCode: 'CONTRACT_BILL_NOT_FOUND' });
+      // A voided bill is owed nothing: no money can pay it.
+      if (bill.voidedAt) throw new BadRequestException({ messageCode: 'BILL_VOIDED' });
       if (bill.totalAmount.isNegative()) {
         throw new BadRequestException({ messageCode: 'CONTRACT_BILL_IS_CREDIT' });
       }
@@ -266,7 +273,8 @@ export class ContractAuditService {
           };
         })
         .sort((x, y) => x.date.localeCompare(y.date) || x.transactionId.localeCompare(y.transactionId));
-      if (bill.totalAmount.isNegative()) {
+      // A credit, like a voided bill, asks for no payment.
+      if (bill.totalAmount.isNegative() || bill.voidedAt) {
         // Nothing to compare: it asks for no payment. Earlier alerts no longer apply.
         const credit: AuditResult = {
           currency: bill.currency,
@@ -276,7 +284,7 @@ export class ContractAuditService {
           toleranceAmount: '0.000000',
           status: 'NOT_COMPARABLE',
           findings: [],
-          notes: [textOrCode('CONTRACT_AUDIT_CREDIT_NOTE')],
+          notes: bill.voidedAt ? [] : [textOrCode('CONTRACT_AUDIT_CREDIT_NOTE')],
         };
         const closed = record
           ? await this.record(tx, householdId, credit, {

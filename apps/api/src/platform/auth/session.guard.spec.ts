@@ -4,7 +4,7 @@
  * checked is what each route actually declares.
  */
 import 'reflect-metadata';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ForbiddenException, RequestMethod, UnauthorizedException, type ExecutionContext, type Type } from '@nestjs/common';
@@ -321,12 +321,33 @@ describe('SessionGuard: the read-only credential is limited to the routes the MC
       'AccountsController.list',
       'AccountsController.totals',
       'BudgetsController.status',
+      'CalendarController.events',
       'CardsController.list',
       'CardsController.statements',
       'CategoriesController.flat',
       'ContractsController.list',
+      'InvestmentsController.listAssets',
+      'InvestmentsController.listPortfolios',
+      'RecurringController.list',
       'TransactionsController.list',
     ]);
+  });
+
+  it('covers every route the MCP reads: no announced tool answers 403 (financial audit, FIN-008)', () => {
+    const tools = readFileSync(join(SOURCE_ROOT, '..', '..', 'mcp-server', 'src', 'tools.ts'), 'utf8');
+    // A read is `erp.get('/path')`, or the path builder of `single(() => '/path', …)`.
+    const read = [...tools.matchAll(/(?:erp\.get\(|\(\w*\) => )['`](\/[^'`]+)['`]/g)].map((m) => m[1]!.replace(/\$\{[^}]+\}/g, ':x'));
+    const path = (route: Route) =>
+      `/${Reflect.getMetadata(PATH_METADATA, route.controller) as string}/${Reflect.getMetadata(PATH_METADATA, route.handler) as string}`
+        .replace(/:\w+/g, ':x')
+        .replace(/\/+/g, '/')
+        .replace(/(.)\/$/, '$1');
+    const allowed = allRoutes()
+      .filter((r) => new Reflector().getAllAndOverride<boolean>(API_READONLY_ALLOWED_KEY, [r.handler, r.controller]) === true)
+      .map(path);
+
+    expect(read.length).toBeGreaterThanOrEqual(12);
+    expect(read.filter((p) => !allowed.includes(p))).toEqual([]);
   });
 
   it('none of the allowed routes writes: every one of them is a GET', () => {

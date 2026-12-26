@@ -71,6 +71,35 @@ describe('DocumentInboxPage (#231)', () => {
     });
   });
 
+  // Financial audit, FIN-007: the statement may already have brought this purchase.
+  it('warns about an equal movement and lets the person link it instead of booking again', async () => {
+    const calls = mockApi(
+      routes({
+        'GET /finance/documents/inbox/00000000-0000-4000-8000-0000000000c1/similar': {
+          body: [{ id: 't9', date: '2026-12-03', description: 'Compra no extrato', amount: '123.000000' }],
+        },
+        'POST /finance/documents/inbox/00000000-0000-4000-8000-0000000000c1/approve': { body: { transactionId: 't9' } },
+      }),
+    );
+    renderWithClient(<DocumentInboxPage me={ME} />);
+    await screen.findByText(/FT SINT\/1/);
+    fireEvent.change(screen.getByLabelText('Conta ou cartão'), { target: { value: `account:${ACCOUNT.id}` } });
+    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: CATEGORY.id } });
+
+    const link = await screen.findByRole('button', { name: 'É este movimento' });
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Importar como despesa' }).disabled).toBe(true);
+    fireEvent.click(link);
+
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+        accountId: ACCOUNT.id,
+        categoryId: CATEGORY.id,
+        currency: 'EUR',
+        linkToTransactionId: 't9',
+      }),
+    );
+  });
+
   // WEB-06-02: the total is in euros; in an account in reais the same number would be another amount.
   it('offers only accounts and cards in the currency of the document, and says why', async () => {
     mockApi(

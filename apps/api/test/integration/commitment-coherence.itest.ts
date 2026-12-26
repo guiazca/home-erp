@@ -77,6 +77,8 @@ async function world(label: string) {
       await bills.create(h, {
         providerId,
         contractId,
+        // Several bills of one period and amount on purpose.
+        allowDuplicate: true,
         periodStart: day('2026-10-01'),
         periodEnd: day('2026-10-31'),
         issueDate: day('2026-11-01'),

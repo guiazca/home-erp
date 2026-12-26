@@ -159,20 +159,20 @@ export function validityOfBalance(
   alertDays: number,
   creditedOutsideLoads: MoneyInput = '0',
 ): ValiditySummary {
-  const loadTotal = add(...loads.map((b) => b.amount));
   const outside = toDecimal(creditedOutsideLoads);
-  const credited = loadTotal.plus(outside);
   const current = toDecimal(balance);
   const buckets: ValidityBucket[] = [...loads];
   if (outside.greaterThan(0)) buckets.push({ amount: outside, validUntil: null });
+  // What the dated and undated parts add up to, which a negative adjustment does not reduce.
+  const inParts = add(...buckets.map((bucket) => bucket.amount));
   let consumed = toDecimal(0);
-  if (current.lessThan(credited)) {
-    // Saldo negativo ou abaixo do creditado: o consumo nunca passa do que foi creditado.
-    const spent = credited.minus(current);
-    consumed = spent.greaterThan(credited) ? credited : spent;
-  } else if (current.greaterThan(credited)) {
+  if (current.lessThan(inParts)) {
+    // Never more than the parts hold, and never negative: a card may owe money (FIN-003).
+    const spent = inParts.minus(current);
+    consumed = spent.greaterThan(inParts) ? inParts : spent;
+  } else if (current.greaterThan(inParts)) {
     // Valor sem origem conhecida: não se mostra como validade, fica sem validade.
-    buckets.push({ amount: current.minus(credited), validUntil: null });
+    buckets.push({ amount: current.minus(inParts), validUntil: null });
   }
   return summarizeValidity(remainingByValidity(buckets, consumed), todayIso, alertDays);
 }

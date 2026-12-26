@@ -1,20 +1,23 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
-import {
-  api,
-  ApiError,
-  type Account,
-  type CardSummary,
-  type Category,
-  type Me,
-  type RuleProposal,
-  type Transaction,
-} from '../../../lib/api';
+import { api, type Account, type CardSummary, type Category, type Me, type RuleProposal, type Transaction } from '../../../lib/api';
 import { KIND_LABELS, formatDate, formatMoney, isNegative } from '../../../lib/format';
 import { RefundPanel } from './RefundPanel';
 import { canWrite } from '../../../lib/permissions';
-import { Alert, Badge, Button, ConfirmDialog, EmptyState, ErrorAlert, QueryState, Select, SelectField, TextField } from '../../../ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ErrorAlert,
+  QueryState,
+  Select,
+  SelectField,
+  TextField,
+  problemMessage,
+} from '../../../ui';
 import { RefundCell } from './RefundCell';
 import { ExpenseForm } from './ExpenseForm';
 import { CorrectExpenseForm, canCorrect } from './CorrectExpenseForm';
@@ -110,7 +113,7 @@ export function TransactionsPage({ me }: { me: Me }) {
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['budget'] });
     },
-    onError: (e) => setCategoryError(e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : t('errors.categoryChange')),
+    onError: (e) => setCategoryError(problemMessage(e)),
   });
 
   const createRule = useMutation({
