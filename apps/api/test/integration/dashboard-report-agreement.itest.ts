@@ -12,7 +12,7 @@ import { newId } from '../../src/shared/id';
 const { prisma, accounts, transactions } = connect();
 const rates = new ExchangeRatesService(prisma);
 const reports = new ReportsService(prisma, rates);
-const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
+const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma), reports);
 const owner = { role: 'OWNER', personId: null } as const;
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
@@ -32,6 +32,45 @@ const account = (householdId: string, currency: string, openingBalance = '1000')
     openingBalance,
     openingBalanceDate: day('2026-01-01'),
   });
+
+describe('dashboard and monthly report (FIN-010)', () => {
+  it('give the same income and expense, converted, transfer fee included', async () => {
+    const H = await makeHousehold(prisma, 'AGREE');
+    const eur = await account(H.householdId, 'EUR');
+    const other = await account(H.householdId, 'EUR');
+    const brl = await account(H.householdId, 'BRL');
+    await rates.create(H.householdId, {
+      fromCurrency: 'BRL',
+      toCurrency: 'EUR',
+      rate: '0.2',
+      referenceDate: day('2026-03-01'),
+      source: 'synthetic',
+    });
+    const base = { date: day('2026-03-10'), categoryId: H.expenseCategoryId };
+    await transactions.createExpense(H.householdId, { ...base, accountId: eur.id, amount: '40.00', currency: 'EUR', description: 'a' });
+    await transactions.createExpense(H.householdId, { ...base, accountId: brl.id, amount: '300.00', currency: 'BRL', description: 'b' });
+    await transactions.createTransfer(H.householdId, {
+      fromAccountId: eur.id,
+      toAccountId: other.id,
+      amount: '10.00',
+      currency: 'EUR',
+      feeAmount: '1.50',
+      feeCategoryId: H.expenseCategoryId,
+      date: day('2026-03-11'),
+      description: 'fee',
+    });
+
+    const report = await reports.monthly(H.householdId, day('2026-03-15'), owner);
+    const { month, monthlyTrend, topCategories } = await dashboard.summary(H.householdId, owner, day('2026-03-15'));
+
+    expect(report.expenses).toBe('101.500000');
+    expect(month.expense).toBe(report.expenses);
+    expect(month.income).toBe(report.income);
+    expect(month.net).toBe(report.net);
+    expect(monthlyTrend.at(-1)?.total).toEqual({ currency: 'EUR', income: report.income, expense: report.expenses });
+    expect(topCategories.find((c) => c.currency === 'EUR')?.amount).toBe('41.500000');
+  });
+});
 
 describe('balances of the current month (FIN-011)', () => {
   it('are cut at today everywhere, and a closed account counts while it existed', async () => {

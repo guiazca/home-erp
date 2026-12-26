@@ -8,7 +8,7 @@ import { expenseAmounts, AMOUNTS_SELECT } from '../refunds/refund-amounts';
 import { statementOutstanding } from '../cards/statement-math';
 import { newId } from '../../../shared/id';
 import { idempotentWrite } from '../../../shared/idempotent-write';
-import { requestDigest, sameRequest } from '../../../shared/request-digest';
+import { requestDigest, sameRequest } from '../ledger/request-digest';
 import { carryImportedLines } from '../imports/imported-lines';
 import { assertPerson } from '../../../platform/people/assert-person';
 import { closeDebitAlerts } from '../contracts/debit-alerts';

@@ -21,7 +21,7 @@ const contracts = new ContractsService(prisma);
 const audit = new ContractAuditService(prisma);
 const recurring = new RecurringService(prisma);
 const calendar = new CalendarService(prisma);
-const dashboard = new DashboardService(prisma, accounts, calendar);
+const dashboard = new DashboardService(prisma, accounts, calendar, new ReportsService(prisma, new ExchangeRatesService(prisma)));
 const reports = new ReportsService(prisma, new ExchangeRatesService(prisma));
 
 beforeAll(async () => {

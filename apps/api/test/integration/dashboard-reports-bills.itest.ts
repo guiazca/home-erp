@@ -9,7 +9,12 @@ import { BillsService } from '../../src/modules/finance/bills/bills.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, cards, transactions } = connect();
-const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
+const dashboard = new DashboardService(
+  prisma,
+  accounts,
+  new CalendarService(prisma),
+  new ReportsService(prisma, new ExchangeRatesService(prisma)),
+);
 const reports = new ReportsService(prisma, new ExchangeRatesService(prisma));
 const bills = new BillsService(prisma);
 

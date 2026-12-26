@@ -1,4 +1,4 @@
-import { requestDigest, sameRequest } from '../../../shared/request-digest';
+import { requestDigest, sameRequest } from '../ledger/request-digest';
 import { householdToday } from '../../../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';

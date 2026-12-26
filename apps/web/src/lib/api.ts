@@ -313,7 +313,10 @@ export interface DashboardSummary {
   /** Meal benefit cards: restricted value, never part of balancesByCurrency. */
   benefitsByCurrency?: Record<string, string>;
   accounts: Account[];
-  /** income/expense/net: base currency only. byCurrency: one total per original currency. */
+  /**
+   * The monthly report's figures: the main ones converted to the base currency, `byCurrency` in each
+   * original currency (never added together), `unconverted` what has no rate and is outside them.
+   */
   month: {
     income: string;
     expense: string;
@@ -321,10 +324,13 @@ export interface DashboardSummary {
     grossExpense: string;
     refunds: string;
     byCurrency: Array<{ currency: string; income: string; expense: string; grossExpense: string; refunds: string; net: string }>;
+    unconverted: Array<{ currency: string; income: string; expense: string }>;
   };
-  /** Last six months, oldest first. Income and expense per currency; never summed across currencies. */
+  /** Last six months, oldest first: the same figures as `month`, for each of them. */
   monthlyTrend?: Array<{
     month: string;
+    total: { currency: string; income: string; expense: string };
+    unconverted: Array<{ currency: string; income: string; expense: string }>;
     byCurrency: Array<{ currency: string; income: string; expense: string }>;
   }>;
   /** Balance of the asset accounts at the end of each of the last six months; never summed across currencies. */

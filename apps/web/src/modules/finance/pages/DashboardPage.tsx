@@ -48,9 +48,27 @@ export function DashboardPage({ me }: { me: Me }) {
   const inCurrency = (code: string) => !currency || code === currency;
   const currencies = Object.keys(data.balancesByCurrency).filter(inCurrency);
   const hasData = data.accounts.length > 0;
-  const months = (data.month.byCurrency.length ? data.month.byCurrency : [{ ...data.month, currency: data.baseCurrency }]).filter((m) =>
-    inCurrency(m.currency),
-  );
+  // Without a currency filter, the figures of the monthly report in the base currency; with one, that currency as recorded.
+  const months = currency ? data.month.byCurrency.filter((m) => m.currency === currency) : [{ ...data.month, currency: data.baseCurrency }];
+  const hasOtherCurrencies = data.month.byCurrency.some((m) => m.currency !== data.baseCurrency);
+  const flowList = (rows: Array<{ currency: string; income: string; expense: string }>) =>
+    rows
+      .map((r) =>
+        t('currencyFlow', {
+          currency: r.currency,
+          income: formatMoney(r.income, r.currency, locale),
+          expense: formatMoney(r.expense, r.currency, locale),
+        }),
+      )
+      .join('; ');
+  const trend = (data.monthlyTrend ?? []).map((m) => ({
+    month: m.month,
+    byCurrency: currency
+      ? m.byCurrency.filter((c) => c.currency === currency)
+      : m.byCurrency.length
+        ? [m.total, ...m.unconverted.filter((u) => u.currency !== data.baseCurrency)]
+        : [],
+  }));
   const offeredCurrencies = [...new Set([...Object.keys(data.balancesByCurrency), ...data.month.byCurrency.map((m) => m.currency)])].sort();
 
   return (
@@ -189,14 +207,18 @@ export function DashboardPage({ me }: { me: Me }) {
             })}
           </section>
 
+          {!currency && hasOtherCurrencies && (
+            <p className="small muted">
+              {t('converted', { currency: data.baseCurrency, list: flowList(data.month.byCurrency) })}
+              {data.month.unconverted.length > 0 && ` ${t('unconverted', { list: flowList(data.month.unconverted) })}`}
+            </p>
+          )}
+
           {/* Como evoluiu? — receitas e despesas, seis meses, uma figura por moeda */}
-          {data.monthlyTrend && data.monthlyTrend.length > 0 && (
+          {trend.length > 0 && (
             <section className="card">
               <h2>{t('trend.title')}</h2>
-              <MonthlyTrendChart
-                months={data.monthlyTrend.map((m) => ({ ...m, byCurrency: m.byCurrency.filter((c) => inCurrency(c.currency)) }))}
-                locale={locale}
-              />
+              <MonthlyTrendChart months={trend} locale={locale} />
             </section>
           )}
 

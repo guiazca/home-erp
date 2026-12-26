@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type TransactionKind, type TransactionStatus, type Provenance } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
-import { keyWithDigest } from '../../../shared/request-digest';
+import { keyWithDigest } from './request-digest';
 import { newId } from '../../../shared/id';
 import { add, moneyDigits, toDecimal, toMoneyString } from '../../../shared/money';
 import { actorTypeOf } from '../../../shared/audit-actor';

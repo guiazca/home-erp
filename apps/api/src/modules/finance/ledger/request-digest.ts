@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { sha256Hex } from './hash';
+import { sha256Hex } from '../../../shared/hash';
 
 /**
  * Canonical digest of a money request (financial audit, FIN-009), so an idempotency key reused

@@ -11,6 +11,9 @@
   "grossAndRefunds": "Brutas {{gross}} · reembolsos {{refunds}}",
   "transfersNotCounted": "Transferências não contam",
   "resultMonth": "Resultado do mês{{suffix}}",
+  "converted": "Totais convertidos para {{currency}} com as taxas registadas. Por moeda original: {{list}}.",
+  "unconverted": "Sem taxa de câmbio, fora dos totais: {{list}}.",
+  "currencyFlow": "{{currency}}: receitas {{income}}, despesas {{expense}}",
   "upcoming": {
     "title": "Próximos 30 dias",
     "withoutAmount": "{{count}} sem valor conhecido, fora do total.",
