@@ -10,10 +10,7 @@
 import { decideClaimRetry, type ClaimFailure, type ClaimRetryDecision } from './claim-retry';
 import type { ClaimPlanItem } from './claim-plan';
 
-export type ClaimOutcome =
-  | { status: 'CLAIMED' }
-  | { status: 'ALREADY_OWNED' }
-  | { status: 'FAILED'; failure: ClaimFailure };
+export type ClaimOutcome = { status: 'CLAIMED' } | { status: 'ALREADY_OWNED' } | { status: 'FAILED'; failure: ClaimFailure };
 
 export interface ClaimPort {
   claim(input: { offerKey: string; accountRef: string }): Promise<ClaimOutcome>;
