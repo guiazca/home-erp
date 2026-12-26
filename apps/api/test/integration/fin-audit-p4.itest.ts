@@ -6,6 +6,9 @@ import { RecurringService } from '../../src/modules/finance/recurring/recurring.
 import { householdToday } from '../../src/shared/household-today';
 import { InboxService } from '../../src/modules/finance/inbox/inbox.controller';
 import { ImportsService } from '../../src/modules/finance/imports/imports.service';
+import { ExchangeRatesService } from '../../src/modules/finance/exchange-rates/exchange-rates.service';
+import { ReportsController } from '../../src/modules/finance/reports/reports.controller';
+import { ReportsService } from '../../src/modules/finance/reports/reports.service';
 import { newId } from '../../src/shared/id';
 
 // Regression tests for the P4 findings of the financial audit.
@@ -102,5 +105,15 @@ describe('an import whose preview fails (FIN-036)', () => {
     ).rejects.toThrow('synthetic');
     const batch = await prisma.importBatch.findFirstOrThrow({ where: { householdId: H.householdId, accountId: account.id } });
     expect(batch.status).toBe('FAILED');
+  });
+});
+
+describe('an export of household data (FIN-038)', () => {
+  it('leaves an audit event without its content', async () => {
+    const controller = new ReportsController(new ReportsService(prisma, new ExchangeRatesService(prisma)));
+    const userId = newId();
+    await controller.exportTransactions(H.householdId, { userId, role: 'OWNER' } as never, { from: '2026-01-01', to: '2026-01-31' } as never);
+    const event = await prisma.auditEvent.findFirstOrThrow({ where: { householdId: H.householdId, action: 'report.exported' } });
+    expect([event.actorId, event.reason]).toEqual([userId, 'transactions.csv from=2026-01-01 to=2026-01-31']);
   });
 });
