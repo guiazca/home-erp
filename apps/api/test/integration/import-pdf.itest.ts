@@ -82,6 +82,16 @@ describe('extrato em PDF com camada de texto', () => {
     expect(batch.records[1]).toMatchObject({ date: '2026-11-15', description: 'Salario Teste', amount: '500.000000', errors: [] });
   });
 
+  it('grava o tipo e o formato do ficheiro recebido, não os de um CSV (auditoria financeira, FIN-016)', async () => {
+    const conta = await account();
+    const batch = await upload(conta.id, buildPdf(['2026-11-14 Supermercado Teste -1.00']));
+    const stored = await prisma.importBatch.findUniqueOrThrow({
+      where: { id: batch.batchId },
+      select: { format: true, file: { select: { mimeDeclared: true } } },
+    });
+    expect(stored).toEqual({ format: 'pdf', file: { mimeDeclared: 'application/pdf' } });
+  });
+
   it('uma linha que não é movimento (um saldo, por exemplo) recusa o ficheiro inteiro, com o número da linha', async () => {
     const conta = await account();
     const message = await refusalOf(upload(conta.id, buildPdf(['2026-11-14 Supermercado Teste -100.00', 'Saldo final 1400,00'])));

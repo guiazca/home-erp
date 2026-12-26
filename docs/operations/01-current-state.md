@@ -149,7 +149,7 @@ Variação de julho para agosto: +23,50 (+24,53%)
 
 - Autenticação de dois fatores (tarefa futura, decidida a 26/11/2026)
 - Acesso remoto ao MCP pelo ChatGPT e Claude: o código existe (ADR-0051, [runbook](26-conectores-mcp-remotos.md)), mas o serviço não está exposto nem testado nas plataformas
-- Importação OFX, XLSX, CAMT ou MT940 — só CSV
+- Importação XLSX, CAMT ou MT940. Há CSV, OFX (um só extrato por ficheiro) e PDF com texto; o PDF é **experimental**: só lê um formato sintético (uma linha por movimento, com data `AAAA-MM-DD`, descrição e valor com duas casas) e nenhum extrato bancário real conhecido
 - Conciliação geral de movimentos importados contra lançamentos existentes (a importação só sugere ligação)
 - Anexos de QR fiscais: os originais dos QR não são guardados (os anexos de contratos e faturas existem na API, sem ecrã)
 - Operações e posições de investimento

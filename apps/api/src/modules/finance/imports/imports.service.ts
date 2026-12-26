@@ -132,6 +132,14 @@ export function closingUpdate(stillRefused: number): {
     ? { data: { status: 'PREVIEWED' }, changedFields: [] }
     : { data: { status: 'CONFIRMED', confirmedAt: new Date() }, changedFields: ['status'] };
 }
+/** The type stored for the original, by what its bytes proved to be (FIN-016). Unrecognised text is read as CSV. */
+const STORED_AS: Record<DetectedFormat, { format: string; mime: string }> = {
+  ofx: { format: 'ofx', mime: 'application/x-ofx' },
+  pdf: { format: 'pdf', mime: 'application/pdf' },
+  text: { format: 'csv', mime: 'text/csv' },
+  binary: { format: 'csv', mime: 'text/csv' },
+};
+
 /** A large statement needs more than the default five seconds (IMP-R03). */
 const IMPORT_TRANSACTION = { timeout: 60_000 };
 
@@ -287,7 +295,7 @@ export class ImportsService implements OnModuleInit {
             householdId,
             storageKey,
             originalName: input.filename,
-            mimeDeclared: 'text/csv',
+            mimeDeclared: STORED_AS[detected].mime,
             sizeBytes: original.length,
             sha256: fileHash,
             textEncoding: statement.encoding,
@@ -299,7 +307,7 @@ export class ImportsService implements OnModuleInit {
             householdId,
             accountId: account.id,
             fileId,
-            format: 'csv',
+            format: STORED_AS[detected].format,
             adapter: input.adapter ?? 'generic-csv',
             status: 'PARSED',
             totalRecords: normalized.length,
