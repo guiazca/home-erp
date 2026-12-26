@@ -311,7 +311,7 @@ describe('the twelve-month projection (issue #2)', () => {
 
     const section = await screen.findByRole('region', { name: 'Compromissos dos próximos 12 meses' });
     expect(await within(section).findByRole('cell', { name: 'Cartão Ficticio' })).toBeTruthy();
-    expect(within(section).getByRole('cell', { name: '2026-11' })).toBeTruthy();
+    expect(within(section).getByRole('cell', { name: 'novembro de 2026' })).toBeTruthy();
     expect(within(section).getByText(/1 sem valor/)).toBeTruthy();
   });
 });

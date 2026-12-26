@@ -17,7 +17,7 @@ import {
   type CalendarResponse,
 } from '../../../lib/calendar';
 import { newIdempotencyKey } from '../../../lib/benefits';
-import { formatDate, formatMoney, todayIso } from '../../../lib/format';
+import { formatDate, formatMonth, formatMoney, todayIso } from '../../../lib/format';
 import { amountFieldText, amountRule, readField, toApiDecimal } from '../../../lib/amount';
 import { PersonSelect, personName, usePeople } from '../../../lib/people';
 import { Button, DataTable, ErrorAlert, FormCard, Loading, MoneyField, SelectField, StatCard, TextField, useIsDirty } from '../../../ui';
@@ -715,7 +715,7 @@ function ProjectionSection({ locale, month, personId, accountId }: { locale: str
           <tbody>
             {projection.data.rows.map((r, i) => (
               <tr key={`${r.month}-${r.currency}-${i}`}>
-                <td>{r.month}</td>
+                <td>{formatMonth(r.month, locale)}</td>
                 <td>{r.currency}</td>
                 <td>{r.personId === null ? t('projection.household') : personName(people.data, r.personId)}</td>
                 <td>{name(accounts.data, r.accountId)}</td>

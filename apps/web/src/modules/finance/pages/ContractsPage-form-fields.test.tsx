@@ -182,6 +182,6 @@ describe('contract form: a price change says what the last price was', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     fireEvent.change(screen.getByLabelText('Valor por período, sem desconto'), { target: { value: '45' } });
 
-    expect(await screen.findByText(/Último preço desde 2026-01-01/)).toBeTruthy();
+    expect(await screen.findByText(/Último preço desde 01\/01\/2026/)).toBeTruthy();
   });
 });

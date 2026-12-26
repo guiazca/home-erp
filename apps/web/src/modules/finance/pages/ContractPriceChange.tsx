@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { todayIso } from '../../../lib/format';
+import { formatDate, todayIso } from '../../../lib/format';
 import type { Dispatch, SetStateAction } from 'react';
 
 type ContractPriceChangeProps = {
@@ -30,7 +30,7 @@ export function ContractPriceChange({ priceFrom, setPriceFrom, confirmPast, setC
         />
         <span className="small muted">
           {t('priceChange.hint')}
-          {lastPrice ? t('priceChange.lastPrice', { date: lastPrice }) : ''}
+          {lastPrice ? t('priceChange.lastPrice', { date: formatDate(lastPrice) }) : ''}
         </span>
       </div>
       {priceFrom !== '' && priceFrom < todayIso() && (
