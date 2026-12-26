@@ -35,6 +35,8 @@ export function AnnualReportPage({ me }: { me: Me }) {
   // Currencies offered: the household's own, the base currency included.
   const currencies = [...new Set([me.household.baseCurrency, ...(accounts.data ?? []).map((a) => a.currency)])].sort();
   const base = (v: string) => formatMoney(v, data?.baseCurrency ?? me.household.baseCurrency, locale);
+  // The server sends the rate source as a code; the screen shows its label, never the raw code.
+  const sourceLabel = (source: string) => (source === 'manual' ? t('rateSource.manual') : t('rateSource.other'));
 
   return (
     <>
@@ -73,6 +75,8 @@ export function AnnualReportPage({ me }: { me: Me }) {
             min={2000}
             max={2100}
             value={draft}
+            // A draft that is not a valid year is dropped on leaving the field, so the field never shows a year the report does not.
+            onBlur={() => setDraft(String(year))}
             onChange={(value) => {
               setDraft(value);
               // eslint-disable-next-line no-restricted-syntax -- valor de um campo de ano/inteiro, não é montante
@@ -166,15 +170,15 @@ export function AnnualReportPage({ me }: { me: Me }) {
               <Alert tone="warning">
                 {t('unconvertedNotice', {
                   count: data.unconvertedCount,
-                  items: data.unconverted
-                    .map((u) =>
+                  items: new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(
+                    data.unconverted.map((u) =>
                       t('unconvertedItem', {
                         currency: u.currency,
                         income: formatMoney(u.income, u.currency, locale),
                         expenses: formatMoney(u.expenses, u.currency, locale),
                       }),
-                    )
-                    .join('; '),
+                    ),
+                  ),
                 })}
               </Alert>
             )}
@@ -182,14 +186,14 @@ export function AnnualReportPage({ me }: { me: Me }) {
               <div className="small muted">
                 <p>{t('conversionsIntro', { policy: data.conversionPolicy })}</p>
                 <ul>
-                  {data.ratesUsed.map((r) => (
-                    <li key={`${r.fromCurrency}-${r.referenceDate}-${r.rate}`}>
+                  {data.ratesUsed.map((r, index) => (
+                    <li key={`${index}-${r.fromCurrency}-${r.referenceDate}-${r.rate}-${r.source}`}>
                       {t('rateLine', {
                         from: r.fromCurrency,
                         rate: formatRate(r.rate),
                         to: r.toCurrency,
                         date: formatDate(r.referenceDate, locale),
-                        source: r.source,
+                        source: sourceLabel(r.source),
                         movements: r.movements,
                       })}
                     </li>
