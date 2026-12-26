@@ -98,9 +98,12 @@ describe('reset link: a password reset address opens the reset form', () => {
       replace: vi.fn(),
       reload: vi.fn(),
     });
+    const replace = vi.spyOn(window.history, 'replaceState');
     openApp('/');
 
     expect(await screen.findByLabelText('Nova palavra-passe')).toBeTruthy();
+    // The token leaves the address bar and the history entry once it has been read (WEB-01-12).
+    expect(replace).toHaveBeenCalledWith(null, '', '/');
   });
 });
 
