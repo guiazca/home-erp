@@ -44,20 +44,22 @@ export function CalendarPage({ me }: { me: Me }) {
   const people = usePeople();
   const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
 
+  // A half-written currency code is kept in the field and not asked for: the API refuses it (FIN-053).
+  const applied = { ...filters, currency: filters.currency.length === 3 ? filters.currency : '' };
   const query = (from: string, to: string) => {
     const params = new URLSearchParams({ from, to });
-    for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+    for (const [key, value] of Object.entries(applied)) if (value) params.set(key, value);
     return `/finance/calendar?${params.toString()}`;
   };
   const range = monthRange(month);
   const monthView = useQuery<CalendarResponse>({
-    queryKey: ['calendar', range.from, filters],
+    queryKey: ['calendar', range.from, applied],
     queryFn: () => api.get<CalendarResponse>(query(range.from, range.to)),
   });
   // The list starts at the household's today, which the API returns.
   const today = monthView.data?.today ?? todayIso();
   const upcoming = useQuery<CalendarResponse>({
-    queryKey: ['calendar', 'upcoming', today, filters],
+    queryKey: ['calendar', 'upcoming', today, applied],
     queryFn: () => api.get<CalendarResponse>(query(addIsoDays(today, -OVERDUE_DAYS), addIsoDays(today, UPCOMING_DAYS))),
   });
 
