@@ -54,6 +54,13 @@ describe('mail accounts over HTTP', () => {
       .send({ ownerVisible: true })
       .expect(200);
     expect(res.body.ownerVisible).toBe(true);
+
+    const events = await t.prisma.auditEvent.findMany({
+      where: { entityType: 'MailAccount', entityId: id, action: 'MAIL_ACCOUNT_UPDATED' },
+    });
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ householdId: expect.any(String), changedFields: ['ownerVisible'], actorType: 'HUMAN' });
+    expect(JSON.stringify(events[0])).not.toContain('true');
   });
 
   it('answers not found to another household, for read and for writes', async () => {

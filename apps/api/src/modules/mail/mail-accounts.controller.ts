@@ -104,4 +104,5 @@ const actorOf = (auth: AuthenticatedContext) => ({
   householdId: auth.householdId,
   role: auth.role,
   personId: auth.personId ?? null,
+  userId: auth.userId,
 });
