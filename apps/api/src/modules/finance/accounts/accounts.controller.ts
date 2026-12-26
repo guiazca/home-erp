@@ -2,11 +2,15 @@ import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../../../shared/
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { IsEnum, ValidateIf, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 import { AccountsService } from './accounts.service';
+import { presentAccount } from './account-view';
 import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
 
 const ACCOUNT_KINDS = ['ASSET', 'LIABILITY'] as const;
 const ACCOUNT_TYPES = ['CHECKING', 'SAVINGS', 'CASH', 'WALLET', 'DIGITAL', 'CREDIT_CARD', 'LOAN', 'MORTGAGE', 'OTHER'] as const;
+
+/** Without the characters of the mask the API shows. */
+const IBAN_UNMASKED = /^[^*•]*$/;
 
 export class CreateAccountDto {
   @IsString() @Length(1, 100) name!: string;
@@ -28,7 +32,7 @@ export class CreateAccountDto {
   openingBalance?: string;
 
   @IsOptional() @IsCivilDate() openingBalanceDate?: string;
-  @IsOptional() @IsString() @Length(1, 40) iban?: string;
+  @IsOptional() @IsString() @Length(1, 40) @Matches(IBAN_UNMASKED, { message: 'VALIDATION_IBAN_MASKED' }) iban?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
 }
 
@@ -37,7 +41,12 @@ export class UpdateAccountDto {
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
   /** null = shared by the household (no holder). */
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() holderPersonId?: string | null;
-  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 40) iban?: string | null;
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsString()
+  @Length(1, 40)
+  @Matches(IBAN_UNMASKED, { message: 'VALIDATION_IBAN_MASKED' })
+  iban?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() institutionId?: string | null;
   /** null = sem instituição. */
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 100) institutionName?: string | null;
@@ -66,13 +75,13 @@ export class AccountsController {
   }
 
   @Get(':id')
-  findOne(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
-    return this.accounts.findVisible(householdId, id, auth);
+  async findOne(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return presentAccount(await this.accounts.findVisible(householdId, id, auth));
   }
 
   @Post()
-  create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateAccountDto) {
-    return this.accounts.create(
+  async create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateAccountDto) {
+    const account = await this.accounts.create(
       householdId,
       {
         ...dto,
@@ -80,6 +89,7 @@ export class AccountsController {
       },
       auth.userId,
     );
+    return presentAccount(account);
   }
 
   @Patch(':id')
@@ -90,7 +100,7 @@ export class AccountsController {
     @Body() dto: UpdateAccountDto,
   ) {
     await this.accounts.assertVisible(householdId, id, auth);
-    return this.accounts.update(
+    const account = await this.accounts.update(
       householdId,
       id,
       {
@@ -105,6 +115,7 @@ export class AccountsController {
       },
       auth.userId,
     );
+    return presentAccount(account);
   }
 
   @Post(':id/archive')

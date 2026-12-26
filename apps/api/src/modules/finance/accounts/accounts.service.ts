@@ -256,6 +256,7 @@ export class AccountsService {
           extraIdentifiers: input.extraIdentifiers,
           sortOrder: (maxOrder._max.sortOrder ?? 0) + 1,
         },
+        include: { institution: true },
       });
 
       await tx.auditEvent.create({
@@ -366,7 +367,7 @@ export class AccountsService {
       const changedFields = Object.entries(data)
         .filter(([, v]) => v !== undefined)
         .map(([k]) => k);
-      const account = await tx.financialAccount.update({ where: { id }, data });
+      const account = await tx.financialAccount.update({ where: { id }, data, include: { institution: true } });
       await tx.auditEvent.create({
         data: {
           id: newId(),

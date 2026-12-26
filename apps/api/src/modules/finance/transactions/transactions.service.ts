@@ -1349,7 +1349,8 @@ export class TransactionsService {
         select: { id: true },
       });
       if (paired) throw new BadRequestException({ messageCode: 'TRANSFER_CANCEL_WHILE_PAIRED' });
-      return this.cancelInTx(tx, householdId, existing, reason, actorId);
+      const cancelled = await this.cancelInTx(tx, householdId, existing, reason, actorId);
+      return { id: cancelled.id, status: cancelled.status };
     });
   }
 
