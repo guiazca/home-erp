@@ -15,6 +15,7 @@
   "RECURRING_SETTLE_ONLY_ACTIVE_EXPENSE_INCOME": "Só uma despesa ou receita ativa pode liquidar uma cobrança.",
   "RECURRING_TRANSACTION_ALREADY_LINKED": "Esta transação já está ligada a outra cobrança.",
   "RECURRING_SETTLE_MULTIPLE_CATEGORY_LINES": "Uma transação com várias linhas de categoria não pode liquidar uma cobrança.",
+  "RECURRING_SETTLE_KIND_MISMATCH": "Uma receita não pode liquidar uma despesa prevista, nem o contrário. O tipo da transação tem de ser o da categoria da recorrência.",
   "RECURRING_CURRENCY_MISMATCH": "A recorrência tem de usar a moeda do contrato ({{currency}}).",
   "RECURRING_TRANSACTION_CURRENCY": "A transação tem de ser em {{currency}}.",
   "RECURRING_ALERT_CHARGE_DISMISSED": "Cobrança descartada: {{reason}}",

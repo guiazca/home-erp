@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type Category, type Me } from '../../../lib/api';
 import { type ContractItem, type ProviderFull } from '../../../lib/contracts';
@@ -11,6 +11,7 @@ import { ContractPriceChange } from './ContractPriceChange';
 import { ContractTermsFields } from './ContractTermsFields';
 import type { ContractDraft, LockPreset } from './contract-draft';
 import { useContractRefresh } from './contract-refresh';
+import { usePagedHistory } from './use-paged-history';
 
 function lockPresetOf(contract: ContractItem | null): LockPreset {
   if (!contract?.lockInUntil) return 'NONE';
@@ -131,7 +132,8 @@ export function ContractForm({
     },
   });
 
-  const dirty = useIsDirty([JSON.stringify(f), priceFrom, confirmPast]);
+  // WEB-05-02: the lock-in preset is part of the form too; choosing a fixed duration alone is a change.
+  const dirty = useIsDirty([JSON.stringify(f), priceFrom, confirmPast, lockPreset]);
   const heading = useRef<HTMLHeadingElement>(null);
   useFocusOnOpen(heading);
   return (
@@ -196,25 +198,31 @@ export function ContractForm({
 }
 
 function PriceHistory({ contract, locale }: { contract: ContractItem; locale: string }) {
-  const money = (amount: string) => formatMoney(amount, contract.currency, locale);
   const { t } = useTranslation('contracts');
+  const prices = contract.priceHistory ?? [];
   return (
     <details style={{ marginTop: 'var(--space-3)' }}>
-      <summary>{t('priceHistory.summary', { count: contract.priceHistory!.length })}</summary>
+      <summary>{t('priceHistory.summary', { count: prices.length })}</summary>
       <ul className="small muted">
-        {contract.priceHistory!.map((v, index) => (
+        {prices.map((v, index) => (
           <li key={index}>
-            {t('priceHistory.since', { date: formatDate(v.effectiveFrom, locale) })}{' '}
-            {v.priceType === 'VARIABLE'
-              ? t('priceHistory.variable')
-              : v.contractedAmount
-                ? money(v.contractedAmount)
-                : t('priceHistory.noValue')}
-            {v.discountAmount
-              ? `${t('priceHistory.discount', { amount: money(v.discountAmount) })}${v.discountEndsOn ? t('priceHistory.discountUntil', { date: formatDate(v.discountEndsOn, locale) }) : ''}`
-              : ''}
-            {t('priceHistory.tolerance', { amount: money(v.toleranceAmount) })}
-            {v.superseded ? t('priceHistory.superseded') : ''}
+            {t('priceHistory.entry', {
+              date: formatDate(v.effectiveFrom, locale),
+              price:
+                v.priceType === 'VARIABLE'
+                  ? t('priceHistory.variable')
+                  : v.contractedAmount
+                    ? formatMoney(v.contractedAmount, contract.currency, locale)
+                    : t('priceHistory.noValue'),
+              discount: v.discountAmount
+                ? t('priceHistory.discount', {
+                    amount: formatMoney(v.discountAmount, contract.currency, locale),
+                    until: v.discountEndsOn ? t('priceHistory.discountUntil', { date: formatDate(v.discountEndsOn, locale) }) : '',
+                  })
+                : '',
+              tolerance: formatMoney(v.toleranceAmount, contract.currency, locale),
+              superseded: v.superseded ? t('priceHistory.superseded') : '',
+            })}
           </li>
         ))}
       </ul>
@@ -231,27 +239,21 @@ interface HistoryEvent {
 /** Audit trail of the contract, page by page (DE-12): «Mostrar mais» reads the next page. */
 function History({ contractId, locale }: { contractId: string; locale: string }) {
   const { t } = useTranslation('contracts');
-  const history = useInfiniteQuery({
-    queryKey: ['contract-history', contractId],
-    initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) =>
-      api.get<{ items: HistoryEvent[]; nextCursor: string | null }>(
-        pageParam
-          ? `/finance/contracts/${contractId}/history?cursor=${encodeURIComponent(pageParam)}`
-          : `/finance/contracts/${contractId}/history`,
-      ),
-    getNextPageParam: (last) => last.nextCursor,
-  });
+  const history = usePagedHistory<HistoryEvent>(['contract-history', contractId], `/finance/contracts/${contractId}/history`);
   const changes = (history.data?.pages.flatMap((p) => p.items) ?? []).filter((h) => h.changes);
+  if (history.isLoading) return <div className="small muted">{t('loading')}</div>;
   // A page may hold only untracked events: the next page can still hold a price change, so the
   // button stays whenever there is a next page, and the error alert is only for a real error.
-  if (changes.length === 0 && !history.hasNextPage) return <ErrorAlert error={history.error} />;
+  if (changes.length === 0 && !history.hasNextPage) {
+    return history.isError ? <ErrorAlert error={history.error} /> : <div className="small muted">{t('history.empty')}</div>;
+  }
   return (
     <details style={{ marginTop: 'var(--space-3)' }}>
       <summary>{t('history.summary', { count: changes.length })}</summary>
       <ul className="small muted">
-        {changes.map((h) => (
-          <li key={h.occurredAt}>
+        {changes.map((h, index) => (
+          // The list only grows at the end; an occurredAt can repeat when one save writes two events (WEB-05-11).
+          <li key={index}>
             {formatDate(civilDateOf(h.occurredAt), locale)} — {h.changes}
           </li>
         ))}

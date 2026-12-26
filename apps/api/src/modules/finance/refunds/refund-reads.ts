@@ -28,6 +28,8 @@ const countedIn = (
     householdId,
     status: COUNTED_STATUS,
     ...(scope.accountId ? { postings: { some: { accountId: scope.accountId } } } : {}),
+    // Senior review 01b FIN-110: the category narrows the query itself, not only the rows read back.
+    ...(scope.categoryId ? { AND: [{ postings: { some: { categoryId: scope.categoryId } } }] } : {}),
   },
   // A link with either side on a hidden account is left out for this viewer (ADR-0050).
   AND: hidden.length === 0 ? [] : [{ credit: noHiddenPostings(hidden) }, { expense: noHiddenPostings(hidden) }],

@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../../lib/api';
 import { type ProviderFull } from '../../../lib/contracts';
 import { formatDate, civilDateOf } from '../../../lib/format';
 import { Button, ErrorAlert, UnsavedChangesGuard, useIsDirty } from '../../../ui';
 import { useContractRefresh } from './contract-refresh';
+import { usePagedHistory } from './use-paged-history';
 
 export function Providers({
   providers,
@@ -49,7 +50,8 @@ export function Providers({
             name,
             notes: notes || undefined,
             serviceType: serviceType || undefined,
-            country: country || undefined,
+            // Same normalisation as the edit (WEB-05-08): upper case, so a code never depends on the path.
+            country: country ? country.toUpperCase() : undefined,
           }),
     onSuccess: () => {
       onSaved();
@@ -168,7 +170,7 @@ export function Providers({
   );
 }
 
-/** Audit actions of a supplier, with their label key. Any other action is shown as it comes. */
+/** Audit actions of a supplier, with their label key. Any other action is said in words (WEB-05-10). */
 const PROVIDER_ACTION_KEYS: Record<string, string> = {
   'provider.created': 'created',
   'provider.updated': 'updated',
@@ -186,17 +188,7 @@ interface ProviderHistoryEvent {
 /** Audit trail of one supplier, page by page (DE-12). Shows the names of the changed fields, never their values. */
 function ProviderHistory({ providerId, locale }: { providerId: string; locale: string }) {
   const { t } = useTranslation('contracts');
-  const history = useInfiniteQuery({
-    queryKey: ['provider-history', providerId],
-    initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) =>
-      api.get<{ items: ProviderHistoryEvent[]; nextCursor: string | null }>(
-        pageParam
-          ? `/finance/providers/${providerId}/history?cursor=${encodeURIComponent(pageParam)}`
-          : `/finance/providers/${providerId}/history`,
-      ),
-    getNextPageParam: (last) => last.nextCursor,
-  });
+  const history = usePagedHistory<ProviderHistoryEvent>(['provider-history', providerId], `/finance/providers/${providerId}/history`);
   const events = history.data?.pages.flatMap((p) => p.items) ?? [];
   if (history.isLoading) return <div className="small muted">{t('loading')}</div>;
   if (history.isError) return <ErrorAlert error={history.error} />;
@@ -207,8 +199,11 @@ function ProviderHistory({ providerId, locale }: { providerId: string; locale: s
         {events.map((e, i) => (
           // The list only grows at the end, so the position is a stable key.
           <li key={i}>
+            {/* WEB-05-12: the civil day of the household, not the UTC day of the instant. */}
             {formatDate(civilDateOf(e.occurredAt), locale)} —{' '}
-            {PROVIDER_ACTION_KEYS[e.action] ? t(`providers.history.actions.${PROVIDER_ACTION_KEYS[e.action]}`) : e.action}
+            {PROVIDER_ACTION_KEYS[e.action]
+              ? t(`providers.history.actions.${PROVIDER_ACTION_KEYS[e.action]}`)
+              : t('providers.history.actions.other')}
             {e.changedFields.length > 0 && (
               <>
                 {' '}

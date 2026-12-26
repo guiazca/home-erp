@@ -46,4 +46,24 @@ describe('BillsService.compareBills guards (senior review, FIN-27)', () => {
     const automatic = findFirst.mock.calls[1]![0] as unknown as { orderBy: unknown };
     expect(automatic.orderBy).toEqual([{ periodEnd: 'desc' }, { id: 'desc' }]);
   });
+
+  // Regression for senior review 01b FIN-78: an explicit previous bill of another contract, or a later one,
+  // was accepted. It is held to the same rules as the automatic choice.
+  it('refuses an explicit previous bill of another contract of the same provider', async () => {
+    const findFirst = vi.fn(({ where }: { where: { id?: string } }) => {
+      if (where.id === PRV) return Promise.resolve({ ...bill(PRV), contractId: 'ctr2' });
+      return Promise.resolve(bill(where.id ?? CUR));
+    });
+    const service = new BillsService({ bill: { findFirst } } as unknown as PrismaService);
+    await expect(service.compareBills(HH, CUR, PRV)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('refuses an explicit previous bill that ends after the current one', async () => {
+    const findFirst = vi.fn(({ where }: { where: { id?: string } }) => {
+      if (where.id === PRV) return Promise.resolve({ ...bill(PRV), periodEnd: new Date('2026-11-30T00:00:00Z') });
+      return Promise.resolve(bill(where.id ?? CUR));
+    });
+    const service = new BillsService({ bill: { findFirst } } as unknown as PrismaService);
+    await expect(service.compareBills(HH, CUR, PRV)).rejects.toBeInstanceOf(BadRequestException);
+  });
 });

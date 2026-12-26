@@ -606,7 +606,15 @@ export class BillsService {
 
     if (previousBillId) {
       if (!previous) throw new NotFoundException({ messageCode: 'BILL_PREVIOUS_NOT_FOUND' });
-      if (previous.providerId !== current.providerId || previous.currency !== current.currency) {
+      // Senior review 01b FIN-78: an explicit previous bill must be held to the same rules as the automatic
+      // choice: same provider, same contract (DOM-007), same currency, earlier, and not a credit.
+      if (
+        previous.providerId !== current.providerId ||
+        previous.contractId !== current.contractId ||
+        previous.currency !== current.currency ||
+        previous.periodEnd >= current.periodEnd ||
+        previous.totalAmount.isNegative()
+      ) {
         throw new BadRequestException({ messageCode: 'BILL_COMPARE_MISMATCH' });
       }
     }

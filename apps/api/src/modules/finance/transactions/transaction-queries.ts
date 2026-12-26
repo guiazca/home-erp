@@ -64,6 +64,8 @@ export class TransactionQueries {
       responsiblePersonId?: string;
       kind?: string;
       search?: string;
+      currency?: string;
+      excludeReversals?: boolean;
       limit?: number;
       cursor?: string;
     },
@@ -75,7 +77,11 @@ export class TransactionQueries {
     const where: Prisma.TransactionWhereInput = {
       householdId,
       status: COUNTED_STATUS,
-      AND: [noHiddenPostings(hidden)],
+      AND: [
+        noHiddenPostings(hidden),
+        ...(filters.currency ? [{ postings: { some: { currency: filters.currency } } }] : []),
+        ...(filters.excludeReversals ? [{ reversalOfId: null }] : []),
+      ],
       ...(filters.responsiblePersonId ? { responsiblePersonId: filters.responsiblePersonId } : {}),
       ...(filters.from || filters.to
         ? { date: { ...(filters.from ? { gte: filters.from } : {}), ...(filters.to ? { lte: filters.to } : {}) } }

@@ -870,6 +870,17 @@ export class RecurringService {
       if (line.currency !== charge.currency) {
         throw new BadRequestException({ messageCode: 'RECURRING_TRANSACTION_CURRENCY', messageParams: { currency: charge.currency } });
       }
+      // Senior review 01b FIN-106: a receipt cannot settle an expense charge (or the reverse). The rule's
+      // category says which kind it is; a rule without a category accepts either.
+      if (charge.rule.categoryId) {
+        const ruleCategory = await tx.category.findFirst({
+          where: { id: charge.rule.categoryId, householdId },
+          select: { type: true },
+        });
+        if (ruleCategory && ruleCategory.type !== transaction.kind) {
+          throw new BadRequestException({ messageCode: 'RECURRING_SETTLE_KIND_MISMATCH' });
+        }
+      }
       const actual = line.amount.abs();
 
       await tx.transaction.update({

@@ -20,6 +20,8 @@ export async function findIdempotentTransaction(
   /** Null when the purchase has no original currency: a stored one would then differ. */
   expectedOriginal: { amount: string; currency: string } | null = null,
   digest?: string,
+  /** Senior review 01b FIN-108: a repeated key with other text is a different request, not a replay. */
+  expectedText?: { description: string; notes?: string },
 ): Promise<{ id: string; cardStatementId?: string } | null> {
   if (!idempotencyKey) return null;
 
@@ -56,7 +58,8 @@ export async function findIdempotentTransaction(
     found.date.getTime() === expectedDate.getTime() &&
     (expectedCategoryId === undefined || found.postings.some((p) => p.categoryId === expectedCategoryId)) &&
     lines(expectedAccountLines) === lines(actualAccountLines) &&
-    originalSame;
+    originalSame &&
+    (expectedText === undefined || (found.description === expectedText.description && (found.notes ?? '') === (expectedText.notes ?? '')));
 
   if (!same || (digest !== undefined && !(await sameRequest(prisma, householdId, found.id, digest)))) {
     throw new ConflictException({ messageCode: 'TRANSACTION_MOVEMENT_FORM_ALREADY_RECORDED' });

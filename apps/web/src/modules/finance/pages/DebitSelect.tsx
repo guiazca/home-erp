@@ -4,25 +4,32 @@ import { useTranslation } from 'react-i18next';
 import { api, type Transaction } from '../../../lib/api';
 import { formatDate, formatMoney } from '../../../lib/format';
 import { Button } from '../../../ui';
+import { useDebouncedValue } from '../../../lib/use-debounced-value';
 
 /** Expenses in one currency that could be a bank debit, read page by page from the API (UI-008). */
 export function useDebitOptions(currency: string) {
   const [search, setSearch] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
+  // One request per pause in typing, not per key (WEB-05-06).
+  const debouncedSearch = useDebouncedValue(search, 300);
 
+  // Which expenses can be a bank debit (currency, no reversals) is decided by the API, page by page:
+  // filtering the page here would show «none» while the next page had some.
   const query = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
-    queryKey: ['transactions', 'debit-options', search, cursor],
+    queryKey: ['transactions', 'debit-options', currency, debouncedSearch, cursor],
     queryFn: () => {
       const q = new URLSearchParams();
       q.set('kind', 'EXPENSE');
+      q.set('currency', currency);
+      q.set('excludeReversals', 'true');
       q.set('limit', '200');
-      if (search) q.set('search', search);
+      if (debouncedSearch) q.set('search', debouncedSearch);
       if (cursor) q.set('cursor', cursor);
       return api.get(`/finance/transactions?${q.toString()}`);
     },
   });
 
-  const options = (query.data?.items ?? []).filter((t) => t.currency === currency && !t.reversalOfId);
+  const options = query.data?.items ?? [];
   const paging: DebitPaging = {
     currency,
     search,
@@ -31,6 +38,7 @@ export function useDebitOptions(currency: string) {
     setCursor,
     nextCursor: query.data?.nextCursor ?? null,
     loading: query.isLoading,
+    failed: query.isError,
   };
   return { options, error: query.error, paging };
 }
@@ -43,6 +51,7 @@ export interface DebitPaging {
   setCursor: (c: string | null) => void;
   nextCursor: string | null;
   loading: boolean;
+  failed: boolean;
 }
 
 export function DebitSelect({
@@ -63,7 +72,7 @@ export function DebitSelect({
   paging: DebitPaging;
 }) {
   const { t } = useTranslation('contracts');
-  const { currency, search, setSearch, cursor, setCursor, nextCursor, loading } = paging;
+  const { currency, search, setSearch, cursor, setCursor, nextCursor, loading, failed } = paging;
   // A choice that left the list (other page, other search, linked meanwhile) is
   // dropped: the screen must never send a debit the person no longer sees.
   const visible = options.some((tx) => tx.id === value);
@@ -100,6 +109,11 @@ export function DebitSelect({
       {loading ? (
         <p className="small muted" role="status">
           {t('debit.loading')}
+        </p>
+      ) : failed ? (
+        // WEB-05-06: «none» is only said when the request worked; a failure is not an empty result.
+        <p className="small muted" role="alert">
+          {t('debit.failed')}
         </p>
       ) : (
         options.length === 0 && (

@@ -44,9 +44,6 @@ CREATE INDEX "contracts_providerId_idx" ON "finance"."contracts"("providerId");
 CREATE INDEX "contracts_responsiblePersonId_idx" ON "finance"."contracts"("responsiblePersonId");
 
 -- CreateIndex
-CREATE INDEX "discrepancies_billId_idx" ON "finance"."discrepancies"("billId");
-
--- CreateIndex
 CREATE INDEX "import_batches_accountId_idx" ON "finance"."import_batches"("accountId");
 
 -- CreateIndex

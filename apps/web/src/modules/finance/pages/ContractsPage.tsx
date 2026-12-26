@@ -10,6 +10,9 @@ import { Providers } from './ContractProviders';
 import { ContractForm } from './ContractForm';
 import { Checks } from './ContractChecks';
 
+/** Days ahead at which a promotion's end is flagged in the list (WEB-05-17: named, not a bare number). */
+const CONTRACT_ENDING_WARNING_DAYS = 60;
+
 /**
  * Contratos e fornecedores, com a conferência contrato × fatura × banco.
  * A comparação e as explicações vêm da API; este ecrã só as mostra.
@@ -120,7 +123,7 @@ export function ContractsPage({ me }: { me: Me }) {
                         {c.promoEndsOn ? t('row.discountUntil', { date: formatDate(c.promoEndsOn, locale) }) : ''}
                       </div>
                     )}
-                    {c.isActive && c.discountAmount && c.promoEndsOn && endsWithin(c.promoEndsOn, today, 60) && (
+                    {c.isActive && c.discountAmount && c.promoEndsOn && endsWithin(c.promoEndsOn, today, CONTRACT_ENDING_WARNING_DAYS) && (
                       <span className="badge badge--warning">{t('row.discountEnding')}</span>
                     )}
                   </td>

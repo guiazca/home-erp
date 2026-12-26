@@ -26,3 +26,17 @@ export interface MailAccountsRepository {
     patch: Partial<Pick<MailAccountRecord, 'ownerVisible' | 'status' | 'disconnectedAt'>>,
   ): Promise<void>;
 }
+
+/** Audit entry of a change to an account (ADR-0055, point 5). Only field names, never values. */
+export interface MailAccountAuditEntry {
+  householdId: string;
+  accountId: string;
+  actorUserId: string | null;
+  changedFields: string[];
+  occurredAt: Date;
+}
+
+/** Port of the mail audit trail. Implemented on the platform audit table (core.audit_events). */
+export interface MailAccountAuditPort {
+  recordChange(entry: MailAccountAuditEntry): Promise<void> | void;
+}

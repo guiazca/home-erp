@@ -157,12 +157,15 @@ function AuditPanel({
   const audit = useQuery<AuditResult>({ queryKey: ['contract-audit', path], queryFn: () => api.get<AuditResult>(path) });
   const record = useMutation({ mutationFn: () => api.post<AuditResult>(path), onSuccess: refresh });
   const link = useMutation({
-    mutationFn: (transactionId: string) =>
-      // `r` exists whenever this can be pressed: the panel renders nothing without it.
-      api.post(`/finance/bills/${billId}/payments`, {
+    mutationFn: (transactionId: string) => {
+      // The panel renders nothing without the audit data; a missing one must not be sent as a payment.
+      const currency = audit.data?.currency;
+      if (!currency) return Promise.reject(new Error('audit not loaded'));
+      return api.post(`/finance/bills/${billId}/payments`, {
         transactionId,
-        amount: share ? toApiDecimal(share, amountRule(audit.data!.currency)) : undefined,
-      }),
+        amount: share ? toApiDecimal(share, amountRule(currency)) : undefined,
+      });
+    },
     onSuccess: () => {
       setToLink('');
       setShare('');
@@ -182,7 +185,9 @@ function AuditPanel({
   if (audit.isLoading) return <p className="empty small">{t('audit.comparing')}</p>;
   if (!audit.data) return <ErrorAlert error={audit.error} />;
   const r = audit.data;
-  const status = AUDIT_STATUS[r.status];
+  // WEB-05-09: a status the catalogue does not know shows a neutral label instead of breaking the screen.
+  const knownStatus: Partial<Record<string, { label: string; badge: string }>> = AUDIT_STATUS;
+  const status = knownStatus[r.status] ?? { label: t('audit.unknownStatus'), badge: 'badge--neutral' };
   const money = (v: string | null) => (v === null ? '—' : formatMoney(v, r.currency, locale));
   const shareReadable = share === '' || readDecimal(share, amountRule(r.currency)).ok;
   const linked = new Set(r.payments.map((p) => p.transactionId));
@@ -213,14 +218,15 @@ function AuditPanel({
       {r.findings
         // With a bill, the settlement panel below asks the question itself.
         .filter((finding) => !(billId && finding.type === 'SETTLEMENT_PENDING'))
-        .map((finding) => (
-          <Alert tone="warning" key={finding.type}>
+        .map((finding, index) => (
+          // The position: two findings of one type are possible (WEB-05-11).
+          <Alert tone="warning" key={index}>
             <strong>{finding.title}.</strong> {finding.explanation}
           </Alert>
         ))}
       {billId && <BillSettlement billId={billId} locale={locale} writable={writable} />}
-      {r.notes.map((note) => (
-        <p className="small muted" style={{ margin: 0 }} key={note}>
+      {r.notes.map((note, index) => (
+        <p className="small muted" style={{ margin: 0 }} key={index}>
           {note}
         </p>
       ))}

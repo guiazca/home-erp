@@ -16,6 +16,8 @@ export interface MailActor {
   householdId: string;
   role: string;
   personId: string | null;
+  /** Login identity of the actor, used only for the audit trail. */
+  userId?: string | null;
 }
 
 /** Household role name as stored by the household module; compared in one place (L03-24). */

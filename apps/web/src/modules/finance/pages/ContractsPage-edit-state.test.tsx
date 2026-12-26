@@ -52,7 +52,7 @@ const routes = (over: Record<string, unknown> = {}) => ({
   'GET /people': { body: [] },
   'GET /finance/contracts/c1/history': { body: { items: [], nextCursor: null } },
   'GET /finance/contracts/c1/bills': { body: { items: [], nextCursor: null } },
-  'GET /finance/transactions?kind=EXPENSE&limit=200': { body: { items: [], nextCursor: null } },
+  'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': { body: { items: [], nextCursor: null } },
   ...over,
 });
 
@@ -130,7 +130,7 @@ describe('ContractsPage: a debit audit shows a dash when nothing was billed', ()
   it('shows the dash for the billed amount, not a formatted zero', async () => {
     mockApi(
       routes({
-        'GET /finance/transactions?kind=EXPENSE&limit=200': {
+        'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': {
           body: {
             items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '39.900000', currency: 'EUR' }],
             nextCursor: null,
@@ -203,7 +203,7 @@ describe('ContractsPage: linking a debit needs a readable share as well as a deb
             nextCursor: null,
           },
         },
-        'GET /finance/transactions?kind=EXPENSE&limit=200': {
+        'GET /finance/transactions?kind=EXPENSE&currency=EUR&excludeReversals=true&limit=200': {
           body: {
             items: [{ id: 't1', date: '2026-10-20', description: 'Débito Fictício', amount: '39.900000', currency: 'EUR' }],
             nextCursor: null,

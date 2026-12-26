@@ -115,6 +115,10 @@ export class ListTransactionsQuery {
   @IsOptional() @IsUUID() responsiblePersonId?: string;
   @IsOptional() @IsIn(['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT', 'BENEFIT_LOAD']) kind?: string;
   @IsOptional() @IsString() @Length(1, 100) search?: string;
+  /** Only movements in this currency (WEB-05-06: the debit picker asks the server, not the page). */
+  @IsOptional() @IsCurrencyCode() currency?: string;
+  /** `true` leaves out the reversals of other movements. */
+  @IsOptional() @IsIn(['true', 'false']) excludeReversals?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
   @IsOptional() @IsUUID() cursor?: string;
 }
@@ -167,6 +171,8 @@ export class TransactionsController {
       responsiblePersonId: query.responsiblePersonId,
       kind: query.kind,
       search: query.search,
+      currency: query.currency?.toUpperCase(),
+      excludeReversals: query.excludeReversals === 'true',
       limit: query.limit,
       cursor: query.cursor,
     });
