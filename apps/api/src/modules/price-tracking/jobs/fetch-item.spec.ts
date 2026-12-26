@@ -23,8 +23,8 @@ describe('runFetchItemJob', () => {
 
   it('refuses a payload without an item id, so the queue retries and then marks it dead', async () => {
     await expect(runFetchItemJob({ householdId: HOUSE_A, payload: { itemId: '' } }, () => Promise.resolve(null))).rejects.toThrow(
-      'payload inválido',
+      'invalid payload',
     );
-    await expect(runFetchItemJob({ householdId: HOUSE_A, payload: null }, () => Promise.resolve(null))).rejects.toThrow('payload inválido');
+    await expect(runFetchItemJob({ householdId: HOUSE_A, payload: null }, () => Promise.resolve(null))).rejects.toThrow('invalid payload');
   });
 });

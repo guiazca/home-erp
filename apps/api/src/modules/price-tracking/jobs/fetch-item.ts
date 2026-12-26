@@ -13,7 +13,7 @@ export async function runFetchItemJob(
   refresh: (householdId: string, itemId: string) => Promise<unknown>,
 ): Promise<FetchItemOutcome> {
   const itemId = readItemId(job.payload);
-  if (itemId === null) throw new Error('payload inválido: falta o identificador do item');
+  if (itemId === null) throw new Error('invalid payload: missing item id');
   const result = await refresh(job.householdId, itemId);
   return result === null ? 'missing' : 'done';
 }
