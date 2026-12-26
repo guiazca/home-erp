@@ -59,7 +59,8 @@ section('2. Convites com o registo fechado');
 await admin.patch('/instance/registration', { open: false });
 const invite = await admin.post('/invites', { personId: child.json.id });
 check('criar convite = 201', 201, invite.status);
-check('a lista não devolve o token', false, (await admin.get('/invites')).text.includes(invite.json.token));
+check('o convite devolve um token', true, typeof invite.json?.token === 'string' && invite.json.token.length > 0);
+check('a lista não devolve o token', false, (await admin.get('/invites')).text.includes(String(invite.json?.token)));
 const anon = createClient(BASE);
 check(
   'pré-visualização pública',

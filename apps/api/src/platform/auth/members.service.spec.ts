@@ -259,7 +259,20 @@ describe('MembersService.revoke', () => {
     const out = await service.revoke(actor, 'm-1');
 
     expect(out.sessionsEnded).toBe(0);
-    expect(tx.session.updateMany).not.toHaveBeenCalled();
+    expect(tx.session.updateMany).not.toHaveBeenCalledWith(expect.objectContaining({ where: { userId: 'u1', revokedAt: null } }));
+  });
+
+  it('ends the read-only API credentials issued for this household, so restoring access cannot revive them (L2-07)', async () => {
+    const inUse = member({ id: 'm-h2', userId: 'u1', householdId: H2, createdAt: new Date('2025-01-01T00:00:00Z') });
+    const target = member({ id: 'm-1', userId: 'u1', householdId: H1, createdAt: new Date('2026-01-01T00:00:00Z') });
+    const { service, tx } = build({ members: [adminMember, inUse, target] });
+
+    await service.revoke(actor, 'm-1');
+
+    expect(tx.session.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'u1', apiReadOnly: true, apiHouseholdId: H1, revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
   });
 
   it("withdraws the recovery links of this household only, so another household's stay usable", async () => {
