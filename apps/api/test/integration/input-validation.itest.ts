@@ -180,6 +180,28 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
     ).resolves.toBeTruthy();
   });
 
+  it('refuses a rate that does not turn the amount sent into the amount received (FIN-020)', async () => {
+    const w = await world('FX-RATE');
+    const real = await w.account('BRL');
+    const send = (amount: string, receivedAmount: string, exchangeRate: string) =>
+      transactions.createTransfer(w.h, {
+        fromAccountId: w.bank,
+        toAccountId: real,
+        amount,
+        currency: 'EUR',
+        receivedAmount,
+        receivedCurrency: 'BRL',
+        exchangeRate,
+        date: day('2026-03-10'),
+        description: 'cambio',
+      });
+    await refused(w.h, () => send('100.00', '550.00', '9.99'), /taxa de câmbio/);
+    await refused(w.h, () => send('100.00', '550.00', '5.51'), /taxa de câmbio/);
+    await expect(send('100.00', '550.00', '5.5')).resolves.toBeTruthy();
+    // A rate quoted with four decimals or more is the rounding of the two amounts.
+    await expect(send('600.00', '100.00', '0.1667')).resolves.toBeTruthy();
+  });
+
   it('on a card payment, except to clear exactly what is already owed', async () => {
     const w = await world('D8-PAY');
     await transactions.createExpense(w.h, {

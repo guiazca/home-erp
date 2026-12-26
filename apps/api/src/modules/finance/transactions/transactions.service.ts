@@ -8,6 +8,7 @@ import { expenseAmounts, AMOUNTS_SELECT } from '../refunds/refund-amounts';
 import { statementOutstanding } from '../cards/statement-math';
 import { newId } from '../../../shared/id';
 import { idempotentWrite } from '../../../shared/idempotent-write';
+import { rateMatchesAmounts } from './exchange-rate-check';
 import { requestDigest, sameRequest } from '../ledger/request-digest';
 import { carryImportedLines } from '../imports/imported-lines';
 import { assertPerson } from '../../../platform/people/assert-person';
@@ -468,8 +469,15 @@ export class TransactionsService {
       // It would be ignored in silence, and only `amount` would move.
       throw new BadRequestException({ messageCode: 'TRANSACTION_TRANSFER_SAME_CURRENCY_RECEIVED_MISMATCH' });
     }
-    if (input.exchangeRate && !toDecimal(input.exchangeRate).greaterThan(0)) {
-      throw new BadRequestException({ messageCode: 'TRANSACTION_EXCHANGE_RATE_NOT_POSITIVE' });
+    if (input.exchangeRate) {
+      if (!toDecimal(input.exchangeRate).greaterThan(0)) {
+        throw new BadRequestException({ messageCode: 'TRANSACTION_EXCHANGE_RATE_NOT_POSITIVE' });
+      }
+      const received = isCrossCurrency ? input.receivedAmount! : input.amount;
+      const receivedCurrency = isCrossCurrency ? input.receivedCurrency! : input.currency;
+      if (!rateMatchesAmounts(input.amount, received, input.exchangeRate, receivedCurrency)) {
+        throw new BadRequestException({ messageCode: 'TRANSACTION_EXCHANGE_RATE_MISMATCH' });
+      }
     }
 
     // Check for idempotent replay BEFORE the main transaction. The expected lines come

@@ -7,6 +7,7 @@
   "TRANSACTION_PURCHASE_FULLY_REFUNDED": "Esta compra já foi totalmente devolvida. Registe a devolução sem a associar.",
   "TRANSACTION_TRANSFER_SAME_ACCOUNT": "A conta de origem e a de destino têm de ser diferentes.",
   "TRANSACTION_EXCHANGE_RATE_NOT_POSITIVE": "A taxa de câmbio tem de ser maior do que zero.",
+  "TRANSACTION_EXCHANGE_RATE_MISMATCH": "A taxa de câmbio não corresponde aos valores: o valor enviado, a essa taxa (moeda recebida por cada unidade enviada), tem de dar o valor recebido. Corrija a taxa ou um dos valores, ou deixe a taxa em branco.",
   "TRANSACTION_FEE_CATEGORY_REQUIRED": "Indique a categoria da tarifa de transferência.",
   "TRANSACTION_TRANSFER_FROM_CREDIT_CARD": "Não é possível transferir a partir de um cartão de crédito. Os adiantamentos de dinheiro ainda não são suportados.",
   "TRANSACTION_PAYMENT_ASSET_ACCOUNT_REQUIRED": "O pagamento tem de sair de uma conta de ativo.",
