@@ -12,6 +12,7 @@ import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page'
 import { textOrCode } from '../../../shared/error-catalog';
 import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../../../platform/visibility/holder-visibility';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../shared/audit-event';
 
 /** What putting one movement on the statement of its date would change, statement by statement. */
 function previewAssignment(card: { closingDay: number; dueDay: number }, statements: CardStatement[], date: Date, effect: Prisma.Decimal) {
@@ -231,13 +232,14 @@ export class CardsService {
 
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
           action: 'card.created',
           entityType: 'Card',
           entityId: cardId,
+          changes: auditChanges(null, card, ['name', 'lastFour', 'creditLimit', 'currency', 'closingDay', 'dueDay', 'paymentAccountId']),
         },
       });
 
@@ -296,6 +298,8 @@ export class CardsService {
       .map(([k]) => k);
 
     return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM finance.cards WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+      const before = await tx.card.findFirst({ where: { id, householdId } });
       const updated = await tx.card.update({ where: { id }, data });
       // A conta de passivo do cartão chama-se como o cartão.
       if (name) await tx.financialAccount.update({ where: { id: card.accountId }, data: { name } });
@@ -305,7 +309,7 @@ export class CardsService {
       }
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -313,6 +317,12 @@ export class CardsService {
           entityType: 'Card',
           entityId: id,
           changedFields: holderChanged ? [...changedFields, 'holderPersonId'] : changedFields,
+          changes: {
+            ...auditChanges(before, data, changedFields),
+            ...(holderChanged
+              ? auditChanges({ holderPersonId: previousHolder }, { holderPersonId: input.holderPersonId }, ['holderPersonId'])
+              : {}),
+          },
           reason: holderChanged ? `holderPersonId: ${previousHolder ?? 'shared'} → ${input.holderPersonId ?? 'shared'}` : undefined,
         },
       });
@@ -355,7 +365,7 @@ export class CardsService {
       await tx.financialAccount.update({ where: { id: card.accountId }, data: { status: to } });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -363,6 +373,7 @@ export class CardsService {
           entityType: 'Card',
           entityId: id,
           changedFields: ['status'],
+          changes: auditChanges({ status: from }, { status: to }, ['status']),
         },
       });
 
@@ -679,7 +690,7 @@ export class CardsService {
       await this.recalculateCard(cardId, tx);
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -687,6 +698,7 @@ export class CardsService {
           entityType: 'Transaction',
           entityId: transactionId,
           changedFields: ['cardStatementId'],
+          changes: auditChanges(movement, { cardStatementId: statementId }, ['cardStatementId']),
           reason: preview.changes
             .map((c) =>
               textOrCode('CARD_STATEMENT_ASSIGNMENT_CHANGE', {

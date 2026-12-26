@@ -19,6 +19,7 @@ import { IsCivilDate } from '../../../shared/validation';
 import { divergenceReadModels, type DivergenceSource } from './divergence-context';
 import { ownSubjectKeys, visibleSubject } from './subject-scope';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../shared/audit-event';
 
 /**
  * Financial Inbox.
@@ -189,7 +190,7 @@ export class InboxService {
       const updated = await tx.reviewItem.findUniqueOrThrow({ where: { id } });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -257,7 +258,7 @@ export class InboxService {
         applied.push(targetId);
         await tx.auditEvent.create({
           data: {
-            id: newId(),
+            ...auditStamp(),
             householdId,
             actorType: actorTypeOf(actorId),
             actorId,
@@ -336,7 +337,7 @@ export class InboxService {
       if (count === 0) throw new ConflictException({ messageCode: 'INBOX_ITEM_NOT_OPEN' });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,

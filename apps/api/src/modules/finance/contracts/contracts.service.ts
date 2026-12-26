@@ -15,6 +15,7 @@ import { toTerms } from './contract-terms';
 import { lockInMonthsOf, resolveLockInUntil } from './lock-in';
 import { ContractAuditService } from './contract-audit.service';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../shared/audit-event';
 
 export interface ContractInput {
   providerId?: string;
@@ -254,7 +255,7 @@ export class ContractsService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -262,6 +263,16 @@ export class ContractsService {
           entityType: 'Contract',
           entityId: id,
           changedFields: ['name', 'providerId', 'contractedAmount'],
+          changes: auditChanges(null, created, [
+            'name',
+            'providerId',
+            'contractedAmount',
+            'discountAmount',
+            'currency',
+            'frequency',
+            'startDate',
+            'endDate',
+          ]),
         },
       });
     });
@@ -332,7 +343,7 @@ export class ContractsService {
       const priceFrom = await this.recordPrice(tx, householdId, before, after, input, actorId);
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -340,6 +351,7 @@ export class ContractsService {
           entityType: 'Contract',
           entityId: id,
           changedFields: Object.keys(data),
+          changes: auditChanges(before, data, Object.keys(data)),
           // Previous → new, so a later price dispute can be reconstructed.
           reason:
             TRACKED.filter((f) => f in data)

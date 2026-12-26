@@ -8,6 +8,7 @@ import { sha256Hex } from '../../../shared/hash';
 import { pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { parseQrFiscal, type QrFiscal } from './qr-fiscal';
 import { TransactionsService } from '../transactions/transactions.service';
+import { auditStamp } from '../../../shared/audit-event';
 
 /** The Portuguese tax QR has no currency field: its totals are always in euros. */
 const DOCUMENT_CURRENCY = 'EUR';
@@ -58,7 +59,7 @@ export class DocumentInboxService {
         });
         await tx.auditEvent.create({
           data: {
-            id: newId(),
+            ...auditStamp(),
             householdId,
             actorType: actor.actor,
             actorId: actor.userId,
@@ -176,7 +177,7 @@ export class DocumentInboxService {
         }
         await tx.auditEvent.create({
           data: {
-            id: newId(),
+            ...auditStamp(),
             householdId,
             actorType: actor.actor,
             actorId: actor.userId,
@@ -209,7 +210,7 @@ export class DocumentInboxService {
       // correlationId liga o documento ao movimento criado (sem alterar o esquema).
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actor.actor,
           actorId: actor.userId,
@@ -283,7 +284,7 @@ export class DocumentInboxService {
       if (moved.count === 0) throw new NotFoundException({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actor.actor,
           actorId: actor.userId,

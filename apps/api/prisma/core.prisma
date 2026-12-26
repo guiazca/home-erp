@@ -365,7 +365,11 @@ model AuditEvent {
 
   /// Nomes dos campos alterados. Valores sensíveis REDIGIDOS. Invariante I6.
   changedFields String[] @default([])
+  /// Values before and after, masked (FIN-021). Append-only in the database, ADR-0058.
+  changes       Json?
   reason        String?
+  /// Id of the HTTP request; `correlationId` links the events of one operation.
+  requestId     String?
 
   correlationId  String? @db.Uuid
   idempotencyKey String?

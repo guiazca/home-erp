@@ -1,8 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import { textOrCode } from '../../../shared/error-catalog';
-import { newId } from '../../../shared/id';
 import { add, moneyText, toDecimal, toMoneyString } from '../../../shared/money';
 import { settleDebit } from './allocations';
+import { auditStamp } from '../../../shared/audit-event';
 
 /**
  * How a service bill stands, from the debits linked to it, the money returned on
@@ -156,7 +156,7 @@ export async function revokeStaleAdjustments(
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: 'SYSTEM',
           actorId,

@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { STORAGE_PORT, type StoragePort } from '../storage/storage.port';
 import { newId } from '../../shared/id';
 import { MAX_ATTACHMENT_BYTES, detectAttachmentType } from './attachment-types';
+import { auditStamp } from '../../shared/audit-event';
 
 /** Quem é o dono do anexo: um contrato ou uma fatura, sempre da mesma casa. */
 export type AttachmentTarget = { contractId: string } | { billId: string };
@@ -120,7 +121,7 @@ export class AttachmentsService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: 'HUMAN',
           actorId,

@@ -4,6 +4,7 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import { add, moneyDigits, toDecimal, toMoneyString } from '../../../shared/money';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../shared/audit-event';
 
 /**
  * O primitivo contabilístico.
@@ -119,7 +120,7 @@ export class LedgerService {
       // Auditoria escrita na MESMA transação do facto de negócio.
       await client.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId: input.householdId,
           actorType: actorTypeOf(input.actorId),
           actorId: input.actorId,
@@ -204,7 +205,7 @@ export class LedgerService {
     // Auditoria na mesma transação, uma por transação, como no caminho unitário.
     await tx.auditEvent.createMany({
       data: inputs.map((input, i) => ({
-        id: newId(),
+        ...auditStamp(),
         householdId: input.householdId,
         actorType: actorTypeOf(input.actorId),
         actorId: input.actorId,

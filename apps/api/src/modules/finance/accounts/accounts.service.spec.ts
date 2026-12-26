@@ -19,7 +19,11 @@ function makeService(opts: { membershipHouseholds: Record<string, string> }) {
     opts.membershipHouseholds[where.id] === where.householdId ? { isActive: true } : null,
   );
   const accountUpdate = vi.fn(({ data }: UpdateArgs) => ({ id: ACCOUNT, ...data }));
-  const tx = { financialAccount: { update: accountUpdate }, auditEvent: { create: vi.fn() } };
+  const tx = {
+    financialAccount: { findFirst: vi.fn(() => null), update: accountUpdate },
+    auditEvent: { create: vi.fn() },
+    $queryRaw: vi.fn(),
+  };
   const prisma = {
     person: { findFirst: membershipFind },
     financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT, holderPersonId: null, currency: 'EUR', openingBalance: '0' })) },
@@ -153,7 +157,7 @@ describe('AccountsService opening balance and institution', () => {
     const institutionCreate = vi.fn();
     const institutionFind = vi.fn(() => (institutionExists ? { id: 'inst-1' } : null));
     const tx = {
-      financialAccount: { update: accountUpdate },
+      financialAccount: { findFirst: vi.fn(() => null), update: accountUpdate },
       institution: { findFirst: institutionFind, create: institutionCreate },
       auditEvent: { create: vi.fn() },
       // The row lock and the count happen inside the transaction.

@@ -5,6 +5,7 @@ import { newId } from '../../../shared/id';
 import { normalizeCode, validateAssetFields, type AssetRuleIssue } from './asset-rules';
 import { errorText } from '../../../shared/error-catalog';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../shared/audit-event';
 
 const CURRENCY = 'BRL';
 
@@ -167,7 +168,7 @@ export class AssetsService {
   ) {
     return tx.auditEvent.create({
       data: {
-        id: newId(),
+        ...auditStamp(),
         householdId,
         actorType: actorTypeOf(actorId),
         actorId,

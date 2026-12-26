@@ -70,6 +70,7 @@ import {
   type StatementEncoding,
 } from './import-reading';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../shared/audit-event';
 export type { DuplicateVerdict, PreviewLinkCandidate, PreviewRecord, StatementEncoding };
 
 /**
@@ -918,7 +919,7 @@ export class ImportsService implements OnModuleInit {
         await tx.importBatch.update({ where: { id: batchId }, data: closing.data });
         await tx.auditEvent.create({
           data: {
-            id: newId(),
+            ...auditStamp(),
             householdId,
             actorType: actorTypeOf(actorId),
             actorId,

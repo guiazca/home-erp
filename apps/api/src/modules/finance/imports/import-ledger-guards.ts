@@ -1,10 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { newId } from '../../../shared/id';
 import type { fileDuplicateRule, StandingCopy } from './duplicate-rule';
 import { holdsLineOf, standingLines } from './imported-lines';
 import { ruleContent } from './import-reading';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../shared/audit-event';
 
 export type FileRule = ReturnType<typeof fileDuplicateRule>;
 
@@ -41,7 +41,7 @@ export async function countLine(
   if (counted.count !== 1) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
   await tx.auditEvent.create({
     data: {
-      id: newId(),
+      ...auditStamp(),
       householdId,
       actorType: actorTypeOf(actorId),
       actorId,
@@ -121,7 +121,7 @@ export async function auditDeclaration(
   if (!overridden && !declarations.separateMovement && !declarations.notRecordedMovement) return;
   await tx.auditEvent.create({
     data: {
-      id: newId(),
+      ...auditStamp(),
       householdId,
       actorType: actorTypeOf(actorId),
       actorId,

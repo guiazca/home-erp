@@ -26,6 +26,7 @@ import {
   type SeriesBill,
 } from './consumption-series';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../shared/audit-event';
 
 /** Faturas lidas para o histórico de consumo de um fornecedor. Mais do que isto mostra-se como truncado. */
 export const CONSUMPTION_BILL_LIMIT = 500;
@@ -310,13 +311,14 @@ export class BillsService {
 
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
           action: 'bill.created',
           entityType: 'Bill',
           entityId: billId,
+          changes: auditChanges(null, bill, ['billNumber', 'totalAmount', 'currency', 'issueDate', 'dueDate', 'periodStart', 'periodEnd']),
         },
       });
 
@@ -427,7 +429,7 @@ export class BillsService {
       if (totalChanged) await this.closeAlerts(tx, householdId, billId);
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -435,6 +437,7 @@ export class BillsService {
           entityType: 'Bill',
           entityId: billId,
           changedFields,
+          changes: auditChanges(bill, next, changedFields),
         },
       });
       return { id: billId, contractId: bill.contractId };
@@ -452,11 +455,12 @@ export class BillsService {
       await this.closeAlerts(tx, householdId, billId);
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
           action: 'bill.voided',
+          changes: auditChanges({ voided: false }, { voided: true }, ['voided']),
           entityType: 'Bill',
           entityId: billId,
           reason: reason.trim(),

@@ -1,8 +1,8 @@
 import { BadGatewayException, ForbiddenException, HttpException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { newId } from '../../shared/id';
 import { loggableError } from '../prisma/loggable-error';
 import { InstanceService } from '../instance/instance.service';
+import { auditStamp } from '../../shared/audit-event';
 
 export const BACKUP_NAME_RE = /^home-erp(-prerestore)?-\d{8}T\d{6}Z$/;
 /** ADR-0035: backup is for the household OWNER, and also needs the instance administrator. */
@@ -108,7 +108,7 @@ export class BackupService {
     try {
       await this.prisma.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: 'HUMAN',
           actorId,

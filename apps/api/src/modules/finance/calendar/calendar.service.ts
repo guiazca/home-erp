@@ -27,6 +27,7 @@ import {
 } from './events';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../shared/audit-event';
 
 export const MAX_RANGE_DAYS = 400;
 /** Overdue lines older than this leave the deadline alerts; they stay in the calendar. */
@@ -800,7 +801,16 @@ export class CalendarService {
 
   private audit(tx: Prisma.TransactionClient, householdId: string, action: string, entityId: string, actorId?: string, reason?: string) {
     return tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: actorTypeOf(actorId), actorId, action, entityType: 'CalendarEvent', entityId, reason },
+      data: {
+        ...auditStamp(),
+        householdId,
+        actorType: actorTypeOf(actorId),
+        actorId,
+        action,
+        entityType: 'CalendarEvent',
+        entityId,
+        reason,
+      },
     });
   }
 }

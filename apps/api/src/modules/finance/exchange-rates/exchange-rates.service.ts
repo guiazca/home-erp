@@ -5,6 +5,7 @@ import { newId } from '../../../shared/id';
 import type { RateRow } from './rate-policy';
 import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../shared/audit-event';
 
 @Injectable()
 export class ExchangeRatesService {
@@ -39,11 +40,12 @@ export class ExchangeRatesService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
           action: 'exchange_rate.created',
+          changes: auditChanges(null, input, ['fromCurrency', 'toCurrency', 'rate', 'referenceDate', 'source']),
           entityType: 'ReportingRate',
           entityId: id,
         },

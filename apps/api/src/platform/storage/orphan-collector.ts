@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { selectOrphans, type StoredBlob } from './orphan-files';
 import type { StoragePort } from './storage.port';
-import { newId } from '../../shared/id';
+import { auditStamp } from '../../shared/audit-event';
 
 export interface CollectionReport {
   scanned: number;
@@ -98,7 +98,7 @@ export class OrphanCollector {
       try {
         await this.prisma.auditEvent.create({
           data: {
-            id: newId(),
+            ...auditStamp(),
             householdId,
             actorType: 'SYSTEM',
             action: 'storage.orphan_removed',

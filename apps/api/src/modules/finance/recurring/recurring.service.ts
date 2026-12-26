@@ -15,6 +15,7 @@ import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { textOrCode } from '../../../shared/error-catalog';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { dueOnOrAfter, planEnd, type BillingTiming, type Schedule } from './end-plan';
+import { auditChanges, auditStamp } from '../../../shared/audit-event';
 
 /** The schedule a rule's charges follow. */
 function scheduleOf(rule: { startDate: Date; frequency: Frequency; dayOfMonth: number | null }): Schedule {
@@ -257,13 +258,26 @@ export class RecurringService {
       await this.syncFinalCharge(tx, rule, input.endEstimate);
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
           action: 'recurring.created',
           entityType: 'RecurringRule',
           entityId: ruleId,
+          changes: auditChanges(null, rule, [
+            'name',
+            'expectedAmount',
+            'currency',
+            'frequency',
+            'dayOfMonth',
+            'startDate',
+            'endDate',
+            'accountId',
+            'categoryId',
+            'contractId',
+            'isActive',
+          ]),
         },
       });
       return rule;
@@ -491,13 +505,26 @@ export class RecurringService {
 
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
           action: toggled ? (nowActive ? 'recurring.resumed' : 'recurring.paused') : 'recurring.updated',
           entityType: 'RecurringRule',
           entityId: id,
+          changes: auditChanges(current, updated, [
+            'name',
+            'expectedAmount',
+            'currency',
+            'frequency',
+            'dayOfMonth',
+            'startDate',
+            'endDate',
+            'accountId',
+            'categoryId',
+            'contractId',
+            'isActive',
+          ]),
         },
       });
       return { id, isActive: nowActive };
@@ -546,7 +573,7 @@ export class RecurringService {
       await closeMissingAlert(tx, householdId, chargeId, textOrCode('RECURRING_ALERT_CHARGE_DISMISSED', { reason: why }));
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -559,6 +586,7 @@ export class RecurringService {
             ruleId: charge.ruleId,
           }),
           changedFields: ['status'],
+          changes: auditChanges(null, { status: 'DISMISSED' }, ['status']),
         },
       });
       return { id: chargeId, status: 'DISMISSED' as const };
@@ -852,7 +880,7 @@ export class RecurringService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,

@@ -20,6 +20,7 @@ import {
 } from './refund-amounts';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../shared/audit-event';
 
 export interface Allocation {
   expenseTransactionId: string;
@@ -406,7 +407,7 @@ export class RefundsService {
   ) {
     await tx.auditEvent.create({
       data: {
-        id: newId(),
+        ...auditStamp(),
         householdId,
         actorType: actorTypeOf(actorId),
         actorId,

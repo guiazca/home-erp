@@ -1,8 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
-import { newId } from '../../../shared/id';
 import type { NewAlert, NewObservation, PriceTrackingRepository, ReportContext, TrackedItem, TrackedItemPatch } from '../application/ports';
 import type { Availability } from '../extraction';
+import { auditStamp } from '../../../shared/audit-event';
 
 type ItemRow = {
   id: string;
@@ -140,7 +140,7 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
       // Neither the price nor the product address goes into the audit trail (ADR-0056, point 9).
       this.prisma.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId: observation.householdId,
           actorType: 'AI',
           actorId: context.actorId,

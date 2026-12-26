@@ -25,6 +25,7 @@ import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { transferLegs } from '../../../shared/transfer-legs';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { RULE_ORDER } from '../categorization/rule-order';
+import { auditChanges, auditStamp } from '../../../shared/audit-event';
 
 /** Same window the import uses to match a bank line with a recorded movement (five days each side). */
 const BANK_MATCH_WINDOW_MS = 5 * 86_400_000;
@@ -51,6 +52,25 @@ const SIMILAR_ANALYSIS_LIMIT = 2000;
 
 /** The input of a card or account expense. */
 type ExpenseInput = Parameters<TransactionsService['createExpense']>[1];
+
+/** Values of a corrected expense, before and after (FIN-021). */
+function correctionChanges(
+  existing: Prisma.TransactionGetPayload<{ include: { postings: true } }>,
+  expense: ExpenseInput,
+): Prisma.InputJsonObject {
+  const line = existing.postings.find((p) => p.categoryId !== null);
+  const before = {
+    amount: line?.amount.abs(),
+    currency: line?.currency,
+    categoryId: line?.categoryId,
+    accountId: existing.postings.find((p) => p.accountId !== null)?.accountId,
+    date: existing.date,
+    description: existing.description,
+    responsiblePersonId: existing.responsiblePersonId,
+  };
+  const after = { ...expense, amount: new Prisma.Decimal(expense.amount) };
+  return auditChanges(before, after, Object.keys(before));
+}
 
 @Injectable()
 export class TransactionsService {
@@ -799,7 +819,7 @@ export class TransactionsService {
     if (declaredSeparate) {
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -1033,7 +1053,7 @@ export class TransactionsService {
 
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -1351,7 +1371,7 @@ export class TransactionsService {
 
     await tx.auditEvent.create({
       data: {
-        id: newId(),
+        ...auditStamp(),
         householdId,
         actorType: actorTypeOf(actorId),
         actorId,
@@ -1360,6 +1380,7 @@ export class TransactionsService {
         entityId: id,
         reason,
         changedFields: ['status'],
+        changes: auditChanges(existing, { status: 'CANCELLED' }, ['status']),
         correlationId,
       },
     });
@@ -1401,7 +1422,7 @@ export class TransactionsService {
 
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -1409,8 +1430,8 @@ export class TransactionsService {
           entityType: 'Transaction',
           entityId: created.id,
           reason,
-          // Names of the fields given, never their values (invariant I6).
           changedFields: Object.keys(expense).filter((k) => expense[k as keyof typeof expense] !== undefined),
+          changes: correctionChanges(existing, expense),
           correlationId,
         },
       });
@@ -1595,7 +1616,7 @@ export class TransactionsService {
       await tx.posting.update({ where: { id: posting.id }, data: { categoryId: category.id } });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -1603,6 +1624,7 @@ export class TransactionsService {
           entityType: 'Transaction',
           entityId: transactionId,
           changedFields: ['categoryId'],
+          changes: auditChanges({ categoryId: previous.categoryId }, { categoryId: category.id }, ['categoryId']),
           // Identifiers first, so the event still says which categories it meant after a rename.
           reason: `Categoria: ${previous.categoryId ?? '—'} (${previous.category?.name ?? '—'}) → ${category.id} (${category.name})`,
         },
@@ -1626,7 +1648,7 @@ export class TransactionsService {
       await tx.transaction.update({ where: { id: transactionId }, data: { responsiblePersonId: personId } });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -1634,6 +1656,7 @@ export class TransactionsService {
           entityType: 'Transaction',
           entityId: transactionId,
           changedFields: ['responsiblePersonId'],
+          changes: auditChanges(found, { responsiblePersonId: personId }, ['responsiblePersonId']),
           reason: `responsiblePersonId: ${found.responsiblePersonId ?? '—'} → ${personId ?? '—'}`,
         },
       });

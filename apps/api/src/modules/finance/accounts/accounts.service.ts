@@ -9,6 +9,7 @@ import { likeLiteral } from '../../../shared/like';
 import { add, toDecimal, toMoneyString } from '../../../shared/money';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../shared/audit-event';
 
 export interface AccountBalance {
   id: string;
@@ -260,7 +261,7 @@ export class AccountsService {
 
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -268,6 +269,16 @@ export class AccountsService {
           entityType: 'FinancialAccount',
           entityId: id,
           changedFields: ['name', 'kind', 'type', 'currency', 'openingBalance'],
+          changes: auditChanges(null, account, [
+            'name',
+            'kind',
+            'type',
+            'currency',
+            'openingBalance',
+            'openingBalanceDate',
+            'holderPersonId',
+            'iban',
+          ]),
         },
       });
 
@@ -339,9 +350,9 @@ export class AccountsService {
     };
 
     return this.prisma.$transaction(async (tx) => {
+      // Lock first, then read: the audit says what this change did, even against another.
+      await tx.$queryRaw`SELECT id FROM finance.financial_accounts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
       if (expectedUpdatedAt !== undefined) {
-        // Lock first, then compare: a save that lands between the read and the write cannot slip through.
-        await tx.$queryRaw`SELECT id FROM finance.financial_accounts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
         const current = await tx.financialAccount.findFirst({ where: { id, householdId }, select: { updatedAt: true } });
         if (!current) throw new NotFoundException({ messageCode: 'ACCOUNT_NOT_FOUND' });
         if (current.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
@@ -351,7 +362,6 @@ export class AccountsService {
       if (input.openingBalance !== undefined) {
         // Conflicts with the FOR SHARE that every movement takes on its accounts: one
         // being written commits before the count, a later one waits for this change.
-        await tx.$queryRaw`SELECT id FROM finance.financial_accounts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
         const movements = await tx.posting.count({ where: { accountId: id } });
         if (movements > 0) {
           throw new BadRequestException({ messageCode: 'ACCOUNT_OPENING_BALANCE_LOCKED' });
@@ -366,10 +376,11 @@ export class AccountsService {
       const changedFields = Object.entries(data)
         .filter(([, v]) => v !== undefined)
         .map(([k]) => k);
+      const before = await tx.financialAccount.findFirst({ where: { id, householdId } });
       const account = await tx.financialAccount.update({ where: { id }, data });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -377,6 +388,7 @@ export class AccountsService {
           entityType: 'FinancialAccount',
           entityId: id,
           changedFields,
+          changes: auditChanges(before, data, changedFields),
           // A change of holder keeps both ids, so ownership history can be rebuilt.
           reason:
             input.holderPersonId !== undefined && input.holderPersonId !== existing.holderPersonId
@@ -424,7 +436,7 @@ export class AccountsService {
       if (count !== 1) throw new ConflictException({ messageCode: 'ACCOUNT_CHANGED_CONCURRENTLY' });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -432,6 +444,7 @@ export class AccountsService {
           entityType: 'FinancialAccount',
           entityId: id,
           changedFields: ['status'],
+          changes: auditChanges({ status: from }, { status: to }, ['status']),
         },
       });
       return { id, status: to };

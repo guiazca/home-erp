@@ -26,6 +26,7 @@ import {
   type PairItem,
 } from './transfer-pairing';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../shared/audit-event';
 
 const DAY_MS = 86_400_000;
 /**
@@ -441,7 +442,7 @@ export class TransferPairingService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -450,6 +451,7 @@ export class TransferPairingService {
           entityId: created.id,
           reason,
           changedFields: ['kind'],
+          changes: auditChanges({ kind: debit.kind }, { kind: 'TRANSFER' }, ['kind']),
         },
       });
       return created.id;
@@ -543,7 +545,7 @@ export class TransferPairingService {
         // Each movement has its own history (ADR-0049): the pair's event alone does not say it came back.
         await tx.auditEvent.create({
           data: {
-            id: newId(),
+            ...auditStamp(),
             householdId,
             actorType: actorTypeOf(actorId),
             actorId,
@@ -552,6 +554,7 @@ export class TransferPairingService {
             entityId: original.id,
             reason,
             changedFields: ['status'],
+            changes: auditChanges({ status: original.status }, { status: previous ?? 'POSTED' }, ['status']),
             correlationId,
           },
         });
@@ -576,7 +579,7 @@ export class TransferPairingService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -585,6 +588,7 @@ export class TransferPairingService {
           entityId: transferId,
           reason,
           changedFields: ['status'],
+          changes: auditChanges(transfer, { status: 'CANCELLED' }, ['status']),
           correlationId,
         },
       });

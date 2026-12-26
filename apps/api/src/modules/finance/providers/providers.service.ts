@@ -5,6 +5,7 @@ import { newId } from '../../../shared/id';
 import { likeLiteral } from '../../../shared/like';
 import { cursorTake, pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../shared/audit-event';
 
 export interface ProviderInput {
   name?: string;
@@ -66,13 +67,14 @@ export class ProvidersService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
           action: 'provider.created',
           entityType: 'Provider',
           entityId: id,
+          changes: auditChanges(null, provider, ['name', 'serviceType', 'country', 'notes', 'isActive']),
         },
       });
       return provider;
@@ -95,7 +97,7 @@ export class ProvidersService {
       await tx.provider.update({ where: { id }, data });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -103,6 +105,7 @@ export class ProvidersService {
           entityType: 'Provider',
           entityId: id,
           changedFields: changedProviderFields(existing, data),
+          changes: auditChanges(existing, data, ['name', 'serviceType', 'country', 'notes', 'isActive']),
         },
       });
     });

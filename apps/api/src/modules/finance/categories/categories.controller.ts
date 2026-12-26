@@ -8,6 +8,7 @@ import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../../../platform/auth/se
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
 import { newId } from '../../../shared/id';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../shared/audit-event';
 
 @Injectable()
 export class CategoriesService {
@@ -80,7 +81,15 @@ export class CategoriesService {
           parentId: input.parentId,
         },
       });
-      await this.audit(tx, householdId, 'category.created', category.id, ['name', 'type', 'parentId'], actorId);
+      await this.audit(
+        tx,
+        householdId,
+        'category.created',
+        category.id,
+        ['name', 'type', 'parentId'],
+        auditChanges(null, category, ['name', 'type', 'parentId']),
+        actorId,
+      );
       return category;
     });
   }
@@ -102,6 +111,7 @@ export class CategoriesService {
         Object.entries(input)
           .filter(([, v]) => v !== undefined)
           .map(([k]) => k),
+        auditChanges(existing, input, ['name', 'isArchived']),
         actorId,
       );
       return updated;
@@ -114,10 +124,21 @@ export class CategoriesService {
     action: string,
     entityId: string,
     changedFields: string[],
+    changes: Prisma.InputJsonObject,
     actorId?: string,
   ) {
     return tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: actorTypeOf(actorId), actorId, action, entityType: 'Category', entityId, changedFields },
+      data: {
+        ...auditStamp(),
+        householdId,
+        actorType: actorTypeOf(actorId),
+        actorId,
+        action,
+        entityType: 'Category',
+        entityId,
+        changedFields,
+        changes,
+      },
     });
   }
 }

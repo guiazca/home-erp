@@ -126,7 +126,7 @@ async function main(): Promise<void> {
           await tx.category.deleteMany({ where: { householdId, parentId: { not: null } } });
           await tx.category.deleteMany({ where: { householdId } });
           await tx.merchant.deleteMany({ where: { householdId } });
-          await tx.auditEvent.deleteMany({ where: { householdId } });
+          // Audit events are append-only: they leave with the household, by cascade.
           await tx.household.delete({ where: { id: householdId } });
         }
         await tx.session.deleteMany({ where: { userId: existing.id } });

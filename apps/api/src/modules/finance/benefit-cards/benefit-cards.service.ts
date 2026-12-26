@@ -15,6 +15,7 @@ import { hiddenAccountIds, visibleAccountsWhere, type Viewer } from '../../../pl
 import { validityOfBalance, type ValidityBucket, type ValiditySummary } from './benefit-expiry';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { textOrCode } from '../../../shared/error-catalog';
+import { auditStamp } from '../../../shared/audit-event';
 
 /** Days before a benefit balance's validity ends when the card asks for attention (issue #287). */
 export const VALIDITY_ALERT_DAYS = 30;
@@ -911,7 +912,7 @@ export class BenefitCardsService {
 
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(viewer.userId),
           actorId: viewer.userId,

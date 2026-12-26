@@ -11,6 +11,7 @@ import { endOfMonth, formatIso, startOfMonth } from '../../../shared/dates';
 import { refundsByCategory } from '../refunds/refund-reads';
 import { committedCharges } from '../recurring/commitments';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../shared/audit-event';
 
 /**
  * Orçamento por categoria, com a noção de COMPROMETIDO.
@@ -181,7 +182,7 @@ export class BudgetsService {
 
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -189,6 +190,7 @@ export class BudgetsService {
           entityType: 'Budget',
           entityId: budget,
           changedFields: ['plannedAmount'],
+          changes: auditChanges(previous, { plannedAmount: next }, ['plannedAmount']),
           reason: `category=${input.categoryId} currency=${currency} previous=${previous ? toMoneyString(previous.plannedAmount.toString()) : 'none'} new=${toMoneyString(planned)}`,
         },
       });
@@ -216,7 +218,7 @@ export class BudgetsService {
       await tx.budgetLine.delete({ where });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -224,6 +226,7 @@ export class BudgetsService {
           entityType: 'Budget',
           entityId: budget.id,
           changedFields: ['plannedAmount'],
+          changes: auditChanges(previous, null, ['plannedAmount']),
           reason: `category=${input.categoryId} currency=${currency} previous=${toMoneyString(previous.plannedAmount.toString())}`,
         },
       });

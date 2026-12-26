@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import { newId } from '../../shared/id';
+import { auditStamp } from '../../shared/audit-event';
 
 /**
  * Ends every OAuth grant of a user, or only those of one household (ADR-0051 §7). Closing
@@ -34,7 +34,7 @@ export async function revokeUserGrants(
     }
     await tx.auditEvent.createMany({
       data: ended.map((grant) => ({
-        id: newId(),
+        ...auditStamp(),
         householdId: grant.householdId,
         actorType: 'SYSTEM' as const,
         action: 'oauth.revoked',

@@ -5,6 +5,7 @@ import { normalizeDescription } from '../imports/csv-parser';
 import { MATCH_TYPES } from './rule-matcher';
 import { RULE_ORDER } from './rule-order';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../shared/audit-event';
 
 export interface RuleInput {
   name?: string;
@@ -58,7 +59,7 @@ export class CategorizationService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -66,6 +67,7 @@ export class CategorizationService {
           entityType: 'CategorizationRule',
           entityId: created.id,
           changedFields: ['pattern', 'matchType', 'categoryId'],
+          changes: auditChanges(null, created, ['name', 'matchType', 'pattern', 'categoryId', 'priority', 'isActive']),
         },
       });
       return created;
@@ -81,7 +83,9 @@ export class CategorizationService {
     }
     if (input.categoryId) await this.assertCategory(householdId, input.categoryId);
     await this.prisma.$transaction(async (tx) => {
-      await tx.categorizationRule.update({
+      await tx.$queryRaw`SELECT id FROM finance.categorization_rules WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const before = await tx.categorizationRule.findFirst({ where: { id, householdId } });
+      const after = await tx.categorizationRule.update({
         where: { id },
         data: {
           ...(input.name !== undefined ? { name: input.name.trim() } : {}),
@@ -95,7 +99,7 @@ export class CategorizationService {
       });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -103,6 +107,7 @@ export class CategorizationService {
           entityType: 'CategorizationRule',
           entityId: id,
           changedFields: Object.keys(input),
+          changes: auditChanges(before, after, ['name', 'matchType', 'pattern', 'categoryId', 'priority', 'isActive']),
         },
       });
     });
@@ -115,7 +120,7 @@ export class CategorizationService {
       await tx.categorizationRule.delete({ where: { id } });
       await tx.auditEvent.create({
         data: {
-          id: newId(),
+          ...auditStamp(),
           householdId,
           actorType: actorTypeOf(actorId),
           actorId,
@@ -123,6 +128,7 @@ export class CategorizationService {
           entityType: 'CategorizationRule',
           entityId: id,
           changedFields: [],
+          changes: auditChanges(existing, null, ['name', 'matchType', 'pattern', 'categoryId', 'priority', 'isActive']),
         },
       });
     });

@@ -1,7 +1,9 @@
+import type { Prisma } from '@prisma/client';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../../shared/id';
 import { likeLiteral } from '../../shared/like';
+import { auditChanges, auditStamp } from '../../shared/audit-event';
 
 export interface PersonInput {
   displayName?: string;
@@ -48,7 +50,15 @@ export class PeopleService {
       await tx.person.create({
         data: { id, householdId, displayName, relationship: input.relationship?.trim() || null },
       });
-      await this.audit(tx, householdId, 'person.created', id, ['displayName', 'relationship'], actorId);
+      await this.audit(
+        tx,
+        householdId,
+        'person.created',
+        id,
+        ['displayName', 'relationship'],
+        auditChanges(null, { displayName, relationship: input.relationship?.trim() || null }, ['displayName', 'relationship']),
+        actorId,
+      );
     });
     return { id };
   }
@@ -91,6 +101,7 @@ export class PeopleService {
         Object.entries(data)
           .filter(([, v]) => v !== undefined)
           .map(([k]) => k),
+        auditChanges(person, data, ['displayName', 'relationship', 'isActive']),
         actorId,
       );
     });
@@ -119,10 +130,11 @@ export class PeopleService {
     action: string,
     entityId: string,
     changedFields: string[],
+    changes: Prisma.InputJsonObject,
     actorId?: string,
   ) {
     return tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'Person', entityId, changedFields },
+      data: { ...auditStamp(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'Person', entityId, changedFields, changes },
     });
   }
 }

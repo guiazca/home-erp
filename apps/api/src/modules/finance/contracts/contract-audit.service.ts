@@ -23,6 +23,7 @@ import { AUTO_RESOLUTION, closeDebitAlerts, isAutoResolution } from './debit-ale
 import { AUDIT_RULE, AUDIT_RULE_VERSION, auditThreeLevels, type AuditResult, type Finding } from './three-level-audit';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditStamp } from '../../../shared/audit-event';
 
 export { AUTO_RESOLUTION };
 
@@ -575,7 +576,7 @@ export class ContractAuditService {
   ) {
     await tx.auditEvent.create({
       data: {
-        id: newId(),
+        ...auditStamp(),
         householdId,
         actorType: actorTypeOf(actorId),
         actorId,

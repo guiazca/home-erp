@@ -23,6 +23,7 @@ import { CredentialThrottle } from './credential-throttle';
 import { lockResetsOf } from './password-reset';
 import { revokeUserGrants } from '../oauth/revoke-user-grants';
 import { CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from './passwords';
+import { auditStamp } from '../../shared/audit-event';
 
 /**
  * Autenticação interna com sessões. ADR-0009.
@@ -226,7 +227,7 @@ export class AuthService {
 
         await tx.auditEvent.create({
           data: {
-            id: newId(),
+            ...auditStamp(),
             householdId,
             actorType: 'HUMAN',
             actorId: userId,
