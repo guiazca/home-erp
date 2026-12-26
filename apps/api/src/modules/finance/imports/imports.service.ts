@@ -30,7 +30,6 @@ import {
   dateFormatContradiction,
   fingerprint,
   normalizeRows,
-  thousandsLookalikeLines,
   toRows,
   type ColumnMapping,
   type NormalizedRecord,
@@ -261,7 +260,6 @@ export class ImportsService implements OnModuleInit {
       throw new BadRequestException({ messageCode: 'IMPORT_DATE_FORMAT_CONTRADICTS', messageParams: { line: contradicting } });
     }
     const normalized = normalizeRows(rows, mapping, account.id, account.currency);
-    const lookalikes = thousandsLookalikeLines(normalized, account.currency);
 
     // Hash do ficheiro: reimportar o mesmo ficheiro é detetável de imediato.
     const fileHash = createHash('sha256').update(statement.bytes).digest('hex');
@@ -369,15 +367,6 @@ export class ImportsService implements OnModuleInit {
       warnings: [
         ...(previous ? [reason('IMPORT_WARNING_PREVIOUS_LOAD', { date: previous.createdAt.toISOString().slice(0, 10) })] : []),
         ...refusedLinesWarnings(skipped),
-        ...(lookalikes.length > 0
-          ? [
-              reason('IMPORT_WARNING_AMOUNT_THOUSANDS_LOOKALIKE', {
-                lines: lookalikes.slice(0, 10).join(', '),
-                count: lookalikes.length,
-                currency: account.currency,
-              }),
-            ]
-          : []),
         ...(table ? checkStatement(table, account.currency) : []),
         ...(brazil ? brazilWarnings(brazil, account.currency) : []),
       ],
