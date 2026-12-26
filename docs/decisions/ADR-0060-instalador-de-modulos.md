@@ -1,4 +1,4 @@
-# ADR-0059 — Instalar um módulo é ativá-lo: todo o código vai na versão, o Financeiro incluído
+# ADR-0060 — Instalar um módulo é ativá-lo: todo o código vai na versão, o Financeiro incluído
 
 | Campo               | Valor                                                                                                                                                                                              |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
