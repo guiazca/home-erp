@@ -59,6 +59,23 @@ describe('AccountsPage', () => {
     expect(same.textContent).not.toContain('previsto');
   });
 
+  it('does not show a forecast when today and the projection are the same amount, written with different decimals', async () => {
+    mockApi({
+      'GET /finance/accounts': { body: [account({ id: 'a3', name: 'Conta Mesmo Valor', currentBalance: '5.00', balance: '5.000000' })] },
+    });
+    renderWithClient(<AccountsPage me={ME} />);
+
+    const row = (await screen.findByText('Conta Mesmo Valor')).closest('tr')!;
+    expect(row.textContent).not.toContain('previsto');
+  });
+
+  it('keeps the page title while the accounts are loading', () => {
+    mockApi({ 'GET /finance/accounts': { body: [] } });
+    renderWithClient(<AccountsPage me={ME} />);
+
+    expect(screen.getByRole('heading', { name: 'Contas' })).toBeTruthy();
+  });
+
   it('does not archive when the user declines the confirmation', async () => {
     const calls = mockApi({ 'GET /finance/accounts': { body: [account({})] } });
     renderWithClient(<AccountsPage me={ME} />);

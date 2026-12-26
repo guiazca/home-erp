@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../lib/api';
+import { api, API_BASE } from '../../lib/api';
+import { Alert, Button, ErrorAlert, Loading } from '../../ui';
 
 /** Mesmos limites que o servidor (AVATAR_MAX_BYTES). A validação aqui é só para responder cedo. */
 const MAX_BYTES = 256 * 1024;
@@ -20,7 +21,9 @@ export function AvatarSection({ hasAvatar }: { hasAvatar: boolean }) {
   const queryClient = useQueryClient();
   // Changes the image URL after an upload, so the browser does not show the old picture.
   const [revision, setRevision] = useState(0);
-  const [message, setMessage] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null);
+  // A refusal made here, before anything is sent to the server.
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
 
   const refresh = () => {
     for (const key of ['profile', 'me']) void queryClient.invalidateQueries({ queryKey: [key] });
@@ -31,35 +34,40 @@ export function AvatarSection({ hasAvatar }: { hasAvatar: boolean }) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       return api.put<{ hasAvatar: true }>(AVATAR_PATH, { dataBase64: toBase64(bytes) });
     },
+    onMutate: () => {
+      setRefusal(null);
+      setSaved(null);
+    },
     onSuccess: () => {
       setRevision((r) => r + 1);
-      setMessage({ kind: 'ok', text: t('avatar.saved') });
+      setSaved(t('avatar.saved'));
       refresh();
     },
-    onError: () => setMessage({ kind: 'error', text: t('avatar.uploadError') }),
   });
 
   const remove = useMutation({
     mutationFn: () => api.del<{ hasAvatar: false }>(AVATAR_PATH),
+    onMutate: () => {
+      setRefusal(null);
+      setSaved(null);
+    },
     onSuccess: () => {
       setRevision((r) => r + 1);
-      setMessage({ kind: 'ok', text: t('avatar.removed') });
+      setSaved(t('avatar.removed'));
       refresh();
     },
-    onError: () => setMessage({ kind: 'error', text: t('avatar.removeError') }),
   });
 
   const choose = (file: File | undefined) => {
     if (!file) return;
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setMessage({ kind: 'error', text: t('avatar.typeNotAllowed') });
+      setRefusal(t('avatar.typeNotAllowed'));
       return;
     }
     if (file.size > MAX_BYTES) {
-      setMessage({ kind: 'error', text: t('avatar.tooLarge') });
+      setRefusal(t('avatar.tooLarge'));
       return;
     }
-    setMessage(null);
     upload.mutate(file);
   };
 
@@ -73,7 +81,7 @@ export function AvatarSection({ hasAvatar }: { hasAvatar: boolean }) {
       </p>
       <div className="avatar-preview">
         {hasAvatar ? (
-          <img src={`/api/v1${AVATAR_PATH}?r=${revision}`} alt={t('avatar.alt')} width={96} height={96} />
+          <img src={`${API_BASE}${AVATAR_PATH}?r=${revision}`} alt={t('avatar.alt')} width={96} height={96} />
         ) : (
           <span className="avatar-none">{t('avatar.none')}</span>
         )}
@@ -95,16 +103,17 @@ export function AvatarSection({ hasAvatar }: { hasAvatar: boolean }) {
           }}
         />
         {hasAvatar && (
-          <button type="button" className="btn btn--secondary" disabled={busy} onClick={() => remove.mutate()}>
+          <Button variant="secondary" disabled={busy} onClick={() => remove.mutate()}>
             {t('avatar.remove')}
-          </button>
+          </Button>
         )}
       </div>
-      {message && (
-        <div role="status" className={message.kind === 'error' ? 'alert alert--error' : 'alert alert--info'}>
-          {message.text}
-        </div>
-      )}
+      {busy && <Loading label={t('avatar.busy')} />}
+      {refusal && <Alert>{refusal}</Alert>}
+      {/* The server's own reason when it gives one (size, type, a limit the client does not know). */}
+      {upload.isError && <ErrorAlert error={upload.error} />}
+      {remove.isError && <ErrorAlert error={remove.error} />}
+      {saved && <Alert tone="info">{saved}</Alert>}
     </section>
   );
 }

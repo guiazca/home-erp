@@ -115,6 +115,24 @@ describe('AnnualReportPage: the summary and its warnings', () => {
     expect(screen.getByText('Conversões com taxas manuais (taxa manual do dia):')).toBeTruthy();
   });
 
+  it('names a rate source by its label, never by the raw code the server sent', async () => {
+    mockApi({
+      [`GET ${PATH}`]: {
+        body: reportBody({
+          ratesUsed: [
+            { fromCurrency: 'BRL', toCurrency: 'EUR', rate: '0.170000', referenceDate: `${YEAR}-06-30`, source: 'ECB', movements: 1 },
+          ],
+        }),
+      },
+      'GET /finance/accounts': { body: [] },
+      'GET /finance/categories/flat': { body: [] },
+    });
+    renderWithClient(<AnnualReportPage me={ME} />);
+
+    expect(await screen.findByText(/fonte: outra fonte; 1 movimento\(s\)/)).toBeTruthy();
+    expect(screen.queryByText(/ECB/)).toBeNull();
+  });
+
   it('shows the load error when the report cannot be fetched', async () => {
     mockApi({
       [`GET ${PATH}`]: { status: 500, body: { title: 'Falha interna', status: 500 } },

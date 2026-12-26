@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
-import type { NewAlert, NewObservation, PriceTrackingRepository, ReportContext, TrackedItem } from '../application/ports';
+import type { NewAlert, NewObservation, PriceTrackingRepository, ReportContext, TrackedItem, TrackedItemPatch } from '../application/ports';
 import type { Availability } from '../extraction';
 
 type ItemRow = {
@@ -105,7 +105,7 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
     await this.prisma.$transaction([created, this.prisma.priceTrackingObservation.create({ data: observationData(firstObservation) })]);
   }
 
-  async updateItem(householdId: string, itemId: string, patch: Partial<TrackedItem>): Promise<void> {
+  async updateItem(householdId: string, itemId: string, patch: TrackedItemPatch): Promise<void> {
     const data: Prisma.PriceTrackingItemUncheckedUpdateManyInput = {};
     if (patch.name !== undefined) data.name = patch.name;
     if (patch.imageUrl !== undefined) data.imageUrl = patch.imageUrl;

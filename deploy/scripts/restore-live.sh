@@ -335,8 +335,9 @@ STAGED_MOVING=1
 find "$STAGE" -mindepth 1 -maxdepth 1 -exec mv -t "$FILES_DIR" {} +
 rmdir "$STAGE"
 
-# Gancho de teste (nunca definido em produção): prova o rollback depois da troca.
-[[ -z "${RESTORE_TEST_FAIL_AFTER_SWAP:-}" ]] || die "falha simulada após a troca (teste do rollback)"
+# Gancho de teste: prova o rollback depois da troca. Só atua com RESTORE_TEST_MODE=1 explícito, para que
+# uma variável herdada do ambiente não faça um restauro real falhar (senior review L13-23).
+if [[ -n "${RESTORE_TEST_FAIL_AFTER_SWAP:-}" && "${RESTORE_TEST_MODE:-}" == 1 ]]; then die "falha simulada após a troca (teste do rollback)"; fi
 
 echo "[restore-live] 5/5 verificação final da stack restaurada"
 app_psql "$DB" -c "$COUNT_SQL" > "$WORK/counts.live"

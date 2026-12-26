@@ -49,7 +49,10 @@ export function RulesPage({ me }: { me: Me }) {
   const create = useMutation({
     mutationFn: () => api.post('/finance/categorization/rules', { pattern, matchType, categoryId }),
     onSuccess: () => {
+      // Back to the saved baseline: a reset form has nothing unsaved left (WEB-08-09).
       setPattern('');
+      setMatchType('CONTAINS');
+      setCategoryId('');
       refresh();
     },
   });

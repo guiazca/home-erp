@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# API NestJS — imagem de produção (Debian 13 / linux/amd64, sem AVX-512).
+# API NestJS — imagem de produção (Debian 12 bookworm / linux/amd64, sem AVX-512).
 # Contexto de build: a raiz do repositório.
 #   docker build -f deploy/Dockerfile.api -t home-erp-api:local .
 

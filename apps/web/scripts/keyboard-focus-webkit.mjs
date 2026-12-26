@@ -6,9 +6,8 @@
 // Needs the WebKit browser: `pnpm exec playwright install webkit`.
 // Fictional data only: every /api call is intercepted, no database is used.
 //
-// Check B1 (narrow menu, Escape returns focus) passes only on a branch that
-// includes PR #522. Check A1 (focus into the movement form) passes only on a
-// branch that includes PR #524.
+// Check B1 needs the narrow-menu focus return (Escape gives focus back to the
+// toggle). Check A1 needs focus to move into the movement form when it opens.
 import { webkit } from '@playwright/test';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:5173';
@@ -72,40 +71,43 @@ const browser = await webkit.launch();
 const out = [];
 const check = (label, ok, detail) => out.push({ label, ok, detail });
 
-// A. Desktop: «Despesa» opens the form and focus goes into it; Cancel returns focus to «Despesa».
-{
-  const { ctx, page } = await openPage(browser, 1280);
-  const btn = page.getByRole('button', { name: 'Despesa', exact: true });
-  await btn.focus();
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(400);
-  const f = await focused(page);
-  // The movement form has no Cancel button (only «Guardar'); focus goes to its title.
-  check('A1 Despesa abre o formulário e o foco vai para o título «Nova despesa»', f.name.startsWith('Nova despesa'), f);
-  await ctx.close();
-}
+// The browser is closed even when a check throws, so a failure does not leave WebKit running.
+try {
+  // A. Desktop: «Despesa» opens the form and focus goes into it; Cancel returns focus to «Despesa».
+  {
+    const { ctx, page } = await openPage(browser, 1280);
+    const btn = page.getByRole('button', { name: 'Despesa', exact: true });
+    await btn.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(400);
+    const f = await focused(page);
+    // The movement form has no Cancel button (only «Guardar»); focus goes to its title.
+    check('A1 Despesa abre o formulário e o foco vai para o título «Nova despesa»', f.name.startsWith('Nova despesa'), f);
+    await ctx.close();
+  }
 
-// B. Narrow (375 px): the menu opens from the keyboard, and Escape from a link returns focus to the toggle.
-{
-  const { ctx, page } = await openPage(browser, 375);
-  const toggle = page.locator('.nav-toggle');
-  await toggle.focus();
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(300);
-  const link = page.locator('#main-nav a').first();
-  await link.focus();
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
-  const h = await focused(page);
-  check(
-    'B1 Escape no menu devolve o foco ao botão do menu',
-    h.tag === 'BUTTON' && h.name.length > 0 && (await page.locator('.nav-toggle').evaluate((el) => el === document.activeElement)),
-    h,
-  );
-  await ctx.close();
+  // B. Narrow (375 px): the menu opens from the keyboard, and Escape from a link returns focus to the toggle.
+  {
+    const { ctx, page } = await openPage(browser, 375);
+    const toggle = page.locator('.nav-toggle');
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    const link = page.locator('#main-nav a').first();
+    await link.focus();
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    const h = await focused(page);
+    check(
+      'B1 Escape no menu devolve o foco ao botão do menu',
+      h.tag === 'BUTTON' && h.name.length > 0 && (await page.locator('.nav-toggle').evaluate((el) => el === document.activeElement)),
+      h,
+    );
+    await ctx.close();
+  }
+} finally {
+  await browser.close();
 }
-
-await browser.close();
 let fail = 0;
 for (const r of out) {
   console.log(`${r.ok ? 'OK  ' : 'FAIL'} ${r.label}  ${JSON.stringify(r.detail)}`);

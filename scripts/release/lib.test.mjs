@@ -82,14 +82,14 @@ test('buildManifest produz o contrato v1 para a estável', () => {
   assert.equal(m.changelogUrl, 'https://github.com/guiazca/home-erp/blob/v0.3.0/CHANGELOG.md');
 });
 
-const dev0 = () => buildManifest(input({ version: '0.4.0-alpha.9' })).releaseUrl;
+const developmentReleaseUrl = () => buildManifest(input({ version: '0.4.0-alpha.9' })).releaseUrl;
 
 test('buildManifest: beta tem release própria; development usa a rolante', () => {
   const b = buildManifest(input({ version: '0.4.0-beta.2' }));
   assert.equal(b.channel, 'beta');
   assert.equal(b.prerelease, true);
   assert.equal(b.releaseUrl, 'https://github.com/guiazca/home-erp/releases/tag/v0.4.0-beta.2');
-  assert.equal(dev0(), 'https://github.com/guiazca/home-erp/releases/tag/channel-development');
+  assert.equal(developmentReleaseUrl(), 'https://github.com/guiazca/home-erp/releases/tag/channel-development');
   const dev = buildManifest(input({ version: '0.4.0-alpha.9' }));
   assert.equal(dev.channel, 'development');
   assert.equal(dev.tag, null);

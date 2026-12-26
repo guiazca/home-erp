@@ -33,7 +33,7 @@ export function ContractPriceChange({ priceFrom, setPriceFrom, confirmPast, setC
           {lastPrice ? t('priceChange.lastPrice', { date: lastPrice }) : ''}
         </span>
       </div>
-      {priceFrom < todayIso() && (
+      {priceFrom !== '' && priceFrom < todayIso() && (
         <label className="row small">
           <input type="checkbox" style={{ width: 'auto' }} checked={confirmPast} onChange={(e) => setConfirmPast(e.target.checked)} />
           {t('priceChange.confirmPast')}

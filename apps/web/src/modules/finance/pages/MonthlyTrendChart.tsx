@@ -102,7 +102,9 @@ export function MonthlyTrendChart({ months, locale }: { months: MonthlyTrend[]; 
                       height={Math.max(0, y(0) - y(incomeValue))}
                       rx={2}
                     >
-                      <title>{`${label} · ${t('trend.income')}: ${formatMoney(row.income, currency, locale)}`}</title>
+                      <title>
+                        {t('trend.tooltip', { month: label, kind: t('trend.income'), amount: formatMoney(row.income, currency, locale) })}
+                      </title>
                     </rect>
                     <rect
                       className="trend__bar trend__bar--expense"
@@ -112,7 +114,9 @@ export function MonthlyTrendChart({ months, locale }: { months: MonthlyTrend[]; 
                       height={Math.max(0, y(0) - y(expenseValue))}
                       rx={2}
                     >
-                      <title>{`${label} · ${t('trend.expense')}: ${formatMoney(row.expense, currency, locale)}`}</title>
+                      <title>
+                        {t('trend.tooltip', { month: label, kind: t('trend.expense'), amount: formatMoney(row.expense, currency, locale) })}
+                      </title>
                     </rect>
                     <text className="trend__tick" x={PAD_LEFT + index * groupWidth + groupWidth / 2} y={HEIGHT - 8} textAnchor="middle">
                       {label}

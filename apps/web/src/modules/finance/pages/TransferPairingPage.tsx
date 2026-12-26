@@ -45,6 +45,8 @@ export function TransferPairingPage({ me }: { me: Me }) {
       }),
     onSuccess: () => {
       setError(null);
+      // The pair is gone from the list: its confirmation must not reopen if the same key comes back (WEB-08-20).
+      setConfirming(null);
       title.current?.focus();
       for (const key of [
         'transfer-candidates',

@@ -27,6 +27,19 @@ describe('AnnualReportPage year field (UI-017)', () => {
     fireEvent.change(input, { target: { value: '2027' } });
     expect(input.value).toBe('2027');
   });
+
+  it('puts the year back to the one on the report when a half-typed year is left', () => {
+    mockApi({});
+    renderWithClient(<AnnualReportPage me={ME} />);
+    const input = screen.getByLabelText<HTMLInputElement>('Ano');
+    const current = todayIso().slice(0, 4);
+
+    fireEvent.change(input, { target: { value: '202' } });
+    fireEvent.blur(input);
+
+    // The field must not keep showing a year that the report does not show.
+    expect(input.value).toBe(current);
+  });
 });
 
 describe('AnnualReportPage views (issue #7)', () => {

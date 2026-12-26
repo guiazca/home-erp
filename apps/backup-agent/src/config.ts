@@ -59,10 +59,12 @@ function numberFrom(name: string, raw: string | undefined, fallback: number, min
   return value;
 }
 
-/** A value that is not a positive number would make the wait endless or empty. */
-function positive(raw: string | undefined, fallback: number): number {
+/** A value that is not a positive number would make the wait endless or empty: refuse it at start-up. */
+function positive(name: string, raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw === '') return fallback;
   const value = Number(raw);
-  return Number.isFinite(value) && value > 0 ? value : fallback;
+  if (!Number.isFinite(value) || value <= 0) throw new Error(`${name} inválido: «${raw}».`);
+  return value;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AgentConfig {
@@ -93,6 +95,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AgentConfig {
     appVersion: env.HOME_ERP_VERSION ?? 'unknown',
     maintenanceSettleMs: numberFrom('MAINTENANCE_SETTLE_MS', env.MAINTENANCE_SETTLE_MS, 3000, 0),
     apiUrl: (env.BACKUP_API_URL || 'http://api:3333').replace(/\/+$/, ''),
-    drainTimeoutMs: positive(env.MAINTENANCE_DRAIN_TIMEOUT_MS, 60_000),
+    drainTimeoutMs: positive('MAINTENANCE_DRAIN_TIMEOUT_MS', env.MAINTENANCE_DRAIN_TIMEOUT_MS, 60_000),
   };
 }

@@ -268,6 +268,37 @@ describe('carteiras', () => {
 });
 
 describe('ativos', () => {
+  it('com todas as carteiras arquivadas, diz isso e não que ainda não há carteiras', async () => {
+    mockApi(
+      routes({ 'GET /finance/investments/portfolios': { body: [portfolioArchived] }, 'GET /finance/investments/assets': { body: [] } }),
+    );
+    renderPage();
+
+    expect(await screen.findByText('Todas as carteiras estão arquivadas.')).toBeTruthy();
+    expect(screen.queryByText('Ainda não há carteiras.')).toBeNull();
+  });
+
+  it('com todos os ativos arquivados, diz isso e não que ainda não há ativos', async () => {
+    mockApi(routes({ 'GET /finance/investments/assets': { body: [{ ...assetAcao, status: 'ARCHIVED' }] } }));
+    renderPage();
+
+    expect(await screen.findByText('Todos os ativos estão arquivados.')).toBeTruthy();
+    expect(screen.queryByText('Ainda não há ativos.')).toBeNull();
+  });
+
+  it('o formulário de carteira espera pela lista de instituições, para não oferecer uma escolha vazia', async () => {
+    let answer: (value: { body: unknown }) => void = () => undefined;
+    mockApi(routes({ 'GET /finance/investments/institutions': () => new Promise<{ body: unknown }>((resolve) => (answer = resolve)) }));
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Nova carteira' }));
+    expect(screen.queryByLabelText('Nome')).toBeNull();
+    expect(screen.getAllByText('A carregar…').length).toBeGreaterThan(0);
+
+    answer({ body: institutions });
+    expect(await screen.findByLabelText('Nome')).toBeTruthy();
+  });
+
   it('sem ativos, sugere as classes que se podem cadastrar', async () => {
     mockApi(routes({ 'GET /finance/investments/assets': { body: [] } }));
     renderPage();

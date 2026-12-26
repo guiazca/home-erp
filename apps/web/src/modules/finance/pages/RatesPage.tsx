@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { useTranslation } from 'react-i18next';
 import i18next from '../../../i18n';
 import { api, type Me, type ReportingRate } from '../../../lib/api';
-import { formatDate, formatRate, todayIso } from '../../../lib/format';
+import { formatDate, formatDecimal, formatRate, todayIso } from '../../../lib/format';
 import { readDecimal, type DecimalReading } from '../../../lib/amount';
 import { Button, DateField, ErrorAlert, Loading, EmptyState, TextField, UnsavedChangesGuard, useIsDirty } from '../../../ui';
 import { canWrite } from '../../../lib/permissions';
@@ -42,7 +42,7 @@ export function RatesPage({ me }: { me: Me }) {
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       api.get<{ items: ReportingRate[]; nextCursor: string | null }>(
-        pageParam ? `/finance/exchange-rates?cursor=${pageParam}` : '/finance/exchange-rates',
+        pageParam ? `/finance/exchange-rates?cursor=${encodeURIComponent(pageParam)}` : '/finance/exchange-rates',
       ),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
@@ -102,6 +102,12 @@ export function RatesPage({ me }: { me: Me }) {
                 onChange={setRate}
                 required
                 invalid={rateReading !== null && !rateReading.ok}
+                // The number understood is shown when separators were read, so «1.165» is not taken for a thousand silently.
+                hint={
+                  rateReading?.ok && /[.,]/.test(rate)
+                    ? i18next.t('readAs', { ns: 'common', value: formatDecimal(rateReading.value) })
+                    : undefined
+                }
                 error={rateReading && !rateReading.ok ? rateReading.error : undefined}
               />
               <DateField label={t('form.date')} value={referenceDate} onChange={setDate} required />

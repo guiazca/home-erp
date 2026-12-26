@@ -5,6 +5,7 @@ import { api, ApiError, type Account, type CardSummary, type Statement } from '.
 import { FormCard, MoneyField, SelectField, StaleDataAlert, TextField, useIsDirty } from '../../../ui';
 import { formatDate, formatMoney, signOf, todayIso } from '../../../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../../../lib/amount';
+import { generateIdempotencyKey } from '../../../lib/idempotency';
 
 /** A bank expense that may already hold this debit: the person decides, the server never guesses. */
 type BankChoice = { kind: 'link'; id: string } | { kind: 'separate' } | null;
@@ -20,7 +21,6 @@ function readApiAmount(text: string, currency: string, prefilled?: string): stri
   }
 }
 
-const newKey = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 /** "13.000000" → "13.00", without turning the amount into a number. */
 
 /**
@@ -48,7 +48,7 @@ export function CardPaymentForm({
   const { t } = useTranslation('cards');
   const queryClient = useQueryClient();
   // One key per opened form: sending it twice pays once.
-  const [idempotencyKey] = useState(newKey);
+  const [idempotencyKey] = useState(generateIdempotencyKey);
   const [fromAccountId, setFrom] = useState(initialFromAccountId ?? '');
   // null = not chosen by the person: the oldest statement owing, and its whole amount.
   const [statementChoice, setStatement] = useState<string | null>(initialStatementId ?? null);
@@ -76,7 +76,7 @@ export function CardPaymentForm({
     enabled: Boolean(fromAccountId && apiAmount && date),
     queryFn: () =>
       api.get<BankCandidate[]>(
-        `/finance/transactions/card-payment-candidates?fromAccountId=${fromAccountId}&amount=${apiAmount}&date=${date}`,
+        `/finance/transactions/card-payment-candidates?${new URLSearchParams({ fromAccountId, amount: apiAmount ?? '', date })}`,
       ),
   });
   const pay = useMutation({

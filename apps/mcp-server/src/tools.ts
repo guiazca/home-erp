@@ -210,7 +210,7 @@ export const TOOLS: ToolDefinition[] = [
     title: 'Enviar QR fiscal para revisão',
     description:
       'Envia o texto de um QR de uma fatura portuguesa para a pilha de documentos por rever do household. Não cria despesas, movimentos nem pagamentos: o utilizador revê e decide depois. Repetir o mesmo documento não o duplica.',
-    inputSchema: { raw: z.string().min(1).max(2000) },
+    inputSchema: { raw: z.string().trim().min(1).max(2000) },
     write: true,
     run: async (erp, token, args) => view.projectInboxReceipt(await erp.post('/finance/documents/inbox/qr', token, { raw: args.raw })),
   },

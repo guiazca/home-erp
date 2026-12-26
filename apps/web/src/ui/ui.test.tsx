@@ -292,6 +292,18 @@ describe('ui components', () => {
     expect(document.activeElement).toBe(toggle);
   });
 
+  it('NavMenu closes with Escape when the menu was opened by its toggle (WEB-14-11)', () => {
+    render(withDataRouter(<NavMenu groups={[{ title: 'Dia a dia', links: [{ to: '/', label: 'Dashboard' }] }]} />));
+    const toggle = screen.getByRole('button', { name: 'Menu' });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    // Focus stays on the toggle after a click, outside the nav: Escape must still close the menu.
+    toggle.focus();
+    fireEvent.keyDown(toggle, { key: 'Escape' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
+  });
+
   it('FormCard moves focus to the error alert when a submit fails (UI-013)', () => {
     const { rerender } = render(
       withDataRouter(

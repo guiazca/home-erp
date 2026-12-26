@@ -1,6 +1,8 @@
 // Cliente mínimo para os testes de auditoria: cookie jar + asserções. Sem dependências.
 export function createClient(base, { legacyFinance = false } = {}) {
   let cookie = '';
+  // Name -> "name=value". Cookies accumulate across responses (senior review L11-22).
+  const jar = new Map();
   async function raw(method, path, body, extraHeaders = {}) {
     // Versões antes de /api/v1/finance expõem os recursos financeiros na raiz.
     const route = legacyFinance ? path.replace(/^\/finance\//, '/') : path;
@@ -17,7 +19,15 @@ export function createClient(base, { legacyFinance = false } = {}) {
       redirect: 'manual',
     });
     const set = res.headers.getSetCookie?.() ?? [];
-    if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; ');
+    for (const header of set) {
+      const [pair, ...attributes] = header.split(';');
+      const name = pair.split('=')[0].trim();
+      const maxAge = attributes.map((a) => a.trim()).find((a) => /^max-age=/i.test(a));
+      // Max-Age=0 removes the cookie; it is not kept as "name=".
+      if (maxAge && Number(maxAge.split('=')[1]) <= 0) jar.delete(name);
+      else jar.set(name, pair.trim());
+    }
+    cookie = [...jar.values()].join('; ');
     const text = await res.text();
     let json = null;
     try {
