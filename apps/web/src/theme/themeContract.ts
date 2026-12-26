@@ -6,13 +6,18 @@
  *  - um único bloco `:root[data-theme='<id>']`, e nada mais;
  *  - só primitivos (--brand-*, --slate-*) que existam em styles.css (sem gralhas);
  *  - cada primitivo com cor em hex (#rgb, #rrggbb ou #rrggbbaa);
- *  - pode ser parcial: um primitivo em falta não bloqueia; o seletor de tema avisa em runtime
- *    (ver installed-themes.test.ts e ThemeSelect.tsx).
+ *  - todos os primitivos que a camada semântica usa (derivados de styles.css, não de uma lista).
+ *    O seletor de tema continua a avisar em runtime para temas montados sem o contrato.
  */
 
 export const PRIMITIVE = /^--(brand|slate)-[a-z0-9-]+$/;
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+/** Primitivos que os tokens semânticos usam (em qualquer var()). */
+export function primitivesRequired(styles: string): Set<string> {
+  return new Set([...stripComments(styles).matchAll(/var\((--(?:brand|slate)-[a-z0-9-]+)\)/g)].map((m) => m[1]!));
+}
 
 /** Primitivos que styles.css define (existem). */
 export function primitivesDefined(styles: string): Set<string> {

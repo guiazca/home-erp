@@ -3,12 +3,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { checkTheme, primitivesDefined } from './themeContract';
+import { checkTheme, primitivesDefined, primitivesRequired } from './themeContract';
 
 const styles = readFileSync(fileURLToPath(new URL('../styles.css', import.meta.url)), 'utf8');
 const defined = primitivesDefined(styles);
-// Um tema pode ser parcial: o que não define herda o tema central. Em runtime, o seletor avisa o que falta.
-const required = new Set<string>();
+// Todo o tema instalado tem de definir os primitivos que a camada semântica usa (decisão do dono, 26/12).
+const required = primitivesRequired(styles);
 
 const DIRS = ['../../../../deploy/themes-examples', '../../../../deploy/themes'].map((d) => fileURLToPath(new URL(d, import.meta.url)));
 const FILES = DIRS.flatMap((dir) =>
@@ -38,8 +38,8 @@ describe('o próprio contrato apanha defeitos (fixtures)', () => {
       /faltam primitivos.*--brand-navy/,
     );
   });
-  it('aceita um tema parcial (o resto herda do central)', () => {
-    expect(checkTheme('exemplo', wrap('--brand-ice: #ffffff;'), required, defined)).toEqual([]);
+  it('recusa um tema parcial e lista o que falta', () => {
+    expect(checkTheme('exemplo', wrap('--brand-ice: #ffffff;'), required, defined).join(' ')).toMatch(/faltam primitivos/);
   });
   it('apanha uma gralha num nome', () => {
     expect(checkTheme('exemplo', wrap(full + '\n--brand-tael: #000000;'), required, defined).join(' ')).toMatch(/--brand-tael.*não existe/);
