@@ -85,4 +85,32 @@ describe('finishConfirmation (#157)', () => {
     expect((error as ApiError).status).toBe(504);
     expect((error as ApiError).problem.messageCode).toBe('IMPORT_CONFIRMATION_INTERRUPTED');
   });
+
+  // FIN-060: the wait had no limit.
+  it('stops waiting when the confirmation does not advance for ten minutes, and says to check', async () => {
+    let clock = 0;
+    const fetchStatus = vi.fn().mockResolvedValue(status({ done: 4 }));
+    const error = await finishConfirmation(status({ done: 4 }), 'b1', fetchStatus, {
+      intervalMs: 0,
+      now: () => clock,
+      sleep: () => Promise.resolve(void (clock += 60_000)),
+    }).catch((e: unknown) => e);
+    expect((error as ApiError).status).toBe(504);
+    expect((error as ApiError).problem.messageCode).toBe('IMPORT_CONFIRMATION_INTERRUPTED');
+    expect(fetchStatus).toHaveBeenCalledTimes(10);
+  });
+
+  it('keeps waiting past ten minutes while lines are still being recorded', async () => {
+    let clock = 0;
+    let done = 0;
+    const fetchStatus = vi.fn(() =>
+      Promise.resolve(++done < 30 ? status({ total: 30, done }) : status({ state: 'DONE', total: 30, done, result: RESULT })),
+    );
+    const result = await finishConfirmation(status({ total: 30 }), 'b1', fetchStatus, {
+      intervalMs: 0,
+      now: () => clock,
+      sleep: () => Promise.resolve(void (clock += 60_000)),
+    });
+    expect(result).toBe(RESULT);
+  });
 });
