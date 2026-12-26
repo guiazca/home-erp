@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatMoney } from '../../../lib/format';
+import { axisPadding, TICK_GAP } from './chart-axis';
 
 export interface MonthlyTrend {
   /** `YYYY-MM`, oldest first. */
@@ -9,10 +10,6 @@ export interface MonthlyTrend {
 
 const WIDTH = 640;
 const HEIGHT = 240;
-const PAD_LEFT = 56;
-/** Width of one character of an 11px tick label, and its gap to the axis. */
-const TICK_CHAR_WIDTH = 6.5;
-const TICK_GAP = 6;
 const PAD_RIGHT = 12;
 const PAD_TOP = 12;
 const PAD_BOTTOM = 28;
@@ -67,8 +64,7 @@ export function MonthlyTrendChart({ months, locale }: { months: MonthlyTrend[]; 
         const max = Math.max(0, ...rows.flatMap((r) => [plotValue(r.income), plotValue(r.expense)]));
         const ceiling = plotCeiling(max);
         const plotHeight = HEIGHT - PAD_TOP - PAD_BOTTOM;
-        // The axis moves right when the top value has a longer label than the usual room for it.
-        const padLeft = Math.max(PAD_LEFT, formatMoney(String(ceiling), currency, locale).length * TICK_CHAR_WIDTH + TICK_GAP);
+        const padLeft = axisPadding([formatMoney(String(ceiling), currency, locale)]);
         const plotWidth = WIDTH - padLeft - PAD_RIGHT;
         const groupWidth = plotWidth / rows.length;
         const barWidth = Math.min(22, groupWidth * 0.33);
