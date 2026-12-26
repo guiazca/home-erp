@@ -35,8 +35,8 @@ export function AnnualReportPage({ me }: { me: Me }) {
   // Currencies offered: the household's own, the base currency included.
   const currencies = [...new Set([me.household.baseCurrency, ...(accounts.data ?? []).map((a) => a.currency)])].sort();
   const base = (v: string) => formatMoney(v, data?.baseCurrency ?? me.household.baseCurrency, locale);
-  // The server sends the rate source as a code; the screen shows its label, never the raw code.
-  const sourceLabel = (source: string) => (source === 'manual' ? t('rateSource.manual') : t('rateSource.other'));
+  // A source the person wrote is shown as written; only the system code gets a label.
+  const sourceLabel = (source: string) => (source === 'manual' ? t('rateSource.manual') : source);
 
   return (
     <>
