@@ -26,7 +26,7 @@
 - Não para tarefas em segundo plano de uma aplicação desativada.
 - Não há ativação por agregado nem acesso por membro.
 - O servidor MCP e os scripts de backup não foram verificados com aplicações desativadas.
-- Os testes E2E (Playwright) não foram corridos nem adaptados: os que abrem `/` à espera do painel do Financeiro precisam de passar a abrir `/financeiro`.
+- Os testes E2E foram adaptados (`navigation.helper.ts`, novo `inicio.spec.ts`), mas a suite completa não foi corrida: só `inicio`, `dashboard`, `jornada` e `contas`, numa base vazia local.
 - A lista de páginas iniciais continua escrita à mão no servidor (`platform/people/start-pages.ts`) e na interface.
 
 **Testes:** `app-manifests.spec.ts` (manifestos, prefixos das rotas), `platform/app-registry/*.spec.ts`, `test/integration/http/app-activation-http.itest.ts`.
