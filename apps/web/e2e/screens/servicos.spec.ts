@@ -3,12 +3,13 @@ import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
+import { stubReadOnlyMe } from './readonly.helper';
 
 // Screen test: Contas de serviços (UtilitiesPage).
 // Starts from an empty development database. The first user is created through
 // the app's own registration. Synthetic data only: the provider name is a test value.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -90,10 +91,16 @@ test.describe('fornecedor', () => {
     await loginAs(page, ACCOUNT);
     await goToScreen(page, 'Contas de serviços');
     await page.getByRole('button', { name: 'Novo fornecedor', exact: true }).click();
+    // Count the requests that would create a provider: an empty name must send none of them.
+    const providerPosts: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().endsWith('/api/v1/finance/providers') && request.method() === 'POST') providerPosts.push(request.url());
+    });
     await page.getByRole('button', { name: 'Criar fornecedor', exact: true }).click();
     // The browser refuses the empty required name: the form stays open and nothing is created.
-    await expect(page.getByLabel('Nome', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Nome', { exact: true })).toHaveJSProperty('validity.valueMissing', true);
     await expect(page.getByRole('heading', { level: 2, name: 'Novo fornecedor' })).toBeVisible();
+    expect(providerPosts).toHaveLength(0);
   });
 
   test('«Cancelar» fecha o formulário de fornecedor sem o criar', async ({ page }) => {
@@ -150,7 +157,9 @@ test.describe('faturas', () => {
 
   test('sem total, a fatura não é enviada e o formulário fica aberto com as datas', async ({ page }) => {
     await loginAs(page, ACCOUNT);
+    const providerId = await seedProvider(page, 'Fornecedor sem total');
     await goToScreen(page, 'Contas de serviços');
+    await selectProvider(page, providerId);
     await page.getByRole('button', { name: 'Registar fatura', exact: true }).click();
     await page.getByLabel('Início do período', { exact: true }).fill('2024-05-01');
     await page.getByLabel('Fim do período', { exact: true }).fill('2024-05-31');
@@ -163,7 +172,8 @@ test.describe('faturas', () => {
       if (request.url().endsWith('/api/v1/finance/bills') && request.method() === 'POST') billPosts.push(request.url());
     });
     await page.getByRole('button', { name: 'Registar fatura', exact: true }).last().click();
-    await page.waitForLoadState('networkidle');
+    // The browser's own validation stops the submit at the click: the empty total is the reason.
+    await expect(page.getByLabel('Total', { exact: true })).toHaveJSProperty('validity.valueMissing', true);
 
     expect(billPosts).toHaveLength(0);
     await expect(page.getByRole('heading', { level: 2, name: /Registar fatura —/ })).toBeVisible();
@@ -211,11 +221,7 @@ test.describe('faturas', () => {
     await loginAs(page, ACCOUNT);
     const providerId = await seedProvider(page, 'Fornecedor só de leitura');
     await seedBill(page, providerId, '55.00');
-    await page.route('**/api/v1/auth/me', async (route) => {
-      const response = await route.fetch();
-      const me = await response.json();
-      await route.fulfill({ response, json: { ...me, readOnly: true } });
-    });
+    await stubReadOnlyMe(page);
     // A full load asks for /auth/me again; the app would otherwise keep the answer it already has.
     await page.goto('/');
     await goToScreen(page, 'Contas de serviços');

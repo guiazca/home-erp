@@ -9,7 +9,7 @@ set -euo pipefail
 
 API="${1:-http://127.0.0.1:3333}/api/v1"
 JAR="$(mktemp -t homeerp-import.XXXXXX)"
-trap 'rm -f "$JAR"' EXIT
+trap 'rm -f "$JAR" "${JAR2:-}"' EXIT
 
 GRN=$'\033[0;32m'; RED=$'\033[0;31m'; NC=$'\033[0m'
 pass=0; fail=0
@@ -82,7 +82,7 @@ check "descrição com vírgula preservada" "COMPRA CONTINENTE, LISBOA" "$(echo 
 
 # Nada foi criado ainda.
 check "nenhuma transação criada antes de confirmar" "0" "$(api GET '/finance/transactions?limit=100' | jqv "o.items.length")"
-check "saldo intacto antes de confirmar" "1000.000000" "$(api GET /finance/accounts | jqv "o[0].balance")"
+check "saldo intacto antes de confirmar" "1000.000000" "$(api GET /finance/accounts | jqv "(o.find(a=>a.id===\"$ACC_ID\")||{}).balance")"
 
 echo
 echo "2. Confirmação"
@@ -96,7 +96,7 @@ check "4 transações importadas" "4" "$(echo "$CONFIRM" | jqv "o.imported")"
 check "transações visíveis" "4" "$(api GET '/finance/transactions?limit=100' | jqv "o.items.length")"
 
 # 1000 - 45.20 - 13.99 + 250 - 60 = 1130.81
-check "saldo após importação" "1130.810000" "$(api GET /finance/accounts | jqv "o[0].balance")"
+check "saldo após importação" "1130.810000" "$(api GET /finance/accounts | jqv "(o.find(a=>a.id===\"$ACC_ID\")||{}).balance")"
 
 echo
 echo "3. Reimportar o MESMO ficheiro"

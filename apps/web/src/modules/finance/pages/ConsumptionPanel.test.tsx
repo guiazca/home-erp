@@ -130,3 +130,37 @@ describe('consumption panel: the yearly view says when a year is partial', () =>
     expect(screen.getByText('1 / 1 / 0')).toBeTruthy();
   });
 });
+
+describe('consumption panel: a year is complete when it covers all its days (WEB-04-16)', () => {
+  const yearWith = (year: number, coveredDays: number) => ({
+    year,
+    unit: 'kWh',
+    bills: 12,
+    coveredDays,
+    consumption: '200.00',
+    amount: '40.00',
+    actualBills: 12,
+    estimatedBills: 0,
+    unknownBills: 0,
+  });
+
+  it('does not mark a full leap year (366 days) as partial', async () => {
+    render(series({ bills: [bill({ id: 'b1' })], years: [yearWith(2024, 366)] }));
+
+    expect(await screen.findByText('366')).toBeTruthy();
+    expect(screen.queryByText('(parcial)')).toBeNull();
+  });
+
+  it('does not mark a full common year (365 days) as partial', async () => {
+    render(series({ bills: [bill({ id: 'b1' })], years: [yearWith(2025, 365)] }));
+
+    expect(await screen.findByText('365')).toBeTruthy();
+    expect(screen.queryByText('(parcial)')).toBeNull();
+  });
+
+  it('marks a leap year that misses one day as partial', async () => {
+    render(series({ bills: [bill({ id: 'b1' })], years: [yearWith(2024, 365)] }));
+
+    expect(await screen.findByText('(parcial)')).toBeTruthy();
+  });
+});

@@ -395,6 +395,10 @@ export class RecurringService {
       }
 
       const nowActive = input.isActive ?? current.isActive;
+      // FIN-107: a name of spaces only is refused, as create does, instead of being saved empty.
+      if (input.name !== undefined && !input.name.trim()) {
+        throw new BadRequestException({ messageCode: 'RECURRING_NAME_REQUIRED' });
+      }
       const name = input.name?.trim() ?? current.name;
       const frequency = input.frequency ?? current.frequency;
       const accountId = input.accountId === undefined ? current.accountId : input.accountId;

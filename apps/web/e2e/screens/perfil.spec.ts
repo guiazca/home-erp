@@ -2,12 +2,13 @@ import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
+import { stubReadOnlyMe } from './readonly.helper';
 
 // Screen test: Perfil (ProfilePage, with the password change).
 // Starts from an empty development database. The first user is created through
 // the app's own registration. Synthetic data only: the password below is a test value.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -55,11 +56,7 @@ test('a palavra-passe nova e a repetição têm de ser iguais', async ({ page })
 test('quem só pode ler vê o nome de apresentação bloqueado', async ({ page }) => {
   // UI-only check: the server still refuses writes (ADR-0020). Only the readOnly flag of the real /auth/me answer changes.
   await loginAs(page, ACCOUNT);
-  await page.route('**/api/v1/auth/me', async (route) => {
-    const response = await route.fetch();
-    const me = await response.json();
-    await route.fulfill({ response, json: { ...me, readOnly: true } });
-  });
+  await stubReadOnlyMe(page);
   // A full load asks for /auth/me again; the app would otherwise keep the answer it already has.
   await page.goto('/');
   await goToScreen(page, 'O meu perfil');
@@ -81,7 +78,6 @@ test('uma falha ao carregar o perfil é dita, não mostra um ecrã vazio', async
   await expect(page.getByRole('heading', { name: 'Preferências pessoais' })).toHaveCount(0);
 });
 
-// Last in the file: it changes the password the other tests above log in with.
 test('o formato de números e datas começa em «O da instalação», com o locale da instalação', async ({ page }) => {
   await loginAs(page, ACCOUNT);
   await goToScreen(page, 'O meu perfil');
@@ -91,6 +87,7 @@ test('o formato de números e datas começa em «O da instalação», com o loca
   await expect(page.getByText('A aplicação está apenas em português.', { exact: true })).toBeVisible();
 });
 
+// Last in the file: it changes the password the other tests above log in with.
 test('mudar a palavra-passe: a atual errada é recusada; com a certa, a outra sessão termina e a nova entra', async ({ page, browser }) => {
   const newPassword = 'nova-palavra-passe-fake-456';
   await loginAs(page, ACCOUNT);

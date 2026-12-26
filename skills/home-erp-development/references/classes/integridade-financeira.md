@@ -30,7 +30,7 @@ QA-001: DOM-007, DOM-008, DOM-014.
 - **Rever:** resíduo sempre perto de zero por construção; estado gravado que o tempo invalida.
 
 ## Um pagamento que repete um movimento já importado
-FIN-016.
+QA-001: FIN-016.
 Uma saída do extrato, importada como despesa, e o pagamento de fatura que a paga são o mesmo dinheiro. Registados em caminhos separados, pagam-no duas vezes e contam-no como gasto a somar às compras.
 - **Prevenir:** qualquer caminho que grave uma saída de conta procura antes as despesas da mesma conta, valor e janela; o servidor recusa sem uma decisão explícita da pessoa (associar, que cancela a despesa com motivo e liga a linha importada, ou declarar outro movimento, auditado). Nunca automático.
 - **Detetar:** importar a saída e depois registar o pagamento; e o inverso. Conferir a conta, o gasto e a fatura, não só o total de uma das pernas.

@@ -40,8 +40,15 @@ describe('validateSourceUrl', () => {
     'http://169.254.169.254/latest/meta-data',
     'http://[::1]/x',
     'http://[fd00::1]/x',
+    'http://[::ffff:127.0.0.1]/x',
+    'http://[::ffff:169.254.169.254]/x',
+    'http://[::7f00:1]/x',
   ])('rejects private or loopback host %s', (raw) => {
     expect(validateSourceUrl(raw, enabled)).toEqual({ ok: false, reason: 'private-host' });
+  });
+
+  it('rejects port 80 on https, which only the http default allows', () => {
+    expect(validateSourceUrl('https://www.youtube.com:80/watch', enabled)).toEqual({ ok: false, reason: 'port' });
   });
 
   it('rejects hosts of providers that are not enabled', () => {

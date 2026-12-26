@@ -20,10 +20,10 @@ type SelectElementProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChang
   invalid?: boolean;
 };
 
-export function Select({ onChange, invalid, children, ...rest }: SelectElementProps) {
+export const Select = forwardRef<HTMLSelectElement, SelectElementProps>(function Select({ onChange, invalid, children, ...rest }, ref) {
   return (
-    <select {...rest} aria-invalid={invalid || undefined} onChange={(e) => onChange(e.target.value)}>
+    <select {...rest} ref={ref} aria-invalid={invalid || undefined} onChange={(e) => onChange(e.target.value)}>
       {children}
     </select>
   );
-}
+});

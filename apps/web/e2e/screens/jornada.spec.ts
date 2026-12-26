@@ -9,7 +9,7 @@ import { findCategoryId } from './seed.helper';
 // and the same rows found afterwards. Synthetic data only. The screen specs keep the detailed
 // assertions; this one proves that the steps connect and that the data survives a new session.
 
-const APP_URL = process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}`;
+const APP_URL = process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}`;
 test.use({ baseURL: APP_URL });
 test.describe.configure({ mode: 'serial' });
 

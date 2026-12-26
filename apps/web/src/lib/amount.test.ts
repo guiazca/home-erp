@@ -177,6 +177,16 @@ describe('compareDecimal', () => {
     expect(compareDecimal('-0.01', '0')).toBe(-1);
     expect(compareDecimal('12345678901234567.89', '12345678901234567.8')).toBe(1);
   });
+
+  it('does not drop digits past the twelfth decimal place', () => {
+    expect(compareDecimal('0.1234567890123', '0.1234567890124')).toBe(-1);
+    expect(compareDecimal('0.1234567890125', '0.1234567890125')).toBe(0);
+  });
+
+  it('refuses a comma as decimal separator instead of throwing a parser error', () => {
+    expect(() => compareDecimal('5,30', '5.30')).toThrow(RangeError);
+    expect(() => compareDecimal('5.30', '1.000,00')).toThrow(RangeError);
+  });
 });
 
 describe('rule defaults: a minus is refused unless the field asks for it', () => {

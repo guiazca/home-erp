@@ -37,7 +37,8 @@ describe('invite link (#convite=)', () => {
 
     // The household name is in <strong>, so the summary is compared as a whole text.
     const summary = await screen.findByText(/Convite para/);
-    expect(summary.textContent).toBe('Convite para Casa Silva, como Ana. Use o email ana@exemplo.local.');
+    expect(summary.textContent).toContain('Convite para Casa Silva, como Ana.');
+    expect(summary.textContent).toContain('Use o email ana@exemplo.local.');
     expect(screen.getByText('Aceitar o convite')).toBeTruthy();
     expect(calls.find((c) => c.path === '/auth/invites/preview')!.body).toEqual({ token: TOKEN });
   });

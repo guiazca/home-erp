@@ -328,7 +328,7 @@ function controls() {
   check('the replaced state is kept, with the newer data', [1, true], [copies().length, copies().length === 1 && hasControl(copies()[0])]);
 
   reset();
-  const rolled = restore({ env: 'RESTORE_TEST_FAIL_AFTER_SWAP=1' });
+  const rolled = restore({ env: 'RESTORE_TEST_MODE=1 RESTORE_TEST_FAIL_AFTER_SWAP=1' });
   check('a failure with PostgreSQL up rolls back: exit 2, block lifted', [2, false], [rolled.status, flagExists()]);
   check('the previous state is really back', [['homeerp'], true], [databases(), hasControl('homeerp')]);
 }

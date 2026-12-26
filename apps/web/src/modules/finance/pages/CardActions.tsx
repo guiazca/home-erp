@@ -1,8 +1,8 @@
-import { ConfirmDialog, DecimalInput, UnsavedChangesGuard, useIsDirty } from '../../../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert, UnsavedChangesGuard, useIsDirty } from '../../../ui';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, type Account, type CardSummary } from '../../../lib/api';
+import { api, type Account, type CardSummary } from '../../../lib/api';
 import { PersonSelect } from '../../../lib/people';
 import { amountFieldText, amountRule, toApiDecimal } from '../../../lib/amount';
 
@@ -58,7 +58,6 @@ export function CardActions({ card, accounts, writable }: { card: CardSummary; a
   );
 
   const err = save.error ?? toggle.error;
-  const problem = err instanceof ApiError ? err.problem : null;
 
   const dirty = useIsDirty([name, limit, holder, paymentAccountId]);
   if (!writable) return null;
@@ -66,11 +65,7 @@ export function CardActions({ card, accounts, writable }: { card: CardSummary; a
   return (
     <div style={{ marginTop: 'var(--space-3)' }}>
       {confirmation}
-      {problem && (
-        <div className="alert alert--error" role="alert">
-          {problem.detail ?? problem.title}
-        </div>
-      )}
+      <ErrorAlert error={err} />
       <button className="secondary" onClick={() => setEditing(!editing)} aria-expanded={editing}>
         {editing ? t('actions.cancelEdit') : t('actions.edit')}
       </button>{' '}

@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Me, type PairSide, type TransferCandidates } from '../../../lib/api';
-import { formatDate, formatMoney, signOf } from '../../../lib/format';
+import { formatDate, formatMoney, formatRate, signOf } from '../../../lib/format';
 import { Badge, Button, Checkbox, ErrorAlert, Alert, Loading, SelectField, useFocusOnOpen } from '../../../ui';
 
 /**
@@ -45,6 +45,8 @@ export function TransferPairingPage({ me }: { me: Me }) {
       }),
     onSuccess: () => {
       setError(null);
+      // The pair is gone from the list: its confirmation must not reopen if the same key comes back (WEB-08-20).
+      setConfirming(null);
       title.current?.focus();
       for (const key of [
         'transfer-candidates',
@@ -113,7 +115,9 @@ export function TransferPairingPage({ me }: { me: Me }) {
             <div className="card" key={`${c.debit.transactionId}-${c.credit.transactionId}`}>
               <div className="spread">
                 <div>
-                  {c.crossCurrency && <Badge tone="info">{t('crossCurrency', { rate: c.impliedRate?.replace(/0+$/, '') })}</Badge>}{' '}
+                  {c.crossCurrency && (
+                    <Badge tone="info">{t('crossCurrency', { rate: c.impliedRate ? formatRate(c.impliedRate) : '' })}</Badge>
+                  )}{' '}
                   {c.ambiguous && <Badge tone="warning">{t('ambiguous')}</Badge>}
                 </div>
               </div>

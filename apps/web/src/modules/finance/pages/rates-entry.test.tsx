@@ -54,6 +54,14 @@ describe('RatesPage — formato da taxa', () => {
     expect((await submitRate('0.1650')).sent).toBe('0.1650');
   });
 
+  it('diz como leu o valor quando há separadores: «1.165» aparece como «Lido como 1,165»', () => {
+    mockApi({ ...routes });
+    renderWithClient(<RatesPage me={ME} />);
+    fireEvent.change(screen.getByLabelText('Taxa (1 BRL = ? EUR)'), { target: { value: '1.165' } });
+
+    expect(screen.getByText('Lido como 1,165.')).toBeTruthy();
+  });
+
   it('um valor que não se lê não é enviado e o campo diz porquê', async () => {
     const { sent } = await submitRate('0,16,5');
     expect(sent).toBeNull();

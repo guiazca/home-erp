@@ -2,6 +2,7 @@ import {
   Button,
   ConfirmDialog,
   ErrorAlert,
+  Loading,
   QueryState,
   SelectField,
   StaleDataAlert,
@@ -67,6 +68,8 @@ function PortfoliosSection({ writable }: { writable: boolean }) {
   });
 
   const visible = (portfolios ?? []).filter((p) => showArchived || p.status === 'ACTIVE');
+  // Nothing visible while there are portfolios means they are all archived: say that, not that there are none.
+  const portfolioEmpty = !showArchived && (portfolios ?? []).length > 0 ? 'onlyArchived' : 'empty';
   const hasArchived = (portfolios ?? []).some((p) => p.status === 'ARCHIVED');
 
   return (
@@ -89,8 +92,10 @@ function PortfoliosSection({ writable }: { writable: boolean }) {
       </div>
 
       <ErrorAlert error={institutionsError} />
+      {/* The form needs the list of institutions: it waits for it instead of offering an empty choice. */}
+      {writable && (showForm || editing) && !institutions && !institutionsError && <Loading />}
 
-      {writable && showForm && !editing && (
+      {writable && showForm && !editing && institutions && (
         <PortfolioForm
           institutions={institutions ?? []}
           onDone={() => {
@@ -99,7 +104,7 @@ function PortfoliosSection({ writable }: { writable: boolean }) {
           }}
         />
       )}
-      {writable && editing && (
+      {writable && editing && institutions && (
         <PortfolioForm
           key={editing.id}
           portfolio={editing}
@@ -129,8 +134,8 @@ function PortfoliosSection({ writable }: { writable: boolean }) {
         <QueryState query={portfolioList}>{() => null}</QueryState>
       ) : visible.length === 0 ? (
         <div className="empty">
-          <p>{t('portfolios.emptyTitle')}</p>
-          <p className="small">{t('portfolios.emptyHint')}</p>
+          <p>{t(`portfolios.${portfolioEmpty}Title`)}</p>
+          <p className="small">{t(`portfolios.${portfolioEmpty}Hint`)}</p>
         </div>
       ) : (
         <div className="table-wrap">
@@ -315,6 +320,13 @@ function AssetsSection({ locale, writable }: { locale: string; writable: boolean
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['investments', 'assets'] });
 
   const visible = (assets ?? []).filter((a) => (showArchived || a.status === 'ACTIVE') && (!classFilter || a.assetClass === classFilter));
+  const assetsCount = (assets ?? []).length;
+  const assetEmpty =
+    !showArchived && assetsCount > 0 && (assets ?? []).every((a) => a.status !== 'ACTIVE')
+      ? 'onlyArchived'
+      : classFilter && assetsCount > 0
+        ? 'noneInClass'
+        : 'empty';
   const hasArchived = (assets ?? []).some((a) => a.status === 'ARCHIVED');
 
   return (
@@ -383,8 +395,8 @@ function AssetsSection({ locale, writable }: { locale: string; writable: boolean
         <QueryState query={assetList}>{() => null}</QueryState>
       ) : visible.length === 0 ? (
         <div className="empty">
-          <p>{t('assets.emptyTitle')}</p>
-          <p className="small">{t('assets.emptyHint')}</p>
+          <p>{t(`assets.${assetEmpty}Title`)}</p>
+          <p className="small">{t(`assets.${assetEmpty}Hint`)}</p>
         </div>
       ) : (
         <div className="table-wrap">

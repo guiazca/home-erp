@@ -78,4 +78,13 @@ describe('UI-019: pairing needs an explicit confirmation', () => {
       expect.objectContaining({ debitTransactionId: 't-debit', creditTransactionId: 't-credit' }),
     );
   });
+
+  it('after a successful pairing the confirmation closes, so it does not reopen for the same pair (WEB-08-20)', async () => {
+    const post = show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar: é uma transferência' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Emparelhar' }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByText(/as duas transações originais ficam canceladas/i)).toBeNull());
+  });
 });

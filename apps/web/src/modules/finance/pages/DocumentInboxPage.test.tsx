@@ -21,7 +21,7 @@ const doc = {
   createdAt: '2026-12-01T10:00:00Z',
 };
 const ACCOUNT = { id: '00000000-0000-4000-8000-0000000000e1', name: 'Conta corrente', currency: 'EUR' };
-const CATEGORY = { id: '00000000-0000-4000-8000-0000000000f1', name: 'Saúde', type: 'EXPENSE', parentId: null };
+const CATEGORY = { id: '00000000-0000-4000-8000-0000000000f1', name: 'Saúde', type: 'EXPENSE', parentId: null, path: 'Saúde' };
 
 function routes(extra: Record<string, { body: unknown }> = {}) {
   return {
@@ -90,6 +90,15 @@ describe('DocumentInboxPage (#231)', () => {
     expect(screen.queryByRole('option', { name: /Brasil/ })).toBeNull();
     expect(screen.getByText(/está em EUR: só aparecem contas e cartões nessa moeda/)).toBeTruthy();
     expect(screen.queryByLabelText('Moeda')).toBeNull();
+  });
+
+  it('names each category by its full path, so same-named subcategories stay apart (WEB-06-15)', async () => {
+    const CHILD = { id: '00000000-0000-4000-8000-0000000000f2', name: 'Outros', type: 'EXPENSE', parentId: null, path: 'Casa / Outros' };
+    mockApi(routes({ 'GET /finance/categories/flat': { body: [CHILD] } }));
+    renderWithClient(<DocumentInboxPage me={ME} />);
+    await screen.findByText(/FT SINT\/1/);
+
+    expect(screen.getByRole('option', { name: 'Casa / Outros' })).toBeTruthy();
   });
 
   it('rejects a document through its own route', async () => {

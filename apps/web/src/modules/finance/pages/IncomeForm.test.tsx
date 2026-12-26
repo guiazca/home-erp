@@ -48,13 +48,13 @@ const fill = (account?: string) => {
 };
 
 describe('IncomeForm: the money is sent in the currency of the account it lands in', () => {
-  it('uses the default currency while no account is chosen', async () => {
+  it('does not send an income without an account, and says which field is missing (WEB-07-10)', async () => {
     const calls = mockApi({ 'POST /finance/transactions/income': { status: 201, body: {} } });
     render();
     fill();
 
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
-    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ currency: 'EUR' });
+    expect(await screen.findByText('Escolha a conta onde a receita entra.')).toBeTruthy();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
   });
 
   it('uses the currency of the chosen account', async () => {
@@ -95,7 +95,8 @@ describe('IncomeForm: a failed save says what it knows about the result', () => 
     render();
     fill('a-bank');
 
-    expect(await screen.findByText(/Erro:/)).toBeTruthy();
+    // The server's detail is not shown for a 500; the screen says it is a server error.
+    expect(await screen.findByText(/Erro no servidor\. Tente novamente\./)).toBeTruthy();
     expect(screen.queryByText(/O resultado é incerto/)).toBeNull();
   });
 

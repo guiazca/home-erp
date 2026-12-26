@@ -1,6 +1,6 @@
 // Merges the raw E2E coverage (coverage-e2e/raw) and prints the statement and function coverage of the
 // page module of each screen. Run after the screen suite: `node e2e/coverage-report.mjs`.
-import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../coverage-e2e/', import.meta.url));
@@ -33,6 +33,10 @@ const SCREENS = [
   ['Backup', 'BackupPage.tsx'],
 ];
 
+if (!existsSync(RAW)) {
+  console.error(`Sem ficheiros brutos de cobertura em ${RAW}. Corra primeiro a suíte de ecrãs.`);
+  process.exit(1);
+}
 const files = readdirSync(RAW).filter((f) => f.endsWith('.json'));
 /** path -> { statementMap, fnMap, s, f } with counts summed over every test. */
 const merged = new Map();
@@ -49,12 +53,13 @@ for (const file of files) {
   }
 }
 
-const pct = (hit, total) => (total === 0 ? 100 : (hit / total) * 100);
+// Nothing to measure is not 100%: a file with no instructions gives no percentage (senior review L6-19).
+const pct = (hit, total) => (total === 0 ? null : (hit / total) * 100);
 const rows = [];
 for (const [screen, page] of SCREENS) {
   const entry = [...merged.entries()].find(([path]) => path.endsWith(`/pages/${page}`));
   if (!entry) {
-    rows.push({ screen, page, statements: null, functions: null });
+    rows.push({ screen, page, statements: null, functions: null, missing: true });
     continue;
   }
   const cov = entry[1];
@@ -71,8 +76,13 @@ for (const [screen, page] of SCREENS) {
 mkdirSync(ROOT, { recursive: true });
 writeFileSync(`${ROOT}summary.json`, JSON.stringify(rows, null, 2));
 const fmt = (v) => (v === null ? '  sem dados' : `${v.toFixed(1).padStart(6)}%`);
+const missing = rows.filter((r) => r.missing);
 console.log(`Cobertura por tela (ficheiros brutos: ${files.length})`);
 console.log('Tela'.padEnd(22), 'Ficheiro'.padEnd(26), 'Instruções'.padStart(10), 'Funções'.padStart(9));
 for (const r of rows) {
   console.log(r.screen.padEnd(22), r.page.padEnd(26), fmt(r.statements).padStart(10), fmt(r.functions).padStart(9));
+}
+if (missing.length > 0) {
+  console.error(`Telas sem dados de cobertura: ${missing.map((r) => r.screen).join(', ')}`);
+  process.exitCode = 1;
 }

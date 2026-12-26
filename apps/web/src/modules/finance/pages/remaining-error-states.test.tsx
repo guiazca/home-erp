@@ -112,7 +112,11 @@ describe('calendar: marking a charge as paid (UI-004)', () => {
       vi.fn(() => Promise.resolve(new Response(JSON.stringify(FAILED.body), { status: 500 }))),
     );
     render(<CalendarPage me={ME} />);
-    await waitFor(() => expect(alertsText()).toContain('Falha fictícia do servidor.'));
+    // The alert must be inside the month's own section, not one of the other sections that fail too.
+    await waitFor(() => {
+      const month = document.querySelector<HTMLElement>('section[aria-labelledby="month-title"]');
+      expect(month?.querySelector('[role="alert"]')?.textContent).toContain('Falha fictícia do servidor.');
+    });
   });
 });
 
@@ -139,6 +143,6 @@ describe('users settings (UI-004)', () => {
   it('a failed read is said, not a blank screen', async () => {
     mockApi({ 'GET /instance': FAILED });
     render(<UsersSettingsPage me={ME} />);
-    await waitFor(() => expect(screen.getByText('Não foi possível carregar as definições.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
   });
 });

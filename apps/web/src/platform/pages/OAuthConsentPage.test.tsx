@@ -67,4 +67,26 @@ describe('OAuthConsentPage (ADR-0051)', () => {
     expect(await screen.findByText(/Inicie sessão no Home ERP/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Autorizar' })).toBeNull();
   });
+
+  it('WEB-13-04: a scope the screen does not describe is refused, never shown as read-only', async () => {
+    mockApi({
+      [`GET /oauth/authorization-request?${QUERY}`]: {
+        body: { clientName: 'Cliente sintético', scope: 'home-erp:write', householdName: 'Casa Sintética' },
+      },
+    });
+    renderAt();
+    expect(await screen.findByText(/Este pedido de autorização não é válido/)).toBeTruthy();
+    expect(screen.queryByText(/Não cria, altera nem apaga nada/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Autorizar' })).toBeNull();
+  });
+
+  it('WEB-13-04: the scope shown is the one the server sent', async () => {
+    mockApi({
+      [`GET /oauth/authorization-request?${QUERY}`]: {
+        body: { clientName: 'Cliente sintético', scope: 'home-erp:read', householdName: 'Casa Sintética' },
+      },
+    });
+    renderAt();
+    expect(await screen.findByText(/home-erp:read/)).toBeTruthy();
+  });
 });

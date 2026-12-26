@@ -6,7 +6,7 @@ import type { BenefitCard, BenefitMovement } from '../../../lib/benefits';
 import { useIsDirty } from '../../../ui';
 import { refusalKind, sameLineKey, separateMovementFlag, type LineRefusals } from './separate-movement';
 import { UNREADABLE_STATEMENT, decodeStatement } from './decode-statement';
-import { NO_SUGGESTION, notImportedLines, whyNotSent, type ConfirmResponse } from './import-outcome';
+import { NO_SUGGESTION, notImportedLines, unansweredCount, whyNotSent, type ConfirmResponse } from './import-outcome';
 import { BenefitImportConfirmation } from './BenefitImportConfirmation';
 import { BenefitImportDone } from './BenefitImportDone';
 import { BenefitImportFileStep } from './BenefitImportFileStep';
@@ -199,6 +199,7 @@ export function BenefitImport({
       <BenefitImportDone
         imported={confirm.data.imported}
         notImported={notImported}
+        unanswered={unansweredCount(sent.size, confirm.data)}
         canRetry={(confirm.data.errors ?? []).some((e) => refusalKind(e.reason.code))}
         onRetry={() => {
           analyse.reset();

@@ -15,6 +15,9 @@ const CANDIDATES = [
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function openBrowser({ width = 1280, height = 900, artifacts } = {}) {
+  if (process.env.CHROME_PATH && !existsSync(process.env.CHROME_PATH)) {
+    throw new Error(`CHROME_PATH aponta para um ficheiro que não existe: ${process.env.CHROME_PATH}`);
+  }
   const executable = CANDIDATES.find((p) => p && existsSync(p));
   if (!executable) throw new Error('Chrome não encontrado. Indique CHROME_PATH.');
   const profile = mkdtempSync(join(tmpdir(), 'home-erp-e2e-'));
@@ -128,7 +131,9 @@ export async function openBrowser({ width = 1280, height = 900, artifacts } = {}
     theme,
     sleep,
     goto: async (url) => {
-      await send('Page.navigate', { url });
+      const navigation = await send('Page.navigate', { url });
+      // A failed navigation keeps the previous page: the checks after it would read stale content.
+      if (navigation?.errorText) throw new Error(`navegação falhou para ${url}: ${navigation.errorText}`);
       await sleep(600);
       await waitFor(`document.readyState === 'complete'`);
     },

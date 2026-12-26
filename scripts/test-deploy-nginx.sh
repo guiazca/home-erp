@@ -72,6 +72,11 @@ has_security_headers() { # <cabeçalhos…> em stdin
     && grep -q "^content-security-policy: .*frame-ancestors 'none'" <<<"$h"
 }
 
+status_and_body_is() { # <método> <caminho> <estado> <linha do corpo>: o corpo tem de ser o do stub
+  local method="$1" path="$2" want="$3" body="$4" out
+  out="$(curl -sS -X "$method" -w '\n%{http_code}' "$BASE$path")" || return 1
+  [ "$(tail -n1 <<<"$out")" = "$want" ] && grep -qxF "$body" <<<"$(sed '$d' <<<"$out")"
+}
 status_is() { # <método> <caminho> <estado> [cabeçalhos…]
   local method="$1" path="$2" want="$3"; shift 3
   headers_of "$method" "$path" "$@" | head -1 | grep -q " $want"
@@ -96,7 +101,7 @@ check "página do frontend tem os cabeçalhos de segurança" headers_have_securi
 check "CSP proíbe objetos e base externa (object-src e base-uri)" csp_has GET / "object-src 'none'" "base-uri 'none'"
 check "pedido com Content-Encoding recebe 415" status_is POST /api/v1/x 415 'Content-Encoding: gzip'
 check "a resposta 415 também tem os cabeçalhos de segurança (RV-08)" headers_have_security POST /api/v1/x 'Content-Encoding: gzip'
-check "/api/ encaminha para a API (stub) com 200" status_is GET /api/v1/health 200
+check "/api/ encaminha para a API (stub): 200 com o corpo api-stub" status_and_body_is GET /api/v1/health 200 api-stub
 check "/api/ devolve também os cabeçalhos de segurança" headers_have_security GET /api/v1/health
 check "o contentor só de leitura continua a servir" readonly_running
 

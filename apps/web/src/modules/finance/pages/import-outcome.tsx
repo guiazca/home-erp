@@ -52,6 +52,14 @@ export function whyNotSent(line: Line, pending?: string): string {
 
 export const NO_SUGGESTION = i18next.t('outcome.noSuggestion', { ns: 'imports' });
 
+/**
+ * Sent lines the answer does not account for: neither booked, refused nor skipped. Their outcome is unknown,
+ * so the screen says so without naming them (WEB-11-02).
+ */
+export function unansweredCount(sentCount: number, result: ConfirmResponse): number {
+  return Math.max(0, sentCount - result.imported - (result.errors?.length ?? 0) - result.skipped);
+}
+
 /** Every record that was not booked, plus the refused lines of the file, in file order. */
 export function notImportedLines<T extends Line>(
   records: T[],
@@ -60,9 +68,8 @@ export function notImportedLines<T extends Line>(
   leftOut: (line: T) => string,
   fileLines: SkippedFileLine[] = [],
 ): NotImported[] {
-  const refused = new Map(
-    (result.errors ?? []).map((e) => [e.recordId, i18next.t('outcome.refused', { ns: 'imports', message: e.message })]),
-  );
+  // The server's message is not shown: the text comes from the reason code, as for the skipped lines (WEB-11-01).
+  const refused = new Map((result.errors ?? []).map((e) => [e.recordId, reasonText(e.reason)]));
   const already = new Map((result.skippedLines ?? []).map((e) => [e.recordId, reasonText(e.reason)]));
   const fromRecords = records.flatMap((line): NotImported[] => {
     const reason = sentIds.has(line.id) ? (refused.get(line.id) ?? already.get(line.id)) : leftOut(line);

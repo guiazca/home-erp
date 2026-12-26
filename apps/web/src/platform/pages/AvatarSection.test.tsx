@@ -34,7 +34,7 @@ describe('AvatarSection', () => {
     const calls = mockApi({});
     renderWithDataRouter(<AvatarSection hasAvatar={false} />);
     chooseFile(new File(['%PDF-1.4'], 'fatura.pdf', { type: 'application/pdf' }));
-    expect((await screen.findByRole('status')).textContent).toBe('Escolha um ficheiro PNG, JPEG ou WebP.');
+    expect((await screen.findByRole('alert')).textContent).toBe('Escolha um ficheiro PNG, JPEG ou WebP.');
     expect(calls).toEqual([]);
   });
 
@@ -42,8 +42,32 @@ describe('AvatarSection', () => {
     const calls = mockApi({});
     renderWithDataRouter(<AvatarSection hasAvatar={false} />);
     chooseFile(png(256 * 1024 + 1));
-    expect((await screen.findByRole('status')).textContent).toBe('A imagem tem de ter até 256 KB.');
+    expect((await screen.findByRole('alert')).textContent).toBe('A imagem tem de ter até 256 KB.');
     expect(calls).toEqual([]);
+  });
+
+  it('shows the reason the server gives when it refuses the picture', async () => {
+    mockApi({
+      'PUT /profile/avatar': {
+        status: 413,
+        body: { title: 'Imagem recusada', status: 413, detail: 'A imagem é grande demais para o servidor.' },
+      },
+    });
+    renderWithDataRouter(<AvatarSection hasAvatar={false} />);
+    chooseFile(png());
+
+    expect((await screen.findByRole('alert')).textContent).toContain('A imagem é grande demais para o servidor.');
+  });
+
+  it('says the picture is being processed while the upload is pending', async () => {
+    let finish: (answer: { body: unknown }) => void = () => undefined;
+    mockApi({ 'PUT /profile/avatar': () => new Promise<{ body: unknown }>((resolve) => (finish = resolve)) });
+    renderWithDataRouter(<AvatarSection hasAvatar={false} />);
+    chooseFile(png());
+
+    expect(await screen.findByText('A processar a imagem…')).toBeTruthy();
+    finish({ body: { hasAvatar: true } });
+    expect(await screen.findByText('Imagem guardada.')).toBeTruthy();
   });
 
   it('envia a imagem ao servidor em base64 e remove-a a pedido', async () => {

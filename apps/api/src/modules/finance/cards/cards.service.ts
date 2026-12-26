@@ -165,6 +165,9 @@ export class CardsService {
     },
     actorId?: string,
   ) {
+    // FIN-96: the name is trimmed and a blank one refused, as update() already does.
+    const name = input.name.trim();
+    if (!name) throw new BadRequestException({ messageCode: 'CARD_NAME_EMPTY' });
     if (input.holderPersonId) await assertPerson(this.prisma, householdId, input.holderPersonId);
     const cardId = newId();
     const accountId = newId();
@@ -197,7 +200,7 @@ export class CardsService {
         data: {
           id: accountId,
           householdId,
-          name: input.name,
+          name,
           kind: 'LIABILITY',
           type: 'CREDIT_CARD',
           currency: input.currency.toUpperCase(),
@@ -216,7 +219,7 @@ export class CardsService {
           accountId,
           institutionId: input.institutionId,
           paymentAccountId: input.paymentAccountId,
-          name: input.name,
+          name,
           lastFour: input.lastFour,
           creditLimit: input.creditLimit ? new Prisma.Decimal(input.creditLimit) : null,
           currency: input.currency.toUpperCase(),

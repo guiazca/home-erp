@@ -72,7 +72,7 @@ const send = async (calls: FetchCall[], times: number) => {
 };
 
 const LINE = () => screen.getByRole<HTMLInputElement>('checkbox', { name: /Compra sintética/ });
-const RECORDED = /Linha 2: declaro que não é o movimento já registado/;
+const RECORDED = /Linha 2: Declaro que não é o pagamento, a despesa ou outro movimento já registado/;
 
 describe('benefit import: a line refused as a recorded movement can be declared', () => {
   it('offers the declaration, unticked, when the file is loaded again', async () => {

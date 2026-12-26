@@ -43,11 +43,18 @@ export class NetworkError extends Error {
   }
 }
 
-const BASE = '/api/v1';
+/** Base path of the API. The app's requests and the image URLs it builds both use it. */
+export const API_BASE = '/api/v1';
+const BASE = API_BASE;
 
-/** Title of a failed answer by status; `HTTP <status>` when the status has none. */
+/** Statuses that mean the request never got a usable answer from the server (proxy or gateway). */
+const GATEWAY_STATUSES = new Set([502, 503, 504]);
+
+/** Title of a failed answer by status; a generic catalog text when the status has none (never the raw code). */
 function statusTitle(status: number): string {
-  return i18next.exists(`api.status.${status}`, { ns: 'labels' }) ? i18next.t(`api.status.${status}`, { ns: 'labels' }) : `HTTP ${status}`;
+  return i18next.exists(`api.status.${status}`, { ns: 'labels' })
+    ? i18next.t(`api.status.${status}`, { ns: 'labels' })
+    : i18next.t('api.requestFailed', { ns: 'labels' });
 }
 
 /**
@@ -84,20 +91,19 @@ function parseBody(text: string): unknown {
  */
 function problemOf(status: number, data: unknown): ProblemDetails {
   if (typeof data === 'object' && data !== null) return data as ProblemDetails;
+  // Only a gateway status says the server could not be reached; any other status came from the server.
+  const unreachable = GATEWAY_STATUSES.has(status);
   return {
     type: 'https://example.com/errors/network',
     title: statusTitle(status),
     status,
-    detail: i18next.t('NETWORK_UNAVAILABLE', { ns: 'errors' }),
-    messageCode: 'NETWORK_UNAVAILABLE',
+    ...(unreachable ? { detail: i18next.t('NETWORK_UNAVAILABLE', { ns: 'errors' }), messageCode: 'NETWORK_UNAVAILABLE' } : {}),
   };
 }
 
-async function request<T>(method: string, path: string, body?: unknown, idempotencyKey?: string, signal?: AbortSignal): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  // The idempotency key travels in the body (the server reads it there), never as a header.
   const headers: Record<string, string> = body ? { 'Content-Type': 'application/json' } : {};
-  if (idempotencyKey) {
-    headers['Idempotency-Key'] = idempotencyKey;
-  }
 
   const response = await reachingServer(() =>
     fetch(`${BASE}${path}`, {
@@ -130,7 +136,7 @@ async function request<T>(method: string, path: string, body?: unknown, idempote
 }
 
 export const api = {
-  get: <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, undefined, signal),
+  get: <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, signal),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
@@ -663,12 +669,6 @@ export interface TransferCandidates {
     } | null;
   }>;
   crossCurrencyNote: string;
-}
-
-export interface Member {
-  membershipId: string;
-  displayName: string;
-  role: string;
 }
 
 export interface CurrencyAnnual {

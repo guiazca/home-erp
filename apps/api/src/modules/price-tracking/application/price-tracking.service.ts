@@ -37,7 +37,15 @@ export type AddResult =
         | FetchFailureReason;
     };
 
-export type RefreshResult = { ok: true; alerted: boolean; price: string } | { ok: false; reason: string };
+export type RefreshFailureReason = FetchFailureReason | 'disallowed' | 'robots-unavailable' | 'price-not-found' | 'currency-not-found';
+
+export type RefreshResult = { ok: true; alerted: boolean; price: string } | { ok: false; reason: RefreshFailureReason };
+
+function missingPriceReason(data: { price: string | null; currency: string | null }): 'price-not-found' | 'currency-not-found' | null {
+  if (!data.price) return 'price-not-found';
+  if (!data.currency) return 'currency-not-found';
+  return null;
+}
 
 export type TargetResult = { status: 'updated'; item: TrackedItem } | { status: 'invalid'; reason: 'target-price' | 'target-currency' };
 
@@ -56,6 +64,10 @@ export type ObservationResult =
  * only that household's rows. A row from another household is treated as not found.
  */
 export class PriceTrackingService {
+  // One refresh per item at a time in this process: a manual refresh and the scheduled one,
+  // or a double click, share the running result instead of each deciding on the same last price.
+  private readonly inFlight = new Map<string, Promise<RefreshResult | null>>();
+
   constructor(private readonly deps: ServiceDeps) {}
 
   listItems(householdId: string): Promise<TrackedItem[]> {
@@ -76,7 +88,7 @@ export class PriceTrackingService {
     const page = await safeFetch(sourceUrl, this.deps.fetch);
     if (!page.ok) return { status: 'rejected', reason: page.reason };
 
-    const data = extractProduct(page.text);
+    const data = extractProduct(page.text, page.url);
     if (!data) return { status: 'rejected', reason: 'no-product-data' };
 
     const now = this.deps.now();
@@ -93,22 +105,25 @@ export class PriceTrackingService {
       targetPrice: null,
       targetCurrency: null,
       lastCheckedAt: now,
-      lastFailureReason: data.price ? null : 'price-not-found',
+      // A price without a currency is stored as the item but not as an observation: say why (L03-11).
+      lastFailureReason: missingPriceReason(data),
       createdAt: now,
     };
-    await this.deps.repo.insertItem(item);
-    if (data.price && data.currency) {
-      await this.deps.repo.insertObservation({
-        id: this.deps.newId(),
-        householdId,
-        itemId: item.id,
-        price: data.price,
-        currency: data.currency,
-        availability: data.availability,
-        checkedAt: now,
-        origin: 'fetch',
-      });
-    }
+    const firstObservation =
+      data.price && data.currency
+        ? {
+            id: this.deps.newId(),
+            householdId,
+            itemId: item.id,
+            price: data.price,
+            currency: data.currency,
+            availability: data.availability,
+            checkedAt: now,
+            origin: 'fetch' as const,
+          }
+        : undefined;
+    // The item and its first observation are one write, so a crash cannot leave one without the other (L03-12).
+    await this.deps.repo.insertItem(item, firstObservation);
     return { status: 'created', item };
   }
 
@@ -156,12 +171,21 @@ export class PriceTrackingService {
   }
 
   /** Returns null when the item does not exist for this household. */
-  async refreshItem(householdId: string, itemId: string): Promise<RefreshResult | null> {
+  refreshItem(householdId: string, itemId: string): Promise<RefreshResult | null> {
+    const key = `${householdId}:${itemId}`;
+    const running = this.inFlight.get(key);
+    if (running) return running;
+    const run = this.runRefresh(householdId, itemId).finally(() => this.inFlight.delete(key));
+    this.inFlight.set(key, run);
+    return run;
+  }
+
+  private async runRefresh(householdId: string, itemId: string): Promise<RefreshResult | null> {
     const item = await this.deps.repo.findItem(householdId, itemId);
     if (!item) return null;
     const now = this.deps.now();
 
-    const fail = async (reason: string): Promise<RefreshResult> => {
+    const fail = async (reason: RefreshFailureReason): Promise<RefreshResult> => {
       await this.deps.repo.updateItem(householdId, itemId, { lastCheckedAt: now, lastFailureReason: reason });
       return { ok: false, reason };
     };
@@ -172,8 +196,10 @@ export class PriceTrackingService {
     const page = await safeFetch(item.sourceUrl, this.deps.fetch);
     if (!page.ok) return fail(page.reason);
 
-    const data = extractProduct(page.text);
-    if (!data || !data.price || !data.currency) return fail('price-not-found');
+    const data = extractProduct(page.text, page.url);
+    if (!data) return fail('price-not-found');
+    if (!data.price) return fail('price-not-found');
+    if (!data.currency) return fail('currency-not-found');
 
     const decision = decideTargetAlert({
       targetPrice: item.targetPrice,

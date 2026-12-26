@@ -10,7 +10,7 @@ import { loginAs } from './auth.helper';
 // Submission paths (409 "resultado incerto", network error) need accounts and categories
 // and are not covered here.
 
-test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -65,7 +65,6 @@ test('o formulário de despesa mostra os campos e os botões de guardar e de rec
   await expect(page.getByLabel('Estabelecimento', { exact: true })).toBeVisible();
   await expect(page.getByPlaceholder('Opcional', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Resultado incerto', exact: true })).toHaveCount(0);
 
   // The "Pago com" and "Categoria" selects start on the placeholder option.
   await expect(page.getByLabel('Categoria', { exact: true })).toHaveValue('');

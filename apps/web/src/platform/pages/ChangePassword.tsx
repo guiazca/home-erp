@@ -10,7 +10,9 @@ export function ChangePassword() {
   const [currentPassword, setCurrent] = useState('');
   const [newPassword, setNew] = useState('');
   const [repeat, setRepeat] = useState('');
-  const [mismatch, setMismatch] = useState(false);
+  // The mismatch shows after a submit attempt and follows the fields until they agree (WEB-13-15).
+  const [attempted, setAttempted] = useState(false);
+  const mismatch = attempted && newPassword !== repeat;
   const change = useMutation({
     mutationFn: () => api.post<{ otherSessionsEnded: number }>('/auth/password', { currentPassword, newPassword }),
     onSuccess: () => {
@@ -33,7 +35,7 @@ export function ChangePassword() {
         error={change.error}
         inlineFields={['currentPassword', 'newPassword']}
         onSubmit={() => {
-          setMismatch(newPassword !== repeat);
+          setAttempted(true);
           if (newPassword === repeat) change.mutate();
         }}
       >

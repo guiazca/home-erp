@@ -84,10 +84,9 @@
     "remove": "Remover imagem",
     "typeNotAllowed": "Escolha um ficheiro PNG, JPEG ou WebP.",
     "tooLarge": "A imagem tem de ter até 256 KB.",
-    "uploadError": "Não foi possível guardar a imagem.",
-    "removeError": "Não foi possível remover a imagem.",
     "saved": "Imagem guardada.",
-    "removed": "Imagem removida."
+    "removed": "Imagem removida.",
+    "busy": "A processar a imagem…"
   },
   "modules": {
     "title": "Menu principal",

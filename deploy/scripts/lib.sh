@@ -347,23 +347,23 @@ check_archive_sums() {
 plan_retention() {
   local root="$1" keep="$2" now="$3"
   { cd "$root" 2>/dev/null && ls -1 | sort -r; } | {
-    local name set file kept=0 proven=0 is_proven complete
+    local name backup_set file kept=0 proven=0 is_proven complete
     while IFS= read -r name; do
       [[ "$name" =~ ^home-erp-[0-9]{8}T[0-9]{6}Z$ ]] || continue
-      set="$root/$name"
-      [[ -d "$set" && ! -L "$set" ]] || continue
+      backup_set="$root/$name"
+      [[ -d "$backup_set" && ! -L "$backup_set" ]] || continue
       [[ ! "${name#home-erp-}" > "$now" ]] || continue
       complete=1
-      for file in db.dump files.tar.gz counts.txt SHA256SUMS INFO.txt; do [[ -f "$set/$file" && -s "$set/$file" ]] || complete=0; done
+      for file in db.dump files.tar.gz counts.txt SHA256SUMS INFO.txt; do [[ -f "$backup_set/$file" && -s "$backup_set/$file" ]] || complete=0; done
       [[ "$complete" == 1 ]] || continue
-      if grep -qw 'meta=2' "$set/INFO.txt" && [[ ! -f "$set/migrations.txt" ]]; then continue; fi
-      if grep -qE 'originals_damaged=0*[1-9]' "$set/INFO.txt"; then continue; fi
+      if grep -qw 'meta=2' "$backup_set/INFO.txt" && [[ ! -f "$backup_set/migrations.txt" ]]; then continue; fi
+      if grep -qE 'originals_damaged=0*[1-9]' "$backup_set/INFO.txt"; then continue; fi
       # A database that lost every user still makes backups that succeed. Counted,
       # they would push the good ones out; what does not show a user never counts.
-      grep -qE '^users [1-9][0-9]*$' "$set/counts.txt" 2>/dev/null || continue
+      grep -qE '^users [1-9][0-9]*$' "$backup_set/counts.txt" 2>/dev/null || continue
       kept=$((kept + 1))
       is_proven=0
-      if [[ "$proven" == 0 && -f "$set/REHEARSED" ]]; then proven=1; is_proven=1; fi
+      if [[ "$proven" == 0 && -f "$backup_set/REHEARSED" ]]; then proven=1; is_proven=1; fi
       if [[ "$kept" -gt "$keep" && "$is_proven" == 0 ]]; then printf '%s\n' "$name"; fi
     done
   }

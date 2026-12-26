@@ -4,7 +4,7 @@ import { resetDevelopmentDatabase } from './reset-database';
 // Screen test: entry and registration (LoginPage).
 // Starts from an empty development database. Synthetic data only.
 
-const APP_URL = process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}`;
+const APP_URL = process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}`;
 test.use({ baseURL: APP_URL });
 test.describe.configure({ mode: 'serial' });
 
@@ -42,22 +42,18 @@ test('uma palavra-passe errada mostra o erro do servidor; a conta criada entra',
   // Fresh context: no session from the registration above.
   const context = await browser.newContext({ baseURL: APP_URL });
   const fresh = await context.newPage();
-  await fresh.route('**/api/v1/auth/login', (route) =>
-    route.fulfill({
-      status: 401,
-      contentType: 'application/json',
-      body: JSON.stringify({ title: 'Não autorizado', status: 401, detail: 'Falha fictícia de credenciais.' }),
-    }),
-  );
+  // No stub: the real server answers the wrong password, and the screen shows its message.
   await fresh.goto('/');
   await fresh.getByLabel('Email').fill(ACCOUNT.email);
   await fresh.getByLabel('Palavra-passe').fill('errada-sintetica-123');
-  await fresh.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(fresh.getByRole('alert')).toHaveText('Falha fictícia de credenciais.');
+  await Promise.all([
+    fresh.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.status() === 401),
+    fresh.getByRole('button', { name: 'Entrar', exact: true }).click(),
+  ]);
+  await expect(fresh.getByRole('alert')).toHaveText('Credenciais inválidas.');
   await expect(fresh.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
 
-  // The real credentials, without the stub.
-  await fresh.unroute('**/api/v1/auth/login');
+  // The real credentials.
   await fresh.getByLabel('Palavra-passe').fill(ACCOUNT.password);
   await Promise.all([
     fresh.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),

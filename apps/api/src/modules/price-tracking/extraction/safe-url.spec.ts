@@ -16,6 +16,12 @@ describe('isPrivateAddress', () => {
     'fe80::1',
     '::ffff:10.0.0.1',
     '::ffff:127.0.0.1',
+    '0:0:0:0:0:0:0:1',
+    '0:0:0:0:0:0:0:0',
+    '::7f00:1',
+    '0:0:0:0:0:ffff:7f00:1',
+    '64:ff9b::a00:1',
+    'FC00:0:0:0:0:0:0:1',
   ])('treats %s as private', (ip) => {
     expect(isPrivateAddress(ip)).toBe(true);
   });
@@ -44,6 +50,11 @@ describe('validateTargetUrl', () => {
     ['http://169.254.169.254/latest/meta-data', 'host'],
     ['http://192.168.0.10/a', 'host'],
     ['http://[::1]/a', 'host'],
+    ['http://[::7f00:1]/a', 'host'],
+    ['http://[::ffff:7f00:1]/a', 'host'],
+    ['http://[64:ff9b::a00:1]/a', 'host'],
+    ['http://localhost./a', 'host'],
+    ['http://intranet.local./a', 'host'],
     ['não é um url', 'invalid'],
   ])('rejects %s (%s)', (raw, reason) => {
     expect(validateTargetUrl(raw)).toEqual({ ok: false, reason });

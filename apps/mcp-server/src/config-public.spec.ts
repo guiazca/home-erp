@@ -42,6 +42,22 @@ describe('loadConfig with a public URL', () => {
     }
   });
 
+  it('keeps the path of an authorization server issuer, which is part of its identity', () => {
+    const config = loadConfig({
+      MCP_PUBLIC_URL: 'https://mcp.example.test',
+      MCP_AUTHORIZATION_SERVER: 'https://auth.example.test/realms/casa/',
+    });
+    expect(config.oauth?.authorizationServer).toBe('https://auth.example.test/realms/casa');
+  });
+
+  it('refuses an authorization server with a query or fragment', () => {
+    for (const value of ['https://auth.example.test/realms/casa?x=1', 'https://auth.example.test/#x']) {
+      expect(() => loadConfig({ MCP_PUBLIC_URL: 'https://mcp.example.test', MCP_AUTHORIZATION_SERVER: value })).toThrow(
+        /MCP_AUTHORIZATION_SERVER/,
+      );
+    }
+  });
+
   it('requires an https authorization server when a public URL is set', () => {
     expect(() => loadConfig({ MCP_PUBLIC_URL: 'https://mcp.example.test' })).toThrow(/MCP_AUTHORIZATION_SERVER/);
     expect(() => loadConfig({ MCP_PUBLIC_URL: 'https://mcp.example.test', MCP_AUTHORIZATION_SERVER: 'http://api.example.test' })).toThrow(

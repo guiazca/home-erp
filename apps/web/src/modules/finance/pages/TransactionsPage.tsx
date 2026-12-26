@@ -22,6 +22,12 @@ import { IncomeForm } from './IncomeForm';
 import { TransferForm } from './TransferForm';
 import { InstallmentForm } from './InstallmentForm';
 import { ExportPanel } from './ExportPanel';
+import { useDebouncedValue } from '../../../lib/use-debounced-value';
+
+/** Pause in typing after which the search is sent to the server. */
+const SEARCH_DEBOUNCE_MS = 300;
+/** Movements per page of the list. */
+const PAGE_LIMIT = 100;
 
 type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
 
@@ -39,7 +45,8 @@ export function TransactionsPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<FormMode | null>(null);
-  const [search, setSearch] = useState('');
+  const [searchText, setSearchText] = useState('');
+  const search = useDebouncedValue(searchText, SEARCH_DEBOUNCE_MS);
   const [kindFilter, setKindFilter] = useState('');
   const [showExport, setShowExport] = useState(false);
   const [refundsOf, setRefundsOf] = useState<string | null>(null);
@@ -70,7 +77,7 @@ export function TransactionsPage({ me }: { me: Me }) {
   if (search) query.set('search', search);
   if (kindFilter) query.set('kind', kindFilter);
   if (cursor) query.set('cursor', cursor);
-  query.set('limit', '100');
+  query.set('limit', String(PAGE_LIMIT));
 
   const transactionList = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
     queryKey: ['transactions', search, kindFilter, cursor],
@@ -231,9 +238,9 @@ export function TransactionsPage({ me }: { me: Me }) {
         <div className="form-row filters-row">
           <TextField
             label={t('filters.search')}
-            value={search}
+            value={searchText}
             onChange={(value) => {
-              setSearch(value);
+              setSearchText(value);
               setCursor(null);
             }}
             placeholder={t('filters.searchPlaceholder')}

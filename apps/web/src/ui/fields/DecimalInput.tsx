@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, type InputHTMLAttributes } from 'react';
+import { useTranslation } from 'react-i18next';
 import { amountRule, readField, type DecimalRule } from '../../lib/amount';
+import { formatDecimal } from '../../lib/format';
 import { Input } from '../primitives/Input';
 import { Field, joinIds } from '../primitives/Field';
 
@@ -20,10 +22,12 @@ type DecimalInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' 
 export function DecimalInput({ value, onChange, rule, prefilled, ...rest }: DecimalInputProps) {
   const ref = useRef<HTMLInputElement>(null);
   const noteId = useId();
+  const { t } = useTranslation('common');
   const reading = value.trim() === '' ? null : readField(value, rule, prefilled);
   const error = reading && !reading.ok ? reading.error : '';
+  // The number understood is shown in the reader's own notation, with the unit (WEB-14-04).
   const understood =
-    reading?.ok && reading.grouped ? `Lido como ${reading.value.replace('.', ',')}${rule.unit ? ` ${rule.unit}` : ''}.` : '';
+    reading?.ok && reading.grouped ? t('readAs', { value: `${formatDecimal(reading.value)}${rule.unit ? ` ${rule.unit}` : ''}` }) : '';
   useEffect(() => {
     ref.current?.setCustomValidity(error);
   }, [error]);
@@ -54,7 +58,7 @@ export function MoneyField({
   currency,
   signed,
   prefilled,
-  placeholder = '0,00',
+  placeholder = formatDecimal('0.00'),
   ...rest
 }: Omit<DecimalInputProps, 'rule' | 'id'> & { label: string; hint?: string; currency: string; signed?: boolean }) {
   return (

@@ -33,7 +33,12 @@ export function assertDisposableDatabaseUrl(raw: string | undefined): string {
     throw new Error('TEST_DATABASE_URL tem de apontar a um anfitrião de loopback (127.0.0.1, localhost ou ::1).');
   }
 
-  const name = decodeURIComponent(url.pathname.split('/').filter(Boolean).at(-1) ?? '');
+  let name: string;
+  try {
+    name = decodeURIComponent(url.pathname.split('/').filter(Boolean).at(-1) ?? '');
+  } catch {
+    throw new Error('TEST_DATABASE_URL tem um nome de base com percent-encoding inválido.');
+  }
   if (!name.endsWith('_it')) {
     throw new Error('TEST_DATABASE_URL tem de apontar a uma base terminada em _it.');
   }

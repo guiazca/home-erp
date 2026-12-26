@@ -157,4 +157,44 @@ describe('prazos a cumprir (C5, issue #28)', () => {
     renderWithClient(<InboxPage me={ME} />);
     expect(await screen.findByText('Não foi possível carregar os prazos a cumprir.')).toBeTruthy();
   });
+
+  it('shows why a refused resolve did not happen, instead of leaving the card unchanged in silence (WEB-07-02)', async () => {
+    mockApi({
+      'GET /finance/inbox': { body: { items: [item], nextCursor: null } },
+      'PATCH /finance/inbox/i1/resolve': { status: 500, body: { type: 'x', title: 'Falha fictícia ao resolver.', status: 500 } },
+    });
+    renderWithClient(<InboxPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ignorar' }));
+
+    expect(await screen.findByText('Falha fictícia ao resolver.')).toBeTruthy();
+  });
+
+  it('keeps the items shown and says so when the next page fails (WEB-07-12)', async () => {
+    mockApi({
+      'GET /finance/inbox': { body: { items: [item], nextCursor: 'c 2' } },
+      'GET /finance/inbox?cursor=c%202': { status: 500, body: { type: 'x', title: 'Página fictícia indisponível.', status: 500 } },
+    });
+    renderWithClient(<InboxPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Carregar mais' }));
+
+    expect(await screen.findByText('Página fictícia indisponível.')).toBeTruthy();
+    expect(screen.getByText('Diferença no pagamento')).toBeTruthy();
+  });
+});
+
+describe('falhas das ações da caixa de entrada (WEB-07-02)', () => {
+  it('uma falha ao resolver mostra o erro no cartão e o cartão continua visível', async () => {
+    mockApi({
+      'GET /finance/inbox': { body: { items: [item], nextCursor: null } },
+      'PATCH /finance/inbox/i1/resolve': { status: 500, body: { title: 'Falha interna', status: 500 } },
+    });
+    renderWithClient(<InboxPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Resolvido' }));
+
+    expect(await screen.findByText('Falha interna')).toBeTruthy();
+    expect(screen.getByText('Diferença no pagamento')).toBeTruthy();
+  });
 });

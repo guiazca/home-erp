@@ -476,7 +476,7 @@ export function MatchCharge({ me, event, onDone }: { me: Me; event: CalendarEven
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       api.get<{ items: Transaction[]; nextCursor: string | null }>(
-        pageParam ? `/finance/transactions?limit=200&cursor=${pageParam}` : '/finance/transactions?limit=200',
+        pageParam ? `/finance/transactions?limit=200&cursor=${encodeURIComponent(pageParam)}` : '/finance/transactions?limit=200',
       ),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });

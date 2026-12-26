@@ -607,6 +607,10 @@ for (let i = 0; i < 12; i++) {
     ).status,
   );
 }
-check('um X-Forwarded-For falsificado não contorna o bloqueio', [401, 429], [codes[0], codes.at(-1)]);
+check(
+  'um X-Forwarded-For falsificado não contorna o bloqueio: todas as tentativas são 401 ou 429',
+  true,
+  codes.every((code) => code === 401 || code === 429),
+);
 
 done();

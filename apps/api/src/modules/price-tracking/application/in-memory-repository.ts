@@ -1,4 +1,4 @@
-import type { NewAlert, NewObservation, PriceTrackingRepository, ReportContext, TrackedItem } from './ports';
+import type { NewAlert, NewObservation, PriceTrackingRepository, ReportContext, TrackedItem, TrackedItemPatch } from './ports';
 
 /** Reference implementation for tests. Keeps the household filter on every read. */
 export class InMemoryPriceTrackingRepository implements PriceTrackingRepository {
@@ -21,14 +21,16 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
     return Promise.resolve(item ?? null);
   }
 
-  insertItem(item: TrackedItem): Promise<void> {
+  insertItem(item: TrackedItem, firstObservation?: NewObservation): Promise<void> {
     this.items.set(item.id, { ...item });
+    if (firstObservation) this.observations.push(firstObservation);
     return Promise.resolve();
   }
 
-  updateItem(householdId: string, itemId: string, patch: Partial<TrackedItem>): Promise<void> {
+  updateItem(householdId: string, itemId: string, patch: TrackedItemPatch): Promise<void> {
     const item = this.items.get(itemId);
-    if (item && item.householdId === householdId) this.items.set(itemId, { ...item, ...patch });
+    // Owner and id are kept even if a caller passes them anyway (senior review L3-15).
+    if (item && item.householdId === householdId) this.items.set(itemId, { ...item, ...patch, id: item.id, householdId: item.householdId });
     return Promise.resolve();
   }
 

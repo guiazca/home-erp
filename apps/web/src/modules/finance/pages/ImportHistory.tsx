@@ -1,5 +1,5 @@
 import type { ImportBatchPage, Me } from '../../../lib/api';
-import { formatDate } from '../../../lib/format';
+import { civilDateOf, formatDate } from '../../../lib/format';
 import { useTranslation } from 'react-i18next';
 import { ImportBatchLines } from './ImportBatchLines';
 
@@ -42,7 +42,7 @@ export function ImportHistory({ batches, loading, cursor, nextCursor, openBatch,
             <tbody>
               {batches.map((batch) => (
                 <tr key={batch.id}>
-                  <td className="muted">{formatDate(batch.createdAt.slice(0, 10), locale)}</td>
+                  <td className="muted">{formatDate(civilDateOf(batch.createdAt), locale)}</td>
                   <td>{batch.account ?? '—'}</td>
                   <td className="num">{batch.totalRecords}</td>
                   <td className="num">{batch.duplicateRecords}</td>
@@ -57,7 +57,7 @@ export function ImportHistory({ batches, loading, cursor, nextCursor, openBatch,
                       type="button"
                       className="secondary"
                       aria-label={t('history.viewLinesAria', {
-                        date: formatDate(batch.createdAt.slice(0, 10), locale),
+                        date: formatDate(civilDateOf(batch.createdAt), locale),
                         account: batch.account ?? t('history.noAccount'),
                       })}
                       onClick={() => onOpenBatch(batch.id)}
