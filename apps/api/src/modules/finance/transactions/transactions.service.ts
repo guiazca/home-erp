@@ -1,22 +1,22 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { LedgerService, type PostingInput } from '../ledger/ledger.service';
 import { CardsService } from '../cards/cards.service';
 import { RefundsService } from '../refunds/refunds.service';
-import { expenseAmounts, AMOUNTS_SELECT } from '../refunds/refund-amounts';
 import { newId } from '../../../shared/id';
-import { idempotentWrite } from '../../../shared/idempotent-write';
 import { rateMatchesAmounts } from './exchange-rate-check';
-import { requestDigest, sameRequest } from '../ledger/request-digest';
+import { requestDigest } from '../ledger/request-digest';
 import { carryImportedLines } from '../imports/imported-lines';
 import { assertAccountCurrency, assertCategoryType, replayOnKeyRace, upsertMerchant } from './movement-writes';
+import { findIdempotentTransaction } from './idempotent-movement';
+import { CardRefunds } from './card-refunds';
 import { CardStatementPayments } from './card-statement-payments';
 import { TransactionCancellation } from './transaction-cancellation';
 import { InstallmentPurchases } from './installment-purchases';
 import { TransactionClassification } from './transaction-classification';
 import { TransactionQueries } from './transaction-queries';
-import { add, negate, subtract, toMoneyString, toDecimal } from '../../../shared/money';
+import { negate, toMoneyString, toDecimal } from '../../../shared/money';
 import { assertCurrencyPrecision } from '../../../shared/money-input';
 import { actorTypeOf } from '../../../shared/audit-actor';
 import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
@@ -72,6 +72,8 @@ export class TransactionsService {
 
   private readonly statementPayments: CardStatementPayments;
 
+  private readonly cardRefunds: CardRefunds;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly ledger: LedgerService,
@@ -83,6 +85,7 @@ export class TransactionsService {
     this.installments = new InstallmentPurchases(prisma, ledger, cards);
     this.cancellation = new TransactionCancellation(prisma, cards, this.queries);
     this.statementPayments = new CardStatementPayments(prisma, ledger, cards, this.cancellation, this.queries);
+    this.cardRefunds = new CardRefunds(prisma, ledger, cards, refunds);
   }
 
   // -------------------------------------------------------------------------
@@ -130,7 +133,8 @@ export class TransactionsService {
     const expectedAccountLines: Array<[string, string]> = [[expectedPayingAccountId!, negate(input.amount).toString()]];
     const digest = requestDigest('expense', input);
     const replay = () =>
-      this.findIdempotentTransaction(
+      findIdempotentTransaction(
+        this.prisma,
         householdId,
         input.idempotencyKey,
         'EXPENSE',
@@ -259,7 +263,8 @@ export class TransactionsService {
     const expectedAccountLines: Array<[string, string]> = [[input.accountId, input.amount]];
     const digest = requestDigest('income', input);
     const replay = () =>
-      this.findIdempotentTransaction(
+      findIdempotentTransaction(
+        this.prisma,
         householdId,
         input.idempotencyKey,
         'INCOME',
@@ -315,126 +320,8 @@ export class TransactionsService {
     );
   }
 
-  // -------------------------------------------------------------------------
-  // Refund to a credit card (decision C5-A)
-  // -------------------------------------------------------------------------
-
-  /**
-   * Money returned to a card, recorded from the card itself. It is income on the
-   * card account, dated in its cycle. Naming the purchase also links the two, in
-   * the same transaction: either both exist or neither. Without a purchase the
-   * amount stays unidentified income (ADR-0019).
-   */
-  async recordCardRefund(
-    householdId: string,
-    input: {
-      cardId: string;
-      categoryId: string;
-      amount: string;
-      date: Date;
-      description: string;
-      purchaseTransactionId?: string;
-      idempotencyKey: string;
-    },
-    actorId?: string,
-  ): Promise<{ id: string; cardStatementId: string; linked: string; unidentified: string; replayed: boolean }> {
-    const card = await this.prisma.card.findFirst({
-      where: { id: input.cardId, householdId },
-      select: { accountId: true, currency: true },
-    });
-    if (!card) throw new NotFoundException({ messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
-    // The column is unique across households: the prefix keeps keys independent.
-    const key = `card-refund:${householdId}:${input.idempotencyKey}`;
-
-    const digest = requestDigest('card-refund', input);
-
-    const replay = async () => {
-      const found = await this.prisma.transaction.findFirst({
-        where: { householdId, idempotencyKey: key },
-        include: { postings: true, refundsGiven: { where: { unlinkedAt: null } } },
-      });
-      if (!found) return null;
-      const same =
-        found.status !== 'CANCELLED' &&
-        found.date.getTime() === input.date.getTime() &&
-        found.description === input.description &&
-        found.postings.some((p) => p.categoryId === input.categoryId) &&
-        found.postings.some((p) => p.accountId === card.accountId && p.amount.equals(input.amount)) &&
-        (found.refundsGiven[0]?.expenseTransactionId ?? undefined) === input.purchaseTransactionId &&
-        (await sameRequest(this.prisma, householdId, found.id, digest));
-      if (!same) {
-        throw new ConflictException({ messageCode: 'TRANSACTION_REFUND_FORM_ALREADY_RECORDED' });
-      }
-      const linked = add(...found.refundsGiven.map((l) => l.amount.toString()));
-      return {
-        id: found.id,
-        cardStatementId: found.cardStatementId!,
-        linked: toMoneyString(linked),
-        unidentified: toMoneyString(subtract(input.amount, linked.toString())),
-        replayed: true,
-      };
-    };
-
-    return idempotentWrite(replay, async () => {
-      assertCurrencyPrecision(input.amount, card.currency, 'amount');
-      return this.prisma.$transaction(async (tx) => {
-        await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
-        let linkAmount: Prisma.Decimal | undefined;
-        if (input.purchaseTransactionId) {
-          // The purchase is locked before the statement: a cancellation takes the same order
-          // (purchase, then statement), so the two cannot deadlock (senior review, 01 FIN-07).
-          await tx.$queryRaw`SELECT id FROM finance.transactions WHERE id = ${input.purchaseTransactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
-          const purchase = await tx.transaction.findFirst({
-            where: { id: input.purchaseTransactionId, householdId, postings: { some: { accountId: card.accountId } } },
-            select: AMOUNTS_SELECT,
-          });
-          if (!purchase || purchase.kind !== 'EXPENSE') throw new NotFoundException({ messageCode: 'TRANSACTION_PURCHASE_NOT_ON_CARD' });
-          // The link takes what the purchase can still receive; the rest stays unidentified.
-          linkAmount = Prisma.Decimal.min(expenseAmounts(purchase).eligible, input.amount);
-          if (!linkAmount.greaterThan(0)) {
-            throw new BadRequestException({ messageCode: 'TRANSACTION_PURCHASE_FULLY_REFUNDED' });
-          }
-        }
-        const cardStatementId = await this.cards.resolveStatement(householdId, input.cardId, input.date, tx);
-        const id = await this.ledger.createTransaction(
-          {
-            householdId,
-            kind: 'INCOME',
-            description: input.description,
-            date: input.date,
-            cardStatementId,
-            idempotencyKey: key,
-            requestDigest: digest,
-            actorId,
-            postings: [
-              { accountId: card.accountId, amount: input.amount, currency: card.currency },
-              { categoryId: input.categoryId, amount: negate(input.amount).toString(), currency: card.currency },
-            ],
-          },
-          tx,
-        );
-        await this.cards.recalculateStatement(cardStatementId, tx);
-        if (linkAmount) {
-          await this.refunds.linkInTx(
-            tx,
-            householdId,
-            {
-              creditTransactionId: id,
-              allocations: [{ expenseTransactionId: input.purchaseTransactionId!, amount: linkAmount.toString() }],
-            },
-            actorId,
-          );
-        }
-        const linked = linkAmount?.toString() ?? '0';
-        return {
-          id,
-          cardStatementId,
-          linked: toMoneyString(linked),
-          unidentified: toMoneyString(subtract(input.amount, linked)),
-          replayed: false,
-        };
-      });
-    });
+  recordCardRefund(...args: Parameters<CardRefunds['recordCardRefund']>) {
+    return this.cardRefunds.recordCardRefund(...args);
   }
 
   // -------------------------------------------------------------------------
@@ -507,7 +394,8 @@ export class TransactionsService {
       .map((p) => [p.accountId!, p.amount] as [string, string]);
     const digest = requestDigest('transfer', input);
     const replay = () =>
-      this.findIdempotentTransaction(
+      findIdempotentTransaction(
+        this.prisma,
         householdId,
         input.idempotencyKey,
         'TRANSFER',
@@ -859,68 +747,5 @@ export class TransactionsService {
       throw new BadRequestException({ messageCode: 'TRANSACTION_ORIGINAL_AMOUNT_NOT_POSITIVE' });
     }
     return { amount: toMoneyString(input.originalAmount), currency };
-  }
-
-  /**
-   * Replays a transaction if the same idempotency key was used before.
-   * Returns null if no previous transaction with this key exists.
-   * Throws ConflictException if the key exists but with different data.
-   */
-  private async findIdempotentTransaction(
-    householdId: string,
-    idempotencyKey: string | undefined,
-    expectedKind: 'EXPENSE' | 'INCOME' | 'TRANSFER',
-    expectedDate: Date,
-    expectedAccountLines: Array<[accountId: string, amount: string]>,
-    expectedCategoryId?: string,
-    /** Null when the purchase has no original currency: a stored one would then differ. */
-    expectedOriginal: { amount: string; currency: string } | null = null,
-    digest?: string,
-  ): Promise<{ id: string; cardStatementId?: string } | null> {
-    if (!idempotencyKey) return null;
-
-    const key = `transaction:${householdId}:${idempotencyKey}`;
-    const found = await this.prisma.transaction.findFirst({
-      where: { householdId, idempotencyKey: key },
-      include: { postings: true },
-    });
-
-    if (!found) return null;
-
-    // Validate that the shape matches, or reject the conflicting request
-    const lines = (list: Array<[string, string]>) =>
-      list
-        .map(([account, amount]) => `${account}:${toMoneyString(amount)}`)
-        .sort()
-        .join('|');
-
-    const actualAccountLines = found.postings
-      .filter((p) => p.accountId)
-      .map((p) => [p.accountId!, p.amount.toString()] as [string, string]);
-
-    // A row without an original currency has no original amount, whether the column is null or absent.
-    const stored =
-      found.originalCurrency && found.originalAmount ? { amount: found.originalAmount.toString(), currency: found.originalCurrency } : null;
-    const originalSame =
-      expectedOriginal === null
-        ? stored === null
-        : stored !== null &&
-          stored.currency === expectedOriginal.currency &&
-          new Prisma.Decimal(stored.amount).equals(toDecimal(expectedOriginal.amount).toString());
-
-    const same =
-      found.kind === expectedKind &&
-      found.status !== 'CANCELLED' &&
-      found.date.getTime() === expectedDate.getTime() &&
-      (expectedCategoryId === undefined || found.postings.some((p) => p.categoryId === expectedCategoryId)) &&
-      lines(expectedAccountLines) === lines(actualAccountLines) &&
-      originalSame;
-
-    if (!same || (digest !== undefined && !(await sameRequest(this.prisma, householdId, found.id, digest)))) {
-      throw new ConflictException({ messageCode: 'TRANSACTION_MOVEMENT_FORM_ALREADY_RECORDED' });
-    }
-
-    // Return the existing transaction data
-    return { id: found.id, ...(found.cardStatementId ? { cardStatementId: found.cardStatementId } : {}) };
   }
 }
