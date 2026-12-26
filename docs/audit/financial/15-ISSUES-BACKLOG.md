@@ -37,10 +37,18 @@ Estado em 26/12/2026:
 | FIN-001 | Corrigida em branch, PR [#690](https://github.com/guiazca/home-erp/pull/690) aberto, por integrar | `fix/fin-audit-stage-1`, commit `90c41407` | O responsável, as etiquetas e os anexos do movimento original continuam a não passar para o corrigido |
 | FIN-002 | Corrigida em branch, PR #690 aberto, por integrar | commit `5b4cb07a` | O mês da primeira fatura não é comparado na repetição; a chave é opcional na API; a falha de rede sem mensagem é a FIN-047 |
 | FIN-046 | Corrigida em branch, PR #690 aberto, por integrar | commit `f5018cfb` | Não foi acrescentado `ErrorBoundary` nem `errorElement`: um erro de render noutro ecrã ainda derruba a aplicação |
+| FIN-006 | Corrigida em branch (etapa 2), por integrar | `fix/fin-audit-stage-2` | — |
+| FIN-047 | Corrigida em branch (etapa 2), por integrar | idem | — |
+| FIN-048 | Corrigida em branch (etapa 2), por integrar | idem | `ImportBatchLines` já mostrava uma mensagem do catálogo e ficou como estava |
+| FIN-049 | Corrigida em branch (etapa 2), por integrar | idem | Em vez de grupos por efeito, todas as consultas ficam desatualizadas após qualquer escrita bem sucedida; as listas por ecrã ficaram, agora redundantes |
+| FIN-050 | Corrigida em branch (etapa 2), por integrar | idem | Só o texto: o ecrã continua sem oferecer o desemparelhamento |
 
-As restantes 57 issues estão como descritas. Verificação do PR #690: testes de regressão vistos a
+As restantes 52 issues estão como descritas. Verificação do PR #690: testes de regressão vistos a
 falhar antes e a passar depois; `pnpm typecheck` e `pnpm -r lint` passam; 2258 testes unitários da
 API, 1167 de integração e 1437 do web passam. Nada foi verificado num browser e os E2E não correram.
+
+Verificação da etapa 2: `pnpm typecheck` e `pnpm -r lint` passam; 2258 testes unitários da API, 1170
+de integração e 1431 do web passam. Nada foi verificado num browser e os E2E não correram.
 
 | Categoria | Issues |
 | --- | --- |
