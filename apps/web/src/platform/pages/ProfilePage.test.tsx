@@ -120,12 +120,15 @@ describe('ProfilePage', () => {
     });
   });
 
-  it('a página inicial Dashboard aparece uma só vez, como opção vazia', async () => {
-    mockApi(profileRoutes());
+  it('o ecrã inicial é a opção vazia, aparece uma só vez, e o painel do Financeiro é uma escolha como as outras', async () => {
+    mockApi(profileRoutes({ 'GET /profile': { body: { ...profile, startPages: [...allStartPages, '/financeiro'] } } }));
     renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
 
     await screen.findByLabelText('País');
-    expect(screen.getAllByRole('option', { name: 'Dashboard' })).toHaveLength(1);
+    const home = screen.getAllByRole<HTMLOptionElement>('option', { name: 'Ecrã inicial, para escolher o módulo' });
+    expect(home).toHaveLength(1);
+    expect(home[0]?.value).toBe('');
+    expect(screen.getByRole<HTMLOptionElement>('option', { name: 'Dashboard' }).value).toBe('/financeiro');
     expect(screen.getByRole('option', { name: 'Precisa de atenção' })).toBeTruthy();
   });
 

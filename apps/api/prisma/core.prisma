@@ -437,6 +437,19 @@ model BackgroundJob {
   @@schema("core")
 }
 
+/// Applications installed on this instance (ADR-0060). No row: the application ships with the
+/// release but was never installed. Switching one off keeps the row and all of its data.
+model AppInstallation {
+  /// The application key from its manifest (ADR-0052). Not a foreign key: the manifests are code.
+  key         String   @id @db.VarChar(40)
+  active      Boolean  @default(true)
+  installedAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@map("app_installations")
+  @@schema("core")
+}
+
 model InstanceSettings {
   id               Int      @id @default(1)
   registrationOpen Boolean  @default(true)

@@ -33,6 +33,9 @@ import { SystemModule } from './platform/system/system.module';
 import { PriceTrackingModule } from './modules/price-tracking/price-tracking.module';
 import { MailModule } from './modules/mail';
 import { VideoDownloadsModule } from './modules/video-downloads/video-downloads.module';
+import { AppRegistryModule } from './platform/app-registry/app-registry.module';
+import { AppActivationGuard } from './platform/app-registry/app-activation.guard';
+import { APP_MANIFESTS_OF_THIS_RELEASE } from './app-manifests';
 import { MaintenanceModule } from './platform/maintenance/maintenance.module';
 import { OrphanCollectionModule } from './platform/storage/orphan-collection.module';
 import { MaintenanceMiddleware } from './platform/maintenance/maintenance.middleware';
@@ -42,6 +45,7 @@ import { CorrelationMiddleware } from './platform/http/correlation.middleware';
 @Module({
   imports: [
     PrismaModule,
+    AppRegistryModule.forRoot(APP_MANIFESTS_OF_THIS_RELEASE),
     OrphanCollectionModule,
     AuthModule,
     HealthModule,
@@ -81,6 +85,8 @@ import { CorrelationMiddleware } from './platform/http/correlation.middleware';
     // Guard GLOBAL: uma rota nova fica protegida por omissão. Expor exige um
     // @Public() explícito e visível na revisão. Invariante I2.
     { provide: APP_GUARD, useClass: SessionGuard },
+    // After the session guard: a route of an application that is not active is refused. ADR-0060.
+    { provide: APP_GUARD, useExisting: AppActivationGuard },
   ],
 })
 export class AppModule implements NestModule {

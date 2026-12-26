@@ -1,0 +1,4 @@
+import type { AppManifest } from '../../platform/app-registry/app-manifest';
+
+/** What the platform needs to know about this application (ADR-0052, ADR-0060). */
+export const manifest: AppManifest = { key: 'finance', dependsOn: [] };

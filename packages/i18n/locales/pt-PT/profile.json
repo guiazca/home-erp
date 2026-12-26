@@ -36,7 +36,9 @@
     "budget": "Orçamento",
     "monthlyReport": "Relatório mensal",
     "contracts": "Contratos",
-    "import": "Importar"
+    "import": "Importar",
+    "home": "Ecrã inicial, para escolher o módulo",
+    "priceTracking": "Seguidor de preços"
   },
   "sessions": {
     "title": "Sessões ativas",
