@@ -346,7 +346,9 @@ function ProviderHistory({ providerId }: { providerId: string }) {
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       api.get<{ items: ProviderHistoryEvent[]; nextCursor: string | null }>(
-        pageParam ? `/finance/providers/${providerId}/history?cursor=${pageParam}` : `/finance/providers/${providerId}/history`,
+        pageParam
+          ? `/finance/providers/${providerId}/history?cursor=${encodeURIComponent(pageParam)}`
+          : `/finance/providers/${providerId}/history`,
       ),
     getNextPageParam: (last) => last.nextCursor,
   });
@@ -607,7 +609,9 @@ function History({ contractId }: { contractId: string }) {
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       api.get<{ items: HistoryEvent[]; nextCursor: string | null }>(
-        pageParam ? `/finance/contracts/${contractId}/history?cursor=${pageParam}` : `/finance/contracts/${contractId}/history`,
+        pageParam
+          ? `/finance/contracts/${contractId}/history?cursor=${encodeURIComponent(pageParam)}`
+          : `/finance/contracts/${contractId}/history`,
       ),
     getNextPageParam: (last) => last.nextCursor,
   });
@@ -772,7 +776,9 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       api.get<{ items: ContractBill[]; nextCursor: string | null }>(
-        pageParam ? `/finance/contracts/${contract.id}/bills?cursor=${pageParam}` : `/finance/contracts/${contract.id}/bills`,
+        pageParam
+          ? `/finance/contracts/${contract.id}/bills?cursor=${encodeURIComponent(pageParam)}`
+          : `/finance/contracts/${contract.id}/bills`,
       ),
     getNextPageParam: (last) => last.nextCursor,
   });

@@ -163,7 +163,9 @@ export function InboxPage({ me }: { me: Me }) {
     queryKey: ['inbox'],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      api.get<{ items: InboxItem[]; nextCursor: string | null }>(pageParam ? `/finance/inbox?cursor=${pageParam}` : '/finance/inbox'),
+      api.get<{ items: InboxItem[]; nextCursor: string | null }>(
+        pageParam ? `/finance/inbox?cursor=${encodeURIComponent(pageParam)}` : '/finance/inbox',
+      ),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 

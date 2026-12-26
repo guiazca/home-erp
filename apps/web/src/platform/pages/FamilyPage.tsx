@@ -186,7 +186,7 @@ function Invites({ writable }: { writable: boolean }) {
     queryKey: ['invites'],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
-      api.get<{ items: Invite[]; nextCursor: string | null }>(pageParam ? `/invites?cursor=${pageParam}` : '/invites'),
+      api.get<{ items: Invite[]; nextCursor: string | null }>(pageParam ? `/invites?cursor=${encodeURIComponent(pageParam)}` : '/invites'),
     getNextPageParam: (last) => last.nextCursor,
   });
   const inviteList = invites.data?.pages.flatMap((p) => p.items);

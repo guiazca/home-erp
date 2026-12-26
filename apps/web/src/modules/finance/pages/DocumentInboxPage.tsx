@@ -36,7 +36,8 @@ export function DocumentInboxPage({ me }: { me: Me }) {
   const pages = useInfiniteQuery({
     queryKey: ['document-inbox'],
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => api.get<InboxPage>(pageParam ? `/finance/documents/inbox?cursor=${pageParam}` : '/finance/documents/inbox'),
+    queryFn: ({ pageParam }) =>
+      api.get<InboxPage>(pageParam ? `/finance/documents/inbox?cursor=${encodeURIComponent(pageParam)}` : '/finance/documents/inbox'),
     getNextPageParam: (last) => last.nextCursor,
   });
   const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
