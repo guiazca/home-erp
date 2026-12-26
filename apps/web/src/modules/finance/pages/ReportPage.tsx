@@ -243,7 +243,8 @@ export function ReportPage({ me }: { me: Me }) {
                         rate: formatRate(r.rate),
                         to: r.toCurrency,
                         date: formatDate(r.referenceDate, locale),
-                        source: r.source,
+                        // A source the person wrote is shown as written; only the system code gets a label.
+                        source: r.source === 'manual' ? t('rateSource.manual') : r.source,
                         movements: r.movements,
                       })}
                     </li>

@@ -407,7 +407,7 @@ test('corrigir uma despesa: o corrigido entra no lugar do errado, que fica no hi
   await expect(page.getByRole('heading', { level: 2, name: 'Corrigir «Compra a corrigir»' })).toBeVisible();
 
   await page.getByLabel('Valor (EUR)', { exact: true }).fill('15,00');
-  await page.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Restaurantes' });
+  await page.getByLabel('Categoria', { exact: true }).selectOption(await findCategoryId(page, 'Restaurantes'));
   await page.getByLabel('Motivo da correção (pelo menos 3 caracteres)', { exact: true }).fill('Valor lido errado');
   const [correctResponse] = await Promise.all([
     page.waitForResponse(

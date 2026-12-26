@@ -728,17 +728,18 @@ function ProjectionSection({ locale, month, personId, accountId }: { locale: str
       {projection.data?.rows?.length === 0 && <p className="empty small">{t('projection.empty')}</p>}
       {projection.data?.rows && projection.data.rows.length > 0 && (
         <table>
+          <caption className="visually-hidden">{t('projection.title')}</caption>
           <thead>
             <tr>
-              <th>{t('projection.month')}</th>
-              <th>{t('projection.currency')}</th>
-              <th>{t('projection.person')}</th>
-              <th>{t('projection.account')}</th>
-              <th>{t('projection.category')}</th>
-              <th>{t('projection.contract')}</th>
-              <th>{t('projection.planned')}</th>
-              <th>{t('projection.committed')}</th>
-              <th>{t('projection.realized')}</th>
+              <th scope="col">{t('projection.month')}</th>
+              <th scope="col">{t('projection.currency')}</th>
+              <th scope="col">{t('projection.person')}</th>
+              <th scope="col">{t('projection.account')}</th>
+              <th scope="col">{t('projection.category')}</th>
+              <th scope="col">{t('projection.contract')}</th>
+              <th scope="col">{t('projection.planned')}</th>
+              <th scope="col">{t('projection.committed')}</th>
+              <th scope="col">{t('projection.realized')}</th>
             </tr>
           </thead>
           <tbody>

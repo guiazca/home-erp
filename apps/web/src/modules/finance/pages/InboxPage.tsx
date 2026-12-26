@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { canWrite } from '../../../lib/permissions';
 import { addIsoDays } from '../../../lib/calendar';
 import { useState } from 'react';
@@ -140,7 +141,7 @@ function DeadlineAlerts({ locale }: { locale: string }) {
             <div className="small muted">
               {formatDate(a.date, locale)} ·{' '}
               {a.outstanding && a.currency ? formatMoney(a.outstanding, a.currency, locale) : t('deadlines.noAmount')} ·{' '}
-              <a href={a.link}>{t('deadlines.openSource')}</a>
+              <Link to={a.link}>{t('deadlines.openSource')}</Link>
             </div>
           </li>
         ))}
