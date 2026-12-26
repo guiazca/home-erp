@@ -9,6 +9,8 @@ Terceiro incremento: persistência e rotas HTTP do pedido de descarregamento (`/
 
 Quarto incremento: `application/job-executor.ts`, execução de uma tarefa persistida em fila. Passa a tarefa a `running`, chama a porta `DownloadPort` (injetada; sem ferramenta externa), e grava `completed` com os bytes, ou `failed` com o motivo de domínio. Erros do adaptador que não sejam `DownloadFailure` ficam como `provider-unavailable` e a mensagem original nunca é gravada. Bytes acima do limite por tarefa dão `storage-full`. Só executa tarefas do próprio household e em estado `queued`. Ainda não faz: concorrência, repetição com atraso, cancelamento de tarefas em curso, ligação ao adaptador yt-dlp no módulo (`enabledProviders` continua vazio) nem persistência de progresso. Testes unitários com repositório em memória e port falso.
 
+Quinto incremento: `POST /api/v1/video-downloads/jobs/:id/retry` repõe em fila uma tarefa `failed` ou `cancelled` (limpa o motivo de falha, mantém a contagem de tentativas). Outros estados devolvem `VIDEO_DOWNLOADS_JOB_STATE_INVALID`; outro household recebe `VIDEO_DOWNLOADS_JOB_NOT_FOUND`. Testes unitários do serviço e do controlador; sem alteração de esquema.
+
 **Objetivo:** descarregar vídeos quando o utilizador tem direitos ou autorização para o fazer, com fila, progresso e histórico.
 
 **Desenvolvimento:** implementar o fluxo, fila e adaptadores para fontes e conteúdo cujo download seja permitido. Verificar requisitos legais, licenças e termos aplicáveis antes de ativar cada fonte concreta; não bloquear o restante módulo por uma fonte indisponível. Não contornar DRM nem controlos de acesso. A execução da ferramenta externa pode vir a ser um processo próprio (ADR-0052, ponto 8).
