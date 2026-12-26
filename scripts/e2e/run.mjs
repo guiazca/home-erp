@@ -9,6 +9,14 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openBrowser } from './browser.mjs';
 
+// Links read from the page are followed only when they point at the origin under test (senior review L10-38).
+const sameOrigin = (link) => {
+  try {
+    return new URL(link).origin === new URL(BASE).origin;
+  } catch {
+    return false;
+  }
+};
 const BASE = process.argv[2] ?? process.env.E2E_BASE ?? 'http://127.0.0.1:5173';
 if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(BASE)) {
   console.error('Recusado: os testes de browser só correm contra uma stack local descartável.');
@@ -253,6 +261,7 @@ await flow('Família, perfil e convite', async () => {
   await b.select('Para a pessoa', 'Par Ficticio');
   await b.submit('Para a pessoa');
   const link = await b.valueOf('Link do convite');
+  if (!sameOrigin(link)) throw new Error('O link do convite não aponta à origem testada; não é aberto.');
   const guest = await openBrowser();
   try {
     await guest.goto(link);
@@ -294,6 +303,7 @@ await flow('Família, perfil e convite', async () => {
     await b.click('Criar ligação', { inDialog: true });
     await b.has('Ligação de recuperação');
     const recovery = await b.valueOf('Ligação de recuperação');
+    if (!sameOrigin(recovery)) throw new Error('A ligação de recuperação não aponta à origem testada; não é aberta.');
     await guest.goto(recovery);
     await guest.fill('Nova palavra-passe', 'dummy-palavra-passe-recuperada');
     await guest.fill('Repetir a nova', 'dummy-palavra-passe-recuperada');
