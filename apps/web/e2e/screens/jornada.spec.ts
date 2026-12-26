@@ -53,7 +53,7 @@ test('regista a casa, cria conta, despesa e receita, vê o painel, sai, volta a 
   await expect(incomeRow).toContainText(/\+\s*1[\s\u00a0\u202f]000,00\s*€/);
 
   // 4. The dashboard reflects the account.
-  await page.goto('/');
+  await page.goto('/financeiro');
   // The balance of the only account: 1000,00 − 12,50.
   const balance = page.locator('.card').filter({ has: page.getByText('Saldo total', { exact: true }) });
   await expect(balance.locator('.stat__value')).toHaveText(/^987,50\s*€$/);

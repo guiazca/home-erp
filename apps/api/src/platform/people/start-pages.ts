@@ -6,7 +6,9 @@ import { canWrite } from '../auth/access-roles';
  * (`access: 'write'` exige escrita). A interface só as mostra.
  */
 export const START_PAGE_REGISTRY = [
+  // The home screen, where the person picks an application. It is the default.
   { path: '/', access: 'read' },
+  { path: '/financeiro', access: 'read' },
   { path: '/atencao', access: 'read' },
   { path: '/calendario', access: 'read' },
   { path: '/transacoes', access: 'read' },
@@ -16,6 +18,7 @@ export const START_PAGE_REGISTRY = [
   { path: '/relatorio', access: 'read' },
   { path: '/contratos', access: 'read' },
   { path: '/importar', access: 'write' },
+  { path: '/acompanhamento-precos', access: 'read' },
 ] as const satisfies ReadonlyArray<{ path: string; access: 'read' | 'write' }>;
 
 export type StartPagePath = (typeof START_PAGE_REGISTRY)[number]['path'];

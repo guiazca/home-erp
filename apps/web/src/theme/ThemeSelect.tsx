@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { applyTheme, currentTheme, installedThemes, storeTheme, RESERVED_THEMES, themeGaps } from './theme';
+import { api } from '../lib/api';
 
 /** The system modes have their own names; an installed theme shows its id. */
 const MODE_KEYS: Record<string, string> = { auto: 'theme.auto', light: 'theme.light', dark: 'theme.dark' };
@@ -28,6 +29,9 @@ export function ThemeSelect() {
           storeTheme(next);
           applyTheme(next);
           setTheme(next);
+          // Saved on the account so the choice follows the person to other devices. If the
+          // save fails the device keeps the choice, and the next change tries again.
+          void api.patch('/profile', { preferences: { theme: next } }).catch(() => undefined);
         }}
       >
         {options.map((id) => (

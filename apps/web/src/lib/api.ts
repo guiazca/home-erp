@@ -164,6 +164,8 @@ export interface Preferences {
   startPage: string | null;
   /** Menu modules the person hid. Presentation only: it never changes what the person may open. */
   hiddenModules?: string[];
+  /** Theme chosen on the account (`auto`, `light`, `dark` or an installed id); null keeps the device's. */
+  theme?: string | null;
 }
 
 // Investimentos (incremento 1: só cadastro; sem valores nem posições).
@@ -965,4 +967,17 @@ export interface InstanceInfo {
   /** Idioma da instalação e os que pode ter (ADR-0048). */
   language: string;
   supportedLanguages: readonly string[];
+}
+
+/** An application of this release and its state on the instance (ADR-0060). */
+export interface AppInfo {
+  key: string;
+  status: 'available' | 'active' | 'disabled';
+  dependsOn: readonly string[];
+}
+
+export interface AppRegistry {
+  apps: AppInfo[];
+  /** Whether this user may install and switch applications off. The server decides. */
+  canManage: boolean;
 }
