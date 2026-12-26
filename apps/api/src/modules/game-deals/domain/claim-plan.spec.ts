@@ -28,9 +28,7 @@ describe('planClaims', () => {
   it('keeps an offer already owned in the list but blocks its claim', () => {
     const items = planClaims([offer()], { ownedKeys: new Set(['epic:synthetic-game-1']), now: NOW });
 
-    expect(items).toEqual([
-      { offer: offer(), eligibility: { status: 'blocked', reason: 'already-owned' } },
-    ]);
+    expect(items).toEqual([{ offer: offer(), eligibility: { status: 'blocked', reason: 'already-owned' } }]);
   });
 
   it('blocks an expired offer that is still in the catalog', () => {
@@ -42,10 +40,10 @@ describe('planClaims', () => {
   it('keeps the input order and handles an empty catalog', () => {
     expect(planClaims([], { ownedKeys: new Set(), now: NOW })).toEqual([]);
 
-    const items = planClaims(
-      [offer({ key: 'epic:a', supplierId: 'a' }), offer({ key: 'epic:b', supplierId: 'b' })],
-      { ownedKeys: new Set(['epic:b']), now: NOW },
-    );
+    const items = planClaims([offer({ key: 'epic:a', supplierId: 'a' }), offer({ key: 'epic:b', supplierId: 'b' })], {
+      ownedKeys: new Set(['epic:b']),
+      now: NOW,
+    });
 
     expect(items.map((i) => i.offer.key)).toEqual(['epic:a', 'epic:b']);
     expect(items.map((i) => i.eligibility.status)).toEqual(['eligible', 'blocked']);
