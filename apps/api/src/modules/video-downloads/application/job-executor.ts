@@ -15,16 +15,22 @@ export interface DownloadJobExecutorDeps {
 export type ExecuteResult =
   | { status: 'completed'; bytes: bigint }
   | { status: 'failed'; reason: FailureReason }
+  | { status: 'cancelled' }
   | { status: 'not-found' }
   | { status: 'invalid-state'; state: JobState };
+
+export type CancelRunningResult = { status: 'ok' } | { status: 'not-running' };
 
 /**
  * Runs one persisted job that is still queued. Every state change is written
  * through the repository, which filters by household. Retry scheduling and
- * concurrency belong to the caller; cancellation of a running job is not
- * handled here yet.
+ * concurrency belong to the caller. A running attempt can be cancelled with
+ * `cancelRunning`, but only from the process that started it.
  */
 export class DownloadJobExecutor {
+  /** In-flight attempts of this process, keyed by household and job so a cancel never crosses households. */
+  private readonly inFlight = new Map<string, AbortController>();
+
   constructor(private readonly deps: DownloadJobExecutorDeps) {}
 
   async execute(householdId: string, jobId: string): Promise<ExecuteResult> {
@@ -38,13 +44,18 @@ export class DownloadJobExecutor {
       updatedAt: this.deps.now(),
     });
 
+    const key = inFlightKey(householdId, jobId);
+    const controller = new AbortController();
+    this.inFlight.set(key, controller);
     try {
       const { bytes } = await this.deps.download.download({
         sourceUrl: job.sourceUrl,
         formatId: job.formatId,
         maxBytes: this.deps.maxBytesPerJob,
-        signal: new AbortController().signal,
+        signal: controller.signal,
       });
+      // A cancel that arrived while the adapter was finishing wins: the job stays cancelled.
+      if (controller.signal.aborted) return { status: 'cancelled' };
       if (bytes > this.deps.maxBytesPerJob) {
         return this.fail(householdId, jobId, 'storage-full');
       }
@@ -56,9 +67,23 @@ export class DownloadJobExecutor {
       });
       return { status: 'completed', bytes };
     } catch (error) {
+      if (controller.signal.aborted) return { status: 'cancelled' };
       const reason: FailureReason = error instanceof DownloadFailure ? error.reason : 'provider-unavailable';
       return this.fail(householdId, jobId, reason);
+    } finally {
+      this.inFlight.delete(key);
     }
+  }
+
+  /** Aborts an attempt running in this process and marks the job cancelled. */
+  async cancelRunning(householdId: string, jobId: string): Promise<CancelRunningResult> {
+    const key = inFlightKey(householdId, jobId);
+    const controller = this.inFlight.get(key);
+    if (!controller) return { status: 'not-running' };
+    this.inFlight.delete(key);
+    controller.abort();
+    await this.deps.repo.update(householdId, jobId, { state: 'cancelled', updatedAt: this.deps.now() });
+    return { status: 'ok' };
   }
 
   private async fail(householdId: string, jobId: string, reason: FailureReason): Promise<ExecuteResult> {
@@ -69,4 +94,8 @@ export class DownloadJobExecutor {
     });
     return { status: 'failed', reason };
   }
+}
+
+function inFlightKey(householdId: string, jobId: string): string {
+  return `${householdId}:${jobId}`;
 }

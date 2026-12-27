@@ -107,3 +107,76 @@ describe('DownloadJobExecutor.execute', () => {
     expect(repo.jobs.get('job-1')?.attempt).toBe(2);
   });
 });
+
+describe('DownloadJobExecutor.cancelRunning', () => {
+  /** Adapter that stays in flight until its signal aborts, like a real transfer. */
+  function hangingDownload() {
+    let markStarted: () => void = () => undefined;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const download: DownloadPort['download'] = (request) => {
+      markStarted();
+      return new Promise((_, reject) => {
+        request.signal.addEventListener('abort', () => reject(new Error('aborted by the caller')));
+      });
+    };
+    return { download, started };
+  }
+
+  it('aborts the in-flight download and keeps the job cancelled', async () => {
+    const { download, started } = hangingDownload();
+    const { executor, repo } = setup(download);
+
+    const pending = executor.execute(HOUSE_A, 'job-1');
+    await started;
+    const cancel = await executor.cancelRunning(HOUSE_A, 'job-1');
+
+    expect(cancel).toEqual({ status: 'ok' });
+    expect(await pending).toEqual({ status: 'cancelled' });
+    expect(repo.jobs.get('job-1')).toMatchObject({ state: 'cancelled', failureReason: null });
+  });
+
+  it('does not overwrite a cancelled job when the adapter resolves late with bytes', async () => {
+    let finish: (value: { bytes: bigint }) => void = () => undefined;
+    let markStarted: () => void = () => undefined;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const { executor, repo } = setup(
+      () =>
+        new Promise((resolve) => {
+          markStarted();
+          finish = resolve;
+        }),
+    );
+
+    const pending = executor.execute(HOUSE_A, 'job-1');
+    await started;
+    await executor.cancelRunning(HOUSE_A, 'job-1');
+    finish({ bytes: 400n });
+
+    expect(await pending).toEqual({ status: 'cancelled' });
+    expect(repo.jobs.get('job-1')).toMatchObject({ state: 'cancelled', bytes: 0n });
+  });
+
+  it('reports not-running for a job this process is not downloading', async () => {
+    const { executor, repo } = setup(() => Promise.resolve({ bytes: 1n }));
+
+    expect(await executor.cancelRunning(HOUSE_A, 'job-1')).toEqual({ status: 'not-running' });
+    expect(repo.jobs.get('job-1')?.state).toBe('queued');
+  });
+
+  it('never cancels a job of another household', async () => {
+    const { download, started } = hangingDownload();
+    const { executor, repo } = setup(download);
+
+    const pending = executor.execute(HOUSE_A, 'job-1');
+    await started;
+
+    expect(await executor.cancelRunning(HOUSE_B, 'job-1')).toEqual({ status: 'not-running' });
+    expect(repo.jobs.get('job-1')?.state).toBe('running');
+    await executor.cancelRunning(HOUSE_A, 'job-1');
+    await pending;
+  });
+});
