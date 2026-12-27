@@ -202,3 +202,8 @@ export function projectInboxReceipt(raw: unknown): Obj {
   const r = asObject(raw);
   return pick(r, ['id', 'status', 'duplicate', 'warnings']);
 }
+
+/** The price the API recorded: its id, amount, currency, time and origin. No household, no item. */
+export function projectPriceObservation(raw: unknown): Obj {
+  return pick(asObject(asObject(raw).observation), ['id', 'price', 'currency', 'checkedAt', 'origin']);
+}

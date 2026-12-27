@@ -229,6 +229,7 @@ model Session {
   /// Credencial de leitura que também pode submeter QR à pilha de documentos (ADR-0037).
   /// Só tem efeito com `apiReadOnly`, e só na rota de submissão marcada.
   apiSubmitInbox Boolean @default(false)
+  apiPriceWrite Boolean @default(false)
   /// Concessão OAuth (ADR-0051) que emitiu este token de acesso. Revogar a concessão
   /// revoga esta sessão. Nulo para as credenciais da CLI e para sessões do browser.
   oauthGrantId   String? @db.Uuid
