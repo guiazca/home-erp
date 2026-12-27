@@ -180,6 +180,22 @@ describe('PriceTrackingService.refreshItem', () => {
   });
 });
 
+describe('PriceTrackingService paused items', () => {
+  // A read queued before the pause is still in the queue: it must not reach the shop.
+  it('does not read a paused item, even when a job for it was already queued', async () => {
+    const { service, repo, calls } = world({ [PAGE]: () => ok(productPage('24.90')) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    await service.setStatus(HOUSE_A, added.item.id, 'PAUSED');
+    const before = calls.length;
+
+    await expect(service.refreshItem(HOUSE_A, added.item.id)).resolves.toBeNull();
+
+    expect(calls.length).toBe(before);
+    expect(repo.observations).toHaveLength(1);
+  });
+});
+
 describe('PriceTrackingService.setTarget and listItems', () => {
   it('rejects a target that is not a clear amount', async () => {
     const { service } = world({ [PAGE]: () => ok(productPage('24.90')) });

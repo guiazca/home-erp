@@ -69,4 +69,15 @@ describe('PrismaPriceTrackingRepository', () => {
     await expect(repo.updateItem(HOUSE_B, ITEM_OF_B, { lastPrice: '0.01' })).rejects.toThrow(/not found/);
     expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: ITEM_OF_B, householdId: HOUSE_B } }));
   });
+
+  it('reads check candidates only from the given household', async () => {
+    const findMany = vi.fn().mockResolvedValue([{ id: ITEM_OF_B, lastCheckedAt: null, status: 'ACTIVE' }]);
+    const prisma = { priceTrackingItem: { findMany } } as unknown as PrismaService;
+    const repo = new PrismaPriceTrackingRepository(prisma);
+
+    const candidates = await repo.listCheckCandidates(HOUSE_A);
+
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { householdId: HOUSE_A } }));
+    expect(candidates).toEqual([{ id: ITEM_OF_B, lastCheckedAt: null, status: 'ACTIVE' }]);
+  });
 });

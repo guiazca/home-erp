@@ -21,6 +21,8 @@ export type TrackedItem = {
   createdAt: Date;
 };
 
+export type CheckCandidate = { id: string; lastCheckedAt: Date | null; status: 'ACTIVE' | 'PAUSED' };
+
 export type NewObservation = {
   id: string;
   householdId: string;
@@ -54,6 +56,8 @@ export type TrackedItemPatch = Omit<Partial<TrackedItem>, 'id' | 'householdId'>;
 
 export interface PriceTrackingRepository {
   listItems(householdId: string): Promise<TrackedItem[]>;
+  /** Only what the due-check rule needs: id, last check and status. Household-filtered. */
+  listCheckCandidates(householdId: string): Promise<CheckCandidate[]>;
   findItem(householdId: string, itemId: string): Promise<TrackedItem | null>;
   findItemBySourceUrl(householdId: string, sourceUrl: string): Promise<TrackedItem | null>;
   /** Stores the item and, when given, its first observation in one atomic write (L03-12). */

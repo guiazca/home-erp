@@ -2,7 +2,7 @@
 
 **Estado:** nenhuma loja verificada. Todas as verificações de `robots.txt` e de termos foram bloqueadas em 27/12/2026 por um pedido de permissão de leitura sem resposta (erro `PROVENANCE_REQUIRED`). Não se contornou o bloqueio.
 
-Regra: um adaptador só entra como `ativo` depois de o `robots.txt` e os termos da loja estarem lidos e registados aqui, com fonte e data. Sem essa leitura, a loja fica **por verificar** e não tem adaptador de extração.
+Este documento é um registo, não uma condição de funcionamento: a verificação é feita pela aplicação em tempo de execução, pedido a pedido ([ADR-0053](../decisions/ADR-0053-seguidor-de-precos.md), ponto 11).
 
 | Categoria | Loja candidata | `robots.txt` | Termos | Estado |
 | --- | --- | --- | --- | --- |
@@ -26,11 +26,5 @@ Regra: um adaptador só entra como `ativo` depois de o `robots.txt` e os termos 
 | Lojas chinesas | temu.com | não lido | não lido | por verificar |
 | Lojas chinesas | shein.com | não lido | não lido | por verificar |
 | Lojas chinesas | banggood.com | não lido | não lido | por verificar |
-
-## Próximo passo
-
-1. Repetir a leitura quando houver permissão para aceder a estes domínios. Para cada loja: `robots.txt` (regras de `User-agent: *` sobre páginas de produto, pesquisa e listagens), página de termos (cláusulas sobre acesso automatizado, raspagem, robôs ou monitorização de preços, com citação e URL), e API ou programa de parceiros indicado como única via permitida.
-2. Atualizar a tabela com a data de leitura e o estado `ativo`, `limitado` ou `desativado`, com o motivo.
-3. Os alojamentos e as lojas cujos termos proíbam leitura automatizada ficam `desativados`, sem extração.
 
 Estas são candidatas, não uma lista aprovada. A escolha final de lojas é do proprietário.

@@ -4,13 +4,15 @@ import { newId } from '../../shared/id';
 import { PriceTrackingService } from './application/price-tracking.service';
 import { PriceTrackingController } from './price-tracking.controller';
 import { PrismaPriceTrackingRepository } from './infrastructure/prisma-price-tracking.repository';
+import { PostgresJobQueue } from '../../platform/jobs/postgres-job-queue';
 import { resolveHost } from './infrastructure/dns-resolver';
 import { RobotsCache, fetchTransport } from './extraction';
-import { PostgresJobQueue } from '../../platform/jobs/postgres-job-queue';
+import { PriceCheckScheduler } from './jobs/price-check-scheduler';
 
 @Module({
   controllers: [PriceTrackingController],
   providers: [
+    PriceCheckScheduler,
     {
       provide: PriceTrackingService,
       inject: [PrismaService],

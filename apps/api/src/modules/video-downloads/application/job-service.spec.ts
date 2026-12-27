@@ -86,3 +86,40 @@ describe('VideoDownloadJobService.cancel', () => {
     expect(await service.cancel(HOUSE_A, created.job.id)).toEqual({ status: 'invalid-state', state: 'cancelled' });
   });
 });
+
+describe('VideoDownloadJobService.retry', () => {
+  async function failedJob() {
+    const setupResult = setup();
+    const created = await setupResult.service.enqueue(HOUSE_A, URL_OK, 'video-720');
+    if (created.status !== 'ok') throw new Error('setup failed');
+    await setupResult.repo.update(HOUSE_A, created.job.id, { state: 'failed', failureReason: 'provider-unavailable', attempt: 2 });
+    return { ...setupResult, jobId: created.job.id };
+  }
+
+  it('re-queues a failed job and clears its failure reason', async () => {
+    const { service, repo, jobId } = await failedJob();
+    const result = await service.retry(HOUSE_A, jobId);
+    expect(result).toMatchObject({ status: 'ok', job: { state: 'queued', failureReason: null, attempt: 2 } });
+    expect(repo.jobs.get(jobId)).toMatchObject({ state: 'queued', failureReason: null });
+  });
+
+  it('re-queues a cancelled job', async () => {
+    const { service } = setup();
+    const created = await service.enqueue(HOUSE_A, URL_OK, 'video-720');
+    if (created.status !== 'ok') throw new Error('setup failed');
+    await service.cancel(HOUSE_A, created.job.id);
+    expect(await service.retry(HOUSE_A, created.job.id)).toMatchObject({ status: 'ok', job: { state: 'queued' } });
+  });
+
+  it.each(['queued', 'running', 'completed'] as const)('refuses to retry a %s job', async (state) => {
+    const { service, repo, jobId } = await failedJob();
+    await repo.update(HOUSE_A, jobId, { state });
+    expect(await service.retry(HOUSE_A, jobId)).toEqual({ status: 'invalid-state', state });
+  });
+
+  it('returns not-found for another household and leaves the job untouched', async () => {
+    const { service, repo, jobId } = await failedJob();
+    expect(await service.retry(HOUSE_B, jobId)).toEqual({ status: 'not-found' });
+    expect(repo.jobs.get(jobId)?.state).toBe('failed');
+  });
+});

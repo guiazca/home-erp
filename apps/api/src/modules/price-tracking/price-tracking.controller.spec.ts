@@ -173,7 +173,9 @@ describe('PriceTrackingController.setStatus', () => {
     const { repo, controller } = setup();
     await repo.insertItem(item({ status: 'ACTIVE' }));
 
-    await expect(controller.setStatus(HOUSE_B, ITEM_A, { status: 'PAUSED' } satisfies SetStatusDto)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(controller.setStatus(HOUSE_B, ITEM_A, { status: 'PAUSED' } satisfies SetStatusDto)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
     expect((await repo.findItem(HOUSE_A, ITEM_A))?.status).toBe('ACTIVE');
   });
 

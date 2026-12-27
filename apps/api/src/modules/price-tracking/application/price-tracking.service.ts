@@ -10,6 +10,7 @@ import {
   safeFetch,
   validateTargetUrl,
 } from '../extraction';
+import { dueItemIds } from '../jobs/due-items';
 import { idempotentWrite } from '../../../shared/idempotent-write';
 import type { NewObservation, PriceTrackingRepository, ReportContext, TrackedItem, TrackedItemStatus } from './ports';
 
@@ -90,6 +91,23 @@ export class PriceTrackingService {
 
   listItems(householdId: string): Promise<TrackedItem[]> {
     return this.deps.repo.listItems(householdId);
+  }
+
+  /**
+   * Queues a read for every active item of the household not checked within `minIntervalMs`,
+   * never-checked first, at most `limit` per run. Only this household's items are considered.
+   * Delivery is at least once: an item still waiting in the queue can be queued again on the
+   * next run, and the refresh records one more observation each time it runs.
+   */
+  async enqueueDueChecks(householdId: string, minIntervalMs: number, limit: number): Promise<number> {
+    if (!Number.isInteger(limit) || limit < 1) throw new Error('limit must be at least 1');
+    const now = this.deps.now();
+    const candidates = await this.deps.repo.listCheckCandidates(householdId);
+    const ids = dueItemIds(candidates, now, minIntervalMs, limit);
+    for (const itemId of ids) {
+      await this.deps.queue.enqueue({ householdId, kind: FETCH_ITEM_JOB, payload: { itemId }, runAfter: now });
+    }
+    return ids.length;
   }
 
   /**
@@ -224,7 +242,7 @@ export class PriceTrackingService {
     );
   }
 
-  /** Returns null when the item does not exist for this household. */
+  /** Returns null when the item does not exist for this household, or is paused: nothing is read. */
   refreshItem(householdId: string, itemId: string): Promise<RefreshResult | null> {
     const key = `${householdId}:${itemId}`;
     const running = this.inFlight.get(key);
@@ -236,7 +254,8 @@ export class PriceTrackingService {
 
   private async runRefresh(householdId: string, itemId: string): Promise<RefreshResult | null> {
     const item = await this.deps.repo.findItem(householdId, itemId);
-    if (!item) return null;
+    // Checked here too: a job queued before the pause must not reach the shop.
+    if (!item || item.status === 'PAUSED') return null;
     const now = this.deps.now();
 
     const fail = async (reason: RefreshFailureReason): Promise<RefreshResult> => {
