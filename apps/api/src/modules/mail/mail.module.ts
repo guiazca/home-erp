@@ -8,9 +8,14 @@ import { MailMessagesService } from './application/mail-messages.service';
 import { PrismaMailSyncStore } from './infrastructure/prisma-mail-sync-store';
 import { MailMessagesController } from './mail-messages.controller';
 import { newId } from '../../shared/id';
+import { GmailConnectionService } from './application/gmail-connection.service';
+import { PrismaGmailTokenStore, PrismaPendingGmailAuthorizationStore } from './infrastructure/prisma-gmail-connection-stores';
+import { gmailOAuthConfigFromEnv } from './infrastructure/gmail-oauth-config';
+import { createGmailOAuthPost } from './infrastructure/gmail-oauth-post';
+import { GMAIL_CONNECTION_SERVICE, MailGmailController } from './mail-gmail.controller';
 
 @Module({
-  controllers: [MailAccountsController, MailMessagesController],
+  controllers: [MailAccountsController, MailMessagesController, MailGmailController],
   providers: [
     {
       provide: MailAccountsService,
@@ -31,6 +36,24 @@ import { newId } from '../../shared/id';
           accounts: new PrismaMailAccountsRepository(prisma),
           metadata: new PrismaMailSyncStore(prisma),
         }),
+    },
+    {
+      // Null when the Gmail settings are absent: the routes then answer 503. Partial settings fail at start-up.
+      provide: GMAIL_CONNECTION_SERVICE,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) => {
+        const config = gmailOAuthConfigFromEnv(process.env);
+        if (config === null) return null;
+        return new GmailConnectionService({
+          accounts: new PrismaMailAccountsRepository(prisma),
+          pending: new PrismaPendingGmailAuthorizationStore(prisma),
+          tokens: new PrismaGmailTokenStore(prisma),
+          now: () => new Date(),
+          tokenKey: config.tokenKey,
+          client: { clientId: config.clientId, clientSecret: config.clientSecret, redirectUri: config.redirectUri },
+          post: createGmailOAuthPost(fetch),
+        });
+      },
     },
   ],
   exports: [MailAccountsService, MailMessagesService],
