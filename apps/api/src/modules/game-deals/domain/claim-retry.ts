@@ -7,7 +7,14 @@
  */
 
 export type ClaimFailure =
-  'network' | 'server-error' | 'rate-limited' | 'session-expired' | 'human-verification-required' | 'offer-not-free' | 'unknown';
+  | 'network'
+  | 'server-error'
+  | 'rate-limited'
+  | 'session-expired'
+  | 'human-verification-required'
+  | 'offer-not-free'
+  | 'unverified'
+  | 'unknown';
 
 export type ClaimRetryDecision =
   { action: 'retry'; delayMs: number } | { action: 'give-up' } | { action: 'needs-user-intervention'; reason: ClaimFailure };
@@ -24,7 +31,7 @@ const RATE_LIMIT_MIN_DELAY_MS = 15 * MINUTE_MS;
 const MAX_DELAY_MS = 6 * 60 * MINUTE_MS;
 const DEFAULT_MAX_ATTEMPTS = 5;
 
-const RETRYABLE: ReadonlySet<ClaimFailure> = new Set(['network', 'server-error', 'rate-limited']);
+const RETRYABLE: ReadonlySet<ClaimFailure> = new Set(['network', 'server-error', 'rate-limited', 'unverified']);
 const NEEDS_OWNER: ReadonlySet<ClaimFailure> = new Set(['session-expired', 'human-verification-required']);
 
 export function decideClaimRetry(input: ClaimRetryInput): ClaimRetryDecision {
