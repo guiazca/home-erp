@@ -78,9 +78,9 @@ export const mailSyncJobHandler =
     return runMailSync(ports, { householdId: job.householdId, accountId, maxMessages: options.maxMessages });
   };
 
-export const enqueueMailSync = (
-  queue: { enqueue(input: NewJob): string },
+export const enqueueMailSync = <Id extends string | Promise<string>>(
+  queue: { enqueue(input: NewJob): Id },
   householdId: string,
   accountId: string,
   runAfter: Date,
-): string => queue.enqueue({ householdId, kind: MAIL_SYNC_JOB, payload: { accountId } satisfies MailSyncPayload, runAfter });
+): Id => queue.enqueue({ householdId, kind: MAIL_SYNC_JOB, payload: { accountId } satisfies MailSyncPayload, runAfter });

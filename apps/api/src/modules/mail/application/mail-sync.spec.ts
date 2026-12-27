@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MailMessageMetadata } from '../domain/mail-classification';
 import type { MailProvider } from '../domain/mail-provider';
+import type { PostgresJobQueue } from '../../../platform/jobs/postgres-job-queue';
 import {
   MAIL_SYNC_JOB,
   enqueueMailSync,
@@ -147,5 +148,12 @@ describe('enqueueMailSync', () => {
       payload: { accountId: ACCOUNT_A },
       runAfter,
     });
+  });
+
+  // The real queue (PostgresJobQueue) answers with a promise.
+  it('accepts the PostgreSQL queue and hands back its job id', async () => {
+    const queue: Pick<PostgresJobQueue, 'enqueue'> = { enqueue: vi.fn().mockResolvedValue('job-2') };
+
+    await expect(enqueueMailSync(queue, HOUSE_A, ACCOUNT_A, new Date('2026-12-27T10:00:00Z'))).resolves.toBe('job-2');
   });
 });
