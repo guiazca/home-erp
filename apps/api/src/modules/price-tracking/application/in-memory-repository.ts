@@ -1,4 +1,5 @@
 import type {
+  AlertRecord,
   CheckCandidate,
   NewAlert,
   NewObservation,
@@ -12,7 +13,7 @@ import type {
 export class InMemoryPriceTrackingRepository implements PriceTrackingRepository {
   readonly items = new Map<string, TrackedItem>();
   readonly observations: NewObservation[] = [];
-  readonly alerts: NewAlert[] = [];
+  readonly alerts: AlertRecord[] = [];
   readonly reports = new Map<string, ReportContext>();
 
   listItems(householdId: string): Promise<TrackedItem[]> {
@@ -75,7 +76,20 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
   }
 
   insertAlert(alert: NewAlert): Promise<void> {
-    this.alerts.push(alert);
+    this.alerts.push({ ...alert, reason: 'TARGET_REACHED', readAt: null });
     return Promise.resolve();
+  }
+
+  listAlerts(householdId: string): Promise<AlertRecord[]> {
+    return Promise.resolve(
+      this.alerts.filter((a) => a.householdId === householdId).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+    );
+  }
+
+  markAlertRead(householdId: string, alertId: string, readAt: Date): Promise<boolean> {
+    const alert = this.alerts.find((a) => a.id === alertId && a.householdId === householdId);
+    if (!alert) return Promise.resolve(false);
+    alert.readAt ??= readAt;
+    return Promise.resolve(true);
   }
 }

@@ -15,7 +15,7 @@ import { IsOptional, IsString, MaxLength, Matches, ValidateIf } from 'class-vali
 import { Auth, HouseholdId } from '../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import { PriceTrackingService } from './application/price-tracking.service';
-import type { NewObservation, TrackedItem } from './application/ports';
+import type { AlertRecord, NewObservation, TrackedItem } from './application/ports';
 import { IsCurrencyCode } from '../../shared/validation';
 
 /** Amounts travel as strings. A decimal does not survive JSON as a number. */
@@ -82,9 +82,43 @@ export type ObservationView = {
   origin: NewObservation['origin'];
 };
 
+export type AlertView = {
+  id: string;
+  itemId: string;
+  reason: AlertRecord['reason'];
+  price: string;
+  currency: string;
+  createdAt: string;
+  readAt: string | null;
+};
+
+const toAlertView = (a: AlertRecord): AlertView => ({
+  id: a.id,
+  itemId: a.itemId,
+  reason: a.reason,
+  price: a.price,
+  currency: a.currency,
+  createdAt: a.createdAt.toISOString(),
+  readAt: a.readAt?.toISOString() ?? null,
+});
+
 @Controller('price-tracking')
 export class PriceTrackingController {
   constructor(private readonly service: PriceTrackingService) {}
+
+  /** The household's alerts, newest first. Read and unread alerts both appear. */
+  @Get('alerts')
+  async listAlerts(@HouseholdId() householdId: string): Promise<{ alerts: AlertView[] }> {
+    const alerts = await this.service.listAlerts(householdId);
+    return { alerts: alerts.map(toAlertView) };
+  }
+
+  @Patch('alerts/:id/read')
+  async markAlertRead(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) alertId: string): Promise<{ alert: AlertView }> {
+    const alert = await this.service.markAlertRead(householdId, alertId);
+    if (!alert) throw new NotFoundException({ messageCode: 'PRICE_TRACKING_ALERT_NOT_FOUND' });
+    return { alert: toAlertView(alert) };
+  }
 
   @Get('items')
   async list(@HouseholdId() householdId: string): Promise<{ items: TrackedItemView[] }> {

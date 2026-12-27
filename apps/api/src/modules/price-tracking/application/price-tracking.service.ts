@@ -12,7 +12,7 @@ import {
 } from '../extraction';
 import { dueItemIds } from '../jobs/due-items';
 import { idempotentWrite } from '../../../shared/idempotent-write';
-import type { NewObservation, PriceTrackingRepository, ReportContext, TrackedItem } from './ports';
+import type { AlertRecord, NewObservation, PriceTrackingRepository, ReportContext, TrackedItem } from './ports';
 
 /** Background work queue. The PostgreSQL adapter (platform/jobs) implements it. */
 export type FetchQueue = {
@@ -315,6 +315,19 @@ export class PriceTrackingService {
     const item = await this.deps.repo.findItem(householdId, itemId);
     if (!item) return null;
     return this.deps.repo.listObservations(householdId, itemId);
+  }
+
+  /** The household's alerts, newest first. */
+  listAlerts(householdId: string): Promise<AlertRecord[]> {
+    return this.deps.repo.listAlerts(householdId);
+  }
+
+  /** Marks an alert as read. Null when the household does not own it. A second call keeps the first reading time. */
+  async markAlertRead(householdId: string, alertId: string): Promise<AlertRecord | null> {
+    const owned = await this.deps.repo.markAlertRead(householdId, alertId, this.deps.now());
+    if (!owned) return null;
+    const alert = (await this.deps.repo.listAlerts(householdId)).find((a) => a.id === alertId);
+    return alert ?? null;
   }
 
   /** Null when the item does not exist for this household. Pass nulls to clear the target. */

@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 import type {
+  AlertRecord,
   CheckCandidate,
   NewAlert,
   NewObservation,
@@ -179,6 +180,33 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
       orderBy: { checkedAt: 'asc' },
     });
     return rows.map(toObservation);
+  }
+
+  async listAlerts(householdId: string): Promise<AlertRecord[]> {
+    const rows = await this.prisma.priceTrackingAlert.findMany({
+      where: { householdId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      householdId: row.householdId,
+      itemId: row.itemId,
+      reason: 'TARGET_REACHED' as const,
+      price: row.price.toString(),
+      currency: row.currency,
+      createdAt: row.createdAt,
+      readAt: row.readAt,
+    }));
+  }
+
+  async markAlertRead(householdId: string, alertId: string, readAt: Date): Promise<boolean> {
+    const updated = await this.prisma.priceTrackingAlert.updateMany({
+      where: { id: alertId, householdId, readAt: null },
+      data: { readAt },
+    });
+    if (updated.count > 0) return true;
+    const owned = await this.prisma.priceTrackingAlert.count({ where: { id: alertId, householdId } });
+    return owned > 0;
   }
 
   async insertAlert(alert: NewAlert): Promise<void> {

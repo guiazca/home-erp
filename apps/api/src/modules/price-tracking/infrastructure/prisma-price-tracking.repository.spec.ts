@@ -81,3 +81,29 @@ describe('PrismaPriceTrackingRepository', () => {
     expect(candidates).toEqual([{ id: ITEM_OF_B, lastCheckedAt: null, status: 'ACTIVE' }]);
   });
 });
+
+describe('PrismaPriceTrackingRepository alerts', () => {
+  it('marks an alert as read only inside the household, and keeps the first reading time', async () => {
+    const updateMany = vi.fn().mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 0 });
+    const count = vi.fn().mockResolvedValue(0);
+    const prisma = { priceTrackingAlert: { updateMany, count } } as unknown as PrismaService;
+    const repo = new PrismaPriceTrackingRepository(prisma);
+    const readAt = new Date('2026-12-24T09:00:00Z');
+
+    await expect(repo.markAlertRead(HOUSE_B, 'alerta-de-a', readAt)).resolves.toBe(false);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'alerta-de-a', householdId: HOUSE_B, readAt: null },
+      data: { readAt },
+    });
+    expect(count).toHaveBeenCalledWith({ where: { id: 'alerta-de-a', householdId: HOUSE_B } });
+  });
+
+  it('reports true for an alert the household owns, even when it was read before', async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 0 });
+    const count = vi.fn().mockResolvedValue(1);
+    const prisma = { priceTrackingAlert: { updateMany, count } } as unknown as PrismaService;
+    const repo = new PrismaPriceTrackingRepository(prisma);
+
+    await expect(repo.markAlertRead(HOUSE_A, 'alerta-a', new Date())).resolves.toBe(true);
+  });
+});

@@ -152,3 +152,49 @@ describe('PriceTrackingController.requestItem', () => {
     });
   });
 });
+
+describe('PriceTrackingController alerts', () => {
+  it('lists the household alerts and marks one as read, without exposing the household id', async () => {
+    const { repo, controller } = setup();
+    await repo.insertItem(item());
+    await repo.insertAlert({
+      id: 'alerta-a',
+      householdId: HOUSE_A,
+      itemId: ITEM_A,
+      price: '19.90',
+      currency: 'EUR',
+      createdAt: new Date('2026-12-24T08:00:00Z'),
+    });
+
+    const listed = await controller.listAlerts(HOUSE_A);
+    expect(listed.alerts).toEqual([
+      {
+        id: 'alerta-a',
+        itemId: ITEM_A,
+        reason: 'TARGET_REACHED',
+        price: '19.90',
+        currency: 'EUR',
+        createdAt: '2026-12-24T08:00:00.000Z',
+        readAt: null,
+      },
+    ]);
+    expect(listed.alerts[0]).not.toHaveProperty('householdId');
+
+    const marked = await controller.markAlertRead(HOUSE_A, 'alerta-a');
+    expect(marked.alert.readAt).toBe('2026-12-24T09:00:00.000Z');
+  });
+
+  it('answers not found for another household\u2019s alert', async () => {
+    const { repo, controller } = setup();
+    await repo.insertItem(item({ id: 'outro', householdId: HOUSE_B, sourceUrl: 'https://outra.example.eu/p' }));
+    await repo.insertAlert({
+      id: 'alerta-b',
+      householdId: HOUSE_B,
+      itemId: 'outro',
+      price: '19.90',
+      currency: 'EUR',
+      createdAt: new Date('2026-12-24T08:00:00Z'),
+    });
+    await expect(controller.markAlertRead(HOUSE_A, 'alerta-b')).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
