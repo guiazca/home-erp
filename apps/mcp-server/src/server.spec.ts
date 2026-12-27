@@ -4,7 +4,7 @@
  */
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createErpClient } from './erp-client';
@@ -246,7 +246,27 @@ describe('MCP tools: read surface and the one inbox submission (ADR-0037)', () =
     const call = calls.find((c) => c.path === `/api/v1/price-tracking/items/${UUID}/observations`)!;
     expect(call.method).toBe('POST');
     expect(call.authorization).toBe(`Bearer ${TOKEN_A}`);
-    expect(JSON.parse(call.body!)).toEqual({ price: '19.90', currency: 'EUR' });
+    expect(JSON.parse(call.body!)).toMatchObject({ price: '19.90', currency: 'EUR' });
+    await client.close();
+  });
+
+  it('sends the same repeat key when the same price is recorded again, so a retry is stored once', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-25T10:20:00Z') });
+    const client = await connect(TOKEN_A);
+    const before = calls.length;
+    const record = (price: string) => client.callTool({ name: 'record_price', arguments: { itemId: UUID, price, currency: 'EUR' } });
+    await record('19.90');
+    await record('19.90');
+    await record('18.00');
+    vi.setSystemTime(new Date('2026-12-25T11:20:00Z'));
+    await record('19.90');
+    const keys = calls.slice(before).map((c) => (JSON.parse(c.body!) as { idempotencyKey: string }).idempotencyKey);
+
+    expect(keys[0]).toMatch(/^[A-Za-z0-9_-]{8,80}$/);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+    expect(keys[3]).not.toBe(keys[0]);
+    vi.useRealTimers();
     await client.close();
   });
 

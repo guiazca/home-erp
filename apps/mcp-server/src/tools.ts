@@ -3,6 +3,7 @@
  * (projections.ts). All but one only read. The one writing tool sends a fiscal QR
  * to the review pile (ADR-0037): it never creates a movement or a payment.
  */
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { ErpBadRequestError, type ErpClient, type Query } from './erp-client';
 import * as view from './projections';
@@ -13,6 +14,15 @@ const LIMIT = z.number().int().min(1).max(100);
 const CURSOR = z.string().max(64);
 
 const CALENDAR_MAX_DAYS = 366;
+
+/**
+ * Repeat key of a recorded price (ADR-0056). A client that retries after a lost answer sends the same
+ * arguments, so the API stores the price once. The hour keeps a later, real observation apart.
+ */
+function priceRepeatKey(itemId: string, price: string, currency: string): string {
+  const hour = new Date().toISOString().slice(0, 13);
+  return createHash('sha256').update(`${itemId}|${price}|${currency}|${hour}`).digest('hex');
+}
 
 /** Days in an inclusive range of civil dates, or null when a date does not exist. */
 function dayCount(from: string, to: string): number | null {
@@ -218,7 +228,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'record_price',
     title: 'Registar preço observado',
     description:
-      'Acrescenta um preço observado ao histórico de um produto acompanhado do household. Não altera o último preço, o preço-alvo nem os alertas. Fica marcado como registado pela IA.',
+      'Acrescenta um preço observado ao histórico de um produto acompanhado do household. Não altera o último preço, o preço-alvo nem os alertas. Fica marcado como registado pela IA. Repetir o mesmo preço na mesma hora não o duplica.',
     inputSchema: {
       itemId: z.string().uuid(),
       price: z.string().regex(/^\d{1,14}(\.\d{1,6})?$/),
@@ -230,6 +240,7 @@ export const TOOLS: ToolDefinition[] = [
         await erp.post(`/price-tracking/items/${args.itemId as string}/observations`, token, {
           price: args.price,
           currency: args.currency,
+          idempotencyKey: priceRepeatKey(args.itemId as string, args.price as string, args.currency as string),
         }),
       ),
   },
