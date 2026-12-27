@@ -1,6 +1,7 @@
 import { admitQueuedJobs, fitsStorageLimit } from '../domain/queue-limits';
 import { type FailureReason, type RetryPolicy, shouldRetry, nextRetryDelayMs } from '../domain/retry-policy';
 import { canTransition, type JobState } from '../domain/job-state';
+import { progressPercent } from '../domain/download-progress';
 
 /** A failure a download adapter reports with a domain reason. */
 export class DownloadFailure extends Error {
@@ -16,6 +17,8 @@ export interface DownloadRequest {
   /** Most bytes the adapter may write for this job. */
   maxBytes: bigint;
   signal: AbortSignal;
+  /** Optional progress callback; `totalBytes` is null when the size is not known yet. */
+  reportProgress?: (downloadedBytes: number, totalBytes: number | null) => void;
 }
 
 /**
@@ -39,6 +42,8 @@ export interface JobSnapshot extends QueueJob {
   /** Earliest epoch ms at which a queued job may start again. */
   notBefore: number;
   bytes: bigint;
+  /** Whole percentage while running, 100 when completed, null when unknown. */
+  progress: number | null;
   failure?: FailureReason;
 }
 
@@ -56,6 +61,7 @@ interface JobRecord {
   attempt: number;
   notBefore: number;
   bytes: bigint;
+  progress: number | null;
   failure?: FailureReason;
   controller?: AbortController;
 }
@@ -78,7 +84,7 @@ export class JobRunner {
     if (this.records.has(job.id)) {
       throw new Error(`job ${job.id} already exists`);
     }
-    this.records.set(job.id, { job, state: 'queued', attempt: 0, notBefore: 0, bytes: 0n });
+    this.records.set(job.id, { job, state: 'queued', attempt: 0, notBefore: 0, bytes: 0n, progress: null });
   }
 
   get(id: string): JobSnapshot | undefined {
@@ -90,6 +96,7 @@ export class JobRunner {
       attempt: r.attempt,
       notBefore: r.notBefore,
       bytes: r.bytes,
+      progress: r.progress,
       failure: r.failure,
     };
   }
@@ -110,6 +117,7 @@ export class JobRunner {
     r.state = 'queued';
     r.attempt = 0;
     r.notBefore = 0;
+    r.progress = null;
     r.failure = undefined;
     return true;
   }
@@ -143,6 +151,10 @@ export class JobRunner {
         formatId: r.job.formatId,
         maxBytes,
         signal: controller.signal,
+        reportProgress: (downloaded, total) => {
+          if (r.state !== 'running') return; // late reports after cancel or completion
+          r.progress = progressPercent(downloaded, total);
+        },
       });
       if (r.state !== 'running') return; // cancelled while in flight
       if (!fitsStorageLimit({ usedBytes: this.usedBytes, fileBytes: bytes, limitBytes: this.options.storageLimitBytes })) {
@@ -152,6 +164,7 @@ export class JobRunner {
       this.usedBytes += bytes;
       r.bytes = bytes;
       this.move(r, 'completed');
+      r.progress = 100;
     } catch (error) {
       if (r.state !== 'running') return; // cancelled while in flight
       const reason = error instanceof DownloadFailure ? error.reason : 'provider-unavailable';
@@ -169,6 +182,7 @@ export class JobRunner {
       const delay = nextRetryDelayMs(r.attempt, retryPolicy)!;
       this.move(r, 'queued');
       r.notBefore = now() + delay;
+      r.progress = null;
     }
   }
 

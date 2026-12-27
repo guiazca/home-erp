@@ -11,6 +11,8 @@ Quarto incremento: `application/job-executor.ts`, execução de uma tarefa persi
 
 Quinto incremento: `POST /api/v1/video-downloads/jobs/:id/retry` repõe em fila uma tarefa `failed` ou `cancelled` (limpa o motivo de falha, mantém a contagem de tentativas). Outros estados devolvem `VIDEO_DOWNLOADS_JOB_STATE_INVALID`; outro household recebe `VIDEO_DOWNLOADS_JOB_NOT_FOUND`. Testes unitários do serviço e do controlador; sem alteração de esquema.
 
+Sexto incremento: progresso na fila em memória. `DownloadRequest.reportProgress` (opcional) permite ao adaptador informar bytes transferidos e total conhecido; `JobRunner` guarda a percentagem (`progress`, `domain/download-progress.ts`) enquanto a tarefa está em curso, fixa 100 ao concluir, ignora relatórios tardios após cancelamento e limpa o valor ao voltar a pôr a tarefa em fila. Sem total conhecido o progresso fica `null`. O adaptador yt-dlp ainda não envia progresso, a progressão não é persistida nem exposta por rota. Testes em `application/job-runner-progress.spec.ts`, com porta falsa.
+
 **Objetivo:** descarregar vídeos quando o utilizador tem direitos ou autorização para o fazer, com fila, progresso e histórico.
 
 **Desenvolvimento:** implementar o fluxo, fila e adaptadores para fontes e conteúdo cujo download seja permitido. Verificar requisitos legais, licenças e termos aplicáveis antes de ativar cada fonte concreta; não bloquear o restante módulo por uma fonte indisponível. Não contornar DRM nem controlos de acesso. A execução da ferramenta externa pode vir a ser um processo próprio (ADR-0052, ponto 8).
