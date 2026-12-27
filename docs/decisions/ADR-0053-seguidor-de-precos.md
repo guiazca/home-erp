@@ -31,8 +31,8 @@ Restrições que continuam válidas:
   trabalho externo e agendado corra no worker, nunca dentro de um pedido HTTP.
 
 Não se sabe, nesta data, se cada loja-alvo permite leitura automatizada das suas
-páginas públicas. Os termos e o `robots.txt` de cada loja têm de ser verificados antes
-de o respetivo adaptador entrar em produção.
+páginas públicas. Desde a alteração de 27/12/2026 (ponto 11), essa verificação deixa de
+ser um pré-requisito manual por loja: é feita em tempo de execução, pedido a pedido.
 
 ## Decisão
 
@@ -104,6 +104,19 @@ discutível quais preços mostrar.
 Recusada nesta fase. A extração por dados estruturados cobre o primeiro conjunto de
 lojas com código testado e sem dependência nova. Um parser completo entra quando um
 adaptador precisar dele, com decisão própria.
+
+11. **Alteração de 27/12/2026 (mensagem expressa do proprietário): qualquer loja.** A
+    aplicação aceita produtos de qualquer loja com página pública, sem lista prévia de
+    lojas verificadas. Mantêm-se, sem exceção, as regras dos pontos 5 e 6 e as
+    seguintes, aplicadas a cada pedido:
+    - o `robots.txt` do domínio é lido e respeitado; um `Disallow` aplicável impede a leitura;
+    - se a página ou os termos da loja proibirem leitura automatizada, a loja fica
+      `desativada` com o motivo, e não é lida;
+    - CAPTCHA, autenticação, desafio de controlo de acesso ou bloqueio: a leitura para e o
+      motivo fica registado no adaptador. Não se contorna nada.
+    A verificação de termos deixa de ser uma etapa manual anterior. O estado de cada loja
+    é gerado e registado pela própria aplicação. Documentos de verificação manual em
+    `docs/operations/` passam a ser apenas registo, não condição de funcionamento.
 
 ## Consequências
 
