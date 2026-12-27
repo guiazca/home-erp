@@ -1,5 +1,8 @@
 import type { Availability } from '../extraction';
 
+/** Paused items are kept and shown, but never checked by a job (ADR-0053). */
+export type TrackedItemStatus = 'ACTIVE' | 'PAUSED';
+
 export type TrackedItem = {
   id: string;
   householdId: string;
@@ -14,6 +17,7 @@ export type TrackedItem = {
   targetCurrency: string | null;
   lastCheckedAt: Date | null;
   lastFailureReason: string | null;
+  status: TrackedItemStatus;
   createdAt: Date;
 };
 
@@ -50,6 +54,9 @@ export type NewAlert = {
 /** Fields an update may change. The owner (householdId) and the identifier (id) never change. */
 export type TrackedItemPatch = Omit<Partial<TrackedItem>, 'id' | 'householdId'>;
 
+/** An alert as stored. `readAt` is null until the household marks it as read. */
+export type AlertRecord = NewAlert & { reason: 'TARGET_REACHED'; readAt: Date | null };
+
 export interface PriceTrackingRepository {
   listItems(householdId: string): Promise<TrackedItem[]>;
   /** Only what the due-check rule needs: id, last check and status. Household-filtered. */
@@ -66,4 +73,8 @@ export interface PriceTrackingRepository {
   /** Oldest first. Empty when the item does not belong to the household. */
   listObservations(householdId: string, itemId: string): Promise<NewObservation[]>;
   insertAlert(alert: NewAlert): Promise<void>;
+  /** Newest first. Only the household's alerts. */
+  listAlerts(householdId: string): Promise<AlertRecord[]>;
+  /** Sets readAt only when it is still null. True when the household owns the alert. */
+  markAlertRead(householdId: string, alertId: string, readAt: Date): Promise<boolean>;
 }

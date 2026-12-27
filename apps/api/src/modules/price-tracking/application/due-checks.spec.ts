@@ -24,6 +24,7 @@ function item(id: string, householdId: string, lastCheckedAt: Date | null): Trac
     targetCurrency: null,
     lastCheckedAt,
     lastFailureReason: null,
+    status: 'ACTIVE',
     createdAt: new Date('2026-12-01T00:00:00Z'),
   };
 }

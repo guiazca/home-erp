@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 import type {
+  AlertRecord,
   CheckCandidate,
   NewAlert,
   NewObservation,
@@ -26,6 +27,7 @@ type ItemRow = {
   targetCurrency: string | null;
   lastCheckedAt: Date | null;
   lastFailureReason: string | null;
+  status: 'ACTIVE' | 'PAUSED';
   createdAt: Date;
 };
 
@@ -44,6 +46,7 @@ function toItem(row: ItemRow): TrackedItem {
     targetCurrency: row.targetCurrency,
     lastCheckedAt: row.lastCheckedAt,
     lastFailureReason: row.lastFailureReason,
+    status: row.status,
     createdAt: row.createdAt,
   };
 }
@@ -111,6 +114,7 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
         targetCurrency: item.targetCurrency,
         lastCheckedAt: item.lastCheckedAt,
         lastFailureReason: item.lastFailureReason,
+        status: item.status,
         createdAt: item.createdAt,
       },
     });
@@ -132,6 +136,7 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
     if (patch.targetCurrency !== undefined) data.targetCurrency = patch.targetCurrency;
     if (patch.lastCheckedAt !== undefined) data.lastCheckedAt = patch.lastCheckedAt;
     if (patch.lastFailureReason !== undefined) data.lastFailureReason = patch.lastFailureReason;
+    if (patch.status !== undefined) data.status = patch.status;
     // updateMany with the household in the filter: another household's row is never touched.
     const result = await this.prisma.priceTrackingItem.updateMany({ where: { id: itemId, householdId }, data });
     if (result.count !== 1) throw new Error('price-tracking item not found for this household');
@@ -179,6 +184,33 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
       orderBy: { checkedAt: 'asc' },
     });
     return rows.map(toObservation);
+  }
+
+  async listAlerts(householdId: string): Promise<AlertRecord[]> {
+    const rows = await this.prisma.priceTrackingAlert.findMany({
+      where: { householdId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      householdId: row.householdId,
+      itemId: row.itemId,
+      reason: 'TARGET_REACHED' as const,
+      price: row.price.toString(),
+      currency: row.currency,
+      createdAt: row.createdAt,
+      readAt: row.readAt,
+    }));
+  }
+
+  async markAlertRead(householdId: string, alertId: string, readAt: Date): Promise<boolean> {
+    const updated = await this.prisma.priceTrackingAlert.updateMany({
+      where: { id: alertId, householdId, readAt: null },
+      data: { readAt },
+    });
+    if (updated.count > 0) return true;
+    const owned = await this.prisma.priceTrackingAlert.count({ where: { id: alertId, householdId } });
+    return owned > 0;
   }
 
   async insertAlert(alert: NewAlert): Promise<void> {

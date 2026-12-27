@@ -180,6 +180,22 @@ describe('PriceTrackingService.refreshItem', () => {
   });
 });
 
+describe('PriceTrackingService paused items', () => {
+  // A read queued before the pause is still in the queue: it must not reach the shop.
+  it('does not read a paused item, even when a job for it was already queued', async () => {
+    const { service, repo, calls } = world({ [PAGE]: () => ok(productPage('24.90')) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    await service.setStatus(HOUSE_A, added.item.id, 'PAUSED');
+    const before = calls.length;
+
+    await expect(service.refreshItem(HOUSE_A, added.item.id)).resolves.toBeNull();
+
+    expect(calls.length).toBe(before);
+    expect(repo.observations).toHaveLength(1);
+  });
+});
+
 describe('PriceTrackingService.setTarget and listItems', () => {
   it('rejects a target that is not a clear amount', async () => {
     const { service } = world({ [PAGE]: () => ok(productPage('24.90')) });
@@ -294,5 +310,60 @@ describe('PriceTrackingService.recordObservation', () => {
     expect(await report('89.9')).toEqual(first);
     expect(await report('70.00')).toEqual({ status: 'key-reused' });
     expect(repo.observations.filter((o) => o.origin === 'ai')).toHaveLength(1);
+  });
+});
+
+describe('PriceTrackingService alerts', () => {
+  async function alertedWorld() {
+    let price = '24.90';
+    const made = world({ [PAGE]: () => ok(productPage(price)) });
+    const added = await made.service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    await made.service.setTarget(HOUSE_A, added.item.id, '20.00', 'EUR');
+    price = '19.90';
+    await made.service.refreshItem(HOUSE_A, added.item.id);
+    return { ...made, itemId: added.item.id };
+  }
+
+  it('lists the household alerts newest first, unread at first', async () => {
+    const { service, itemId } = await alertedWorld();
+    const alerts = await service.listAlerts(HOUSE_A);
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({ itemId, reason: 'TARGET_REACHED', price: '19.9', currency: 'EUR', readAt: null });
+  });
+
+  it('marks an alert as read and keeps the first reading time when marked again', async () => {
+    const { service, repo } = await alertedWorld();
+    const alert = (await service.listAlerts(HOUSE_A))[0]!;
+    const first = await service.markAlertRead(HOUSE_A, alert.id);
+    expect(first?.readAt).toEqual(new Date('2026-12-24T08:00:00Z'));
+
+    const later = new PriceTrackingService({
+      repo,
+      fetch: {
+        resolve: () => Promise.reject(new Error('rede não esperada')),
+        transport: () => Promise.reject(new Error('rede não esperada')),
+      },
+      robots: new RobotsCache(),
+      now: () => new Date('2026-12-25T08:00:00Z'),
+      newId: () => 'id-depois',
+      queue: { enqueue: () => Promise.resolve('job-teste') },
+    });
+    const again = await later.markAlertRead(HOUSE_A, alert.id);
+    expect(again?.readAt).toEqual(new Date('2026-12-24T08:00:00Z'));
+  });
+
+  it('treats another household\u2019s alert as not found, and does not list it', async () => {
+    const { service } = await alertedWorld();
+    const alert = (await service.listAlerts(HOUSE_A))[0]!;
+    await expect(service.listAlerts(HOUSE_B)).resolves.toEqual([]);
+    await expect(service.markAlertRead(HOUSE_B, alert.id)).resolves.toBeNull();
+    const still = (await service.listAlerts(HOUSE_A))[0]!;
+    expect(still.readAt).toBeNull();
+  });
+
+  it('answers null for an alert that does not exist', async () => {
+    const { service } = await alertedWorld();
+    await expect(service.markAlertRead(HOUSE_A, '00000000-0000-4000-8000-00000000ffff')).resolves.toBeNull();
   });
 });
