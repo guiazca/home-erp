@@ -25,6 +25,7 @@ import { DocumentInboxPage } from './modules/finance/pages/DocumentInboxPage';
 import { BenefitCardsPage } from './modules/finance/pages/BenefitCardsPage';
 import { InvestmentsPage } from './modules/finance/pages/InvestmentsPage';
 import { PriceTrackingPage } from './modules/price-tracking/PriceTrackingPage';
+import { MailAccountsPage } from './modules/mail/MailAccountsPage';
 import { TransactionsPage } from './modules/finance/pages/TransactionsPage';
 import { CardsPage } from './modules/finance/pages/CardsPage';
 import { InboxPage } from './modules/finance/pages/InboxPage';
@@ -121,6 +122,7 @@ const PAGE_TITLE_KEYS: Record<string, string> = {
   '/': 'pages.start',
   '/financeiro': 'pages.home',
   '/acompanhamento-precos': 'pages.priceTracking',
+  '/correio': 'pages.mail',
   '/atencao': 'pages.attention',
   '/transacoes': 'pages.transactions',
   '/contas': 'pages.accounts',
@@ -406,6 +408,7 @@ export function App() {
           <Route path="/beneficios" element={appPage('finance', <BenefitCardsPage me={view} />)} />
           <Route path="/investimentos" element={appPage('finance', <InvestmentsPage me={view} />)} />
           <Route path="/acompanhamento-precos" element={appPage('price-tracking', <PriceTrackingPage me={view} />)} />
+          <Route path="/correio" element={appPage('mail', <MailAccountsPage me={view} />)} />
           <Route path="/recorrencias" element={appPage('finance', <RecurringPage me={view} />)} />
           <Route path="/familia" element={<FamilyPage me={view} />} />
           <Route path="/calendario" element={appPage('finance', <CalendarPage me={view} />)} />
