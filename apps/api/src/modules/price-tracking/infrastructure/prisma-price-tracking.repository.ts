@@ -26,6 +26,7 @@ type ItemRow = {
   targetCurrency: string | null;
   lastCheckedAt: Date | null;
   lastFailureReason: string | null;
+  status: 'ACTIVE' | 'PAUSED';
   createdAt: Date;
 };
 
@@ -44,6 +45,7 @@ function toItem(row: ItemRow): TrackedItem {
     targetCurrency: row.targetCurrency,
     lastCheckedAt: row.lastCheckedAt,
     lastFailureReason: row.lastFailureReason,
+    status: row.status,
     createdAt: row.createdAt,
   };
 }
@@ -111,6 +113,7 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
         targetCurrency: item.targetCurrency,
         lastCheckedAt: item.lastCheckedAt,
         lastFailureReason: item.lastFailureReason,
+        status: item.status,
         createdAt: item.createdAt,
       },
     });
@@ -132,6 +135,7 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
     if (patch.targetCurrency !== undefined) data.targetCurrency = patch.targetCurrency;
     if (patch.lastCheckedAt !== undefined) data.lastCheckedAt = patch.lastCheckedAt;
     if (patch.lastFailureReason !== undefined) data.lastFailureReason = patch.lastFailureReason;
+    if (patch.status !== undefined) data.status = patch.status;
     // updateMany with the household in the filter: another household's row is never touched.
     const result = await this.prisma.priceTrackingItem.updateMany({ where: { id: itemId, householdId }, data });
     if (result.count !== 1) throw new Error('price-tracking item not found for this household');

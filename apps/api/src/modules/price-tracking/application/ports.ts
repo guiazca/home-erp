@@ -1,5 +1,8 @@
 import type { Availability } from '../extraction';
 
+/** Paused items are kept and shown, but never checked by a job (ADR-0053). */
+export type TrackedItemStatus = 'ACTIVE' | 'PAUSED';
+
 export type TrackedItem = {
   id: string;
   householdId: string;
@@ -14,6 +17,7 @@ export type TrackedItem = {
   targetCurrency: string | null;
   lastCheckedAt: Date | null;
   lastFailureReason: string | null;
+  status: TrackedItemStatus;
   createdAt: Date;
 };
 

@@ -12,7 +12,7 @@ import {
 } from '../extraction';
 import { dueItemIds } from '../jobs/due-items';
 import { idempotentWrite } from '../../../shared/idempotent-write';
-import type { NewObservation, PriceTrackingRepository, ReportContext, TrackedItem } from './ports';
+import type { NewObservation, PriceTrackingRepository, ReportContext, TrackedItem, TrackedItemStatus } from './ports';
 
 /** Background work queue. The PostgreSQL adapter (platform/jobs) implements it. */
 export type FetchQueue = {
@@ -63,6 +63,8 @@ function missingPriceReason(data: { price: string | null; currency: string | nul
   if (!data.currency) return 'currency-not-found';
   return null;
 }
+
+export type StatusResult = { status: 'updated'; item: TrackedItem };
 
 export type TargetResult = { status: 'updated'; item: TrackedItem } | { status: 'invalid'; reason: 'target-price' | 'target-currency' };
 
@@ -135,6 +137,7 @@ export class PriceTrackingService {
       targetCurrency: null,
       lastCheckedAt: null,
       lastFailureReason: PENDING_REASON,
+      status: 'ACTIVE',
       createdAt: now,
     };
     await this.deps.repo.insertItem(item);
@@ -175,6 +178,7 @@ export class PriceTrackingService {
       lastCheckedAt: now,
       // A price without a currency is stored as the item but not as an observation: say why (L03-11).
       lastFailureReason: missingPriceReason(data),
+      status: 'ACTIVE',
       createdAt: now,
     };
     const firstObservation =
@@ -238,7 +242,7 @@ export class PriceTrackingService {
     );
   }
 
-  /** Returns null when the item does not exist for this household. */
+  /** Returns null when the item does not exist for this household, or is paused: nothing is read. */
   refreshItem(householdId: string, itemId: string): Promise<RefreshResult | null> {
     const key = `${householdId}:${itemId}`;
     const running = this.inFlight.get(key);
@@ -250,7 +254,8 @@ export class PriceTrackingService {
 
   private async runRefresh(householdId: string, itemId: string): Promise<RefreshResult | null> {
     const item = await this.deps.repo.findItem(householdId, itemId);
-    if (!item) return null;
+    // Checked here too: a job queued before the pause must not reach the shop.
+    if (!item || item.status === 'PAUSED') return null;
     const now = this.deps.now();
 
     const fail = async (reason: RefreshFailureReason): Promise<RefreshResult> => {
@@ -337,5 +342,13 @@ export class PriceTrackingService {
 
     await this.deps.repo.updateItem(householdId, itemId, { targetPrice: price, targetCurrency });
     return { status: 'updated', item: { ...item, targetPrice: price, targetCurrency } };
+  }
+
+  /** Null when the item does not exist for this household. Pausing keeps the history and the target. */
+  async setStatus(householdId: string, itemId: string, status: TrackedItemStatus): Promise<StatusResult | null> {
+    const item = await this.deps.repo.findItem(householdId, itemId);
+    if (!item) return null;
+    await this.deps.repo.updateItem(householdId, itemId, { status });
+    return { status: 'updated', item: { ...item, status } };
   }
 }
