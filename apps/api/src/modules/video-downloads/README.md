@@ -13,6 +13,8 @@ Quinto incremento: `POST /api/v1/video-downloads/jobs/:id/retry` repõe em fila 
 
 Sexto incremento: progresso na fila em memória. `DownloadRequest.reportProgress` (opcional) permite ao adaptador informar bytes transferidos e total conhecido; `JobRunner` guarda a percentagem (`progress`, `domain/download-progress.ts`) enquanto a tarefa está em curso, fixa 100 ao concluir, ignora relatórios tardios após cancelamento e limpa o valor ao voltar a pôr a tarefa em fila. Sem total conhecido o progresso fica `null`. O adaptador yt-dlp ainda não envia progresso, a progressão não é persistida nem exposta por rota. Testes em `application/job-runner-progress.spec.ts`, com porta falsa.
 
+Sétimo incremento (sem ligação ao arranque): `infrastructure/temp-file-sweeper.ts`, remoção de ficheiros temporários antigos. Percorre a raiz recursivamente com `lstat`, nunca segue ligações simbólicas (remove a ligação, nunca o alvo), recusa caminhos relativos e trata raiz inexistente como nada a limpar. A seleção vem de `domain/temp-cleanup.ts`. Testes com diretório temporário real em `infrastructure/temp-file-sweeper.spec.ts`. Ainda não é chamado no arranque da aplicação.
+
 **Objetivo:** descarregar vídeos quando o utilizador tem direitos ou autorização para o fazer, com fila, progresso e histórico.
 
 **Desenvolvimento:** implementar o fluxo, fila e adaptadores para fontes e conteúdo cujo download seja permitido. Verificar requisitos legais, licenças e termos aplicáveis antes de ativar cada fonte concreta; não bloquear o restante módulo por uma fonte indisponível. Não contornar DRM nem controlos de acesso. A execução da ferramenta externa pode vir a ser um processo próprio (ADR-0052, ponto 8).
