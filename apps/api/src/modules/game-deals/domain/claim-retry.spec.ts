@@ -5,6 +5,10 @@ import { decideClaimRetry, type ClaimFailure } from './claim-retry';
 const MINUTE_MS = 60_000;
 
 describe('decideClaimRetry', () => {
+  it('retries an unverified claim, because the library may lag behind the supplier', () => {
+    expect(decideClaimRetry({ failure: 'unverified', attempt: 1 })).toEqual({ action: 'retry', delayMs: 1 * MINUTE_MS });
+  });
+
   it('retries transient network failures with exponential backoff', () => {
     expect(decideClaimRetry({ failure: 'network', attempt: 1 })).toEqual({
       action: 'retry',

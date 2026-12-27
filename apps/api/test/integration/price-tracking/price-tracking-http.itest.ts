@@ -32,6 +32,7 @@ beforeAll(async () => {
     targetCurrency: null,
     lastCheckedAt: now,
     lastFailureReason: null,
+    status: 'ACTIVE',
     createdAt: now,
   });
   await repo.insertObservation({
@@ -130,5 +131,47 @@ describe('price tracking routes', () => {
     expect(items.body.items[0]).toMatchObject({ lastPrice: '24.9' });
     const audit = await t.prisma.auditEvent.findMany({ where: { entityId: first.body.observation.id } });
     expect(audit).toEqual([expect.objectContaining({ actorType: 'AI', action: 'price_tracking.observation_recorded' })]);
+  });
+
+  it('pauses and resumes the household item, and answers not found for another household', async () => {
+    const setStatus = (cookie: string, status: string) =>
+      t.http().patch(`/api/v1/price-tracking/items/${itemId}/status`).set('Cookie', cookie).send({ status });
+
+    await setStatus(other.cookie, 'PAUSED').expect(404);
+    const paused = await setStatus(owner.cookie, 'PAUSED').expect(200);
+    expect(paused.body.item).toMatchObject({ id: itemId, status: 'PAUSED' });
+    expect(paused.body.item).not.toHaveProperty('householdId');
+
+    const stored = await t.prisma.priceTrackingItem.findUnique({ where: { id: itemId } });
+    expect(stored?.status).toBe('PAUSED');
+    const listed = await t.http().get('/api/v1/price-tracking/items').set('Cookie', owner.cookie).expect(200);
+    expect(listed.body.items[0]).toMatchObject({ status: 'PAUSED' });
+
+    await setStatus(owner.cookie, 'SUSPENSO').expect(400);
+    await setStatus(owner.cookie, 'ACTIVE').expect(200);
+  });
+
+  it('lists and marks the household alert as read, and hides it from another household', async () => {
+    const repo = new PrismaPriceTrackingRepository(t.prisma);
+    const alertId = newId();
+    await repo.insertAlert({
+      id: alertId,
+      householdId: owner.householdId,
+      itemId,
+      price: '19.90',
+      currency: 'EUR',
+      createdAt: new Date('2026-12-24T08:00:00Z'),
+    });
+    const read = (cookie: string) => t.http().patch(`/api/v1/price-tracking/alerts/${alertId}/read`).set('Cookie', cookie);
+
+    const hidden = await t.http().get('/api/v1/price-tracking/alerts').set('Cookie', other.cookie).expect(200);
+    expect(hidden.body.alerts).toEqual([]);
+    await read(other.cookie).expect(404);
+
+    const first = await read(owner.cookie).expect(200);
+    const again = await read(owner.cookie).expect(200);
+    expect(again.body.alert.readAt).toBe(first.body.alert.readAt);
+    const listed = await t.http().get('/api/v1/price-tracking/alerts').set('Cookie', owner.cookie).expect(200);
+    expect(listed.body.alerts).toEqual([expect.objectContaining({ id: alertId, price: '19.9', reason: 'TARGET_REACHED' })]);
   });
 });

@@ -96,6 +96,7 @@ describe('PriceTrackingService.requestItem', () => {
       targetCurrency: null,
       lastCheckedAt: null,
       lastFailureReason: 'pending',
+      status: 'ACTIVE',
       createdAt: NOW,
     });
 

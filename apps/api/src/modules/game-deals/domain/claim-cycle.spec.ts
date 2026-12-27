@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runClaimCycle, type ClaimOutcome, type ClaimPort } from './claim-cycle';
+import { runClaimCycle, type ClaimOutcome, type ClaimPort, type LibraryPort } from './claim-cycle';
 import type { ClaimPlanItem } from './claim-plan';
 import type { FreeOffer } from './free-offer';
 
@@ -120,5 +120,68 @@ describe('runClaimCycle', () => {
 
     expect(result).toMatchObject({ status: 'FAILED', errorCode: 'unknown' });
     expect(JSON.stringify(result)).not.toContain('secret-value');
+  });
+
+  describe('ownership verification after a claim', () => {
+    /** Fake library: answers per offer key; a missing key means not owned. */
+    function fakeLibrary(owned: Record<string, boolean | 'throw'>) {
+      const calls: string[] = [];
+      const library: LibraryPort = {
+        isOwned(input) {
+          calls.push(input.offerKey);
+          const answer = owned[input.offerKey] ?? false;
+          if (answer === 'throw') return Promise.reject(new Error('library unreachable'));
+          return Promise.resolve(answer);
+        },
+      };
+      return { library, calls };
+    }
+
+    it('keeps CLAIMED only when the library confirms the game is owned', async () => {
+      const { port } = fakePort({ 'epic:a': { status: 'CLAIMED' } });
+      const { library, calls } = fakeLibrary({ 'epic:a': true });
+
+      const [result] = await runClaimCycle([eligible('a')], { port, library, accountRef: ACCOUNT, attempt: 1 });
+
+      expect(calls).toEqual(['epic:a']);
+      expect(result).toMatchObject({ status: 'CLAIMED', errorCode: null, retry: null });
+    });
+
+    it('does not report CLAIMED when the library does not show the game, and retries it', async () => {
+      const { port } = fakePort({ 'epic:a': { status: 'CLAIMED' } });
+      const { library } = fakeLibrary({ 'epic:a': false });
+
+      const [result] = await runClaimCycle([eligible('a')], { port, library, accountRef: ACCOUNT, attempt: 1 });
+
+      expect(result).toMatchObject({ status: 'FAILED', errorCode: 'unverified', retry: { action: 'retry' } });
+    });
+
+    it('treats a library that cannot be reached as unverified, without leaking its message', async () => {
+      const { port } = fakePort({ 'epic:a': { status: 'CLAIMED' } });
+      const { library } = fakeLibrary({ 'epic:a': 'throw' });
+
+      const [result] = await runClaimCycle([eligible('a')], { port, library, accountRef: ACCOUNT, attempt: 1 });
+
+      expect(result).toMatchObject({ status: 'FAILED', errorCode: 'unverified' });
+      expect(JSON.stringify(result)).not.toContain('unreachable');
+    });
+
+    it('does not check the library when the supplier said the game was already owned', async () => {
+      const { port } = fakePort({ 'epic:a': { status: 'ALREADY_OWNED' } });
+      const { library, calls } = fakeLibrary({});
+
+      const [result] = await runClaimCycle([eligible('a')], { port, library, accountRef: ACCOUNT, attempt: 1 });
+
+      expect(calls).toEqual([]);
+      expect(result).toMatchObject({ status: 'ALREADY_OWNED' });
+    });
+
+    it('keeps the old behaviour when no library port is given', async () => {
+      const { port } = fakePort({ 'epic:a': { status: 'CLAIMED' } });
+
+      const [result] = await runClaimCycle([eligible('a')], { port, accountRef: ACCOUNT, attempt: 1 });
+
+      expect(result).toMatchObject({ status: 'CLAIMED' });
+    });
   });
 });

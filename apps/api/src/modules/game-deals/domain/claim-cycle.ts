@@ -16,8 +16,18 @@ export interface ClaimPort {
   claim(input: { offerKey: string; accountRef: string }): Promise<ClaimOutcome>;
 }
 
+/**
+ * Read-only check of the external library. Used after a CLAIMED answer: a claim only counts
+ * when the library shows the game. It never grants or revokes anything itself.
+ */
+export interface LibraryPort {
+  isOwned(input: { offerKey: string; accountRef: string }): Promise<boolean>;
+}
+
 export interface ClaimCycleOptions {
   port: ClaimPort;
+  /** Optional. When given, a CLAIMED answer is kept only if the library confirms the game. */
+  library?: LibraryPort;
   accountRef: string;
   /** 1-based number of this pass for the offer. Defaults to 1. */
   attempt?: number;
@@ -42,7 +52,9 @@ export async function runClaimCycle(items: readonly ClaimPlanItem[], options: Cl
     if (item.eligibility.status !== 'eligible') continue;
 
     const offerKey = item.offer.key;
-    const outcome = await callPort(options.port, { offerKey, accountRef: options.accountRef });
+    const input = { offerKey, accountRef: options.accountRef };
+    const claimed = await callPort(options.port, input);
+    const outcome = options.library && claimed.status === 'CLAIMED' ? await verifyOwnership(options.library, input, claimed) : claimed;
 
     if (outcome.status === 'CLAIMED' || outcome.status === 'ALREADY_OWNED') {
       results.push({ offerKey, status: outcome.status, attemptNumber: attempt, errorCode: null, retry: null });
@@ -55,6 +67,19 @@ export async function runClaimCycle(items: readonly ClaimPlanItem[], options: Cl
   }
 
   return results;
+}
+
+/** A claim the library does not confirm (or cannot confirm) is a temporary failure, not a success. */
+async function verifyOwnership(
+  library: LibraryPort,
+  input: { offerKey: string; accountRef: string },
+  claimed: ClaimOutcome,
+): Promise<ClaimOutcome> {
+  try {
+    return (await library.isOwned(input)) ? claimed : { status: 'FAILED', failure: 'unverified' };
+  } catch {
+    return { status: 'FAILED', failure: 'unverified' };
+  }
 }
 
 /** A port that throws is treated as an unknown failure. The message is dropped so it never reaches the history. */

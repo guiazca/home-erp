@@ -11,11 +11,11 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { IsOptional, IsString, MaxLength, Matches, ValidateIf } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength, Matches, ValidateIf } from 'class-validator';
 import { Auth, HouseholdId } from '../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import { PriceTrackingService } from './application/price-tracking.service';
-import type { AlertRecord, NewObservation, TrackedItem } from './application/ports';
+import type { AlertRecord, NewObservation, TrackedItem, TrackedItemStatus } from './application/ports';
 import { IsCurrencyCode } from '../../shared/validation';
 
 /** Amounts travel as strings. A decimal does not survive JSON as a number. */
@@ -42,6 +42,11 @@ export class RecordObservationDto {
   @IsOptional()
   @Matches(KEY)
   idempotencyKey?: string;
+}
+
+export class SetStatusDto {
+  @IsIn(['ACTIVE', 'PAUSED'])
+  status!: TrackedItemStatus;
 }
 
 export class SetTargetDto {
@@ -186,6 +191,18 @@ export class PriceTrackingController {
     const result = await this.service.setTarget(householdId, itemId, body.targetPrice, body.targetCurrency);
     if (!result) throw new NotFoundException({ messageCode: 'PRICE_TRACKING_ITEM_NOT_FOUND' });
     if (result.status === 'invalid') throw new BadRequestException({ messageCode: 'PRICE_TRACKING_TARGET_INVALID', reason: result.reason });
+    return { item: toView(result.item) };
+  }
+
+  /** Pauses (PAUSED) or resumes (ACTIVE) an item. A paused item is kept but never checked. */
+  @Patch('items/:id/status')
+  async setStatus(
+    @HouseholdId() householdId: string,
+    @Param('id', ParseUUIDPipe) itemId: string,
+    @Body() body: SetStatusDto,
+  ): Promise<{ item: TrackedItemView }> {
+    const result = await this.service.setStatus(householdId, itemId, body.status);
+    if (!result) throw new NotFoundException({ messageCode: 'PRICE_TRACKING_ITEM_NOT_FOUND' });
     return { item: toView(result.item) };
   }
 }
