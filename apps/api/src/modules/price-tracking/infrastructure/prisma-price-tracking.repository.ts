@@ -142,6 +142,12 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
     if (result.count !== 1) throw new Error('price-tracking item not found for this household');
   }
 
+  /** The household filter is in the delete itself; the database cascades the history and the alerts. */
+  async deleteItem(householdId: string, itemId: string): Promise<boolean> {
+    const result = await this.prisma.priceTrackingItem.deleteMany({ where: { id: itemId, householdId } });
+    return result.count === 1;
+  }
+
   async insertObservation(observation: NewObservation): Promise<void> {
     await this.assertItemOwnedBy(observation.householdId, observation.itemId);
     await this.prisma.priceTrackingObservation.create({ data: observationData(observation) });

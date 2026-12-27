@@ -175,3 +175,17 @@ describe('price tracking routes', () => {
     expect(listed.body.alerts).toEqual([expect.objectContaining({ id: alertId, price: '19.9', reason: 'TARGET_REACHED' })]);
   });
 });
+
+describe('removing a tracked item', () => {
+  it('deletes the item with its history and alerts, for the owner of its household only', async () => {
+    const remove = (cookie: string) => t.http().delete(`/api/v1/price-tracking/items/${itemId}`).set('Cookie', cookie);
+
+    await remove(other.cookie).expect(404);
+    expect(await t.prisma.priceTrackingItem.count({ where: { id: itemId } })).toBe(1);
+
+    await remove(owner.cookie).expect(204);
+    expect(await t.prisma.priceTrackingItem.count({ where: { id: itemId } })).toBe(0);
+    expect(await t.prisma.priceTrackingObservation.count({ where: { itemId } })).toBe(0);
+    expect(await t.prisma.priceTrackingAlert.count({ where: { itemId } })).toBe(0);
+  });
+});
