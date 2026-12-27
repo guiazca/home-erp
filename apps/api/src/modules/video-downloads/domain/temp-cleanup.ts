@@ -13,7 +13,7 @@ export interface TempCleanupInput {
   now: number;
   /** Files older than this are candidates for removal. Must be positive. */
   maxAgeMs: number;
-  /** Paths still in use by a running or queued job; never removed. */
+  /** Files or directories still in use by a running or queued job; neither they nor their contents are removed. */
   activePaths: readonly string[];
 }
 
@@ -33,13 +33,13 @@ export function selectTempFilesToRemove(input: TempCleanupInput): string[] {
 
   const root = posix.normalize(input.tempRoot).replace(/\/+$/, '');
   const prefix = `${root}/`;
-  const active = new Set(input.activePaths.map((p) => posix.normalize(p)));
+  const active = input.activePaths.map((p) => posix.normalize(p).replace(/\/+$/, ''));
   const selected: string[] = [];
 
   for (const entry of input.entries) {
     const normalised = posix.normalize(entry.path);
     if (!normalised.startsWith(prefix) || normalised === prefix) continue;
-    if (active.has(normalised)) continue;
+    if (active.some((path) => normalised === path || normalised.startsWith(`${path}/`))) continue;
     if (input.now - entry.modifiedAt < input.maxAgeMs) continue;
     selected.push(normalised);
   }

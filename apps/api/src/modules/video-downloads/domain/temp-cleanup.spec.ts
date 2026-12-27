@@ -93,4 +93,15 @@ describe('selectTempFilesToRemove', () => {
       }),
     ).toThrow('maxAgeMs must be a positive number');
   });
+
+  it('keeps everything inside the working directory of an active job, however old', () => {
+    const result = selectTempFilesToRemove({
+      tempRoot: ROOT,
+      entries: [entry(`${ROOT}/ytdlp-abc/video.f137.part`, 100), entry(`${ROOT}/ytdlp-abc-old/video.part`, 100)],
+      now: NOW,
+      maxAgeMs: 24 * HOUR,
+      activePaths: [`${ROOT}/ytdlp-abc/`],
+    });
+    expect(result).toEqual([`${ROOT}/ytdlp-abc-old/video.part`]);
+  });
 });
