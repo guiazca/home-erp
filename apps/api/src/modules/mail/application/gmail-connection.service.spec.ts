@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { decryptToken } from '../domain/token-cipher';
 import { GMAIL_READONLY_SCOPE, type GmailTokenResponse } from '../domain/gmail-oauth';
 import type { MailActor } from '../domain/mail-access';
@@ -201,5 +203,13 @@ describe('GmailConnectionService.complete', () => {
       code: 'MAIL_OAUTH_EXCHANGE_FAILED',
     });
     expect(h.stores.tokens.get(HOUSE_A, ACCOUNT_ID)).toBeUndefined();
+  });
+});
+
+describe('Gmail connection messages', () => {
+  it.each(['MAIL_OAUTH_STATE_INVALID', 'MAIL_OAUTH_EXCHANGE_FAILED'])('has a Portuguese text for %s', (code) => {
+    const file = join(__dirname, '../../../../../../packages/i18n/locales/pt-PT/errors-mail.json');
+    const texts = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>;
+    expect(texts[code]).toBeTruthy();
   });
 });
