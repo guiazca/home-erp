@@ -35,6 +35,7 @@ export const API_READONLY_ALLOWED_KEY = 'apiReadOnlyAllowed';
 export const ApiReadOnlyAllowed = (): MethodDecorator => SetMetadata(API_READONLY_ALLOWED_KEY, true);
 
 export const API_SUBMIT_INBOX_ALLOWED_KEY = 'apiSubmitInboxAllowed';
+export const API_PRICE_WRITE_ALLOWED_KEY = 'apiPriceWriteAllowed';
 
 /**
  * The one writing route a read-only credential may call, and only when it was
@@ -42,6 +43,12 @@ export const API_SUBMIT_INBOX_ALLOWED_KEY = 'apiSubmitInboxAllowed';
  * nothing else. The set is fixed by a test.
  */
 export const ApiSubmitInboxAllowed = (): MethodDecorator => SetMetadata(API_SUBMIT_INBOX_ALLOWED_KEY, true);
+
+/**
+ * The one AI price write (ADR-0056): it appends a price to a product's history, and changes
+ * nothing else. Only a credential issued with `apiPriceWrite`, by a role that may write.
+ */
+export const ApiPriceWriteAllowed = (): MethodDecorator => SetMetadata(API_PRICE_WRITE_ALLOWED_KEY, true);
 
 const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -79,12 +86,18 @@ export class SessionGuard implements CanActivate {
         const allowed = this.reflector.getAllAndOverride<boolean>(API_READONLY_ALLOWED_KEY, [context.getHandler(), context.getClass()]);
         if (!allowed) throw new ForbiddenException({ messageCode: 'AUTH_CREDENTIAL_ROUTE_DENIED' });
       } else {
-        // Only the inbox submission, and only for a credential issued with it by a role that may write.
+        // Only the inbox submission or the AI price write, each for a credential issued with it by a role that may write.
         const submitAllowed = this.reflector.getAllAndOverride<boolean>(API_SUBMIT_INBOX_ALLOWED_KEY, [
           context.getHandler(),
           context.getClass(),
         ]);
-        if (!auth.apiSubmitInbox || !submitAllowed || !canWrite(auth.role)) {
+        const priceAllowed = this.reflector.getAllAndOverride<boolean>(API_PRICE_WRITE_ALLOWED_KEY, [
+          context.getHandler(),
+          context.getClass(),
+        ]);
+        const submitOk = auth.apiSubmitInbox === true && submitAllowed === true;
+        const priceOk = auth.apiPriceWrite === true && priceAllowed === true;
+        if (!(submitOk || priceOk) || !canWrite(auth.role)) {
           throw new ForbiddenException({ messageCode: 'AUTH_CREDENTIAL_READ_ONLY' });
         }
       }

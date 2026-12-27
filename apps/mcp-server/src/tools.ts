@@ -34,7 +34,7 @@ export interface ToolDefinition {
   description: string;
   /** Zod raw shape: the MCP SDK validates the arguments with it before the call. */
   inputSchema: z.ZodRawShape;
-  /** True only for the inbox submission (ADR-0037). Every other tool is read-only. */
+  /** True only for the inbox submission (ADR-0037) and the AI price record (ADR-0056). Every other tool is read-only. */
   write?: boolean;
   /** Calls the API with the caller's token and returns the allow-listed result. */
   run(erp: ErpClient, token: string, args: Record<string, unknown>): Promise<unknown>;
@@ -213,5 +213,24 @@ export const TOOLS: ToolDefinition[] = [
     inputSchema: { raw: z.string().trim().min(1).max(2000) },
     write: true,
     run: async (erp, token, args) => view.projectInboxReceipt(await erp.post('/finance/documents/inbox/qr', token, { raw: args.raw })),
+  },
+  {
+    name: 'record_price',
+    title: 'Registar preço observado',
+    description:
+      'Acrescenta um preço observado ao histórico de um produto acompanhado do household. Não altera o último preço, o preço-alvo nem os alertas. Fica marcado como registado pela IA.',
+    inputSchema: {
+      itemId: z.string().uuid(),
+      price: z.string().regex(/^\d{1,14}(\.\d{1,6})?$/),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+    },
+    write: true,
+    run: async (erp, token, args) =>
+      view.projectPriceObservation(
+        await erp.post(`/price-tracking/items/${args.itemId as string}/observations`, token, {
+          price: args.price,
+          currency: args.currency,
+        }),
+      ),
   },
 ];
