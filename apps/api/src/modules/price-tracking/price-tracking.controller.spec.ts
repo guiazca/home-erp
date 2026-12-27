@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryPriceTrackingRepository } from './application/in-memory-repository';
 import { PriceTrackingService } from './application/price-tracking.service';
 import type { TrackedItem } from './application/ports';
-import { AddItemDto, PriceTrackingController, RecordObservationDto, SetTargetDto } from './price-tracking.controller';
+import { AddItemDto, PriceTrackingController, RecordObservationDto, SetStatusDto, SetTargetDto } from './price-tracking.controller';
 import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import { RobotsCache } from './extraction';
 
@@ -27,6 +27,7 @@ function item(overrides: Partial<TrackedItem> = {}): TrackedItem {
     targetCurrency: null,
     lastCheckedAt: new Date('2026-12-24T08:00:00Z'),
     lastFailureReason: null,
+    status: 'ACTIVE',
     createdAt: new Date('2026-12-23T08:00:00Z'),
     ...overrides,
   };
@@ -150,5 +151,36 @@ describe('PriceTrackingController.requestItem', () => {
     await expect(controller.requestItem(HOUSE_A, body)).rejects.toMatchObject({
       response: { messageCode: 'PRICE_TRACKING_URL_INVALID', reason: 'host' },
     });
+  });
+});
+
+describe('PriceTrackingController.setStatus', () => {
+  it('pauses and resumes an item of the household, and the view shows its status', async () => {
+    const { repo, controller } = setup();
+    await repo.insertItem(item({ status: 'ACTIVE' }));
+
+    const paused = await controller.setStatus(HOUSE_A, ITEM_A, { status: 'PAUSED' } satisfies SetStatusDto);
+    expect(paused.item).toMatchObject({ id: ITEM_A, status: 'PAUSED' });
+    expect(paused.item).not.toHaveProperty('householdId');
+    expect((await repo.findItem(HOUSE_A, ITEM_A))?.status).toBe('PAUSED');
+
+    const resumed = await controller.setStatus(HOUSE_A, ITEM_A, { status: 'ACTIVE' } satisfies SetStatusDto);
+    expect(resumed.item).toMatchObject({ status: 'ACTIVE' });
+    expect((await repo.findItem(HOUSE_A, ITEM_A))?.status).toBe('ACTIVE');
+  });
+
+  it('answers not found for another household, and leaves its item untouched', async () => {
+    const { repo, controller } = setup();
+    await repo.insertItem(item({ status: 'ACTIVE' }));
+
+    await expect(controller.setStatus(HOUSE_B, ITEM_A, { status: 'PAUSED' } satisfies SetStatusDto)).rejects.toBeInstanceOf(NotFoundException);
+    expect((await repo.findItem(HOUSE_A, ITEM_A))?.status).toBe('ACTIVE');
+  });
+
+  it('lists the status of every item, so a paused item is visible to its household', async () => {
+    const { repo, controller } = setup();
+    await repo.insertItem(item({ status: 'PAUSED' }));
+    const listed = await controller.list(HOUSE_A);
+    expect(listed.items[0]).toMatchObject({ id: ITEM_A, status: 'PAUSED' });
   });
 });
