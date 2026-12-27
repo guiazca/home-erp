@@ -20,6 +20,7 @@ function fakeExecutor() {
       find: () => Promise.resolve(null),
       insert: () => Promise.resolve(),
       update: () => Promise.resolve(),
+      transition: () => Promise.resolve(false),
       list: () => Promise.resolve([]),
     },
     download: { download: () => Promise.reject(new Error('not expected')) },

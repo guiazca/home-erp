@@ -179,4 +179,27 @@ describe('DownloadJobExecutor.cancelRunning', () => {
     await executor.cancelRunning(HOUSE_A, 'job-1');
     await pending;
   });
+
+  it('does not run a job cancelled between its read and its claim', async () => {
+    const download = () => Promise.resolve({ bytes: 1n });
+    const { repo, executor, calls } = setup(download);
+    // Another writer cancels the job right after this read, before the claim.
+    const read = repo.find.bind(repo);
+    let raced = false;
+    repo.find = async (householdId, jobId) => {
+      const found = await read(householdId, jobId);
+      if (!raced && found) {
+        // Copy before the other writer changes the stored record, so this read keeps its old state.
+        const snapshot = { ...found };
+        raced = true;
+        repo.jobs.get(jobId)!.state = 'cancelled';
+        return snapshot;
+      }
+      return found;
+    };
+
+    expect(await executor.execute(HOUSE_A, 'job-1')).toEqual({ status: 'invalid-state', state: 'cancelled' });
+    expect(calls).toEqual([]);
+    expect(repo.jobs.get('job-1')?.state).toBe('cancelled');
+  });
 });

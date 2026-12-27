@@ -1,4 +1,4 @@
-import type { DownloadJob, DownloadJobState } from '@prisma/client';
+import type { DownloadJob, DownloadJobState, Prisma } from '@prisma/client';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 import type { DownloadJobPatch, DownloadJobRecord, DownloadJobRepository } from '../application/job-service';
 import type { JobState } from '../domain/job-state';
@@ -77,15 +77,25 @@ export class PrismaDownloadJobRepository implements DownloadJobRepository {
   }
 
   async update(householdId: string, jobId: string, patch: DownloadJobPatch): Promise<void> {
-    await this.prisma.downloadJob.updateMany({
-      where: { id: jobId, householdId },
-      data: {
-        ...(patch.state !== undefined && { state: STATE_TO_DB[patch.state] }),
-        ...(patch.attempt !== undefined && { attempt: patch.attempt }),
-        ...(patch.bytes !== undefined && { bytes: patch.bytes }),
-        ...(patch.failureReason !== undefined && { failureReason: patch.failureReason }),
-        ...(patch.updatedAt !== undefined && { updatedAt: patch.updatedAt }),
-      },
-    });
+    await this.prisma.downloadJob.updateMany({ where: { id: jobId, householdId }, data: toData(patch) });
   }
+
+  /** Conditional write: the row must still be in `from`, so a concurrent writer makes this return false. */
+  async transition(householdId: string, jobId: string, from: JobState, patch: DownloadJobPatch): Promise<boolean> {
+    const result = await this.prisma.downloadJob.updateMany({
+      where: { id: jobId, householdId, state: STATE_TO_DB[from] },
+      data: toData(patch),
+    });
+    return result.count === 1;
+  }
+}
+
+function toData(patch: DownloadJobPatch): Prisma.DownloadJobUpdateManyMutationInput {
+  return {
+    ...(patch.state !== undefined && { state: STATE_TO_DB[patch.state] }),
+    ...(patch.attempt !== undefined && { attempt: patch.attempt }),
+    ...(patch.bytes !== undefined && { bytes: patch.bytes }),
+    ...(patch.failureReason !== undefined && { failureReason: patch.failureReason }),
+    ...(patch.updatedAt !== undefined && { updatedAt: patch.updatedAt }),
+  };
 }

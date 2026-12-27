@@ -132,4 +132,26 @@ describe('VideoDownloadJobService.retry', () => {
     expect(await service.retry(HOUSE_B, jobId)).toEqual({ status: 'not-found' });
     expect(repo.jobs.get(jobId)?.state).toBe('failed');
   });
+
+  it('does not cancel a job that started running between its read and the cancel', async () => {
+    const { service, repo } = setup();
+    const created = await service.enqueue(HOUSE_A, URL_OK, 'video-720');
+    if (created.status !== 'ok') throw new Error('setup failed');
+    const jobId = created.job.id;
+    const read = repo.find.bind(repo);
+    let raced = false;
+    repo.find = async (householdId, id) => {
+      const found = await read(householdId, id);
+      if (!raced && found) {
+        const snapshot = { ...found };
+        raced = true;
+        repo.jobs.get(id)!.state = 'running';
+        return snapshot;
+      }
+      return found;
+    };
+
+    expect(await service.cancel(HOUSE_A, jobId)).toEqual({ status: 'invalid-state', state: 'running' });
+    expect((await service.get(HOUSE_A, jobId))?.state).toBe('running');
+  });
 });

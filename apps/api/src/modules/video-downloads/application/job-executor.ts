@@ -38,11 +38,16 @@ export class DownloadJobExecutor {
     if (!job) return { status: 'not-found' };
     if (job.state !== 'queued') return { status: 'invalid-state', state: job.state };
 
-    await this.deps.repo.update(householdId, jobId, {
+    // Conditional claim: a cancel that landed after the read makes this lose, and nothing runs.
+    const claimed = await this.deps.repo.transition(householdId, jobId, 'queued', {
       state: 'running',
       attempt: job.attempt + 1,
       updatedAt: this.deps.now(),
     });
+    if (!claimed) {
+      const current = await this.deps.repo.find(householdId, jobId);
+      return current ? { status: 'invalid-state', state: current.state } : { status: 'not-found' };
+    }
 
     const key = inFlightKey(householdId, jobId);
     const controller = new AbortController();

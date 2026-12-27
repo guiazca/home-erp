@@ -83,6 +83,20 @@ describe('PrismaDownloadJobRepository', () => {
     expect(refs).toEqual([{ householdId: HOUSE_A, jobId: JOB_ID }]);
   });
 
+  it('transitions only from the expected state and reports whether it won the write', async () => {
+    const { prisma, delegate } = fakePrisma();
+    const repo = new PrismaDownloadJobRepository(prisma);
+
+    expect(await repo.transition(HOUSE_A, JOB_ID, 'queued', { state: 'running', attempt: 1 })).toBe(true);
+    expect(delegate.updateMany).toHaveBeenLastCalledWith({
+      where: { id: JOB_ID, householdId: HOUSE_A, state: 'QUEUED' },
+      data: { state: 'RUNNING', attempt: 1 },
+    });
+
+    delegate.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect(await repo.transition(HOUSE_A, JOB_ID, 'queued', { state: 'cancelled' })).toBe(false);
+  });
+
   it('updates only rows of the household and maps the state patch', async () => {
     const { prisma, delegate } = fakePrisma();
     await new PrismaDownloadJobRepository(prisma).update(HOUSE_A, JOB_ID, { state: 'cancelled', failureReason: 'user' });
