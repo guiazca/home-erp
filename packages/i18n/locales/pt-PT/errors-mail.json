@@ -2,5 +2,7 @@
   "MAIL_ACCOUNT_NOT_FOUND": "Conta de e-mail não encontrada.",
   "MAIL_ACCOUNT_FORBIDDEN": "Não tem permissão para alterar esta conta de e-mail.",
   "MAIL_ACCOUNT_LABEL_INVALID": "O nome da conta tem de ter entre 1 e 80 caracteres.",
+  "MAIL_OAUTH_STATE_INVALID": "O pedido de ligação ao Gmail já não é válido. Comece a ligação de novo.",
+  "MAIL_OAUTH_EXCHANGE_FAILED": "Não foi possível concluir a ligação ao Gmail. Comece a ligação de novo.",
   "MAIL_MESSAGE_QUERY_INVALID": "Os filtros da pesquisa de mensagens são inválidos. As datas escrevem-se como AAAA-MM-DD."
 }
