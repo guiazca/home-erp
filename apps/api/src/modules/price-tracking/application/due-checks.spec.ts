@@ -60,6 +60,15 @@ describe('PriceTrackingService.enqueueDueChecks', () => {
     }
   });
 
+  it('queues again a pending item whose first read was lost, so the next pass recovers it', async () => {
+    const { repo, enqueue, service } = setup();
+    // Pending as stored by requestItem: never checked, failure reason 'pending', no job left.
+    await repo.insertItem({ ...item('lost-pending', HOUSE_A, null), lastFailureReason: 'pending' });
+
+    expect(await service.enqueueDueChecks(HOUSE_A, SIX_HOURS, 50)).toBe(1);
+    expect(enqueue.mock.calls[0]?.[0]).toMatchObject({ householdId: HOUSE_A, payload: { itemId: 'lost-pending' } });
+  });
+
   it('never queues another household item, even when it is due', async () => {
     const { repo, enqueue, service } = setup();
     await repo.insertItem(item('of-b', HOUSE_B, null));
