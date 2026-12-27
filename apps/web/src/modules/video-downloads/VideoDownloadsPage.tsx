@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { formatDateTime } from '../../lib/format';
 import { Button, EmptyState, ErrorAlert, QueryState, SelectField, TextField } from '../../ui';
 import type { Me } from '../../lib/api';
-import { cancelDownloadJob, enqueueDownloadJob, listDownloadJobs, type DownloadJobView } from './api';
+import { cancelDownloadJob, enqueueDownloadJob, listDownloadJobs, retryDownloadJob, type DownloadJobView } from './api';
 
 const FORMATS = ['best', 'audio'] as const;
 
@@ -33,6 +33,8 @@ export function VideoDownloadsPage({ me }: { me: Me }) {
 
   // Also on failure: the download may have left the queue meanwhile, and the list would keep offering to cancel it.
   const cancel = useMutation({ mutationFn: cancelDownloadJob, onSettled: invalidate });
+
+  const retry = useMutation({ mutationFn: retryDownloadJob, onSettled: invalidate });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -83,11 +85,19 @@ export function VideoDownloadsPage({ me }: { me: Me }) {
                 </thead>
                 <tbody>
                   {list.map((job) => (
-                    <JobRow key={job.id} job={job} writable={!me.readOnly} onCancel={() => cancel.mutate(job.id)} busy={cancel.isPending} />
+                    <JobRow
+                      key={job.id}
+                      job={job}
+                      writable={!me.readOnly}
+                      onCancel={() => cancel.mutate(job.id)}
+                      onRetry={() => retry.mutate(job.id)}
+                      busy={cancel.isPending || retry.isPending}
+                    />
                   ))}
                 </tbody>
               </table>
               <ErrorAlert error={cancel.error} />
+              <ErrorAlert error={retry.error} />
             </div>
           )
         }
@@ -96,7 +106,19 @@ export function VideoDownloadsPage({ me }: { me: Me }) {
   );
 }
 
-function JobRow({ job, writable, onCancel, busy }: { job: DownloadJobView; writable: boolean; onCancel: () => void; busy: boolean }) {
+function JobRow({
+  job,
+  writable,
+  onCancel,
+  onRetry,
+  busy,
+}: {
+  job: DownloadJobView;
+  writable: boolean;
+  onCancel: () => void;
+  onRetry: () => void;
+  busy: boolean;
+}) {
   const { t } = useTranslation('videoDownloads');
   return (
     <tr>
@@ -108,6 +130,11 @@ function JobRow({ job, writable, onCancel, busy }: { job: DownloadJobView; writa
         {writable && job.state === 'queued' && (
           <Button variant="secondary" disabled={busy} onClick={onCancel}>
             {t('actions.cancel')}
+          </Button>
+        )}
+        {writable && (job.state === 'failed' || job.state === 'cancelled') && (
+          <Button variant="secondary" disabled={busy} onClick={onRetry}>
+            {t('actions.retry')}
           </Button>
         )}
       </td>
