@@ -70,6 +70,21 @@ os invariantes de segurança.
   o resgate funcionar.
 - Sem o cofre, o resgate real fica bloqueado. Os passos prontos neste PR não o tocam.
 
+## Método de login
+
+O método de login da loja fica fora do sistema. Pode ser e-mail e palavra-passe, Google,
+Facebook, Xbox, Steam ou outro, e o proprietário escolhe o que usa.
+
+- O sistema não implementa nem automatiza nenhum fluxo de login de terceiros, e não recebe
+  palavras-passe de Google, Facebook ou outro provedor.
+- Guarda-se apenas a sessão final emitida pela loja, nunca o que o provedor devolve.
+- A identidade da conta é o ID da conta na loja (`accountRef`), não o e-mail nem o provedor.
+- Quando a sessão expira, o proprietário repete o login pelo método que usa, incluindo o MFA
+  dele. O ciclo de resgate trata isso como `session-expired` e pede intervenção.
+
+Não verificado: os fluxos atuais de login da Epic para cada provedor. Confirmar antes de
+implementar a captura da sessão.
+
 ## Próximo passo se for aceite
 
 1. Desenhar o cofre de credenciais na plataforma, com testes de isolamento entre
