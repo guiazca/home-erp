@@ -16,6 +16,7 @@ model Household {
   people                Person[]
   mailAccounts          MailAccount[]
   invites               HouseholdInvite[]
+  credentialVaultEntries CredentialVaultEntry[]
   billPayments          BillPayment[]
   billAdjustments       BillAdjustment[]
   refundLinks           RefundLink[]
@@ -473,6 +474,24 @@ model CredentialFailure {
   @@index([failedAt])
   @@index([accountKey])
   @@map("credential_failures")
+  @@schema("core")
+}
+
+/// Sessão cifrada de uma loja externa, por household, serviço e conta (ADR-0059).
+/// `payloadCipher` é opaco: nunca contém a sessão em claro.
+model CredentialVaultEntry {
+  householdId   String   @db.Uuid
+  service       String   @db.VarChar(64)
+  accountRef    String   @db.VarChar(128)
+  payloadCipher String
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(6)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@id([householdId, service, accountRef])
+  @@index([householdId])
+  @@map("credential_vault_entries")
   @@schema("core")
 }
 
