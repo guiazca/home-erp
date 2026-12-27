@@ -1,0 +1,60 @@
+import type { PrismaService } from '../../../platform/prisma/prisma.service';
+import type {
+  GmailTokenStore,
+  PendingGmailAuthorization,
+  PendingGmailAuthorizationStore,
+  StoredGmailTokens,
+} from '../application/gmail-connection.ports';
+
+export class MailTokenAccountNotFoundError extends Error {
+  constructor() {
+    super('connected mail account not found in household');
+    this.name = 'MailTokenAccountNotFoundError';
+  }
+}
+
+/** PostgreSQL store of pending Gmail authorizations. The state is the primary key, so it is unique. */
+export class PrismaPendingGmailAuthorizationStore implements PendingGmailAuthorizationStore {
+  constructor(private readonly prisma: Pick<PrismaService, 'mailPendingGmailAuthorization'>) {}
+
+  async save(pending: PendingGmailAuthorization): Promise<void> {
+    await this.prisma.mailPendingGmailAuthorization.create({ data: { ...pending } });
+  }
+
+  async get(state: string): Promise<PendingGmailAuthorization | null> {
+    const row = await this.prisma.mailPendingGmailAuthorization.findUnique({ where: { state } });
+    return row === null
+      ? null
+      : {
+          state: row.state,
+          codeVerifier: row.codeVerifier,
+          householdId: row.householdId,
+          holderPersonId: row.holderPersonId,
+          accountId: row.accountId,
+          expiresAt: row.expiresAt,
+        };
+  }
+
+  async delete(state: string): Promise<void> {
+    await this.prisma.mailPendingGmailAuthorization.deleteMany({ where: { state } });
+  }
+}
+
+/**
+ * PostgreSQL store of the encrypted Gmail tokens of one account. The caller passes cipher texts only;
+ * the account must belong to the household, otherwise nothing is written (ADR-0055, points 3 and 9).
+ */
+export class PrismaGmailTokenStore implements GmailTokenStore {
+  constructor(private readonly prisma: Pick<PrismaService, 'mailAccount' | 'mailGmailToken'>) {}
+
+  async save(householdId: string, accountId: string, tokens: StoredGmailTokens): Promise<void> {
+    const account = await this.prisma.mailAccount.findFirst({ where: { id: accountId, householdId }, select: { id: true } });
+    if (account === null) throw new MailTokenAccountNotFoundError();
+
+    await this.prisma.mailGmailToken.upsert({
+      where: { accountId },
+      create: { accountId, householdId, ...tokens },
+      update: { householdId, ...tokens },
+    });
+  }
+}

@@ -38,6 +38,8 @@ model MailAccount {
   household Household             @relation(fields: [householdId], references: [id], onDelete: Cascade)
   holder    Person                @relation(fields: [holderPersonId], references: [id], onDelete: Restrict)
   messages  MailMessageMetadata[]
+  pendingGmailAuthorizations MailPendingGmailAuthorization[]
+  gmailToken MailGmailToken?
 
   @@index([householdId])
   @@schema("mail")
@@ -64,5 +66,37 @@ model MailMessageMetadata {
 
   @@unique([accountId, providerMessageId])
   @@index([householdId, accountId])
+  @@schema("mail")
+}
+
+/// Pending Gmail authorization (ADR-0055, point 3). Single-use: deleted when the flow completes.
+/// Holds the PKCE verifier only until the authorization ends or expires.
+model MailPendingGmailAuthorization {
+  state          String   @id
+  householdId    String   @db.Uuid
+  holderPersonId String   @db.Uuid
+  accountId      String   @db.Uuid
+  codeVerifier   String
+  expiresAt      DateTime @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  account MailAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@schema("mail")
+}
+
+/// Encrypted Gmail tokens of one account (ADR-0055, point 9). Only AES-256-GCM cipher texts are stored.
+model MailGmailToken {
+  accountId     String   @id @db.Uuid
+  householdId   String   @db.Uuid
+  accessCipher  String
+  refreshCipher String
+  expiresAt     DateTime @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(6)
+
+  account MailAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([householdId])
   @@schema("mail")
 }
