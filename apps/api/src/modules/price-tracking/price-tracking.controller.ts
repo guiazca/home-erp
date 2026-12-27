@@ -4,6 +4,7 @@ import {
   ConflictException,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   NotFoundException,
@@ -195,15 +196,23 @@ export class PriceTrackingController {
     return { item: toView(result.item) };
   }
 
-  /** Pauses (PAUSED) or resumes (ACTIVE) an item. A paused item is kept but never checked. */
-  /** Removes an item of the household with its history and alerts. Another household's item answers not found. */
+  /**
+   * Removes an item with its history and alerts. Only the household owner may do it (ADR-0053,
+   * reversibility). Another household's item answers not found.
+   */
   @Delete('items/:id')
   @HttpCode(204)
-  async remove(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) itemId: string): Promise<void> {
+  async remove(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) itemId: string,
+  ): Promise<void> {
+    if (auth.role !== 'OWNER') throw new ForbiddenException({ messageCode: 'PRICE_TRACKING_REMOVE_OWNER_ONLY' });
     const removed = await this.service.removeItem(householdId, itemId);
     if (!removed) throw new NotFoundException({ messageCode: 'PRICE_TRACKING_ITEM_NOT_FOUND' });
   }
 
+  /** Pauses (PAUSED) or resumes (ACTIVE) an item. A paused item is kept but never checked. */
   @Patch('items/:id/status')
   async setStatus(
     @HouseholdId() householdId: string,

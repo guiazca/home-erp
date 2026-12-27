@@ -10,6 +10,8 @@ import { RobotsCache } from './extraction';
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
 const HOUSE_B = '0190b0a0-0000-7000-8000-00000000000b';
 const AUTH = { userId: 'user-a' } as AuthenticatedContext;
+const OWNER = { userId: 'user-a', role: 'OWNER' } as AuthenticatedContext;
+const MEMBER = { userId: 'user-b', role: 'MEMBER' } as AuthenticatedContext;
 const ITEM_A = '0190b0a0-0000-7000-8000-0000000000a1';
 
 function item(overrides: Partial<TrackedItem> = {}): TrackedItem {
@@ -238,7 +240,7 @@ describe('PriceTrackingController.removeItem', () => {
     const { repo, controller } = setup();
     repo.items.set(ITEM_A, item());
 
-    await expect(controller.remove(HOUSE_A, ITEM_A)).resolves.toBeUndefined();
+    await expect(controller.remove(HOUSE_A, OWNER, ITEM_A)).resolves.toBeUndefined();
 
     expect(repo.items.has(ITEM_A)).toBe(false);
   });
@@ -247,7 +249,19 @@ describe('PriceTrackingController.removeItem', () => {
     const { repo, controller } = setup();
     repo.items.set(ITEM_A, item());
 
-    await expect(controller.remove(HOUSE_B, ITEM_A)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(controller.remove(HOUSE_B, OWNER, ITEM_A)).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(repo.items.has(ITEM_A)).toBe(true);
+  });
+
+  it('refuses a member: the price history is removed by the household owner only (ADR-0053)', async () => {
+    const { repo, controller } = setup();
+    repo.items.set(ITEM_A, item());
+
+    await expect(controller.remove(HOUSE_A, MEMBER, ITEM_A)).rejects.toMatchObject({
+      response: { messageCode: 'PRICE_TRACKING_REMOVE_OWNER_ONLY' },
+      status: 403,
+    });
 
     expect(repo.items.has(ITEM_A)).toBe(true);
   });
