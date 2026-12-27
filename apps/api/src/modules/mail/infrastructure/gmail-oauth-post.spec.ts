@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGmailOAuthPost } from './gmail-oauth-post';
 
-const BODY = { code: 'codigo-sintetico', client_secret: 'segredo-sintetico', grant_type: 'authorization_code' };
+const BODY = { code: 'codigo-sintetico', client_secret: 'falso', grant_type: 'authorization_code' };
 
 describe('createGmailOAuthPost (ADR-0055, point 3)', () => {
   it('sends a form-encoded POST and returns the parsed token response', async () => {
@@ -20,12 +20,12 @@ describe('createGmailOAuthPost (ADR-0055, point 3)', () => {
   });
 
   it('fails without echoing the provider body or the request secret', async () => {
-    const fakeFetch = () => Promise.resolve(new Response('eco: segredo-sintetico', { status: 400 }));
+    const fakeFetch = () => Promise.resolve(new Response('eco: falso', { status: 400 }));
     const post = createGmailOAuthPost(fakeFetch);
 
     const error = await post('https://oauth2.googleapis.com/token', BODY).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).toBe('Gmail token endpoint refused the request with status 400');
-    expect((error as Error).message).not.toContain('segredo-sintetico');
+    expect((error as Error).message).not.toContain('falso');
   });
 });

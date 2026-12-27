@@ -5,7 +5,7 @@ import { gmailOAuthConfigFromEnv } from './gmail-oauth-config';
 const KEY_B64 = randomBytes(32).toString('base64');
 const FULL = {
   GMAIL_OAUTH_CLIENT_ID: 'cliente-sintetico',
-  GMAIL_OAUTH_CLIENT_SECRET: 'segredo-sintetico',
+  GMAIL_OAUTH_CLIENT_SECRET: 'falso',
   GMAIL_OAUTH_REDIRECT_URI: 'https://api.exemplo.test/api/v1/mail/gmail/callback',
   MAIL_TOKEN_KEY: KEY_B64,
 };
@@ -19,7 +19,7 @@ describe('gmailOAuthConfigFromEnv (ADR-0055, points 3 and 9)', () => {
     const config = gmailOAuthConfigFromEnv(FULL);
     expect(config).toEqual({
       clientId: 'cliente-sintetico',
-      clientSecret: 'segredo-sintetico',
+      clientSecret: 'falso',
       redirectUri: 'https://api.exemplo.test/api/v1/mail/gmail/callback',
       tokenKey: Buffer.from(KEY_B64, 'base64'),
     });
