@@ -8,6 +8,8 @@ const config: StorybookConfig = {
     '../src/ui/stories/**/*.mdx',
     // Módulo do Seguidor de preços: histórias de componentes de funcionalidade, com dados sintéticos.
     '../src/modules/price-tracking/**/*.stories.@(ts|tsx)',
+    // Seletor de tema da pessoa (preferência de aparência): história com estado local, sem API.
+    '../src/theme/**/*.stories.@(ts|tsx)',
   ],
   // Páginas de documentação (tags autodocs): descrição, props e exemplos por componente.
   addons: ['@storybook/addon-docs'],
