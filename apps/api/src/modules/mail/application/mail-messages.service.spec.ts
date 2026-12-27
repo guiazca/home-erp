@@ -1,0 +1,152 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { MailMessageMetadata, MailPolicy } from '../domain/mail-classification';
+import { MailAccountsError } from './mail-accounts.service';
+import type { MailAccountRecord } from './mail-accounts.ports';
+import { MailMessagesService } from './mail-messages.service';
+
+/** Synthetic identifiers and metadata only (ADR-0055, point 6). No real mailbox is used. */
+const HOUSE_A = '11111111-1111-4111-8111-111111111111';
+const ACCOUNT = '33333333-3333-4333-8333-333333333333';
+const HOLDER = '44444444-4444-4444-8444-444444444444';
+const OTHER_PERSON = '55555555-5555-4555-8555-555555555555';
+const NOW = new Date('2026-12-27T00:00:00Z');
+const POLICY: MailPolicy = { oldAfterDays: 365, largeAttachmentBytes: 10 * 1024 * 1024 };
+
+const account = (overrides: Partial<MailAccountRecord> = {}): MailAccountRecord => ({
+  id: ACCOUNT,
+  householdId: HOUSE_A,
+  holderPersonId: HOLDER,
+  provider: 'GMAIL',
+  label: 'Conta sintetica',
+  providerAccountRef: null,
+  status: 'CONNECTED',
+  ownerVisible: false,
+  connectedAt: new Date('2026-12-01T00:00:00Z'),
+  disconnectedAt: null,
+  ...overrides,
+});
+
+const message = (id: string, overrides: Partial<MailMessageMetadata> = {}): MailMessageMetadata => ({
+  providerMessageId: id,
+  sender: 'loja@example.test',
+  subject: 'Assunto sintético',
+  receivedAt: new Date('2026-12-10T00:00:00Z'),
+  sizeBytes: 2048,
+  hasAttachments: false,
+  attachmentBytes: 0,
+  listUnsubscribe: null,
+  ...overrides,
+});
+
+const setup = (record: MailAccountRecord | null = account(), messages: MailMessageMetadata[] = [message('m1')]) => {
+  const findById = vi.fn().mockResolvedValue(record);
+  const listMetadata = vi.fn().mockResolvedValue(messages);
+  const service = new MailMessagesService({
+    accounts: { findById },
+    metadata: { listMetadata },
+  });
+  return { service, findById, listMetadata };
+};
+
+const titular = { householdId: HOUSE_A, role: 'MEMBER', personId: HOLDER, userId: 'u1' };
+const ownerWithoutFlag = { householdId: HOUSE_A, role: 'OWNER', personId: OTHER_PERSON, userId: 'u2' };
+const ownerWithFlag = { ...ownerWithoutFlag };
+
+describe('MailMessagesService.search (ADR-0055, points 5 and 6)', () => {
+  it('lets the titular read the metadata of an account, scoped to its household', async () => {
+    const { service, findById, listMetadata } = setup();
+
+    const result = await service.search(titular, ACCOUNT, {}, POLICY, NOW);
+
+    expect(findById).toHaveBeenCalledWith(HOUSE_A, ACCOUNT);
+    expect(listMetadata).toHaveBeenCalledWith(HOUSE_A, ACCOUNT);
+    expect(result.total).toBe(1);
+    expect(result.messages[0]).toMatchObject({ providerMessageId: 'm1', sender: 'loja@example.test', attachmentBytes: 0 });
+  });
+
+  it('hides an account of another household as if it did not exist', async () => {
+    const { service, listMetadata } = setup(null);
+
+    await expect(service.search(titular, ACCOUNT, {}, POLICY, NOW)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_FOUND' });
+    expect(listMetadata).not.toHaveBeenCalled();
+  });
+
+  it('denies the OWNER without the owner-visible flag, as not found', async () => {
+    const { service, listMetadata } = setup(account({ ownerVisible: false }));
+
+    await expect(service.search(ownerWithoutFlag, ACCOUNT, {}, POLICY, NOW)).rejects.toBeInstanceOf(MailAccountsError);
+    expect(listMetadata).not.toHaveBeenCalled();
+  });
+
+  it('lets the OWNER read when the titular set the owner-visible flag', async () => {
+    const { service } = setup(account({ ownerVisible: true }));
+
+    const result = await service.search(ownerWithFlag, ACCOUNT, {}, POLICY, NOW);
+
+    expect(result.total).toBe(1);
+  });
+
+  it('denies a MEMBER who is not the titular even with the flag set', async () => {
+    const { service } = setup(account({ ownerVisible: true }));
+    const member = { householdId: HOUSE_A, role: 'MEMBER', personId: OTHER_PERSON, userId: 'u3' };
+
+    await expect(service.search(member, ACCOUNT, {}, POLICY, NOW)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_FOUND' });
+  });
+
+  it('denies reads of a disconnected account', async () => {
+    const { service } = setup(account({ status: 'DISCONNECTED', disconnectedAt: NOW }));
+
+    await expect(service.search(titular, ACCOUNT, {}, POLICY, NOW)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_FOUND' });
+  });
+
+  it('applies the search filters and the page limit', async () => {
+    const messages = [message('a', { subject: 'Boletim' }), message('b'), message('c', { subject: 'Boletim mensal' })];
+    const { service } = setup(account(), messages);
+
+    const result = await service.search(titular, ACCOUNT, { text: 'boletim' }, POLICY, NOW, { limit: 1 });
+
+    expect(result.total).toBe(2);
+    expect(result.messages.map((m) => m.providerMessageId)).toEqual(['a']);
+  });
+
+  it('marks subscriptions, old messages and large attachments in each row', async () => {
+    const messages = [
+      message('news', { listUnsubscribe: '<mailto:unsub@example.test>', receivedAt: new Date('2025-01-01T00:00:00Z') }),
+      message('big', { hasAttachments: true, attachmentBytes: 20 * 1024 * 1024 }),
+    ];
+    const { service } = setup(account(), messages);
+
+    const result = await service.search(titular, ACCOUNT, {}, POLICY, NOW);
+    const news = result.messages.find((m) => m.providerMessageId === 'news');
+    const big = result.messages.find((m) => m.providerMessageId === 'big');
+
+    expect(news).toMatchObject({ isSubscription: true, isOld: true, hasLargeAttachment: false });
+    expect(big).toMatchObject({ isSubscription: false, isOld: false, hasLargeAttachment: true });
+  });
+
+  it('rejects an invalid page limit before reading anything', async () => {
+    const { service, listMetadata } = setup();
+
+    await expect(service.search(titular, ACCOUNT, {}, POLICY, NOW, { limit: 0 })).rejects.toThrow(RangeError);
+    expect(listMetadata).not.toHaveBeenCalled();
+  });
+});
+
+describe('MailMessagesService.summary', () => {
+  it('counts subscriptions by sender, old messages and large attachments', async () => {
+    const messages = [
+      message('n1', { sender: 'news@example.test', listUnsubscribe: '<mailto:u@example.test>', sizeBytes: 100 }),
+      message('n2', { sender: 'news@example.test', listUnsubscribe: '<mailto:u@example.test>', sizeBytes: 300 }),
+      message('old', { receivedAt: new Date('2024-01-01T00:00:00Z') }),
+      message('big', { hasAttachments: true, attachmentBytes: 20 * 1024 * 1024 }),
+    ];
+    const { service } = setup(account(), messages);
+
+    const summary = await service.summary(titular, ACCOUNT, POLICY, NOW);
+
+    expect(summary.messageCount).toBe(4);
+    expect(summary.oldCount).toBe(1);
+    expect(summary.largeAttachmentCount).toBe(1);
+    expect(summary.subscriptionSenders).toEqual([{ sender: 'news@example.test', messageCount: 2, totalBytes: 400 }]);
+  });
+});

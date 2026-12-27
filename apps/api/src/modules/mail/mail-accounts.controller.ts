@@ -100,7 +100,7 @@ export class MailAccountsController {
   }
 }
 
-const actorOf = (auth: AuthenticatedContext) => ({
+export const actorOf = (auth: AuthenticatedContext) => ({
   householdId: auth.householdId,
   role: auth.role,
   personId: auth.personId ?? null,

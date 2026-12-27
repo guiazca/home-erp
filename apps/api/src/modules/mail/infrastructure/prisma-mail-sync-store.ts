@@ -2,6 +2,7 @@ import type { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
 import type { SyncAccount } from '../application/mail-sync';
 import type { MailMessageMetadata } from '../domain/mail-classification';
+import type { MailMetadataReader } from '../application/mail-messages.service';
 
 /** Rows per insert. Keeps each statement well under PostgreSQL's bound-parameter limit. */
 const INSERT_BATCH = 500;
@@ -18,7 +19,7 @@ export class MailSyncAccountNotFoundError extends Error {
  * and an account; an account of another household is treated as absent and nothing is written.
  * Only metadata is stored: the message row has no body or attachment content column.
  */
-export class PrismaMailSyncStore {
+export class PrismaMailSyncStore implements MailMetadataReader {
   constructor(private readonly prisma: Pick<PrismaService, '$transaction' | 'mailAccount' | 'mailMessageMetadata'>) {}
 
   async findAccount(householdId: string, accountId: string): Promise<SyncAccount | null> {
@@ -27,6 +28,33 @@ export class PrismaMailSyncStore {
       select: { id: true, householdId: true, status: true },
     });
     return row === null ? null : { id: row.id, householdId: row.householdId, status: row.status };
+  }
+
+  /** Stored metadata of one account of the household, in no particular order. */
+  async listMetadata(householdId: string, accountId: string): Promise<MailMessageMetadata[]> {
+    const rows = await this.prisma.mailMessageMetadata.findMany({
+      where: { householdId, accountId },
+      select: {
+        providerMessageId: true,
+        sender: true,
+        subject: true,
+        receivedAt: true,
+        sizeBytes: true,
+        hasAttachments: true,
+        attachmentBytes: true,
+        listUnsubscribe: true,
+      },
+    });
+    return rows.map((r) => ({
+      providerMessageId: r.providerMessageId,
+      sender: r.sender,
+      subject: r.subject,
+      receivedAt: r.receivedAt,
+      sizeBytes: r.sizeBytes,
+      hasAttachments: r.hasAttachments,
+      attachmentBytes: Number(r.attachmentBytes),
+      listUnsubscribe: r.listUnsubscribe,
+    }));
   }
 
   /** Replaces the stored metadata of the account in one transaction, so a failed sync leaves the old rows. */
