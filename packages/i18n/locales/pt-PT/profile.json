@@ -38,7 +38,8 @@
     "contracts": "Contratos",
     "import": "Importar",
     "home": "Ecrã inicial, para escolher o módulo",
-    "priceTracking": "Seguidor de preços"
+    "priceTracking": "Seguidor de preços",
+    "mail": "Central de e-mails"
   },
   "sessions": {
     "title": "Sessões ativas",

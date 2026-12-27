@@ -1,0 +1,42 @@
+{
+  "title": "Central de e-mails",
+  "intro": "Contas de e-mail ligadas e um resumo das mensagens. Só leitura: nada é apagado nem enviado daqui.",
+  "empty": "Ainda não ligou nenhuma conta de e-mail.",
+  "listLabel": "Contas de e-mail",
+  "columns": {
+    "account": "Conta",
+    "provider": "Fornecedor",
+    "status": "Estado",
+    "ownerVisible": "Visível para o proprietário",
+    "actions": "Ações"
+  },
+  "provider": {
+    "GMAIL": "Gmail",
+    "OUTLOOK": "Outlook"
+  },
+  "status": {
+    "CONNECTED": "Ligada",
+    "DISCONNECTED": "Desligada"
+  },
+  "yes": "Sim",
+  "no": "Não",
+  "viewSummary": "Ver resumo de {{label}}",
+  "summaryButton": "Resumo",
+  "summaryTitle": "Resumo de {{label}}",
+  "summary": {
+    "messages": "Mensagens",
+    "old": "Mensagens antigas",
+    "largeAttachments": "Anexos grandes"
+  },
+  "subscriptions": {
+    "title": "Remetentes com subscrição",
+    "label": "Remetentes com subscrição",
+    "empty": "Nenhum remetente com subscrição identificado.",
+    "columns": {
+      "sender": "Remetente",
+      "messages": "Mensagens",
+      "size": "Tamanho"
+    }
+  },
+  "megabytes": "{{value}} MB"
+}

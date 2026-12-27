@@ -33,6 +33,7 @@
       "rates": "Câmbio",
       "settings": "Configurações",
       "priceTracking": "Seguidor de preços",
+      "mail": "Central de e-mails",
       "allApps": "Todos os módulos"
     },
     "attentionCount": "{{total}} itens por rever",
@@ -64,7 +65,8 @@
     "users": "Utilizadores",
     "backup": "Backup",
     "start": "Início",
-    "priceTracking": "Seguidor de preços"
+    "priceTracking": "Seguidor de preços",
+    "mail": "Central de e-mails"
   },
   "documentTitle": "{{page}} · Home ERP",
   "maintenance": {

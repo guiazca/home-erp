@@ -142,11 +142,12 @@ describe('applications: a module belongs to the platform or to one application (
 
   it('only the family, the profile and the settings belong to the platform', () => {
     expect(ids(MODULES.filter((m) => m.app === undefined))).toEqual(['family', 'profile', 'settings']);
-    expect(new Set(MODULES.map((m) => m.app).filter(Boolean))).toEqual(new Set(['finance', 'price-tracking']));
+    expect(new Set(MODULES.map((m) => m.app).filter(Boolean))).toEqual(new Set(['finance', 'price-tracking', 'mail']));
   });
 
   it('removes every module of an application that is not active, and keeps the platform ones', () => {
-    expect(ids(visibleModules({ ...viewer, activeApps: ['mail'] }))).toEqual(['family', 'profile', 'settings']);
+    expect(ids(visibleModules({ ...viewer, activeApps: ['price-tracking'] }))).not.toContain('mail');
+    expect(ids(visibleModules({ ...viewer, activeApps: [] }))).toEqual(['family', 'profile', 'settings']);
   });
 
   it('shows the modules of an active application', () => {
@@ -157,7 +158,7 @@ describe('applications: a module belongs to the platform or to one application (
   });
 
   it('before the list of applications is known, nothing is hidden: the server still refuses', () => {
-    expect(visibleModules(viewer)).toEqual(visibleModules({ ...viewer, activeApps: ['finance', 'price-tracking'] }));
+    expect(visibleModules(viewer)).toEqual(visibleModules({ ...viewer, activeApps: ['finance', 'price-tracking', 'mail'] }));
   });
 
   it('does not offer, as a menu choice, a module of an application that is not active', () => {
