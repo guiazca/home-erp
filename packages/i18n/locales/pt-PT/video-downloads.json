@@ -28,6 +28,7 @@
     "actions": "Ações"
   },
   "actions": {
-    "cancel": "Cancelar descarregamento"
+    "cancel": "Cancelar descarregamento",
+    "retry": "Repetir descarregamento"
   }
 }

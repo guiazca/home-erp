@@ -69,6 +69,7 @@ import contractsTerms from '../locales/pt-PT/contracts-terms.json';
 import consumption from '../locales/pt-PT/consumption.json';
 import forms from '../locales/pt-PT/forms.json';
 import priceTracking from '../locales/pt-PT/price-tracking.json';
+import mail from '../locales/pt-PT/mail.json';
 import apps from '../locales/pt-PT/apps.json';
 
 /**
@@ -107,6 +108,7 @@ export const resources = {
     consumption,
     forms,
     priceTracking,
+    mail,
     apps,
     videoDownloads,
     calendar,
