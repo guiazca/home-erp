@@ -7,7 +7,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
  */
 
 /**
- * Read-only scope, per the ADR-0055 amendment (proposal, PR #698). Bodies are read in memory to
+ * Read-only scope, per the ADR-0055 amendment accepted by the owner on 2026-12-27. Bodies are read in memory to
  * compute attachment sizes and are never stored (ADR-0055, point 6, as amended).
  */
 export const GMAIL_READONLY_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
