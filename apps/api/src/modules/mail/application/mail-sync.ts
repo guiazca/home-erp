@@ -17,13 +17,17 @@ export interface SyncAccount {
   id: string;
   householdId: string;
   status: 'CONNECTED' | 'DISCONNECTED';
+  provider: 'GMAIL' | 'OUTLOOK';
 }
 
 export interface MailSyncPorts {
   /** Returns the account only when it belongs to the household; otherwise null. */
   findAccount: (householdId: string, accountId: string) => Promise<SyncAccount | null>;
-  /** Null when no provider adapter exists for the account yet. */
-  providerFor: (account: SyncAccount) => MailProvider | null;
+  /**
+   * Null when no provider adapter exists for the account yet. May be async: the Gmail adapter needs
+   * a valid access token, which is obtained (and refreshed when expired) only when the job runs.
+   */
+  providerFor: (account: SyncAccount) => MailProvider | null | Promise<MailProvider | null>;
   /** Replaces the stored metadata of the account in one write. */
   storeMetadata: (householdId: string, accountId: string, messages: MailMessageMetadata[]) => Promise<void>;
 }
@@ -60,7 +64,7 @@ export const runMailSync = async (
     return { status: 'skipped', reason: 'account-disconnected' };
   }
 
-  const provider = ports.providerFor(account);
+  const provider = await ports.providerFor(account);
   if (provider === null) {
     return { status: 'skipped', reason: 'no-provider' };
   }

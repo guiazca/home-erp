@@ -25,9 +25,9 @@ export class PrismaMailSyncStore implements MailMetadataReader {
   async findAccount(householdId: string, accountId: string): Promise<SyncAccount | null> {
     const row = await this.prisma.mailAccount.findFirst({
       where: { id: accountId, householdId },
-      select: { id: true, householdId: true, status: true },
+      select: { id: true, householdId: true, status: true, provider: true },
     });
-    return row === null ? null : { id: row.id, householdId: row.householdId, status: row.status };
+    return row === null ? null : { id: row.id, householdId: row.householdId, status: row.status, provider: row.provider };
   }
 
   /** Stored metadata of one account of the household, in no particular order. */

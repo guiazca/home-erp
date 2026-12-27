@@ -28,7 +28,7 @@ const message = (id: string): MailMessageMetadata => ({
   listUnsubscribe: null,
 });
 
-const connected: SyncAccount = { id: ACCOUNT_A, householdId: HOUSE_A, status: 'CONNECTED' };
+const connected: SyncAccount = { id: ACCOUNT_A, householdId: HOUSE_A, status: 'CONNECTED', provider: 'GMAIL' };
 
 const setup = (overrides: Partial<MailSyncPorts> = {}, messageIds = ['m1', 'm2']) => {
   const list = vi.fn().mockResolvedValue({ messages: messageIds.map(message), nextPageToken: null });
@@ -43,6 +43,16 @@ const setup = (overrides: Partial<MailSyncPorts> = {}, messageIds = ['m1', 'm2']
 };
 
 describe('runMailSync (ADR-0055, points 2 and 5)', () => {
+  it('waits for a provider that needs an access token before reading the mailbox', async () => {
+    const base = setup();
+    const { ports } = setup({ providerFor: vi.fn().mockResolvedValue(base.provider) });
+
+    const outcome = await runMailSync(ports, { householdId: HOUSE_A, accountId: ACCOUNT_A, maxMessages: 100 });
+
+    expect(outcome).toEqual({ status: 'synced', count: 2 });
+    expect(base.list).toHaveBeenCalled();
+  });
+
   it('reads the metadata of a connected account of the same household and stores it', async () => {
     const { ports, list } = setup();
 
