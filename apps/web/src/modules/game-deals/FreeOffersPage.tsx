@@ -48,9 +48,7 @@ export function FreeOffersPage() {
 function OfferRow({ offer }: { offer: FreeOfferView }) {
   const { t } = useTranslation('gameDeals');
   const eligibility =
-    offer.eligibility.status === 'eligible'
-      ? t('eligibility.eligible')
-      : t(`eligibility.reasons.${offer.eligibility.reason}`);
+    offer.eligibility.status === 'eligible' ? t('eligibility.eligible') : t(`eligibility.reasons.${offer.eligibility.reason}`);
 
   return (
     <tr>

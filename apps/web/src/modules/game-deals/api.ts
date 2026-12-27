@@ -7,12 +7,7 @@ import { api } from '../../lib/api';
 
 export type FreeOfferKind = 'permanent' | 'temporary' | 'trial';
 
-export type ClaimBlockReason =
-  | 'not-free'
-  | 'subscription-required'
-  | 'expired'
-  | 'already-owned'
-  | 'unsupported-currency';
+export type ClaimBlockReason = 'not-free' | 'subscription-required' | 'expired' | 'already-owned' | 'unsupported-currency';
 
 export type FreeOfferEligibility = { status: 'eligible' } | { status: 'blocked'; reason: ClaimBlockReason };
 
