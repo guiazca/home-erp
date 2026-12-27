@@ -4,7 +4,7 @@ import type { MailMessageMetadata } from '../domain/mail-classification';
 
 /**
  * Gmail adapter for the mail provider port (ADR-0055, points 2 and 6). Reads message metadata with
- * the gmail.readonly scope, as amended on 26/12/2026. The request asks Gmail for headers and part
+ * the gmail.readonly scope, which ADR-0055 proposes (amendment of 26/12/2026, not yet accepted). The request asks Gmail for headers and part
  * sizes only (`fields` excludes body data), so message bodies never reach this process.
  * The HTTP client and the access token are injected: no credentials live in this file, and tests
  * use a fake fetch.
