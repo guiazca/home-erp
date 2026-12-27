@@ -34,15 +34,22 @@ const parseFlag = (raw: string | undefined): boolean | undefined => {
   throw invalid();
 };
 
-const parseDate = (raw: string | undefined): Date | undefined => {
+/** A civil day (YYYY-MM-DD) that exists, as its first instant in UTC. 2026-02-31 is refused, not rolled over. */
+const parseDay = (raw: string | undefined): Date | undefined => {
   if (raw === undefined) return undefined;
-  const value = new Date(raw);
-  if (Number.isNaN(value.getTime())) throw invalid();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw invalid();
+  const value = new Date(`${raw}T00:00:00.000Z`);
+  if (Number.isNaN(value.getTime()) || value.toISOString().slice(0, 10) !== raw) throw invalid();
   return value;
 };
 
+/** The last instant of the day: "up to the 10th" includes the whole of the 10th. */
+const endOfDay = (day: Date | undefined): Date | undefined => day && new Date(day.getTime() + 24 * 60 * 60 * 1000 - 1);
+
 /** Turns the query string into typed filters, a policy and a page limit. Unknown values are rejected. */
 export const parseMessagesQuery = (raw: RawQuery) => {
+  // A repeated parameter arrives as an array.
+  if (Object.values(raw).some((value) => value !== undefined && typeof value !== 'string')) throw invalid();
   const text = raw.text;
   if (text !== undefined && text.length > MAX_TEXT) throw invalid();
 
@@ -51,8 +58,8 @@ export const parseMessagesQuery = (raw: RawQuery) => {
     onlySubscriptions: parseFlag(raw.onlySubscriptions),
     onlyOld: parseFlag(raw.onlyOld),
     onlyLargeAttachments: parseFlag(raw.onlyLargeAttachments),
-    receivedFrom: parseDate(raw.receivedFrom),
-    receivedTo: parseDate(raw.receivedTo),
+    receivedFrom: parseDay(raw.receivedFrom),
+    receivedTo: endOfDay(parseDay(raw.receivedTo)),
     minSizeBytes: raw.minSizeBytes === undefined ? undefined : parseInteger(raw.minSizeBytes, 0, 0, Number.MAX_SAFE_INTEGER),
   };
   const policy: MailPolicy = {

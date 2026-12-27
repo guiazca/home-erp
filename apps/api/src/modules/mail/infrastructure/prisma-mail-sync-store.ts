@@ -9,7 +9,7 @@ const INSERT_BATCH = 500;
 
 export class MailSyncAccountNotFoundError extends Error {
   constructor() {
-    super('mail account not found in household');
+    super('connected mail account not found in household');
     this.name = 'MailSyncAccountNotFoundError';
   }
 }
@@ -60,8 +60,13 @@ export class PrismaMailSyncStore implements MailMetadataReader {
   /** Replaces the stored metadata of the account in one transaction, so a failed sync leaves the old rows. */
   async storeMetadata(householdId: string, accountId: string, messages: MailMessageMetadata[]): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      const owned = await tx.mailAccount.findFirst({ where: { id: accountId, householdId }, select: { id: true } });
-      if (owned === null) {
+      // Writing to the account row locks it, so a disconnection waits for this sync and then erases,
+      // and a sync that comes after the disconnection finds nothing to write to.
+      const owned = await tx.mailAccount.updateMany({
+        where: { id: accountId, householdId, status: 'CONNECTED' },
+        data: { updatedAt: new Date() },
+      });
+      if (owned.count === 0) {
         throw new MailSyncAccountNotFoundError();
       }
 

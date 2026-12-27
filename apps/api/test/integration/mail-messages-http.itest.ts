@@ -111,4 +111,13 @@ describe('mail message metadata over HTTP (ADR-0055)', () => {
 
     await t.http().get(`/api/v1/mail/accounts/${accountId}/messages`).set('Cookie', owner.cookie).expect(404);
   });
+
+  // ADR-0055, default 4: imported metadata is erased when the account is disconnected.
+  it('erases the stored metadata on disconnect, and a sync still in flight cannot bring it back', async () => {
+    expect(await t.prisma.mailMessageMetadata.count({ where: { accountId } })).toBe(0);
+
+    const { householdId } = await t.prisma.mailAccount.findUniqueOrThrow({ where: { id: accountId }, select: { householdId: true } });
+    await expect(store.storeMetadata(householdId, accountId, [message('tarde')])).rejects.toThrow();
+    expect(await t.prisma.mailMessageMetadata.count({ where: { accountId } })).toBe(0);
+  });
 });
