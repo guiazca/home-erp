@@ -2,10 +2,8 @@ import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShut
 import { MaintenanceService } from '../../../platform/maintenance/maintenance.service';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { sweepTempFiles } from '../infrastructure/temp-file-sweeper';
-import { createYtDlpAdapter } from '../infrastructure/ytdlp-adapter';
 import { PrismaDownloadJobRepository } from '../infrastructure/prisma-job-repository';
 import { DownloadJobExecutor } from '../application/job-executor';
-import { ENABLED_PROVIDERS } from '../enabled-providers';
 import { DownloadWorker, DownloadWorkerLoop } from './download-worker';
 import { readDownloadWorkerConfig } from './worker-config';
 
@@ -24,6 +22,7 @@ export class DownloadWorkerScheduler implements OnApplicationBootstrap, OnApplic
   constructor(
     private readonly prisma: PrismaService,
     private readonly maintenance: MaintenanceService,
+    private readonly executor: DownloadJobExecutor,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -31,15 +30,9 @@ export class DownloadWorkerScheduler implements OnApplicationBootstrap, OnApplic
     if (!config) return;
 
     const repo = new PrismaDownloadJobRepository(this.prisma);
-    const executor = new DownloadJobExecutor({
-      repo,
-      download: createYtDlpAdapter({ binary: config.binary, outputRoot: config.outputRoot, enabledProviders: ENABLED_PROVIDERS }),
-      maxBytesPerJob: config.maxBytesPerJob,
-      now: () => new Date(),
-    });
     const worker = new DownloadWorker({
       nextQueued: (limit) => repo.findQueued(limit),
-      execute: (householdId, jobId) => executor.execute(householdId, jobId),
+      execute: (householdId, jobId) => this.executor.execute(householdId, jobId),
       concurrency: config.concurrency,
       onError: (reason) => this.logger.warn(JSON.stringify({ msg: 'video_download_failed', reason })),
     });

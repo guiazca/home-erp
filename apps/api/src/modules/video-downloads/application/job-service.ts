@@ -75,11 +75,14 @@ export class VideoDownloadJobService {
     return { status: 'ok', job };
   }
 
-  /** Only queued jobs can be cancelled here; cancelling a running job needs the runner. */
+  /**
+   * Only queued jobs are cancelled here. A running job must be stopped by the executor,
+   * which owns the attempt; marking it cancelled from here would let the attempt finish later.
+   */
   async cancel(householdId: string, jobId: string): Promise<CancelResult> {
     const job = await this.deps.repo.find(householdId, jobId);
     if (!job) return { status: 'not-found' };
-    if (!canTransition(job.state, 'cancelled')) return { status: 'invalid-state', state: job.state };
+    if (job.state !== 'queued' || !canTransition(job.state, 'cancelled')) return { status: 'invalid-state', state: job.state };
     const updatedAt = this.deps.now();
     await this.deps.repo.update(householdId, jobId, { state: 'cancelled', updatedAt });
     return { status: 'ok', job: { ...job, state: 'cancelled', updatedAt } };

@@ -1,6 +1,8 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { InMemoryDownloadJobRepository } from './application/in-memory-job-repository';
+import { DownloadJobExecutor } from './application/job-executor';
+import { DownloadFailure, type DownloadPort } from './application/job-runner';
 import { VideoDownloadJobService } from './application/job-service';
 import { VideoDownloadsController } from './video-downloads.controller';
 
@@ -8,6 +10,14 @@ const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
 const HOUSE_B = '0190b0a0-0000-7000-8000-00000000000b';
 const JOB_ID = '0190b0a0-0000-7000-8000-0000000000f1';
 const URL_OK = 'https://youtu.be/abc123';
+
+/** Transfer that runs until its signal aborts, like a download in progress. */
+const hangingPort: DownloadPort = {
+  download: ({ signal }) =>
+    new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(new DownloadFailure('cancelled')));
+    }),
+};
 
 function setup(enabled: 'youtube'[] = ['youtube']) {
   const repo = new InMemoryDownloadJobRepository();
@@ -17,7 +27,13 @@ function setup(enabled: 'youtube'[] = ['youtube']) {
     now: () => new Date('2026-12-25T10:00:00Z'),
     newId: () => JOB_ID,
   });
-  return { repo, controller: new VideoDownloadsController(service) };
+  const executor = new DownloadJobExecutor({
+    repo,
+    download: hangingPort,
+    maxBytesPerJob: 1_000n,
+    now: () => new Date('2026-12-25T10:00:00Z'),
+  });
+  return { repo, executor, controller: new VideoDownloadsController(service, executor) };
 }
 
 describe('VideoDownloadsController', () => {
@@ -86,5 +102,38 @@ describe('VideoDownloadsController retry', () => {
     await controller.enqueue(HOUSE_A, { sourceUrl: URL_OK, formatId: 'video-720' });
     await controller.cancel(HOUSE_A, JOB_ID);
     await expect(controller.retry(HOUSE_B, JOB_ID)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('stops a job that is running in this process and returns it cancelled', async () => {
+    const { controller, executor, repo } = setup();
+    await controller.enqueue(HOUSE_A, { sourceUrl: URL_OK, formatId: 'video-720' });
+    const attempt = executor.execute(HOUSE_A, JOB_ID);
+    await vi.waitFor(() => expect(repo.jobs.get(JOB_ID)?.state).toBe('running'));
+
+    const { job } = await controller.cancel(HOUSE_A, JOB_ID);
+    expect(job.state).toBe('cancelled');
+    await expect(attempt).resolves.toEqual({ status: 'cancelled' });
+  });
+
+  it('refuses to cancel a running job that this process is not running', async () => {
+    const { controller, repo } = setup();
+    await controller.enqueue(HOUSE_A, { sourceUrl: URL_OK, formatId: 'video-720' });
+    repo.jobs.get(JOB_ID)!.state = 'running';
+
+    await expect(controller.cancel(HOUSE_A, JOB_ID)).rejects.toMatchObject({
+      response: { messageCode: 'VIDEO_DOWNLOADS_JOB_STATE_INVALID', state: 'running' },
+    });
+  });
+
+  it('does not stop a running job of another household', async () => {
+    const { controller, executor, repo } = setup();
+    await controller.enqueue(HOUSE_A, { sourceUrl: URL_OK, formatId: 'video-720' });
+    const attempt = executor.execute(HOUSE_A, JOB_ID);
+    await vi.waitFor(() => expect(repo.jobs.get(JOB_ID)?.state).toBe('running'));
+
+    await expect(controller.cancel(HOUSE_B, JOB_ID)).rejects.toBeInstanceOf(NotFoundException);
+    // The owner's attempt keeps running until it is cancelled by its own household.
+    await controller.cancel(HOUSE_A, JOB_ID);
+    await expect(attempt).resolves.toEqual({ status: 'cancelled' });
   });
 });
