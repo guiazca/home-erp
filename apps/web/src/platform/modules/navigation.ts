@@ -63,6 +63,14 @@ export const MODULES: readonly ModuleEntry[] = [
     access: 'read',
     app: 'price-tracking',
   },
+  {
+    id: 'game-deals',
+    group: 'today',
+    path: '/jogos-gratis',
+    labelKey: 'nav.links.gameDeals',
+    access: 'read',
+    app: 'game-deals',
+  },
   { id: 'mail', group: 'today', path: '/correio', labelKey: 'nav.links.mail', access: 'read', app: 'mail' },
 ];
 
@@ -87,6 +95,7 @@ export interface NavViewer {
 export const APP_HOMES: Readonly<Record<string, string>> = {
   finance: '/financeiro',
   'price-tracking': '/acompanhamento-precos',
+  'game-deals': '/jogos-gratis',
   mail: '/correio',
 };
 

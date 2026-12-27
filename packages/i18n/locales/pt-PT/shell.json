@@ -33,6 +33,7 @@
       "rates": "Câmbio",
       "settings": "Configurações",
       "priceTracking": "Seguidor de preços",
+      "gameDeals": "Jogos grátis",
       "mail": "Central de e-mails",
       "allApps": "Todos os módulos"
     },
@@ -66,6 +67,7 @@
     "backup": "Backup",
     "start": "Início",
     "priceTracking": "Seguidor de preços",
+    "gameDeals": "Jogos grátis",
     "mail": "Central de e-mails"
   },
   "documentTitle": "{{page}} · Home ERP",
