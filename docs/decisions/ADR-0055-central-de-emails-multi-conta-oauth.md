@@ -198,11 +198,11 @@ Mais rápido de começar, mas força refactor quando Outlook chegar. Recusada.
 - Surgir a necessidade de classificação por IA ou de integração com o Financeiro (pontos 7 e 8).
 - A implementação de Outlook exigir mudanças no adaptador do ponto 2.
 
-## Emenda proposta (26/12/2026): leitura com `gmail.readonly`
+## Emenda (26/12/2026, aceite a 27/12/2026): leitura com `gmail.readonly`
 
 | Campo      | Valor                                                                                                                            |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Estado** | Proposta. Não entra em vigor até o proprietário a aceitar. Até lá, valem os pontos 3 e 6 acima.                                  |
+| **Estado** | Aceite pelo proprietário a 27/12/2026. Substitui o âmbito só de metadados dos pontos 3 e 6, nos termos abaixo.                   |
 | **Pedido** | Proprietário, 25/12/2026: opção B (tamanhos exatos de anexos, com `gmail.readonly`), em resposta a uma análise das alternativas. |
 
 ### Motivo
