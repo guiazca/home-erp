@@ -42,19 +42,26 @@ export class PrismaPendingGmailAuthorizationStore implements PendingGmailAuthori
 
 /**
  * PostgreSQL store of the encrypted Gmail tokens of one account. The caller passes cipher texts only;
- * the account must belong to the household, otherwise nothing is written (ADR-0055, points 3 and 9).
+ * the account must be a connected one of the household, otherwise nothing is written (ADR-0055,
+ * points 3 and 9).
  */
 export class PrismaGmailTokenStore implements GmailTokenStore {
-  constructor(private readonly prisma: Pick<PrismaService, 'mailAccount' | 'mailGmailToken'>) {}
+  constructor(private readonly prisma: Pick<PrismaService, '$transaction'>) {}
 
   async save(householdId: string, accountId: string, tokens: StoredGmailTokens): Promise<void> {
-    const account = await this.prisma.mailAccount.findFirst({ where: { id: accountId, householdId }, select: { id: true } });
-    if (account === null) throw new MailTokenAccountNotFoundError();
+    await this.prisma.$transaction(async (tx) => {
+      // The update locks the account row, so a concurrent disconnect cannot leave tokens behind.
+      const account = await tx.mailAccount.updateMany({
+        where: { id: accountId, householdId, status: 'CONNECTED' },
+        data: { status: 'CONNECTED' },
+      });
+      if (account.count !== 1) throw new MailTokenAccountNotFoundError();
 
-    await this.prisma.mailGmailToken.upsert({
-      where: { accountId },
-      create: { accountId, householdId, ...tokens },
-      update: { householdId, ...tokens },
+      await tx.mailGmailToken.upsert({
+        where: { accountId },
+        create: { accountId, householdId, ...tokens },
+        update: { householdId, ...tokens },
+      });
     });
   }
 }
