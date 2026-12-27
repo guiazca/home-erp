@@ -85,6 +85,16 @@ Facebook, Xbox, Steam ou outro, e o proprietário escolhe o que usa.
 Não verificado: os fluxos atuais de login da Epic para cada provedor. Confirmar antes de
 implementar a captura da sessão.
 
+## Chave de cifra do cofre
+
+Escolhida pelo proprietário em 2026-12-27: a chave de cifra do cofre vem de uma variável
+de ambiente no servidor, definida fora do repositório e fora da base de dados.
+
+- Não se digita nada ao arrancar, e a mesma abordagem serve a máquina Proxmox futura.
+- A chave nunca é versionada, nem registada em log, nem guardada nas tabelas.
+- A escolha não altera a duração da sessão da loja. Essa continua a ser decidida pela loja.
+- Rotação da chave e o formato de cifra ficam para um ADR próprio, quando o cofre existir.
+
 ## Próximo passo se for aceite
 
 1. Desenhar o cofre de credenciais na plataforma, com testes de isolamento entre
