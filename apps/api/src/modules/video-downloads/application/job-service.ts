@@ -40,6 +40,8 @@ export type EnqueueResult = { status: 'ok'; job: DownloadJobRecord } | { status:
 export type CancelResult =
   { status: 'ok'; job: DownloadJobRecord } | { status: 'not-found' } | { status: 'invalid-state'; state: JobState };
 
+export type RetryResult = CancelResult;
+
 export class VideoDownloadJobService {
   constructor(private readonly deps: DownloadJobServiceDeps) {}
 
@@ -81,5 +83,15 @@ export class VideoDownloadJobService {
     const updatedAt = this.deps.now();
     await this.deps.repo.update(householdId, jobId, { state: 'cancelled', updatedAt });
     return { status: 'ok', job: { ...job, state: 'cancelled', updatedAt } };
+  }
+
+  /** Re-queues a failed or cancelled job; the failure reason is cleared and the attempt count kept. */
+  async retry(householdId: string, jobId: string): Promise<RetryResult> {
+    const job = await this.deps.repo.find(householdId, jobId);
+    if (!job) return { status: 'not-found' };
+    if (!canTransition(job.state, 'queued')) return { status: 'invalid-state', state: job.state };
+    const updatedAt = this.deps.now();
+    await this.deps.repo.update(householdId, jobId, { state: 'queued', failureReason: null, updatedAt });
+    return { status: 'ok', job: { ...job, state: 'queued', failureReason: null, updatedAt } };
   }
 }

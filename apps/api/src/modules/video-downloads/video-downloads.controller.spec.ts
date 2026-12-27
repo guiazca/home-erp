@@ -67,3 +67,24 @@ describe('VideoDownloadsController', () => {
     });
   });
 });
+
+describe('VideoDownloadsController retry', () => {
+  it('re-queues a cancelled job and refuses a retry of a queued one', async () => {
+    const { controller } = setup();
+    await controller.enqueue(HOUSE_A, { sourceUrl: URL_OK, formatId: 'video-720' });
+    await controller.cancel(HOUSE_A, JOB_ID);
+
+    const { job } = await controller.retry(HOUSE_A, JOB_ID);
+    expect(job.state).toBe('queued');
+    await expect(controller.retry(HOUSE_A, JOB_ID)).rejects.toMatchObject({
+      response: { messageCode: 'VIDEO_DOWNLOADS_JOB_STATE_INVALID', state: 'queued' },
+    });
+  });
+
+  it('returns not found for a job of another household', async () => {
+    const { controller } = setup();
+    await controller.enqueue(HOUSE_A, { sourceUrl: URL_OK, formatId: 'video-720' });
+    await controller.cancel(HOUSE_A, JOB_ID);
+    await expect(controller.retry(HOUSE_B, JOB_ID)).rejects.toBeInstanceOf(NotFoundException);
+  });
+});

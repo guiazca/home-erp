@@ -77,4 +77,14 @@ export class VideoDownloadsController {
     }
     return { job: toView(result.job) };
   }
+
+  @Post(':id/retry')
+  async retry(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) jobId: string): Promise<{ job: DownloadJobView }> {
+    const result = await this.service.retry(householdId, jobId);
+    if (result.status === 'not-found') throw new NotFoundException({ messageCode: 'VIDEO_DOWNLOADS_JOB_NOT_FOUND' });
+    if (result.status === 'invalid-state') {
+      throw new BadRequestException({ messageCode: 'VIDEO_DOWNLOADS_JOB_STATE_INVALID', state: result.state });
+    }
+    return { job: toView(result.job) };
+  }
 }
