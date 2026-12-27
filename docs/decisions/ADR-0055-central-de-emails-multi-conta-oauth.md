@@ -25,7 +25,7 @@ Restrições que se aplicam, já decididas noutros documentos:
 - Os papéis do agregado são `OWNER`, `MEMBER` e `VIEWER`, sem `ADMIN`
   ([ADR-0035](ADR-0035-papeis-do-agregado.md)). Ser `OWNER` não dá acesso à caixa de outra pessoa.
 - A IA não escreve diretamente em dados pessoais ([AGENTS.md](../../AGENTS.md)).
-- Tarefas em segundo plano usarão o outbox decidido no [ADR-0011](ADR-0011-postgres-outbox-worker.md), ainda não
+- Tarefas em segundo plano usam a fila da plataforma, que cumpre o [ADR-0011](ADR-0011-postgres-outbox-worker.md) (ver atualização de 27/12/2026 no fim deste ficheiro). Antes de 27/12/2026 não
   implementado. Nenhuma sincronização deste módulo corre dentro de um pedido HTTP.
 - Credenciais de serviços externos ficam na plataforma, não nas tabelas da aplicação (README do módulo `mail`).
 
@@ -139,7 +139,7 @@ pode alterar qualquer uma no PR, antes da aceitação deste ADR.
 5. **Cliente HTTP e bibliotecas.** Novas bibliotecas são permitidas pela ordem do
    proprietário de 24/12/2026. Nenhuma é necessária nesta fase. Se for preciso um SDK
    do fornecedor, é escolhido na implementação e registado no PR desse código.
-6. **Execução das sincronizações.** Só depois do outbox do ADR-0011. Até lá, nenhuma
+6. **Execução das sincronizações.** Só depois do outbox do ADR-0011 (cumprido pela fila da plataforma a 27/12/2026, ver atualização). Até lá, nenhuma
    sincronização corre.
 7. **Contas reais.** Continuam proibidas sem ordem expressa do proprietário para cada
    ativação. Os testes usam apenas contas e mensagens fictícias.
@@ -200,10 +200,10 @@ Mais rápido de começar, mas força refactor quando Outlook chegar. Recusada.
 
 ## Emenda proposta (26/12/2026): leitura com `gmail.readonly`
 
-| Campo        | Valor                                                                                                   |
-| ------------ | ------------------------------------------------------------------------------------------------------- |
-| **Estado**   | Proposta. Não entra em vigor até o proprietário a aceitar. Até lá, valem os pontos 3 e 6 acima.          |
-| **Pedido**   | Proprietário, 25/12/2026: opção B (tamanhos exatos de anexos, com `gmail.readonly`), em resposta a uma análise das alternativas. |
+| Campo      | Valor                                                                                                                            |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Estado** | Proposta. Não entra em vigor até o proprietário a aceitar. Até lá, valem os pontos 3 e 6 acima.                                  |
+| **Pedido** | Proprietário, 25/12/2026: opção B (tamanhos exatos de anexos, com `gmail.readonly`), em resposta a uma análise das alternativas. |
 
 ### Motivo
 
@@ -234,4 +234,11 @@ corpos, e o ponto 3, que fixa o âmbito só de metadados. Esta emenda trata dess
 ### Fora desta emenda
 
 - Ligação a contas reais, que continua a exigir ordem expressa do proprietário para cada ativação.
-- Sincronização, que continua bloqueada até ao outbox (ADR-0011).
+- Sincronização: a condição do outbox (ADR-0011) foi dada como cumprida a 27/12/2026 (ver atualização).
+
+## Atualização (27/12/2026): condição do outbox dada como cumprida
+
+- A fila de tarefas da plataforma (`core.jobs`, `platform/jobs/postgres-job-queue.ts`) já tem as propriedades do ADR-0011: escrita atómica com a transação de negócio, reclamação com `FOR UPDATE SKIP LOCKED`, retentativas com recuo, tarefas mortas e recuperação de tarefas órfãs. O `price-tracking` já a usa com um worker de drenagem.
+- O proprietário confirmou, a 27/12/2026, que a condição do ponto 6 está cumprida com esta fila. Não foi criado um segundo outbox.
+- A sincronização de correio corre como tarefa `mail.sync` nessa fila (PR #720, empilhado sobre o #719). A tarefa lê apenas a conta do agregado indicado na linha da tarefa, e o payload só tem `accountId`.
+- Continua por decidir, em ADR próprio se for preciso: agendamento, adaptador Gmail e tabela de metadados. Nenhum deles foi implementado.
