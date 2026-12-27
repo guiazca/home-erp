@@ -357,6 +357,11 @@ export class PriceTrackingService {
     return { status: 'updated', item: { ...item, targetPrice: price, targetCurrency } };
   }
 
+  /** False when the item does not exist for this household. Removing it also removes its history and alerts. */
+  async removeItem(householdId: string, itemId: string): Promise<boolean> {
+    return this.deps.repo.deleteItem(householdId, itemId);
+  }
+
   /** Null when the item does not exist for this household. Pausing keeps the history and the target. */
   async setStatus(householdId: string, itemId: string, status: TrackedItemStatus): Promise<StatusResult | null> {
     const item = await this.deps.repo.findItem(householdId, itemId);

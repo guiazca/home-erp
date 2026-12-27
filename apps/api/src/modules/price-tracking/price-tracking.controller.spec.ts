@@ -232,3 +232,23 @@ describe('PriceTrackingController.setStatus', () => {
     expect(listed.items[0]).toMatchObject({ id: ITEM_A, status: 'PAUSED' });
   });
 });
+
+describe('PriceTrackingController.removeItem', () => {
+  it('removes an item of the household and answers nothing to show', async () => {
+    const { repo, controller } = setup();
+    repo.items.set(ITEM_A, item());
+
+    await expect(controller.remove(HOUSE_A, ITEM_A)).resolves.toBeUndefined();
+
+    expect(repo.items.has(ITEM_A)).toBe(false);
+  });
+
+  it('answers not found for another household\u2019s item, and keeps it', async () => {
+    const { repo, controller } = setup();
+    repo.items.set(ITEM_A, item());
+
+    await expect(controller.remove(HOUSE_B, ITEM_A)).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(repo.items.has(ITEM_A)).toBe(true);
+  });
+});

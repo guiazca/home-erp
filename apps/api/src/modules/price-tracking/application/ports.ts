@@ -66,6 +66,11 @@ export interface PriceTrackingRepository {
   /** Stores the item and, when given, its first observation in one atomic write (L03-12). */
   insertItem(item: TrackedItem, firstObservation?: NewObservation): Promise<void>;
   updateItem(householdId: string, itemId: string, patch: TrackedItemPatch): Promise<void>;
+  /**
+   * Removes the item with its observations and alerts (the database cascades them).
+   * True when the household owned the item and it was removed.
+   */
+  deleteItem(householdId: string, itemId: string): Promise<boolean>;
   insertObservation(observation: NewObservation): Promise<void>;
   /** Stores a price reported by an AI client together with its audit event (ADR-0056). */
   insertReportedObservation(observation: NewObservation, context: ReportContext): Promise<void>;

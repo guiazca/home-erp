@@ -107,3 +107,22 @@ describe('PrismaPriceTrackingRepository alerts', () => {
     await expect(repo.markAlertRead(HOUSE_A, 'alerta-a', new Date())).resolves.toBe(true);
   });
 });
+
+describe('PrismaPriceTrackingRepository.deleteItem', () => {
+  it('deletes only the item of the household, and reports it removed', async () => {
+    const deleteMany = vi.fn().mockResolvedValue({ count: 1 });
+    const prisma = { priceTrackingItem: { deleteMany } } as unknown as PrismaService;
+    const repo = new PrismaPriceTrackingRepository(prisma);
+
+    await expect(repo.deleteItem(HOUSE_A, ITEM_OF_B)).resolves.toBe(true);
+    expect(deleteMany).toHaveBeenCalledWith({ where: { id: ITEM_OF_B, householdId: HOUSE_A } });
+  });
+
+  it('reports false, and does not claim a removal, when the household does not own the item', async () => {
+    const deleteMany = vi.fn().mockResolvedValue({ count: 0 });
+    const prisma = { priceTrackingItem: { deleteMany } } as unknown as PrismaService;
+    const repo = new PrismaPriceTrackingRepository(prisma);
+
+    await expect(repo.deleteItem(HOUSE_B, ITEM_OF_B)).resolves.toBe(false);
+  });
+});

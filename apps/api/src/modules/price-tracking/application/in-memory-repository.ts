@@ -9,6 +9,13 @@ import type {
   TrackedItemPatch,
 } from './ports';
 
+/** Keeps only the rows that pass, in place, so the arrays the tests hold stay the same objects. */
+function keepWhere<T>(rows: T[], keep: (row: T) => boolean): void {
+  const kept = rows.filter(keep);
+  rows.length = 0;
+  rows.push(...kept);
+}
+
 /** Reference implementation for tests. Keeps the household filter on every read. */
 export class InMemoryPriceTrackingRepository implements PriceTrackingRepository {
   readonly items = new Map<string, TrackedItem>();
@@ -50,6 +57,16 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
     // Owner and id are kept even if a caller passes them anyway (senior review L3-15).
     if (item && item.householdId === householdId) this.items.set(itemId, { ...item, ...patch, id: item.id, householdId: item.householdId });
     return Promise.resolve();
+  }
+
+  deleteItem(householdId: string, itemId: string): Promise<boolean> {
+    const item = this.items.get(itemId);
+    if (!item || item.householdId !== householdId) return Promise.resolve(false);
+    this.items.delete(itemId);
+    // Same cascade as the database: history and alerts of the item go with it.
+    keepWhere(this.observations, (o) => o.itemId !== itemId);
+    keepWhere(this.alerts, (a) => a.itemId !== itemId);
+    return Promise.resolve(true);
   }
 
   insertObservation(observation: NewObservation): Promise<void> {

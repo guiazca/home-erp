@@ -3,6 +3,7 @@ import {
   Body,
   ConflictException,
   Controller,
+  Delete,
   Get,
   HttpCode,
   NotFoundException,
@@ -195,6 +196,14 @@ export class PriceTrackingController {
   }
 
   /** Pauses (PAUSED) or resumes (ACTIVE) an item. A paused item is kept but never checked. */
+  /** Removes an item of the household with its history and alerts. Another household's item answers not found. */
+  @Delete('items/:id')
+  @HttpCode(204)
+  async remove(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) itemId: string): Promise<void> {
+    const removed = await this.service.removeItem(householdId, itemId);
+    if (!removed) throw new NotFoundException({ messageCode: 'PRICE_TRACKING_ITEM_NOT_FOUND' });
+  }
+
   @Patch('items/:id/status')
   async setStatus(
     @HouseholdId() householdId: string,

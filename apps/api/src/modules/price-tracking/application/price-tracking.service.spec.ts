@@ -367,3 +367,44 @@ describe('PriceTrackingService alerts', () => {
     await expect(service.markAlertRead(HOUSE_A, '00000000-0000-4000-8000-00000000ffff')).resolves.toBeNull();
   });
 });
+
+describe('PriceTrackingService.removeItem', () => {
+  it('removes the household\u2019s item with its history and alerts', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok(productPage('24.90')) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    await service.setTarget(HOUSE_A, added.item.id, '30.00', 'EUR');
+    repo.alerts.push({
+      id: 'alerta-1',
+      householdId: HOUSE_A,
+      itemId: added.item.id,
+      reason: 'TARGET_REACHED',
+      price: '24.90',
+      currency: 'EUR',
+      createdAt: new Date('2026-12-24T08:00:00Z'),
+      readAt: null,
+    });
+
+    await expect(service.removeItem(HOUSE_A, added.item.id)).resolves.toBe(true);
+
+    await expect(service.listItems(HOUSE_A)).resolves.toEqual([]);
+    expect(repo.observations.filter((o) => o.itemId === added.item.id)).toEqual([]);
+    expect(repo.alerts.filter((a) => a.itemId === added.item.id)).toEqual([]);
+  });
+
+  it('does not remove another household\u2019s item, and answers false', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok(productPage('24.90')) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+
+    await expect(service.removeItem(HOUSE_B, added.item.id)).resolves.toBe(false);
+
+    expect(repo.items.has(added.item.id)).toBe(true);
+    expect(repo.observations.length).toBeGreaterThan(0);
+  });
+
+  it('answers false for an item that does not exist', async () => {
+    const { service } = world({});
+    await expect(service.removeItem(HOUSE_A, 'inexistente')).resolves.toBe(false);
+  });
+});
