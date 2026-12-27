@@ -35,9 +35,34 @@ model MailAccount {
   createdAt      DateTime  @default(now()) @db.Timestamptz(6)
   updatedAt      DateTime  @updatedAt @db.Timestamptz(6)
 
-  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
-  holder    Person    @relation(fields: [holderPersonId], references: [id], onDelete: Restrict)
+  household Household             @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  holder    Person                @relation(fields: [holderPersonId], references: [id], onDelete: Restrict)
+  messages  MailMessageMetadata[]
 
   @@index([householdId])
+  @@schema("mail")
+}
+
+/// Metadata of messages read from a connected account. No bodies, no attachment content (ADR-0055, point 6).
+/// householdId is kept on every row, and the account link guarantees it matches the account's household.
+model MailMessageMetadata {
+  id                String   @id @db.Uuid
+  householdId       String   @db.Uuid
+  accountId         String   @db.Uuid
+  /// Provider identifier of the message. Unique per account.
+  providerMessageId String
+  sender            String
+  subject           String
+  receivedAt        DateTime @db.Timestamptz(6)
+  sizeBytes         Int
+  hasAttachments    Boolean
+  attachmentBytes   BigInt
+  listUnsubscribe   String?
+  syncedAt          DateTime @default(now()) @db.Timestamptz(6)
+
+  account MailAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, providerMessageId])
+  @@index([householdId, accountId])
   @@schema("mail")
 }

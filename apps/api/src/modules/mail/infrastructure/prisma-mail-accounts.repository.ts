@@ -25,7 +25,15 @@ export class PrismaMailAccountsRepository implements MailAccountsRepository {
     id: string,
     patch: Partial<Pick<MailAccountRecord, 'ownerVisible' | 'status' | 'disconnectedAt'>>,
   ): Promise<void> {
-    await this.prisma.mailAccount.updateMany({ where: { id, householdId }, data: patch });
+    if (patch.status !== 'DISCONNECTED') {
+      await this.prisma.mailAccount.updateMany({ where: { id, householdId }, data: patch });
+      return;
+    }
+    // Disconnecting erases the imported metadata in the same transaction (ADR-0055, default 4).
+    await this.prisma.$transaction([
+      this.prisma.mailAccount.updateMany({ where: { id, householdId }, data: patch }),
+      this.prisma.mailMessageMetadata.deleteMany({ where: { accountId: id, householdId } }),
+    ]);
   }
 }
 
