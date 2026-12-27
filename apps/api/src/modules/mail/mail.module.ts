@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import { PrismaService } from '../../platform/prisma/prisma.service';
 import { MailAccountsService } from './application/mail-accounts.service';
 import { PrismaMailAccountsRepository } from './infrastructure/prisma-mail-accounts.repository';
@@ -11,6 +11,7 @@ import { newId } from '../../shared/id';
 import { GmailConnectionService } from './application/gmail-connection.service';
 import { PrismaGmailTokenStore, PrismaPendingGmailAuthorizationStore } from './infrastructure/prisma-gmail-connection-stores';
 import { gmailOAuthConfigFromEnv } from './infrastructure/gmail-oauth-config';
+import { createGmailTokenRevoker } from './infrastructure/gmail-token-revoker';
 import { createGmailOAuthPost } from './infrastructure/gmail-oauth-post';
 import { GMAIL_CONNECTION_SERVICE, MailGmailController } from './mail-gmail.controller';
 
@@ -20,13 +21,22 @@ import { GMAIL_CONNECTION_SERVICE, MailGmailController } from './mail-gmail.cont
     {
       provide: MailAccountsService,
       inject: [PrismaService],
-      useFactory: (prisma: PrismaService) =>
-        new MailAccountsService({
+      useFactory: (prisma: PrismaService) => {
+        const config = gmailOAuthConfigFromEnv(process.env);
+        const revoke = config && createGmailTokenRevoker({ prisma, tokenKey: config.tokenKey, fetch });
+        return new MailAccountsService({
           repo: new PrismaMailAccountsRepository(prisma),
           audit: new PrismaMailAccountAuditPort(prisma),
           now: () => new Date(),
           newId,
-        }),
+          revokeAccess: revoke
+            ? (householdId, accountId) =>
+                revoke(householdId, accountId).catch((error: unknown) => {
+                  new Logger(MailModule.name).warn(`Gmail access was not revoked at the provider: ${(error as Error).message}`);
+                })
+            : undefined,
+        });
+      },
     },
     {
       provide: MailMessagesService,
