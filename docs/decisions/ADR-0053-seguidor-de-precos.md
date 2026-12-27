@@ -82,6 +82,19 @@ ser um pré-requisito manual por loja: é feita em tempo de execução, pedido a
     Uma dependência nova (biblioteca de fila, de HTML ou de i18n) só entra com ADR
     próprio ou nota explícita no PR.
 
+11. **Alteração de 27/12/2026 (mensagem expressa do proprietário): qualquer loja.** A
+    aplicação aceita produtos de qualquer loja com página pública, sem lista prévia de
+    lojas verificadas. Mantêm-se, sem exceção, as regras dos pontos 5 e 6 e as
+    seguintes, aplicadas a cada pedido:
+    - o `robots.txt` do domínio é lido e respeitado; um `Disallow` aplicável impede a leitura;
+    - se a página ou os termos da loja proibirem leitura automatizada, a loja fica
+      `desativada` com o motivo, e não é lida;
+    - CAPTCHA, autenticação, desafio de controlo de acesso ou bloqueio: a leitura para e o
+      motivo fica registado no adaptador. Não se contorna nada.
+    A verificação de termos deixa de ser uma etapa manual anterior. O estado de cada loja
+    é gerado e registado pela própria aplicação. Documentos de verificação manual em
+    `docs/operations/` passam a ser apenas registo, não condição de funcionamento.
+
 ## Alternativas consideradas
 
 ### A — Serviço pago de extração
@@ -105,19 +118,6 @@ Recusada nesta fase. A extração por dados estruturados cobre o primeiro conjun
 lojas com código testado e sem dependência nova. Um parser completo entra quando um
 adaptador precisar dele, com decisão própria.
 
-11. **Alteração de 27/12/2026 (mensagem expressa do proprietário): qualquer loja.** A
-    aplicação aceita produtos de qualquer loja com página pública, sem lista prévia de
-    lojas verificadas. Mantêm-se, sem exceção, as regras dos pontos 5 e 6 e as
-    seguintes, aplicadas a cada pedido:
-    - o `robots.txt` do domínio é lido e respeitado; um `Disallow` aplicável impede a leitura;
-    - se a página ou os termos da loja proibirem leitura automatizada, a loja fica
-      `desativada` com o motivo, e não é lida;
-    - CAPTCHA, autenticação, desafio de controlo de acesso ou bloqueio: a leitura para e o
-      motivo fica registado no adaptador. Não se contorna nada.
-    A verificação de termos deixa de ser uma etapa manual anterior. O estado de cada loja
-    é gerado e registado pela própria aplicação. Documentos de verificação manual em
-    `docs/operations/` passam a ser apenas registo, não condição de funcionamento.
-
 ## Consequências
 
 ### Positivas
@@ -132,8 +132,9 @@ adaptador precisar dele, com decisão própria.
   se os termos ou o `robots.txt` o proibirem.
 - Os controlos de rede são código novo com superfície própria e precisam de revisão
   independente.
-- Os termos e o `robots.txt` de cada loja têm de ser revistos à mão, sem garantia
-  automática.
+- O `robots.txt` é verificado pela aplicação, mas os termos de uma loja não se
+  conseguem interpretar automaticamente com garantia: uma proibição só em texto pode
+  passar despercebida.
 - A extração por expressões regulares não é um parser HTML completo. É suficiente para
   dados estruturados e metadados, e falha de forma segura (devolve `null`) quando não
   reconhece o formato.
