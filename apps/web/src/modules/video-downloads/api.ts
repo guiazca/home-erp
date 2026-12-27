@@ -39,3 +39,8 @@ export const cancelDownloadJob = async (jobId: string): Promise<DownloadJobView>
   const response = await api.post<{ job: DownloadJobView }>(`/video-downloads/jobs/${jobId}/cancel`);
   return response.job;
 };
+
+export const retryDownloadJob = async (jobId: string): Promise<DownloadJobView> => {
+  const response = await api.post<{ job: DownloadJobView }>(`/video-downloads/jobs/${jobId}/retry`);
+  return response.job;
+};

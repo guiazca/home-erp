@@ -95,6 +95,35 @@ describe('VideoDownloadsPage', () => {
     expect(screen.queryByRole('button', { name: 'Cancelar descarregamento' })).toBeNull();
   });
 
+  it('offers retry for a failed or cancelled download and sends it back to the queue', async () => {
+    const RETRY = `${JOBS}/22222222-2222-4222-8222-222222222222/retry`;
+    const calls = mockApi({
+      [`GET ${JOBS}`]: { body: { jobs: [job({ state: 'failed', failureReason: 'provider-unavailable' })] } },
+      [`POST ${RETRY}`]: { body: { job: job({ state: 'queued' }) } },
+    });
+    renderWithClient(<VideoDownloadsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Repetir descarregamento' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === RETRY)).toBe(true));
+  });
+
+  it('does not offer retry for a download that is still queued or completed', async () => {
+    mockApi({ [`GET ${JOBS}`]: { body: { jobs: [job({ state: 'completed' })] } } });
+    renderWithClient(<VideoDownloadsPage me={ME} />);
+
+    await screen.findByRole('row', { name: /youtube\.com/ });
+    expect(screen.queryByRole('button', { name: 'Repetir descarregamento' })).toBeNull();
+  });
+
+  it('does not offer retry to a member who can only read', async () => {
+    mockApi({ [`GET ${JOBS}`]: { body: { jobs: [job({ state: 'failed' })] } } });
+    renderWithClient(<VideoDownloadsPage me={{ ...ME, readOnly: true }} />);
+
+    await screen.findByRole('row', { name: /youtube\.com/ });
+    expect(screen.queryByRole('button', { name: 'Repetir descarregamento' })).toBeNull();
+  });
+
   it('shows only the list to a member who can only read', async () => {
     mockApi({ [`GET ${JOBS}`]: { body: { jobs: [job()] } } });
     renderWithClient(<VideoDownloadsPage me={{ ...ME, readOnly: true }} />);
