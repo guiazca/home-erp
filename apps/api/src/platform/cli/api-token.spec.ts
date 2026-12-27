@@ -93,6 +93,18 @@ describe('issueApiToken', () => {
     await issueApiToken(prisma as never, EMAIL, 30, { inbox: true });
     expect(prisma.tx.session.create.mock.calls[0]![0].data.apiSubmitInbox).toBe(true);
   });
+
+  it('grants AI price write only when asked for (ADR-0056), and not inbox submission', async () => {
+    const prisma = prismaWith({});
+    await issueApiToken(prisma as never, EMAIL, 30, { priceWrite: true });
+    expect(prisma.tx.session.create.mock.calls[0]![0].data).toMatchObject({ apiPriceWrite: true, apiSubmitInbox: false });
+  });
+
+  it('refuses AI price write for a read-only role, with nothing created', async () => {
+    const prisma = prismaWith({ user: { id: 'u', isActive: true, memberships: [{ householdId: 'h', role: 'VIEWER' }] } });
+    await expect(issueApiToken(prisma as never, EMAIL, 30, { priceWrite: true })).rejects.toThrow('papel com escrita');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
 });
 
 describe('revokeApiTokens', () => {
