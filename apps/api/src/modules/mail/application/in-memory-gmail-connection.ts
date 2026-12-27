@@ -34,6 +34,11 @@ class InMemoryTokenStore implements GmailTokenStore {
     return Promise.resolve();
   }
 
+  load(householdId: string, accountId: string): Promise<StoredGmailTokens | null> {
+    const row = this.rows.get(`${householdId}:${accountId}`);
+    return Promise.resolve(row ? { ...row } : null);
+  }
+
   get(householdId: string, accountId: string): StoredGmailTokens | undefined {
     return this.rows.get(`${householdId}:${accountId}`);
   }

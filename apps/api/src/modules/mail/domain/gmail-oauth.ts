@@ -123,3 +123,45 @@ export const exchangeGmailCode = async (grant: GmailCodeGrant, post: OAuthPost):
     expiresInSeconds: response.expires_in,
   };
 };
+
+export interface GmailRefreshGrant {
+  refreshToken: string;
+  clientId: string;
+  clientSecret: string;
+}
+
+export interface GmailRefreshedTokens {
+  accessToken: string;
+  /** Present only when the provider rotates the refresh token. */
+  refreshToken: string | null;
+  expiresInSeconds: number;
+}
+
+/** Refreshes the access token (ADR-0055, point 3). Errors carry no provider or request details. */
+export const refreshGmailAccessToken = async (grant: GmailRefreshGrant, post: OAuthPost): Promise<GmailRefreshedTokens> => {
+  let response: GmailTokenResponse;
+  try {
+    response = await post(TOKEN_ENDPOINT, {
+      refresh_token: grant.refreshToken,
+      client_id: grant.clientId,
+      client_secret: grant.clientSecret,
+      grant_type: 'refresh_token',
+    });
+  } catch {
+    // Never rethrow the original error: it may echo request values, including the refresh token.
+    throw new Error('Gmail token refresh failed');
+  }
+
+  if (response.scope !== undefined && response.scope !== GMAIL_READONLY_SCOPE) {
+    throw new Error('Gmail grant scope does not match the read-only scope');
+  }
+  if (!response.access_token || typeof response.expires_in !== 'number') {
+    throw new Error('Gmail token refresh response is missing the access token or expiry');
+  }
+
+  return {
+    accessToken: response.access_token,
+    refreshToken: response.refresh_token ?? null,
+    expiresInSeconds: response.expires_in,
+  };
+};
