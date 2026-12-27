@@ -57,4 +57,13 @@ export class PrismaGmailTokenStore implements GmailTokenStore {
       update: { householdId, ...tokens },
     });
   }
+
+  /** Only the account's own household can read its tokens; another household gets null. */
+  async load(householdId: string, accountId: string): Promise<StoredGmailTokens | null> {
+    const row = await this.prisma.mailGmailToken.findFirst({
+      where: { accountId, householdId },
+      select: { accessCipher: true, refreshCipher: true, expiresAt: true },
+    });
+    return row ?? null;
+  }
 }
