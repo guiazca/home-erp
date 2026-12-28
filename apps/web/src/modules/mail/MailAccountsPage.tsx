@@ -6,6 +6,7 @@ import { EmptyState, QueryState } from '../../ui';
 import { getMailSummary, listMailAccounts, type MailAccountView, type MailSummaryView } from './api';
 import { formatMegabytes } from './formatters';
 import { MailMessagesSearch } from './MailMessagesSearch';
+import { MailCleanupPreview } from './MailCleanupPreview';
 
 export { formatMegabytes } from './formatters';
 
@@ -63,6 +64,7 @@ export function MailAccountsPage(_props: { me: Me }) {
           <h2 id="mail-summary-title">{t('summaryTitle', { label: selected.label })}</h2>
           <QueryState query={summary}>{(data) => <SummaryView data={data} />}</QueryState>
           <MailMessagesSearch key={selected.id} accountId={selected.id} />
+          <MailCleanupPreview key={selected.id} accountId={selected.id} />
         </section>
       )}
     </>
