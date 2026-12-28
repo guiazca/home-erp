@@ -167,9 +167,9 @@ describe('MailAccountsService.setOwnerVisible', () => {
 describe('MailAccountsService.disconnect', () => {
   it('marks the account disconnected, only for the titular', async () => {
     const { service, repo } = setup();
-    const created = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: true });
+    const created = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
 
-    await expect(service.disconnect(owner, created.id)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_FORBIDDEN' });
+    await expect(service.disconnect(owner, created.id)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_FOUND' });
     await service.disconnect(titular, created.id);
 
     const stored = repo.get(HOUSE_A, created.id);
@@ -216,12 +216,21 @@ describe('MailAccountsService.disconnect revokes the provider access (ADR-0055, 
     await expect(h.service.disconnect(titular, created.id)).resolves.toMatchObject({ status: 'DISCONNECTED' });
   });
 
-  it('does not revoke for someone who may not disconnect', async () => {
+  it('lets the OWNER disconnect an account the titular made visible, and revokes its access', async () => {
     const seen: string[] = [];
     const h = withRevoker((_householdId, accountId) => Promise.resolve(void seen.push(accountId)));
     const created = await h.service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: true });
 
-    await expect(h.service.disconnect(owner, created.id)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_FORBIDDEN' });
+    await expect(h.service.disconnect(owner, created.id)).resolves.toMatchObject({ status: 'DISCONNECTED' });
+    expect(seen).toEqual([created.id]);
+  });
+
+  it('does not revoke for the OWNER when the titular did not make the account visible', async () => {
+    const seen: string[] = [];
+    const h = withRevoker((_householdId, accountId) => Promise.resolve(void seen.push(accountId)));
+    const created = await h.service.connect(titular, { provider: 'GMAIL', label: 'Oculta', ownerVisible: false });
+
+    await expect(h.service.disconnect(owner, created.id)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_FOUND' });
     expect(seen).toEqual([]);
   });
 });
