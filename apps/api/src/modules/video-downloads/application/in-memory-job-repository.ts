@@ -1,3 +1,4 @@
+import type { JobState } from '../domain/job-state';
 import type { DownloadJobPatch, DownloadJobRecord, DownloadJobRepository } from './job-service';
 
 /** Reference implementation for tests. Keeps the household filter on every read and write. */
@@ -22,5 +23,12 @@ export class InMemoryDownloadJobRepository implements DownloadJobRepository {
     const job = this.jobs.get(jobId);
     if (job && job.householdId === householdId) this.jobs.set(jobId, { ...job, ...patch });
     return Promise.resolve();
+  }
+
+  transition(householdId: string, jobId: string, from: JobState, patch: DownloadJobPatch): Promise<boolean> {
+    const job = this.jobs.get(jobId);
+    if (!job || job.householdId !== householdId || job.state !== from) return Promise.resolve(false);
+    this.jobs.set(jobId, { ...job, ...patch });
+    return Promise.resolve(true);
   }
 }

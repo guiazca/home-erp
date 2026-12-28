@@ -25,6 +25,11 @@ export interface DownloadJobRepository {
   find(householdId: string, jobId: string): Promise<DownloadJobRecord | null>;
   insert(record: DownloadJobRecord): Promise<void>;
   update(householdId: string, jobId: string, patch: DownloadJobPatch): Promise<void>;
+  /**
+   * Applies the patch only if the job is still in `from`. Returns false when another
+   * writer changed it first, so two writers can never both win the same transition.
+   */
+  transition(householdId: string, jobId: string, from: JobState, patch: DownloadJobPatch): Promise<boolean>;
 }
 
 export interface DownloadJobServiceDeps {
@@ -84,8 +89,16 @@ export class VideoDownloadJobService {
     if (!job) return { status: 'not-found' };
     if (job.state !== 'queued' || !canTransition(job.state, 'cancelled')) return { status: 'invalid-state', state: job.state };
     const updatedAt = this.deps.now();
-    await this.deps.repo.update(householdId, jobId, { state: 'cancelled', updatedAt });
+    const cancelled = await this.deps.repo.transition(householdId, jobId, 'queued', { state: 'cancelled', updatedAt });
+    if (!cancelled) return this.stateAfterLostRace(householdId, jobId);
     return { status: 'ok', job: { ...job, state: 'cancelled', updatedAt } };
+  }
+
+  /** Re-reads a job after a conditional write lost the race, so the answer names the real state. */
+  private async stateAfterLostRace(householdId: string, jobId: string): Promise<CancelResult> {
+    const current = await this.deps.repo.find(householdId, jobId);
+    if (!current) return { status: 'not-found' };
+    return { status: 'invalid-state', state: current.state };
   }
 
   /** Re-queues a failed or cancelled job; the failure reason is cleared and the attempt count kept. */

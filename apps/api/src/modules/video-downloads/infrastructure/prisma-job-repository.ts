@@ -1,4 +1,4 @@
-import type { DownloadJob, DownloadJobState } from '@prisma/client';
+import type { DownloadJob, DownloadJobState, Prisma } from '@prisma/client';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 import type { DownloadJobPatch, DownloadJobRecord, DownloadJobRepository } from '../application/job-service';
 import type { JobState } from '../domain/job-state';
@@ -76,16 +76,37 @@ export class PrismaDownloadJobRepository implements DownloadJobRepository {
     return rows.map((row) => ({ householdId: row.householdId, jobId: row.id }));
   }
 
-  async update(householdId: string, jobId: string, patch: DownloadJobPatch): Promise<void> {
+  /**
+   * System write for the worker at boot: a job still running belongs to a process that stopped
+   * (the worker lives in the single API process). Marked failed, so that it can be retried.
+   */
+  async failInterrupted(now: Date): Promise<void> {
     await this.prisma.downloadJob.updateMany({
-      where: { id: jobId, householdId },
-      data: {
-        ...(patch.state !== undefined && { state: STATE_TO_DB[patch.state] }),
-        ...(patch.attempt !== undefined && { attempt: patch.attempt }),
-        ...(patch.bytes !== undefined && { bytes: patch.bytes }),
-        ...(patch.failureReason !== undefined && { failureReason: patch.failureReason }),
-        ...(patch.updatedAt !== undefined && { updatedAt: patch.updatedAt }),
-      },
+      where: { state: 'RUNNING' },
+      data: { state: 'FAILED', failureReason: 'provider-unavailable', updatedAt: now },
     });
   }
+
+  async update(householdId: string, jobId: string, patch: DownloadJobPatch): Promise<void> {
+    await this.prisma.downloadJob.updateMany({ where: { id: jobId, householdId }, data: toData(patch) });
+  }
+
+  /** Conditional write: the row must still be in `from`, so a concurrent writer makes this return false. */
+  async transition(householdId: string, jobId: string, from: JobState, patch: DownloadJobPatch): Promise<boolean> {
+    const result = await this.prisma.downloadJob.updateMany({
+      where: { id: jobId, householdId, state: STATE_TO_DB[from] },
+      data: toData(patch),
+    });
+    return result.count === 1;
+  }
+}
+
+function toData(patch: DownloadJobPatch): Prisma.DownloadJobUpdateManyMutationInput {
+  return {
+    ...(patch.state !== undefined && { state: STATE_TO_DB[patch.state] }),
+    ...(patch.attempt !== undefined && { attempt: patch.attempt }),
+    ...(patch.bytes !== undefined && { bytes: patch.bytes }),
+    ...(patch.failureReason !== undefined && { failureReason: patch.failureReason }),
+    ...(patch.updatedAt !== undefined && { updatedAt: patch.updatedAt }),
+  };
 }

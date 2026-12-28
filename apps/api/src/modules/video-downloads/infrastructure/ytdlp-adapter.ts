@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
-import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, mkdtemp, readdir, rename, rm, stat } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { DownloadFailure, type DownloadPort } from '../application/job-runner';
 import { type SourceProvider, validateSourceUrl } from '../domain/source-url';
 
@@ -84,10 +84,15 @@ export async function measureDir(dir: string): Promise<bigint> {
   return total;
 }
 
+/** Under the output root: attempts in progress. Only this directory is ever swept. */
+export const TEMP_SUBDIR = 'tmp';
+/** Under the output root: finished downloads, one directory per attempt. Never removed automatically. */
+export const DONE_SUBDIR = 'done';
+
 export interface YtDlpAdapterOptions {
   /** Executable name or path, set by configuration. Never taken from a request. */
   binary: string;
-  /** Directory under which each job gets its own temporary directory. */
+  /** Directory under which each job gets its own directory, in `tmp/` and then in `done/`. */
   outputRoot: string;
   enabledProviders: ReadonlySet<SourceProvider>;
   run?: RunProcess;
@@ -108,7 +113,8 @@ export function createYtDlpAdapter(options: YtDlpAdapterOptions): DownloadPort {
       if (!check.ok) throw new DownloadFailure('invalid-source');
       if (signal.aborted) throw new DownloadFailure('cancelled');
 
-      const dir = await mkdtemp(join(options.outputRoot, 'ytdlp-'));
+      await mkdir(join(options.outputRoot, TEMP_SUBDIR), { recursive: true });
+      const dir = await mkdtemp(join(options.outputRoot, TEMP_SUBDIR, 'ytdlp-'));
       try {
         const args = buildYtDlpArgs({
           sourceUrl: check.url,
@@ -123,6 +129,8 @@ export function createYtDlpAdapter(options: YtDlpAdapterOptions): DownloadPort {
         }
         const bytes = await measure(dir);
         if (bytes > maxBytes) throw new DownloadFailure('storage-full');
+        await mkdir(join(options.outputRoot, DONE_SUBDIR), { recursive: true });
+        await rename(dir, join(options.outputRoot, DONE_SUBDIR, basename(dir)));
         return { bytes };
       } catch (error) {
         await rm(dir, { recursive: true, force: true });

@@ -115,6 +115,7 @@ describe('DownloadWorkerLoop', () => {
         return Promise.resolve([]);
       },
       paused: () => false,
+      interrupt: () => calls.push('interrupt'),
       beginWork: () => {
         calls.push('begin');
         return () => calls.push('end');
@@ -157,7 +158,8 @@ describe('DownloadWorkerLoop', () => {
   it('does nothing while the application is paused for maintenance', async () => {
     const { loop, calls } = loopWith({ paused: () => true });
     await loop.run();
-    expect(calls).toEqual([]);
+    // It only asks the running downloads to stop, so maintenance does not wait for them.
+    expect(calls).toEqual(['interrupt']);
   });
 
   it('does not overlap a pass that is still running', async () => {
