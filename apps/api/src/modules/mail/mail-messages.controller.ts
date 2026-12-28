@@ -5,7 +5,7 @@ import type { MailPolicy } from './domain/mail-classification';
 import type { MessageSearchQuery } from './domain/mail-message-search';
 import type { MailCleanupPlan, MailCleanupSelection } from './domain/mail-cleanup';
 import { MailAccountsError } from './application/mail-accounts.service';
-import { MailMessagesService, type MailboxSummary, type MessageListing } from './application/mail-messages.service';
+import { MailMessagesService, type MailboxSummary, type MessageListing, type UnsubscribePreview } from './application/mail-messages.service';
 import { actorOf } from './mail-accounts.controller';
 
 /** Thresholds the caller chooses for "old" and "large attachment". Defaults are a product choice, not an ADR rule. */
@@ -101,6 +101,14 @@ export const parseCleanupQuery = (raw: RawQuery) => {
   return { selection, policy };
 };
 
+/** One sender address, required, trimmed and bounded. Anything else is refused with the query message code. */
+export const parseSenderParam = (raw: unknown): string => {
+  if (typeof raw !== 'string') throw invalid();
+  const sender = raw.trim();
+  if (sender.length === 0 || sender.length > MAX_SENDER) throw invalid();
+  return sender;
+};
+
 const HTTP_STATUS: Record<string, number> = { MAIL_ACCOUNT_NOT_FOUND: 404, MAIL_ACCOUNT_FORBIDDEN: 403 };
 
 /** Read-only routes over the stored message metadata. Access is decided in the service. */
@@ -127,6 +135,17 @@ export class MailMessagesController {
   ): Promise<MailCleanupPlan> {
     const { selection, policy } = parseCleanupQuery(raw);
     return this.run(() => this.service.cleanupPreview(actorOf(auth), id, selection, policy, new Date()));
+  }
+
+  /** Previews a subscription cancellation: the safe unsubscribe target of a sender. Does not follow or send anything. */
+  @Get(':id/unsubscribe-preview')
+  async unsubscribePreview(
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('sender') sender: string | undefined,
+  ): Promise<UnsubscribePreview> {
+    const value = parseSenderParam(sender);
+    return this.run(() => this.service.unsubscribePreview(actorOf(auth), id, value));
   }
 
   @Get(':id/summary')
