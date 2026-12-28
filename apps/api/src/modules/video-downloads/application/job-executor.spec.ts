@@ -18,6 +18,7 @@ function queuedJob(overrides: Partial<DownloadJobRecord> = {}): DownloadJobRecor
     state: 'queued',
     attempt: 0,
     bytes: 0n,
+    progress: null,
     failureReason: null,
     createdAt: NOW,
     updatedAt: NOW,
@@ -255,3 +256,67 @@ describe('DownloadJobExecutor.cancelRunning', () => {
     expect(repo.jobs.get('job-1')?.state).toBe('cancelled');
   });
 });
+
+describe('DownloadJobExecutor progress', () => {
+  it('stores the whole-number progress of a running download', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const { executor, repo } = setup(async (request) => {
+      request.reportProgress?.(250, 1000);
+      await gate;
+      return { bytes: 400n };
+    });
+
+    const running = executor.execute(HOUSE_A, 'job-1');
+    await waitFor(() => repo.jobs.get('job-1')?.progress === 25);
+    expect(repo.jobs.get('job-1')).toMatchObject({ state: 'running', progress: 25 });
+
+    release();
+    await running;
+    expect(repo.jobs.get('job-1')).toMatchObject({ state: 'completed', progress: 100 });
+  });
+
+  it('keeps progress null while the total size is unknown', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const { executor, repo } = setup(async (request) => {
+      request.reportProgress?.(250, null);
+      await gate;
+      return { bytes: 400n };
+    });
+
+    const running = executor.execute(HOUSE_A, 'job-1');
+    await waitFor(() => repo.jobs.get('job-1')?.state === 'running');
+    expect(repo.jobs.get('job-1')?.progress).toBeNull();
+
+    release();
+    await running;
+  });
+
+  it('never writes progress after the job was cancelled', async () => {
+    let report!: (downloaded: number, total: number | null) => void;
+    let fail!: (error: Error) => void;
+    const { executor, repo } = setup(
+      (request) =>
+        new Promise((_resolve, reject) => {
+          report = (d, t) => request.reportProgress?.(d, t);
+          fail = reject;
+        }),
+    );
+
+    const running = executor.execute(HOUSE_A, 'job-1');
+    await waitFor(() => repo.jobs.get('job-1')?.state === 'running');
+    await executor.cancelRunning(HOUSE_A, 'job-1');
+    report(500, 1000);
+    fail(new DownloadFailure('network'));
+    await running;
+
+    expect(repo.jobs.get('job-1')).toMatchObject({ state: 'cancelled', progress: null });
+  });
+});
+
+async function waitFor(condition: () => boolean | undefined): Promise<void> {
+  for (let i = 0; i < 100 && !condition(); i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}

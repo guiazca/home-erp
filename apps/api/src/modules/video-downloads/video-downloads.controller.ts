@@ -24,6 +24,7 @@ export type DownloadJobView = {
   state: JobState;
   attempt: number;
   bytes: string;
+  progress: number | null;
   failureReason: string | null;
   createdAt: string;
   updatedAt: string;
@@ -37,6 +38,7 @@ function toView(job: DownloadJobRecord): DownloadJobView {
     state: job.state,
     attempt: job.attempt,
     bytes: job.bytes.toString(),
+    progress: job.progress,
     failureReason: job.failureReason,
     createdAt: job.createdAt.toISOString(),
     updatedAt: job.updatedAt.toISOString(),
