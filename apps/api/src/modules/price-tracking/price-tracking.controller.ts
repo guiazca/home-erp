@@ -19,7 +19,7 @@ import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import { PriceTrackingService } from './application/price-tracking.service';
 import type { AlertRecord, NewObservation, TrackedItem, TrackedItemStatus } from './application/ports';
 import { IsCurrencyCode } from '../../shared/validation';
-import { ApiPriceWriteAllowed } from '../../platform/auth/session.guard';
+import { ApiPriceWriteAllowed, ApiReadOnlyAllowed } from '../../platform/auth/session.guard';
 
 /** Amounts travel as strings. A decimal does not survive JSON as a number. */
 const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
@@ -116,6 +116,7 @@ export class PriceTrackingController {
 
   /** The household's alerts, newest first. Read and unread alerts both appear. */
   @Get('alerts')
+  @ApiReadOnlyAllowed()
   async listAlerts(@HouseholdId() householdId: string): Promise<{ alerts: AlertView[] }> {
     const alerts = await this.service.listAlerts(householdId);
     return { alerts: alerts.map(toAlertView) };
@@ -129,12 +130,14 @@ export class PriceTrackingController {
   }
 
   @Get('items')
+  @ApiReadOnlyAllowed()
   async list(@HouseholdId() householdId: string): Promise<{ items: TrackedItemView[] }> {
     const items = await this.service.listItems(householdId);
     return { items: items.map(toView) };
   }
 
   @Get('items/:id/observations')
+  @ApiReadOnlyAllowed()
   async observations(
     @HouseholdId() householdId: string,
     @Param('id', ParseUUIDPipe) itemId: string,

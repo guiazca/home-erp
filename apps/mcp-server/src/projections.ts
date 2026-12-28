@@ -204,6 +204,38 @@ export function projectInboxReceipt(raw: unknown): Obj {
 }
 
 /** The price the API recorded: its id, amount, currency, time and origin. No household, no item. */
+const PRICE_ITEM_FIELDS = [
+  'id',
+  'name',
+  'sourceUrl',
+  'lastPrice',
+  'currency',
+  'availability',
+  'targetPrice',
+  'targetCurrency',
+  'lastCheckedAt',
+  'lastFailureReason',
+  'status',
+] as const;
+
+export function projectPriceItems(raw: unknown): Obj[] {
+  return asArray(asObject(raw).items).map((i) => pick(i, PRICE_ITEM_FIELDS));
+}
+
+/** The API sends the history oldest first: the newest `limit` entries, still oldest first. */
+export function projectPriceHistory(raw: unknown, limit: number): Obj[] {
+  return asArray(asObject(raw).observations)
+    .slice(-limit)
+    .map((o) => pick(o, ['price', 'currency', 'availability', 'checkedAt', 'origin']));
+}
+
+/** The API sends the alerts newest first. */
+export function projectPriceAlerts(raw: unknown, limit: number): Obj[] {
+  return asArray(asObject(raw).alerts)
+    .slice(0, limit)
+    .map((a) => pick(a, ['id', 'itemId', 'reason', 'price', 'currency', 'createdAt', 'readAt']));
+}
+
 export function projectPriceObservation(raw: unknown): Obj {
   return pick(asObject(asObject(raw).observation), ['id', 'price', 'currency', 'checkedAt', 'origin']);
 }
