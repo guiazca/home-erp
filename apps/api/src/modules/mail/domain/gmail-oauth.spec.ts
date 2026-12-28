@@ -50,7 +50,7 @@ describe('buildGmailAuthorizationUrl (ADR-0055, points 3 and default 3)', () => 
     codeChallenge: 'challenge-synthetic-value-0123456789abc',
   };
 
-  it('requests only the read-only scope, with PKCE and offline access', () => {
+  it('requests only the gmail.modify scope, with PKCE and offline access', () => {
     const url = new URL(buildGmailAuthorizationUrl(params));
     expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
     expect(url.searchParams.get('scope')).toBe(GMAIL_SCOPE);

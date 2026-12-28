@@ -34,6 +34,11 @@ describe('planTrashBatch (ADR-0055, cleanup rules: manual, trash only, preview b
     expect(plan.providerMessageIds).toEqual([]);
   });
 
+  it('matches a sender typed with other capitals or surrounding spaces, as stored addresses are lower-case', () => {
+    const plan = planTrashBatch(CANDIDATES, { senders: ['  Sender-B@Example.TEST '] }, NOW);
+    expect(plan.providerMessageIds).toEqual(['m3']);
+  });
+
   it('previews the messages of the selected senders with their count, size and affected accounts', () => {
     const selection: MailCleanupSelection = { senders: ['sender-a@example.test'] };
     const plan = planTrashBatch(CANDIDATES, selection, NOW);
