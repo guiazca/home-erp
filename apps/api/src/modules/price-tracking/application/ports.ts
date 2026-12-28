@@ -38,10 +38,14 @@ export type NewObservation = {
 /** Who reported a price, and the key that makes a repeated report safe. */
 export type ReportContext = { actorId: string; idempotencyKey: string | null };
 
+/** Why an alert was raised: the price reached the target, or it went down. */
+export type AlertReason = 'TARGET_REACHED' | 'PRICE_DROP';
+
 export type NewAlert = {
   id: string;
   householdId: string;
   itemId: string;
+  reason: AlertReason;
   price: string;
   currency: string;
   createdAt: Date;
@@ -55,7 +59,7 @@ export type NewAlert = {
 export type TrackedItemPatch = Omit<Partial<TrackedItem>, 'id' | 'householdId'>;
 
 /** An alert as stored. `readAt` is null until the household marks it as read. */
-export type AlertRecord = NewAlert & { reason: 'TARGET_REACHED'; readAt: Date | null };
+export type AlertRecord = NewAlert & { readAt: Date | null };
 
 export interface PriceTrackingRepository {
   listItems(householdId: string): Promise<TrackedItem[]>;
