@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decryptToken } from '../domain/token-cipher';
-import { GMAIL_READONLY_SCOPE, type GmailTokenResponse } from '../domain/gmail-oauth';
+import { GMAIL_SCOPE, type GmailTokenResponse } from '../domain/gmail-oauth';
 import type { MailActor } from '../domain/mail-access';
 import { InMemoryMailAccountsRepository } from './in-memory-mail-accounts-repository';
 import { InMemoryGmailConnectionStores } from './in-memory-gmail-connection';
@@ -30,7 +30,7 @@ const GRANT: GmailTokenResponse = {
   access_token: 'fake-access-token',
   refresh_token: 'fake-refresh-token',
   expires_in: 3600,
-  scope: GMAIL_READONLY_SCOPE,
+  scope: GMAIL_SCOPE,
   token_type: 'Bearer',
 };
 
@@ -88,7 +88,7 @@ describe('GmailConnectionService.start', () => {
     const url = new URL(authorizationUrl);
 
     expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
-    expect(url.searchParams.get('scope')).toBe(GMAIL_READONLY_SCOPE);
+    expect(url.searchParams.get('scope')).toBe(GMAIL_SCOPE);
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
     expect(url.searchParams.get('state')).toBeTruthy();
     expect(authorizationUrl).not.toContain('fake-client-secret');

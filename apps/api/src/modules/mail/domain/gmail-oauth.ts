@@ -10,7 +10,11 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
  * Read-only scope, per the ADR-0055 amendment accepted by the owner on 2026-12-27. Bodies are read in memory to
  * compute attachment sizes and are never stored (ADR-0055, point 6, as amended).
  */
-export const GMAIL_READONLY_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+/**
+ * Read and move-to-trash (ADR-0055, amendment of 28/12/2026). gmail.modify does not allow permanent
+ * deletion, which needs the full-access scope; that one is never requested.
+ */
+export const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
 const AUTHORIZATION_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 
@@ -61,7 +65,7 @@ export const buildGmailAuthorizationUrl = (params: GmailAuthorizationParams): st
   url.searchParams.set('client_id', params.clientId);
   url.searchParams.set('redirect_uri', params.redirectUri);
   url.searchParams.set('response_type', 'code');
-  url.searchParams.set('scope', GMAIL_READONLY_SCOPE);
+  url.searchParams.set('scope', GMAIL_SCOPE);
   url.searchParams.set('state', params.state);
   url.searchParams.set('code_challenge', params.codeChallenge);
   url.searchParams.set('code_challenge_method', 'S256');
@@ -110,7 +114,7 @@ export const exchangeGmailCode = async (grant: GmailCodeGrant, post: OAuthPost):
     throw new Error('Gmail token exchange failed');
   }
 
-  if (response.scope !== GMAIL_READONLY_SCOPE) {
+  if (response.scope !== GMAIL_SCOPE) {
     throw new Error('Gmail grant scope does not match the read-only scope');
   }
   if (!response.access_token || !response.refresh_token || typeof response.expires_in !== 'number') {
@@ -152,7 +156,7 @@ export const refreshGmailAccessToken = async (grant: GmailRefreshGrant, post: OA
     throw new Error('Gmail token refresh failed');
   }
 
-  if (response.scope !== undefined && response.scope !== GMAIL_READONLY_SCOPE) {
+  if (response.scope !== undefined && response.scope !== GMAIL_SCOPE) {
     throw new Error('Gmail grant scope does not match the read-only scope');
   }
   if (!response.access_token || typeof response.expires_in !== 'number') {
