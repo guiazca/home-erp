@@ -72,5 +72,17 @@
     "body": "A conta deixa de ser lida e os tokens de acesso são apagados. As mensagens já guardadas não são apagadas.",
     "confirm": "Desligar",
     "failed": "Não foi possível desligar a conta. Tente de novo."
+  },
+  "cleanup": {
+    "title": "Pré-visualizar limpeza",
+    "intro": "Mostra o que seria movido para o lixo. Nada é alterado nem apagado daqui.",
+    "senders": "Remetentes, separados por vírgula",
+    "olderThanDays": "Mais antigas que (dias)",
+    "onlyLargeAttachments": "Só com anexos grandes",
+    "submit": "Pré-visualizar",
+    "none": "Nenhuma mensagem seria movida.",
+    "result_one": "1 mensagem ({{megabytes}} MB) seria movida para o lixo. Nada foi alterado.",
+    "result_other": "{{count}} mensagens ({{megabytes}} MB) seriam movidas para o lixo. Nada foi alterado.",
+    "failed": "Não foi possível pré-visualizar a limpeza. Tente de novo."
   }
 }

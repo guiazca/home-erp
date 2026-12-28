@@ -77,3 +77,28 @@ export const searchMailMessages = (accountId: string, filters: MessageFiltersVie
 
 export const disconnectMailAccount = (accountId: string): Promise<MailAccountView> =>
   api.post<MailAccountView>(`/mail/accounts/${accountId}/disconnect`);
+
+export interface CleanupCriteriaView {
+  senders?: string[];
+  olderThanDays?: number;
+  onlyLargeAttachments?: boolean;
+}
+
+export interface CleanupPlanView {
+  action: 'move-to-trash';
+  requiresConfirmation: true;
+  providerMessageIds: string[];
+  accountIds: string[];
+  messageCount: number;
+  totalBytes: number;
+}
+
+/** Preview only: which stored messages would move to the trash. Nothing is changed by this call. */
+export const previewMailCleanup = (accountId: string, criteria: CleanupCriteriaView): Promise<CleanupPlanView> => {
+  const params = new URLSearchParams();
+  if (criteria.senders && criteria.senders.length > 0) params.set('senders', criteria.senders.join(','));
+  if (criteria.olderThanDays !== undefined) params.set('olderThanDays', String(criteria.olderThanDays));
+  if (criteria.onlyLargeAttachments) params.set('onlyLargeAttachments', 'true');
+  const query = params.toString();
+  return api.get<CleanupPlanView>(`/mail/accounts/${accountId}/cleanup-preview${query ? `?${query}` : ''}`);
+};
