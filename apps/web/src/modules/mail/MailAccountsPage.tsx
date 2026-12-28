@@ -4,11 +4,10 @@ import { useTranslation } from 'react-i18next';
 import type { Me } from '../../lib/api';
 import { EmptyState, QueryState } from '../../ui';
 import { getMailSummary, listMailAccounts, type MailAccountView, type MailSummaryView } from './api';
+import { formatMegabytes } from './formatters';
+import { MailMessagesSearch } from './MailMessagesSearch';
 
-/** Bytes as megabytes for display only. Sizes are not money, so a float is acceptable here. */
-export function formatMegabytes(bytes: number, locale = 'pt-PT'): string {
-  return (bytes / 1_048_576).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
+export { formatMegabytes } from './formatters';
 
 /** Contas de e-mail ligadas e, por conta, o resumo das mensagens. Só leitura. */
 export function MailAccountsPage(_props: { me: Me }) {
@@ -63,6 +62,7 @@ export function MailAccountsPage(_props: { me: Me }) {
         <section className="card section-gap-sm" aria-labelledby="mail-summary-title">
           <h2 id="mail-summary-title">{t('summaryTitle', { label: selected.label })}</h2>
           <QueryState query={summary}>{(data) => <SummaryView data={data} />}</QueryState>
+          <MailMessagesSearch key={selected.id} accountId={selected.id} />
         </section>
       )}
     </>
