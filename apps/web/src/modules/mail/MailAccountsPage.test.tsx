@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MailAccountsPage } from './MailAccountsPage';
 import { ME, mockApi, renderWithClient } from '../../test-utils';
 import type { MailAccountView } from './api';
@@ -78,6 +78,32 @@ describe('MailAccountsPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Ver resumo de Correio pessoal' }));
 
     expect(await screen.findByRole('button', { name: 'Pesquisar' })).toBeTruthy();
+  });
+
+  it('disconnects a connected account only after confirmation', async () => {
+    const calls = mockApi({
+      'GET /mail/accounts': { body: { accounts: [account()] } },
+      [`POST /mail/accounts/${ACCOUNT_ID}/disconnect`]: {
+        body: account({ status: 'DISCONNECTED', disconnectedAt: '2026-12-28T10:00:00.000Z' }),
+      },
+    });
+    renderWithClient(<MailAccountsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Desligar Correio pessoal' }));
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    fireEvent.click(await screen.findByRole('button', { name: /^Desligar$/ }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/disconnect'))).toBe(true));
+  });
+
+  it('keeps the account connected when the disconnect is cancelled', async () => {
+    const calls = mockApi({ 'GET /mail/accounts': { body: { accounts: [account()] } } });
+    renderWithClient(<MailAccountsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Desligar Correio pessoal' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Voltar' }));
+
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
   });
 
   it('offers no summary for a disconnected account', async () => {
