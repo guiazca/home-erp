@@ -70,6 +70,19 @@ describe('PrismaDownloadJobRepository', () => {
     });
   });
 
+  it('lists the oldest queued jobs across households with identifiers only', async () => {
+    const { prisma, delegate } = fakePrisma();
+    delegate.findMany.mockResolvedValueOnce([{ id: JOB_ID, householdId: HOUSE_A }]);
+    const refs = await new PrismaDownloadJobRepository(prisma).findQueued(3);
+    expect(delegate.findMany).toHaveBeenCalledWith({
+      where: { state: 'QUEUED' },
+      orderBy: { createdAt: 'asc' },
+      take: 3,
+      select: { id: true, householdId: true },
+    });
+    expect(refs).toEqual([{ householdId: HOUSE_A, jobId: JOB_ID }]);
+  });
+
   it('updates only rows of the household and maps the state patch', async () => {
     const { prisma, delegate } = fakePrisma();
     await new PrismaDownloadJobRepository(prisma).update(HOUSE_A, JOB_ID, { state: 'cancelled', failureReason: 'user' });

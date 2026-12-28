@@ -183,3 +183,45 @@ describe('MailAccountsService.disconnect', () => {
     await expect(service.disconnect(titular, 'missing')).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_FOUND' });
   });
 });
+
+describe('MailAccountsService.disconnect revokes the provider access (ADR-0055, point 3)', () => {
+  function withRevoker(revokeAccess: (householdId: string, accountId: string) => Promise<void>) {
+    const repo = new InMemoryMailAccountsRepository();
+    const service = new MailAccountsService({
+      repo,
+      audit: { recordChange: () => undefined },
+      now: () => new Date('2026-12-25T10:00:00Z'),
+      newId: () => 'acc-revoke',
+      revokeAccess,
+    });
+    return { repo, service };
+  }
+
+  it('revokes while the account is still connected, so the stored token can still be read', async () => {
+    const seen: string[] = [];
+    const h = withRevoker(async (householdId, accountId) => {
+      seen.push((await h.repo.findById(householdId, accountId))?.status ?? 'missing');
+    });
+    const created = await h.service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
+
+    await h.service.disconnect(titular, created.id);
+
+    expect(seen).toEqual(['CONNECTED']);
+  });
+
+  it('disconnects even when the provider cannot be reached', async () => {
+    const h = withRevoker(() => Promise.reject(new Error('rede')));
+    const created = await h.service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
+
+    await expect(h.service.disconnect(titular, created.id)).resolves.toMatchObject({ status: 'DISCONNECTED' });
+  });
+
+  it('does not revoke for someone who may not disconnect', async () => {
+    const seen: string[] = [];
+    const h = withRevoker((_householdId, accountId) => Promise.resolve(void seen.push(accountId)));
+    const created = await h.service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: true });
+
+    await expect(h.service.disconnect(owner, created.id)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_FORBIDDEN' });
+    expect(seen).toEqual([]);
+  });
+});

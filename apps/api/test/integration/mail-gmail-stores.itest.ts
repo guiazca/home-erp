@@ -90,6 +90,21 @@ describe('PrismaGmailTokenStore (ADR-0055, point 9)', () => {
     expect(rows[0]?.accessCipher).toBe('nova-acesso');
   });
 
+  it('loads the tokens only for the household that owns the account', async () => {
+    const store = new PrismaGmailTokenStore(t.prisma);
+    await store.save(householdId, accountId, {
+      accessCipher: 'carga-acesso',
+      refreshCipher: 'carga-refresh',
+      expiresAt: new Date('2030-03-01T00:00:00Z'),
+    });
+
+    await expect(store.load(householdId, accountId)).resolves.toMatchObject({
+      accessCipher: 'carga-acesso',
+      refreshCipher: 'carga-refresh',
+    });
+    await expect(store.load(OTHER_HOUSEHOLD, accountId)).resolves.toBeNull();
+  });
+
   it('refuses to store tokens for an account of another household and writes nothing', async () => {
     const store = new PrismaGmailTokenStore(t.prisma);
     const before = await t.prisma.mailGmailToken.findUniqueOrThrow({ where: { accountId } });

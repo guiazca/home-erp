@@ -2,13 +2,14 @@
  * Read-only API credentials for AI clients (ADR-0034). Run on the server only,
  * like the other commands here: whoever runs this already controls the database.
  *
- *   node dist/platform/cli/api-token.js issue <email> [days=30] [--inbox]   # prints the token once
+ *   node dist/platform/cli/api-token.js issue <email> [days=30] [--inbox] [--price-write]   # prints the token once
  *   node dist/platform/cli/api-token.js revoke <email>            # revokes every such credential of the user
  *
  * The token is shown once; only its hash is stored, in the same `sessions` table
  * as browser sessions, flagged `apiReadOnly`. `--inbox` (ADR-0037) also lets that
  * credential submit fiscal QR codes to the review pile, and only to a role that may
- * write. Each issue and revoke is audited.
+ * write. `--price-write` (ADR-0056) lets it append AI-reported prices to a product history,
+ * and only that. Each issue and revoke is audited.
  */
 import { PrismaClient } from '@prisma/client';
 import { generateSessionToken } from '../auth/auth.service';
@@ -20,7 +21,12 @@ export const MAX_API_TOKEN_DAYS = 90;
 
 type Db = PrismaClient;
 
-export async function issueApiToken(prisma: Db, email: string, days = 30, options: { inbox?: boolean } = {}): Promise<string> {
+export async function issueApiToken(
+  prisma: Db,
+  email: string,
+  days = 30,
+  options: { inbox?: boolean; priceWrite?: boolean } = {},
+): Promise<string> {
   if (!Number.isInteger(days) || days < 1 || days > MAX_API_TOKEN_DAYS) {
     throw new Error(`O prazo tem de ser de 1 a ${MAX_API_TOKEN_DAYS} dias.`);
   }
@@ -36,6 +42,9 @@ export async function issueApiToken(prisma: Db, email: string, days = 30, option
   if (options.inbox && !canWrite(membership.role)) {
     throw new Error('Só um papel com escrita pode receber credencial de submissão (--inbox).');
   }
+  if (options.priceWrite && !canWrite(membership.role)) {
+    throw new Error('Só um papel com escrita pode receber credencial de escrita de preços (--price-write).');
+  }
   const { token, tokenHash } = generateSessionToken();
   const sessionId = newId();
   await prisma.$transaction(async (tx) => {
@@ -48,6 +57,7 @@ export async function issueApiToken(prisma: Db, email: string, days = 30, option
         expiresAt: new Date(Date.now() + days * 24 * 60 * 60 * 1000),
         apiReadOnly: true,
         apiSubmitInbox: options.inbox === true,
+        apiPriceWrite: options.priceWrite === true,
         apiHouseholdId: membership.householdId,
       },
     });
@@ -124,10 +134,11 @@ export async function runApiTokenCommand(
   },
 ): Promise<number> {
   const inbox = args.includes('--inbox');
-  const [command, email, days] = args.filter((a) => a !== '--inbox');
+  const priceWrite = args.includes('--price-write');
+  const [command, email, days] = args.filter((a) => a !== '--inbox' && a !== '--price-write');
   try {
     if (command === 'issue' && email) {
-      const token = await issueApiToken(prisma, email, days === undefined ? 30 : Number(days), { inbox });
+      const token = await issueApiToken(prisma, email, days === undefined ? 30 : Number(days), { inbox, priceWrite });
       io.out(`${token}\n`);
       io.err('Guarde este token agora: não volta a ser mostrado.\n');
       return 0;
