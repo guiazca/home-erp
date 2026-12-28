@@ -7,17 +7,19 @@ export class PrismaMailAccountsRepository implements MailAccountsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async listByHousehold(householdId: string): Promise<MailAccountRecord[]> {
-    const rows = await this.prisma.mailAccount.findMany({ where: { householdId }, orderBy: { connectedAt: 'asc' } });
+    const rows = await this.prisma.mailAccount.findMany({ where: { householdId }, include: HOLDER, orderBy: { connectedAt: 'asc' } });
     return rows.map(toRecord);
   }
 
   async findById(householdId: string, id: string): Promise<MailAccountRecord | null> {
-    const row = await this.prisma.mailAccount.findFirst({ where: { id, householdId } });
+    const row = await this.prisma.mailAccount.findFirst({ where: { id, householdId }, include: HOLDER });
     return row ? toRecord(row) : null;
   }
 
   async insert(record: MailAccountRecord): Promise<void> {
-    await this.prisma.mailAccount.create({ data: { ...record } });
+    // holderActive is read from the holder, never written to the account row.
+    const { holderActive: _holderActive, ...data } = record;
+    await this.prisma.mailAccount.create({ data });
   }
 
   async update(
@@ -40,7 +42,12 @@ export class PrismaMailAccountsRepository implements MailAccountsRepository {
   }
 }
 
-function toRecord(row: MailAccount): MailAccountRecord {
+/** The holder's status comes from the person row, which the account row already references. */
+const HOLDER = { holder: { select: { isActive: true } } } as const;
+
+type AccountWithHolder = MailAccount & { holder: { isActive: boolean } };
+
+function toRecord(row: AccountWithHolder): MailAccountRecord {
   return {
     id: row.id,
     householdId: row.householdId,
@@ -50,6 +57,7 @@ function toRecord(row: MailAccount): MailAccountRecord {
     providerAccountRef: row.providerAccountRef,
     status: row.status,
     ownerVisible: row.ownerVisible,
+    holderActive: row.holder.isActive,
     connectedAt: row.connectedAt,
     disconnectedAt: row.disconnectedAt,
   };

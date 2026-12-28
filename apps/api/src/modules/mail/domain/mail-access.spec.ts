@@ -11,6 +11,7 @@ const account = (overrides: Partial<MailAccountAccess> = {}): MailAccountAccess 
   householdId: HOUSEHOLD,
   holderPersonId: HOLDER,
   ownerVisible: false,
+  holderActive: true,
   disconnected: false,
   ...overrides,
 });
@@ -90,5 +91,35 @@ describe('canManageMailAccount (ADR-0055, point 1)', () => {
   it('denies management of a disconnected account and of another household', () => {
     expect(canManageMailAccount(actor({ personId: HOLDER }), account({ disconnected: true }))).toBe(false);
     expect(canManageMailAccount(actor({ householdId: OTHER_HOUSEHOLD, personId: HOLDER }), account())).toBe(false);
+  });
+});
+
+describe('mail account of an archived holder (ADR-0055, point 1; owner decision 28/12/2026)', () => {
+  const OWNER_ROLE_ACTOR = { householdId: HOUSEHOLD, role: 'OWNER', personId: OTHER_MEMBER };
+
+  it('lets the household OWNER read and disconnect it when the holder has left, even if hidden', () => {
+    const orphan = account({ holderActive: false, ownerVisible: false });
+
+    expect(canReadMailAccount(OWNER_ROLE_ACTOR, orphan)).toBe(true);
+    expect(canManageMailAccount(OWNER_ROLE_ACTOR, orphan)).toBe(true);
+  });
+
+  it('keeps a hidden account of an active holder away from the OWNER', () => {
+    const hidden = account({ holderActive: true, ownerVisible: false });
+
+    expect(canReadMailAccount(OWNER_ROLE_ACTOR, hidden)).toBe(false);
+    expect(canManageMailAccount(OWNER_ROLE_ACTOR, hidden)).toBe(false);
+  });
+
+  it('does not let a plain member manage an orphan account', () => {
+    const orphan = account({ holderActive: false, ownerVisible: false });
+
+    expect(canManageMailAccount({ householdId: HOUSEHOLD, role: 'MEMBER', personId: OTHER_MEMBER }, orphan)).toBe(false);
+  });
+
+  it('does not extend the orphan rule to another household', () => {
+    const orphan = account({ holderActive: false, ownerVisible: false });
+
+    expect(canManageMailAccount({ householdId: OTHER_HOUSEHOLD, role: 'OWNER', personId: OTHER_MEMBER }, orphan)).toBe(false);
   });
 });
