@@ -9,6 +9,8 @@ export interface MailAccountAccess {
   holderPersonId: string;
   /** Set by the titular at connection time. Lets the household OWNER read and manage (owner decision, 24/12/2026). */
   ownerVisible: boolean;
+  /** False once the holder has been archived (left the household). Lets the OWNER take care of the account. */
+  holderActive: boolean;
   disconnected: boolean;
 }
 
@@ -32,7 +34,8 @@ const sameHousehold = (actor: MailActor, account: MailAccountAccess): boolean =>
 const canActOnAccount = (actor: MailActor, account: MailAccountAccess): boolean => {
   if (!sameHousehold(actor, account) || account.disconnected) return false;
   if (isHolder(actor, account)) return true;
-  return actor.role === OWNER_ROLE && account.ownerVisible;
+  // An archived holder cannot act any more, so the OWNER takes care of the account (owner decision, 28/12/2026).
+  return actor.role === OWNER_ROLE && (account.ownerVisible || !account.holderActive);
 };
 
 /** Read the mailbox metadata: the titular always, OWNER only with owner_visible. */

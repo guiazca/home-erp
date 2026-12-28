@@ -12,6 +12,8 @@ export interface MailAccountRecord {
   providerAccountRef: string | null;
   status: MailAccountStatusName;
   ownerVisible: boolean;
+  /** Read from the holder person. False once the holder has been archived (left the household). */
+  holderActive: boolean;
   connectedAt: Date;
   disconnectedAt: Date | null;
 }

@@ -21,6 +21,7 @@ const account = (overrides: Partial<MailAccountRecord> = {}): MailAccountRecord 
   providerAccountRef: null,
   status: 'CONNECTED',
   ownerVisible: false,
+  holderActive: true,
   connectedAt: new Date('2026-12-01T00:00:00Z'),
   disconnectedAt: null,
   ...overrides,

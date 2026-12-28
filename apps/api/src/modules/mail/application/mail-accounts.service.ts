@@ -42,6 +42,7 @@ const toAccess = (r: MailAccountRecord): MailAccountAccess => ({
   householdId: r.householdId,
   holderPersonId: r.holderPersonId,
   ownerVisible: r.ownerVisible,
+  holderActive: r.holderActive,
   disconnected: r.status === 'DISCONNECTED',
 });
 
@@ -87,6 +88,7 @@ export class MailAccountsService {
       providerAccountRef: input.providerAccountRef ?? null,
       status: 'CONNECTED',
       ownerVisible: input.ownerVisible,
+      holderActive: true,
       connectedAt: this.deps.now(),
       disconnectedAt: null,
     };
