@@ -43,13 +43,21 @@ describe('MailMessagesSearch', () => {
     expect(within(table).getByText('news@loja.example.test')).toBeTruthy();
     expect(within(table).getByText('Promoção sintética')).toBeTruthy();
     expect(within(table).getByText('2,0 MB')).toBeTruthy();
-    expect(screen.getByText('1 resultados')).toBeTruthy();
+    expect(screen.getByText('1 resultado')).toBeTruthy();
 
     const last = calls.at(-1);
     expect(last?.path).toContain(`${MESSAGES}?`);
     expect(last?.path).toContain('text=promo%C3%A7%C3%A3o');
     expect(last?.path).toContain('onlySubscriptions=true');
     expect(last?.path).not.toContain('onlyOld');
+  });
+
+  it('says how many are shown when the list is cut off', async () => {
+    mockApi({ [`GET ${MESSAGES}`]: { body: { ...listing, total: 250 } } });
+    renderWithClient(<MailMessagesSearch accountId={ACCOUNT_ID} />);
+
+    expect(await screen.findByText('250 resultados')).toBeTruthy();
+    expect(screen.getByText('São mostradas só 1 de 250 mensagens. Afine a pesquisa para ver as restantes.')).toBeTruthy();
   });
 
   it('sends no filter parameters when the search is empty', async () => {

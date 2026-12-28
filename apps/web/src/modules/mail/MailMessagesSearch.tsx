@@ -75,6 +75,9 @@ export function MailMessagesSearch({ accountId }: { accountId: string }) {
           ) : (
             <>
               <p className="muted small">{t('search.total', { count: data.total })}</p>
+              {data.messages.length < data.total && (
+                <p className="muted small">{t('search.truncated', { shown: data.messages.length, total: data.total })}</p>
+              )}
               <div className="table-wrap">
                 <table aria-label={t('search.resultsLabel')}>
                   <thead>
