@@ -22,6 +22,31 @@ import type {
   TrackedItemStatus,
 } from './ports';
 
+/**
+ * Alerts a new price raises for an item, in the order the checks run: a target reached first,
+ * then a drop. The automatic check and an AI-reported price use the same rule (ADR-0062).
+ */
+function alertReasonsFor(item: TrackedItem, current: { price: string; currency: string }): AlertReason[] {
+  const reasons: AlertReason[] = [];
+  const target = decideTargetAlert({
+    targetPrice: item.targetPrice,
+    targetCurrency: item.targetCurrency,
+    previousPrice: item.lastPrice,
+    previousCurrency: item.currency,
+    currentPrice: current.price,
+    currentCurrency: current.currency,
+  });
+  if (target.alert) reasons.push(target.reason);
+  const drop = decidePriceDrop({
+    previousPrice: item.lastPrice,
+    previousCurrency: item.currency,
+    currentPrice: current.price,
+    currentCurrency: current.currency,
+  });
+  if (drop.alert) reasons.push(drop.reason);
+  return reasons;
+}
+
 /** Background work queue. The PostgreSQL adapter (platform/jobs) implements it. */
 export type FetchQueue = {
   enqueue(input: { householdId: string; kind: string; payload: unknown; runAfter: Date }): Promise<string>;
@@ -201,9 +226,11 @@ export class PriceTrackingService {
   }
 
   /**
-   * Records a price reported by an AI client (ADR-0056). Only appends to the history:
-   * the last price, the target and the alerts are not changed. A repeated report with the
-   * same key returns the first one, so a lost answer never leaves two entries.
+   * Records a price reported by an AI client (ADR-0056, changed by ADR-0062). The price goes
+   * into the history and becomes the item's last price, and it raises the same alerts an
+   * automatic check would. The target is not changed, and the automatic check schedule
+   * (last checked time) is not moved. A repeated report with the same key returns the first
+   * one, so a lost answer never leaves two entries or two alerts.
    */
   async recordObservation(
     householdId: string,
@@ -226,6 +253,7 @@ export class PriceTrackingService {
         return same ? { status: 'recorded', observation: earlier } : { status: 'key-reused' };
       },
       async () => {
+        const checkedAt = this.deps.now();
         const observation: NewObservation = {
           id: this.deps.newId(),
           householdId,
@@ -234,10 +262,22 @@ export class PriceTrackingService {
           currency: report.currency,
           // A price was found, but nobody checked the stock: it is not inferred from the last visit.
           availability: 'UNKNOWN',
-          checkedAt: this.deps.now(),
+          checkedAt,
           origin: 'ai',
         };
-        await this.deps.repo.insertReportedObservation(observation, context);
+        const alerts = alertReasonsFor(item, { price, currency: report.currency }).map((reason) => ({
+          id: this.deps.newId(),
+          householdId,
+          itemId,
+          reason,
+          price,
+          currency: report.currency,
+          createdAt: checkedAt,
+        }));
+        await this.deps.repo.insertReportedObservation(observation, context, {
+          patch: { lastPrice: price, currency: report.currency },
+          alerts,
+        });
         return { status: 'recorded', observation };
       },
     );
@@ -279,14 +319,7 @@ export class PriceTrackingService {
     if (!data.price) return fail('price-not-found');
     if (!data.currency) return fail('currency-not-found');
 
-    const decision = decideTargetAlert({
-      targetPrice: item.targetPrice,
-      targetCurrency: item.targetCurrency,
-      previousPrice: item.lastPrice,
-      previousCurrency: item.currency,
-      currentPrice: data.price,
-      currentCurrency: data.currency,
-    });
+    const reasons = alertReasonsFor(item, { price: data.price, currency: data.currency });
 
     await this.deps.repo.insertObservation({
       id: this.deps.newId(),
@@ -298,15 +331,6 @@ export class PriceTrackingService {
       checkedAt: now,
       origin: 'fetch',
     });
-    const drop = decidePriceDrop({
-      previousPrice: item.lastPrice,
-      previousCurrency: item.currency,
-      currentPrice: data.price,
-      currentCurrency: data.currency,
-    });
-    const reasons: AlertReason[] = [];
-    if (decision.alert) reasons.push(decision.reason);
-    if (drop.alert) reasons.push(drop.reason);
     for (const reason of reasons) {
       await this.deps.repo.insertAlert({
         id: this.deps.newId(),

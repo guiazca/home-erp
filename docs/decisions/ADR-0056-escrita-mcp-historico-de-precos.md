@@ -7,7 +7,7 @@
 | **Gate** | 5C (Seguidor de preços) e 10 (MCP, fase 2) |
 | **Aprovador** | Proprietário, 25/12/2026. Decisão: o histórico de preços não é dado pessoal. Os preços são informação pública de produtos; o que seria pessoal (quem vigia o quê, alvos, notificações) fica fora deste destino. |
 | **Substitui** | — |
-| **Substituído por** | — |
+| **Substituído por** | Ponto 6 substituído pelo [ADR-0062](ADR-0062-preco-da-ia-atualiza-e-alerta.md) (28/12/2026) |
 | **Relacionado** | [ADR-0034](ADR-0034-acesso-mcp-somente-leitura.md), [ADR-0038](ADR-0038-escrita-mcp-por-permissao.md) (ponto 3 alterado só para este destino), [ADR-0053](ADR-0053-seguidor-de-precos.md), [issue #26](https://github.com/guiazca/home-erp/issues/26) |
 
 ## Contexto

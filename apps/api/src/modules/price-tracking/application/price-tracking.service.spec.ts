@@ -287,14 +287,52 @@ describe('PriceTrackingService.recordObservation', () => {
     expect(history.map((o) => o.origin)).toEqual(['fetch', 'ai']);
   });
 
-  it('does not change the last price or the target', async () => {
+  it('updates the last price so the automatic check compares against it, and keeps the target', async () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
     const added = await service.addItem(HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
     await service.recordObservation(HOUSE_A, added.item.id, { price: '50.00', currency: 'EUR' }, REPORT);
     const item = await repo.findItem(HOUSE_A, added.item.id);
-    expect(item?.lastPrice).toBe('100');
+    expect(item?.lastPrice).toBe('50');
     expect(item?.targetPrice).toBeNull();
+  });
+
+  it('raises a price-drop alert for an AI price, as an automatic check would (regression, ADR-0062)', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status === 'rejected') throw new Error('setup');
+    await service.recordObservation(HOUSE_A, added.item.id, { price: '90.00', currency: 'EUR' }, REPORT);
+    expect(repo.alerts.map((a) => a.reason)).toEqual(['PRICE_DROP']);
+    expect(repo.alerts[0]).toMatchObject({ itemId: added.item.id, price: '90', currency: 'EUR' });
+  });
+
+  it('raises a target alert for an AI price that reaches the target, and keeps the target', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status === 'rejected') throw new Error('setup');
+    await service.setTarget(HOUSE_A, added.item.id, '60.00', 'EUR');
+    await service.recordObservation(HOUSE_A, added.item.id, { price: '55.00', currency: 'EUR' }, REPORT);
+    expect(repo.alerts.map((a) => a.reason).sort()).toEqual(['PRICE_DROP', 'TARGET_REACHED']);
+    expect((await repo.findItem(HOUSE_A, added.item.id))?.targetPrice).toBe('60');
+  });
+
+  it('raises no alert for an AI price that is not lower, and still updates the last price', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status === 'rejected') throw new Error('setup');
+    await service.recordObservation(HOUSE_A, added.item.id, { price: '120.00', currency: 'EUR' }, REPORT);
+    expect(repo.alerts).toHaveLength(0);
+    expect((await repo.findItem(HOUSE_A, added.item.id))?.lastPrice).toBe('120');
+  });
+
+  it('raises the alert once for a repeated key', async () => {
+    const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status === 'rejected') throw new Error('setup');
+    const context = { actorId: 'user-a', idempotencyKey: 'report-drop-1' };
+    await service.recordObservation(HOUSE_A, added.item.id, { price: '90.00', currency: 'EUR' }, context);
+    await service.recordObservation(HOUSE_A, added.item.id, { price: '90.00', currency: 'EUR' }, context);
+    expect(repo.alerts).toHaveLength(1);
   });
 
   it('treats another household\u2019s item as not found', async () => {

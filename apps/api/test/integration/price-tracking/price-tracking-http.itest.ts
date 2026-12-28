@@ -112,7 +112,7 @@ describe('price tracking routes', () => {
     await t.http().get('/api/v1/price-tracking/items/nao-e-uuid/observations').set('Cookie', owner.cookie).expect(400);
   });
 
-  it('records an AI price once per key, marked and audited, without touching the item', async () => {
+  it('records an AI price once per key: it becomes the last price, alerts once, is marked and audited (ADR-0062)', async () => {
     const send = (cookie: string, body: object) =>
       t.http().post(`/api/v1/price-tracking/items/${itemId}/observations`).set('Cookie', cookie).send(body);
     const report = { price: '19.90', currency: 'EUR', idempotencyKey: 'synthetic-report-1' };
@@ -128,7 +128,9 @@ describe('price tracking routes', () => {
     const history = await t.http().get(`/api/v1/price-tracking/items/${itemId}/observations`).set('Cookie', owner.cookie).expect(200);
     expect(history.body.observations.map((o: { origin: string }) => o.origin)).toEqual(['fetch', 'ai']);
     const items = await t.http().get('/api/v1/price-tracking/items').set('Cookie', owner.cookie).expect(200);
-    expect(items.body.items[0]).toMatchObject({ lastPrice: '24.9' });
+    expect(items.body.items[0]).toMatchObject({ lastPrice: '19.9' });
+    const drops = await t.prisma.priceTrackingAlert.findMany({ where: { itemId, reason: 'PRICE_DROP' } });
+    expect(drops).toHaveLength(1);
     const audit = await t.prisma.auditEvent.findMany({ where: { entityId: first.body.observation.id } });
     expect(audit).toEqual([expect.objectContaining({ actorType: 'AI', action: 'price_tracking.observation_recorded' })]);
   });
@@ -173,7 +175,9 @@ describe('price tracking routes', () => {
     const again = await read(owner.cookie).expect(200);
     expect(again.body.alert.readAt).toBe(first.body.alert.readAt);
     const listed = await t.http().get('/api/v1/price-tracking/alerts').set('Cookie', owner.cookie).expect(200);
-    expect(listed.body.alerts).toEqual([expect.objectContaining({ id: alertId, price: '19.9', reason: 'TARGET_REACHED' })]);
+    expect(listed.body.alerts).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: alertId, price: '19.9', reason: 'TARGET_REACHED' })]),
+    );
   });
 });
 

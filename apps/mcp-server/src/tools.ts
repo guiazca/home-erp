@@ -228,7 +228,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'record_price',
     title: 'Registar preço observado',
     description:
-      'Acrescenta um preço observado ao histórico de um produto acompanhado do household. Não altera o último preço, o preço-alvo nem os alertas. Fica marcado como registado pela IA. Repetir o mesmo preço na mesma hora não o duplica.',
+      'Acrescenta um preço observado ao histórico de um produto acompanhado do household. Passa a ser o último preço do produto e gera os mesmos alertas que a verificação automática (queda de preço e preço-alvo atingido). Não altera o preço-alvo. Fica marcado como registado pela IA. Repetir o mesmo preço na mesma hora não o duplica.',
     inputSchema: {
       itemId: z.string().uuid(),
       price: z.string().regex(/^\d{1,14}(\.\d{1,6})?$/),

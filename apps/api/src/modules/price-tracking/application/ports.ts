@@ -58,6 +58,9 @@ export type NewAlert = {
 /** Fields an update may change. The owner (householdId) and the identifier (id) never change. */
 export type TrackedItemPatch = Omit<Partial<TrackedItem>, 'id' | 'householdId'>;
 
+/** What an AI-reported price changes besides the history: the item's last price and its alerts (ADR-0062). */
+export type ReportedEffects = { patch: TrackedItemPatch; alerts: NewAlert[] };
+
 /** An alert as stored. `readAt` is null until the household marks it as read. */
 export type AlertRecord = NewAlert & { readAt: Date | null };
 
@@ -76,8 +79,11 @@ export interface PriceTrackingRepository {
    */
   deleteItem(householdId: string, itemId: string): Promise<boolean>;
   insertObservation(observation: NewObservation): Promise<void>;
-  /** Stores a price reported by an AI client together with its audit event (ADR-0056). */
-  insertReportedObservation(observation: NewObservation, context: ReportContext): Promise<void>;
+  /**
+   * Stores a price reported by an AI client with its audit event, and applies its effects
+   * (the last price and any alerts, ADR-0062) in the same atomic write.
+   */
+  insertReportedObservation(observation: NewObservation, context: ReportContext, effects: ReportedEffects): Promise<void>;
   findObservationByKey(householdId: string, idempotencyKey: string): Promise<NewObservation | null>;
   /** Oldest first. Empty when the item does not belong to the household. */
   listObservations(householdId: string, itemId: string): Promise<NewObservation[]>;

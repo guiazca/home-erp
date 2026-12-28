@@ -7,6 +7,7 @@ import type {
   NewObservation,
   PriceTrackingRepository,
   ReportContext,
+  ReportedEffects,
   TrackedItem,
   TrackedItemPatch,
 } from '../application/ports';
@@ -72,6 +73,21 @@ const observationData = (observation: NewObservation) => ({
 });
 
 /** Prisma adapter for the price tracker. Every read and write carries the household filter. */
+function itemUpdateData(patch: TrackedItemPatch): Prisma.PriceTrackingItemUncheckedUpdateManyInput {
+  const data: Prisma.PriceTrackingItemUncheckedUpdateManyInput = {};
+  if (patch.name !== undefined) data.name = patch.name;
+  if (patch.imageUrl !== undefined) data.imageUrl = patch.imageUrl;
+  if (patch.currency !== undefined) data.currency = patch.currency;
+  if (patch.lastPrice !== undefined) data.lastPrice = patch.lastPrice;
+  if (patch.availability !== undefined) data.availability = patch.availability;
+  if (patch.targetPrice !== undefined) data.targetPrice = patch.targetPrice;
+  if (patch.targetCurrency !== undefined) data.targetCurrency = patch.targetCurrency;
+  if (patch.lastCheckedAt !== undefined) data.lastCheckedAt = patch.lastCheckedAt;
+  if (patch.lastFailureReason !== undefined) data.lastFailureReason = patch.lastFailureReason;
+  if (patch.status !== undefined) data.status = patch.status;
+  return data;
+}
+
 export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
   constructor(private readonly prisma: PrismaService) {}
 
@@ -126,17 +142,7 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
   }
 
   async updateItem(householdId: string, itemId: string, patch: TrackedItemPatch): Promise<void> {
-    const data: Prisma.PriceTrackingItemUncheckedUpdateManyInput = {};
-    if (patch.name !== undefined) data.name = patch.name;
-    if (patch.imageUrl !== undefined) data.imageUrl = patch.imageUrl;
-    if (patch.currency !== undefined) data.currency = patch.currency;
-    if (patch.lastPrice !== undefined) data.lastPrice = patch.lastPrice;
-    if (patch.availability !== undefined) data.availability = patch.availability;
-    if (patch.targetPrice !== undefined) data.targetPrice = patch.targetPrice;
-    if (patch.targetCurrency !== undefined) data.targetCurrency = patch.targetCurrency;
-    if (patch.lastCheckedAt !== undefined) data.lastCheckedAt = patch.lastCheckedAt;
-    if (patch.lastFailureReason !== undefined) data.lastFailureReason = patch.lastFailureReason;
-    if (patch.status !== undefined) data.status = patch.status;
+    const data = itemUpdateData(patch);
     // updateMany with the household in the filter: another household's row is never touched.
     const result = await this.prisma.priceTrackingItem.updateMany({ where: { id: itemId, householdId }, data });
     if (result.count !== 1) throw new Error('price-tracking item not found for this household');
@@ -159,10 +165,28 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
     if (!owned) throw new Error('price-tracking item not found for this household');
   }
 
-  async insertReportedObservation(observation: NewObservation, context: ReportContext): Promise<void> {
-    await this.prisma.$transaction([
+  async insertReportedObservation(observation: NewObservation, context: ReportContext, effects: ReportedEffects): Promise<void> {
+    const writes = [
       this.prisma.priceTrackingObservation.create({
         data: { ...observationData(observation), idempotencyKey: context.idempotencyKey },
+      }),
+      ...effects.alerts.map((alert) =>
+        this.prisma.priceTrackingAlert.create({
+          data: {
+            id: alert.id,
+            householdId: alert.householdId,
+            itemId: alert.itemId,
+            reason: alert.reason,
+            price: alert.price,
+            currency: alert.currency,
+            createdAt: alert.createdAt,
+          },
+        }),
+      ),
+      // Household in the filter: another household's item is never touched (ADR-0062).
+      this.prisma.priceTrackingItem.updateMany({
+        where: { id: observation.itemId, householdId: observation.householdId },
+        data: itemUpdateData(effects.patch),
       }),
       // Neither the price nor the product address goes into the audit trail (ADR-0056, point 9).
       this.prisma.auditEvent.create({
@@ -176,7 +200,8 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
           entityId: observation.id,
         },
       }),
-    ]);
+    ];
+    await this.prisma.$transaction(writes);
   }
 
   async findObservationByKey(householdId: string, idempotencyKey: string): Promise<NewObservation | null> {
