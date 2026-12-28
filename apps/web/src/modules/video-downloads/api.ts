@@ -16,6 +16,8 @@ export interface DownloadJobView {
   /** Bytes como texto decimal: nunca convertidos em `number`. */
   bytes: string;
   failureReason: string | null;
+  /** Percentagem 0-100 da tentativa em curso, ou `null` quando não é conhecida. */
+  progress: number | null;
   createdAt: string;
   updatedAt: string;
 }
