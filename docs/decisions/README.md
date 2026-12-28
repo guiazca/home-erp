@@ -72,6 +72,7 @@ Ver [Protocolo de Mudança](../constitution/05-change-protocol.md) para os crit�
 | [0060](ADR-0060-instalador-de-modulos.md)                       | Instalar um módulo é ativá-lo: todo o código vai na versão, o owner instala e desativa pela aplicação, e o Financeiro passa a ser um módulo como os outros. Concretiza a secção 7 do ADR-0052                              | Proposto (26/12/2026)                             | Fora de Gate (arquitetura, autorização)                     |
 | [0061](ADR-0061-sem-leitura-de-robots-txt.md) | O Seguidor de preços deixa de ler o `robots.txt` e de verificar termos das lojas. Substitui os pontos 6 e 11 do ADR-0053 | Aceite (28/12/2026) | Fora de Gate (decisão do proprietário) |
 | [0062](ADR-0062-preco-da-ia-atualiza-e-alerta.md) | Um preço registado pela IA passa a ser o último preço do item e gera os mesmos alertas da verificação automática. Substitui o ponto 6 do ADR-0056 | Aceite (28/12/2026) | Fora de Gate (decisão do proprietário) |
+| [0063](ADR-0063-triagem-de-emails-por-ia.md) | Triagem de e-mails por IA (fase 2): a IA lê o conteúdo só para classificar, nada do corpo é guardado, nunca decide sozinha, e a escolha entre modelo local e externo fica por decidir | **Proposto** (28/12/2026) | Fora de Gate (autorização a serviço externo, se escolhido) |
 
 ## Template
 
