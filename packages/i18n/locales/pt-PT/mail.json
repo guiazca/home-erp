@@ -75,7 +75,7 @@
   },
   "cleanup": {
     "title": "Pré-visualizar limpeza",
-    "intro": "Mostra o que seria movido para o lixo. Nada é alterado nem apagado daqui.",
+    "intro": "Mostra o que seria movido para o lixo. Nada muda até confirmar.",
     "senders": "Remetentes, separados por vírgula",
     "olderThanDays": "Mais antigas que (dias)",
     "onlyLargeAttachments": "Só com anexos grandes",
@@ -84,5 +84,16 @@
     "result_one": "1 mensagem ({{megabytes}} MB) seria movida para o lixo. Nada foi alterado.",
     "result_other": "{{count}} mensagens ({{megabytes}} MB) seriam movidas para o lixo. Nada foi alterado.",
     "failed": "Não foi possível pré-visualizar a limpeza. Tente de novo."
+  },
+  "trash": {
+    "open": "Mover para o lixo",
+    "title_one": "Mover 1 mensagem para o lixo?",
+    "title_other": "Mover {{count}} mensagens para o lixo?",
+    "body": "Ficam no lixo do Gmail, de onde podem ser recuperadas. Nada é apagado para sempre.",
+    "confirm": "Confirmar e mover",
+    "done_one": "1 mensagem movida para o lixo.",
+    "done_other": "{{count}} mensagens movidas para o lixo.",
+    "stale": "A pré-visualização já não corresponde. Pré-visualize de novo.",
+    "failed": "Não foi possível mover as mensagens para o lixo. Tente de novo."
   }
 }

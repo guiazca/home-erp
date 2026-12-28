@@ -93,12 +93,32 @@ export interface CleanupPlanView {
   totalBytes: number;
 }
 
-/** Preview only: which stored messages would move to the trash. Nothing is changed by this call. */
-export const previewMailCleanup = (accountId: string, criteria: CleanupCriteriaView): Promise<CleanupPlanView> => {
+const cleanupQuery = (criteria: CleanupCriteriaView): string => {
   const params = new URLSearchParams();
   if (criteria.senders && criteria.senders.length > 0) params.set('senders', criteria.senders.join(','));
   if (criteria.olderThanDays !== undefined) params.set('olderThanDays', String(criteria.olderThanDays));
   if (criteria.onlyLargeAttachments) params.set('onlyLargeAttachments', 'true');
   const query = params.toString();
-  return api.get<CleanupPlanView>(`/mail/accounts/${accountId}/cleanup-preview${query ? `?${query}` : ''}`);
+  return query ? `?${query}` : '';
 };
+
+/** Preview only: which stored messages would move to the trash. Nothing is changed by this call. */
+export const previewMailCleanup = (accountId: string, criteria: CleanupCriteriaView): Promise<CleanupPlanView> =>
+  api.get<CleanupPlanView>(`/mail/accounts/${accountId}/cleanup-preview${cleanupQuery(criteria)}`);
+
+/** What the user saw in the preview. The server refuses the move if the mailbox no longer matches it. */
+export interface CleanupConfirmationView {
+  messageCount: number;
+  totalBytes: number;
+}
+
+export interface TrashResultView {
+  trashed: number;
+}
+
+/** Moves the previewed messages to the Gmail trash. Never deletes them for good. */
+export const trashMailCleanup = (
+  accountId: string,
+  criteria: CleanupCriteriaView,
+  confirmation: CleanupConfirmationView,
+): Promise<TrashResultView> => api.post<TrashResultView>(`/mail/accounts/${accountId}/cleanup${cleanupQuery(criteria)}`, confirmation);

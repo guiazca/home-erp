@@ -59,3 +59,55 @@ describe('MailCleanupPreview', () => {
     expect(await screen.findByRole('alert')).toBeTruthy();
   });
 });
+
+describe('MailCleanupPreview: confirmed move to the trash (ADR-0055, emenda 28/12/2026)', () => {
+  const CLEANUP = `/mail/accounts/${ACCOUNT_ID}/cleanup`;
+
+  const previewTwo = async () => {
+    mockApi({ [`GET ${PREVIEW}`]: { body: plan(2, 2097152) } });
+    renderWithClient(<MailCleanupPreview accountId={ACCOUNT_ID} />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Remetentes, separados por vírgula' }), {
+      target: { value: 'a@x.test' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Pré-visualizar' }));
+    await screen.findByText('2 mensagens (2,0 MB) seriam movidas para o lixo. Nada foi alterado.');
+  };
+
+  it('asks for confirmation with the previewed count and size, and only then moves the messages', async () => {
+    await previewTwo();
+    const calls = mockApi({ [`POST ${CLEANUP}`]: { body: { trashed: 2 } } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mover para o lixo' }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(screen.getByText('Mover 2 mensagens para o lixo?')).toBeTruthy();
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar e mover' }));
+
+    expect(await screen.findByText('2 mensagens movidas para o lixo.')).toBeTruthy();
+    const post = calls.find((c) => c.method === 'POST');
+    expect(post?.path).toContain(`${CLEANUP}?`);
+    expect(post?.path).toContain('senders=a%40x.test');
+    expect(post?.body).toEqual({ messageCount: 2, totalBytes: 2097152 });
+  });
+
+  it('moves nothing when the user backs out of the dialog', async () => {
+    await previewTwo();
+    const calls = mockApi({ [`POST ${CLEANUP}`]: { body: { trashed: 2 } } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mover para o lixo' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Voltar' }));
+
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+  });
+
+  it('tells the user to preview again when the mailbox no longer matches the confirmed count', async () => {
+    await previewTwo();
+    mockApi({ [`POST ${CLEANUP}`]: { status: 409, body: { title: 'Conflito', status: 409 } } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mover para o lixo' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar e mover' }));
+
+    expect(await screen.findByText('A pré-visualização já não corresponde. Pré-visualize de novo.')).toBeTruthy();
+  });
+});
