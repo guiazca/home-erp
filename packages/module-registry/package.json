@@ -1,0 +1,10 @@
+{
+  "name": "@home-erp/module-registry",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Fonte única das páginas iniciais escolhíveis. Dados puros (JSON), lidos pela API e pela interface.",
+  "exports": {
+    "./start-pages.json": "./start-pages.json"
+  }
+}

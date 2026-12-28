@@ -16,11 +16,14 @@ RUN apt-get update \
  && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/package.json
+# A API lê o registo de páginas iniciais (@home-erp/module-registry): manifesto para a instalação.
+COPY packages/module-registry/package.json packages/module-registry/package.json
 # Só a API (e não o frontend) entra nesta imagem.
 RUN pnpm install --frozen-lockfile --filter @home-erp/api...
 COPY apps/api apps/api
 # Catálogo de textos de erro (ADR-0036): o build funde-o em dist/catalog.
 COPY packages/i18n/locales packages/i18n/locales
+COPY packages/module-registry packages/module-registry
 RUN pnpm --filter @home-erp/api exec prisma generate \
  && pnpm --filter @home-erp/api build
 
@@ -36,6 +39,7 @@ RUN apt-get update \
  && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/package.json
+COPY packages/module-registry/package.json packages/module-registry/package.json
 RUN pnpm install --frozen-lockfile --prod --filter @home-erp/api...
 COPY apps/api/prisma apps/api/prisma
 COPY deploy/check-prod-deps.mjs ./
@@ -59,6 +63,8 @@ COPY --from=prod-deps --chown=node:node /app/apps/api/node_modules ./apps/api/no
 COPY --from=build --chown=node:node /app/apps/api/dist ./apps/api/dist
 COPY --from=build --chown=node:node /app/apps/api/prisma ./apps/api/prisma
 COPY --from=build --chown=node:node /app/apps/api/package.json ./apps/api/package.json
+# node_modules liga o pacote partilhado a packages/: tem de existir na imagem final.
+COPY --from=build --chown=node:node /app/packages/module-registry ./packages/module-registry
 COPY --chown=node:node deploy/api-entrypoint.sh /usr/local/bin/api-entrypoint.sh
 RUN chmod 0755 /usr/local/bin/api-entrypoint.sh
 # Identidade da build (gravada pelo pipeline de release; vazia em builds locais).

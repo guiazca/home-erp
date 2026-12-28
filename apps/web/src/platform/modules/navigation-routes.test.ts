@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { START_PAGE_KEYS } from '../pages/ProfilePage';
+import { START_PAGE_LABELS } from '../pages/ProfilePage';
 import { MODULES } from './navigation';
 
 // Guards the navigation consistency: every entry the menu can show, and every page a
@@ -24,7 +24,7 @@ describe('navigation consistency: the menu and start pages reach a real route', 
   });
 
   it('gives every page offered as a start page a route', () => {
-    const missing = Object.keys(START_PAGE_KEYS).filter((path) => !routedPaths.has(path));
+    const missing = Object.keys(START_PAGE_LABELS).filter((path) => !routedPaths.has(path));
     expect(missing).toEqual([]);
   });
 

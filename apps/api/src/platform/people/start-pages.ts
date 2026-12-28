@@ -1,25 +1,16 @@
 import { canWrite } from '../auth/access-roles';
+// The registry is shared with the web app (packages/module-registry): one list decides both.
+import startPageRegistry from '@home-erp/module-registry/start-pages.json';
 
 /**
  * Páginas que o utilizador pode escolher como primeira tela. Uma preferência nunca
  * concede acesso: o servidor só aceita as páginas que o papel do utilizador pode abrir
  * (`access: 'write'` exige escrita). A interface só as mostra.
  */
-export const START_PAGE_REGISTRY = [
-  // The home screen, where the person picks an application. It is the default.
-  { path: '/', access: 'read' },
-  { path: '/financeiro', access: 'read' },
-  { path: '/atencao', access: 'read' },
-  { path: '/calendario', access: 'read' },
-  { path: '/transacoes', access: 'read' },
-  { path: '/contas', access: 'read' },
-  { path: '/beneficios', access: 'read' },
-  { path: '/orcamento', access: 'read' },
-  { path: '/relatorio', access: 'read' },
-  { path: '/contratos', access: 'read' },
-  { path: '/importar', access: 'write' },
-  { path: '/acompanhamento-precos', access: 'read' },
-] as const satisfies ReadonlyArray<{ path: string; access: 'read' | 'write' }>;
+export const START_PAGE_REGISTRY = startPageRegistry as ReadonlyArray<{
+  path: string;
+  access: 'read' | 'write';
+}>;
 
 export type StartPagePath = (typeof START_PAGE_REGISTRY)[number]['path'];
 

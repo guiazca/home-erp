@@ -41,6 +41,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@home-erp/module-registry':
+        specifier: workspace:*
+        version: link:../../packages/module-registry
       '@nestjs/common':
         specifier: ^11.2.14
         version: 11.2.14(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -177,6 +180,9 @@ importers:
       '@home-erp/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@home-erp/module-registry':
+        specifier: workspace:*
+        version: link:../../packages/module-registry
       '@tanstack/react-query':
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
@@ -246,6 +252,8 @@ importers:
         version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
 
   packages/i18n: {}
+
+  packages/module-registry: {}
 
 packages:
 
