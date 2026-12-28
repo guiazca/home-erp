@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import { decryptToken, encryptToken } from '../domain/token-cipher';
-import { GMAIL_READONLY_SCOPE, type GmailTokenResponse } from '../domain/gmail-oauth';
+import { GMAIL_SCOPE, type GmailTokenResponse } from '../domain/gmail-oauth';
 import { InMemoryGmailConnectionStores } from './in-memory-gmail-connection';
 import { GmailAccessTokenService, type GmailAccessTokenDeps } from './gmail-access-token.service';
 import { MailAccountsError } from './mail-accounts.service';
@@ -35,7 +35,7 @@ function setup(overrides: { post?: GmailAccessTokenDeps['post']; expiresAt?: Dat
   const refreshed: GmailTokenResponse = {
     access_token: 'fresco',
     expires_in: 3600,
-    scope: GMAIL_READONLY_SCOPE,
+    scope: GMAIL_SCOPE,
     token_type: 'Bearer',
   };
   const service = new GmailAccessTokenService({
@@ -104,7 +104,7 @@ describe('GmailAccessTokenService', () => {
           access_token: 'fresco',
           refresh_token: 'rodado',
           expires_in: 3600,
-          scope: GMAIL_READONLY_SCOPE,
+          scope: GMAIL_SCOPE,
         }),
     });
 
@@ -147,7 +147,7 @@ describe('GmailAccessTokenService', () => {
   it('rejects a refresh answer without an access token or with a different scope', async () => {
     const missingAccess = setup({
       expiresAt: expiredAt(),
-      post: () => Promise.resolve({ expires_in: 3600, scope: GMAIL_READONLY_SCOPE }),
+      post: () => Promise.resolve({ expires_in: 3600, scope: GMAIL_SCOPE }),
     });
     const wrongScope = setup({
       expiresAt: expiredAt(),

@@ -28,3 +28,7 @@ Este documento é um registo, não uma condição de funcionamento: a verificaç
 | Lojas chinesas | banggood.com | não lido | não lido | por verificar |
 
 Estas são candidatas, não uma lista aprovada. A escolha final de lojas é do proprietário.
+
+## Nova tentativa (28/12/2026)
+
+Em 28/12/2026, uma leitura dos 20 `robots.txt` acima (uma tentativa por URL, sem repetição nem rotas alternativas) falhou toda com o mesmo erro `PROVENANCE_REQUIRED` ("o utilizador não respondeu a um pedido de permissão anterior a tempo"). Continuam, por isso, por verificar. Para desbloquear: responder ao pedido de permissão pendente e repetir a leitura. Os termos de cada loja não foram lidos. Até lá, nenhum adaptador deve sair de `desativado`/por verificar.

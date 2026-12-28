@@ -63,6 +63,26 @@ describe('MailAccountsService.connect', () => {
 });
 
 describe('MailAccountsService.list', () => {
+  it('shows the OWNER the account of a holder who has left, even when it is hidden', async () => {
+    const { service, repo } = setup();
+    await repo.insert({
+      id: 'acc-orfao',
+      householdId: HOUSE_A,
+      holderPersonId: TITULAR,
+      provider: 'GMAIL',
+      label: 'De quem saiu',
+      providerAccountRef: null,
+      status: 'CONNECTED',
+      ownerVisible: false,
+      holderActive: false,
+      connectedAt: new Date('2026-12-01T00:00:00Z'),
+      disconnectedAt: null,
+    });
+
+    expect((await service.list(owner)).map((a) => a.label)).toEqual(['De quem saiu']);
+    expect(await service.list(otherMember)).toEqual([]);
+  });
+
   it('shows the titular its own accounts, but not another member the same accounts', async () => {
     const { service } = setup();
     await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
@@ -165,11 +185,30 @@ describe('MailAccountsService.setOwnerVisible', () => {
 });
 
 describe('MailAccountsService.disconnect', () => {
+  it('lets the OWNER disconnect the account of a holder who has left', async () => {
+    const { service, repo } = setup();
+    await repo.insert({
+      id: 'acc-orfao',
+      householdId: HOUSE_A,
+      holderPersonId: TITULAR,
+      provider: 'GMAIL',
+      label: 'De quem saiu',
+      providerAccountRef: null,
+      status: 'CONNECTED',
+      ownerVisible: false,
+      holderActive: false,
+      connectedAt: new Date('2026-12-01T00:00:00Z'),
+      disconnectedAt: null,
+    });
+
+    await expect(service.disconnect(owner, 'acc-orfao')).resolves.toMatchObject({ status: 'DISCONNECTED' });
+  });
+
   it('marks the account disconnected, only for the titular', async () => {
     const { service, repo } = setup();
-    const created = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: true });
+    const created = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
 
-    await expect(service.disconnect(owner, created.id)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_FORBIDDEN' });
+    await expect(service.disconnect(owner, created.id)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_FOUND' });
     await service.disconnect(titular, created.id);
 
     const stored = repo.get(HOUSE_A, created.id);
@@ -216,12 +255,21 @@ describe('MailAccountsService.disconnect revokes the provider access (ADR-0055, 
     await expect(h.service.disconnect(titular, created.id)).resolves.toMatchObject({ status: 'DISCONNECTED' });
   });
 
-  it('does not revoke for someone who may not disconnect', async () => {
+  it('lets the OWNER disconnect an account the titular made visible, and revokes its access', async () => {
     const seen: string[] = [];
     const h = withRevoker((_householdId, accountId) => Promise.resolve(void seen.push(accountId)));
     const created = await h.service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: true });
 
-    await expect(h.service.disconnect(owner, created.id)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_FORBIDDEN' });
+    await expect(h.service.disconnect(owner, created.id)).resolves.toMatchObject({ status: 'DISCONNECTED' });
+    expect(seen).toEqual([created.id]);
+  });
+
+  it('does not revoke for the OWNER when the titular did not make the account visible', async () => {
+    const seen: string[] = [];
+    const h = withRevoker((_householdId, accountId) => Promise.resolve(void seen.push(accountId)));
+    const created = await h.service.connect(titular, { provider: 'GMAIL', label: 'Oculta', ownerVisible: false });
+
+    await expect(h.service.disconnect(owner, created.id)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_FOUND' });
     expect(seen).toEqual([]);
   });
 });

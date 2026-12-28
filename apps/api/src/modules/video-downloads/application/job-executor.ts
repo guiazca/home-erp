@@ -1,3 +1,4 @@
+import { progressPercent } from '../domain/download-progress';
 import type { FailureReason } from '../domain/retry-policy';
 import type { JobState } from '../domain/job-state';
 import { DownloadFailure, type DownloadPort } from './job-runner';
@@ -46,6 +47,7 @@ export class DownloadJobExecutor {
     const claimed = await this.deps.repo.transition(householdId, jobId, 'queued', {
       state: 'running',
       attempt: job.attempt + 1,
+      progress: null,
       updatedAt: this.deps.now(),
     });
     if (!claimed) {
@@ -56,13 +58,28 @@ export class DownloadJobExecutor {
     const key = inFlightKey(householdId, jobId);
     const controller = new AbortController();
     this.inFlight.set(key, controller);
+    // Progress writes are chained so they land in order, and each one is guarded by `running`:
+    // a report that arrives after a cancel or a completion writes nothing.
+    let lastPercent: number | null = null;
+    let progressWrites: Promise<unknown> = Promise.resolve();
+    const reportProgress = (downloaded: number, total: number | null): void => {
+      const percent = progressPercent(downloaded, total);
+      if (percent === null || percent === lastPercent) return;
+      lastPercent = percent;
+      progressWrites = progressWrites
+        .then(() => this.deps.repo.transition(householdId, jobId, 'running', { progress: percent }))
+        .catch(() => undefined);
+    };
+
     try {
       const { bytes } = await this.deps.download.download({
         sourceUrl: job.sourceUrl,
         formatId: job.formatId,
         maxBytes: this.deps.maxBytesPerJob,
         signal: controller.signal,
+        reportProgress,
       });
+      await progressWrites;
       // A cancel that arrived while the adapter was finishing wins: the job stays cancelled.
       // An interruption that arrived too late changes nothing: the file is already there.
       if (controller.signal.aborted && controller.signal.reason !== INTERRUPTED) return { status: 'cancelled' };
@@ -72,6 +89,7 @@ export class DownloadJobExecutor {
       const completed = await this.deps.repo.transition(householdId, jobId, 'running', {
         state: 'completed',
         bytes,
+        progress: 100,
         failureReason: null,
         updatedAt: this.deps.now(),
       });

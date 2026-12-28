@@ -21,6 +21,7 @@ const account = (overrides: Partial<MailAccountRecord> = {}): MailAccountRecord 
   providerAccountRef: null,
   status: 'CONNECTED',
   ownerVisible: false,
+  holderActive: true,
   connectedAt: new Date('2026-12-01T00:00:00Z'),
   disconnectedAt: null,
   ...overrides,
@@ -148,5 +149,98 @@ describe('MailMessagesService.summary', () => {
     expect(summary.oldCount).toBe(1);
     expect(summary.largeAttachmentCount).toBe(1);
     expect(summary.subscriptionSenders).toEqual([{ sender: 'news@example.test', messageCount: 2, totalBytes: 400 }]);
+  });
+});
+
+describe('MailMessagesService.cleanupPreview (ADR-0055, cleanup rules)', () => {
+  const big = (id: string, sender: string) =>
+    message(id, { sender, hasAttachments: true, attachmentBytes: 20 * 1024 * 1024, sizeBytes: 21 * 1024 * 1024 });
+
+  it('previews the messages of the chosen sender and changes nothing', async () => {
+    const { service, listMetadata } = setup(account(), [message('m1', { sender: 'a@x.test' }), message('m2', { sender: 'b@x.test' })]);
+
+    const plan = await service.cleanupPreview(titular, ACCOUNT, { senders: ['a@x.test'] }, POLICY, NOW);
+
+    expect(plan).toMatchObject({ action: 'move-to-trash', requiresConfirmation: true, messageCount: 1, providerMessageIds: ['m1'] });
+    expect(listMetadata).toHaveBeenCalledTimes(1);
+  });
+
+  it('selects nothing without criteria, so an empty request never touches the mailbox', async () => {
+    const { service } = setup(account(), [message('m1')]);
+
+    const plan = await service.cleanupPreview(titular, ACCOUNT, {}, POLICY, NOW);
+
+    expect(plan.messageCount).toBe(0);
+  });
+
+  it('applies the large-attachment criterion with the same policy as the summary', async () => {
+    const { service } = setup(account(), [big('big', 'a@x.test'), message('small', { sender: 'a@x.test' })]);
+
+    const plan = await service.cleanupPreview(titular, ACCOUNT, { onlyLargeAttachments: true }, POLICY, NOW);
+
+    expect(plan.providerMessageIds).toEqual(['big']);
+  });
+
+  it('reports an account the actor may not read as not found, without reading its metadata', async () => {
+    const { service, listMetadata } = setup(null);
+
+    await expect(service.cleanupPreview(titular, ACCOUNT, { senders: ['a@x.test'] }, POLICY, NOW)).rejects.toMatchObject({
+      code: 'MAIL_ACCOUNT_NOT_FOUND',
+    });
+    expect(listMetadata).not.toHaveBeenCalled();
+  });
+});
+
+describe('MailMessagesService.unsubscribePreview (ADR-0055, subscription cancellation, preview only)', () => {
+  const HTTPS_HEADER = '<https://lista.example.test/cancelar?id=1>, <mailto:cancelar@example.test>';
+
+  it('chooses the safe target of the newest subscription message from the sender', async () => {
+    const { service } = setup(account(), [
+      message('antiga', { sender: 'news@example.test', receivedAt: new Date('2026-11-01T00:00:00Z'), listUnsubscribe: '<https://old.example.test/x>' }),
+      message('nova', { sender: 'news@example.test', receivedAt: new Date('2026-12-20T00:00:00Z'), listUnsubscribe: HTTPS_HEADER }),
+      message('outra', { sender: 'outro@example.test', receivedAt: new Date('2026-12-25T00:00:00Z'), listUnsubscribe: '<https://outro.example.test/x>' }),
+    ]);
+
+    const preview = await service.unsubscribePreview(titular, ACCOUNT, 'news@example.test');
+
+    expect(preview).toEqual({
+      sender: 'news@example.test',
+      basedOnMessageCount: 2,
+      target: { kind: 'https', url: 'https://lista.example.test/cancelar?id=1' },
+    });
+  });
+
+  it('reports no target when no message from the sender carries a List-Unsubscribe header', async () => {
+    const { service } = setup(account(), [message('m1', { sender: 'pessoa@example.test', listUnsubscribe: null })]);
+
+    const preview = await service.unsubscribePreview(titular, ACCOUNT, 'pessoa@example.test');
+
+    expect(preview).toEqual({ sender: 'pessoa@example.test', basedOnMessageCount: 0, target: { kind: 'none', reason: 'no-header' } });
+  });
+
+  it('falls back to a mailto target only when no https target is safe, and never sends it', async () => {
+    const { service } = setup(account(), [
+      message('m1', { sender: 'a@example.test', listUnsubscribe: '<http://insegura.example.test/x>, <mailto:cancelar@example.test?subject=sair>' }),
+    ]);
+
+    const preview = await service.unsubscribePreview(titular, ACCOUNT, 'a@example.test');
+
+    expect(preview.target).toEqual({ kind: 'mailto', address: 'cancelar@example.test', subject: 'sair' });
+  });
+
+  it('denies the OWNER without the owner-visible flag, as not found', async () => {
+    const { service } = setup(account({ ownerVisible: false }), [message('m1', { listUnsubscribe: HTTPS_HEADER })]);
+
+    await expect(service.unsubscribePreview(ownerWithoutFlag, ACCOUNT, 'loja@example.test')).rejects.toMatchObject({
+      code: 'MAIL_ACCOUNT_NOT_FOUND',
+    });
+  });
+
+  it('hides an account of another household as not found', async () => {
+    const { service } = setup(account({ householdId: '99999999-9999-4999-8999-999999999999' }), [message('m1', { listUnsubscribe: HTTPS_HEADER })]);
+
+    await expect(service.unsubscribePreview(titular, ACCOUNT, 'loja@example.test')).rejects.toMatchObject({
+      code: 'MAIL_ACCOUNT_NOT_FOUND',
+    });
   });
 });

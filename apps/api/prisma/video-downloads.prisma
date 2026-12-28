@@ -23,6 +23,7 @@ model DownloadJob {
   state         DownloadJobState @default(QUEUED)
   attempt       Int              @default(0)
   bytes         BigInt           @default(0) @db.BigInt
+  progressPercent Int?          @db.SmallInt
   failureReason String?          @db.VarChar(100)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)

@@ -29,6 +29,7 @@ function toRecord(row: DownloadJob): DownloadJobRecord {
     state: STATE_FROM_DB[row.state],
     attempt: row.attempt,
     bytes: row.bytes,
+    progress: row.progressPercent,
     failureReason: row.failureReason,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -58,6 +59,7 @@ export class PrismaDownloadJobRepository implements DownloadJobRepository {
         state: STATE_TO_DB[record.state],
         attempt: record.attempt,
         bytes: record.bytes,
+        progressPercent: record.progress,
         failureReason: record.failureReason,
         createdAt: record.createdAt,
         updatedAt: record.updatedAt,
@@ -106,6 +108,7 @@ function toData(patch: DownloadJobPatch): Prisma.DownloadJobUpdateManyMutationIn
     ...(patch.state !== undefined && { state: STATE_TO_DB[patch.state] }),
     ...(patch.attempt !== undefined && { attempt: patch.attempt }),
     ...(patch.bytes !== undefined && { bytes: patch.bytes }),
+    ...(patch.progress !== undefined && { progressPercent: patch.progress }),
     ...(patch.failureReason !== undefined && { failureReason: patch.failureReason }),
     ...(patch.updatedAt !== undefined && { updatedAt: patch.updatedAt }),
   };

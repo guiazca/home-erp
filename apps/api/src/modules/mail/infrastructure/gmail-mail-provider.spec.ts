@@ -112,3 +112,47 @@ describe('GmailMailProvider.listMessageMetadata (ADR-0055, points 2 and 6)', () 
     await expect(providerWith(fetch).listMessageMetadata({ pageToken: null, pageSize: 10 })).rejects.toThrow();
   });
 });
+
+describe('GmailMailProvider.trashMessage (ADR-0055, emenda 28/12/2026: messages.trash only)', () => {
+  it('posts to the trash endpoint with the bearer token and no body', async () => {
+    const { fetch, mock } = fakeFetch(() => new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }));
+
+    await providerWith(fetch).trashMessage('m1');
+
+    const [url, init] = mock.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(url.pathname.endsWith('/users/me/messages/m1/trash')).toBe(true);
+    expect(init.method).toBe('POST');
+    expect(init.body).toBeUndefined();
+    expect((init.headers as Record<string, string>).Authorization).toBe(`Bearer ${ACCESS}`);
+  });
+
+  it('never issues a permanent delete request', async () => {
+    const { fetch, mock } = fakeFetch(() => new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }));
+
+    await providerWith(fetch).trashMessage('m1');
+
+    for (const call of mock.mock.calls as unknown as [URL, RequestInit | undefined][]) {
+      expect(call[1]?.method).not.toBe('DELETE');
+      expect(call[0].pathname.endsWith('/delete')).toBe(false);
+    }
+  });
+
+  it('rejects an empty message id before calling the provider', async () => {
+    const { fetch, mock } = fakeFetch(() => new Response('{}', { status: 200 }));
+
+    await expect(providerWith(fetch).trashMessage('')).rejects.toThrow(MailProviderError);
+    expect(mock).not.toHaveBeenCalled();
+  });
+
+  it('reports only the status when the provider refuses, never the body', async () => {
+    const { fetch } = fakeFetch(() => new Response('token-echo-secreto', { status: 403 }));
+
+    const error = await providerWith(fetch)
+      .trashMessage('m1')
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(MailProviderError);
+    expect((error as Error).message).toBe('gmail request failed with status 403');
+    expect((error as Error).message).not.toContain('token-echo-secreto');
+  });
+});

@@ -42,6 +42,7 @@ const toAccess = (r: MailAccountRecord): MailAccountAccess => ({
   householdId: r.householdId,
   holderPersonId: r.holderPersonId,
   ownerVisible: r.ownerVisible,
+  holderActive: r.holderActive,
   disconnected: r.status === 'DISCONNECTED',
 });
 
@@ -87,6 +88,7 @@ export class MailAccountsService {
       providerAccountRef: input.providerAccountRef ?? null,
       status: 'CONNECTED',
       ownerVisible: input.ownerVisible,
+      holderActive: true,
       connectedAt: this.deps.now(),
       disconnectedAt: null,
     };
@@ -110,10 +112,10 @@ export class MailAccountsService {
     return toView({ ...record, ownerVisible });
   }
 
-  /** Only the titular disconnects (ADR-0055, point 1). Metadata retention is decided in the ADR. */
+  /** Who may manage the account may disconnect it (ADR-0055, amendment of 28/12/2026). Metadata retention is decided in the ADR. */
   async disconnect(actor: MailActor, id: string): Promise<MailAccountView> {
     const record = await this.loadReadable(actor, id);
-    if (!isTitular(actor, record) || !canManageMailAccount(actor, toAccess(record))) {
+    if (!canManageMailAccount(actor, toAccess(record))) {
       throw new MailAccountsError('MAIL_ACCOUNT_FORBIDDEN');
     }
     // Before the update, which erases the stored token. A provider failure never keeps the account

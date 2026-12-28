@@ -242,3 +242,45 @@ corpos, e o ponto 3, que fixa o âmbito só de metadados. Esta emenda trata dess
 - O proprietário confirmou, a 27/12/2026, que a condição do ponto 6 está cumprida com esta fila. Não foi criado um segundo outbox.
 - A sincronização de correio corre como tarefa `mail.sync` nessa fila (PR #720, empilhado sobre o #719). A tarefa lê apenas a conta do agregado indicado na linha da tarefa, e o payload só tem `accountId`.
 - Continua por decidir, em ADR próprio se for preciso: agendamento, adaptador Gmail e tabela de metadados. Nenhum deles foi implementado.
+
+## Emenda (28/12/2026): escrita para mover para o lixo, com `gmail.modify`
+
+| Campo      | Valor                                                                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Estado** | Aceite pelo proprietário a 28/12/2026 ("o escopo tem que ter escritas também"). Substitui o âmbito `gmail.readonly` da emenda de 26/12/2026. |
+| **Pedido** | Proprietário, 28/12/2026: a limpeza tem de poder apagar mensagens. A decisão de 24/12/2026 fixa que a apagagem é só para o lixo.             |
+
+### Motivo
+
+A limpeza em lote, depois de confirmada, tem de mover mensagens para o lixo do fornecedor. Isso exige escrita, e o âmbito `gmail.readonly` não a permite.
+
+### Alteração ao ponto 3 (âmbito OAuth)
+
+- O âmbito passa a ser `https://www.googleapis.com/auth/gmail.modify`. Permite ler e mover para o lixo. A Google
+  permite também, com este âmbito, redigir e **enviar** correio; a aplicação não o faz.
+- Não é pedido `https://mail.google.com/`, que permitiria apagar em definitivo. Uma concessão com esse âmbito é recusada no código (`exchangeGmailCode`, `refreshGmailAccessToken`).
+- O apagamento em definitivo fica fora desta emenda e exige nova decisão do proprietário.
+
+### Alteração ao ponto 5 (ações sobre o correio)
+
+- Só o **movimento para o lixo** (`messages.trash`) é permitido. Nunca `messages.delete`.
+- Cada movimento exige uma confirmação explícita do utilizador, com o número de mensagens e o tamanho total apresentados antes.
+- Pode executá-lo o titular, e o owner quando tem direitos de gestão sobre a conta (ver a regra de acesso em `domain/mail-access.ts`).
+- Cada movimento deixa rasto de auditoria com os nomes dos campos e as contagens, nunca os remetentes ou assuntos.
+
+### Consequências
+
+- Contas ligadas com o âmbito anterior (`gmail.readonly`) deixam de renovar o acesso, pelo que não sincronizam nem
+  movem mensagens. É preciso ligá-las de novo para conceder o novo âmbito.
+- O Google trata `gmail.modify` como âmbito restrito. A verificação e os requisitos atuais devem ser confirmados antes de uma ligação real. Sem isso, a limpeza fica bloqueada e a pré-visualização continua a funcionar.
+- Nenhuma conta real está ligada. Ligações reais continuam a exigir ordem expressa do proprietário.
+
+## Emenda (28/12/2026): gestão da conta pelo `OWNER`
+
+Integrada por ordem do proprietário a 28/12/2026. Altera o ponto 1 e complementa o ponto 5.
+
+- O `OWNER` pode desligar uma conta que o titular tornou visível (`owner_visible`). Ligar, renovar e mudar a
+  visibilidade continuam a ser só do titular.
+- Quando o titular está arquivado (saiu da família), o `OWNER` do agregado pode ler e gerir a conta, mesmo que
+  estivesse oculta. **Consequência:** fica a ver os metadados do correio pessoal dessa pessoa e, quando existir o
+  movimento para o lixo, a regra de gestão também o abrange.
