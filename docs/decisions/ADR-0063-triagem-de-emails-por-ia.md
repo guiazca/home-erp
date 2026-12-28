@@ -120,6 +120,26 @@ verificadas por escrito antes de qualquer uso.
   não consiga cumprir.
 - A Gmail real entrar em uso e a verificação do escopo mudar as condições de leitura.
 
+## Funções seguintes (fora da fase 2)
+
+Estas funções reutilizam a mesma regra: a IA sugere e o proprietário confirma.
+
+1. **Ranking de remetentes por volume.** Mostra os remetentes com mais e-mails, com
+   contagem e tamanho. Só leitura de metadados. Já previsto na limpeza (ADR-0055).
+2. **Limpeza por remetente, sempre para o lixo.** A IA propõe um critério (por exemplo,
+   notificações com mais de 365 dias). O ERP mostra a contagem e exige confirmação
+   explícita. Nunca apaga de forma definitiva. Usa `messages.trash` com escopo
+   `gmail.modify` (ADR-0055, emenda de 28/12/2026).
+3. **Sugestão de cancelar subscrição.** Identifica newsletters e notificações
+   repetidas. Executar o cancelamento exige aprovação do proprietário, caso a caso.
+4. **Etiquetas sugeridas.** Propõe etiquetas como "Faturas", "Saúde" ou "Prazos".
+   Não move nem apaga nada por si.
+5. **Resumo diário.** Contagens, remetentes novos e e-mails marcados como importantes
+   pela fase 2. Sem envio externo sem aprovação, conforme a escolha de modelo.
+
+Ficam fora desta ADR: apagar de forma definitiva, responder em nome do proprietário e
+enviar e-mails. Cada uma exige uma decisão própria.
+
 ## Pré-requisitos antes de implementar
 
 1. Ter a Central de e-mails em produção com a ligação Gmail real (janeiro de 2027 ou
