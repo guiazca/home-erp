@@ -6,7 +6,11 @@ export type MailAccountsErrorCode =
   | 'MAIL_ACCOUNT_FORBIDDEN'
   | 'MAIL_ACCOUNT_LABEL_INVALID'
   | 'MAIL_OAUTH_STATE_INVALID'
-  | 'MAIL_OAUTH_EXCHANGE_FAILED';
+  | 'MAIL_OAUTH_EXCHANGE_FAILED'
+  | 'MAIL_PROVIDER_UNAVAILABLE'
+  | 'MAIL_CLEANUP_EMPTY'
+  | 'MAIL_CLEANUP_CONFIRMATION_MISMATCH'
+  | 'MAIL_TRASH_FAILED';
 
 /** Error with a stable message code. The HTTP layer maps it; no stack or internals leave here. */
 export class MailAccountsError extends Error {

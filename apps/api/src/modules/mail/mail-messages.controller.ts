@@ -1,12 +1,33 @@
-import { BadRequestException, Controller, ForbiddenException, Get, NotFoundException, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  HttpException,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { Auth } from '../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import type { MailPolicy } from './domain/mail-classification';
 import type { MessageSearchQuery } from './domain/mail-message-search';
 import type { MailCleanupPlan, MailCleanupSelection } from './domain/mail-cleanup';
 import { MailAccountsError } from './application/mail-accounts.service';
-import { MailMessagesService, type MailboxSummary, type MessageListing, type UnsubscribePreview } from './application/mail-messages.service';
+import { MailCleanupService, type MailCleanupResult } from './application/mail-cleanup.service';
+import type { MailTrashConfirmation } from './domain/mail-trash';
+import {
+  MailMessagesService,
+  type MailboxSummary,
+  type MessageListing,
+  type UnsubscribePreview,
+} from './application/mail-messages.service';
 import { actorOf } from './mail-accounts.controller';
+import { canWrite } from '../../platform/auth/access-roles';
 
 /** Thresholds the caller chooses for "old" and "large attachment". Defaults are a product choice, not an ADR rule. */
 const DEFAULT_OLD_AFTER_DAYS = 365;
@@ -109,12 +130,31 @@ export const parseSenderParam = (raw: unknown): string => {
   return sender;
 };
 
-const HTTP_STATUS: Record<string, number> = { MAIL_ACCOUNT_NOT_FOUND: 404, MAIL_ACCOUNT_FORBIDDEN: 403 };
+/** The confirmation of a trash move: the exact count and total size the user saw in the preview. */
+export const parseTrashConfirmation = (raw: unknown): MailTrashConfirmation => {
+  const refused = () => new BadRequestException({ messageCode: 'MAIL_CLEANUP_CONFIRMATION_INVALID' });
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw refused();
+  const { messageCount, totalBytes } = raw as Record<string, unknown>;
+  const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+  if (!isCount(messageCount) || !isCount(totalBytes)) throw refused();
+  return { messageCount, totalBytes };
+};
+
+const HTTP_STATUS: Record<string, number> = {
+  MAIL_ACCOUNT_NOT_FOUND: 404,
+  MAIL_ACCOUNT_FORBIDDEN: 403,
+  MAIL_CLEANUP_CONFIRMATION_MISMATCH: 409,
+  MAIL_TRASH_FAILED: 502,
+  MAIL_PROVIDER_UNAVAILABLE: 503,
+};
 
 /** Read-only routes over the stored message metadata. Access is decided in the service. */
 @Controller('mail/accounts')
 export class MailMessagesController {
-  constructor(private readonly service: MailMessagesService) {}
+  constructor(
+    private readonly service: MailMessagesService,
+    private readonly cleanup: MailCleanupService,
+  ) {}
 
   @Get(':id/messages')
   async search(
@@ -135,6 +175,24 @@ export class MailMessagesController {
   ): Promise<MailCleanupPlan> {
     const { selection, policy } = parseCleanupQuery(raw);
     return this.run(() => this.service.cleanupPreview(actorOf(auth), id, selection, policy, new Date()));
+  }
+
+  /**
+   * Moves the previewed messages to the provider trash after the user confirms the exact count and size.
+   * The selection comes in the query, as in the preview, so the plan is recomputed here. Never deletes.
+   */
+  @Post(':id/cleanup')
+  @HttpCode(200)
+  async trash(
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() raw: RawQuery,
+    @Body() body: unknown,
+  ): Promise<MailCleanupResult> {
+    this.requireWrite(auth);
+    const { selection, policy } = parseCleanupQuery(raw);
+    const confirmation = parseTrashConfirmation(body);
+    return this.run(() => this.cleanup.execute(actorOf(auth), id, selection, policy, confirmation));
   }
 
   /** Previews a subscription cancellation: the safe unsubscribe target of a sender. Does not follow or send anything. */
@@ -158,6 +216,12 @@ export class MailMessagesController {
     return this.run(() => this.service.summary(actorOf(auth), id, policy, new Date()));
   }
 
+  private requireWrite(auth: AuthenticatedContext): void {
+    if (auth.apiReadOnly || !canWrite(auth.role)) {
+      throw new ForbiddenException({ messageCode: 'MAIL_ACCOUNT_FORBIDDEN' });
+    }
+  }
+
   private async run<T>(fn: () => Promise<T>): Promise<T> {
     try {
       return await fn();
@@ -165,6 +229,8 @@ export class MailMessagesController {
       if (error instanceof MailAccountsError) {
         if (HTTP_STATUS[error.code] === 404) throw new NotFoundException({ messageCode: error.code });
         if (HTTP_STATUS[error.code] === 403) throw new ForbiddenException({ messageCode: error.code });
+        const status: number | undefined = HTTP_STATUS[error.code];
+        if (status !== undefined) throw new HttpException({ messageCode: error.code }, status);
         throw new BadRequestException({ messageCode: error.code });
       }
       throw error;

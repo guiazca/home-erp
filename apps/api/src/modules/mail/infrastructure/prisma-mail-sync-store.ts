@@ -57,6 +57,14 @@ export class PrismaMailSyncStore implements MailMetadataReader {
     }));
   }
 
+  /** Forgets the stored rows of messages moved to the trash. Only rows of this household and account are touched. */
+  async removeMetadata(householdId: string, accountId: string, providerMessageIds: string[]): Promise<void> {
+    if (providerMessageIds.length === 0) return;
+    await this.prisma.mailMessageMetadata.deleteMany({
+      where: { householdId, accountId, providerMessageId: { in: providerMessageIds } },
+    });
+  }
+
   /** Replaces the stored metadata of the account in one transaction, so a failed sync leaves the old rows. */
   async storeMetadata(householdId: string, accountId: string, messages: MailMessageMetadata[]): Promise<void> {
     await this.prisma.$transaction(async (tx) => {

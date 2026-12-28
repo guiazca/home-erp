@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { parseCleanupQuery, parseMessagesQuery, parseSenderParam } from './mail-messages.controller';
+import { parseCleanupQuery, parseMessagesQuery, parseSenderParam, parseTrashConfirmation } from './mail-messages.controller';
 
 describe('parseMessagesQuery', () => {
   it.each(['2026-02-31', '2026-13-01', '10/12/2026', '2026', 'ontem'])('refuses the date %s instead of rolling it over', (value) => {
@@ -47,5 +47,23 @@ describe('parseSenderParam (ADR-0055, subscription cancellation preview)', () =>
 
   it.each([undefined, '', '   ', ['a', 'b'], 'x'.repeat(321)])('refuses the sender %j', (value) => {
     expect(() => parseSenderParam(value)).toThrow(BadRequestException);
+  });
+});
+
+describe('parseTrashConfirmation (ADR-0055, emenda 28/12/2026: the user repeats the previewed count and size)', () => {
+  it('accepts the count and size the preview showed', () => {
+    expect(parseTrashConfirmation({ messageCount: 3, totalBytes: 4096 })).toEqual({ messageCount: 3, totalBytes: 4096 });
+  });
+
+  it.each([
+    ['a missing body', undefined],
+    ['a body that is not an object', 'confirm'],
+    ['a missing count', { totalBytes: 1 }],
+    ['a count given as text', { messageCount: '3', totalBytes: 1 }],
+    ['a negative count', { messageCount: -1, totalBytes: 1 }],
+    ['a fractional size', { messageCount: 1, totalBytes: 1.5 }],
+    ['an unsafe size', { messageCount: 1, totalBytes: Number.MAX_SAFE_INTEGER + 1 }],
+  ])('refuses %s', (_label, body) => {
+    expect(() => parseTrashConfirmation(body)).toThrow();
   });
 });
