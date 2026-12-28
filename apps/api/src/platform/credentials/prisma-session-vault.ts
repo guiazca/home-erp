@@ -22,9 +22,7 @@ export interface CredentialVaultDelegate {
     create: CredentialVaultKey & { payloadCipher: string };
     update: { payloadCipher: string };
   }): Promise<unknown>;
-  findUnique(args: {
-    where: { householdId_service_accountRef: CredentialVaultKey };
-  }): Promise<{ payloadCipher: string } | null>;
+  findUnique(args: { where: { householdId_service_accountRef: CredentialVaultKey } }): Promise<{ payloadCipher: string } | null>;
   deleteMany(args: { where: CredentialVaultKey }): Promise<unknown>;
 }
 
