@@ -65,6 +65,14 @@
       "large": "anexo grande"
     }
   },
+  "disconnect": {
+    "button": "Desligar",
+    "buttonLabel": "Desligar {{label}}",
+    "title": "Desligar {{label}}?",
+    "body": "A conta deixa de ser lida e os tokens de acesso são apagados. As mensagens já guardadas não são apagadas.",
+    "confirm": "Desligar",
+    "failed": "Não foi possível desligar a conta. Tente de novo."
+  },
   "cleanup": {
     "title": "Pré-visualizar limpeza",
     "intro": "Mostra o que seria movido para o lixo. Nada é alterado nem apagado daqui.",

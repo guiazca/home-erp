@@ -7,11 +7,36 @@ import { type SourceProvider, validateSourceUrl } from '../domain/source-url';
 // A leading "-" would be read by yt-dlp as an option, so the first character cannot be one.
 const FORMAT_ID = /^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/;
 const STDERR_LIMIT = 16_384;
+/** Prefix that marks a progress line, so ordinary yt-dlp output is never mistaken for one. */
+const PROGRESS_TEMPLATE = 'download:VD %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s';
+const PROGRESS_LINE = /^VD (\S+) (\S+) (\S+)$/;
+const NUMBER = /^\d+(\.\d+)?$/;
+
+function toWholeNumber(text: string): number | null {
+  if (!NUMBER.test(text)) return null;
+  const value = Math.floor(Number(text));
+  return Number.isSafeInteger(value) ? value : null;
+}
+
+/**
+ * Reads one line written by yt-dlp with PROGRESS_TEMPLATE. yt-dlp prints "NA" for unknown
+ * fields: the exact total is preferred, then the estimate, and null when neither is known.
+ */
+export function parseProgressLine(line: string): { downloadedBytes: number; totalBytes: number | null } | null {
+  const match = PROGRESS_LINE.exec(line.trim());
+  if (!match) return null;
+  const [, downloaded = '', exactTotal = '', estimatedTotal = ''] = match;
+  const downloadedBytes = toWholeNumber(downloaded);
+  if (downloadedBytes === null) return null;
+  return { downloadedBytes, totalBytes: toWholeNumber(exactTotal) ?? toWholeNumber(estimatedTotal) };
+}
 
 export interface ProcessInput {
   file: string;
   args: string[];
   signal: AbortSignal;
+  /** Called once per complete output line (stdout or stderr), without the terminator. */
+  onLine?: (line: string) => void;
 }
 
 export interface ProcessResult {
@@ -42,6 +67,9 @@ export function buildYtDlpArgs(input: BuildArgsInput): string[] {
     '--no-playlist',
     '--no-exec',
     '--no-warnings',
+    '--newline',
+    '--progress-template',
+    PROGRESS_TEMPLATE,
     '-f',
     input.formatId,
     '--max-filesize',
@@ -54,11 +82,11 @@ export function buildYtDlpArgs(input: BuildArgsInput): string[] {
 }
 
 /** Runs a child process with an argument array and no shell. Kills it when `signal` aborts. */
-export function spawnProcess({ file, args, signal }: ProcessInput): Promise<ProcessResult> {
+export function spawnProcess({ file, args, signal, onLine }: ProcessInput): Promise<ProcessResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(file, args, {
       shell: false,
-      stdio: ['ignore', 'ignore', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe'],
       env: { PATH: process.env.PATH ?? '' },
       signal,
     });
@@ -66,12 +94,32 @@ export function spawnProcess({ file, args, signal }: ProcessInput): Promise<Proc
     child.stderr.on('data', (chunk: Buffer) => {
       if (stderr.length < STDERR_LIMIT) stderr += chunk.toString('utf8');
     });
+    if (onLine) {
+      child.stdout.on('data', splitLines(onLine));
+      child.stderr.on('data', splitLines(onLine));
+    } else {
+      child.stdout.resume();
+    }
     child.on('error', (error) => {
       if (signal.aborted) resolve({ exitCode: null, stderr });
       else reject(error);
     });
     child.on('close', (exitCode) => resolve({ exitCode, stderr }));
   });
+}
+
+/** Calls `onLine` for each complete line of a stream; a partial line waits for its end. */
+function splitLines(onLine: (line: string) => void): (chunk: Buffer) => void {
+  let pending = '';
+  return (chunk) => {
+    pending += chunk.toString('utf8');
+    let end = pending.search(/\r?\n/);
+    while (end !== -1) {
+      onLine(pending.slice(0, end));
+      pending = pending.slice(pending[end] === '\r' ? end + 2 : end + 1);
+      end = pending.search(/\r?\n/);
+    }
+  };
 }
 
 /** Sums the sizes of the regular files directly inside `dir`. */
@@ -108,7 +156,7 @@ export function createYtDlpAdapter(options: YtDlpAdapterOptions): DownloadPort {
   const measure = options.measure ?? measureDir;
 
   return {
-    async download({ sourceUrl, formatId, maxBytes, signal }) {
+    async download({ sourceUrl, formatId, maxBytes, signal, reportProgress }) {
       const check = validateSourceUrl(sourceUrl, options.enabledProviders);
       if (!check.ok) throw new DownloadFailure('invalid-source');
       if (signal.aborted) throw new DownloadFailure('cancelled');
@@ -122,7 +170,13 @@ export function createYtDlpAdapter(options: YtDlpAdapterOptions): DownloadPort {
           maxBytes,
           outputTemplate: join(dir, 'download.%(ext)s'),
         });
-        const { exitCode, stderr } = await run({ file: options.binary, args, signal });
+        const onLine =
+          reportProgress &&
+          ((line: string) => {
+            const progress = parseProgressLine(line);
+            if (progress) reportProgress(progress.downloadedBytes, progress.totalBytes);
+          });
+        const { exitCode, stderr } = await run({ file: options.binary, args, signal, onLine });
         if (signal.aborted) throw new DownloadFailure('cancelled');
         if (exitCode !== 0) {
           throw new DownloadFailure(/requested format is not available/i.test(stderr) ? 'format-unavailable' : 'provider-unavailable');

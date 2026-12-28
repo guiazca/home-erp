@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DownloadFailure } from '../application/job-runner';
-import { buildYtDlpArgs, createYtDlpAdapter, measureDir, spawnProcess, type RunProcess } from './ytdlp-adapter';
+import { buildYtDlpArgs, createYtDlpAdapter, measureDir, parseProgressLine, spawnProcess, type RunProcess } from './ytdlp-adapter';
 
 const ENABLED = new Set(['youtube'] as const);
 const URL_OK = 'https://www.youtube.com/watch?v=abc123';
@@ -199,5 +199,85 @@ describe('measureDir', () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('parseProgressLine', () => {
+  it('reads downloaded and total bytes from a progress line', () => {
+    expect(parseProgressLine('VD 50 100 NA')).toEqual({ downloadedBytes: 50, totalBytes: 100 });
+  });
+
+  it('falls back to the estimated total when the exact total is unknown', () => {
+    expect(parseProgressLine('VD 50 NA 200.7')).toEqual({ downloadedBytes: 50, totalBytes: 200 });
+  });
+
+  it('reports a null total when neither size is known', () => {
+    expect(parseProgressLine('VD 50 NA NA')).toEqual({ downloadedBytes: 50, totalBytes: null });
+  });
+
+  it('ignores lines that are not progress lines or have no downloaded size', () => {
+    expect(parseProgressLine('[download] 10.0% of 1MiB')).toBeNull();
+    expect(parseProgressLine('VD NA 100 100')).toBeNull();
+    expect(parseProgressLine('VD -5 100 100')).toBeNull();
+    expect(parseProgressLine('')).toBeNull();
+  });
+});
+
+describe('progress reporting in the adapter', () => {
+  it('asks yt-dlp for one machine-readable progress line per update', () => {
+    const args = buildYtDlpArgs({ sourceUrl: URL_OK, formatId: '137', maxBytes: 1n, outputTemplate: '/out/d.%(ext)s' });
+
+    expect(args).toContain('--newline');
+    const template = args[args.indexOf('--progress-template') + 1];
+    expect(template).toMatch(/^download:VD /);
+    expect(template).toContain('%(progress.downloaded_bytes)s');
+  });
+
+  it('forwards parsed progress lines from the process to the request callback', async () => {
+    const seen: Array<[number, number | null]> = [];
+    const run: RunProcess = ({ onLine }) => {
+      onLine?.('[download] not a progress line');
+      onLine?.('VD 25 100 NA');
+      onLine?.('VD 100 100 NA');
+      return Promise.resolve({ exitCode: 0, stderr: '' });
+    };
+    const root = await mkdtemp(join(tmpdir(), 'vd-progress-'));
+    try {
+      await createYtDlpAdapter({
+        binary: 'yt-dlp',
+        outputRoot: root,
+        enabledProviders: ENABLED,
+        run,
+        measure: () => Promise.resolve(1n),
+      }).download({
+        sourceUrl: URL_OK,
+        formatId: '137',
+        maxBytes: 10n,
+        signal: new AbortController().signal,
+        reportProgress: (downloaded, total) => seen.push([downloaded, total]),
+      });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+
+    expect(seen).toEqual([
+      [25, 100],
+      [100, 100],
+    ]);
+  });
+});
+
+describe('spawnProcess line output', () => {
+  it('delivers stdout lines as they are printed, without the line terminators', async () => {
+    const lines: string[] = [];
+    const result = await spawnProcess({
+      file: process.execPath,
+      args: ['-e', "console.log('VD 1 2 NA'); console.log('second')"],
+      signal: new AbortController().signal,
+      onLine: (line) => lines.push(line),
+    });
+
+    expect(result.exitCode).toBe(0);
+    expect(lines).toEqual(['VD 1 2 NA', 'second']);
   });
 });

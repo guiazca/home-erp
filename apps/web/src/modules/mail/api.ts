@@ -75,6 +75,9 @@ export const searchMailMessages = (accountId: string, filters: MessageFiltersVie
   return api.get<MessageListingView>(`/mail/accounts/${accountId}/messages${query ? `?${query}` : ''}`);
 };
 
+export const disconnectMailAccount = (accountId: string): Promise<MailAccountView> =>
+  api.post<MailAccountView>(`/mail/accounts/${accountId}/disconnect`);
+
 export interface CleanupCriteriaView {
   senders?: string[];
   olderThanDays?: number;

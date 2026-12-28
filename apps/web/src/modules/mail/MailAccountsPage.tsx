@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { Me } from '../../lib/api';
-import { EmptyState, QueryState } from '../../ui';
-import { getMailSummary, listMailAccounts, type MailAccountView, type MailSummaryView } from './api';
+import { ConfirmDialog, EmptyState, QueryState } from '../../ui';
+import { disconnectMailAccount, getMailSummary, listMailAccounts, type MailAccountView, type MailSummaryView } from './api';
 import { formatMegabytes } from './formatters';
 import { MailMessagesSearch } from './MailMessagesSearch';
 import { MailCleanupPreview } from './MailCleanupPreview';
@@ -14,6 +14,8 @@ export { formatMegabytes } from './formatters';
 export function MailAccountsPage(_props: { me: Me }) {
   const { t } = useTranslation('mail');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [asking, setAsking] = useState<MailAccountView | null>(null);
+  const queryClient = useQueryClient();
 
   const accounts = useQuery({ queryKey: ['mail', 'accounts'], queryFn: listMailAccounts });
   const summary = useQuery({
@@ -22,6 +24,14 @@ export function MailAccountsPage(_props: { me: Me }) {
     enabled: selectedId !== null,
   });
   const selected = accounts.data?.find((account) => account.id === selectedId) ?? null;
+  const disconnect = useMutation({
+    mutationFn: (accountId: string) => disconnectMailAccount(accountId),
+    onSuccess: (_, accountId) => {
+      setAsking(null);
+      if (selectedId === accountId) setSelectedId(null);
+      void queryClient.invalidateQueries({ queryKey: ['mail', 'accounts'] });
+    },
+  });
 
   return (
     <>
@@ -50,7 +60,12 @@ export function MailAccountsPage(_props: { me: Me }) {
                 </thead>
                 <tbody>
                   {list.map((account) => (
-                    <AccountRow key={account.id} account={account} onSummary={() => setSelectedId(account.id)} />
+                    <AccountRow
+                      key={account.id}
+                      account={account}
+                      onSummary={() => setSelectedId(account.id)}
+                      onDisconnect={() => setAsking(account)}
+                    />
                   ))}
                 </tbody>
               </table>
@@ -58,6 +73,25 @@ export function MailAccountsPage(_props: { me: Me }) {
           )
         }
       </QueryState>
+
+      {disconnect.isError && (
+        <p role="alert" className="muted small flush">
+          {t('disconnect.failed')}
+        </p>
+      )}
+
+      {asking !== null && (
+        <ConfirmDialog
+          title={t('disconnect.title', { label: asking.label })}
+          confirmLabel={t('disconnect.confirm')}
+          danger
+          busy={disconnect.isPending}
+          onCancel={() => setAsking(null)}
+          onConfirm={() => disconnect.mutate(asking.id)}
+        >
+          <p>{t('disconnect.body')}</p>
+        </ConfirmDialog>
+      )}
 
       {selected !== null && (
         <section className="card section-gap-sm" aria-labelledby="mail-summary-title">
@@ -71,7 +105,7 @@ export function MailAccountsPage(_props: { me: Me }) {
   );
 }
 
-function AccountRow({ account, onSummary }: { account: MailAccountView; onSummary: () => void }) {
+function AccountRow({ account, onSummary, onDisconnect }: { account: MailAccountView; onSummary: () => void; onDisconnect: () => void }) {
   const { t } = useTranslation('mail');
   const connected = account.status === 'CONNECTED';
   return (
@@ -82,9 +116,19 @@ function AccountRow({ account, onSummary }: { account: MailAccountView; onSummar
       <td>{account.ownerVisible ? t('yes') : t('no')}</td>
       <td>
         {connected && (
-          <button type="button" className="btn btn-ghost" aria-label={t('viewSummary', { label: account.label })} onClick={onSummary}>
-            {t('summaryButton')}
-          </button>
+          <>
+            <button type="button" className="btn btn-ghost" aria-label={t('viewSummary', { label: account.label })} onClick={onSummary}>
+              {t('summaryButton')}
+            </button>{' '}
+            <button
+              type="button"
+              className="btn btn-ghost"
+              aria-label={t('disconnect.buttonLabel', { label: account.label })}
+              onClick={onDisconnect}
+            >
+              {t('disconnect.button')}
+            </button>
+          </>
         )}
       </td>
     </tr>
