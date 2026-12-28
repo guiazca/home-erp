@@ -32,6 +32,8 @@ export interface MailAccountsDeps {
   audit: MailAccountAuditPort;
   now: () => Date;
   newId: () => string;
+  /** Revokes the grant at the provider. Absent when no provider is configured. */
+  revokeAccess?: (householdId: string, accountId: string) => Promise<void>;
 }
 
 const MAX_LABEL = 80;
@@ -114,6 +116,9 @@ export class MailAccountsService {
     if (!isTitular(actor, record) || !canManageMailAccount(actor, toAccess(record))) {
       throw new MailAccountsError('MAIL_ACCOUNT_FORBIDDEN');
     }
+    // Before the update, which erases the stored token. A provider failure never keeps the account
+    // connected: the local tokens are erased anyway, and the adapter logs what happened.
+    await this.deps.revokeAccess?.(actor.householdId, id).catch(() => undefined);
     const disconnectedAt = this.deps.now();
     await this.deps.repo.update(actor.householdId, id, { status: 'DISCONNECTED', disconnectedAt });
     return toView({ ...record, status: 'DISCONNECTED', disconnectedAt });

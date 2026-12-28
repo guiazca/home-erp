@@ -19,6 +19,7 @@ import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import { PriceTrackingService } from './application/price-tracking.service';
 import type { AlertRecord, NewObservation, TrackedItem, TrackedItemStatus } from './application/ports';
 import { IsCurrencyCode } from '../../shared/validation';
+import { ApiPriceWriteAllowed } from '../../platform/auth/session.guard';
 
 /** Amounts travel as strings. A decimal does not survive JSON as a number. */
 const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
@@ -164,6 +165,7 @@ export class PriceTrackingController {
 
   /** Records a price reported by an AI client (ADR-0056). Appends to the history only. */
   @Post('items/:id/observations')
+  @ApiPriceWriteAllowed()
   async recordObservation(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,

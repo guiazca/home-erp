@@ -4,7 +4,7 @@
  */
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createErpClient } from './erp-client';
@@ -41,6 +41,17 @@ const FIXTURES: Record<string, unknown> = {
   ],
   '/api/v1/finance/budgets/status': { month: '2026-12-01', budgets: [] },
   '/api/v1/finance/documents/inbox/qr': { id: UUID, status: 'PENDING', duplicate: false, warnings: [], raw: 'nunca-devolvido' },
+  [`/api/v1/price-tracking/items/${UUID}/observations`]: {
+    observation: {
+      id: UUID,
+      price: '19.90',
+      currency: 'EUR',
+      availability: 'IN_STOCK',
+      checkedAt: '2026-12-25T10:00:00.000Z',
+      origin: 'ai',
+      householdId: 'nunca-devolvido',
+    },
+  },
   '/api/v1/finance/contracts': [
     {
       id: UUID,
@@ -194,10 +205,11 @@ describe('MCP tools: read surface and the one inbox submission (ADR-0037)', () =
         'list_investments',
         'list_movements',
         'list_recurring_rules',
+        'record_price',
         'submit_fiscal_qr',
       ].sort(),
     );
-    for (const tool of tools.filter((t) => t.name !== 'submit_fiscal_qr')) {
+    for (const tool of tools.filter((t) => t.name !== 'submit_fiscal_qr' && t.name !== 'record_price')) {
       expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
       expect(tool.name, tool.name).not.toMatch(/create|update|delete|post|put|pay|confirm|import/i);
     }
@@ -220,6 +232,51 @@ describe('MCP tools: read surface and the one inbox submission (ADR-0037)', () =
     expect(call.authorization).toBe(`Bearer ${TOKEN_A}`);
     expect(call.cookie).toBeNull();
     expect(JSON.parse(call.body!)).toEqual({ raw: RAW });
+    await client.close();
+  });
+
+  it('records a price as one POST to the item history, and answers with the observation only', async () => {
+    const client = await connect(TOKEN_A);
+    const result = await client.callTool({ name: 'record_price', arguments: { itemId: UUID, price: '19.90', currency: 'EUR' } });
+    expect(result.isError).toBeFalsy();
+    const body = JSON.parse(textOf(result));
+    expect(body).not.toHaveProperty('householdId');
+    expect(body).not.toHaveProperty('itemId');
+
+    const call = calls.find((c) => c.path === `/api/v1/price-tracking/items/${UUID}/observations`)!;
+    expect(call.method).toBe('POST');
+    expect(call.authorization).toBe(`Bearer ${TOKEN_A}`);
+    expect(JSON.parse(call.body!)).toMatchObject({ price: '19.90', currency: 'EUR' });
+    await client.close();
+  });
+
+  it('sends the same repeat key when the same price is recorded again, so a retry is stored once', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-25T10:20:00Z') });
+    const client = await connect(TOKEN_A);
+    const before = calls.length;
+    const record = (price: string) => client.callTool({ name: 'record_price', arguments: { itemId: UUID, price, currency: 'EUR' } });
+    await record('19.90');
+    await record('19.90');
+    await record('18.00');
+    vi.setSystemTime(new Date('2026-12-25T11:20:00Z'));
+    await record('19.90');
+    const keys = calls.slice(before).map((c) => (JSON.parse(c.body!) as { idempotencyKey: string }).idempotencyKey);
+
+    expect(keys[0]).toMatch(/^[A-Za-z0-9_-]{8,80}$/);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+    expect(keys[3]).not.toBe(keys[0]);
+    vi.useRealTimers();
+    await client.close();
+  });
+
+  it('refuses an ambiguous price or a bad item id before calling the API', async () => {
+    const client = await connect(TOKEN_A);
+    const badPrice = await client.callTool({ name: 'record_price', arguments: { itemId: UUID, price: '19,90', currency: 'EUR' } });
+    const badId = await client.callTool({ name: 'record_price', arguments: { itemId: 'nao-e-uuid', price: '19.90', currency: 'EUR' } });
+    expect(badPrice.isError).toBe(true);
+    expect(badId.isError).toBe(true);
+    expect(calls.filter((c) => c.path.includes('/price-tracking/'))).toHaveLength(0);
     await client.close();
   });
 

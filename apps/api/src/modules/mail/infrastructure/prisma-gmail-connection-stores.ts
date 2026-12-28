@@ -46,7 +46,7 @@ export class PrismaPendingGmailAuthorizationStore implements PendingGmailAuthori
  * points 3 and 9).
  */
 export class PrismaGmailTokenStore implements GmailTokenStore {
-  constructor(private readonly prisma: Pick<PrismaService, '$transaction'>) {}
+  constructor(private readonly prisma: Pick<PrismaService, '$transaction' | 'mailGmailToken'>) {}
 
   async save(householdId: string, accountId: string, tokens: StoredGmailTokens): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
@@ -63,5 +63,14 @@ export class PrismaGmailTokenStore implements GmailTokenStore {
         update: { householdId, ...tokens },
       });
     });
+  }
+
+  /** Only the account's own household can read its tokens; another household gets null. */
+  async load(householdId: string, accountId: string): Promise<StoredGmailTokens | null> {
+    const row = await this.prisma.mailGmailToken.findFirst({
+      where: { accountId, householdId },
+      select: { accessCipher: true, refreshCipher: true, expiresAt: true },
+    });
+    return row ?? null;
   }
 }
