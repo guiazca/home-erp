@@ -5,12 +5,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MaintenanceService } from '../../../platform/maintenance/maintenance.service';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 import { DownloadWorkerScheduler } from './download-worker.scheduler';
+import { DownloadJobExecutor } from '../application/job-executor';
 
 const KEYS = ['VIDEO_DOWNLOADS_WORKER', 'VIDEO_DOWNLOADS_YTDLP', 'VIDEO_DOWNLOADS_DIR', 'VIDEO_DOWNLOADS_CONCURRENCY'] as const;
 
 function fakePrisma() {
   const findMany = vi.fn().mockResolvedValue([]);
   return { prisma: { downloadJob: { findMany } } as unknown as PrismaService, findMany };
+}
+
+function fakeExecutor() {
+  return new DownloadJobExecutor({
+    repo: {
+      find: () => Promise.resolve(null),
+      insert: () => Promise.resolve(),
+      update: () => Promise.resolve(),
+      list: () => Promise.resolve([]),
+    },
+    download: { download: () => Promise.reject(new Error('not expected')) },
+    maxBytesPerJob: 1n,
+    now: () => new Date(),
+  });
 }
 
 function fakeMaintenance(paused = false) {
@@ -40,7 +55,7 @@ describe('DownloadWorkerScheduler', () => {
   it('does nothing at boot while the worker is off', () => {
     delete process.env.VIDEO_DOWNLOADS_WORKER;
     const { prisma, findMany } = fakePrisma();
-    const scheduler = new DownloadWorkerScheduler(prisma, fakeMaintenance().service);
+    const scheduler = new DownloadWorkerScheduler(prisma, fakeMaintenance().service, fakeExecutor());
 
     scheduler.onApplicationBootstrap();
     scheduler.onApplicationShutdown();
@@ -51,7 +66,7 @@ describe('DownloadWorkerScheduler', () => {
     process.env.VIDEO_DOWNLOADS_WORKER = 'on';
     process.env.VIDEO_DOWNLOADS_YTDLP = 'yt-dlp';
     process.env.VIDEO_DOWNLOADS_DIR = 'relative/dir';
-    const scheduler = new DownloadWorkerScheduler(fakePrisma().prisma, fakeMaintenance().service);
+    const scheduler = new DownloadWorkerScheduler(fakePrisma().prisma, fakeMaintenance().service, fakeExecutor());
     expect(() => scheduler.onApplicationBootstrap()).toThrow('VIDEO_DOWNLOADS_CONFIG_INVALID');
   });
 
@@ -70,7 +85,7 @@ describe('DownloadWorkerScheduler', () => {
 
     const { prisma, findMany } = fakePrisma();
     const { service, beginWork } = fakeMaintenance();
-    const scheduler = new DownloadWorkerScheduler(prisma, service);
+    const scheduler = new DownloadWorkerScheduler(prisma, service, fakeExecutor());
 
     scheduler.onApplicationBootstrap();
     // Let the first pass finish: it sweeps, then asks the database for queued jobs.
@@ -87,7 +102,7 @@ describe('DownloadWorkerScheduler', () => {
     process.env.VIDEO_DOWNLOADS_YTDLP = 'yt-dlp';
     process.env.VIDEO_DOWNLOADS_DIR = root;
     const { prisma, findMany } = fakePrisma();
-    const scheduler = new DownloadWorkerScheduler(prisma, fakeMaintenance(true).service);
+    const scheduler = new DownloadWorkerScheduler(prisma, fakeMaintenance(true).service, fakeExecutor());
 
     scheduler.onApplicationBootstrap();
     scheduler.onApplicationShutdown();

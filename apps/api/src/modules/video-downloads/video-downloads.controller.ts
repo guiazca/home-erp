@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { IsString, Matches, MaxLength } from 'class-validator';
 import { HouseholdId } from '../../platform/auth/session.guard';
+import { DownloadJobExecutor } from './application/job-executor';
 import type { DownloadJobRecord } from './application/job-service';
 import { VideoDownloadJobService } from './application/job-service';
 import type { JobState } from './domain/job-state';
@@ -44,7 +45,10 @@ function toView(job: DownloadJobRecord): DownloadJobView {
 
 @Controller('video-downloads/jobs')
 export class VideoDownloadsController {
-  constructor(private readonly service: VideoDownloadJobService) {}
+  constructor(
+    private readonly service: VideoDownloadJobService,
+    private readonly executor: DownloadJobExecutor,
+  ) {}
 
   @Get()
   async list(@HouseholdId() householdId: string): Promise<{ jobs: DownloadJobView[] }> {
@@ -72,6 +76,12 @@ export class VideoDownloadsController {
   async cancel(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) jobId: string): Promise<{ job: DownloadJobView }> {
     const result = await this.service.cancel(householdId, jobId);
     if (result.status === 'not-found') throw new NotFoundException({ messageCode: 'VIDEO_DOWNLOADS_JOB_NOT_FOUND' });
+    if (result.status === 'invalid-state' && result.state === 'running') {
+      // Only an attempt this process runs can be stopped; a running job from another process is refused.
+      const stopped = await this.executor.cancelRunning(householdId, jobId);
+      const job = stopped.status === 'ok' ? await this.service.get(householdId, jobId) : null;
+      if (job) return { job: toView(job) };
+    }
     if (result.status === 'invalid-state') {
       throw new BadRequestException({ messageCode: 'VIDEO_DOWNLOADS_JOB_STATE_INVALID', state: result.state });
     }

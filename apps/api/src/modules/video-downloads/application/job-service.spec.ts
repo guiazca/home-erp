@@ -78,6 +78,16 @@ describe('VideoDownloadJobService.cancel', () => {
     expect((await service.get(HOUSE_A, created.job.id))?.state).toBe('cancelled');
   });
 
+  it('never marks a running job cancelled here: that needs the executor to stop the attempt', async () => {
+    const { service, repo } = setup();
+    const created = await service.enqueue(HOUSE_A, URL_OK, 'video-720');
+    if (created.status !== 'ok') throw new Error('setup failed');
+    repo.jobs.get(created.job.id)!.state = 'running';
+
+    expect(await service.cancel(HOUSE_A, created.job.id)).toEqual({ status: 'invalid-state', state: 'running' });
+    expect((await service.get(HOUSE_A, created.job.id))?.state).toBe('running');
+  });
+
   it('refuses to cancel a job that is already cancelled', async () => {
     const { service } = setup();
     const created = await service.enqueue(HOUSE_A, URL_OK, 'video-720');
