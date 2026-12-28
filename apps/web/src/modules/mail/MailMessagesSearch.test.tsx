@@ -1,0 +1,81 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { MailMessagesSearch } from './MailMessagesSearch';
+import { mockApi, renderWithClient } from '../../test-utils';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const ACCOUNT_ID = '22222222-2222-4222-8222-222222222222';
+const MESSAGES = `/mail/accounts/${ACCOUNT_ID}/messages`;
+
+const listing = {
+  total: 1,
+  messages: [
+    {
+      providerMessageId: 'm1',
+      sender: 'news@loja.example.test',
+      subject: 'Promoção sintética',
+      receivedAt: '2026-12-01T10:00:00.000Z',
+      sizeBytes: 2097152,
+      hasAttachments: true,
+      attachmentBytes: 2097152,
+      isSubscription: true,
+      isOld: false,
+      hasLargeAttachment: true,
+    },
+  ],
+};
+
+describe('MailMessagesSearch', () => {
+  it('sends the text and the chosen filters, and lists the matching messages', async () => {
+    const calls = mockApi({ [`GET ${MESSAGES}`]: { body: listing } });
+    renderWithClient(<MailMessagesSearch accountId={ACCOUNT_ID} />);
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Texto a procurar' }), { target: { value: '  promoção  ' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Só remetentes com subscrição' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));
+
+    const table = await screen.findByRole('table', { name: 'Resultados da pesquisa' });
+    expect(within(table).getByText('news@loja.example.test')).toBeTruthy();
+    expect(within(table).getByText('Promoção sintética')).toBeTruthy();
+    expect(within(table).getByText('2,0 MB')).toBeTruthy();
+    expect(screen.getByText('1 resultado')).toBeTruthy();
+
+    const last = calls.at(-1);
+    expect(last?.path).toContain(`${MESSAGES}?`);
+    expect(last?.path).toContain('text=promo%C3%A7%C3%A3o');
+    expect(last?.path).toContain('onlySubscriptions=true');
+    expect(last?.path).not.toContain('onlyOld');
+  });
+
+  it('says how many are shown when the list is cut off', async () => {
+    mockApi({ [`GET ${MESSAGES}`]: { body: { ...listing, total: 250 } } });
+    renderWithClient(<MailMessagesSearch accountId={ACCOUNT_ID} />);
+
+    expect(await screen.findByText('250 resultados')).toBeTruthy();
+    expect(screen.getByText('São mostradas só 1 de 250 mensagens. Afine a pesquisa para ver as restantes.')).toBeTruthy();
+  });
+
+  it('sends no filter parameters when the search is empty', async () => {
+    const calls = mockApi({ [`GET ${MESSAGES}`]: { body: { total: 0, messages: [] } } });
+    renderWithClient(<MailMessagesSearch accountId={ACCOUNT_ID} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));
+
+    expect(await screen.findByText('Nenhuma mensagem corresponde a esta pesquisa.')).toBeTruthy();
+    expect(calls.at(-1)?.path).toBe(MESSAGES);
+  });
+
+  it('shows a failure message when the search fails', async () => {
+    mockApi({ [`GET ${MESSAGES}`]: { status: 500, body: { title: 'Erro', status: 500 } } });
+    renderWithClient(<MailMessagesSearch accountId={ACCOUNT_ID} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+});

@@ -67,6 +67,19 @@ describe('MailAccountsPage', () => {
     expect(within(sendersTable).getByText('2,0 MB')).toBeTruthy();
   });
 
+  it('offers a message search under the summary of the chosen account', async () => {
+    mockApi({
+      'GET /mail/accounts': { body: { accounts: [account()] } },
+      [`GET ${SUMMARY}`]: { body: { messageCount: 0, oldCount: 0, largeAttachmentCount: 0, subscriptionSenders: [] } },
+      [`GET /mail/accounts/${ACCOUNT_ID}/messages`]: { body: { total: 0, messages: [] } },
+    });
+    renderWithClient(<MailAccountsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver resumo de Correio pessoal' }));
+
+    expect(await screen.findByRole('button', { name: 'Pesquisar' })).toBeTruthy();
+  });
+
   it('offers no summary for a disconnected account', async () => {
     mockApi({
       'GET /mail/accounts': { body: { accounts: [account({ status: 'DISCONNECTED', disconnectedAt: '2026-12-22T10:00:00.000Z' })] } },

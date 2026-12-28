@@ -38,3 +38,39 @@ export const listMailAccounts = async (): Promise<MailAccountView[]> => {
 
 export const getMailSummary = (accountId: string): Promise<MailSummaryView> =>
   api.get<MailSummaryView>(`/mail/accounts/${accountId}/summary`);
+
+export interface MessageFiltersView {
+  text?: string;
+  onlySubscriptions?: boolean;
+  onlyOld?: boolean;
+  onlyLargeAttachments?: boolean;
+}
+
+export interface MailMessageView {
+  providerMessageId: string;
+  sender: string;
+  subject: string;
+  receivedAt: string;
+  sizeBytes: number;
+  hasAttachments: boolean;
+  attachmentBytes: number;
+  isSubscription: boolean;
+  isOld: boolean;
+  hasLargeAttachment: boolean;
+}
+
+export interface MessageListingView {
+  total: number;
+  messages: MailMessageView[];
+}
+
+/** Only the filters that are set are sent; an empty search has no query string. */
+export const searchMailMessages = (accountId: string, filters: MessageFiltersView): Promise<MessageListingView> => {
+  const params = new URLSearchParams();
+  if (filters.text?.trim()) params.set('text', filters.text.trim());
+  if (filters.onlySubscriptions) params.set('onlySubscriptions', 'true');
+  if (filters.onlyOld) params.set('onlyOld', 'true');
+  if (filters.onlyLargeAttachments) params.set('onlyLargeAttachments', 'true');
+  const query = params.toString();
+  return api.get<MessageListingView>(`/mail/accounts/${accountId}/messages${query ? `?${query}` : ''}`);
+};

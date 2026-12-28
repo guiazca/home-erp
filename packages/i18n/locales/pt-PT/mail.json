@@ -38,5 +38,31 @@
       "size": "Tamanho"
     }
   },
-  "megabytes": "{{value}} MB"
+  "megabytes": "{{value}} MB",
+  "search": {
+    "title": "Procurar mensagens",
+    "text": "Texto a procurar",
+    "textPlaceholder": "Remetente ou assunto",
+    "onlySubscriptions": "Só remetentes com subscrição",
+    "onlyOld": "Só mensagens antigas",
+    "onlyLargeAttachments": "Só com anexos grandes",
+    "submit": "Pesquisar",
+    "empty": "Nenhuma mensagem corresponde a esta pesquisa.",
+    "total_one": "{{count}} resultado",
+    "total_other": "{{count}} resultados",
+    "truncated": "São mostradas só {{shown}} de {{total}} mensagens. Afine a pesquisa para ver as restantes.",
+    "resultsLabel": "Resultados da pesquisa",
+    "columns": {
+      "sender": "Remetente",
+      "subject": "Assunto",
+      "receivedAt": "Recebida",
+      "size": "Tamanho",
+      "flags": "Sinais"
+    },
+    "flags": {
+      "subscription": "subscrição",
+      "old": "antiga",
+      "large": "anexo grande"
+    }
+  }
 }

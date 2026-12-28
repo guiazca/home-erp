@@ -26,4 +26,6 @@ export interface StoredGmailTokens {
 
 export interface GmailTokenStore {
   save(householdId: string, accountId: string, tokens: StoredGmailTokens): Promise<void>;
+  /** Null when the account has no stored tokens in this household. */
+  load(householdId: string, accountId: string): Promise<StoredGmailTokens | null>;
 }
