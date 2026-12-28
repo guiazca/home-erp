@@ -2,6 +2,7 @@ import { canReadMailAccount, type MailAccountAccess, type MailActor } from '../d
 import { classifyMessage, groupSubscriptions, type MailMessageMetadata, type MailPolicy } from '../domain/mail-classification';
 import { searchMessages, type MessageSearchQuery } from '../domain/mail-message-search';
 import { planTrashBatch, type MailCleanupPlan, type MailCleanupSelection } from '../domain/mail-cleanup';
+import { chooseUnsubscribeTarget, type UnsubscribeChoice } from '../domain/unsubscribe-target';
 import type { MailAccountRecord, MailAccountsRepository } from './mail-accounts.ports';
 import { MailAccountsError } from './mail-accounts.service';
 
@@ -65,6 +66,12 @@ const toAccess = (record: MailAccountRecord): MailAccountAccess => ({
 
 const notFound = (): MailAccountsError => new MailAccountsError('MAIL_ACCOUNT_NOT_FOUND');
 
+export interface UnsubscribePreview {
+  sender: string;
+  basedOnMessageCount: number;
+  target: UnsubscribeChoice;
+}
+
 export class MailMessagesService {
   constructor(private readonly deps: MailMessagesDeps) {}
 
@@ -127,6 +134,22 @@ export class MailMessagesService {
       hasLargeAttachment: classifyMessage(message, now, policy).hasLargeAttachment,
     }));
     return planTrashBatch(candidates, selection, now);
+  }
+
+  /**
+   * Preview of a subscription cancellation: the safe List-Unsubscribe target of the newest message
+   * from the sender that carries one. Read-only: it never fetches the link, never sends a message and
+   * changes no row. Executing the target is a separate, user-confirmed step (ADR-0055, point 4).
+   */
+  async unsubscribePreview(actor: MailActor, accountId: string, sender: string): Promise<UnsubscribePreview> {
+    const messages = await this.readable(actor, accountId);
+    const fromSender = messages.filter((message) => message.sender === sender);
+    const withHeader = fromSender
+      .filter((message) => message.listUnsubscribe !== null && message.listUnsubscribe.trim().length > 0)
+      .sort((a, b) => b.receivedAt.getTime() - a.receivedAt.getTime());
+    const newest = withHeader[0];
+    const target: UnsubscribeChoice = newest ? chooseUnsubscribeTarget(newest.listUnsubscribe) : { kind: 'none', reason: 'no-header' };
+    return { sender, basedOnMessageCount: withHeader.length, target };
   }
 
   /** Loads the account and the metadata only when the actor may read them; otherwise not found. */
