@@ -59,6 +59,14 @@ export class PostgresJobQueue {
     });
   }
 
+  /** Puts a claimed job back for later. The run does not count as an attempt. */
+  async defer(id: string, runAfter: Date): Promise<void> {
+    await this.db.backgroundJob.updateMany({
+      where: { id, status: 'running' },
+      data: { status: 'queued', startedAt: null, runAfter, attempts: { decrement: 1 } },
+    });
+  }
+
   /** Jobs left running by a worker that died: retried now, or dead after the last attempt. */
   releaseStale(startedBefore: Date, now: Date): Promise<number> {
     return this.db.$executeRaw`

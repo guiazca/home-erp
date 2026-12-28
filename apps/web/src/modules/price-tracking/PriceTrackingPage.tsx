@@ -88,7 +88,9 @@ function ItemRow({ item, writable, onHistory }: { item: TrackedItemView; writabl
       <td>{name}</td>
       <td>{item.lastPrice && item.currency ? formatMoney(item.lastPrice, item.currency) : t('notChecked')}</td>
       <td>{item.targetPrice && item.targetCurrency ? formatMoney(item.targetPrice, item.targetCurrency) : t('noTarget')}</td>
-      <td>{item.lastCheckedAt ? formatDateTime(item.lastCheckedAt) : t('notChecked')}</td>
+      <td>
+        <ReadStatus item={item} />
+      </td>
       <td>
         <Button variant="secondary" onClick={onHistory} aria-label={t('viewHistory', { name })}>
           {t('history')}
@@ -104,5 +106,32 @@ function ItemRow({ item, writable, onHistory }: { item: TrackedItemView; writabl
         )}
       </td>
     </tr>
+  );
+}
+
+/** Motivo guardado pelo servidor → chave do texto. Um motivo desconhecido usa o texto geral. */
+const READ_STATUS_KEYS: Record<string, string> = {
+  pending: 'readStatus.queued',
+  deferred: 'readStatus.soon',
+  'rate-limited': 'readStatus.rateLimited',
+  challenge: 'readStatus.blocked',
+  blocked: 'readStatus.blocked',
+  'price-not-found': 'readStatus.noPrice',
+  'currency-not-found': 'readStatus.noPrice',
+  'no-product-data': 'readStatus.noPrice',
+};
+
+/** A data da última leitura e, por baixo, porque é que não há uma mais recente. */
+function ReadStatus({ item }: { item: TrackedItemView }) {
+  const { t } = useTranslation('priceTracking');
+  const reason = item.lastFailureReason;
+  const waiting = reason === 'pending' || reason === 'deferred';
+  // Um produto em pausa não é lido: não se promete uma próxima leitura.
+  const message = reason && !(waiting && item.status === 'PAUSED') ? t(READ_STATUS_KEYS[reason] ?? 'readStatus.failed') : null;
+  return (
+    <>
+      {item.lastCheckedAt ? formatDateTime(item.lastCheckedAt) : !message && t('notChecked')}
+      {message && <div className="small muted">{message}</div>}
+    </>
   );
 }

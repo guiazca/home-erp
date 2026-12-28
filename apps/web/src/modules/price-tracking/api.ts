@@ -15,6 +15,8 @@ export interface TrackedItemView {
   currency: string | null;
   lastPrice: string | null;
   availability: PriceAvailability;
+  /** Um produto em pausa não é lido. */
+  status?: 'ACTIVE' | 'PAUSED';
   targetPrice: string | null;
   targetCurrency: string | null;
   lastCheckedAt: string | null;

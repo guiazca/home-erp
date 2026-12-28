@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InMemoryJobQueue } from '../../../platform/jobs/in-memory-job-queue';
 import { FETCH_ITEM_JOB } from '../application/price-tracking.service';
-import { drainQueue, type JobHandlers } from './drain-queue';
+import { DeferJob, drainQueue, type JobHandlers } from './drain-queue';
 import { runFetchItemJob } from './fetch-item';
 
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
@@ -95,5 +95,22 @@ describe('drainQueue', () => {
 
     expect(summary.done).toBe(1);
     expect(calls).toEqual([[HOUSE_A, ITEM_A]]);
+  });
+});
+
+describe('drainQueue with deferred jobs', () => {
+  it('puts a deferred job back for later without using an attempt, and it does not fill the batch', async () => {
+    const queue = queueWith({ householdId: HOUSE_A, kind: 'k.wait', payload: {} }, { householdId: HOUSE_A, kind: 'k.run', payload: {} });
+    const retryAt = new Date(NOW.getTime() + 60_000);
+    const handlers: JobHandlers = {
+      'k.wait': () => Promise.reject(new DeferJob(retryAt)),
+      'k.run': () => Promise.resolve('done'),
+    };
+
+    const summary = await drainQueue(queue, handlers, () => NOW, 1);
+
+    expect(summary).toEqual({ done: 1, failed: 0, unknownKind: 0 });
+    expect(queue.claimNext(NOW)).toBeNull();
+    expect(queue.claimNext(retryAt)).toMatchObject({ kind: 'k.wait', attempts: 1, lastError: null });
   });
 });

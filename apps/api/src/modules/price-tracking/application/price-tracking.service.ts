@@ -10,6 +10,7 @@ import {
   validateTargetUrl,
 } from '../extraction';
 import { dueItemIds } from '../jobs/due-items';
+import type { StoreThrottle } from '../jobs/store-throttle';
 import { idempotentWrite } from '../../../shared/idempotent-write';
 import type {
   AlertReason,
@@ -29,6 +30,8 @@ export type FetchQueue = {
 export type ServiceDeps = {
   repo: PriceTrackingRepository;
   fetch: FetchDeps;
+  /** Per-store frequency limit. Without it every due read goes ahead. */
+  throttle?: StoreThrottle;
   now: () => Date;
   newId: () => string;
   queue: FetchQueue;
@@ -53,7 +56,11 @@ export type AddResult =
 
 export type RefreshFailureReason = FetchFailureReason | 'price-not-found' | 'currency-not-found';
 
-export type RefreshResult = { ok: true; alerted: boolean; price: string } | { ok: false; reason: RefreshFailureReason };
+export type RefreshResult =
+  | { ok: true; alerted: boolean; price: string }
+  | { ok: false; reason: RefreshFailureReason }
+  /** The store was read too recently: nothing was requested. */
+  | { ok: false; reason: 'deferred'; retryAt: Date };
 
 function missingPriceReason(data: { price: string | null; currency: string | null }): 'price-not-found' | 'currency-not-found' | null {
   if (!data.price) return 'price-not-found';
@@ -256,6 +263,13 @@ export class PriceTrackingService {
       await this.deps.repo.updateItem(householdId, itemId, { lastCheckedAt: now, lastFailureReason: reason });
       return { ok: false, reason };
     };
+
+    const slot = this.deps.throttle?.tryAcquire(item.sourceUrl, now);
+    if (slot && !slot.ok) {
+      // Not a check: lastCheckedAt stays, so the item remains due.
+      await this.deps.repo.updateItem(householdId, itemId, { lastFailureReason: 'deferred' });
+      return { ok: false, reason: 'deferred', retryAt: slot.retryAt };
+    }
 
     const page = await safeFetch(item.sourceUrl, this.deps.fetch);
     if (!page.ok) return fail(page.reason);
