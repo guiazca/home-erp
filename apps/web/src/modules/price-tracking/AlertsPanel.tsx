@@ -1,0 +1,69 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { formatDateTime, formatMoney } from '../../lib/format';
+import { Button, QueryState } from '../../ui';
+import { listAlerts, markAlertRead, type PriceAlert, type TrackedItemView } from './api';
+
+/**
+ * Alertas de redução de preço e de alcance do preço-alvo, mais recentes primeiro.
+ * Só mostra e marca como lidos; a decisão de alertar é da API (ADR-0053).
+ */
+export function AlertsPanel({ items }: { items: TrackedItemView[] }) {
+  const { t } = useTranslation('priceTracking');
+  const alerts = useQuery({ queryKey: ['price-tracking', 'alerts'], queryFn: listAlerts });
+
+  return (
+    <section className="card section-gap-sm" aria-labelledby="price-alerts-title">
+      <h2 id="price-alerts-title">{t('alerts.title')}</h2>
+      <QueryState query={alerts}>
+        {(list) =>
+          list.length === 0 ? (
+            <p className="muted small flush">{t('alerts.empty')}</p>
+          ) : (
+            <ul className="stack-list" aria-label={t('alerts.listLabel')}>
+              {list.map((alert) => (
+                <AlertEntry key={alert.id} alert={alert} name={nameOf(items, alert.itemId, t('unnamed'))} />
+              ))}
+            </ul>
+          )
+        }
+      </QueryState>
+    </section>
+  );
+}
+
+function nameOf(items: TrackedItemView[], itemId: string, fallback: string): string {
+  return items.find((item) => item.id === itemId)?.name ?? fallback;
+}
+
+function AlertEntry({ alert, name }: { alert: PriceAlert; name: string }) {
+  const { t } = useTranslation('priceTracking');
+  const queryClient = useQueryClient();
+  const read = useMutation({
+    mutationFn: () => markAlertRead(alert.id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['price-tracking', 'alerts'] }),
+  });
+
+  return (
+    <li className="row-between">
+      <span>
+        <strong>{name}</strong> · {t(`alerts.reason.${alert.reason}`)} · {formatMoney(alert.price, alert.currency)}
+        <br />
+        <span className="small muted">{formatDateTime(alert.createdAt)}</span>
+      </span>
+      <span>
+        {alert.readAt === null && <span className="small muted">{t('alerts.unread')}</span>}{' '}
+        {alert.readAt === null && (
+          <Button
+            variant="secondary"
+            onClick={() => read.mutate()}
+            disabled={read.isPending}
+            aria-label={t('alerts.markReadFor', { name })}
+          >
+            {t('alerts.markRead')}
+          </Button>
+        )}
+      </span>
+    </li>
+  );
+}
