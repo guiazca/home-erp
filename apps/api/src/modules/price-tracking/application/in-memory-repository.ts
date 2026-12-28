@@ -5,6 +5,7 @@ import type {
   NewObservation,
   PriceTrackingRepository,
   ReportContext,
+  ReportedEffects,
   TrackedItem,
   TrackedItemPatch,
 } from './ports';
@@ -74,9 +75,11 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
     return Promise.resolve();
   }
 
-  insertReportedObservation(observation: NewObservation, context: ReportContext): Promise<void> {
+  async insertReportedObservation(observation: NewObservation, context: ReportContext, effects: ReportedEffects): Promise<void> {
     this.reports.set(observation.id, context);
-    return this.insertObservation(observation);
+    await this.insertObservation(observation);
+    await this.updateItem(observation.householdId, observation.itemId, effects.patch);
+    for (const alert of effects.alerts) await this.insertAlert(alert);
   }
 
   findObservationByKey(householdId: string, idempotencyKey: string): Promise<NewObservation | null> {
