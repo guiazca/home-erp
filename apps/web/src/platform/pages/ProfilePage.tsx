@@ -16,8 +16,8 @@ interface Profile {
   startPages: string[];
 }
 
-/** Start pages the user can pick, by path. The label is a key of the «profile» catalog. */
-export const START_PAGE_KEYS: Record<string, string> = {
+/** Label key of each start page in the shared registry (`@home-erp/module-registry`), by path. */
+export const START_PAGE_LABELS: Record<string, string> = {
   '/': 'startPage.home',
   '/financeiro': 'startPage.dashboard',
   '/atencao': 'startPage.attention',
@@ -174,7 +174,7 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
               .map((path) => (
                 <option key={path} value={path}>
                   {/* An unmapped path shows its own path, not the dashboard's name (WEB-13-16). */}
-                  {START_PAGE_KEYS[path] ? t(START_PAGE_KEYS[path]) : path}
+                  {START_PAGE_LABELS[path] ? t(START_PAGE_LABELS[path]) : path}
                 </option>
               ))}
           </SelectField>

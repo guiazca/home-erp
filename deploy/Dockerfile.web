@@ -15,9 +15,12 @@ COPY apps/web/package.json apps/web/package.json
 # The web imports the shared catalogue (@home-erp/i18n, workspace:*): its manifest
 # must be in place for the install, and its source for the build.
 COPY packages/i18n/package.json packages/i18n/package.json
+# The web also reads the start-page registry (@home-erp/module-registry).
+COPY packages/module-registry/package.json packages/module-registry/package.json
 RUN pnpm install --frozen-lockfile --filter @home-erp/web...
 COPY apps/web apps/web
 COPY packages/i18n packages/i18n
+COPY packages/module-registry packages/module-registry
 RUN pnpm --filter @home-erp/web build
 
 FROM ${NGINX_IMAGE} AS runtime

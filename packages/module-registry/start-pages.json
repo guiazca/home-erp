@@ -1,0 +1,14 @@
+[
+  { "path": "/", "access": "read" },
+  { "path": "/financeiro", "access": "read" },
+  { "path": "/atencao", "access": "read" },
+  { "path": "/calendario", "access": "read" },
+  { "path": "/transacoes", "access": "read" },
+  { "path": "/contas", "access": "read" },
+  { "path": "/beneficios", "access": "read" },
+  { "path": "/orcamento", "access": "read" },
+  { "path": "/relatorio", "access": "read" },
+  { "path": "/contratos", "access": "read" },
+  { "path": "/importar", "access": "write" },
+  { "path": "/acompanhamento-precos", "access": "read" }
+]

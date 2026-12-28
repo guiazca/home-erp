@@ -13,7 +13,7 @@ import { accountThemeToApply, applyTheme, installedThemes, storeTheme } from './
 import { BrandLogo } from './ui/BrandLogo';
 import { FamilyPage } from './platform/pages/FamilyPage';
 import { CalendarPage } from './modules/finance/pages/CalendarPage';
-import { ProfilePage, START_PAGE_KEYS } from './platform/pages/ProfilePage';
+import { ProfilePage, START_PAGE_LABELS } from './platform/pages/ProfilePage';
 import { AppsPage } from './platform/pages/AppsPage';
 import { AppNotActive } from './platform/pages/AppNotActive';
 import { api, ApiError, type AppRegistry, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
@@ -269,7 +269,7 @@ export function App() {
       hiddenModules: me.preferences?.hiddenModules,
       activeApps,
     });
-    if (location.pathname === '/' && start && start in START_PAGE_KEYS) {
+    if (location.pathname === '/' && start && start in START_PAGE_LABELS) {
       void navigate(start, { replace: true });
     }
   }, [me, appsFetched, activeApps, location.pathname, navigate]);
