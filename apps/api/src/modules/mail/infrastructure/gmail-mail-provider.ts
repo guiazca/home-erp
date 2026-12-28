@@ -1,5 +1,5 @@
 import { mapGmailMessageMetadata, type GmailMessageResource } from '../domain/gmail-metadata-mapper';
-import { MailProviderError, type MailProvider, type MailProviderPage } from '../domain/mail-provider';
+import { MailProviderError, type MailProvider, type MailProviderPage, type MailTrashProvider } from '../domain/mail-provider';
 import type { MailMessageMetadata } from '../domain/mail-classification';
 
 /**
@@ -25,8 +25,17 @@ const DETAIL_FIELDS = 'id,internalDate,sizeEstimate,payload(headers,parts(filena
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-export class GmailMailProvider implements MailProvider {
+export class GmailMailProvider implements MailProvider, MailTrashProvider {
   constructor(private readonly options: GmailMailProviderOptions) {}
+
+  /** Moves one message to the Gmail trash (`messages.trash`). Never calls `messages.delete` (ADR-0055). */
+  async trashMessage(providerMessageId: string): Promise<void> {
+    if (providerMessageId.length === 0) {
+      throw new MailProviderError('providerMessageId must not be empty');
+    }
+    const url = this.url(`users/me/messages/${encodeURIComponent(providerMessageId)}/trash`);
+    await this.send(url, 'POST');
+  }
 
   async listMessageMetadata(input: { pageToken: string | null; pageSize: number }): Promise<MailProviderPage> {
     const listUrl = this.url('users/me/messages');
@@ -55,13 +64,21 @@ export class GmailMailProvider implements MailProvider {
   }
 
   private async getJson(url: URL): Promise<unknown> {
+    const response = await this.send(url, 'GET');
+    return response.json();
+  }
+
+  private async send(url: URL, method: 'GET' | 'POST'): Promise<Response> {
     const token = await this.options.accessToken();
-    const response = await this.options.fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+    const response = await this.options.fetch(url, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    });
     if (!response.ok) {
       // Status only: the body may hold provider detail or a token echo, so it is never copied into the error.
       throw new MailProviderError(`gmail request failed with status ${response.status}`);
     }
-    return response.json();
+    return response;
   }
 }
 
