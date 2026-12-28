@@ -101,6 +101,22 @@ describe('mail message metadata over HTTP (ADR-0055)', () => {
     expect(res.body.subscriptionSenders).toEqual([{ sender: 'news@example.test', messageCount: 1, totalBytes: 500 }]);
   });
 
+  it('previews a cleanup without changing anything: the selected messages, and nothing without criteria', async () => {
+    const preview = await t
+      .http()
+      .get(`/api/v1/mail/accounts/${accountId}/cleanup-preview?onlyLargeAttachments=true`)
+      .set('Cookie', owner.cookie)
+      .expect(200);
+    expect(preview.body).toMatchObject({ action: 'move-to-trash', requiresConfirmation: true, messageCount: 1 });
+    expect(preview.body.providerMessageIds).toEqual(['invoice']);
+
+    const none = await t.http().get(`/api/v1/mail/accounts/${accountId}/cleanup-preview`).set('Cookie', owner.cookie).expect(200);
+    expect(none.body.messageCount).toBe(0);
+
+    const after = await t.http().get(`/api/v1/mail/accounts/${accountId}/messages`).set('Cookie', owner.cookie).expect(200);
+    expect(after.body.total).toBe(3);
+  });
+
   it('hides the metadata of an account of another household as not found', async () => {
     await t.http().get(`/api/v1/mail/accounts/${accountId}/messages`).set('Cookie', stranger.cookie).expect(404);
     await t.http().get(`/api/v1/mail/accounts/${accountId}/summary`).set('Cookie', stranger.cookie).expect(404);

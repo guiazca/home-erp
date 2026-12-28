@@ -56,6 +56,7 @@ function setup(overrides: { post?: GmailConnectionDeps['post']; ownerVisible?: b
     providerAccountRef: null,
     status: 'CONNECTED',
     ownerVisible: overrides.ownerVisible ?? false,
+    holderActive: true,
     connectedAt: NOW,
     disconnectedAt: null,
   });

@@ -21,6 +21,7 @@ const account = (overrides: Partial<MailAccountRecord> = {}): MailAccountRecord 
   providerAccountRef: null,
   status: 'CONNECTED',
   ownerVisible: false,
+  holderActive: true,
   connectedAt: new Date('2026-12-01T00:00:00Z'),
   disconnectedAt: null,
   ...overrides,
@@ -148,5 +149,44 @@ describe('MailMessagesService.summary', () => {
     expect(summary.oldCount).toBe(1);
     expect(summary.largeAttachmentCount).toBe(1);
     expect(summary.subscriptionSenders).toEqual([{ sender: 'news@example.test', messageCount: 2, totalBytes: 400 }]);
+  });
+});
+
+describe('MailMessagesService.cleanupPreview (ADR-0055, cleanup rules)', () => {
+  const big = (id: string, sender: string) =>
+    message(id, { sender, hasAttachments: true, attachmentBytes: 20 * 1024 * 1024, sizeBytes: 21 * 1024 * 1024 });
+
+  it('previews the messages of the chosen sender and changes nothing', async () => {
+    const { service, listMetadata } = setup(account(), [message('m1', { sender: 'a@x.test' }), message('m2', { sender: 'b@x.test' })]);
+
+    const plan = await service.cleanupPreview(titular, ACCOUNT, { senders: ['a@x.test'] }, POLICY, NOW);
+
+    expect(plan).toMatchObject({ action: 'move-to-trash', requiresConfirmation: true, messageCount: 1, providerMessageIds: ['m1'] });
+    expect(listMetadata).toHaveBeenCalledTimes(1);
+  });
+
+  it('selects nothing without criteria, so an empty request never touches the mailbox', async () => {
+    const { service } = setup(account(), [message('m1')]);
+
+    const plan = await service.cleanupPreview(titular, ACCOUNT, {}, POLICY, NOW);
+
+    expect(plan.messageCount).toBe(0);
+  });
+
+  it('applies the large-attachment criterion with the same policy as the summary', async () => {
+    const { service } = setup(account(), [big('big', 'a@x.test'), message('small', { sender: 'a@x.test' })]);
+
+    const plan = await service.cleanupPreview(titular, ACCOUNT, { onlyLargeAttachments: true }, POLICY, NOW);
+
+    expect(plan.providerMessageIds).toEqual(['big']);
+  });
+
+  it('reports an account the actor may not read as not found, without reading its metadata', async () => {
+    const { service, listMetadata } = setup(null);
+
+    await expect(service.cleanupPreview(titular, ACCOUNT, { senders: ['a@x.test'] }, POLICY, NOW)).rejects.toMatchObject({
+      code: 'MAIL_ACCOUNT_NOT_FOUND',
+    });
+    expect(listMetadata).not.toHaveBeenCalled();
   });
 });
