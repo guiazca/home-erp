@@ -31,3 +31,28 @@ export function decideTargetAlert(input: TargetAlertInput): AlertDecision {
 
   return { alert: true, reason: 'TARGET_REACHED' };
 }
+
+export type PriceDropAlertDecision =
+  { alert: true; reason: 'PRICE_DROP' } | { alert: false; why: 'no-previous' | 'currency-mismatch' | 'not-lower' };
+
+export type PriceDropAlertInput = {
+  previousPrice: string | null;
+  previousCurrency: string | null;
+  currentPrice: string;
+  currentCurrency: string;
+};
+
+/**
+ * Decides whether a new observation is lower than the previous one, in the same currency.
+ * Each decrease alerts, unlike the target alert, which fires once per crossing.
+ */
+export function decidePriceDrop(input: PriceDropAlertInput): PriceDropAlertDecision {
+  if (input.previousPrice === null || input.previousCurrency === null) return { alert: false, why: 'no-previous' };
+  if (input.previousCurrency !== input.currentCurrency) return { alert: false, why: 'currency-mismatch' };
+
+  const previous = new Decimal(input.previousPrice);
+  const current = new Decimal(input.currentPrice);
+  if (!current.lt(previous)) return { alert: false, why: 'not-lower' };
+
+  return { alert: true, reason: 'PRICE_DROP' };
+}

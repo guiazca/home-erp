@@ -5,6 +5,7 @@
   "license": "AGPL-3.0-only",
   "description": "Fonte única das páginas iniciais escolhíveis. Dados puros (JSON), lidos pela API e pela interface.",
   "exports": {
-    "./start-pages.json": "./start-pages.json"
+    "./start-pages.json": "./start-pages.json",
+    "./modules.json": "./modules.json"
   }
 }

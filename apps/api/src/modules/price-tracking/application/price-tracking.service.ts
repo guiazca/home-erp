@@ -1,6 +1,7 @@
 import { Decimal } from 'decimal.js';
 import {
   checkRobots,
+  decidePriceDrop,
   decideTargetAlert,
   extractProduct,
   type FetchDeps,
@@ -12,7 +13,15 @@ import {
 } from '../extraction';
 import { dueItemIds } from '../jobs/due-items';
 import { idempotentWrite } from '../../../shared/idempotent-write';
-import type { AlertRecord, NewObservation, PriceTrackingRepository, ReportContext, TrackedItem, TrackedItemStatus } from './ports';
+import type {
+  AlertReason,
+  AlertRecord,
+  NewObservation,
+  PriceTrackingRepository,
+  ReportContext,
+  TrackedItem,
+  TrackedItemStatus,
+} from './ports';
 
 /** Background work queue. The PostgreSQL adapter (platform/jobs) implements it. */
 export type FetchQueue = {
@@ -293,11 +302,21 @@ export class PriceTrackingService {
       checkedAt: now,
       origin: 'fetch',
     });
-    if (decision.alert) {
+    const drop = decidePriceDrop({
+      previousPrice: item.lastPrice,
+      previousCurrency: item.currency,
+      currentPrice: data.price,
+      currentCurrency: data.currency,
+    });
+    const reasons: AlertReason[] = [];
+    if (decision.alert) reasons.push(decision.reason);
+    if (drop.alert) reasons.push(drop.reason);
+    for (const reason of reasons) {
       await this.deps.repo.insertAlert({
         id: this.deps.newId(),
         householdId,
         itemId,
+        reason,
         price: data.price,
         currency: data.currency,
         createdAt: now,
@@ -312,7 +331,7 @@ export class PriceTrackingService {
       lastCheckedAt: now,
       lastFailureReason: null,
     });
-    return { ok: true, alerted: decision.alert, price: data.price };
+    return { ok: true, alerted: reasons.length > 0, price: data.price };
   }
 
   /** Null when the item does not exist for this household. */

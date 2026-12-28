@@ -29,6 +29,7 @@ enum PriceTrackingItemStatus {
 
 enum PriceTrackingAlertReason {
   TARGET_REACHED
+  PRICE_DROP
 
   @@schema("price_tracking")
 }

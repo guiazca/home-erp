@@ -4,7 +4,14 @@ export { mapAvailability, type Availability } from './availability';
 export { extractProduct, type ProductData } from './structured-data';
 export { isPathAllowed } from './robots';
 export { isPrivateAddress, validateTargetUrl, type UrlCheck, type UrlRejection } from './safe-url';
-export { decideTargetAlert, type AlertDecision, type TargetAlertInput } from './alert';
+export {
+  decidePriceDrop,
+  decideTargetAlert,
+  type AlertDecision,
+  type PriceDropAlertDecision,
+  type PriceDropAlertInput,
+  type TargetAlertInput,
+} from './alert';
 export {
   safeFetch,
   checkRobots,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideTargetAlert } from './alert';
+import { decidePriceDrop, decideTargetAlert } from './alert';
 
 const base = {
   targetPrice: '50.00',
@@ -50,5 +50,39 @@ describe('decideTargetAlert', () => {
       alert: true,
       reason: 'TARGET_REACHED',
     });
+  });
+});
+
+describe('decidePriceDrop', () => {
+  const drop = {
+    previousPrice: '60.00',
+    previousCurrency: 'EUR',
+    currentPrice: '55.00',
+    currentCurrency: 'EUR',
+  };
+
+  it('alerts when the price is lower than the previous observation', () => {
+    expect(decidePriceDrop(drop)).toEqual({ alert: true, reason: 'PRICE_DROP' });
+  });
+
+  it('does not alert when the price stays the same', () => {
+    expect(decidePriceDrop({ ...drop, currentPrice: '60.00' })).toEqual({ alert: false, why: 'not-lower' });
+  });
+
+  it('does not alert when the price rises', () => {
+    expect(decidePriceDrop({ ...drop, currentPrice: '61.00' })).toEqual({ alert: false, why: 'not-lower' });
+  });
+
+  it('does not alert on the first observation', () => {
+    expect(decidePriceDrop({ ...drop, previousPrice: null, previousCurrency: null })).toEqual({ alert: false, why: 'no-previous' });
+  });
+
+  it('never compares different currencies', () => {
+    expect(decidePriceDrop({ ...drop, currentPrice: '10.00', currentCurrency: 'USD' })).toEqual({ alert: false, why: 'currency-mismatch' });
+  });
+
+  it('compares decimals exactly, without floating point rounding', () => {
+    expect(decidePriceDrop({ ...drop, previousPrice: '0.30', currentPrice: '0.29' })).toEqual({ alert: true, reason: 'PRICE_DROP' });
+    expect(decidePriceDrop({ ...drop, previousPrice: '0.30', currentPrice: '0.30' })).toEqual({ alert: false, why: 'not-lower' });
   });
 });
