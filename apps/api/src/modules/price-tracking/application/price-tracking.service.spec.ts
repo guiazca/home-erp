@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { RobotsCache, type FetchDeps, type RawResponse } from '../extraction';
+import { type FetchDeps, type RawResponse } from '../extraction';
 import { InMemoryPriceTrackingRepository } from './in-memory-repository';
 import { PriceTrackingService } from './price-tracking.service';
 
@@ -30,7 +30,7 @@ function world(pages: Record<string, () => RawResponse>) {
     resolve: () => Promise.resolve(['93.184.216.34']),
     transport: (url) => {
       calls.push(url);
-      const make = pages[url] ?? (url.endsWith('/robots.txt') ? () => ({ status: 404, headers: {}, body: null }) : undefined);
+      const make = pages[url];
       if (!make) return Promise.reject(new Error(`sem rota ${url}`));
       return Promise.resolve(make());
     },
@@ -40,7 +40,6 @@ function world(pages: Record<string, () => RawResponse>) {
   const service = new PriceTrackingService({
     repo,
     fetch: fetchDeps,
-    robots: new RobotsCache(),
     now: () => new Date('2026-12-24T08:00:00Z'),
     newId: () => `id-${++n}`,
     queue: { enqueue: () => Promise.resolve('job-teste') },
@@ -85,13 +84,15 @@ describe('PriceTrackingService.addItem', () => {
     expect(calls).toEqual([]);
   });
 
-  it('rejects a page that robots.txt disallows, and stores nothing', async () => {
-    const { service, repo } = world({
+  it('reads a page without asking robots.txt, even when the file would disallow it (ADR-0061)', async () => {
+    const { service, repo, calls } = world({
       'https://shop.example.eu/robots.txt': () => ({ status: 200, headers: {}, body: body('User-agent: *\nDisallow: /produto') }),
       [PAGE]: () => ok(productPage('24.90')),
     });
-    await expect(service.addItem(HOUSE_A, PAGE)).resolves.toEqual({ status: 'rejected', reason: 'disallowed' });
-    expect(repo.items.size).toBe(0);
+    const result = await service.addItem(HOUSE_A, PAGE);
+    expect(result.status).not.toBe('rejected');
+    expect(calls.some((u) => u.endsWith('/robots.txt'))).toBe(false);
+    expect(repo.items.size).toBe(1);
   });
 
   it('rejects a page without product data and stores nothing', async () => {
@@ -344,7 +345,6 @@ describe('PriceTrackingService alerts', () => {
         resolve: () => Promise.reject(new Error('rede não esperada')),
         transport: () => Promise.reject(new Error('rede não esperada')),
       },
-      robots: new RobotsCache(),
       now: () => new Date('2026-12-25T08:00:00Z'),
       newId: () => 'id-depois',
       queue: { enqueue: () => Promise.resolve('job-teste') },

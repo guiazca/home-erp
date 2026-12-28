@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { InMemoryPriceTrackingRepository } from './in-memory-repository';
 import { FETCH_ITEM_JOB, PriceTrackingService, type FetchQueue } from './price-tracking.service';
-import { RobotsCache } from '../extraction';
 
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
 const HOUSE_B = '0190b0a0-0000-7000-8000-00000000000b';
@@ -27,7 +26,6 @@ function setup() {
       resolve: () => Promise.reject(new Error('rede não esperada')),
       transport: () => Promise.reject(new Error('rede não esperada')),
     },
-    robots: new RobotsCache(),
     now: () => NOW,
     newId: () => `id-${++seq}`,
     queue,

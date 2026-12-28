@@ -2,16 +2,7 @@ import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  MAX_BODY_BYTES,
-  MAX_REDIRECTS,
-  type FetchDeps,
-  type RawResponse,
-  safeFetch,
-  checkRobots,
-  fetchTransport,
-  RobotsCache,
-} from './fetcher';
+import { MAX_BODY_BYTES, MAX_REDIRECTS, type FetchDeps, type RawResponse, safeFetch, fetchTransport } from './fetcher';
 
 const PUBLIC = '93.184.216.34';
 const PRIVATE = '10.0.0.5';
@@ -198,37 +189,5 @@ describe('the connection goes to the address that was checked', () => {
       timeoutMs: 100,
     };
     await expect(safeFetch('http://shop.example.eu/p', d)).resolves.toEqual({ ok: false, reason: 'timeout', status: 200 });
-  });
-});
-
-describe('checkRobots', () => {
-  const page = 'https://shop.example.eu/produto/1';
-
-  it('allows when robots.txt is missing', async () => {
-    const d = deps({ 'https://shop.example.eu/robots.txt': response(404) });
-    await expect(checkRobots(page, d, new RobotsCache())).resolves.toEqual({ allowed: true });
-  });
-
-  it('applies the rules that apply to our token', async () => {
-    const d = deps({ 'https://shop.example.eu/robots.txt': response(200, 'User-agent: *\nDisallow: /produto') });
-    await expect(checkRobots(page, d, new RobotsCache())).resolves.toEqual({ allowed: false, reason: 'disallowed' });
-  });
-
-  it('caches robots.txt per origin', async () => {
-    const d = deps({ 'https://shop.example.eu/robots.txt': response(200, 'User-agent: *\nDisallow:') });
-    const cache = new RobotsCache();
-    await checkRobots(page, d, cache);
-    await checkRobots('https://shop.example.eu/outro', d, cache);
-    expect(d.calls.filter((u) => u.endsWith('/robots.txt'))).toHaveLength(1);
-  });
-
-  it('refuses while robots.txt is unavailable, so a server error never opens the gate', async () => {
-    const d = deps({ 'https://shop.example.eu/robots.txt': response(503) });
-    await expect(checkRobots(page, d, new RobotsCache())).resolves.toEqual({ allowed: false, reason: 'robots-unavailable' });
-  });
-
-  it('treats a robots.txt challenge (403 with cf-mitigated) as unavailable, never as a missing file', async () => {
-    const d = deps({ 'https://shop.example.eu/robots.txt': response(403, '', { 'cf-mitigated': 'challenge' }) });
-    await expect(checkRobots(page, d, new RobotsCache())).resolves.toEqual({ allowed: false, reason: 'robots-unavailable' });
   });
 });
