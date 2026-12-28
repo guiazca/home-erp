@@ -14,6 +14,12 @@ import { gmailOAuthConfigFromEnv } from './infrastructure/gmail-oauth-config';
 import { createGmailTokenRevoker } from './infrastructure/gmail-token-revoker';
 import { createGmailOAuthPost } from './infrastructure/gmail-oauth-post';
 import { GMAIL_CONNECTION_SERVICE, MailGmailController } from './mail-gmail.controller';
+import { MailCleanupService } from './application/mail-cleanup.service';
+import { PrismaMailTrashAuditPort } from './infrastructure/prisma-mail-trash-audit';
+import { GmailAccessTokenService } from './application/gmail-access-token.service';
+import { GmailMailProvider } from './infrastructure/gmail-mail-provider';
+
+const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1';
 
 @Module({
   controllers: [MailAccountsController, MailMessagesController, MailGmailController],
@@ -48,6 +54,38 @@ import { GMAIL_CONNECTION_SERVICE, MailGmailController } from './mail-gmail.cont
         }),
     },
     {
+      // Moves previewed messages to the Gmail trash. Without Gmail settings no provider exists and the route answers 503.
+      provide: MailCleanupService,
+      inject: [PrismaService, MailMessagesService],
+      useFactory: (prisma: PrismaService, messages: MailMessagesService) => {
+        const config = gmailOAuthConfigFromEnv(process.env);
+        const tokens =
+          config &&
+          new GmailAccessTokenService({
+            tokens: new PrismaGmailTokenStore(prisma),
+            now: () => new Date(),
+            tokenKey: config.tokenKey,
+            client: { clientId: config.clientId, clientSecret: config.clientSecret },
+            post: createGmailOAuthPost(fetch),
+          });
+        return new MailCleanupService({
+          accounts: new PrismaMailAccountsRepository(prisma),
+          messages,
+          trashProviderFor: (account) => {
+            if (!tokens || account.provider !== 'GMAIL') return null;
+            return new GmailMailProvider({
+              fetch,
+              baseUrl: GMAIL_API_BASE,
+              accessToken: () => tokens.accessTokenFor(account.householdId, account.id),
+            });
+          },
+          metadata: new PrismaMailSyncStore(prisma),
+          audit: new PrismaMailTrashAuditPort(prisma),
+          now: () => new Date(),
+        });
+      },
+    },
+    {
       // Null when the Gmail settings are absent: the routes then answer 503. Partial settings fail at start-up.
       provide: GMAIL_CONNECTION_SERVICE,
       inject: [PrismaService],
@@ -66,6 +104,6 @@ import { GMAIL_CONNECTION_SERVICE, MailGmailController } from './mail-gmail.cont
       },
     },
   ],
-  exports: [MailAccountsService, MailMessagesService],
+  exports: [MailAccountsService, MailMessagesService, MailCleanupService],
 })
 export class MailModule {}
