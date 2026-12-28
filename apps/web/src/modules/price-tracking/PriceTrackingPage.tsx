@@ -6,6 +6,7 @@ import { formatDateTime, formatMoney } from '../../lib/format';
 import { canWrite } from '../../lib/permissions';
 import { Button, EmptyState, QueryState } from '../../ui';
 import { listObservations, listTrackedItems, type TrackedItemView } from './api';
+import { AlertsPanel } from './AlertsPanel';
 import { ObservationsTable } from './ObservationsTable';
 import { PriceChart } from './PriceChart';
 import { TargetEditor } from './TargetEditor';
@@ -29,6 +30,8 @@ export function PriceTrackingPage({ me }: { me: Me }) {
         <h1>{t('title')}</h1>
       </div>
       <p className="muted small flush">{t('intro')}</p>
+
+      <AlertsPanel items={items.data ?? []} writable={canWrite(me)} />
 
       <QueryState query={items}>
         {(list) =>

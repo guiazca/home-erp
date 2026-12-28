@@ -43,5 +43,17 @@
     "cancel": "Cancelar",
     "saving": "A guardar…",
     "needsCheck": "Defina o preço-alvo depois da primeira verificação."
+  },
+  "alerts": {
+    "title": "Alertas de preço",
+    "listLabel": "Alertas de preço",
+    "empty": "Ainda não há alertas de preço.",
+    "unread": "Por ler",
+    "markRead": "Marcar como lido",
+    "markReadFor": "Marcar como lido: {{name}}",
+    "reason": {
+      "TARGET_REACHED": "Atingiu o preço-alvo",
+      "PRICE_DROP": "Preço baixou"
+    }
   }
 }

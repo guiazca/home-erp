@@ -50,3 +50,25 @@ export interface SetTargetBody {
 
 export const setTarget = (itemId: string, body: SetTargetBody): Promise<void> =>
   api.patch<void>(`/price-tracking/items/${itemId}/target`, body);
+
+/** Alerta dentro da aplicação (ADR-0053 §8). `readAt` nulo significa que ainda não foi lido. */
+export interface PriceAlert {
+  id: string;
+  itemId: string;
+  reason: 'TARGET_REACHED' | 'PRICE_DROP';
+  price: string;
+  currency: string;
+  createdAt: string;
+  readAt: string | null;
+}
+
+/** Mais recentes primeiro, lidos e não lidos. */
+export const listAlerts = async (): Promise<PriceAlert[]> => {
+  const body = await api.get<{ alerts: PriceAlert[] }>('/price-tracking/alerts');
+  return body.alerts;
+};
+
+export const markAlertRead = async (alertId: string): Promise<PriceAlert> => {
+  const body = await api.patch<{ alert: PriceAlert }>(`/price-tracking/alerts/${alertId}/read`, {});
+  return body.alert;
+};
