@@ -12,12 +12,14 @@ export interface DownloadJobRecord {
   state: JobState;
   attempt: number;
   bytes: bigint;
+  /** Whole percentage of the running attempt; null when unknown, not running, or not yet reported. */
+  progress: number | null;
   failureReason: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export type DownloadJobPatch = Partial<Pick<DownloadJobRecord, 'state' | 'attempt' | 'bytes' | 'failureReason' | 'updatedAt'>>;
+export type DownloadJobPatch = Partial<Pick<DownloadJobRecord, 'state' | 'attempt' | 'bytes' | 'progress' | 'failureReason' | 'updatedAt'>>;
 
 /** Every method receives the household: a record of another household is never returned. */
 export interface DownloadJobRepository {
@@ -72,6 +74,7 @@ export class VideoDownloadJobService {
       state: 'queued',
       attempt: 0,
       bytes: 0n,
+      progress: null,
       failureReason: null,
       createdAt: now,
       updatedAt: now,
@@ -107,7 +110,7 @@ export class VideoDownloadJobService {
     if (!job) return { status: 'not-found' };
     if (!canTransition(job.state, 'queued')) return { status: 'invalid-state', state: job.state };
     const updatedAt = this.deps.now();
-    await this.deps.repo.update(householdId, jobId, { state: 'queued', failureReason: null, updatedAt });
-    return { status: 'ok', job: { ...job, state: 'queued', failureReason: null, updatedAt } };
+    await this.deps.repo.update(householdId, jobId, { state: 'queued', progress: null, failureReason: null, updatedAt });
+    return { status: 'ok', job: { ...job, state: 'queued', progress: null, failureReason: null, updatedAt } };
   }
 }

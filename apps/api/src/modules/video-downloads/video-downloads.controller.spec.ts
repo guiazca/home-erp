@@ -47,6 +47,7 @@ describe('VideoDownloadsController', () => {
       state: 'queued',
       attempt: 0,
       bytes: '0',
+      progress: null,
       failureReason: null,
       createdAt: '2026-12-25T10:00:00.000Z',
       updatedAt: '2026-12-25T10:00:00.000Z',
