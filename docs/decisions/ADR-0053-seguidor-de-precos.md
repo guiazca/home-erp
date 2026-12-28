@@ -7,7 +7,7 @@
 | **Gate** | 5C (aberto pelo proprietário, exceção ao congelamento funcional limitada a esta aplicação) |
 | **Aprovador** | Proprietário, mensagem de 24/12/2026 |
 | **Substitui** | — |
-| **Substituído por** | — |
+| **Substituído por** | [ADR-0061](ADR-0061-sem-leitura-de-robots-txt.md), só a leitura do `robots.txt` e a verificação dos termos (pontos 6 e 11, em parte) |
 | **Relacionado** | [ADR-0052](ADR-0052-estrutura-multi-aplicacoes.md) (estrutura, chave `price-tracking`), [issue #26](https://github.com/guiazca/home-erp/issues/26) (origem), [issue #34](https://github.com/guiazca/home-erp/issues/34) (jogos, continua no backlog) |
 
 ## Contexto
