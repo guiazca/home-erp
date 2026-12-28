@@ -5,5 +5,10 @@
   "MAIL_OAUTH_STATE_INVALID": "O pedido de ligação ao Gmail já não é válido. Comece a ligação de novo.",
   "MAIL_OAUTH_EXCHANGE_FAILED": "Não foi possível concluir a ligação ao Gmail. Comece a ligação de novo.",
   "MAIL_OAUTH_NOT_CONFIGURED": "A ligação ao Gmail ainda não está configurada nesta instalação.",
-  "MAIL_MESSAGE_QUERY_INVALID": "Os filtros da pesquisa de mensagens são inválidos. As datas escrevem-se como AAAA-MM-DD."
+  "MAIL_MESSAGE_QUERY_INVALID": "Os filtros da pesquisa de mensagens são inválidos. As datas escrevem-se como AAAA-MM-DD.",
+  "MAIL_PROVIDER_UNAVAILABLE": "O envio para o Gmail não está disponível nesta instalação. Nada foi movido.",
+  "MAIL_CLEANUP_EMPTY": "Nenhuma mensagem corresponde a esta limpeza. Nada foi movido.",
+  "MAIL_CLEANUP_CONFIRMATION_INVALID": "A confirmação da limpeza está incompleta. Pré-visualize de novo.",
+  "MAIL_CLEANUP_CONFIRMATION_MISMATCH": "A caixa de correio já não corresponde à pré-visualização. Pré-visualize de novo.",
+  "MAIL_TRASH_FAILED": "Não foi possível mover todas as mensagens para o lixo. As que foram movidas já não aparecem na lista. Pré-visualize de novo."
 }
