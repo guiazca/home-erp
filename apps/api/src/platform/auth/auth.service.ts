@@ -55,6 +55,8 @@ export interface AuthenticatedContext {
   apiReadOnly?: boolean;
   /** Credencial de leitura que também pode submeter à pilha de documentos (ADR-0037). */
   apiSubmitInbox?: boolean;
+  /** Credencial de leitura que também pode gravar preços no histórico (ADR-0056). */
+  apiPriceWrite?: boolean;
 }
 
 /**
@@ -428,6 +430,7 @@ export class AuthService {
       sessionId: session.id,
       ...(session.apiReadOnly ? { apiReadOnly: true } : {}),
       ...(session.apiReadOnly && session.apiSubmitInbox ? { apiSubmitInbox: true } : {}),
+      ...(session.apiReadOnly && session.apiPriceWrite ? { apiPriceWrite: true } : {}),
     };
   }
 

@@ -11,6 +11,7 @@ import { ForbiddenException, RequestMethod, UnauthorizedException, type Executio
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { SetMetadata } from '@nestjs/common';
+import { API_PRICE_WRITE_ALLOWED_KEY } from './session.guard';
 import {
   API_READONLY_ALLOWED_KEY,
   API_SUBMIT_INBOX_ALLOWED_KEY,
@@ -71,9 +72,16 @@ const newRoute = (method: string): Route => ({ name: 'NewController.handler', me
 
 function run(
   route: Route,
-  options: { role?: string | null; cookie?: unknown; authorization?: unknown; apiReadOnly?: boolean; apiSubmitInbox?: boolean } = {},
+  options: {
+    role?: string | null;
+    cookie?: unknown;
+    authorization?: unknown;
+    apiReadOnly?: boolean;
+    apiSubmitInbox?: boolean;
+    apiPriceWrite?: boolean;
+  } = {},
 ) {
-  const { role = 'VIEWER', cookie = TOKEN, authorization, apiReadOnly, apiSubmitInbox } = options;
+  const { role = 'VIEWER', cookie = TOKEN, authorization, apiReadOnly, apiSubmitInbox, apiPriceWrite } = options;
   const auth: AuthenticatedContext | null =
     role === null
       ? null
@@ -84,6 +92,7 @@ function run(
           sessionId: 's1',
           ...(apiReadOnly ? { apiReadOnly: true } : {}),
           ...(apiReadOnly && apiSubmitInbox ? { apiSubmitInbox: true } : {}),
+          ...(apiReadOnly && apiPriceWrite ? { apiPriceWrite: true } : {}),
         };
   const validateSession = vi.fn(() => Promise.resolve(auth));
   const request = {
@@ -420,5 +429,65 @@ describe('SessionGuard: read-only credential with inbox submission (ADR-0037)', 
       (r) => new Reflector().getAllAndOverride<boolean>(API_SUBMIT_INBOX_ALLOWED_KEY, [r.handler, r.controller]) === true,
     );
     expect(submit.map((r) => `${r.method} ${r.name}`)).toEqual(['POST DocumentInboxController.submitQr']);
+  });
+});
+
+/** A route marked as the AI price write (ADR-0056). Built by hand: the marker is the only thing that differs. */
+class PriceController {}
+const PRICE_HANDLER = (): void => {};
+Reflect.defineMetadata(API_PRICE_WRITE_ALLOWED_KEY, true, PRICE_HANDLER);
+const priceRoute = (method: string): Route => ({
+  name: 'PriceController.handler',
+  method,
+  controller: PriceController,
+  handler: PRICE_HANDLER,
+});
+
+describe('SessionGuard: read-only credential for AI price writes (ADR-0056)', () => {
+  const BEARER = `Bearer ${TOKEN}`;
+  const priceCred = (route: Route, role = 'MEMBER', apiPriceWrite = true) =>
+    run(route, { cookie: undefined, authorization: BEARER, role, apiReadOnly: true, apiPriceWrite });
+
+  it('lets a price credential POST to the price route, for a role that may write', async () => {
+    const { result, request } = priceCred(priceRoute('POST'));
+    await expect(result).resolves.toBe(true);
+    expect(request.auth).toMatchObject({ apiReadOnly: true, apiPriceWrite: true });
+  });
+
+  it('refuses a price credential on the inbox submission route and on any other write route', async () => {
+    await expect(priceCred(submitRoute('POST')).result).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(priceCred(newRoute('POST')).result).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('refuses an inbox credential on the price route', async () => {
+    const inbox = run(priceRoute('POST'), {
+      cookie: undefined,
+      authorization: BEARER,
+      role: 'OWNER',
+      apiReadOnly: true,
+      apiSubmitInbox: true,
+    });
+    await expect(inbox.result).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('refuses a price credential whose role cannot write (fail-closed)', async () => {
+    await expect(priceCred(priceRoute('POST'), 'VIEWER').result).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('refuses a price credential that was not issued with price write', async () => {
+    await expect(priceCred(priceRoute('POST'), 'OWNER', false).result).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('never accepts a price credential as a cookie', async () => {
+    const asCookie = run(priceRoute('POST'), { cookie: TOKEN, role: 'OWNER', apiReadOnly: true, apiPriceWrite: true });
+    await expect(asCookie.result).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('is exactly one route: the observation POST', () => {
+    const marked = allRoutes().filter(
+      (r) => new Reflector().getAllAndOverride<boolean>(API_PRICE_WRITE_ALLOWED_KEY, [r.handler, r.controller]) === true,
+    );
+    expect(marked).toHaveLength(1);
+    expect(marked[0]!.method).toBe('POST');
   });
 });

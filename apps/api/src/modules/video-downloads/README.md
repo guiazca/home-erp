@@ -33,3 +33,5 @@ Sétimo incremento (sem ligação ao arranque): `infrastructure/temp-file-sweepe
 **Comandos:** `pnpm --filter @home-erp/api test`, `pnpm --filter @home-erp/api typecheck`, `pnpm --filter @home-erp/api lint`.
 
 **Ficheiros partilhados (uma linha, no fim):** `apps/api/src/app.module.ts`, `packages/i18n/src/index.ts`, `apps/api/prisma/*.prisma`, `apps/api/prisma/core.prisma`.
+
+Sétimo incremento: `DownloadJobExecutor.cancelRunning` cancela uma tarefa em curso iniciada neste processo. Aborta o `signal` da porta, grava `cancelled` e ignora o resultado tardio do adaptador (a tarefa não passa a `completed`). Só atua sobre tentativas do próprio household; devolve `not-running` nos restantes casos. Ainda não há rota HTTP para isto nem ligação entre a fila persistida e o `JobRunner` em memória. Testes em `application/job-executor.spec.ts`, com porta falsa.

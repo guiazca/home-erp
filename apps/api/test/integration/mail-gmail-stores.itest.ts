@@ -117,3 +117,21 @@ describe('PrismaGmailTokenStore (ADR-0055, point 9)', () => {
     expect(after).toEqual(before);
   });
 });
+
+describe('disconnecting an account (ADR-0055, point 3)', () => {
+  const tokens = { accessCipher: 'sobra-acesso', refreshCipher: 'sobra-refresh', expiresAt: new Date('2030-04-01T00:00:00Z') };
+
+  it('erases the stored tokens and pending authorizations, and refuses new tokens afterwards', async () => {
+    const store = new PrismaGmailTokenStore(t.prisma);
+    await store.save(householdId, accountId, tokens);
+    await new PrismaPendingGmailAuthorizationStore(t.prisma).save(pendingInput('estado-por-apagar'));
+
+    await t.http().post(`/api/v1/mail/accounts/${accountId}/disconnect`).set('Cookie', owner.cookie).expect(200);
+
+    expect(await t.prisma.mailGmailToken.count({ where: { accountId } })).toBe(0);
+    expect(await t.prisma.mailPendingGmailAuthorization.count({ where: { accountId } })).toBe(0);
+
+    await expect(store.save(householdId, accountId, tokens)).rejects.toThrow();
+    expect(await t.prisma.mailGmailToken.count({ where: { accountId } })).toBe(0);
+  });
+});

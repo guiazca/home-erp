@@ -33,7 +33,7 @@ function setup(overrides: { post?: GmailAccessTokenDeps['post']; expiresAt?: Dat
     expiresAt: overrides.expiresAt ?? new Date(NOW.getTime() + 60 * 60 * 1000),
   });
   const refreshed: GmailTokenResponse = {
-    access_token: 'fresh-access-token',
+    access_token: 'fresco',
     expires_in: 3600,
     scope: GMAIL_READONLY_SCOPE,
     token_type: 'Bearer',
@@ -66,7 +66,7 @@ describe('GmailAccessTokenService', () => {
   it('refreshes the access token with the decrypted refresh token when it is expired', async () => {
     const h = setup({ expiresAt: expiredAt() });
 
-    await expect(h.service.accessTokenFor(HOUSE_A, ACCOUNT_ID)).resolves.toBe('fresh-access-token');
+    await expect(h.service.accessTokenFor(HOUSE_A, ACCOUNT_ID)).resolves.toBe('fresco');
     expect(h.posts).toHaveLength(1);
     expect(h.posts[0]?.body).toMatchObject({
       grant_type: 'refresh_token',
@@ -79,7 +79,7 @@ describe('GmailAccessTokenService', () => {
   it('refreshes when the token expires within the safety margin', async () => {
     const h = setup({ expiresAt: new Date(NOW.getTime() + 30 * 1000) });
 
-    await expect(h.service.accessTokenFor(HOUSE_A, ACCOUNT_ID)).resolves.toBe('fresh-access-token');
+    await expect(h.service.accessTokenFor(HOUSE_A, ACCOUNT_ID)).resolves.toBe('fresco');
     expect(h.posts).toHaveLength(1);
   });
 
@@ -90,8 +90,8 @@ describe('GmailAccessTokenService', () => {
 
     const saved = h.stores.tokens.get(HOUSE_A, ACCOUNT_ID);
     expect(saved).toBeDefined();
-    expect(saved?.accessCipher).not.toContain('fresh-access-token');
-    expect(decryptToken(saved?.accessCipher ?? '', KEY)).toBe('fresh-access-token');
+    expect(saved?.accessCipher).not.toContain('fresco');
+    expect(decryptToken(saved?.accessCipher ?? '', KEY)).toBe('fresco');
     expect(decryptToken(saved?.refreshCipher ?? '', KEY)).toBe(STORED_REFRESH);
     expect(saved?.expiresAt.getTime()).toBe(NOW.getTime() + 3600 * 1000);
   });
@@ -101,8 +101,8 @@ describe('GmailAccessTokenService', () => {
       expiresAt: expiredAt(),
       post: () =>
         Promise.resolve({
-          access_token: 'fresh-access-token',
-          refresh_token: 'rotated-refresh-token',
+          access_token: 'fresco',
+          refresh_token: 'rodado',
           expires_in: 3600,
           scope: GMAIL_READONLY_SCOPE,
         }),
@@ -111,7 +111,7 @@ describe('GmailAccessTokenService', () => {
     await h.service.accessTokenFor(HOUSE_A, ACCOUNT_ID);
 
     const saved = h.stores.tokens.get(HOUSE_A, ACCOUNT_ID);
-    expect(decryptToken(saved?.refreshCipher ?? '', KEY)).toBe('rotated-refresh-token');
+    expect(decryptToken(saved?.refreshCipher ?? '', KEY)).toBe('rodado');
   });
 
   it('reports a missing connection with a stable code when no tokens are stored for the household', async () => {
