@@ -16,8 +16,12 @@ export type ExecuteResult =
   | { status: 'completed'; bytes: bigint }
   | { status: 'failed'; reason: FailureReason }
   | { status: 'cancelled' }
+  | { status: 'requeued' }
   | { status: 'not-found' }
   | { status: 'invalid-state'; state: JobState };
+
+/** Abort reason of an attempt stopped by the application itself, not by the user. */
+const INTERRUPTED = 'interrupted';
 
 export type CancelRunningResult = { status: 'ok' } | { status: 'not-running' };
 
@@ -60,18 +64,20 @@ export class DownloadJobExecutor {
         signal: controller.signal,
       });
       // A cancel that arrived while the adapter was finishing wins: the job stays cancelled.
-      if (controller.signal.aborted) return { status: 'cancelled' };
+      // An interruption that arrived too late changes nothing: the file is already there.
+      if (controller.signal.aborted && controller.signal.reason !== INTERRUPTED) return { status: 'cancelled' };
       if (bytes > this.deps.maxBytesPerJob) {
         return this.fail(householdId, jobId, 'storage-full');
       }
-      await this.deps.repo.update(householdId, jobId, {
+      const completed = await this.deps.repo.transition(householdId, jobId, 'running', {
         state: 'completed',
         bytes,
         failureReason: null,
         updatedAt: this.deps.now(),
       });
-      return { status: 'completed', bytes };
+      return completed ? { status: 'completed', bytes } : { status: 'cancelled' };
     } catch (error) {
+      if (controller.signal.reason === INTERRUPTED) return this.requeue(householdId, jobId);
       if (controller.signal.aborted) return { status: 'cancelled' };
       const reason: FailureReason = error instanceof DownloadFailure ? error.reason : 'provider-unavailable';
       return this.fail(householdId, jobId, reason);
@@ -87,17 +93,31 @@ export class DownloadJobExecutor {
     if (!controller) return { status: 'not-running' };
     this.inFlight.delete(key);
     controller.abort();
-    await this.deps.repo.update(householdId, jobId, { state: 'cancelled', updatedAt: this.deps.now() });
-    return { status: 'ok' };
+    const cancelled = await this.deps.repo.transition(householdId, jobId, 'running', { state: 'cancelled', updatedAt: this.deps.now() });
+    return cancelled ? { status: 'ok' } : { status: 'not-running' };
+  }
+
+  /**
+   * Stops every attempt of this process and puts its job back in the queue. Used when
+   * the application enters maintenance, so that a restore does not wait for downloads.
+   */
+  interruptRunning(): void {
+    for (const controller of this.inFlight.values()) controller.abort(INTERRUPTED);
+  }
+
+  /** Not a transition a user can ask for, so it is not in the domain table used by retry. */
+  private async requeue(householdId: string, jobId: string): Promise<ExecuteResult> {
+    const queued = await this.deps.repo.transition(householdId, jobId, 'running', { state: 'queued', updatedAt: this.deps.now() });
+    return queued ? { status: 'requeued' } : { status: 'cancelled' };
   }
 
   private async fail(householdId: string, jobId: string, reason: FailureReason): Promise<ExecuteResult> {
-    await this.deps.repo.update(householdId, jobId, {
+    const failed = await this.deps.repo.transition(householdId, jobId, 'running', {
       state: 'failed',
       failureReason: reason,
       updatedAt: this.deps.now(),
     });
-    return { status: 'failed', reason };
+    return failed ? { status: 'failed', reason } : { status: 'cancelled' };
   }
 }
 

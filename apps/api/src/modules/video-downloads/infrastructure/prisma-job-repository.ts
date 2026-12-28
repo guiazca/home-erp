@@ -76,6 +76,17 @@ export class PrismaDownloadJobRepository implements DownloadJobRepository {
     return rows.map((row) => ({ householdId: row.householdId, jobId: row.id }));
   }
 
+  /**
+   * System write for the worker at boot: a job still running belongs to a process that stopped
+   * (the worker lives in the single API process). Marked failed, so that it can be retried.
+   */
+  async failInterrupted(now: Date): Promise<void> {
+    await this.prisma.downloadJob.updateMany({
+      where: { state: 'RUNNING' },
+      data: { state: 'FAILED', failureReason: 'provider-unavailable', updatedAt: now },
+    });
+  }
+
   async update(householdId: string, jobId: string, patch: DownloadJobPatch): Promise<void> {
     await this.prisma.downloadJob.updateMany({ where: { id: jobId, householdId }, data: toData(patch) });
   }

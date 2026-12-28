@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +11,8 @@ const KEYS = ['VIDEO_DOWNLOADS_WORKER', 'VIDEO_DOWNLOADS_YTDLP', 'VIDEO_DOWNLOAD
 
 function fakePrisma() {
   const findMany = vi.fn().mockResolvedValue([]);
-  return { prisma: { downloadJob: { findMany } } as unknown as PrismaService, findMany };
+  const updateMany = vi.fn().mockResolvedValue({ count: 0 });
+  return { prisma: { downloadJob: { findMany, updateMany } } as unknown as PrismaService, findMany, updateMany };
 }
 
 function fakeExecutor() {
@@ -78,13 +79,17 @@ describe('DownloadWorkerScheduler', () => {
     process.env.VIDEO_DOWNLOADS_CONCURRENCY = '1';
 
     // An old leftover from a crashed attempt, and a file that must survive (not old enough).
-    const old = join(root, 'ytdlp-old');
-    await writeFile(old, 'x');
-    const { utimes } = await import('node:fs/promises');
+    await mkdir(join(root, 'tmp', 'ytdlp-old'), { recursive: true });
+    await mkdir(join(root, 'done', 'ytdlp-kept'), { recursive: true });
+    const old = join(root, 'tmp', 'ytdlp-old', 'download.part');
+    const finished = join(root, 'done', 'ytdlp-kept', 'download.mp4');
     const longAgo = new Date(Date.now() - 48 * 3_600_000);
-    await utimes(old, longAgo, longAgo);
+    for (const file of [old, finished]) {
+      await writeFile(file, 'x');
+      await utimes(file, longAgo, longAgo);
+    }
 
-    const { prisma, findMany } = fakePrisma();
+    const { prisma, findMany, updateMany } = fakePrisma();
     const { service, beginWork } = fakeMaintenance();
     const scheduler = new DownloadWorkerScheduler(prisma, service, fakeExecutor());
 
@@ -95,7 +100,49 @@ describe('DownloadWorkerScheduler', () => {
     scheduler.onApplicationShutdown();
 
     await expect(stat(old)).rejects.toThrow();
+    // A finished download is never treated as a temporary file.
+    await expect(stat(finished)).resolves.toBeDefined();
+    // Jobs a stopped process left running are failed, so they can be retried.
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { state: 'RUNNING' }, data: expect.objectContaining({ state: 'FAILED' }) as unknown }),
+    );
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { state: 'QUEUED' }, take: 1 }));
+  });
+
+  it('keeps a download counted as work until it finishes, so a restore waits for it', async () => {
+    process.env.VIDEO_DOWNLOADS_WORKER = 'on';
+    process.env.VIDEO_DOWNLOADS_YTDLP = 'yt-dlp';
+    process.env.VIDEO_DOWNLOADS_DIR = root;
+    const { prisma, findMany } = fakePrisma();
+    findMany.mockResolvedValue([{ id: 'job-1', householdId: 'house-a' }]);
+    let finish: () => void = () => undefined;
+    const executor = fakeExecutor();
+    const execute = vi.spyOn(executor, 'execute').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ status: 'cancelled' });
+        }),
+    );
+    let inFlight = 0;
+    const maintenance = {
+      current: () => null,
+      beginWork: () => {
+        inFlight += 1;
+        return () => {
+          inFlight -= 1;
+        };
+      },
+    } as unknown as MaintenanceService;
+    const scheduler = new DownloadWorkerScheduler(prisma, maintenance, executor);
+
+    scheduler.onApplicationBootstrap();
+    await vi.waitFor(() => expect(execute).toHaveBeenCalled());
+    scheduler.onApplicationShutdown();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(inFlight).toBe(1);
+    finish();
+    await vi.waitFor(() => expect(inFlight).toBe(0));
   });
 
   it('starts no pass while the application is in maintenance', async () => {

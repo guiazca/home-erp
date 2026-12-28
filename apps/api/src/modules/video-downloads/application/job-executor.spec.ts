@@ -180,6 +180,58 @@ describe('DownloadJobExecutor.cancelRunning', () => {
     await pending;
   });
 
+  it('puts an interrupted download back in the queue', async () => {
+    const { download, started } = hangingDownload();
+    const { executor, repo } = setup(download);
+
+    const pending = executor.execute(HOUSE_A, 'job-1');
+    await started;
+    executor.interruptRunning();
+
+    expect(await pending).toEqual({ status: 'requeued' });
+    expect(repo.jobs.get('job-1')).toMatchObject({ state: 'queued', failureReason: null });
+  });
+
+  it('completes a download that had already finished when it was interrupted', async () => {
+    let finish: (value: { bytes: bigint }) => void = () => undefined;
+    let markStarted: () => void = () => undefined;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const { executor, repo } = setup(
+      () =>
+        new Promise((resolve) => {
+          markStarted();
+          finish = resolve;
+        }),
+    );
+
+    const pending = executor.execute(HOUSE_A, 'job-1');
+    await started;
+    executor.interruptRunning();
+    finish({ bytes: 400n });
+
+    expect(await pending).toEqual({ status: 'completed', bytes: 400n });
+    expect(repo.jobs.get('job-1')).toMatchObject({ state: 'completed', bytes: 400n });
+  });
+
+  it('does not cancel a job that completed while the cancel was on its way', async () => {
+    const { executor, repo } = setup(() => Promise.resolve({ bytes: 400n }));
+    let cancel: Promise<unknown> = Promise.resolve();
+    const write = repo.transition.bind(repo);
+    repo.transition = async (householdId, jobId, from, patch) => {
+      const won = await write(householdId, jobId, from, patch);
+      // The cancel arrives right after the completion was written, with the attempt still registered.
+      if (patch.state === 'completed') cancel = executor.cancelRunning(householdId, jobId);
+      return won;
+    };
+
+    await executor.execute(HOUSE_A, 'job-1');
+
+    expect(await cancel).toEqual({ status: 'not-running' });
+    expect(repo.jobs.get('job-1')?.state).toBe('completed');
+  });
+
   it('does not run a job cancelled between its read and its claim', async () => {
     const download = () => Promise.resolve({ bytes: 1n });
     const { repo, executor, calls } = setup(download);

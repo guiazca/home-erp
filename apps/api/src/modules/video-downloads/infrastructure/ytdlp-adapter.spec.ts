@@ -76,6 +76,20 @@ describe('createYtDlpAdapter', () => {
     expect(result).toEqual({ bytes: 1234n });
   });
 
+  it('keeps a finished file in done/, outside the temporary area that is swept', async () => {
+    const run: RunProcess = async ({ args }) => {
+      const template = args[args.indexOf('-o') + 1]!;
+      await writeFile(template.replace('%(ext)s', 'mp4'), 'video');
+      return { exitCode: 0, stderr: '' };
+    };
+
+    await adapter(run).download({ sourceUrl: URL_OK, formatId: '137', maxBytes: 10_000n, signal: new AbortController().signal });
+
+    const [job] = await readdir(join(root, 'done'));
+    expect(await readdir(join(root, 'done', job!))).toEqual(['download.mp4']);
+    expect(await readdir(join(root, 'tmp'))).toEqual([]);
+  });
+
   it('maps a missing requested format to format-unavailable', async () => {
     const run: RunProcess = () => Promise.resolve({ exitCode: 1, stderr: 'ERROR: Requested format is not available' });
 
@@ -132,7 +146,7 @@ describe('createYtDlpAdapter', () => {
       .download({ sourceUrl: URL_OK, formatId: '137', maxBytes: 10n, signal: new AbortController().signal })
       .catch(() => undefined);
 
-    expect(await readdir(root)).toEqual([]);
+    expect(await readdir(join(root, 'tmp'))).toEqual([]);
   });
 });
 

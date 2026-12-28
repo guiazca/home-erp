@@ -60,6 +60,8 @@ export interface DownloadWorkerLoopDeps {
   sweep: () => Promise<unknown>;
   /** True while the application is in maintenance: no work starts. */
   paused: () => boolean;
+  /** Asks the running downloads to stop, so that maintenance does not wait for them. */
+  interrupt: () => void;
   /** Counts the pass as work so maintenance waits for it. Returns the function that ends it. */
   beginWork: () => () => void;
   intervalMs: number;
@@ -87,7 +89,10 @@ export class DownloadWorkerLoop {
   run(): Promise<void> {
     if (this.pass) return this.pass;
     // Checks and counts the work with no await in between, so maintenance cannot slip in.
-    if (this.deps.paused()) return Promise.resolve();
+    if (this.deps.paused()) {
+      this.deps.interrupt();
+      return Promise.resolve();
+    }
     const done = this.deps.beginWork();
     this.pass = (async () => {
       try {
