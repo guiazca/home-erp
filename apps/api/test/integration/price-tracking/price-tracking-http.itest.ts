@@ -158,6 +158,7 @@ describe('price tracking routes', () => {
       id: alertId,
       householdId: owner.householdId,
       itemId,
+      reason: 'TARGET_REACHED',
       price: '19.90',
       currency: 'EUR',
       createdAt: new Date('2026-12-24T08:00:00Z'),

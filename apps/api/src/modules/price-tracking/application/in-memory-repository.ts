@@ -93,7 +93,7 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
   }
 
   insertAlert(alert: NewAlert): Promise<void> {
-    this.alerts.push({ ...alert, reason: 'TARGET_REACHED', readAt: null });
+    this.alerts.push({ ...alert, readAt: null });
     return Promise.resolve();
   }
 
