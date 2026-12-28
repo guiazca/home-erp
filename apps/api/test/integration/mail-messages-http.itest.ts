@@ -137,3 +137,42 @@ describe('mail message metadata over HTTP (ADR-0055)', () => {
     expect(await t.prisma.mailMessageMetadata.count({ where: { accountId } })).toBe(0);
   });
 });
+
+describe('POST /mail/accounts/:id/cleanup (ADR-0055, emenda 28/12/2026)', () => {
+  // The shared account above is disconnected by an earlier test, so this block connects its own.
+  let cleanupAccountId: string;
+
+  beforeAll(async () => {
+    const res = await t
+      .http()
+      .post('/api/v1/mail/accounts')
+      .set('Cookie', owner.cookie)
+      .send({ provider: 'GMAIL', label: 'Conta sintetica limpeza', ownerVisible: false })
+      .expect(201);
+    cleanupAccountId = res.body.id as string;
+    const row = await t.prisma.mailAccount.findUniqueOrThrow({ where: { id: cleanupAccountId }, select: { householdId: true } });
+    await store.storeMetadata(row.householdId, cleanupAccountId, [
+      message('news', { sender: 'news@example.test', listUnsubscribe: '<mailto:unsub@example.test>', sizeBytes: 500 }),
+      message('invoice', { hasAttachments: true, attachmentBytes: 20 * MB, sizeBytes: 21 * MB }),
+    ]);
+  });
+
+  const cleanupUrl = () => `/api/v1/mail/accounts/${cleanupAccountId}/cleanup?senders=news@example.test`;
+
+  it('refuses another household as not found and moves nothing', async () => {
+    await t.http().post(cleanupUrl()).set('Cookie', stranger.cookie).send({ messageCount: 1, totalBytes: 500 }).expect(404);
+  });
+
+  it('refuses a confirmation that does not repeat count and size as a bad request', async () => {
+    const res = await t.http().post(cleanupUrl()).set('Cookie', owner.cookie).send({ messageCount: '1' }).expect(400);
+    expect(res.body.messageCode).toBe('MAIL_CLEANUP_CONFIRMATION_INVALID');
+  });
+
+  it('answers 503 and keeps every stored row when no Gmail settings exist, so nothing is moved', async () => {
+    const res = await t.http().post(cleanupUrl()).set('Cookie', owner.cookie).send({ messageCount: 1, totalBytes: 500 }).expect(503);
+    expect(res.body.messageCode).toBe('MAIL_PROVIDER_UNAVAILABLE');
+
+    const listed = await t.http().get(`/api/v1/mail/accounts/${cleanupAccountId}/messages`).set('Cookie', owner.cookie).expect(200);
+    expect(listed.body.total).toBe(2);
+  });
+});
