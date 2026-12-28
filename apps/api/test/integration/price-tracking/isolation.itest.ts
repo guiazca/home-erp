@@ -61,8 +61,9 @@ describe('price tracking persistence', () => {
 
     const stored = await repo.findItem(a.householdId, added.item.id);
     expect(stored).toMatchObject({ lastPrice: '49.9', targetPrice: '50', currency: 'EUR' });
-    const alerts = await prisma.priceTrackingAlert.count({ where: { householdId: a.householdId, itemId: added.item.id } });
-    expect(alerts).toBe(1);
+    // 60.00 -> 49.90 both reaches the target and lowers the price: one alert for each reason.
+    const alerts = await prisma.priceTrackingAlert.findMany({ where: { householdId: a.householdId, itemId: added.item.id } });
+    expect(alerts.map((alert) => alert.reason).sort()).toEqual(['PRICE_DROP', 'TARGET_REACHED']);
     const observations = await prisma.priceTrackingObservation.count({ where: { itemId: added.item.id } });
     expect(observations).toBe(2);
   });

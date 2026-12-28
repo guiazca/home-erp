@@ -134,9 +134,34 @@ describe('PriceTrackingService.refreshItem', () => {
     expect(first).toMatchObject({ ok: true, alerted: true });
     price = '48.00';
     const second = await service.refreshItem(HOUSE_A, added.item.id);
-    expect(second).toMatchObject({ ok: true, alerted: false });
-    expect(repo.alerts).toHaveLength(1);
+    expect(second).toMatchObject({ ok: true, alerted: true });
+    expect(repo.alerts.filter((a) => a.reason === 'TARGET_REACHED')).toHaveLength(1);
     expect(repo.observations).toHaveLength(3);
+  });
+
+  it('alerts with PRICE_DROP when a later observation is lower than the previous one', async () => {
+    let price = '60.00';
+    const { service, repo } = world({ [PAGE]: () => ok(productPage(price)) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+
+    price = '55.00';
+    const result = await service.refreshItem(HOUSE_A, added.item.id);
+    expect(result).toMatchObject({ ok: true, alerted: true, price: '55' });
+    expect(repo.alerts).toEqual([expect.objectContaining({ reason: 'PRICE_DROP', price: '55', currency: 'EUR', itemId: added.item.id })]);
+  });
+
+  it('does not raise a PRICE_DROP alert when the price stays the same or rises', async () => {
+    let price = '60.00';
+    const { service, repo } = world({ [PAGE]: () => ok(productPage(price)) });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+
+    await service.refreshItem(HOUSE_A, added.item.id);
+    price = '61.00';
+    const result = await service.refreshItem(HOUSE_A, added.item.id);
+    expect(result).toMatchObject({ ok: true, alerted: false });
+    expect(repo.alerts).toEqual([]);
   });
 
   it('alerts once when two refreshes of the same item run at the same time', async () => {
@@ -152,7 +177,7 @@ describe('PriceTrackingService.refreshItem', () => {
     expect(a).toMatchObject({ ok: true, alerted: true });
     expect(b).toEqual(a);
     expect(calls.slice(before).filter((u) => u === PAGE)).toHaveLength(1);
-    expect(repo.alerts).toHaveLength(1);
+    expect(repo.alerts.filter((a) => a.reason === 'TARGET_REACHED')).toHaveLength(1);
   });
 
   it('keeps the last price and records the reason when a later check is refused', async () => {
@@ -329,8 +354,11 @@ describe('PriceTrackingService alerts', () => {
   it('lists the household alerts newest first, unread at first', async () => {
     const { service, itemId } = await alertedWorld();
     const alerts = await service.listAlerts(HOUSE_A);
-    expect(alerts).toHaveLength(1);
-    expect(alerts[0]).toMatchObject({ itemId, reason: 'TARGET_REACHED', price: '19.9', currency: 'EUR', readAt: null });
+    expect(alerts).toHaveLength(2);
+    expect(alerts.map((a) => a.reason).sort()).toEqual(['PRICE_DROP', 'TARGET_REACHED']);
+    expect(alerts).toEqual(
+      expect.arrayContaining([expect.objectContaining({ itemId, reason: 'TARGET_REACHED', price: '19.9', currency: 'EUR', readAt: null })]),
+    );
   });
 
   it('marks an alert as read and keeps the first reading time when marked again', async () => {

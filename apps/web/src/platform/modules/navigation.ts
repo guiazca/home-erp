@@ -1,3 +1,5 @@
+import modulesJson from '@home-erp/module-registry/modules.json';
+
 /**
  * Registo dos módulos da navegação principal. Um módulo aparece no menu se a pessoa
  * puder abri-lo; a visibilidade é só apresentação: o servidor continua a decidir o acesso
@@ -25,54 +27,11 @@ export interface ModuleEntry {
   app?: string;
 }
 
-export const MODULES: readonly ModuleEntry[] = [
-  { id: 'dashboard', group: 'today', path: '/financeiro', labelKey: 'nav.links.dashboard', access: 'read', app: 'finance' },
-  { id: 'attention', group: 'today', path: '/atencao', labelKey: 'nav.links.attention', access: 'read', app: 'finance' },
-  { id: 'calendar', group: 'today', path: '/calendario', labelKey: 'nav.links.calendar', access: 'read', app: 'finance' },
-  { id: 'transactions', group: 'today', path: '/transacoes', labelKey: 'nav.links.transactions', access: 'read', app: 'finance' },
-  { id: 'import', group: 'today', path: '/importar', labelKey: 'nav.links.import', access: 'write', app: 'finance' },
-  { id: 'reconcile', group: 'today', path: '/conciliacao', labelKey: 'nav.links.reconcile', access: 'read', app: 'finance' },
-  { id: 'accounts', group: 'money', path: '/contas', labelKey: 'nav.links.accounts', access: 'read', app: 'finance' },
-  { id: 'cards', group: 'money', path: '/cartoes', labelKey: 'nav.links.cards', access: 'read', app: 'finance' },
-  { id: 'benefit-cards', group: 'money', path: '/beneficios', labelKey: 'nav.links.benefitCards', access: 'read', app: 'finance' },
-  { id: 'investments', group: 'money', path: '/investimentos', labelKey: 'nav.links.investments', access: 'read', app: 'finance' },
-  { id: 'recurring', group: 'commitments', path: '/recorrencias', labelKey: 'nav.links.recurring', access: 'read', app: 'finance' },
-  { id: 'utilities', group: 'commitments', path: '/servicos', labelKey: 'nav.links.utilities', access: 'read', app: 'finance' },
-  { id: 'contracts', group: 'commitments', path: '/contratos', labelKey: 'nav.links.contracts', access: 'read', app: 'finance' },
-  { id: 'documents', group: 'commitments', path: '/documentos', labelKey: 'nav.links.documents', access: 'read', app: 'finance' },
-  { id: 'budget', group: 'commitments', path: '/orcamento', labelKey: 'nav.links.budget', access: 'read', app: 'finance' },
-  { id: 'report', group: 'analysis', path: '/relatorio', labelKey: 'nav.links.report', access: 'read', app: 'finance' },
-  { id: 'annual-report', group: 'analysis', path: '/relatorio-anual', labelKey: 'nav.links.annualReport', access: 'read', app: 'finance' },
-  { id: 'family', group: 'home', path: '/familia', labelKey: 'nav.links.family', access: 'read' },
-  { id: 'profile', group: 'home', path: '/perfil', labelKey: 'nav.links.profile', access: 'read', alwaysVisible: true },
-  { id: 'rules', group: 'home', path: '/regras', labelKey: 'nav.links.rules', access: 'read', app: 'finance' },
-  { id: 'rates', group: 'home', path: '/cambio', labelKey: 'nav.links.rates', access: 'read', app: 'finance' },
-  {
-    id: 'settings',
-    group: 'home',
-    path: '/configuracoes',
-    labelKey: 'nav.links.settings',
-    access: 'read',
-    instanceAdminOnly: true,
-  },
-  {
-    id: 'price-tracking',
-    group: 'today',
-    path: '/acompanhamento-precos',
-    labelKey: 'nav.links.priceTracking',
-    access: 'read',
-    app: 'price-tracking',
-  },
-  {
-    id: 'game-deals',
-    group: 'today',
-    path: '/jogos-gratis',
-    labelKey: 'nav.links.gameDeals',
-    access: 'read',
-    app: 'game-deals',
-  },
-  { id: 'mail', group: 'today', path: '/correio', labelKey: 'nav.links.mail', access: 'read', app: 'mail' },
-];
+/**
+ * The menu registry, shared data in `@home-erp/module-registry/modules.json` (read here and by the
+ * server's start-page choices). Changing a module is a data change there, not a code change here.
+ */
+export const MODULES: readonly ModuleEntry[] = modulesJson as readonly ModuleEntry[];
 
 export interface NavViewer {
   readOnly: boolean;
