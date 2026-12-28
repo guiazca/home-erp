@@ -3,19 +3,14 @@ import { request as httpsRequest } from 'node:https';
 import { isIP, type LookupFunction } from 'node:net';
 import { Readable, pipeline } from 'node:stream';
 import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
-import { isPathAllowed } from './robots';
 import { isPrivateAddress, validateTargetUrl, type UrlRejection } from './safe-url';
 
 export const MAX_REDIRECTS = 3;
 export const MAX_BODY_BYTES = 2 * 1024 * 1024;
 export const REQUEST_TIMEOUT_MS = 10_000;
 export const USER_AGENT = 'HomeERP-PriceTracker/1.0 (self-hosted; contact: owner)';
-/** Product token used to read robots.txt. Keep in step with USER_AGENT. */
-export const ROBOTS_PRODUCT_NAME = 'HomeERPPriceTracker';
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
-const ROBOTS_TTL_MS = 24 * 60 * 60 * 1000;
-const ROBOTS_UNAVAILABLE_TTL_MS = 60 * 60 * 1000;
 
 export type RawResponse = { status: number; headers: Record<string, string>; body: ReadableStream<Uint8Array> | null };
 /**
@@ -109,59 +104,6 @@ export async function safeFetch(rawUrl: string, deps: FetchDeps): Promise<FetchR
     }
   }
   return { ok: false, reason: 'redirects' };
-}
-
-type RobotsEntry = { expiresAt: number; text: string | null; unavailable: boolean };
-
-/** robots.txt per origin, cached for a day, or an hour when the server failed. */
-export class RobotsCache {
-  private readonly entries = new Map<string, RobotsEntry>();
-  constructor(private readonly now: () => number = Date.now) {}
-
-  get(origin: string): RobotsEntry | undefined {
-    const entry = this.entries.get(origin);
-    if (!entry || entry.expiresAt <= this.now()) return undefined;
-    return entry;
-  }
-
-  set(origin: string, text: string | null, unavailable: boolean): RobotsEntry {
-    const ttl = unavailable ? ROBOTS_UNAVAILABLE_TTL_MS : ROBOTS_TTL_MS;
-    const entry = { expiresAt: this.now() + ttl, text, unavailable };
-    this.entries.set(origin, entry);
-    return entry;
-  }
-}
-
-export type RobotsVerdict = { allowed: true } | { allowed: false; reason: 'disallowed' | 'robots-unavailable' };
-
-/**
- * Applies robots.txt before a product page is requested. A missing file allows the page;
- * a server error or an unreachable file refuses it until the cache expires, so a failing
- * server never becomes an open gate.
- */
-export async function checkRobots(pageUrl: string, deps: FetchDeps, cache: RobotsCache): Promise<RobotsVerdict> {
-  const url = new URL(pageUrl);
-  const origin = url.origin;
-  let entry = cache.get(origin);
-
-  if (!entry) {
-    const result = await safeFetch(`${origin}/robots.txt`, deps);
-    if (result.ok) {
-      entry = cache.set(origin, result.text, false);
-    } else if (result.reason === 'challenge' || result.reason === 'blocked' || result.reason === 'rate-limited') {
-      // A challenge or refusal says nothing about the rules: never read it as "no file".
-      entry = cache.set(origin, null, true);
-    } else if (result.status !== undefined && result.status >= 400 && result.status < 500) {
-      entry = cache.set(origin, null, false);
-    } else {
-      entry = cache.set(origin, null, true);
-    }
-  }
-
-  if (entry.unavailable) return { allowed: false, reason: 'robots-unavailable' };
-  if (entry.text === null) return { allowed: true };
-  const path = `${url.pathname}${url.search}`;
-  return isPathAllowed(entry.text, ROBOTS_PRODUCT_NAME, path) ? { allowed: true } : { allowed: false, reason: 'disallowed' };
 }
 
 /** Answers every lookup with the addresses already checked, so the connection cannot go anywhere else. */

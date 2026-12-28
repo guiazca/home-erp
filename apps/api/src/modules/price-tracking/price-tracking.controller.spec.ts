@@ -5,7 +5,6 @@ import { PriceTrackingService } from './application/price-tracking.service';
 import type { TrackedItem } from './application/ports';
 import { AddItemDto, PriceTrackingController, RecordObservationDto, SetStatusDto, SetTargetDto } from './price-tracking.controller';
 import type { AuthenticatedContext } from '../../platform/auth/auth.service';
-import { RobotsCache } from './extraction';
 
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
 const HOUSE_B = '0190b0a0-0000-7000-8000-00000000000b';
@@ -44,7 +43,6 @@ function setup() {
       resolve: () => Promise.reject(new Error('rede não esperada')),
       transport: () => Promise.reject(new Error('rede não esperada')),
     },
-    robots: new RobotsCache(),
     now: () => new Date('2026-12-24T09:00:00Z'),
     newId: () => 'id-novo',
     queue: { enqueue: () => Promise.resolve('job-novo') },

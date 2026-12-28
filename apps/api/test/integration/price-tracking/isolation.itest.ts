@@ -3,7 +3,6 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from '../helpers';
 import { PriceTrackingService } from '../../../src/modules/price-tracking/application/price-tracking.service';
 import { PrismaPriceTrackingRepository } from '../../../src/modules/price-tracking/infrastructure/prisma-price-tracking.repository';
-import { RobotsCache } from '../../../src/modules/price-tracking/extraction';
 import { newId } from '../../../src/shared/id';
 
 const { prisma } = connect();
@@ -23,7 +22,6 @@ const service = new PriceTrackingService({
   fetch: {
     resolve: () => Promise.resolve(['93.184.216.34']),
     transport: (url) => {
-      if (url.endsWith('/robots.txt')) return Promise.resolve({ status: 404, headers: {}, body: null });
       const text = page(currentPrice);
       return Promise.resolve({
         status: 200,
@@ -37,7 +35,6 @@ const service = new PriceTrackingService({
       });
     },
   },
-  robots: new RobotsCache(),
   now: () => new Date(),
   newId,
   // The job queue is not exercised by these isolation checks.

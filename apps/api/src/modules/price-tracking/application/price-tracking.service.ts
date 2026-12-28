@@ -1,12 +1,10 @@
 import { Decimal } from 'decimal.js';
 import {
-  checkRobots,
   decidePriceDrop,
   decideTargetAlert,
   extractProduct,
   type FetchDeps,
   type FetchFailureReason,
-  RobotsCache,
   normalizePrice,
   safeFetch,
   validateTargetUrl,
@@ -31,7 +29,6 @@ export type FetchQueue = {
 export type ServiceDeps = {
   repo: PriceTrackingRepository;
   fetch: FetchDeps;
-  robots: RobotsCache;
   now: () => Date;
   newId: () => string;
   queue: FetchQueue;
@@ -51,19 +48,10 @@ export type AddResult =
   | { status: 'created' | 'existing'; item: TrackedItem }
   | {
       status: 'rejected';
-      reason:
-        | 'invalid'
-        | 'scheme'
-        | 'credentials'
-        | 'port'
-        | 'host'
-        | 'disallowed'
-        | 'robots-unavailable'
-        | 'no-product-data'
-        | FetchFailureReason;
+      reason: 'invalid' | 'scheme' | 'credentials' | 'port' | 'host' | 'no-product-data' | FetchFailureReason;
     };
 
-export type RefreshFailureReason = FetchFailureReason | 'disallowed' | 'robots-unavailable' | 'price-not-found' | 'currency-not-found';
+export type RefreshFailureReason = FetchFailureReason | 'price-not-found' | 'currency-not-found';
 
 export type RefreshResult = { ok: true; alerted: boolean; price: string } | { ok: false; reason: RefreshFailureReason };
 
@@ -161,9 +149,6 @@ export class PriceTrackingService {
 
     const existing = await this.deps.repo.findItemBySourceUrl(householdId, sourceUrl);
     if (existing) return { status: 'existing', item: existing };
-
-    const verdict = await checkRobots(sourceUrl, this.deps.fetch, this.deps.robots);
-    if (!verdict.allowed) return { status: 'rejected', reason: verdict.reason };
 
     const page = await safeFetch(sourceUrl, this.deps.fetch);
     if (!page.ok) return { status: 'rejected', reason: page.reason };
@@ -271,9 +256,6 @@ export class PriceTrackingService {
       await this.deps.repo.updateItem(householdId, itemId, { lastCheckedAt: now, lastFailureReason: reason });
       return { ok: false, reason };
     };
-
-    const verdict = await checkRobots(item.sourceUrl, this.deps.fetch, this.deps.robots);
-    if (!verdict.allowed) return fail(verdict.reason);
 
     const page = await safeFetch(item.sourceUrl, this.deps.fetch);
     if (!page.ok) return fail(page.reason);

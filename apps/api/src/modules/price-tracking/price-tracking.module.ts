@@ -6,7 +6,7 @@ import { PriceTrackingController } from './price-tracking.controller';
 import { PrismaPriceTrackingRepository } from './infrastructure/prisma-price-tracking.repository';
 import { PostgresJobQueue } from '../../platform/jobs/postgres-job-queue';
 import { resolveHost } from './infrastructure/dns-resolver';
-import { RobotsCache, fetchTransport } from './extraction';
+import { fetchTransport } from './extraction';
 import { PriceCheckScheduler } from './jobs/price-check-scheduler';
 
 @Module({
@@ -20,7 +20,6 @@ import { PriceCheckScheduler } from './jobs/price-check-scheduler';
         new PriceTrackingService({
           repo: new PrismaPriceTrackingRepository(prisma),
           fetch: { transport: fetchTransport, resolve: resolveHost },
-          robots: new RobotsCache(),
           now: () => new Date(),
           newId,
           queue: new PostgresJobQueue(prisma),

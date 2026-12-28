@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import { RobotsCache } from '../extraction';
 import { InMemoryPriceTrackingRepository } from './in-memory-repository';
 import { FETCH_ITEM_JOB, PriceTrackingService } from './price-tracking.service';
 import type { TrackedItem } from './ports';
@@ -35,7 +34,6 @@ function setup() {
   const service = new PriceTrackingService({
     repo,
     fetch: { resolve: () => Promise.resolve(['93.184.216.34']), transport: () => Promise.reject(new Error('no network in tests')) },
-    robots: new RobotsCache(),
     now: () => NOW,
     newId: () => 'unused',
     queue: { enqueue },
