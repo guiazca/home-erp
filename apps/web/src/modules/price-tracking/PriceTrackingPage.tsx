@@ -31,7 +31,7 @@ export function PriceTrackingPage({ me }: { me: Me }) {
       </div>
       <p className="muted small flush">{t('intro')}</p>
 
-      <AlertsPanel items={items.data ?? []} />
+      <AlertsPanel items={items.data ?? []} writable={canWrite(me)} />
 
       <QueryState query={items}>
         {(list) =>
