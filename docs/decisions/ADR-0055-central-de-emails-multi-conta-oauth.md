@@ -256,7 +256,8 @@ A limpeza em lote, depois de confirmada, tem de mover mensagens para o lixo do f
 
 ### Alteração ao ponto 3 (âmbito OAuth)
 
-- O âmbito passa a ser `https://www.googleapis.com/auth/gmail.modify`. Permite ler e mover para o lixo.
+- O âmbito passa a ser `https://www.googleapis.com/auth/gmail.modify`. Permite ler e mover para o lixo. A Google
+  permite também, com este âmbito, redigir e **enviar** correio; a aplicação não o faz.
 - Não é pedido `https://mail.google.com/`, que permitiria apagar em definitivo. Uma concessão com esse âmbito é recusada no código (`exchangeGmailCode`, `refreshGmailAccessToken`).
 - O apagamento em definitivo fica fora desta emenda e exige nova decisão do proprietário.
 
@@ -269,6 +270,17 @@ A limpeza em lote, depois de confirmada, tem de mover mensagens para o lixo do f
 
 ### Consequências
 
-- Contas ligadas com o âmbito anterior (`gmail.readonly`) não podem mover mensagens. É preciso ligá-las de novo para conceder o novo âmbito.
+- Contas ligadas com o âmbito anterior (`gmail.readonly`) deixam de renovar o acesso, pelo que não sincronizam nem
+  movem mensagens. É preciso ligá-las de novo para conceder o novo âmbito.
 - O Google trata `gmail.modify` como âmbito restrito. A verificação e os requisitos atuais devem ser confirmados antes de uma ligação real. Sem isso, a limpeza fica bloqueada e a pré-visualização continua a funcionar.
 - Nenhuma conta real está ligada. Ligações reais continuam a exigir ordem expressa do proprietário.
+
+## Emenda (28/12/2026): gestão da conta pelo `OWNER`
+
+Integrada por ordem do proprietário a 28/12/2026. Altera o ponto 1 e complementa o ponto 5.
+
+- O `OWNER` pode desligar uma conta que o titular tornou visível (`owner_visible`). Ligar, renovar e mudar a
+  visibilidade continuam a ser só do titular.
+- Quando o titular está arquivado (saiu da família), o `OWNER` do agregado pode ler e gerir a conta, mesmo que
+  estivesse oculta. **Consequência:** fica a ver os metadados do correio pessoal dessa pessoa e, quando existir o
+  movimento para o lixo, a regra de gestão também o abrange.

@@ -74,3 +74,11 @@ export const collectMessageMetadata = async (provider: MailProvider, options: Co
 
   return [...collected.values()];
 };
+
+/**
+ * Provider port for moving one message to the provider trash (ADR-0055, emenda de 28/12/2026). There
+ * is deliberately no delete method: permanent deletion is outside the approved scope.
+ */
+export interface MailTrashProvider {
+  trashMessage(providerMessageId: string): Promise<void>;
+}

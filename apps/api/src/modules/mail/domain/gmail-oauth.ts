@@ -7,12 +7,10 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
  */
 
 /**
- * Read-only scope, per the ADR-0055 amendment accepted by the owner on 2026-12-27. Bodies are read in memory to
- * compute attachment sizes and are never stored (ADR-0055, point 6, as amended).
- */
-/**
- * Read and move-to-trash (ADR-0055, amendment of 28/12/2026). gmail.modify does not allow permanent
- * deletion, which needs the full-access scope; that one is never requested.
+ * Read and move-to-trash (ADR-0055, amendment of 28/12/2026). Google also lets this scope compose and
+ * send mail, which the application never does. It does not allow permanent deletion, which needs the
+ * full-access scope; that one is never requested. Bodies are read in memory to compute attachment sizes
+ * and are never stored (ADR-0055, point 6, as amended).
  */
 export const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
 const AUTHORIZATION_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -115,7 +113,7 @@ export const exchangeGmailCode = async (grant: GmailCodeGrant, post: OAuthPost):
   }
 
   if (response.scope !== GMAIL_SCOPE) {
-    throw new Error('Gmail grant scope does not match the read-only scope');
+    throw new Error('Gmail grant scope does not match the requested scope');
   }
   if (!response.access_token || !response.refresh_token || typeof response.expires_in !== 'number') {
     throw new Error('Gmail token response is missing a refresh token or expiry');
@@ -157,7 +155,7 @@ export const refreshGmailAccessToken = async (grant: GmailRefreshGrant, post: OA
   }
 
   if (response.scope !== undefined && response.scope !== GMAIL_SCOPE) {
-    throw new Error('Gmail grant scope does not match the read-only scope');
+    throw new Error('Gmail grant scope does not match the requested scope');
   }
   if (!response.access_token || typeof response.expires_in !== 'number') {
     throw new Error('Gmail token refresh response is missing the access token or expiry');

@@ -41,9 +41,9 @@ const hasCriteria = (selection: MailCleanupSelection): boolean =>
   selection.onlyLargeAttachments === true;
 
 const matches = (candidate: MailCleanupCandidate, selection: MailCleanupSelection, now: Date): boolean => {
-  if (selection.senders !== undefined && selection.senders.length > 0 && !selection.senders.includes(candidate.sender)) {
-    return false;
-  }
+  // Stored addresses are lower-case, while the user may type them in any case.
+  const wanted = selection.senders?.map((sender) => sender.trim().toLowerCase()) ?? [];
+  if (wanted.length > 0 && !wanted.includes(candidate.sender.toLowerCase())) return false;
   if (selection.olderThanDays !== undefined) {
     const ageMs = now.getTime() - candidate.receivedAt.getTime();
     if (!(ageMs > selection.olderThanDays * DAY_MS)) return false;
