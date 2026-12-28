@@ -49,7 +49,7 @@ afterAll(async () => {
 describe('PrismaMailSyncStore (ADR-0055, points 5 and 6)', () => {
   it('finds a connected account of its own household and nothing for another household', async () => {
     const own = await store.findAccount(householdId, accountId);
-    expect(own).toEqual({ id: accountId, householdId, status: 'CONNECTED' });
+    expect(own).toEqual({ id: accountId, householdId, status: 'CONNECTED', provider: 'GMAIL' });
 
     const otherHousehold = '99999999-9999-4999-8999-999999999999';
     await expect(store.findAccount(otherHousehold, accountId)).resolves.toBeNull();
