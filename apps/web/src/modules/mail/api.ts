@@ -74,3 +74,6 @@ export const searchMailMessages = (accountId: string, filters: MessageFiltersVie
   const query = params.toString();
   return api.get<MessageListingView>(`/mail/accounts/${accountId}/messages${query ? `?${query}` : ''}`);
 };
+
+export const disconnectMailAccount = (accountId: string): Promise<MailAccountView> =>
+  api.post<MailAccountView>(`/mail/accounts/${accountId}/disconnect`);
