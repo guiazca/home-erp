@@ -2,6 +2,7 @@ import type { DownloadJob, DownloadJobState } from '@prisma/client';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 import type { DownloadJobPatch, DownloadJobRecord, DownloadJobRepository } from '../application/job-service';
 import type { JobState } from '../domain/job-state';
+import type { QueuedRef } from '../jobs/download-worker';
 
 const STATE_TO_DB: Record<JobState, DownloadJobState> = {
   queued: 'QUEUED',
@@ -62,6 +63,17 @@ export class PrismaDownloadJobRepository implements DownloadJobRepository {
         updatedAt: record.updatedAt,
       },
     });
+  }
+
+  /** System query for the worker: identifiers only, oldest first. The executor reads each job within its household. */
+  async findQueued(limit: number): Promise<QueuedRef[]> {
+    const rows = await this.prisma.downloadJob.findMany({
+      where: { state: 'QUEUED' },
+      orderBy: { createdAt: 'asc' },
+      take: limit,
+      select: { id: true, householdId: true },
+    });
+    return rows.map((row) => ({ householdId: row.householdId, jobId: row.id }));
   }
 
   async update(householdId: string, jobId: string, patch: DownloadJobPatch): Promise<void> {

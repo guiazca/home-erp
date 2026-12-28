@@ -1,0 +1,97 @@
+import { mkdtemp, rm, writeFile, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MaintenanceService } from '../../../platform/maintenance/maintenance.service';
+import type { PrismaService } from '../../../platform/prisma/prisma.service';
+import { DownloadWorkerScheduler } from './download-worker.scheduler';
+
+const KEYS = ['VIDEO_DOWNLOADS_WORKER', 'VIDEO_DOWNLOADS_YTDLP', 'VIDEO_DOWNLOADS_DIR', 'VIDEO_DOWNLOADS_CONCURRENCY'] as const;
+
+function fakePrisma() {
+  const findMany = vi.fn().mockResolvedValue([]);
+  return { prisma: { downloadJob: { findMany } } as unknown as PrismaService, findMany };
+}
+
+function fakeMaintenance(paused = false) {
+  const beginWork = vi.fn(() => () => undefined);
+  const service = { current: () => (paused ? { reason: 'backup' } : null), beginWork } as unknown as MaintenanceService;
+  return { service, beginWork };
+}
+
+describe('DownloadWorkerScheduler', () => {
+  let root: string;
+  const saved = new Map<string, string | undefined>();
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'vd-scheduler-'));
+    for (const key of KEYS) saved.set(key, process.env[key]);
+  });
+
+  afterEach(async () => {
+    for (const key of KEYS) {
+      const value = saved.get(key);
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it('does nothing at boot while the worker is off', () => {
+    delete process.env.VIDEO_DOWNLOADS_WORKER;
+    const { prisma, findMany } = fakePrisma();
+    const scheduler = new DownloadWorkerScheduler(prisma, fakeMaintenance().service);
+
+    scheduler.onApplicationBootstrap();
+    scheduler.onApplicationShutdown();
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it('fails the boot when the worker is on without a valid configuration', () => {
+    process.env.VIDEO_DOWNLOADS_WORKER = 'on';
+    process.env.VIDEO_DOWNLOADS_YTDLP = 'yt-dlp';
+    process.env.VIDEO_DOWNLOADS_DIR = 'relative/dir';
+    const scheduler = new DownloadWorkerScheduler(fakePrisma().prisma, fakeMaintenance().service);
+    expect(() => scheduler.onApplicationBootstrap()).toThrow('VIDEO_DOWNLOADS_CONFIG_INVALID');
+  });
+
+  it('sweeps old temporary files, looks for queued jobs and stops on shutdown', async () => {
+    process.env.VIDEO_DOWNLOADS_WORKER = 'on';
+    process.env.VIDEO_DOWNLOADS_YTDLP = 'yt-dlp';
+    process.env.VIDEO_DOWNLOADS_DIR = root;
+    process.env.VIDEO_DOWNLOADS_CONCURRENCY = '1';
+
+    // An old leftover from a crashed attempt, and a file that must survive (not old enough).
+    const old = join(root, 'ytdlp-old');
+    await writeFile(old, 'x');
+    const { utimes } = await import('node:fs/promises');
+    const longAgo = new Date(Date.now() - 48 * 3_600_000);
+    await utimes(old, longAgo, longAgo);
+
+    const { prisma, findMany } = fakePrisma();
+    const { service, beginWork } = fakeMaintenance();
+    const scheduler = new DownloadWorkerScheduler(prisma, service);
+
+    scheduler.onApplicationBootstrap();
+    // Let the first pass finish: it sweeps, then asks the database for queued jobs.
+    await vi.waitFor(() => expect(findMany).toHaveBeenCalled());
+    await vi.waitFor(() => expect(beginWork).toHaveBeenCalled());
+    scheduler.onApplicationShutdown();
+
+    await expect(stat(old)).rejects.toThrow();
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { state: 'QUEUED' }, take: 1 }));
+  });
+
+  it('starts no pass while the application is in maintenance', async () => {
+    process.env.VIDEO_DOWNLOADS_WORKER = 'on';
+    process.env.VIDEO_DOWNLOADS_YTDLP = 'yt-dlp';
+    process.env.VIDEO_DOWNLOADS_DIR = root;
+    const { prisma, findMany } = fakePrisma();
+    const scheduler = new DownloadWorkerScheduler(prisma, fakeMaintenance(true).service);
+
+    scheduler.onApplicationBootstrap();
+    scheduler.onApplicationShutdown();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(findMany).not.toHaveBeenCalled();
+  });
+});
