@@ -6,6 +6,14 @@
   "unnamed": "Produto sem nome",
   "notChecked": "Ainda não verificado",
   "noTarget": "Sem preço-alvo",
+  "readStatus": {
+    "queued": "Em fila. Será lido em breve",
+    "soon": "Próxima leitura em breve",
+    "rateLimited": "A loja limitou os pedidos. Tentamos mais tarde",
+    "blocked": "A loja não permite a leitura automática",
+    "noPrice": "Não encontrámos o preço nesta página",
+    "failed": "Não foi possível ler a página"
+  },
   "history": "Histórico",
   "viewHistory": "Ver histórico de {{name}}",
   "historyTitle": "Histórico de preços",

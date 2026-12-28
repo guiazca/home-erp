@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { type FetchDeps, type RawResponse } from '../extraction';
 import { InMemoryPriceTrackingRepository } from './in-memory-repository';
 import { PriceTrackingService } from './price-tracking.service';
+import { StoreThrottle } from '../jobs/store-throttle';
 
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
 const HOUSE_B = '0190b0a0-0000-7000-8000-00000000000b';
@@ -24,7 +25,7 @@ const productPage = (price: string, currency = 'EUR') =>
     offers: { '@type': 'Offer', price, priceCurrency: currency, availability: 'https://schema.org/InStock' },
   })}</script></head></html>`;
 
-function world(pages: Record<string, () => RawResponse>) {
+function world(pages: Record<string, () => RawResponse>, throttle?: StoreThrottle) {
   const calls: string[] = [];
   const fetchDeps: FetchDeps = {
     resolve: () => Promise.resolve(['93.184.216.34']),
@@ -40,6 +41,7 @@ function world(pages: Record<string, () => RawResponse>) {
   const service = new PriceTrackingService({
     repo,
     fetch: fetchDeps,
+    throttle,
     now: () => new Date('2026-12-24T08:00:00Z'),
     newId: () => `id-${++n}`,
     queue: { enqueue: () => Promise.resolve('job-teste') },
@@ -434,5 +436,22 @@ describe('PriceTrackingService.removeItem', () => {
   it('answers false for an item that does not exist', async () => {
     const { service } = world({});
     await expect(service.removeItem(HOUSE_A, 'inexistente')).resolves.toBe(false);
+  });
+});
+
+describe('PriceTrackingService.refreshItem with the per-store limit', () => {
+  it('reads nothing when the store was read less than a minute ago and says when to retry', async () => {
+    const { service, repo, calls } = world({ [PAGE]: () => ok(productPage('24.90')) }, new StoreThrottle());
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    await service.refreshItem(HOUSE_A, added.item.id);
+    const reads = calls.length;
+
+    const result = await service.refreshItem(HOUSE_A, added.item.id);
+
+    expect(result).toEqual({ ok: false, reason: 'deferred', retryAt: new Date('2026-12-24T08:01:00Z') });
+    expect(calls).toHaveLength(reads);
+    const stored = await repo.findItem(HOUSE_A, added.item.id);
+    expect(stored).toMatchObject({ lastFailureReason: 'deferred', lastPrice: '24.9' });
   });
 });

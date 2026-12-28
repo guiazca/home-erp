@@ -51,6 +51,16 @@ export class InMemoryJobQueue {
     this.giveBack(job, error, now, retryDelayMs(job.attempts));
   }
 
+  /** Puts a claimed job back for later. The run does not count as an attempt. */
+  defer(id: string, runAfter: Date): void {
+    const job = this.jobs.get(id);
+    if (job?.status !== 'running') return;
+    job.status = 'queued';
+    job.startedAt = null;
+    job.attempts -= 1;
+    job.runAfter = runAfter;
+  }
+
   /** Jobs left running by a worker that died: retried now, or dead after the last attempt. */
   releaseStale(startedBefore: Date, now: Date): number {
     const stale = [...this.jobs.values()].filter((j) => j.status === 'running' && j.startedAt !== null && j.startedAt < startedBefore);

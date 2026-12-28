@@ -203,3 +203,35 @@ describe('PriceTrackingPage history chart', () => {
     expect(chart.querySelector('[data-testid="target-line"]')).not.toBeNull();
   });
 });
+
+describe('PriceTrackingPage, why a product was not read', () => {
+  const rowFor = async (over: Partial<TrackedItemView> & { status?: string }) => {
+    mockApi({ 'GET /price-tracking/items': { body: { items: [item(over)] } } });
+    renderWithClient(<PriceTrackingPage me={ME} />);
+    return screen.findByRole('row', { name: /Teclado mecânico/ });
+  };
+
+  it.each([
+    ['pending', 'Em fila. Será lido em breve'],
+    ['deferred', 'Próxima leitura em breve'],
+    ['rate-limited', 'A loja limitou os pedidos. Tentamos mais tarde'],
+    ['challenge', 'A loja não permite a leitura automática'],
+    ['blocked', 'A loja não permite a leitura automática'],
+    ['price-not-found', 'Não encontrámos o preço nesta página'],
+    ['currency-not-found', 'Não encontrámos o preço nesta página'],
+    ['timeout', 'Não foi possível ler a página'],
+  ])('explains the reason %s', async (lastFailureReason, message) => {
+    const row = await rowFor({ lastFailureReason });
+    expect(within(row).getByText(message)).toBeTruthy();
+  });
+
+  it('adds no line after a successful read', async () => {
+    const row = await rowFor({ lastFailureReason: null });
+    expect(within(row).queryByText(/Não foi possível|Próxima leitura|Em fila/)).toBeNull();
+  });
+
+  it('does not promise a next read for a paused product', async () => {
+    const row = await rowFor({ lastFailureReason: 'pending', status: 'PAUSED' });
+    expect(within(row).queryByText(/Em fila/)).toBeNull();
+  });
+});

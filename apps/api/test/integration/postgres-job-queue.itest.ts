@@ -94,4 +94,15 @@ describe('PostgresJobQueue', () => {
     ).rejects.toThrow('synthetic rollback');
     expect(await prisma.backgroundJob.count()).toBe(0);
   });
+
+  it('puts a deferred job back for later without using an attempt', async () => {
+    const id = await enqueue(1);
+    await queue.claimNext(t0);
+
+    await queue.defer(id, after(60_000));
+
+    expect(await stored(id)).toMatchObject({ status: 'queued', attempts: 0, startedAt: null, lastError: null, runAfter: after(60_000) });
+    expect(await queue.claimNext(after(59_000))).toBeNull();
+    expect(await queue.claimNext(after(60_000))).toMatchObject({ id, attempts: 1 });
+  });
 });

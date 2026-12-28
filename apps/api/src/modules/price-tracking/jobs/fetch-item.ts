@@ -1,3 +1,5 @@
+import { DeferJob } from './drain-queue';
+
 /** Job kind and payload are defined in application/price-tracking.service.ts (FETCH_ITEM_JOB). */
 export type FetchItemJob = { householdId: string; payload: unknown };
 
@@ -15,7 +17,16 @@ export async function runFetchItemJob(
   const itemId = readItemId(job.payload);
   if (itemId === null) throw new Error('invalid payload: missing item id');
   const result = await refresh(job.householdId, itemId);
-  return result === null ? 'missing' : 'done';
+  if (result === null) return 'missing';
+  const retryAt = deferredUntil(result);
+  if (retryAt) throw new DeferJob(retryAt);
+  return 'done';
+}
+
+function deferredUntil(result: unknown): Date | null {
+  if (typeof result !== 'object' || result === null) return null;
+  const { reason, retryAt } = result as { reason?: unknown; retryAt?: unknown };
+  return reason === 'deferred' && retryAt instanceof Date ? retryAt : null;
 }
 
 function readItemId(payload: unknown): string | null {

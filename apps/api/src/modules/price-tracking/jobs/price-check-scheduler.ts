@@ -7,15 +7,16 @@ import { runFetchItemJob } from './fetch-item';
 import { drainQueue } from './drain-queue';
 import { runPriceChecks } from './price-check-run';
 
-/** One pass per hour; an item is read again only after six hours without a check. */
-const EVERY_MS = 3_600_000;
+/** The queue is drained every minute, so a deferred read gets its turn; due reads are queued hourly. */
+const DRAIN_EVERY_MS = 60_000;
+const ENQUEUE_EVERY_MS = 3_600_000;
 const MIN_INTERVAL_MS = 6 * 3_600_000;
 const QUEUE_LIMIT_PER_HOUSEHOLD = 50;
 const DRAIN_BATCH = 10;
 
 /**
- * Runs the periodic price checks inside the API process, at start and every hour. Each
- * pass queues the due reads per household and then drains a bounded batch of the queue.
+ * Runs the periodic price checks inside the API process, at start and every minute. Once an
+ * hour a pass queues the due reads per household; every pass drains a bounded batch of the queue.
  * Reads go to public product pages only (ADR-0053); a failing store never blocks the rest.
  * One pass at a time: a slow pass is not overlapped by the next timer tick.
  */
@@ -24,6 +25,7 @@ export class PriceCheckScheduler implements OnApplicationBootstrap, OnApplicatio
   private readonly logger = new Logger(PriceCheckScheduler.name);
   private timer?: NodeJS.Timeout;
   private running = false;
+  private lastEnqueueAt = Number.NEGATIVE_INFINITY;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -33,7 +35,7 @@ export class PriceCheckScheduler implements OnApplicationBootstrap, OnApplicatio
 
   onApplicationBootstrap(): void {
     void this.run();
-    this.timer = setInterval(() => void this.run(), EVERY_MS);
+    this.timer = setInterval(() => void this.run(), DRAIN_EVERY_MS);
     this.timer.unref();
   }
 
@@ -48,8 +50,11 @@ export class PriceCheckScheduler implements OnApplicationBootstrap, OnApplicatio
     const done = this.maintenance.beginWork();
     try {
       const queue = new PostgresJobQueue(this.prisma);
+      const enqueue = Date.now() - this.lastEnqueueAt >= ENQUEUE_EVERY_MS;
+      if (enqueue) this.lastEnqueueAt = Date.now();
       const result = await runPriceChecks({
         householdIds: async () => {
+          if (!enqueue) return [];
           const rows = await this.prisma.priceTrackingItem.findMany({ distinct: ['householdId'], select: { householdId: true } });
           return rows.map((r) => r.householdId);
         },

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runFetchItemJob } from './fetch-item';
+import { DeferJob } from './drain-queue';
 
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
 const ITEM_A = '0190b0a0-0000-7000-8000-0000000000a1';
@@ -26,5 +27,17 @@ describe('runFetchItemJob', () => {
       'invalid payload',
     );
     await expect(runFetchItemJob({ householdId: HOUSE_A, payload: null }, () => Promise.resolve(null))).rejects.toThrow('invalid payload');
+  });
+});
+
+describe('runFetchItemJob when the store was just read', () => {
+  it('defers the job to the time the store is free again', async () => {
+    const retryAt = new Date('2026-12-28T10:01:00Z');
+    const run = runFetchItemJob({ householdId: 'h', payload: { itemId: 'i' } }, () =>
+      Promise.resolve({ ok: false, reason: 'deferred', retryAt }),
+    );
+
+    await expect(run).rejects.toEqual(new DeferJob(retryAt));
+    await expect(run).rejects.toMatchObject({ runAfter: retryAt });
   });
 });
