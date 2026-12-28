@@ -3,6 +3,7 @@ import { Auth } from '../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import type { MailPolicy } from './domain/mail-classification';
 import type { MessageSearchQuery } from './domain/mail-message-search';
+import type { MailCleanupPlan, MailCleanupSelection } from './domain/mail-cleanup';
 import { MailAccountsError } from './application/mail-accounts.service';
 import { MailMessagesService, type MailboxSummary, type MessageListing } from './application/mail-messages.service';
 import { actorOf } from './mail-accounts.controller';
@@ -70,6 +71,36 @@ export const parseMessagesQuery = (raw: RawQuery) => {
   return { query, policy, limit };
 };
 
+const MAX_SENDERS = 50;
+const MAX_SENDER = 320;
+
+/**
+ * The criteria of a cleanup preview. Senders come as one comma-separated parameter. An absent
+ * criterion stays undefined, which the domain reads as "does not filter"; no criteria selects nothing.
+ */
+export const parseCleanupQuery = (raw: RawQuery) => {
+  if (Object.values(raw).some((value) => value !== undefined && typeof value !== 'string')) throw invalid();
+  const senders =
+    raw.senders === undefined
+      ? undefined
+      : raw.senders
+          .split(',')
+          .map((sender) => sender.trim())
+          .filter((sender) => sender.length > 0);
+  if (senders !== undefined && (senders.length > MAX_SENDERS || senders.some((sender) => sender.length > MAX_SENDER))) throw invalid();
+
+  const selection: MailCleanupSelection = {
+    senders,
+    olderThanDays: raw.olderThanDays === undefined ? undefined : parseInteger(raw.olderThanDays, 0, 1, 3650),
+    onlyLargeAttachments: parseFlag(raw.onlyLargeAttachments),
+  };
+  const policy: MailPolicy = {
+    oldAfterDays: parseInteger(raw.oldAfterDays, DEFAULT_OLD_AFTER_DAYS, 1, 3650),
+    largeAttachmentBytes: parseInteger(raw.largeAttachmentMb, DEFAULT_LARGE_ATTACHMENT_MB, 1, 1024) * MB,
+  };
+  return { selection, policy };
+};
+
 const HTTP_STATUS: Record<string, number> = { MAIL_ACCOUNT_NOT_FOUND: 404, MAIL_ACCOUNT_FORBIDDEN: 403 };
 
 /** Read-only routes over the stored message metadata. Access is decided in the service. */
@@ -85,6 +116,17 @@ export class MailMessagesController {
   ): Promise<MessageListing> {
     const { query, policy, limit } = parseMessagesQuery(raw);
     return this.run(() => this.service.search(actorOf(auth), id, query, policy, new Date(), { limit }));
+  }
+
+  /** Previews a cleanup: which stored messages would move to the trash. Changes nothing. */
+  @Get(':id/cleanup-preview')
+  async cleanupPreview(
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() raw: RawQuery,
+  ): Promise<MailCleanupPlan> {
+    const { selection, policy } = parseCleanupQuery(raw);
+    return this.run(() => this.service.cleanupPreview(actorOf(auth), id, selection, policy, new Date()));
   }
 
   @Get(':id/summary')

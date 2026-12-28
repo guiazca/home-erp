@@ -1,6 +1,7 @@
 import { canReadMailAccount, type MailAccountAccess, type MailActor } from '../domain/mail-access';
 import { classifyMessage, groupSubscriptions, type MailMessageMetadata, type MailPolicy } from '../domain/mail-classification';
 import { searchMessages, type MessageSearchQuery } from '../domain/mail-message-search';
+import { planTrashBatch, type MailCleanupPlan, type MailCleanupSelection } from '../domain/mail-cleanup';
 import type { MailAccountRecord, MailAccountsRepository } from './mail-accounts.ports';
 import { MailAccountsError } from './mail-accounts.service';
 
@@ -102,6 +103,29 @@ export class MailMessagesService {
         totalBytes: group.totalBytes,
       })),
     };
+  }
+
+  /**
+   * Preview of a batch cleanup: which stored messages a selection would move to the trash. Read-only:
+   * it calls no provider and changes no row. The confirmed move is a later step (ADR-0055, cleanup).
+   */
+  async cleanupPreview(
+    actor: MailActor,
+    accountId: string,
+    selection: MailCleanupSelection,
+    policy: MailPolicy,
+    now: Date,
+  ): Promise<MailCleanupPlan> {
+    const messages = await this.readable(actor, accountId);
+    const candidates = messages.map((message) => ({
+      accountId,
+      providerMessageId: message.providerMessageId,
+      sender: message.sender,
+      receivedAt: message.receivedAt,
+      sizeBytes: message.sizeBytes,
+      hasLargeAttachment: classifyMessage(message, now, policy).hasLargeAttachment,
+    }));
+    return planTrashBatch(candidates, selection, now);
   }
 
   /** Loads the account and the metadata only when the actor may read them; otherwise not found. */
