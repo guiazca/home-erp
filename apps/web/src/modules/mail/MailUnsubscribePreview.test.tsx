@@ -86,3 +86,69 @@ describe('MailUnsubscribePreview', () => {
     expect(await screen.findByText('Não foi possível pré-visualizar o cancelamento. Tente de novo.')).toBeTruthy();
   });
 });
+
+describe('MailUnsubscribePreview confirmation', () => {
+  const SENDER = 'news@shop.test';
+  const PREVIEW_BODY = {
+    sender: SENDER,
+    basedOnMessageCount: 3,
+    target: { kind: 'https', url: 'https://shop.test/unsubscribe?token=secret' },
+  };
+  const REQUEST = `POST /mail/accounts/${ACCOUNT_ID}/unsubscribe`;
+
+  const previewThenConfirm = async () => {
+    mockApi({ [`GET ${PREVIEW}`]: { body: PREVIEW_BODY } });
+    renderWithClient(<MailUnsubscribePreview accountId={ACCOUNT_ID} />);
+    choose(SENDER);
+    return screen.findByRole('button', { name: 'Confirmar cancelamento' });
+  };
+
+  it('offers no confirmation until a safe https link has been previewed', () => {
+    mockApi({});
+    renderWithClient(<MailUnsubscribePreview accountId={ACCOUNT_ID} />);
+
+    expect(screen.queryByRole('button', { name: 'Confirmar cancelamento' })).toBeNull();
+  });
+
+  it('sends the sender, the previewed count and the host, never the link', async () => {
+    const confirm = await previewThenConfirm();
+    const calls = mockApi({ [REQUEST]: { body: { requested: true, httpStatus: 200 } } });
+
+    fireEvent.click(confirm);
+
+    expect(await screen.findByText('Pedido enviado ao remetente. Confirme na caixa de correio se a subscrição terminou.')).toBeTruthy();
+    const sent = calls.at(-1);
+    expect(sent?.path).toContain(`sender=${encodeURIComponent(SENDER)}`);
+    expect(sent?.body).toEqual({ sender: SENDER, basedOnMessageCount: 3, host: 'shop.test' });
+    expect(JSON.stringify(sent?.body)).not.toContain('secret');
+  });
+
+  it('says so when the feature is off in this installation', async () => {
+    const confirm = await previewThenConfirm();
+    mockApi({ [REQUEST]: { status: 503, body: { title: 'Indisponível', status: 503 } } });
+
+    fireEvent.click(confirm);
+
+    expect(await screen.findByText('O cancelamento de subscrições não está ativo nesta instalação. Nada foi enviado.')).toBeTruthy();
+  });
+
+  it('asks for a new preview when the sender changed since it was shown', async () => {
+    const confirm = await previewThenConfirm();
+    mockApi({ [REQUEST]: { status: 409, body: { title: 'Conflito', status: 409 } } });
+
+    fireEvent.click(confirm);
+
+    expect(await screen.findByText('O remetente já não corresponde à pré-visualização. Pré-visualize de novo.')).toBeTruthy();
+  });
+
+  it('reports a failed request without claiming the subscription ended', async () => {
+    const confirm = await previewThenConfirm();
+    mockApi({ [REQUEST]: { status: 502, body: { title: 'Erro', status: 502 } } });
+
+    fireEvent.click(confirm);
+
+    expect(
+      await screen.findByText('Não foi possível fazer o pedido de cancelamento. Nada foi confirmado; pode tentar de novo.'),
+    ).toBeTruthy();
+  });
+});
