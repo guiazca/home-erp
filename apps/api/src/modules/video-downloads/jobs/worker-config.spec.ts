@@ -40,3 +40,23 @@ describe('readDownloadWorkerConfig', () => {
     expect(() => readDownloadWorkerConfig({ ...ON, VIDEO_DOWNLOADS_CONCURRENCY: 'many' })).toThrow('VIDEO_DOWNLOADS_CONFIG_INVALID');
   });
 });
+
+describe('readDownloadWorkerConfig storage budget', () => {
+  it('leaves the household storage budget unset by default', () => {
+    expect(readDownloadWorkerConfig(ON)?.storageBudgetBytes).toBeUndefined();
+  });
+
+  it('reads an optional positive storage budget in bytes', () => {
+    expect(readDownloadWorkerConfig({ ...ON, VIDEO_DOWNLOADS_STORAGE_BUDGET_BYTES: '10737418240' })?.storageBudgetBytes).toBe(
+      10_737_418_240n,
+    );
+  });
+
+  it('refuses a budget that is not a positive whole number of bytes', () => {
+    for (const raw of ['0', '-1', '1.5', 'ten', '1e9']) {
+      expect(() => readDownloadWorkerConfig({ ...ON, VIDEO_DOWNLOADS_STORAGE_BUDGET_BYTES: raw })).toThrow(
+        'VIDEO_DOWNLOADS_CONFIG_INVALID',
+      );
+    }
+  });
+});

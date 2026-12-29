@@ -40,6 +40,7 @@ export { ENABLED_PROVIDERS };
           repo: new PrismaDownloadJobRepository(prisma),
           download,
           maxBytesPerJob: config?.maxBytesPerJob ?? 0n,
+          storageBudgetBytes: config?.storageBudgetBytes,
           now: () => new Date(),
         });
       },
