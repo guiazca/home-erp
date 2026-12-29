@@ -10,6 +10,11 @@ export interface DownloadJobExecutorDeps {
   download: DownloadPort;
   /** Most bytes one job may produce. The adapter is asked not to write past it. */
   maxBytesPerJob: bigint;
+  /**
+   * Most bytes a household may keep in completed downloads. Undefined means no household budget.
+   * Only completed jobs count, so a failed or cancelled attempt never uses up the budget.
+   */
+  storageBudgetBytes?: bigint;
   now: () => Date;
 }
 
@@ -72,10 +77,12 @@ export class DownloadJobExecutor {
     };
 
     try {
+      const maxBytes = await this.maxBytesFor(householdId);
+      if (maxBytes <= 0n) return await this.fail(householdId, jobId, 'storage-full');
       const { bytes } = await this.deps.download.download({
         sourceUrl: job.sourceUrl,
         formatId: job.formatId,
-        maxBytes: this.deps.maxBytesPerJob,
+        maxBytes,
         signal: controller.signal,
         reportProgress,
       });
@@ -83,7 +90,7 @@ export class DownloadJobExecutor {
       // A cancel that arrived while the adapter was finishing wins: the job stays cancelled.
       // An interruption that arrived too late changes nothing: the file is already there.
       if (controller.signal.aborted && controller.signal.reason !== INTERRUPTED) return { status: 'cancelled' };
-      if (bytes > this.deps.maxBytesPerJob) {
+      if (bytes > maxBytes) {
         return this.fail(householdId, jobId, 'storage-full');
       }
       const completed = await this.deps.repo.transition(householdId, jobId, 'running', {
@@ -121,6 +128,20 @@ export class DownloadJobExecutor {
    */
   interruptRunning(): void {
     for (const controller of this.inFlight.values()) controller.abort(INTERRUPTED);
+  }
+
+  /**
+   * The most one attempt may produce: the per-job limit, capped by what the household
+   * budget still allows. Zero or less means the budget is already used up.
+   */
+  private async maxBytesFor(householdId: string): Promise<bigint> {
+    const perJob = this.deps.maxBytesPerJob;
+    if (this.deps.storageBudgetBytes === undefined) return perJob;
+    const used = (await this.deps.repo.list(householdId))
+      .filter((record) => record.state === 'completed')
+      .reduce((sum, record) => sum + record.bytes, 0n);
+    const left = this.deps.storageBudgetBytes - used;
+    return left < perJob ? left : perJob;
   }
 
   /** Not a transition a user can ask for, so it is not in the domain table used by retry. */
