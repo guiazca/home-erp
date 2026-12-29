@@ -7,6 +7,8 @@ export interface DownloadWorkerConfig {
   outputRoot: string;
   concurrency: number;
   maxBytesPerJob: bigint;
+  /** Optional total bytes of completed downloads allowed per household. Unset means no household budget. */
+  storageBudgetBytes?: bigint;
   intervalMs: number;
 }
 
@@ -34,5 +36,22 @@ export function readDownloadWorkerConfig(env: Record<string, string | undefined>
     throw new Error('VIDEO_DOWNLOADS_CONFIG_INVALID');
   }
 
-  return { binary, outputRoot, concurrency, maxBytesPerJob: DEFAULT_MAX_BYTES, intervalMs: INTERVAL_MS };
+  const storageBudgetBytes = readStorageBudget(env.VIDEO_DOWNLOADS_STORAGE_BUDGET_BYTES);
+
+  return {
+    binary,
+    outputRoot,
+    concurrency,
+    maxBytesPerJob: DEFAULT_MAX_BYTES,
+    ...(storageBudgetBytes === undefined ? {} : { storageBudgetBytes }),
+    intervalMs: INTERVAL_MS,
+  };
+}
+
+/** Accepts only a plain positive integer of bytes; anything else stops the boot. */
+function readStorageBudget(raw: string | undefined): bigint | undefined {
+  const value = raw?.trim() ?? '';
+  if (value === '') return undefined;
+  if (!/^[1-9][0-9]*$/.test(value)) throw new Error('VIDEO_DOWNLOADS_CONFIG_INVALID');
+  return BigInt(value);
 }
