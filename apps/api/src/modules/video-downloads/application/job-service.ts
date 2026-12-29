@@ -42,7 +42,13 @@ export interface DownloadJobServiceDeps {
   newId: () => string;
 }
 
-export type EnqueueResult = { status: 'ok'; job: DownloadJobRecord } | { status: 'rejected'; reason: SourceRejection | 'format' };
+/** A household never gets the same URL and format twice while the earlier job is active or already downloaded. */
+const DUPLICATE_STATES: ReadonlySet<JobState> = new Set<JobState>(['queued', 'running', 'completed']);
+
+export type EnqueueResult =
+  | { status: 'ok'; job: DownloadJobRecord }
+  | { status: 'rejected'; reason: SourceRejection | 'format' }
+  | { status: 'rejected'; reason: 'duplicate'; jobId: string };
 
 export type CancelResult =
   { status: 'ok'; job: DownloadJobRecord } | { status: 'not-found' } | { status: 'invalid-state'; state: JobState };
@@ -64,6 +70,11 @@ export class VideoDownloadJobService {
     if (!FORMAT_ID.test(formatId)) return { status: 'rejected', reason: 'format' };
     const check = validateSourceUrl(sourceUrl, this.deps.enabledProviders);
     if (!check.ok) return { status: 'rejected', reason: check.reason };
+
+    const existing = (await this.deps.repo.list(householdId)).find(
+      (job) => job.sourceUrl === check.url && job.formatId === formatId && DUPLICATE_STATES.has(job.state),
+    );
+    if (existing) return { status: 'rejected', reason: 'duplicate', jobId: existing.id };
 
     const now = this.deps.now();
     const job: DownloadJobRecord = {
