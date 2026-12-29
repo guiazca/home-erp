@@ -68,8 +68,8 @@ services:
       # Digest da imagem da API instalada (sha256:…), do manifesto da release.
       # Opcional: sem ele, GET /api/v1/system/version devolve image.digest = null.
       HOME_ERP_IMAGE_DIGEST: ${HOME_ERP_API_IMAGE_DIGEST:-}
-      # Downloader de vídeos: desligado até o proprietário o ligar no .env (VIDEO_DOWNLOADS_WORKER=on).
-      VIDEO_DOWNLOADS_WORKER: ${VIDEO_DOWNLOADS_WORKER:-off}
+      # Downloader de vídeos: ligado por decisão do proprietário. VIDEO_DOWNLOADS_WORKER=off no .env desliga-o.
+      VIDEO_DOWNLOADS_WORKER: ${VIDEO_DOWNLOADS_WORKER:-on}
       # Limite por família, para os vídeos não encherem o disco da base de dados. Omissão: 20 GiB.
       VIDEO_DOWNLOADS_STORAGE_BUDGET_BYTES: ${VIDEO_DOWNLOADS_STORAGE_BUDGET_BYTES:-21474836480}
     depends_on:

@@ -74,9 +74,9 @@ A API sai para a Internet pela rede `egress`, em que só ela está. Os módulos 
 
 ### Downloader de vídeos
 
-Vem desligado. O yt-dlp e o ffmpeg já estão na imagem da API; para ligar, `VIDEO_DOWNLOADS_WORKER=on` no `.env` e `docker compose -f compose.prod.yaml up -d`. Precisa da saída para a Internet.
+Vem ligado, por decisão do proprietário (29/12/2026). O yt-dlp e o ffmpeg já estão na imagem da API; para desligar, `VIDEO_DOWNLOADS_WORKER=off` no `.env` e `docker compose -f compose.prod.yaml up -d`. Precisa da saída para a Internet.
 
-- **Antes de ligar:** confirmar que tem direito a descarregar o conteúdo. Os termos do YouTube e do Instagram podem proibi-lo, e essa validação não está feita. O módulo não usa contas nem contorna DRM ou controlos de acesso; o Instagram recusa muitas vezes sem sessão iniciada.
+- **Antes de usar:** confirmar que tem direito a descarregar o conteúdo. Os termos do YouTube e do Instagram podem proibi-lo, e essa validação não está feita. O módulo não usa contas nem contorna DRM ou controlos de acesso; o Instagram recusa muitas vezes sem sessão iniciada.
 - **Espaço:** até 2 GiB por vídeo e 20 GiB por família (`VIDEO_DOWNLOADS_STORAGE_BUDGET_BYTES`). Os ficheiros só saem quando alguém os remove no ecrã.
 - **Depois de um restauro**, um vídeo descarregado depois do backup fica no volume sem pedido associado, e um pedido cujo ficheiro já não exista aparece como tal no ecrã.
 - **Se a fonte deixar de funcionar**, a causa habitual é a versão do yt-dlp, fixa em `deploy/Dockerfile.api` (`YT_DLP_VERSION`). Atualiza-se com uma nova imagem.

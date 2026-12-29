@@ -38,7 +38,7 @@
     "remove": "Remover",
     "removeFor": "Remover {{name}}"
   },
-  "disabled": "Os descarregamentos estão desligados neste servidor. Para os ligar, defina VIDEO_DOWNLOADS_WORKER=on na instalação.",
+  "disabled": "Os descarregamentos estão desligados neste servidor. Para os ligar, retire VIDEO_DOWNLOADS_WORKER=off da instalação.",
   "openSource": "Abrir a página do vídeo",
   "fileMissing": "O ficheiro já não está no servidor. Remova o pedido para o voltar a fazer.",
   "failures": {
