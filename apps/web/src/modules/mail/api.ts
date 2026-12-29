@@ -102,3 +102,20 @@ export const previewMailCleanup = (accountId: string, criteria: CleanupCriteriaV
   const query = params.toString();
   return api.get<CleanupPlanView>(`/mail/accounts/${accountId}/cleanup-preview${query ? `?${query}` : ''}`);
 };
+
+export type UnsubscribeTargetView =
+  | { kind: 'https'; url: string }
+  | { kind: 'mailto'; address: string; subject: string | null }
+  | { kind: 'none'; reason: 'no-header' | 'no-safe-target' };
+
+export interface UnsubscribePreviewView {
+  sender: string;
+  basedOnMessageCount: number;
+  target: UnsubscribeTargetView;
+}
+
+/** Preview only: the safe unsubscribe mechanism of a sender. Nothing is followed or sent. */
+export const previewMailUnsubscribe = (accountId: string, sender: string): Promise<UnsubscribePreviewView> => {
+  const params = new URLSearchParams({ sender });
+  return api.get<UnsubscribePreviewView>(`/mail/accounts/${accountId}/unsubscribe-preview?${params.toString()}`);
+};

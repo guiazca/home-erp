@@ -7,6 +7,7 @@ import { disconnectMailAccount, getMailSummary, listMailAccounts, type MailAccou
 import { formatMegabytes } from './formatters';
 import { MailMessagesSearch } from './MailMessagesSearch';
 import { MailCleanupPreview } from './MailCleanupPreview';
+import { MailUnsubscribePreview } from './MailUnsubscribePreview';
 
 export { formatMegabytes } from './formatters';
 
@@ -99,6 +100,7 @@ export function MailAccountsPage(_props: { me: Me }) {
           <QueryState query={summary}>{(data) => <SummaryView data={data} />}</QueryState>
           <MailMessagesSearch key={selected.id} accountId={selected.id} />
           <MailCleanupPreview key={selected.id} accountId={selected.id} />
+          <MailUnsubscribePreview key={selected.id} accountId={selected.id} />
         </section>
       )}
     </>
