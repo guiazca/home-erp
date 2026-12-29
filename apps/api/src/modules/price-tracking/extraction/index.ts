@@ -29,6 +29,7 @@ export {
   impedimentFor,
   nextStoreState,
   storeIdFor,
+  storeStateAfterRetry,
   type StoreImpediment,
   type StoreState,
   type StoreStatus,

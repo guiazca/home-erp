@@ -266,3 +266,26 @@ describe('PriceTrackingController.removeItem', () => {
     expect(repo.items.has(ITEM_A)).toBe(true);
   });
 });
+
+describe('PriceTrackingController.retryStore', () => {
+  const LIMITED = { status: 'limitado', reason: 'access-denied', since: null } as const;
+
+  it('lifts the limit of the household and shows the item as pending', async () => {
+    const { repo, controller } = setup();
+    await repo.insertItem(item({ lastFailureReason: 'blocked' }));
+    await repo.saveStoreState(HOUSE_A, 'shop.example.eu', LIMITED);
+
+    const { item: view } = await controller.retryStore(HOUSE_A, ITEM_A);
+
+    expect(view).toMatchObject({ id: ITEM_A, lastFailureReason: 'pending' });
+    expect(view).not.toHaveProperty('householdId');
+  });
+
+  it('answers not found for another household and conflict when there is nothing to retry', async () => {
+    const { repo, controller } = setup();
+    await repo.insertItem(item());
+
+    await expect(controller.retryStore(HOUSE_B, ITEM_A)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(controller.retryStore(HOUSE_A, ITEM_A)).rejects.toMatchObject({ status: 409 });
+  });
+});

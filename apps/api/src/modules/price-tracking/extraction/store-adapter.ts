@@ -2,8 +2,8 @@ import type { FetchFailureReason } from './fetcher';
 
 /**
  * Per-store state of ADR-0053 (§4 and §5, §11). The application decides it from the outcome of
- * each read: an access control moves the store to `limitado` and reads stop. Nothing here
- * reactivates a store on its own, and nothing bypasses a control.
+ * each read: an access control moves the store to `limitado` and reads stop. The application never
+ * reactivates a store on its own and never bypasses a control: only a person asks for a new try.
  */
 export type StoreStatus = 'ativo' | 'limitado' | 'desativado';
 export type StoreImpediment = 'access-challenge' | 'access-denied';
@@ -37,6 +37,14 @@ export function impedimentFor(reason: FetchFailureReason): StoreImpediment | nul
 export function nextStoreState(current: StoreState, impediment: StoreImpediment | null, at: Date): StoreState {
   if (impediment === null || current.status !== 'ativo') return current;
   return { status: 'limitado', reason: impediment, since: at };
+}
+
+/**
+ * State after a person asks to try the store again. It lifts `limitado` only: a disabled store
+ * stays disabled. The next refusal limits the store again.
+ */
+export function storeStateAfterRetry(current: StoreState): StoreState {
+  return current.status === 'limitado' ? STORE_ACTIVE : current;
 }
 
 /** Reads are allowed only while the store is active. */

@@ -74,3 +74,16 @@ export const markAlertRead = async (alertId: string): Promise<PriceAlert> => {
   const body = await api.patch<{ alert: PriceAlert }>(`/price-tracking/alerts/${alertId}/read`, {});
   return body.alert;
 };
+
+/** `existing`: o endereço já era acompanhado e nada foi criado. A leitura corre depois, numa tarefa. */
+export const addTrackedItem = (url: string): Promise<{ status: 'queued' | 'existing'; item: TrackedItemView }> =>
+  api.post('/price-tracking/items', { url });
+
+export const setItemStatus = (itemId: string, status: 'ACTIVE' | 'PAUSED'): Promise<unknown> =>
+  api.patch(`/price-tracking/items/${itemId}/status`, { status });
+
+/** Volta a tentar uma loja que recusou a leitura. Se recusar outra vez, fica de novo bloqueada. */
+export const retryStore = (itemId: string): Promise<unknown> => api.post(`/price-tracking/items/${itemId}/retry-store`, {});
+
+/** Apaga também o histórico e os alertas. Só o proprietário do agregado. */
+export const removeTrackedItem = (itemId: string): Promise<unknown> => api.del(`/price-tracking/items/${itemId}`);
