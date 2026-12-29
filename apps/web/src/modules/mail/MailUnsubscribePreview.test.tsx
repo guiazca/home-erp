@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { MailUnsubscribePreview } from './MailUnsubscribePreview';
+import { mockApi, renderWithClient } from '../../test-utils';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const ACCOUNT_ID = '22222222-2222-4222-8222-222222222222';
+const PREVIEW = `/mail/accounts/${ACCOUNT_ID}/unsubscribe-preview`;
+
+const choose = (sender: string) => {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Remetente' }), { target: { value: sender } });
+  fireEvent.click(screen.getByRole('button', { name: 'Pré-visualizar cancelamento' }));
+};
+
+describe('MailUnsubscribePreview', () => {
+  it('shows only the host of a safe https unsubscribe link and says nothing was sent', async () => {
+    const calls = mockApi({
+      [`GET ${PREVIEW}`]: {
+        body: {
+          sender: 'news@shop.test',
+          basedOnMessageCount: 3,
+          target: { kind: 'https', url: 'https://shop.test/unsubscribe?token=secret' },
+        },
+      },
+    });
+    renderWithClient(<MailUnsubscribePreview accountId={ACCOUNT_ID} />);
+
+    choose('news@shop.test');
+
+    expect(await screen.findByText('Cancelar seria pedido a shop.test. Nada foi enviado nem aberto.')).toBeTruthy();
+    expect(screen.queryByText(/secret/)).toBeNull();
+    expect(calls.at(-1)?.path).toContain('sender=news%40shop.test');
+  });
+
+  it('shows the address that a mailto unsubscribe would write to, without sending anything', async () => {
+    mockApi({
+      [`GET ${PREVIEW}`]: {
+        body: {
+          sender: 'news@shop.test',
+          basedOnMessageCount: 1,
+          target: { kind: 'mailto', address: 'leave@shop.test', subject: 'unsubscribe' },
+        },
+      },
+    });
+    renderWithClient(<MailUnsubscribePreview accountId={ACCOUNT_ID} />);
+
+    choose('news@shop.test');
+
+    expect(await screen.findByText('Cancelar seria enviado por e-mail para leave@shop.test. Nada foi enviado.')).toBeTruthy();
+  });
+
+  it('explains when the sender offers no safe way to cancel', async () => {
+    mockApi({
+      [`GET ${PREVIEW}`]: {
+        body: { sender: 'x@y.test', basedOnMessageCount: 0, target: { kind: 'none', reason: 'no-header' } },
+      },
+    });
+    renderWithClient(<MailUnsubscribePreview accountId={ACCOUNT_ID} />);
+
+    choose('x@y.test');
+
+    expect(await screen.findByText('Este remetente não indica um cancelamento seguro.')).toBeTruthy();
+  });
+
+  it('asks for a sender before calling the API', () => {
+    const calls = mockApi({});
+    renderWithClient(<MailUnsubscribePreview accountId={ACCOUNT_ID} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pré-visualizar cancelamento' }));
+
+    expect(calls).toHaveLength(0);
+    expect(screen.getByRole('alert')).toBeTruthy();
+  });
+
+  it('shows a failure message when the preview fails', async () => {
+    mockApi({ [`GET ${PREVIEW}`]: { status: 500, body: { title: 'Erro', status: 500 } } });
+    renderWithClient(<MailUnsubscribePreview accountId={ACCOUNT_ID} />);
+
+    choose('news@shop.test');
+
+    expect(await screen.findByText('Não foi possível pré-visualizar o cancelamento. Tente de novo.')).toBeTruthy();
+  });
+});

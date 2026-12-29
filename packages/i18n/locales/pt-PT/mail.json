@@ -84,5 +84,16 @@
     "result_one": "1 mensagem ({{megabytes}} MB) seria movida para o lixo. Nada foi alterado.",
     "result_other": "{{count}} mensagens ({{megabytes}} MB) seriam movidas para o lixo. Nada foi alterado.",
     "failed": "Não foi possível pré-visualizar a limpeza. Tente de novo."
+  },
+  "unsubscribe": {
+    "title": "Pré-visualizar cancelamento",
+    "intro": "Mostra como seria pedido o cancelamento de um remetente. Nada é seguido, aberto nem enviado daqui.",
+    "sender": "Remetente",
+    "submit": "Pré-visualizar cancelamento",
+    "needSender": "Indique um remetente.",
+    "viaLink": "Cancelar seria pedido a {{host}}. Nada foi enviado nem aberto.",
+    "viaEmail": "Cancelar seria enviado por e-mail para {{address}}. Nada foi enviado.",
+    "none": "Este remetente não indica um cancelamento seguro.",
+    "failed": "Não foi possível pré-visualizar o cancelamento. Tente de novo."
   }
 }
