@@ -5,11 +5,12 @@ import { DownloadJobExecutor } from './application/job-executor';
 import { DownloadFailure } from './application/job-runner';
 import { VideoDownloadJobService } from './application/job-service';
 import { createYtDlpAdapter } from './infrastructure/ytdlp-adapter';
+import { createDownloadFileStore } from './infrastructure/download-files';
 import { readDownloadWorkerConfig } from './jobs/worker-config';
 import { ENABLED_PROVIDERS } from './enabled-providers';
 import { DownloadWorkerScheduler } from './jobs/download-worker.scheduler';
 import { PrismaDownloadJobRepository } from './infrastructure/prisma-job-repository';
-import { VideoDownloadsController } from './video-downloads.controller';
+import { DOWNLOADS_ENABLED, VideoDownloadsController } from './video-downloads.controller';
 
 export { ENABLED_PROVIDERS };
 
@@ -22,6 +23,7 @@ export { ENABLED_PROVIDERS };
       useFactory: (prisma: PrismaService) =>
         new VideoDownloadJobService({
           repo: new PrismaDownloadJobRepository(prisma),
+          files: createDownloadFileStore(readDownloadWorkerConfig(process.env)?.outputRoot),
           enabledProviders: ENABLED_PROVIDERS,
           now: () => new Date(),
           newId,
@@ -45,6 +47,7 @@ export { ENABLED_PROVIDERS };
         });
       },
     },
+    { provide: DOWNLOADS_ENABLED, useFactory: () => readDownloadWorkerConfig(process.env) !== null },
     DownloadWorkerScheduler,
   ],
   exports: [VideoDownloadJobService],

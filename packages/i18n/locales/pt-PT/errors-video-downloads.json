@@ -3,5 +3,6 @@
   "VIDEO_DOWNLOADS_FORMAT_INVALID": "O formato escolhido é inválido.",
   "VIDEO_DOWNLOADS_JOB_DUPLICATE": "Este vídeo com este formato já foi pedido. Consulte o descarregamento existente.",
   "VIDEO_DOWNLOADS_JOB_NOT_FOUND": "Descarregamento não encontrado.",
-  "VIDEO_DOWNLOADS_JOB_STATE_INVALID": "Este descarregamento já não pode ser cancelado."
+  "VIDEO_DOWNLOADS_JOB_STATE_INVALID": "O descarregamento mudou de estado entretanto e esta ação já não é possível.",
+  "VIDEO_DOWNLOADS_FILE_MISSING": "O ficheiro deste descarregamento não está no servidor."
 }

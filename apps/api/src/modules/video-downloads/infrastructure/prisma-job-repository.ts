@@ -26,6 +26,7 @@ function toRecord(row: DownloadJob): DownloadJobRecord {
     householdId: row.householdId,
     sourceUrl: row.sourceUrl,
     formatId: row.formatId,
+    title: row.title,
     state: STATE_FROM_DB[row.state],
     attempt: row.attempt,
     bytes: row.bytes,
@@ -56,6 +57,7 @@ export class PrismaDownloadJobRepository implements DownloadJobRepository {
         householdId: record.householdId,
         sourceUrl: record.sourceUrl,
         formatId: record.formatId,
+        title: record.title,
         state: STATE_TO_DB[record.state],
         attempt: record.attempt,
         bytes: record.bytes,
@@ -101,6 +103,11 @@ export class PrismaDownloadJobRepository implements DownloadJobRepository {
     });
     return result.count === 1;
   }
+
+  async remove(householdId: string, jobId: string, from: JobState): Promise<boolean> {
+    const result = await this.prisma.downloadJob.deleteMany({ where: { id: jobId, householdId, state: STATE_TO_DB[from] } });
+    return result.count === 1;
+  }
 }
 
 function toData(patch: DownloadJobPatch): Prisma.DownloadJobUpdateManyMutationInput {
@@ -108,6 +115,7 @@ function toData(patch: DownloadJobPatch): Prisma.DownloadJobUpdateManyMutationIn
     ...(patch.state !== undefined && { state: STATE_TO_DB[patch.state] }),
     ...(patch.attempt !== undefined && { attempt: patch.attempt }),
     ...(patch.bytes !== undefined && { bytes: patch.bytes }),
+    ...(patch.title !== undefined && { title: patch.title }),
     ...(patch.progress !== undefined && { progressPercent: patch.progress }),
     ...(patch.failureReason !== undefined && { failureReason: patch.failureReason }),
     ...(patch.updatedAt !== undefined && { updatedAt: patch.updatedAt }),

@@ -197,5 +197,13 @@
     "labelKey": "nav.links.mail",
     "access": "read",
     "app": "mail"
+  },
+  {
+    "id": "video-downloads",
+    "group": "today",
+    "path": "/videos",
+    "labelKey": "nav.links.videoDownloads",
+    "access": "read",
+    "app": "video-downloads"
   }
 ]

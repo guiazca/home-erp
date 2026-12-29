@@ -1,9 +1,11 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import type { Response } from 'express';
+import { Readable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import { InMemoryDownloadJobRepository } from './application/in-memory-job-repository';
 import { DownloadJobExecutor } from './application/job-executor';
 import { DownloadFailure, type DownloadPort } from './application/job-runner';
-import { VideoDownloadJobService } from './application/job-service';
+import { type StoredDownload, VideoDownloadJobService } from './application/job-service';
 import { VideoDownloadsController } from './video-downloads.controller';
 
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
@@ -19,10 +21,11 @@ const hangingPort: DownloadPort = {
     }),
 };
 
-function setup(enabled: 'youtube'[] = ['youtube']) {
+function setup(enabled: 'youtube'[] = ['youtube'], file: StoredDownload | null = null) {
   const repo = new InMemoryDownloadJobRepository();
   const service = new VideoDownloadJobService({
     repo,
+    files: { find: () => Promise.resolve(file), remove: () => Promise.resolve() },
     enabledProviders: new Set(enabled),
     now: () => new Date('2026-12-25T10:00:00Z'),
     newId: () => JOB_ID,
@@ -33,7 +36,7 @@ function setup(enabled: 'youtube'[] = ['youtube']) {
     maxBytesPerJob: 1_000n,
     now: () => new Date('2026-12-25T10:00:00Z'),
   });
-  return { repo, executor, controller: new VideoDownloadsController(service, executor) };
+  return { repo, executor, controller: new VideoDownloadsController(service, executor, true) };
 }
 
 describe('VideoDownloadsController', () => {
@@ -44,11 +47,13 @@ describe('VideoDownloadsController', () => {
       id: JOB_ID,
       sourceUrl: URL_OK,
       formatId: 'video-720',
+      title: null,
       state: 'queued',
       attempt: 0,
       bytes: '0',
       progress: null,
       failureReason: null,
+      hasFile: false,
       createdAt: '2026-12-25T10:00:00.000Z',
       updatedAt: '2026-12-25T10:00:00.000Z',
     });
@@ -145,5 +150,37 @@ describe('VideoDownloadsController retry', () => {
     // The owner's attempt keeps running until it is cancelled by its own household.
     await controller.cancel(HOUSE_A, JOB_ID);
     await expect(attempt).resolves.toEqual({ status: 'cancelled' });
+  });
+
+  it('sends a finished file as an attachment with its name, never inline', async () => {
+    const { controller, repo } = setup(['youtube'], { extension: '.mp4', bytes: 5, open: () => Readable.from(['video']) });
+    await controller.enqueue(HOUSE_A, { sourceUrl: URL_OK, formatId: 'best' });
+    await repo.update(HOUSE_A, JOB_ID, { state: 'completed', title: 'Praia "a" 100% \ud83c' });
+    const set = vi.fn();
+
+    const file = await controller.file(HOUSE_A, JOB_ID, { set } as unknown as Response);
+
+    expect(file.getHeaders()).toEqual({
+      type: 'application/octet-stream',
+      length: 5,
+      disposition: `attachment; filename="Praia _a_ 100_ _.mp4"; filename*=UTF-8''Praia%20_a_%20100%25%20%EF%BF%BD.mp4`,
+    });
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ 'X-Accel-Buffering': 'no', 'X-Content-Type-Options': 'nosniff' }));
+    expect((await controller.list(HOUSE_A)).jobs[0]).toMatchObject({ hasFile: true });
+    await expect(controller.file(HOUSE_B, JOB_ID, { set } as unknown as Response)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('says so when the finished file is gone, and still lets the job be removed', async () => {
+    const { controller, repo } = setup();
+    await controller.enqueue(HOUSE_A, { sourceUrl: URL_OK, formatId: 'best' });
+    await expect(controller.remove(HOUSE_A, JOB_ID)).rejects.toBeInstanceOf(BadRequestException);
+    await repo.update(HOUSE_A, JOB_ID, { state: 'completed' });
+
+    await expect(controller.file(HOUSE_A, JOB_ID, {} as Response)).rejects.toMatchObject({
+      response: { messageCode: 'VIDEO_DOWNLOADS_FILE_MISSING' },
+    });
+    await expect(controller.remove(HOUSE_B, JOB_ID)).rejects.toBeInstanceOf(NotFoundException);
+    await controller.remove(HOUSE_A, JOB_ID);
+    expect(await controller.list(HOUSE_A)).toEqual({ jobs: [], enabled: true });
   });
 });

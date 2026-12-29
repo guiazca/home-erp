@@ -12,6 +12,8 @@ export class DownloadFailure extends Error {
 }
 
 export interface DownloadRequest {
+  /** Names where the result is kept, so that it can be found again from the job alone. */
+  jobId: string;
   sourceUrl: string;
   formatId: string;
   /** Most bytes the adapter may write for this job. */
@@ -26,7 +28,7 @@ export interface DownloadRequest {
  * and must stop writing when `signal` aborts. Tests use fakes; no external tool is bundled.
  */
 export interface DownloadPort {
-  download(request: DownloadRequest): Promise<{ bytes: bigint }>;
+  download(request: DownloadRequest): Promise<{ bytes: bigint; title?: string | null }>;
 }
 
 export interface QueueJob {
@@ -147,6 +149,7 @@ export class JobRunner {
 
     try {
       const { bytes } = await this.options.download.download({
+        jobId: r.job.id,
         sourceUrl: r.job.sourceUrl,
         formatId: r.job.formatId,
         maxBytes,

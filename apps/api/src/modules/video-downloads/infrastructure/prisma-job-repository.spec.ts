@@ -59,6 +59,7 @@ describe('PrismaDownloadJobRepository', () => {
       householdId: HOUSE_A,
       sourceUrl: 'https://youtu.be/abc123',
       formatId: 'video-720',
+      title: null,
       state: 'queued',
       attempt: 0,
       bytes: 0n,

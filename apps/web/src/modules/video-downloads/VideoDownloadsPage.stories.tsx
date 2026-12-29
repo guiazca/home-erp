@@ -19,10 +19,12 @@ function job(over: Partial<DownloadJobView> & Pick<DownloadJobView, 'id' | 'stat
   return {
     sourceUrl: 'https://exemplo.local/video/aula-1',
     formatId: 'best',
+    title: null,
     attempt: 0,
     bytes: '0',
     failureReason: null,
     progress: null,
+    hasFile: false,
     createdAt: '2026-12-28T10:00:00.000Z',
     updatedAt: '2026-12-28T10:00:00.000Z',
     ...over,
@@ -32,7 +34,15 @@ function job(over: Partial<DownloadJobView> & Pick<DownloadJobView, 'id' | 'stat
 const PEDIDOS: DownloadJobView[] = [
   job({ id: 'j1', state: 'queued', sourceUrl: 'https://exemplo.local/video/aula-1' }),
   job({ id: 'j2', state: 'running', progress: 42, sourceUrl: 'https://exemplo.local/video/aula-2', attempt: 1 }),
-  job({ id: 'j3', state: 'completed', formatId: 'audio', bytes: '5242880', sourceUrl: 'https://exemplo.local/audio/podcast-1' }),
+  job({
+    id: 'j3',
+    state: 'completed',
+    formatId: 'audio',
+    bytes: '5242880',
+    title: 'Podcast de exemplo',
+    hasFile: true,
+    sourceUrl: 'https://exemplo.local/audio/podcast-1',
+  }),
   job({
     id: 'j4',
     state: 'failed',
@@ -44,15 +54,15 @@ const PEDIDOS: DownloadJobView[] = [
 ];
 
 /** Cache preenchida antes de a página montar: lista de pedidos sem chamadas de rede. */
-function seededClient(jobs: DownloadJobView[]) {
+function seededClient(jobs: DownloadJobView[], enabled: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  client.setQueryData(['video-downloads', 'jobs'], jobs);
+  client.setQueryData(['video-downloads', 'jobs'], { jobs, enabled });
   return client;
 }
 
-function VideoDownloadsDemo({ me, jobs }: { me: Me; jobs: DownloadJobView[] }) {
+function VideoDownloadsDemo({ me, jobs, enabled = true }: { me: Me; jobs: DownloadJobView[]; enabled?: boolean }) {
   return (
-    <QueryClientProvider client={seededClient(jobs)}>
+    <QueryClientProvider client={seededClient(jobs, enabled)}>
       <VideoDownloadsPage me={me} />
     </QueryClientProvider>
   );
@@ -67,7 +77,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Pedidos de descarregamento de vídeo ou áudio: formulário de endereço e formato, lista com o estado de cada pedido, progresso da tentativa em curso quando é conhecido, cancelamento de pedidos em fila e repetição dos falhados ou cancelados.\n\n**Quando usar.** Ver o ecrã com pedidos em todos os estados.\n\n**Quando não usar.** Para a regra de fontes ou de direitos, que vive no servidor.',
+          'Pedidos de descarregamento de vídeo ou áudio: formulário de endereço e formato, lista com o estado de cada pedido, progresso da tentativa em curso quando é conhecido, ficheiro concluído para guardar, cancelamento, repetição e remoção.\n\n**Quando usar.** Ver o ecrã com pedidos em todos os estados.\n\n**Quando não usar.** Para a regra de fontes ou de direitos, que vive no servidor.',
       },
     },
   },
@@ -85,4 +95,8 @@ export const SomenteLeitura: Story = {
 
 export const Vazio: Story = {
   render: (args) => <VideoDownloadsDemo me={args.me} jobs={[]} />,
+};
+
+export const Desligado: Story = {
+  render: (args) => <VideoDownloadsDemo me={args.me} jobs={[]} enabled={false} />,
 };

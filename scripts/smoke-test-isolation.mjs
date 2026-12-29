@@ -257,6 +257,13 @@ async function household(label, secret) {
   await ok(c.post('/finance/documents/inbox/qr', { raw: qr }), 'documento');
   w.document = (await ok(c.get('/finance/documents/inbox'), 'documentos')).items[0].id;
   w.mail = (await ok(c.post('/mail/accounts', { provider: 'GMAIL', label: tag('correio'), ownerVisible: true }), 'conta de correio')).id;
+  // Only queued: the worker is off in the test stack, so nothing is fetched.
+  w.download = (
+    await ok(
+      c.post('/video-downloads/jobs', { sourceUrl: `https://www.youtube.com/watch?v=sintetico${++serial}`, formatId: 'best' }),
+      'vídeo',
+    )
+  ).job.id;
   w.session = (await ok(c.get('/auth/sessions'), 'sessões'))[0]?.id;
   w.portfolio = (await ok(c.post('/finance/investments/portfolios', { name: tag('carteira') }), 'carteira')).id;
   w.asset = (await ok(c.post('/finance/investments/assets', { assetClass: 'OUTRO', name: tag('ativo') }), 'ativo')).id;
@@ -479,15 +486,18 @@ const BY_PATH = {
   'POST /finance/transfers/:transferId/unpair': [`/finance/transfers/${A.transfer}/unpair`, { reason: 'tomado' }],
   'PATCH /mail/accounts/:id/owner-visible': [`/mail/accounts/${A.mail}/owner-visible`, { ownerVisible: false }],
   'POST /mail/accounts/:id/disconnect': [`/mail/accounts/${A.mail}/disconnect`, {}],
-  // Tracked items have no creation route and no download source is enabled (checked below), so there is no
-  // id of A to attack over HTTP. The integration tests of the API cover tracked items with rows written directly.
+  // Creating a tracked item would contact its store, so there is no id of A to attack over HTTP. The integration tests of the API cover tracked items with rows written directly.
   'GET /price-tracking/items/:id/observations': [`/price-tracking/items/${NIL}/observations`],
   'POST /price-tracking/items/:id/observations': [`/price-tracking/items/${NIL}/observations`, { price: '1.00', currency: 'EUR' }],
   'PATCH /price-tracking/items/:id/target': [`/price-tracking/items/${NIL}/target`, { targetPrice: '1.00', targetCurrency: 'EUR' }],
   'PATCH /price-tracking/items/:id/status': [`/price-tracking/items/${NIL}/status`, { status: 'PAUSED' }],
   'POST /price-tracking/items/:id/retry-store': [`/price-tracking/items/${NIL}/retry-store`, {}],
-  'GET /video-downloads/jobs/:id': [`/video-downloads/jobs/${NIL}`],
-  'POST /video-downloads/jobs/:id/cancel': [`/video-downloads/jobs/${NIL}/cancel`, {}],
+  'GET /video-downloads/jobs/:id': [`/video-downloads/jobs/${A.download}`],
+  'GET /video-downloads/jobs/:id/file': [`/video-downloads/jobs/${A.download}/file`],
+  'POST /video-downloads/jobs/:id/cancel': [`/video-downloads/jobs/${A.download}/cancel`, {}],
+  'POST /video-downloads/jobs/:id/retry': [`/video-downloads/jobs/${A.download}/retry`, {}],
+  'DELETE /video-downloads/jobs/:id': [`/video-downloads/jobs/${A.download}`],
+  'DELETE /price-tracking/items/:id': [`/price-tracking/items/${NIL}`],
   'POST /auth/sessions/:id/revoke': [`/auth/sessions/${A.session}/revoke`, { confirmCurrent: true }],
   'DELETE /finance/transactions/:id': [`/finance/transactions/${A.tx}`, { reason: 'tomado' }],
 };
@@ -510,8 +520,6 @@ check(
   [],
   Object.keys(BY_PATH).filter((k) => !withIds.includes(k)),
 );
-const job = await A.c.post('/video-downloads/jobs', { sourceUrl: 'https://www.youtube.com/watch?v=sintetico', formatId: 'best' });
-check('sem fontes de descarregamento ativas: se passar a haver, atacar um pedido real de A', 400, job.status);
 check('há cobrança esperada e alerta para atacar', [true, true], [A.charge !== null, A.review !== null]);
 check(
   'há um recurso de A por trás de cada identificador atacado',

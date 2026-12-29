@@ -35,6 +35,7 @@
       "priceTracking": "Seguidor de preços",
       "gameDeals": "Jogos grátis",
       "mail": "Central de e-mails",
+      "videoDownloads": "Downloader de vídeos",
       "allApps": "Todos os módulos"
     },
     "attentionCount": "{{total}} itens por rever",
@@ -68,7 +69,8 @@
     "start": "Início",
     "priceTracking": "Seguidor de preços",
     "gameDeals": "Jogos grátis",
-    "mail": "Central de e-mails"
+    "mail": "Central de e-mails",
+    "videoDownloads": "Downloader de vídeos"
   },
   "documentTitle": "{{page}} · Home ERP",
   "maintenance": {

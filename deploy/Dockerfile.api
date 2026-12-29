@@ -51,12 +51,21 @@ FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production \
     API_HOST=0.0.0.0 \
     API_PORT=3333 \
-    STORAGE_DIR=/data/files
+    STORAGE_DIR=/data/files \
+    VIDEO_DOWNLOADS_YTDLP=/opt/yt-dlp/bin/yt-dlp \
+    VIDEO_DOWNLOADS_DIR=/data/videos
 # OpenSSL: exigido pelo motor do Prisma em Debian slim.
+# Python e ffmpeg: usados só pelo Downloader de vídeos (juntar imagem e som, extrair áudio).
 RUN apt-get update \
- && apt-get install -y --no-install-recommends openssl ca-certificates tini \
+ && apt-get install -y --no-install-recommends openssl ca-certificates tini python3 python3-venv ffmpeg \
  && rm -rf /var/lib/apt/lists/* \
- && mkdir -p /data/files && chown -R node:node /data
+ && mkdir -p /data/files /data/videos && chown -R node:node /data
+# Versão fixa: atualizar é uma mudança explícita, revista no PR. As fontes mudam com frequência e uma
+# versão antiga deixa de as ler. O extra `default` traz os scripts que o YouTube exige, corridos pelo Node.
+ARG YT_DLP_VERSION=2026.12.12
+RUN python3 -m venv /opt/yt-dlp \
+ && /opt/yt-dlp/bin/pip install --no-cache-dir "yt-dlp[default]==${YT_DLP_VERSION}" \
+ && /opt/yt-dlp/bin/yt-dlp --version
 WORKDIR /app
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=prod-deps --chown=node:node /app/apps/api/node_modules ./apps/api/node_modules

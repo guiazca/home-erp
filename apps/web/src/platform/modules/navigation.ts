@@ -56,6 +56,7 @@ export const APP_HOMES: Readonly<Record<string, string>> = {
   'price-tracking': '/acompanhamento-precos',
   'game-deals': '/jogos-gratis',
   mail: '/correio',
+  'video-downloads': '/videos',
 };
 
 /** The path of the home screen, where the person picks an application. */

@@ -12,7 +12,7 @@ Browser ──HTTP──> web (nginx, :8080) ──/api──> api (NestJS) ─�
 ```
 
 - A base de dados **não** publica nenhuma porta; a API também não (só o nginx, por omissão em `127.0.0.1`).
-- Volumes persistentes: `<projeto>-pgdata` (PostgreSQL) e `<projeto>-files` (extratos originais importados).
+- Volumes persistentes: `<projeto>-pgdata` (PostgreSQL) e `<projeto>-files` (extratos originais importados). `<projeto>-videos` guarda os vídeos descarregados e **não entra no backup**: podem voltar a ser pedidos.
 - A API aplica `prisma migrate deploy` no arranque: só migrations já escritas, nunca reset, nunca apaga dados. Se falhar, não arranca. **Antes disso** confirma que uma instalação que já tinha dados não perdeu a base; se perdeu, não arranca nem cria nenhuma ([Arranque recusado](09-backup-e-restauracao.md#arranque-recusado)).
 - Contentor da API: utilizador não-root, sistema de ficheiros só de leitura, sem capacidades Linux, `no-new-privileges`.
 
@@ -71,6 +71,15 @@ A API sai para a Internet pela rede `egress`, em que só ela está. Os módulos 
 
 - **Cortar a saída:** `HOME_ERP_API_OFFLINE=true` no `.env` e `docker compose -f compose.prod.yaml down && docker compose -f compose.prod.yaml up -d`. Nunca juntar `-v` ao `down`: apagaria os dados.
 - **O que a rede não limita:** o Docker não restringe destinos, por isso a API também alcança a rede local do servidor. O seguidor de preços recusa endereços privados no código. Para o impor a toda a API, acrescentar no anfitrião uma regra na cadeia `DOCKER-USER` para a interface `herp-egress`, como `iptables -I DOCKER-USER -i herp-egress -d 192.168.0.0/16 -j DROP` (repetir para `10.0.0.0/8` e `172.16.0.0/12`, se a rede local os usar). Este exemplo não foi ensaiado no servidor real.
+
+### Downloader de vídeos
+
+Vem desligado. O yt-dlp e o ffmpeg já estão na imagem da API; para ligar, `VIDEO_DOWNLOADS_WORKER=on` no `.env` e `docker compose -f compose.prod.yaml up -d`. Precisa da saída para a Internet.
+
+- **Antes de ligar:** confirmar que tem direito a descarregar o conteúdo. Os termos do YouTube e do Instagram podem proibi-lo, e essa validação não está feita. O módulo não usa contas nem contorna DRM ou controlos de acesso; o Instagram recusa muitas vezes sem sessão iniciada.
+- **Espaço:** até 2 GiB por vídeo e 20 GiB por família (`VIDEO_DOWNLOADS_STORAGE_BUDGET_BYTES`). Os ficheiros só saem quando alguém os remove no ecrã.
+- **Depois de um restauro**, um vídeo descarregado depois do backup fica no volume sem pedido associado, e um pedido cujo ficheiro já não exista aparece como tal no ecrã.
+- **Se a fonte deixar de funcionar**, a causa habitual é a versão do yt-dlp, fixa em `deploy/Dockerfile.api` (`YT_DLP_VERSION`). Atualiza-se com uma nova imagem.
 
 **Uma só instância da API.** Não correr duas sobre a mesma base: os trabalhos em
 segundo plano contam com um único processo. No arranque, a API dá por

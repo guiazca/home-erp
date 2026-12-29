@@ -20,6 +20,7 @@ model DownloadJob {
   householdId   String           @db.Uuid
   sourceUrl     String           @db.VarChar(1000)
   formatId      String           @db.VarChar(100)
+  title         String?          @db.VarChar(300)
   state         DownloadJobState @default(QUEUED)
   attempt       Int              @default(0)
   bytes         BigInt           @default(0) @db.BigInt

@@ -31,4 +31,10 @@ export class InMemoryDownloadJobRepository implements DownloadJobRepository {
     this.jobs.set(jobId, { ...job, ...patch });
     return Promise.resolve(true);
   }
+
+  remove(householdId: string, jobId: string, from: JobState): Promise<boolean> {
+    const job = this.jobs.get(jobId);
+    if (!job || job.householdId !== householdId || job.state !== from) return Promise.resolve(false);
+    return Promise.resolve(this.jobs.delete(jobId));
+  }
 }
