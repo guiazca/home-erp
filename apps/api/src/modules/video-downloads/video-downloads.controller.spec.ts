@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { InMemoryDownloadJobRepository } from './application/in-memory-job-repository';
 import { DownloadJobExecutor } from './application/job-executor';
@@ -61,6 +61,15 @@ describe('VideoDownloadsController', () => {
       response: { messageCode: 'VIDEO_DOWNLOADS_URL_REJECTED', reason: 'provider-disabled' },
     });
     await expect(controller.enqueue(HOUSE_A, { sourceUrl: URL_OK, formatId: 'video-720' })).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('answers a repeated URL and format with a conflict that names the existing job', async () => {
+    const { controller } = setup();
+    await controller.enqueue(HOUSE_A, { sourceUrl: URL_OK, formatId: 'video-720' });
+    await expect(controller.enqueue(HOUSE_A, { sourceUrl: URL_OK, formatId: 'video-720' })).rejects.toMatchObject({
+      response: { messageCode: 'VIDEO_DOWNLOADS_JOB_DUPLICATE', jobId: JOB_ID },
+    });
+    await expect(controller.enqueue(HOUSE_A, { sourceUrl: URL_OK, formatId: 'video-720' })).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('returns not found for a job of another household, on read and on cancel', async () => {

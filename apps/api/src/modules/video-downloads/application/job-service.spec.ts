@@ -155,3 +155,35 @@ describe('VideoDownloadJobService.retry', () => {
     expect((await service.get(HOUSE_A, jobId))?.state).toBe('running');
   });
 });
+
+describe('VideoDownloadJobService.enqueue duplicates', () => {
+  it.each(['queued', 'running', 'completed'] as const)(
+    'rejects a second request for a %s job of the same URL and format',
+    async (state) => {
+      const { service, repo } = setup();
+      const first = await service.enqueue(HOUSE_A, URL_OK, 'video-720');
+      if (first.status !== 'ok') throw new Error('setup failed');
+      await repo.update(HOUSE_A, first.job.id, { state });
+
+      const again = await service.enqueue(HOUSE_A, URL_OK, 'video-720');
+      expect(again).toEqual({ status: 'rejected', reason: 'duplicate', jobId: first.job.id });
+      expect(repo.jobs.size).toBe(1);
+    },
+  );
+
+  it.each(['failed', 'cancelled'] as const)('allows a new request when the earlier job is %s', async (state) => {
+    const { service, repo } = setup();
+    const first = await service.enqueue(HOUSE_A, URL_OK, 'video-720');
+    if (first.status !== 'ok') throw new Error('setup failed');
+    await repo.update(HOUSE_A, first.job.id, { state });
+
+    expect((await service.enqueue(HOUSE_A, URL_OK, 'video-720')).status).toBe('ok');
+  });
+
+  it('allows the same URL in another format and the same format for another household', async () => {
+    const { service } = setup();
+    await service.enqueue(HOUSE_A, URL_OK, 'video-720');
+    expect((await service.enqueue(HOUSE_A, URL_OK, 'audio-m4a')).status).toBe('ok');
+    expect((await service.enqueue(HOUSE_B, URL_OK, 'video-720')).status).toBe('ok');
+  });
+});

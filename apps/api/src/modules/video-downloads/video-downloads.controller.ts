@@ -1,4 +1,14 @@
-import { BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  ConflictException,
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { IsString, Matches, MaxLength } from 'class-validator';
 import { HouseholdId } from '../../platform/auth/session.guard';
 import { DownloadJobExecutor } from './application/job-executor';
@@ -61,6 +71,9 @@ export class VideoDownloadsController {
   @Post()
   async enqueue(@HouseholdId() householdId: string, @Body() body: EnqueueJobDto): Promise<{ job: DownloadJobView }> {
     const result = await this.service.enqueue(householdId, body.sourceUrl, body.formatId);
+    if (result.status === 'rejected' && result.reason === 'duplicate') {
+      throw new ConflictException({ messageCode: 'VIDEO_DOWNLOADS_JOB_DUPLICATE', jobId: result.jobId });
+    }
     if (result.status === 'rejected') {
       throw new BadRequestException({ messageCode: 'VIDEO_DOWNLOADS_URL_REJECTED', reason: result.reason });
     }
