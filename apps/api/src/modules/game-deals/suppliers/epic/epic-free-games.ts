@@ -13,7 +13,7 @@ import { classifySupplierOffer, dedupeFreeOffers, type FreeOffer, type SupplierO
 export const EPIC_FREE_GAMES_URL =
   'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=pt-PT&country=PT&allowCountries=PT';
 
-const EPIC_PRODUCT_URL = 'https://store.epicgames.com/p/';
+const EPIC_STORE_URL = 'https://store.epicgames.com';
 
 export type FetchJson = (url: string) => Promise<unknown>;
 
@@ -56,11 +56,36 @@ function isIntegerValue(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value);
 }
 
+function mappedSlug(mappings: unknown): unknown {
+  if (!Array.isArray(mappings)) return null;
+  return mappings.filter(isObject).find((mapping) => mapping.pageType === 'productHome')?.pageSlug;
+}
+
+function isBundle(element: Json): boolean {
+  if (element.offerType === 'BUNDLE') return true;
+  return Array.isArray(element.categories) && element.categories.some((category) => isObject(category) && category.path === 'bundles');
+}
+
+/**
+ * Store page of the offer. The catalogue often leaves `productSlug` empty and gives the page in the
+ * mappings instead. An offer without any usable slug is still free, so it links to the store's page
+ * of free games rather than being dropped.
+ */
+function offerUrl(element: Json): string {
+  const catalogNs = isObject(element.catalogNs) ? element.catalogNs : {};
+  const candidates = [mappedSlug(element.offerMappings), mappedSlug(catalogNs.mappings), element.productSlug];
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string') continue;
+    const slug = candidate.replace(/\/home$/, '');
+    if (/^[a-z0-9][a-z0-9_-]*(\/[a-z0-9_-]+)*$/i.test(slug)) return `${EPIC_STORE_URL}/${isBundle(element) ? 'bundles' : 'p'}/${slug}`;
+  }
+  return `${EPIC_STORE_URL}/free-games`;
+}
+
 /** Maps one catalogue element to a supplier offer, or null when it is malformed or not current. */
 function toSupplierOffer(element: unknown, now: Date): SupplierOffer | null {
   if (!isObject(element)) return null;
   if (typeof element.id !== 'string' || typeof element.title !== 'string') return null;
-  if (typeof element.productSlug !== 'string') return null;
   if (!isObject(element.price) || !isObject(element.price.totalPrice)) return null;
 
   const total = element.price.totalPrice;
@@ -76,7 +101,7 @@ function toSupplierOffer(element: unknown, now: Date): SupplierOffer | null {
     supplier: 'epic',
     supplierId: element.id,
     title: element.title,
-    url: `${EPIC_PRODUCT_URL}${element.productSlug}`,
+    url: offerUrl(element),
     // Integers from JSON, converted once at the boundary. Money is never computed with number.
     originalPriceCents: BigInt(original),
     finalPriceCents: BigInt(final),

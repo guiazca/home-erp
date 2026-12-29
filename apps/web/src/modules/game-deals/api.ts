@@ -23,7 +23,12 @@ export interface FreeOfferView {
   eligibility: FreeOfferEligibility;
 }
 
-export const listFreeOffers = async (): Promise<FreeOfferView[]> => {
-  const body = await api.get<{ offers: FreeOfferView[] }>('/game-deals/free-offers');
-  return body.offers;
-};
+export interface FreeOffersResponse {
+  offers: FreeOfferView[];
+  /** Última leitura da loja com sucesso; `null` se nunca foi lida. */
+  lastReadAt: string | null;
+  /** A última tentativa falhou: a lista pode estar desatualizada. */
+  readFailed: boolean;
+}
+
+export const listFreeOffers = () => api.get<FreeOffersResponse>('/game-deals/free-offers');
