@@ -119,3 +119,19 @@ export const previewMailUnsubscribe = (accountId: string, sender: string): Promi
   const params = new URLSearchParams({ sender });
   return api.get<UnsubscribePreviewView>(`/mail/accounts/${accountId}/unsubscribe-preview?${params.toString()}`);
 };
+
+export interface UnsubscribeConfirmationView {
+  sender: string;
+  basedOnMessageCount: number;
+  host: string;
+}
+
+/** Sends the one confirmed request to the sender's link. The server reads the link itself; none is sent from here. */
+export const confirmMailUnsubscribe = (
+  accountId: string,
+  sender: string,
+  confirmation: UnsubscribeConfirmationView,
+): Promise<{ requested: true; httpStatus: number }> => {
+  const params = new URLSearchParams({ sender });
+  return api.post<{ requested: true; httpStatus: number }>(`/mail/accounts/${accountId}/unsubscribe?${params.toString()}`, confirmation);
+};

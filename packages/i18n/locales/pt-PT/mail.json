@@ -94,6 +94,12 @@
     "viaLink": "Cancelar seria pedido a {{host}}. Nada foi enviado nem aberto.",
     "viaEmail": "Cancelar seria enviado por e-mail para {{address}}. Nada foi enviado.",
     "none": "Este remetente não indica um cancelamento seguro.",
-    "failed": "Não foi possível pré-visualizar o cancelamento. Tente de novo."
+    "failed": "Não foi possível pré-visualizar o cancelamento. Tente de novo.",
+    "confirm": "Confirmar cancelamento",
+    "confirmHelp": "Só é enviado um pedido ao remetente, com o domínio mostrado acima. Nada é apagado.",
+    "requested": "Pedido enviado ao remetente. Confirme na caixa de correio se a subscrição terminou.",
+    "unavailable": "O cancelamento de subscrições não está ativo nesta instalação. Nada foi enviado.",
+    "stale": "O remetente já não corresponde à pré-visualização. Pré-visualize de novo.",
+    "requestFailed": "Não foi possível fazer o pedido de cancelamento. Nada foi confirmado; pode tentar de novo."
   }
 }
