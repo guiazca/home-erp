@@ -1,32 +1,48 @@
 import type { MailMessageMetadata } from './mail-classification';
 
 /**
- * Provider-neutral port for reading message metadata (ADR-0055, point 2). Pure: it holds no HTTP
- * client, no credentials and no persistence. A concrete adapter (Gmail first, Outlook later)
- * implements `listMessageMetadata`. Running this collection from a background job is a later step:
- * ADR-0055, point 6, forbids synchronisation before the outbox (ADR-0011) exists.
+ * Provider-neutral port for reading a mailbox (ADR-0055, point 2). Pure: it holds no HTTP client, no
+ * credentials and no persistence. The listing gives ids only, which is cheap; the metadata of a
+ * message is read once, because it does not change.
  */
 
 export const MAX_PAGE_SIZE = 500;
 
-export interface MailProviderPage {
-  messages: MailMessageMetadata[];
+export interface MailIdPage {
+  ids: string[];
   nextPageToken: string | null;
 }
 
 export interface MailProvider {
-  listMessageMetadata(input: { pageToken: string | null; pageSize: number }): Promise<MailProviderPage>;
+  /** Address of the mailbox, as the provider reports it. */
+  mailboxAddress(): Promise<string>;
+  /** Ids of the messages outside spam and trash, newest first. */
+  listMessageIds(input: { pageToken: string | null; pageSize: number }): Promise<MailIdPage>;
+  /** Null when the message has left the mailbox since it was listed (deleted, in the trash or in spam). */
+  readMessageMetadata(providerMessageId: string): Promise<MailMessageMetadata | null>;
 }
 
 export interface CollectOptions {
-  /** Upper bound on the number of distinct messages returned. */
+  /** Upper bound on the number of distinct ids returned. */
   maxMessages: number;
   /** Requested size of each provider page, between 1 and MAX_PAGE_SIZE. */
   pageSize: number;
 }
 
+/**
+ * - `rate-limited`: the provider asked to slow down; trying again later works.
+ * - `unauthorized`: the grant is no longer valid; the holder has to connect again.
+ * - `refused`: the provider refuses this application (for example, its API is switched off).
+ * - `not-found`: the message does not exist any more.
+ * - `failed`: anything else, usually temporary.
+ */
+export type MailProviderFailure = 'rate-limited' | 'unauthorized' | 'refused' | 'not-found' | 'failed';
+
 export class MailProviderError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly failure: MailProviderFailure = 'failed',
+  ) {
     super(message);
     this.name = 'MailProviderError';
   }
@@ -39,28 +55,24 @@ const assertPositiveInteger = (value: number, name: string, max: number): void =
 };
 
 /**
- * Collects metadata page by page until the provider has no more pages or `maxMessages` distinct
- * messages are gathered. Repeated message ids keep their first occurrence. A repeated page token is
- * treated as a provider fault, so the loop cannot run forever. Provider errors are not swallowed.
+ * Collects message ids page by page until the provider has no more pages or `maxMessages` distinct
+ * ids are gathered. A repeated page token is treated as a provider fault, so the loop cannot run
+ * forever. Provider errors are not swallowed.
  */
-export const collectMessageMetadata = async (provider: MailProvider, options: CollectOptions): Promise<MailMessageMetadata[]> => {
+export const collectMessageIds = async (provider: Pick<MailProvider, 'listMessageIds'>, options: CollectOptions): Promise<string[]> => {
   assertPositiveInteger(options.maxMessages, 'maxMessages', Number.MAX_SAFE_INTEGER);
   assertPositiveInteger(options.pageSize, 'pageSize', MAX_PAGE_SIZE);
 
-  const collected = new Map<string, MailMessageMetadata>();
+  const collected = new Set<string>();
   const seenTokens = new Set<string>();
   let pageToken: string | null = null;
 
   do {
-    const page: MailProviderPage = await provider.listMessageMetadata({ pageToken, pageSize: options.pageSize });
+    const page: MailIdPage = await provider.listMessageIds({ pageToken, pageSize: options.pageSize });
 
-    for (const message of page.messages) {
-      if (!collected.has(message.providerMessageId)) {
-        collected.set(message.providerMessageId, message);
-      }
-      if (collected.size >= options.maxMessages) {
-        return [...collected.values()].slice(0, options.maxMessages);
-      }
+    for (const id of page.ids) {
+      collected.add(id);
+      if (collected.size >= options.maxMessages) return [...collected];
     }
 
     if (page.nextPageToken !== null) {
@@ -72,7 +84,7 @@ export const collectMessageMetadata = async (provider: MailProvider, options: Co
     pageToken = page.nextPageToken;
   } while (pageToken !== null);
 
-  return [...collected.values()];
+  return [...collected];
 };
 
 /**

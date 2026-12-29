@@ -29,17 +29,17 @@ Não instalado em produção.
 
 ## Regras
 
-| Situação | Resultado |
-| --- | --- |
-| Valor esperado | Valor menos o desconto **dos preços em vigor na data avaliada** ([ADR-0023](../decisions/ADR-0023-contract-prices-and-informative-items.md)), enquanto a data não passar a validade do desconto |
-| Fatura negativa | Crédito informativo: não se compara nem aceita débitos |
-| Data avaliada | Fim do período faturado; sem fatura, data do débito |
-| Contrato variável, sem valor ou fora da vigência | Não se compara; o ecrã diz porquê |
-| Fatura (ou débito sem fatura) ≠ esperado além da tolerância | `CONTRACT_MISMATCH`; `DISCOUNT_DISAPPEARED` se a diferença for igual a um desconto ainda válido |
-| Parte dos débitos afeta à fatura ≠ fatura além da tolerância | `PAYMENT_MISMATCH` |
-| Estornos e reembolsos ligados | Contam como dinheiro devolvido; o que deixaria a fatura abaixo do total é «regularização pendente» até uma pessoa dizer se a fatura foi reduzida ou se volta a haver dívida ([ADR-0022](../decisions/ADR-0022-bill-settlement.md)) |
-| Pago em parte, antes do vencimento | Estado «pago em parte», sem alerta |
-| Fatura sem débito ligado | Estado «débito não localizado», sem alerta |
+| Situação                                                     | Resultado                                                                                                                                                                                                                          |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Valor esperado                                               | Valor menos o desconto **dos preços em vigor na data avaliada** ([ADR-0023](../decisions/ADR-0023-contract-prices-and-informative-items.md)), enquanto a data não passar a validade do desconto                                    |
+| Fatura negativa                                              | Crédito informativo: não se compara nem aceita débitos                                                                                                                                                                             |
+| Data avaliada                                                | Fim do período faturado; sem fatura, data do débito                                                                                                                                                                                |
+| Contrato variável, sem valor ou fora da vigência             | Não se compara; o ecrã diz porquê                                                                                                                                                                                                  |
+| Fatura (ou débito sem fatura) ≠ esperado além da tolerância  | `CONTRACT_MISMATCH`; `DISCOUNT_DISAPPEARED` se a diferença for igual a um desconto ainda válido                                                                                                                                    |
+| Parte dos débitos afeta à fatura ≠ fatura além da tolerância | `PAYMENT_MISMATCH`                                                                                                                                                                                                                 |
+| Estornos e reembolsos ligados                                | Contam como dinheiro devolvido; o que deixaria a fatura abaixo do total é «regularização pendente» até uma pessoa dizer se a fatura foi reduzida ou se volta a haver dívida ([ADR-0022](../decisions/ADR-0022-bill-settlement.md)) |
+| Pago em parte, antes do vencimento                           | Estado «pago em parte», sem alerta                                                                                                                                                                                                 |
+| Fatura sem débito ligado                                     | Estado «débito não localizado», sem alerta                                                                                                                                                                                         |
 
 Cenário obrigatório: contratado 39,90 EUR, debitado 49,90 EUR → «Contratado 39.90
 EUR, debitado 49.90 EUR: diferença de 10.00 EUR.»

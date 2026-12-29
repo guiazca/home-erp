@@ -13,11 +13,11 @@
 
 Semantic Versioning 2.0.0. O canal deduz-se **só** da versão:
 
-| Versão | Canal | Exemplo | Tag Git | Release no GitHub |
-| --- | --- | --- | --- | --- |
-| `X.Y.Z` | `stable` | `0.3.0` | `v0.3.0` | `v0.3.0` (marcada «Latest») |
-| `X.Y.Z-beta.N` | `beta` | `0.3.0-beta.2` | `v0.3.0-beta.2` | `v0.3.0-beta.2` (pré-lançamento) + rolante `channel-beta` |
-| `X.Y.Z-alpha.N` | `development` | `0.3.0-alpha.57` | — (sem tag) | só a rolante `channel-development` (pré-lançamento) |
+| Versão          | Canal         | Exemplo          | Tag Git         | Release no GitHub                                         |
+| --------------- | ------------- | ---------------- | --------------- | --------------------------------------------------------- |
+| `X.Y.Z`         | `stable`      | `0.3.0`          | `v0.3.0`        | `v0.3.0` (marcada «Latest»)                               |
+| `X.Y.Z-beta.N`  | `beta`        | `0.3.0-beta.2`   | `v0.3.0-beta.2` | `v0.3.0-beta.2` (pré-lançamento) + rolante `channel-beta` |
+| `X.Y.Z-alpha.N` | `development` | `0.3.0-alpha.57` | — (sem tag)     | só a rolante `channel-development` (pré-lançamento)       |
 
 Nenhuma outra forma é válida (`rc`, `dev`, `+build`…). Na `development`, `N` é o
 número da execução do workflow, por isso cresce sempre.
@@ -26,14 +26,14 @@ Ordem de precedência (semver §11): `0.3.0-alpha.9 < 0.3.0-alpha.10 < 0.3.0-bet
 
 ## 2. Versão instalada — `GET /api/v1/system/version`
 
-| | |
-| --- | --- |
-| **URL (produção)** | `http://<anfitrião>:8080/api/v1/system/version` (o nginx do pacote `deploy/` faz proxy de `/api/`). A API não publica porta própria. |
-| **Autenticação** | `Authorization: Bearer <SYSTEM_INFO_TOKEN>` |
-| **Sem token configurado na instalação** | `404` (o endpoint não existe) |
-| **Token em falta ou errado** | `401` (`application/problem+json`) |
-| **Cache** | `Cache-Control: no-store` |
-| **Durante um restauro de backup** | `503` (manutenção; tentar mais tarde) |
+|                                         |                                                                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **URL (produção)**                      | `http://<anfitrião>:8080/api/v1/system/version` (o nginx do pacote `deploy/` faz proxy de `/api/`). A API não publica porta própria. |
+| **Autenticação**                        | `Authorization: Bearer <SYSTEM_INFO_TOKEN>`                                                                                          |
+| **Sem token configurado na instalação** | `404` (o endpoint não existe)                                                                                                        |
+| **Token em falta ou errado**            | `401` (`application/problem+json`)                                                                                                   |
+| **Cache**                               | `Cache-Control: no-store`                                                                                                            |
+| **Durante um restauro de backup**       | `503` (manutenção; tentar mais tarde)                                                                                                |
 
 O token é gerado por `deploy/scripts/gen-secrets.sh` (variável `SYSTEM_INFO_TOKEN`
 no `.env` da API, ≥ 32 caracteres; a API recusa arrancar com um token mais curto).
@@ -78,7 +78,13 @@ Regras dos campos:
 Erros:
 
 ```json
-{ "type": "https://home-erp.local/problems/unauthorized", "title": "Não autenticado", "status": 401, "detail": "Token inválido.", "correlationId": "…" }
+{
+  "type": "https://home-erp.local/problems/unauthorized",
+  "title": "Não autenticado",
+  "status": 401,
+  "detail": "Token inválido.",
+  "correlationId": "…"
+}
 ```
 
 ## 3. Última versão publicada — manifesto
@@ -125,10 +131,10 @@ instalar: imutável e verificável contra o digest.
 O repositório `guiazca/home-erp` é **privado**: não há URL anónima. Usar a API REST do
 GitHub com um token **só de leitura** (ver §6):
 
-| Canal | Release a consultar |
-| --- | --- |
-| `stable` | `GET https://api.github.com/repos/guiazca/home-erp/releases/latest` |
-| `beta` | `GET https://api.github.com/repos/guiazca/home-erp/releases/tags/channel-beta` |
+| Canal         | Release a consultar                                                                   |
+| ------------- | ------------------------------------------------------------------------------------- |
+| `stable`      | `GET https://api.github.com/repos/guiazca/home-erp/releases/latest`                   |
+| `beta`        | `GET https://api.github.com/repos/guiazca/home-erp/releases/tags/channel-beta`        |
 | `development` | `GET https://api.github.com/repos/guiazca/home-erp/releases/tags/channel-development` |
 
 Em cada resposta, escolher o asset com `name == "manifest.json"` e descarregá-lo:
@@ -170,11 +176,11 @@ e o rollback exige backup prévio — ver [06](06-instalacao-producao.md) e [09]
 
 Repositório `guiazca/home-erp` no Docker Hub, `linux/amd64`:
 
-| Tag | Mutável? | Uso |
-| --- | --- | --- |
-| `<serviço>-<versão>` (`api-0.3.0`) | **Não** — o workflow recusa sobrescrever | instalar |
-| `<serviço>-<commit>` | Não | rastreio |
-| `<serviço>-<canal>` (`api-stable`) | Sim | só informativa; instalar pelo `pinnedReference` |
+| Tag                                | Mutável?                                 | Uso                                             |
+| ---------------------------------- | ---------------------------------------- | ----------------------------------------------- |
+| `<serviço>-<versão>` (`api-0.3.0`) | **Não** — o workflow recusa sobrescrever | instalar                                        |
+| `<serviço>-<commit>`               | Não                                      | rastreio                                        |
+| `<serviço>-<canal>` (`api-stable`) | Sim                                      | só informativa; instalar pelo `pinnedReference` |
 
 `<serviço>` ∈ `api`, `web`, `backup-agent`. As imagens trazem as labels OCI
 `org.opencontainers.image.{version,revision,created,source}`; a da API grava também
@@ -204,7 +210,7 @@ git tag v0.3.0 && git push origin v0.3.0
 node scripts/release/set-version.mjs 0.4.0-alpha.0
 ```
 
-Canal development: Actions → Release → *Run workflow* (a partir da `main`).
+Canal development: Actions → Release → _Run workflow_ (a partir da `main`).
 Falhas típicas e a sua causa: o tag não corresponde ao `package.json`; falta a
 secção `## [X.Y.Z]` no CHANGELOG (só estável); commit fora da `main`; tag de imagem já existente.
 Secrets do repositório necessários: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`.
@@ -298,46 +304,46 @@ real nunca foi executado nesta instalação: ensaiá-lo (`restore-isolated.sh`) 
 ## Verificação e limites
 
 **O que a release exige (decisão DE-4, 27/11/2026):** o job de verificação corre,
-no *commit* a publicar, *secret scan*, lint, *typecheck*, testes unitários e de
+no _commit_ a publicar, _secret scan_, lint, _typecheck_, testes unitários e de
 release e o [passo de integração](../../scripts/ci-integration.sh) (migrations
-numa base vazia, *drift* do *schema* e testes de integração). `publish` depende
-dele. **Ainda não foi exercitado numa release.** Restauro, imagens, *smokes* e
-*browser* continuam manuais ([cobertura](../engineering/02-cobertura-dos-testes.md)).
+numa base vazia, _drift_ do _schema_ e testes de integração). `publish` depende
+dele. **Ainda não foi exercitado numa release.** Restauro, imagens, _smokes_ e
+_browser_ continuam manuais ([cobertura](../engineering/02-cobertura-dos-testes.md)).
 
 **Execução real (24/11/2026, canal development):** workflow
 [Release #45432830493](https://github.com/guiazca/home-erp/actions/runs/45432830493),
 commit `096079e`, versão `0.3.0-alpha.1`, dispararam-se pela `main`; os três jobs
 (verificar, publicar, release) terminaram com sucesso à primeira.
 
-| Verificação | Resultado |
-| --- | --- |
-| Digests do manifesto × Docker Hub (`api`, `web`, `backup-agent`) | Coincidem; `api-development` aponta para o mesmo digest da `api-0.3.0-alpha.1` |
-| Release `channel-development` (pré-lançamento) com `manifest.json` e `manifest.json.sha256` | Criada; `sha256sum -c` → OK |
-| Download do manifesto via API REST com token GitHub | OK (§3). Sem token: `404` (repositório privado) |
-| `/releases/latest` | `404` **no momento deste ciclo de development (24/11), antes da Stable.** Desde o ciclo Stable (abaixo), `/releases/latest` aponta para `v0.3.0` |
-| Imagem da API publicada, obtida pelo `pinnedReference` e executada | `GET /api/v1/system/version` devolve versão, canal, commit e nº de build **iguais ao manifesto**; `image.digest` (injetado) igual ao digest do manifesto; sem token → `401` |
+| Verificação                                                                                 | Resultado                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Digests do manifesto × Docker Hub (`api`, `web`, `backup-agent`)                            | Coincidem; `api-development` aponta para o mesmo digest da `api-0.3.0-alpha.1`                                                                                              |
+| Release `channel-development` (pré-lançamento) com `manifest.json` e `manifest.json.sha256` | Criada; `sha256sum -c` → OK                                                                                                                                                 |
+| Download do manifesto via API REST com token GitHub                                         | OK (§3). Sem token: `404` (repositório privado)                                                                                                                             |
+| `/releases/latest`                                                                          | `404` **no momento deste ciclo de development (24/11), antes da Stable.** Desde o ciclo Stable (abaixo), `/releases/latest` aponta para `v0.3.0`                            |
+| Imagem da API publicada, obtida pelo `pinnedReference` e executada                          | `GET /api/v1/system/version` devolve versão, canal, commit e nº de build **iguais ao manifesto**; `image.digest` (injetado) igual ao digest do manifesto; sem token → `401` |
 
 O token usado no teste foi o do `gh` do proprietário (scope `repo`, mais largo do que o
 necessário). O token só de leitura recomendado em §6 **não foi criado nem testado**.
 
 **Ciclo completo Beta → Stable (24/11/2026):**
 
-| Passo | Resultado |
-| --- | --- |
-| Verificação antes da Beta (base descartável): `check:quick`, `pnpm smoke` (todos os smokes + auditoria 172), integração PostgreSQL 57 | 0 falhas |
-| Beta `v0.3.0-beta.1` ([run 45444533820](https://github.com/guiazca/home-erp/actions/runs/45444533820)) | Release de pré-lançamento; manifesto = manifesto de `channel-beta`; SHA256 OK; digests × Docker Hub coincidem; commit do manifesto = commit da tag; `/releases/latest` continuou 404 |
-| Stack `compose.prod.yaml` com as imagens **beta publicadas** (linux/amd64 emulado), base nova | Migrations aplicadas do zero; `/system/version` correto (com `image.digest` via compose); backup/restauro isolado **136/136**; auditoria funcional 172/172 |
-| Stable `v0.3.0` ([run 45447741344](https://github.com/guiazca/home-erp/actions/runs/45447741344)) | `/releases/latest` → `v0.3.0` (não pré-lançamento); SHA256 OK; digests coincidem; commit do manifesto = commit da tag; `api-stable` = digest da `api-0.3.0` |
+| Passo                                                                                                                                 | Resultado                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Verificação antes da Beta (base descartável): `check:quick`, `pnpm smoke` (todos os smokes + auditoria 172), integração PostgreSQL 57 | 0 falhas                                                                                                                                                                             |
+| Beta `v0.3.0-beta.1` ([run 45444533820](https://github.com/guiazca/home-erp/actions/runs/45444533820))                                | Release de pré-lançamento; manifesto = manifesto de `channel-beta`; SHA256 OK; digests × Docker Hub coincidem; commit do manifesto = commit da tag; `/releases/latest` continuou 404 |
+| Stack `compose.prod.yaml` com as imagens **beta publicadas** (linux/amd64 emulado), base nova                                         | Migrations aplicadas do zero; `/system/version` correto (com `image.digest` via compose); backup/restauro isolado **136/136**; auditoria funcional 172/172                           |
+| Stable `v0.3.0` ([run 45447741344](https://github.com/guiazca/home-erp/actions/runs/45447741344))                                     | `/releases/latest` → `v0.3.0` (não pré-lançamento); SHA256 OK; digests coincidem; commit do manifesto = commit da tag; `api-stable` = digest da `api-0.3.0`                          |
 
 **Ciclo Stable 1.0.0 (14/12/2026):**
 
 Tag `v1.0.0` no commit `65d2a8e` da `main` ([run 49336053033](https://github.com/guiazca/home-erp/actions/runs/49336053033)). Os três jobs terminaram com sucesso: verificação e decisão de versão, build e publicação das imagens, manifesto e GitHub Release.
 
-| Imagem (`linux/amd64`) | Digest publicado |
-| --- | --- |
-| `api-1.0.0` | `sha256:6bd7a642fb06bb91a5c2a49b7758313fd7f70c96872318748a92f3125a2f547e` |
-| `web-1.0.0` | `sha256:222698c4f096889f6e4c58b4ff3fd49159b5af78c4f35031311693dc34ae4720` |
-| `backup-agent-1.0.0` | `sha256:ebc4a847ec88260050cc982ddd89141465d27844dc6afeeb9ad1723d8f0b89da` |
+| Imagem (`linux/amd64`) | Digest publicado                                                          |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `api-1.0.0`            | `sha256:6bd7a642fb06bb91a5c2a49b7758313fd7f70c96872318748a92f3125a2f547e` |
+| `web-1.0.0`            | `sha256:222698c4f096889f6e4c58b4ff3fd49159b5af78c4f35031311693dc34ae4720` |
+| `backup-agent-1.0.0`   | `sha256:ebc4a847ec88260050cc982ddd89141465d27844dc6afeeb9ad1723d8f0b89da` |
 
 Os digests coincidem no log do push e no `manifest.json` (canal `stable`, versão `1.0.0`). `/releases/latest` devolve `v1.0.0`, que não é draft nem pré-lançamento.
 

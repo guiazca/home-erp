@@ -3,62 +3,62 @@
 **Estado (28 de novembro de 2026):** ativa, com missão **corretiva por pequenas
 funcionalidades** (ordem do proprietário de 28/11, que substitui a de 27/11) e
 **sem autorização de merge**. Identificador `trig_01D7oELh4ZrpzNu63KAXKz4V`,
-gestão em https://claude.ai/code/routines. A 28/11 só o *prompt* mudou; o
+gestão em https://claude.ai/code/routines. A 28/11 só o _prompt_ mudou; o
 horário, o modelo, o ambiente, o repositório, os conectores e as ferramentas
 **não mudaram**.
 
 **Até este documento e a [lista de elegíveis](../plans/15-plano-de-remediacao-1.0.0.md#rotina)
-estarem na `main`, a rotina termina sem alterações:** o *prompt* exige a linha
-«Versão da lista: FUNC-2026-12-02». **Nenhuma execução com este *prompt*
+estarem na `main`, a rotina termina sem alterações:** o _prompt_ exige a linha
+«Versão da lista: FUNC-2026-12-02». **Nenhuma execução com este _prompt_
 aconteceu ainda.**
 
 **Última execução (28/11, ~03:07, missão anterior):** corrigiu a UI-017 e publicou
 a branch. O `gh` falhou o login e o PR ficou por abrir (integrado depois, no
 [#48](https://github.com/guiazca/home-erp/pull/48)). O primeiro `git pull` falhou
-por o repositório ser superficial; o *prompt* manda agora desfazer isso antes.
+por o repositório ser superficial; o _prompt_ manda agora desfazer isso antes.
 
-Para alterar horário, modelo ou *prompt*, atualizar a rotina e refletir a mudança
+Para alterar horário, modelo ou _prompt_, atualizar a rotina e refletir a mudança
 aqui.
 
 ## Parâmetros
 
-| Campo | Valor |
-| --- | --- |
-| Nome | Home ERP — microtarefa diária |
-| Horário | `CRON_TZ=Europe/Lisbon 0 3 * * *` (03:00 em Lisboa, todos os dias) |
-| Modelo | `claude-sonnet-5-5` |
-| Ambiente | Default (`env_01JEkafGH5z27W9FJX7QiH8V`) |
-| Repositório | https://github.com/guiazca/home-erp |
-| Ferramentas | Bash, Read, Write, Edit, Glob, Grep |
-| Conectores associados | **Nenhum** |
+| Campo                 | Valor                                                              |
+| --------------------- | ------------------------------------------------------------------ |
+| Nome                  | Home ERP — microtarefa diária                                      |
+| Horário               | `CRON_TZ=Europe/Lisbon 0 3 * * *` (03:00 em Lisboa, todos os dias) |
+| Modelo                | `claude-sonnet-5-5`                                                |
+| Ambiente              | Default (`env_01JEkafGH5z27W9FJX7QiH8V`)                           |
+| Repositório           | https://github.com/guiazca/home-erp                                |
+| Ferramentas           | Bash, Read, Write, Edit, Glob, Grep                                |
+| Conectores associados | **Nenhum**                                                         |
 
 ## Regras em vigor
 
-| Regra | Como se impõe |
-| --- | --- |
-| Sem conectores (D18 e ordem posterior: também sem Claude Code Remote) | Retirados da configuração; a API devolve a lista vazia |
-| Sem `WebSearch` e `WebFetch` | Fora de `allowed_tools`. **Não está provado que a lista seja um bloqueio:** a 28/11 a execução usou `PushNotification`, que não consta dela. O `Bash` continua a ter rede |
-| Sem merge e sem commits na `main`, incluindo documentação (D17) | **Só o *prompt*** |
-| Um lote por execução, no máximo um PR, só lotes da lista | Só o *prompt* |
-| Sem trabalho elegível, termina sem alterações | Só o *prompt* |
-| Máximo de 3 PR por rever (contam as branches `*/rot-*` no `origin`) | Só o *prompt* |
+| Regra                                                                 | Como se impõe                                                                                                                                                             |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sem conectores (D18 e ordem posterior: também sem Claude Code Remote) | Retirados da configuração; a API devolve a lista vazia                                                                                                                    |
+| Sem `WebSearch` e `WebFetch`                                          | Fora de `allowed_tools`. **Não está provado que a lista seja um bloqueio:** a 28/11 a execução usou `PushNotification`, que não consta dela. O `Bash` continua a ter rede |
+| Sem merge e sem commits na `main`, incluindo documentação (D17)       | **Só o _prompt_**                                                                                                                                                         |
+| Um lote por execução, no máximo um PR, só lotes da lista              | Só o _prompt_                                                                                                                                                             |
+| Sem trabalho elegível, termina sem alterações                         | Só o _prompt_                                                                                                                                                             |
+| Máximo de 3 PR por rever (contam as branches `*/rot-*` no `origin`)   | Só o _prompt_                                                                                                                                                             |
 
 ### O que continua sem bloqueio técnico
 
 - **Push para a `main`.** A credencial da rotina no GitHub pode escrever, e a
   proteção de branch não existe no plano atual (o GitHub responde 403 «Upgrade to
-  GitHub Pro», verificado a 27/11). Uma regra do *prompt* **não é** uma restrição.
+  GitHub Pro», verificado a 27/11). Uma regra do _prompt_ **não é** uma restrição.
 - **Rede pelo `Bash`.** Necessária para o git e para instalar dependências; nada
   impede tecnicamente outros pedidos.
 
 ### O que falta (manual, pelo proprietário)
 
-1. **`main` protegida:** subscrever o GitHub Pro e criar um *ruleset* na `main` que
-   exija PR e o *check* `Verify`, sem exceções para a aplicação que a rotina usa.
-   É a única opção que bloqueia de facto um push da cloud. Um *hook* local só
+1. **`main` protegida:** subscrever o GitHub Pro e criar um _ruleset_ na `main` que
+   exija PR e o _check_ `Verify`, sem exceções para a aplicação que a rotina usa.
+   É a única opção que bloqueia de facto um push da cloud. Um _hook_ local só
    protege o Mac.
 2. **Abertura de PR pela rotina:** não funcionou a 28/11. A causa não está
-   confirmada (hipótese: o `gh pr` usa GraphQL, bloqueado pelo *proxy* da cloud).
+   confirmada (hipótese: o `gh pr` usa GraphQL, bloqueado pelo _proxy_ da cloud).
    Enquanto não se resolver, a rotina publica a branch e **o PR fica por abrir**.
 
 ## Missão e elegibilidade
@@ -74,12 +74,12 @@ reservadas.
 - Um lote e, no máximo, um PR por execução; três PR por rever, no máximo.
 - Só alterações R0 a R2 do [Engineering Standard](../engineering/01-engineering-standard.md).
   Continuam excluídos segurança, autenticação, backups, concorrência, cálculo
-  financeiro, migrations, dependências, CI, produção e *deployment*.
+  financeiro, migrations, dependências, CI, produção e _deployment_.
 - O que exija PostgreSQL, Docker, browser ou outra validação indisponível na cloud
   para reproduzir ou provar vai para a sessão interativa.
 - A revisão independente (R2) e a prova em browser das alterações visíveis
   (secção 3.5 do Standard) **não são feitas pela rotina** e continuam
-  obrigatórias antes do *merge*.
+  obrigatórias antes do _merge_.
 - Adiados: UI-011, UI-012, UI-013, UI-016 e UI-024.
 
 A [reserva de áreas](03-registo-diario.md) (D16) está aplicada.
@@ -100,7 +100,7 @@ A rotina opera sem browser, Docker ou outras ferramentas específicas
 
 3. **Registar no PR:** O PR da rotina esclarece quais critérios estão cobertos
    e quais são adiados. O PR da sessão principal adiciona a validação
-   faltante antes de *merge*.
+   faltante antes de _merge_.
 
 Isto aplica-se a todos os defeitos na lista da rotina (R0–R2). Nenhuma
 testagem adicional além do que a cobertura determina é realizada.

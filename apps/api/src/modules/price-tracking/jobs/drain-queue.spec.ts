@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InMemoryJobQueue } from '../../../platform/jobs/in-memory-job-queue';
 import { FETCH_ITEM_JOB } from '../application/price-tracking.service';
-import { DeferJob, drainQueue, type JobHandlers } from './drain-queue';
+import { DeferJob, drainQueue, type JobHandlers } from '../../../platform/jobs/drain-queue';
 import { runFetchItemJob } from './fetch-item';
 
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
@@ -31,7 +31,7 @@ describe('drainQueue', () => {
 
     const summary = await drainQueue(queue, handlers, () => NOW, 10);
 
-    expect(summary).toEqual({ done: 2, failed: 0, unknownKind: 0 });
+    expect(summary).toEqual({ done: 2, failed: 0 });
     expect(seen).toEqual([
       [HOUSE_A, { n: 1 }],
       [HOUSE_B, { n: 2 }],
@@ -48,18 +48,18 @@ describe('drainQueue', () => {
     const summary = await drainQueue(queue, handlers, () => NOW, 10);
     const stored = queue.claimNext(new Date(NOW.getTime() + 3_600_000));
 
-    expect(summary).toEqual({ done: 0, failed: 1, unknownKind: 0 });
+    expect(summary).toEqual({ done: 0, failed: 1 });
     expect(stored?.lastError).toBe('handler-failed');
     expect(JSON.stringify(stored)).not.toContain('token=abc');
   });
 
-  it('fails a job of an unknown kind instead of guessing a handler', async () => {
-    const queue = queueWith({ householdId: HOUSE_A, kind: 'k.unknown', payload: {} });
+  it('leaves a job of another kind in the queue for the application that owns it', async () => {
+    const queue = queueWith({ householdId: HOUSE_A, kind: 'k.other', payload: {} }, { householdId: HOUSE_A, kind: 'k.one', payload: {} });
 
-    const summary = await drainQueue(queue, {}, () => NOW, 10);
+    const summary = await drainQueue(queue, { 'k.one': () => Promise.resolve(null) }, () => NOW, 10);
 
-    expect(summary).toEqual({ done: 0, failed: 0, unknownKind: 1 });
-    expect(queue.claimNext(new Date(NOW.getTime() + 3_600_000))?.lastError).toBe('unknown-kind');
+    expect(summary).toEqual({ done: 1, failed: 0 });
+    expect(queue.claimNext(NOW)).toMatchObject({ kind: 'k.other', attempts: 1, lastError: null });
   });
 
   it('stops after the batch limit, leaving the other due jobs queued', async () => {
@@ -109,7 +109,7 @@ describe('drainQueue with deferred jobs', () => {
 
     const summary = await drainQueue(queue, handlers, () => NOW, 1);
 
-    expect(summary).toEqual({ done: 1, failed: 0, unknownKind: 0 });
+    expect(summary).toEqual({ done: 1, failed: 0 });
     expect(queue.claimNext(NOW)).toBeNull();
     expect(queue.claimNext(retryAt)).toMatchObject({ kind: 'k.wait', attempts: 1, lastError: null });
   });

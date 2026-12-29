@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { browser } from './ConnectGmailDialog';
 import { MailAccountsPage } from './MailAccountsPage';
 import { ME, mockApi, renderWithClient } from '../../test-utils';
 import type { MailAccountView } from './api';
@@ -8,6 +9,7 @@ import type { MailAccountView } from './api';
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const ACCOUNT_ID = '22222222-2222-4222-8222-222222222222';
@@ -22,23 +24,29 @@ function account(over: Partial<MailAccountView> = {}): MailAccountView {
     ownerVisible: false,
     connectedAt: '2026-12-20T10:00:00.000Z',
     disconnectedAt: null,
+    providerAccountRef: 'pessoa@example.test',
+    isHolder: true,
+    authorized: true,
+    lastSyncedAt: '2026-12-29T09:00:00.000Z',
+    syncError: null,
+    syncing: false,
     ...over,
   };
 }
 
 describe('MailAccountsPage', () => {
-  it('lists the connected accounts with provider, status and owner visibility', async () => {
-    mockApi({ 'GET /mail/accounts': { body: { accounts: [account()] } } });
+  it('lists the accounts with their address and when they were last read', async () => {
+    mockApi({ 'GET /mail/accounts': { body: { gmailConfigured: true, accounts: [account()] } } });
     renderWithClient(<MailAccountsPage me={ME} />);
 
     const row = await screen.findByRole('row', { name: /Correio pessoal/ });
     expect(within(row).getByText('Gmail')).toBeTruthy();
-    expect(within(row).getByText('Ligada')).toBeTruthy();
-    expect(within(row).getByText('Não')).toBeTruthy();
+    expect(within(row).getByText('pessoa@example.test')).toBeTruthy();
+    expect(within(row).getByText(/^Lida em /)).toBeTruthy();
   });
 
   it('says so when no account is connected', async () => {
-    mockApi({ 'GET /mail/accounts': { body: { accounts: [] } } });
+    mockApi({ 'GET /mail/accounts': { body: { gmailConfigured: true, accounts: [] } } });
     renderWithClient(<MailAccountsPage me={ME} />);
 
     expect(await screen.findByText('Ainda não ligou nenhuma conta de e-mail.')).toBeTruthy();
@@ -46,7 +54,7 @@ describe('MailAccountsPage', () => {
 
   it('shows the summary counts and the subscription senders of the chosen account', async () => {
     mockApi({
-      'GET /mail/accounts': { body: { accounts: [account()] } },
+      'GET /mail/accounts': { body: { gmailConfigured: true, accounts: [account()] } },
       [`GET ${SUMMARY}`]: {
         body: {
           messageCount: 120,
@@ -70,7 +78,7 @@ describe('MailAccountsPage', () => {
 
   it('offers a message search under the summary of the chosen account', async () => {
     mockApi({
-      'GET /mail/accounts': { body: { accounts: [account()] } },
+      'GET /mail/accounts': { body: { gmailConfigured: true, accounts: [account()] } },
       [`GET ${SUMMARY}`]: { body: { messageCount: 0, oldCount: 0, largeAttachmentCount: 0, subscriptionSenders: [], senders: [] } },
       [`GET /mail/accounts/${ACCOUNT_ID}/messages`]: { body: { total: 0, messages: [] } },
     });
@@ -83,7 +91,7 @@ describe('MailAccountsPage', () => {
 
   it('disconnects a connected account only after confirmation', async () => {
     const calls = mockApi({
-      'GET /mail/accounts': { body: { accounts: [account()] } },
+      'GET /mail/accounts': { body: { gmailConfigured: true, accounts: [account()] } },
       [`POST /mail/accounts/${ACCOUNT_ID}/disconnect`]: {
         body: account({ status: 'DISCONNECTED', disconnectedAt: '2026-12-28T10:00:00.000Z' }),
       },
@@ -98,7 +106,7 @@ describe('MailAccountsPage', () => {
   });
 
   it('keeps the account connected when the disconnect is cancelled', async () => {
-    const calls = mockApi({ 'GET /mail/accounts': { body: { accounts: [account()] } } });
+    const calls = mockApi({ 'GET /mail/accounts': { body: { gmailConfigured: true, accounts: [account()] } } });
     renderWithClient(<MailAccountsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Desligar Correio pessoal' }));
@@ -107,14 +115,105 @@ describe('MailAccountsPage', () => {
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
   });
 
-  it('offers no summary for a disconnected account', async () => {
+  it('never calls an account connected before Google authorized it, and offers only what works', async () => {
     mockApi({
-      'GET /mail/accounts': { body: { accounts: [account({ status: 'DISCONNECTED', disconnectedAt: '2026-12-22T10:00:00.000Z' })] } },
+      'GET /mail/accounts': {
+        body: { gmailConfigured: true, accounts: [account({ authorized: false, lastSyncedAt: null, providerAccountRef: null })] },
+      },
     });
     renderWithClient(<MailAccountsPage me={ME} />);
 
-    await screen.findByRole('row', { name: /Correio pessoal/ });
+    expect(await screen.findByText('Falta autorizar no Gmail')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ligar Gmail a Correio pessoal' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ver resumo de Correio pessoal' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ler Correio pessoal agora' })).toBeNull();
+  });
+
+  it('adds an account and goes to Google only after showing what will be read', async () => {
+    const goTo = vi.spyOn(browser, 'goTo').mockImplementation(() => undefined);
+    const calls = mockApi({
+      'GET /mail/accounts': { body: { gmailConfigured: true, accounts: [] } },
+      'POST /mail/accounts': { status: 201, body: account({ authorized: false, lastSyncedAt: null }) },
+      [`POST /mail/accounts/${ACCOUNT_ID}/gmail/authorization`]: { body: { authorizationUrl: 'https://accounts.example.test/consent' } },
+    });
+    renderWithClient(<MailAccountsPage me={ME} />);
+
+    fireEvent.change(await screen.findByLabelText(/Nome da conta/), { target: { value: ' Pessoal ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar conta Gmail' }));
+
+    expect(await screen.findByText(/Nunca envia e-mails/)).toBeTruthy();
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
+    expect(goTo).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar para a Google' }));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith('https://accounts.example.test/consent'));
+  });
+
+  it('says that the installation is not configured, instead of offering a form that cannot work', async () => {
+    mockApi({ 'GET /mail/accounts': { body: { gmailConfigured: false, accounts: [account({ authorized: false })] } } });
+    renderWithClient(<MailAccountsPage me={ME} />);
+
+    expect(await screen.findByText(/ainda não está configurada nesta instalação/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Adicionar conta Gmail' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Ligar Gmail/ })).toBeNull();
+  });
+
+  it('asks for a read of the mailbox now', async () => {
+    const calls = mockApi({
+      'GET /mail/accounts': { body: { gmailConfigured: true, accounts: [account()] } },
+      [`POST /mail/accounts/${ACCOUNT_ID}/sync`]: { status: 202, body: account({ syncing: true }) },
+    });
+    renderWithClient(<MailAccountsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ler Correio pessoal agora' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/sync'))).toBe(true));
+  });
+
+  it.each([
+    ['RECONNECT', /A autorização terminou/, true],
+    ['REFUSED', /O Gmail recusou o pedido/, false],
+    ['TEMPORARY', /A última leitura falhou/, false],
+  ] as const)('explains a read that stopped (%s), and offers to connect again only when that helps', async (syncError, text, reconnect) => {
+    mockApi({ 'GET /mail/accounts': { body: { gmailConfigured: true, accounts: [account({ syncError })] } } });
+    renderWithClient(<MailAccountsPage me={ME} />);
+
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ligar Gmail a Correio pessoal' }) !== null).toBe(reconnect);
+  });
+
+  it('lets only the holder change who sees the account', async () => {
+    const calls = mockApi({
+      'GET /mail/accounts': {
+        body: {
+          gmailConfigured: true,
+          accounts: [account(), account({ id: 'outra', label: 'De outra pessoa', isHolder: false, ownerVisible: true })],
+        },
+      },
+      [`PATCH /mail/accounts/${ACCOUNT_ID}/owner-visible`]: { body: account({ ownerVisible: true }) },
+    });
+    renderWithClient(<MailAccountsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'O proprietário vê Correio pessoal' }));
+
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ ownerVisible: true }));
+    expect(screen.queryByRole('checkbox', { name: 'O proprietário vê De outra pessoa' })).toBeNull();
+  });
+
+  it('offers no change to a read-only member', async () => {
+    mockApi({
+      'GET /mail/accounts': { body: { gmailConfigured: true, accounts: [account()] } },
+      [`GET ${SUMMARY}`]: { body: { messageCount: 0, oldCount: 0, largeAttachmentCount: 0, subscriptionSenders: [], senders: [] } },
+      [`GET /mail/accounts/${ACCOUNT_ID}/messages`]: { body: { total: 0, messages: [] } },
+    });
+    renderWithClient(<MailAccountsPage me={{ ...ME, readOnly: true }} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver resumo de Correio pessoal' }));
+
+    await screen.findByRole('button', { name: 'Pesquisar' });
+    for (const name of [/Adicionar conta/, /agora$/, /^Desligar/, /Pré-visualizar/])
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.queryByText('Limpar em lote')).toBeNull();
   });
 
   it('shows a failure message when the accounts cannot be loaded', async () => {

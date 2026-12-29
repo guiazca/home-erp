@@ -72,6 +72,14 @@ export const buildGmailAuthorizationUrl = (params: GmailAuthorizationParams): st
   return url.toString();
 };
 
+/** The provider no longer accepts the grant: revoked, expired, or issued to other credentials. */
+export class GmailGrantRejectedError extends Error {
+  constructor() {
+    super('Gmail refused the grant');
+    this.name = 'GmailGrantRejectedError';
+  }
+}
+
 export interface GmailCodeGrant {
   code: string;
   codeVerifier: string;
@@ -149,8 +157,9 @@ export const refreshGmailAccessToken = async (grant: GmailRefreshGrant, post: OA
       client_secret: grant.clientSecret,
       grant_type: 'refresh_token',
     });
-  } catch {
-    // Never rethrow the original error: it may echo request values, including the refresh token.
+  } catch (error) {
+    if (error instanceof GmailGrantRejectedError) throw error;
+    // Never rethrow any other error: it may echo request values, including the refresh token.
     throw new Error('Gmail token refresh failed');
   }
 

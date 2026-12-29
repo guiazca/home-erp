@@ -52,4 +52,8 @@ describe('gmailOAuthConfigFromEnv (ADR-0055, points 3 and 9)', () => {
     );
     expect(() => gmailOAuthConfigFromEnv({ ...FULL, GMAIL_OAUTH_REDIRECT_URI: 'http://localhost:3333/cb' })).not.toThrow();
   });
+
+  it('keeps the routes off when the installation has only the generated token key', () => {
+    expect(gmailOAuthConfigFromEnv({ MAIL_TOKEN_KEY: KEY_B64, GMAIL_OAUTH_CLIENT_ID: '' })).toBeNull();
+  });
 });

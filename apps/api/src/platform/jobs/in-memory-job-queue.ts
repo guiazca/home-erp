@@ -26,10 +26,10 @@ export class InMemoryJobQueue {
     return id;
   }
 
-  /** Oldest due job, moved to running. Returns null when nothing is due. */
-  claimNext(now: Date): Job | null {
+  /** Oldest due job (of the given kinds, when named), moved to running. Returns null when nothing is due. */
+  claimNext(now: Date, kinds?: readonly string[]): Job | null {
     const due = [...this.jobs.values()]
-      .filter((j) => j.status === 'queued' && j.runAfter.getTime() <= now.getTime())
+      .filter((j) => j.status === 'queued' && j.runAfter.getTime() <= now.getTime() && (kinds?.includes(j.kind) ?? true))
       .sort((a, b) => a.runAfter.getTime() - b.runAfter.getTime())[0];
     if (!due) return null;
     due.status = 'running';
@@ -62,8 +62,10 @@ export class InMemoryJobQueue {
   }
 
   /** Jobs left running by a worker that died: retried now, or dead after the last attempt. */
-  releaseStale(startedBefore: Date, now: Date): number {
-    const stale = [...this.jobs.values()].filter((j) => j.status === 'running' && j.startedAt !== null && j.startedAt < startedBefore);
+  releaseStale(startedBefore: Date, now: Date, kinds?: readonly string[]): number {
+    const stale = [...this.jobs.values()].filter(
+      (j) => j.status === 'running' && j.startedAt !== null && j.startedAt < startedBefore && (kinds?.includes(j.kind) ?? true),
+    );
     for (const job of stale) this.giveBack(job, LOST_WORKER, now, 0);
     return stale.length;
   }

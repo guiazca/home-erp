@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runFetchItemJob } from './fetch-item';
-import { DeferJob } from './drain-queue';
+import { DeferJob } from '../../../platform/jobs/drain-queue';
 
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
 const ITEM_A = '0190b0a0-0000-7000-8000-0000000000a1';

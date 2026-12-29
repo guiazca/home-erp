@@ -1,4 +1,4 @@
-import type { DrainSummary } from './drain-queue';
+import type { DrainSummary } from '../../../platform/jobs/drain-queue';
 
 export type PriceCheckRunDeps = {
   /** Households that have at least one tracked item. Ids only. */
@@ -24,7 +24,7 @@ export type PriceCheckRunResult = {
  * so a restore that starts mid-run stops the work (QA-001 BKP-008).
  */
 export async function runPriceChecks(deps: PriceCheckRunDeps): Promise<PriceCheckRunResult> {
-  const result: PriceCheckRunResult = { queued: 0, drained: { done: 0, failed: 0, unknownKind: 0 }, householdErrors: 0 };
+  const result: PriceCheckRunResult = { queued: 0, drained: { done: 0, failed: 0 }, householdErrors: 0 };
   for (const householdId of await deps.householdIds()) {
     if (deps.paused()) return result;
     try {

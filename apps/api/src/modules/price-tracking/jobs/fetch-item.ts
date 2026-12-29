@@ -1,4 +1,4 @@
-import { DeferJob } from './drain-queue';
+import { DeferJob } from '../../../platform/jobs/drain-queue';
 
 /** Job kind and payload are defined in application/price-tracking.service.ts (FETCH_ITEM_JOB). */
 export type FetchItemJob = { householdId: string; payload: unknown };

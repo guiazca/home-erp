@@ -14,8 +14,8 @@ Browser → web (nginx) → api ──HTTP interno + token──> backup-agent �
 - Corre como uid 1000 (o mesmo da API, para os ficheiros restaurados serem legíveis por ela), sem capacidades Linux, `no-new-privileges`, raiz só de leitura, `pids_limit`/`mem_limit`.
 - Só está na rede `backend` (interna, sem saída). Nenhuma porta publicada. O contentor `web` não o alcança; a API fala com ele com `Authorization: Bearer <BACKUP_AGENT_TOKEN>` (comparação em tempo constante).
 - **Sem shell arbitrária:** o serviço só executa 4 scripts fixos (`backup.sh`, `verify-backup.sh`, `restore-isolated.sh`, `restore-live.sh`), com argumentos em vetor, sem shell, com um ambiente mínimo (sem o token do serviço).
-- **Sem caminhos livres:** a interface só escolhe um *id* de destino. Os destinos são `BACKUP_DESTINATIONS` (por omissão `default=/backups/default`), validados no arranque (absolutos, normalizados, sem `..`). Um destino só é utilizável se existir, for gravável **e for um ponto de montagem** (senão os backups ficariam no contentor). Nomes de backup só aceitam `home-erp[-prerestore]-AAAAMMDDTHHMMSSZ`.
-- **Quem pode:** apenas o **administrador da instância** (o primeiro utilizador registado, com papel OWNER do seu agregado; ADR-0035). O registo da aplicação é aberto (qualquer pessoa na LAN cria conta), por isso o papel de proprietário do *próprio* agregado não chega: backup e restauro afetam a instância inteira. Restaurar exige a frase `RESTAURAR <nome>` e a palavra-passe do utilizador.
+- **Sem caminhos livres:** a interface só escolhe um _id_ de destino. Os destinos são `BACKUP_DESTINATIONS` (por omissão `default=/backups/default`), validados no arranque (absolutos, normalizados, sem `..`). Um destino só é utilizável se existir, for gravável **e for um ponto de montagem** (senão os backups ficariam no contentor). Nomes de backup só aceitam `home-erp[-prerestore]-AAAAMMDDTHHMMSSZ`.
+- **Quem pode:** apenas o **administrador da instância** (o primeiro utilizador registado, com papel OWNER do seu agregado; ADR-0035). O registo da aplicação é aberto (qualquer pessoa na LAN cria conta), por isso o papel de proprietário do _próprio_ agregado não chega: backup e restauro afetam a instância inteira. Restaurar exige a frase `RESTAURAR <nome>` e a palavra-passe do utilizador.
 - **Concorrência:** uma só operação de cada vez (409 na API; `flock` entre processos, também contra o `recover.sh`).
 - **Agendamento:** vive no serviço (diário/semanal, hora no fuso `BACKUP_TZ`, omissão `Europe/Lisbon`); não depende de browser. Uma execução perdida com o serviço parado corre uma vez ao arrancar.
 - **Segredos mínimos:** ficheiro de ambiente próprio (ver «Instalação»); verificado por teste na configuração efetiva do Compose e no ambiente do contentor.
@@ -23,28 +23,28 @@ Browser → web (nginx) → api ──HTTP interno + token──> backup-agent �
 
 ## Correspondência base ↔ ficheiros
 
-O *dump*, as contagens, as migrations e a lista dos originais saem do **mesmo *snapshot*** do PostgreSQL, por isso uma escrita durante o backup não os desencontra. Os ficheiros são arquivados **depois** desse instante: cada linha de `file_objects` no *dump* já tem o ficheiro no disco, e um ficheiro importado entretanto pode ficar a mais, ou incompleto, no arquivo sem o fazer falhar: o `tar` avisa que algo mudou (código 1), e quem decide é a conferência dos originais referidos pelo *dump*. Os erros do `tar` (código 2 ou superior) fazem falhar o backup. A conferência lê o arquivo mais uma vez e custa cerca de 0,8 ms por ficheiro (medido: 5 000 ficheiros, backup de ~1 s para ~5 s, num Mac arm64). No fim, o SHA-256 de cada original é conferido **dentro do arquivo**. O restauro volta a conferi-los com `file_objects`.
+O _dump_, as contagens, as migrations e a lista dos originais saem do **mesmo _snapshot_** do PostgreSQL, por isso uma escrita durante o backup não os desencontra. Os ficheiros são arquivados **depois** desse instante: cada linha de `file_objects` no _dump_ já tem o ficheiro no disco, e um ficheiro importado entretanto pode ficar a mais, ou incompleto, no arquivo sem o fazer falhar: o `tar` avisa que algo mudou (código 1), e quem decide é a conferência dos originais referidos pelo _dump_. Os erros do `tar` (código 2 ou superior) fazem falhar o backup. A conferência lê o arquivo mais uma vez e custa cerca de 0,8 ms por ficheiro (medido: 5 000 ficheiros, backup de ~1 s para ~5 s, num Mac arm64). No fim, o SHA-256 de cada original é conferido **dentro do arquivo**. O restauro volta a conferi-los com `file_objects`.
 
 **Um original em falta ou alterado faz falhar o backup**, sem criar conjunto nem apagar os anteriores. Enquanto o ficheiro não for reposto, **os backups normais continuam a falhar** e as alterações à base não ficam em backups novos: é preciso olhar para o histórico de backups. O **backup de segurança** (`prerestore`) é a exceção: guarda o que existe, escreve um aviso no registo, marca o `INFO.txt` com `originals_damaged=<n>` e **não passa o ensaio**; assim não impede o restauro, que pode ser a forma de recuperar o ficheiro.
 
 ⚠️ **Nenhum caminho de restauro suportado aceita um backup de segurança incompleto**, mesmo que a base de dados nele esteja boa: tanto a interface como o `recover.sh` ensaiam primeiro, e o ensaio recusa-o. O **ecrã não mostra a marca**: aparece como outro backup de segurança. Recuperar dados dele é um trabalho manual, não documentado nem testado. Nenhum restauro apaga cópias `pre_restore` ou `.pre-restore-*` automaticamente. **Antes de restaurar com um original danificado, copiar o volume de ficheiros e a base.**
 
-«Verificar» continua a conferir só o manifesto e a leitura do *dump* e do arquivo: **só o «Ensaiar restauro» prova que um backup restaura.** Backups feitos por versões anteriores a esta correção podem ter sido declarados com êxito sem serem restauráveis.
+«Verificar» continua a conferir só o manifesto e a leitura do _dump_ e do arquivo: **só o «Ensaiar restauro» prova que um backup restaura.** Backups feitos por versões anteriores a esta correção podem ter sido declarados com êxito sem serem restauráveis.
 
 ## Compatibilidade backup ↔ aplicação
 
 Cada backup novo (`meta=2` em `INFO.txt`) traz a versão da aplicação, `schema_count`/`schema_latest` e `migrations.txt` (migrations Prisma aplicadas, coberto pelo manifesto SHA-256). **A decisão não se apoia na versão semântica nem só nos metadados:** o ensaio isolado e o restauro (`compat-cli`, a partir de `restore-isolated.sh`/`restore-live.sh`) leem as migrations da base **restaurada do próprio dump** e comparam-nas com as da base de destino.
 
-| Situação | Resultado |
-| --- | --- |
-| Esquema igual, metadados coerentes | compatível |
-| Esquema igual, versão da aplicação mais recente que a instalada (SemVer, pré-lançamentos incluídos) | exige reconhecimento `newer-version` |
-| Esquema igual, versão do backup ou da instalação que **não é SemVer** (`stable`, `development`, um SHA, texto livre, versão em falta) | exige reconhecimento `unverified-version`: a interface mostra um alerta de que não foi possível determinar a compatibilidade das versões ([ADR-0028](../decisions/ADR-0028-unverified-version-acknowledgement.md)) |
-| Backup **sem metadados** (anterior à 0.2.0) | exige reconhecimento `legacy` (a compatibilidade é apurada só pelo dump) |
-| Esquema do backup **mais recente** que o da aplicação | **recusado sempre** (atualizar a aplicação primeiro) |
-| Histórico divergente, migrations falhadas/ausentes, metadados ≠ dump | **recusado sempre** |
-| Esquema do backup **mais antigo** | só por `recover.sh --allow-older-schema` no anfitrião; **o restauro não altera o esquema** — depois é preciso reiniciar a API (o entrypoint aplica `migrate deploy`). Não há migração automática nem testada de dados antigos |
-| Base de destino sem tabela de migrations | só por `recover.sh --allow-empty-target` |
+| Situação                                                                                                                              | Resultado                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Esquema igual, metadados coerentes                                                                                                    | compatível                                                                                                                                                                                                                    |
+| Esquema igual, versão da aplicação mais recente que a instalada (SemVer, pré-lançamentos incluídos)                                   | exige reconhecimento `newer-version`                                                                                                                                                                                          |
+| Esquema igual, versão do backup ou da instalação que **não é SemVer** (`stable`, `development`, um SHA, texto livre, versão em falta) | exige reconhecimento `unverified-version`: a interface mostra um alerta de que não foi possível determinar a compatibilidade das versões ([ADR-0028](../decisions/ADR-0028-unverified-version-acknowledgement.md))            |
+| Backup **sem metadados** (anterior à 0.2.0)                                                                                           | exige reconhecimento `legacy` (a compatibilidade é apurada só pelo dump)                                                                                                                                                      |
+| Esquema do backup **mais recente** que o da aplicação                                                                                 | **recusado sempre** (atualizar a aplicação primeiro)                                                                                                                                                                          |
+| Histórico divergente, migrations falhadas/ausentes, metadados ≠ dump                                                                  | **recusado sempre**                                                                                                                                                                                                           |
+| Esquema do backup **mais antigo**                                                                                                     | só por `recover.sh --allow-older-schema` no anfitrião; **o restauro não altera o esquema** — depois é preciso reiniciar a API (o entrypoint aplica `migrate deploy`). Não há migração automática nem testada de dados antigos |
+| Base de destino sem tabela de migrations                                                                                              | só por `recover.sh --allow-empty-target`                                                                                                                                                                                      |
 
 A interface só oferece os reconhecimentos `legacy`, `newer-version` e `unverified-version`; `older-schema` e `empty-target` são recusados pela API e pelo serviço. No `recover.sh`, cada reconhecimento é uma opção explícita: `--accept-legacy`, `--accept-newer-version`, `--allow-older-schema` e `--allow-empty-target`. A recusa acontece no ensaio, **antes** do bloqueio, do backup de segurança e de qualquer alteração.
 
@@ -69,17 +69,17 @@ restauro **reconcilia** a base restaurada com o estado que vai substituir
 (`reconcile-access.sql`). Regra: **ninguém sai com mais acesso do que tinha
 imediatamente antes, nem do que tinha no backup.**
 
-| O quê | Resultado |
-| --- | --- |
-| Acesso retirado num dos lados | Retirado |
-| Só leitura num dos lados | Só leitura |
-| Conta desativada num dos lados | Desativada |
-| Palavra-passe | A **atual**: uma antiga ou comprometida não volta. Se o estado atual estiver comprometido, repor com o [comando de recuperação](10-registo-de-utilizadores.md) |
-| Registo público | **Fechado** |
-| Sessões, recuperações e convites pendentes | Terminados: todos entram de novo |
-| Ligação que o estado atual não conhece | **Bloqueada** até revisão |
-| Estado atual ilegível ou base em falta | **Só o administrador entra**; os restantes ficam bloqueados até revisão |
-| Falha ao reconciliar | O restauro não avança; nada é alterado |
+| O quê                                      | Resultado                                                                                                                                                      |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Acesso retirado num dos lados              | Retirado                                                                                                                                                       |
+| Só leitura num dos lados                   | Só leitura                                                                                                                                                     |
+| Conta desativada num dos lados             | Desativada                                                                                                                                                     |
+| Palavra-passe                              | A **atual**: uma antiga ou comprometida não volta. Se o estado atual estiver comprometido, repor com o [comando de recuperação](10-registo-de-utilizadores.md) |
+| Registo público                            | **Fechado**                                                                                                                                                    |
+| Sessões, recuperações e convites pendentes | Terminados: todos entram de novo                                                                                                                               |
+| Ligação que o estado atual não conhece     | **Bloqueada** até revisão                                                                                                                                      |
+| Estado atual ilegível ou base em falta     | **Só o administrador entra**; os restantes ficam bloqueados até revisão                                                                                        |
+| Falha ao reconciliar                       | O restauro não avança; nada é alterado                                                                                                                         |
 
 O administrador é o atual, se a conta existir no backup; senão, o do backup
 (com a palavra-passe do backup, se a atual for desconhecida). Os bloqueios ficam
@@ -110,9 +110,11 @@ palavras-passe antigas e registo aberto podem regressar.
 **Passos obrigatórios após restaurar para 0.3.0 ou anterior:**
 
 1. **Palavra-passe:** se a palavra-passe do backup é desconhecida ou comprometida, repor:
+
    ```bash
    docker compose -f compose.prod.yaml exec api node dist/cli/restore-access.js
    ```
+
    Lista todas as contas e permite repor a palavra-passe de cada uma.
 
 2. **Acessos:** revisar manualmente em **Família → Acessos** quem tem acesso a cada agregado.
@@ -189,13 +191,13 @@ Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» 
 
 ## Testes
 
-| O quê | Onde | Resultado (data entre parênteses) |
-| --- | --- | --- |
-| Unitários do serviço (destinos, nomes, retenção, agendamento, sanitização, concorrência, fases do restauro, HTTP/token) | `apps/backup-agent` | 70 passam (22/11/2026) |
-| Unitários da API (admin da instância, proxy, manutenção, palavra-passe) | `apps/api/src/platform/backup` | 17 passam (22/11/2026) |
-| Compatibilidade (puro) | `apps/backup-agent/src/compat.spec.ts` | 11 passam (22/11/2026) |
-| Integração em Docker isolado (`home-erp-test*`, dados fictícios) | `node scripts/test-backup-restore.mjs` | 161 verificações (26/11/2026; antes 136, em 22/11) (inclui a secção 13: compatível, antigo, versão mais recente, esquema mais recente/antigo, metadados adulterados, `recover.sh` com reconhecimentos) e o isolamento dos segredos do agente: autorização; backup, verificação, ensaio; caminhos inválidos; concorrência (409 e `flock`); retenção; 4 tipos de corrupção; restauro com manutenção observada (503); rollback após troca; interrupção (`kill -9`) a meio de um backup; agendamento sem browser; `recover.sh` com API e serviço parados |
-| Backup de um só instante, em Docker descartável | `node scripts/test-backup-consistency.mjs` | corre o `backup.sh` real em modo direto com escritas e importações injetadas depois do *dump* e do arquivo, e em contínuo; originais alterados e em falta; backup de segurança incompleto; cada backup com êxito é ensaiado |
+| O quê                                                                                                                   | Onde                                       | Resultado (data entre parênteses)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unitários do serviço (destinos, nomes, retenção, agendamento, sanitização, concorrência, fases do restauro, HTTP/token) | `apps/backup-agent`                        | 70 passam (22/11/2026)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Unitários da API (admin da instância, proxy, manutenção, palavra-passe)                                                 | `apps/api/src/platform/backup`             | 17 passam (22/11/2026)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Compatibilidade (puro)                                                                                                  | `apps/backup-agent/src/compat.spec.ts`     | 11 passam (22/11/2026)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Integração em Docker isolado (`home-erp-test*`, dados fictícios)                                                        | `node scripts/test-backup-restore.mjs`     | 161 verificações (26/11/2026; antes 136, em 22/11) (inclui a secção 13: compatível, antigo, versão mais recente, esquema mais recente/antigo, metadados adulterados, `recover.sh` com reconhecimentos) e o isolamento dos segredos do agente: autorização; backup, verificação, ensaio; caminhos inválidos; concorrência (409 e `flock`); retenção; 4 tipos de corrupção; restauro com manutenção observada (503); rollback após troca; interrupção (`kill -9`) a meio de um backup; agendamento sem browser; `recover.sh` com API e serviço parados |
+| Backup de um só instante, em Docker descartável                                                                         | `node scripts/test-backup-consistency.mjs` | corre o `backup.sh` real em modo direto com escritas e importações injetadas depois do _dump_ e do arquivo, e em contínuo; originais alterados e em falta; backup de segurança incompleto; cada backup com êxito é ensaiado                                                                                                                                                                                                                                                                                                                          |
 
 Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falhava (lista apagada cedo demais); o estado de manutenção devolvia 503 (prefixo do caminho); o pool do Prisma não era refeito depois do restauro; colisão de nome em dois backups no mesmo segundo; `$VAR»` mal interpretado no bash.
 

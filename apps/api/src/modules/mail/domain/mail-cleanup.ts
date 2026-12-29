@@ -5,6 +5,12 @@
  * Sizes are integer bytes; no money or floating point is involved.
  */
 
+/**
+ * Messages one confirmation can move. The provider counts its quota per minute and the request has to
+ * answer in time, so a larger selection is confirmed in parts, oldest first.
+ */
+export const MAX_TRASH_BATCH = 200;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface MailCleanupCandidate {
@@ -35,6 +41,8 @@ export interface MailCleanupPlan {
   accountIds: string[];
   messageCount: number;
   totalBytes: number;
+  /** Messages of the selection left for the next confirmation. */
+  remainingCount: number;
 }
 
 const hasCriteria = (selection: MailCleanupSelection): boolean =>
@@ -61,7 +69,11 @@ export const planTrashBatch = (
   selection: MailCleanupSelection,
   now: Date,
 ): MailCleanupPlan => {
-  const selected = hasCriteria(selection) ? candidates.filter((c) => matches(c, selection, now)) : [];
+  const matching = hasCriteria(selection) ? candidates.filter((c) => matches(c, selection, now)) : [];
+  // A fixed order, so the preview and the confirmation cut the same messages.
+  const selected = matching
+    .toSorted((a, b) => a.receivedAt.getTime() - b.receivedAt.getTime() || (a.providerMessageId < b.providerMessageId ? -1 : 1))
+    .slice(0, MAX_TRASH_BATCH);
 
   return {
     action: 'move-to-trash',
@@ -70,5 +82,6 @@ export const planTrashBatch = (
     accountIds: [...new Set(selected.map((c) => c.accountId))].sort(),
     messageCount: selected.length,
     totalBytes: selected.reduce((sum, c) => sum + c.sizeBytes, 0),
+    remainingCount: matching.length - selected.length,
   };
 };

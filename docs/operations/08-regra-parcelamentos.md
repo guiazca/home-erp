@@ -4,12 +4,12 @@
 
 ## Regra implementada
 
-| Cartão com fecho a 20 | 1.ª parcela entra na fatura que fecha em |
-| --- | --- |
-| Compra a 10/11 | 20/11 |
-| Compra a 20/11 (dia do fecho) | 20/11 |
-| Compra a 25/11 | 20/12 |
-| Compra a 25/12 | 20/01 do ano seguinte |
+| Cartão com fecho a 20         | 1.ª parcela entra na fatura que fecha em |
+| ----------------------------- | ---------------------------------------- |
+| Compra a 10/11                | 20/11                                    |
+| Compra a 20/11 (dia do fecho) | 20/11                                    |
+| Compra a 25/11                | 20/12                                    |
+| Compra a 25/12                | 20/01 do ano seguinte                    |
 
 - Cada parcela seguinte entra na fatura do mês a seguir. O dia de fecho 29–31 resolve para o último dia do mês.
 - A data da parcela (e do lançamento) é o **vencimento** da fatura em que entra, como antes.
@@ -20,11 +20,11 @@
 
 ## Pagamento de fatura sem `statementId`
 
-Antes: sem fatura indicada, o pagamento ia para a fatura do ciclo da *data de pagamento* e não tinha teto. Agora: vai para a fatura **mais antiga com valor em dívida** e é recusado (400) se exceder o que falta nessa fatura (a mensagem sugere indicar a fatura ou pagar em partes). Cartão sem dívida: 400.
+Antes: sem fatura indicada, o pagamento ia para a fatura do ciclo da _data de pagamento_ e não tinha teto. Agora: vai para a fatura **mais antiga com valor em dívida** e é recusado (400) se exceder o que falta nessa fatura (a mensagem sugere indicar a fatura ou pagar em partes). Cartão sem dívida: 400.
 
 ## Dados antigos — nada foi alterado
 
-Os planos criados antes da 0.2.0 puseram a 1.ª parcela na fatura *seguinte*. **Não há migração automática**: mudar lançamentos já contabilizados alteraria dívida prevista e faturas sem o proprietário ver. Para identificar os planos afetados (só leitura, na base de dados):
+Os planos criados antes da 0.2.0 puseram a 1.ª parcela na fatura _seguinte_. **Não há migração automática**: mudar lançamentos já contabilizados alteraria dívida prevista e faturas sem o proprietário ver. Para identificar os planos afetados (só leitura, na base de dados):
 
 ```sql
 select p.id, p.description, p.purchase_date, min(s.closing_date) as first_statement_closing

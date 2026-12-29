@@ -43,11 +43,11 @@ Não há evidência de exploração, nem foi procurada: não houve acesso a prod
 
 ## Correção (na `main`, sem release)
 
-| Defeito | Correção |
-| --- | --- |
-| Cabeçalho falsificado | o nginx **substitui** o `X-Forwarded-For` |
+| Defeito               | Correção                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cabeçalho falsificado | o nginx **substitui** o `X-Forwarded-For`                                                                                                              |
 | Pedidos em simultâneo | a tentativa é contada **antes** de qualquer espera, num passo síncrono; um sucesso anula a contagem. No login, confirmação de palavra-passe e convites |
-| Expulsão de chaves | esquece-se primeiro a chave com **menos** falhas |
+| Expulsão de chaves    | esquece-se primeiro a chave com **menos** falhas                                                                                                       |
 
 Também na `main`, desde 26/11/2026 (decisão S1-B,
 [ADR-0020](../decisions/ADR-0020-access-control.md)): um limite de **30 falhas por
@@ -66,11 +66,11 @@ publicação. O CI corre os mesmos testes em cada alteração de código.
 
 ## Opções para a instalação atual
 
-| Opção | O que implica | Estado |
-| --- | --- | --- |
-| **A. Mitigação de configuração** | Mesma imagem 0.3.0, com um `nginx.conf` montado por cima: substitui o cabeçalho e **só deixa passar um login de cada vez por endereço**. Sem release nem migrations. Reverte-se num comando | **Preparada e testada** |
-| B. Release a partir da `main` (`0.4.0`) | Corrige no código, mas traz 14 migrations e funcionalidades ainda sem auditoria. Exige autorização | Não publicada |
-| C. Hotfix `0.3.1` | O workflow de release só publica commits da `main`, que já está em `0.4.0-alpha.0`. Exigiria mudar essa regra | Não preparado |
+| Opção                                   | O que implica                                                                                                                                                                               | Estado                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| **A. Mitigação de configuração**        | Mesma imagem 0.3.0, com um `nginx.conf` montado por cima: substitui o cabeçalho e **só deixa passar um login de cada vez por endereço**. Sem release nem migrations. Reverte-se num comando | **Preparada e testada** |
+| B. Release a partir da `main` (`0.4.0`) | Corrige no código, mas traz 14 migrations e funcionalidades ainda sem auditoria. Exige autorização                                                                                          | Não publicada           |
+| C. Hotfix `0.3.1`                       | O workflow de release só publica commits da `main`, que já está em `0.4.0-alpha.0`. Exigiria mudar essa regra                                                                               | Não preparado           |
 
 **Recomendação:** aplicar A já; a correção no código segue com a release
 escolhida depois da auditoria.
@@ -155,14 +155,14 @@ Pedidos reais através do nginx, com as imagens construídas da tag `v0.3.0` e a
 da `main`. Número de tentativas **avaliadas** (401); as restantes foram
 recusadas (429):
 
-| Ataque | 0.3.0 | 0.3.0 com mitigação | `main` |
-| --- | --- | --- | --- |
-| 12 com `X-Forwarded-For` falsificado (também em lista, com `X-Real-IP` e `Forwarded`) | 12 | 8 | 8 |
-| Rajada de 60 | 34 | 1 | 8 |
-| Rajada de 40 em `/auth/Login` e `/AUTH/login/` | 40 | 1 | 8 |
-| `//login` e `%6Cogin` | 404 (não é o login) | no máximo 1, 404 | 404 |
-| Login legítimo depois dos ataques | 200 | 200 | 200 |
-| `verify.sh` | `VULNERÁVEL` nas duas provas | `PROTEGIDO` | `PROTEGIDO` |
+| Ataque                                                                                | 0.3.0                        | 0.3.0 com mitigação | `main`      |
+| ------------------------------------------------------------------------------------- | ---------------------------- | ------------------- | ----------- |
+| 12 com `X-Forwarded-For` falsificado (também em lista, com `X-Real-IP` e `Forwarded`) | 12                           | 8                   | 8           |
+| Rajada de 60                                                                          | 34                           | 1                   | 8           |
+| Rajada de 40 em `/auth/Login` e `/AUTH/login/`                                        | 40                           | 1                   | 8           |
+| `//login` e `%6Cogin`                                                                 | 404 (não é o login)          | no máximo 1, 404    | 404         |
+| Login legítimo depois dos ataques                                                     | 200                          | 200                 | 200         |
+| `verify.sh`                                                                           | `VULNERÁVEL` nas duas provas | `PROTEGIDO`         | `PROTEGIDO` |
 
 Procedimento de aplicação, repetido com a **versão final** da mitigação sobre
 uma pasta `deploy/` da 0.3.0: `--no-deps web` só recriou o `web`, com a mesma

@@ -18,13 +18,13 @@ importadas. A dívida do cartão ficava certa e a fatura errada.
 
 **Correção:**
 
-| Movimento na conta do cartão | Fatura |
-| --- | --- |
-| Compra (API com `accountId`, ou linha negativa importada) | A do ciclo da data, como uma compra feita pelo cartão |
-| Devolução (receita pela API) que **cabe** no que falta pagar na fatura do ciclo | Entra e reduz o total; a resposta traz `cardCredit: APPLIED` |
-| Devolução que não cabe, fatura paga ou ciclo sem fatura | Não entra; `cardCredit: NOT_APPLIED` ([C2](21-duvidas-em-aberto.md)) |
-| Linha positiva importada | Não entra ([C4](21-duvidas-em-aberto.md)) |
-| Movimentos antigos | Não são alterados ([C3](21-duvidas-em-aberto.md)) |
+| Movimento na conta do cartão                                                    | Fatura                                                               |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Compra (API com `accountId`, ou linha negativa importada)                       | A do ciclo da data, como uma compra feita pelo cartão                |
+| Devolução (receita pela API) que **cabe** no que falta pagar na fatura do ciclo | Entra e reduz o total; a resposta traz `cardCredit: APPLIED`         |
+| Devolução que não cabe, fatura paga ou ciclo sem fatura                         | Não entra; `cardCredit: NOT_APPLIED` ([C2](21-duvidas-em-aberto.md)) |
+| Linha positiva importada                                                        | Não entra ([C4](21-duvidas-em-aberto.md))                            |
+| Movimentos antigos                                                              | Não são alterados ([C3](21-duvidas-em-aberto.md))                    |
 
 A devolução usa o mesmo bloqueio de linha da fatura que o pagamento. Não há
 migration.
@@ -59,11 +59,11 @@ O resultado não depende de se ligar primeiro a fatura ou o reembolso.
 > ([ADR-0022](../decisions/ADR-0022-bill-settlement.md)): o ponto 3 passa a
 > «regularização pendente», e os estornos seguem a mesma regra.
 
-| Comparação | Reembolsos |
-| --- | --- |
-| Contratado × faturado | Não contam: não mudam o que foi faturado |
-| Faturado × debitado, e estado da fatura no calendário | Pela regra acima |
-| Contrato × débito sem fatura | Débito líquido |
+| Comparação                                            | Reembolsos                               |
+| ----------------------------------------------------- | ---------------------------------------- |
+| Contratado × faturado                                 | Não contam: não mudam o que foi faturado |
+| Faturado × debitado, e estado da fatura no calendário | Pela regra acima                         |
+| Contrato × débito sem fatura                          | Débito líquido                           |
 
 Ligar, desfazer ou anular a entrada **reavalia** as faturas e os alertas
 afetados; como a deteção anterior, só abre ou fecha alertas.
@@ -99,14 +99,14 @@ dados, que é sempre a do household. Dados já gravados não são alterados.
 **Isolamento entre households:** `scripts/smoke-test-isolation.mjs`
 (`pnpm smoke:isolation`, base vazia e descartável), contra a API real:
 
-| Verificação | Resultado |
-| --- | --- |
-| 134 rotas não públicas sem sessão | todas 401; as 8 públicas são só as esperadas |
-| Todas as rotas com identificador, com os de outro household (o teste falha se surgir uma rota nova por cobrir) | nenhuma aceite, nenhum dado devolvido |
-| 55 referências alheias no corpo dos pedidos, mais 3 na confirmação de importação, cada grupo com um controlo válido | todas recusadas |
-| Listas, filtros, pesquisas e exportações | nada de outro household |
-| Dados do household atacado depois dos ataques | iguais |
-| Rotas de administrador, para outro dono e para um membro convidado | 403 |
+| Verificação                                                                                                         | Resultado                                    |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 134 rotas não públicas sem sessão                                                                                   | todas 401; as 8 públicas são só as esperadas |
+| Todas as rotas com identificador, com os de outro household (o teste falha se surgir uma rota nova por cobrir)      | nenhuma aceite, nenhum dado devolvido        |
+| 55 referências alheias no corpo dos pedidos, mais 3 na confirmação de importação, cada grupo com um controlo válido | todas recusadas                              |
+| Listas, filtros, pesquisas e exportações                                                                            | nada de outro household                      |
+| Dados do household atacado depois dos ataques                                                                       | iguais                                       |
+| Rotas de administrador, para outro dono e para um membro convidado                                                  | 403                                          |
 
 **Não foi encontrada nenhuma falha de isolamento.** Este varrimento não prova a
 ausência de falhas: não cobre condições de corrida entre households nem o
@@ -128,15 +128,15 @@ anterior; na `main` e nas execuções manuais não (R1.9, 27/11/2026; este
 comportamento está por observar no GitHub). A decisão do que correr
 (`scripts/ci-scope.sh`) tem testes. Verificado no GitHub, antes da R1.9, em dois
 pushes à `main` (a primeira execução completa demorou 3 min 13 s); o gatilho de
-*pull request* correu com êxito em PR de 27/11/2026. Smokes, varrimento de isolamento, browser e
+_pull request_ correu com êxito em PR de 27/11/2026. Smokes, varrimento de isolamento, browser e
 imagens Docker continuam manuais.
 
 ## 7. Interface: usabilidade e acessibilidade
 
-| Problema conhecido | Correção |
-| --- | --- |
-| 6 `window.confirm` em cinco páginas | `ConfirmDialog`, já existente; um teste impede novos diálogos nativos. Em Regras, o botão «Apagar» passa a dizer que regra apaga |
-| Histórico de reembolsos inacessível numa despesa sem ligações ativas | A lista indica que há histórico (`refundHistory`) e mantém o botão |
+| Problema conhecido                                                   | Correção                                                                                                                         |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 6 `window.confirm` em cinco páginas                                  | `ConfirmDialog`, já existente; um teste impede novos diálogos nativos. Em Regras, o botão «Apagar» passa a dizer que regra apaga |
+| Histórico de reembolsos inacessível numa despesa sem ligações ativas | A lista indica que há histórico (`refundHistory`) e mantém o botão                                                               |
 
 Não foi acrescentado nenhum componente. **Leitor de ecrã continua por testar:**
 não há essa verificação neste ambiente.

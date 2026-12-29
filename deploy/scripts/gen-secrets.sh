@@ -25,6 +25,7 @@ SESSION_SECRET=$(openssl rand -hex 32)
 API_LOG_LEVEL=info
 BACKUP_AGENT_TOKEN=${TOKEN}
 SYSTEM_INFO_TOKEN=$(openssl rand -hex 32)
+MAIL_TOKEN_KEY=$(openssl rand -base64 32)
 COOKIE_SECURE=false
 CORS_ORIGINS=http://localhost:8080
 ENV

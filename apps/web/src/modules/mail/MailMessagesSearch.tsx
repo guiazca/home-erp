@@ -1,22 +1,23 @@
 import { useState, type FormEvent } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { EmptyState, QueryState } from '../../ui';
+import { Checkbox, EmptyState, QueryState } from '../../ui';
 import { formatMegabytes } from './formatters';
 import { searchMailMessages, type MessageFiltersView } from './api';
 
 /**
  * Pesquisa de mensagens de uma conta: só metadados (remetente, assunto, data, tamanho). Nada é
- * apagado nem aberto daqui. A pesquisa corre ao entrar e de novo a cada envio do formulário.
+ * apagado nem aberto daqui. `version` muda quando chegam mensagens, e a pesquisa volta a correr. A pesquisa corre ao entrar e de novo a cada envio do formulário.
  */
-export function MailMessagesSearch({ accountId }: { accountId: string }) {
+export function MailMessagesSearch({ accountId, version }: { accountId: string; version?: string }) {
   const { t, i18n } = useTranslation('mail');
   const [draft, setDraft] = useState<MessageFiltersView>({});
   const [applied, setApplied] = useState<MessageFiltersView>({});
 
   const listing = useQuery({
-    queryKey: ['mail', 'messages', accountId, applied],
+    queryKey: ['mail', 'messages', accountId, version, applied],
     queryFn: () => searchMailMessages(accountId, applied),
+    placeholderData: keepPreviousData,
   });
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -27,7 +28,7 @@ export function MailMessagesSearch({ accountId }: { accountId: string }) {
   return (
     <section className="section-gap-sm" aria-labelledby="mail-search-title">
       <h3 id="mail-search-title">{t('search.title')}</h3>
-      <form className="toolbar" onSubmit={submit}>
+      <form className="section-gap-sm" onSubmit={submit}>
         <label>
           <span className="visually-hidden">{t('search.text')}</span>
           <input
@@ -39,30 +40,21 @@ export function MailMessagesSearch({ accountId }: { accountId: string }) {
             onChange={(event) => setDraft({ ...draft, text: event.target.value })}
           />
         </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={draft.onlySubscriptions ?? false}
-            onChange={(event) => setDraft({ ...draft, onlySubscriptions: event.target.checked })}
-          />{' '}
-          {t('search.onlySubscriptions')}
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={draft.onlyOld ?? false}
-            onChange={(event) => setDraft({ ...draft, onlyOld: event.target.checked })}
-          />{' '}
-          {t('search.onlyOld')}
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={draft.onlyLargeAttachments ?? false}
-            onChange={(event) => setDraft({ ...draft, onlyLargeAttachments: event.target.checked })}
-          />{' '}
-          {t('search.onlyLargeAttachments')}
-        </label>
+        <Checkbox
+          label={t('search.onlySubscriptions')}
+          checked={draft.onlySubscriptions ?? false}
+          onChange={(checked) => setDraft({ ...draft, onlySubscriptions: checked })}
+        />
+        <Checkbox
+          label={t('search.onlyOld')}
+          checked={draft.onlyOld ?? false}
+          onChange={(checked) => setDraft({ ...draft, onlyOld: checked })}
+        />
+        <Checkbox
+          label={t('search.onlyLargeAttachments')}
+          checked={draft.onlyLargeAttachments ?? false}
+          onChange={(checked) => setDraft({ ...draft, onlyLargeAttachments: checked })}
+        />
         <button type="submit" className="btn btn-ghost">
           {t('search.submit')}
         </button>
@@ -78,8 +70,8 @@ export function MailMessagesSearch({ accountId }: { accountId: string }) {
               {data.messages.length < data.total && (
                 <p className="muted small">{t('search.truncated', { shown: data.messages.length, total: data.total })}</p>
               )}
-              <div className="table-wrap">
-                <table aria-label={t('search.resultsLabel')}>
+              <div className="table-wrap table-wrap--reflow">
+                <table className="table--reflow" aria-label={t('search.resultsLabel')}>
                   <thead>
                     <tr>
                       <th scope="col">{t('search.columns.sender')}</th>
@@ -93,10 +85,12 @@ export function MailMessagesSearch({ accountId }: { accountId: string }) {
                     {data.messages.map((message) => (
                       <tr key={message.providerMessageId}>
                         <td>{message.sender}</td>
-                        <td>{message.subject}</td>
-                        <td>{new Date(message.receivedAt).toLocaleDateString(i18n.language)}</td>
-                        <td>{t('megabytes', { value: formatMegabytes(message.sizeBytes) })}</td>
-                        <td>
+                        <td data-label={t('search.columns.subject')}>{message.subject}</td>
+                        <td data-label={t('search.columns.receivedAt')}>
+                          {new Date(message.receivedAt).toLocaleDateString(i18n.language)}
+                        </td>
+                        <td data-label={t('search.columns.size')}>{t('megabytes', { value: formatMegabytes(message.sizeBytes) })}</td>
+                        <td data-label={t('search.columns.flags')}>
                           {[
                             message.isSubscription && t('search.flags.subscription'),
                             message.isOld && t('search.flags.old'),

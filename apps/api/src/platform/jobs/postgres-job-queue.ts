@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { newId } from '../../shared/id';
 import type { Job, NewJob } from './in-memory-job-queue';
 import { LOST_WORKER, MAX_ATTEMPTS, retryDelayMs } from './retry-policy';
@@ -22,14 +22,14 @@ export class PostgresJobQueue {
     return id;
   }
 
-  /** Oldest due job, moved to running in one statement. Returns null when nothing is due. */
-  async claimNext(now: Date): Promise<Job | null> {
+  /** Oldest due job (of the given kinds, when named), moved to running in one statement. Returns null when nothing is due. */
+  async claimNext(now: Date, kinds?: readonly string[]): Promise<Job | null> {
     const rows = await this.db.$queryRaw<Job[]>`
       UPDATE core.jobs AS j
       SET status = 'running', attempts = j.attempts + 1, "startedAt" = ${now}
       FROM (
         SELECT id FROM core.jobs
-        WHERE status = 'queued' AND "runAfter" <= ${now}
+        WHERE status = 'queued' AND "runAfter" <= ${now} ${ofKinds(kinds)}
         ORDER BY "runAfter", id
         LIMIT 1
         FOR UPDATE SKIP LOCKED
@@ -68,13 +68,17 @@ export class PostgresJobQueue {
   }
 
   /** Jobs left running by a worker that died: retried now, or dead after the last attempt. */
-  releaseStale(startedBefore: Date, now: Date): Promise<number> {
+  releaseStale(startedBefore: Date, now: Date, kinds?: readonly string[]): Promise<number> {
     return this.db.$executeRaw`
       UPDATE core.jobs
       SET status = CASE WHEN attempts >= ${MAX_ATTEMPTS} THEN 'dead' ELSE 'queued' END,
           "runAfter" = CASE WHEN attempts >= ${MAX_ATTEMPTS} THEN "runAfter" ELSE ${now} END,
           "startedAt" = NULL,
           "lastError" = ${LOST_WORKER}
-      WHERE status = 'running' AND "startedAt" < ${startedBefore}`;
+      WHERE status = 'running' AND "startedAt" < ${startedBefore} ${ofKinds(kinds)}`;
   }
 }
+
+/** Empty when no kind is named; an empty list matches nothing. */
+const ofKinds = (kinds: readonly string[] | undefined): Prisma.Sql =>
+  kinds === undefined ? Prisma.empty : Prisma.sql`AND kind = ANY(${[...kinds]})`;

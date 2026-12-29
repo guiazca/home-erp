@@ -8,13 +8,16 @@
   "MAIL_MESSAGE_QUERY_INVALID": "Os filtros da pesquisa de mensagens são inválidos. As datas escrevem-se como AAAA-MM-DD.",
   "MAIL_MESSAGE_NOT_FOUND": "Esta mensagem não existe nesta conta de e-mail.",
   "MAIL_MESSAGE_ID_INVALID": "O identificador da mensagem não é válido.",
-  "MAIL_PROVIDER_UNAVAILABLE": "O envio para o Gmail não está disponível nesta instalação. Nada foi movido.",
+  "MAIL_PROVIDER_UNAVAILABLE": "O Gmail não está configurado nesta instalação. Nada foi alterado.",
   "MAIL_CLEANUP_EMPTY": "Nenhuma mensagem corresponde a esta limpeza. Nada foi movido.",
   "MAIL_CLEANUP_CONFIRMATION_INVALID": "A confirmação da limpeza está incompleta. Pré-visualize de novo.",
   "MAIL_CLEANUP_CONFIRMATION_MISMATCH": "A caixa de correio já não corresponde à pré-visualização. Pré-visualize de novo.",
-  "MAIL_TRASH_FAILED": "Não foi possível mover todas as mensagens para o lixo. As que foram movidas já não aparecem na lista. Pré-visualize de novo.",
+  "MAIL_TRASH_FAILED": "Não foi possível mover todas as mensagens para o lixo. As que foram movidas já não aparecem na lista. Espere um minuto e pré-visualize de novo.",
   "MAIL_UNSUBSCRIBE_CONFIRMATION_INVALID": "A confirmação do cancelamento está incompleta. Pré-visualize de novo.",
   "MAIL_UNSUBSCRIBE_CONFIRMATION_MISMATCH": "O remetente já não corresponde à pré-visualização. Pré-visualize de novo.",
   "MAIL_UNSUBSCRIBE_UNAVAILABLE": "O cancelamento de subscrições não está ativo nesta instalação. Nada foi enviado.",
-  "MAIL_UNSUBSCRIBE_FAILED": "Não foi possível fazer o pedido de cancelamento. Nada foi confirmado; pode tentar de novo."
+  "MAIL_UNSUBSCRIBE_FAILED": "Não foi possível fazer o pedido de cancelamento. Nada foi confirmado; pode tentar de novo.",
+  "MAIL_GMAIL_RECONNECT": "A autorização do Gmail terminou. Ligue a conta de novo.",
+  "MAIL_ACCOUNT_NOT_AUTHORIZED": "Esta conta ainda não foi autorizada no Gmail. Ligue-a primeiro.",
+  "MAIL_PROVIDER_FAILED": "O Gmail não respondeu como esperado. Tente de novo dentro de um minuto."
 }

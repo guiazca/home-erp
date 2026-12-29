@@ -1,22 +1,61 @@
 {
   "title": "Central de e-mails",
-  "intro": "Contas de e-mail ligadas e um resumo das mensagens. Só leitura: nada é apagado nem enviado daqui.",
+  "intro": "Ligue as suas contas de Gmail, veja o que ocupa espaço e mova o que não quer para o lixo. Nada se move sem a sua confirmação, nada é apagado para sempre e nenhum e-mail é enviado.",
+  "notConfigured": "A ligação ao Gmail ainda não está configurada nesta instalação. Quem gere o servidor encontra os passos no guia de instalação, em «Ligar o Gmail».",
+  "callback": {
+    "ligado": "Gmail ligado. As mensagens vão aparecendo aos poucos; uma caixa grande pode demorar mais de uma hora. Pode sair desta página.",
+    "cancelado": "A autorização foi recusada na Google. Nada foi ligado.",
+    "expirado": "O pedido de ligação já não é válido. Comece a ligação de novo.",
+    "falhou": "A Google não concluiu a ligação. Confirme que aceitou todas as permissões e comece de novo.",
+    "proibido": "Não pode ligar esta conta. Só a pessoa que a adicionou o pode fazer.",
+    "indisponivel": "A ligação ao Gmail ainda não está configurada nesta instalação."
+  },
+  "add": {
+    "label": "Nome da conta (por exemplo, Pessoal)",
+    "ownerVisible": "O proprietário da casa também pode ver e limpar esta conta",
+    "submit": "Adicionar conta Gmail",
+    "submitting": "A adicionar…"
+  },
+  "connect": {
+    "button": "Ligar Gmail",
+    "again": "Ligar de novo",
+    "buttonLabel": "Ligar Gmail a {{label}}",
+    "title": "Ligar o Gmail a {{label}}?",
+    "intro": "Vai abrir o ecrã da Google para escolher a conta e autorizar. A palavra-passe fica só na Google.",
+    "reads": "Lê as mensagens para saber remetente, assunto, data e tamanho, e o texto de uma mensagem quando a abrir aqui.",
+    "stores": "Guarda só remetente, assunto, data, tamanho e a ligação de cancelamento. Nunca guarda o texto nem os anexos.",
+    "can": "Pode mover mensagens para o lixo, sempre depois de confirmar.",
+    "never": "Nunca envia e-mails nem apaga mensagens para sempre.",
+    "unverified": "A Google pode avisar que a aplicação não foi verificada. É esperado: a aplicação é a da sua instalação.",
+    "confirm": "Continuar para a Google"
+  },
+  "sync": {
+    "button": "Ler agora",
+    "buttonLabel": "Ler {{label}} agora"
+  },
+  "state": {
+    "unsupported": "Ainda não suportado",
+    "toAuthorize": "Falta autorizar no Gmail",
+    "waiting": "À espera da primeira leitura",
+    "syncing": "A ler mensagens…",
+    "lastSynced": "Lida em {{when}}",
+    "RECONNECT": "A autorização terminou. Ligue de novo.",
+    "REFUSED": "O Gmail recusou o pedido. Confirme que a Gmail API está ativa no projeto da Google.",
+    "TEMPORARY": "A última leitura falhou. Volta a tentar sozinha."
+  },
+  "ownerVisible": "O proprietário vê {{label}}",
   "empty": "Ainda não ligou nenhuma conta de e-mail.",
   "listLabel": "Contas de e-mail",
   "columns": {
     "account": "Conta",
     "provider": "Fornecedor",
     "status": "Estado",
-    "ownerVisible": "Visível para o proprietário",
+    "ownerVisible": "Partilhada",
     "actions": "Ações"
   },
   "provider": {
     "GMAIL": "Gmail",
     "OUTLOOK": "Outlook"
-  },
-  "status": {
-    "CONNECTED": "Ligada",
-    "DISCONNECTED": "Desligada"
   },
   "yes": "Sim",
   "no": "Não",
@@ -69,21 +108,19 @@
     "button": "Desligar",
     "buttonLabel": "Desligar {{label}}",
     "title": "Desligar {{label}}?",
-    "body": "A conta deixa de ser lida e os tokens de acesso são apagados. As mensagens já guardadas não são apagadas.",
+    "body": "A conta deixa de ser lida, o acesso é retirado na Google e os dados das mensagens guardados aqui são apagados. Os e-mails continuam no Gmail.",
     "confirm": "Desligar",
     "failed": "Não foi possível desligar a conta. Tente de novo."
   },
   "cleanup": {
-    "title": "Pré-visualizar limpeza",
-    "intro": "Mostra o que seria movido para o lixo. Nada é alterado nem apagado daqui.",
+    "title": "Limpar em lote",
+    "intro": "Escolha o que mover. Vê primeiro quantas mensagens são e só depois confirma.",
     "senders": "Remetentes, separados por vírgula",
     "olderThanDays": "Mais antigas que (dias)",
     "onlyLargeAttachments": "Só com anexos grandes",
     "submit": "Pré-visualizar",
-    "none": "Nenhuma mensagem seria movida.",
-    "result_one": "1 mensagem ({{megabytes}} MB) seria movida para o lixo. Nada foi alterado.",
-    "result_other": "{{count}} mensagens ({{megabytes}} MB) seriam movidas para o lixo. Nada foi alterado.",
-    "failed": "Não foi possível pré-visualizar a limpeza. Tente de novo."
+    "chooseFirst": "Escolha pelo menos um critério.",
+    "daysInvalid": "A idade tem de ser um número inteiro entre 1 e 3650 dias."
   },
   "unsubscribe": {
     "title": "Pré-visualizar cancelamento",
@@ -133,7 +170,6 @@
     "open": "Ver detalhes",
     "close": "Fechar",
     "read": "Ler texto",
-    "readFailed": "Não foi possível ler o texto desta mensagem.",
     "noText": "Esta mensagem não tem texto legível.",
     "truncated": "Texto cortado: mostramos só o início.",
     "trashAll": "Apagar todas as mensagens deste remetente",
@@ -141,15 +177,15 @@
   },
   "trash": {
     "confirmLabel": "Confirmar a remoção para o lixo",
-    "none": "Nenhuma mensagem seria movida.",
+    "none": "Nenhuma mensagem corresponde.",
     "confirm": "Confirmar: mover para o lixo",
     "cancel": "Cancelar",
-    "previewFailed": "Não foi possível preparar a remoção. Tente de novo.",
-    "mismatch": "A lista mudou desde a pré-visualização. Atualize e confirme de novo.",
-    "failed": "Não foi possível mover para o lixo. Nada foi alterado.",
     "summary_one": "1 mensagem ({{megabytes}} MB) será movida para o lixo. Não é apagada para sempre.",
     "summary_other": "{{count}} mensagens ({{megabytes}} MB) serão movidas para o lixo. Não são apagadas para sempre.",
     "done_one": "1 mensagem movida para o lixo.",
-    "done_other": "{{count}} mensagens movidas para o lixo."
+    "done_other": "{{count}} mensagens movidas para o lixo.",
+    "moving": "A mover…",
+    "remaining_one": "Fica 1 mensagem para a limpeza seguinte: cada confirmação move um máximo de 200, das mais antigas para as mais recentes.",
+    "remaining_other": "Ficam {{count}} mensagens para a limpeza seguinte: cada confirmação move um máximo de 200, das mais antigas para as mais recentes."
   }
 }

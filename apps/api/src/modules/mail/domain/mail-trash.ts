@@ -14,13 +14,13 @@ export interface MailTrashConfirmation {
 }
 
 export class MailTrashError extends Error {
-  /** Messages already moved to the trash when the error happened. */
-  readonly trashed: number;
-
-  constructor(message: string, trashed = 0) {
+  constructor(
+    message: string,
+    /** Messages already moved to the trash when the error happened. */
+    readonly movedIds: readonly string[] = [],
+  ) {
     super(message);
     this.name = 'MailTrashError';
-    this.trashed = trashed;
   }
 }
 
@@ -43,9 +43,13 @@ export const assertTrashConfirmed = (plan: MailCleanupPlan, confirmation: MailTr
   }
 };
 
+/** Requests in flight at the same time. */
+const PARALLEL = 5;
+
 /**
- * Moves the planned messages to the trash one by one, in plan order. Stops at the first provider
- * failure and reports how many were already moved, so the caller can record an honest audit entry.
+ * Moves the planned messages to the trash, a few at a time, in plan order. Stops after the first group
+ * with a provider failure and reports which were already moved, so the caller can record an honest
+ * audit entry.
  */
 export const trashPlannedMessages = async (
   provider: MailTrashProvider,
@@ -54,14 +58,14 @@ export const trashPlannedMessages = async (
 ): Promise<{ trashed: number }> => {
   assertTrashConfirmed(plan, confirmation);
 
-  let trashed = 0;
-  for (const providerMessageId of plan.providerMessageIds) {
-    try {
-      await provider.trashMessage(providerMessageId);
-    } catch {
-      throw new MailTrashError('provider failed to move a message to the trash', trashed);
+  const moved: string[] = [];
+  for (let i = 0; i < plan.providerMessageIds.length; i += PARALLEL) {
+    const group = plan.providerMessageIds.slice(i, i + PARALLEL);
+    const results = await Promise.allSettled(group.map((id) => provider.trashMessage(id)));
+    moved.push(...group.filter((_, index) => results[index]?.status === 'fulfilled'));
+    if (results.some((r) => r.status === 'rejected')) {
+      throw new MailTrashError('provider failed to move a message to the trash', moved);
     }
-    trashed += 1;
   }
-  return { trashed };
+  return { trashed: moved.length };
 };

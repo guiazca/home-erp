@@ -1,31 +1,67 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import type { Me } from '../../lib/api';
-import { ConfirmDialog, EmptyState, QueryState } from '../../ui';
+import { canWrite } from '../../lib/permissions';
+import { Alert, ConfirmDialog, EmptyState, QueryState, StatCard } from '../../ui';
+import { AddMailAccountForm } from './AddMailAccountForm';
+import { ConnectGmailDialog } from './ConnectGmailDialog';
+import { MailAccountRow } from './MailAccountRow';
 import { MailSenderGroup } from './MailSenderGroup';
 import { disconnectMailAccount, getMailSummary, listMailAccounts, type MailAccountView, type MailSummaryView } from './api';
 import { formatMegabytes } from './formatters';
 import { MailMessagesSearch } from './MailMessagesSearch';
-import { MailCleanupPreview } from './MailCleanupPreview';
+import { MailBatchCleanup } from './MailBatchCleanup';
 import { MailUnsubscribePreview } from './MailUnsubscribePreview';
 
 export { formatMegabytes } from './formatters';
 
-/** Contas de e-mail ligadas e, por conta, o resumo das mensagens. Só leitura. */
-export function MailAccountsPage(_props: { me: Me }) {
+const CALLBACK_TONES: Record<string, 'info' | 'warning' | 'error'> = {
+  ligado: 'info',
+  cancelado: 'warning',
+  expirado: 'error',
+  falhou: 'error',
+  proibido: 'error',
+  indisponivel: 'error',
+};
+
+/** O que a Google respondeu, trazido no endereço. Sai logo do endereço, para não voltar ao recarregar a página. */
+function useGmailCallback(): string | null {
+  const [params, setParams] = useSearchParams();
+  const [outcome] = useState(() => params.get('gmail'));
+  const inAddress = params.has('gmail');
+  useEffect(() => {
+    if (inAddress) setParams({}, { replace: true });
+  }, [inAddress, setParams]);
+  return outcome !== null && Object.hasOwn(CALLBACK_TONES, outcome) ? outcome : null;
+}
+
+/** Contas de e-mail do agregado: ligar o Gmail, ler, ver o resumo e limpar com confirmação. */
+export function MailAccountsPage({ me }: { me: Me }) {
   const { t } = useTranslation('mail');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [asking, setAsking] = useState<MailAccountView | null>(null);
+  const [connecting, setConnecting] = useState<MailAccountView | null>(null);
+  const callback = useGmailCallback();
   const queryClient = useQueryClient();
+  const writable = canWrite(me);
 
-  const accounts = useQuery({ queryKey: ['mail', 'accounts'], queryFn: listMailAccounts });
-  const summary = useQuery({
-    queryKey: ['mail', 'summary', selectedId],
-    queryFn: () => getMailSummary(selectedId as string),
-    enabled: selectedId !== null,
+  const accounts = useQuery({
+    queryKey: ['mail', 'accounts'],
+    queryFn: listMailAccounts,
+    // The first read of a large mailbox takes many minutes, so the state follows it while it runs.
+    refetchInterval: (query) => (query.state.data?.accounts.some((account) => account.syncing) ? 5_000 : false),
   });
-  const selected = accounts.data?.find((account) => account.id === selectedId) ?? null;
+  const selected = accounts.data?.accounts.find((account) => account.id === selectedId) ?? null;
+  const summary = useQuery({
+    // A finished read changes the key, and so the numbers.
+    queryKey: ['mail', 'summary', selectedId, selected?.lastSyncedAt],
+    queryFn: () => getMailSummary(selectedId as string),
+    enabled: selected !== null,
+    placeholderData: (previous, query) => (query?.queryKey[2] === selectedId ? previous : undefined),
+    refetchInterval: selected?.syncing ? 15_000 : false,
+  });
   const disconnect = useMutation({
     mutationFn: (accountId: string) => disconnectMailAccount(accountId),
     onSuccess: (_, accountId) => {
@@ -42,13 +78,17 @@ export function MailAccountsPage(_props: { me: Me }) {
       </div>
       <p className="muted small flush">{t('intro')}</p>
 
+      {callback !== null && <Alert tone={CALLBACK_TONES[callback]}>{t(`callback.${callback}`)}</Alert>}
+      {accounts.data?.gmailConfigured === false && <Alert tone="warning">{t('notConfigured')}</Alert>}
+      {writable && accounts.data?.gmailConfigured && <AddMailAccountForm onAdded={setConnecting} />}
+
       <QueryState query={accounts}>
-        {(list) =>
+        {({ accounts: list, gmailConfigured }) =>
           list.length === 0 ? (
             <EmptyState title={t('empty')} />
           ) : (
-            <div className="card table-wrap section-gap-sm">
-              <table aria-label={t('listLabel')}>
+            <div className="card table-wrap table-wrap--reflow section-gap-sm">
+              <table className="table--reflow" aria-label={t('listLabel')}>
                 <thead>
                   <tr>
                     <th scope="col">{t('columns.account')}</th>
@@ -62,9 +102,12 @@ export function MailAccountsPage(_props: { me: Me }) {
                 </thead>
                 <tbody>
                   {list.map((account) => (
-                    <AccountRow
+                    <MailAccountRow
                       key={account.id}
                       account={account}
+                      writable={writable}
+                      gmailConfigured={gmailConfigured}
+                      onConnect={() => setConnecting(account)}
                       onSummary={() => setSelectedId(account.id)}
                       onDisconnect={() => setAsking(account)}
                     />
@@ -75,6 +118,8 @@ export function MailAccountsPage(_props: { me: Me }) {
           )
         }
       </QueryState>
+
+      {connecting !== null && <ConnectGmailDialog account={connecting} onClose={() => setConnecting(null)} />}
 
       {disconnect.isError && (
         <p role="alert" className="muted small flush">
@@ -98,50 +143,27 @@ export function MailAccountsPage(_props: { me: Me }) {
       {selected !== null && (
         <section className="card section-gap-sm" aria-labelledby="mail-summary-title">
           <h2 id="mail-summary-title">{t('summaryTitle', { label: selected.label })}</h2>
-          <QueryState query={summary}>{(data) => <SummaryView data={data} accountId={selected.id} />}</QueryState>
-          <MailMessagesSearch key={selected.id} accountId={selected.id} />
-          <MailCleanupPreview key={selected.id} accountId={selected.id} />
-          <MailUnsubscribePreview key={selected.id} accountId={selected.id} />
+          <QueryState query={summary}>
+            {(data) => <SummaryView key={selected.id} data={data} accountId={selected.id} writable={writable} />}
+          </QueryState>
+          {writable && <MailBatchCleanup key={`cleanup-${selected.id}`} accountId={selected.id} />}
+          {writable && <MailUnsubscribePreview key={`unsubscribe-${selected.id}`} accountId={selected.id} />}
+          {/* Last: its results fill the page. */}
+          <MailMessagesSearch
+            key={`search-${selected.id}`}
+            accountId={selected.id}
+            version={`${selected.lastSyncedAt}:${summary.data?.messageCount}`}
+          />
         </section>
       )}
     </>
   );
 }
 
-function AccountRow({ account, onSummary, onDisconnect }: { account: MailAccountView; onSummary: () => void; onDisconnect: () => void }) {
-  const { t } = useTranslation('mail');
-  const connected = account.status === 'CONNECTED';
-  return (
-    <tr>
-      <td>{account.label}</td>
-      <td>{t(`provider.${account.provider}`)}</td>
-      <td>{t(`status.${account.status}`)}</td>
-      <td>{account.ownerVisible ? t('yes') : t('no')}</td>
-      <td>
-        {connected && (
-          <>
-            <button type="button" className="btn btn-ghost" aria-label={t('viewSummary', { label: account.label })} onClick={onSummary}>
-              {t('summaryButton')}
-            </button>{' '}
-            <button
-              type="button"
-              className="btn btn-ghost"
-              aria-label={t('disconnect.buttonLabel', { label: account.label })}
-              onClick={onDisconnect}
-            >
-              {t('disconnect.button')}
-            </button>
-          </>
-        )}
-      </td>
-    </tr>
-  );
-}
-
-function SummaryView({ data, accountId }: { data: MailSummaryView; accountId: string }) {
+function SummaryView({ data, accountId, writable }: { data: MailSummaryView; accountId: string; writable: boolean }) {
   const { t: tm } = useTranslation('mail');
   const [group, setGroup] = useState<string | null>(null);
-  if (group !== null) return <MailSenderGroup accountId={accountId} sender={group} onBack={() => setGroup(null)} />;
+  if (group !== null) return <MailSenderGroup accountId={accountId} sender={group} writable={writable} onBack={() => setGroup(null)} />;
   return (
     <>
       <SummaryCounts data={data} />
@@ -149,8 +171,8 @@ function SummaryView({ data, accountId }: { data: MailSummaryView; accountId: st
       {data.senders.length === 0 ? (
         <p className="muted small">{tm('senders.empty')}</p>
       ) : (
-        <div className="table-wrap">
-          <table aria-label={tm('senders.label')}>
+        <div className="table-wrap table-wrap--reflow">
+          <table className="table--reflow" aria-label={tm('senders.label')}>
             <thead>
               <tr>
                 <th scope="col">{tm('senders.columns.sender')}</th>
@@ -163,8 +185,8 @@ function SummaryView({ data, accountId }: { data: MailSummaryView; accountId: st
               {data.senders.map((sender) => (
                 <tr key={sender.sender}>
                   <td>{sender.sender}</td>
-                  <td>{sender.messageCount}</td>
-                  <td>{tm('megabytes', { value: formatMegabytes(sender.totalBytes) })}</td>
+                  <td data-label={tm('senders.columns.messages')}>{sender.messageCount}</td>
+                  <td data-label={tm('senders.columns.size')}>{tm('megabytes', { value: formatMegabytes(sender.totalBytes) })}</td>
                   <td>
                     <button type="button" className="btn btn-ghost" onClick={() => setGroup(sender.sender)}>
                       {tm('senders.open')}
@@ -185,20 +207,11 @@ function SummaryCounts({ data }: { data: MailSummaryView }) {
   const { t } = useTranslation('mail');
   return (
     <>
-      <dl className="grid-stats">
-        <div>
-          <dt>{t('summary.messages')}</dt>
-          <dd>{data.messageCount}</dd>
-        </div>
-        <div>
-          <dt>{t('summary.old')}</dt>
-          <dd>{data.oldCount}</dd>
-        </div>
-        <div>
-          <dt>{t('summary.largeAttachments')}</dt>
-          <dd>{data.largeAttachmentCount}</dd>
-        </div>
-      </dl>
+      <div className="grid-stats">
+        <StatCard label={t('summary.messages')} value={data.messageCount} />
+        <StatCard label={t('summary.old')} value={data.oldCount} />
+        <StatCard label={t('summary.largeAttachments')} value={data.largeAttachmentCount} />
+      </div>
     </>
   );
 }
@@ -211,8 +224,8 @@ function SubscriptionsTable({ data }: { data: MailSummaryView }) {
       {data.subscriptionSenders.length === 0 ? (
         <p className="muted small">{t('subscriptions.empty')}</p>
       ) : (
-        <div className="table-wrap">
-          <table aria-label={t('subscriptions.label')}>
+        <div className="table-wrap table-wrap--reflow">
+          <table className="table--reflow" aria-label={t('subscriptions.label')}>
             <thead>
               <tr>
                 <th scope="col">{t('subscriptions.columns.sender')}</th>
@@ -224,8 +237,8 @@ function SubscriptionsTable({ data }: { data: MailSummaryView }) {
               {data.subscriptionSenders.map((sender) => (
                 <tr key={sender.sender}>
                   <td>{sender.sender}</td>
-                  <td>{sender.messageCount}</td>
-                  <td>{t('megabytes', { value: formatMegabytes(sender.totalBytes) })}</td>
+                  <td data-label={t('subscriptions.columns.messages')}>{sender.messageCount}</td>
+                  <td data-label={t('subscriptions.columns.size')}>{t('megabytes', { value: formatMegabytes(sender.totalBytes) })}</td>
                 </tr>
               ))}
             </tbody>

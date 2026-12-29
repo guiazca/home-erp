@@ -1,5 +1,12 @@
 import { canManageMailAccount, canReadMailAccount, type MailAccountAccess, type MailActor } from '../domain/mail-access';
-import type { MailAccountAuditPort, MailAccountRecord, MailAccountsRepository, MailProviderName } from './mail-accounts.ports';
+import type {
+  MailAccountAuditPort,
+  MailAccountRecord,
+  MailAccountsRepository,
+  MailProviderName,
+  MailSyncErrorCode,
+  MailSyncRequests,
+} from './mail-accounts.ports';
 
 export type MailAccountsErrorCode =
   | 'MAIL_ACCOUNT_NOT_FOUND'
@@ -9,6 +16,9 @@ export type MailAccountsErrorCode =
   | 'MAIL_ACCOUNT_LABEL_INVALID'
   | 'MAIL_OAUTH_STATE_INVALID'
   | 'MAIL_OAUTH_EXCHANGE_FAILED'
+  | 'MAIL_GMAIL_RECONNECT'
+  | 'MAIL_ACCOUNT_NOT_AUTHORIZED'
+  | 'MAIL_PROVIDER_FAILED'
   | 'MAIL_PROVIDER_UNAVAILABLE'
   | 'MAIL_CLEANUP_EMPTY'
   | 'MAIL_CLEANUP_CONFIRMATION_MISMATCH'
@@ -34,6 +44,13 @@ export interface MailAccountView {
   ownerVisible: boolean;
   connectedAt: string;
   disconnectedAt: string | null;
+  /** The actor is the titular: only the titular authorizes the mailbox and changes `ownerVisible`. */
+  isHolder: boolean;
+  authorized: boolean;
+  lastSyncedAt: string | null;
+  syncError: MailSyncErrorCode | null;
+  /** A read of the mailbox is waiting or running. */
+  syncing: boolean;
 }
 
 export interface MailAccountsDeps {
@@ -41,6 +58,7 @@ export interface MailAccountsDeps {
   audit: MailAccountAuditPort;
   now: () => Date;
   newId: () => string;
+  sync: MailSyncRequests;
   /** Revokes the grant at the provider. Absent when no provider is configured. */
   revokeAccess?: (householdId: string, accountId: string) => Promise<void>;
 }
@@ -55,7 +73,7 @@ const toAccess = (r: MailAccountRecord): MailAccountAccess => ({
   disconnected: r.status === 'DISCONNECTED',
 });
 
-const toView = (r: MailAccountRecord): MailAccountView => ({
+const toView = (actor: MailActor, r: MailAccountRecord, syncing: boolean): MailAccountView => ({
   id: r.id,
   provider: r.provider,
   label: r.label,
@@ -64,6 +82,11 @@ const toView = (r: MailAccountRecord): MailAccountView => ({
   ownerVisible: r.ownerVisible,
   connectedAt: r.connectedAt.toISOString(),
   disconnectedAt: r.disconnectedAt ? r.disconnectedAt.toISOString() : null,
+  isHolder: isTitular(actor, r),
+  authorized: r.authorized,
+  lastSyncedAt: r.lastSyncedAt ? r.lastSyncedAt.toISOString() : null,
+  syncError: r.lastSyncError,
+  syncing,
 });
 
 /**
@@ -76,7 +99,8 @@ export class MailAccountsService {
 
   async list(actor: MailActor): Promise<MailAccountView[]> {
     const rows = await this.deps.repo.listByHousehold(actor.householdId);
-    return rows.filter((r) => canReadMailAccount(actor, toAccess(r))).map(toView);
+    const syncing = await this.deps.sync.pendingAccountIds(actor.householdId);
+    return rows.filter((r) => canReadMailAccount(actor, toAccess(r))).map((r) => toView(actor, r, syncing.has(r.id)));
   }
 
   /** Registers an account whose titular is the actor. Only a person can be a titular. */
@@ -100,16 +124,19 @@ export class MailAccountsService {
       holderActive: true,
       connectedAt: this.deps.now(),
       disconnectedAt: null,
+      authorized: false,
+      lastSyncedAt: null,
+      lastSyncError: null,
     };
     await this.deps.repo.insert(record);
-    return toView(record);
+    return toView(actor, record, false);
   }
 
   /** Only the titular changes the flag (ADR-0055, points 1 and 5). OWNER cannot. */
   async setOwnerVisible(actor: MailActor, id: string, ownerVisible: boolean): Promise<MailAccountView> {
     const record = await this.loadReadable(actor, id);
     if (!isTitular(actor, record)) throw new MailAccountsError('MAIL_ACCOUNT_FORBIDDEN');
-    if (record.ownerVisible === ownerVisible) return toView(record);
+    if (record.ownerVisible === ownerVisible) return this.view(actor, record);
     await this.deps.repo.update(actor.householdId, id, { ownerVisible });
     await this.deps.audit.recordChange({
       householdId: actor.householdId,
@@ -118,7 +145,16 @@ export class MailAccountsService {
       changedFields: ['ownerVisible'],
       occurredAt: this.deps.now(),
     });
-    return toView({ ...record, ownerVisible });
+    return this.view(actor, { ...record, ownerVisible });
+  }
+
+  /** Asks for a read of the mailbox now. Who may manage the account may ask; the read itself runs in the background. */
+  async requestSync(actor: MailActor, id: string): Promise<MailAccountView> {
+    const record = await this.loadReadable(actor, id);
+    if (!canManageMailAccount(actor, toAccess(record))) throw new MailAccountsError('MAIL_ACCOUNT_FORBIDDEN');
+    if (!record.authorized) throw new MailAccountsError('MAIL_ACCOUNT_NOT_AUTHORIZED');
+    await this.deps.sync.request(actor.householdId, id);
+    return toView(actor, record, true);
   }
 
   /** Who may manage the account may disconnect it (ADR-0055, amendment of 28/12/2026). Metadata retention is decided in the ADR. */
@@ -132,7 +168,11 @@ export class MailAccountsService {
     await this.deps.revokeAccess?.(actor.householdId, id).catch(() => undefined);
     const disconnectedAt = this.deps.now();
     await this.deps.repo.update(actor.householdId, id, { status: 'DISCONNECTED', disconnectedAt });
-    return toView({ ...record, status: 'DISCONNECTED', disconnectedAt });
+    return toView(actor, { ...record, status: 'DISCONNECTED', disconnectedAt, authorized: false }, false);
+  }
+
+  private async view(actor: MailActor, record: MailAccountRecord): Promise<MailAccountView> {
+    return toView(actor, record, (await this.deps.sync.pendingAccountIds(actor.householdId)).has(record.id));
   }
 
   /** Loads an account the actor can read; anything else is reported as not found. */

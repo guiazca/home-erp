@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { runPriceChecks } from './price-check-run';
 
-const SUMMARY = { done: 0, failed: 0, unknownKind: 0 };
+const SUMMARY = { done: 0, failed: 0 };
 
 describe('runPriceChecks', () => {
   it('queues the due checks of every household, then drains the queue once', async () => {

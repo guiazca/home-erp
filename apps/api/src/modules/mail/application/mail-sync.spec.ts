@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MailMessageMetadata } from '../domain/mail-classification';
-import type { MailProvider } from '../domain/mail-provider';
+import { MailProviderError } from '../domain/mail-provider';
+import { DeferJob } from '../../../platform/jobs/drain-queue';
 import type { PostgresJobQueue } from '../../../platform/jobs/postgres-job-queue';
 import {
   MAIL_SYNC_JOB,
@@ -9,8 +10,10 @@ import {
   parseMailSyncPayload,
   runMailSync,
   type MailSyncPorts,
+  type MailSyncState,
   type SyncAccount,
 } from './mail-sync';
+import { MailAccountsError } from './mail-accounts.service';
 
 /** Synthetic identifiers and metadata only (ADR-0055, point 6). No real mailbox is used. */
 const HOUSE_A = '11111111-1111-4111-8111-111111111111';
@@ -30,85 +33,98 @@ const message = (id: string): MailMessageMetadata => ({
 
 const connected: SyncAccount = { id: ACCOUNT_A, householdId: HOUSE_A, status: 'CONNECTED', provider: 'GMAIL' };
 
-const setup = (overrides: Partial<MailSyncPorts> = {}, messageIds = ['m1', 'm2']) => {
-  const list = vi.fn().mockResolvedValue({ messages: messageIds.map(message), nextPageToken: null });
-  const provider: MailProvider = { listMessageMetadata: list };
+const NOW = new Date('2026-12-29T10:00:00Z');
+const RUN = { householdId: HOUSE_A, accountId: ACCOUNT_A, maxMessages: 100, maxReadsPerRun: 50 };
+
+/** A mailbox and a store that behave like the real ones, so a second run sees what the first one left. */
+const setup = (mailbox: string[] = ['m1', 'm2'], overrides: Partial<MailSyncPorts> = {}) => {
+  const stored = new Map<string, MailMessageMetadata>();
+  const states: MailSyncState[] = [];
+  const provider = {
+    mailboxAddress: vi.fn(() => Promise.resolve('pessoa@example.test')),
+    listMessageIds: vi.fn(() => Promise.resolve({ ids: mailbox, nextPageToken: null })),
+    readMessageMetadata: vi.fn((id: string): Promise<MailMessageMetadata | null> => Promise.resolve(message(id))),
+  };
   const ports: MailSyncPorts = {
     findAccount: vi.fn().mockResolvedValue(connected),
     providerFor: vi.fn().mockReturnValue(provider),
-    storeMetadata: vi.fn().mockResolvedValue(undefined),
+    listStoredIds: () => Promise.resolve([...stored.keys()]),
+    addMetadata: (_h, _a, messages) => Promise.resolve(messages.forEach((m) => stored.set(m.providerMessageId, m))),
+    removeMetadata: (_h, _a, ids) => Promise.resolve(ids.forEach((id) => stored.delete(id))),
+    saveState: (_h, _a, state) => Promise.resolve(void states.push(state)),
+    now: () => NOW,
     ...overrides,
   };
-  return { ports, provider, list };
+  const state = (): MailSyncState => Object.assign({}, ...states) as MailSyncState;
+  return { ports, provider, stored, mailbox, state };
 };
 
 describe('runMailSync (ADR-0055, points 2 and 5)', () => {
-  it('waits for a provider that needs an access token before reading the mailbox', async () => {
-    const base = setup();
-    const { ports } = setup({ providerFor: vi.fn().mockResolvedValue(base.provider) });
+  it('stores the messages of a connected account, its address and when it was read', async () => {
+    const { ports, stored, state } = setup();
 
-    const outcome = await runMailSync(ports, { householdId: HOUSE_A, accountId: ACCOUNT_A, maxMessages: 100 });
+    await expect(runMailSync(ports, RUN)).resolves.toEqual({ status: 'synced', count: 2 });
 
-    expect(outcome).toEqual({ status: 'synced', count: 2 });
-    expect(base.list).toHaveBeenCalled();
-  });
-
-  it('reads the metadata of a connected account of the same household and stores it', async () => {
-    const { ports, list } = setup();
-
-    const outcome = await runMailSync(ports, { householdId: HOUSE_A, accountId: ACCOUNT_A, maxMessages: 100 });
-
-    expect(outcome).toEqual({ status: 'synced', count: 2 });
     expect(ports.findAccount).toHaveBeenCalledWith(HOUSE_A, ACCOUNT_A);
-    expect(list).toHaveBeenCalled();
-    expect(ports.storeMetadata).toHaveBeenCalledWith(HOUSE_A, ACCOUNT_A, [message('m1'), message('m2')]);
+    expect([...stored.keys()]).toEqual(['m1', 'm2']);
+    expect(state()).toEqual({ lastSyncAttemptAt: NOW, lastSyncedAt: NOW, lastSyncError: null, providerAccountRef: 'pessoa@example.test' });
   });
 
-  it('never reads an account that belongs to another household, even if the job names it', async () => {
-    const { ports, list } = setup({ findAccount: vi.fn().mockResolvedValue(null) });
+  it('reads only what is new on the next run, and forgets what left the mailbox', async () => {
+    const { ports, provider, stored, mailbox } = setup();
+    await runMailSync(ports, RUN);
+    provider.readMessageMetadata.mockClear();
+    mailbox.splice(0, 2, 'm3', 'm2');
 
-    const outcome = await runMailSync(ports, { householdId: HOUSE_B, accountId: ACCOUNT_A, maxMessages: 100 });
+    await runMailSync(ports, RUN);
 
-    expect(outcome).toEqual({ status: 'skipped', reason: 'account-not-found' });
-    expect(ports.findAccount).toHaveBeenCalledWith(HOUSE_B, ACCOUNT_A);
-    expect(list).not.toHaveBeenCalled();
-    expect(ports.storeMetadata).not.toHaveBeenCalled();
+    expect(provider.readMessageMetadata.mock.calls).toEqual([['m3']]);
+    expect([...stored.keys()].sort()).toEqual(['m2', 'm3']);
   });
 
-  it('skips a disconnected account without contacting the provider', async () => {
-    const { ports, list } = setup({
-      findAccount: vi.fn().mockResolvedValue({ ...connected, status: 'DISCONNECTED' }),
-    });
+  it('reads a large mailbox in parts, and only the last one counts as complete', async () => {
+    const { ports, stored, state } = setup(['m1', 'm2', 'm3']);
+    const parts = { ...RUN, maxReadsPerRun: 2 };
 
-    const outcome = await runMailSync(ports, { householdId: HOUSE_A, accountId: ACCOUNT_A, maxMessages: 100 });
+    await expect(runMailSync(ports, parts)).resolves.toEqual({ status: 'partial', remaining: 1 });
+    expect(stored.size).toBe(2);
+    expect(state().lastSyncedAt).toBeUndefined();
 
-    expect(outcome).toEqual({ status: 'skipped', reason: 'account-disconnected' });
-    expect(list).not.toHaveBeenCalled();
-    expect(ports.storeMetadata).not.toHaveBeenCalled();
+    await expect(runMailSync(ports, parts)).resolves.toEqual({ status: 'synced', count: 3 });
+    expect(stored.size).toBe(3);
   });
 
-  it('skips when no provider adapter exists for the account yet', async () => {
-    const { ports } = setup({ providerFor: vi.fn().mockReturnValue(null) });
+  it('keeps what was read before a failure, and goes on from there', async () => {
+    const { ports, provider, stored } = setup();
+    provider.readMessageMetadata.mockImplementationOnce((id) => Promise.resolve(message(id))).mockRejectedValueOnce(new Error('rede'));
 
-    const outcome = await runMailSync(ports, { householdId: HOUSE_A, accountId: ACCOUNT_A, maxMessages: 100 });
+    await expect(runMailSync(ports, RUN)).rejects.toThrow('rede');
+    expect([...stored.keys()]).toEqual(['m1']);
 
-    expect(outcome).toEqual({ status: 'skipped', reason: 'no-provider' });
-    expect(ports.storeMetadata).not.toHaveBeenCalled();
+    await runMailSync(ports, RUN);
+    expect([...stored.keys()]).toEqual(['m1', 'm2']);
   });
 
-  it('stores at most maxMessages messages', async () => {
-    const { ports } = setup({}, ['m1', 'm2', 'm3']);
+  it('keeps at most maxMessages messages', async () => {
+    const { ports, stored } = setup(['m1', 'm2', 'm3']);
 
-    const outcome = await runMailSync(ports, { householdId: HOUSE_A, accountId: ACCOUNT_A, maxMessages: 2 });
+    await runMailSync(ports, { ...RUN, maxMessages: 2 });
 
-    expect(outcome).toEqual({ status: 'synced', count: 2 });
-    expect(ports.storeMetadata).toHaveBeenCalledWith(HOUSE_A, ACCOUNT_A, [message('m1'), message('m2')]);
+    expect([...stored.keys()]).toEqual(['m1', 'm2']);
   });
 
-  it('propagates a storage failure so the job queue can retry it', async () => {
-    const { ports } = setup({ storeMetadata: vi.fn().mockRejectedValue(new Error('storage down')) });
+  it.each([
+    ['belongs to another household', { findAccount: () => Promise.resolve(null) }, 'account-not-found'],
+    ['is disconnected', { findAccount: () => Promise.resolve({ ...connected, status: 'DISCONNECTED' as const }) }, 'account-disconnected'],
+    ['has no provider adapter', { providerFor: () => null }, 'no-provider'],
+  ])('reads and writes nothing when the account %s', async (_label, overrides, reason) => {
+    const { ports, provider, stored, state } = setup(['m1'], overrides);
 
-    await expect(runMailSync(ports, { householdId: HOUSE_A, accountId: ACCOUNT_A, maxMessages: 10 })).rejects.toThrow('storage down');
+    await expect(runMailSync(ports, { ...RUN, householdId: HOUSE_B })).resolves.toEqual({ status: 'skipped', reason });
+
+    expect(provider.listMessageIds).not.toHaveBeenCalled();
+    expect(stored.size).toBe(0);
+    expect(state()).toEqual({});
   });
 });
 
@@ -126,21 +142,49 @@ describe('parseMailSyncPayload', () => {
 });
 
 describe('mailSyncJobHandler', () => {
-  it('runs the sync for the household named on the job row', async () => {
-    const { ports } = setup();
-    const handler = mailSyncJobHandler(ports, { maxMessages: 50 });
+  const LIMITS = { maxMessages: 100, maxReadsPerRun: 1 };
+  const JOB = { householdId: HOUSE_A, payload: { accountId: ACCOUNT_A } };
+  const failWith = (error: Error) => {
+    const h = setup();
+    h.provider.listMessageIds.mockRejectedValue(error);
+    return { ...h, run: mailSyncJobHandler(h.ports, LIMITS)(JOB) };
+  };
 
-    await handler({ householdId: HOUSE_A, payload: { accountId: ACCOUNT_A } });
+  it('runs for the household of the job row, and refuses a payload it cannot parse', async () => {
+    const { ports } = setup(['m1']);
 
+    await mailSyncJobHandler(ports, LIMITS)(JOB);
     expect(ports.findAccount).toHaveBeenCalledWith(HOUSE_A, ACCOUNT_A);
+
+    await expect(mailSyncJobHandler(ports, LIMITS)({ householdId: HOUSE_A, payload: { accountId: 'x' } })).rejects.toThrow();
+    expect(ports.findAccount).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects a payload it cannot parse, so the queue records a failure', async () => {
-    const { ports } = setup();
-    const handler = mailSyncJobHandler(ports, { maxMessages: 50 });
+  it('puts the job back for later while there are messages to read, or when Gmail asks to slow down', async () => {
+    await expect(mailSyncJobHandler(setup().ports, LIMITS)(JOB)).rejects.toBeInstanceOf(DeferJob);
 
-    await expect(handler({ householdId: HOUSE_A, payload: { accountId: 'x' } })).rejects.toThrow();
-    expect(ports.findAccount).not.toHaveBeenCalled();
+    const limited = failWith(new MailProviderError('gmail request failed with status 429', 'rate-limited'));
+    await expect(limited.run).rejects.toMatchObject({ runAfter: new Date(NOW.getTime() + 60_000) });
+    expect(limited.state().lastSyncError).toBeUndefined();
+  });
+
+  it.each([
+    ['RECONNECT', new MailProviderError('401', 'unauthorized')],
+    ['RECONNECT', new MailAccountsError('MAIL_GMAIL_RECONNECT')],
+    ['REFUSED', new MailProviderError('403', 'refused')],
+  ])('records %s and does not try again by itself', async (code, error) => {
+    const { run, state } = failWith(error);
+
+    await expect(run).resolves.toBeNull();
+    expect(state()).toMatchObject({ lastSyncError: code });
+    expect(state().lastSyncedAt).toBeUndefined();
+  });
+
+  it('records a passing failure and lets the queue try again', async () => {
+    const { run, state } = failWith(new MailProviderError('500'));
+
+    await expect(run).rejects.toThrow('500');
+    expect(state().lastSyncError).toBe('TEMPORARY');
   });
 });
 

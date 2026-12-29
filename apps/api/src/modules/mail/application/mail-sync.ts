@@ -1,17 +1,27 @@
+import { DeferJob } from '../../../platform/jobs/drain-queue';
 import type { NewJob, Job } from '../../../platform/jobs/in-memory-job-queue';
 import type { MailMessageMetadata } from '../domain/mail-classification';
-import { collectMessageMetadata, type MailProvider } from '../domain/mail-provider';
+import { collectMessageIds, MailProviderError, MAX_PAGE_SIZE, type MailProvider } from '../domain/mail-provider';
+import { MailAccountsError } from './mail-accounts.service';
+import type { MailSyncErrorCode } from './mail-accounts.ports';
 
 /**
  * Metadata sync for one connected mail account, run as a job on the platform queue (ADR-0011).
- * Delivery is at least once, so `runMailSync` is safe to run twice: it replaces the stored metadata
- * of the account rather than appending to it. Every read is scoped by household and account.
- * No HTTP, no credentials and no bodies are handled here (ADR-0055, points 2 and 6).
+ * Delivery is at least once, so `runMailSync` is safe to run twice: it compares the mailbox with what
+ * is stored, reads only the messages it does not have yet and forgets the ones that left. What was read
+ * is stored as it goes, so a mailbox that takes several runs always moves forward.
+ * Every read is scoped by household and account. No HTTP, no credentials and no bodies are handled
+ * here (ADR-0055, points 2 and 6).
  */
 
 export const MAIL_SYNC_JOB = 'mail.sync';
-const PAGE_SIZE = 100;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Messages read at the same time, and stored together. */
+const READ_BATCH = 5;
+/** Gmail counts its quota per user and per minute. */
+const RATE_LIMIT_WAIT_MS = 60_000;
+/** Pause between the runs of a long read, so the drain loop ends and other accounts get their turn. */
+const NEXT_RUN_WAIT_MS = 10_000;
 
 export interface SyncAccount {
   id: string;
@@ -20,20 +30,38 @@ export interface SyncAccount {
   provider: 'GMAIL' | 'OUTLOOK';
 }
 
+/** What a run leaves on the account. An absent field keeps its value. */
+export interface MailSyncState {
+  lastSyncAttemptAt?: Date;
+  lastSyncedAt?: Date;
+  lastSyncError?: MailSyncErrorCode | null;
+  providerAccountRef?: string;
+}
+
 export interface MailSyncPorts {
   /** Returns the account only when it belongs to the household; otherwise null. */
   findAccount: (householdId: string, accountId: string) => Promise<SyncAccount | null>;
-  /**
-   * Null when no provider adapter exists for the account yet. May be async: the Gmail adapter needs
-   * a valid access token, which is obtained (and refreshed when expired) only when the job runs.
-   */
-  providerFor: (account: SyncAccount) => MailProvider | null | Promise<MailProvider | null>;
-  /** Replaces the stored metadata of the account in one write. */
-  storeMetadata: (householdId: string, accountId: string, messages: MailMessageMetadata[]) => Promise<void>;
+  /** Null when no provider adapter exists for the account. */
+  providerFor: (account: SyncAccount) => MailProvider | null;
+  listStoredIds: (householdId: string, accountId: string) => Promise<string[]>;
+  /** Adds messages to a connected account. A message already stored is left as it is. */
+  addMetadata: (householdId: string, accountId: string, messages: MailMessageMetadata[]) => Promise<void>;
+  removeMetadata: (householdId: string, accountId: string, providerMessageIds: string[]) => Promise<void>;
+  saveState: (householdId: string, accountId: string, state: MailSyncState) => Promise<void>;
+  now: () => Date;
+}
+
+export interface MailSyncLimits {
+  /** Newest messages kept per account. */
+  maxMessages: number;
+  /** Messages read in one run. The rest continues in the next run, so one mailbox never holds the queue. */
+  maxReadsPerRun: number;
 }
 
 export type MailSyncOutcome =
-  { status: 'synced'; count: number } | { status: 'skipped'; reason: 'account-not-found' | 'account-disconnected' | 'no-provider' };
+  | { status: 'synced'; count: number }
+  | { status: 'partial'; remaining: number }
+  | { status: 'skipped'; reason: 'account-not-found' | 'account-disconnected' | 'no-provider' };
 
 export interface MailSyncPayload {
   accountId: string;
@@ -54,32 +82,70 @@ export const parseMailSyncPayload = (payload: unknown): MailSyncPayload => {
 
 export const runMailSync = async (
   ports: MailSyncPorts,
-  input: { householdId: string; accountId: string; maxMessages: number },
+  input: { householdId: string; accountId: string } & MailSyncLimits,
 ): Promise<MailSyncOutcome> => {
-  const account = await ports.findAccount(input.householdId, input.accountId);
-  if (account === null) {
-    return { status: 'skipped', reason: 'account-not-found' };
-  }
-  if (account.status !== 'CONNECTED') {
-    return { status: 'skipped', reason: 'account-disconnected' };
+  const { householdId, accountId } = input;
+  const account = await ports.findAccount(householdId, accountId);
+  if (account === null) return { status: 'skipped', reason: 'account-not-found' };
+  if (account.status !== 'CONNECTED') return { status: 'skipped', reason: 'account-disconnected' };
+
+  const provider = ports.providerFor(account);
+  if (provider === null) return { status: 'skipped', reason: 'no-provider' };
+
+  await ports.saveState(householdId, accountId, { lastSyncAttemptAt: ports.now() });
+  await ports.saveState(householdId, accountId, { providerAccountRef: await provider.mailboxAddress() });
+
+  const ids = await collectMessageIds(provider, { maxMessages: input.maxMessages, pageSize: MAX_PAGE_SIZE });
+  const inMailbox = new Set(ids);
+  const stored = new Set(await ports.listStoredIds(householdId, accountId));
+  const gone = [...stored].filter((id) => !inMailbox.has(id));
+  if (gone.length > 0) await ports.removeMetadata(householdId, accountId, gone);
+
+  const missing = ids.filter((id) => !stored.has(id));
+  const now = missing.slice(0, input.maxReadsPerRun);
+  for (let i = 0; i < now.length; i += READ_BATCH) {
+    // Settled, not all: what was read before a refusal is kept, and the next run continues from there.
+    const read = await Promise.allSettled(now.slice(i, i + READ_BATCH).map((id) => provider.readMessageMetadata(id)));
+    const messages = read.flatMap((r) => (r.status === 'fulfilled' && r.value !== null ? [r.value] : []));
+    if (messages.length > 0) await ports.addMetadata(householdId, accountId, messages);
+    const failed = read.find((r) => r.status === 'rejected');
+    if (failed) throw failed.reason;
   }
 
-  const provider = await ports.providerFor(account);
-  if (provider === null) {
-    return { status: 'skipped', reason: 'no-provider' };
-  }
+  if (missing.length > now.length) return { status: 'partial', remaining: missing.length - now.length };
+  await ports.saveState(householdId, accountId, { lastSyncedAt: ports.now(), lastSyncError: null });
+  return { status: 'synced', count: ids.length };
+};
 
-  const messages = await collectMessageMetadata(provider, { maxMessages: input.maxMessages, pageSize: PAGE_SIZE });
-  await ports.storeMetadata(input.householdId, input.accountId, messages);
-  return { status: 'synced', count: messages.length };
+/** What the holder can do about a failure: connect again, check the Google settings, or just wait. */
+export const mailSyncErrorCode = (error: unknown): MailSyncErrorCode => {
+  if (error instanceof MailAccountsError) return error.code === 'MAIL_GMAIL_RECONNECT' ? 'RECONNECT' : 'TEMPORARY';
+  if (error instanceof MailProviderError && error.failure === 'unauthorized') return 'RECONNECT';
+  if (error instanceof MailProviderError && error.failure === 'refused') return 'REFUSED';
+  return 'TEMPORARY';
 };
 
 /** Job handler for the drain loop. The household comes from the job row, never from the payload. */
 export const mailSyncJobHandler =
-  (ports: MailSyncPorts, options: { maxMessages: number }) =>
-  async (job: Pick<Job, 'householdId' | 'payload'>): Promise<MailSyncOutcome> => {
+  (ports: MailSyncPorts, limits: MailSyncLimits) =>
+  async (job: Pick<Job, 'householdId' | 'payload'>): Promise<MailSyncOutcome | null> => {
     const { accountId } = parseMailSyncPayload(job.payload);
-    return runMailSync(ports, { householdId: job.householdId, accountId, maxMessages: options.maxMessages });
+    const { householdId } = job;
+    let outcome: MailSyncOutcome;
+    try {
+      outcome = await runMailSync(ports, { householdId, accountId, ...limits });
+    } catch (error) {
+      if (error instanceof MailProviderError && error.failure === 'rate-limited') {
+        throw new DeferJob(new Date(ports.now().getTime() + RATE_LIMIT_WAIT_MS));
+      }
+      const lastSyncError = mailSyncErrorCode(error);
+      await ports.saveState(householdId, accountId, { lastSyncError });
+      // Trying again changes nothing until the holder acts, so only a temporary failure goes back to the queue.
+      if (lastSyncError === 'TEMPORARY') throw error;
+      return null;
+    }
+    if (outcome.status === 'partial') throw new DeferJob(new Date(ports.now().getTime() + NEXT_RUN_WAIT_MS));
+    return outcome;
   };
 
 export const enqueueMailSync = <Id extends string | Promise<string>>(

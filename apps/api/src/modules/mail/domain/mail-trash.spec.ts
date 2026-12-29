@@ -11,6 +11,7 @@ const plan = (overrides: Partial<MailCleanupPlan> = {}): MailCleanupPlan => ({
   accountIds: ['acc-1'],
   messageCount: 2,
   totalBytes: 4096,
+  remainingCount: 0,
   ...overrides,
 });
 
@@ -60,7 +61,7 @@ describe('trashPlannedMessages', () => {
     expect(trashMessage).not.toHaveBeenCalled();
   });
 
-  it('stops at the first provider failure and reports how many were already trashed', async () => {
+  it('stops at a provider failure and reports which ones were already trashed', async () => {
     const trashMessage = vi
       .fn<(id: string) => Promise<void>>()
       .mockResolvedValueOnce(undefined)
@@ -68,7 +69,7 @@ describe('trashPlannedMessages', () => {
 
     await expect(trashPlannedMessages({ trashMessage }, plan(), { messageCount: 2, totalBytes: 4096 })).rejects.toMatchObject({
       name: 'MailTrashError',
-      trashed: 1,
+      movedIds: ['m1'],
     });
     expect(trashMessage).toHaveBeenCalledTimes(2);
   });

@@ -1,3 +1,6 @@
+/** Why the last read of a mailbox stopped: connect again, the provider refuses this application, or a passing failure. */
+export type MailSyncErrorCode = 'RECONNECT' | 'REFUSED' | 'TEMPORARY';
+
 /** Persistence port of the mail accounts. Every call is scoped by householdId (ADR-0055, point 5). */
 
 export type MailProviderName = 'GMAIL' | 'OUTLOOK';
@@ -16,6 +19,10 @@ export interface MailAccountRecord {
   holderActive: boolean;
   connectedAt: Date;
   disconnectedAt: Date | null;
+  /** True once the holder has authorized the mailbox at the provider. Read from the stored grant. */
+  authorized: boolean;
+  lastSyncedAt: Date | null;
+  lastSyncError: MailSyncErrorCode | null;
 }
 
 export interface MailAccountsRepository {
@@ -27,6 +34,14 @@ export interface MailAccountsRepository {
     id: string,
     patch: Partial<Pick<MailAccountRecord, 'ownerVisible' | 'status' | 'disconnectedAt'>>,
   ): Promise<void>;
+}
+
+/** Background reads of a mailbox (ADR-0011). Scoped by household like everything else. */
+export interface MailSyncRequests {
+  /** Asks for a read now. A read already waiting is brought forward instead of repeated. */
+  request(householdId: string, accountId: string): Promise<void>;
+  /** Accounts of the household with a read waiting or running. */
+  pendingAccountIds(householdId: string): Promise<Set<string>>;
 }
 
 /** Audit entry of a change to an account (ADR-0055, point 5). Only field names, never values. */

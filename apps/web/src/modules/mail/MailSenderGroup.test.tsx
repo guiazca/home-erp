@@ -38,7 +38,7 @@ describe('MailSenderGroup', () => {
         },
       },
     });
-    renderWithClient(<MailSenderGroup accountId={ACCOUNT_ID} sender={SENDER} onBack={() => {}} />);
+    renderWithClient(<MailSenderGroup writable accountId={ACCOUNT_ID} sender={SENDER} onBack={() => {}} />);
 
     expect(await screen.findByText('Build falhou')).toBeTruthy();
     expect(screen.queryByText('Outro assunto')).toBeNull();
@@ -49,7 +49,7 @@ describe('MailSenderGroup', () => {
       [`GET ${MESSAGES}`]: { body: { total: 1, messages: [message('g1', SENDER, 'Build falhou')] } },
       [`GET ${TEXT}`]: { body: { ...message('g1', SENDER, 'Build falhou'), text: '<img src=x onerror=alert(1)> texto', truncated: false } },
     });
-    renderWithClient(<MailSenderGroup accountId={ACCOUNT_ID} sender={SENDER} onBack={() => {}} />);
+    renderWithClient(<MailSenderGroup writable accountId={ACCOUNT_ID} sender={SENDER} onBack={() => {}} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ver detalhes' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Ler texto' }));
@@ -73,7 +73,7 @@ describe('MailSenderGroup', () => {
         },
       },
     });
-    renderWithClient(<MailSenderGroup accountId={ACCOUNT_ID} sender={SENDER} onBack={() => {}} />);
+    renderWithClient(<MailSenderGroup writable accountId={ACCOUNT_ID} sender={SENDER} onBack={() => {}} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ver detalhes' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Apagar esta mensagem' }));

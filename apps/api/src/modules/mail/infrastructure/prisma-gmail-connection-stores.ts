@@ -18,6 +18,8 @@ export class PrismaPendingGmailAuthorizationStore implements PendingGmailAuthori
   constructor(private readonly prisma: Pick<PrismaService, 'mailPendingGmailAuthorization'>) {}
 
   async save(pending: PendingGmailAuthorization): Promise<void> {
+    // Abandoned attempts leave their verifier behind; an expired one is useless, so it goes now.
+    await this.prisma.mailPendingGmailAuthorization.deleteMany({ where: { expiresAt: { lt: new Date() } } });
     await this.prisma.mailPendingGmailAuthorization.create({ data: { ...pending } });
   }
 

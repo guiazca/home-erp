@@ -42,12 +42,12 @@ Guarde uma cópia desse ficheiro fora do servidor (gestor de palavras-passe). **
 
 Definições relevantes (em `deploy/.env.example`):
 
-| Variável | Notas |
-| --- | --- |
-| `COOKIE_SECURE` | `false` enquanto o acesso for por HTTP na LAN (um cookie seguro não é enviado por HTTP e o login falharia). `true` atrás de HTTPS. |
-| `WEB_BIND` | IP em que o nginx escuta. Omissão `127.0.0.1`. Para a LAN, o IP do servidor, não `0.0.0.0` se houver interface pública. |
-| `WEB_PORT` | Omissão `8080`. |
-| `HOME_ERP_API_OFFLINE` | `true` corta a saída da API para a Internet. Omissão: com saída. Ver [Saída para a Internet](#saída-para-a-internet). |
+| Variável                 | Notas                                                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `COOKIE_SECURE`          | `false` enquanto o acesso for por HTTP na LAN (um cookie seguro não é enviado por HTTP e o login falharia). `true` atrás de HTTPS.                   |
+| `WEB_BIND`               | IP em que o nginx escuta. Omissão `127.0.0.1`. Para a LAN, o IP do servidor, não `0.0.0.0` se houver interface pública.                              |
+| `WEB_PORT`               | Omissão `8080`.                                                                                                                                      |
+| `HOME_ERP_API_OFFLINE`   | `true` corta a saída da API para a Internet. Omissão: com saída. Ver [Saída para a Internet](#saída-para-a-internet).                                |
 | `HOME_ERP_EGRESS_BRIDGE` | Nome da interface de saída no anfitrião (até 15 caracteres). Omissão `herp-egress`. Duas instalações no mesmo servidor precisam de nomes diferentes. |
 
 ## 3. Arrancar
@@ -59,7 +59,7 @@ docker compose -f compose.prod.yaml up -d
 docker compose -f compose.prod.yaml ps               # api, postgres, web e backup-agent em "healthy"
 ```
 
-As imagens (`guiazca/home-erp:api-<versão>` e `web-<versão>`, linux/amd64) são publicadas pelo workflow **Release** (`.github/workflows/release.yml`). Corre quando o proprietário empurra uma tag `vX.Y.Z` (estável) ou `vX.Y.Z-beta.N` (beta), ou manualmente para o canal Development a partir da `main`. Antes de publicar, corre o secret-scan, o lint, o typecheck e os testes unitários e de integração, com migrations e *drift*, e **recusa sobrescrever uma versão existente**. As imagens `backup-agent-<versão>` saem no mesmo ciclo. Cada publicação cria também tags imutáveis `api-<sha completo>` e `web-<sha completo>`. Para construir no servidor em vez de descarregar: `docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build`. Defina `HOME_ERP_VERSION` no `.env` para não o repetir.
+As imagens (`guiazca/home-erp:api-<versão>` e `web-<versão>`, linux/amd64) são publicadas pelo workflow **Release** (`.github/workflows/release.yml`). Corre quando o proprietário empurra uma tag `vX.Y.Z` (estável) ou `vX.Y.Z-beta.N` (beta), ou manualmente para o canal Development a partir da `main`. Antes de publicar, corre o secret-scan, o lint, o typecheck e os testes unitários e de integração, com migrations e _drift_, e **recusa sobrescrever uma versão existente**. As imagens `backup-agent-<versão>` saem no mesmo ciclo. Cada publicação cria também tags imutáveis `api-<sha completo>` e `web-<sha completo>`. Para construir no servidor em vez de descarregar: `docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build`. Defina `HOME_ERP_VERSION` no `.env` para não o repetir.
 
 Abrir `http://<WEB_BIND>:<WEB_PORT>` e criar a conta do agregado.
 
@@ -80,6 +80,22 @@ Vem desligado. O yt-dlp e o ffmpeg já estão na imagem da API; para ligar, `VID
 - **Espaço:** até 2 GiB por vídeo e 20 GiB por família (`VIDEO_DOWNLOADS_STORAGE_BUDGET_BYTES`). Os ficheiros só saem quando alguém os remove no ecrã.
 - **Depois de um restauro**, um vídeo descarregado depois do backup fica no volume sem pedido associado, e um pedido cujo ficheiro já não exista aparece como tal no ecrã.
 - **Se a fonte deixar de funcionar**, a causa habitual é a versão do yt-dlp, fixa em `deploy/Dockerfile.api` (`YT_DLP_VERSION`). Atualiza-se com uma nova imagem.
+
+### Ligar o Gmail
+
+A Central de e-mails só lê uma caixa depois de a instalação ter um cliente OAuth próprio e de o dono da conta a autorizar na Google. Só o proprietário cria este cliente; ninguém precisa de dar palavras-passe ao Home ERP.
+
+1. Em [console.cloud.google.com](https://console.cloud.google.com), criar um projeto e ativar a **Gmail API**.
+2. Em **Google Auth Platform**, preencher a marca (_Branding_), escolher o público **Externo** e acrescentar o âmbito `https://www.googleapis.com/auth/gmail.modify`. Este âmbito lê e move para o lixo; a aplicação nunca envia nem apaga para sempre.
+3. Criar um cliente do tipo **Aplicação Web** com o URI de redirecionamento `https://<endereço do Home ERP>/api/v1/mail/gmail/callback`. A Google só aceita HTTPS com um domínio, ou `http://localhost`.
+4. No `.env`, preencher `GMAIL_OAUTH_CLIENT_ID`, `GMAIL_OAUTH_CLIENT_SECRET` e `GMAIL_OAUTH_REDIRECT_URI` (igual ao do passo 3). Uma instalação anterior precisa também de `MAIL_TOKEN_KEY`, com o resultado de `openssl rand -base64 32`. Com os três primeiros incompletos, ou sem a chave, a API não arranca e diz que variável falta.
+5. `docker compose -f compose.prod.yaml up -d`, abrir **Central de e-mails**, adicionar a conta e ligar.
+
+- **Instalação só na rede local, sem HTTPS:** usar `http://localhost:8080/api/v1/mail/gmail/callback` e fazer a ligação por um túnel, `ssh -L 8080:<WEB_BIND>:8080 <servidor>`, com o Home ERP aberto em `http://localhost:8080`. Só é preciso ao ligar cada conta; depois usa-se o endereço habitual.
+- **Modo de teste da Google:** enquanto o cliente estiver em _Testing_, só entram as pessoas da lista de teste e a autorização [acaba ao fim de sete dias](https://support.google.com/cloud/answer/15549945). O ecrã pede então para ligar de novo. Para durar, publicar a aplicação (_Publish app_); sem verificação, a Google mostra um aviso e aceita até 100 pessoas. A Google pode exigir mais dados da marca para o permitir.
+- **Primeira leitura:** a API lê cerca de 100 mensagens por minuto, pelo limite da Google, e guarda as 10 000 mais recentes. Uma caixa cheia demora mais de uma hora e meia; depois só lê o que é novo, de seis em seis horas ou com «Ler agora».
+- **Cópia da `MAIL_TOKEN_KEY`:** não vai no backup. Sem ela, um restauro mantém as contas, mas cada uma tem de ser ligada de novo.
+- **Por verificar:** estes passos ainda não foram feitos com uma conta Google real.
 
 **Uma só instância da API.** Não correr duas sobre a mesma base: os trabalhos em
 segundo plano contam com um único processo. No arranque, a API dá por
@@ -132,14 +148,14 @@ O ficheiro `.env` já renderizado continua válido enquanto existir em disco; a 
 
 Tabela **histórica**: regista o que foi verificado a 20/11/2026, na stack 0.2.0. Desde então entraram alterações ao backup, ao restauro e ao arranque (0.3.0 e `main`) que **não** foram repetidas nesta stack. Para o estado atual, ver [estado atual](01-current-state.md) e o [documento 09](09-backup-e-restauracao.md).
 
-| Item | Estado |
-| --- | --- |
-| Build das imagens da API e do web (linux/arm64, nesta máquina) | verificado |
-| Stack completa (postgres + api + web), healthchecks, migrations no arranque | verificado |
-| Smoke tests (29 + 21 + 14 + 43 verificações) através do nginx contra a stack Docker | verificado |
-| Persistência de base e de ficheiros após `down`/`up` | verificado |
-| PostgreSQL sem portas publicadas | verificado (`docker port`) |
-| Backup, verificação e deteção de backup corrompido | verificado |
-| Restauro isolado completo (contagens + SHA-256 de 15 ficheiros) | verificado |
+| Item                                                                                                                             | Estado                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Build das imagens da API e do web (linux/arm64, nesta máquina)                                                                   | verificado                                                  |
+| Stack completa (postgres + api + web), healthchecks, migrations no arranque                                                      | verificado                                                  |
+| Smoke tests (29 + 21 + 14 + 43 verificações) através do nginx contra a stack Docker                                              | verificado                                                  |
+| Persistência de base e de ficheiros após `down`/`up`                                                                             | verificado                                                  |
+| PostgreSQL sem portas publicadas                                                                                                 | verificado (`docker port`)                                  |
+| Backup, verificação e deteção de backup corrompido                                                                               | verificado                                                  |
+| Restauro isolado completo (contagens + SHA-256 de 15 ficheiros)                                                                  | verificado                                                  |
 | Build linux/amd64 (imagens construídas sob emulação; motor Prisma `debian-openssl-3.0.x`, `argon2` carrega, `uname -m` = x86_64) | verificado. A stack completa **não** foi executada em amd64 |
-| Instalação num Debian 13 real, Infisical Agent real, HTTPS | **não verificado** (sem acesso ao servidor) |
+| Instalação num Debian 13 real, Infisical Agent real, HTTPS                                                                       | **não verificado** (sem acesso ao servidor)                 |

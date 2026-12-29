@@ -10,6 +10,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Adicionado
 
+- Central de e-mails: o ecrã `/correio` passa a adicionar uma conta Gmail, mostrar o que vai ser lido e ligá-la na Google, ler em segundo plano (de seis em seis horas ou com «Ler agora»), partilhar com o proprietário e limpar em lote com confirmação. Precisa de um cliente OAuth criado pelo proprietário ([como ligar](docs/operations/06-instalacao-producao.md#ligar-o-gmail)). `POST /mail/accounts/:id/sync` pede uma leitura; o regresso da Google (`GET /mail/gmail/callback`) volta ao ecrã em vez de mostrar JSON.
 - Downloader de vídeos: ecrã `/videos` no menu, com progresso, motivo de falha, ficheiro para guardar (`GET /video-downloads/jobs/:id/file`) e remoção (`DELETE /video-downloads/jobs/:id`). A imagem da API passa a trazer o yt-dlp e o ffmpeg. Vem desligado: liga-se com `VIDEO_DOWNLOADS_WORKER=on` ([como funciona](docs/operations/06-instalacao-producao.md#downloader-de-vídeos)).
 - Seguidor de preços: o ecrã passa a adicionar um produto pelo endereço, abrir a loja, pausar, retomar e remover (só o proprietário). Uma loja que recusou a leitura pode ser tentada de novo (`POST /price-tracking/items/:id/retry-store`); antes ficava bloqueada para sempre.
 - Perfil: cada pessoa escolhe os módulos que aparecem no seu menu (`PATCH /profile`, `preferences.hiddenModules`). Só mostra ou esconde entradas; não altera acesso nem dados.
@@ -34,6 +35,8 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Corrigido
 
+- **Trabalhos em segundo plano:** o seguidor de preços deixa de recolher e dar por falhados os trabalhos de outras aplicações.
+- **Central de e-mails:** uma conta por autorizar já não aparece como «Ligada», os anexos dentro de mensagens encadeadas passam a contar e uma limpeza que falha a meio já não diz que nada mudou. Cada confirmação move um máximo de 200 mensagens.
 - **Downloader de vídeos:** «melhor qualidade» obtém até 1080p com som (antes ficava na versão de baixa resolução) e «só áudio» deixa de falhar sempre. Um ficheiro grande demais ou com partes em falta passa a dar erro em vez de aparecer como concluído.
 - Falhas de rede ao gravar câmbios, recorrências, investimentos e regras passam a ser ditas no ecrã. O ecrã de entrada mostra a mensagem do catálogo em vez do texto da API.
 - Uma falha de rede ao consultar o estado de uma importação já não a apresenta como falhada, o que levava a repeti-la.

@@ -1,5 +1,6 @@
 import { rankSenders } from '../domain/mail-sender-ranking';
 import type { ReadableText as ReadableMessageText } from '../domain/gmail-message-text';
+import { MailProviderError } from '../domain/mail-provider';
 import { canReadMailAccount, type MailAccountAccess, type MailActor } from '../domain/mail-access';
 import { classifyMessage, groupSubscriptions, type MailMessageMetadata, type MailPolicy } from '../domain/mail-classification';
 import { searchMessages, type MessageSearchQuery } from '../domain/mail-message-search';
@@ -161,7 +162,14 @@ export class MailMessagesService {
     const reader = this.deps.textReaderFor?.(record) ?? null;
     if (reader === null) throw new MailAccountsError('MAIL_PROVIDER_UNAVAILABLE');
 
-    const text = await reader.readMessageText(providerMessageId);
+    let text: ReadableMessageText;
+    try {
+      text = await reader.readMessageText(providerMessageId);
+    } catch (error) {
+      if (!(error instanceof MailProviderError)) throw error;
+      if (error.failure === 'not-found') throw new MailAccountsError('MAIL_MESSAGE_NOT_FOUND');
+      throw new MailAccountsError(error.failure === 'unauthorized' ? 'MAIL_GMAIL_RECONNECT' : 'MAIL_PROVIDER_FAILED');
+    }
     return { ...toView(message, now, policy), text: text.text, truncated: text.truncated };
   }
 

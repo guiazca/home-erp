@@ -1,8 +1,9 @@
-import type { Job } from '../../../platform/jobs/in-memory-job-queue';
+import type { Job } from './in-memory-job-queue';
 
 /** The part of the job queue a worker needs. Both the in-memory and the PostgreSQL queue fit it. */
 export type DrainableQueue = {
-  claimNext(now: Date): Job | null | Promise<Job | null>;
+  /** Only jobs of the given kinds: each application drains its own work from the shared queue. */
+  claimNext(now: Date, kinds: readonly string[]): Job | null | Promise<Job | null>;
   complete(id: string): void | Promise<void>;
   fail(id: string, error: string, now: Date): void | Promise<void>;
   /** Puts a claimed job back for later. The run does not count as an attempt. */
@@ -23,16 +24,14 @@ export type DrainSummary = {
   done: number;
   /** The handler threw. The queue decides between a retry and a dead job. */
   failed: number;
-  /** No handler for the kind of the job. */
-  unknownKind: number;
 };
 
-/** Fixed reasons stored on the job. Raw error messages may hold URLs or payload data, so they are never stored. */
+/** Fixed reason stored on the job. Raw error messages may hold URLs or payload data, so they are never stored. */
 export const HANDLER_FAILED = 'handler-failed';
-export const UNKNOWN_KIND = 'unknown-kind';
 
 /**
- * Claims and runs at most `batchLimit` due jobs, one after another. A deferred job does not fill
+ * Claims and runs at most `batchLimit` due jobs of the kinds in `handlers`, one after another. Jobs of
+ * other kinds stay in the queue for the application that owns them. A deferred job does not fill
  * the batch, so one busy store never holds back the others. A failing job never stops
  * the batch: it is handed back to the queue with a fixed reason, and the next job runs.
  * Delivery is at least once (ADR-0011), so every handler must be safe to run twice.
@@ -47,20 +46,15 @@ export async function drainQueue(
     throw new Error('batch limit must be at least 1');
   }
 
-  const summary: DrainSummary = { done: 0, failed: 0, unknownKind: 0 };
-  while (summary.done + summary.failed + summary.unknownKind < batchLimit) {
-    const job = await queue.claimNext(clock());
+  const summary: DrainSummary = { done: 0, failed: 0 };
+  const kinds = Object.keys(handlers);
+  while (summary.done + summary.failed < batchLimit) {
+    const job = await queue.claimNext(clock(), kinds);
     if (job === null) break;
 
-    const handler = Object.hasOwn(handlers, job.kind) ? handlers[job.kind] : undefined;
-    if (handler === undefined) {
-      summary.unknownKind += 1;
-      await queue.fail(job.id, UNKNOWN_KIND, clock());
-      continue;
-    }
-
     try {
-      await handler(job);
+      // `kinds` are the own keys of `handlers`, so a claimed job always has one.
+      await handlers[job.kind]!(job);
       await queue.complete(job.id);
       summary.done += 1;
     } catch (error) {

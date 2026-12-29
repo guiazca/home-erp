@@ -44,7 +44,7 @@ beforeAll(async () => {
 
   const row = await t.prisma.mailAccount.findUniqueOrThrow({ where: { id: accountId }, select: { householdId: true } });
   store = new PrismaMailSyncStore(t.prisma);
-  await store.storeMetadata(row.householdId, accountId, [
+  await store.addMetadata(row.householdId, accountId, [
     message('news', {
       sender: 'news@example.test',
       subject: 'Boletim de dezembro',
@@ -133,7 +133,7 @@ describe('mail message metadata over HTTP (ADR-0055)', () => {
     expect(await t.prisma.mailMessageMetadata.count({ where: { accountId } })).toBe(0);
 
     const { householdId } = await t.prisma.mailAccount.findUniqueOrThrow({ where: { id: accountId }, select: { householdId: true } });
-    await expect(store.storeMetadata(householdId, accountId, [message('tarde')])).rejects.toThrow();
+    await expect(store.addMetadata(householdId, accountId, [message('tarde')])).rejects.toThrow();
     expect(await t.prisma.mailMessageMetadata.count({ where: { accountId } })).toBe(0);
   });
 });
@@ -151,7 +151,7 @@ describe('POST /mail/accounts/:id/cleanup (ADR-0055, emenda 28/12/2026)', () => 
       .expect(201);
     cleanupAccountId = res.body.id as string;
     const row = await t.prisma.mailAccount.findUniqueOrThrow({ where: { id: cleanupAccountId }, select: { householdId: true } });
-    await store.storeMetadata(row.householdId, cleanupAccountId, [
+    await store.addMetadata(row.householdId, cleanupAccountId, [
       message('news', { sender: 'news@example.test', listUnsubscribe: '<mailto:unsub@example.test>', sizeBytes: 500 }),
       message('invoice', { hasAttachments: true, attachmentBytes: 20 * MB, sizeBytes: 21 * MB }),
     ]);

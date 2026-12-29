@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { gmailErrorStatus, parseGmailCallbackQuery } from './mail-gmail.controller';
 
@@ -8,11 +7,16 @@ describe('parseGmailCallbackQuery (ADR-0055, point 3)', () => {
   });
 
   it.each([{}, { code: 'codigo' }, { state: 'estado' }, { code: '', state: 'estado' }, { code: ['a', 'b'], state: 'x' }])(
-    'refuses a missing or repeated parameter: %o',
+    'takes a missing or repeated parameter as an authorization to start again: %o',
     (query) => {
-      expect(() => parseGmailCallbackQuery(query)).toThrow(BadRequestException);
+      expect(parseGmailCallbackQuery(query)).toBe('expirado');
     },
   );
+
+  it('tells a consent the person refused from any other error of Google', () => {
+    expect(parseGmailCallbackQuery({ error: 'access_denied', state: 'estado' })).toBe('cancelado');
+    expect(parseGmailCallbackQuery({ error: 'server_error', state: 'estado' })).toBe('falhou');
+  });
 });
 
 describe('gmailErrorStatus', () => {

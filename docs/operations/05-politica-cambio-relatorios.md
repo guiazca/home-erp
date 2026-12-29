@@ -4,12 +4,12 @@ Estado: **em vigor no código** desde 2026-11-20 (`apps/api/src/modules/finance/
 
 ## Duas coisas diferentes
 
-| | Taxa efetiva da operação | Taxa de relatório |
-| --- | --- | --- |
-| O que é | Taxa realmente obtida numa transferência entre moedas (Brasil–Portugal) | Taxa manual usada só para converter valores nos relatórios |
-| Onde vive | Tabela `exchange_rates`, ligada aos lançamentos da transferência | Tabela `reporting_rates`, por household |
-| Quem a escreve | `POST /transactions/transfer` (`exchangeRate`) | `POST /exchange-rates` |
-| Efeito nos relatórios | Nenhum: a transferência não é receita nem despesa | Converte despesas e receitas de moeda estrangeira |
+|                       | Taxa efetiva da operação                                                | Taxa de relatório                                          |
+| --------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
+| O que é               | Taxa realmente obtida numa transferência entre moedas (Brasil–Portugal) | Taxa manual usada só para converter valores nos relatórios |
+| Onde vive             | Tabela `exchange_rates`, ligada aos lançamentos da transferência        | Tabela `reporting_rates`, por household                    |
+| Quem a escreve        | `POST /transactions/transfer` (`exchangeRate`)                          | `POST /exchange-rates`                                     |
+| Efeito nos relatórios | Nenhum: a transferência não é receita nem despesa                       | Converte despesas e receitas de moeda estrangeira          |
 
 Uma nunca é usada no lugar da outra. A taxa efetiva de uma transferência não converte despesas não relacionadas.
 
