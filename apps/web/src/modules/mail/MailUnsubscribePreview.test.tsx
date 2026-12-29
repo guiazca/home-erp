@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { MailUnsubscribePreview } from './MailUnsubscribePreview';
 import { mockApi, renderWithClient } from '../../test-utils';
 
@@ -121,6 +121,21 @@ describe('MailUnsubscribePreview confirmation', () => {
     expect(sent?.path).toContain(`sender=${encodeURIComponent(SENDER)}`);
     expect(sent?.body).toEqual({ sender: SENDER, basedOnMessageCount: 3, host: 'shop.test' });
     expect(JSON.stringify(sent?.body)).not.toContain('secret');
+  });
+
+  it('clears the confirmation result when a new preview is asked', async () => {
+    const confirm = await previewThenConfirm();
+    mockApi({
+      [REQUEST]: { body: { requested: true, httpStatus: 200 } },
+      [`GET ${PREVIEW}`]: { body: PREVIEW_BODY },
+    });
+
+    fireEvent.click(confirm);
+    expect(await screen.findByText('Pedido enviado ao remetente. Confirme na caixa de correio se a subscrição terminou.')).toBeTruthy();
+
+    choose('outro@shop.test');
+
+    await waitFor(() => expect(screen.queryByText(/Pedido enviado ao remetente/)).toBeNull());
   });
 
   it('says so when the feature is off in this installation', async () => {

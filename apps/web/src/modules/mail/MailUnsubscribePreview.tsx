@@ -22,6 +22,8 @@ export function MailUnsubscribePreview({ accountId }: { accountId: string }) {
     const value = sender.trim();
     setNeedsSender(value.length === 0);
     if (value.length === 0) return;
+    // A new preview replaces the last confirmation: its result must not describe another sender.
+    confirm.reset();
     preview.mutate(value);
   };
 
