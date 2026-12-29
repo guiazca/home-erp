@@ -42,6 +42,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Prisma 8 não é uma atualização de versão do cliente atual (@prisma/client 6):
+    # a migração é uma sessão dedicada, com plano e ADR (issue #770).
+    ignore:
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
