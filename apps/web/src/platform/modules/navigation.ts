@@ -28,8 +28,8 @@ export interface ModuleEntry {
 }
 
 /**
- * The menu registry, shared data in `@home-erp/module-registry/modules.json` (read here and by the
- * server's start-page choices). Changing a module is a data change there, not a code change here.
+ * The menu registry, data in `@home-erp/module-registry/modules.json`. Only the interface reads it;
+ * the server decides start pages from `start-pages.json`. Changing a module is a data change there.
  */
 export const MODULES: readonly ModuleEntry[] = modulesJson as readonly ModuleEntry[];
 
@@ -75,7 +75,6 @@ export function isAppActive(app: string, activeApps: readonly string[] | undefin
   return activeApps === undefined || activeApps.includes(app);
 }
 
-/** Os módulos que esta pessoa pode ver no menu, pela ordem do registo. */
 /** The entries a person may choose to hide: their visible menu, minus the always-visible ones and the installation's. */
 export function menuChoices(viewer: Pick<NavViewer, 'readOnly' | 'activeApps'>): ModuleEntry[] {
   return visibleModules({ readOnly: viewer.readOnly, instanceAdmin: false, activeApps: viewer.activeApps }).filter(
