@@ -10,18 +10,18 @@
 
 ## O que conta como gasto
 
-| Situação | Conta? | Nota |
-| --- | --- | --- |
-| Despesa (`EXPENSE`) não cancelada | Sim | Na data da transação, na moeda da linha de categoria |
-| Compra no cartão | Sim, **na data da compra** | O pagamento da fatura não conta (seria dupla contagem) |
-| Pagamento de fatura (`CARD_PAYMENT`) | Não | É liquidação de dívida, não despesa |
-| Transferência entre contas | Não | Nem as transferências entre moedas |
-| Tarifa de uma transferência | Sim | Na categoria da tarifa ([ADR-0024](../decisions/ADR-0024-commitments-fees-and-provenance.md)) |
-| Compra parcelada | Sim, **cada parcela no seu mês** | Cada parcela é uma transação com a sua data; não há "montante total" no mês da compra |
-| Estorno / reembolso | Sim, abate | Estorno lançado como linha negativa na categoria, e a parte de um crédito [ligada como reembolso](19-reembolsos.md), no mês do crédito. O gasto que conta é o líquido e pode ser negativo |
-| Transação cancelada | Não | |
-| Ajustes e saldos de abertura | Não | Não têm categoria de despesa |
-| Despesa noutra moeda | Só na secção dessa moeda | EUR e BRL **nunca se somam**: cada moeda tem o seu estado e totais |
+| Situação                             | Conta?                           | Nota                                                                                                                                                                                      |
+| ------------------------------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Despesa (`EXPENSE`) não cancelada    | Sim                              | Na data da transação, na moeda da linha de categoria                                                                                                                                      |
+| Compra no cartão                     | Sim, **na data da compra**       | O pagamento da fatura não conta (seria dupla contagem)                                                                                                                                    |
+| Pagamento de fatura (`CARD_PAYMENT`) | Não                              | É liquidação de dívida, não despesa                                                                                                                                                       |
+| Transferência entre contas           | Não                              | Nem as transferências entre moedas                                                                                                                                                        |
+| Tarifa de uma transferência          | Sim                              | Na categoria da tarifa ([ADR-0024](../decisions/ADR-0024-commitments-fees-and-provenance.md))                                                                                             |
+| Compra parcelada                     | Sim, **cada parcela no seu mês** | Cada parcela é uma transação com a sua data; não há "montante total" no mês da compra                                                                                                     |
+| Estorno / reembolso                  | Sim, abate                       | Estorno lançado como linha negativa na categoria, e a parte de um crédito [ligada como reembolso](19-reembolsos.md), no mês do crédito. O gasto que conta é o líquido e pode ser negativo |
+| Transação cancelada                  | Não                              |                                                                                                                                                                                           |
+| Ajustes e saldos de abertura         | Não                              | Não têm categoria de despesa                                                                                                                                                              |
+| Despesa noutra moeda                 | Só na secção dessa moeda         | EUR e BRL **nunca se somam**: cada moeda tem o seu estado e totais                                                                                                                        |
 
 Despesas em categorias sem limite aparecem como «gasto sem limite», por moeda.
 

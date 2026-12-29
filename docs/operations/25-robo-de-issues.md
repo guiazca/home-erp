@@ -14,11 +14,11 @@ toca nessa frente.
 
 ## As três tarefas
 
-| Tarefa | Horário (Lisboa) | Faz |
-| --- | --- | --- |
-| Home ERP — robô de issues (diário) | todos os dias, ~21:45 | Avança um issue por TDD; abre o PR só quando o issue estiver resolvido |
-| Home ERP — revisão e merge de domingo | domingo, ~07:45 | Valida os PRs do robô e faz merge dos aprovados |
-| Home ERP — regressão mensal | 1.º domingo do mês, ~09:15 | Corre a bateria completa e abre issues para cada falha |
+| Tarefa                                | Horário (Lisboa)           | Faz                                                                    |
+| ------------------------------------- | -------------------------- | ---------------------------------------------------------------------- |
+| Home ERP — robô de issues (diário)    | todos os dias, ~21:45      | Avança um issue por TDD; abre o PR só quando o issue estiver resolvido |
+| Home ERP — revisão e merge de domingo | domingo, ~07:45            | Valida os PRs do robô e faz merge dos aprovados                        |
+| Home ERP — regressão mensal           | 1.º domingo do mês, ~09:15 | Corre a bateria completa e abre issues para cada falha                 |
 
 ## Autorizações concedidas (só a estas três tarefas)
 

@@ -33,6 +33,17 @@ describe('PostgresJobQueue', () => {
     expect(await queue.claimNext(after(500))).toBeNull();
   });
 
+  it('gives a worker only the kinds it names, and releases only those', async () => {
+    await enqueue(1);
+    const own = await queue.enqueue({ householdId, kind: 'other', payload: {}, runAfter: after(5) });
+    expect(await queue.claimNext(after(10), ['other'])).toMatchObject({ id: own });
+    expect(await queue.claimNext(after(10), ['other'])).toBeNull();
+    const test = await queue.claimNext(after(10), ['test']);
+    expect(await queue.releaseStale(after(20), after(20), ['other'])).toBe(1);
+    expect(await stored(own)).toMatchObject({ status: 'queued', lastError: 'worker-lost' });
+    expect(await stored(test?.id ?? '')).toMatchObject({ status: 'running' });
+  });
+
   it('concurrent workers never take the same job', async () => {
     for (let n = 0; n < 12; n++) await enqueue(n);
     const claimed = await Promise.all(Array.from({ length: 12 }, () => queue.claimNext(t0)));

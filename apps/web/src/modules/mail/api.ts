@@ -12,10 +12,24 @@ export interface MailAccountView {
   id: string;
   provider: MailProviderName;
   label: string;
+  /** Endereço da caixa, conhecido depois da primeira leitura. */
+  providerAccountRef: string | null;
   status: MailAccountStatus;
   ownerVisible: boolean;
   connectedAt: string;
   disconnectedAt: string | null;
+  /** A conta é de quem está a ver: só essa pessoa a autoriza e decide se o proprietário a vê. */
+  isHolder: boolean;
+  authorized: boolean;
+  lastSyncedAt: string | null;
+  syncError: 'RECONNECT' | 'REFUSED' | 'TEMPORARY' | null;
+  syncing: boolean;
+}
+
+export interface MailAccountsListing {
+  /** Falso enquanto a instalação não tiver as definições do Gmail: nada se pode ligar nem ler. */
+  gmailConfigured: boolean;
+  accounts: MailAccountView[];
 }
 
 export interface SubscriptionSenderView {
@@ -39,10 +53,20 @@ export interface MailSummaryView {
   senders: SenderTotalView[];
 }
 
-export const listMailAccounts = async (): Promise<MailAccountView[]> => {
-  const body = await api.get<{ accounts: MailAccountView[] }>('/mail/accounts');
-  return body.accounts;
-};
+export const listMailAccounts = (): Promise<MailAccountsListing> => api.get<MailAccountsListing>('/mail/accounts');
+
+export const addGmailAccount = (input: { label: string; ownerVisible: boolean }): Promise<MailAccountView> =>
+  api.post<MailAccountView>('/mail/accounts', { provider: 'GMAIL', ...input });
+
+/** Address of Google's consent screen, valid for ten minutes and for this person only. */
+export const startGmailAuthorization = (accountId: string): Promise<{ authorizationUrl: string }> =>
+  api.post<{ authorizationUrl: string }>(`/mail/accounts/${accountId}/gmail/authorization`);
+
+export const requestMailSync = (accountId: string): Promise<MailAccountView> =>
+  api.post<MailAccountView>(`/mail/accounts/${accountId}/sync`);
+
+export const setMailOwnerVisible = (accountId: string, ownerVisible: boolean): Promise<MailAccountView> =>
+  api.patch<MailAccountView>(`/mail/accounts/${accountId}/owner-visible`, { ownerVisible });
 
 export const getMailSummary = (accountId: string): Promise<MailSummaryView> =>
   api.get<MailSummaryView>(`/mail/accounts/${accountId}/summary`);
@@ -131,6 +155,8 @@ export interface CleanupPlanView {
   accountIds: string[];
   messageCount: number;
   totalBytes: number;
+  /** Mensagens que ficam para a confirmação seguinte. */
+  remainingCount: number;
 }
 
 /** Preview only: which stored messages would move to the trash. Nothing is changed by this call. */

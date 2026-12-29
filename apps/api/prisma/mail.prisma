@@ -30,6 +30,13 @@ model MailAccount {
   /// Set by the titular at connection time: lets the household OWNER read and manage this account (ADR-0055, point 5).
   ownerVisible       Boolean           @default(false)
 
+  /// End of the last complete read of the mailbox. Null until the first one finishes.
+  lastSyncedAt      DateTime? @db.Timestamptz(6)
+  /// Start of the last read, complete or not.
+  lastSyncAttemptAt DateTime? @db.Timestamptz(6)
+  /// Why the last read stopped: RECONNECT, REFUSED or TEMPORARY (CHECK in the migration). Never provider text.
+  lastSyncError     String?
+
   connectedAt    DateTime  @default(now()) @db.Timestamptz(6)
   disconnectedAt DateTime? @db.Timestamptz(6)
   createdAt      DateTime  @default(now()) @db.Timestamptz(6)

@@ -29,87 +29,77 @@ const fakeFetch = (handler: (url: URL, init: RequestInit | undefined) => Respons
 const providerWith = (fetch: FetchLike) =>
   new GmailMailProvider({ fetch, accessToken: () => Promise.resolve(ACCESS), baseUrl: 'https://gmail.example.test/gmail/v1' });
 
-describe('GmailMailProvider.listMessageMetadata (ADR-0055, points 2 and 6)', () => {
-  it('lists one page, reads each message and maps it to metadata', async () => {
-    const { fetch } = fakeFetch((url) => {
-      if (url.pathname.endsWith('/users/me/messages')) return json({ messages: [{ id: 'm1' }, { id: 'm2' }] });
-      return json(resource(url.pathname.split('/').pop() ?? ''));
-    });
+describe('GmailMailProvider reads the mailbox (ADR-0055, points 2 and 6)', () => {
+  it('lists the ids of one page with the bearer token, the page size and the page token', async () => {
+    const { fetch, mock } = fakeFetch(() => json({ messages: [{ id: 'm1' }, { id: 'm2' }], nextPageToken: 'p2' }));
 
-    const page = await providerWith(fetch).listMessageMetadata({ pageToken: null, pageSize: 2 });
+    const page = await providerWith(fetch).listMessageIds({ pageToken: 'p1', pageSize: 50 });
 
-    expect(page.nextPageToken).toBeNull();
-    expect(page.messages.map((m) => m.providerMessageId)).toEqual(['m1', 'm2']);
-    expect(page.messages[0]).toMatchObject({
-      sender: 'loja@example.test',
-      subject: 'Assunto sintetico',
-      hasAttachments: true,
-      attachmentBytes: 3_000_000,
-    });
-  });
-
-  it('sends the bearer token and the page size, and returns the next page token', async () => {
-    const { fetch, mock } = fakeFetch((url) => {
-      if (url.pathname.endsWith('/users/me/messages')) return json({ messages: [{ id: 'm1' }], nextPageToken: 'p2' });
-      return json(resource('m1'));
-    });
-
-    const page = await providerWith(fetch).listMessageMetadata({ pageToken: 'p1', pageSize: 50 });
-
-    expect(page.nextPageToken).toBe('p2');
-    const listCall = mock.mock.calls[0] as unknown as [URL, RequestInit];
-    expect(listCall[0].searchParams.get('maxResults')).toBe('50');
-    expect(listCall[0].searchParams.get('pageToken')).toBe('p1');
-    expect((listCall[1].headers as Record<string, string>).Authorization).toBe(`Bearer ${ACCESS}`);
-  });
-
-  it('asks Gmail for headers and part sizes only, never for message bodies', async () => {
-    const { fetch, mock } = fakeFetch((url) => {
-      if (url.pathname.endsWith('/users/me/messages')) return json({ messages: [{ id: 'm1' }] });
-      return json(resource('m1'));
-    });
-
-    await providerWith(fetch).listMessageMetadata({ pageToken: null, pageSize: 10 });
-
-    const detailUrl = (mock.mock.calls[1] as unknown as [URL])[0];
-    expect(detailUrl.searchParams.get('format')).toBe('full');
-    const fields = detailUrl.searchParams.get('fields') ?? '';
-    expect(fields).toContain('parts');
-    expect(fields).not.toMatch(/data/);
-    expect(detailUrl.searchParams.get('format')).not.toBe('raw');
+    expect(page).toEqual({ ids: ['m1', 'm2'], nextPageToken: 'p2' });
+    const [url, init] = mock.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(url.searchParams.get('maxResults')).toBe('50');
+    expect(url.searchParams.get('pageToken')).toBe('p1');
+    expect((init.headers as Record<string, string>).Authorization).toBe(`Bearer ${ACCESS}`);
   });
 
   it('returns an empty page for an empty mailbox', async () => {
     const { fetch } = fakeFetch(() => json({ resultSizeEstimate: 0 }));
 
-    const page = await providerWith(fetch).listMessageMetadata({ pageToken: null, pageSize: 10 });
-
-    expect(page).toEqual({ messages: [], nextPageToken: null });
-  });
-
-  it('fails with a status-only error and never echoes the provider response body', async () => {
-    const { fetch } = fakeFetch(() => new Response('segredo-sintetico-do-fornecedor', { status: 401 }));
-
-    const failure = providerWith(fetch).listMessageMetadata({ pageToken: null, pageSize: 10 });
-
-    await expect(failure).rejects.toThrow(MailProviderError);
-    await expect(failure).rejects.toThrow('gmail request failed with status 401');
-    await expect(failure).rejects.not.toThrow(/segredo-sintetico/);
+    await expect(providerWith(fetch).listMessageIds({ pageToken: null, pageSize: 10 })).resolves.toEqual({ ids: [], nextPageToken: null });
   });
 
   it('rejects a list response that does not have the expected shape', async () => {
     const { fetch } = fakeFetch(() => json({ messages: [{ notAnId: true }] }));
 
-    await expect(providerWith(fetch).listMessageMetadata({ pageToken: null, pageSize: 10 })).rejects.toThrow(MailProviderError);
+    await expect(providerWith(fetch).listMessageIds({ pageToken: null, pageSize: 10 })).rejects.toThrow(MailProviderError);
   });
 
-  it('rejects a message resource that the mapper cannot read', async () => {
-    const { fetch } = fakeFetch((url) => {
-      if (url.pathname.endsWith('/users/me/messages')) return json({ messages: [{ id: 'm1' }] });
-      return json({ id: 'm1', internalDate: 'ontem', sizeEstimate: 1 });
+  it('reads the address of the mailbox', async () => {
+    const { fetch, mock } = fakeFetch(() => json({ emailAddress: 'pessoa@example.test' }));
+
+    await expect(providerWith(fetch).mailboxAddress()).resolves.toBe('pessoa@example.test');
+    expect((mock.mock.calls[0] as unknown as [URL])[0].pathname).toMatch(/\/users\/me\/profile$/);
+  });
+
+  it('maps one message, asking for headers and part sizes only, never for bodies', async () => {
+    const { fetch, mock } = fakeFetch(() => json(resource('m1')));
+
+    await expect(providerWith(fetch).readMessageMetadata('m1')).resolves.toMatchObject({
+      providerMessageId: 'm1',
+      sender: 'loja@example.test',
+      subject: 'Assunto sintetico',
+      attachmentBytes: 3_000_000,
     });
 
-    await expect(providerWith(fetch).listMessageMetadata({ pageToken: null, pageSize: 10 })).rejects.toThrow();
+    const url = (mock.mock.calls[0] as unknown as [URL])[0];
+    expect(url.searchParams.get('format')).toBe('full');
+    expect(url.searchParams.get('fields')).toContain('parts');
+    expect(url.searchParams.get('fields')).not.toMatch(/data/);
+  });
+
+  it.each([
+    ['deleted since the listing', () => new Response('{}', { status: 404 })],
+    ['moved to the trash since the listing', () => json({ ...resource('m1'), labelIds: ['TRASH'] })],
+    ['malformed', () => json({ id: 'm1', internalDate: 'ontem', sizeEstimate: 1 })],
+  ])('gives nothing for a message %s, so the others are still read', async (_label, answer) => {
+    await expect(providerWith(fakeFetch(answer).fetch).readMessageMetadata('m1')).resolves.toBeNull();
+  });
+
+  it.each([
+    [401, 'segredo-sintetico', 'unauthorized'],
+    [403, '{"error":{"status":"PERMISSION_DENIED","message":"segredo-sintetico"}}', 'refused'],
+    [403, '{"error":{"errors":[{"reason":"rateLimitExceeded"}],"message":"segredo-sintetico"}}', 'rate-limited'],
+    [429, 'segredo-sintetico', 'rate-limited'],
+    [500, 'segredo-sintetico', 'failed'],
+  ])('classifies a %i answer and never echoes its body (%s)', async (status, body, failure) => {
+    const { fetch } = fakeFetch(() => new Response(body, { status }));
+
+    const error = await providerWith(fetch)
+      .listMessageIds({ pageToken: null, pageSize: 10 })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(MailProviderError);
+    expect(error).toMatchObject({ failure, message: `gmail request failed with status ${status}` });
   });
 });
 
@@ -135,6 +125,12 @@ describe('GmailMailProvider.trashMessage (ADR-0055, emenda 28/12/2026: messages.
       expect(call[1]?.method).not.toBe('DELETE');
       expect(call[0].pathname.endsWith('/delete')).toBe(false);
     }
+  });
+
+  it('takes a message that no longer exists as moved', async () => {
+    const { fetch } = fakeFetch(() => new Response('{}', { status: 404 }));
+
+    await expect(providerWith(fetch).trashMessage('m1')).resolves.toBeUndefined();
   });
 
   it('rejects an empty message id before calling the provider', async () => {

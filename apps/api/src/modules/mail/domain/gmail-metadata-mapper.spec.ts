@@ -123,3 +123,29 @@ describe('mapGmailMessageMetadata (ADR-0055, point 6)', () => {
     expect(() => mapGmailMessageMetadata(resource({ sizeEstimate: 1.5 }))).toThrow(GmailMetadataMappingError);
   });
 });
+
+describe('mapGmailMessageMetadata with real-life shapes', () => {
+  it('counts attachments inside nested parts and a message that is itself one file', () => {
+    const nested = mapGmailMessageMetadata(
+      resource({
+        payload: {
+          parts: [
+            { filename: '', parts: [{ filename: 'fatura.pdf', body: { size: 1000 } }] },
+            { filename: 'foto.jpg', body: { size: 500 } },
+          ],
+        },
+      }),
+    );
+    expect(nested).toMatchObject({ hasAttachments: true, attachmentBytes: 1500 });
+
+    const single = mapGmailMessageMetadata(resource({ payload: { filename: 'extrato.pdf', body: { size: 700 } } }));
+    expect(single).toMatchObject({ hasAttachments: true, attachmentBytes: 700 });
+  });
+
+  it('truncates the subject and drops NUL, which PostgreSQL cannot store', () => {
+    const mapped = mapGmailMessageMetadata(resource({ payload: { headers: [{ name: 'Subject', value: `a\0b${'c'.repeat(500)}` }] } }));
+
+    expect(mapped.subject).toHaveLength(200);
+    expect(mapped.subject.startsWith('abc')).toBe(true);
+  });
+});

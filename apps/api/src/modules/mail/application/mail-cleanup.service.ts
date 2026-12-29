@@ -88,7 +88,7 @@ export class MailCleanupService {
       await trashPlannedMessages(provider, plan, confirmation);
     } catch (error) {
       if (error instanceof MailTrashError) {
-        await this.settle(actor, record, plan.providerMessageIds.slice(0, error.trashed));
+        await this.settle(actor, record, error.movedIds);
         throw new MailAccountsError('MAIL_TRASH_FAILED');
       }
       throw error;
@@ -99,9 +99,9 @@ export class MailCleanupService {
   }
 
   /** Forgets the metadata of messages that were moved and records the count. Nothing is written when none moved. */
-  private async settle(actor: MailActor, record: MailAccountRecord, movedIds: string[]): Promise<void> {
+  private async settle(actor: MailActor, record: MailAccountRecord, movedIds: readonly string[]): Promise<void> {
     if (movedIds.length === 0) return;
-    await this.deps.metadata.removeMetadata(record.householdId, record.id, movedIds);
+    await this.deps.metadata.removeMetadata(record.householdId, record.id, [...movedIds]);
     await this.deps.audit.recordTrash({
       householdId: record.householdId,
       accountId: record.id,

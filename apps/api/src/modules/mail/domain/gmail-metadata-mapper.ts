@@ -14,17 +14,16 @@ export interface GmailHeader {
 export interface GmailMessagePart {
   filename?: string;
   body?: { size?: number };
+  parts?: GmailMessagePart[];
 }
 
 export interface GmailMessageResource {
   id: string;
+  labelIds?: string[];
   /** Epoch milliseconds, as Gmail returns it: a decimal string. */
   internalDate: string;
   sizeEstimate: number;
-  payload?: {
-    headers?: GmailHeader[];
-    parts?: GmailMessagePart[];
-  };
+  payload?: GmailMessagePart & { headers?: GmailHeader[] };
 }
 
 export class GmailMetadataMappingError extends Error {
@@ -49,6 +48,16 @@ const senderAddress = (fromHeader: string | null): string => {
   return raw.trim().toLowerCase();
 };
 
+/** The message itself may be a single attachment, and parts may hold parts. */
+const allParts = (part: GmailMessagePart): GmailMessagePart[] => [part, ...(part.parts ?? []).flatMap(allParts)];
+
+/** ADR-0055, point 6: the subject is stored truncated. PostgreSQL text cannot hold NUL. */
+const MAX_SUBJECT = 200;
+const MAX_SENDER = 320;
+/** A longer header is not a link anyone can follow; the unsubscribe rules refuse long URLs anyway. */
+const MAX_LIST_UNSUBSCRIBE = 4000;
+const clean = (value: string, max: number): string => Array.from(value.replaceAll('\0', '')).slice(0, max).join('');
+
 export const mapGmailMessageMetadata = (resource: GmailMessageResource): MailMessageMetadata => {
   if (resource.id.trim().length === 0) {
     throw new GmailMetadataMappingError('Gmail message id is empty');
@@ -61,18 +70,17 @@ export const mapGmailMessageMetadata = (resource: GmailMessageResource): MailMes
   }
 
   const headers = resource.payload?.headers ?? [];
-  const parts = resource.payload?.parts ?? [];
-  const attachmentParts = parts.filter((part) => part.filename !== undefined && part.filename.length > 0);
-  const unsubscribe = headerValue(headers, 'List-Unsubscribe')?.trim() ?? '';
+  const attachmentParts = allParts(resource.payload ?? {}).filter((part) => part.filename !== undefined && part.filename.length > 0);
+  const unsubscribe = headerValue(headers, 'List-Unsubscribe')?.replaceAll('\0', '').trim() ?? '';
 
   return {
     providerMessageId: resource.id,
-    sender: senderAddress(headerValue(headers, 'From')),
-    subject: headerValue(headers, 'Subject') ?? '',
+    sender: clean(senderAddress(headerValue(headers, 'From')), MAX_SENDER),
+    subject: clean(headerValue(headers, 'Subject') ?? '', MAX_SUBJECT),
     receivedAt: new Date(Number(resource.internalDate)),
     sizeBytes: resource.sizeEstimate,
     hasAttachments: attachmentParts.length > 0,
     attachmentBytes: attachmentParts.reduce((total, part) => total + (part.body?.size ?? 0), 0),
-    listUnsubscribe: unsubscribe.length > 0 ? unsubscribe : null,
+    listUnsubscribe: unsubscribe.length > 0 && unsubscribe.length <= MAX_LIST_UNSUBSCRIBE ? unsubscribe : null,
   };
 };

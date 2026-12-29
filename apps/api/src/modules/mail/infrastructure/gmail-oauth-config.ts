@@ -1,7 +1,7 @@
 /**
  * Gmail OAuth settings read from the environment (ADR-0055, points 3 and 9). All four values are
- * required together. When none is set the Gmail routes stay off. A partial or malformed setting
- * fails at start-up. Error messages name variables only, never their values.
+ * required together. Without the client id and secret the Gmail routes stay off, even when the
+ * installation already has a token key. A partial or malformed setting fails at start-up. Error messages name variables only, never their values.
  */
 export interface GmailOAuthConfig {
   clientId: string;
@@ -17,7 +17,8 @@ const isLoopback = (hostname: string): boolean => ['localhost', '127.0.0.1', '[:
 
 export function gmailOAuthConfigFromEnv(env: Record<string, string | undefined>): GmailOAuthConfig | null {
   const values = NAMES.map((name) => env[name]?.trim() ?? '');
-  if (values.every((v) => v === '')) return null;
+  const [id, secret, uri] = values;
+  if (id === '' && secret === '' && uri === '') return null;
 
   const missing = NAMES.filter((_, i) => values[i] === '');
   if (missing.length > 0) {

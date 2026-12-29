@@ -27,7 +27,7 @@ describe('mail accounts over HTTP', () => {
 
   it('starts with no accounts for a new household', async () => {
     const res = await t.http().get('/api/v1/mail/accounts').set('Cookie', owner.cookie).expect(200);
-    expect(res.body).toEqual({ accounts: [] });
+    expect(res.body).toMatchObject({ accounts: [] });
   });
 
   it('registers an account for the titular and hides household identifiers', async () => {
@@ -67,7 +67,7 @@ describe('mail accounts over HTTP', () => {
     const list = await t.http().get('/api/v1/mail/accounts').set('Cookie', owner.cookie).expect(200);
     const id = list.body.accounts[0].id as string;
 
-    expect((await t.http().get('/api/v1/mail/accounts').set('Cookie', stranger.cookie).expect(200)).body).toEqual({ accounts: [] });
+    expect((await t.http().get('/api/v1/mail/accounts').set('Cookie', stranger.cookie).expect(200)).body).toMatchObject({ accounts: [] });
     await t
       .http()
       .patch(`/api/v1/mail/accounts/${id}/owner-visible`)
@@ -100,6 +100,6 @@ describe('mail accounts over HTTP', () => {
     expect(res.body.status).toBe('DISCONNECTED');
 
     const after = await t.http().get('/api/v1/mail/accounts').set('Cookie', owner.cookie).expect(200);
-    expect(after.body).toEqual({ accounts: [] });
+    expect(after.body).toMatchObject({ accounts: [] });
   });
 });

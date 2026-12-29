@@ -27,14 +27,19 @@ const foreignOwner = actor(HOUSE_B, 'OWNER', OWNER);
 function setup() {
   const repo = new InMemoryMailAccountsRepository();
   const audits: MailAccountAuditEntry[] = [];
+  const requested: Array<[string, string]> = [];
   let counter = 0;
   const service = new MailAccountsService({
     repo,
     audit: { recordChange: (entry) => void audits.push(entry) },
     now: () => new Date('2026-12-25T10:00:00Z'),
     newId: () => `acc-${++counter}`,
+    sync: {
+      request: (householdId, accountId) => Promise.resolve(void requested.push([householdId, accountId])),
+      pendingAccountIds: (householdId) => Promise.resolve(new Set(requested.filter(([h]) => h === householdId).map(([, id]) => id))),
+    },
   });
-  return { repo, service, audits };
+  return { repo, service, audits, requested };
 }
 
 describe('MailAccountsService.connect', () => {
@@ -77,6 +82,9 @@ describe('MailAccountsService.list', () => {
       holderActive: false,
       connectedAt: new Date('2026-12-01T00:00:00Z'),
       disconnectedAt: null,
+      authorized: true,
+      lastSyncedAt: null,
+      lastSyncError: null,
     });
 
     expect((await service.list(owner)).map((a) => a.label)).toEqual(['De quem saiu']);
@@ -199,6 +207,9 @@ describe('MailAccountsService.disconnect', () => {
       holderActive: false,
       connectedAt: new Date('2026-12-01T00:00:00Z'),
       disconnectedAt: null,
+      authorized: true,
+      lastSyncedAt: null,
+      lastSyncError: null,
     });
 
     await expect(service.disconnect(owner, 'acc-orfao')).resolves.toMatchObject({ status: 'DISCONNECTED' });
@@ -231,6 +242,7 @@ describe('MailAccountsService.disconnect revokes the provider access (ADR-0055, 
       audit: { recordChange: () => undefined },
       now: () => new Date('2026-12-25T10:00:00Z'),
       newId: () => 'acc-revoke',
+      sync: { request: () => Promise.resolve(), pendingAccountIds: () => Promise.resolve(new Set()) },
       revokeAccess,
     });
     return { repo, service };
@@ -271,5 +283,47 @@ describe('MailAccountsService.disconnect revokes the provider access (ADR-0055, 
 
     await expect(h.service.disconnect(owner, created.id)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_FOUND' });
     expect(seen).toEqual([]);
+  });
+});
+
+describe('MailAccountsService.requestSync', () => {
+  const authorized = async (ownerVisible = false) => {
+    const h = setup();
+    const created = await h.service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible });
+    const row = h.repo.get(HOUSE_A, created.id);
+    if (row) await h.repo.insert({ ...row, authorized: true });
+    return { ...h, id: created.id };
+  };
+
+  it('asks for a read of an authorized account, and says it is waiting', async () => {
+    const { service, id, requested } = await authorized();
+
+    await expect(service.requestSync(titular, id)).resolves.toMatchObject({ authorized: true, isHolder: true, syncing: true });
+
+    expect(requested).toEqual([[HOUSE_A, id]]);
+    await expect(service.list(titular)).resolves.toMatchObject([{ id, syncing: true }]);
+  });
+
+  it('refuses an account whose holder has not authorized it yet, and queues nothing', async () => {
+    const { service, requested } = setup();
+    const created = await service.connect(titular, { provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
+
+    await expect(service.requestSync(titular, created.id)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_AUTHORIZED' });
+    expect(requested).toEqual([]);
+  });
+
+  it('is not found for another household, another member, or the OWNER of a hidden account', async () => {
+    const { service, id, requested } = await authorized();
+
+    for (const stranger of [foreignOwner, otherMember, owner, viewer]) {
+      await expect(service.requestSync(stranger, id)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_FOUND' });
+    }
+    expect(requested).toEqual([]);
+  });
+
+  it('lets the OWNER ask when the titular made the account visible, without being taken for its holder', async () => {
+    const { service, id } = await authorized(true);
+
+    await expect(service.requestSync(owner, id)).resolves.toMatchObject({ isHolder: false, syncing: true });
   });
 });

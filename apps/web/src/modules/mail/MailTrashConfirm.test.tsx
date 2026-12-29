@@ -20,6 +20,7 @@ const plan = (messageCount: number, totalBytes: number) => ({
   accountIds: [ACCOUNT_ID],
   messageCount,
   totalBytes,
+  remainingCount: 0,
 });
 
 describe('MailTrashConfirm', () => {
@@ -47,7 +48,7 @@ describe('MailTrashConfirm', () => {
     renderWithClient(<MailTrashConfirm accountId={ACCOUNT_ID} criteria={{ senders: ['x@example.test'] }} label="Apagar" />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Apagar' }));
-    expect(await screen.findByText('Nenhuma mensagem seria movida.')).toBeTruthy();
+    expect(await screen.findByText('Nenhuma mensagem corresponde.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Confirmar: mover para o lixo' })).toBeNull();
   });
 
@@ -60,6 +61,6 @@ describe('MailTrashConfirm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Apagar' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmar: mover para o lixo' }));
-    expect(await screen.findByText('A lista mudou desde a pré-visualização. Atualize e confirme de novo.')).toBeTruthy();
+    expect(await screen.findByText('A caixa de correio já não corresponde à pré-visualização. Pré-visualize de novo.')).toBeTruthy();
   });
 });

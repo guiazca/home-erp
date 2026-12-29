@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaMailSyncStore } from '../../src/modules/mail/infrastructure/prisma-mail-sync-store';
 import type { MailMessageMetadata } from '../../src/modules/mail/domain/mail-classification';
 import { GMAIL_SCOPE } from '../../src/modules/mail/domain/gmail-oauth';
+import { MailSyncScheduler } from '../../src/modules/mail/jobs/mail-sync.scheduler';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from './http/app';
 
 const MB = 1024 * 1024;
@@ -21,12 +22,19 @@ const REFRESH_TOKEN = 'fake-refresh-token';
 const received = { tokenCalls: 0, trashed: [] as string[], deleted: [] as string[], authHeaders: [] as string[] };
 const realFetch = globalThis.fetch;
 
+/** The simulated mailbox, newest first, and how Gmail answers the next reads. */
+const mailbox: string[] = [];
+const reads: string[] = [];
+let gmailFailure: Response | null = null;
+let grantRevoked = false;
+
 const fakeGoogle = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const method = (init?.method ?? 'GET').toUpperCase();
 
   if (url === TOKEN_URL) {
     received.tokenCalls += 1;
+    if (grantRevoked) return Response.json({ error: 'invalid_grant' }, { status: 400 });
     return Response.json({
       access_token: ACCESS_TOKEN,
       refresh_token: REFRESH_TOKEN,
@@ -35,6 +43,11 @@ const fakeGoogle = async (input: string | URL | Request, init?: RequestInit): Pr
       token_type: 'Bearer',
     });
   }
+  if (gmailFailure && url.startsWith('https://gmail.googleapis.com/')) return gmailFailure.clone();
+  if (url === 'https://gmail.googleapis.com/gmail/v1/users/me/profile?fields=emailAddress') {
+    return Response.json({ emailAddress: 'pessoa@example.test' });
+  }
+  if (url.startsWith(`${GMAIL_PREFIX.slice(0, -1)}?`)) return Response.json({ messages: mailbox.map((id) => ({ id })) });
   if (url.startsWith(GMAIL_PREFIX)) {
     const rest = url.slice(GMAIL_PREFIX.length).split('?')[0] ?? '';
     const [id, action] = rest.split('/');
@@ -48,6 +61,20 @@ const fakeGoogle = async (input: string | URL | Request, init?: RequestInit): Pr
     if (method === 'GET' && !action && id === 'm-invoice') {
       const data = Buffer.from('Fatura sintetica: valor de teste.', 'utf8').toString('base64url');
       return Response.json({ id, payload: { mimeType: 'text/plain', body: { data } } });
+    }
+    if (method === 'GET' && !action && id && mailbox.includes(id)) {
+      reads.push(id);
+      return Response.json({
+        id,
+        internalDate: '1765324800000',
+        sizeEstimate: 2048,
+        payload: {
+          headers: [
+            { name: 'From', value: 'Loja <loja@example.test>' },
+            { name: 'Subject', value: `Assunto ${id}` },
+          ],
+        },
+      });
     }
     return new Response('not simulated', { status: 500 });
   }
@@ -86,6 +113,8 @@ beforeAll(async () => {
   vi.stubGlobal('fetch', fakeGoogle);
 
   t = await startApp();
+  // The passes run when the tests ask for them, not on the timer.
+  t.app.get(MailSyncScheduler).onApplicationShutdown();
   await openRegistration(t.prisma);
   owner = await signUp(t, 'Correio Fluxo Gmail');
   stranger = await signUp(t, 'Correio Fluxo Estranho');
@@ -118,23 +147,41 @@ const connect = async (): Promise<string> => {
 };
 
 describe('Gmail connection over HTTP (ADR-0055, point 3)', () => {
-  it('refuses a callback whose state was never issued, and exchanges no code', async () => {
+  const callback = (query: string, session = owner) => t.http().get(`/api/v1/mail/gmail/callback?${query}`).set('Cookie', session.cookie);
+
+  it('goes back to the mail screen, exchanging no code, when the state was never issued or the consent was refused', async () => {
     const before = received.tokenCalls;
-    await t.http().get('/api/v1/mail/gmail/callback?code=fake-code&state=never-issued').set('Cookie', owner.cookie).expect(400);
+    await callback('code=fake-code&state=never-issued').expect(302).expect('Location', '/correio?gmail=expirado');
+    await callback('error=access_denied&state=whatever').expect(302).expect('Location', '/correio?gmail=cancelado');
     expect(received.tokenCalls).toBe(before);
+  });
+
+  it('does not let another household use the state issued to the holder', async () => {
+    const state = await connect();
+    await callback(`code=fake-code&state=${state}`, stranger).expect(302).expect('Location', '/correio?gmail=expirado');
+    expect(await t.prisma.mailGmailToken.count({ where: { accountId } })).toBe(0);
+  });
+
+  it('says the account still has to be authorized, and refuses to read it', async () => {
+    const list = await t.http().get('/api/v1/mail/accounts').set('Cookie', owner.cookie).expect(200);
+    expect(list.body).toMatchObject({
+      gmailConfigured: true,
+      accounts: [{ id: accountId, isHolder: true, authorized: false, syncing: false }],
+    });
+    const res = await t.http().post(`/api/v1/mail/accounts/${accountId}/sync`).set('Cookie', owner.cookie).expect(409);
+    expect(res.body).toMatchObject({ messageCode: 'MAIL_ACCOUNT_NOT_AUTHORIZED' });
   });
 
   it('completes the flow with the state issued to the holder, and stores the tokens encrypted', async () => {
     const state = await connect();
-    const res = await t.http().get(`/api/v1/mail/gmail/callback?code=fake-code&state=${state}`).set('Cookie', owner.cookie).expect(200);
-    expect(res.body).toMatchObject({ id: accountId, status: 'CONNECTED' });
+    await callback(`code=fake-code&state=${state}`).expect(302).expect('Location', '/correio?gmail=ligado');
     expect(received.tokenCalls).toBeGreaterThan(0);
 
     const stored = await t.prisma.mailGmailToken.findUniqueOrThrow({ where: { accountId } });
     const serialised = JSON.stringify(stored);
     expect(serialised).not.toContain(ACCESS_TOKEN);
     expect(serialised).not.toContain(REFRESH_TOKEN);
-    expect(await t.prisma.mailPendingGmailAuthorization.count({ where: { accountId } })).toBe(0);
+    expect(await t.prisma.mailPendingGmailAuthorization.count({ where: { state } })).toBe(0);
   });
 
   it('answers 404 to another household, which cannot start or complete a connection on this account', async () => {
@@ -142,10 +189,119 @@ describe('Gmail connection over HTTP (ADR-0055, point 3)', () => {
   });
 });
 
+describe('Background read of the mailbox (ADR-0011, ADR-0055)', () => {
+  const runPass = () => t.app.get(MailSyncScheduler).run();
+  const view = async () => {
+    const res = await t.http().get('/api/v1/mail/accounts').set('Cookie', owner.cookie).expect(200);
+    return (res.body as { accounts: Record<string, unknown>[] }).accounts.find((a) => a.id === accountId);
+  };
+  const requestSync = (session = owner) => t.http().post(`/api/v1/mail/accounts/${accountId}/sync`).set('Cookie', session.cookie);
+  const storedIds = async () =>
+    (await t.prisma.mailMessageMetadata.findMany({ where: { householdId, accountId } })).map((m) => m.providerMessageId).sort();
+
+  afterAll(async () => {
+    gmailFailure = null;
+    await t.prisma.mailMessageMetadata.deleteMany({ where: { accountId } });
+    await t.prisma.backgroundJob.deleteMany({ where: { householdId, kind: 'mail.sync' } });
+  });
+
+  it('reads the mailbox right after the connection, and leaves the jobs of other applications alone', async () => {
+    const other = await t.prisma.backgroundJob.create({
+      data: { id: '0190b0a0-0000-7000-8000-0000000000f1', householdId, kind: 'other-app.job', payload: {}, runAfter: new Date(0) },
+    });
+    mailbox.push('s2', 's1');
+    expect(await view()).toMatchObject({ authorized: true, syncing: true, lastSyncedAt: null });
+
+    await runPass();
+
+    expect(await storedIds()).toEqual(['s1', 's2']);
+    expect(await view()).toMatchObject({ syncing: false, syncError: null, providerAccountRef: 'pessoa@example.test' });
+    expect((await view())?.lastSyncedAt).toEqual(expect.any(String));
+    const untouched = await t.prisma.backgroundJob.findUniqueOrThrow({ where: { id: other.id } });
+    expect(untouched).toMatchObject({ status: 'queued', attempts: 0 });
+    await t.prisma.backgroundJob.delete({ where: { id: other.id } });
+  });
+
+  it('asked again, reads only the new messages; asking twice leaves one read waiting', async () => {
+    mailbox.splice(0, 2, 's3', 's2');
+    reads.length = 0;
+    await requestSync().expect(202);
+    const second = await requestSync().expect(202);
+    expect(second.body).toMatchObject({ id: accountId, syncing: true });
+    expect(await t.prisma.backgroundJob.count({ where: { householdId, kind: 'mail.sync', status: 'queued' } })).toBe(1);
+
+    await runPass();
+
+    expect(reads).toEqual(['s3']);
+    expect(await storedIds()).toEqual(['s2', 's3']);
+  });
+
+  it('is not found for another household, which queues nothing', async () => {
+    await requestSync(stranger).expect(404);
+    expect(await t.prisma.backgroundJob.count({ where: { kind: 'mail.sync', status: 'queued' } })).toBe(0);
+  });
+
+  it('waits a minute when Gmail asks to slow down, without showing a failure', async () => {
+    gmailFailure = Response.json({ error: { errors: [{ reason: 'rateLimitExceeded' }] } }, { status: 403 });
+    await requestSync().expect(202);
+    await runPass();
+    const job = await t.prisma.backgroundJob.findFirstOrThrow({ where: { householdId, kind: 'mail.sync', status: 'queued' } });
+    expect(job.attempts).toBe(0);
+    expect(job.runAfter.getTime()).toBeGreaterThan(Date.now() + 30_000);
+    expect(await view()).toMatchObject({ syncing: true, syncError: null });
+    gmailFailure = null;
+  });
+
+  it('finishes a read that a restart left half way', async () => {
+    await t.prisma.backgroundJob.updateMany({
+      where: { householdId, kind: 'mail.sync', status: 'queued' },
+      data: { status: 'running', startedAt: new Date(Date.now() - 1000), attempts: 1 },
+    });
+    await runPass();
+    expect(await view()).toMatchObject({ syncing: false, syncError: null });
+  });
+
+  it('asks the holder to connect again when Google revoked the grant, keeps what it had, and stops trying', async () => {
+    grantRevoked = true;
+    await t.prisma.mailGmailToken.update({ where: { accountId }, data: { expiresAt: new Date(0) } });
+    await requestSync().expect(202);
+    await runPass();
+    await t.prisma.mailAccount.update({ where: { id: accountId }, data: { lastSyncAttemptAt: new Date(0) } });
+    await runPass();
+    expect(await view()).toMatchObject({ syncing: false, syncError: 'RECONNECT' });
+    expect(await storedIds()).toEqual(['s2', 's3']);
+
+    grantRevoked = false;
+    const state = await connect();
+    await t.http().get(`/api/v1/mail/gmail/callback?code=fake-code&state=${state}`).set('Cookie', owner.cookie).expect(302);
+    await runPass();
+    expect(await view()).toMatchObject({ syncing: false, syncError: null });
+  });
+
+  it('reads an account again by itself once its last read is old', async () => {
+    mailbox.unshift('s4');
+    await runPass();
+    expect(await storedIds()).not.toContain('s4');
+    await t.prisma.mailAccount.update({ where: { id: accountId }, data: { lastSyncAttemptAt: new Date(0) } });
+    await runPass();
+    expect(await storedIds()).toContain('s4');
+  });
+
+  it('reads nothing while the application is switched off', async () => {
+    await requestSync().expect(202);
+    reads.length = 0;
+    mailbox.unshift('s5');
+    await t.prisma.appInstallation.update({ where: { key: 'mail' }, data: { active: false } });
+    await runPass();
+    await t.prisma.appInstallation.update({ where: { key: 'mail' }, data: { active: true } });
+    expect(reads).toEqual([]);
+  });
+});
+
 describe('Gmail cleanup over HTTP (ADR-0055, emenda 28/12/2026)', () => {
   beforeAll(async () => {
     const store = new PrismaMailSyncStore(t.prisma);
-    await store.storeMetadata(householdId, accountId, [
+    await store.addMetadata(householdId, accountId, [
       message('m-news-1', { sender: 'news@example.test', listUnsubscribe: '<mailto:unsub@example.test>', sizeBytes: 500 }),
       message('m-news-2', { sender: 'news@example.test', listUnsubscribe: '<mailto:unsub@example.test>', sizeBytes: 700 }),
       message('m-invoice', { sender: 'contas@example.test', hasAttachments: true, attachmentBytes: 20 * MB, sizeBytes: 21 * MB }),
@@ -171,8 +327,7 @@ describe('Gmail cleanup over HTTP (ADR-0055, emenda 28/12/2026)', () => {
   });
 
   it('refuses a confirmation that does not repeat the previewed count and size, and trashes nothing', async () => {
-    // Fresh synthetic messages: the earlier successful move already took the news ones out of the store.
-    await new PrismaMailSyncStore(t.prisma).storeMetadata(householdId, accountId, [
+    await new PrismaMailSyncStore(t.prisma).addMetadata(householdId, accountId, [
       message('m-promo-1', { sender: 'promo@example.test', sizeBytes: 300 }),
     ]);
     const before = received.trashed.length;
@@ -189,10 +344,9 @@ describe('Gmail cleanup over HTTP (ADR-0055, emenda 28/12/2026)', () => {
 });
 
 describe('Reading one message on demand (ADR-0055, reading rule)', () => {
-  // Storing replaces the account's metadata, so this block seeds the message it reads.
   beforeAll(async () => {
     const row = await t.prisma.mailAccount.findUniqueOrThrow({ where: { id: accountId }, select: { householdId: true } });
-    await new PrismaMailSyncStore(t.prisma).storeMetadata(row.householdId, accountId, [
+    await new PrismaMailSyncStore(t.prisma).addMetadata(row.householdId, accountId, [
       message('m-invoice', { sender: 'contas@example.test', hasAttachments: true, attachmentBytes: 20 * MB, sizeBytes: 21 * MB }),
     ]);
   });

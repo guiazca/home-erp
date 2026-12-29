@@ -39,6 +39,7 @@ interface Harness {
   repo: InMemoryMailAccountsRepository;
   stores: InMemoryGmailConnectionStores;
   posts: Array<{ url: string; body: Record<string, string> }>;
+  syncs: Array<[string, string]>;
   setNow: (d: Date) => void;
 }
 
@@ -46,6 +47,7 @@ function setup(overrides: { post?: GmailConnectionDeps['post']; ownerVisible?: b
   const repo = new InMemoryMailAccountsRepository();
   const stores = new InMemoryGmailConnectionStores();
   const posts: Harness['posts'] = [];
+  const syncs: Harness['syncs'] = [];
   let clock = NOW;
   void repo.insert({
     id: ACCOUNT_ID,
@@ -59,11 +61,15 @@ function setup(overrides: { post?: GmailConnectionDeps['post']; ownerVisible?: b
     holderActive: true,
     connectedAt: NOW,
     disconnectedAt: null,
+    authorized: true,
+    lastSyncedAt: null,
+    lastSyncError: null,
   });
   const service = new GmailConnectionService({
     accounts: repo,
     pending: stores.pending,
     tokens: stores.tokens,
+    sync: { request: (householdId, accountId) => Promise.resolve(void syncs.push([householdId, accountId])) },
     now: () => clock,
     tokenKey: KEY,
     client: { clientId: 'fake-client-id', clientSecret: 'fake-client-secret', redirectUri: 'http://localhost:3000/cb' },
@@ -74,7 +80,7 @@ function setup(overrides: { post?: GmailConnectionDeps['post']; ownerVisible?: b
         return Promise.resolve(GRANT);
       }),
   });
-  return { service, repo, stores, posts, setNow: (d) => (clock = d) };
+  return { service, repo, stores, posts, syncs, setNow: (d) => (clock = d) };
 }
 
 const startFor = async (h: Harness, who: MailActor = titular) => {

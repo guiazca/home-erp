@@ -6,24 +6,24 @@ Reprodução: `node scripts/audit-functional.mjs [url]` (135 verificações) e `
 
 ## Funcionalidades aprovadas (comportamento verificado com dados fictícios)
 
-| Módulo | O que foi provado |
-| --- | --- |
-| Autenticação | 23 rotas devolvem 401 sem sessão; cookie HttpOnly + SameSite=Lax; mensagem igual para utilizador inexistente e palavra-passe errada; logout invalida a sessão; limite de tentativas falhadas (429) |
-| Contas e saldos | criação, validação, edição de nome; saldo = abertura + movimentos na moeda da conta; transferências BRL↔EUR deixam os saldos corretos |
-| Receitas e despesas | validação de montante/data/descrição/categoria; efeito no saldo; anulação com motivo repõe o saldo e é idempotente; filtros por texto e tipo |
-| Cartões e faturas | alocação à fatura pelo dia de fecho (5/10 → fecha 10/10; 11/10 → fecha 10/11); dívida e limite disponível; pagamento parcial reduz a dívida e sai da conta; pagamento da fatura não conta como despesa |
-| Parcelamentos | 100/3 = 33,34 + 33,33 + 33,33 (soma exata); 0 e 121 parcelas recusadas; dívida do cartão inclui parcelas futuras |
-| Recorrências | criação, geração idempotente das cobranças esperadas |
-| Contas de serviços | fornecedor, faturas com consumo, histórico com preço médio por kWh, deteção de preço unitário a dobrar |
-| Orçamentos | um orçamento por mês (atualização substitui), gasto = despesas ativas |
-| Caixa de entrada | verificações, lista, contagem coerente, resolver, validação |
-| Categorias e regras | CRUD de regras, sugestão na importação, correção auditada, proposta só com confirmação |
-| Importação | Millennium, BB e Bradesco; duplicados; reimportação; saldos (ver smoke tests) |
-| Reconciliação | pares claros, ambíguos e BRL/EUR; confirmação cria uma transferência e cancela as originais |
-| Relatórios | mensal e anual por moeda; conversão só com taxa válida; soma das categorias = despesas; líquido = receitas − despesas; dashboard = relatório |
-| Câmbio | taxas manuais auditáveis, política de 31 dias documentada |
-| CSV | tipo/anexo corretos, vírgulas e aspas escapadas, fórmulas neutralizadas, isolamento |
-| Isolamento | leituras, alterações, anulações e criações cruzadas entre households recusadas em todas as áreas testadas (contas, cartões, faturas, fornecedores, regras, recorrências, transações) |
+| Módulo              | O que foi provado                                                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Autenticação        | 23 rotas devolvem 401 sem sessão; cookie HttpOnly + SameSite=Lax; mensagem igual para utilizador inexistente e palavra-passe errada; logout invalida a sessão; limite de tentativas falhadas (429)     |
+| Contas e saldos     | criação, validação, edição de nome; saldo = abertura + movimentos na moeda da conta; transferências BRL↔EUR deixam os saldos corretos                                                                  |
+| Receitas e despesas | validação de montante/data/descrição/categoria; efeito no saldo; anulação com motivo repõe o saldo e é idempotente; filtros por texto e tipo                                                           |
+| Cartões e faturas   | alocação à fatura pelo dia de fecho (5/10 → fecha 10/10; 11/10 → fecha 10/11); dívida e limite disponível; pagamento parcial reduz a dívida e sai da conta; pagamento da fatura não conta como despesa |
+| Parcelamentos       | 100/3 = 33,34 + 33,33 + 33,33 (soma exata); 0 e 121 parcelas recusadas; dívida do cartão inclui parcelas futuras                                                                                       |
+| Recorrências        | criação, geração idempotente das cobranças esperadas                                                                                                                                                   |
+| Contas de serviços  | fornecedor, faturas com consumo, histórico com preço médio por kWh, deteção de preço unitário a dobrar                                                                                                 |
+| Orçamentos          | um orçamento por mês (atualização substitui), gasto = despesas ativas                                                                                                                                  |
+| Caixa de entrada    | verificações, lista, contagem coerente, resolver, validação                                                                                                                                            |
+| Categorias e regras | CRUD de regras, sugestão na importação, correção auditada, proposta só com confirmação                                                                                                                 |
+| Importação          | Millennium, BB e Bradesco; duplicados; reimportação; saldos (ver smoke tests)                                                                                                                          |
+| Reconciliação       | pares claros, ambíguos e BRL/EUR; confirmação cria uma transferência e cancela as originais                                                                                                            |
+| Relatórios          | mensal e anual por moeda; conversão só com taxa válida; soma das categorias = despesas; líquido = receitas − despesas; dashboard = relatório                                                           |
+| Câmbio              | taxas manuais auditáveis, política de 31 dias documentada                                                                                                                                              |
+| CSV                 | tipo/anexo corretos, vírgulas e aspas escapadas, fórmulas neutralizadas, isolamento                                                                                                                    |
+| Isolamento          | leituras, alterações, anulações e criações cruzadas entre households recusadas em todas as áreas testadas (contas, cartões, faturas, fornecedores, regras, recorrências, transações)                   |
 
 ## Problemas encontrados e corrigidos
 
@@ -52,7 +52,7 @@ Testes de regressão: `transaction-validation.spec.ts`, `due-dates.spec.ts`, `pr
 
 ## Decisões em aberto (resolvidas na 0.2.0: ver `08-regra-parcelamentos.md`)
 
-- **1.ª parcela de uma compra parcelada:** hoje vai para a fatura *seguinte* à da compra (a data da 1.ª parcela é o vencimento da fatura da compra, que cai na fatura posterior). Pelo uso comum no Brasil, a 1.ª parcela costuma ficar na fatura em que a compra cai. Precisa de decisão do proprietário antes de mudar, porque altera a dívida prevista.
+- **1.ª parcela de uma compra parcelada:** hoje vai para a fatura _seguinte_ à da compra (a data da 1.ª parcela é o vencimento da fatura da compra, que cai na fatura posterior). Pelo uso comum no Brasil, a 1.ª parcela costuma ficar na fatura em que a compra cai. Precisa de decisão do proprietário antes de mudar, porque altera a dívida prevista.
 - Pagamento de fatura sem `statementId` não tem teto (só se limita quando a fatura é indicada).
 
 ## Problemas pendentes / não verificados

@@ -4,7 +4,7 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { PostgresJobQueue } from '../../../platform/jobs/postgres-job-queue';
 import { PriceTrackingService, FETCH_ITEM_JOB } from '../application/price-tracking.service';
 import { runFetchItemJob } from './fetch-item';
-import { drainQueue } from './drain-queue';
+import { drainQueue } from '../../../platform/jobs/drain-queue';
 import { runPriceChecks } from './price-check-run';
 
 /** The queue is drained every minute, so a deferred read gets its turn; due reads are queued hourly. */

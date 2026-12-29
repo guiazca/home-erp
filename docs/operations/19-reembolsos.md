@@ -21,33 +21,33 @@ estornos, reembolsos e líquido.
 
 ## Onde aparece
 
-| Sítio | O que mostra |
-| --- | --- |
-| Relatório mensal e anual, CSV anual | Receita sem a parte ligada; despesas brutas, reembolsos e líquidas, no total e por categoria |
-| Dashboard | Receita e despesa líquidas; bruto e reembolsos quando existem; maiores categorias pelo líquido (as que ficam a zero ou negativas não aparecem) |
-| Orçamentos | O limite é avaliado pelo líquido; mostram bruto e reembolsado |
-| Contas, saldos, faturas de cartão, exportação de movimentos | Sem alteração |
+| Sítio                                                       | O que mostra                                                                                                                                   |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Relatório mensal e anual, CSV anual                         | Receita sem a parte ligada; despesas brutas, reembolsos e líquidas, no total e por categoria                                                   |
+| Dashboard                                                   | Receita e despesa líquidas; bruto e reembolsos quando existem; maiores categorias pelo líquido (as que ficam a zero ou negativas não aparecem) |
+| Orçamentos                                                  | O limite é avaliado pelo líquido; mostram bruto e reembolsado                                                                                  |
+| Contas, saldos, faturas de cartão, exportação de movimentos | Sem alteração                                                                                                                                  |
 
 ## Proteções
 
-| Ação | Com ligações ativas |
-| --- | --- |
-| Anular a despesa | Recusada: desfazer primeiro |
-| Anular o crédito | Desfaz as ligações, com motivo «Crédito anulado: …» |
-| Emparelhar como transferência | Não é sugerido e é recusado |
-| Estornar compra de cartão alimentação | Estornos + reembolsos nunca passam o bruto |
-| Mudar a categoria da despesa | Permitido; o reembolso passa a contar na categoria nova |
+| Ação                                  | Com ligações ativas                                     |
+| ------------------------------------- | ------------------------------------------------------- |
+| Anular a despesa                      | Recusada: desfazer primeiro                             |
+| Anular o crédito                      | Desfaz as ligações, com motivo «Crédito anulado: …»     |
+| Emparelhar como transferência         | Não é sugerido e é recusado                             |
+| Estornar compra de cartão alimentação | Estornos + reembolsos nunca passam o bruto              |
+| Mudar a categoria da despesa          | Permitido; o reembolso passa a contar na categoria nova |
 
 ## Evidência de 26/11/2026
 
-| Verificação | Resultado |
-| --- | --- |
-| Testes unitários | **422** API (8 da regra pura), **77** web, **88** backup-agent |
-| Integração PostgreSQL | **195**, 0 `todo`, 3 execuções seguidas; 35 são de reembolsos (os 17 cenários antes pendentes, com o R4 alterado, e os novos) |
-| Concorrência | 9 testes, repetidos em várias rondas. **Sem o `FOR UPDATE`, 7 testes falham** (verificado e reposto) |
+| Verificação                      | Resultado                                                                                                                           |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Testes unitários                 | **422** API (8 da regra pura), **77** web, **88** backup-agent                                                                      |
+| Integração PostgreSQL            | **195**, 0 `todo`, 3 execuções seguidas; 35 são de reembolsos (os 17 cenários antes pendentes, com o R4 alterado, e os novos)       |
+| Concorrência                     | 9 testes, repetidos em várias rondas. **Sem o `FOR UPDATE`, 7 testes falham** (verificado e reposto)                                |
 | Smoke HTTP e auditoria funcional | 16 conjuntos, 644 verificações (45 de reembolsos, com dois households e 8 pedidos iguais em simultâneo), 0 falhas e 0 respostas 5xx |
-| Browser | **37/37**; ligar, recusar excesso, repartir e desfazer pela interface; painel a 1280 e 390 px |
-| Esquema | Migrations aplicam desde base vazia; sem desvio face ao `schema.prisma` |
+| Browser                          | **37/37**; ligar, recusar excesso, repartir e desfazer pela interface; painel a 1280 e 390 px                                       |
+| Esquema                          | Migrations aplicam desde base vazia; sem desvio face ao `schema.prisma`                                                             |
 
 | Atualização desde a 0.3.0, backup, restauro e rollback | **70/70**; uma ligação ativa e uma desfeita sobreviveram ao backup e ao restauro, e o rollback removeu a tabela, repondo os dados anteriores ([18](18-atualizacao-e-rollback.md)) |
 | Backup e restauro | **136/136** em arm64 e em `linux/amd64` emulado |

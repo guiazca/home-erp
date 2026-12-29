@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   ForbiddenException,
   Get,
@@ -10,11 +11,13 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { IsBoolean, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Auth } from '../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import { canWrite } from '../../platform/auth/access-roles';
+import { GmailClient } from './infrastructure/gmail-client';
 import { MailAccountsError, MailAccountsService, type MailAccountView } from './application/mail-accounts.service';
 import type { MailProviderName } from './application/mail-accounts.ports';
 
@@ -44,17 +47,21 @@ export class SetOwnerVisibleDto {
 const HTTP_STATUS: Record<string, number> = {
   MAIL_ACCOUNT_NOT_FOUND: 404,
   MAIL_ACCOUNT_FORBIDDEN: 403,
+  MAIL_ACCOUNT_NOT_AUTHORIZED: 409,
   MAIL_ACCOUNT_LABEL_INVALID: 400,
 };
 
 /** Routes of the mail accounts. Writes require a writing role; the titular rule is in the service. */
 @Controller('mail/accounts')
 export class MailAccountsController {
-  constructor(private readonly service: MailAccountsService) {}
+  constructor(
+    private readonly service: MailAccountsService,
+    private readonly gmail: GmailClient,
+  ) {}
 
   @Get()
-  async list(@Auth() auth: AuthenticatedContext): Promise<{ accounts: MailAccountView[] }> {
-    return { accounts: await this.run(() => this.service.list(actorOf(auth))) };
+  async list(@Auth() auth: AuthenticatedContext): Promise<{ gmailConfigured: boolean; accounts: MailAccountView[] }> {
+    return { gmailConfigured: this.gmail.configured, accounts: await this.run(() => this.service.list(actorOf(auth))) };
   }
 
   @Post()
@@ -71,6 +78,15 @@ export class MailAccountsController {
   ): Promise<MailAccountView> {
     this.requireWrite(auth);
     return this.run(() => this.service.setOwnerVisible(actorOf(auth), id, dto.ownerVisible));
+  }
+
+  /** Asks for a read of the mailbox. The read runs in the background; the answer says it is waiting. */
+  @Post(':id/sync')
+  @HttpCode(202)
+  async sync(@Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string): Promise<MailAccountView> {
+    this.requireWrite(auth);
+    if (!this.gmail.configured) throw new ServiceUnavailableException({ messageCode: 'MAIL_OAUTH_NOT_CONFIGURED' });
+    return this.run(() => this.service.requestSync(actorOf(auth), id));
   }
 
   @Post(':id/disconnect')
@@ -93,6 +109,7 @@ export class MailAccountsController {
       if (error instanceof MailAccountsError) {
         if (HTTP_STATUS[error.code] === 404) throw new NotFoundException({ messageCode: error.code });
         if (HTTP_STATUS[error.code] === 403) throw new ForbiddenException({ messageCode: error.code });
+        if (HTTP_STATUS[error.code] === 409) throw new ConflictException({ messageCode: error.code });
         throw new BadRequestException({ messageCode: error.code });
       }
       throw error;

@@ -1,5 +1,5 @@
 import { decryptToken, encryptToken } from '../domain/token-cipher';
-import { refreshGmailAccessToken, type OAuthPost } from '../domain/gmail-oauth';
+import { GmailGrantRejectedError, refreshGmailAccessToken, type OAuthPost } from '../domain/gmail-oauth';
 import type { GmailTokenStore } from './gmail-connection.ports';
 import { MailAccountsError } from './mail-accounts.service';
 
@@ -30,18 +30,18 @@ export class GmailAccessTokenService {
 
     const now = this.deps.now();
     if (stored.expiresAt.getTime() - now.getTime() > EXPIRY_MARGIN_MS) {
-      return decryptToken(stored.accessCipher, this.deps.tokenKey);
+      return this.decrypt(stored.accessCipher);
     }
 
-    const refreshToken = decryptToken(stored.refreshCipher, this.deps.tokenKey);
+    const refreshToken = this.decrypt(stored.refreshCipher);
     let refreshed;
     try {
       refreshed = await refreshGmailAccessToken(
         { refreshToken, clientId: this.deps.client.clientId, clientSecret: this.deps.client.clientSecret },
         this.deps.post,
       );
-    } catch {
-      throw new MailAccountsError('MAIL_OAUTH_EXCHANGE_FAILED');
+    } catch (error) {
+      throw new MailAccountsError(error instanceof GmailGrantRejectedError ? 'MAIL_GMAIL_RECONNECT' : 'MAIL_OAUTH_EXCHANGE_FAILED');
     }
 
     const expiresAt = new Date(now.getTime() + refreshed.expiresInSeconds * 1000);
@@ -51,5 +51,14 @@ export class GmailAccessTokenService {
       expiresAt,
     });
     return refreshed.accessToken;
+  }
+
+  /** A token that this instance key cannot open (new key, or a restored backup) is as good as no token. */
+  private decrypt(cipher: string): string {
+    try {
+      return decryptToken(cipher, this.deps.tokenKey);
+    } catch {
+      throw new MailAccountsError('MAIL_GMAIL_RECONNECT');
+    }
   }
 }

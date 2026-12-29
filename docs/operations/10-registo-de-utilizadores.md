@@ -2,10 +2,10 @@
 
 ## Dois papéis diferentes
 
-| Papel | O que é | Onde vive |
-| --- | --- | --- |
-| **Proprietário/administrador de household** | gere os dados do *seu* agregado | `household_memberships.role` |
-| **Administrador da instância** | gere o que afeta a instalação inteira: **backups/restauro** e o **registo de novos utilizadores** | `instance_settings.adminUserId` (linha única) |
+| Papel                                       | O que é                                                                                           | Onde vive                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| **Proprietário/administrador de household** | gere os dados do _seu_ agregado                                                                   | `household_memberships.role`                  |
+| **Administrador da instância**              | gere o que afeta a instalação inteira: **backups/restauro** e o **registo de novos utilizadores** | `instance_settings.adminUserId` (linha única) |
 
 No primeiro acesso, o cadastro pode indicar o idioma da instalação (`language`, só pt-PT hoje). Um cadastro posterior que o indique é recusado; o idioma troca-se depois em Configurações → Utilizadores, só pelo administrador ([ADR-0048](../decisions/ADR-0048-idioma-da-instalacao.md)).
 
@@ -54,12 +54,12 @@ Modelo e razões em [ADR-0018](../decisions/ADR-0018-people-holders-and-invites.
 Modelo em [ADR-0020](../decisions/ADR-0020-access-control.md). No ecrã
 **Família → Acessos** (só o administrador da instância):
 
-| Ação | Efeito |
-| --- | --- |
-| Permissão: acesso total ou só leitura | Vale no pedido seguinte; o servidor recusa as alterações a quem só lê |
-| Retirar acesso (com motivo) | Termina as sessões e recusa novos logins neste agregado; a pessoa e o histórico ficam |
-| Restaurar acesso | Permite entrar de novo; sessões antigas não regressam |
-| Recuperar palavra-passe | Ligação de uma utilização, válida uma hora; entregar só à própria pessoa |
+| Ação                                  | Efeito                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------- |
+| Permissão: acesso total ou só leitura | Vale no pedido seguinte; o servidor recusa as alterações a quem só lê                 |
+| Retirar acesso (com motivo)           | Termina as sessões e recusa novos logins neste agregado; a pessoa e o histórico ficam |
+| Restaurar acesso                      | Permite entrar de novo; sessões antigas não regressam                                 |
+| Recuperar palavra-passe               | Ligação de uma utilização, válida uma hora; entregar só à própria pessoa              |
 
 Cada pessoa muda a sua palavra-passe em **O meu perfil**.
 

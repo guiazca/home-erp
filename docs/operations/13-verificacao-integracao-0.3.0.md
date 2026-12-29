@@ -14,15 +14,15 @@ Esquema da `main` (commit `26efd9c`, sem a migration nova) aplicado numa base va
 
 ## Resultados na versão consolidada
 
-| Verificação | Resultado |
-| --- | --- |
-| `pnpm check:full` (secret scan, lint, typecheck, testes, build, smokes) | exit 0 |
-| Testes unitários API / backup-agent | 356 / 88 passam |
-| Testes de integração PostgreSQL (3 execuções, base recriada de raiz) | 32/32, 32/32, 32/32 |
+| Verificação                                                                                        | Resultado                                         |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `pnpm check:full` (secret scan, lint, typecheck, testes, build, smokes)                            | exit 0                                            |
+| Testes unitários API / backup-agent                                                                | 356 / 88 passam                                   |
+| Testes de integração PostgreSQL (3 execuções, base recriada de raiz)                               | 32/32, 32/32, 32/32                               |
 | Smokes 0.1.0/0.2.0 (fluxo, análise, importação, Brasil, multimoeda, categorização, emparelhamento) | 29, 27, 21, 14, 49, 23, 24 verificações, 0 falhas |
-| Smoke contas e cartões (dois households) | 39/39 |
-| Auditoria funcional | 172/172 |
-| Migrations numa base vazia | aplicam; `migrate status` em dia |
+| Smoke contas e cartões (dois households)                                                           | 39/39                                             |
+| Auditoria funcional                                                                                | 172/172                                           |
+| Migrations numa base vazia                                                                         | aplicam; `migrate status` em dia                  |
 
 Acrescentado após a verificação: teste de integração «gasto numa conta/cartão arquivado continua a contar no orçamento» (32/32) e inclusão do smoke de contas e cartões em `pnpm smoke`.
 

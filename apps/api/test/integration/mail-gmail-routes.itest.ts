@@ -39,7 +39,16 @@ describe('Gmail connection routes (ADR-0055, point 3)', () => {
     expect(pending).toBe(0);
   });
 
-  it('answers 400 for a callback without state, before any configuration check', async () => {
-    await t.http().get('/api/v1/mail/gmail/callback?code=x').set('Cookie', owner.cookie).expect(400);
+  it('sends the browser back to the mail screen, and refuses a read, while Gmail is not configured', async () => {
+    await t
+      .http()
+      .get('/api/v1/mail/gmail/callback?code=x&state=y')
+      .set('Cookie', owner.cookie)
+      .expect(302)
+      .expect('Location', '/correio?gmail=indisponivel');
+    const res = await t.http().post(`/api/v1/mail/accounts/${accountId}/sync`).set('Cookie', owner.cookie).expect(503);
+    expect(res.body).toMatchObject({ messageCode: 'MAIL_OAUTH_NOT_CONFIGURED' });
+    const list = await t.http().get('/api/v1/mail/accounts').set('Cookie', owner.cookie).expect(200);
+    expect(list.body).toMatchObject({ gmailConfigured: false });
   });
 });

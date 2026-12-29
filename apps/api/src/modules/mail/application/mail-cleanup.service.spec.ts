@@ -28,6 +28,9 @@ const account = (overrides: Partial<MailAccountRecord> = {}): MailAccountRecord 
   holderActive: true,
   connectedAt: new Date('2026-12-01T00:00:00Z'),
   disconnectedAt: null,
+  authorized: true,
+  lastSyncedAt: null,
+  lastSyncError: null,
   ...overrides,
 });
 
@@ -38,6 +41,7 @@ const plan = (overrides: Partial<MailCleanupPlan> = {}): MailCleanupPlan => ({
   accountIds: [ACCOUNT],
   messageCount: 2,
   totalBytes: 4096,
+  remainingCount: 0,
   ...overrides,
 });
 

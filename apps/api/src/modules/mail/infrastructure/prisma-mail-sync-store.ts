@@ -1,11 +1,8 @@
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
 import { newId } from '../../../shared/id';
-import type { SyncAccount } from '../application/mail-sync';
+import type { MailSyncState, SyncAccount } from '../application/mail-sync';
 import type { MailMessageMetadata } from '../domain/mail-classification';
 import type { MailMetadataReader } from '../application/mail-messages.service';
-
-/** Rows per insert. Keeps each statement well under PostgreSQL's bound-parameter limit. */
-const INSERT_BATCH = 500;
 
 export class MailSyncAccountNotFoundError extends Error {
   constructor() {
@@ -65,11 +62,19 @@ export class PrismaMailSyncStore implements MailMetadataReader {
     });
   }
 
-  /** Replaces the stored metadata of the account in one transaction, so a failed sync leaves the old rows. */
-  async storeMetadata(householdId: string, accountId: string, messages: MailMessageMetadata[]): Promise<void> {
+  async listStoredIds(householdId: string, accountId: string): Promise<string[]> {
+    const rows = await this.prisma.mailMessageMetadata.findMany({
+      where: { householdId, accountId },
+      select: { providerMessageId: true },
+    });
+    return rows.map((r) => r.providerMessageId);
+  }
+
+  /** Adds messages in one transaction. A message already stored is left as it is, so a repeated run changes nothing. */
+  async addMetadata(householdId: string, accountId: string, messages: MailMessageMetadata[]): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      // Writing to the account row locks it, so a disconnection waits for this sync and then erases,
-      // and a sync that comes after the disconnection finds nothing to write to.
+      // Writing to the account row locks it, so a disconnection waits for this write and then erases,
+      // and a write that comes after the disconnection finds nothing to write to.
       const owned = await tx.mailAccount.updateMany({
         where: { id: accountId, householdId, status: 'CONNECTED' },
         data: { updatedAt: new Date() },
@@ -78,24 +83,43 @@ export class PrismaMailSyncStore implements MailMetadataReader {
         throw new MailSyncAccountNotFoundError();
       }
 
-      await tx.mailMessageMetadata.deleteMany({ where: { accountId, householdId } });
+      await tx.mailMessageMetadata.createMany({
+        data: messages.map((m) => ({
+          id: newId(),
+          householdId,
+          accountId,
+          providerMessageId: m.providerMessageId,
+          sender: m.sender,
+          subject: m.subject,
+          receivedAt: m.receivedAt,
+          sizeBytes: m.sizeBytes,
+          hasAttachments: m.hasAttachments,
+          attachmentBytes: BigInt(m.attachmentBytes),
+          listUnsubscribe: m.listUnsubscribe,
+        })),
+        skipDuplicates: true,
+      });
+    });
+  }
 
-      const rows = messages.map((m) => ({
-        id: newId(),
-        householdId,
-        accountId,
-        providerMessageId: m.providerMessageId,
-        sender: m.sender,
-        subject: m.subject,
-        receivedAt: m.receivedAt,
-        sizeBytes: m.sizeBytes,
-        hasAttachments: m.hasAttachments,
-        attachmentBytes: BigInt(m.attachmentBytes),
-        listUnsubscribe: m.listUnsubscribe,
-      }));
-      for (let i = 0; i < rows.length; i += INSERT_BATCH) {
-        await tx.mailMessageMetadata.createMany({ data: rows.slice(i, i + INSERT_BATCH) });
-      }
+  /** Records how a read went. A disconnected account keeps nothing. */
+  async saveState(householdId: string, accountId: string, state: MailSyncState): Promise<void> {
+    await this.prisma.mailAccount.updateMany({ where: { id: accountId, householdId, status: 'CONNECTED' }, data: state });
+  }
+
+  /** Authorized accounts whose last read is older than `before`. One that needs a new authorization waits for its holder. */
+  async listDueAccounts(before: Date): Promise<{ id: string; householdId: string }[]> {
+    return this.prisma.mailAccount.findMany({
+      where: {
+        status: 'CONNECTED',
+        gmailToken: { isNot: null },
+        AND: [
+          { OR: [{ lastSyncAttemptAt: null }, { lastSyncAttemptAt: { lt: before } }] },
+          { OR: [{ lastSyncError: null }, { lastSyncError: { not: 'RECONNECT' } }] },
+        ],
+      },
+      select: { id: true, householdId: true },
+      orderBy: { connectedAt: 'asc' },
     });
   }
 }

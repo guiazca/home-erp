@@ -1,7 +1,7 @@
 import { encryptToken } from '../domain/token-cipher';
 import { buildGmailAuthorizationUrl, createOAuthState, createPkcePair, exchangeGmailCode, type OAuthPost } from '../domain/gmail-oauth';
 import type { MailActor } from '../domain/mail-access';
-import type { MailAccountRecord, MailAccountsRepository } from './mail-accounts.ports';
+import type { MailAccountRecord, MailAccountsRepository, MailSyncRequests } from './mail-accounts.ports';
 import type { GmailTokenStore, PendingGmailAuthorizationStore } from './gmail-connection.ports';
 import { MailAccountsError } from './mail-accounts.service';
 
@@ -18,6 +18,8 @@ export interface GmailConnectionDeps {
   accounts: MailAccountsRepository;
   pending: PendingGmailAuthorizationStore;
   tokens: GmailTokenStore;
+  /** The first read starts as soon as the mailbox is authorized. */
+  sync: Pick<MailSyncRequests, 'request'>;
   now: () => Date;
   /** 32-byte instance key from the platform, never from the database (ADR-0055, point 9). */
   tokenKey: Buffer;
@@ -101,6 +103,7 @@ export class GmailConnectionService {
       expiresAt: tokenExpiresAt,
     });
     await this.deps.pending.delete(input.state);
+    await this.deps.sync.request(actor.householdId, account.id);
 
     return { id: account.id, status: 'CONNECTED', tokenExpiresAt: tokenExpiresAt.toISOString() };
   }

@@ -1,24 +1,24 @@
 import type { MailAccount } from '@prisma/client';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
-import type { MailAccountRecord, MailAccountsRepository } from '../application/mail-accounts.ports';
+import type { MailAccountRecord, MailAccountsRepository, MailSyncErrorCode } from '../application/mail-accounts.ports';
 
 /** Prisma adapter. Every query carries householdId (AGENTS.md: no private query without it). */
 export class PrismaMailAccountsRepository implements MailAccountsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async listByHousehold(householdId: string): Promise<MailAccountRecord[]> {
-    const rows = await this.prisma.mailAccount.findMany({ where: { householdId }, include: HOLDER, orderBy: { connectedAt: 'asc' } });
+    const rows = await this.prisma.mailAccount.findMany({ where: { householdId }, include: RELATED, orderBy: { connectedAt: 'asc' } });
     return rows.map(toRecord);
   }
 
   async findById(householdId: string, id: string): Promise<MailAccountRecord | null> {
-    const row = await this.prisma.mailAccount.findFirst({ where: { id, householdId }, include: HOLDER });
+    const row = await this.prisma.mailAccount.findFirst({ where: { id, householdId }, include: RELATED });
     return row ? toRecord(row) : null;
   }
 
   async insert(record: MailAccountRecord): Promise<void> {
-    // holderActive is read from the holder, never written to the account row.
-    const { holderActive: _holderActive, ...data } = record;
+    // Both are read from related rows, never written to the account row.
+    const { holderActive: _holderActive, authorized: _authorized, ...data } = record;
     await this.prisma.mailAccount.create({ data });
   }
 
@@ -42,12 +42,12 @@ export class PrismaMailAccountsRepository implements MailAccountsRepository {
   }
 }
 
-/** The holder's status comes from the person row, which the account row already references. */
-const HOLDER = { holder: { select: { isActive: true } } } as const;
+/** The holder's status comes from the person row. Of the grant, only its existence is read, never a token. */
+const RELATED = { holder: { select: { isActive: true } }, gmailToken: { select: { accountId: true } } } as const;
 
-type AccountWithHolder = MailAccount & { holder: { isActive: boolean } };
+type AccountWithRelated = MailAccount & { holder: { isActive: boolean }; gmailToken: { accountId: string } | null };
 
-function toRecord(row: AccountWithHolder): MailAccountRecord {
+function toRecord(row: AccountWithRelated): MailAccountRecord {
   return {
     id: row.id,
     householdId: row.householdId,
@@ -60,5 +60,8 @@ function toRecord(row: AccountWithHolder): MailAccountRecord {
     holderActive: row.holder.isActive,
     connectedAt: row.connectedAt,
     disconnectedAt: row.disconnectedAt,
+    authorized: row.gmailToken !== null,
+    lastSyncedAt: row.lastSyncedAt,
+    lastSyncError: row.lastSyncError as MailSyncErrorCode | null, // CHECK in the migration
   };
 }

@@ -10,13 +10,14 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Redirect,
   ServiceUnavailableException,
   BadGatewayException,
 } from '@nestjs/common';
 import { Auth } from '../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import { canWrite } from '../../platform/auth/access-roles';
-import { GmailConnectionService, type GmailConnectionResult } from './application/gmail-connection.service';
+import { GmailConnectionService } from './application/gmail-connection.service';
 import { MailAccountsError } from './application/mail-accounts.service';
 import { actorOf } from './mail-accounts.controller';
 
@@ -37,14 +38,37 @@ export function gmailErrorStatus(code: string): number {
   }
 }
 
-/** Reads the provider redirect. A missing or repeated value is refused before any service call. */
-export function parseGmailCallbackQuery(query: Record<string, unknown>): { code: string; state: string } {
-  const { code, state } = query;
-  if (typeof code !== 'string' || code === '' || typeof state !== 'string' || state === '') {
-    throw new BadRequestException({ messageCode: 'MAIL_OAUTH_STATE_INVALID' });
-  }
+/** What the mail screen says when the titular comes back from Google. */
+export type GmailCallbackOutcome = 'ligado' | 'cancelado' | 'expirado' | 'falhou' | 'proibido' | 'indisponivel';
+
+const MAIL_SCREEN = '/correio';
+
+/** Same-origin path: the callback is served under the address of the web application. */
+export const gmailCallbackRedirect = (outcome: GmailCallbackOutcome): { url: string; statusCode: number } => ({
+  url: `${MAIL_SCREEN}?gmail=${outcome}`,
+  statusCode: 302,
+});
+
+/** Reads the provider redirect. Google answers `error=access_denied` when the person refuses the consent. */
+export function parseGmailCallbackQuery(query: Record<string, unknown>): { code: string; state: string } | GmailCallbackOutcome {
+  const { code, state, error } = query;
+  if (error !== undefined) return error === 'access_denied' ? 'cancelado' : 'falhou';
+  if (typeof code !== 'string' || code === '' || typeof state !== 'string' || state === '') return 'expirado';
   return { code, state };
 }
+
+const outcomeOf = (error: unknown): GmailCallbackOutcome => {
+  if (!(error instanceof MailAccountsError)) throw error;
+  switch (error.code) {
+    case 'MAIL_OAUTH_STATE_INVALID':
+      return 'expirado';
+    case 'MAIL_ACCOUNT_NOT_FOUND':
+    case 'MAIL_ACCOUNT_FORBIDDEN':
+      return 'proibido';
+    default:
+      return 'falhou';
+  }
+};
 
 /**
  * Gmail connection routes (ADR-0055, point 3). Only a writing role starts or completes a connection;
@@ -62,12 +86,23 @@ export class MailGmailController {
     return this.run(() => service.start(actorOf(auth), id));
   }
 
+  /** The browser arrives here from Google, so every outcome goes back to the mail screen instead of showing JSON. */
   @Get('gmail/callback')
-  async complete(@Auth() auth: AuthenticatedContext, @Query() query: Record<string, unknown>): Promise<GmailConnectionResult> {
-    this.requireWrite(auth);
+  @Redirect()
+  async complete(
+    @Auth() auth: AuthenticatedContext,
+    @Query() query: Record<string, unknown>,
+  ): Promise<{ url: string; statusCode: number }> {
+    if (auth.apiReadOnly || !canWrite(auth.role)) return gmailCallbackRedirect('proibido');
+    if (this.service === null) return gmailCallbackRedirect('indisponivel');
     const input = parseGmailCallbackQuery(query);
-    const service = this.configured();
-    return this.run(() => service.complete(actorOf(auth), input));
+    if (typeof input === 'string') return gmailCallbackRedirect(input);
+    try {
+      await this.service.complete(actorOf(auth), input);
+      return gmailCallbackRedirect('ligado');
+    } catch (error) {
+      return gmailCallbackRedirect(outcomeOf(error));
+    }
   }
 
   private configured(): GmailConnectionService {

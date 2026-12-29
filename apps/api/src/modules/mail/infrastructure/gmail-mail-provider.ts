@@ -1,5 +1,11 @@
-import { mapGmailMessageMetadata, type GmailMessageResource } from '../domain/gmail-metadata-mapper';
-import { MailProviderError, type MailProvider, type MailProviderPage, type MailTrashProvider } from '../domain/mail-provider';
+import { GmailMetadataMappingError, mapGmailMessageMetadata, type GmailMessageResource } from '../domain/gmail-metadata-mapper';
+import {
+  MailProviderError,
+  type MailIdPage,
+  type MailProvider,
+  type MailProviderFailure,
+  type MailTrashProvider,
+} from '../domain/mail-provider';
 import type { MailMessageMetadata } from '../domain/mail-classification';
 import { extractReadableText, type GmailPayload, type ReadableText } from '../domain/gmail-message-text';
 
@@ -23,7 +29,11 @@ export interface GmailMailProviderOptions {
 }
 
 /** Only the fields the mapper needs. Body data is excluded on purpose. */
-const DETAIL_FIELDS = 'id,internalDate,sizeEstimate,payload(headers,parts(filename,body(size)))';
+const PART_FIELDS = 'filename,body(size)';
+/** Attachments sit up to a few levels deep (mixed, related, alternative). */
+const DETAIL_FIELDS = `id,labelIds,internalDate,sizeEstimate,payload(headers,${PART_FIELDS},parts(${PART_FIELDS},parts(${PART_FIELDS},parts(${PART_FIELDS}))))`;
+const MAX_ADDRESS = 320;
+const TIMEOUT_MS = 20_000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
@@ -36,7 +46,13 @@ export class GmailMailProvider implements MailProvider, MailTrashProvider {
       throw new MailProviderError('providerMessageId must not be empty');
     }
     const url = this.url(`users/me/messages/${encodeURIComponent(providerMessageId)}/trash`);
-    await this.send(url, 'POST');
+    try {
+      await this.send(url, 'POST');
+    } catch (error) {
+      // Already gone from the mailbox: there is nothing left to move.
+      if (error instanceof MailProviderError && error.failure === 'not-found') return;
+      throw error;
+    }
   }
 
   /**
@@ -54,26 +70,49 @@ export class GmailMailProvider implements MailProvider, MailTrashProvider {
     return extractReadableText(resource.payload ?? {});
   }
 
-  async listMessageMetadata(input: { pageToken: string | null; pageSize: number }): Promise<MailProviderPage> {
-    const listUrl = this.url('users/me/messages');
-    listUrl.searchParams.set('maxResults', String(input.pageSize));
+  /** Address of the mailbox, so the holder sees which one was connected. */
+  async mailboxAddress(): Promise<string> {
+    const url = this.url('users/me/profile');
+    url.searchParams.set('fields', 'emailAddress');
+    const profile = await this.getJson(url);
+    if (!isRecord(profile) || typeof profile.emailAddress !== 'string' || profile.emailAddress.length === 0) {
+      throw new MailProviderError('gmail profile response has an unexpected shape');
+    }
+    return profile.emailAddress.slice(0, MAX_ADDRESS);
+  }
+
+  /** Gmail leaves spam and trash out of the listing by default. */
+  async listMessageIds(input: { pageToken: string | null; pageSize: number }): Promise<MailIdPage> {
+    const url = this.url('users/me/messages');
+    url.searchParams.set('maxResults', String(input.pageSize));
     if (input.pageToken !== null) {
-      listUrl.searchParams.set('pageToken', input.pageToken);
+      url.searchParams.set('pageToken', input.pageToken);
     }
-    const list = await this.getJson(listUrl);
-
-    const ids = parseListIds(list);
-    const messages: MailMessageMetadata[] = [];
-    for (const id of ids) {
-      const detailUrl = this.url(`users/me/messages/${encodeURIComponent(id)}`);
-      detailUrl.searchParams.set('format', 'full');
-      detailUrl.searchParams.set('fields', DETAIL_FIELDS);
-      const resource = (await this.getJson(detailUrl)) as GmailMessageResource;
-      messages.push(mapGmailMessageMetadata(resource));
-    }
-
+    const list = await this.getJson(url);
     const nextPageToken = isRecord(list) && typeof list.nextPageToken === 'string' ? list.nextPageToken : null;
-    return { messages, nextPageToken };
+    return { ids: parseListIds(list), nextPageToken };
+  }
+
+  async readMessageMetadata(providerMessageId: string): Promise<MailMessageMetadata | null> {
+    const url = this.url(`users/me/messages/${encodeURIComponent(providerMessageId)}`);
+    url.searchParams.set('format', 'full');
+    url.searchParams.set('fields', DETAIL_FIELDS);
+    let resource: GmailMessageResource;
+    try {
+      resource = (await this.getJson(url)) as GmailMessageResource;
+    } catch (error) {
+      if (error instanceof MailProviderError && error.failure === 'not-found') return null;
+      throw error;
+    }
+    // It may have been moved between the listing and this read.
+    if (resource.labelIds?.some((label) => label === 'TRASH' || label === 'SPAM')) return null;
+    try {
+      return mapGmailMessageMetadata(resource);
+    } catch (error) {
+      // One malformed message must not keep every later one from being read.
+      if (error instanceof GmailMetadataMappingError) return null;
+      throw error;
+    }
   }
 
   private url(path: string): URL {
@@ -90,14 +129,33 @@ export class GmailMailProvider implements MailProvider, MailTrashProvider {
     const response = await this.options.fetch(url, {
       method,
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) {
       // Status only: the body may hold provider detail or a token echo, so it is never copied into the error.
-      throw new MailProviderError(`gmail request failed with status ${response.status}`);
+      throw new MailProviderError(`gmail request failed with status ${response.status}`, await failureOf(response));
     }
     return response;
   }
 }
+
+/** Gmail answers 403 both when the quota is spent and when it refuses the application, so the reason decides. */
+const failureOf = async (response: Response): Promise<MailProviderFailure> => {
+  switch (response.status) {
+    case 401:
+      return 'unauthorized';
+    case 404:
+      return 'not-found';
+    case 429:
+      return 'rate-limited';
+    case 403:
+      return /rateLimitExceeded|RATE_LIMIT_EXCEEDED|quotaExceeded/i.test(await response.text().catch(() => ''))
+        ? 'rate-limited'
+        : 'refused';
+    default:
+      return 'failed';
+  }
+};
 
 /** Reads the message ids of one list page. A missing `messages` field means an empty page. */
 const parseListIds = (list: unknown): string[] => {

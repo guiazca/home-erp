@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import { decryptToken, encryptToken } from '../domain/token-cipher';
-import { GMAIL_SCOPE, type GmailTokenResponse } from '../domain/gmail-oauth';
+import { GMAIL_SCOPE, GmailGrantRejectedError, type GmailTokenResponse } from '../domain/gmail-oauth';
 import { InMemoryGmailConnectionStores } from './in-memory-gmail-connection';
 import { GmailAccessTokenService, type GmailAccessTokenDeps } from './gmail-access-token.service';
 import { MailAccountsError } from './mail-accounts.service';
@@ -160,5 +160,22 @@ describe('GmailAccessTokenService', () => {
     await expect(wrongScope.service.accessTokenFor(HOUSE_A, ACCOUNT_ID)).rejects.toMatchObject({
       code: 'MAIL_OAUTH_EXCHANGE_FAILED',
     });
+  });
+
+  it('asks for a new authorization when Google no longer accepts the grant', async () => {
+    const h = setup({ expiresAt: expiredAt(), post: () => Promise.reject(new GmailGrantRejectedError()) });
+
+    await expect(h.service.accessTokenFor(HOUSE_A, ACCOUNT_ID)).rejects.toMatchObject({ code: 'MAIL_GMAIL_RECONNECT' });
+  });
+
+  it('asks for a new authorization when this instance key cannot open the stored token', async () => {
+    const h = setup();
+    await h.stores.tokens.save(HOUSE_A, ACCOUNT_ID, {
+      accessCipher: encryptToken('x', Buffer.alloc(32, 9)),
+      refreshCipher: encryptToken('y', Buffer.alloc(32, 9)),
+      expiresAt: new Date(Date.now() + 1e12),
+    });
+
+    await expect(h.service.accessTokenFor(HOUSE_A, ACCOUNT_ID)).rejects.toMatchObject({ code: 'MAIL_GMAIL_RECONNECT' });
   });
 });

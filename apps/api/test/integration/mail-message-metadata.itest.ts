@@ -1,6 +1,6 @@
 /**
  * Stored message metadata for the mail sync job (ADR-0055, points 5 and 6). Synthetic data only:
- * no mailbox, no provider call. Covers replacement, isolation between households and that the
+ * no mailbox, no provider call. Covers repeated runs, isolation between households and that the
  * table holds metadata only.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -55,9 +55,11 @@ describe('PrismaMailSyncStore (ADR-0055, points 5 and 6)', () => {
     await expect(store.findAccount(otherHousehold, accountId)).resolves.toBeNull();
   });
 
-  it('stores the messages of an account and replaces them on the next sync', async () => {
-    await store.storeMetadata(householdId, accountId, [message('m1'), message('m2')]);
-    await store.storeMetadata(householdId, accountId, [message('m2'), message('m3')]);
+  it('adds messages once however often a run repeats, and forgets only the ones named', async () => {
+    await store.addMetadata(householdId, accountId, [message('m1'), message('m2')]);
+    await store.addMetadata(householdId, accountId, [message('m2'), message('m3')]);
+    expect((await store.listStoredIds(householdId, accountId)).sort()).toEqual(['m1', 'm2', 'm3']);
+    await store.removeMetadata(householdId, accountId, ['m1']);
 
     const rows = await t.prisma.mailMessageMetadata.findMany({
       where: { householdId, accountId },
@@ -67,7 +69,7 @@ describe('PrismaMailSyncStore (ADR-0055, points 5 and 6)', () => {
   });
 
   it('keeps large attachment totals exact beyond 32-bit integers', async () => {
-    await store.storeMetadata(householdId, accountId, [message('grande', { hasAttachments: true, attachmentBytes: 3_000_000_000 })]);
+    await store.addMetadata(householdId, accountId, [message('grande', { hasAttachments: true, attachmentBytes: 3_000_000_000 })]);
 
     const row = await t.prisma.mailMessageMetadata.findFirstOrThrow({ where: { accountId, providerMessageId: 'grande' } });
     expect(row.attachmentBytes).toBe(BigInt(3_000_000_000));
@@ -76,7 +78,7 @@ describe('PrismaMailSyncStore (ADR-0055, points 5 and 6)', () => {
   it('refuses to store metadata for an account of another household and writes nothing', async () => {
     const otherHousehold = '99999999-9999-4999-8999-999999999999';
 
-    await expect(store.storeMetadata(otherHousehold, accountId, [message('intruso')])).rejects.toThrow();
+    await expect(store.addMetadata(otherHousehold, accountId, [message('intruso')])).rejects.toThrow();
 
     const intruder = await t.prisma.mailMessageMetadata.findFirst({ where: { providerMessageId: 'intruso' } });
     expect(intruder).toBeNull();
@@ -98,7 +100,7 @@ describe('PrismaMailSyncStore (ADR-0055, points 5 and 6)', () => {
       .send({ provider: 'GMAIL', label: 'Conta temporaria sync', ownerVisible: false })
       .expect(201);
     const temporaryId = res.body.id as string;
-    await store.storeMetadata(householdId, temporaryId, [message('temp-1')]);
+    await store.addMetadata(householdId, temporaryId, [message('temp-1')]);
 
     await t.prisma.mailAccount.delete({ where: { id: temporaryId } });
 

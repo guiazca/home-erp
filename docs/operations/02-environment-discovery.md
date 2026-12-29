@@ -16,25 +16,25 @@ Esta é essa descoberta. **Todas as conclusões operacionais do F0 estão obsole
 
 ## Host real
 
-| Item | Valor |
-| --- | --- |
-| Utilizador | `guilhermecarvalho` |
-| UID/GID | `501` / `20 (staff)` |
-| Grupos relevantes | `staff`, `admin`, `_developer` |
-| HOME | `/Users/guilhermecarvalho` |
-| Sistema operativo | macOS 26.5.2 (build 25F84) |
-| Arquitetura | `arm64` |
-| Volume de dados | 460 GB, 390 GB usados, **49 GB disponíveis, 89% de ocupação** |
+| Item              | Valor                                                         |
+| ----------------- | ------------------------------------------------------------- |
+| Utilizador        | `guilhermecarvalho`                                           |
+| UID/GID           | `501` / `20 (staff)`                                          |
+| Grupos relevantes | `staff`, `admin`, `_developer`                                |
+| HOME              | `/Users/guilhermecarvalho`                                    |
+| Sistema operativo | macOS 26.5.2 (build 25F84)                                    |
+| Arquitetura       | `arm64`                                                       |
+| Volume de dados   | 460 GB, 390 GB usados, **49 GB disponíveis, 89% de ocupação** |
 
 ## Divergências face ao F0
 
-| Item | F0 (sandbox) | Host real |
-| --- | --- | --- |
-| Utilizador | `root` (uid 0) | `guilhermecarvalho` (uid 501) |
-| HOME | `/home/oai` | `/Users/guilhermecarvalho` |
-| Sistema | Debian 13.3 trixie | macOS 26.5.2 |
-| Arquitetura | `x86_64` | `arm64` |
-| Espaço livre | ~39 GB (35% uso) | 49 GB (89% uso) |
+| Item         | F0 (sandbox)       | Host real                     |
+| ------------ | ------------------ | ----------------------------- |
+| Utilizador   | `root` (uid 0)     | `guilhermecarvalho` (uid 501) |
+| HOME         | `/home/oai`        | `/Users/guilhermecarvalho`    |
+| Sistema      | Debian 13.3 trixie | macOS 26.5.2                  |
+| Arquitetura  | `x86_64`           | `arm64`                       |
+| Espaço livre | ~39 GB (35% uso)   | 49 GB (89% uso)               |
 
 **Consequência.** O risco identificado no F0 de "executar como root e criar ficheiros
 com proprietário incorreto" **não se aplica**. Não é necessário `sudo` em nenhum
@@ -46,15 +46,15 @@ GNU; a equivalente BSD é `stat -f`.
 
 ## Ferramentas
 
-| Ferramenta | F0 (sandbox) | Host real |
-| --- | --- | --- |
-| Git | 2.47.3 | **2.50.1** (Apple Git-155) |
-| GitHub CLI | não instalado | **2.91.0** |
-| Node.js | 22.16.0 | **24.15.0** |
-| npm | 10.9.2 | **11.12.1** |
-| pnpm | não instalado | **10.25.0** |
-| Docker | não instalado | **29.1.2** |
-| Docker Compose | indisponível | **v2.40.3-desktop.1** |
+| Ferramenta     | F0 (sandbox)  | Host real                  |
+| -------------- | ------------- | -------------------------- |
+| Git            | 2.47.3        | **2.50.1** (Apple Git-155) |
+| GitHub CLI     | não instalado | **2.91.0**                 |
+| Node.js        | 22.16.0       | **24.15.0**                |
+| npm            | 10.9.2        | **11.12.1**                |
+| pnpm           | não instalado | **10.25.0**                |
+| Docker         | não instalado | **29.1.2**                 |
+| Docker Compose | indisponível  | **v2.40.3-desktop.1**      |
 
 Toda a stack decidida no Gate 0 tem as ferramentas necessárias já instaladas.
 **Nada precisa de ser instalado para arrancar o Gate 1.**
@@ -63,11 +63,11 @@ Node 24 é uma versão suportada pelo NestJS 11.
 
 ## GitHub
 
-| Item | Valor |
-| --- | --- |
-| Conta autenticada | `guiazca` |
-| Protocolo para operações Git | SSH |
-| Scopes do token | `repo`, `read:org`, `read:project`, `gist`, `admin:public_key` |
+| Item                         | Valor                                                          |
+| ---------------------------- | -------------------------------------------------------------- |
+| Conta autenticada            | `guiazca`                                                      |
+| Protocolo para operações Git | SSH                                                            |
+| Scopes do token              | `repo`, `read:org`, `read:project`, `gist`, `admin:public_key` |
 
 ### Lacuna conhecida
 

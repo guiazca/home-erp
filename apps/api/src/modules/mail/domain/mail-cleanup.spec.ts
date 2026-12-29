@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planTrashBatch, type MailCleanupCandidate, type MailCleanupSelection } from './mail-cleanup';
+import { MAX_TRASH_BATCH, planTrashBatch, type MailCleanupCandidate, type MailCleanupSelection } from './mail-cleanup';
 
 /** Synthetic metadata only (ADR-0055, point 6). No real sender, subject or mailbox is used. */
 const NOW = new Date('2026-12-01T00:00:00Z');
@@ -87,5 +87,24 @@ describe('planTrashBatch with explicit message ids (ADR-0055, one message at a t
   it('combines ids with the sender criterion as an intersection', () => {
     const plan = planTrashBatch(CANDIDATES, { senders: ['sender-b@example.test'], messageIds: ['m1'] }, NOW);
     expect(plan.providerMessageIds).toEqual([]);
+  });
+});
+
+describe('planTrashBatch with more messages than one confirmation moves', () => {
+  it('takes the oldest first, says how many are left, and cuts the same ones whatever the input order', () => {
+    const many = Array.from({ length: MAX_TRASH_BATCH + 3 }, (_, i) => ({
+      ...CANDIDATES[0]!,
+      providerMessageId: `n${i}`,
+      sender: 'muitas@example.test',
+      receivedAt: new Date(Date.UTC(2024, 0, 1) + i * 60_000),
+      sizeBytes: 1,
+    }));
+
+    const plan = planTrashBatch(many, { senders: ['muitas@example.test'] }, NOW);
+
+    expect(plan).toMatchObject({ messageCount: MAX_TRASH_BATCH, totalBytes: MAX_TRASH_BATCH, remainingCount: 3 });
+    expect(plan.providerMessageIds[0]).toBe('n0');
+    expect(plan.providerMessageIds).not.toContain(`n${MAX_TRASH_BATCH}`);
+    expect(planTrashBatch(many.toReversed(), { senders: ['muitas@example.test'] }, NOW)).toEqual(plan);
   });
 });

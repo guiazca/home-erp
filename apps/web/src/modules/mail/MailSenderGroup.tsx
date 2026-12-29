@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { ErrorAlert } from '../../ui';
 import { formatMegabytes } from './formatters';
 import { getMailMessageText, searchMailMessages, type MailMessageView, type MessageTextView } from './api';
 import { MailTrashConfirm } from './MailTrashConfirm';
@@ -9,7 +10,17 @@ import { MailTrashConfirm } from './MailTrashConfirm';
  * One sender's group: its messages with their details. A message can be read (text shown as plain
  * text, never as markup) and moved to the trash one at a time, or the whole group at once.
  */
-export function MailSenderGroup({ accountId, sender, onBack }: { accountId: string; sender: string; onBack: () => void }) {
+export function MailSenderGroup({
+  accountId,
+  sender,
+  writable,
+  onBack,
+}: {
+  accountId: string;
+  sender: string;
+  writable: boolean;
+  onBack: () => void;
+}) {
   const { t } = useTranslation('mail');
   const [openId, setOpenId] = useState<string | null>(null);
   const [readingId, setReadingId] = useState<string | null>(null);
@@ -45,9 +56,9 @@ export function MailSenderGroup({ accountId, sender, onBack }: { accountId: stri
 
       {messages.length > 0 && (
         <>
-          <MailTrashConfirm accountId={accountId} criteria={{ senders: [sender] }} label={t('group.trashAll')} />
-          <div className="table-wrap">
-            <table aria-label={t('group.label')}>
+          {writable && <MailTrashConfirm accountId={accountId} criteria={{ senders: [sender] }} label={t('group.trashAll')} />}
+          <div className="table-wrap table-wrap--reflow">
+            <table className="table--reflow" aria-label={t('group.label')}>
               <thead>
                 <tr>
                   <th scope="col">{t('group.columns.subject')}</th>
@@ -62,12 +73,13 @@ export function MailSenderGroup({ accountId, sender, onBack }: { accountId: stri
                     key={message.providerMessageId}
                     accountId={accountId}
                     message={message}
+                    writable={writable}
                     open={openId === message.providerMessageId}
                     onToggle={() => setOpenId(openId === message.providerMessageId ? null : message.providerMessageId)}
                     onRead={() => reader.mutate(message.providerMessageId)}
                     reading={reader.isPending && reader.variables === message.providerMessageId}
                     text={readingId === message.providerMessageId ? reader.data : undefined}
-                    readFailed={reader.isError && reader.variables === message.providerMessageId}
+                    readError={reader.variables === message.providerMessageId ? reader.error : null}
                   />
                 ))}
               </tbody>
@@ -85,22 +97,23 @@ export function MailSenderGroup({ accountId, sender, onBack }: { accountId: stri
 interface MessageRowProps {
   accountId: string;
   message: MailMessageView;
+  writable: boolean;
   open: boolean;
   onToggle: () => void;
   onRead: () => void;
   reading: boolean;
   text: MessageTextView | undefined;
-  readFailed: boolean;
+  readError: Error | null;
 }
 
-function MessageRow({ accountId, message, open, onToggle, onRead, reading, text, readFailed }: MessageRowProps) {
+function MessageRow({ accountId, message, writable, open, onToggle, onRead, reading, text, readError }: MessageRowProps) {
   const { t } = useTranslation('mail');
   return (
     <>
       <tr>
         <td>{message.subject || t('group.noSubject')}</td>
-        <td>{new Date(message.receivedAt).toLocaleDateString('pt-PT')}</td>
-        <td>
+        <td data-label={t('group.columns.date')}>{new Date(message.receivedAt).toLocaleDateString('pt-PT')}</td>
+        <td data-label={t('group.columns.size')}>
           {t('megabytes', { value: formatMegabytes(message.sizeBytes) })}
           {message.hasAttachments && <span className="muted small"> · {t('group.attachments')}</span>}
         </td>
@@ -119,18 +132,16 @@ function MessageRow({ accountId, message, open, onToggle, onRead, reading, text,
               </button>
             )}
             {reading && <p className="muted small">{t('group.loading')}</p>}
-            {readFailed && (
-              <p role="alert" className="muted small flush">
-                {t('group.readFailed')}
-              </p>
-            )}
+            {readError !== null && <ErrorAlert error={readError} />}
             {text !== undefined && (
               <>
                 {text.text.length === 0 ? <p className="muted small">{t('group.noText')}</p> : <pre className="mail-text">{text.text}</pre>}
                 {text.truncated && <p className="muted small">{t('group.truncated')}</p>}
               </>
             )}
-            <MailTrashConfirm accountId={accountId} criteria={{ messageIds: [message.providerMessageId] }} label={t('group.trashOne')} />
+            {writable && (
+              <MailTrashConfirm accountId={accountId} criteria={{ messageIds: [message.providerMessageId] }} label={t('group.trashOne')} />
+            )}
           </td>
         </tr>
       )}

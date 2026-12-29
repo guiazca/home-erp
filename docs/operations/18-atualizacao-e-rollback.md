@@ -114,15 +114,15 @@ regularização de faturas, as correções da auditoria e as decisões C11 e D12
 **86 verificações, 0 falhas**, em arm64. O restauro anula o convite e a recuperação que estavam
 pendentes; o resto fica igual.
 
-| Fase | O que foi confirmado |
-| --- | --- |
-| 0.3.0 com dados | contas EUR e BRL, despesas, cartão com parcelas, fatura, contrato e ligação débito→fatura (estes dois por SQL: a 0.3.0 não tem API para eles), importação com ficheiro guardado, backup |
-| Atualização | 20 migrations; impressões digitais de postings, transações, saldos, contas, faturas, faturas de cartão, contratos e ficheiros **inalteradas**; saldos iguais pela API; pessoas e titulares migrados; `bill_payments` preenchido |
-| Versão nova | cartão alimentação, auditoria de contrato, pessoa, convite, preferências, calendário, reembolsos; comando de recuperação de palavra-passe; fatura com valor devolvido, parte de novo em dívida e parte por regularizar; devolução num cartão com saldo a favor transportado |
-| Backup e restauro | backup, verificação, ensaio isolado e restauro; dados antigos e as onze tabelas novas, a regularização e o saldo a favor iguais ao momento do backup |
-| Rollback | `recover.sh` com imagens 0.3.0; 8 migrations; tabelas novas ausentes; dados e saldos iguais aos de antes da atualização |
-| Nova atualização | dados antigos inalterados |
-| nginx | `X-Forwarded-For` falsificado não contorna o bloqueio de login |
+| Fase              | O que foi confirmado                                                                                                                                                                                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.3.0 com dados   | contas EUR e BRL, despesas, cartão com parcelas, fatura, contrato e ligação débito→fatura (estes dois por SQL: a 0.3.0 não tem API para eles), importação com ficheiro guardado, backup                                                                                     |
+| Atualização       | 20 migrations; impressões digitais de postings, transações, saldos, contas, faturas, faturas de cartão, contratos e ficheiros **inalteradas**; saldos iguais pela API; pessoas e titulares migrados; `bill_payments` preenchido                                             |
+| Versão nova       | cartão alimentação, auditoria de contrato, pessoa, convite, preferências, calendário, reembolsos; comando de recuperação de palavra-passe; fatura com valor devolvido, parte de novo em dívida e parte por regularizar; devolução num cartão com saldo a favor transportado |
+| Backup e restauro | backup, verificação, ensaio isolado e restauro; dados antigos e as onze tabelas novas, a regularização e o saldo a favor iguais ao momento do backup                                                                                                                        |
+| Rollback          | `recover.sh` com imagens 0.3.0; 8 migrations; tabelas novas ausentes; dados e saldos iguais aos de antes da atualização                                                                                                                                                     |
+| Nova atualização  | dados antigos inalterados                                                                                                                                                                                                                                                   |
+| nginx             | `X-Forwarded-For` falsificado não contorna o bloqueio de login                                                                                                                                                                                                              |
 
 O preenchimento do saldo a favor sobre faturas **já pagas acima do total** não
 ocorre nos dados deste ensaio (a 0.3.0 não os cria pela API): é comparado com a
