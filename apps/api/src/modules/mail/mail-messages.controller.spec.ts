@@ -46,6 +46,17 @@ describe('parseCleanupQuery (ADR-0055, cleanup rules)', () => {
   });
 });
 
+describe('parseCleanupQuery with message ids (ADR-0055, one message at a time)', () => {
+  it('reads the chosen message ids from the query', () => {
+    const { selection } = parseCleanupQuery({ ids: 'abc-1,def_2' });
+    expect(selection.messageIds).toEqual(['abc-1', 'def_2']);
+  });
+
+  it('refuses an id with characters outside the provider format', () => {
+    expect(() => parseCleanupQuery({ ids: 'ok,bad id' })).toThrow(BadRequestException);
+  });
+});
+
 describe('parseSenderParam (ADR-0055, subscription cancellation preview)', () => {
   it('reads one trimmed sender', () => {
     expect(parseSenderParam('  news@example.test ')).toBe('news@example.test');

@@ -3,6 +3,8 @@ import type { MailAccountAuditPort, MailAccountRecord, MailAccountsRepository, M
 
 export type MailAccountsErrorCode =
   | 'MAIL_ACCOUNT_NOT_FOUND'
+  | 'MAIL_MESSAGE_NOT_FOUND'
+  | 'MAIL_MESSAGE_ID_INVALID'
   | 'MAIL_ACCOUNT_FORBIDDEN'
   | 'MAIL_ACCOUNT_LABEL_INVALID'
   | 'MAIL_OAUTH_STATE_INVALID'

@@ -24,11 +24,19 @@ export interface SubscriptionSenderView {
   totalBytes: number;
 }
 
+export interface SenderTotalView {
+  sender: string;
+  messageCount: number;
+  totalBytes: number;
+}
+
 export interface MailSummaryView {
   messageCount: number;
   oldCount: number;
   largeAttachmentCount: number;
   subscriptionSenders: SubscriptionSenderView[];
+  /** Every sender, ranked by total size. */
+  senders: SenderTotalView[];
 }
 
 export const listMailAccounts = async (): Promise<MailAccountView[]> => {
@@ -82,7 +90,39 @@ export interface CleanupCriteriaView {
   senders?: string[];
   olderThanDays?: number;
   onlyLargeAttachments?: boolean;
+  /** Chosen messages, one by one. */
+  messageIds?: string[];
 }
+
+const cleanupQuery = (criteria: CleanupCriteriaView): string => {
+  const params = new URLSearchParams();
+  if (criteria.senders && criteria.senders.length > 0) params.set('senders', criteria.senders.join(','));
+  if (criteria.olderThanDays !== undefined) params.set('olderThanDays', String(criteria.olderThanDays));
+  if (criteria.onlyLargeAttachments) params.set('onlyLargeAttachments', 'true');
+  if (criteria.messageIds && criteria.messageIds.length > 0) params.set('ids', criteria.messageIds.join(','));
+  const query = params.toString();
+  return query ? `?${query}` : '';
+};
+
+export interface CleanupResultView {
+  trashed: number;
+}
+
+/** Moves the previewed messages to the trash. The count and size must repeat the preview (409 otherwise). */
+export const confirmMailCleanup = (
+  accountId: string,
+  criteria: CleanupCriteriaView,
+  confirmation: { messageCount: number; totalBytes: number },
+): Promise<CleanupResultView> => api.post<CleanupResultView>(`/mail/accounts/${accountId}/cleanup${cleanupQuery(criteria)}`, confirmation);
+
+export interface MessageTextView extends MailMessageView {
+  text: string;
+  truncated: boolean;
+}
+
+/** Reads the text of one message on demand. Nothing is stored by the app. */
+export const getMailMessageText = (accountId: string, providerMessageId: string): Promise<MessageTextView> =>
+  api.get<MessageTextView>(`/mail/accounts/${accountId}/messages/${encodeURIComponent(providerMessageId)}/text`);
 
 export interface CleanupPlanView {
   action: 'move-to-trash';
@@ -95,12 +135,7 @@ export interface CleanupPlanView {
 
 /** Preview only: which stored messages would move to the trash. Nothing is changed by this call. */
 export const previewMailCleanup = (accountId: string, criteria: CleanupCriteriaView): Promise<CleanupPlanView> => {
-  const params = new URLSearchParams();
-  if (criteria.senders && criteria.senders.length > 0) params.set('senders', criteria.senders.join(','));
-  if (criteria.olderThanDays !== undefined) params.set('olderThanDays', String(criteria.olderThanDays));
-  if (criteria.onlyLargeAttachments) params.set('onlyLargeAttachments', 'true');
-  const query = params.toString();
-  return api.get<CleanupPlanView>(`/mail/accounts/${accountId}/cleanup-preview${query ? `?${query}` : ''}`);
+  return api.get<CleanupPlanView>(`/mail/accounts/${accountId}/cleanup-preview${cleanupQuery(criteria)}`);
 };
 
 export type UnsubscribeTargetView =

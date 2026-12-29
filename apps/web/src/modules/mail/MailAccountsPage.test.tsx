@@ -53,6 +53,7 @@ describe('MailAccountsPage', () => {
           oldCount: 45,
           largeAttachmentCount: 3,
           subscriptionSenders: [{ sender: 'news@loja.example.test', messageCount: 12, totalBytes: 2097152 }],
+          senders: [{ sender: 'news@loja.example.test', messageCount: 12, totalBytes: 2097152 }],
         },
       },
     });
@@ -70,7 +71,7 @@ describe('MailAccountsPage', () => {
   it('offers a message search under the summary of the chosen account', async () => {
     mockApi({
       'GET /mail/accounts': { body: { accounts: [account()] } },
-      [`GET ${SUMMARY}`]: { body: { messageCount: 0, oldCount: 0, largeAttachmentCount: 0, subscriptionSenders: [] } },
+      [`GET ${SUMMARY}`]: { body: { messageCount: 0, oldCount: 0, largeAttachmentCount: 0, subscriptionSenders: [], senders: [] } },
       [`GET /mail/accounts/${ACCOUNT_ID}/messages`]: { body: { total: 0, messages: [] } },
     });
     renderWithClient(<MailAccountsPage me={ME} />);

@@ -49,6 +49,19 @@ const setup = (record: MailAccountRecord | null = account(), messages: MailMessa
   return { service, findById, listMetadata };
 };
 
+const setupWithReader = (
+  record: MailAccountRecord | null,
+  messages: MailMessageMetadata[],
+  textReaderFor: (account: MailAccountRecord) => { readMessageText: (id: string) => Promise<{ text: string; truncated: boolean }> } | null,
+) => {
+  const service = new MailMessagesService({
+    accounts: { findById: vi.fn().mockResolvedValue(record) },
+    metadata: { listMetadata: vi.fn().mockResolvedValue(messages) },
+    textReaderFor,
+  });
+  return { service };
+};
+
 const titular = { householdId: HOUSE_A, role: 'MEMBER', personId: HOLDER, userId: 'u1' };
 const ownerWithoutFlag = { householdId: HOUSE_A, role: 'OWNER', personId: OTHER_PERSON, userId: 'u2' };
 const ownerWithFlag = { ...ownerWithoutFlag };
@@ -149,6 +162,22 @@ describe('MailMessagesService.summary', () => {
     expect(summary.oldCount).toBe(1);
     expect(summary.largeAttachmentCount).toBe(1);
     expect(summary.subscriptionSenders).toEqual([{ sender: 'news@example.test', messageCount: 2, totalBytes: 400 }]);
+  });
+
+  it('lists every sender, not only subscriptions, ranked by total size', async () => {
+    const messages = [
+      message('g1', { sender: 'github@example.test', sizeBytes: 100 }),
+      message('g2', { sender: 'github@example.test', sizeBytes: 100 }),
+      message('b1', { sender: 'banco@example.test', sizeBytes: 900 }),
+    ];
+    const { service } = setup(account(), messages);
+
+    const summary = await service.summary(titular, ACCOUNT, POLICY, NOW);
+
+    expect(summary.senders).toEqual([
+      { sender: 'banco@example.test', messageCount: 1, totalBytes: 900 },
+      { sender: 'github@example.test', messageCount: 2, totalBytes: 200 },
+    ]);
   });
 });
 
@@ -255,5 +284,38 @@ describe('MailMessagesService.unsubscribePreview (ADR-0055, subscription cancell
     await expect(service.unsubscribePreview(titular, ACCOUNT, 'loja@example.test')).rejects.toMatchObject({
       code: 'MAIL_ACCOUNT_NOT_FOUND',
     });
+  });
+});
+
+describe('MailMessagesService.messageText (ADR-0055, reading on demand)', () => {
+  const readerReturning = () => {
+    const readMessageText = vi.fn(() => Promise.resolve({ text: 'Corpo sintetico', truncated: false }));
+    return { readMessageText, textReaderFor: vi.fn(() => ({ readMessageText })) };
+  };
+
+  it('returns the text of a stored message, read through the provider reader', async () => {
+    const { textReaderFor, readMessageText } = readerReturning();
+    const { service } = setupWithReader(account(), [message('m1', { subject: 'Fatura sintetica' })], textReaderFor);
+
+    const detail = await service.messageText(titular, ACCOUNT, 'm1', POLICY, NOW);
+
+    expect(readMessageText).toHaveBeenCalledWith('m1');
+    expect(detail).toMatchObject({ providerMessageId: 'm1', subject: 'Fatura sintetica', text: 'Corpo sintetico', truncated: false });
+  });
+
+  it('refuses an id that is not stored for the account, without calling the provider', async () => {
+    const { textReaderFor, readMessageText } = readerReturning();
+    const { service } = setupWithReader(account(), [message('m1')], textReaderFor);
+
+    await expect(service.messageText(titular, ACCOUNT, 'outro', POLICY, NOW)).rejects.toMatchObject({ code: 'MAIL_MESSAGE_NOT_FOUND' });
+    expect(readMessageText).not.toHaveBeenCalled();
+  });
+
+  it('answers not found for an account the actor may not read, without calling the provider', async () => {
+    const { textReaderFor, readMessageText } = readerReturning();
+    const { service } = setupWithReader(null, [message('m1')], textReaderFor);
+
+    await expect(service.messageText(titular, ACCOUNT, 'm1', POLICY, NOW)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_FOUND' });
+    expect(readMessageText).not.toHaveBeenCalled();
   });
 });

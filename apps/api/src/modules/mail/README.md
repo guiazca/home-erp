@@ -21,3 +21,5 @@
 **Comandos:** `pnpm --filter @home-erp/api test`, `pnpm --filter @home-erp/api typecheck`, `pnpm --filter @home-erp/api lint`.
 
 **Ficheiros partilhados (uma linha, no fim):** `apps/api/src/app.module.ts`, `packages/i18n/src/index.ts`, `apps/api/prisma/*.prisma`, `apps/api/prisma/core.prisma`.
+
+**Leitura sob demanda (29/12/2026):** `GET /api/v1/mail/accounts/:id/messages/:messageId/text` lê o texto de uma mensagem guardada da conta, no momento do pedido, e não guarda nada (`domain/gmail-message-text.ts`, `readMessageText`). Regra em [ADR-0055, emenda de 29/12/2026](../../../../../docs/decisions/ADR-0055-central-de-emails-multi-conta-oauth.md). Apagar uma mensagem de cada vez usa `cleanup?ids=...` com a mesma confirmação de contagem e tamanho.

@@ -1,11 +1,13 @@
 import { mapGmailMessageMetadata, type GmailMessageResource } from '../domain/gmail-metadata-mapper';
 import { MailProviderError, type MailProvider, type MailProviderPage, type MailTrashProvider } from '../domain/mail-provider';
 import type { MailMessageMetadata } from '../domain/mail-classification';
+import { extractReadableText, type GmailPayload, type ReadableText } from '../domain/gmail-message-text';
 
 /**
  * Gmail adapter for the mail provider port (ADR-0055, points 2 and 6). Reads message metadata with
- * the gmail.modify scope (ADR-0055, amendment of 28/12/2026: read, and move to trash). The request asks Gmail for headers and part
- * sizes only (`fields` excludes body data), so message bodies never reach this process.
+ * the gmail.modify scope (ADR-0055, amendment of 28/12/2026: read, and move to trash). The listing asks
+ * Gmail for headers and part sizes only (`fields` excludes body data). The text of one message is read
+ * only on demand by `readMessageText` (ADR-0055, amendment of 29/12/2026), and nothing is stored.
  * The HTTP client and the access token are injected: no credentials live in this file, and tests
  * use a fake fetch.
  */
@@ -35,6 +37,21 @@ export class GmailMailProvider implements MailProvider, MailTrashProvider {
     }
     const url = this.url(`users/me/messages/${encodeURIComponent(providerMessageId)}/trash`);
     await this.send(url, 'POST');
+  }
+
+  /**
+   * Reads the text of one message for display, on demand (ADR-0055, reading rule). Asks Gmail for the
+   * payload only. The text is returned to the caller and is never stored or logged by this adapter.
+   */
+  async readMessageText(providerMessageId: string): Promise<ReadableText> {
+    if (providerMessageId.length === 0) {
+      throw new MailProviderError('providerMessageId must not be empty');
+    }
+    const url = this.url(`users/me/messages/${encodeURIComponent(providerMessageId)}`);
+    url.searchParams.set('format', 'full');
+    url.searchParams.set('fields', 'payload');
+    const resource = (await this.getJson(url)) as { payload?: GmailPayload };
+    return extractReadableText(resource.payload ?? {});
   }
 
   async listMessageMetadata(input: { pageToken: string | null; pageSize: number }): Promise<MailProviderPage> {

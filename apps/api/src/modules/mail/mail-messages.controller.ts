@@ -27,6 +27,7 @@ import {
   type MailboxSummary,
   type MessageListing,
   type UnsubscribePreview,
+  MessageTextView,
 } from './application/mail-messages.service';
 import { actorOf } from './mail-accounts.controller';
 import { canWrite } from '../../platform/auth/access-roles';
@@ -95,6 +96,8 @@ export const parseMessagesQuery = (raw: RawQuery) => {
 };
 
 const MAX_SENDERS = 50;
+/** Messages chosen one by one in a single request. */
+const MAX_MESSAGE_IDS = 500;
 const MAX_SENDER = 320;
 
 /**
@@ -112,7 +115,19 @@ export const parseCleanupQuery = (raw: RawQuery) => {
           .filter((sender) => sender.length > 0);
   if (senders !== undefined && (senders.length > MAX_SENDERS || senders.some((sender) => sender.length > MAX_SENDER))) throw invalid();
 
+  const messageIds =
+    raw.ids === undefined
+      ? undefined
+      : raw.ids
+          .split(',')
+          .map((id) => id.trim())
+          .filter((id) => id.length > 0);
+  if (messageIds !== undefined && (messageIds.length > MAX_MESSAGE_IDS || messageIds.some((id) => !/^[A-Za-z0-9_-]{1,64}$/.test(id)))) {
+    throw invalid();
+  }
+
   const selection: MailCleanupSelection = {
+    messageIds,
     senders,
     olderThanDays: raw.olderThanDays === undefined ? undefined : parseInteger(raw.olderThanDays, 0, 1, 3650),
     onlyLargeAttachments: parseFlag(raw.onlyLargeAttachments),
@@ -159,6 +174,8 @@ export const parseUnsubscribeBody = (raw: unknown): UnsubscribeConfirmation => {
 const HTTP_STATUS: Record<string, number> = {
   MAIL_ACCOUNT_NOT_FOUND: 404,
   MAIL_ACCOUNT_FORBIDDEN: 403,
+  MAIL_MESSAGE_NOT_FOUND: 404,
+  MAIL_MESSAGE_ID_INVALID: 400,
   MAIL_CLEANUP_CONFIRMATION_MISMATCH: 409,
   MAIL_UNSUBSCRIBE_CONFIRMATION_MISMATCH: 409,
   MAIL_TRASH_FAILED: 502,
@@ -252,6 +269,22 @@ export class MailMessagesController {
   ): Promise<MailboxSummary> {
     const { policy } = parseMessagesQuery(raw);
     return this.run(() => this.service.summary(actorOf(auth), id, policy, new Date()));
+  }
+
+  /**
+   * Text of one stored message, read from the provider when the user opens it. Nothing is stored: the
+   * text goes to the holder's screen only. Only ids stored for the account are accepted.
+   */
+  @Get(':id/messages/:messageId/text')
+  async text(
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('messageId') messageId: string,
+    @Query() raw: RawQuery,
+  ): Promise<MessageTextView> {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(messageId)) throw new BadRequestException({ messageCode: 'MAIL_MESSAGE_ID_INVALID' });
+    const { policy } = parseMessagesQuery(raw);
+    return this.run(() => this.service.messageText(actorOf(auth), id, messageId, policy, new Date()));
   }
 
   private requireWrite(auth: AuthenticatedContext): void {

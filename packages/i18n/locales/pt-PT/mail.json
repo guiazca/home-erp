@@ -101,5 +101,55 @@
     "unavailable": "O cancelamento de subscrições não está ativo nesta instalação. Nada foi enviado.",
     "stale": "O remetente já não corresponde à pré-visualização. Pré-visualize de novo.",
     "requestFailed": "Não foi possível fazer o pedido de cancelamento. Nada foi confirmado; pode tentar de novo."
+  },
+  "senders": {
+    "title": "Todos os remetentes",
+    "label": "Todos os remetentes",
+    "empty": "Nenhum remetente encontrado.",
+    "open": "Abrir grupo",
+    "columns": {
+      "sender": "Remetente",
+      "messages": "Mensagens",
+      "size": "Tamanho",
+      "actions": "Ações"
+    }
+  },
+  "group": {
+    "title": "Remetente: {{sender}}",
+    "label": "Mensagens do remetente",
+    "back": "Voltar aos remetentes",
+    "loading": "A carregar…",
+    "failed": "Não foi possível carregar as mensagens deste remetente.",
+    "empty": "Nenhuma mensagem encontrada para este remetente.",
+    "partial": "A mostrar {{shown}} de {{total}} mensagens.",
+    "columns": {
+      "subject": "Assunto",
+      "date": "Data",
+      "size": "Tamanho",
+      "actions": "Ações"
+    },
+    "noSubject": "(sem assunto)",
+    "attachments": "com anexos",
+    "open": "Ver detalhes",
+    "close": "Fechar",
+    "read": "Ler texto",
+    "readFailed": "Não foi possível ler o texto desta mensagem.",
+    "noText": "Esta mensagem não tem texto legível.",
+    "truncated": "Texto cortado: mostramos só o início.",
+    "trashAll": "Apagar todas as mensagens deste remetente",
+    "trashOne": "Apagar esta mensagem"
+  },
+  "trash": {
+    "confirmLabel": "Confirmar a remoção para o lixo",
+    "none": "Nenhuma mensagem seria movida.",
+    "confirm": "Confirmar: mover para o lixo",
+    "cancel": "Cancelar",
+    "previewFailed": "Não foi possível preparar a remoção. Tente de novo.",
+    "mismatch": "A lista mudou desde a pré-visualização. Atualize e confirme de novo.",
+    "failed": "Não foi possível mover para o lixo. Nada foi alterado.",
+    "summary_one": "1 mensagem ({{megabytes}} MB) será movida para o lixo. Não é apagada para sempre.",
+    "summary_other": "{{count}} mensagens ({{megabytes}} MB) serão movidas para o lixo. Não são apagadas para sempre.",
+    "done_one": "1 mensagem movida para o lixo.",
+    "done_other": "{{count}} mensagens movidas para o lixo."
   }
 }
