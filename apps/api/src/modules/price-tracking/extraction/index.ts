@@ -23,3 +23,13 @@ export {
   type Resolve,
   type RawResponse,
 } from './fetcher';
+export {
+  STORE_ACTIVE,
+  canReadStore,
+  impedimentFor,
+  nextStoreState,
+  storeIdFor,
+  type StoreImpediment,
+  type StoreState,
+  type StoreStatus,
+} from './store-adapter';
