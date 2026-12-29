@@ -49,10 +49,7 @@ function setup(jobs: DownloadJobRecord[], budgetBytes: bigint, bytesProduced = 0
 
 describe('DownloadJobExecutor household storage budget', () => {
   it('fails with storage-full without downloading when the household budget is already used', async () => {
-    const { executor, repo, calls } = setup(
-      [job({ id: 'done', state: 'completed', bytes: 900n }), job({ id: 'next' })],
-      900n,
-    );
+    const { executor, repo, calls } = setup([job({ id: 'done', state: 'completed', bytes: 900n }), job({ id: 'next' })], 900n);
 
     const result = await executor.execute(HOUSE_A, 'next');
 
@@ -62,10 +59,7 @@ describe('DownloadJobExecutor household storage budget', () => {
   });
 
   it('caps the adapter limit to the budget left for the household', async () => {
-    const { executor, calls } = setup(
-      [job({ id: 'done', state: 'completed', bytes: 600n }), job({ id: 'next' })],
-      1_000n,
-    );
+    const { executor, calls } = setup([job({ id: 'done', state: 'completed', bytes: 600n }), job({ id: 'next' })], 1_000n);
 
     await executor.execute(HOUSE_A, 'next');
 
@@ -81,11 +75,7 @@ describe('DownloadJobExecutor household storage budget', () => {
   });
 
   it('fails with storage-full when the produced file exceeds the budget left', async () => {
-    const { executor, repo } = setup(
-      [job({ id: 'done', state: 'completed', bytes: 600n }), job({ id: 'next' })],
-      1_000n,
-      500n,
-    );
+    const { executor, repo } = setup([job({ id: 'done', state: 'completed', bytes: 600n }), job({ id: 'next' })], 1_000n, 500n);
 
     const result = await executor.execute(HOUSE_A, 'next');
 

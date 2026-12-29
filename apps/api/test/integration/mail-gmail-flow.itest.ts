@@ -126,11 +126,7 @@ describe('Gmail connection over HTTP (ADR-0055, point 3)', () => {
 
   it('completes the flow with the state issued to the holder, and stores the tokens encrypted', async () => {
     const state = await connect();
-    const res = await t
-      .http()
-      .get(`/api/v1/mail/gmail/callback?code=fake-code&state=${state}`)
-      .set('Cookie', owner.cookie)
-      .expect(200);
+    const res = await t.http().get(`/api/v1/mail/gmail/callback?code=fake-code&state=${state}`).set('Cookie', owner.cookie).expect(200);
     expect(res.body).toMatchObject({ id: accountId, status: 'CONNECTED' });
     expect(received.tokenCalls).toBeGreaterThan(0);
 
