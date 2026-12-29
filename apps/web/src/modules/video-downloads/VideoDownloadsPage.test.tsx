@@ -19,6 +19,7 @@ function job(over: Partial<DownloadJobView> = {}): DownloadJobView {
     attempt: 0,
     bytes: '0',
     failureReason: null,
+    progress: null,
     createdAt: '2026-12-25T20:00:00.000Z',
     updatedAt: '2026-12-25T20:00:00.000Z',
     ...over,
@@ -35,6 +36,23 @@ describe('VideoDownloadsPage', () => {
 
     const row = await screen.findByRole('row', { name: /youtube\.com/ });
     expect(within(row).getByText('Em fila')).toBeTruthy();
+  });
+
+  it('shows the percentage of a download that is running', async () => {
+    mockApi({ [`GET ${JOBS}`]: { body: { jobs: [job({ state: 'running', progress: 42 })] } } });
+    renderWithClient(<VideoDownloadsPage me={ME} />);
+
+    const row = await screen.findByRole('row', { name: /youtube\.com/ });
+    expect(within(row).getByText('A descarregar')).toBeTruthy();
+    expect(within(row).getByText('42%')).toBeTruthy();
+  });
+
+  it('shows no percentage while the progress is unknown', async () => {
+    mockApi({ [`GET ${JOBS}`]: { body: { jobs: [job({ state: 'running', progress: null })] } } });
+    renderWithClient(<VideoDownloadsPage me={ME} />);
+
+    const row = await screen.findByRole('row', { name: /youtube\.com/ });
+    expect(within(row).queryByText(/%$/)).toBeNull();
   });
 
   it('says so when no download was requested yet', async () => {

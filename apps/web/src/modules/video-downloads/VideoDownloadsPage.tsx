@@ -124,7 +124,12 @@ function JobRow({
     <tr>
       <td>{job.sourceUrl}</td>
       <td>{t(`formats.${job.formatId}`, { defaultValue: job.formatId })}</td>
-      <td>{t(`states.${job.state}`)}</td>
+      <td>
+        {t(`states.${job.state}`)}
+        {job.state === 'running' && job.progress !== null && (
+          <span className="muted small"> {t('progress', { percent: job.progress })}</span>
+        )}
+      </td>
       <td>{formatDateTime(job.createdAt)}</td>
       <td>
         {writable && job.state === 'queued' && (
