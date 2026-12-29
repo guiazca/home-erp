@@ -14,8 +14,8 @@ import { openRegistration, signUp, startApp, type Session, type TestApp } from '
 const MB = 1024 * 1024;
 const GMAIL_PREFIX = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
-const ACCESS_TOKEN = 'synthetic-access-token';
-const REFRESH_TOKEN = 'synthetic-refresh-token';
+const ACCESS_TOKEN = 'fake-access-token';
+const REFRESH_TOKEN = 'fake-refresh-token';
 
 /** What the simulated Google received. Only the trash calls matter for cleanup; nothing else may happen. */
 const received = { tokenCalls: 0, trashed: [] as string[], deleted: [] as string[], authHeaders: [] as string[] };
@@ -80,7 +80,7 @@ let householdId: string;
 
 beforeAll(async () => {
   process.env.GMAIL_OAUTH_CLIENT_ID = 'synthetic-client-id';
-  process.env.GMAIL_OAUTH_CLIENT_SECRET = 'synthetic-client-secret';
+  process.env.GMAIL_OAUTH_CLIENT_SECRET = 'fake-client-secret';
   process.env.GMAIL_OAUTH_REDIRECT_URI = 'http://localhost:5173/api/v1/mail/gmail/callback';
   process.env.MAIL_TOKEN_KEY = Buffer.alloc(32, 7).toString('base64');
   vi.stubGlobal('fetch', fakeGoogle);
@@ -120,7 +120,7 @@ const connect = async (): Promise<string> => {
 describe('Gmail connection over HTTP (ADR-0055, point 3)', () => {
   it('refuses a callback whose state was never issued, and exchanges no code', async () => {
     const before = received.tokenCalls;
-    await t.http().get('/api/v1/mail/gmail/callback?code=synthetic-code&state=never-issued').set('Cookie', owner.cookie).expect(400);
+    await t.http().get('/api/v1/mail/gmail/callback?code=fake-code&state=never-issued').set('Cookie', owner.cookie).expect(400);
     expect(received.tokenCalls).toBe(before);
   });
 
@@ -128,7 +128,7 @@ describe('Gmail connection over HTTP (ADR-0055, point 3)', () => {
     const state = await connect();
     const res = await t
       .http()
-      .get(`/api/v1/mail/gmail/callback?code=synthetic-code&state=${state}`)
+      .get(`/api/v1/mail/gmail/callback?code=fake-code&state=${state}`)
       .set('Cookie', owner.cookie)
       .expect(200);
     expect(res.body).toMatchObject({ id: accountId, status: 'CONNECTED' });
