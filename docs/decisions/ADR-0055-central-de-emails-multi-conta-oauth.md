@@ -287,8 +287,8 @@ Integrada por ordem do proprietário a 28/12/2026. Altera o ponto 1 e complement
 
 ## Emenda (29/12/2026): leitura do texto sob demanda
 
-| | |
-|---|---|
+|            |                                                                                                                                                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Estado** | Aceite pelo proprietário em conversa a 29/12/2026 ("tem que ler"). Altera a regra de corpos das emendas de 26/12 e 28/12/2026 e as cláusulas de "não é escrito em respostas da API" do ponto 5 de 26/12/2026. |
 
 O titular pode **ler o texto** de uma mensagem para decidir se a apaga. O texto é pedido ao Gmail só quando a pessoa abre uma mensagem concreta.
@@ -303,4 +303,3 @@ O titular pode **ler o texto** de uma mensagem para decidir se a apaga. O texto 
 - **Ligações:** nunca são seguidas a partir do texto (ponto 4 mantém-se).
 
 Implementação: `domain/gmail-message-text.ts` (extração pura), `infrastructure/gmail-mail-provider.ts` (`readMessageText`, com `format=full` e `fields=payload`), `application/mail-messages.service.ts` (`messageText`, só com ids guardados).
-
