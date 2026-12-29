@@ -10,5 +10,9 @@
   "MAIL_CLEANUP_EMPTY": "Nenhuma mensagem corresponde a esta limpeza. Nada foi movido.",
   "MAIL_CLEANUP_CONFIRMATION_INVALID": "A confirmação da limpeza está incompleta. Pré-visualize de novo.",
   "MAIL_CLEANUP_CONFIRMATION_MISMATCH": "A caixa de correio já não corresponde à pré-visualização. Pré-visualize de novo.",
-  "MAIL_TRASH_FAILED": "Não foi possível mover todas as mensagens para o lixo. As que foram movidas já não aparecem na lista. Pré-visualize de novo."
+  "MAIL_TRASH_FAILED": "Não foi possível mover todas as mensagens para o lixo. As que foram movidas já não aparecem na lista. Pré-visualize de novo.",
+  "MAIL_UNSUBSCRIBE_CONFIRMATION_INVALID": "A confirmação do cancelamento está incompleta. Pré-visualize de novo.",
+  "MAIL_UNSUBSCRIBE_CONFIRMATION_MISMATCH": "O remetente já não corresponde à pré-visualização. Pré-visualize de novo.",
+  "MAIL_UNSUBSCRIBE_UNAVAILABLE": "O cancelamento de subscrições não está ativo nesta instalação. Nada foi enviado.",
+  "MAIL_UNSUBSCRIBE_FAILED": "Não foi possível fazer o pedido de cancelamento. Nada foi confirmado; pode tentar de novo."
 }

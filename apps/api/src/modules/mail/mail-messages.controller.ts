@@ -19,6 +19,8 @@ import type { MessageSearchQuery } from './domain/mail-message-search';
 import type { MailCleanupPlan, MailCleanupSelection } from './domain/mail-cleanup';
 import { MailAccountsError } from './application/mail-accounts.service';
 import { MailCleanupService, type MailCleanupResult } from './application/mail-cleanup.service';
+import { MailUnsubscribeService, type MailUnsubscribeResult } from './application/mail-unsubscribe.service';
+import type { UnsubscribeConfirmation } from './domain/mail-unsubscribe';
 import type { MailTrashConfirmation } from './domain/mail-trash';
 import {
   MailMessagesService,
@@ -140,12 +142,29 @@ export const parseTrashConfirmation = (raw: unknown): MailTrashConfirmation => {
   return { messageCount, totalBytes };
 };
 
+/** A bare host name: no scheme, path, port or credentials, so a link can never be stored in the confirmation. */
+const HOST_PATTERN = /^[a-z0-9-]+(\.[a-z0-9-]+)*$/i;
+
+/** Reads the confirmation of a cancellation request: the sender, the count and the host the user saw. */
+export const parseUnsubscribeBody = (raw: unknown): UnsubscribeConfirmation => {
+  const refused = () => new BadRequestException({ messageCode: 'MAIL_UNSUBSCRIBE_CONFIRMATION_INVALID' });
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw refused();
+  const { sender, basedOnMessageCount, host } = raw as Record<string, unknown>;
+  if (typeof sender !== 'string' || sender.trim().length === 0 || sender.length > 320) throw refused();
+  if (typeof basedOnMessageCount !== 'number' || !Number.isSafeInteger(basedOnMessageCount) || basedOnMessageCount < 0) throw refused();
+  if (typeof host !== 'string' || !HOST_PATTERN.test(host.trim())) throw refused();
+  return { sender: sender.trim(), basedOnMessageCount, host: host.trim() };
+};
+
 const HTTP_STATUS: Record<string, number> = {
   MAIL_ACCOUNT_NOT_FOUND: 404,
   MAIL_ACCOUNT_FORBIDDEN: 403,
   MAIL_CLEANUP_CONFIRMATION_MISMATCH: 409,
+  MAIL_UNSUBSCRIBE_CONFIRMATION_MISMATCH: 409,
   MAIL_TRASH_FAILED: 502,
+  MAIL_UNSUBSCRIBE_FAILED: 502,
   MAIL_PROVIDER_UNAVAILABLE: 503,
+  MAIL_UNSUBSCRIBE_UNAVAILABLE: 503,
 };
 
 /** Read-only routes over the stored message metadata. Access is decided in the service. */
@@ -154,6 +173,7 @@ export class MailMessagesController {
   constructor(
     private readonly service: MailMessagesService,
     private readonly cleanup: MailCleanupService,
+    private readonly unsubscribe: MailUnsubscribeService,
   ) {}
 
   @Get(':id/messages')
@@ -193,6 +213,24 @@ export class MailMessagesController {
     const { selection, policy } = parseCleanupQuery(raw);
     const confirmation = parseTrashConfirmation(body);
     return this.run(() => this.cleanup.execute(actorOf(auth), id, selection, policy, confirmation));
+  }
+
+  /**
+   * Requests the sender's https unsubscribe link after the user confirms the preview. Off unless the
+   * feature is configured (503). The link is read from the stored metadata, never from the body.
+   */
+  @Post(':id/unsubscribe')
+  @HttpCode(200)
+  async unsubscribeRequest(
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('sender') sender: string | undefined,
+    @Body() body: unknown,
+  ): Promise<MailUnsubscribeResult> {
+    this.requireWrite(auth);
+    const value = parseSenderParam(sender);
+    const confirmation = parseUnsubscribeBody(body);
+    return this.run(() => this.unsubscribe.execute(actorOf(auth), id, value, confirmation));
   }
 
   /** Previews a subscription cancellation: the safe unsubscribe target of a sender. Does not follow or send anything. */

@@ -17,6 +17,9 @@ import { GMAIL_CONNECTION_SERVICE, MailGmailController } from './mail-gmail.cont
 import { MailCleanupService } from './application/mail-cleanup.service';
 import { PrismaMailTrashAuditPort } from './infrastructure/prisma-mail-trash-audit';
 import { GmailAccessTokenService } from './application/gmail-access-token.service';
+import { MailUnsubscribeService } from './application/mail-unsubscribe.service';
+import { PrismaMailUnsubscribeAuditPort } from './infrastructure/prisma-mail-unsubscribe-audit';
+import { createHttpsUnsubscribeRequester } from './infrastructure/https-unsubscribe-requester';
 import { GmailMailProvider } from './infrastructure/gmail-mail-provider';
 
 const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1';
@@ -86,6 +89,22 @@ const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1';
       },
     },
     {
+      // Off unless MAIL_UNSUBSCRIBE_ENABLED=true (default off). Without it the route answers 503 and sends nothing.
+      provide: MailUnsubscribeService,
+      inject: [PrismaService, MailMessagesService],
+      useFactory: (prisma: PrismaService, messages: MailMessagesService) => {
+        const enabled = process.env.MAIL_UNSUBSCRIBE_ENABLED === 'true';
+        const requester = enabled ? createHttpsUnsubscribeRequester({ fetch, timeoutMs: 10_000 }) : null;
+        return new MailUnsubscribeService({
+          accounts: new PrismaMailAccountsRepository(prisma),
+          messages,
+          requesterFor: () => requester,
+          audit: new PrismaMailUnsubscribeAuditPort(prisma),
+          now: () => new Date(),
+        });
+      },
+    },
+    {
       // Null when the Gmail settings are absent: the routes then answer 503. Partial settings fail at start-up.
       provide: GMAIL_CONNECTION_SERVICE,
       inject: [PrismaService],
@@ -104,6 +123,6 @@ const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1';
       },
     },
   ],
-  exports: [MailAccountsService, MailMessagesService, MailCleanupService],
+  exports: [MailAccountsService, MailMessagesService, MailCleanupService, MailUnsubscribeService],
 })
 export class MailModule {}
