@@ -24,6 +24,8 @@ export interface MailCleanupSelection {
   senders?: string[];
   olderThanDays?: number;
   onlyLargeAttachments?: boolean;
+  /** Chosen messages, one by one. Combined with the other criteria as an intersection. */
+  messageIds?: string[];
 }
 
 export interface MailCleanupPlan {
@@ -38,12 +40,14 @@ export interface MailCleanupPlan {
 const hasCriteria = (selection: MailCleanupSelection): boolean =>
   (selection.senders !== undefined && selection.senders.length > 0) ||
   selection.olderThanDays !== undefined ||
-  selection.onlyLargeAttachments === true;
+  selection.onlyLargeAttachments === true ||
+  (selection.messageIds !== undefined && selection.messageIds.length > 0);
 
 const matches = (candidate: MailCleanupCandidate, selection: MailCleanupSelection, now: Date): boolean => {
   // Stored addresses are lower-case, while the user may type them in any case.
   const wanted = selection.senders?.map((sender) => sender.trim().toLowerCase()) ?? [];
   if (wanted.length > 0 && !wanted.includes(candidate.sender.toLowerCase())) return false;
+  if (selection.messageIds !== undefined && !selection.messageIds.includes(candidate.providerMessageId)) return false;
   if (selection.olderThanDays !== undefined) {
     const ageMs = now.getTime() - candidate.receivedAt.getTime();
     if (!(ageMs > selection.olderThanDays * DAY_MS)) return false;

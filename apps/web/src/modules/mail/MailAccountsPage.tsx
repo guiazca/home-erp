@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { Me } from '../../lib/api';
 import { ConfirmDialog, EmptyState, QueryState } from '../../ui';
+import { MailSenderGroup } from './MailSenderGroup';
 import { disconnectMailAccount, getMailSummary, listMailAccounts, type MailAccountView, type MailSummaryView } from './api';
 import { formatMegabytes } from './formatters';
 import { MailMessagesSearch } from './MailMessagesSearch';
@@ -97,7 +98,7 @@ export function MailAccountsPage(_props: { me: Me }) {
       {selected !== null && (
         <section className="card section-gap-sm" aria-labelledby="mail-summary-title">
           <h2 id="mail-summary-title">{t('summaryTitle', { label: selected.label })}</h2>
-          <QueryState query={summary}>{(data) => <SummaryView data={data} />}</QueryState>
+          <QueryState query={summary}>{(data) => <SummaryView data={data} accountId={selected.id} />}</QueryState>
           <MailMessagesSearch key={selected.id} accountId={selected.id} />
           <MailCleanupPreview key={selected.id} accountId={selected.id} />
           <MailUnsubscribePreview key={selected.id} accountId={selected.id} />
@@ -137,7 +138,50 @@ function AccountRow({ account, onSummary, onDisconnect }: { account: MailAccount
   );
 }
 
-function SummaryView({ data }: { data: MailSummaryView }) {
+function SummaryView({ data, accountId }: { data: MailSummaryView; accountId: string }) {
+  const { t: tm } = useTranslation('mail');
+  const [group, setGroup] = useState<string | null>(null);
+  if (group !== null) return <MailSenderGroup accountId={accountId} sender={group} onBack={() => setGroup(null)} />;
+  return (
+    <>
+      <SummaryCounts data={data} />
+      <h3>{tm('senders.title')}</h3>
+      {data.senders.length === 0 ? (
+        <p className="muted small">{tm('senders.empty')}</p>
+      ) : (
+        <div className="table-wrap">
+          <table aria-label={tm('senders.label')}>
+            <thead>
+              <tr>
+                <th scope="col">{tm('senders.columns.sender')}</th>
+                <th scope="col">{tm('senders.columns.messages')}</th>
+                <th scope="col">{tm('senders.columns.size')}</th>
+                <th scope="col">{tm('senders.columns.actions')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.senders.map((sender) => (
+                <tr key={sender.sender}>
+                  <td>{sender.sender}</td>
+                  <td>{sender.messageCount}</td>
+                  <td>{tm('megabytes', { value: formatMegabytes(sender.totalBytes) })}</td>
+                  <td>
+                    <button type="button" className="btn btn-ghost" onClick={() => setGroup(sender.sender)}>
+                      {tm('senders.open')}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <SubscriptionsTable data={data} />
+    </>
+  );
+}
+
+function SummaryCounts({ data }: { data: MailSummaryView }) {
   const { t } = useTranslation('mail');
   return (
     <>
@@ -155,7 +199,14 @@ function SummaryView({ data }: { data: MailSummaryView }) {
           <dd>{data.largeAttachmentCount}</dd>
         </div>
       </dl>
+    </>
+  );
+}
 
+function SubscriptionsTable({ data }: { data: MailSummaryView }) {
+  const { t } = useTranslation('mail');
+  return (
+    <>
       <h3>{t('subscriptions.title')}</h3>
       {data.subscriptionSenders.length === 0 ? (
         <p className="muted small">{t('subscriptions.empty')}</p>

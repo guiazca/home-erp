@@ -50,11 +50,31 @@ const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1';
     {
       provide: MailMessagesService,
       inject: [PrismaService],
-      useFactory: (prisma: PrismaService) =>
-        new MailMessagesService({
+      useFactory: (prisma: PrismaService) => {
+        const config = gmailOAuthConfigFromEnv(process.env);
+        const tokens =
+          config &&
+          new GmailAccessTokenService({
+            tokens: new PrismaGmailTokenStore(prisma),
+            now: () => new Date(),
+            tokenKey: config.tokenKey,
+            client: { clientId: config.clientId, clientSecret: config.clientSecret },
+            post: createGmailOAuthPost(fetch),
+          });
+        return new MailMessagesService({
           accounts: new PrismaMailAccountsRepository(prisma),
           metadata: new PrismaMailSyncStore(prisma),
-        }),
+          // Reads one message's text on demand; nothing is stored. Without Gmail settings the route answers 503.
+          textReaderFor: (account) => {
+            if (!tokens || account.provider !== 'GMAIL') return null;
+            return new GmailMailProvider({
+              fetch,
+              baseUrl: GMAIL_API_BASE,
+              accessToken: () => tokens.accessTokenFor(account.householdId, account.id),
+            });
+          },
+        });
+      },
     },
     {
       // Moves previewed messages to the Gmail trash. Without Gmail settings no provider exists and the route answers 503.

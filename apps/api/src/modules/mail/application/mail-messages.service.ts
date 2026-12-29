@@ -1,3 +1,5 @@
+import { rankSenders } from '../domain/mail-sender-ranking';
+import type { ReadableText as ReadableMessageText } from '../domain/gmail-message-text';
 import { canReadMailAccount, type MailAccountAccess, type MailActor } from '../domain/mail-access';
 import { classifyMessage, groupSubscriptions, type MailMessageMetadata, type MailPolicy } from '../domain/mail-classification';
 import { searchMessages, type MessageSearchQuery } from '../domain/mail-message-search';
@@ -16,9 +18,16 @@ export interface MailMetadataReader {
   listMetadata(householdId: string, accountId: string): Promise<MailMessageMetadata[]>;
 }
 
+/** Reads the text of one message from the provider (ADR-0055, reading on demand). Null when no provider exists. */
+export interface MailMessageTextReader {
+  readMessageText(providerMessageId: string): Promise<ReadableMessageText>;
+}
+
 export interface MailMessagesDeps {
   accounts: Pick<MailAccountsRepository, 'findById'>;
   metadata: MailMetadataReader;
+  /** Optional: without it the text route answers that the provider is unavailable. */
+  textReaderFor?: (account: MailAccountRecord) => MailMessageTextReader | null;
 }
 
 export interface MessageView {
@@ -46,11 +55,24 @@ export interface SubscriptionSender {
   totalBytes: number;
 }
 
+export interface MessageTextView extends MessageView {
+  text: string;
+  truncated: boolean;
+}
+
+export interface SenderTotal {
+  sender: string;
+  messageCount: number;
+  totalBytes: number;
+}
+
 export interface MailboxSummary {
   messageCount: number;
   oldCount: number;
   largeAttachmentCount: number;
   subscriptionSenders: SubscriptionSender[];
+  /** Every sender of the account, ranked by total size then count (ADR-0055: the user decides, nothing changes). */
+  senders: SenderTotal[];
 }
 
 const DEFAULT_LIMIT = 100;
@@ -110,7 +132,37 @@ export class MailMessagesService {
         messageCount: group.messageCount,
         totalBytes: group.totalBytes,
       })),
+      senders: rankSenders(messages, now, policy).map((entry) => ({
+        sender: entry.sender,
+        messageCount: entry.messageCount,
+        totalBytes: entry.totalBytes,
+      })),
     };
+  }
+
+  /**
+   * Text of one stored message, read on demand from the provider (ADR-0055, reading rule). Only ids stored
+   * for this account are accepted, so the provider is never asked for other mail. Nothing is written.
+   */
+  async messageText(
+    actor: MailActor,
+    accountId: string,
+    providerMessageId: string,
+    policy: MailPolicy,
+    now: Date,
+  ): Promise<MessageTextView> {
+    const record = await this.deps.accounts.findById(actor.householdId, accountId);
+    if (record === null || !canReadMailAccount(actor, toAccess(record))) throw notFound();
+
+    const messages = await this.deps.metadata.listMetadata(record.householdId, record.id);
+    const message = messages.find((m) => m.providerMessageId === providerMessageId);
+    if (!message) throw new MailAccountsError('MAIL_MESSAGE_NOT_FOUND');
+
+    const reader = this.deps.textReaderFor?.(record) ?? null;
+    if (reader === null) throw new MailAccountsError('MAIL_PROVIDER_UNAVAILABLE');
+
+    const text = await reader.readMessageText(providerMessageId);
+    return { ...toView(message, now, policy), text: text.text, truncated: text.truncated };
   }
 
   /**

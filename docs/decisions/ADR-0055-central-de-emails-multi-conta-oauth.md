@@ -284,3 +284,23 @@ Integrada por ordem do proprietário a 28/12/2026. Altera o ponto 1 e complement
 - Quando o titular está arquivado (saiu da família), o `OWNER` do agregado pode ler e gerir a conta, mesmo que
   estivesse oculta. **Consequência:** fica a ver os metadados do correio pessoal dessa pessoa e, quando existir o
   movimento para o lixo, a regra de gestão também o abrange.
+
+## Emenda (29/12/2026): leitura do texto sob demanda
+
+| | |
+|---|---|
+| **Estado** | Aceite pelo proprietário em conversa a 29/12/2026 ("tem que ler"). Altera a regra de corpos das emendas de 26/12 e 28/12/2026 e as cláusulas de "não é escrito em respostas da API" do ponto 5 de 26/12/2026. |
+
+O titular pode **ler o texto** de uma mensagem para decidir se a apaga. O texto é pedido ao Gmail só quando a pessoa abre uma mensagem concreta.
+
+- **Quando:** `GET /api/v1/mail/accounts/:id/messages/:messageId/text`, por mensagem, a pedido. A listagem e o resumo nunca leem corpos.
+- **Quem:** o mesmo acesso da conta (titular sempre; OWNER só com a flag `ownerVisible`, ou com a conta arquivada). Só ids guardados para a conta são aceites; outros respondem 404 sem chamar o fornecedor.
+- **Armazenamento:** continua proibido guardar corpos ou anexos no servidor, na base de dados, em logs ou em erros. O texto só vai na resposta desse pedido.
+- **Navegador:** sem cache persistente. Não se guarda texto em armazenamento local nem em cache de longa duração. Ao fechar o detalhe, o texto sai da memória da página.
+- **Formato:** texto simples (`text/plain`); se não houver, HTML convertido para texto, sem scripts nem estilos. A interface mostra o texto como texto (sem marcação). Limite de 50 000 caracteres, com aviso de corte.
+- **Anexos:** não são descarregados nem abertos; só os tamanhos continuam a aparecer.
+- **IA:** o texto nunca é enviado a IA (ponto 7 de 24/12/2026 mantém-se).
+- **Ligações:** nunca são seguidas a partir do texto (ponto 4 mantém-se).
+
+Implementação: `domain/gmail-message-text.ts` (extração pura), `infrastructure/gmail-mail-provider.ts` (`readMessageText`, com `format=full` e `fields=payload`), `application/mail-messages.service.ts` (`messageText`, só com ids guardados).
+

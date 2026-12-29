@@ -76,3 +76,16 @@ describe('planTrashBatch (ADR-0055, cleanup rules: manual, trash only, preview b
     expect(JSON.parse(JSON.stringify(CANDIDATES))).toEqual(copy);
   });
 });
+
+describe('planTrashBatch with explicit message ids (ADR-0055, one message at a time)', () => {
+  it('selects only the chosen messages, so one message can be trashed without its sender group', () => {
+    const plan = planTrashBatch(CANDIDATES, { messageIds: ['m1'] }, NOW);
+    expect(plan.providerMessageIds).toEqual(['m1']);
+    expect(plan.messageCount).toBe(1);
+  });
+
+  it('combines ids with the sender criterion as an intersection', () => {
+    const plan = planTrashBatch(CANDIDATES, { senders: ['sender-b@example.test'], messageIds: ['m1'] }, NOW);
+    expect(plan.providerMessageIds).toEqual([]);
+  });
+});

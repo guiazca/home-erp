@@ -156,3 +156,24 @@ describe('GmailMailProvider.trashMessage (ADR-0055, emenda 28/12/2026: messages.
     expect((error as Error).message).not.toContain('token-echo-secreto');
   });
 });
+
+describe('GmailMailProvider.readMessageText (ADR-0055, reading on demand)', () => {
+  it('reads the message payload with its body for display, and never with the metadata fields', async () => {
+    const plainBody = Buffer.from('Corpo sintetico de teste', 'utf8').toString('base64url');
+    const { fetch, mock } = fakeFetch(() => json({ id: 'm9', payload: { mimeType: 'text/plain', body: { data: plainBody } } }));
+
+    const result = await providerWith(fetch).readMessageText('m9');
+
+    expect(result).toEqual({ text: 'Corpo sintetico de teste', truncated: false });
+    const url = (mock.mock.calls[0] as unknown as [URL])[0];
+    expect(url.pathname.endsWith('/users/me/messages/m9')).toBe(true);
+    expect(url.searchParams.get('format')).toBe('full');
+    expect(url.searchParams.get('fields')).toBe('payload');
+  });
+
+  it('refuses an empty id before any request', async () => {
+    const { fetch, mock } = fakeFetch(() => json({}));
+    await expect(providerWith(fetch).readMessageText('')).rejects.toBeInstanceOf(MailProviderError);
+    expect(mock).not.toHaveBeenCalled();
+  });
+});
