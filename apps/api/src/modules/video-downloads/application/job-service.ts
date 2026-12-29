@@ -1,4 +1,6 @@
 import { canTransition, type JobState } from '../domain/job-state';
+import type { Readable } from 'node:stream';
+import { sanitizeFileName } from '../domain/file-name';
 import { type SourceProvider, type SourceRejection, validateSourceUrl } from '../domain/source-url';
 
 /** Opaque format key chosen by the user; restricted so it can never carry shell or path syntax. */
@@ -9,6 +11,8 @@ export interface DownloadJobRecord {
   householdId: string;
   sourceUrl: string;
   formatId: string;
+  /** Title given by the source; null until a download completes. */
+  title: string | null;
   state: JobState;
   attempt: number;
   bytes: bigint;
@@ -19,7 +23,9 @@ export interface DownloadJobRecord {
   updatedAt: Date;
 }
 
-export type DownloadJobPatch = Partial<Pick<DownloadJobRecord, 'state' | 'attempt' | 'bytes' | 'progress' | 'failureReason' | 'updatedAt'>>;
+export type DownloadJobPatch = Partial<
+  Pick<DownloadJobRecord, 'state' | 'attempt' | 'bytes' | 'title' | 'progress' | 'failureReason' | 'updatedAt'>
+>;
 
 /** Every method receives the household: a record of another household is never returned. */
 export interface DownloadJobRepository {
@@ -32,10 +38,29 @@ export interface DownloadJobRepository {
    * writer changed it first, so two writers can never both win the same transition.
    */
   transition(householdId: string, jobId: string, from: JobState, patch: DownloadJobPatch): Promise<boolean>;
+  /** Deletes the job only if it is still in `from`. Returns false when it changed or is gone. */
+  remove(householdId: string, jobId: string, from: JobState): Promise<boolean>;
+}
+
+/** The finished file of a job, ready to be sent. */
+export interface StoredDownload {
+  /** Extension with its dot, or an empty string. */
+  extension: string;
+  bytes: number;
+  open: () => Readable;
+}
+
+/** Where finished files live. Callers must check the household of the job first. */
+export interface DownloadFileStore {
+  /** Null when the job has no finished file on disk. */
+  find(jobId: string): Promise<StoredDownload | null>;
+  /** Removing a file that is not there is not an error. */
+  remove(jobId: string): Promise<void>;
 }
 
 export interface DownloadJobServiceDeps {
   repo: DownloadJobRepository;
+  files: DownloadFileStore;
   /** Providers allowed by configuration. Empty by default until the legal review of a source is done. */
   enabledProviders: ReadonlySet<SourceProvider>;
   now: () => Date;
@@ -55,6 +80,10 @@ export type CancelResult =
 
 export type RetryResult = CancelResult;
 
+export type RemoveResult = { status: 'ok' } | { status: 'not-found' } | { status: 'invalid-state'; state: JobState };
+
+export type FileResult = { status: 'ok'; file: StoredDownload; name: string } | { status: 'not-found' } | { status: 'no-file' };
+
 export class VideoDownloadJobService {
   constructor(private readonly deps: DownloadJobServiceDeps) {}
 
@@ -64,6 +93,35 @@ export class VideoDownloadJobService {
 
   get(householdId: string, jobId: string): Promise<DownloadJobRecord | null> {
     return this.deps.repo.find(householdId, jobId);
+  }
+
+  /** Whether the finished file of a job is still on disk: a restored database may name files that are gone. */
+  async hasFile(job: DownloadJobRecord): Promise<boolean> {
+    return job.state === 'completed' && (await this.deps.files.find(job.id)) !== null;
+  }
+
+  /** The finished file of a job of this household, with a name that is safe to save. */
+  async file(householdId: string, jobId: string): Promise<FileResult> {
+    const job = await this.deps.repo.find(householdId, jobId);
+    if (!job) return { status: 'not-found' };
+    const file = job.state === 'completed' ? await this.deps.files.find(job.id) : null;
+    if (!file) return { status: 'no-file' };
+    // The extension is part of what is cleaned: a title such as "Ep. 2" must not lose its end to it.
+    return { status: 'ok', file, name: sanitizeFileName(`${job.title ?? 'video'}${file.extension}`) };
+  }
+
+  /**
+   * Deletes a finished job and its file. The file goes first: if the process stops in between,
+   * the job is still listed and can be removed again, so no file is left without an owner.
+   */
+  async remove(householdId: string, jobId: string): Promise<RemoveResult> {
+    const job = await this.deps.repo.find(householdId, jobId);
+    if (!job) return { status: 'not-found' };
+    if (job.state === 'queued' || job.state === 'running') return { status: 'invalid-state', state: job.state };
+    if (job.state === 'completed') await this.deps.files.remove(job.id);
+    if (await this.deps.repo.remove(householdId, jobId, job.state)) return { status: 'ok' };
+    const current = await this.stateAfterLostRace(householdId, jobId);
+    return current.status === 'ok' ? { status: 'not-found' } : current;
   }
 
   async enqueue(householdId: string, sourceUrl: string, formatId: string): Promise<EnqueueResult> {
@@ -82,6 +140,7 @@ export class VideoDownloadJobService {
       householdId,
       sourceUrl: check.url,
       formatId,
+      title: null,
       state: 'queued',
       attempt: 0,
       bytes: 0n,

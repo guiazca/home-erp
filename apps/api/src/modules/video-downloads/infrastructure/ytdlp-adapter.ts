@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readdir, rename, rm, stat } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 import { DownloadFailure, type DownloadPort } from '../application/job-runner';
 import { type SourceProvider, validateSourceUrl } from '../domain/source-url';
 
@@ -31,6 +31,18 @@ export function parseProgressLine(line: string): { downloadedBytes: number; tota
   return { downloadedBytes, totalBytes: toWholeNumber(exactTotal) ?? toWholeNumber(estimatedTotal) };
 }
 
+/**
+ * What each choice on the screen asks of yt-dlp. Best quality needs the picture and the sound
+ * joined, because sources only offer them together at low resolution. H.264 with AAC in MP4 plays
+ * on every phone and television; sources publish it up to 1080p.
+ */
+const FORMAT_ARGS: Readonly<Record<string, readonly string[]>> = {
+  best: ['-f', 'bv*+ba/b', '-S', 'res:1080,vcodec:h264,acodec:aac', '--merge-output-format', 'mp4/mkv'],
+  audio: ['-f', 'ba/b', '-S', 'acodec:aac', '--extract-audio', '--audio-format', 'm4a'],
+};
+
+const TITLE_MAX = 300;
+
 export interface ProcessInput {
   file: string;
   args: string[];
@@ -52,6 +64,8 @@ export interface BuildArgsInput {
   formatId: string;
   maxBytes: bigint;
   outputTemplate: string;
+  /** File yt-dlp writes the title of the video to. */
+  titleFile: string;
 }
 
 /**
@@ -64,14 +78,22 @@ export function buildYtDlpArgs(input: BuildArgsInput): string[] {
   }
   return [
     '--ignore-config',
+    // The container is read-only, and Node (already there) solves the scripts some sources require.
+    '--no-cache-dir',
+    '--js-runtimes',
+    'node',
     '--no-playlist',
     '--no-exec',
     '--no-warnings',
     '--newline',
     '--progress-template',
     PROGRESS_TEMPLATE,
-    '-f',
-    input.formatId,
+    '--print-to-file',
+    'before_dl:%(title)s',
+    input.titleFile,
+    ...(FORMAT_ARGS[input.formatId] ?? ['-f', input.formatId]),
+    // Without this a missing piece is skipped and an incomplete video counts as finished.
+    '--abort-on-unavailable-fragments',
     '--max-filesize',
     input.maxBytes.toString(),
     '-o',
@@ -122,6 +144,18 @@ function splitLines(onLine: (line: string) => void): (chunk: Buffer) => void {
   };
 }
 
+const TOO_LARGE = /larger than max-filesize/i;
+
+/** Reads and removes the title file, so that only the media stays in the directory. */
+async function readTitle(path: string): Promise<string | null> {
+  const text = await readFile(path, 'utf8').catch(() => '');
+  await rm(path, { force: true });
+  // Untrusted text: no control characters (PostgreSQL refuses NUL), one line, cut by character.
+  // eslint-disable-next-line no-control-regex
+  const title = (text.split('\n')[0] ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+  return title === '' ? null : [...title].slice(0, TITLE_MAX).join('');
+}
+
 /** Sums the sizes of the regular files directly inside `dir`. */
 export async function measureDir(dir: string): Promise<bigint> {
   let total = 0n;
@@ -134,7 +168,7 @@ export async function measureDir(dir: string): Promise<bigint> {
 
 /** Under the output root: attempts in progress. Only this directory is ever swept. */
 export const TEMP_SUBDIR = 'tmp';
-/** Under the output root: finished downloads, one directory per attempt. Never removed automatically. */
+/** Under the output root: finished downloads, one directory per job, named after it. Never removed automatically. */
 export const DONE_SUBDIR = 'done';
 
 export interface YtDlpAdapterOptions {
@@ -156,36 +190,44 @@ export function createYtDlpAdapter(options: YtDlpAdapterOptions): DownloadPort {
   const measure = options.measure ?? measureDir;
 
   return {
-    async download({ sourceUrl, formatId, maxBytes, signal, reportProgress }) {
+    async download({ jobId, sourceUrl, formatId, maxBytes, signal, reportProgress }) {
       const check = validateSourceUrl(sourceUrl, options.enabledProviders);
       if (!check.ok) throw new DownloadFailure('invalid-source');
       if (signal.aborted) throw new DownloadFailure('cancelled');
 
       await mkdir(join(options.outputRoot, TEMP_SUBDIR), { recursive: true });
       const dir = await mkdtemp(join(options.outputRoot, TEMP_SUBDIR, 'ytdlp-'));
+      const titleFile = join(dir, 'title.txt');
       try {
         const args = buildYtDlpArgs({
           sourceUrl: check.url,
           formatId,
           maxBytes,
           outputTemplate: join(dir, 'download.%(ext)s'),
+          titleFile,
         });
-        const onLine =
-          reportProgress &&
-          ((line: string) => {
-            const progress = parseProgressLine(line);
-            if (progress) reportProgress(progress.downloadedBytes, progress.totalBytes);
-          });
+        let tooLarge = false;
+        const onLine = (line: string): void => {
+          if (TOO_LARGE.test(line)) tooLarge = true;
+          const progress = reportProgress && parseProgressLine(line);
+          if (progress) reportProgress(progress.downloadedBytes, progress.totalBytes);
+        };
         const { exitCode, stderr } = await run({ file: options.binary, args, signal, onLine });
         if (signal.aborted) throw new DownloadFailure('cancelled');
         if (exitCode !== 0) {
           throw new DownloadFailure(/requested format is not available/i.test(stderr) ? 'format-unavailable' : 'provider-unavailable');
         }
+        const title = await readTitle(titleFile);
         const bytes = await measure(dir);
-        if (bytes > maxBytes) throw new DownloadFailure('storage-full');
+        // yt-dlp skips a file over the limit and still ends with success.
+        if (tooLarge || bytes > maxBytes) throw new DownloadFailure('storage-full');
+        if (bytes === 0n) throw new DownloadFailure('provider-unavailable');
+        const done = join(options.outputRoot, DONE_SUBDIR, jobId);
         await mkdir(join(options.outputRoot, DONE_SUBDIR), { recursive: true });
-        await rename(dir, join(options.outputRoot, DONE_SUBDIR, basename(dir)));
-        return { bytes };
+        // Left by an attempt that stopped before its job was marked completed.
+        await rm(done, { recursive: true, force: true });
+        await rename(dir, done);
+        return { bytes, title };
       } catch (error) {
         await rm(dir, { recursive: true, force: true });
         throw error;

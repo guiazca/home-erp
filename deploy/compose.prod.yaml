@@ -68,12 +68,18 @@ services:
       # Digest da imagem da API instalada (sha256:…), do manifesto da release.
       # Opcional: sem ele, GET /api/v1/system/version devolve image.digest = null.
       HOME_ERP_IMAGE_DIGEST: ${HOME_ERP_API_IMAGE_DIGEST:-}
+      # Downloader de vídeos: desligado até o proprietário o ligar no .env (VIDEO_DOWNLOADS_WORKER=on).
+      VIDEO_DOWNLOADS_WORKER: ${VIDEO_DOWNLOADS_WORKER:-off}
+      # Limite por família, para os vídeos não encherem o disco da base de dados. Omissão: 20 GiB.
+      VIDEO_DOWNLOADS_STORAGE_BUDGET_BYTES: ${VIDEO_DOWNLOADS_STORAGE_BUDGET_BYTES:-21474836480}
     depends_on:
       postgres:
         condition: service_healthy
     volumes:
       - files:/data/files
       - agent:/data/agent:ro
+      # Vídeos descarregados: fora do backup, porque se podem voltar a pedir.
+      - videos:/data/videos
     # Fala com o nginx (frontend) e com a base e o serviço de backup (backend). Sai para a Internet só pela
     # rede `egress`, para os módulos que leem serviços externos (preços, e-mail, vídeos, jogos).
     networks: [frontend, backend, egress]
@@ -177,6 +183,8 @@ volumes:
     name: ${COMPOSE_PROJECT_NAME:-home-erp}-pgdata
   files:
     name: ${COMPOSE_PROJECT_NAME:-home-erp}-files
+  videos:
+    name: ${COMPOSE_PROJECT_NAME:-home-erp}-videos
   # Estado do serviço de backup (configuração, histórico, registos, bandeira de
   # manutenção). Fica FORA da base de dados para sobreviver a um restauro.
   agent:

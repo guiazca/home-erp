@@ -1,6 +1,6 @@
 {
   "title": "Downloader de vídeos",
-  "intro": "Peça o descarregamento de vídeos a que tem direito. Só são aceites endereços de fontes ativas.",
+  "intro": "Descarregue vídeos do YouTube e do Instagram a que tem direito. O ficheiro fica no servidor até o remover.",
   "empty": "Ainda não pediu nenhum descarregamento.",
   "listLabel": "Descarregamentos pedidos",
   "form": {
@@ -10,7 +10,7 @@
     "submitting": "A pedir…"
   },
   "formats": {
-    "best": "Vídeo (melhor qualidade)",
+    "best": "Vídeo (até 1080p)",
     "audio": "Só áudio"
   },
   "states": {
@@ -22,14 +22,36 @@
   },
   "progress": "{{percent}}%",
   "columns": {
-    "source": "Endereço",
+    "source": "Vídeo",
     "format": "Formato",
     "state": "Estado",
     "requestedAt": "Pedido em",
     "actions": "Ações"
   },
   "actions": {
-    "cancel": "Cancelar descarregamento",
-    "retry": "Repetir descarregamento"
+    "save": "Guardar",
+    "saveFor": "Guardar {{name}}",
+    "cancel": "Cancelar",
+    "cancelFor": "Cancelar {{name}}",
+    "retry": "Repetir",
+    "retryFor": "Repetir {{name}}",
+    "remove": "Remover",
+    "removeFor": "Remover {{name}}"
+  },
+  "disabled": "Os descarregamentos estão desligados neste servidor. Para os ligar, defina VIDEO_DOWNLOADS_WORKER=on na instalação.",
+  "openSource": "Abrir a página do vídeo",
+  "fileMissing": "O ficheiro já não está no servidor. Remova o pedido para o voltar a fazer.",
+  "failures": {
+    "network": "A ligação falhou. Tente repetir.",
+    "provider-unavailable": "A fonte não respondeu, recusou o pedido ou o vídeo não está disponível.",
+    "invalid-source": "O endereço deixou de ser aceite.",
+    "format-unavailable": "O vídeo não existe neste formato.",
+    "storage-full": "O vídeo é grande demais ou não há espaço reservado. Remova descarregamentos antigos.",
+    "other": "O descarregamento falhou."
+  },
+  "remove": {
+    "title": "Remover {{name}}?",
+    "body": "O pedido e o ficheiro guardado no servidor são apagados. As cópias que já guardou no seu dispositivo ficam.",
+    "confirm": "Remover"
   }
 }

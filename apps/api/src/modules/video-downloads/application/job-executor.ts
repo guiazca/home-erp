@@ -79,7 +79,8 @@ export class DownloadJobExecutor {
     try {
       const maxBytes = await this.maxBytesFor(householdId);
       if (maxBytes <= 0n) return await this.fail(householdId, jobId, 'storage-full');
-      const { bytes } = await this.deps.download.download({
+      const { bytes, title } = await this.deps.download.download({
+        jobId,
         sourceUrl: job.sourceUrl,
         formatId: job.formatId,
         maxBytes,
@@ -96,6 +97,7 @@ export class DownloadJobExecutor {
       const completed = await this.deps.repo.transition(householdId, jobId, 'running', {
         state: 'completed',
         bytes,
+        title: title ?? null,
         progress: 100,
         failureReason: null,
         updatedAt: this.deps.now(),

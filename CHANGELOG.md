@@ -10,6 +10,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Adicionado
 
+- Downloader de vídeos: ecrã `/videos` no menu, com progresso, motivo de falha, ficheiro para guardar (`GET /video-downloads/jobs/:id/file`) e remoção (`DELETE /video-downloads/jobs/:id`). A imagem da API passa a trazer o yt-dlp e o ffmpeg. Vem desligado: liga-se com `VIDEO_DOWNLOADS_WORKER=on` ([como funciona](docs/operations/06-instalacao-producao.md#downloader-de-vídeos)).
 - Seguidor de preços: o ecrã passa a adicionar um produto pelo endereço, abrir a loja, pausar, retomar e remover (só o proprietário). Uma loja que recusou a leitura pode ser tentada de novo (`POST /price-tracking/items/:id/retry-store`); antes ficava bloqueada para sempre.
 - Perfil: cada pessoa escolhe os módulos que aparecem no seu menu (`PATCH /profile`, `preferences.hiddenModules`). Só mostra ou esconde entradas; não altera acesso nem dados.
 - Seguidor de preços: ecrã `/acompanhamento-precos`, com a lista de produtos acompanhados e o histórico de cada um, e a edição do preço-alvo. Sem entrada no menu; ainda não se adicionam produtos pelo ecrã.
@@ -33,6 +34,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Corrigido
 
+- **Downloader de vídeos:** «melhor qualidade» obtém até 1080p com som (antes ficava na versão de baixa resolução) e «só áudio» deixa de falhar sempre. Um ficheiro grande demais ou com partes em falta passa a dar erro em vez de aparecer como concluído.
 - Falhas de rede ao gravar câmbios, recorrências, investimentos e regras passam a ser ditas no ecrã. O ecrã de entrada mostra a mensagem do catálogo em vez do texto da API.
 - Uma falha de rede ao consultar o estado de uma importação já não a apresenta como falhada, o que levava a repeti-la.
 - Calendário: o detalhe de um evento já não herda o estado do evento anterior, e «Adicionado» nas obrigações fiscais depende da data.

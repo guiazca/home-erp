@@ -6,14 +6,22 @@ import { DownloadFailure } from '../application/job-runner';
 import { buildYtDlpArgs, createYtDlpAdapter, measureDir, parseProgressLine, spawnProcess, type RunProcess } from './ytdlp-adapter';
 
 const ENABLED = new Set(['youtube'] as const);
+const JOB_ID = '0190b0a0-0000-7000-8000-0000000000f1';
 const URL_OK = 'https://www.youtube.com/watch?v=abc123';
 
 describe('buildYtDlpArgs', () => {
   it('passes the URL after "--" and forbids playlists, exec and other side effects', () => {
-    const args = buildYtDlpArgs({ sourceUrl: URL_OK, formatId: '137', maxBytes: 5_000n, outputTemplate: '/out/download.%(ext)s' });
+    const args = buildYtDlpArgs({
+      sourceUrl: URL_OK,
+      formatId: '137',
+      maxBytes: 5_000n,
+      outputTemplate: '/out/download.%(ext)s',
+      titleFile: '/out/title.txt',
+    });
 
     expect(args).toContain('--no-playlist');
     expect(args).toContain('--no-exec');
+    expect(args).toContain('--abort-on-unavailable-fragments');
     expect(args).toContain('--max-filesize');
     expect(args[args.indexOf('--max-filesize') + 1]).toBe('5000');
     expect(args[args.length - 2]).toBe('--');
@@ -22,8 +30,27 @@ describe('buildYtDlpArgs', () => {
 
   it('rejects format ids that could be read as options or shell syntax', () => {
     for (const formatId of ['-x', '137;rm -rf /', '137 --exec', '', 'a'.repeat(65)]) {
-      expect(() => buildYtDlpArgs({ sourceUrl: URL_OK, formatId, maxBytes: 1n, outputTemplate: '/out/d.%(ext)s' })).toThrow(RangeError);
+      expect(() =>
+        buildYtDlpArgs({ sourceUrl: URL_OK, formatId, maxBytes: 1n, outputTemplate: '/out/d.%(ext)s', titleFile: '/out/title.txt' }),
+      ).toThrow(RangeError);
     }
+  });
+});
+
+describe('formats offered on the screen', () => {
+  const argsOf = (formatId: string) =>
+    buildYtDlpArgs({ sourceUrl: URL_OK, formatId, maxBytes: 1n, outputTemplate: '/out/d.%(ext)s', titleFile: '/out/title.txt' });
+
+  it('joins the best picture and sound, because sources only offer them together at low resolution', () => {
+    const args = argsOf('best');
+    expect(args[args.indexOf('-f') + 1]).toBe('bv*+ba/b');
+    expect(args[args.indexOf('--merge-output-format') + 1]).toBe('mp4/mkv');
+  });
+
+  it('asks for sound only with a selector yt-dlp knows', () => {
+    const args = argsOf('audio');
+    expect(args[args.indexOf('-f') + 1]).toBe('ba/b');
+    expect(args).toContain('--extract-audio');
   });
 });
 
@@ -51,6 +78,7 @@ describe('createYtDlpAdapter', () => {
 
     await expect(
       adapter(run).download({
+        jobId: JOB_ID,
         sourceUrl: 'https://example.com/video',
         formatId: '137',
         maxBytes: 10n,
@@ -67,13 +95,14 @@ describe('createYtDlpAdapter', () => {
     };
 
     const result = await adapter(run).download({
+      jobId: JOB_ID,
       sourceUrl: URL_OK,
       formatId: '137',
       maxBytes: 10_000n,
       signal: new AbortController().signal,
     });
 
-    expect(result).toEqual({ bytes: 1234n });
+    expect(result).toEqual({ bytes: 1234n, title: null });
   });
 
   it('keeps a finished file in done/, outside the temporary area that is swept', async () => {
@@ -83,18 +112,61 @@ describe('createYtDlpAdapter', () => {
       return { exitCode: 0, stderr: '' };
     };
 
-    await adapter(run).download({ sourceUrl: URL_OK, formatId: '137', maxBytes: 10_000n, signal: new AbortController().signal });
+    await adapter(run).download({
+      jobId: JOB_ID,
+      sourceUrl: URL_OK,
+      formatId: '137',
+      maxBytes: 10_000n,
+      signal: new AbortController().signal,
+    });
 
-    const [job] = await readdir(join(root, 'done'));
-    expect(await readdir(join(root, 'done', job!))).toEqual(['download.mp4']);
+    expect(await readdir(join(root, 'done', JOB_ID))).toEqual(['download.mp4']);
     expect(await readdir(join(root, 'tmp'))).toEqual([]);
+  });
+
+  it('takes the title from yt-dlp without keeping its file, and replaces what an earlier attempt left', async () => {
+    await mkdir(join(root, 'done', JOB_ID), { recursive: true });
+    await writeFile(join(root, 'done', JOB_ID, 'old.mp4'), 'old');
+    const run: RunProcess = async ({ args }) => {
+      await writeFile(args[args.indexOf('--print-to-file') + 2]!, `Um\u0000 título ${'x'.repeat(400)}\nsegunda linha\n`);
+      await writeFile(args[args.indexOf('-o') + 1]!.replace('%(ext)s', 'mp4'), 'video');
+      return { exitCode: 0, stderr: '' };
+    };
+
+    const result = await adapter(run).download({
+      jobId: JOB_ID,
+      sourceUrl: URL_OK,
+      formatId: 'best',
+      maxBytes: 10_000n,
+      signal: new AbortController().signal,
+    });
+
+    expect(result.title).toMatch(/^Um {2}título x+$/);
+    expect(result.title).toHaveLength(300);
+    expect(await readdir(join(root, 'done', JOB_ID))).toEqual(['download.mp4']);
+  });
+
+  it('does not call a download complete when yt-dlp ended well but skipped the file', async () => {
+    const attempt = (line: string) =>
+      adapter(
+        ({ onLine }) => {
+          onLine?.(line);
+          return Promise.resolve({ exitCode: 0, stderr: '' });
+        },
+        () => Promise.resolve(0n),
+      ).download({ jobId: JOB_ID, sourceUrl: URL_OK, formatId: 'best', maxBytes: 10n, signal: new AbortController().signal });
+
+    await expect(attempt('[download] File is larger than max-filesize (99 bytes > 10 bytes). Aborting.')).rejects.toMatchObject({
+      reason: 'storage-full',
+    });
+    await expect(attempt('')).rejects.toMatchObject({ reason: 'provider-unavailable' });
   });
 
   it('maps a missing requested format to format-unavailable', async () => {
     const run: RunProcess = () => Promise.resolve({ exitCode: 1, stderr: 'ERROR: Requested format is not available' });
 
     await expect(
-      adapter(run).download({ sourceUrl: URL_OK, formatId: '999', maxBytes: 10n, signal: new AbortController().signal }),
+      adapter(run).download({ jobId: JOB_ID, sourceUrl: URL_OK, formatId: '999', maxBytes: 10n, signal: new AbortController().signal }),
     ).rejects.toMatchObject({ reason: 'format-unavailable' });
   });
 
@@ -102,7 +174,7 @@ describe('createYtDlpAdapter', () => {
     const run: RunProcess = () => Promise.resolve({ exitCode: 1, stderr: 'ERROR: HTTP Error 503' });
 
     const error = await adapter(run)
-      .download({ sourceUrl: URL_OK, formatId: '137', maxBytes: 10n, signal: new AbortController().signal })
+      .download({ jobId: JOB_ID, sourceUrl: URL_OK, formatId: '137', maxBytes: 10n, signal: new AbortController().signal })
       .catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(DownloadFailure);
@@ -114,6 +186,7 @@ describe('createYtDlpAdapter', () => {
 
     await expect(
       adapter(run, () => Promise.resolve(11n)).download({
+        jobId: JOB_ID,
         sourceUrl: URL_OK,
         formatId: '137',
         maxBytes: 10n,
@@ -131,7 +204,7 @@ describe('createYtDlpAdapter', () => {
       });
 
     await expect(
-      adapter(run).download({ sourceUrl: URL_OK, formatId: '137', maxBytes: 10n, signal: controller.signal }),
+      adapter(run).download({ jobId: JOB_ID, sourceUrl: URL_OK, formatId: '137', maxBytes: 10n, signal: controller.signal }),
     ).rejects.toMatchObject({ reason: 'cancelled' });
   });
 
@@ -143,7 +216,7 @@ describe('createYtDlpAdapter', () => {
     };
 
     await adapter(run)
-      .download({ sourceUrl: URL_OK, formatId: '137', maxBytes: 10n, signal: new AbortController().signal })
+      .download({ jobId: JOB_ID, sourceUrl: URL_OK, formatId: '137', maxBytes: 10n, signal: new AbortController().signal })
       .catch(() => undefined);
 
     expect(await readdir(join(root, 'tmp'))).toEqual([]);
@@ -225,7 +298,13 @@ describe('parseProgressLine', () => {
 
 describe('progress reporting in the adapter', () => {
   it('asks yt-dlp for one machine-readable progress line per update', () => {
-    const args = buildYtDlpArgs({ sourceUrl: URL_OK, formatId: '137', maxBytes: 1n, outputTemplate: '/out/d.%(ext)s' });
+    const args = buildYtDlpArgs({
+      sourceUrl: URL_OK,
+      formatId: '137',
+      maxBytes: 1n,
+      outputTemplate: '/out/d.%(ext)s',
+      titleFile: '/out/title.txt',
+    });
 
     expect(args).toContain('--newline');
     const template = args[args.indexOf('--progress-template') + 1];
@@ -250,6 +329,7 @@ describe('progress reporting in the adapter', () => {
         run,
         measure: () => Promise.resolve(1n),
       }).download({
+        jobId: JOB_ID,
         sourceUrl: URL_OK,
         formatId: '137',
         maxBytes: 10n,

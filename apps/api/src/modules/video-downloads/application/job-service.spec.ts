@@ -1,6 +1,7 @@
+import { Readable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 import { InMemoryDownloadJobRepository } from './in-memory-job-repository';
-import { VideoDownloadJobService } from './job-service';
+import { type DownloadFileStore, type StoredDownload, VideoDownloadJobService } from './job-service';
 
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
 const HOUSE_B = '0190b0a0-0000-7000-8000-00000000000b';
@@ -8,14 +9,20 @@ const URL_OK = 'https://www.youtube.com/watch?v=abc123';
 
 function setup(enabled: string[] = ['youtube']) {
   const repo = new InMemoryDownloadJobRepository();
+  const stored = new Map<string, StoredDownload>();
+  const files: DownloadFileStore = {
+    find: (jobId) => Promise.resolve(stored.get(jobId) ?? null),
+    remove: (jobId) => Promise.resolve(void stored.delete(jobId)),
+  };
   let counter = 0;
   const service = new VideoDownloadJobService({
     repo,
+    files,
     enabledProviders: new Set(enabled as 'youtube'[]),
     now: () => new Date('2026-12-25T10:00:00Z'),
     newId: () => `job-${++counter}`,
   });
-  return { repo, service };
+  return { repo, service, stored };
 }
 
 describe('VideoDownloadJobService.enqueue', () => {
@@ -185,5 +192,70 @@ describe('VideoDownloadJobService.enqueue duplicates', () => {
     await service.enqueue(HOUSE_A, URL_OK, 'video-720');
     expect((await service.enqueue(HOUSE_A, URL_OK, 'audio-m4a')).status).toBe('ok');
     expect((await service.enqueue(HOUSE_B, URL_OK, 'video-720')).status).toBe('ok');
+  });
+});
+
+describe('VideoDownloadJobService finished files', () => {
+  const FILE: StoredDownload = { extension: '.mp4', bytes: 5, open: () => Readable.from(['video']) };
+
+  async function completed(title: string | null = 'Férias: dia 1') {
+    const context = setup();
+    const result = await context.service.enqueue(HOUSE_A, URL_OK, 'best');
+    if (result.status !== 'ok') throw new Error('setup failed');
+    await context.repo.update(HOUSE_A, result.job.id, { state: 'completed', title });
+    context.stored.set(result.job.id, FILE);
+    return { ...context, id: result.job.id };
+  }
+
+  it('gives the file a safe name made from the title', async () => {
+    const { service, id } = await completed();
+    expect(await service.file(HOUSE_A, id)).toMatchObject({ status: 'ok', name: 'Férias_ dia 1.mp4' });
+  });
+
+  it('names the file when the source gave no title', async () => {
+    const { service, id } = await completed(null);
+    expect(await service.file(HOUSE_A, id)).toMatchObject({ status: 'ok', name: 'video.mp4' });
+  });
+
+  it('never gives nor removes the file of another household', async () => {
+    const { service, stored, repo, id } = await completed();
+    expect(await service.file(HOUSE_B, id)).toEqual({ status: 'not-found' });
+    expect(await service.remove(HOUSE_B, id)).toEqual({ status: 'not-found' });
+    expect(stored.has(id)).toBe(true);
+    expect(repo.jobs.has(id)).toBe(true);
+  });
+
+  it('says there is no file when it is gone from the disk or was never finished', async () => {
+    const { service, stored, repo, id } = await completed();
+    stored.clear();
+    expect(await service.file(HOUSE_A, id)).toEqual({ status: 'no-file' });
+    expect(await service.hasFile(repo.jobs.get(id)!)).toBe(false);
+  });
+
+  it('removes the job with its file, so the same video can be asked for again', async () => {
+    const { service, stored, repo, id } = await completed();
+    expect(await service.remove(HOUSE_A, id)).toEqual({ status: 'ok' });
+    expect(stored.size).toBe(0);
+    expect(repo.jobs.size).toBe(0);
+    expect((await service.enqueue(HOUSE_A, URL_OK, 'best')).status).toBe('ok');
+  });
+
+  it.each(['queued', 'running'] as const)('refuses to remove a job that is %s', async (state) => {
+    const { service, repo, id } = await completed();
+    await repo.update(HOUSE_A, id, { state });
+    expect(await service.remove(HOUSE_A, id)).toEqual({ status: 'invalid-state', state });
+    expect(repo.jobs.size).toBe(1);
+  });
+
+  it('keeps a failed job that went back to the queue while it was being removed', async () => {
+    const { service, repo, id } = await completed();
+    await repo.update(HOUSE_A, id, { state: 'failed' });
+    const remove = repo.remove.bind(repo);
+    repo.remove = async (...args) => {
+      await repo.update(HOUSE_A, id, { state: 'queued' });
+      return remove(...args);
+    };
+    expect(await service.remove(HOUSE_A, id)).toEqual({ status: 'invalid-state', state: 'queued' });
+    expect(repo.jobs.size).toBe(1);
   });
 });
