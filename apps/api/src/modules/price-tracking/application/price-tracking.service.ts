@@ -8,6 +8,7 @@ import {
   nextStoreState,
   STORE_ACTIVE,
   storeIdFor,
+  storeStateAfterRetry,
   type FetchDeps,
   type FetchFailureReason,
   normalizePrice,
@@ -92,6 +93,9 @@ export type RefreshResult =
   /** The store was read too recently: nothing was requested. */
   | { ok: false; reason: 'deferred'; retryAt: Date };
 
+/** Reasons an access control leaves on an item, directly or because its store is limited. */
+const isStoreRefusal = (reason: string | null): boolean => reason === 'blocked' || reason === 'challenge';
+
 function missingPriceReason(data: { price: string | null; currency: string | null }): 'price-not-found' | 'currency-not-found' | null {
   if (!data.price) return 'price-not-found';
   if (!data.currency) return 'currency-not-found';
@@ -99,6 +103,8 @@ function missingPriceReason(data: { price: string | null; currency: string | nul
 }
 
 export type StatusResult = { status: 'updated'; item: TrackedItem };
+
+export type RetryStoreResult = { status: 'queued'; item: TrackedItem } | { status: 'not-limited' } | { status: 'paused' };
 
 export type TargetResult = { status: 'updated'; item: TrackedItem } | { status: 'invalid'; reason: 'target-price' | 'target-currency' };
 
@@ -414,6 +420,33 @@ export class PriceTrackingService {
   /** False when the item does not exist for this household. Removing it also removes its history and alerts. */
   async removeItem(householdId: string, itemId: string): Promise<boolean> {
     return this.deps.repo.deleteItem(householdId, itemId);
+  }
+
+  /**
+   * A person asks to read a limited store again (ADR-0053 §11, amendment of 29/12/2026). The limit
+   * is lifted and every active item it stopped is queued; if the store refuses again, the first
+   * read limits it again and the others request nothing. A repeated call finds no limit and queues nothing.
+   */
+  async retryStore(householdId: string, itemId: string): Promise<RetryStoreResult | null> {
+    const item = await this.deps.repo.findItem(householdId, itemId);
+    if (!item) return null;
+    if (item.status === 'PAUSED') return { status: 'paused' };
+    const storeId = storeIdFor(item.sourceUrl);
+    const current = storeId ? await this.deps.repo.findStoreState(householdId, storeId) : null;
+    const next = current ? storeStateAfterRetry(current) : null;
+    if (!storeId || !next || next === current) return { status: 'not-limited' };
+
+    await this.deps.repo.saveStoreState(householdId, storeId, next);
+    const stopped = (await this.deps.repo.listItems(householdId)).filter(
+      (i) => i.status === 'ACTIVE' && storeIdFor(i.sourceUrl) === storeId && (i.id === itemId || isStoreRefusal(i.lastFailureReason)),
+    );
+    // The chosen item goes first: its read decides whether the store still refuses.
+    stopped.sort((a, b) => Number(b.id === itemId) - Number(a.id === itemId));
+    for (const { id } of stopped) {
+      await this.deps.repo.updateItem(householdId, id, { lastFailureReason: PENDING_REASON });
+      await this.deps.queue.enqueue({ householdId, kind: FETCH_ITEM_JOB, payload: { itemId: id }, runAfter: this.deps.now() });
+    }
+    return { status: 'queued', item: { ...item, lastFailureReason: PENDING_REASON } };
   }
 
   /** Null when the item does not exist for this household. Pausing keeps the history and the target. */

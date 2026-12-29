@@ -6,17 +6,29 @@ import { formatDateTime, formatMoney } from '../../lib/format';
 import { canWrite } from '../../lib/permissions';
 import { Button, EmptyState, QueryState } from '../../ui';
 import { listObservations, listTrackedItems, type TrackedItemView } from './api';
+import { AddItemForm } from './AddItemForm';
 import { AlertsPanel } from './AlertsPanel';
+import { ItemActions } from './ItemActions';
 import { ObservationsTable } from './ObservationsTable';
 import { PriceChart } from './PriceChart';
 import { TargetEditor } from './TargetEditor';
 
-/** Lista dos produtos acompanhados, o histórico do escolhido e a edição do preço-alvo. */
+/** Enquanto houver uma leitura em fila, a lista atualiza-se sozinha a este ritmo. */
+const WAITING_REFRESH_MS = 15_000;
+
+const isWaiting = (item: TrackedItemView): boolean =>
+  item.status !== 'PAUSED' && (item.lastFailureReason === 'pending' || item.lastFailureReason === 'deferred');
+
+/** Adicionar, acompanhar, pausar e remover produtos, o histórico do escolhido e a edição do preço-alvo. */
 export function PriceTrackingPage({ me }: { me: Me }) {
   const { t } = useTranslation('priceTracking');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const items = useQuery({ queryKey: ['price-tracking', 'items'], queryFn: listTrackedItems });
+  const items = useQuery({
+    queryKey: ['price-tracking', 'items'],
+    queryFn: listTrackedItems,
+    refetchInterval: (query) => (query.state.data?.some(isWaiting) ? WAITING_REFRESH_MS : false),
+  });
   const history = useQuery({
     queryKey: ['price-tracking', 'observations', selectedId],
     queryFn: () => listObservations(selectedId as string),
@@ -31,6 +43,8 @@ export function PriceTrackingPage({ me }: { me: Me }) {
       </div>
       <p className="muted small flush">{t('intro')}</p>
 
+      {canWrite(me) && <AddItemForm />}
+
       <AlertsPanel items={items.data ?? []} writable={canWrite(me)} />
 
       <QueryState query={items}>
@@ -38,8 +52,8 @@ export function PriceTrackingPage({ me }: { me: Me }) {
           list.length === 0 ? (
             <EmptyState title={t('empty')} />
           ) : (
-            <div className="card table-wrap section-gap-sm">
-              <table aria-label={t('listLabel')}>
+            <div className="card table-wrap table-wrap--reflow section-gap-sm">
+              <table className="table--reflow" aria-label={t('listLabel')}>
                 <thead>
                   <tr>
                     <th scope="col">{t('columns.product')}</th>
@@ -53,7 +67,13 @@ export function PriceTrackingPage({ me }: { me: Me }) {
                 </thead>
                 <tbody>
                   {list.map((item) => (
-                    <ItemRow key={item.id} item={item} writable={canWrite(me)} onHistory={() => setSelectedId(item.id)} />
+                    <ItemRow
+                      key={item.id}
+                      item={item}
+                      writable={canWrite(me)}
+                      canRemove={canWrite(me) && me.role === 'OWNER'}
+                      onHistory={() => setSelectedId(item.id)}
+                    />
                   ))}
                 </tbody>
               </table>
@@ -79,16 +99,44 @@ export function PriceTrackingPage({ me }: { me: Me }) {
   );
 }
 
-function ItemRow({ item, writable, onHistory }: { item: TrackedItemView; writable: boolean; onHistory: () => void }) {
+/** O domínio da loja, para distinguir produtos ainda sem nome. */
+function storeOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
+interface ItemRowProps {
+  item: TrackedItemView;
+  writable: boolean;
+  canRemove: boolean;
+  onHistory: () => void;
+}
+
+function ItemRow({ item, writable, canRemove, onHistory }: ItemRowProps) {
   const { t } = useTranslation('priceTracking');
   const [editing, setEditing] = useState(false);
   const name = item.name ?? t('unnamed');
   return (
     <tr>
-      <td>{name}</td>
-      <td>{item.lastPrice && item.currency ? formatMoney(item.lastPrice, item.currency) : t('notChecked')}</td>
-      <td>{item.targetPrice && item.targetCurrency ? formatMoney(item.targetPrice, item.targetCurrency) : t('noTarget')}</td>
       <td>
+        {name}
+        <div className="small">
+          <a href={item.sourceUrl} target="_blank" rel="noreferrer">
+            {t('openStore', { store: storeOf(item.sourceUrl) })}
+          </a>
+        </div>
+        {item.status === 'PAUSED' && <div className="small muted">{t('paused')}</div>}
+      </td>
+      <td data-label={t('columns.price')}>
+        {item.lastPrice && item.currency ? formatMoney(item.lastPrice, item.currency) : t('notChecked')}
+      </td>
+      <td data-label={t('columns.target')}>
+        {item.targetPrice && item.targetCurrency ? formatMoney(item.targetPrice, item.targetCurrency) : t('noTarget')}
+      </td>
+      <td data-label={t('columns.lastChecked')}>
         <ReadStatus item={item} />
       </td>
       <td>
@@ -103,7 +151,8 @@ function ItemRow({ item, writable, onHistory }: { item: TrackedItemView; writabl
         )}
         {writable && item.currency !== null && editing && (
           <TargetEditor item={item} currency={item.currency} onDone={() => setEditing(false)} />
-        )}
+        )}{' '}
+        {writable && <ItemActions item={item} name={name} canRemove={canRemove} />}
       </td>
     </tr>
   );

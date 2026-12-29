@@ -120,7 +120,9 @@ com travessia de diretórios.
 
 ## I11 — Superfície de rede mínima
 
-PostgreSQL não é exposto publicamente. Redes internas entre containers. TLS
+PostgreSQL não é exposto publicamente. Redes internas entre containers. Só a API sai
+para a Internet, por uma rede própria que se pode cortar (autorizado pelo proprietário a
+29/12/2026); a base de dados e o backup nunca saem. TLS
 terminado por reverse proxy aprovado. Endpoints operacionais não devolvem dados
 privados.
 

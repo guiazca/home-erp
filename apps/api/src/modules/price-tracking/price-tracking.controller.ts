@@ -217,6 +217,20 @@ export class PriceTrackingController {
     if (!removed) throw new NotFoundException({ messageCode: 'PRICE_TRACKING_ITEM_NOT_FOUND' });
   }
 
+  /**
+   * Tries a store that refused the automatic reading again, for this item and the others it stopped.
+   * Answers 202: the reads happen in jobs. A store that is not limited is a conflict.
+   */
+  @Post('items/:id/retry-store')
+  @HttpCode(202)
+  async retryStore(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) itemId: string): Promise<{ item: TrackedItemView }> {
+    const result = await this.service.retryStore(householdId, itemId);
+    if (!result) throw new NotFoundException({ messageCode: 'PRICE_TRACKING_ITEM_NOT_FOUND' });
+    if (result.status === 'paused') throw new ConflictException({ messageCode: 'PRICE_TRACKING_ITEM_PAUSED' });
+    if (result.status === 'not-limited') throw new ConflictException({ messageCode: 'PRICE_TRACKING_STORE_NOT_LIMITED' });
+    return { item: toView(result.item) };
+  }
+
   /** Pauses (PAUSED) or resumes (ACTIVE) an item. A paused item is kept but never checked. */
   @Patch('items/:id/status')
   async setStatus(

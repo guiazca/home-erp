@@ -553,3 +553,95 @@ describe('PriceTrackingService.refreshItem with the per-store state (ADR-0053 §
     expect(await repo.findStoreState(HOUSE_B, 'shop.example.eu')).toBeNull();
   });
 });
+
+describe('PriceTrackingService.retryStore (ADR-0053 §12)', () => {
+  const OTHER = 'https://www.shop.example.eu/produto/2';
+  const ELSEWHERE = 'https://outra.example.eu/produto/3';
+
+  async function limitedStore(answers: { refuse: boolean }) {
+    const page = () => (answers.refuse ? { status: 403, headers: {}, body: null } : ok(productPage('24.90')));
+    const w = world({ [PAGE]: page, [OTHER]: page, [ELSEWHERE]: () => ok(productPage('5.00')) });
+    const queued: Array<{ householdId: string; itemId: string }> = [];
+    const service = new PriceTrackingService({
+      repo: w.repo,
+      fetch: {
+        resolve: () => Promise.resolve(['93.184.216.34']),
+        transport: (url) => {
+          w.calls.push(url);
+          return Promise.resolve(url === ELSEWHERE ? ok(productPage('5.00')) : page());
+        },
+      },
+      now: () => new Date('2026-12-29T08:00:00Z'),
+      newId: () => `r-${queued.length}`,
+      queue: {
+        enqueue: ({ householdId, payload }) => {
+          queued.push({ householdId, itemId: (payload as { itemId: string }).itemId });
+          return Promise.resolve('job');
+        },
+      },
+    });
+    const ids: string[] = [];
+    for (const url of [PAGE, OTHER, ELSEWHERE]) {
+      const added = await w.service.addItem(HOUSE_A, url);
+      if (added.status !== 'created') throw new Error('esperado criado');
+      ids.push(added.item.id);
+    }
+    answers.refuse = true;
+    await service.refreshItem(HOUSE_A, ids[0]!);
+    await service.refreshItem(HOUSE_A, ids[1]!);
+    return { service, repo: w.repo, calls: w.calls, queued, ids: ids as [string, string, string] };
+  }
+
+  it('queues the items the store stopped, the chosen one first, and the next read works again', async () => {
+    const answers = { refuse: false };
+    const { service, repo, queued, ids } = await limitedStore(answers);
+    answers.refuse = false;
+
+    const result = await service.retryStore(HOUSE_A, ids[1]);
+
+    expect(result).toMatchObject({ status: 'queued', item: { id: ids[1], lastFailureReason: 'pending' } });
+    expect(queued.map((q) => q.itemId)).toEqual([ids[1], ids[0]]);
+    expect(await repo.findItem(HOUSE_A, ids[2])).toMatchObject({ lastFailureReason: null });
+    await expect(service.refreshItem(HOUSE_A, ids[1])).resolves.toMatchObject({ ok: true });
+  });
+
+  it('limits the store again when it still refuses, and the other items request nothing', async () => {
+    const { service, repo, calls, ids } = await limitedStore({ refuse: false });
+    await service.retryStore(HOUSE_A, ids[0]);
+    const before = calls.length;
+
+    await service.refreshItem(HOUSE_A, ids[0]);
+    await service.refreshItem(HOUSE_A, ids[1]);
+
+    expect(calls).toHaveLength(before + 1);
+    expect(await repo.findStoreState(HOUSE_A, 'shop.example.eu')).toMatchObject({ status: 'limitado' });
+  });
+
+  it('queues nothing on a repeated request, for a store that was never limited, or for a paused item', async () => {
+    const { service, queued, ids } = await limitedStore({ refuse: false });
+    await service.setStatus(HOUSE_A, ids[1], 'PAUSED');
+    await expect(service.retryStore(HOUSE_A, ids[1])).resolves.toEqual({ status: 'paused' });
+    await service.retryStore(HOUSE_A, ids[0]);
+    expect(queued.map((q) => q.itemId)).toEqual([ids[0]]);
+
+    await expect(service.retryStore(HOUSE_A, ids[0])).resolves.toEqual({ status: 'not-limited' });
+    await expect(service.retryStore(HOUSE_A, ids[2])).resolves.toEqual({ status: 'not-limited' });
+    expect(queued).toHaveLength(1);
+  });
+
+  it('never lifts a disabled store', async () => {
+    const { service, repo, queued, ids } = await limitedStore({ refuse: false });
+    await repo.saveStoreState(HOUSE_A, 'shop.example.eu', { status: 'desativado', reason: 'access-denied', since: null });
+
+    await expect(service.retryStore(HOUSE_A, ids[0])).resolves.toEqual({ status: 'not-limited' });
+    expect(queued).toHaveLength(0);
+  });
+
+  it('answers nothing to another household and keeps the limit', async () => {
+    const { service, repo, queued, ids } = await limitedStore({ refuse: false });
+
+    await expect(service.retryStore(HOUSE_B, ids[0])).resolves.toBeNull();
+    expect(queued).toHaveLength(0);
+    expect(await repo.findStoreState(HOUSE_A, 'shop.example.eu')).toMatchObject({ status: 'limitado' });
+  });
+});

@@ -484,6 +484,8 @@ const BY_PATH = {
   'GET /price-tracking/items/:id/observations': [`/price-tracking/items/${NIL}/observations`],
   'POST /price-tracking/items/:id/observations': [`/price-tracking/items/${NIL}/observations`, { price: '1.00', currency: 'EUR' }],
   'PATCH /price-tracking/items/:id/target': [`/price-tracking/items/${NIL}/target`, { targetPrice: '1.00', targetCurrency: 'EUR' }],
+  'PATCH /price-tracking/items/:id/status': [`/price-tracking/items/${NIL}/status`, { status: 'PAUSED' }],
+  'POST /price-tracking/items/:id/retry-store': [`/price-tracking/items/${NIL}/retry-store`, {}],
   'GET /video-downloads/jobs/:id': [`/video-downloads/jobs/${NIL}`],
   'POST /video-downloads/jobs/:id/cancel': [`/video-downloads/jobs/${NIL}/cancel`, {}],
   'POST /auth/sessions/:id/revoke': [`/auth/sessions/${A.session}/revoke`, { confirmCurrent: true }],

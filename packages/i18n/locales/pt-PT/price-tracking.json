@@ -63,5 +63,29 @@
       "TARGET_REACHED": "Atingiu o preço-alvo",
       "PRICE_DROP": "Preço baixou"
     }
+  },
+  "add": {
+    "url": "Endereço da página do produto",
+    "submit": "Acompanhar produto",
+    "submitting": "A adicionar…",
+    "queued": "Produto adicionado. O preço é lido dentro de alguns minutos.",
+    "existing": "Este produto já está na lista."
+  },
+  "openStore": "Abrir em {{store}}",
+  "paused": "Em pausa",
+  "actions": {
+    "pause": "Pausar",
+    "pauseFor": "Pausar {{name}}",
+    "resume": "Retomar",
+    "resumeFor": "Retomar {{name}}",
+    "retry": "Tentar de novo",
+    "retryFor": "Tentar ler de novo {{name}}",
+    "remove": "Remover",
+    "removeFor": "Remover {{name}}"
+  },
+  "remove": {
+    "title": "Remover {{name}}?",
+    "body": "O histórico de preços e os alertas deste produto também são apagados. Não é possível anular.",
+    "confirm": "Remover"
   }
 }

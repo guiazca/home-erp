@@ -95,6 +95,11 @@ ser um pré-requisito manual por loja: é feita em tempo de execução, pedido a
     é gerado e registado pela própria aplicação. Documentos de verificação manual em
     `docs/operations/` passam a ser apenas registo, não condição de funcionamento.
 
+12. **Alteração de 29/12/2026: voltar a tentar uma loja `limitada`.** A aplicação continua a
+    parar na primeira recusa e nunca reativa uma loja sozinha. Uma pessoa com escrita pode pedir
+    uma nova tentativa no ecrã: o limite é levantado e os produtos parados voltam à fila. Uma
+    nova recusa limita a loja outra vez. Uma loja `desativada` não é levantada por esta via.
+
 ## Alternativas consideradas
 
 ### A — Serviço pago de extração
