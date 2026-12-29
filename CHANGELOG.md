@@ -10,6 +10,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Adicionado
 
+- Jogos grátis: a loja da Epic passa a ser lida em segundo plano, de seis em seis horas, e o ecrã mostra quando foi lida ou que não foi possível lê-la. Antes, a lista ficava sempre vazia. O jogo continua a ser resgatado por cada pessoa, na loja.
 - Central de e-mails: o ecrã `/correio` passa a adicionar uma conta Gmail, mostrar o que vai ser lido e ligá-la na Google, ler em segundo plano (de seis em seis horas ou com «Ler agora»), partilhar com o proprietário e limpar em lote com confirmação. Precisa de um cliente OAuth criado pelo proprietário ([como ligar](docs/operations/06-instalacao-producao.md#ligar-o-gmail)). `POST /mail/accounts/:id/sync` pede uma leitura; o regresso da Google (`GET /mail/gmail/callback`) volta ao ecrã em vez de mostrar JSON.
 - Downloader de vídeos: ecrã `/videos` no menu, com progresso, motivo de falha, ficheiro para guardar (`GET /video-downloads/jobs/:id/file`) e remoção (`DELETE /video-downloads/jobs/:id`). A imagem da API passa a trazer o yt-dlp e o ffmpeg. Vem desligado: liga-se com `VIDEO_DOWNLOADS_WORKER=on` ([como funciona](docs/operations/06-instalacao-producao.md#downloader-de-vídeos)).
 - Seguidor de preços: o ecrã passa a adicionar um produto pelo endereço, abrir a loja, pausar, retomar e remover (só o proprietário). Uma loja que recusou a leitura pode ser tentada de novo (`POST /price-tracking/items/:id/retry-store`); antes ficava bloqueada para sempre.

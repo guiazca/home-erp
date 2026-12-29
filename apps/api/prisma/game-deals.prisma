@@ -35,6 +35,17 @@ model FreeOfferCatalogEntry {
   @@schema("game_deals")
 }
 
+/// Last read of a supplier. Public data, no household. `lastFailure` is null after a successful read.
+model SupplierCheck {
+  supplier      String    @id @db.VarChar(50)
+  lastAttemptAt DateTime  @db.Timestamptz(6)
+  lastSuccessAt DateTime? @db.Timestamptz(6)
+  lastFailure   String?   @db.VarChar(20)
+
+  @@map("supplier_checks")
+  @@schema("game_deals")
+}
+
 enum ClaimStatus {
   CLAIMED
   ALREADY_OWNED

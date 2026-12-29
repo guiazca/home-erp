@@ -81,4 +81,33 @@ describe('fetchEpicFreeGames', () => {
 
     expect(result).toEqual({ status: 'ok', offers: [] });
   });
+
+  describe('store page', () => {
+    const urlOf = async (over: Record<string, unknown>) => {
+      const payload = syntheticEpicPayload() as { data: { Catalog: { searchStore: { elements: Record<string, unknown>[] } } } };
+      const { searchStore } = payload.data.Catalog;
+      searchStore.elements = [{ ...searchStore.elements[0], ...over }];
+      const result = await fetchEpicFreeGames(() => Promise.resolve(payload), new Date('2026-12-24T12:00:00Z'));
+      return result.status === 'ok' ? result.offers.map((offer) => offer.url) : result.reason;
+    };
+
+    it.each([
+      [
+        'the page of the offer',
+        { productSlug: null, offerMappings: [{ pageSlug: 'offer-a1b2', pageType: 'productHome' }] },
+        'p/offer-a1b2',
+      ],
+      [
+        'the page of the game',
+        { productSlug: '', offerMappings: [], catalogNs: { mappings: [{ pageSlug: 'game-c3', pageType: 'productHome' }] } },
+        'p/game-c3',
+      ],
+      ['the slug without its home suffix', { productSlug: 'synthetic-game-a/home' }, 'p/synthetic-game-a'],
+      ['the page of a bundle', { categories: [{ path: 'bundles' }], productSlug: 'synthetic-pack' }, 'bundles/synthetic-pack'],
+      ['the free games page when no slug is usable', { productSlug: '[]', catalogNs: { mappings: null } }, 'free-games'],
+      ['the free games page for a slug that leaves the path', { productSlug: '../../x' }, 'free-games'],
+    ])('links to %s', async (_case, over, path) => {
+      expect(await urlOf(over)).toEqual([`https://store.epicgames.com/${path}`]);
+    });
+  });
 });

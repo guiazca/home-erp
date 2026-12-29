@@ -1,6 +1,6 @@
 {
   "title": "Jogos grátis",
-  "intro": "Ofertas grátis disponíveis nas lojas, com a indicação de quais podem ser resgatadas.",
+  "intro": "Jogos que a loja da Epic está a oferecer. O jogo resgata-se na página da loja, com a sua conta; a aplicação não entra na conta nem sabe que jogos já tem.",
   "empty": "De momento não há ofertas grátis ativas.",
   "listLabel": "Ofertas grátis",
   "columns": {
@@ -15,7 +15,7 @@
     "trial": "Teste ou fim de semana"
   },
   "eligibility": {
-    "eligible": "Pode ser resgatado",
+    "eligible": "Grátis agora",
     "blocked": "Não pode ser resgatado",
     "reasons": {
       "not-free": "Tem preço",
@@ -26,5 +26,11 @@
     }
   },
   "noEnd": "Sem data de fim",
-  "openOffer": "Ver na loja {{title}}"
+  "openOffer": "Ver na loja {{title}}",
+  "read": {
+    "last": "Loja lida em {{when}}.",
+    "never": "A loja ainda não foi lida. A primeira leitura é feita pouco depois de o servidor arrancar.",
+    "failed": "Não foi possível ler a loja. Volta a ser tentado dentro de uma hora.",
+    "failedSince": "Não foi possível ler a loja. A lista é da leitura de {{when}} e pode estar desatualizada. Volta a ser tentado dentro de uma hora."
+  }
 }

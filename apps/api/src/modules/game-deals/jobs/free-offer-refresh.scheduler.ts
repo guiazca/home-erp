@@ -1,0 +1,72 @@
+import { Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
+import type { MaintenanceService } from '../../../platform/maintenance/maintenance.service';
+import type { PrismaService } from '../../../platform/prisma/prisma.service';
+import { checkDueSuppliers } from '../domain/check-due';
+import type { SupplierCheckStore } from '../domain/supplier-check';
+import { manifest } from '../manifest';
+import { EPIC_SUPPLIER, type EpicRefreshResult } from '../suppliers/epic/epic-refresh';
+
+const TICK_MS = 60_000;
+const READ_EVERY_MS = 6 * 3_600_000;
+/** After a failure the store is tried again sooner, but never in a tight loop. */
+const RETRY_AFTER_MS = 3_600_000;
+
+/**
+ * Reads the free offers of the store in the background, inside the API process (ADR-0011). The moment
+ * of the last read is stored, so a restart does not read the store again. Nothing runs during
+ * maintenance or while the application is switched off. Read-only: no account, no claim (ADR-0059).
+ */
+export class FreeOfferRefreshScheduler implements OnApplicationBootstrap, OnApplicationShutdown {
+  private readonly logger = new Logger(FreeOfferRefreshScheduler.name);
+  private timer?: NodeJS.Timeout;
+  private running = false;
+
+  constructor(
+    private readonly deps: {
+      prisma: Pick<PrismaService, 'appInstallation'>;
+      maintenance: Pick<MaintenanceService, 'current' | 'beginWork'>;
+      checks: SupplierCheckStore;
+      refresh: () => Promise<EpicRefreshResult>;
+    },
+  ) {}
+
+  onApplicationBootstrap(): void {
+    this.timer = setInterval(() => void this.run(), TICK_MS);
+    this.timer.unref();
+  }
+
+  onApplicationShutdown(): void {
+    clearInterval(this.timer);
+  }
+
+  async run(now = new Date()): Promise<void> {
+    const { prisma, maintenance, checks, refresh } = this.deps;
+    // The caller checks maintenance and counts the work with no await in between (MaintenanceService).
+    if (this.running || maintenance.current()) return;
+    this.running = true;
+    const done = maintenance.beginWork();
+    try {
+      const app = await prisma.appInstallation.findUnique({ where: { key: manifest.key }, select: { active: true } });
+      if (!app?.active) return;
+
+      const last = await checks.find(EPIC_SUPPLIER);
+      const state = {
+        supplierKey: EPIC_SUPPLIER,
+        lastCheckedAt: last?.lastAttemptAt ?? null,
+        minIntervalMs: last?.lastFailure ? RETRY_AFTER_MS : READ_EVERY_MS,
+      };
+      if (checkDueSuppliers([state], now).length === 0) return;
+
+      const result = await refresh();
+      if (result.status === 'skipped') return;
+      const failure = result.status === 'unavailable' ? result.reason : null;
+      await checks.record(EPIC_SUPPLIER, now, failure);
+      if (failure) this.logger.warn(JSON.stringify({ msg: 'free_offers_not_read', supplier: EPIC_SUPPLIER, reason: failure }));
+    } catch (error) {
+      this.logger.error(JSON.stringify({ msg: 'free_offers_refresh_failed', error: (error as Error).name }));
+    } finally {
+      done();
+      this.running = false;
+    }
+  }
+}

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, within } from '@testing-library/react';
 import { FreeOffersPage } from './FreeOffersPage';
 import { mockApi, renderWithClient } from '../../test-utils';
-import type { FreeOfferView } from './api';
+import type { FreeOffersResponse, FreeOfferView } from './api';
 
 afterEach(() => {
   cleanup();
@@ -25,20 +25,28 @@ function offer(over: Partial<FreeOfferView> = {}): FreeOfferView {
   };
 }
 
+const read = (offers: FreeOfferView[], over: Partial<FreeOffersResponse> = {}): FreeOffersResponse => ({
+  offers,
+  lastReadAt: '2026-12-29T12:00:00.000Z',
+  readFailed: false,
+  ...over,
+});
+
 describe('FreeOffersPage', () => {
   it('lists each free offer with its kind and an eligible label', async () => {
-    mockApi({ 'GET /game-deals/free-offers': { body: { offers: [offer()] } } });
+    mockApi({ 'GET /game-deals/free-offers': { body: read([offer()]) } });
     renderWithClient(<FreeOffersPage />);
 
     const row = await screen.findByRole('row', { name: /Jogo sintético A/ });
     expect(within(row).getByText('Para conservar')).toBeTruthy();
-    expect(within(row).getByText('Pode ser resgatado')).toBeTruthy();
+    expect(within(row).getByText('Grátis agora')).toBeTruthy();
+    expect(within(row).getByText(/^05\/01\/27/)).toBeTruthy();
   });
 
   it('shows the reason an offer cannot be claimed instead of hiding it', async () => {
     mockApi({
       'GET /game-deals/free-offers': {
-        body: { offers: [offer({ eligibility: { status: 'blocked', reason: 'already-owned' } })] },
+        body: read([offer({ eligibility: { status: 'blocked', reason: 'already-owned' } })]),
       },
     });
     renderWithClient(<FreeOffersPage />);
@@ -48,7 +56,7 @@ describe('FreeOffersPage', () => {
   });
 
   it('links each offer to the store page', async () => {
-    mockApi({ 'GET /game-deals/free-offers': { body: { offers: [offer()] } } });
+    mockApi({ 'GET /game-deals/free-offers': { body: read([offer()]) } });
     renderWithClient(<FreeOffersPage />);
 
     const link = await screen.findByRole('link', { name: 'Ver na loja Jogo sintético A' });
@@ -56,9 +64,21 @@ describe('FreeOffersPage', () => {
   });
 
   it('shows the empty state when no offer is active', async () => {
-    mockApi({ 'GET /game-deals/free-offers': { body: { offers: [] } } });
+    mockApi({ 'GET /game-deals/free-offers': { body: read([]) } });
     renderWithClient(<FreeOffersPage />);
 
     expect(await screen.findByText('De momento não há ofertas grátis ativas.')).toBeTruthy();
+  });
+
+  it.each([
+    ['was never read', { lastReadAt: null }, /ainda não foi lida/],
+    ['could not be read', { lastReadAt: null, readFailed: true }, /Não foi possível ler a loja/],
+    ['could not be read again', { readFailed: true }, /pode estar desatualizada/],
+  ])('does not say there are no offers when the store %s', async (_case, over, text) => {
+    mockApi({ 'GET /game-deals/free-offers': { body: read([], over) } });
+    renderWithClient(<FreeOffersPage />);
+
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.queryByText('De momento não há ofertas grátis ativas.')).toBeNull();
   });
 });
