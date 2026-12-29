@@ -71,10 +71,10 @@ test('deploy/compose.prod.yaml: only the API is on the egress network, and it ca
   assert.match(declared, /^  egress:\n    internal: \$\{HOME_ERP_API_OFFLINE:-false\}$/m);
 });
 
-/** The downloads never run by surprise, and the image knows where the tool and the files are. */
-test('deploy: the video downloader is off by default and keeps its files in its own volume', () => {
+/** On by the owner's decision of 2026-12-29; the .env can still switch it off. The image knows where the tool and the files are. */
+test('deploy: the video downloader is on by default and keeps its files in its own volume', () => {
   const compose = read('deploy/compose.prod.yaml');
-  assert.match(compose, /^ {6}VIDEO_DOWNLOADS_WORKER: \$\{VIDEO_DOWNLOADS_WORKER:-off\}$/m);
+  assert.match(compose, /^ {6}VIDEO_DOWNLOADS_WORKER: \$\{VIDEO_DOWNLOADS_WORKER:-on\}$/m);
   assert.match(compose, /^ {6}VIDEO_DOWNLOADS_STORAGE_BUDGET_BYTES: \$\{VIDEO_DOWNLOADS_STORAGE_BUDGET_BYTES:-[1-9]\d+\}$/m);
   assert.equal(compose.match(/^ {6}- videos:/gm)?.length, 1, 'only the API mounts the videos');
   assert.match(read('deploy/Dockerfile.api'), /VIDEO_DOWNLOADS_DIR=\/data\/videos/);
