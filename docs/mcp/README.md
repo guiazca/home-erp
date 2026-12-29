@@ -5,7 +5,7 @@ nenhum ambiente nem exposto. Desenho em [ADR-0034](../decisions/ADR-0034-acesso-
 pedido em [issue #65](https://github.com/guiazca/home-erp/issues/65).
 
 O serviço (`apps/mcp-server`) dá a clientes de IA compatíveis com MCP acesso de
-**leitura** às finanças do household. Não tem acesso à base de dados: chama a API
+**leitura** às finanças e aos preços acompanhados do household. Não tem acesso à base de dados: chama a API
 existente com a credencial de quem liga. A API decide o que essa credencial vê.
 
 ## 1. Emitir uma credencial
@@ -76,6 +76,9 @@ claude mcp add --transport http home-erp http://127.0.0.1:3333/mcp \
 | `get_card_statements` | Faturas de um cartão (datas, totais, pago, em aberto, estado) | `GET /cards/:id/statements` |
 | `get_budget_status` | Estado dos orçamentos de um mês (`AAAA-MM`) | `GET /budgets/status` |
 | `list_contracts` | Contratos, fornecedor, preço esperado hoje e número de cobranças | `GET /contracts` |
+| `list_price_items` | Produtos acompanhados: preço, preço-alvo, estado e última leitura | `GET /price-tracking/items` |
+| `get_price_history` | Preços observados de um produto (os mais recentes) | `GET /price-tracking/items/:id/observations` |
+| `list_price_alerts` | Alertas de preço (descida e preço-alvo atingido) | `GET /price-tracking/alerts` |
 
 Todas as ferramentas declaram `readOnlyHint`. A credencial só entra nas rotas acima,
 todas `GET`; qualquer outra rota responde 403 mesmo com leitura. Os argumentos são validados antes de

@@ -41,7 +41,44 @@ const FIXTURES: Record<string, unknown> = {
   ],
   '/api/v1/finance/budgets/status': { month: '2026-12-01', budgets: [] },
   '/api/v1/finance/documents/inbox/qr': { id: UUID, status: 'PENDING', duplicate: false, warnings: [], raw: 'nunca-devolvido' },
+  '/api/v1/price-tracking/items': {
+    items: [
+      {
+        id: UUID,
+        name: 'Produto sintético',
+        sourceUrl: 'https://loja.example.eu/p',
+        imageUrl: 'https://loja.example.eu/i.png',
+        lastPrice: '24.9',
+        currency: 'EUR',
+        availability: 'IN_STOCK',
+        targetPrice: null,
+        targetCurrency: null,
+        lastCheckedAt: '2026-12-28T10:00:00.000Z',
+        lastFailureReason: 'deferred',
+        status: 'ACTIVE',
+        householdId: 'nunca-devolvido',
+      },
+    ],
+  },
+  '/api/v1/price-tracking/alerts': {
+    alerts: [
+      { id: 'a1', itemId: UUID, reason: 'PRICE_DROP', price: '19.9', currency: 'EUR', createdAt: '2026-12-28T10:00:00.000Z', readAt: null },
+      {
+        id: 'a2',
+        itemId: UUID,
+        reason: 'TARGET_REACHED',
+        price: '18',
+        currency: 'EUR',
+        createdAt: '2026-12-27T10:00:00.000Z',
+        readAt: null,
+      },
+    ],
+  },
   [`/api/v1/price-tracking/items/${UUID}/observations`]: {
+    observations: [
+      { id: 'o1', price: '42', currency: 'EUR', availability: 'IN_STOCK', checkedAt: '2026-12-20T10:00:00.000Z', origin: 'fetch' },
+      { id: 'o2', price: '39.9', currency: 'EUR', availability: 'IN_STOCK', checkedAt: '2026-12-24T10:00:00.000Z', origin: 'ai' },
+    ],
     observation: {
       id: UUID,
       price: '19.90',
@@ -196,6 +233,9 @@ describe('MCP tools: read surface and the one inbox submission (ADR-0037)', () =
       [
         'get_budget_status',
         'get_card_statements',
+        'get_price_history',
+        'list_price_alerts',
+        'list_price_items',
         'list_accounts',
         'list_calendar',
         'list_cards',
@@ -232,6 +272,33 @@ describe('MCP tools: read surface and the one inbox submission (ADR-0037)', () =
     expect(call.authorization).toBe(`Bearer ${TOKEN_A}`);
     expect(call.cookie).toBeNull();
     expect(JSON.parse(call.body!)).toEqual({ raw: RAW });
+    await client.close();
+  });
+
+  it('lists the tracked products with the reading state, and nothing about the household', async () => {
+    const client = await connect(TOKEN_A);
+    const result = await client.callTool({ name: 'list_price_items', arguments: {} });
+    const [first] = JSON.parse(textOf(result)) as Array<Record<string, unknown>>;
+    expect(first).toMatchObject({ id: UUID, lastPrice: '24.9', lastFailureReason: 'deferred', status: 'ACTIVE' });
+    expect(textOf(result)).not.toContain('nunca-devolvido');
+    expect(first).not.toHaveProperty('imageUrl');
+    await client.close();
+  });
+
+  it('gives the newest observations of a product, oldest first, up to the limit', async () => {
+    const client = await connect(TOKEN_A);
+    const result = await client.callTool({ name: 'get_price_history', arguments: { itemId: UUID, limit: 1 } });
+    expect(JSON.parse(textOf(result))).toEqual([
+      { price: '39.9', currency: 'EUR', availability: 'IN_STOCK', checkedAt: '2026-12-24T10:00:00.000Z', origin: 'ai' },
+    ]);
+    expect(calls.at(-1)).toMatchObject({ method: 'GET', path: `/api/v1/price-tracking/items/${UUID}/observations` });
+    await client.close();
+  });
+
+  it('gives the newest alerts, up to the limit', async () => {
+    const client = await connect(TOKEN_A);
+    const result = await client.callTool({ name: 'list_price_alerts', arguments: { limit: 1 } });
+    expect(JSON.parse(textOf(result))).toEqual([expect.objectContaining({ itemId: UUID, reason: 'PRICE_DROP', price: '19.9' })]);
     await client.close();
   });
 

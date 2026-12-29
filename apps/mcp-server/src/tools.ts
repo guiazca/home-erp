@@ -216,6 +216,39 @@ export const TOOLS: ToolDefinition[] = [
     },
   },
   {
+    name: 'list_price_items',
+    title: 'Produtos com preço acompanhado',
+    description:
+      'Lista os produtos acompanhados do household, com o último preço, o preço-alvo, o estado (ACTIVE ou PAUSED), a última leitura e, se falhou ou está à espera, o motivo em lastFailureReason.',
+    inputSchema: {},
+    run: single(
+      () => '/price-tracking/items',
+      () => undefined,
+      view.projectPriceItems,
+    ),
+  },
+  {
+    name: 'get_price_history',
+    title: 'Histórico de preços de um produto',
+    description:
+      'Devolve os preços observados de um produto acompanhado, do mais antigo para o mais recente. Por omissão, os 100 mais recentes. A origem «ai» é um preço indicado por uma IA, não verificado pelo sistema.',
+    inputSchema: { itemId: UUID, limit: LIMIT.optional() },
+    run: async (erp, token, args) =>
+      view.projectPriceHistory(
+        await erp.get(`/price-tracking/items/${args.itemId as string}/observations`, token),
+        (args.limit as number | undefined) ?? 100,
+      ),
+  },
+  {
+    name: 'list_price_alerts',
+    title: 'Alertas de preço',
+    description:
+      'Lista os alertas de preço do household, do mais recente para o mais antigo: TARGET_REACHED (chegou ao preço-alvo) e PRICE_DROP (o preço desceu). Por omissão, os 50 mais recentes.',
+    inputSchema: { limit: LIMIT.optional() },
+    run: async (erp, token, args) =>
+      view.projectPriceAlerts(await erp.get('/price-tracking/alerts', token), (args.limit as number | undefined) ?? 50),
+  },
+  {
     name: 'submit_fiscal_qr',
     title: 'Enviar QR fiscal para revisão',
     description:

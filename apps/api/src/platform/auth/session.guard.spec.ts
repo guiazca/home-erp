@@ -337,6 +337,9 @@ describe('SessionGuard: the read-only credential is limited to the routes the MC
       'ContractsController.list',
       'InvestmentsController.listAssets',
       'InvestmentsController.listPortfolios',
+      'PriceTrackingController.list',
+      'PriceTrackingController.listAlerts',
+      'PriceTrackingController.observations',
       'RecurringController.list',
       'TransactionsController.list',
     ]);

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from '../http/app';
 import { PrismaPriceTrackingRepository } from '../../../src/modules/price-tracking/infrastructure/prisma-price-tracking.repository';
 import { newId } from '../../../src/shared/id';
+import { issueApiToken } from '../../../src/platform/cli/api-token';
 
 const SHOP = 'https://loja-teste.example.eu/produto/http';
 let t: TestApp;
@@ -178,6 +179,24 @@ describe('price tracking routes', () => {
     expect(listed.body.alerts).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: alertId, price: '19.9', reason: 'TARGET_REACHED' })]),
     );
+  });
+});
+
+describe('a read-only AI credential (ADR-0034)', () => {
+  it('reads its own household prices and alerts, never another household, and writes nothing', async () => {
+    const mine = { Authorization: `Bearer ${await issueApiToken(t.prisma, owner.email, 1)}` };
+    const theirs = { Authorization: `Bearer ${await issueApiToken(t.prisma, other.email, 1)}` };
+
+    const items = await t.http().get('/api/v1/price-tracking/items').set(mine).expect(200);
+    expect(items.body.items.map((i: { id: string }) => i.id)).toEqual([itemId]);
+    await t.http().get(`/api/v1/price-tracking/items/${itemId}/observations`).set(mine).expect(200);
+    await t.http().get('/api/v1/price-tracking/alerts').set(mine).expect(200);
+
+    expect((await t.http().get('/api/v1/price-tracking/items').set(theirs).expect(200)).body.items).toEqual([]);
+    expect((await t.http().get('/api/v1/price-tracking/alerts').set(theirs).expect(200)).body.alerts).toEqual([]);
+    await t.http().get(`/api/v1/price-tracking/items/${itemId}/observations`).set(theirs).expect(404);
+
+    await t.http().patch(`/api/v1/price-tracking/items/${itemId}/status`).set(mine).send({ status: 'PAUSED' }).expect(403);
   });
 });
 
