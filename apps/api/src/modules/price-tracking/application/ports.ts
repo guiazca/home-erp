@@ -1,4 +1,4 @@
-import type { Availability } from '../extraction';
+import type { Availability, StoreState } from '../extraction';
 
 /** Paused items are kept and shown, but never checked by a job (ADR-0053). */
 export type TrackedItemStatus = 'ACTIVE' | 'PAUSED';
@@ -92,4 +92,7 @@ export interface PriceTrackingRepository {
   listAlerts(householdId: string): Promise<AlertRecord[]>;
   /** Sets readAt only when it is still null. True when the household owns the alert. */
   markAlertRead(householdId: string, alertId: string, readAt: Date): Promise<boolean>;
+  /** State of one store for one household (ADR-0053 §11). Null while the store was never limited. */
+  findStoreState(householdId: string, storeId: string): Promise<StoreState | null>;
+  saveStoreState(householdId: string, storeId: string, state: StoreState): Promise<void>;
 }

@@ -1,8 +1,13 @@
 import { Decimal } from 'decimal.js';
 import {
+  canReadStore,
   decidePriceDrop,
   decideTargetAlert,
   extractProduct,
+  impedimentFor,
+  nextStoreState,
+  STORE_ACTIVE,
+  storeIdFor,
   type FetchDeps,
   type FetchFailureReason,
   normalizePrice,
@@ -304,6 +309,11 @@ export class PriceTrackingService {
       return { ok: false, reason };
     };
 
+    // A store that an access control stopped is not read again (ADR-0053 §11). Nothing is requested.
+    const storeId = storeIdFor(item.sourceUrl);
+    const storeState = storeId ? ((await this.deps.repo.findStoreState(householdId, storeId)) ?? STORE_ACTIVE) : STORE_ACTIVE;
+    if (storeId && !canReadStore(storeState)) return fail('blocked');
+
     const slot = this.deps.throttle?.tryAcquire(item.sourceUrl, now);
     if (slot && !slot.ok) {
       // Not a check: lastCheckedAt stays, so the item remains due.
@@ -312,7 +322,12 @@ export class PriceTrackingService {
     }
 
     const page = await safeFetch(item.sourceUrl, this.deps.fetch);
-    if (!page.ok) return fail(page.reason);
+    if (!page.ok) {
+      // Only an access control changes the store state; a rate limit or a timeout is transient.
+      const next = storeId ? nextStoreState(storeState, impedimentFor(page.reason), now) : storeState;
+      if (storeId && next !== storeState) await this.deps.repo.saveStoreState(householdId, storeId, next);
+      return fail(page.reason);
+    }
 
     const data = extractProduct(page.text, page.url);
     if (!data) return fail('price-not-found');

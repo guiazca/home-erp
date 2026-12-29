@@ -27,6 +27,21 @@ enum PriceTrackingItemStatus {
   @@schema("price_tracking")
 }
 
+enum PriceTrackingStoreStatus {
+  ACTIVE
+  LIMITED
+  DISABLED
+
+  @@schema("price_tracking")
+}
+
+enum PriceTrackingStoreImpediment {
+  ACCESS_CHALLENGE
+  ACCESS_DENIED
+
+  @@schema("price_tracking")
+}
+
 enum PriceTrackingAlertReason {
   TARGET_REACHED
   PRICE_DROP
@@ -35,30 +50,30 @@ enum PriceTrackingAlertReason {
 }
 
 model PriceTrackingItem {
-  id          String  @id @db.Uuid
-  householdId String  @db.Uuid
+  id                String                    @id @db.Uuid
+  householdId       String                    @db.Uuid
   /// URL normalizado do produto, tal como foi aceite por validateTargetUrl.
-  sourceUrl   String
+  sourceUrl         String
   /// Identificador do adaptador que extraiu os dados (ex.: "structured-data").
-  storeKey    String
-  name        String?
-  imageUrl    String?
-  currency    String? @db.Char(3)
+  storeKey          String
+  name              String?
+  imageUrl          String?
+  currency          String?                   @db.Char(3)
   /// Último preço observado. Nulo enquanto nenhuma extração o confirmou.
-  lastPrice   Decimal? @db.Decimal(20, 6)
-  availability PriceTrackingAvailability @default(UNKNOWN)
-  status      PriceTrackingItemStatus    @default(ACTIVE)
+  lastPrice         Decimal?                  @db.Decimal(20, 6)
+  availability      PriceTrackingAvailability @default(UNKNOWN)
+  status            PriceTrackingItemStatus   @default(ACTIVE)
   /// Preço-alvo definido pelo utilizador, na moeda do produto.
-  targetPrice Decimal? @db.Decimal(20, 6)
-  targetCurrency String? @db.Char(3)
-  lastCheckedAt     DateTime? @db.Timestamptz(6)
+  targetPrice       Decimal?                  @db.Decimal(20, 6)
+  targetCurrency    String?                   @db.Char(3)
+  lastCheckedAt     DateTime?                 @db.Timestamptz(6)
   /// Motivo estruturado da última falha de extração; nulo quando a última extração correu bem.
   lastFailureReason String?
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
-  household    Household                 @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  household    Household                  @relation(fields: [householdId], references: [id], onDelete: Cascade)
   observations PriceTrackingObservation[]
   alerts       PriceTrackingAlert[]
 
@@ -69,18 +84,18 @@ model PriceTrackingItem {
 }
 
 model PriceTrackingObservation {
-  id          String @id @db.Uuid
-  householdId String @db.Uuid
-  itemId      String @db.Uuid
-  price       Decimal @db.Decimal(20, 6)
-  currency    String  @db.Char(3)
-  availability PriceTrackingAvailability
-  checkedAt   DateTime @db.Timestamptz(6)
-  origin      PriceTrackingObservationOrigin @default(FETCH)
+  id             String                         @id @db.Uuid
+  householdId    String                         @db.Uuid
+  itemId         String                         @db.Uuid
+  price          Decimal                        @db.Decimal(20, 6)
+  currency       String                         @db.Char(3)
+  availability   PriceTrackingAvailability
+  checkedAt      DateTime                       @db.Timestamptz(6)
+  origin         PriceTrackingObservationOrigin @default(FETCH)
   /// Chave de repetição de um preço comunicado por IA; nula nos preços lidos pelo sistema.
   idempotencyKey String?
 
-  household Household        @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  household Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
   item      PriceTrackingItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
   @@unique([householdId, idempotencyKey])
@@ -91,19 +106,36 @@ model PriceTrackingObservation {
 }
 
 model PriceTrackingAlert {
-  id          String @id @db.Uuid
-  householdId String @db.Uuid
-  itemId      String @db.Uuid
+  id          String                   @id @db.Uuid
+  householdId String                   @db.Uuid
+  itemId      String                   @db.Uuid
   reason      PriceTrackingAlertReason
-  price       Decimal @db.Decimal(20, 6)
-  currency    String  @db.Char(3)
-  createdAt   DateTime @default(now()) @db.Timestamptz(6)
-  readAt      DateTime? @db.Timestamptz(6)
+  price       Decimal                  @db.Decimal(20, 6)
+  currency    String                   @db.Char(3)
+  createdAt   DateTime                 @default(now()) @db.Timestamptz(6)
+  readAt      DateTime?                @db.Timestamptz(6)
 
-  household Household        @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  household Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
   item      PriceTrackingItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
   @@index([householdId, readAt])
   @@map("alerts")
+  @@schema("price_tracking")
+}
+
+/// Estado de uma loja para um household (ADR-0053 §11). Só um impedimento de acesso limita a loja.
+model PriceTrackingStoreState {
+  householdId String                        @db.Uuid
+  /// Identificador da loja: o host sem `www.` (storeIdFor).
+  storeId     String
+  status      PriceTrackingStoreStatus
+  reason      PriceTrackingStoreImpediment?
+  since       DateTime?                     @db.Timestamptz(6)
+  updatedAt   DateTime                      @updatedAt @db.Timestamptz(6)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@id([householdId, storeId])
+  @@map("store_states")
   @@schema("price_tracking")
 }
