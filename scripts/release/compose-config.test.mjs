@@ -52,3 +52,21 @@ test('deploy/compose.prod.yaml: HOME_ERP_VERSION is required wherever it is used
     assert.doesNotMatch(line, /HOME_ERP_VERSION:-/, line);
   }
 });
+
+/** Invariant I11: only the API leaves for the Internet, through its own network, and it can be cut. */
+test('deploy/compose.prod.yaml: only the API is on the egress network, and it can be switched off', () => {
+  const text = read('deploy/compose.prod.yaml');
+  const networks = Object.fromEntries(
+    text
+      .split(/^services:$/m)[1]
+      .split(/^(?=\S)/m)[0]
+      .split(/^(?=  [a-z][a-z-]*:$)/m)
+      .filter((block) => /^  [a-z]/.test(block))
+      .map((block) => [block.trim().split(':')[0], /^    networks: \[(.*)\]$/m.exec(block)?.[1]]),
+  );
+  assert.deepEqual(networks, { postgres: 'backend', api: 'frontend, backend, egress', 'backup-agent': 'backend', web: 'edge, frontend' });
+  const declared = text.split(/^networks:$/m)[1].split(/^(?=\S)/m)[0];
+  assert.match(declared, /^  frontend:\n    internal: true$/m);
+  assert.match(declared, /^  backend:\n    internal: true$/m);
+  assert.match(declared, /^  egress:\n    internal: \$\{HOME_ERP_API_OFFLINE:-false\}$/m);
+});

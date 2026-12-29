@@ -8,6 +8,7 @@ Ficheiros em [`deploy/`](../../deploy/). O estado verificado de cada parte está
 ```
 Browser ──HTTP──> web (nginx, :8080) ──/api──> api (NestJS) ──> postgres
                      rede `frontend`            rede `backend` (interna, sem saída)
+                                                 api ──> Internet pela rede `egress`
 ```
 
 - A base de dados **não** publica nenhuma porta; a API também não (só o nginx, por omissão em `127.0.0.1`).
@@ -46,6 +47,8 @@ Definições relevantes (em `deploy/.env.example`):
 | `COOKIE_SECURE` | `false` enquanto o acesso for por HTTP na LAN (um cookie seguro não é enviado por HTTP e o login falharia). `true` atrás de HTTPS. |
 | `WEB_BIND` | IP em que o nginx escuta. Omissão `127.0.0.1`. Para a LAN, o IP do servidor, não `0.0.0.0` se houver interface pública. |
 | `WEB_PORT` | Omissão `8080`. |
+| `HOME_ERP_API_OFFLINE` | `true` corta a saída da API para a Internet. Omissão: com saída. Ver [Saída para a Internet](#saída-para-a-internet). |
+| `HOME_ERP_EGRESS_BRIDGE` | Nome da interface de saída no anfitrião (até 15 caracteres). Omissão `herp-egress`. Duas instalações no mesmo servidor precisam de nomes diferentes. |
 
 ## 3. Arrancar
 
@@ -61,6 +64,13 @@ As imagens (`guiazca/home-erp:api-<versão>` e `web-<versão>`, linux/amd64) sã
 Abrir `http://<WEB_BIND>:<WEB_PORT>` e criar a conta do agregado.
 
 **Depois de criar a conta, feche o registo**: em Configurações → Utilizadores, com a sessão do administrador da instância, passe o registo de «Aberto» a «Fechado» (ver [documento 10](10-registo-de-utilizadores.md)). O registo fica **aberto por omissão**; sem este passo, qualquer pessoa com acesso à porta pode criar uma conta na instalação. HTTPS por proxy reverso (Traefik do OnPromise) é uma decisão futura; quando existir, ligar o serviço `web` à rede `proxy` num ficheiro de override e pôr `COOKIE_SECURE=true`.
+
+### Saída para a Internet
+
+A API sai para a Internet pela rede `egress`, em que só ela está. Os módulos que leem serviços externos (preços, e-mail, vídeos, jogos) dependem disso. A base de dados e o serviço de backup continuam sem saída, e a API continua sem portas publicadas.
+
+- **Cortar a saída:** `HOME_ERP_API_OFFLINE=true` no `.env` e `docker compose -f compose.prod.yaml down && docker compose -f compose.prod.yaml up -d`. Nunca juntar `-v` ao `down`: apagaria os dados.
+- **O que a rede não limita:** o Docker não restringe destinos, por isso a API também alcança a rede local do servidor. O seguidor de preços recusa endereços privados no código. Para o impor a toda a API, acrescentar no anfitrião uma regra na cadeia `DOCKER-USER` para a interface `herp-egress`, como `iptables -I DOCKER-USER -i herp-egress -d 192.168.0.0/16 -j DROP` (repetir para `10.0.0.0/8` e `172.16.0.0/12`, se a rede local os usar). Este exemplo não foi ensaiado no servidor real.
 
 **Uma só instância da API.** Não correr duas sobre a mesma base: os trabalhos em
 segundo plano contam com um único processo. No arranque, a API dá por

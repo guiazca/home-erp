@@ -74,8 +74,9 @@ services:
     volumes:
       - files:/data/files
       - agent:/data/agent:ro
-    # Fala com o nginx (frontend) e com a base e o serviço de backup (backend). Nada de saída para a Internet.
-    networks: [frontend, backend]
+    # Fala com o nginx (frontend) e com a base e o serviço de backup (backend). Sai para a Internet só pela
+    # rede `egress`, para os módulos que leem serviços externos (preços, e-mail, vídeos, jogos).
+    networks: [frontend, backend, egress]
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -155,11 +156,18 @@ services:
     security_opt: ["no-new-privileges:true"]
 
 networks:
-  # Só o nginx (web) está na rede com saída, porque é ele que recebe o tráfego do anfitrião.
+  # Só o nginx (web) está nesta rede, porque é ele que recebe o tráfego do anfitrião.
   edge: {}
-  # `internal`: sem saída para a Internet. O nginx fala com a API por aqui; a API não sai para a Internet.
+  # `internal`: sem saída para a Internet. O nginx fala com a API por aqui.
   frontend:
     internal: true
+  # Saída da API para a Internet, e só dela: a base de dados e o backup não estão aqui, e a API
+  # não publica portas. HOME_ERP_API_OFFLINE=true corta a saída (docs/operations/06, secção 3).
+  # O nome fixo da interface permite uma regra de firewall no anfitrião.
+  egress:
+    internal: ${HOME_ERP_API_OFFLINE:-false}
+    driver_opts:
+      com.docker.network.bridge.name: ${HOME_ERP_EGRESS_BRIDGE:-herp-egress}
   # `internal`: a base de dados e o serviço de backup só são alcançáveis pela API.
   backend:
     internal: true
