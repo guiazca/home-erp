@@ -1,6 +1,12 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { parseCleanupQuery, parseMessagesQuery, parseSenderParam, parseTrashConfirmation } from './mail-messages.controller';
+import {
+  parseCleanupQuery,
+  parseMessagesQuery,
+  parseSenderParam,
+  parseTrashConfirmation,
+  parseUnsubscribeBody,
+} from './mail-messages.controller';
 
 describe('parseMessagesQuery', () => {
   it.each(['2026-02-31', '2026-13-01', '10/12/2026', '2026', 'ontem'])('refuses the date %s instead of rolling it over', (value) => {
@@ -65,5 +71,27 @@ describe('parseTrashConfirmation (ADR-0055, emenda 28/12/2026: the user repeats 
     ['an unsafe size', { messageCount: 1, totalBytes: Number.MAX_SAFE_INTEGER + 1 }],
   ])('refuses %s', (_label, body) => {
     expect(() => parseTrashConfirmation(body)).toThrow();
+  });
+});
+
+describe('parseUnsubscribeBody (ADR-0055, confirmed cancellation)', () => {
+  const valid = { sender: 'news@shop.test', basedOnMessageCount: 3, host: 'shop.test' };
+
+  it('reads the sender, count and host the user confirmed, trimmed', () => {
+    expect(parseUnsubscribeBody({ ...valid, sender: ' news@shop.test ', host: ' shop.test ' })).toEqual(valid);
+  });
+
+  it.each([
+    ['no body', undefined],
+    ['an array', []],
+    ['a missing sender', { basedOnMessageCount: 3, host: 'shop.test' }],
+    ['an empty sender', { ...valid, sender: '  ' }],
+    ['a count as text', { ...valid, basedOnMessageCount: '3' }],
+    ['a negative count', { ...valid, basedOnMessageCount: -1 }],
+    ['a fractional count', { ...valid, basedOnMessageCount: 1.5 }],
+    ['a missing host', { sender: 'news@shop.test', basedOnMessageCount: 3 }],
+    ['a link instead of a host', { ...valid, host: 'https://shop.test/unsubscribe?token=x' }],
+  ])('refuses %s', (_label, body) => {
+    expect(() => parseUnsubscribeBody(body)).toThrow(BadRequestException);
   });
 });

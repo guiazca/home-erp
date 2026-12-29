@@ -10,7 +10,10 @@ export type MailAccountsErrorCode =
   | 'MAIL_PROVIDER_UNAVAILABLE'
   | 'MAIL_CLEANUP_EMPTY'
   | 'MAIL_CLEANUP_CONFIRMATION_MISMATCH'
-  | 'MAIL_TRASH_FAILED';
+  | 'MAIL_TRASH_FAILED'
+  | 'MAIL_UNSUBSCRIBE_UNAVAILABLE'
+  | 'MAIL_UNSUBSCRIBE_CONFIRMATION_MISMATCH'
+  | 'MAIL_UNSUBSCRIBE_FAILED';
 
 /** Error with a stable message code. The HTTP layer maps it; no stack or internals leave here. */
 export class MailAccountsError extends Error {
