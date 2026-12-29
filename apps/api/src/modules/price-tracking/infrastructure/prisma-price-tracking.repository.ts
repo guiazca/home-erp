@@ -11,7 +11,7 @@ import type {
   TrackedItem,
   TrackedItemPatch,
 } from '../application/ports';
-import type { Availability } from '../extraction';
+import type { Availability, StoreImpediment, StoreState, StoreStatus } from '../extraction';
 import { auditStamp } from '../../../platform/audit/audit-event';
 
 type ItemRow = {
@@ -257,4 +257,42 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
       },
     });
   }
+
+  async findStoreState(householdId: string, storeId: string): Promise<StoreState | null> {
+    const row = await this.prisma.priceTrackingStoreState.findFirst({ where: { householdId, storeId } });
+    if (!row) return null;
+    return { status: STORE_STATUS_FROM[row.status], reason: row.reason ? IMPEDIMENT_FROM[row.reason] : null, since: row.since };
+  }
+
+  async saveStoreState(householdId: string, storeId: string, state: StoreState): Promise<void> {
+    const data = {
+      status: STORE_STATUS_TO[state.status],
+      reason: state.reason ? IMPEDIMENT_TO[state.reason] : null,
+      since: state.since,
+    };
+    await this.prisma.priceTrackingStoreState.upsert({
+      where: { householdId_storeId: { householdId, storeId } },
+      create: { householdId, storeId, ...data },
+      update: data,
+    });
+  }
 }
+
+const STORE_STATUS_TO: Record<StoreStatus, 'ACTIVE' | 'LIMITED' | 'DISABLED'> = {
+  ativo: 'ACTIVE',
+  limitado: 'LIMITED',
+  desativado: 'DISABLED',
+};
+const STORE_STATUS_FROM: Record<'ACTIVE' | 'LIMITED' | 'DISABLED', StoreStatus> = {
+  ACTIVE: 'ativo',
+  LIMITED: 'limitado',
+  DISABLED: 'desativado',
+};
+const IMPEDIMENT_TO: Record<StoreImpediment, 'ACCESS_CHALLENGE' | 'ACCESS_DENIED'> = {
+  'access-challenge': 'ACCESS_CHALLENGE',
+  'access-denied': 'ACCESS_DENIED',
+};
+const IMPEDIMENT_FROM: Record<'ACCESS_CHALLENGE' | 'ACCESS_DENIED', StoreImpediment> = {
+  ACCESS_CHALLENGE: 'access-challenge',
+  ACCESS_DENIED: 'access-denied',
+};

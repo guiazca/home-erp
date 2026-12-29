@@ -493,3 +493,63 @@ describe('PriceTrackingService.refreshItem with the per-store limit', () => {
     expect(stored).toMatchObject({ lastFailureReason: 'deferred', lastPrice: '24.9' });
   });
 });
+
+describe('PriceTrackingService.refreshItem with the per-store state (ADR-0053 §4-5, §11)', () => {
+  const challenge = (): RawResponse => ({ status: 403, headers: { 'cf-mitigated': 'challenge' }, body: null });
+
+  it('stops reading a store after an access challenge and records the reason and date', async () => {
+    let challenged = false;
+    const { service, repo, calls } = world({
+      [PAGE]: () => (challenged ? challenge() : ok(productPage('24.90'))),
+    });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    challenged = true;
+    await service.refreshItem(HOUSE_A, added.item.id);
+    const reads = calls.length;
+
+    const next = await service.refreshItem(HOUSE_A, added.item.id);
+
+    expect(next).toEqual({ ok: false, reason: 'blocked' });
+    expect(calls).toHaveLength(reads);
+    expect(await repo.findStoreState(HOUSE_A, 'shop.example.eu')).toEqual({
+      status: 'limitado',
+      reason: 'access-challenge',
+      since: new Date('2026-12-24T08:00:00Z'),
+    });
+  });
+
+  it('keeps the store active after a rate limit, which is transient', async () => {
+    let limited = false;
+    const { service, repo } = world({
+      [PAGE]: () => (limited ? { status: 429, headers: {}, body: null } : ok(productPage('24.90'))),
+    });
+    const added = await service.addItem(HOUSE_A, PAGE);
+    if (added.status !== 'created') throw new Error('esperado criado');
+    limited = true;
+    await service.refreshItem(HOUSE_A, added.item.id);
+
+    expect(await repo.findStoreState(HOUSE_A, 'shop.example.eu')).toBeNull();
+  });
+
+  it('does not let one household\u2019s limited store block another household', async () => {
+    let challenged = false;
+    const { service, repo, calls } = world({
+      [PAGE]: () => (challenged ? challenge() : ok(productPage('24.90'))),
+    });
+    const a = await service.addItem(HOUSE_A, PAGE);
+    const b = await service.addItem(HOUSE_B, PAGE);
+    if (a.status !== 'created' || b.status !== 'created') throw new Error('esperado criado');
+    challenged = true;
+    await service.refreshItem(HOUSE_A, a.item.id);
+    expect(await repo.findStoreState(HOUSE_A, 'shop.example.eu')).not.toBeNull();
+    challenged = false;
+    const reads = calls.length;
+
+    const result = await service.refreshItem(HOUSE_B, b.item.id);
+
+    expect(result).toMatchObject({ ok: true });
+    expect(calls).toHaveLength(reads + 1);
+    expect(await repo.findStoreState(HOUSE_B, 'shop.example.eu')).toBeNull();
+  });
+});

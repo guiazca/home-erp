@@ -50,6 +50,7 @@ model Household {
   priceTrackingItems        PriceTrackingItem[]
   priceTrackingObservations PriceTrackingObservation[]
   priceTrackingAlerts       PriceTrackingAlert[]
+  priceTrackingStoreStates  PriceTrackingStoreState[]
   backgroundJobs            BackgroundJob[]
 
   @@map("households")

@@ -1,3 +1,4 @@
+import type { StoreState } from '../extraction';
 import type {
   AlertRecord,
   CheckCandidate,
@@ -23,6 +24,7 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
   readonly observations: NewObservation[] = [];
   readonly alerts: AlertRecord[] = [];
   readonly reports = new Map<string, ReportContext>();
+  readonly storeStates = new Map<string, StoreState>();
 
   listItems(householdId: string): Promise<TrackedItem[]> {
     return Promise.resolve([...this.items.values()].filter((i) => i.householdId === householdId));
@@ -111,5 +113,14 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
     if (!alert) return Promise.resolve(false);
     alert.readAt ??= readAt;
     return Promise.resolve(true);
+  }
+
+  findStoreState(householdId: string, storeId: string): Promise<StoreState | null> {
+    return Promise.resolve(this.storeStates.get(`${householdId}|${storeId}`) ?? null);
+  }
+
+  saveStoreState(householdId: string, storeId: string, state: StoreState): Promise<void> {
+    this.storeStates.set(`${householdId}|${storeId}`, state);
+    return Promise.resolve();
   }
 }

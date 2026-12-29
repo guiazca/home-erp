@@ -126,3 +126,46 @@ describe('PrismaPriceTrackingRepository.deleteItem', () => {
     await expect(repo.deleteItem(HOUSE_B, ITEM_OF_B)).resolves.toBe(false);
   });
 });
+
+describe('PrismaPriceTrackingRepository store state (ADR-0053 §11)', () => {
+  function stubStoreStates(row: unknown = null) {
+    const findFirst = vi.fn().mockResolvedValue(row);
+    const upsert = vi.fn().mockResolvedValue({});
+    const prisma = { priceTrackingStoreState: { findFirst, upsert } } as unknown as PrismaService;
+    return { prisma, findFirst, upsert };
+  }
+
+  it('answers null when the household never limited the store', async () => {
+    const { prisma, findFirst } = stubStoreStates(null);
+    const repo = new PrismaPriceTrackingRepository(prisma);
+
+    expect(await repo.findStoreState(HOUSE_A, 'shop.example.eu')).toBeNull();
+    expect(findFirst).toHaveBeenCalledWith({ where: { householdId: HOUSE_A, storeId: 'shop.example.eu' } });
+  });
+
+  it('maps a stored limit back to the domain state', async () => {
+    const since = new Date('2026-12-24T08:00:00Z');
+    const { prisma } = stubStoreStates({ status: 'LIMITED', reason: 'ACCESS_CHALLENGE', since });
+    const repo = new PrismaPriceTrackingRepository(prisma);
+
+    expect(await repo.findStoreState(HOUSE_A, 'shop.example.eu')).toEqual({
+      status: 'limitado',
+      reason: 'access-challenge',
+      since,
+    });
+  });
+
+  it('saves the state keyed by household and store, never another household', async () => {
+    const { prisma, upsert } = stubStoreStates();
+    const repo = new PrismaPriceTrackingRepository(prisma);
+    const since = new Date('2026-12-24T08:00:00Z');
+
+    await repo.saveStoreState(HOUSE_A, 'shop.example.eu', { status: 'limitado', reason: 'access-denied', since });
+
+    expect(upsert).toHaveBeenCalledWith({
+      where: { householdId_storeId: { householdId: HOUSE_A, storeId: 'shop.example.eu' } },
+      create: { householdId: HOUSE_A, storeId: 'shop.example.eu', status: 'LIMITED', reason: 'ACCESS_DENIED', since },
+      update: { status: 'LIMITED', reason: 'ACCESS_DENIED', since },
+    });
+  });
+});
