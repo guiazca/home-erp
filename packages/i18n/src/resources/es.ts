@@ -42,6 +42,7 @@ import errorsHttp from '../../locales/es/errors-http.json';
 import errorsBackup from '../../locales/es/errors-backup.json';
 import errorsAccounts from '../../locales/es/errors-accounts.json';
 import errorsBenefitCards from '../../locales/es/errors-benefit-cards.json';
+import errorsGameDeals from '../../locales/es/errors-game-deals.json';
 import errorsPriceTracking from '../../locales/es/errors-price-tracking.json';
 import errorsMail from '../../locales/es/errors-mail.json';
 import errorsVideoDownloads from '../../locales/es/errors-video-downloads.json';
@@ -133,6 +134,7 @@ export const catalog = {
     ...errorsBackup,
     ...errorsAccounts,
     ...errorsBenefitCards,
+    ...errorsGameDeals,
     ...errorsPriceTracking,
     ...errorsMail,
     ...errorsVideoDownloads,

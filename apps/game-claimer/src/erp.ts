@@ -68,7 +68,7 @@ export async function markInErp(origin: string, keys: string[]): Promise<MarkAns
     if (tabId === undefined) throw new Error('no tab');
     await loaded(tabId);
     const [run] = await chrome.scripting.executeScript({ target: { tabId }, func: markInPage, args: [keys] });
-    return (run?.result) ?? { result: 'unreachable', marked: [] };
+    return run?.result ?? { result: 'unreachable', marked: [] };
   } catch {
     return { result: 'unreachable', marked: [] };
   } finally {
