@@ -361,13 +361,13 @@
   },
   {
     "file": "apps/web/src/main.tsx",
-    "line": 43,
+    "line": 44,
     "text": "Elemento #root não encontrado.",
     "reason": "Só para o programador (não chega ao ecrã). Decisão do dono: textos de desenvolvimento ficam fora do catálogo."
   },
   {
     "file": "apps/web/src/modules/finance/pages/ImportPage.tsx",
-    "line": 150,
+    "line": 151,
     "text": "Descrição",
     "reason": "Nome de coluna do ficheiro, usado para reconhecer o formato: dado de entrada, não rótulo de ecrã."
   },

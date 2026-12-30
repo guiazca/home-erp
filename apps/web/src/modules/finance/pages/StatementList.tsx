@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type CardSummary, type Statement } from '../../../lib/api';
 import { formatDate, formatMoney, signOf, statementStatusLabel } from '../../../lib/format';
+import { queryKeys } from '../../../lib/query-keys';
 
 export function StatementList({
   card,
@@ -17,7 +18,7 @@ export function StatementList({
 }) {
   const { t } = useTranslation('forms');
   const statementsQuery = useQuery<Statement[]>({
-    queryKey: ['statements', card.id],
+    queryKey: queryKeys.statements.ofCard(card.id),
     queryFn: () => api.get<Statement[]>(`/finance/cards/${card.id}/statements`),
   });
   const { data: statements, isLoading } = statementsQuery;

@@ -15,6 +15,7 @@ import {
   useIsDirty,
 } from '../../../ui';
 import { canWrite } from '../../../lib/permissions';
+import { queryKeys } from '../../../lib/query-keys';
 
 const MATCH_KEYS: Record<CategorizationRule['matchType'], string> = {
   CONTAINS: 'match.contains',
@@ -32,12 +33,12 @@ export function RulesPage({ me }: { me: Me }) {
   const queryClient = useQueryClient();
   const writable = canWrite(me);
   const ruleList = useQuery<CategorizationRule[]>({
-    queryKey: ['rules'],
+    queryKey: queryKeys.rules.all,
     queryFn: () => api.get<CategorizationRule[]>('/finance/categorization/rules'),
   });
   const rules = ruleList.data;
   const { data: categories, error: categoriesError } = useQuery<Category[]>({
-    queryKey: ['categories'],
+    queryKey: queryKeys.categories.all,
     queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
 
@@ -45,7 +46,7 @@ export function RulesPage({ me }: { me: Me }) {
   const [matchType, setMatchType] = useState<CategorizationRule['matchType']>('CONTAINS');
   const [categoryId, setCategoryId] = useState('');
 
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['rules'] });
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.rules.all });
   const create = useMutation({
     mutationFn: () => api.post('/finance/categorization/rules', { pattern, matchType, categoryId }),
     onSuccess: () => {

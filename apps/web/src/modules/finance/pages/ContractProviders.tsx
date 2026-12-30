@@ -7,6 +7,7 @@ import { formatDate, civilDateOf } from '../../../lib/format';
 import { Button, ErrorAlert, UnsavedChangesGuard, useIsDirty } from '../../../ui';
 import { useContractRefresh } from './contract-refresh';
 import { usePagedHistory } from './use-paged-history';
+import { queryKeys } from '../../../lib/query-keys';
 
 export function Providers({
   providers,
@@ -188,7 +189,10 @@ interface ProviderHistoryEvent {
 /** Audit trail of one supplier, page by page (DE-12). Shows the names of the changed fields, never their values. */
 function ProviderHistory({ providerId, locale }: { providerId: string; locale: string }) {
   const { t } = useTranslation('contracts');
-  const history = usePagedHistory<ProviderHistoryEvent>(['provider-history', providerId], `/finance/providers/${providerId}/history`);
+  const history = usePagedHistory<ProviderHistoryEvent>(
+    queryKeys.providerHistory.ofProvider(providerId),
+    `/finance/providers/${providerId}/history`,
+  );
   const events = history.data?.pages.flatMap((p) => p.items) ?? [];
   if (history.isLoading) return <div className="small muted">{t('loading')}</div>;
   if (history.isError) return <ErrorAlert error={history.error} />;

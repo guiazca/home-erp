@@ -7,6 +7,7 @@ import { Checkbox, FormCard, QueryState, SelectField, TextField, UnsavedChangesG
 import { AvatarSection } from './AvatarSection';
 import { InstallAppSection } from './InstallAppSection';
 import { SessionsSection } from './SessionsSection';
+import { queryKeys } from '../../lib/query-keys';
 
 interface Profile {
   user: { email: string; displayName: string };
@@ -40,7 +41,7 @@ export interface MenuChoice {
 
 export function ProfilePage({ me, menuModules }: { me: Me; menuModules: MenuChoice[] }) {
   const { t } = useTranslation('profile');
-  const profile = useQuery<Profile>({ queryKey: ['profile'], queryFn: () => api.get<Profile>('/profile') });
+  const profile = useQuery<Profile>({ queryKey: queryKeys.profile.all, queryFn: () => api.get<Profile>('/profile') });
   return (
     <>
       <div className="page-header">
@@ -91,7 +92,8 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
       }),
     onSuccess: (_data, values) => {
       setSaved(values);
-      for (const key of ['me', 'profile', 'people', 'members']) void queryClient.invalidateQueries({ queryKey: [key] });
+      for (const queryKey of [queryKeys.me.all, queryKeys.profile.all, queryKeys.people.all])
+        void queryClient.invalidateQueries({ queryKey });
     },
   });
 
@@ -197,7 +199,7 @@ function ModulesForm({ choices, hidden }: { me: Me; choices: MenuChoice[]; hidde
     mutationFn: (ids: string[]) => api.patch('/profile', { preferences: { hiddenModules: ids } }),
     onSuccess: (_data, ids) => {
       setSaved(ids);
-      for (const key of ['me', 'profile']) void queryClient.invalidateQueries({ queryKey: [key] });
+      for (const queryKey of [queryKeys.me.all, queryKeys.profile.all]) void queryClient.invalidateQueries({ queryKey });
     },
   });
 

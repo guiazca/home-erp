@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api, type Me, type PairSide, type TransferCandidates } from '../../../lib/api';
 import { formatDate, formatMoney, formatRate, signOf } from '../../../lib/format';
 import { Badge, Button, Checkbox, ErrorAlert, Alert, Loading, SelectField, useFocusOnOpen, problemMessage } from '../../../ui';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Emparelhar transferências entre contas. O sistema só propõe; nada é ligado
@@ -25,7 +26,7 @@ export function TransferPairingPage({ me }: { me: Me }) {
     isError,
     error: loadError,
   } = useQuery<TransferCandidates>({
-    queryKey: ['transfer-candidates'],
+    queryKey: queryKeys.transferCandidates.all,
     queryFn: () => api.get<TransferCandidates>('/finance/transfers/candidates'),
   });
   const [error, setError] = useState<string | null>(null);
@@ -48,19 +49,19 @@ export function TransferPairingPage({ me }: { me: Me }) {
       // The pair is gone from the list: its confirmation must not reopen if the same key comes back (WEB-08-20).
       setConfirming(null);
       title.current?.focus();
-      for (const key of [
-        'transfer-candidates',
-        'transactions',
-        'accounts',
-        'dashboard',
-        'report-monthly',
-        'report-balances',
-        'cards',
-        'statements',
-        'calendar',
-        'budget',
+      for (const queryKey of [
+        queryKeys.transferCandidates.all,
+        queryKeys.transactions.all,
+        queryKeys.accounts.all,
+        queryKeys.dashboard.all,
+        queryKeys.reportMonthly.all,
+        queryKeys.reportBalances.all,
+        queryKeys.cards.all,
+        queryKeys.statements.all,
+        queryKeys.calendar.all,
+        queryKeys.budget.all,
       ]) {
-        void queryClient.invalidateQueries({ queryKey: [key] });
+        void queryClient.invalidateQueries({ queryKey });
       }
     },
     onError: (e) => setError(problemMessage(e)),

@@ -9,6 +9,7 @@ import { PersonSelect } from '../../../lib/people';
 import { Badge, Button, DecimalInput, ErrorAlert, QueryState, SelectField, TextField, useFocusOnOpen } from '../../../ui';
 import { DiscardCharge } from './DiscardCharge';
 import { canWrite } from '../../../lib/permissions';
+import { queryKeys } from '../../../lib/query-keys';
 
 const FREQUENCIES: RecurringFrequency[] = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'];
 
@@ -39,25 +40,25 @@ export function RecurringPage({ me }: { me: Me }) {
   const [editing, setEditing] = useState<RecurringRule | 'new' | null>(null);
 
   const recurring = useQuery<RecurringRule[]>({
-    queryKey: ['recurring'],
+    queryKey: queryKeys.recurring.all,
     queryFn: () => api.get<RecurringRule[]>('/finance/recurring'),
   });
   const { data: accounts, error: accountsError } = useQuery<Account[]>({
-    queryKey: ['accounts'],
+    queryKey: queryKeys.accounts.all,
     queryFn: () => api.get<Account[]>('/finance/accounts'),
     select: (list) => list.filter((a) => a.status === 'ACTIVE'),
   });
   const { data: categories, error: categoriesError } = useQuery<Category[]>({
-    queryKey: ['categories-flat'],
+    queryKey: queryKeys.categories.all,
     queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ['recurring'] });
-    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-    void queryClient.invalidateQueries({ queryKey: ['inbox-counts'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.recurring.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inboxCounts.all });
     // Committed charges (rules, dismissals) are what the budget reserves.
-    void queryClient.invalidateQueries({ queryKey: ['budget'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.budget.all });
   };
   const toggle = useMutation({
     mutationFn: (r: RecurringRule) => api.patch(`/finance/recurring/${r.id}`, { isActive: !r.isActive }),
@@ -222,7 +223,7 @@ function DismissedCharges({ ruleId, count, locale }: { ruleId: string; count: nu
   const { t } = useTranslation('recurring');
   const [open, setOpen] = useState(false);
   const charges = useInfiniteQuery({
-    queryKey: ['recurring', ruleId, 'dismissed-charges'],
+    queryKey: queryKeys.recurring.dismissedCharges(ruleId),
     enabled: open,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => {
@@ -293,7 +294,10 @@ function RuleForm({
   const [accountId, setAccount] = useState(rule?.accountId ?? '');
   const [contractId, setContract] = useState(rule?.contractId ?? '');
   const [responsiblePersonId, setResponsible] = useState(rule?.responsiblePersonId ?? '');
-  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/finance/contracts') });
+  const contracts = useQuery<ContractItem[]>({
+    queryKey: queryKeys.contracts.all,
+    queryFn: () => api.get<ContractItem[]>('/finance/contracts'),
+  });
   const [tolerance, setTolerance] = useState(String(rule?.toleranceDays ?? 5));
   const [storedVariance] = useState(() => toFieldText(rule?.variancePercent ?? '10', 0));
   const [variance, setVariance] = useState(storedVariance);
@@ -313,7 +317,7 @@ function RuleForm({
   // The API rounds the estimate to the minor units of this currency; without it, it assumes EUR (FIN-051).
   previewParams.set('currency', currency);
   const preview = useQuery<{ lastChargeDate: string; estimatedAmount: string | null }>({
-    queryKey: ['recurring-end-preview', previewParams.toString()],
+    queryKey: queryKeys.recurringEndPreview.one(previewParams.toString()),
     queryFn: () =>
       api.get<{ lastChargeDate: string; estimatedAmount: string | null }>(`/finance/recurring/end-preview?${previewParams.toString()}`),
     enabled: Boolean(endDate) && Boolean(scheduleStart),

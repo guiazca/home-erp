@@ -12,6 +12,7 @@ import { ItemActions } from './ItemActions';
 import { ObservationsTable } from './ObservationsTable';
 import { PriceCharts } from './PriceChart';
 import { TargetEditor } from './TargetEditor';
+import { queryKeys } from '../../lib/query-keys';
 
 /** Enquanto houver uma leitura em fila, a lista atualiza-se sozinha a este ritmo. */
 const WAITING_REFRESH_MS = 15_000;
@@ -25,12 +26,12 @@ export function PriceTrackingPage({ me }: { me: Me }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const items = useQuery({
-    queryKey: ['price-tracking', 'items'],
+    queryKey: queryKeys.priceTracking.items(),
     queryFn: listTrackedItems,
     refetchInterval: (query) => (query.state.data?.some(isWaiting) ? WAITING_REFRESH_MS : false),
   });
   const history = useQuery({
-    queryKey: ['price-tracking', 'observations', selectedId],
+    queryKey: queryKeys.priceTracking.observations(selectedId),
     queryFn: () => listObservations(selectedId as string),
     enabled: selectedId !== null,
   });

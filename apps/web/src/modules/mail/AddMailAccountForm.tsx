@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button, Checkbox, ErrorAlert, TextField } from '../../ui';
 import { addGmailAccount, type MailAccountView } from './api';
+import { queryKeys } from '../../lib/query-keys';
 
 /** Regista uma conta Gmail de quem está a usar a aplicação. A autorização na Google é o passo seguinte. */
 export function AddMailAccountForm({ onAdded }: { onAdded: (account: MailAccountView) => void }) {
@@ -19,7 +20,7 @@ export function AddMailAccountForm({ onAdded }: { onAdded: (account: MailAccount
       onAdded(account);
     },
     // Also on failure: a lost answer may have left the account on the list.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['mail', 'accounts'] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.mail.accounts() }),
   });
 
   const submit = (event: FormEvent) => {

@@ -7,6 +7,7 @@ import { formatMegabytes } from './formatters';
 import { getMailMessageText, searchMailMessages, type MailMessageView, type MessageTextView } from './api';
 import { MailBlockSender } from './MailBlockSender';
 import { MailTrashConfirm } from './MailTrashConfirm';
+import { queryKeys } from '../../lib/query-keys';
 
 /**
  * One sender's group: its messages with their details. A message can be read (text shown as plain
@@ -28,7 +29,7 @@ export function MailSenderGroup({
   const [readingId, setReadingId] = useState<string | null>(null);
 
   const listing = useInfiniteQuery({
-    queryKey: ['mail', 'group', accountId, sender],
+    queryKey: queryKeys.mail.group(accountId, sender),
     queryFn: ({ pageParam }) => searchMailMessages(accountId, { sender, offset: pageParam }),
     initialPageParam: 0,
     getNextPageParam: (last, pages) => {

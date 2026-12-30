@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Me } from '../../lib/api';
 import { VideoDownloadsPage } from './VideoDownloadsPage';
 import type { DownloadJobView } from './api';
+import { queryKeys } from '../../lib/query-keys';
 
 // Dados sintéticos: endereços de exemplo, nunca pedidos reais. A página lê a lista da cache do
 // TanStack Query, por isso a história preenche essa cache e não chama a API.
@@ -56,7 +57,7 @@ const PEDIDOS: DownloadJobView[] = [
 /** Cache preenchida antes de a página montar: lista de pedidos sem chamadas de rede. */
 function seededClient(jobs: DownloadJobView[], enabled: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  client.setQueryData(['video-downloads', 'jobs'], { jobs, enabled });
+  client.setQueryData(queryKeys.videoDownloads.jobs(), { jobs, enabled });
   return client;
 }
 

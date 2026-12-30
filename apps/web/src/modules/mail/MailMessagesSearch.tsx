@@ -5,6 +5,7 @@ import { Checkbox, EmptyState, QueryState } from '../../ui';
 import { civilDateOf, formatDate } from '../../lib/format';
 import { formatMegabytes } from './formatters';
 import { searchMailMessages, type MessageFiltersView } from './api';
+import { queryKeys } from '../../lib/query-keys';
 
 /**
  * Pesquisa de mensagens de uma conta: só metadados (remetente, assunto, data, tamanho). Nada é
@@ -16,7 +17,7 @@ export function MailMessagesSearch({ accountId, version }: { accountId: string; 
   const [applied, setApplied] = useState<MessageFiltersView>({});
 
   const listing = useQuery({
-    queryKey: ['mail', 'messages', accountId, version, applied],
+    queryKey: queryKeys.mail.messages(accountId, version, applied),
     queryFn: () => searchMailMessages(accountId, applied),
     placeholderData: keepPreviousData,
   });

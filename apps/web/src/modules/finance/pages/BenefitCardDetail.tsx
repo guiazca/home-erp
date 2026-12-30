@@ -11,6 +11,7 @@ import { CardForm } from './BenefitCardForm';
 import { PurchaseForm, ReversalForm, TopUpForm } from './BenefitMovementForms';
 import { TopUpSources } from './BenefitTopUpSources';
 import type { Action } from './benefit-action';
+import { queryKeys } from '../../../lib/query-keys';
 
 export function CardDetail({
   me,
@@ -30,7 +31,7 @@ export function CardDetail({
   const refresh = useBenefitRefresh();
   const active = card.status === 'ACTIVE';
   const history = useInfiniteQuery({
-    queryKey: ['benefit-movements', card.id],
+    queryKey: queryKeys.benefitMovements.ofCard(card.id),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       api.get<BenefitMovementPage>(`/finance/benefit-cards/${card.id}/movements?limit=${MOVEMENTS_PAGE}${cursorQuery(pageParam)}`),
@@ -39,7 +40,7 @@ export function CardDetail({
   const movements = history.data?.pages.flatMap((p) => p.movements) ?? [];
   // The import needs every purchase that can still be reversed, not just the first page.
   const reversible = useQuery<{ movements: BenefitMovement[] }>({
-    queryKey: ['benefit-reversible', card.id],
+    queryKey: queryKeys.benefitReversible.ofCard(card.id),
     enabled: action?.type === 'import',
     queryFn: async () => {
       const all: BenefitMovement[] = [];

@@ -42,6 +42,7 @@ import { BackupPage } from './platform/pages/BackupPage';
 import { UsersSettingsPage } from './platform/pages/UsersSettingsPage';
 import { RecurringPage } from './modules/finance/pages/RecurringPage';
 import { UtilitiesPage } from './modules/finance/pages/UtilitiesPage';
+import { queryKeys } from './lib/query-keys';
 
 /**
  * Restauro em curso: a API recusa tudo com 503 e o ecrã normal não faz sentido
@@ -186,7 +187,7 @@ export function App() {
     return () => window.removeEventListener('home-erp:maintenance', on);
   }, []);
   const { data: maintenance } = useQuery<MaintenanceInfo>({
-    queryKey: ['maintenance'],
+    queryKey: queryKeys.maintenance.all,
     queryFn: () => api.get<MaintenanceInfo>('/maintenance'),
     refetchInterval: (q) => (q.state.data?.active || maintenanceHint ? 2000 : 30_000),
     retry: false,
@@ -204,7 +205,7 @@ export function App() {
     isError,
     error,
   } = useQuery<Me | null>({
-    queryKey: ['me'],
+    queryKey: queryKeys.me.all,
     queryFn: () => api.get<Me>('/auth/me'),
     retry: false,
   });
@@ -221,7 +222,7 @@ export function App() {
   // Applications active on the instance (ADR-0060). Until the list arrives nothing is hidden;
   // the server refuses the routes of an application that is not active either way.
   const { data: appRegistry, isFetched: appsFetched } = useQuery<AppRegistry>({
-    queryKey: ['apps'],
+    queryKey: queryKeys.apps.all,
     queryFn: () => api.get<AppRegistry>('/apps'),
     enabled: Boolean(me),
   });
@@ -231,14 +232,14 @@ export function App() {
   const scope = appOfPath(useLocation().pathname);
 
   const { data: counts, isError: countsError } = useQuery<InboxCounts>({
-    queryKey: ['inbox-counts'],
+    queryKey: queryKeys.inboxCounts.all,
     queryFn: () => api.get<InboxCounts>('/finance/inbox/counts'),
     // The count belongs to Finance: it is asked only inside Finance, and only while Finance is on.
     enabled: Boolean(me) && appsFetched && financeActive && scope === 'finance',
   });
 
   const { data: instance } = useQuery<InstanceInfo>({
-    queryKey: ['instance'],
+    queryKey: queryKeys.instance.all,
     queryFn: () => api.get<InstanceInfo>('/instance'),
     enabled: Boolean(me),
   });
@@ -290,7 +291,7 @@ export function App() {
     let asking = false;
     const on = () => {
       // Only while signed in: a wrong password also answers 401.
-      if (asking || left.current || !queryClient.getQueryData(['me'])) return;
+      if (asking || left.current || !queryClient.getQueryData(queryKeys.me.all)) return;
       asking = true;
       // Not through api.get: this question must not raise the event it answers.
       fetch('/api/v1/auth/me', { credentials: 'include' })

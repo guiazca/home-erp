@@ -8,6 +8,7 @@ import { amountFieldText, amountRule, sameDecimal, toApiDecimal } from '../../..
 import { StatusBadge } from '../../../lib/StatusBadge';
 import { PersonSelect, personName, usePeople } from '../../../lib/people';
 import { canWrite } from '../../../lib/permissions';
+import { queryKeys } from '../../../lib/query-keys';
 
 const ACCOUNT_TYPES = ['CHECKING', 'SAVINGS', 'CASH', 'DIGITAL', 'WALLET'] as const;
 
@@ -19,7 +20,7 @@ export function AccountsPage({ me }: { me: Me }) {
   const [editing, setEditing] = useState<Account | null>(null);
 
   const accountsQuery = useQuery<Account[]>({
-    queryKey: ['accounts'],
+    queryKey: queryKeys.accounts.all,
     queryFn: () => api.get<Account[]>('/finance/accounts'),
   });
   const { data: accounts, isLoading } = accountsQuery;
@@ -47,8 +48,8 @@ export function AccountsPage({ me }: { me: Me }) {
         openingBalanceDate: todayIso(),
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
       setShowForm(false);
       setName('');
       setInstitutionName('');
@@ -237,8 +238,8 @@ function AccountRow({
   const toggle = useMutation({
     mutationFn: () => api.post(`/finance/accounts/${account.id}/${archived ? 'reactivate' : 'archive'}`),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
     },
   });
 
@@ -324,8 +325,8 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
         ...(account.updatedAt ? { expectedUpdatedAt: account.updatedAt } : {}),
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
       onClose();
     },
   });

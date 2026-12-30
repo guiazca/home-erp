@@ -5,6 +5,7 @@ import { api, ApiError, type Me } from '../../lib/api';
 import { installationLocale, type PublicInstance } from '../../lib/installation';
 import { Alert, Button, SelectField, problemMessage } from '../../ui';
 import { BrandLogo } from '../../ui/BrandLogo';
+import { queryKeys } from '../../lib/query-keys';
 
 /** `/#convite=<token>`: the fragment never reaches a server or its logs. */
 const inviteFromUrl = () => /^#convite=([A-Za-z0-9_-]{20,100})$/.exec(window.location.hash)?.[1] ?? null;
@@ -36,7 +37,7 @@ export function LoginPage() {
     return () => window.removeEventListener('hashchange', readInvite);
   }, []);
   const invite = useQuery<InvitePreview>({
-    queryKey: ['invite-preview', inviteToken],
+    queryKey: queryKeys.invitePreview.one(inviteToken),
     queryFn: () => api.post<InvitePreview>('/auth/invites/preview', { token: inviteToken }),
     enabled: inviteToken !== null,
     retry: false,
@@ -48,7 +49,7 @@ export function LoginPage() {
   // Só usado no primeiro acesso (ADR-0048): a escolha do idioma da instalação.
   const [installLanguage, setInstallLanguage] = useState(installationLocale);
   const { data: pub } = useQuery<PublicInstance>({
-    queryKey: ['instance-public'],
+    queryKey: queryKeys.instancePublic.all,
     queryFn: () => api.get<PublicInstance>('/instance/public'),
     retry: false,
   });
@@ -72,7 +73,7 @@ export function LoginPage() {
     onSuccess: (data) => {
       // The token is spent: take it out of the address bar and history.
       if (inviteToken) window.history.replaceState(null, '', window.location.pathname);
-      queryClient.setQueryData(['me'], data);
+      queryClient.setQueryData(queryKeys.me.all, data);
       void queryClient.invalidateQueries();
     },
   });

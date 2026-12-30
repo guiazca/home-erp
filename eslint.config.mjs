@@ -192,6 +192,12 @@ export default tseslint.config(
           selector: "CallExpression[callee.property.name='toFixed']",
           message: 'toFixed() não formata na interface: use formatMoney, formatQuantity, formatPercent ou toFieldText. Ver lib/format.ts.',
         },
+        // Uma chave escrita à mão deixa de ser invalidada quando a outra muda, sem erro de compilação (#620).
+        {
+          selector:
+            "Property[key.name='queryKey'] > ArrayExpression, CallExpression[callee.property.name=/^(get|set)QueryData$/] > ArrayExpression:first-child, CallExpression[callee.name='usePagedHistory'] > ArrayExpression, CallExpression[callee.name='useInvalidate'] > ArrayExpression > ArrayExpression",
+          message: 'As chaves do TanStack Query vivem em lib/query-keys.ts: use queryKeys.',
+        },
       ],
 
       // Regras de negócio vivem no servidor. Ver invariante I2.

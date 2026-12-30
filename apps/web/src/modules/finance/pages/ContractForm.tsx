@@ -12,6 +12,7 @@ import { ContractTermsFields } from './ContractTermsFields';
 import type { ContractDraft, LockPreset } from './contract-draft';
 import { useContractRefresh } from './contract-refresh';
 import { usePagedHistory } from './use-paged-history';
+import { queryKeys } from '../../../lib/query-keys';
 
 function lockPresetOf(contract: ContractItem | null): LockPreset {
   if (!contract?.lockInUntil) return 'NONE';
@@ -48,7 +49,10 @@ export function ContractForm({
 }) {
   const { t } = useTranslation('contracts');
   const refresh = useContractRefresh();
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
+  const categories = useQuery<Category[]>({
+    queryKey: queryKeys.categories.all,
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
+  });
   const [stored] = useState(() => ({
     contractedAmount: contract ? amountFieldText(contract.contractedAmount, contract.currency) : '',
     discountAmount: contract ? amountFieldText(contract.discountAmount, contract.currency) : '',
@@ -239,7 +243,10 @@ interface HistoryEvent {
 /** Audit trail of the contract, page by page (DE-12): «Mostrar mais» reads the next page. */
 function History({ contractId, locale }: { contractId: string; locale: string }) {
   const { t } = useTranslation('contracts');
-  const history = usePagedHistory<HistoryEvent>(['contract-history', contractId], `/finance/contracts/${contractId}/history`);
+  const history = usePagedHistory<HistoryEvent>(
+    queryKeys.contractHistory.ofContract(contractId),
+    `/finance/contracts/${contractId}/history`,
+  );
   const changes = (history.data?.pages.flatMap((p) => p.items) ?? []).filter((h) => h.changes);
   if (history.isLoading) return <div className="small muted">{t('loading')}</div>;
   // A page may hold only untracked events: the next page can still hold a price change, so the

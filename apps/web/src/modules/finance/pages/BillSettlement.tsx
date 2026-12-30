@@ -5,6 +5,7 @@ import { api, type BillSettlementDetail } from '../../../lib/api';
 import { Alert, Button, ConfirmDialog, ErrorAlert, MoneyField } from '../../../ui';
 import { civilDateOf, formatDate, formatMoney, signOf } from '../../../lib/format';
 import { amountFieldText, amountRule, readField } from '../../../lib/amount';
+import { queryKeys } from '../../../lib/query-keys';
 
 type Kind = 'REDUCTION' | 'REOPENED';
 
@@ -20,15 +21,24 @@ export function BillSettlement({ billId, locale, writable }: { billId: string; l
   const [asking, setAsking] = useState<Kind | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
   const query = useQuery<BillSettlementDetail>({
-    queryKey: ['bill-settlement', billId],
+    queryKey: queryKeys.billSettlement.one(billId),
     queryFn: () => api.get<BillSettlementDetail>(`/finance/bills/${billId}/settlement`),
   });
 
   const refresh = () => {
     setTyped(null);
     // 'bill-list' shows the settlement state on each row (UtilitiesPage), so it must be refreshed too.
-    for (const key of ['bill-settlement', 'contract-audit', 'bill-history', 'bill-list', 'calendar', 'inbox', 'inbox-counts', 'budget']) {
-      void queryClient.invalidateQueries({ queryKey: [key] });
+    for (const queryKey of [
+      queryKeys.billSettlement.all,
+      queryKeys.contractAudit.all,
+      queryKeys.billHistory.all,
+      queryKeys.billList.all,
+      queryKeys.calendar.all,
+      queryKeys.inbox.all,
+      queryKeys.inboxCounts.all,
+      queryKeys.budget.all,
+    ]) {
+      void queryClient.invalidateQueries({ queryKey });
     }
   };
   const decide = useMutation({

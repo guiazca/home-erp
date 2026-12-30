@@ -6,6 +6,7 @@ import { SeparateMovementDeclaration, separateMovementFlag, type LineRefusals } 
 import { NEW_CATEGORY } from './ImportCategoryForm';
 import { StaleDataAlert } from '../../../ui';
 import { reasonText } from '../../../lib/problem-text';
+import { queryKeys } from '../../../lib/query-keys';
 
 /** What the person said about one positive line of a card statement. Empty kind = ignore it. */
 export interface CardChoice {
@@ -117,7 +118,7 @@ export function CardLineChoice({
   const line = record.lineNumber;
   const existing = record.cardCredit?.existingPayment;
   const statements = useQuery<Statement[]>({
-    queryKey: ['statements', cardId],
+    queryKey: queryKeys.statements.ofCard(cardId),
     queryFn: () => api.get<Statement[]>(`/finance/cards/${cardId}/statements`),
     enabled: choice.kind === 'PAYMENT' && !existing,
   });

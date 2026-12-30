@@ -56,6 +56,7 @@ O Home ERP deixa de ser só finanças: passa a ter várias aplicações na mesma
 
 ### Alterado
 
+- Interface: as chaves da cache de dados passam a viver num só ficheiro (`apps/web/src/lib/query-keys.ts`) e o lint recusa uma chave escrita à mão. As categorias passam a ter uma só entrada em cache, em vez de três (#620).
 - **Idioma:** é o administrador da instalação que o decide, para todos.
 - **Regras de categorização:** uma regra igual a outra é recusada. Uma categoria com subcategorias ativas não se arquiva.
 - **Desligar um pagamento de um contrato** passa a pedir um motivo.
@@ -69,6 +70,7 @@ O Home ERP deixa de ser só finanças: passa a ter várias aplicações na mesma
 
 ### Corrigido
 
+- O aviso «Sair sem guardar?» deixa de aparecer depois de gravar nos ecrãs em que o formulário continua aberto ou guarda os valores: taxas de câmbio, cartões, convites e nova tentativa de importação do cartão de benefícios (#619).
 - **Compras a prestações:** repetir o envio já não cria um segundo plano.
 - **Importação:** corrigir uma despesa importada e voltar a importar o extrato já não a regista duas vezes; uma linha com erro já não aparece como nova.
 - **Recorrências:** escrever um valor incompleto já não derruba o ecrã; as cobranças passadas aparecem como vencidas.
