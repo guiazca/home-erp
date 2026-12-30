@@ -12,6 +12,7 @@ function offer(supplierId: string, supplier = 'epic'): FreeOffer {
     title: `Synthetic ${supplierId}`,
     url: `https://store.example.test/${supplierId}`,
     kind: 'permanent',
+    currency: 'EUR',
     startsAt: null,
     endsAt: new Date('2026-12-31T16:00:00Z'),
   };

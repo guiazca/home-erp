@@ -60,8 +60,7 @@ function StoreRead({ lastReadAt, readFailed, noOffers }: Omit<FreeOffersResponse
 
 function OfferRow({ offer }: { offer: FreeOfferView }) {
   const { t } = useTranslation('gameDeals');
-  const eligibility =
-    offer.eligibility.status === 'eligible' ? t('eligibility.eligible') : t(`eligibility.reasons.${offer.eligibility.reason}`);
+  const { eligibility } = offer;
 
   return (
     <tr>
@@ -73,7 +72,14 @@ function OfferRow({ offer }: { offer: FreeOfferView }) {
       <td data-label={t('columns.kind')}>{t(`kinds.${offer.kind}`)}</td>
       <td data-label={t('columns.ends')}>{offer.endsAt ? formatDateTime(offer.endsAt) : t('noEnd')}</td>
       <td data-label={t('columns.eligibility')}>
-        <span className={offer.eligibility.status === 'eligible' ? 'badge' : 'badge muted'}>{eligibility}</span>
+        {eligibility.status === 'eligible' ? (
+          <span className="badge">{t('eligibility.eligible')}</span>
+        ) : (
+          <>
+            <span className="badge muted">{t(`eligibility.reasons.${eligibility.reason}`)}</span>
+            <div className="muted small">{t(`eligibility.explanations.${eligibility.reason}`)}</div>
+          </>
+        )}
       </td>
     </tr>
   );

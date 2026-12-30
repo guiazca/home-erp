@@ -20,6 +20,7 @@ describe('fetchEpicFreeGames', () => {
         title: 'Synthetic Free A',
         url: 'https://store.epicgames.com/p/synthetic-game-a',
         kind: 'permanent',
+        currency: 'EUR',
         startsAt: new Date('2026-12-17T16:00:00Z'),
         endsAt: new Date('2026-12-31T16:00:00Z'),
       }),
