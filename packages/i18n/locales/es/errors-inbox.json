@@ -1,0 +1,14 @@
+{
+  "INBOX_PENDING_NOT_FOUND": "Pendiente no encontrado.",
+  "INBOX_ITEM_NOT_OPEN": "Esta alerta ya se resolvió o se ignoró. Recargue la lista.",
+  "INBOX_ITEM_NOT_FOUND": "Elemento no encontrado.",
+  "INBOX_REASON_REQUIRED": "Indique el motivo en texto libre.",
+  "INBOX_REASON_NOT_ALLOWED": "Solo una alerta de divergencia pide el motivo.",
+  "INBOX_ALERT_CLOSED": "Esta alerta ya está cerrada.",
+  "INBOX_SNOOZE_DATE_PAST": "La fecha para aplazar no puede ser anterior a hoy.",
+  "INBOX_ALERT_CHANGED": "Esta alerta se modificó entretanto. Actualice y vuelva a intentarlo.",
+  "INBOX_BENEFIT_VALIDITY_LEGACY_TITLE": "Saldo de comida que caduca el {{validUntil}}: {{cardName}}",
+  "INBOX_UNCATEGORIZED_TITLE": "Sin categorizar: {{description}}",
+  "INBOX_UNCATEGORIZED_DESCRIPTION": "Transacción del {{date}} sin categoría.",
+  "INBOX_UNCATEGORIZED_SETTLED": "Movimiento categorizado o anulado."
+}

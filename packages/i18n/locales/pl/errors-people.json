@@ -1,0 +1,14 @@
+{
+  "PERSON_NOT_FOUND": "Nie znaleziono osoby.",
+  "PERSON_ARCHIVED": "Osoba jest zarchiwizowana. Przywróć ją, aby powiązać z nowymi zapisami.",
+  "PERSON_NAME_CHANGE_ON_PROFILE": "Osoba z własnym dostępem zmienia swoje imię i nazwisko we własnym profilu.",
+  "PERSON_WITH_ACCESS_NOT_ARCHIVABLE": "Osoby z dostępem do aplikacji nie można zarchiwizować.",
+  "PERSON_NAME_EMPTY": "Nazwa nie może być pusta.",
+  "PERSON_NAME_TAKEN": "Osoba o tym imieniu i nazwisku już istnieje. Użyj takich, które je odróżnią.",
+  "PERSON_NAME_READ_ONLY": "Twój dostęp jest tylko do odczytu: imię i nazwisko zmienia osoba zarządzająca domem.",
+  "PERSON_TIMEZONE_UNKNOWN": "Nieznana strefa czasowa (użyj np. Europe/Lisbon).",
+  "PROFILE_START_PAGE_NOT_AVAILABLE": "Ta strona startowa nie jest dostępna dla Twojej roli w tym domu.",
+  "PROFILE_AVATAR_TOO_LARGE": "Obraz musi mieć do 256 KB.",
+  "PROFILE_AVATAR_TYPE_NOT_ALLOWED": "Wybierz plik PNG, JPEG lub WebP.",
+  "PROFILE_AVATAR_NOT_FOUND": "Nie masz jeszcze obrazu profilu."
+}

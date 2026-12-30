@@ -1,0 +1,54 @@
+{
+  "title": "Budżety",
+  "intro": "Miesięczny limit wydatków według kategorii i waluty. Liczy to, co faktycznie wydano.",
+  "newLimit": "Nowy limit",
+  "previousMonth": "Poprzedni miesiąc",
+  "nextMonth": "Następny miesiąc",
+  "chooseMonth": "Wybierz miesiąc",
+  "currentMonth": "Bieżący miesiąc",
+  "level": {
+    "OK": "W limicie",
+    "NEAR": "Blisko limitu (80%)",
+    "OVER": "Limit wyczerpany"
+  },
+  "exceeded": "Przekroczono",
+  "empty": {
+    "title": "Brak limitów i wydatków w tym miesiącu.",
+    "hint": "Użyj „Nowy limit”, aby określić, ile chcesz wydawać w każdej kategorii."
+  },
+  "currency": {
+    "planned": "Zaplanowano",
+    "spent": "Wydano",
+    "available": "Dostępne",
+    "usedOfPlanned": "{{percent}} sumy zaplanowanej",
+    "barTotal": "{{percent}} sumy wykorzystanej",
+    "breakdown": "W miesiącu: wydatki brutto {{gross}} · zwroty {{refunds}} · wydatki netto {{net}}",
+    "unbudgeted": "Wydatki w kategoriach bez limitu:",
+    "totalOfMonth": "suma za miesiąc: {{total}}"
+  },
+  "line": {
+    "spentOfPlanned": "{{spent}} z {{planned}}",
+    "available": "dostępne {{amount}}",
+    "barLabel": "wykorzystano {{percent}}",
+    "gross": "Wydatki brutto {{gross}} · zwroty {{refunded}} · liczony jest wynik netto",
+    "committed": "Jeszcze oczekiwane w tym miesiącu: {{amount}} (nie wlicza się do alertów)",
+    "edit": "Edytuj limit",
+    "remove": "Usuń limit",
+    "newLimitLabel": "Nowy limit ({{currency}})",
+    "save": "Zapisz"
+  },
+  "removeDialog": {
+    "title": "Usunąć limit dla „{{category}}” ({{currency}})?",
+    "confirm": "Usuń",
+    "body": "Zarejestrowane wydatki nie zostaną zmienione; po prostu w tym miesiącu nie będzie już limitu dla tej kategorii."
+  },
+  "form": {
+    "title": "Nowy limit miesięczny",
+    "category": "Kategoria wydatków",
+    "chooseCategory": "Wybierz…",
+    "currency": "Waluta",
+    "amount": "Limit",
+    "hint": "Jeśli kategoria ma już limit w tym miesiącu i tej walucie, kwota zostanie zaktualizowana. Każda waluta ma własny limit: nigdy nie są sumowane.",
+    "submit": "Zapisz limit"
+  }
+}

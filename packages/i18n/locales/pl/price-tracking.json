@@ -1,0 +1,95 @@
+{
+  "title": "Śledzenie cen",
+  "intro": "Śledzone produkty i historia ich cen.",
+  "empty": "Nie śledzisz jeszcze żadnego produktu.",
+  "listLabel": "Śledzone produkty",
+  "unnamed": "Produkt bez nazwy",
+  "notChecked": "Jeszcze nie sprawdzono",
+  "noTarget": "Brak ceny docelowej",
+  "readStatus": {
+    "queued": "W kolejce. Wkrótce zostanie odczytany",
+    "soon": "Następny odczyt wkrótce",
+    "rateLimited": "Sklep ograniczył żądania. Spróbujemy później",
+    "blocked": "Sklep nie zezwala na automatyczny odczyt",
+    "noPrice": "Nie znaleźliśmy ceny na tej stronie",
+    "failed": "Nie udało się odczytać strony"
+  },
+  "history": "Historia",
+  "viewHistory": "Zobacz historię cen: {{name}}",
+  "historyTitle": "Historia cen",
+  "historyEmpty": "Nie ma jeszcze obserwacji cen.",
+  "chartLabel": "Przebieg ceny",
+  "columns": {
+    "product": "Produkt",
+    "price": "Aktualna cena",
+    "target": "Cena docelowa",
+    "lastChecked": "Ostatnie sprawdzenie",
+    "actions": "Działania"
+  },
+  "historyColumns": {
+    "checkedAt": "Sprawdzono",
+    "price": "Cena",
+    "availability": "Dostępność",
+    "origin": "Źródło"
+  },
+  "origin": {
+    "fetch": "Odczytane w sklepie",
+    "ai": "Podane przez AI"
+  },
+  "availability": {
+    "IN_STOCK": "Dostępny",
+    "OUT_OF_STOCK": "Brak w magazynie",
+    "PRE_ORDER": "Przedsprzedaż",
+    "UNKNOWN": "Nieznana"
+  },
+  "target": {
+    "set": "Ustaw cenę docelową",
+    "setFor": "Ustaw cenę docelową: {{name}}",
+    "inputLabel": "Cena docelowa: {{name}}",
+    "save": "Zapisz cenę docelową",
+    "clear": "Usuń cenę docelową",
+    "cancel": "Anuluj",
+    "saving": "Zapisywanie…",
+    "needsCheck": "Ustaw cenę docelową po pierwszym sprawdzeniu.",
+    "hint": "Otrzymasz alert, gdy cena spadnie do tej wartości. Jeśli cena jest już na tym poziomie lub niżej, alert przyjdzie dopiero po tym, jak cena wzrośnie i znów spadnie."
+  },
+  "alerts": {
+    "title": "Alerty cenowe",
+    "listLabel": "Alerty cenowe",
+    "empty": "Nie ma jeszcze alertów cenowych.",
+    "unread": "Nieprzeczytane",
+    "markRead": "Oznacz jako przeczytane",
+    "markReadFor": "Oznacz jako przeczytane: {{name}}",
+    "reason": {
+      "TARGET_REACHED": "Osiągnięto cenę docelową",
+      "PRICE_DROP": "Cena spadła"
+    },
+    "onlyRecent": "Pokazano {{count}} najnowszych alertów."
+  },
+  "add": {
+    "url": "Adres strony produktu",
+    "submit": "Śledź produkt",
+    "submitting": "Dodawanie…",
+    "queued": "Produkt dodany. Cena zostanie odczytana w ciągu kilku minut.",
+    "existing": "Ten produkt jest już na liście."
+  },
+  "openStore": "Otwórz w: {{store}}",
+  "paused": "Wstrzymany",
+  "actions": {
+    "pause": "Wstrzymaj",
+    "pauseFor": "Wstrzymaj: {{name}}",
+    "resume": "Wznów",
+    "resumeFor": "Wznów: {{name}}",
+    "retry": "Spróbuj ponownie",
+    "retryFor": "Spróbuj ponownie odczytać: {{name}}",
+    "remove": "Usuń",
+    "removeFor": "Usuń: {{name}}"
+  },
+  "remove": {
+    "title": "Usunąć: {{name}}?",
+    "body": "Historia cen i alerty tego produktu również zostaną usunięte. Nie można tego cofnąć.",
+    "confirm": "Usuń"
+  },
+  "chartLabelIn": "Przebieg ceny w {{currency}}",
+  "historyOnlyRecent": "Pokazano {{count}} najnowszych odczytów."
+}

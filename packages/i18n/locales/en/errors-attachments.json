@@ -1,0 +1,18 @@
+{
+  "ATTACHMENT_BINARY_BODY_REQUIRED": "Send the file as a binary body: PDF, PNG or JPEG.",
+  "ATTACHMENT_FILENAME_ENCODING": "The file name is not properly encoded.",
+  "ATTACHMENT_FILENAME_REQUIRED": "Give the file name in X-File-Name (1 to 255 characters).",
+  "ATTACHMENT_LABEL_TOO_LONG": "The description can have at most 200 characters.",
+  "ATTACHMENT_OWNER_REQUIRED": "Give contractId or billId, exactly one.",
+  "ATTACHMENT_ID_INVALID": "Invalid identifier.",
+  "ATTACHMENT_EMPTY": "The file is empty.",
+  "ATTACHMENT_TYPE_NOT_ALLOWED": "The file is not a PDF, PNG or JPEG.",
+  "ATTACHMENT_CONTENT_TYPE_MISMATCH": "The file content does not match the stated type.",
+  "ATTACHMENT_NOT_FOUND": "Attachment not found.",
+  "ATTACHMENT_FILE_MISSING": "File missing from storage.",
+  "ATTACHMENT_INTEGRITY_MISMATCH": "The file does not match the integrity record.",
+  "ATTACHMENT_CONTRACT_NOT_FOUND": "Contract not found.",
+  "ATTACHMENT_BILL_NOT_FOUND": "Bill not found.",
+  "ATTACHMENT_TOO_LARGE": "The file can be at most {{megabytes}} MB.",
+  "ATTACHMENT_LABEL_INVALID": "Give the attachment label only once."
+}

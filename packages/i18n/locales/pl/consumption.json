@@ -1,0 +1,38 @@
+{
+  "title": "Zużycie dzienne",
+  "intro": "Każdy rachunek jest rozłożony na dni swojego okresu, dzięki czemu można porównywać okresy o różnej długości. Wniosek o zmianie wyciąga się tylko z dwóch rzeczywistych odczytów; odczyty szacunkowe lub nieznane pokazują liczby bez wniosku.",
+  "truncated": "Pokazano tylko najstarsze rachunki mieszczące się w limicie odczytu. Historia, która się tu nie mieści, pozostaje niewidoczna.",
+  "periodRange": "{{start}} → {{end}}",
+  "reading": {
+    "actual": "Rzeczywisty",
+    "estimated": "Szacunkowy",
+    "unknown": "Nieznany"
+  },
+  "columns": {
+    "period": "Okres",
+    "days": "Dni",
+    "consumption": "Zużycie",
+    "dailyConsumption": "Zużycie dzienne",
+    "reading": "Odczyt",
+    "taxes": "Podatki",
+    "unitPriceNet": "Cena netto / jedn."
+  },
+  "dailyVariation": {
+    "title": "Zmiana zużycia dziennego",
+    "conclusive": "{{from}} → {{to}}: {{percent}} dziennie",
+    "inconclusive": "{{from}} → {{to}}: {{reason}}"
+  },
+  "yearly": {
+    "title": "Sumy roczne",
+    "partial": "(częściowo)",
+    "columns": {
+      "year": "Rok",
+      "unit": "Jednostka",
+      "bills": "Rachunki",
+      "coveredDays": "Objęte dni",
+      "consumption": "Zużycie",
+      "total": "Razem",
+      "readings": "Rzeczywiste / szacunkowe / nieznane"
+    }
+  }
+}

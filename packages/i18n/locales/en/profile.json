@@ -1,0 +1,100 @@
+{
+  "title": "My profile",
+  "form": {
+    "title": "Personal preferences",
+    "hint": "Signed in as <strong>{{email}}</strong>. These choices are yours alone: they do not change the household's base currency ({{baseCurrency}}), the household's time zone or the currency of any record.",
+    "saved": "Saved."
+  },
+  "displayName": {
+    "label": "Display name",
+    "readOnlyHint": "With read-only access, the name is changed by whoever manages the home."
+  },
+  "language": {
+    "label": "Number and date format",
+    "hint": "The app is currently only available in Portuguese.",
+    "installation": "The installation's ({{locale}})"
+  },
+  "country": {
+    "label": "Country"
+  },
+  "currency": {
+    "label": "Preferred currency",
+    "hint": "Suggested when creating accounts and cards."
+  },
+  "timezone": {
+    "label": "Time zone",
+    "hint": "The calendar uses the household's time zone."
+  },
+  "startPage": {
+    "label": "Start page",
+    "dashboard": "Dashboard",
+    "attention": "Needs attention",
+    "calendar": "Calendar",
+    "transactions": "Transactions",
+    "accounts": "Accounts",
+    "benefitCards": "Meal cards",
+    "budget": "Budget",
+    "monthlyReport": "Monthly report",
+    "contracts": "Contracts",
+    "import": "Import",
+    "home": "Home screen, to choose the module",
+    "priceTracking": "Price tracker",
+    "mail": "Mail hub"
+  },
+  "sessions": {
+    "title": "Active sessions",
+    "hint": "Devices where your account is signed in. Ending a session signs that device out.",
+    "empty": "There are no active sessions.",
+    "current": "This session",
+    "createdAt": "Started on {{date}}",
+    "lastSeen": "Last used: {{date}}",
+    "device": "{{browser}} on {{os}}",
+    "browser": {
+      "other": "Unknown browser"
+    },
+    "os": {
+      "windows": "Windows",
+      "macos": "macOS",
+      "android": "Android",
+      "ios": "iOS",
+      "linux": "Linux",
+      "other": "unknown system"
+    },
+    "revoke": "End session",
+    "revokeCurrent": "End this session",
+    "confirmCurrent": "You will be signed out of this device. Confirm?",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "done": "Session ended."
+  },
+  "password": {
+    "title": "Change password",
+    "hint": "Other open sessions will end; this one stays open.",
+    "submit": "Change password",
+    "mismatch": "The two new passwords do not match.",
+    "current": "Current password",
+    "new": "New password",
+    "newHint": "At least 12 characters.",
+    "repeat": "Repeat the new one",
+    "changed": "Password changed. Other sessions ended: {{sessions}}."
+  },
+  "avatar": {
+    "title": "Profile picture",
+    "hint": "Optional. PNG, JPEG or WebP, up to 256 KB.",
+    "alt": "Profile picture",
+    "none": "No picture",
+    "choose": "Choose picture",
+    "remove": "Remove picture",
+    "typeNotAllowed": "Choose a PNG, JPEG or WebP file.",
+    "tooLarge": "The picture must be up to 256 KB.",
+    "saved": "Picture saved.",
+    "removed": "Picture removed.",
+    "busy": "Processing the picture…"
+  },
+  "modules": {
+    "title": "Main menu",
+    "hint": "Choose the modules that appear in your menu. This choice only shows or hides entries: it does not grant or remove access to any data.",
+    "save": "Save menu",
+    "saved": "Menu saved."
+  }
+}

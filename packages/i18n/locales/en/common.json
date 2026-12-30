@@ -1,0 +1,23 @@
+{
+  "languageName": {
+    "en": "English"
+  },
+  "save": "Save",
+  "cancel": "Cancel",
+  "back": "Back",
+  "readAs": "Read as {{value}}.",
+  "saving": "Saving…",
+  "confirming": "Confirming…",
+  "reasonTooShort": "The reason must have at least 3 characters.",
+  "loading": "Loading…",
+  "menu": "Menu",
+  "mainNav": "Main",
+  "brand": "Home ERP",
+  "noConnection": "Could not reach the server.",
+  "serverError": "Server error (HTTP {{status}}).",
+  "staleData": "This data may be out of date: it could not be refreshed.",
+  "loadFailed": "Could not load the data.",
+  "unsavedTitle": "Leave without saving?",
+  "unsavedConfirm": "Discard changes",
+  "unsavedBody": "There are changes that have not been saved yet. If you leave now, they will be lost."
+}

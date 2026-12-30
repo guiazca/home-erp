@@ -1,0 +1,39 @@
+{
+  "title": "Moduły",
+  "intro": "Wszystkie moduły są dostępne w tej wersji. Instalacja modułu otwiera jego ekrany i funkcje w tej instalacji; wyłączenie zachowuje dane.",
+  "status": {
+    "active": "Aktywny",
+    "disabled": "Wyłączony",
+    "available": "Dostępny"
+  },
+  "dependsOn": "Wymaga: {{names}}",
+  "install": "Zainstaluj",
+  "activate": "Włącz",
+  "deactivate": "Wyłącz",
+  "deactivateTitle": "Wyłączyć {{name}}?",
+  "deactivateBody": "Ekrany i funkcje tego modułu przestają być dostępne dla wszystkich w tej instalacji. Dane zostają zachowane i wrócą, gdy moduł zostanie ponownie włączony.",
+  "names": {
+    "finance": "Finanse",
+    "mail": "Centrum e-maili",
+    "price-tracking": "Śledzenie cen",
+    "video-downloads": "Pobieranie wideo",
+    "game-deals": "Monitor gier"
+  },
+  "descriptions": {
+    "finance": "Konta, karty, rachunki, cykliczne pozycje, budżet i raporty.",
+    "mail": "Konta e-mail domu.",
+    "price-tracking": "Ceny produktów w czasie.",
+    "video-downloads": "Zlecenia pobierania wideo.",
+    "game-deals": "Oferty darmowych gier."
+  },
+  "notActive": {
+    "title": "{{name}} nie jest aktywny",
+    "body": "Ten moduł nie jest aktywny w tej instalacji. Jego dane nadal są zachowane.",
+    "manage": "Zobacz moduły",
+    "askAdmin": "Poproś administratora instancji, aby go włączył."
+  },
+  "noScreens": "Ten moduł nie ma jeszcze ekranów w tej wersji.",
+  "manage": "Zarządzaj modułami",
+  "none": "Brak aktywnych modułów. Poproś administratora instancji, aby zainstalował któryś.",
+  "noneForAdmin": "Brak aktywnych modułów. Zainstaluj jeden w „Zarządzaj modułami”."
+}

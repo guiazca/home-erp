@@ -1,0 +1,76 @@
+{
+  "title": "Cuentas",
+  "loading": "Cargando…",
+  "newAccount": "Nueva cuenta",
+  "cancel": "Cancelar",
+  "types": {
+    "CHECKING": "Cuenta corriente",
+    "SAVINGS": "Ahorro",
+    "CASH": "Efectivo",
+    "DIGITAL": "Cuenta digital",
+    "WALLET": "Monedero",
+    "CREDIT_CARD": "Tarjeta de crédito",
+    "LOAN": "Préstamo",
+    "MORTGAGE": "Hipoteca",
+    "OTHER": "Otra"
+  },
+  "form": {
+    "name": "Nombre",
+    "namePlaceholder": "Cuenta corriente",
+    "type": "Tipo",
+    "institution": "Entidad",
+    "institutionPlaceholder": "Banco Ejemplo",
+    "currency": "Moneda",
+    "country": "País",
+    "holder": "Titular",
+    "openingBalance": "Saldo inicial",
+    "create": "Crear cuenta",
+    "creating": "Creando…"
+  },
+  "empty": {
+    "title": "Todavía no hay cuentas.",
+    "hint": "Cree la primera para empezar a registrar movimientos."
+  },
+  "assets": {
+    "title": "Activos",
+    "account": "Cuenta",
+    "typeHolder": "Tipo / titular",
+    "institution": "Entidad",
+    "country": "País",
+    "currency": "Moneda",
+    "balance": "Saldo"
+  },
+  "liabilities": {
+    "title": "Pasivos",
+    "note": "Un saldo negativo significa deuda.",
+    "account": "Cuenta",
+    "currency": "Moneda",
+    "balance": "Saldo"
+  },
+  "row": {
+    "edit": "Editar",
+    "archive": "Archivar",
+    "reactivate": "Reactivar",
+    "reactivateTitle": "¿Reactivar la cuenta \"{{name}}\"?",
+    "archiveTitle": "¿Archivar la cuenta \"{{name}}\"?",
+    "reactivateBody": "Vuelve a aceptar movimientos.",
+    "archiveBody": "Deja de aceptar nuevos movimientos. El saldo y el historial se mantienen y se pueden consultar; puede reactivarla cuando quiera.",
+    "forecast": "previsto {{balance}}",
+    "noInstitution": "—"
+  },
+  "editor": {
+    "title": "Editar cuenta",
+    "name": "Nombre",
+    "notes": "Notas",
+    "institution": "Entidad",
+    "holder": "Titular",
+    "openingBalance": "Saldo inicial",
+    "conflictTitle": "Datos desactualizados:",
+    "conflictDefault": "Esta cuenta se modificó en otro lugar.",
+    "conflictClose": "Cerrar y recargar",
+    "hintEditable": "La moneda y el tipo no cambian. El saldo inicial puede modificarse mientras la cuenta no tenga movimientos.",
+    "hintLocked": "La moneda y el tipo no cambian. El saldo inicial ya no se modifica: la cuenta tiene movimientos y reescribiría el historial.",
+    "save": "Guardar",
+    "saving": "Guardando…"
+  }
+}

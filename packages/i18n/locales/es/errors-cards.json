@@ -1,0 +1,19 @@
+{
+  "CARD_NOT_FOUND": "Tarjeta no encontrada.",
+  "CARD_PAYMENT_ACCOUNT_NOT_FOUND": "Cuenta de pago no encontrada.",
+  "CARD_PAYMENT_ACCOUNT_NOT_ASSET": "La cuenta de pago tiene que ser una cuenta de activo.",
+  "CARD_PAYMENT_ACCOUNT_CURRENCY_MISMATCH": "La cuenta de pago tiene que estar en la misma moneda que la tarjeta.",
+  "CARD_PAYMENT_ACCOUNT_ARCHIVED": "La cuenta de pago está archivada.",
+  "CARD_INSTITUTION_NOT_FOUND": "Entidad no encontrada.",
+  "CARD_NAME_EMPTY": "El nombre no puede estar vacío.",
+  "CARD_CHANGED_CONCURRENTLY": "La tarjeta se modificó entretanto. Actualice y vuelva a intentarlo.",
+  "CARD_MOVEMENT_NOT_FOUND": "Movimiento no encontrado en esta tarjeta.",
+  "CARD_MOVEMENT_NOT_STATEMENT_ELIGIBLE": "Solo las compras y devoluciones activas se asocian a un extracto.",
+  "CARD_MOVEMENT_ALREADY_ON_STATEMENT": "Este movimiento ya está en un extracto.",
+  "CARD_STATEMENT_NOT_FOUND": "Extracto no encontrado.",
+  "CARD_ARCHIVE_ONLY_ACTIVE": "Solo se puede archivar una tarjeta activa.",
+  "CARD_REACTIVATE_ONLY_ARCHIVED": "Solo se puede reactivar una tarjeta archivada.",
+  "CARD_STATEMENT_MISSING_FOR_CLOSING": "Falta el extracto del cierre {{closingDate}}.",
+  "CARD_MOVEMENT_STATEMENT_AUDIT": "Asociado a un extracto de la tarjeta",
+  "CARD_STATEMENT_ASSIGNMENT_CHANGE": "extracto {{closingDate}}: pendiente {{outstandingBefore}} → {{outstandingAfter}}, saldo a favor que pasa {{creditBefore}} → {{creditAfter}}"
+}

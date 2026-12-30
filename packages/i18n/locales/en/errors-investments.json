@@ -1,0 +1,22 @@
+{
+  "ASSET_NOT_FOUND": "Asset not found.",
+  "INVESTMENT_NAME_EMPTY": "The name cannot be empty.",
+  "ASSET_CHANGED_CONCURRENTLY": "The asset was changed in the meantime. Refresh and try again.",
+  "ASSET_CODE_TAKEN": "An asset of this class with that code already exists.",
+  "PORTFOLIO_NOT_FOUND": "Portfolio not found.",
+  "PORTFOLIO_CHANGED_CONCURRENTLY": "The portfolio was changed in the meantime. Refresh and try again.",
+  "INVESTMENT_INSTITUTION_NOT_FOUND": "Institution not found.",
+  "PORTFOLIO_NAME_TAKEN": "A portfolio with that name already exists.",
+  "INVESTMENT_CODE_REQUIRED_LISTED": "Stocks, FIIs and ETFs require the code (ticker).",
+  "INVESTMENT_CODE_FORMAT": "The code accepts only letters and numbers (up to 12 characters), without spaces.",
+  "INVESTMENT_CODE_TOO_LONG": "The code can have at most 40 characters.",
+  "INVESTMENT_FIELD_ISSUER_NOT_APPLICABLE": "The issuer field only applies to fixed income and Tesouro Direto.",
+  "INVESTMENT_FIELD_MATURITY_NOT_APPLICABLE": "The maturity field only applies to fixed income and Tesouro Direto.",
+  "INVESTMENT_FIELD_INDEXER_NOT_APPLICABLE": "The index field only applies to fixed income and Tesouro Direto.",
+  "INVESTMENT_FIELD_RATE_NOTE_NOT_APPLICABLE": "The rate note field only applies to fixed income and Tesouro Direto.",
+  "INVESTMENT_ASSET_NOT_ACTIVE_FOR_ARCHIVE": "Only an active asset can be archived.",
+  "INVESTMENT_ASSET_NOT_ARCHIVED_FOR_REACTIVATE": "Only an archived asset can be reactivated.",
+  "INVESTMENT_PORTFOLIO_NOT_ACTIVE_FOR_ARCHIVE": "Only an active portfolio can be archived.",
+  "INVESTMENT_PORTFOLIO_NOT_ARCHIVED_FOR_REACTIVATE": "Only an archived portfolio can be reactivated.",
+  "INVESTMENT_ASSET_RULES_BROKEN": "The asset does not meet the rules: {{details}}"
+}

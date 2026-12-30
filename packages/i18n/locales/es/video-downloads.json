@@ -1,0 +1,61 @@
+{
+  "title": "Descargador de vídeos",
+  "intro": "Descargue vídeos de YouTube e Instagram a los que tiene derecho. El archivo se queda en el servidor hasta que lo quite.",
+  "empty": "Todavía no ha pedido ninguna descarga.",
+  "listLabel": "Descargas solicitadas",
+  "form": {
+    "sourceUrl": "Dirección del vídeo",
+    "format": "Formato",
+    "submit": "Pedir descarga",
+    "submitting": "Pidiendo…"
+  },
+  "formats": {
+    "best": "Vídeo (hasta 1080p)",
+    "audio": "Solo audio"
+  },
+  "states": {
+    "queued": "En cola",
+    "running": "Descargando",
+    "completed": "Completada",
+    "failed": "Falló",
+    "cancelled": "Cancelada"
+  },
+  "progress": "{{percent}}%",
+  "columns": {
+    "source": "Vídeo",
+    "format": "Formato",
+    "state": "Estado",
+    "requestedAt": "Pedido el",
+    "actions": "Acciones"
+  },
+  "actions": {
+    "save": "Guardar",
+    "saveFor": "Guardar {{name}}",
+    "cancel": "Cancelar",
+    "cancelFor": "Cancelar {{name}}",
+    "retry": "Reintentar",
+    "retryFor": "Reintentar {{name}}",
+    "remove": "Quitar",
+    "removeFor": "Quitar {{name}}"
+  },
+  "disabled": "Las descargas están desactivadas en este servidor. Para activarlas, quite VIDEO_DOWNLOADS_WORKER=off de la instalación.",
+  "openSource": "Abrir la página del vídeo",
+  "fileMissing": "El archivo ya no está en el servidor. Quite la solicitud para volver a hacerla.",
+  "failures": {
+    "network": "La conexión falló. Inténtelo de nuevo.",
+    "provider-unavailable": "La fuente rechazó la solicitud o respondió con un error. Inténtelo más tarde.",
+    "invalid-source": "La dirección ya no se acepta.",
+    "format-unavailable": "El vídeo no existe en este formato.",
+    "storage-full": "El vídeo es demasiado grande o no hay espacio reservado. Quite descargas antiguas.",
+    "other": "La descarga falló.",
+    "source-unavailable": "El vídeo fue retirado, es privado o pide iniciar sesión.",
+    "live-stream": "Es una transmisión en directo. Pida el vídeo cuando termine.",
+    "timeout": "Tardó más de dos horas y se interrumpió.",
+    "interrupted": "El servidor se detuvo varias veces durante esta descarga."
+  },
+  "remove": {
+    "title": "¿Quitar {{name}}?",
+    "body": "Se borran la solicitud y el archivo guardado en el servidor. Las copias que ya guardó en su dispositivo se mantienen.",
+    "confirm": "Quitar"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "title": "Módulos",
+  "intro": "Todos los módulos vienen con esta versión. Instalar un módulo abre sus pantallas y funciones en esta instalación; desactivarlo conserva los datos.",
+  "status": {
+    "active": "Activo",
+    "disabled": "Desactivado",
+    "available": "Disponible"
+  },
+  "dependsOn": "Necesita: {{names}}",
+  "install": "Instalar",
+  "activate": "Activar",
+  "deactivate": "Desactivar",
+  "deactivateTitle": "¿Desactivar {{name}}?",
+  "deactivateBody": "Las pantallas y funciones de este módulo dejan de estar disponibles para todas las personas de esta instalación. Los datos se conservan y vuelven cuando el módulo se active de nuevo.",
+  "names": {
+    "finance": "Finanzas",
+    "mail": "Centro de correos",
+    "price-tracking": "Seguimiento de precios",
+    "video-downloads": "Descargador de vídeos",
+    "game-deals": "Monitor de juegos"
+  },
+  "descriptions": {
+    "finance": "Cuentas, tarjetas, facturas, recurrentes, presupuesto e informes.",
+    "mail": "Cuentas de correo de la casa.",
+    "price-tracking": "Precios de productos a lo largo del tiempo.",
+    "video-downloads": "Solicitudes de descarga de vídeos.",
+    "game-deals": "Ofertas de juegos gratuitos."
+  },
+  "notActive": {
+    "title": "{{name}} no está activo",
+    "body": "Este módulo no está activo en esta instalación. Sus datos siguen guardados.",
+    "manage": "Ver los módulos",
+    "askAdmin": "Pida al administrador de la instancia que lo active."
+  },
+  "noScreens": "Este módulo todavía no tiene pantallas en esta versión.",
+  "manage": "Gestionar módulos",
+  "none": "Todavía no hay módulos activos. Pida al administrador de la instancia que instale uno.",
+  "noneForAdmin": "Todavía no hay módulos activos. Instale uno en «Gestionar módulos»."
+}

@@ -1,0 +1,62 @@
+{
+  "title": "Reembolsos",
+  "close": "Cerrar",
+  "stats": {
+    "received": "Recibido",
+    "identified": "Identificado como reembolso",
+    "identifiedHint": "No cuenta como ingreso",
+    "unidentified": "Por identificar",
+    "unidentifiedHint": "Sigue contando como ingreso",
+    "gross": "Gasto bruto",
+    "reversed": "Reversiones en la tarjeta",
+    "refunded": "Reembolsos vinculados",
+    "net": "Gasto neto"
+  },
+  "noLinks": "Todavía no hay vínculos.",
+  "linksCaption": "Vínculos de reembolso, incluidos los deshechos",
+  "columns": {
+    "expense": "Gasto",
+    "receivedMoney": "Dinero recibido",
+    "amount": "Importe",
+    "state": "Estado",
+    "action": "Acción"
+  },
+  "beforePurchase": "La devolución es anterior a la compra: revise este vínculo.",
+  "active": "Activo",
+  "undone": "Deshecho",
+  "undo": "Deshacer",
+  "undoAria": "Deshacer el vínculo con {{description}}",
+  "identify": "Identificar como reembolso",
+  "expenseHint": "Para vincular un reembolso, abra el ingreso de dinero y elija «Identificar como reembolso».",
+  "undoDialog": {
+    "title": "¿Deshacer este vínculo?",
+    "confirm": "Deshacer vínculo",
+    "reason": "Motivo",
+    "body": "El importe vuelve a contar como ingreso y el gasto «{{description}}» deja de descontarlo. El vínculo queda en el historial."
+  },
+  "distribution": {
+    "label": "Identificar como reembolso",
+    "intro": "Indique cuánto de este dinero reembolsa cada gasto. Puede repartirlo entre varios. Hay <strong>{{unidentified}}</strong> por identificar; lo que no indique sigue contando como ingreso.",
+    "searchLabel": "Buscar gasto por descripción",
+    "search": "Buscar",
+    "noCandidates": "No hay gastos candidatos en la misma moneda. Pruebe a buscar por descripción.",
+    "candidateFigures": "{{date}} · bruto {{gross}} · elegible {{eligible}}",
+    "suggestedBy": "Sugerida por: {{reasons}}",
+    "amountFor": "Importe a vincular a {{description}}",
+    "fillEligibleFor": "Rellenar el elegible de {{description}}",
+    "fillEligible": "Rellenar elegible",
+    "fillInstallments": "Rellenar las {{total}} cuotas",
+    "moreExpenses": "Hay más gastos: busque por descripción.",
+    "note": "Nota (opcional)",
+    "associate": "Vincular",
+    "cancel": "Cancelar"
+  },
+  "row": {
+    "view": "Ver reembolsos",
+    "add": "Reembolso…",
+    "viewAria": "Ver reembolsos de {{description}}",
+    "addAria": "Reembolso de {{description}}",
+    "identified": "Identificado: {{amount}}",
+    "refunded": "Reembolsado: {{amount}}"
+  }
+}

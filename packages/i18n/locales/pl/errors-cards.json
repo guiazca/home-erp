@@ -1,0 +1,19 @@
+{
+  "CARD_NOT_FOUND": "Nie znaleziono karty.",
+  "CARD_PAYMENT_ACCOUNT_NOT_FOUND": "Nie znaleziono konta płatniczego.",
+  "CARD_PAYMENT_ACCOUNT_NOT_ASSET": "Konto płatnicze musi być kontem aktywów.",
+  "CARD_PAYMENT_ACCOUNT_CURRENCY_MISMATCH": "Konto płatnicze musi być w tej samej walucie co karta.",
+  "CARD_PAYMENT_ACCOUNT_ARCHIVED": "Konto płatnicze jest zarchiwizowane.",
+  "CARD_INSTITUTION_NOT_FOUND": "Nie znaleziono instytucji.",
+  "CARD_NAME_EMPTY": "Nazwa nie może być pusta.",
+  "CARD_CHANGED_CONCURRENTLY": "Karta została w międzyczasie zmieniona. Odśwież i spróbuj ponownie.",
+  "CARD_MOVEMENT_NOT_FOUND": "Nie znaleziono operacji na tej karcie.",
+  "CARD_MOVEMENT_NOT_STATEMENT_ELIGIBLE": "Do wyciągu można przypisać tylko aktywne zakupy i zwroty.",
+  "CARD_MOVEMENT_ALREADY_ON_STATEMENT": "Ta operacja jest już na wyciągu.",
+  "CARD_STATEMENT_NOT_FOUND": "Nie znaleziono wyciągu.",
+  "CARD_ARCHIVE_ONLY_ACTIVE": "Zarchiwizować można tylko aktywną kartę.",
+  "CARD_REACTIVATE_ONLY_ARCHIVED": "Przywrócić można tylko zarchiwizowaną kartę.",
+  "CARD_STATEMENT_MISSING_FOR_CLOSING": "Brak wyciągu na zamknięcie {{closingDate}}.",
+  "CARD_MOVEMENT_STATEMENT_AUDIT": "Powiązane z wyciągiem karty",
+  "CARD_STATEMENT_ASSIGNMENT_CHANGE": "wyciąg {{closingDate}}: do zapłaty {{outstandingBefore}} → {{outstandingAfter}}, saldo na plus przechodzące {{creditBefore}} → {{creditAfter}}"
+}

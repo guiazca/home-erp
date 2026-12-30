@@ -1,0 +1,46 @@
+{
+  "expense": {
+    "title": "Nowy wydatek",
+    "amount": "Kwota",
+    "amountWithCurrency": "Kwota ({{currency}})",
+    "description": "Opis",
+    "category": "Kategoria",
+    "paidWith": "Zapłacono",
+    "cardOption": "{{name}} (karta)",
+    "date": "Data",
+    "merchant": "Sprzedawca",
+    "originalAmount": "Kwota oryginalna",
+    "originalCurrency": "Waluta oryginalna",
+    "originalHint": "Opcjonalnie, wyłącznie informacyjnie: do wyciągu liczy się kwota, którą obciążono kartę."
+  },
+  "income": {
+    "title": "Nowy przychód",
+    "amount": "Kwota",
+    "description": "Opis",
+    "category": "Kategoria",
+    "account": "Konto",
+    "date": "Data",
+    "accountRequired": "Wybierz konto, na które wpływa przychód."
+  },
+  "chooseOption": "Wybierz…",
+  "optional": "Opcjonalnie",
+  "networkError": "Błąd sieci",
+  "errorPrefix": "Błąd:",
+  "uncertainResult": "Wynik jest niepewny. Sprawdź dane i spróbuj ponownie albo anuluj, aby je odrzucić.",
+  "uncertainButton": "Niepewny wynik",
+  "statements": {
+    "loading": "Wczytywanie wyciągów…",
+    "empty": "Brak wyciągów. Zarejestruj zakup na tej karcie.",
+    "columns": {
+      "closing": "Zamknięcie",
+      "dueDate": "Termin płatności",
+      "total": "Razem",
+      "paid": "Opłacono",
+      "outstanding": "Do zapłaty",
+      "status": "Stan"
+    },
+    "creditApplied": "Wykorzystane saldo na plus: {{amount}}",
+    "creditCarried": "Nadwyżka przenoszona dalej: {{amount}}",
+    "pay": "Zapłać"
+  }
+}

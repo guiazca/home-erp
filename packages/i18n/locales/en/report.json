@@ -1,0 +1,85 @@
+{
+  "title": "Monthly report",
+  "month": "Month",
+  "person": "Person",
+  "allPeople": "Everyone (consolidated)",
+  "sharedAccount": "Shared account",
+  "peopleError": "Could not load the people.",
+  "loadError": "The report could not be loaded.",
+  "noMovements": "No movements in this month.",
+  "totals": {
+    "title": "Totals per currency",
+    "intro": "Each currency is shown separately; euros and reais are never added together.",
+    "income": "Income",
+    "grossExpenses": "Gross expenses",
+    "refunds": "Refunds",
+    "refundsHint": "In the month the money arrived",
+    "expenses": "Net expenses",
+    "net": "Net",
+    "categoryCaption": "Expenses by category in {{currency}}"
+  },
+  "balances": {
+    "title": "Balances per currency (up to the end of the month)"
+  },
+  "benefits": {
+    "title": "Meal cards (not included in the balances above)"
+  },
+  "base": {
+    "summary": "Summary in the base currency ({{currency}})",
+    "income": "Income",
+    "grossExpenses": "Gross expenses",
+    "refunds": "Refunds",
+    "expenses": "Net expenses",
+    "net": "Net"
+  },
+  "unconverted": "{{count}} movement(s) without a value in the base currency were left out of these totals (no exchange rate): {{items}}. This total is not complete.",
+  "unconvertedItem": "{{currency}} — income {{income}}, expenses {{expenses}}",
+  "conversionsIntro": "Conversions with manual rates ({{policy}}):",
+  "rateLine": "1 {{from}} = {{rate}} {{to}} (from {{date}}; source: {{source}}; {{movements}} movement(s))",
+  "categoryBase": {
+    "title": "Expenses by category ({{currency}})",
+    "empty": "No converted expenses this month.",
+    "caption": "Expenses by category in the base currency"
+  },
+  "byPerson": {
+    "title": "By person (account holder)",
+    "empty": "No expenses this month."
+  },
+  "dailyFlow": {
+    "title": "Daily flow",
+    "empty": "No converted movements this month.",
+    "day": "Day",
+    "income": "Income",
+    "expenses": "Expenses",
+    "cumulative": "Cumulative net"
+  },
+  "categoryTable": {
+    "category": "Category",
+    "gross": "Gross",
+    "refunds": "Refunds",
+    "net": "Net"
+  },
+  "exportPanel": {
+    "title": "Export CSV",
+    "from": "From",
+    "to": "To",
+    "format": "Format",
+    "simple": "Simple — one line per transaction",
+    "ledger": "Accounting — one line per entry",
+    "respectsFilters": "Respects the search and the type chosen below. ",
+    "currency": "Amounts keep the currency of each movement.",
+    "transfersSimple": " Transfers appear on a single line, with the destination account and amount in their own columns.",
+    "ledgerHint": " Each transaction appears twice (account and category), as in a ledger.",
+    "download": "Download CSV"
+  },
+  "account": "Account or card",
+  "allAccounts": "All",
+  "category": "Category",
+  "allCategories": "All",
+  "currency": "Currency",
+  "allCurrencies": "All",
+  "peopleErrorWithReason": "Could not load the people. {{reason}}",
+  "rateSource": {
+    "manual": "manual"
+  }
+}

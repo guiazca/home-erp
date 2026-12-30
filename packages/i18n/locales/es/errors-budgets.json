@@ -1,0 +1,6 @@
+{
+  "BUDGET_NOT_FOUND": "Límite no encontrado.",
+  "BUDGET_CATEGORY_NOT_FOUND": "Categoría no encontrada.",
+  "BUDGET_CATEGORY_NOT_EXPENSE": "Solo las categorías de gasto pueden tener un límite mensual.",
+  "BUDGET_AMOUNT_NOT_POSITIVE": "El límite tiene que ser mayor que cero. Para quitarlo, elimínelo."
+}

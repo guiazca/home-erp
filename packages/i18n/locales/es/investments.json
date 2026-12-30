@@ -1,0 +1,90 @@
+{
+  "title": "Inversiones",
+  "intro": "Registro de carteras y activos. Todavía no registra operaciones, posiciones ni valores: no hay cotizaciones ni rentabilidad.",
+  "cancel": "Cancelar",
+  "save": "Guardar",
+  "saving": "Guardando…",
+  "classes": {
+    "TESOURO_DIRETO": "Tesouro Direto",
+    "CDB": "CDB",
+    "LCI": "LCI",
+    "LCA": "LCA",
+    "ACAO": "Acción",
+    "FII": "FII",
+    "ETF": "ETF",
+    "FUNDO": "Fondo",
+    "OUTRO": "Otro"
+  },
+  "portfolios": {
+    "title": "Carteras",
+    "newPortfolio": "Nueva cartera",
+    "showArchived": "Mostrar archivadas",
+    "emptyTitle": "Todavía no hay carteras.",
+    "emptyHint": "Cree una cartera para cada corredor o banco donde invierte.",
+    "columns": {
+      "portfolio": "Cartera",
+      "institution": "Entidad",
+      "currency": "Moneda"
+    },
+    "edit": "Editar",
+    "archive": "Archivar",
+    "reactivate": "Reactivar",
+    "archiveTitle": "¿Archivar la cartera \"{{name}}\"?",
+    "reactivateTitle": "¿Reactivar la cartera \"{{name}}\"?",
+    "archiveBody": "El historial se mantiene y puede reactivarla cuando quiera.",
+    "form": {
+      "createTitle": "Nueva cartera",
+      "editTitle": "Editar cartera",
+      "name": "Nombre",
+      "namePlaceholder": "Cartera principal",
+      "institution": "Entidad (opcional)",
+      "noInstitution": "Sin entidad",
+      "holder": "Titular",
+      "note": "La moneda es BRL y no cambia. Todos los miembros de la casa ven las carteras."
+    },
+    "onlyArchivedTitle": "Todas las carteras están archivadas.",
+    "onlyArchivedHint": "Marque «Mostrar archivadas» para verlas."
+  },
+  "assets": {
+    "title": "Activos",
+    "newAsset": "Nuevo activo",
+    "classFilter": "Clase",
+    "allClasses": "Todas",
+    "showArchived": "Mostrar archivados",
+    "emptyTitle": "Todavía no hay activos.",
+    "emptyHint": "Registre acciones, FII, ETF, Tesouro Direto, CDB, LCI/LCA o fondos.",
+    "columns": {
+      "asset": "Activo",
+      "class": "Clase",
+      "code": "Código",
+      "maturity": "Vencimiento"
+    },
+    "edit": "Editar",
+    "archive": "Archivar",
+    "reactivate": "Reactivar",
+    "archiveTitle": "¿Archivar el activo \"{{name}}\"?",
+    "reactivateTitle": "¿Reactivar el activo \"{{name}}\"?",
+    "archiveBody": "El historial se mantiene y puede reactivarlo cuando quiera.",
+    "form": {
+      "createTitle": "Nuevo activo",
+      "editTitle": "Editar activo",
+      "class": "Clase",
+      "code": "Código",
+      "codeTicker": "Código (ticker)",
+      "codeOptional": "Código (opcional)",
+      "codePlaceholder": "PETR4",
+      "name": "Nombre",
+      "issuer": "Emisor",
+      "maturity": "Vencimiento",
+      "indexer": "Indexador (texto)",
+      "indexerPlaceholder": "CDI, IPCA…",
+      "rateNote": "Nota sobre el tipo (texto)",
+      "rateNotePlaceholder": "102% del CDI",
+      "note": "La clase, el código y la moneda (BRL) no cambian después de crearlo. El indexador y el tipo son solo descripción: no se calcula nada."
+    },
+    "onlyArchivedTitle": "Todos los activos están archivados.",
+    "onlyArchivedHint": "Marque «Mostrar archivados» para verlos.",
+    "noneInClassTitle": "No hay activos en esta clase.",
+    "noneInClassHint": "Elija otra clase, o «Todas»."
+  }
+}

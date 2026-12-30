@@ -1,0 +1,95 @@
+{
+  "title": "Price tracker",
+  "intro": "Products you track and the history of their prices.",
+  "empty": "You are not tracking any product yet.",
+  "listLabel": "Tracked products",
+  "unnamed": "Unnamed product",
+  "notChecked": "Not checked yet",
+  "noTarget": "No target price",
+  "readStatus": {
+    "queued": "In the queue. It will be read soon",
+    "soon": "Next reading soon",
+    "rateLimited": "The store limited the requests. We will try later",
+    "blocked": "The store does not allow automatic reading",
+    "noPrice": "We did not find the price on this page",
+    "failed": "The page could not be read"
+  },
+  "history": "History",
+  "viewHistory": "View price history of {{name}}",
+  "historyTitle": "Price history",
+  "historyEmpty": "There are no price observations yet.",
+  "chartLabel": "Price trend",
+  "columns": {
+    "product": "Product",
+    "price": "Current price",
+    "target": "Target price",
+    "lastChecked": "Last checked",
+    "actions": "Actions"
+  },
+  "historyColumns": {
+    "checkedAt": "Checked on",
+    "price": "Price",
+    "availability": "Availability",
+    "origin": "Source"
+  },
+  "origin": {
+    "fetch": "Read from the store",
+    "ai": "Indicated by AI"
+  },
+  "availability": {
+    "IN_STOCK": "In stock",
+    "OUT_OF_STOCK": "Out of stock",
+    "PRE_ORDER": "Pre-order",
+    "UNKNOWN": "Unknown"
+  },
+  "target": {
+    "set": "Set target price",
+    "setFor": "Set target price of {{name}}",
+    "inputLabel": "Target price of {{name}}",
+    "save": "Save target price",
+    "clear": "Remove target price",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "needsCheck": "Set the target price after the first check.",
+    "hint": "You receive an alert when the price drops to this value. If it is already at or below this value, the alert only arrives after the price rises and drops again."
+  },
+  "alerts": {
+    "title": "Price alerts",
+    "listLabel": "Price alerts",
+    "empty": "There are no price alerts yet.",
+    "unread": "Unread",
+    "markRead": "Mark as read",
+    "markReadFor": "Mark as read: {{name}}",
+    "reason": {
+      "TARGET_REACHED": "Reached the target price",
+      "PRICE_DROP": "The price dropped"
+    },
+    "onlyRecent": "The {{count}} most recent alerts are shown."
+  },
+  "add": {
+    "url": "Address of the product page",
+    "submit": "Track product",
+    "submitting": "Adding…",
+    "queued": "Product added. The price is read within a few minutes.",
+    "existing": "This product is already on the list."
+  },
+  "openStore": "Open at {{store}}",
+  "paused": "Paused",
+  "actions": {
+    "pause": "Pause",
+    "pauseFor": "Pause {{name}}",
+    "resume": "Resume",
+    "resumeFor": "Resume {{name}}",
+    "retry": "Try again",
+    "retryFor": "Try reading {{name}} again",
+    "remove": "Remove",
+    "removeFor": "Remove {{name}}"
+  },
+  "remove": {
+    "title": "Remove {{name}}?",
+    "body": "The price history and the alerts of this product are also deleted. It cannot be undone.",
+    "confirm": "Remove"
+  },
+  "chartLabelIn": "Price trend in {{currency}}",
+  "historyOnlyRecent": "The {{count}} most recent readings are shown."
+}

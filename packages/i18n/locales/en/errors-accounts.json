@@ -1,0 +1,15 @@
+{
+  "ACCOUNT_NOT_FOUND": "Account not found.",
+  "ACCOUNT_INSTITUTION_NOT_FOUND": "Institution not found.",
+  "ACCOUNT_KIND_TYPE_MISMATCH": "This account type is not compatible with the chosen nature (asset or liability).",
+  "ACCOUNT_CREDIT_CARD_CREATE_ON_CARDS_PAGE": "A credit card is created on the cards page.",
+  "ACCOUNT_CARD_EDIT_ON_CARDS_PAGE": "A card's account is edited on the cards page.",
+  "ACCOUNT_NAME_EMPTY": "The name cannot be empty.",
+  "ACCOUNT_OPENING_BALANCE_LOCKED": "The opening balance can only be changed while the account has no movements.",
+  "ACCOUNT_CARD_ARCHIVE_ON_CARD": "A card's account is archived through the card.",
+  "ACCOUNT_CHANGED_CONCURRENTLY": "The account was changed in the meantime. Refresh and try again.",
+  "ACCOUNT_EXPECTED_UPDATED_AT_INVALID": "The version sent for the account is not a valid date. Reload the page and try again.",
+  "ACCOUNT_CHANGED_IN_OTHER_TAB": "This account was changed in another tab or device. Reload the page to see the changes.",
+  "ACCOUNT_ARCHIVE_ONLY_ACTIVE": "Only an active account can be archived.",
+  "ACCOUNT_REACTIVATE_ONLY_ARCHIVED": "Only an archived account can be reactivated."
+}

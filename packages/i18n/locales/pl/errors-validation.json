@@ -1,0 +1,23 @@
+{
+  "DATE_INVALID": "Nieprawidłowa data: {{value}}",
+  "MONTH_INVALID": "Nieprawidłowy miesiąc: {{value}}",
+  "MONEY_VALUE_INVALID": "Nieprawidłowa kwota pieniężna: {{value}}",
+  "INSTALLMENT_COUNT_INVALID": "Nieprawidłowa liczba rat: {{count}}",
+  "INSTALLMENT_SPLIT_TOO_SMALL": "Nie można podzielić {{total}} {{currency}} na {{count}} rat: niektóre byłyby zerowe.",
+  "VALIDATION_LAST_FOUR_DIGITS": "Ostatnie 4 cyfry muszą być dokładnie czterema cyframi.",
+  "VALIDATION_IBAN_MASKED": "Wpisz pełny IBAN: zamaskowanej wartości nie można zapisać.",
+  "VALIDATION_OPENING_BALANCE_INVALID": "Podaj saldo początkowe z najwyżej 14 cyframi całkowitymi i najwyżej 6 miejscami po przecinku.",
+  "VALIDATION_AMOUNT_NOT_DECIMAL": "Podaj kwotę jako dodatnią liczbę dziesiętną, w tekście.",
+  "VALIDATION_ORIGINAL_AMOUNT_NOT_DECIMAL": "Podaj oryginalną kwotę jako dodatnią liczbę dziesiętną, w tekście.",
+  "VALIDATION_AMOUNT_NOT_POSITIVE": "Kwota musi być większa od zera.",
+  "VALIDATION_IDEMPOTENCY_KEY_REQUIRED": "Zapis pieniędzy wymaga klucza idempotentności (od 8 do 80 liter, cyfr, „_” lub „-”).",
+  "VALIDATION_PLANNED_AMOUNT_NOT_DECIMAL": "Podaj planowaną kwotę jako liczbę dziesiętną, w tekście.",
+  "VALIDATION_EMAIL_NOT_VALID": "Podaj prawidłowy adres e-mail.",
+  "VALIDATION_PASSWORD_LENGTH": "Hasło musi mieć od 12 do 200 znaków.",
+  "MONEY_NO_DECIMALS_ALLOWED": "{{field}}: {{currency}} nie przyjmuje miejsc po przecinku. Kwota nie jest zaokrąglana.",
+  "MONEY_MAX_DECIMALS": "{{field}}: {{currency}} przyjmuje najwyżej {{places}} miejsc po przecinku. Kwota nie jest zaokrąglana.",
+  "VALIDATION_NEW_PASSWORD_LENGTH": "Nowe hasło musi mieć od 12 do 200 znaków.",
+  "VALIDATION_CIVIL_DATE": "{{field}} musi być istniejącą datą w formacie RRRR-MM-DD, bez godziny",
+  "VALIDATION_CIVIL_MONTH_OR_DATE": "{{field}} musi być miesiącem (RRRR-MM) lub istniejącym dniem (RRRR-MM-DD)",
+  "VALIDATION_CURRENCY_CODE": "{{field}} musi być istniejącym kodem waluty ISO 4217"
+}

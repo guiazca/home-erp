@@ -1,0 +1,12 @@
+{
+  "BACKUP_NAME_INVALID": "Nombre de copia no válido.",
+  "BACKUP_DESTINATION_INVALID": "Destino no válido.",
+  "BACKUP_PASSWORD_WRONG": "Contraseña incorrecta.",
+  "BACKUP_ID_INVALID": "Identificador no válido.",
+  "BACKUP_ADMIN_ONLY": "Solo el administrador de la instancia gestiona las copias de seguridad.",
+  "BACKUP_NOT_CONFIGURED": "El servicio de copias de seguridad no está configurado en este entorno.",
+  "BACKUP_SERVICE_UNREACHABLE": "No se puede acceder al servicio de copias de seguridad. Compruebe el contenedor backup-agent.",
+  "BACKUP_SERVICE_BAD_RESPONSE": "Respuesta no válida del servicio de copias de seguridad.",
+  "BACKUP_SERVICE_REFUSED": "El servicio de copias de seguridad rechazó la solicitud.",
+  "BACKUP_AUDIT_UNAVAILABLE": "No se pudo registrar la operación en la auditoría; no se inició nada. Inténtelo de nuevo."
+}

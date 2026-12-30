@@ -1,0 +1,22 @@
+{
+  "ASSET_NOT_FOUND": "Nie znaleziono aktywa.",
+  "INVESTMENT_NAME_EMPTY": "Nazwa nie może być pusta.",
+  "ASSET_CHANGED_CONCURRENTLY": "Aktywo zostało w międzyczasie zmienione. Odśwież i spróbuj ponownie.",
+  "ASSET_CODE_TAKEN": "Aktywo tej klasy o takim kodzie już istnieje.",
+  "PORTFOLIO_NOT_FOUND": "Nie znaleziono portfela.",
+  "PORTFOLIO_CHANGED_CONCURRENTLY": "Portfel został w międzyczasie zmieniony. Odśwież i spróbuj ponownie.",
+  "INVESTMENT_INSTITUTION_NOT_FOUND": "Nie znaleziono instytucji.",
+  "PORTFOLIO_NAME_TAKEN": "Portfel o takiej nazwie już istnieje.",
+  "INVESTMENT_CODE_REQUIRED_LISTED": "Akcje, FII i ETF wymagają kodu (tickera).",
+  "INVESTMENT_CODE_FORMAT": "Kod przyjmuje tylko litery i cyfry (do 12 znaków), bez spacji.",
+  "INVESTMENT_CODE_TOO_LONG": "Kod może mieć najwyżej 40 znaków.",
+  "INVESTMENT_FIELD_ISSUER_NOT_APPLICABLE": "Pole emitenta dotyczy tylko papierów o stałym dochodzie i Tesouro Direto.",
+  "INVESTMENT_FIELD_MATURITY_NOT_APPLICABLE": "Pole terminu wykupu dotyczy tylko papierów o stałym dochodzie i Tesouro Direto.",
+  "INVESTMENT_FIELD_INDEXER_NOT_APPLICABLE": "Pole wskaźnika dotyczy tylko papierów o stałym dochodzie i Tesouro Direto.",
+  "INVESTMENT_FIELD_RATE_NOTE_NOT_APPLICABLE": "Pole uwagi o oprocentowaniu dotyczy tylko papierów o stałym dochodzie i Tesouro Direto.",
+  "INVESTMENT_ASSET_NOT_ACTIVE_FOR_ARCHIVE": "Zarchiwizować można tylko aktywne aktywo.",
+  "INVESTMENT_ASSET_NOT_ARCHIVED_FOR_REACTIVATE": "Przywrócić można tylko zarchiwizowane aktywo.",
+  "INVESTMENT_PORTFOLIO_NOT_ACTIVE_FOR_ARCHIVE": "Zarchiwizować można tylko aktywny portfel.",
+  "INVESTMENT_PORTFOLIO_NOT_ARCHIVED_FOR_REACTIVATE": "Przywrócić można tylko zarchiwizowany portfel.",
+  "INVESTMENT_ASSET_RULES_BROKEN": "Aktywo nie spełnia reguł: {{details}}"
+}

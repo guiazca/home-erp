@@ -1,0 +1,30 @@
+{
+  "users": {
+    "breadcrumb": {
+      "root": "Settings",
+      "page": "Users"
+    },
+    "loading": "Loading…",
+    "loadError": "Could not load the settings.",
+    "registration": {
+      "title": "New user registration",
+      "status": "Status:",
+      "open": "Open",
+      "closed": "Closed",
+      "close": "Close registration",
+      "reopen": "Open registration",
+      "openDescription": "Anyone who can reach this application (for example, on the local network) can create an account and their own home. Recommended: close registration once the family accounts have been created.",
+      "closedDescription": "Nobody can create a new account through the API or the sign-in screen. Existing users continue to sign in as usual.",
+      "notInstanceAdmin": "Only the instance administrator (the first user) can change this."
+    },
+    "installationLanguage": {
+      "label": "Installation language",
+      "hint": "Applies to all members of this installation.",
+      "warning": "The change applies to the following requests. Texts already saved (notes, alert titles, cancellation reasons) do not change: they stay in the language in which they were written. Reload the page to see everything in the new language.",
+      "submit": "Save language",
+      "pending": "Saving…",
+      "saved": "Language saved."
+    },
+    "instanceNote": "The instance administrator is different from the owner role of a home: it manages what affects the whole installation (backups, registration and invitations). To add someone to your home without reopening registration to everyone, create an invitation under “Family”."
+  }
+}

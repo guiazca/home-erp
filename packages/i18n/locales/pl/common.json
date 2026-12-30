@@ -1,0 +1,23 @@
+{
+  "languageName": {
+    "pl": "Polski"
+  },
+  "save": "Zapisz",
+  "cancel": "Anuluj",
+  "back": "Wstecz",
+  "readAs": "Odczytano jako {{value}}.",
+  "saving": "Zapisywanie…",
+  "confirming": "Potwierdzanie…",
+  "reasonTooShort": "Powód musi mieć co najmniej 3 znaki.",
+  "loading": "Wczytywanie…",
+  "menu": "Menu",
+  "mainNav": "Główna",
+  "brand": "Home ERP",
+  "noConnection": "Nie udało się połączyć z serwerem.",
+  "serverError": "Błąd serwera (HTTP {{status}}).",
+  "staleData": "Te dane mogą być nieaktualne: nie udało się ich odświeżyć.",
+  "loadFailed": "Nie udało się wczytać danych.",
+  "unsavedTitle": "Wyjść bez zapisywania?",
+  "unsavedConfirm": "Odrzuć zmiany",
+  "unsavedBody": "Są zmiany, które nie zostały jeszcze zapisane. Jeśli wyjdziesz teraz, zostaną utracone."
+}

@@ -1,0 +1,15 @@
+{
+  "PROBLEM_TITLE_BAD_REQUEST": "Solicitud no válida",
+  "PROBLEM_TITLE_UNAUTHORIZED": "No autenticado",
+  "PROBLEM_TITLE_FORBIDDEN": "Sin permiso",
+  "PROBLEM_TITLE_NOT_FOUND": "No encontrado",
+  "PROBLEM_TITLE_CONFLICT": "Conflicto",
+  "PROBLEM_TITLE_UNPROCESSABLE": "Entidad no procesable",
+  "PROBLEM_TITLE_TOO_MANY_REQUESTS": "Demasiadas solicitudes",
+  "PROBLEM_TITLE_ERROR": "Error",
+  "PROBLEM_TITLE_INTERNAL_ERROR": "Error interno",
+  "PROBLEM_TITLE_TRANSACTION_TIMEOUT": "Operación demasiado lenta",
+  "JSON_TOO_DEEP": "La solicitud tiene demasiados niveles de anidamiento.",
+  "NUL_BYTE_REFUSED": "La solicitud contiene un carácter que no se puede guardar como texto (nulo o incompleto).",
+  "SAME_ORIGIN_REFUSED": "Solicitud rechazada: no procede de la dirección del propio ERP."
+}

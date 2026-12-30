@@ -76,7 +76,9 @@ import apps from '../locales/pt-PT/apps.json';
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
  * values are European Portuguese (ADR-0036). A new language adds a folder under
- * `locales/` and an entry here; no consumer of a key changes.
+ * `locales/`; no consumer of a key changes. Only the languages enabled for users
+ * belong here, because all of this ships in the web bundle. The en, es and pl
+ * catalogues are complete but not enabled: see `catalogs.ts`.
  */
 export const DEFAULT_LOCALE = 'pt-PT';
 export const DEFAULT_NS = 'settings';

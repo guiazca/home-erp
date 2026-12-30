@@ -1,0 +1,23 @@
+{
+  "DATE_INVALID": "Fecha no válida: {{value}}",
+  "MONTH_INVALID": "Mes no válido: {{value}}",
+  "MONEY_VALUE_INVALID": "Importe monetario no válido: {{value}}",
+  "INSTALLMENT_COUNT_INVALID": "Número de cuotas no válido: {{count}}",
+  "INSTALLMENT_SPLIT_TOO_SMALL": "No es posible dividir {{total}} {{currency}} en {{count}} cuotas: algunas quedarían en cero.",
+  "VALIDATION_LAST_FOUR_DIGITS": "Los últimos 4 dígitos tienen que ser exactamente 4 cifras.",
+  "VALIDATION_IBAN_MASKED": "Escriba el IBAN completo: el valor enmascarado no se puede guardar.",
+  "VALIDATION_OPENING_BALANCE_INVALID": "Indique el saldo inicial con hasta 14 dígitos enteros y hasta 6 decimales.",
+  "VALIDATION_AMOUNT_NOT_DECIMAL": "Indique el importe como número decimal positivo, en texto.",
+  "VALIDATION_ORIGINAL_AMOUNT_NOT_DECIMAL": "Indique el importe original como número decimal positivo, en texto.",
+  "VALIDATION_AMOUNT_NOT_POSITIVE": "El importe tiene que ser mayor que cero.",
+  "VALIDATION_IDEMPOTENCY_KEY_REQUIRED": "Para registrar dinero es obligatoria una clave de idempotencia (de 8 a 80 letras, cifras, «_» o «-»).",
+  "VALIDATION_PLANNED_AMOUNT_NOT_DECIMAL": "Indique el importe planificado como número decimal, en texto.",
+  "VALIDATION_EMAIL_NOT_VALID": "Indique una dirección de correo válida.",
+  "VALIDATION_PASSWORD_LENGTH": "La contraseña tiene que tener entre 12 y 200 caracteres.",
+  "MONEY_NO_DECIMALS_ALLOWED": "{{field}}: {{currency}} no admite decimales. El importe no se redondea.",
+  "MONEY_MAX_DECIMALS": "{{field}}: {{currency}} admite como máximo {{places}} decimales. El importe no se redondea.",
+  "VALIDATION_NEW_PASSWORD_LENGTH": "La nueva contraseña tiene que tener entre 12 y 200 caracteres.",
+  "VALIDATION_CIVIL_DATE": "{{field}} tiene que ser una fecha que exista, en el formato AAAA-MM-DD, sin hora",
+  "VALIDATION_CIVIL_MONTH_OR_DATE": "{{field}} tiene que ser un mes (AAAA-MM) o un día que exista (AAAA-MM-DD)",
+  "VALIDATION_CURRENCY_CODE": "{{field}} tiene que ser un código de moneda ISO 4217 que exista"
+}

@@ -1,0 +1,30 @@
+{
+  "users": {
+    "breadcrumb": {
+      "root": "Configuración",
+      "page": "Usuarios"
+    },
+    "loading": "Cargando…",
+    "loadError": "No se pudo cargar la configuración.",
+    "registration": {
+      "title": "Registro de nuevos usuarios",
+      "status": "Estado:",
+      "open": "Abierto",
+      "closed": "Cerrado",
+      "close": "Cerrar el registro",
+      "reopen": "Abrir el registro",
+      "openDescription": "Cualquier persona que llegue a esta aplicación (por ejemplo, en la red local) puede crear una cuenta y su propia casa. Recomendado: cierre el registro cuando hayan creado las cuentas de la familia.",
+      "closedDescription": "Nadie puede crear una cuenta nueva por la API ni desde la pantalla de entrada. Los usuarios existentes siguen entrando con normalidad.",
+      "notInstanceAdmin": "Solo el administrador de la instancia (el primer usuario) puede cambiar esto."
+    },
+    "installationLanguage": {
+      "label": "Idioma de la instalación",
+      "hint": "Vale para todos los miembros de esta instalación.",
+      "warning": "El cambio se aplica a las peticiones siguientes. Los textos ya guardados (notas, títulos de alertas, motivos de anulación) no cambian: siguen en el idioma en que se escribieron. Recargue la página para verlo todo en el nuevo idioma.",
+      "submit": "Guardar idioma",
+      "pending": "Guardando…",
+      "saved": "Idioma guardado."
+    },
+    "instanceNote": "El administrador de la instancia es distinto del papel de propietario de una casa: gestiona lo que afecta a toda la instalación (copias de seguridad, registro e invitaciones). Para añadir a alguien a su casa sin reabrir el registro a todos, cree una invitación en «Familia»."
+  }
+}

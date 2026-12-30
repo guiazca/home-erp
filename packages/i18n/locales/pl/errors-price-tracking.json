@@ -1,0 +1,12 @@
+{
+  "PRICE_TRACKING_REMOVE_OWNER_ONLY": "Tylko właściciel domu może usunąć produkt wraz z jego historią.",
+  "PRICE_TRACKING_ITEM_NOT_FOUND": "Nie znaleziono śledzonego produktu.",
+  "PRICE_TRACKING_ALERT_NOT_FOUND": "Nie znaleziono alertu.",
+  "PRICE_TRACKING_TARGET_INVALID": "Cena docelowa musi być wartością dodatnią, z maksymalnie 6 miejscami po przecinku, a waluta kodem ISO z 3 liter.",
+  "PRICE_TRACKING_PRICE_INVALID": "Cena musi być wartością dodatnią, z kropką dziesiętną i maksymalnie 6 miejscami po przecinku.",
+  "PRICE_TRACKING_CURRENCY_INVALID": "Waluta musi być kodem ISO z 3 liter.",
+  "PRICE_TRACKING_KEY_REUSED": "Ten klucz powtórzenia został już użyty z inną ceną.",
+  "PRICE_TRACKING_URL_INVALID": "Adres nie jest akceptowany. Użyj publicznego adresu strony produktu, zaczynającego się od https.",
+  "PRICE_TRACKING_ITEM_PAUSED": "Produkt jest wstrzymany. Wznów go, zanim spróbujesz ponownie.",
+  "PRICE_TRACKING_STORE_NOT_LIMITED": "Ten sklep nie jest już zablokowany. Następny odczyt jest automatyczny."
+}

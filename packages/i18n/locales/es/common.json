@@ -1,0 +1,23 @@
+{
+  "languageName": {
+    "es": "Español"
+  },
+  "save": "Guardar",
+  "cancel": "Cancelar",
+  "back": "Volver",
+  "readAs": "Leído como {{value}}.",
+  "saving": "Guardando…",
+  "confirming": "Confirmando…",
+  "reasonTooShort": "El motivo debe tener al menos 3 caracteres.",
+  "loading": "Cargando…",
+  "menu": "Menú",
+  "mainNav": "Principal",
+  "brand": "Home ERP",
+  "noConnection": "No se pudo contactar con el servidor.",
+  "serverError": "Error del servidor (HTTP {{status}}).",
+  "staleData": "Estos datos pueden estar desactualizados: no se pudieron actualizar.",
+  "loadFailed": "No se pudieron cargar los datos.",
+  "unsavedTitle": "¿Salir sin guardar?",
+  "unsavedConfirm": "Descartar cambios",
+  "unsavedBody": "Hay cambios que aún no se han guardado. Si sale ahora, se perderán."
+}

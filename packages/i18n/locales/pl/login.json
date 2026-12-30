@@ -1,0 +1,37 @@
+{
+  "brand": "Home ERP",
+  "subtitle": {
+    "login": "Zaloguj się do swojego domu",
+    "register": "Utwórz swój dom",
+    "invite": "Przyjmij zaproszenie"
+  },
+  "invite": {
+    "summary": "Zaproszenie do <strong>{{householdName}}</strong>.",
+    "summaryWithPerson": "Zaproszenie do <strong>{{householdName}}</strong>, jako {{personName}}.",
+    "useEmail": "Użyj adresu e-mail {{email}}.",
+    "checkError": "Nie udało się zweryfikować zaproszenia.",
+    "malformed": "Zaproszenie jest nieprawidłowe. Poproś administratora domu o nowy link albo zaloguj się na swoje konto."
+  },
+  "fields": {
+    "name": "Imię i nazwisko",
+    "householdName": "Nazwa domu (opcjonalnie)",
+    "householdPlaceholder": "Dom Kowalskich",
+    "email": "E-mail",
+    "passwordLabel": "Hasło",
+    "installationLanguage": "Język instalacji"
+  },
+  "installationLanguageHint": "Obowiązuje dla całej instalacji. Później zmienić go może tylko administrator, w Ustawieniach → Użytkownicy.",
+  "passwordHint": "Co najmniej 12 znaków.",
+  "submit": {
+    "login": "Zaloguj",
+    "register": "Utwórz konto",
+    "pending": "Przetwarzanie…"
+  },
+  "switch": {
+    "toRegister": "Nie masz jeszcze konta?",
+    "toLogin": "Masz już konto?",
+    "toRegisterAction": "Utwórz",
+    "toLoginAction": "Zaloguj"
+  },
+  "registrationClosed": "Rejestracja nowych użytkowników jest zamknięta. Zwróć się do administratora instancji."
+}

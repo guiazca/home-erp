@@ -1,0 +1,76 @@
+{
+  "title": "Accounts",
+  "loading": "Loading…",
+  "newAccount": "New account",
+  "cancel": "Cancel",
+  "types": {
+    "CHECKING": "Current account",
+    "SAVINGS": "Savings",
+    "CASH": "Cash",
+    "DIGITAL": "Digital account",
+    "WALLET": "Wallet",
+    "CREDIT_CARD": "Credit card",
+    "LOAN": "Loan",
+    "MORTGAGE": "Mortgage",
+    "OTHER": "Other"
+  },
+  "form": {
+    "name": "Name",
+    "namePlaceholder": "Current Account",
+    "type": "Type",
+    "institution": "Institution",
+    "institutionPlaceholder": "Example Bank",
+    "currency": "Currency",
+    "country": "Country",
+    "holder": "Holder",
+    "openingBalance": "Opening balance",
+    "create": "Create account",
+    "creating": "Creating…"
+  },
+  "empty": {
+    "title": "No accounts yet.",
+    "hint": "Create the first one to start recording movements."
+  },
+  "assets": {
+    "title": "Assets",
+    "account": "Account",
+    "typeHolder": "Type / holder",
+    "institution": "Institution",
+    "country": "Country",
+    "currency": "Currency",
+    "balance": "Balance"
+  },
+  "liabilities": {
+    "title": "Liabilities",
+    "note": "A negative balance means debt.",
+    "account": "Account",
+    "currency": "Currency",
+    "balance": "Balance"
+  },
+  "row": {
+    "edit": "Edit",
+    "archive": "Archive",
+    "reactivate": "Reactivate",
+    "reactivateTitle": "Reactivate the account \"{{name}}\"?",
+    "archiveTitle": "Archive the account \"{{name}}\"?",
+    "reactivateBody": "It accepts movements again.",
+    "archiveBody": "It stops accepting new movements. The balance and the history are kept and can be consulted; you can reactivate it whenever you like.",
+    "forecast": "forecast {{balance}}",
+    "noInstitution": "—"
+  },
+  "editor": {
+    "title": "Edit account",
+    "name": "Name",
+    "notes": "Notes",
+    "institution": "Institution",
+    "holder": "Holder",
+    "openingBalance": "Opening balance",
+    "conflictTitle": "Outdated data:",
+    "conflictDefault": "This account was changed elsewhere.",
+    "conflictClose": "Close and reload",
+    "hintEditable": "The currency and type do not change. The opening balance can be changed while the account has no movements.",
+    "hintLocked": "The currency and type do not change. The opening balance no longer changes: the account has movements and would rewrite the history.",
+    "save": "Save",
+    "saving": "Saving…"
+  }
+}

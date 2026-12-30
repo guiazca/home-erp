@@ -1,0 +1,218 @@
+{
+  "title": "Mail hub",
+  "intro": "Connect your Gmail accounts, see what takes up space, cancel subscriptions and move what you do not want to the trash. Nothing is moved or sent without your confirmation, and nothing is deleted for good.",
+  "notConfigured": "The Gmail connection is not configured in this installation yet. Whoever runs the server will find the steps in the installation guide, under “Connect Gmail”.",
+  "callback": {
+    "ligado": "Gmail connected. Messages will appear gradually; a large mailbox can take more than an hour. You can leave this page.",
+    "cancelado": "The authorisation was refused at Google. Nothing was connected.",
+    "expirado": "The connection request is no longer valid. Start the connection again.",
+    "falhou": "Google did not complete the connection. Check that you accepted all the permissions and start again.",
+    "proibido": "You cannot connect this account. Only the person who added it can do so.",
+    "indisponivel": "The Gmail connection is not configured in this installation yet."
+  },
+  "add": {
+    "label": "Account name (for example, Personal)",
+    "ownerVisible": "The home's owner can also see and clean up this account, including reading the text of the messages",
+    "submit": "Add Gmail account",
+    "submitting": "Adding…"
+  },
+  "connect": {
+    "button": "Connect Gmail",
+    "again": "Connect again",
+    "buttonLabel": "Connect Gmail to {{label}}",
+    "title": "Connect Gmail to {{label}}?",
+    "intro": "The Google screen will open so you can choose the account and authorise it. The password stays only with Google.",
+    "reads": "It reads the messages to know the sender, subject, date and size, and the text of a message when you open it here.",
+    "stores": "It stores only the sender, subject, date, size and the unsubscribe link. It never stores the text or the attachments.",
+    "can": "It can move messages to the trash and send subscription cancellation requests, always after you confirm. New messages from senders you block go to the trash on their own.",
+    "never": "It never sends other emails or deletes messages for good.",
+    "unverified": "Google may warn that the application is not verified. This is expected: the application is the one from your installation.",
+    "confirm": "Continue to Google",
+    "ownerSees": "The home's owner can also see and clean up this account, including reading the text of the messages.",
+    "ownerInactive": "The home's owner does not see this account, unless they stop being active in the home."
+  },
+  "sync": {
+    "button": "Read now",
+    "buttonLabel": "Read {{label}} now"
+  },
+  "state": {
+    "unsupported": "Not supported yet",
+    "toAuthorize": "Authorisation needed in Gmail",
+    "waiting": "Waiting for the first read",
+    "syncing": "Reading messages…",
+    "lastSynced": "Read on {{when}}",
+    "RECONNECT": "The authorisation ended. Connect again.",
+    "REFUSED": "Gmail refused the request. Check that the Gmail API is enabled in the Google project.",
+    "TEMPORARY": "The last read failed. It will try again on its own."
+  },
+  "ownerVisible": "The owner sees {{label}}",
+  "empty": "You have not connected any email account yet.",
+  "listLabel": "Email accounts",
+  "columns": {
+    "account": "Account",
+    "provider": "Provider",
+    "status": "Status",
+    "ownerVisible": "Shared",
+    "actions": "Actions"
+  },
+  "provider": {
+    "GMAIL": "Gmail",
+    "OUTLOOK": "Outlook"
+  },
+  "yes": "Yes",
+  "no": "No",
+  "viewSummary": "View summary of {{label}}",
+  "summaryButton": "Summary",
+  "summaryTitle": "Summary of {{label}}",
+  "summary": {
+    "messages": "Messages",
+    "old": "Old messages",
+    "largeAttachments": "Large attachments"
+  },
+  "subscriptions": {
+    "title": "Senders with a subscription",
+    "label": "Senders with a subscription",
+    "empty": "No sender with a subscription identified.",
+    "columns": {
+      "sender": "Sender",
+      "messages": "Messages",
+      "size": "Size"
+    }
+  },
+  "megabytes": "{{value}} MB",
+  "search": {
+    "title": "Search messages",
+    "text": "Text to search for",
+    "textPlaceholder": "Sender or subject",
+    "onlySubscriptions": "Only senders with a subscription",
+    "onlyOld": "Only old messages",
+    "onlyLargeAttachments": "Only with large attachments",
+    "submit": "Search",
+    "empty": "No message matches this search.",
+    "total_one": "{{count}} result",
+    "total_other": "{{count}} results",
+    "truncated": "Only {{shown}} of {{total}} messages are shown. Narrow the search to see the rest.",
+    "resultsLabel": "Search results",
+    "columns": {
+      "sender": "Sender",
+      "subject": "Subject",
+      "receivedAt": "Received",
+      "size": "Size",
+      "flags": "Marks"
+    },
+    "flags": {
+      "subscription": "subscription",
+      "old": "old",
+      "large": "large attachment"
+    }
+  },
+  "disconnect": {
+    "button": "Disconnect",
+    "buttonLabel": "Disconnect {{label}}",
+    "title": "Disconnect {{label}}?",
+    "body": "The account stops being read, access is withdrawn at Google and the message data stored here is deleted. Sender blocks end. The emails stay in Gmail.",
+    "confirm": "Disconnect"
+  },
+  "cleanup": {
+    "title": "Bulk clean-up",
+    "intro": "Choose what to move. You first see how many messages there are, and only then confirm.",
+    "senders": "Senders, separated by commas",
+    "olderThanDays": "Older than (days)",
+    "onlyLargeAttachments": "Only with large attachments",
+    "submit": "Preview",
+    "chooseFirst": "Choose at least one criterion.",
+    "daysInvalid": "The age must be a whole number between 1 and 3650 days."
+  },
+  "unsubscribe": {
+    "title": "Cancel a subscription",
+    "intro": "First see how to cancel a sender's subscription: in one click, by email or on the sender's page. The preview does not send or open anything.",
+    "sender": "Sender",
+    "submit": "Preview cancellation",
+    "needSender": "Enter a sender.",
+    "viaLink": "Method: one click. The application sends the cancellation request to {{host}}. Nothing has been sent yet.",
+    "viaEmail": "Method: cancellation email. The application sends the message below to {{address}}, from your mailbox. Nothing has been sent yet.",
+    "none": "This sender does not give a safe way to cancel. The remaining option is to block them.",
+    "failed": "The cancellation could not be previewed. Try again.",
+    "confirm": "Confirm cancellation",
+    "requested": {
+      "ONE_CLICK": "Cancellation requested in one click from {{to}}. The sender may take a few days to comply.",
+      "EMAIL": "Cancellation email sent to {{to}}; it stays in the Sent folder in Gmail. The sender may take a few days to comply."
+    },
+    "unavailable": "Subscription cancellation is not active in this installation. Nothing was sent.",
+    "stale": "The sender no longer matches the preview. Preview again.",
+    "requestFailed": "The cancellation request could not be made. Nothing was confirmed; you can try again.",
+    "openPage": "Open the cancellation page",
+    "notOneClick": "This sender does not accept automatic cancellation. Nothing was sent.",
+    "viaPage": "Method: the sender's page. You can only cancel at {{host}}, and you have to open the page yourself. If you prefer not to open it, block the sender.",
+    "emailSubject": "Subject",
+    "emailBody": "Text",
+    "confirmEmail": "Send cancellation email",
+    "orPage": "The sender also has a page:"
+  },
+  "block": {
+    "title": "Blocked senders",
+    "intro": "New messages from these senders go to the Gmail trash. To recover one, unblock the sender first.",
+    "help": "Blocking does not cancel the subscription or notify the sender: their new messages go to the trash about 15 minutes after they arrive. The ones you have already received stay where they are.",
+    "button": "Block {{sender}}",
+    "active": "{{sender}} is blocked: new messages go to the trash.",
+    "undo": "Unblock",
+    "undoLabel": "Unblock {{sender}}",
+    "columns": {
+      "sender": "Sender",
+      "since": "Blocked since",
+      "actions": "Actions"
+    }
+  },
+  "senders": {
+    "title": "All senders",
+    "label": "All senders",
+    "empty": "No sender found.",
+    "open": "Open group",
+    "columns": {
+      "sender": "Sender",
+      "messages": "Messages",
+      "size": "Size",
+      "actions": "Actions"
+    },
+    "unknown": "(no sender)"
+  },
+  "group": {
+    "title": "Sender: {{sender}}",
+    "label": "Messages from the sender",
+    "back": "Back to senders",
+    "loading": "Loading…",
+    "failed": "The messages from this sender could not be loaded.",
+    "empty": "No message found for this sender.",
+    "partial": "Showing {{shown}} of {{total}} messages.",
+    "columns": {
+      "subject": "Subject",
+      "date": "Date",
+      "size": "Size",
+      "actions": "Actions"
+    },
+    "noSubject": "(no subject)",
+    "attachments": "with attachments",
+    "open": "View details",
+    "close": "Close",
+    "read": "Read text",
+    "noText": "This message has no readable text.",
+    "truncated": "Text cut: we show only the beginning.",
+    "trashAll": "Delete all messages from this sender",
+    "trashOne": "Delete this message",
+    "more": "Load more"
+  },
+  "trash": {
+    "confirmLabel": "Confirm moving to the trash",
+    "none": "No message matches.",
+    "confirm": "Confirm: move to the trash",
+    "cancel": "Cancel",
+    "summary_one": "1 message ({{megabytes}} MB) will be moved to the trash. It is not deleted for good.",
+    "summary_other": "{{count}} messages ({{megabytes}} MB) will be moved to the trash. They are not deleted for good.",
+    "done_one": "1 message moved to the trash.",
+    "done_other": "{{count}} messages moved to the trash.",
+    "moving": "Moving…",
+    "remaining_one": "1 message is left for the next clean-up: each confirmation moves at most 200, from the oldest to the newest.",
+    "remaining_other": "{{count}} messages are left for the next clean-up: each confirmation moves at most 200, from the oldest to the newest."
+  },
+  "limitReached": "The mailbox is larger than the limit of 10 000 messages that the application stores. The numbers and lists cover only those."
+}

@@ -1,0 +1,44 @@
+{
+  "title": "Free games",
+  "intro": "Games that the Epic store is giving away. The game is claimed on the store page, with your account; the application does not sign into the account or know which games you already have.",
+  "empty": "There are no active free offers right now.",
+  "listLabel": "Free offers",
+  "columns": {
+    "game": "Game",
+    "kind": "Type",
+    "ends": "Available until",
+    "eligibility": "Status"
+  },
+  "kinds": {
+    "permanent": "To keep",
+    "temporary": "Limited time",
+    "trial": "Trial or weekend"
+  },
+  "eligibility": {
+    "eligible": "Free now",
+    "reasons": {
+      "not-free": "Has a price",
+      "subscription-required": "Requires a subscription",
+      "expired": "Expired",
+      "already-owned": "Already owned",
+      "unsupported-currency": "Currency not supported"
+    },
+    "explanations": {
+      "not-free": "The store is charging for this game, so there is nothing free to claim.",
+      "subscription-required": "It is only free for people who pay for a store subscription.",
+      "expired": "The offer has ended. The game may be back at its normal price.",
+      "already-owned": "The game is already in your library, so you do not need to claim it.",
+      "unsupported-currency": "The price given by the store is not in euros, and the offer may not be valid in Portugal. Check on the store page."
+    }
+  },
+  "noEnd": "No end date",
+  "openOffer": "View {{title}} in the store",
+  "read": {
+    "last": "Store read on {{when}}.",
+    "never": "The store has not been read yet. The first read happens shortly after the server starts.",
+    "failed": "The store could not be read. It will be tried again within an hour.",
+    "failedSince": "The store could not be read. The list is from the reading of {{when}} and may be out of date. It will be tried again within an hour.",
+    "noOffers": "The store does not list any free game at the moment.",
+    "noOffersSince": "The store does not list any free game at the moment. The list is from the reading of {{when}}."
+  }
+}
