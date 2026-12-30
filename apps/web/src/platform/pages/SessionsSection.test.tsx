@@ -37,6 +37,14 @@ describe('SessionsSection (D-10)', () => {
     expect(document.body.textContent).not.toMatch(/Mozilla|ipAddress|tokenHash/);
   });
 
+  it('shows when each session started and was last used as a date and time a person reads', async () => {
+    mockApi({ 'GET /auth/sessions': { body: LIST } });
+    renderWithDataRouter(<SessionsSection />);
+
+    expect(await screen.findByText(/^Iniciada em 01\/12\/26, \d{2}:\d{2}$/)).toBeTruthy();
+    expect(screen.getByText(/^Último uso: 25\/12\/26, \d{2}:\d{2}$/)).toBeTruthy();
+  });
+
   it('ends another device at once, sending the explicit "not current" flag', async () => {
     const calls = mockApi({
       'GET /auth/sessions': { body: LIST },

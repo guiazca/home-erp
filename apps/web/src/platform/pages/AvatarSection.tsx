@@ -88,7 +88,7 @@ export function AvatarSection({ hasAvatar }: { hasAvatar: boolean }) {
         )}
       </div>
       <div className="avatar-actions">
-        <label className="btn" htmlFor="avatar-file">
+        <label className="button" htmlFor="avatar-file">
           {t('avatar.choose')}
         </label>
         <input

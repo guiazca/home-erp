@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
-import { formatDate } from '../../lib/format';
+import { formatDateTime } from '../../lib/format';
 import { Button, ErrorAlert, QueryState } from '../../ui';
 import { queryKeys } from '../../lib/query-keys';
 
@@ -64,8 +64,8 @@ export function SessionsSection() {
                   <div>
                     <strong>{deviceLabel(session.device)}</strong>
                     {session.current && <span className="badge"> {t('sessions.current')}</span>}
-                    <div className="small muted">{t('sessions.createdAt', { date: formatDate(session.createdAt) })}</div>
-                    <div className="small muted">{t('sessions.lastSeen', { date: formatDate(session.lastSeenAt) })}</div>
+                    <div className="small muted">{t('sessions.createdAt', { date: formatDateTime(session.createdAt) })}</div>
+                    <div className="small muted">{t('sessions.lastSeen', { date: formatDateTime(session.lastSeenAt) })}</div>
                   </div>
                   {session.current ? (
                     pendingCurrent === session.id ? (
