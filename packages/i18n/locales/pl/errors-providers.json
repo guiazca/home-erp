@@ -1,0 +1,5 @@
+{
+  "PROVIDER_NOT_FOUND": "Nie znaleziono dostawcy.",
+  "PROVIDER_NAME_EMPTY": "Nazwa nie może być pusta.",
+  "PROVIDER_NAME_TAKEN": "Dostawca o tej nazwie już istnieje."
+}

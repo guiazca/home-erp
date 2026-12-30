@@ -6,7 +6,8 @@
   "description": "Catálogo de textos do utilizador (pt-PT). Chaves em inglês, valores em português europeu.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./catalogs": "./src/catalogs.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

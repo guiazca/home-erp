@@ -1,0 +1,8 @@
+{
+  "VIDEO_DOWNLOADS_URL_REJECTED": "La dirección no se acepta para la descarga: use una dirección https de una fuente activa.",
+  "VIDEO_DOWNLOADS_FORMAT_INVALID": "El formato elegido no es válido.",
+  "VIDEO_DOWNLOADS_JOB_DUPLICATE": "Este vídeo en este formato ya fue solicitado. Consulte la descarga existente.",
+  "VIDEO_DOWNLOADS_JOB_NOT_FOUND": "Descarga no encontrada.",
+  "VIDEO_DOWNLOADS_JOB_STATE_INVALID": "La descarga cambió de estado entretanto y esta acción ya no es posible.",
+  "VIDEO_DOWNLOADS_FILE_MISSING": "El archivo de esta descarga no está en el servidor."
+}

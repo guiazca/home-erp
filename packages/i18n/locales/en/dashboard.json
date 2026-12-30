@@ -1,0 +1,78 @@
+{
+  "title": "Dashboard",
+  "noAccounts": "No accounts yet.",
+  "noAccountsHint": "Start by creating an account in “Accounts”.",
+  "balanceTotal": "Total balance{{suffix}}",
+  "assetAccounts": "Asset accounts",
+  "benefitCards": "Meal cards {{currency}}",
+  "notInBalance": "Not included in the balance",
+  "incomeMonth": "Income of the month{{suffix}}",
+  "expenseMonth": "Expenses of the month{{suffix}}",
+  "grossAndRefunds": "Gross {{gross}} · refunds {{refunds}}",
+  "transfersNotCounted": "Transfers do not count",
+  "resultMonth": "Result of the month{{suffix}}",
+  "converted": "Totals converted to {{currency}} with the recorded rates. By original currency: {{list}}.",
+  "unconverted": "No exchange rate, left out of the totals: {{list}}.",
+  "currencyFlow": "{{currency}}: income {{income}}, expenses {{expense}}",
+  "upcoming": {
+    "title": "Next 30 days",
+    "withoutAmount": "{{count}} without a known amount, outside the total.",
+    "empty": "Nothing committed in the next 30 days.",
+    "date": "Due date",
+    "commitment": "Commitment",
+    "amount": "Amount",
+    "installmentInStatement": "Instalment · already on the statement",
+    "moreHint": "{{count}} more commitment(s) not shown, but included in the total. See the <calendar>calendar</calendar>."
+  },
+  "kind": {
+    "CARD_STATEMENT": "Card statement",
+    "INSTALLMENT": "Instalment",
+    "BILL": "Utility bill",
+    "RECURRING": "Recurring",
+    "MANUAL": "Event"
+  },
+  "topCategories": {
+    "title": "Largest categories of the month",
+    "empty": "No expenses this month."
+  },
+  "cards": {
+    "title": "Cards",
+    "card": "Card",
+    "closing": "Closing",
+    "due": "Due date",
+    "statement": "Statement",
+    "outstanding": "Outstanding",
+    "status": "Status",
+    "creditApplied": "Credit balance used: {{amount}}",
+    "totalDebt": "Total debt: {{amount}}",
+    "overdue_one": "Overdue: {{amount}} ({{count}} statement)",
+    "overdue_other": "Overdue: {{amount}} ({{count}} statements)"
+  },
+  "trend": {
+    "title": "Trend over the last 6 months",
+    "income": "Income",
+    "expense": "Expenses",
+    "month": "Month",
+    "empty": "No movements in the last 6 months yet.",
+    "summary": "Income and expenses in {{currency}}, from {{from}} to {{to}}, per month.",
+    "showValues": "View values in a table",
+    "tooltip": "{{month}} · {{kind}}: {{amount}}"
+  },
+  "balance": {
+    "section": "Balance trend (end of each month)",
+    "title": "Balance",
+    "empty": "No balances to show yet.",
+    "summary": "Balance in {{currency}}, from {{from}} to {{to}}, at the end of each month."
+  },
+  "filters": {
+    "month": "Month",
+    "currency": "Currency",
+    "allCurrencies": "All",
+    "currentMonth": "Current month",
+    "account": "Account",
+    "allAccounts": "All accounts",
+    "category": "Category",
+    "allCategories": "All categories",
+    "clearScope": "Clear account and category"
+  }
+}

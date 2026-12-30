@@ -1,0 +1,6 @@
+{
+  "INSTANCE_ADMIN_ONLY_USERS": "Tylko administrator instancji może zmieniać dane użytkowników.",
+  "INSTANCE_ADMIN_ONLY_LANGUAGE": "Tylko administrator instancji może zmienić język instalacji.",
+  "INSTANCE_LANGUAGE_UNSUPPORTED": "Ten język nie ma jeszcze kompletnego katalogu w tej instalacji.",
+  "INSTANCE_LANGUAGE_ONLY_FIRST_ACCESS": "Język instalacji wybiera się tylko przy pierwszym dostępie. Aby go zmienić, użyj Ustawienia → Użytkownicy."
+}

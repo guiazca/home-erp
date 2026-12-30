@@ -1,0 +1,15 @@
+{
+  "ACCOUNT_NOT_FOUND": "Nie znaleziono konta.",
+  "ACCOUNT_INSTITUTION_NOT_FOUND": "Nie znaleziono instytucji.",
+  "ACCOUNT_KIND_TYPE_MISMATCH": "Ten typ konta nie jest zgodny z wybranym charakterem (aktywo lub pasywo).",
+  "ACCOUNT_CREDIT_CARD_CREATE_ON_CARDS_PAGE": "Kartę kredytową tworzy się na stronie kart.",
+  "ACCOUNT_CARD_EDIT_ON_CARDS_PAGE": "Konto karty edytuje się na stronie kart.",
+  "ACCOUNT_NAME_EMPTY": "Nazwa nie może być pusta.",
+  "ACCOUNT_OPENING_BALANCE_LOCKED": "Saldo początkowe można zmienić tylko wtedy, gdy konto nie ma operacji.",
+  "ACCOUNT_CARD_ARCHIVE_ON_CARD": "Konto karty archiwizuje się przez kartę.",
+  "ACCOUNT_CHANGED_CONCURRENTLY": "Konto zostało w międzyczasie zmienione. Odśwież i spróbuj ponownie.",
+  "ACCOUNT_EXPECTED_UPDATED_AT_INVALID": "Wersja wysłana dla konta nie jest prawidłową datą. Przeładuj stronę i spróbuj ponownie.",
+  "ACCOUNT_CHANGED_IN_OTHER_TAB": "To konto zostało zmienione w innej karcie lub na innym urządzeniu. Przeładuj stronę, aby zobaczyć zmiany.",
+  "ACCOUNT_ARCHIVE_ONLY_ACTIVE": "Zarchiwizować można tylko aktywne konto.",
+  "ACCOUNT_REACTIVATE_ONLY_ARCHIVED": "Przywrócić można tylko zarchiwizowane konto."
+}

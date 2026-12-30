@@ -1,0 +1,30 @@
+{
+  "users": {
+    "breadcrumb": {
+      "root": "Ustawienia",
+      "page": "Użytkownicy"
+    },
+    "loading": "Wczytywanie…",
+    "loadError": "Nie udało się wczytać ustawień.",
+    "registration": {
+      "title": "Rejestracja nowych użytkowników",
+      "status": "Stan:",
+      "open": "Otwarta",
+      "closed": "Zamknięta",
+      "close": "Zamknij rejestrację",
+      "reopen": "Otwórz rejestrację",
+      "openDescription": "Każda osoba, która ma dostęp do tej aplikacji (na przykład w sieci lokalnej), może założyć konto i własny dom. Zalecenie: zamknij rejestrację po utworzeniu kont rodziny.",
+      "closedDescription": "Nikt nie może założyć nowego konta przez API ani z ekranu logowania. Istniejący użytkownicy nadal logują się normalnie.",
+      "notInstanceAdmin": "Tylko administrator instancji (pierwszy użytkownik) może to zmienić."
+    },
+    "installationLanguage": {
+      "label": "Język instalacji",
+      "hint": "Dotyczy wszystkich członków tej instalacji.",
+      "warning": "Zmiana obowiązuje w kolejnych żądaniach. Teksty zapisane wcześniej (notatki, tytuły alertów, powody anulowania) się nie zmienią: pozostaną w języku, w którym zostały napisane. Odśwież stronę, aby zobaczyć wszystko w nowym języku.",
+      "submit": "Zapisz język",
+      "pending": "Zapisywanie…",
+      "saved": "Język zapisany."
+    },
+    "instanceNote": "Administrator instancji różni się od roli właściciela domu: zarządza tym, co dotyczy całej instalacji (kopie zapasowe, rejestracja i zaproszenia). Aby dodać kogoś do swojego domu bez ponownego otwierania rejestracji dla wszystkich, utwórz zaproszenie w „Rodzina”."
+  }
+}

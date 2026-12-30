@@ -1,0 +1,76 @@
+{
+  "title": "Konta",
+  "loading": "Wczytywanie…",
+  "newAccount": "Nowe konto",
+  "cancel": "Anuluj",
+  "types": {
+    "CHECKING": "Konto bieżące",
+    "SAVINGS": "Oszczędnościowe",
+    "CASH": "Gotówka",
+    "DIGITAL": "Konto cyfrowe",
+    "WALLET": "Portfel",
+    "CREDIT_CARD": "Karta kredytowa",
+    "LOAN": "Pożyczka",
+    "MORTGAGE": "Kredyt hipoteczny",
+    "OTHER": "Inne"
+  },
+  "form": {
+    "name": "Nazwa",
+    "namePlaceholder": "Konto bieżące",
+    "type": "Typ",
+    "institution": "Instytucja",
+    "institutionPlaceholder": "Bank przykładowy",
+    "currency": "Waluta",
+    "country": "Kraj",
+    "holder": "Właściciel",
+    "openingBalance": "Saldo początkowe",
+    "create": "Utwórz konto",
+    "creating": "Tworzenie…"
+  },
+  "empty": {
+    "title": "Brak kont.",
+    "hint": "Utwórz pierwsze, aby zacząć rejestrować operacje."
+  },
+  "assets": {
+    "title": "Aktywa",
+    "account": "Konto",
+    "typeHolder": "Typ / właściciel",
+    "institution": "Instytucja",
+    "country": "Kraj",
+    "currency": "Waluta",
+    "balance": "Saldo"
+  },
+  "liabilities": {
+    "title": "Zobowiązania",
+    "note": "Saldo ujemne oznacza dług.",
+    "account": "Konto",
+    "currency": "Waluta",
+    "balance": "Saldo"
+  },
+  "row": {
+    "edit": "Edytuj",
+    "archive": "Zarchiwizuj",
+    "reactivate": "Przywróć",
+    "reactivateTitle": "Przywrócić konto „{{name}}”?",
+    "archiveTitle": "Zarchiwizować konto „{{name}}”?",
+    "reactivateBody": "Ponownie przyjmuje operacje.",
+    "archiveBody": "Przestaje przyjmować nowe operacje. Saldo i historia są zachowane i można je przeglądać; konto możesz przywrócić w dowolnym momencie.",
+    "forecast": "prognoza {{balance}}",
+    "noInstitution": "—"
+  },
+  "editor": {
+    "title": "Edytuj konto",
+    "name": "Nazwa",
+    "notes": "Notatki",
+    "institution": "Instytucja",
+    "holder": "Właściciel",
+    "openingBalance": "Saldo początkowe",
+    "conflictTitle": "Nieaktualne dane:",
+    "conflictDefault": "To konto zostało zmienione w innym miejscu.",
+    "conflictClose": "Zamknij i odśwież",
+    "hintEditable": "Waluta i typ się nie zmieniają. Saldo początkowe można zmienić, dopóki konto nie ma operacji.",
+    "hintLocked": "Waluta i typ się nie zmieniają. Saldo początkowe nie może już być zmienione: konto ma operacje i zmiana przepisałaby historię.",
+    "save": "Zapisz",
+    "saving": "Zapisywanie…"
+  }
+}

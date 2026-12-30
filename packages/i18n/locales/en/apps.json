@@ -1,0 +1,39 @@
+{
+  "title": "Modules",
+  "intro": "All modules come with this version. Installing a module opens its screens and functions in this installation; deactivating keeps the data.",
+  "status": {
+    "active": "Active",
+    "disabled": "Deactivated",
+    "available": "Available"
+  },
+  "dependsOn": "Requires: {{names}}",
+  "install": "Install",
+  "activate": "Activate",
+  "deactivate": "Deactivate",
+  "deactivateTitle": "Deactivate {{name}}?",
+  "deactivateBody": "The screens and functions of this module stop being available to everyone in this installation. The data is kept and comes back when the module is activated again.",
+  "names": {
+    "finance": "Finance",
+    "mail": "Mail hub",
+    "price-tracking": "Price tracker",
+    "video-downloads": "Video downloader",
+    "game-deals": "Game monitor"
+  },
+  "descriptions": {
+    "finance": "Accounts, cards, bills, recurring items, budget and reports.",
+    "mail": "The home's email accounts.",
+    "price-tracking": "Product prices over time.",
+    "video-downloads": "Video download requests.",
+    "game-deals": "Free game offers."
+  },
+  "notActive": {
+    "title": "{{name}} is not active",
+    "body": "This module is not active in this installation. Its data is still kept.",
+    "manage": "View modules",
+    "askAdmin": "Ask the instance administrator to activate it."
+  },
+  "noScreens": "This module does not have any screens in this version yet.",
+  "manage": "Manage modules",
+  "none": "There are no active modules yet. Ask the instance administrator to install one.",
+  "noneForAdmin": "There are no active modules yet. Install one in “Manage modules”."
+}

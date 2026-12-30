@@ -1,0 +1,37 @@
+{
+  "brand": "Home ERP",
+  "subtitle": {
+    "login": "Sign in to your home",
+    "register": "Create your home",
+    "invite": "Accept the invitation"
+  },
+  "invite": {
+    "summary": "Invitation to <strong>{{householdName}}</strong>.",
+    "summaryWithPerson": "Invitation to <strong>{{householdName}}</strong>, as {{personName}}.",
+    "useEmail": "Use the email {{email}}.",
+    "checkError": "Could not verify the invitation.",
+    "malformed": "The invitation is not valid. Ask the home administrator for a new link, or sign in with your account."
+  },
+  "fields": {
+    "name": "Your name",
+    "householdName": "Home name (optional)",
+    "householdPlaceholder": "Silva Household",
+    "email": "Email",
+    "passwordLabel": "Password",
+    "installationLanguage": "Installation language"
+  },
+  "installationLanguageHint": "It applies to the whole installation, and only the administrator can change it later, in Settings → Users.",
+  "passwordHint": "At least 12 characters.",
+  "submit": {
+    "login": "Sign in",
+    "register": "Create account",
+    "pending": "Processing…"
+  },
+  "switch": {
+    "toRegister": "Don't have an account yet?",
+    "toLogin": "Already have an account?",
+    "toRegisterAction": "Create",
+    "toLoginAction": "Sign in"
+  },
+  "registrationClosed": "New user registration is closed. Ask the instance administrator."
+}

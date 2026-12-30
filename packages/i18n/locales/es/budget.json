@@ -1,0 +1,54 @@
+{
+  "title": "Presupuestos",
+  "intro": "Límite mensual de gastos por categoría y moneda. Cuenta lo que realmente se ha gastado.",
+  "newLimit": "Nuevo límite",
+  "previousMonth": "Mes anterior",
+  "nextMonth": "Mes siguiente",
+  "chooseMonth": "Elegir mes",
+  "currentMonth": "Mes actual",
+  "level": {
+    "OK": "Dentro del límite",
+    "NEAR": "Cerca del límite (80%)",
+    "OVER": "Límite alcanzado"
+  },
+  "exceeded": "Excedido",
+  "empty": {
+    "title": "Sin límites ni gastos en este mes.",
+    "hint": "Use «Nuevo límite» para definir cuánto quiere gastar por categoría."
+  },
+  "currency": {
+    "planned": "Presupuestado",
+    "spent": "Gastado",
+    "available": "Disponible",
+    "usedOfPlanned": "{{percent}} del total presupuestado",
+    "barTotal": "{{percent}} del total usado",
+    "breakdown": "En el mes: gasto bruto {{gross}} · reembolsos {{refunds}} · gasto neto {{net}}",
+    "unbudgeted": "Gasto en categorías sin límite:",
+    "totalOfMonth": "total del mes: {{total}}"
+  },
+  "line": {
+    "spentOfPlanned": "{{spent}} de {{planned}}",
+    "available": "disponible {{amount}}",
+    "barLabel": "{{percent}} usado",
+    "gross": "Gasto bruto {{gross}} · reembolsos {{refunded}} · cuenta el neto",
+    "committed": "Todavía esperado este mes: {{amount}} (no cuenta para las alertas)",
+    "edit": "Editar límite",
+    "remove": "Eliminar límite",
+    "newLimitLabel": "Nuevo límite ({{currency}})",
+    "save": "Guardar"
+  },
+  "removeDialog": {
+    "title": "¿Eliminar el límite de \"{{category}}\" ({{currency}})?",
+    "confirm": "Eliminar",
+    "body": "Los gastos registrados no se modifican; simplemente deja de haber límite para esta categoría en este mes."
+  },
+  "form": {
+    "title": "Nuevo límite mensual",
+    "category": "Categoría de gasto",
+    "chooseCategory": "Elegir…",
+    "currency": "Moneda",
+    "amount": "Límite",
+    "hint": "Si la categoría ya tiene límite en este mes y moneda, el importe se actualiza. Cada moneda tiene su propio límite: nunca se suman.",
+    "submit": "Guardar límite"
+  }
+}

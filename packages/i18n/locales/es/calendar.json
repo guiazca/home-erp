@@ -1,0 +1,194 @@
+{
+  "title": "Calendario",
+  "newEvent": "Nuevo evento",
+  "intro": "Vencimientos calculados a partir de sus registros, más los eventos que escriba. El calendario no crea gastos ni hace pagos, y no inventa fechas fiscales ni importes. Zona horaria: {{timezone}}.",
+  "filters": {
+    "label": "Filtros",
+    "person": "Persona",
+    "allPeople": "Todas",
+    "type": "Tipo",
+    "status": "Estado",
+    "currency": "Moneda",
+    "allCurrencies": "Todas",
+    "all": "Todos",
+    "account": "Cuenta o tarjeta",
+    "allAccounts": "Todas"
+  },
+  "totals": {
+    "label": "Por pagar en el mes {{currency}}",
+    "hintWithout": "Más {{count}} sin importe conocido",
+    "hint": "Sin contar dos veces lo que está en una factura"
+  },
+  "weekdays": {
+    "mon": "Lun",
+    "tue": "Mar",
+    "wed": "Mié",
+    "thu": "Jue",
+    "fri": "Vie",
+    "sat": "Sáb",
+    "sun": "Dom"
+  },
+  "month": {
+    "previous": "Mes anterior",
+    "next": "Mes siguiente",
+    "caption": "Eventos de {{month}}",
+    "today": "(hoy)"
+  },
+  "event": {
+    "aria": "{{title}}, {{date}}, {{status}}",
+    "detailLabel": "Detalle: {{title}}",
+    "amount": "Importe: {{amount}}",
+    "outstanding": " · pendiente: {{amount}}",
+    "unknown": "por determinar",
+    "household": "Casa",
+    "close": "Cerrar",
+    "markDone": "Marcar como hecho",
+    "reopen": "Reabrir",
+    "cancelDate": "Cancelar esta fecha",
+    "editSeries": "Editar la serie",
+    "edit": "Editar",
+    "moveLabel": "Cambiar solo esta fecha a",
+    "move": "Mover",
+    "remove": "Quitar evento",
+    "removeConfirm": "¿Quitar «{{title}}»? No se puede deshacer.",
+    "confirmRemove": "Confirmar eliminación",
+    "keep": "No quitar",
+    "endSeries": "Terminar la serie",
+    "noExpense": "Marcar como hecho no registra ningún gasto.",
+    "discardHint": "Si este cargo no va a llegar, descártelo:",
+    "goToSource": "Ir al origen",
+    "chargeLabel": "{{name}} del {{date}}"
+  },
+  "upcoming": {
+    "title": "Por resolver: atrasados (hasta {{overdue}} días) y próximos {{upcoming}} días",
+    "caption": "Vencimientos por resolver",
+    "empty": "Nada por resolver.",
+    "commitment": "Compromiso",
+    "status": "Estado",
+    "amount": "Importe",
+    "unknown": "por determinar",
+    "benefitCard": "tarjeta de comida, fuera del total",
+    "countedElsewhere": "ya contado en otra factura"
+  },
+  "match": {
+    "label": "¿Ya está pagado? Elija el movimiento",
+    "choose": "Elegir…",
+    "link": "Vincular al pago",
+    "more": "Más movimientos"
+  },
+  "form": {
+    "editTitle": "Editar evento",
+    "newTitle": "Nuevo evento",
+    "hint": "Escriba las fechas que conoce (por ejemplo, el plazo de la declaración de la renta). Nada se rellena automáticamente.",
+    "title": "Título",
+    "category": "Categoría",
+    "kindTax": "Obligación fiscal",
+    "kindInsurance": "Seguro",
+    "kindOther": "Otro",
+    "startDate": "Fecha (o primera fecha)",
+    "repeat": "Repetición",
+    "onceOnly": "Solo una vez",
+    "weekly": "Semanal",
+    "biweekly": "Quincenal",
+    "monthly": "Mensual",
+    "bimonthly": "Bimestral",
+    "quarterly": "Trimestral",
+    "semiannual": "Semestral",
+    "annual": "Anual",
+    "until": "Hasta (opcional)",
+    "amount": "Importe (opcional)",
+    "unknownAmount": "Desconocido",
+    "currency": "Moneda",
+    "amountIs": "El importe es",
+    "estimate": "Una estimación",
+    "confirmed": "Confirmado",
+    "who": "De quién",
+    "householdShared": "De la casa",
+    "notes": "Notas (opcional)",
+    "endSeries": "Terminar la serie",
+    "endSeriesNote": "Mantiene las fechas ya marcadas; deja de mostrar las demás."
+  },
+  "discard": {
+    "button": "Descartar",
+    "ariaLabel": "Descartar el cargo {{label}}",
+    "title": "¿Descartar este cargo?",
+    "confirm": "Descartar cargo",
+    "reasonLabel": "Motivo (al menos 3 caracteres)",
+    "body": "Deja de esperarse o de aparecer como pendiente. El motivo queda en el historial y no se registra ningún movimiento. No se puede deshacer."
+  },
+  "projection": {
+    "title": "Compromisos de los próximos 12 meses",
+    "hint": "Previsto, por pagar y pagado por mes, moneda, titular, cuenta, categoría y contrato. Los importes de monedas distintas nunca se suman.",
+    "loading": "Calculando la proyección…",
+    "empty": "Sin compromisos en los próximos 12 meses para estos filtros.",
+    "household": "Casa",
+    "withoutAmount": "{{count}} sin importe",
+    "month": "Mes",
+    "currency": "Moneda",
+    "person": "Titular",
+    "account": "Cuenta o tarjeta",
+    "category": "Categoría",
+    "contract": "Contrato",
+    "planned": "Previsto",
+    "committed": "Por pagar",
+    "realized": "Pagado"
+  },
+  "fiscal": {
+    "title": "Obligaciones fiscales anuales",
+    "hint": "Elija el país y active los impuestos que quiere ver en el calendario. Las fechas son aproximadas: confirme la fecha exacta en la factura o en el portal oficial y cámbiela después en el evento.",
+    "country": "País",
+    "year": "Año",
+    "date": "Fecha",
+    "add": "Añadir al calendario",
+    "added": "Añadido al calendario",
+    "existing": "Ya estaba en el calendario",
+    "loading": "Cargando las obligaciones…",
+    "noMonth": "Sin mes verificado: elija la fecha.",
+    "approxNote": "Fecha aproximada: confirme la fecha exacta y cámbiela si es distinta.",
+    "source": "Fuente oficial",
+    "checkedOn": "Verificado el {{date}}",
+    "scope": {
+      "NATIONAL": "Nacional",
+      "STATE": "Estatal",
+      "MUNICIPAL": "Municipal"
+    },
+    "countries": {
+      "BR": "Brasil",
+      "PT": "Portugal"
+    },
+    "obligations": {
+      "br-irpf": {
+        "name": "IRPF (impuesto sobre la renta de las personas físicas)",
+        "note": "La presentación de 2026 se abrió el 23/03 y se cerró el 29/05. El calendario de 2027 aún no se ha publicado; confírmelo en la Receita Federal.",
+        "sourceUrl": "https://agenciagov.ebc.com.br/noticias/202603/receita-federal-anuncia-regras-para-declaracao-do-imposto-de-renda-da-pessoa-fisica-2026"
+      },
+      "br-ipva": {
+        "name": "IPVA (impuesto de vehículos)",
+        "note": "Cada estado define el calendario, y en algunos depende del último dígito de la matrícula. Confírmelo en la Secretaría de Hacienda de su estado."
+      },
+      "br-iptu": {
+        "name": "IPTU (impuesto predial urbano)",
+        "note": "Cada municipio define el calendario. Confírmelo en el carné de pago o en el ayuntamiento."
+      },
+      "pt-irs": {
+        "name": "IRS (declaración Modelo 3)",
+        "note": "Plazo de presentación a confirmar en el Portal das Finanças.",
+        "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
+      },
+      "pt-imi": {
+        "name": "IMI (impuesto municipal sobre bienes inmuebles)",
+        "note": "Pago en mayo. Por encima de 100 € puede pagarse en dos o tres plazos (hasta noviembre), según el importe anual del impuesto. Confírmelo en el Portal das Finanças.",
+        "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
+      },
+      "pt-iuc": {
+        "name": "IUC (impuesto sobre vehículos)",
+        "note": "Fecha a confirmar en el Portal das Finanças.",
+        "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
+      }
+    }
+  },
+  "confirmEndSeries": {
+    "title": "¿Terminar la serie?",
+    "confirm": "Confirmar y terminar"
+  }
+}

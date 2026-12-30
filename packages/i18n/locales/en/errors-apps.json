@@ -1,0 +1,8 @@
+{
+  "APP_NOT_ACTIVE": "This module is not active in this installation.",
+  "APP_ADMIN_ONLY": "Only the instance administrator can install or deactivate modules.",
+  "APP_UNKNOWN": "This module does not exist in this version.",
+  "APP_DEPENDENCY_NOT_ACTIVE": "This module needs other active modules. Activate them first.",
+  "APP_NOT_INSTALLED": "This module has not been installed yet.",
+  "APP_REQUIRED_BY_ACTIVE": "An active module depends on this one. Deactivate it first."
+}

@@ -1,0 +1,78 @@
+{
+  "title": "Panel",
+  "noAccounts": "Todavía no hay cuentas.",
+  "noAccountsHint": "Empiece creando una cuenta en «Cuentas».",
+  "balanceTotal": "Saldo total{{suffix}}",
+  "assetAccounts": "Cuentas de activo",
+  "benefitCards": "Tarjetas de comida {{currency}}",
+  "notInBalance": "No incluido en el saldo",
+  "incomeMonth": "Ingresos del mes{{suffix}}",
+  "expenseMonth": "Gastos del mes{{suffix}}",
+  "grossAndRefunds": "Brutos {{gross}} · reembolsos {{refunds}}",
+  "transfersNotCounted": "Las transferencias no cuentan",
+  "resultMonth": "Resultado del mes{{suffix}}",
+  "converted": "Totales convertidos a {{currency}} con los tipos registrados. Por moneda original: {{list}}.",
+  "unconverted": "Sin tipo de cambio, fuera de los totales: {{list}}.",
+  "currencyFlow": "{{currency}}: ingresos {{income}}, gastos {{expense}}",
+  "upcoming": {
+    "title": "Próximos 30 días",
+    "withoutAmount": "{{count}} sin importe conocido, fuera del total.",
+    "empty": "Nada comprometido en los próximos 30 días.",
+    "date": "Vencimiento",
+    "commitment": "Compromiso",
+    "amount": "Importe",
+    "installmentInStatement": "Cuota · ya en el extracto",
+    "moreHint": "{{count}} compromiso(s) más no se muestran, pero están incluidos en el total. Vea el <calendar>calendario</calendar>."
+  },
+  "kind": {
+    "CARD_STATEMENT": "Extracto de tarjeta",
+    "INSTALLMENT": "Cuota",
+    "BILL": "Factura de servicio",
+    "RECURRING": "Recurrente",
+    "MANUAL": "Evento"
+  },
+  "topCategories": {
+    "title": "Mayores categorías del mes",
+    "empty": "Sin gastos este mes."
+  },
+  "cards": {
+    "title": "Tarjetas",
+    "card": "Tarjeta",
+    "closing": "Cierre",
+    "due": "Vencimiento",
+    "statement": "Extracto",
+    "outstanding": "Pendiente",
+    "status": "Estado",
+    "creditApplied": "Saldo a favor usado: {{amount}}",
+    "totalDebt": "Deuda total: {{amount}}",
+    "overdue_one": "Vencido: {{amount}} ({{count}} extracto)",
+    "overdue_other": "Vencido: {{amount}} ({{count}} extractos)"
+  },
+  "trend": {
+    "title": "Evolución de los últimos 6 meses",
+    "income": "Ingresos",
+    "expense": "Gastos",
+    "month": "Mes",
+    "empty": "Todavía no hay movimientos en los últimos 6 meses.",
+    "summary": "Ingresos y gastos en {{currency}}, de {{from}} a {{to}}, por mes.",
+    "showValues": "Ver valores en tabla",
+    "tooltip": "{{month}} · {{kind}}: {{amount}}"
+  },
+  "balance": {
+    "section": "Evolución de los saldos (fin de cada mes)",
+    "title": "Saldo",
+    "empty": "Todavía no hay saldos que mostrar.",
+    "summary": "Saldo en {{currency}}, de {{from}} a {{to}}, al final de cada mes."
+  },
+  "filters": {
+    "month": "Mes",
+    "currency": "Moneda",
+    "allCurrencies": "Todas",
+    "currentMonth": "Mes en curso",
+    "account": "Cuenta",
+    "allAccounts": "Todas las cuentas",
+    "category": "Categoría",
+    "allCategories": "Todas las categorías",
+    "clearScope": "Quitar cuenta y categoría"
+  }
+}

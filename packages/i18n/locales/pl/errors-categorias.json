@@ -1,0 +1,15 @@
+{
+  "CATEGORIZATION_RULE_NOT_FOUND": "Nie znaleziono reguły.",
+  "CATEGORIZATION_RULE_DUPLICATE": "Identyczna reguła już istnieje, z tym samym warunkiem i kategorią.",
+  "CATEGORIZATION_PATTERN_TOO_SHORT": "Wzorzec musi mieć co najmniej 3 znaki użyteczne.",
+  "CATEGORY_NOT_FOUND": "Nie znaleziono kategorii.",
+  "CATEGORY_PARENT_NOT_FOUND": "Nie znaleziono kategorii nadrzędnej.",
+  "CATEGORY_PARENT_ARCHIVED": "Kategoria nadrzędna jest zarchiwizowana. Wybierz inną.",
+  "CATEGORY_DEPTH_EXCEEDED": "Kategorie mogą mieć tylko dwa poziomy: kategoria nadrzędna jest już podkategorią.",
+  "CATEGORY_TYPE_MISMATCH": "Podkategoria musi być tego samego typu (przychód lub wydatek) co kategoria nadrzędna.",
+  "CATEGORY_NAME_TAKEN": "Kategoria o tej nazwie już istnieje.",
+  "CATEGORY_ARCHIVED": "Kategoria jest zarchiwizowana. Wybierz inną.",
+  "CATEGORY_HAS_ACTIVE_CHILDREN": "Najpierw zarchiwizuj podkategorie tej kategorii.",
+  "CATEGORY_PARENT_ARCHIVED_REACTIVATE": "Najpierw przywróć kategorię nadrzędną.",
+  "CATEGORIZATION_MATCH_TYPE_INVALID": "Nieprawidłowy typ dopasowania. Użyj: {{types}}."
+}

@@ -1,0 +1,38 @@
+{
+  "title": "Consumption per day",
+  "intro": "Each bill is split across the days of its period, so periods of different lengths can be compared. A variation is only concluded from two real readings; estimated or unknown readings show the numbers, without a conclusion.",
+  "truncated": "Only the oldest bills within the reading limit are shown. Any history that does not fit here remains unseen.",
+  "periodRange": "{{start}} → {{end}}",
+  "reading": {
+    "actual": "Actual",
+    "estimated": "Estimated",
+    "unknown": "Unknown"
+  },
+  "columns": {
+    "period": "Period",
+    "days": "Days",
+    "consumption": "Consumption",
+    "dailyConsumption": "Consumption per day",
+    "reading": "Reading",
+    "taxes": "Taxes",
+    "unitPriceNet": "Net price / unit"
+  },
+  "dailyVariation": {
+    "title": "Daily consumption variation",
+    "conclusive": "{{from}} → {{to}}: {{percent}} per day",
+    "inconclusive": "{{from}} → {{to}}: {{reason}}"
+  },
+  "yearly": {
+    "title": "Totals per year",
+    "partial": "(partial)",
+    "columns": {
+      "year": "Year",
+      "unit": "Unit",
+      "bills": "Bills",
+      "coveredDays": "Days covered",
+      "consumption": "Consumption",
+      "total": "Total",
+      "readings": "Actual / estimated / unknown"
+    }
+  }
+}

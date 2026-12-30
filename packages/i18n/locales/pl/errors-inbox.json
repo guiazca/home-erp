@@ -1,0 +1,14 @@
+{
+  "INBOX_PENDING_NOT_FOUND": "Nie znaleziono oczekującej sprawy.",
+  "INBOX_ITEM_NOT_OPEN": "Ten alert został już rozwiązany lub zignorowany. Przeładuj listę.",
+  "INBOX_ITEM_NOT_FOUND": "Nie znaleziono elementu.",
+  "INBOX_REASON_REQUIRED": "Podaj powód w wolnym tekście.",
+  "INBOX_REASON_NOT_ALLOWED": "Powodu wymaga tylko alert rozbieżności.",
+  "INBOX_ALERT_CLOSED": "Ten alert jest już zamknięty.",
+  "INBOX_SNOOZE_DATE_PAST": "Data odroczenia nie może być wcześniejsza niż dzisiaj.",
+  "INBOX_ALERT_CHANGED": "Ten alert został w międzyczasie zmieniony. Odśwież i spróbuj ponownie.",
+  "INBOX_BENEFIT_VALIDITY_LEGACY_TITLE": "Saldo na posiłki wygasa {{validUntil}}: {{cardName}}",
+  "INBOX_UNCATEGORIZED_TITLE": "Bez kategorii: {{description}}",
+  "INBOX_UNCATEGORIZED_DESCRIPTION": "Transakcja z {{date}} bez kategorii.",
+  "INBOX_UNCATEGORIZED_SETTLED": "Operacja skategoryzowana lub anulowana."
+}

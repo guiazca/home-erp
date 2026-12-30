@@ -1,0 +1,14 @@
+{
+  "PERSON_NOT_FOUND": "Persona no encontrada.",
+  "PERSON_ARCHIVED": "La persona está archivada. Reactívela para asociarla a nuevos registros.",
+  "PERSON_NAME_CHANGE_ON_PROFILE": "Quien tiene acceso propio cambia su nombre en su propio perfil.",
+  "PERSON_WITH_ACCESS_NOT_ARCHIVABLE": "Una persona con acceso a la aplicación no puede archivarse.",
+  "PERSON_NAME_EMPTY": "El nombre no puede estar vacío.",
+  "PERSON_NAME_TAKEN": "Ya existe una persona con este nombre. Use un nombre que las distinga.",
+  "PERSON_NAME_READ_ONLY": "Su acceso es de solo lectura: el nombre lo cambia quien gestiona la casa.",
+  "PERSON_TIMEZONE_UNKNOWN": "Zona horaria desconocida (use, por ejemplo, Europe/Lisbon).",
+  "PROFILE_START_PAGE_NOT_AVAILABLE": "Esa página de inicio no está disponible para su rol en este hogar.",
+  "PROFILE_AVATAR_TOO_LARGE": "La imagen tiene que tener como máximo 256 KB.",
+  "PROFILE_AVATAR_TYPE_NOT_ALLOWED": "Elija un archivo PNG, JPEG o WebP.",
+  "PROFILE_AVATAR_NOT_FOUND": "Todavía no tiene imagen de perfil."
+}

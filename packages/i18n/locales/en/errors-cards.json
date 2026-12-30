@@ -1,0 +1,19 @@
+{
+  "CARD_NOT_FOUND": "Card not found.",
+  "CARD_PAYMENT_ACCOUNT_NOT_FOUND": "Payment account not found.",
+  "CARD_PAYMENT_ACCOUNT_NOT_ASSET": "The payment account must be an asset account.",
+  "CARD_PAYMENT_ACCOUNT_CURRENCY_MISMATCH": "The payment account must be in the same currency as the card.",
+  "CARD_PAYMENT_ACCOUNT_ARCHIVED": "The payment account is archived.",
+  "CARD_INSTITUTION_NOT_FOUND": "Institution not found.",
+  "CARD_NAME_EMPTY": "The name cannot be empty.",
+  "CARD_CHANGED_CONCURRENTLY": "The card was changed in the meantime. Refresh and try again.",
+  "CARD_MOVEMENT_NOT_FOUND": "Movement not found on this card.",
+  "CARD_MOVEMENT_NOT_STATEMENT_ELIGIBLE": "Only active purchases and refunds can be linked to a statement.",
+  "CARD_MOVEMENT_ALREADY_ON_STATEMENT": "This movement is already on a statement.",
+  "CARD_STATEMENT_NOT_FOUND": "Statement not found.",
+  "CARD_ARCHIVE_ONLY_ACTIVE": "Only an active card can be archived.",
+  "CARD_REACTIVATE_ONLY_ARCHIVED": "Only an archived card can be reactivated.",
+  "CARD_STATEMENT_MISSING_FOR_CLOSING": "Statement missing for the {{closingDate}} closing.",
+  "CARD_MOVEMENT_STATEMENT_AUDIT": "Linked to a card statement",
+  "CARD_STATEMENT_ASSIGNMENT_CHANGE": "statement {{closingDate}}: outstanding {{outstandingBefore}} → {{outstandingAfter}}, credit balance carried forward {{creditBefore}} → {{creditAfter}}"
+}

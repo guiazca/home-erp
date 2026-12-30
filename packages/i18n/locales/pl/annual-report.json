@@ -1,0 +1,42 @@
+{
+  "title": "Raport roczny",
+  "year": "Rok",
+  "downloadCsv": "Pobierz CSV za rok",
+  "loadError": "Nie udało się wczytać raportu.",
+  "empty": "Brak operacji w tym roku.",
+  "income": "Przychody",
+  "grossExpenses": "Wydatki brutto",
+  "refunds": "Zwroty",
+  "expenses": "Wydatki netto",
+  "net": "Netto",
+  "previousYear": "Poprzedni rok: {{value}}",
+  "month": "Miesiąc",
+  "months": {
+    "1": "sty",
+    "2": "lut",
+    "3": "mar",
+    "4": "kwi",
+    "5": "maj",
+    "6": "cze",
+    "7": "lip",
+    "8": "sie",
+    "9": "wrz",
+    "10": "paź",
+    "11": "lis",
+    "12": "gru"
+  },
+  "baseSummary": "Podsumowanie w walucie bazowej ({{currency}})",
+  "unconvertedNotice": "Operacje bez ważnego kursu wymiany pominięte w tym podsumowaniu: {{count}} ({{items}}). Ta suma nie jest pełna.",
+  "unconvertedItem": "{{currency}} — przychody {{income}}, wydatki {{expenses}}",
+  "conversionsIntro": "Przeliczenia według kursów ręcznych ({{policy}}):",
+  "rateLine": "1 {{from}} = {{rate}} {{to}} (z dnia {{date}}; źródło: {{source}}; operacje: {{movements}})",
+  "account": "Konto lub karta",
+  "allAccounts": "Wszystkie",
+  "category": "Kategoria",
+  "allCategories": "Wszystkie",
+  "currency": "Waluta",
+  "allCurrencies": "Wszystkie",
+  "rateSource": {
+    "manual": "ręczny"
+  }
+}

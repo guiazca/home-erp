@@ -1,0 +1,46 @@
+{
+  "expense": {
+    "title": "New expense",
+    "amount": "Amount",
+    "amountWithCurrency": "Amount ({{currency}})",
+    "description": "Description",
+    "category": "Category",
+    "paidWith": "Paid with",
+    "cardOption": "{{name}} (card)",
+    "date": "Date",
+    "merchant": "Merchant",
+    "originalAmount": "Original amount",
+    "originalCurrency": "Original currency",
+    "originalHint": "Optional, for information only: the amount billed by the card is the one that counts for the statement."
+  },
+  "income": {
+    "title": "New income",
+    "amount": "Amount",
+    "description": "Description",
+    "category": "Category",
+    "account": "Account",
+    "date": "Date",
+    "accountRequired": "Choose the account where the income goes in."
+  },
+  "chooseOption": "Choose…",
+  "optional": "Optional",
+  "networkError": "Network error",
+  "errorPrefix": "Error:",
+  "uncertainResult": "The result is uncertain. Review the data and try again, or cancel to discard it.",
+  "uncertainButton": "Uncertain result",
+  "statements": {
+    "loading": "Loading statements…",
+    "empty": "No statements. Record a purchase on this card.",
+    "columns": {
+      "closing": "Closing",
+      "dueDate": "Due date",
+      "total": "Total",
+      "paid": "Paid",
+      "outstanding": "Outstanding",
+      "status": "Status"
+    },
+    "creditApplied": "Credit balance used: {{amount}}",
+    "creditCarried": "Credit carried forward: {{amount}}",
+    "pay": "Pay"
+  }
+}

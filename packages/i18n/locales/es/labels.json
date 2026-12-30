@@ -1,0 +1,107 @@
+{
+  "calendar": {
+    "source": {
+      "CARD_STATEMENT": "Extracto de tarjeta",
+      "CARD_CLOSING": "Cierre de tarjeta",
+      "INSTALLMENT": "Cuota",
+      "BILL": "Factura de servicio",
+      "RECURRING": "Recurrente",
+      "CONTRACT": "Contrato",
+      "BENEFIT_TOPUP": "Recarga prevista",
+      "MANUAL": "Evento manual"
+    },
+    "status": {
+      "FORECAST": "Previsto",
+      "CONFIRMED": "Confirmado",
+      "PARTIALLY_PAID": "Pagado en parte",
+      "PAID": "Pagado",
+      "OVERDUE": "Vencido",
+      "CANCELLED": "Cancelado",
+      "INFO": "Información"
+    },
+    "statusIn": {
+      "PAID": "Recibido",
+      "PARTIALLY_PAID": "Recibido en parte",
+      "OVERDUE": "Con retraso"
+    },
+    "manualDone": "Hecho",
+    "statusUnknown": "Estado desconocido"
+  },
+  "contracts": {
+    "audit": {
+      "CONFORMANT": "Conforme",
+      "DIVERGENT": "Divergente",
+      "PARTIALLY_PAID": "Pagado en parte",
+      "PAYMENT_NOT_FOUND": "Cargo no localizado",
+      "NOT_COMPARABLE": "Sin base de comparación",
+      "SETTLEMENT_PENDING": "Regularización pendiente"
+    },
+    "frequency": {
+      "WEEKLY": "Semanal",
+      "BIWEEKLY": "Quincenal",
+      "MONTHLY": "Mensual",
+      "BIMONTHLY": "Bimestral",
+      "QUARTERLY": "Trimestral",
+      "SEMIANNUAL": "Semestral",
+      "ANNUAL": "Anual"
+    }
+  },
+  "movements": {
+    "kind": {
+      "EXPENSE": "Gasto",
+      "INCOME": "Ingreso",
+      "TRANSFER": "Transferencia",
+      "CARD_PAYMENT": "Pago de extracto",
+      "ADJUSTMENT": "Ajuste",
+      "OPENING_BALANCE": "Saldo inicial",
+      "BENEFIT_LOAD": "Recarga"
+    },
+    "statement": {
+      "OPEN": "Abierto",
+      "CLOSED": "Cerrado",
+      "PAID": "Pagado",
+      "PARTIALLY_PAID": "Pagado en parte",
+      "OVERDUE": "Vencido",
+      "unknown": "Estado desconocido"
+    }
+  },
+  "closed": {
+    "archived": {
+      "masculine": "Archivado",
+      "feminine": "Archivada"
+    },
+    "ended": {
+      "masculine": "Finalizado",
+      "feminine": "Finalizada"
+    },
+    "hint": "No acepta nuevos movimientos; el historial se mantiene"
+  },
+  "people": {
+    "shared": "Compartido",
+    "sharedOrNone": "Compartido / sin titular",
+    "loadFailed": "No se pudieron cargar las personas.",
+    "loadFailedWithReason": "No se pudieron cargar las personas. {{reason}}"
+  },
+  "amount": {
+    "negativeNotAllowed": "Escriba un importe sin signo negativo.",
+    "ambiguous": "«{{value}}» es ambiguo en {{unit}}: use la coma para los decimales, o escriba el número sin separador de miles.",
+    "threeDecimals": "tres decimales",
+    "unreadable": "No se puede leer este importe. Ejemplos: 1234,56 o 1.234,56.",
+    "decimalsNone": "no admite decimales",
+    "decimalsMax": "admite como máximo {{max}} decimales",
+    "decimals": "{{unit}} {{limit}}.",
+    "thisField": "Este campo",
+    "tooLarge": "El importe es demasiado grande."
+  },
+  "api": {
+    "connectionLost": "Conexión perdida. Compruebe su red e inténtelo de nuevo.",
+    "requestFailed": "No se pudo completar la petición. Inténtelo de nuevo.",
+    "status": {
+      "504": "Servidor no disponible",
+      "503": "Servicio en mantenimiento",
+      "502": "Pasarela no válida",
+      "500": "Error en el servidor",
+      "408": "Tiempo de espera agotado"
+    }
+  }
+}

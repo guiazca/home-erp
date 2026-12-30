@@ -1,0 +1,12 @@
+{
+  "BACKUP_NAME_INVALID": "Invalid backup name.",
+  "BACKUP_DESTINATION_INVALID": "Invalid destination.",
+  "BACKUP_PASSWORD_WRONG": "Incorrect password.",
+  "BACKUP_ID_INVALID": "Invalid identifier.",
+  "BACKUP_ADMIN_ONLY": "Only the instance administrator manages the backups.",
+  "BACKUP_NOT_CONFIGURED": "The backup service is not configured in this environment.",
+  "BACKUP_SERVICE_UNREACHABLE": "The backup service cannot be reached. Check the backup-agent container.",
+  "BACKUP_SERVICE_BAD_RESPONSE": "Invalid response from the backup service.",
+  "BACKUP_SERVICE_REFUSED": "The backup service refused the request.",
+  "BACKUP_AUDIT_UNAVAILABLE": "The operation could not be recorded in the audit log; nothing was started. Try again."
+}

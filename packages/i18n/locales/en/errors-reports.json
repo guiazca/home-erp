@@ -1,0 +1,6 @@
+{
+  "REPORT_PERIOD_INCOMPLETE": "Give from and to together.",
+  "REPORT_PERIOD_INVERTED": "The start date is after the end date.",
+  "REPORT_PERIOD_TOO_LONG": "The maximum period is 5 years.",
+  "REPORT_CONVERSION_POLICY": "Most recent direct rate not later than the movement and at most {{days}} days old; without a rate, the amount stays unconverted."
+}

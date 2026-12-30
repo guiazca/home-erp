@@ -1,0 +1,6 @@
+{
+  "BUDGET_NOT_FOUND": "Limit not found.",
+  "BUDGET_CATEGORY_NOT_FOUND": "Category not found.",
+  "BUDGET_CATEGORY_NOT_EXPENSE": "Only expense categories can have a monthly limit.",
+  "BUDGET_AMOUNT_NOT_POSITIVE": "The limit must be greater than zero. To remove it, delete it."
+}

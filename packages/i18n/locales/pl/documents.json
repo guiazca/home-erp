@@ -1,0 +1,28 @@
+{
+  "title": "Dokumenty do sprawdzenia",
+  "intro": "Faktury otrzymane przez kod QR lub przez AI połączoną z Home ERP. Nic nie trafia do finansów bez Twojego zatwierdzenia.",
+  "loading": "Wczytywanie…",
+  "empty": "Brak dokumentów do sprawdzenia.",
+  "loadMore": "Wczytaj więcej",
+  "item": {
+    "meta": "{{date}} · NIP wystawcy {{nif}} · {{total}}",
+    "accountOrCard": "Konto lub karta",
+    "account": "Konto: {{name}}",
+    "card": "Karta: {{name}}",
+    "category": "Kategoria",
+    "currencyHint": "Suma dokumentu jest w walucie {{currency}}: widoczne są tylko konta i karty w tej walucie.",
+    "choose": "Wybierz…",
+    "approve": "Importuj jako wydatek",
+    "reject": "Odrzuć",
+    "saving": "Zapisywanie…",
+    "similarTitle": "Operacja o tej kwocie już istnieje w pobliżu tej daty:",
+    "similarLine": "{{date}} · {{description}} · {{amount}}",
+    "link": "To jest ta operacja",
+    "separate": "To inny wydatek"
+  },
+  "confirmReject": {
+    "title": "Odrzucić ten dokument?",
+    "body": "„{{name}}” znika ze skrzynki bez utworzenia wydatku, a na tym ekranie nie da się go przywrócić.",
+    "confirm": "Odrzuć dokument"
+  }
+}

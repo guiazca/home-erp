@@ -1,0 +1,42 @@
+{
+  "title": "Informe anual",
+  "year": "Año",
+  "downloadCsv": "Descargar el CSV del año",
+  "loadError": "No se pudo cargar el informe.",
+  "empty": "Sin movimientos en este año.",
+  "income": "Ingresos",
+  "grossExpenses": "Gastos brutos",
+  "refunds": "Reembolsos",
+  "expenses": "Gastos netos",
+  "net": "Neto",
+  "previousYear": "Año anterior: {{value}}",
+  "month": "Mes",
+  "months": {
+    "1": "Ene",
+    "2": "Feb",
+    "3": "Mar",
+    "4": "Abr",
+    "5": "May",
+    "6": "Jun",
+    "7": "Jul",
+    "8": "Ago",
+    "9": "Sep",
+    "10": "Oct",
+    "11": "Nov",
+    "12": "Dic"
+  },
+  "baseSummary": "Resumen en la moneda base ({{currency}})",
+  "unconvertedNotice": "{{count}} movimiento(s) sin tipo de cambio válido quedaron fuera de este resumen: {{items}}. Este total no está completo.",
+  "unconvertedItem": "{{currency}} — ingresos {{income}}, gastos {{expenses}}",
+  "conversionsIntro": "Conversiones con tipos manuales ({{policy}}):",
+  "rateLine": "1 {{from}} = {{rate}} {{to}} (de {{date}}; fuente: {{source}}; {{movements}} movimiento(s))",
+  "account": "Cuenta o tarjeta",
+  "allAccounts": "Todas",
+  "category": "Categoría",
+  "allCategories": "Todas",
+  "currency": "Moneda",
+  "allCurrencies": "Todas",
+  "rateSource": {
+    "manual": "manual"
+  }
+}

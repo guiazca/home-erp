@@ -1,0 +1,85 @@
+{
+  "title": "Raport miesięczny",
+  "month": "Miesiąc",
+  "person": "Osoba",
+  "allPeople": "Wszyscy (łącznie)",
+  "sharedAccount": "Konto wspólne",
+  "peopleError": "Nie udało się wczytać osób.",
+  "loadError": "Nie udało się wczytać raportu.",
+  "noMovements": "Brak operacji w tym miesiącu.",
+  "totals": {
+    "title": "Sumy według waluty",
+    "intro": "Każda waluta jest pokazana osobno; euro i reale nigdy nie są sumowane.",
+    "income": "Przychody",
+    "grossExpenses": "Wydatki brutto",
+    "refunds": "Zwroty",
+    "refundsHint": "W miesiącu, w którym wpłynęły pieniądze",
+    "expenses": "Wydatki netto",
+    "net": "Netto",
+    "categoryCaption": "Wydatki według kategorii w {{currency}}"
+  },
+  "balances": {
+    "title": "Salda według waluty (do końca miesiąca)"
+  },
+  "benefits": {
+    "title": "Karty żywieniowe (nieuwzględnione w saldach powyżej)"
+  },
+  "base": {
+    "summary": "Podsumowanie w walucie bazowej ({{currency}})",
+    "income": "Przychody",
+    "grossExpenses": "Wydatki brutto",
+    "refunds": "Zwroty",
+    "expenses": "Wydatki netto",
+    "net": "Netto"
+  },
+  "unconverted": "Operacje bez wartości w walucie bazowej pominięte w tych sumach (brak kursu wymiany): {{count}} ({{items}}). Ta suma nie jest pełna.",
+  "unconvertedItem": "{{currency}} — przychody {{income}}, wydatki {{expenses}}",
+  "conversionsIntro": "Przeliczenia według kursów ręcznych ({{policy}}):",
+  "rateLine": "1 {{from}} = {{rate}} {{to}} (z dnia {{date}}; źródło: {{source}}; operacje: {{movements}})",
+  "categoryBase": {
+    "title": "Wydatki według kategorii ({{currency}})",
+    "empty": "Brak przeliczonych wydatków w tym miesiącu.",
+    "caption": "Wydatki według kategorii w walucie bazowej"
+  },
+  "byPerson": {
+    "title": "Według osoby (właściciel konta)",
+    "empty": "Brak wydatków w tym miesiącu."
+  },
+  "dailyFlow": {
+    "title": "Przepływ dzienny",
+    "empty": "Brak przeliczonych operacji w tym miesiącu.",
+    "day": "Dzień",
+    "income": "Przychody",
+    "expenses": "Wydatki",
+    "cumulative": "Narastające netto"
+  },
+  "categoryTable": {
+    "category": "Kategoria",
+    "gross": "Brutto",
+    "refunds": "Zwroty",
+    "net": "Netto"
+  },
+  "exportPanel": {
+    "title": "Eksport CSV",
+    "from": "Od",
+    "to": "Do",
+    "format": "Format",
+    "simple": "Prosty — jeden wiersz na transakcję",
+    "ledger": "Księgowy — jeden wiersz na zapis",
+    "respectsFilters": "Uwzględnia wyszukiwanie i typ wybrane poniżej. ",
+    "currency": "Kwoty zachowują walutę każdej operacji.",
+    "transfersSimple": " Przelewy pojawiają się w jednym wierszu, z kontem i kwotą docelową w osobnych kolumnach.",
+    "ledgerHint": " Każda transakcja pojawia się dwa razy (konto i kategoria), jak w księdze głównej.",
+    "download": "Pobierz CSV"
+  },
+  "account": "Konto lub karta",
+  "allAccounts": "Wszystkie",
+  "category": "Kategoria",
+  "allCategories": "Wszystkie",
+  "currency": "Waluta",
+  "allCurrencies": "Wszystkie",
+  "peopleErrorWithReason": "Nie udało się wczytać osób. {{reason}}",
+  "rateSource": {
+    "manual": "ręczny"
+  }
+}

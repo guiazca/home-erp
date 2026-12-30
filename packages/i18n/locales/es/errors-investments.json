@@ -1,0 +1,22 @@
+{
+  "ASSET_NOT_FOUND": "Activo no encontrado.",
+  "INVESTMENT_NAME_EMPTY": "El nombre no puede estar vacío.",
+  "ASSET_CHANGED_CONCURRENTLY": "El activo se modificó entretanto. Actualice y vuelva a intentarlo.",
+  "ASSET_CODE_TAKEN": "Ya existe un activo de esta clase con ese código.",
+  "PORTFOLIO_NOT_FOUND": "Cartera no encontrada.",
+  "PORTFOLIO_CHANGED_CONCURRENTLY": "La cartera se modificó entretanto. Actualice y vuelva a intentarlo.",
+  "INVESTMENT_INSTITUTION_NOT_FOUND": "Entidad no encontrada.",
+  "PORTFOLIO_NAME_TAKEN": "Ya existe una cartera con ese nombre.",
+  "INVESTMENT_CODE_REQUIRED_LISTED": "Las acciones, los FII y los ETF exigen el código (ticker).",
+  "INVESTMENT_CODE_FORMAT": "El código solo admite letras y números (hasta 12 caracteres), sin espacios.",
+  "INVESTMENT_CODE_TOO_LONG": "El código tiene como máximo 40 caracteres.",
+  "INVESTMENT_FIELD_ISSUER_NOT_APPLICABLE": "El campo emisor solo se aplica a renta fija y Tesouro Direto.",
+  "INVESTMENT_FIELD_MATURITY_NOT_APPLICABLE": "El campo vencimiento solo se aplica a renta fija y Tesouro Direto.",
+  "INVESTMENT_FIELD_INDEXER_NOT_APPLICABLE": "El campo indexador solo se aplica a renta fija y Tesouro Direto.",
+  "INVESTMENT_FIELD_RATE_NOTE_NOT_APPLICABLE": "El campo nota del tipo solo se aplica a renta fija y Tesouro Direto.",
+  "INVESTMENT_ASSET_NOT_ACTIVE_FOR_ARCHIVE": "Solo se puede archivar un activo activo.",
+  "INVESTMENT_ASSET_NOT_ARCHIVED_FOR_REACTIVATE": "Solo se puede reactivar un activo archivado.",
+  "INVESTMENT_PORTFOLIO_NOT_ACTIVE_FOR_ARCHIVE": "Solo se puede archivar una cartera activa.",
+  "INVESTMENT_PORTFOLIO_NOT_ARCHIVED_FOR_REACTIVATE": "Solo se puede reactivar una cartera archivada.",
+  "INVESTMENT_ASSET_RULES_BROKEN": "El activo no cumple las reglas: {{details}}"
+}

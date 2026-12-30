@@ -1,0 +1,6 @@
+{
+  "INSTANCE_ADMIN_ONLY_USERS": "Solo el administrador de la instancia puede modificar el registro de usuarios.",
+  "INSTANCE_ADMIN_ONLY_LANGUAGE": "Solo el administrador de la instancia puede cambiar el idioma de la instalación.",
+  "INSTANCE_LANGUAGE_UNSUPPORTED": "Este idioma todavía no tiene un catálogo completo en esta instalación.",
+  "INSTANCE_LANGUAGE_ONLY_FIRST_ACCESS": "El idioma de la instalación solo se elige en el primer acceso. Para cambiarlo, use Configuración → Usuarios."
+}

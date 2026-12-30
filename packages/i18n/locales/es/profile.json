@@ -1,0 +1,100 @@
+{
+  "title": "Mi perfil",
+  "form": {
+    "title": "Preferencias personales",
+    "hint": "Ha entrado como <strong>{{email}}</strong>. Estas opciones son solo suyas: no cambian la moneda base de la casa ({{baseCurrency}}), la zona horaria de la casa ni la moneda de ningún registro.",
+    "saved": "Guardado."
+  },
+  "displayName": {
+    "label": "Nombre visible",
+    "readOnlyHint": "Con acceso de solo lectura, el nombre lo cambia quien gestiona la casa."
+  },
+  "language": {
+    "label": "Formato de números y fechas",
+    "hint": "La aplicación está disponible solo en portugués.",
+    "installation": "El de la instalación ({{locale}})"
+  },
+  "country": {
+    "label": "País"
+  },
+  "currency": {
+    "label": "Moneda preferida",
+    "hint": "Se sugiere al crear cuentas y tarjetas."
+  },
+  "timezone": {
+    "label": "Zona horaria",
+    "hint": "El calendario usa la zona horaria de la casa."
+  },
+  "startPage": {
+    "label": "Página de inicio",
+    "dashboard": "Panel",
+    "attention": "Necesita atención",
+    "calendar": "Calendario",
+    "transactions": "Movimientos",
+    "accounts": "Cuentas",
+    "benefitCards": "Tarjetas de comida",
+    "budget": "Presupuesto",
+    "monthlyReport": "Informe mensual",
+    "contracts": "Contratos",
+    "import": "Importar",
+    "home": "Pantalla de inicio, para elegir el módulo",
+    "priceTracking": "Seguimiento de precios",
+    "mail": "Centro de correos"
+  },
+  "sessions": {
+    "title": "Sesiones activas",
+    "hint": "Dispositivos donde su cuenta tiene la sesión iniciada. Terminar una sesión cierra la sesión de ese dispositivo.",
+    "empty": "No hay sesiones activas.",
+    "current": "Esta sesión",
+    "createdAt": "Iniciada el {{date}}",
+    "lastSeen": "Último uso: {{date}}",
+    "device": "{{browser}} en {{os}}",
+    "browser": {
+      "other": "Navegador desconocido"
+    },
+    "os": {
+      "windows": "Windows",
+      "macos": "macOS",
+      "android": "Android",
+      "ios": "iOS",
+      "linux": "Linux",
+      "other": "sistema desconocido"
+    },
+    "revoke": "Terminar sesión",
+    "revokeCurrent": "Terminar esta sesión",
+    "confirmCurrent": "Va a salir de este dispositivo. ¿Confirmar?",
+    "confirm": "Confirmar",
+    "cancel": "Cancelar",
+    "done": "Sesión terminada."
+  },
+  "password": {
+    "title": "Cambiar la contraseña",
+    "hint": "Las demás sesiones abiertas terminarán; esta seguirá abierta.",
+    "submit": "Cambiar contraseña",
+    "mismatch": "Las dos contraseñas nuevas no son iguales.",
+    "current": "Contraseña actual",
+    "new": "Nueva contraseña",
+    "newHint": "Mínimo 12 caracteres.",
+    "repeat": "Repetir la nueva",
+    "changed": "Contraseña cambiada. Otras sesiones terminadas: {{sessions}}."
+  },
+  "avatar": {
+    "title": "Imagen de perfil",
+    "hint": "Opcional. PNG, JPEG o WebP, de hasta 256 KB.",
+    "alt": "Imagen de perfil",
+    "none": "Sin imagen",
+    "choose": "Elegir imagen",
+    "remove": "Quitar imagen",
+    "typeNotAllowed": "Elija un archivo PNG, JPEG o WebP.",
+    "tooLarge": "La imagen debe tener hasta 256 KB.",
+    "saved": "Imagen guardada.",
+    "removed": "Imagen eliminada.",
+    "busy": "Procesando la imagen…"
+  },
+  "modules": {
+    "title": "Menú principal",
+    "hint": "Elija los módulos que aparecen en su menú. Esta elección solo muestra u oculta entradas: no concede ni quita acceso a ningún dato.",
+    "save": "Guardar menú",
+    "saved": "Menú guardado."
+  }
+}

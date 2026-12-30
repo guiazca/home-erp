@@ -1,0 +1,12 @@
+{
+  "BACKUP_NAME_INVALID": "Nieprawidłowa nazwa kopii zapasowej.",
+  "BACKUP_DESTINATION_INVALID": "Nieprawidłowe miejsce docelowe.",
+  "BACKUP_PASSWORD_WRONG": "Nieprawidłowe hasło.",
+  "BACKUP_ID_INVALID": "Nieprawidłowy identyfikator.",
+  "BACKUP_ADMIN_ONLY": "Kopiami zapasowymi zarządza tylko administrator instancji.",
+  "BACKUP_NOT_CONFIGURED": "Usługa kopii zapasowych nie jest skonfigurowana w tym środowisku.",
+  "BACKUP_SERVICE_UNREACHABLE": "Usługa kopii zapasowych jest niedostępna. Sprawdź kontener backup-agent.",
+  "BACKUP_SERVICE_BAD_RESPONSE": "Nieprawidłowa odpowiedź usługi kopii zapasowych.",
+  "BACKUP_SERVICE_REFUSED": "Usługa kopii zapasowych odrzuciła żądanie.",
+  "BACKUP_AUDIT_UNAVAILABLE": "Nie udało się zapisać operacji w audycie; nic nie zostało uruchomione. Spróbuj ponownie."
+}

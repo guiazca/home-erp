@@ -1,0 +1,6 @@
+{
+  "REPORT_PERIOD_INCOMPLETE": "Podaj from i to razem.",
+  "REPORT_PERIOD_INVERTED": "Data początkowa jest późniejsza niż końcowa.",
+  "REPORT_PERIOD_TOO_LONG": "Maksymalny okres to 5 lat.",
+  "REPORT_CONVERSION_POLICY": "Najnowszy bezpośredni kurs nie późniejszy niż operacja i nie starszy niż {{days}} dni; bez kursu kwota pozostaje nieprzeliczona."
+}

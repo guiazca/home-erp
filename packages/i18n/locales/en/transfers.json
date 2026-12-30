@@ -1,0 +1,48 @@
+{
+  "title": "Pair transfers",
+  "intro": "A debit in one account and a credit in another that look like the same transfer. Confirm only the ones that really are your own transfers: they stop counting as expense and income.",
+  "period": "Period analysed: {{from}} to {{to}}",
+  "pairError": "Error pairing.",
+  "truncated": {
+    "title": "Incomplete analysis.",
+    "body": "This period, or the dates just before and after it, has more than {{limit}} movements, and not all of them were analysed.",
+    "withPairs": "The pairs listed are real, but others may be missing.",
+    "withoutPairs": "No pair was found among the movements analysed, but that does not prove there are no transfers.",
+    "narrow": "Choose a shorter period to analyse everything."
+  },
+  "empty": "There are no transfers to pair in this period.",
+  "boundary": "{{pairs}} pair(s) link this period to movements outside it: they do not appear here. Widen the period to see them.",
+  "crossCurrency": "Exchange · effective rate {{rate}}",
+  "ambiguous": "Ambiguous: there is more than one possible pair",
+  "from": "Left",
+  "to": "Entered",
+  "confirmTransfer": "Confirm: it is a transfer",
+  "pair": "Pair",
+  "cancel": "Cancel",
+  "pairingWarning": "When paired, the two original transactions are cancelled and stop appearing in the list, the search and the export. A single transfer remains, which counts neither as expense nor as income.",
+  "noUndo": "If you confirm by mistake, you can undo the pairing in the Movements list, on the movement that results from it. Make sure the two movements really are the same transfer before continuing.",
+  "cardPayment": {
+    "select": "Statement paid ({{card}})",
+    "closing": "Closing {{closing}} · outstanding {{outstanding}}",
+    "noStatements": "The card {{card}} has no outstanding statements. If this money is an advance payment, confirm it below; if it is a refund, leave the two movements as they are.",
+    "allowExcess": "I accept that what the statement does not ask for is kept as a credit balance",
+    "confirm": "Confirm: this is the statement payment"
+  },
+  "form": {
+    "title": "Transfer between accounts",
+    "hint": "A transfer between your own accounts is neither income nor expense.",
+    "cardPaymentHint": "Sending money to a card is paying the card: it reduces the debt and the statement. If the source account is in another currency, first transfer to an account in the card's currency.",
+    "networkError": "Network error",
+    "defaultDescription": "Transfer",
+    "from": "From",
+    "to": "To",
+    "choose": "Choose…",
+    "cardGroup": "Pay credit card",
+    "cardOption": "Card {{name}} ({{currency}})",
+    "amountSent": "Amount sent",
+    "amountReceived": "Amount received ({{currency}})",
+    "date": "Date",
+    "description": "Description",
+    "amountSentIn": "Amount sent ({{currency}})"
+  }
+}

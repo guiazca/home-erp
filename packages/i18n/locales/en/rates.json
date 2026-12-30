@@ -1,0 +1,30 @@
+{
+  "title": "Exchange rates (reports)",
+  "intro": "Used only to convert amounts in the reports, never to record a currency exchange. A rate covers movements up to 31 days after its date. Without a rate, the amounts stay unconverted.",
+  "loading": "Loading…",
+  "form": {
+    "from": "From",
+    "to": "To",
+    "rate": "Rate (1 {{from}} = ? {{to}})",
+    "date": "Reference date",
+    "source": "Source",
+    "sourcePlaceholder": "Where you looked up the rate",
+    "submit": "Record rate",
+    "submitting": "Recording…",
+    "ratePlaceholder": "0.1650"
+  },
+  "reading": {
+    "invalid": "This rate cannot be read. Examples: 0.165 or 0,165."
+  },
+  "table": {
+    "date": "Date",
+    "pair": "Pair",
+    "rate": "Rate",
+    "source": "Source"
+  },
+  "empty": {
+    "title": "No rates recorded yet.",
+    "hint": "Without a rate, amounts in other currencies stay unconverted in the reports."
+  },
+  "loadMore": "Load more"
+}

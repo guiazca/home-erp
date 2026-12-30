@@ -1,0 +1,18 @@
+{
+  "ATTACHMENT_BINARY_BODY_REQUIRED": "Wyślij plik jako treść binarną: PDF, PNG lub JPEG.",
+  "ATTACHMENT_FILENAME_ENCODING": "Nazwa pliku nie jest poprawnie zakodowana.",
+  "ATTACHMENT_FILENAME_REQUIRED": "Podaj nazwę pliku w X-File-Name (od 1 do 255 znaków).",
+  "ATTACHMENT_LABEL_TOO_LONG": "Opis może mieć najwyżej 200 znaków.",
+  "ATTACHMENT_OWNER_REQUIRED": "Podaj contractId lub billId, dokładnie jeden.",
+  "ATTACHMENT_ID_INVALID": "Nieprawidłowy identyfikator.",
+  "ATTACHMENT_EMPTY": "Plik jest pusty.",
+  "ATTACHMENT_TYPE_NOT_ALLOWED": "Plik nie jest plikiem PDF, PNG ani JPEG.",
+  "ATTACHMENT_CONTENT_TYPE_MISMATCH": "Zawartość pliku nie odpowiada podanemu typowi.",
+  "ATTACHMENT_NOT_FOUND": "Nie znaleziono załącznika.",
+  "ATTACHMENT_FILE_MISSING": "Brak pliku w magazynie.",
+  "ATTACHMENT_INTEGRITY_MISMATCH": "Plik nie zgadza się z zapisem integralności.",
+  "ATTACHMENT_CONTRACT_NOT_FOUND": "Nie znaleziono umowy.",
+  "ATTACHMENT_BILL_NOT_FOUND": "Nie znaleziono rachunku.",
+  "ATTACHMENT_TOO_LARGE": "Plik może mieć najwyżej {{megabytes}} MB.",
+  "ATTACHMENT_LABEL_INVALID": "Podaj etykietę załącznika tylko raz."
+}
