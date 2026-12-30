@@ -3,6 +3,7 @@ import { PrismaService } from '../../platform/prisma/prisma.service';
 import { newId } from '../../shared/id';
 import { GmailConnectionService } from './application/gmail-connection.service';
 import { MailAccountsService } from './application/mail-accounts.service';
+import { MailBlockedSendersService } from './application/mail-blocked-senders.service';
 import { MailCleanupService } from './application/mail-cleanup.service';
 import { MailMessagesService } from './application/mail-messages.service';
 import { MailUnsubscribeService } from './application/mail-unsubscribe.service';
@@ -14,17 +15,19 @@ import { createHttpsUnsubscribeRequester } from './infrastructure/https-unsubscr
 import { PrismaGmailTokenStore, PrismaPendingGmailAuthorizationStore } from './infrastructure/prisma-gmail-connection-stores';
 import { PrismaMailAccountAuditPort } from './infrastructure/prisma-mail-account-audit';
 import { PrismaMailAccountsRepository } from './infrastructure/prisma-mail-accounts.repository';
+import { PrismaMailBlockedSendersStore } from './infrastructure/prisma-mail-blocked-senders';
 import { PrismaMailSyncRequests } from './infrastructure/prisma-mail-sync-requests';
 import { PrismaMailSyncStore } from './infrastructure/prisma-mail-sync-store';
 import { PrismaMailTrashAuditPort } from './infrastructure/prisma-mail-trash-audit';
 import { PrismaMailUnsubscribeAuditPort } from './infrastructure/prisma-mail-unsubscribe-audit';
 import { MailSyncScheduler } from './jobs/mail-sync.scheduler';
 import { MailAccountsController } from './mail-accounts.controller';
+import { MailBlockedSendersController } from './mail-blocked-senders.controller';
 import { GMAIL_CONNECTION_SERVICE, MailGmailController } from './mail-gmail.controller';
 import { MailMessagesController } from './mail-messages.controller';
 
 @Module({
-  controllers: [MailAccountsController, MailMessagesController, MailGmailController],
+  controllers: [MailAccountsController, MailMessagesController, MailGmailController, MailBlockedSendersController],
   providers: [
     MailSyncScheduler,
     {
@@ -85,18 +88,30 @@ import { MailMessagesController } from './mail-messages.controller';
     {
       // Off unless MAIL_UNSUBSCRIBE_ENABLED=true (default off). Without it the route answers 503 and sends nothing.
       provide: MailUnsubscribeService,
-      inject: [PrismaService, MailMessagesService],
-      useFactory: (prisma: PrismaService, messages: MailMessagesService) => {
+      inject: [PrismaService, MailMessagesService, GmailClient],
+      useFactory: (prisma: PrismaService, messages: MailMessagesService, gmail: GmailClient) => {
         const enabled = process.env.MAIL_UNSUBSCRIBE_ENABLED === 'true';
         const requester = enabled ? createHttpsUnsubscribeRequester({ timeoutMs: 10_000 }) : null;
         return new MailUnsubscribeService({
           accounts: new PrismaMailAccountsRepository(prisma),
           messages,
           requesterFor: () => requester,
+          messageSenderFor: (account) => gmail.providerFor(account),
           audit: new PrismaMailUnsubscribeAuditPort(prisma),
           now: () => new Date(),
         });
       },
+    },
+    {
+      provide: MailBlockedSendersService,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) =>
+        new MailBlockedSendersService({
+          accounts: new PrismaMailAccountsRepository(prisma),
+          store: new PrismaMailBlockedSendersStore(prisma),
+          audit: new PrismaMailAccountAuditPort(prisma),
+          now: () => new Date(),
+        }),
     },
     {
       // Null when the Gmail settings are absent: the routes then answer 503. Partial settings fail at start-up.

@@ -149,15 +149,17 @@ export const parseTrashConfirmation = (raw: unknown): MailTrashConfirmation => {
 /** A bare host name: no scheme, path, port or credentials, so a link can never be stored in the confirmation. */
 const HOST_PATTERN = /^[a-z0-9-]+(\.[a-z0-9-]+)*$/i;
 
-/** Reads the confirmation of a cancellation request: the sender, the count and the host the user saw. */
+/** Reads the confirmation of a cancellation request: the sender, the count, and the host or the address the user saw. */
 export const parseUnsubscribeBody = (raw: unknown): UnsubscribeConfirmation => {
   const refused = () => new BadRequestException({ messageCode: 'MAIL_UNSUBSCRIBE_CONFIRMATION_INVALID' });
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw refused();
-  const { sender, basedOnMessageCount, host } = raw as Record<string, unknown>;
+  const { sender, basedOnMessageCount, host, address } = raw as Record<string, unknown>;
   if (typeof sender !== 'string' || sender.trim().length === 0 || sender.length > 320) throw refused();
   if (typeof basedOnMessageCount !== 'number' || !Number.isSafeInteger(basedOnMessageCount) || basedOnMessageCount < 0) throw refused();
-  if (typeof host !== 'string' || !HOST_PATTERN.test(host.trim())) throw refused();
-  return { sender: sender.trim(), basedOnMessageCount, host: host.trim() };
+  const seen = { sender: sender.trim(), basedOnMessageCount };
+  if (host === undefined && typeof address === 'string' && address.length > 0 && address.length <= MAX_SENDER) return { ...seen, address };
+  if (address !== undefined || typeof host !== 'string' || !HOST_PATTERN.test(host.trim())) throw refused();
+  return { ...seen, host: host.trim() };
 };
 
 /** Read-only routes over the stored message metadata. Access is decided in the service. */
@@ -209,8 +211,9 @@ export class MailMessagesController {
   }
 
   /**
-   * Requests the sender's https unsubscribe link after the user confirms the preview. Off unless the
-   * feature is configured (503). The link is read from the stored metadata, never from the body.
+   * Asks the sender to cancel, after the user confirms the preview: its one-click link, or one message
+   * to the address it indicates. Off unless the feature is configured (503). The target is read from
+   * the stored metadata, never from the body.
    */
   @Post(':id/unsubscribe')
   @HttpCode(200)

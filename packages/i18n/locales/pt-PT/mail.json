@@ -1,6 +1,6 @@
 {
   "title": "Central de e-mails",
-  "intro": "Ligue as suas contas de Gmail, veja o que ocupa espaço e mova o que não quer para o lixo. Nada se move sem a sua confirmação, nada é apagado para sempre e nenhum e-mail é enviado.",
+  "intro": "Ligue as suas contas de Gmail, veja o que ocupa espaço, cancele subscrições e mova o que não quer para o lixo. Nada se move nem se envia sem a sua confirmação, e nada é apagado para sempre.",
   "notConfigured": "A ligação ao Gmail ainda não está configurada nesta instalação. Quem gere o servidor encontra os passos no guia de instalação, em «Ligar o Gmail».",
   "callback": {
     "ligado": "Gmail ligado. As mensagens vão aparecendo aos poucos; uma caixa grande pode demorar mais de uma hora. Pode sair desta página.",
@@ -24,8 +24,8 @@
     "intro": "Vai abrir o ecrã da Google para escolher a conta e autorizar. A palavra-passe fica só na Google.",
     "reads": "Lê as mensagens para saber remetente, assunto, data e tamanho, e o texto de uma mensagem quando a abrir aqui.",
     "stores": "Guarda só remetente, assunto, data, tamanho e a ligação de cancelamento. Nunca guarda o texto nem os anexos.",
-    "can": "Pode mover mensagens para o lixo, sempre depois de confirmar.",
-    "never": "Nunca envia e-mails nem apaga mensagens para sempre.",
+    "can": "Pode mover mensagens para o lixo e enviar pedidos de cancelamento de subscrições, sempre depois de confirmar. As mensagens novas de quem bloquear vão para o lixo sozinhas.",
+    "never": "Nunca envia outros e-mails nem apaga mensagens para sempre.",
     "unverified": "A Google pode avisar que a aplicação não foi verificada. É esperado: a aplicação é a da sua instalação.",
     "confirm": "Continuar para a Google",
     "ownerSees": "O proprietário da casa também pode ver e limpar esta conta, incluindo ler o texto das mensagens.",
@@ -110,7 +110,7 @@
     "button": "Desligar",
     "buttonLabel": "Desligar {{label}}",
     "title": "Desligar {{label}}?",
-    "body": "A conta deixa de ser lida, o acesso é retirado na Google e os dados das mensagens guardados aqui são apagados. Os e-mails continuam no Gmail.",
+    "body": "A conta deixa de ser lida, o acesso é retirado na Google e os dados das mensagens guardados aqui são apagados. Os bloqueios de remetentes terminam. Os e-mails continuam no Gmail.",
     "confirm": "Desligar"
   },
   "cleanup": {
@@ -125,23 +125,43 @@
   },
   "unsubscribe": {
     "title": "Cancelar uma subscrição",
-    "intro": "Veja primeiro como se cancela a subscrição de um remetente. A pré-visualização não envia nem abre nada.",
+    "intro": "Veja primeiro como se cancela a subscrição de um remetente: num clique, por e-mail ou na página dele. A pré-visualização não envia nem abre nada.",
     "sender": "Remetente",
     "submit": "Pré-visualizar cancelamento",
     "needSender": "Indique um remetente.",
-    "viaLink": "O cancelamento faz-se em {{host}}. Ainda não foi enviado nada.",
-    "viaEmail": "Este remetente pede o cancelamento por e-mail para {{address}}. A aplicação não envia e-mails: escreva-lhe a partir da sua caixa.",
-    "none": "Este remetente não indica um cancelamento seguro.",
+    "viaLink": "Método: um clique. A aplicação faz o pedido de cancelamento a {{host}}. Ainda não foi enviado nada.",
+    "viaEmail": "Método: e-mail de cancelamento. A aplicação envia a mensagem abaixo para {{address}}, a partir da sua caixa. Ainda não foi enviado nada.",
+    "none": "Este remetente não indica uma forma segura de cancelar. O que resta é bloqueá-lo.",
     "failed": "Não foi possível pré-visualizar o cancelamento. Tente de novo.",
     "confirm": "Confirmar cancelamento",
-    "confirmHelp": "A aplicação envia um único pedido de cancelamento ao domínio mostrado acima. Nada é apagado.",
-    "requested": "Pedido enviado ao remetente. Confirme na caixa de correio se a subscrição terminou.",
+    "requested": {
+      "ONE_CLICK": "Cancelamento pedido num clique a {{to}}. O remetente pode demorar alguns dias a cumprir.",
+      "EMAIL": "E-mail de cancelamento enviado para {{to}}; fica nos Enviados do Gmail. O remetente pode demorar alguns dias a cumprir."
+    },
     "unavailable": "O cancelamento de subscrições não está ativo nesta instalação. Nada foi enviado.",
     "stale": "O remetente já não corresponde à pré-visualização. Pré-visualize de novo.",
     "requestFailed": "Não foi possível fazer o pedido de cancelamento. Nada foi confirmado; pode tentar de novo.",
-    "manual": "Este remetente não aceita o cancelamento automático.",
     "openPage": "Abrir a página de cancelamento",
-    "notOneClick": "Este remetente não aceita o cancelamento automático. Nada foi enviado."
+    "notOneClick": "Este remetente não aceita o cancelamento automático. Nada foi enviado.",
+    "viaPage": "Método: página do remetente. Só se cancela em {{host}}, e tem de ser você a abrir a página. Se preferir não a abrir, bloqueie o remetente.",
+    "emailSubject": "Assunto",
+    "emailBody": "Texto",
+    "confirmEmail": "Enviar e-mail de cancelamento",
+    "orPage": "O remetente também tem uma página:"
+  },
+  "block": {
+    "title": "Remetentes bloqueados",
+    "intro": "As mensagens novas destes remetentes vão para o lixo do Gmail. Para recuperar uma, desbloqueie primeiro o remetente.",
+    "help": "Bloquear não cancela a subscrição nem avisa o remetente: as mensagens novas dele passam a ir para o lixo, cerca de 15 minutos depois de chegarem. As que já recebeu ficam onde estão.",
+    "button": "Bloquear {{sender}}",
+    "active": "{{sender}} está bloqueado: as mensagens novas vão para o lixo.",
+    "undo": "Desbloquear",
+    "undoLabel": "Desbloquear {{sender}}",
+    "columns": {
+      "sender": "Remetente",
+      "since": "Bloqueado desde",
+      "actions": "Ações"
+    }
   },
   "senders": {
     "title": "Todos os remetentes",

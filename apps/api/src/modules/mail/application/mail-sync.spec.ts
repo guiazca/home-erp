@@ -44,6 +44,7 @@ const setup = (mailbox: string[] = ['m1', 'm2'], overrides: Partial<MailSyncPort
     mailboxAddress: vi.fn(() => Promise.resolve('pessoa@example.test')),
     listMessageIds: vi.fn(() => Promise.resolve({ ids: mailbox, nextPageToken: null })),
     readMessageMetadata: vi.fn((id: string): Promise<MailMessageMetadata | null> => Promise.resolve(message(id))),
+    trashMessage: vi.fn((_id: string) => Promise.resolve()),
   };
   const ports: MailSyncPorts = {
     findAccount: vi.fn().mockResolvedValue(connected),
@@ -51,6 +52,8 @@ const setup = (mailbox: string[] = ['m1', 'm2'], overrides: Partial<MailSyncPort
     listStoredIds: () => Promise.resolve([...stored.keys()]),
     addMetadata: (_h, _a, messages) => Promise.resolve(messages.forEach((m) => stored.set(m.providerMessageId, m))),
     removeMetadata: (_h, _a, ids) => Promise.resolve(ids.forEach((id) => stored.delete(id))),
+    listBlockedMessageIds: () => Promise.resolve([]),
+    recordBlockedTrash: vi.fn(() => Promise.resolve()),
     saveState: (_h, _a, state) => Promise.resolve(void states.push(state)),
     now: () => NOW,
     ...overrides,
@@ -209,5 +212,43 @@ describe('enqueueMailSync', () => {
     const queue: Pick<PostgresJobQueue, 'enqueue'> = { enqueue: vi.fn().mockResolvedValue('job-2') };
 
     await expect(enqueueMailSync(queue, HOUSE_A, ACCOUNT_A, new Date('2026-12-27T10:00:00Z'))).resolves.toBe('job-2');
+  });
+});
+
+describe('blocked senders (ADR-0055, emenda de 30/12/2026)', () => {
+  const blocking = (blocked: string[]) => {
+    const all = setup(['m1', 'm2', 'm3']);
+    all.ports.listBlockedMessageIds = () => Promise.resolve(blocked.filter((id) => all.stored.has(id)));
+    return all;
+  };
+
+  it('moves their messages to the trash, forgets them and records only how many', async () => {
+    const { ports, provider, stored } = blocking(['m1', 'm3']);
+
+    await runMailSync(ports, RUN);
+
+    expect(provider.trashMessage.mock.calls.map(([id]) => id)).toEqual(['m1', 'm3']);
+    expect([...stored.keys()]).toEqual(['m2']);
+    expect(ports.recordBlockedTrash).toHaveBeenCalledExactlyOnceWith(HOUSE_A, ACCOUNT_A, 2);
+  });
+
+  it('trashes and records nothing when no blocked sender wrote', async () => {
+    const { ports, provider } = blocking([]);
+    await runMailSync(ports, RUN);
+    expect(provider.trashMessage).not.toHaveBeenCalled();
+    expect(ports.recordBlockedTrash).not.toHaveBeenCalled();
+  });
+
+  it('keeps what failed to move, says why, and tries it again in the next run', async () => {
+    const { ports, provider, stored } = blocking(['m1', 'm3']);
+    const slow = new MailProviderError('slow down', 'rate-limited');
+    provider.trashMessage.mockImplementationOnce(() => Promise.resolve()).mockRejectedValueOnce(slow);
+
+    await expect(runMailSync(ports, RUN)).rejects.toBe(slow);
+    expect([...stored.keys()].sort()).toEqual(['m2', 'm3']);
+    expect(ports.recordBlockedTrash).toHaveBeenLastCalledWith(HOUSE_A, ACCOUNT_A, 1);
+
+    await runMailSync(ports, RUN);
+    expect([...stored.keys()]).toEqual(['m2']);
   });
 });

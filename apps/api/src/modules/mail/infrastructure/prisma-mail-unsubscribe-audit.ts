@@ -4,7 +4,7 @@ import type { MailUnsubscribeAuditEntry, MailUnsubscribeAuditPort } from '../app
 
 /**
  * Writes a cancellation request to the platform audit table (core.audit_events). Records that a request
- * was made, never the sender, the link or the provider message ids (ADR-0055, point 5).
+ * was made and how, never the sender, the link or the provider message ids (ADR-0055, point 5).
  */
 export class PrismaMailUnsubscribeAuditPort implements MailUnsubscribeAuditPort {
   constructor(private readonly prisma: PrismaService) {}
@@ -20,7 +20,7 @@ export class PrismaMailUnsubscribeAuditPort implements MailUnsubscribeAuditPort 
         entityType: 'MailAccount',
         entityId: entry.accountId,
         changedFields: ['unsubscribe'],
-        changes: {},
+        changes: { method: entry.method },
         occurredAt: entry.occurredAt,
       },
     });

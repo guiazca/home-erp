@@ -86,7 +86,7 @@ Vem ligado, por decisão do proprietário (29/12/2026). O yt-dlp e o ffmpeg já 
 A Central de e-mails só lê uma caixa depois de a instalação ter um cliente OAuth próprio e de o dono da conta a autorizar na Google. Só o proprietário cria este cliente; ninguém precisa de dar palavras-passe ao Home ERP.
 
 1. Em [console.cloud.google.com](https://console.cloud.google.com), criar um projeto e ativar a **Gmail API**.
-2. Em **Google Auth Platform**, preencher a marca (_Branding_), escolher o público **Externo** e acrescentar o âmbito `https://www.googleapis.com/auth/gmail.modify`. Este âmbito lê e move para o lixo; a aplicação nunca envia nem apaga para sempre.
+2. Em **Google Auth Platform**, preencher a marca (_Branding_), escolher o público **Externo** e acrescentar o âmbito `https://www.googleapis.com/auth/gmail.modify`. Este âmbito lê, move para o lixo e envia; a aplicação só envia pedidos de cancelamento de subscrições confirmados no ecrã, e nunca apaga para sempre.
 3. Criar um cliente do tipo **Aplicação Web** com o URI de redirecionamento `https://<endereço do Home ERP>/api/v1/mail/gmail/callback`. A Google só aceita HTTPS com um domínio, ou `http://localhost`.
 4. No `.env`, preencher `GMAIL_OAUTH_CLIENT_ID`, `GMAIL_OAUTH_CLIENT_SECRET` e `GMAIL_OAUTH_REDIRECT_URI` (igual ao do passo 3). Uma instalação anterior precisa também de `MAIL_TOKEN_KEY`, com o resultado de `openssl rand -base64 32`. Com os três primeiros incompletos, ou sem a chave, a API não arranca e diz que variável falta.
 5. `docker compose -f compose.prod.yaml up -d`, abrir **Central de e-mails**, adicionar a conta e ligar.
@@ -94,6 +94,7 @@ A Central de e-mails só lê uma caixa depois de a instalação ter um cliente O
 - **Instalação só na rede local, sem HTTPS:** usar `http://localhost:8080/api/v1/mail/gmail/callback` e fazer a ligação por um túnel, `ssh -L 8080:<WEB_BIND>:8080 <servidor>`, com o Home ERP aberto em `http://localhost:8080`. Só é preciso ao ligar cada conta; depois usa-se o endereço habitual.
 - **Modo de teste da Google:** enquanto o cliente estiver em _Testing_, só entram as pessoas da lista de teste e a autorização [acaba ao fim de sete dias](https://support.google.com/cloud/answer/15549945). O ecrã pede então para ligar de novo. Para durar, publicar a aplicação (_Publish app_); sem verificação, a Google mostra um aviso e aceita até 100 pessoas. A Google pode exigir mais dados da marca para o permitir.
 - **Primeira leitura:** a API lê cerca de 100 mensagens por minuto, pelo limite da Google, e guarda as 10 000 mais recentes. Uma caixa cheia demora mais de uma hora e meia; depois só lê o que é novo, de seis em seis horas ou com «Ler agora».
+- **Cancelar subscrições:** os pedidos, num clique ou por e-mail, só saem com `MAIL_UNSUBSCRIBE_ENABLED=true` no `.env`. Bloquear um remetente não precisa desta variável; uma conta com bloqueios é lida de 15 em 15 minutos.
 - **Cópia da `MAIL_TOKEN_KEY`:** não vai no backup. Sem ela, um restauro mantém as contas, mas cada uma tem de ser ligada de novo.
 - **Por verificar:** estes passos ainda não foram feitos com uma conta Google real.
 

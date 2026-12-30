@@ -32,18 +32,21 @@ describe('MailUnsubscribePreview', () => {
 
     choose('news@shop.test');
 
-    expect(await screen.findByText('O cancelamento faz-se em shop.test. Ainda não foi enviado nada.')).toBeTruthy();
+    expect(
+      await screen.findByText('Método: um clique. A aplicação faz o pedido de cancelamento a shop.test. Ainda não foi enviado nada.'),
+    ).toBeTruthy();
     expect(screen.queryByText(/secret/)).toBeNull();
-    expect(calls.at(-1)?.path).toContain('sender=news%40shop.test');
+    expect(calls[0]?.path).toContain('sender=news%40shop.test');
   });
 
-  it('shows the address that a mailto unsubscribe would write to, without sending anything', async () => {
-    mockApi({
+  it('shows the whole message before sending it, and says it went by e-mail afterwards', async () => {
+    const calls = mockApi({
+      [`POST /mail/accounts/${ACCOUNT_ID}/unsubscribe`]: { body: { requested: true, method: 'EMAIL' } },
       [`GET ${PREVIEW}`]: {
         body: {
           sender: 'news@shop.test',
           basedOnMessageCount: 1,
-          target: { kind: 'mailto', address: 'leave@shop.test', subject: 'unsubscribe' },
+          target: { kind: 'mailto', address: 'leave@shop.test', subject: 'stop 42', body: null, pageUrl: 'https://shop.test/u' },
         },
       },
     });
@@ -53,9 +56,22 @@ describe('MailUnsubscribePreview', () => {
 
     expect(
       await screen.findByText(
-        'Este remetente pede o cancelamento por e-mail para leave@shop.test. A aplicação não envia e-mails: escreva-lhe a partir da sua caixa.',
+        'Método: e-mail de cancelamento. A aplicação envia a mensagem abaixo para leave@shop.test, a partir da sua caixa. Ainda não foi enviado nada.',
       ),
     ).toBeTruthy();
+    expect(screen.getByText('stop 42')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Abrir a página de cancelamento' }).getAttribute('href')).toBe('https://shop.test/u');
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar e-mail de cancelamento' }));
+
+    expect(await screen.findByText(/^E-mail de cancelamento enviado para leave@shop.test/)).toBeTruthy();
+    expect(screen.queryByText(/Ainda não foi enviado nada/)).toBeNull();
+    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
+      sender: 'news@shop.test',
+      basedOnMessageCount: 1,
+      address: 'leave@shop.test',
+    });
   });
 
   it('explains when the sender offers no safe way to cancel', async () => {
@@ -68,7 +84,7 @@ describe('MailUnsubscribePreview', () => {
 
     choose('x@y.test');
 
-    expect(await screen.findByText('Este remetente não indica um cancelamento seguro.')).toBeTruthy();
+    expect(await screen.findByText('Este remetente não indica uma forma segura de cancelar. O que resta é bloqueá-lo.')).toBeTruthy();
   });
 
   it('asks for a sender before calling the API', () => {
@@ -126,11 +142,13 @@ describe('MailUnsubscribePreview confirmation', () => {
 
   it('sends the sender, the previewed count and the host, never the link', async () => {
     const confirm = await previewThenConfirm();
-    const calls = mockApi({ [REQUEST]: { body: { requested: true, httpStatus: 200 } } });
+    const calls = mockApi({ [REQUEST]: { body: { requested: true, method: 'ONE_CLICK' } } });
 
     fireEvent.click(confirm);
 
-    expect(await screen.findByText('Pedido enviado ao remetente. Confirme na caixa de correio se a subscrição terminou.')).toBeTruthy();
+    expect(
+      await screen.findByText('Cancelamento pedido num clique a shop.test. O remetente pode demorar alguns dias a cumprir.'),
+    ).toBeTruthy();
     const sent = calls.at(-1);
     expect(sent?.path).toContain(`sender=${encodeURIComponent(SENDER)}`);
     expect(sent?.body).toEqual({ sender: SENDER, basedOnMessageCount: 3, host: 'shop.test' });
@@ -140,16 +158,18 @@ describe('MailUnsubscribePreview confirmation', () => {
   it('clears the confirmation result when a new preview is asked', async () => {
     const confirm = await previewThenConfirm();
     mockApi({
-      [REQUEST]: { body: { requested: true, httpStatus: 200 } },
+      [REQUEST]: { body: { requested: true, method: 'ONE_CLICK' } },
       [`GET ${PREVIEW}`]: { body: PREVIEW_BODY },
     });
 
     fireEvent.click(confirm);
-    expect(await screen.findByText('Pedido enviado ao remetente. Confirme na caixa de correio se a subscrição terminou.')).toBeTruthy();
+    expect(
+      await screen.findByText('Cancelamento pedido num clique a shop.test. O remetente pode demorar alguns dias a cumprir.'),
+    ).toBeTruthy();
 
     choose('outro@shop.test');
 
-    await waitFor(() => expect(screen.queryByText(/Pedido enviado ao remetente/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/Cancelamento pedido/)).toBeNull());
   });
 
   it('says so when the feature is off in this installation', async () => {
@@ -179,5 +199,34 @@ describe('MailUnsubscribePreview confirmation', () => {
     expect(
       await screen.findByText('Não foi possível fazer o pedido de cancelamento. Nada foi confirmado; pode tentar de novo.'),
     ).toBeTruthy();
+  });
+});
+
+describe('MailUnsubscribePreview blocking', () => {
+  it('offers the block when there is no way to cancel, says what it does, and can undo it', async () => {
+    const BLOCKED = `/mail/accounts/${ACCOUNT_ID}/blocked-senders`;
+    let senders: { sender: string; blockedAt: string }[] = [];
+    mockApi({
+      [`GET ${PREVIEW}`]: { body: { sender: 'x@y.test', basedOnMessageCount: 0, target: { kind: 'none', reason: 'no-header' } } },
+      [`GET ${BLOCKED}`]: () => ({ body: { senders } }),
+      [`POST ${BLOCKED}`]: (call) => {
+        senders = [{ ...(call.body as { sender: string }), blockedAt: '2026-12-30T08:00:00.000Z' }];
+        return { status: 204 };
+      },
+      [`DELETE ${BLOCKED}`]: () => {
+        senders = [];
+        return { status: 204 };
+      },
+    });
+    renderWithClient(<MailUnsubscribePreview accountId={ACCOUNT_ID} />);
+    choose('x@y.test');
+
+    const block = await screen.findByRole('button', { name: 'Bloquear x@y.test' });
+    expect(screen.getByText(/Bloquear não cancela a subscrição nem avisa o remetente/)).toBeTruthy();
+    fireEvent.click(block);
+
+    expect(await screen.findByText('x@y.test está bloqueado: as mensagens novas vão para o lixo.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Desbloquear x@y.test' }));
+    expect(await screen.findByRole('button', { name: 'Bloquear x@y.test' })).toBeTruthy();
   });
 });

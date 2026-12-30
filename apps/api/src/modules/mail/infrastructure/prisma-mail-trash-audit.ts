@@ -14,7 +14,7 @@ export class PrismaMailTrashAuditPort implements MailTrashAuditPort {
       data: {
         ...auditStamp(),
         householdId: entry.householdId,
-        actorType: 'HUMAN',
+        actorType: entry.byBlock ? 'RULE' : 'HUMAN',
         actorId: entry.actorUserId,
         action: 'MAIL_MESSAGES_TRASHED',
         entityType: 'MailAccount',

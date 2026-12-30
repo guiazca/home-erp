@@ -31,11 +31,12 @@ export class PrismaMailAccountsRepository implements MailAccountsRepository {
       await this.prisma.mailAccount.updateMany({ where: { id, householdId }, data: patch });
       return;
     }
-    // Disconnecting erases the metadata, the tokens and any pending authorization in the same
+    // Disconnecting erases the metadata, the blocked senders, the tokens and any pending authorization in the same
     // transaction (ADR-0055, point 3 and default 4).
     await this.prisma.$transaction([
       this.prisma.mailAccount.updateMany({ where: { id, householdId }, data: patch }),
       this.prisma.mailMessageMetadata.deleteMany({ where: { accountId: id, householdId } }),
+      this.prisma.mailBlockedSender.deleteMany({ where: { accountId: id, householdId } }),
       this.prisma.mailGmailToken.deleteMany({ where: { accountId: id, householdId } }),
       this.prisma.mailPendingGmailAuthorization.deleteMany({ where: { accountId: id, householdId } }),
     ]);

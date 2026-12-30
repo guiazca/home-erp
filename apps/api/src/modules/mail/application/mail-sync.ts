@@ -1,14 +1,16 @@
 import { DeferJob } from '../../../platform/jobs/drain-queue';
 import type { NewJob, Job } from '../../../platform/jobs/in-memory-job-queue';
 import type { MailMessageMetadata } from '../domain/mail-classification';
-import { collectMessageIds, MailProviderError, MAX_PAGE_SIZE, type MailProvider } from '../domain/mail-provider';
+import { collectMessageIds, MailProviderError, MAX_PAGE_SIZE, type MailProvider, type MailTrashProvider } from '../domain/mail-provider';
+import { MailTrashError, trashInGroups } from '../domain/mail-trash';
 import { MailAccountsError } from './mail-accounts.service';
 import type { MailSyncErrorCode } from './mail-accounts.ports';
 
 /**
  * Metadata sync for one connected mail account, run as a job on the platform queue (ADR-0011).
  * Delivery is at least once, so `runMailSync` is safe to run twice: it compares the mailbox with what
- * is stored, reads only the messages it does not have yet and forgets the ones that left. What was read
+ * is stored, reads only the messages it does not have yet, forgets the ones that left and moves to the
+ * trash the new ones of blocked senders. What was read
  * is stored as it goes, so a mailbox that takes several runs always moves forward.
  * Every read is scoped by household and account. No HTTP, no credentials and no bodies are handled
  * here (ADR-0055, points 2 and 6).
@@ -42,11 +44,15 @@ export interface MailSyncPorts {
   /** Returns the account only when it belongs to the household; otherwise null. */
   findAccount: (householdId: string, accountId: string) => Promise<SyncAccount | null>;
   /** Null when no provider adapter exists for the account. */
-  providerFor: (account: SyncAccount) => MailProvider | null;
+  providerFor: (account: SyncAccount) => (MailProvider & MailTrashProvider) | null;
   listStoredIds: (householdId: string, accountId: string) => Promise<string[]>;
   /** Adds messages to a connected account. A message already stored is left as it is. */
   addMetadata: (householdId: string, accountId: string, messages: MailMessageMetadata[]) => Promise<void>;
   removeMetadata: (householdId: string, accountId: string, providerMessageIds: string[]) => Promise<void>;
+  /** Stored messages that a blocked sender wrote after being blocked. */
+  listBlockedMessageIds: (householdId: string, accountId: string) => Promise<string[]>;
+  /** Records how many messages a block moved, never whose. */
+  recordBlockedTrash: (householdId: string, accountId: string, trashedCount: number) => Promise<void>;
   saveState: (householdId: string, accountId: string, state: MailSyncState) => Promise<void>;
   now: () => Date;
 }
@@ -111,10 +117,33 @@ export const runMailSync = async (
     const failed = read.find((r) => r.status === 'rejected');
     if (failed) throw failed.reason;
   }
+  await trashBlocked(ports, provider, householdId, accountId);
 
   if (missing.length > now.length) return { status: 'partial', remaining: missing.length - now.length };
   await ports.saveState(householdId, accountId, { lastSyncedAt: ports.now(), lastSyncError: null });
   return { status: 'synced', count: ids.length };
+};
+
+/**
+ * Moves to the trash what blocked senders wrote. It starts from the stored messages, so one that failed
+ * to move is tried again in the next run.
+ */
+const trashBlocked = async (ports: MailSyncPorts, provider: MailTrashProvider, householdId: string, accountId: string): Promise<void> => {
+  const ids = await ports.listBlockedMessageIds(householdId, accountId);
+  if (ids.length === 0) return;
+  const settle = async (moved: readonly string[]): Promise<void> => {
+    if (moved.length === 0) return;
+    await ports.removeMetadata(householdId, accountId, [...moved]);
+    await ports.recordBlockedTrash(householdId, accountId, moved.length);
+  };
+  try {
+    await trashInGroups(provider, ids);
+  } catch (error) {
+    if (!(error instanceof MailTrashError)) throw error;
+    await settle(error.movedIds);
+    throw error.reason;
+  }
+  await settle(ids);
 };
 
 /** What the holder can do about a failure: connect again, check the Google settings, or just wait. */

@@ -6,7 +6,7 @@ describe('parseListUnsubscribe (RFC 2369 header, no network access)', () => {
   it('extracts every angle-bracketed entry in order', () => {
     expect(parseListUnsubscribe('<https://news.example.test/u/1>, <mailto:unsub@example.test?subject=stop>')).toEqual([
       { kind: 'https', url: 'https://news.example.test/u/1' },
-      { kind: 'mailto', address: 'unsub@example.test', subject: 'stop' },
+      { kind: 'mailto', address: 'unsub@example.test', subject: 'stop', body: null },
     ]);
   });
 
@@ -26,9 +26,24 @@ describe('parseListUnsubscribe (RFC 2369 header, no network access)', () => {
 });
 
 describe('chooseUnsubscribeTarget (safe cancellation, never follows links)', () => {
-  it('prefers a secure https target over mailto', () => {
-    const target = chooseUnsubscribeTarget('<mailto:unsub@example.test>, <https://news.example.test/u/1>');
-    expect(target).toEqual({ kind: 'https', url: 'https://news.example.test/u/1', oneClick: false });
+  const BOTH = '<mailto:unsub@example.test>, <https://news.example.test/u/1>';
+
+  it('prefers the one-click link, which needs no message from the user', () => {
+    expect(chooseUnsubscribeTarget(BOTH, true)).toEqual({ kind: 'https', url: 'https://news.example.test/u/1', oneClick: true });
+  });
+
+  it('prefers a message over a page only the person can open, and keeps the page as an alternative', () => {
+    expect(chooseUnsubscribeTarget(BOTH)).toEqual({
+      kind: 'mailto',
+      address: 'unsub@example.test',
+      subject: null,
+      body: null,
+      pageUrl: 'https://news.example.test/u/1',
+    });
+  });
+
+  it('offers the page when there is nothing else', () => {
+    expect(chooseUnsubscribeTarget('<https://news.example.test/u/1>')).toMatchObject({ kind: 'https', oneClick: false });
   });
 
   it('falls back to a valid mailto target when no https target exists', () => {
@@ -36,7 +51,39 @@ describe('chooseUnsubscribeTarget (safe cancellation, never follows links)', () 
       kind: 'mailto',
       address: 'unsub@example.test',
       subject: null,
+      body: null,
+      pageUrl: null,
     });
+  });
+
+  it('keeps the tokens of a mailto exactly: encoded characters are decoded and a plus stays a plus', () => {
+    expect(chooseUnsubscribeTarget('<mailto:leave%2Bab@example.test?Subject=un%20sub+x&body=id%3D1%0D%0Aok>')).toMatchObject({
+      address: 'leave+ab@example.test',
+      subject: 'un sub+x',
+      body: 'id=1\r\nok',
+    });
+  });
+
+  it('never lets a mailto add headers or other recipients', () => {
+    const target = chooseUnsubscribeTarget(
+      '<mailto:unsub@example.test?subject=stop%0D%0ABcc:%20x@evil.test&cc=y@evil.test&bcc=z@evil.test>',
+    );
+    expect(target).toEqual({ kind: 'mailto', address: 'unsub@example.test', subject: 'stop Bcc: x@evil.test', body: null, pageUrl: null });
+  });
+
+  it.each([
+    'a@x.test,b@y.test',
+    'a,b@y.test',
+    'a@x.test%0D%0ABcc:b@y.test',
+    '%22a%22@x.test',
+    '%E0%A4%A@x.test',
+    `${'a'.repeat(250)}@x.test`,
+  ])('refuses a mailto that is not one plain address: %s', (address) => {
+    expect(chooseUnsubscribeTarget(`<mailto:${address}>`)).toEqual({ kind: 'none', reason: 'no-safe-target' });
+  });
+
+  it('refuses a mailto whose text is too long to be read before confirming', () => {
+    expect(chooseUnsubscribeTarget(`<mailto:u@x.test?body=${'a'.repeat(2001)}>`)).toEqual({ kind: 'none', reason: 'no-safe-target' });
   });
 
   it('refuses https targets that point to local, private or literal-IP hosts', () => {
