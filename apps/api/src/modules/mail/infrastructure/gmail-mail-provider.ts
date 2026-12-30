@@ -121,16 +121,26 @@ export class GmailMailProvider implements MailProvider, MailTrashProvider {
 
   private async getJson(url: URL): Promise<unknown> {
     const response = await this.send(url, 'GET');
-    return response.json();
+    try {
+      return await response.json();
+    } catch {
+      throw new MailProviderError('gmail answered something that is not JSON');
+    }
   }
 
   private async send(url: URL, method: 'GET' | 'POST'): Promise<Response> {
     const token = await this.options.accessToken();
-    const response = await this.options.fetch(url, {
-      method,
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    let response: Response;
+    try {
+      response = await this.options.fetch(url, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch {
+      // Network failure or timeout: the same kind of error as a refusal, so callers answer it the same way.
+      throw new MailProviderError('gmail did not answer');
+    }
     if (!response.ok) {
       // Status only: the body may hold provider detail or a token echo, so it is never copied into the error.
       throw new MailProviderError(`gmail request failed with status ${response.status}`, await failureOf(response));

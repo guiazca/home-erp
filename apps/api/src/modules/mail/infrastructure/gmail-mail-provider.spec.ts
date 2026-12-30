@@ -173,3 +173,19 @@ describe('GmailMailProvider.readMessageText (ADR-0055, reading on demand)', () =
     expect(mock).not.toHaveBeenCalled();
   });
 });
+
+describe('GmailMailProvider when Gmail does not answer', () => {
+  const provider = (fetchImpl: typeof fetch) =>
+    new GmailMailProvider({ fetch: fetchImpl, accessToken: () => Promise.resolve('token'), baseUrl: 'https://gmail.test/v1' });
+
+  it('reports a network failure as a provider failure', async () => {
+    const down = provider(() => Promise.reject(new TypeError('fetch failed')));
+    await expect(down.readMessageText('abc')).rejects.toBeInstanceOf(MailProviderError);
+    await expect(down.trashMessage('abc')).rejects.toBeInstanceOf(MailProviderError);
+  });
+
+  it('reports an answer that is not JSON as a provider failure', async () => {
+    const odd = provider(() => Promise.resolve(new Response('<html>', { status: 200 })));
+    await expect(odd.mailboxAddress()).rejects.toBeInstanceOf(MailProviderError);
+  });
+});

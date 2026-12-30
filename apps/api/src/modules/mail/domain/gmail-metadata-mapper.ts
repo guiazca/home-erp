@@ -39,13 +39,40 @@ const headerValue = (headers: GmailHeader[], name: string): string | null => {
   return found ? found.value : null;
 };
 
-/** Extracts the lower-cased address from "Name <address>" or a bare address. */
+/**
+ * Lower-cased address of the first mailbox of a From header. Quoted names and comments are skipped:
+ * `"x <a@banco.pt>" <spam@evil.com>` is a message from spam@evil.com, whatever its name says.
+ */
 const senderAddress = (fromHeader: string | null): string => {
-  if (fromHeader === null) {
-    return '';
+  if (fromHeader === null) return '';
+  let bare = '';
+  let angle: string | null = null;
+  let quoted = false;
+  let depth = 0;
+  for (let i = 0; i < fromHeader.length; i++) {
+    const c = fromHeader[i]!;
+    if (c === '\\' && (quoted || depth > 0)) {
+      const escaped = fromHeader[++i] ?? '';
+      if (quoted) angle === null ? (bare += escaped) : (angle += escaped);
+    } else if (quoted) {
+      angle === null ? (bare += c) : (angle += c);
+      if (c === '"') quoted = false;
+    } else if (depth > 0 || c === '(') {
+      depth += c === '(' ? 1 : c === ')' ? -1 : 0;
+    } else if (c === '"') {
+      quoted = true;
+      angle === null ? (bare += c) : (angle += c);
+    } else if (c === '<') {
+      angle = '';
+    } else if (c === '>' && angle !== null) {
+      break;
+    } else if (c === ',' && angle === null && bare.includes('@')) {
+      break;
+    } else {
+      angle === null ? (bare += c) : (angle += c);
+    }
   }
-  const raw = /<([^<>]+)>/.exec(fromHeader)?.[1] ?? fromHeader;
-  return raw.trim().toLowerCase();
+  return (angle ?? bare).trim().toLowerCase();
 };
 
 /** The message itself may be a single attachment, and parts may hold parts. */
