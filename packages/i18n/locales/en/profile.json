@@ -104,6 +104,13 @@
     "iphone": "iPhone or iPad: in Safari, tap Share and then “Add to Home Screen”.",
     "android": "Android: in Chrome, open the menu (three dots) and choose “Install app” or “Add to Home screen”.",
     "insecure": "This address does not use HTTPS. Without HTTPS, the phone may only create a shortcut that opens in the browser.",
-    "installed": "You are already using the installed app."
+    "installed": "You are already using the installed app.",
+    "full": "Full Home ERP",
+    "choose": "Choose what to install: the full Home ERP or a single module. Each one gets its own icon, and you can install several.",
+    "another": "To install another module, open Home ERP in your phone's browser and come back to this page.",
+    "pageTitle": "Install {{name}}",
+    "moduleHint": "“{{name}}” gets its own icon and opens only this module, without the browser bar. It still needs to reach the home server: it does not open without it.",
+    "signIn": "The first time you open the icon, you may need to sign in again.",
+    "back": "Back to profile"
   }
 }

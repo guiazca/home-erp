@@ -5,7 +5,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { api, type Me, type Preferences } from '../../lib/api';
 import { Checkbox, FormCard, QueryState, SelectField, TextField, UnsavedChangesGuard } from '../../ui';
 import { AvatarSection } from './AvatarSection';
-import { InstallAppSection } from './InstallAppSection';
+import { InstallAppSection, type InstallChoice } from './InstallAppSection';
 import { SessionsSection } from './SessionsSection';
 import { queryKeys } from '../../lib/query-keys';
 
@@ -39,7 +39,15 @@ export interface MenuChoice {
   label: string;
 }
 
-export function ProfilePage({ me, menuModules }: { me: Me; menuModules: MenuChoice[] }) {
+interface ProfilePageProps {
+  me: Me;
+  menuModules: MenuChoice[];
+  installChoices?: readonly InstallChoice[];
+  /** Where this app starts, from the shell: an installed app has its own folder. */
+  root?: string;
+}
+
+export function ProfilePage({ me, menuModules, installChoices = [], root }: ProfilePageProps) {
   const { t } = useTranslation('profile');
   const profile = useQuery<Profile>({ queryKey: queryKeys.profile.all, queryFn: () => api.get<Profile>('/profile') });
   return (
@@ -56,9 +64,9 @@ export function ProfilePage({ me, menuModules }: { me: Me; menuModules: MenuChoi
           </>
         )}
       </QueryState>
-      <InstallAppSection />
+      <InstallAppSection choices={installChoices} />
       <ChangePassword />
-      <SessionsSection />
+      <SessionsSection root={root} />
     </>
   );
 }

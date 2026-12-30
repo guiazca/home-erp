@@ -67,12 +67,16 @@ Abrir `http://<WEB_BIND>:<WEB_PORT>` e criar a conta do agregado.
 
 ### Instalar no telemóvel
 
-O Home ERP pode ser instalado a partir do browser, sem loja de aplicações: em **O meu perfil → Instalar no telemóvel** estão o botão, quando o browser o oferece, e os passos para iPhone e Android. Instala-se em cada telemóvel e atualiza-se com o servidor.
+O Home ERP pode ser instalado a partir do browser, sem loja de aplicações: em **O meu perfil → Instalar no telemóvel** escolhe-se o Home ERP completo ou um módulo. A página de cada um tem o botão, quando o browser o oferece, e os passos para iPhone e Android. Instala-se em cada telemóvel e atualiza-se com o servidor.
 
 - **HTTPS:** o Chrome no Android só instala a aplicação [a partir de um endereço HTTPS](https://web.dev/articles/install-criteria). Por HTTP, na rede local, pode ficar só um atalho que abre no browser; o ecrã avisa.
+- **Um ícone por módulo:** cada módulo com ecrãs instala-se à parte, com nome e ícone próprios, e mostra só esse módulo. Podem conviver vários com o Home ERP completo. Muda só o que se vê: o servidor, a conta e os acessos são os mesmos, por isso não serve para limitar o que uma pessoa pode abrir.
+- **Endereços:** o browser usa `/`; as aplicações instaladas usam `/app/home-erp/` e `/app/<módulo>/`. Nenhuma fica dentro de outra, porque o Chrome no Android recusa instalar uma aplicação cujo endereço já pertence a outra instalada. Um proxy à frente do `web` tem de deixar passar `/app/`.
+- **Entrar outra vez:** no iPhone, cada ícone tem a sua sessão, e pode ser preciso entrar em cada um. No Android, a sessão é a do Chrome.
+- **Ligar o Gmail:** a Google devolve a pessoa ao endereço do browser. A aplicação instalada volta a si própria, mas isto não foi verificado num telemóvel; se falhar, ligar a conta no browser.
 - **Fora de casa:** instalar não muda quem chega ao servidor. Sem ligação a ele, a aplicação não abre.
 - **Sem modo offline, de propósito:** não há _service worker_, por isso nenhum dado da casa fica guardado no telemóvel por causa da instalação e nunca se vê uma versão antiga.
-- **Por verificar:** ainda não foi instalada num iPhone nem num Android reais.
+- **Por verificar:** ainda não foi instalada num iPhone nem num Android reais. No Chromium de computador instalaram-se lado a lado o Home ERP completo, o Financeiro e os vídeos.
 
 ### Saída para a Internet
 

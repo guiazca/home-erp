@@ -8,6 +8,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { Alert, NavMenu, problemMessage } from './ui';
 import { navGroupsFor } from './platform/modules/nav-groups';
 import { APP_HOMES, HOME_PATH, appOfPath, isAppActive, menuChoices, startPathFor } from './platform/modules/navigation';
+import { installChoices, onlyModule, webAppRoot } from './platform/modules/web-app';
 import { ThemeSelect } from './theme/ThemeSelect';
 import { accountThemeToApply, applyTheme, installedThemes, storeTheme } from './theme/theme';
 import { BrandLogo } from './ui/BrandLogo';
@@ -15,6 +16,7 @@ import { FamilyPage } from './platform/pages/FamilyPage';
 import { CalendarPage } from './modules/finance/pages/CalendarPage';
 import { ProfilePage, START_PAGE_LABELS } from './platform/pages/ProfilePage';
 import { AppsPage } from './platform/pages/AppsPage';
+import { InstallAppPage } from './platform/pages/InstallAppPage';
 import { AppNotActive } from './platform/pages/AppNotActive';
 import { api, ApiError, type AppRegistry, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
 import { LoginPage } from './platform/pages/LoginPage';
@@ -74,7 +76,7 @@ function LeavingScreen({ reason = 'session-ended' }: { reason?: 'session-ended' 
   const message = reason === 'cache-restored' ? t('leaving.reloading') : t('leaving.ended');
   return (
     <div className="empty" role="status">
-      {message} <a href="/">{t('leaving.reload')}</a>
+      {message} <a href={webAppRoot()}>{t('leaving.reload')}</a>
     </div>
   );
 }
@@ -144,6 +146,7 @@ const PAGE_TITLE_KEYS: Record<string, string> = {
   '/familia': 'pages.family',
   '/calendario': 'pages.calendar',
   '/perfil': 'pages.profile',
+  '/instalar': 'pages.install',
   '/servicos': 'pages.utilities',
   '/contratos': 'pages.contracts',
   '/documentos': 'pages.documents',
@@ -170,7 +173,7 @@ export function App() {
     load();
   }, []);
   // From the root: whoever signs in next starts at their own start page.
-  const sessionEnded = useCallback(() => leave('session-ended', () => window.location.replace('/')), [leave]);
+  const sessionEnded = useCallback(() => leave('session-ended', () => window.location.replace(webAppRoot())), [leave]);
   // A page restored from the browser's back/forward cache comes back exactly as
   // it was, data included, whatever happened to the session since: load it again.
   useEffect(() => {
@@ -230,6 +233,8 @@ export function App() {
   const financeActive = isAppActive('finance', activeApps);
   // The application the current page belongs to, or null on the home screen and the platform pages.
   const scope = appOfPath(useLocation().pathname);
+  // Installed as an app of a single module: the others are not shown here.
+  const only = onlyModule();
 
   const { data: counts, isError: countsError } = useQuery<InboxCounts>({
     queryKey: queryKeys.inboxCounts.all,
@@ -272,10 +277,10 @@ export function App() {
       hiddenModules: me.preferences?.hiddenModules,
       activeApps,
     });
-    if (location.pathname === '/' && start && start in START_PAGE_LABELS) {
+    if (!only && location.pathname === '/' && start && start in START_PAGE_LABELS) {
       void navigate(start, { replace: true });
     }
-  }, [me, appsFetched, activeApps, location.pathname, navigate]);
+  }, [me, appsFetched, activeApps, only, location.pathname, navigate]);
 
   // Each page names itself in the title, so tabs and history tell the pages apart (QA-001 UI-011).
   useEffect(() => {
@@ -329,12 +334,17 @@ export function App() {
     return <LoginPage />;
   }
 
+  // The home screen and the pages of other modules belong to the whole app.
+  if (only && (location.pathname === HOME_PATH || (scope !== null && scope !== only))) {
+    return <Navigate to={APP_HOMES[only] ?? HOME_PATH} replace />;
+  }
+
   // A page of an application waits for the list of applications, so that it never asks the
   // server for something that is switched off. The server refuses those routes either way.
   const appPage = (app: string, page: ReactElement): ReactElement => {
     if (!appsFetched) return <div className="empty">{tc('loading')}</div>;
     if (isAppActive(app, activeApps)) return page;
-    return <AppNotActive app={app} canManage={Boolean(appRegistry?.canManage)} />;
+    return <AppNotActive app={app} canManage={Boolean(appRegistry?.canManage)} modulesHref={only ? '/' : undefined} />;
   };
 
   // The menu belongs to where the person is: inside an application, only that application;
@@ -345,7 +355,7 @@ export function App() {
       instanceAdmin: Boolean(instance?.isInstanceAdmin),
       hiddenModules: me.preferences?.hiddenModules,
       activeApps,
-      scope,
+      scope: only ?? scope,
     },
     {
       attention:
@@ -364,9 +374,9 @@ export function App() {
     },
     t,
   );
-  // Everywhere but the home screen, the first entry is the way back to it.
+  // Everywhere but the home screen, the first entry is the way back to it. An app of one module has none.
   const navGroups =
-    location.pathname === HOME_PATH
+    only || location.pathname === HOME_PATH
       ? appGroups
       : [{ title: t('nav.groups.switch'), links: [{ to: HOME_PATH, label: t('nav.links.allApps') }] }, ...appGroups];
 
@@ -422,10 +432,13 @@ export function App() {
             element={
               <ProfilePage
                 me={me}
+                installChoices={installChoices(activeApps)}
+                root={webAppRoot()}
                 menuModules={menuChoices({ readOnly: Boolean(me.readOnly), activeApps }).map((m) => ({ id: m.id, label: t(m.labelKey) }))}
               />
             }
           />
+          <Route path="/instalar" element={<InstallAppPage module={only} />} />
           <Route path="/servicos" element={appPage('finance', <UtilitiesPage me={me} />)} />
           <Route path="/contratos" element={appPage('finance', <ContractsPage me={me} />)} />
           <Route path="/documentos" element={appPage('finance', <DocumentInboxPage me={me} />)} />

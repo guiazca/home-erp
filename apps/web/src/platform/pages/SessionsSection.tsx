@@ -25,7 +25,7 @@ const BROWSER_NAMES: Record<string, string> = {
   safari: 'Safari',
 };
 
-export function SessionsSection() {
+export function SessionsSection({ root = '/' }: { root?: string }) {
   const { t } = useTranslation('profile');
   const queryClient = useQueryClient();
   const query = useQuery<SessionItem[]>({ queryKey: QUERY_KEY, queryFn: () => api.get<SessionItem[]>('/auth/sessions') });
@@ -42,7 +42,7 @@ export function SessionsSection() {
     onSuccess: (_result, vars) => {
       // Ending the current session logs this browser out: send it back to the sign-in.
       if (vars.current) {
-        window.location.assign('/');
+        window.location.assign(root);
         return;
       }
       setPendingCurrent(null);

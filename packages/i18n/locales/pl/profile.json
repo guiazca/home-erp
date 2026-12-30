@@ -104,6 +104,13 @@
     "iphone": "iPhone lub iPad: w Safari stuknij Udostępnij, a potem „Do ekranu początkowego”.",
     "android": "Android: w Chrome otwórz menu (trzy kropki) i wybierz „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.",
     "insecure": "Ten adres nie używa HTTPS. Bez HTTPS telefon może utworzyć tylko skrót, który otwiera się w przeglądarce.",
-    "installed": "Korzystasz już z zainstalowanej aplikacji."
+    "installed": "Korzystasz już z zainstalowanej aplikacji.",
+    "full": "Pełny Home ERP",
+    "choose": "Wybierz, co zainstalować: pełny Home ERP lub tylko jeden moduł. Każdy będzie mieć własną ikonę i można zainstalować kilka.",
+    "another": "Aby zainstalować inny moduł, otwórz Home ERP w przeglądarce telefonu i wróć na tę stronę.",
+    "pageTitle": "Instalacja: {{name}}",
+    "moduleHint": "„{{name}}” będzie mieć własną ikonę i otworzy tylko ten moduł, bez paska przeglądarki. Nadal wymaga połączenia z domowym serwerem: bez niego się nie otworzy.",
+    "signIn": "Przy pierwszym otwarciu ikony może być konieczne ponowne zalogowanie.",
+    "back": "Wróć do profilu"
   }
 }

@@ -1,9 +1,10 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { webAppsPlugin } from './web-apps-plugin.ts';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), webAppsPlugin()],
   server: {
     port: Number(process.env.WEB_PORT ?? 5173),
     host: '127.0.0.1',

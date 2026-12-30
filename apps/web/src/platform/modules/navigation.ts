@@ -50,14 +50,7 @@ export interface NavViewer {
   scope?: string | null;
 }
 
-/** The first screen of each application that has screens, by application key. */
-export const APP_HOMES: Readonly<Record<string, string>> = {
-  finance: '/financeiro',
-  'price-tracking': '/acompanhamento-precos',
-  'game-deals': '/jogos-gratis',
-  mail: '/correio',
-  'video-downloads': '/videos',
-};
+export { APP_HOMES } from './app-homes';
 
 /** The path of the home screen, where the person picks an application. */
 export const HOME_PATH = '/';
