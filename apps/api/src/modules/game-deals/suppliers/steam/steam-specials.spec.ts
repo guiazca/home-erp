@@ -45,28 +45,42 @@ describe('fetchSteamFreeGames', () => {
           endsAt: new Date(ENDS * 1000),
         },
       ],
+      confirmedEmpty: false,
     });
   });
 
   it('refuses an item that still costs money', async () => {
     const result = await fetchSteamFreeGames(fetcher(payloadOf([item({ final_price: 499, discount_percent: 75 })])), NOW);
-    expect(result).toEqual({ status: 'ok', offers: [] });
+    expect(result).toEqual({ status: 'ok', offers: [], confirmedEmpty: true });
   });
 
   it('refuses a free game that never had a price', async () => {
     const result = await fetchSteamFreeGames(fetcher(payloadOf([item({ original_price: 0 })])), NOW);
-    expect(result).toEqual({ status: 'ok', offers: [] });
+    expect(result).toEqual({ status: 'ok', offers: [], confirmedEmpty: true });
   });
 
   it('refuses an item whose discount has already ended', async () => {
     const past = Math.floor(new Date('2026-12-29T12:00:00Z').getTime() / 1000);
     const result = await fetchSteamFreeGames(fetcher(payloadOf([item({ discount_expiration: past })])), NOW);
-    expect(result).toEqual({ status: 'ok', offers: [] });
+    expect(result).toEqual({ status: 'ok', offers: [], confirmedEmpty: true });
   });
 
   it('keeps the offer without an end date when Steam gives none', async () => {
     const result = await fetchSteamFreeGames(fetcher(payloadOf([item({ discount_expiration: 0 })])), NOW);
     expect(result.status === 'ok' && result.offers[0]?.endsAt).toBeNull();
+  });
+
+  it('treats an end date no date can hold as unknown', async () => {
+    const result = await fetchSteamFreeGames(fetcher(payloadOf([item({ discount_expiration: 1e15 })])), NOW);
+    expect(result.status === 'ok' && result.offers[0]?.endsAt).toBeNull();
+  });
+
+  it('leaves out packages and bundles, whose ids are not game ids', async () => {
+    const result = await fetchSteamFreeGames(
+      fetcher(payloadOf([item({ type: 1 }), item({ type: 2 }), item({ id: 900002, type: 0 })])),
+      NOW,
+    );
+    expect(result.status === 'ok' && result.offers.map((o) => o.supplierId)).toEqual(['900002']);
   });
 
   it('skips a malformed item and keeps the rest', async () => {
@@ -102,5 +116,18 @@ describe('createSteamRefresher', () => {
     const empty = createSteamRefresher({ fetchJson: fetcher(payloadOf([])), store, now: () => NOW });
     expect(await empty()).toEqual({ status: 'unavailable', reason: 'no-offers' });
     expect((await store.listActiveOffers()).map((o) => o.key)).toEqual(['steam:900001']);
+  });
+
+  it('takes an offer without an end date off the list once Steam lists games and none is free', async () => {
+    const store = createInMemoryFreeOfferStore();
+    const read = (items: unknown[]) => createSteamRefresher({ fetchJson: fetcher(payloadOf(items)), store, now: () => NOW })();
+    await read([item({ discount_expiration: 0 })]);
+
+    // Nothing understood: the answer may have changed shape, so the list stays.
+    expect(await read([{ id: 'x' }])).toEqual({ status: 'unavailable', reason: 'no-offers' });
+    expect(await store.listActiveOffers()).toHaveLength(1);
+
+    expect(await read([item({ final_price: 499, discount_percent: 75 })])).toEqual({ status: 'unavailable', reason: 'no-offers' });
+    expect(await store.listActiveOffers()).toEqual([]);
   });
 });
