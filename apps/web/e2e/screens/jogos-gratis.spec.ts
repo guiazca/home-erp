@@ -59,3 +59,18 @@ test('uma leitura falhada avisa que a lista pode estar desatualizada', async ({ 
   await expect(page.getByText(/^Não foi possível ler a loja\. A lista é da leitura de /)).toBeVisible();
   await expect(page.getByText('Jogo grátis sintético')).toBeVisible();
 });
+
+test('«Já resgatei» fica guardado depois de recarregar, e desfaz-se', async ({ page }) => {
+  await loginAndOpen(page, OWNER, '/jogos-gratis');
+  const row = page.getByRole('row').filter({ hasText: 'Jogo grátis sintético' });
+
+  await page.getByRole('button', { name: 'Marcar Jogo grátis sintético como resgatado' }).click();
+  await expect(row).toContainText('Já possui');
+  await page.reload();
+  await expect(row).toContainText('Já possui');
+
+  await page.getByRole('button', { name: 'Desmarcar Jogo grátis sintético como resgatado' }).click();
+  await expect(row).toContainText('Grátis agora');
+  await page.reload();
+  await expect(row).toContainText('Grátis agora');
+});
