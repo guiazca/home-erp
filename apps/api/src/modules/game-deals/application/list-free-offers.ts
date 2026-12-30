@@ -1,9 +1,8 @@
 /**
  * Lists the active free offers for the owner's screen, each with its claim eligibility.
  *
- * The catalogue is public store data, so the list has no household. Eligibility is
- * computed with no owned games: no store account is linked yet, so nothing is known
- * to be owned. When accounts exist, the caller passes their owned keys instead.
+ * The catalogue is public store data. What the person already has comes from the caller:
+ * no store account is linked, so today it is only what they marked as claimed.
  */
 
 import { planClaims, type ClaimPlanItem } from '../domain/claim-plan';
@@ -12,6 +11,8 @@ import type { FreeOfferStore } from '../domain/free-offer-store';
 export interface ListFreeOffersDeps {
   store: FreeOfferStore;
   now: () => Date;
+  /** Which of these offers the person already has. */
+  ownedKeys: (offerKeys: string[]) => Promise<ReadonlySet<string>>;
 }
 
 /** Public shape of one offer. Dates travel as ISO strings, money is not present (free offers only). */
@@ -29,7 +30,8 @@ export interface FreeOfferView {
 
 export async function listFreeOffers(deps: ListFreeOffersDeps): Promise<FreeOfferView[]> {
   const offers = await deps.store.listActiveOffers();
-  const items = planClaims(offers, { ownedKeys: new Set(), now: deps.now() });
+  const ownedKeys = await deps.ownedKeys(offers.map((offer) => offer.key));
+  const items = planClaims(offers, { ownedKeys, now: deps.now() });
 
   return items.map(({ offer, eligibility }) => ({
     key: offer.key,

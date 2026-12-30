@@ -1,13 +1,14 @@
 {
   "title": "Darmowe gry",
-  "intro": "Gry, które sklep Epic rozdaje za darmo. Grę odbiera się na stronie sklepu, na własne konto; aplikacja nie loguje się na konto i nie wie, jakie gry już posiadasz.",
+  "intro": "Gry, które sklep Epic rozdaje za darmo. „Odbierz” otwiera stronę sklepu, gdzie potwierdzasz na swoim koncie. Aplikacja nie loguje się na konto: po odebraniu oznacz grę tutaj.",
   "empty": "Obecnie brak aktywnych darmowych ofert.",
   "listLabel": "Darmowe oferty",
   "columns": {
     "game": "Gra",
     "kind": "Typ",
     "ends": "Dostępne do",
-    "eligibility": "Stan"
+    "eligibility": "Stan",
+    "actions": "Działania"
   },
   "kinds": {
     "permanent": "Do zatrzymania",
@@ -27,7 +28,7 @@
       "not-free": "Sklep pobiera opłatę za tę grę, więc nie ma nic darmowego do odebrania.",
       "subscription-required": "Gra jest darmowa tylko dla osób opłacających subskrypcję sklepu.",
       "expired": "Oferta już się skończyła. Gra mogła wrócić do zwykłej ceny.",
-      "already-owned": "Gra jest już w Twojej bibliotece, więc nie musisz jej odbierać.",
+      "already-owned": "Gra jest już w Twojej bibliotece, więc nie musisz jej odbierać. Jeśli to pomyłka, usuń oznaczenie.",
       "unsupported-currency": "Cena podana przez sklep nie jest w euro, a oferta może nie obowiązywać w Portugalii. Sprawdź na stronie sklepu."
     }
   },
@@ -40,5 +41,13 @@
     "failedSince": "Nie udało się odczytać sklepu. Lista pochodzi z odczytu z {{when}} i może być nieaktualna. Ponowna próba nastąpi w ciągu godziny.",
     "noOffers": "Sklep nie podaje obecnie żadnych darmowych gier.",
     "noOffersSince": "Sklep nie podaje obecnie żadnych darmowych gier. Lista pochodzi z odczytu z {{when}}."
+  },
+  "actions": {
+    "claim": "Odbierz",
+    "claimFor": "Odbierz {{title}} w sklepie, otwiera się w nowej karcie",
+    "mark": "Już odebrana",
+    "markFor": "Oznacz {{title}} jako odebraną",
+    "unmark": "Usuń oznaczenie",
+    "unmarkFor": "Usuń oznaczenie {{title}} jako odebranej"
   }
 }

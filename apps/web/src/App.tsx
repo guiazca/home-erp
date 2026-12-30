@@ -328,9 +328,6 @@ export function App() {
     return <LoginPage />;
   }
 
-  // The language is decided by the installation's administrator (ADR-0048): no personal override.
-  const view: Me = me;
-
   // A page of an application waits for the list of applications, so that it never asks the
   // server for something that is switched off. The server refuses those routes either way.
   const appPage = (app: string, page: ReactElement): ReactElement => {
@@ -398,26 +395,26 @@ export function App() {
         <Routes>
           {/* The home screen: the person picks the application to enter. */}
           <Route path="/" element={<AppsPage homes={APP_HOMES} />} />
-          <Route path="/financeiro" element={appPage('finance', <DashboardPage me={view} />)} />
-          <Route path="/atencao" element={appPage('finance', <InboxPage me={view} />)} />
-          <Route path="/transacoes" element={appPage('finance', <TransactionsPage me={view} />)} />
-          <Route path="/contas" element={appPage('finance', <AccountsPage me={view} />)} />
-          <Route path="/relatorio" element={appPage('finance', <ReportPage me={view} />)} />
-          <Route path="/relatorio-anual" element={appPage('finance', <AnnualReportPage me={view} />)} />
-          <Route path="/conciliacao" element={appPage('finance', <TransferPairingPage me={view} />)} />
-          <Route path="/regras" element={appPage('finance', <RulesPage me={view} />)} />
-          <Route path="/cambio" element={appPage('finance', <RatesPage me={view} />)} />
-          <Route path="/orcamento" element={appPage('finance', <BudgetPage me={view} />)} />
-          <Route path="/cartoes" element={appPage('finance', <CardsPage me={view} />)} />
-          <Route path="/beneficios" element={appPage('finance', <BenefitCardsPage me={view} />)} />
-          <Route path="/investimentos" element={appPage('finance', <InvestmentsPage me={view} />)} />
-          <Route path="/acompanhamento-precos" element={appPage('price-tracking', <PriceTrackingPage me={view} />)} />
-          <Route path="/jogos-gratis" element={appPage('game-deals', <FreeOffersPage />)} />
-          <Route path="/correio" element={appPage('mail', <MailAccountsPage me={view} />)} />
-          <Route path="/videos" element={appPage('video-downloads', <VideoDownloadsPage me={view} />)} />
-          <Route path="/recorrencias" element={appPage('finance', <RecurringPage me={view} />)} />
-          <Route path="/familia" element={<FamilyPage me={view} />} />
-          <Route path="/calendario" element={appPage('finance', <CalendarPage me={view} />)} />
+          <Route path="/financeiro" element={appPage('finance', <DashboardPage me={me} />)} />
+          <Route path="/atencao" element={appPage('finance', <InboxPage me={me} />)} />
+          <Route path="/transacoes" element={appPage('finance', <TransactionsPage me={me} />)} />
+          <Route path="/contas" element={appPage('finance', <AccountsPage me={me} />)} />
+          <Route path="/relatorio" element={appPage('finance', <ReportPage me={me} />)} />
+          <Route path="/relatorio-anual" element={appPage('finance', <AnnualReportPage me={me} />)} />
+          <Route path="/conciliacao" element={appPage('finance', <TransferPairingPage me={me} />)} />
+          <Route path="/regras" element={appPage('finance', <RulesPage me={me} />)} />
+          <Route path="/cambio" element={appPage('finance', <RatesPage me={me} />)} />
+          <Route path="/orcamento" element={appPage('finance', <BudgetPage me={me} />)} />
+          <Route path="/cartoes" element={appPage('finance', <CardsPage me={me} />)} />
+          <Route path="/beneficios" element={appPage('finance', <BenefitCardsPage me={me} />)} />
+          <Route path="/investimentos" element={appPage('finance', <InvestmentsPage me={me} />)} />
+          <Route path="/acompanhamento-precos" element={appPage('price-tracking', <PriceTrackingPage me={me} />)} />
+          <Route path="/jogos-gratis" element={appPage('game-deals', <FreeOffersPage me={me} />)} />
+          <Route path="/correio" element={appPage('mail', <MailAccountsPage me={me} />)} />
+          <Route path="/videos" element={appPage('video-downloads', <VideoDownloadsPage me={me} />)} />
+          <Route path="/recorrencias" element={appPage('finance', <RecurringPage me={me} />)} />
+          <Route path="/familia" element={<FamilyPage me={me} />} />
+          <Route path="/calendario" element={appPage('finance', <CalendarPage me={me} />)} />
           <Route path="/oauth/consent" element={<OAuthConsentPage />} />
           <Route
             path="/perfil"
@@ -428,13 +425,13 @@ export function App() {
               />
             }
           />
-          <Route path="/servicos" element={appPage('finance', <UtilitiesPage me={view} />)} />
-          <Route path="/contratos" element={appPage('finance', <ContractsPage me={view} />)} />
-          <Route path="/documentos" element={appPage('finance', <DocumentInboxPage me={view} />)} />
-          <Route path="/importar" element={appPage('finance', <ImportPage me={view} />)} />
+          <Route path="/servicos" element={appPage('finance', <UtilitiesPage me={me} />)} />
+          <Route path="/contratos" element={appPage('finance', <ContractsPage me={me} />)} />
+          <Route path="/documentos" element={appPage('finance', <DocumentInboxPage me={me} />)} />
+          <Route path="/importar" element={appPage('finance', <ImportPage me={me} />)} />
           <Route path="/configuracoes" element={<Navigate to="/configuracoes/backup" replace />} />
-          <Route path="/configuracoes/utilizadores" element={<UsersSettingsPage me={view} />} />
-          <Route path="/configuracoes/backup" element={<BackupPage me={view} />} />
+          <Route path="/configuracoes/utilizadores" element={<UsersSettingsPage me={me} />} />
+          <Route path="/configuracoes/backup" element={<BackupPage me={me} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

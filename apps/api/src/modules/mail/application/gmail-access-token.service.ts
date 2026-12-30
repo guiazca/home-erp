@@ -1,4 +1,4 @@
-import { decryptToken, encryptToken } from '../domain/token-cipher';
+import { decryptToken, encryptToken } from '../../../platform/credentials/token-cipher';
 import { GmailGrantRejectedError, refreshGmailAccessToken, type OAuthPost } from '../domain/gmail-oauth';
 import type { GmailTokenStore } from './gmail-connection.ports';
 import { MailAccountsError } from './mail-accounts.service';

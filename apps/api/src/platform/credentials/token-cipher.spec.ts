@@ -46,4 +46,11 @@ describe('token-cipher (ADR-0055, point 3 and default 1)', () => {
     const payload = encryptToken(TOKEN, KEY).replace(/^v1:/, 'v9:');
     expect(() => decryptToken(payload, KEY)).toThrow(/version/);
   });
+
+  it('decrypts only with the context it was encrypted for', () => {
+    const payload = encryptToken(TOKEN, KEY, 'household-a');
+    expect(decryptToken(payload, KEY, 'household-a')).toBe(TOKEN);
+    expect(() => decryptToken(payload, KEY, 'household-b')).toThrow();
+    expect(() => decryptToken(payload, KEY)).toThrow();
+  });
 });

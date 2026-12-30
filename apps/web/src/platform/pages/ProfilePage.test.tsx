@@ -74,7 +74,7 @@ describe('ProfilePage', () => {
       'GET /profile': {
         body: {
           ...profile,
-          preferences: { country: 'BR', language: 'pt-PT', currency: 'BRL', timezone: 'America/Sao_Paulo', startPage: '/orcamento' },
+          preferences: { country: 'BR', language: 'pt-BR', currency: 'BRL', timezone: 'America/Sao_Paulo', startPage: '/orcamento' },
         },
       },
     });
@@ -82,7 +82,8 @@ describe('ProfilePage', () => {
 
     await screen.findByLabelText('País');
     expect(fieldByLabel('País').value).toBe('BR');
-    expect(fieldByLabel('Formato de números e datas').value).toBe('pt-PT');
+    // The installation decides it, so an old personal choice is not shown as if it applied.
+    expect(fieldByLabel('Formato de números e datas').value).toBe('');
     expect(fieldByLabel('Moeda preferida').value).toBe('BRL');
     expect(fieldByLabel('Fuso horário').value).toBe('America/Sao_Paulo');
     expect(fieldByLabel('Página inicial').value).toBe('/orcamento');
@@ -100,7 +101,7 @@ describe('ProfilePage', () => {
     expect(patch?.path).toBe('/profile');
     expect(patch?.body).toEqual({
       displayName: 'Teste',
-      preferences: { country: null, language: null, currency: null, timezone: null, startPage: null },
+      preferences: { country: null, currency: null, timezone: null, startPage: null },
     });
   });
 
