@@ -10,6 +10,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Adicionado
 
+- Extensão de browser para jogos grátis ([`apps/game-claimer`](apps/game-claimer/README.md)): resgata os jogos grátis da Epic com a sessão do browser e marca-os no Home ERP. Nunca paga e não contorna captchas. Testada só com uma loja simulada.
 - Jogos grátis: «Resgatar» abre a página do jogo na loja e «Já resgatei» marca-o como já possuído, para cada pessoa; a marca desfaz-se no ecrã (`PUT` e `DELETE /game-deals/free-offers/:key/claimed`). A aplicação continua a não entrar na conta da loja.
 - Cofre de credenciais da plataforma: as sessões passam a poder ser guardadas cifradas, com a chave `MAIL_TOKEN_KEY` que a instalação já tem. Nenhuma aplicação o usa ainda.
 - Central de e-mails: o cancelamento de uma subscrição passa a poder ser feito por e-mail, enviado da caixa do titular depois de ver o endereço, o assunto e o texto (com `MAIL_UNSUBSCRIBE_ENABLED=true`), e o ecrã diz sempre o método usado. Um remetente pode ser bloqueado: as mensagens novas dele vão para o lixo, com a caixa lida de 15 em 15 minutos, e o bloqueio desfaz-se no ecrã.

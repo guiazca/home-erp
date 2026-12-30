@@ -105,7 +105,8 @@ Pesquisa em páginas públicas, sem conta real:
 - Os projetos que resgatam sozinhos controlam um browser, e a loja pode pedir um captcha. O Home ERP
   não contorna captchas (AGENTS.md).
 - Uma extensão no browser do proprietário resgata com a sessão que ele já tem, sem sessão no servidor.
-  A escolha entre usar uma extensão existente ou fazer uma própria está em aberto.
+  O proprietário escolheu a 2026-12-30 fazer uma extensão própria: [`apps/game-claimer`](../../apps/game-claimer/README.md).
+  Com ela, o resgate não usa o cofre.
 
 ## Próximo passo se for aceite
 

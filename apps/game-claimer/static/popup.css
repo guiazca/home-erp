@@ -1,0 +1,81 @@
+:root {
+  color-scheme: light dark;
+  --muted: light-dark(#475467, #a4adbb);
+  --line: light-dark(#d0d5dd, #3b4454);
+  --accent: light-dark(#0b7a6f, #2fb3a4);
+  --on-accent: light-dark(#ffffff, #06201d);
+}
+body {
+  width: 340px;
+  margin: 0;
+  padding: 16px;
+  font: 14px/1.45 system-ui, sans-serif;
+}
+h1 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+p {
+  margin: 6px 0;
+}
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+.switch {
+  font-weight: 600;
+}
+ul {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+li span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+a {
+  color: var(--accent);
+}
+button {
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.secondary {
+  border-color: var(--line);
+  background: transparent;
+  color: inherit;
+}
+button:disabled {
+  opacity: 0.5;
+}
+form {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+form label {
+  display: block;
+  margin-bottom: 4px;
+}
+input[type='url'] {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+}
