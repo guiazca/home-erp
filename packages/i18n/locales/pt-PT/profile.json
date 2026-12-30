@@ -96,5 +96,14 @@
     "hint": "Escolha os módulos que aparecem no seu menu. Esta escolha só mostra ou esconde entradas: não dá nem retira acesso a nenhum dado.",
     "save": "Guardar menu",
     "saved": "Menu guardado."
+  },
+  "install": {
+    "title": "Instalar no telemóvel",
+    "hint": "O Home ERP fica com ícone próprio e abre sem a barra do browser. Continua a precisar de chegar ao servidor de casa: sem ligação a ele, não abre.",
+    "button": "Instalar neste dispositivo",
+    "iphone": "iPhone ou iPad: no Safari, toque em Partilhar e depois em «Adicionar ao ecrã principal».",
+    "android": "Android: no Chrome, abra o menu (três pontos) e escolha «Instalar aplicação» ou «Adicionar ao ecrã principal».",
+    "insecure": "Este endereço não usa HTTPS. Sem HTTPS, o telemóvel pode criar só um atalho que abre no browser.",
+    "installed": "Já está a usar a aplicação instalada."
   }
 }

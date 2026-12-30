@@ -10,6 +10,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Adicionado
 
+- App instalável no telemóvel: o Home ERP passa a ter manifesto e ícones próprios, e o perfil tem a secção «Instalar no telemóvel», com um botão quando o browser o permite e os passos para iPhone e Android. Precisa de HTTPS para uma instalação completa no Android ([como instalar](docs/operations/06-instalacao-producao.md#instalar-no-telemóvel)). Não funciona sem ligação ao servidor e não guarda dados no telemóvel.
 - Extensão de browser para jogos grátis ([`apps/game-claimer`](apps/game-claimer/README.md)): resgata os jogos grátis da Epic com a sessão do browser e marca-os no Home ERP. Nunca paga e não contorna captchas. Testada só com uma loja simulada.
 - Jogos grátis: «Resgatar» abre a página do jogo na loja e «Já resgatei» marca-o como já possuído, para cada pessoa; a marca desfaz-se no ecrã (`PUT` e `DELETE /game-deals/free-offers/:key/claimed`). A aplicação continua a não entrar na conta da loja.
 - O perfil mostra sempre o idioma da instalação, que o administrador decide para todos, e já não envia a escolha pessoal antiga: uma que a API deixou de aceitar (como pt-BR) impedia guardar o perfil.

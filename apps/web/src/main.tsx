@@ -8,6 +8,7 @@ import './styles.css';
 import { applyInitialTheme } from './theme/theme';
 import { api } from './lib/api';
 import { createQueryClient } from './lib/query-client';
+import { listenForInstallPrompt } from './lib/install-prompt';
 import { loadInstallation, type PublicInstance } from './lib/installation';
 
 /**
@@ -33,6 +34,8 @@ const queryClient = createQueryClient({
  * não guardadas (ADR-0044). As rotas continuam definidas em App.tsx.
  */
 applyInitialTheme();
+// Before the first render: the browser offers the installation once, early, and does not repeat it.
+listenForInstallPrompt();
 
 const router = createBrowserRouter([{ path: '*', element: <App /> }]);
 

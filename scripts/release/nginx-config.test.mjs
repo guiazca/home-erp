@@ -139,3 +139,18 @@ test('the login mitigation procedure recreates web', () => {
   assert.ok(applies.length > 0, 'the document gives the command that applies the override');
   for (const line of applies) assert.match(line, / up -d --no-deps web\b/);
 });
+
+// nginx has no MIME type for .webmanifest: without its own location the file goes out as
+// application/octet-stream with `nosniff`, or as the index page if it is missing.
+test('deploy/nginx.conf serves the web app manifest with its type, uncached', () => {
+  const lines = directivesOf('deploy/nginx.conf');
+  const start = lines.indexOf('location = /manifest.webmanifest {');
+  assert.notEqual(start, -1);
+  const block = lines.slice(start + 1, lines.indexOf('}', start));
+  assert.deepEqual(block, [
+    'include /etc/nginx/security-headers.conf;',
+    'types { }',
+    'default_type application/manifest+json;',
+    'add_header Cache-Control "no-cache" always;',
+  ]);
+});

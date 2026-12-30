@@ -32,5 +32,5 @@ A direção visual está aprovada, não os vetores finais. A prancha original ai
 - Ficheiros: `apps/web/public/brand/hg-symbol.svg` (símbolo, com `currentColor`), `apps/web/public/favicon.svg` e `apps/web/public/brand/hg-app-icon.svg` (ícone, cores fixas), `apps/web/public/brand/icon-192.png` e `icon-512.png`.
 - `BrandLogo` (`apps/web/src/ui/BrandLogo.tsx`) está na barra lateral.
 - Cinza secundário: mantêm-se os tokens atuais (cumprem o contraste); o cinza técnico da prancha não é usado para texto.
-- Por fazer: manifest PWA (não existe no projeto).
+- Manifesto da app instalável: `apps/web/public/manifest.webmanifest` (30/12/2026), com ícones _maskable_ e o do iPhone gerados de `brand/hg-app-icon-maskable.svg`.
 - Por fazer antes do merge: revisão visual da app em execução no tema central, claro e escuro.
