@@ -10,6 +10,7 @@ const offer = (id: string): FreeOffer => ({
   title: `Synthetic ${id}`,
   url: `https://store.example.test/p/${id}`,
   kind: 'permanent',
+  currency: 'EUR',
   startsAt: null,
   endsAt: null,
 });

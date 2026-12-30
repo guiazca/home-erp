@@ -44,16 +44,19 @@ describe('FreeOffersPage', () => {
     expect(within(row).getByText(/^05\/01\/27/)).toBeTruthy();
   });
 
-  it('shows the reason an offer cannot be claimed instead of hiding it', async () => {
-    mockApi({
-      'GET /game-deals/free-offers': {
-        body: read([offer({ eligibility: { status: 'blocked', reason: 'already-owned' } })]),
-      },
-    });
+  it.each([
+    ['not-free', 'Tem preço', /A loja está a cobrar/],
+    ['subscription-required', 'Exige subscrição', /só para quem paga uma subscrição/],
+    ['expired', 'Expirado', /já terminou/],
+    ['already-owned', 'Já possui', /já está na sua biblioteca/],
+    ['unsupported-currency', 'Moeda não suportada', /não está em euros/],
+  ] as const)('explains why an offer cannot be claimed (%s) instead of hiding it', async (reason, label, explanation) => {
+    mockApi({ 'GET /game-deals/free-offers': { body: read([offer({ eligibility: { status: 'blocked', reason } })]) } });
     renderWithClient(<FreeOffersPage />);
 
     const row = await screen.findByRole('row', { name: /Jogo sintético A/ });
-    expect(within(row).getByText('Já possui')).toBeTruthy();
+    expect(within(row).getByText(label)).toBeTruthy();
+    expect(within(row).getByText(explanation)).toBeTruthy();
   });
 
   it('links each offer to the store page', async () => {

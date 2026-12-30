@@ -20,14 +20,17 @@ export interface ClaimPlanItem {
   eligibility: ClaimEligibility;
 }
 
-/** Keeps the input order. Price and currency are not stored on FreeOffer, so the offer is treated as free. */
+/**
+ * Keeps the input order. Price and subscription are constants because classifySupplierOffer
+ * already refused paid and subscription-only offers: a FreeOffer cannot be either.
+ */
 export function planClaims(offers: readonly FreeOffer[], input: ClaimPlanInput): ClaimPlanItem[] {
   return offers.map((offer) => ({
     offer,
     eligibility: evaluateClaimEligibility(
       {
         finalPriceCents: 0n,
-        currency: 'EUR',
+        currency: offer.currency,
         requiresSubscription: false,
         endsAt: offer.endsAt,
         alreadyOwned: input.ownedKeys.has(offer.key),

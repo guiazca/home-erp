@@ -162,6 +162,14 @@ describe('classifySupplierOffer and offers that are not promotions', () => {
     expect(classifySupplierOffer({ ...base, originalPriceCents: 0n }, at)).toEqual({ status: 'rejected', reason: 'never-paid' });
   });
 
+  it('keeps the currency of the store', () => {
+    expect(classifySupplierOffer({ ...base, currency: 'USD' }, at)).toMatchObject({ status: 'free', offer: { currency: 'USD' } });
+  });
+
+  it.each(['', 'EURO', 'eur', 'E\0R'])('refuses a currency the catalogue cannot store (%j)', (currency) => {
+    expect(classifySupplierOffer({ ...base, currency }, at)).toEqual({ status: 'rejected', reason: 'invalid-text' });
+  });
+
   it('refuses an identifier the catalogue cannot store', () => {
     expect(classifySupplierOffer({ ...base, supplierId: 'x'.repeat(191) }, at)).toEqual({ status: 'rejected', reason: 'invalid-text' });
   });
