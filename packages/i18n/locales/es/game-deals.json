@@ -1,13 +1,14 @@
 {
   "title": "Juegos gratis",
-  "intro": "Juegos que la tienda de Epic está regalando. El juego se reclama en la página de la tienda, con su cuenta; la aplicación no entra en la cuenta ni sabe qué juegos ya tiene.",
+  "intro": "Juegos que la tienda de Epic está regalando. «Reclamar» abre la página de la tienda, donde confirma con su cuenta. La aplicación no entra en la cuenta: después de reclamar, marque aquí el juego.",
   "empty": "De momento no hay ofertas gratuitas activas.",
   "listLabel": "Ofertas gratuitas",
   "columns": {
     "game": "Juego",
     "kind": "Tipo",
     "ends": "Disponible hasta",
-    "eligibility": "Estado"
+    "eligibility": "Estado",
+    "actions": "Acciones"
   },
   "kinds": {
     "permanent": "Para conservar",
@@ -27,7 +28,7 @@
       "not-free": "La tienda está cobrando por este juego, así que no hay nada gratis que reclamar.",
       "subscription-required": "Es gratis solo para quien paga una suscripción de la tienda.",
       "expired": "La oferta ya terminó. El juego puede haber vuelto a su precio normal.",
-      "already-owned": "El juego ya está en su biblioteca, así que no necesita reclamarlo.",
+      "already-owned": "El juego ya está en su biblioteca, así que no necesita reclamarlo. Si es un error, desmárquelo.",
       "unsupported-currency": "El precio que indicó la tienda no está en euros, y la oferta puede no ser válida en Portugal. Compruébelo en la página de la tienda."
     }
   },
@@ -40,5 +41,13 @@
     "failedSince": "No se pudo leer la tienda. La lista es de la lectura del {{when}} y puede estar desactualizada. Se volverá a intentar dentro de una hora.",
     "noOffers": "La tienda no indica ningún juego gratis en este momento.",
     "noOffersSince": "La tienda no indica ningún juego gratis en este momento. La lista es de la lectura del {{when}}."
+  },
+  "actions": {
+    "claim": "Reclamar",
+    "claimFor": "Reclamar {{title}} en la tienda, se abre en otra pestaña",
+    "mark": "Ya lo reclamé",
+    "markFor": "Marcar {{title}} como reclamado",
+    "unmark": "Desmarcar",
+    "unmarkFor": "Desmarcar {{title}} como reclamado"
   }
 }

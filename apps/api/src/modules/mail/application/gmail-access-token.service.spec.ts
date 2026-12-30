@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { randomBytes } from 'node:crypto';
-import { decryptToken, encryptToken } from '../domain/token-cipher';
+import { decryptToken, encryptToken } from '../../../platform/credentials/token-cipher';
 import { GMAIL_SCOPE, GmailGrantRejectedError, type GmailTokenResponse } from '../domain/gmail-oauth';
 import { InMemoryGmailConnectionStores } from './in-memory-gmail-connection';
 import { GmailAccessTokenService, type GmailAccessTokenDeps } from './gmail-access-token.service';

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { decryptToken } from '../domain/token-cipher';
+import { decryptToken } from '../../../platform/credentials/token-cipher';
 import { GMAIL_SCOPE, type GmailTokenResponse } from '../domain/gmail-oauth';
 import type { MailActor } from '../domain/mail-access';
 import { InMemoryMailAccountsRepository } from './in-memory-mail-accounts-repository';

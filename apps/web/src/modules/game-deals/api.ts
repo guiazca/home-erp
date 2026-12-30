@@ -1,7 +1,7 @@
 import { api } from '../../lib/api';
 
 /**
- * Contrato da API de jogos grátis (ver `apps/api/src/modules/game-deals`). Só leitura.
+ * Contrato da API de jogos grátis (ver `apps/api/src/modules/game-deals`).
  * Datas chegam em ISO; não há montantes, porque as ofertas são grátis.
  */
 
@@ -34,3 +34,8 @@ export interface FreeOffersResponse {
 }
 
 export const listFreeOffers = () => api.get<FreeOffersResponse>('/game-deals/free-offers');
+
+const claimedPath = (key: string) => `/game-deals/free-offers/${encodeURIComponent(key)}/claimed`;
+
+/** Regista o que a pessoa diz ter resgatado (ou desfaz). Nada é enviado à loja. */
+export const setClaimed = (key: string, claimed: boolean) => (claimed ? api.put<void>(claimedPath(key)) : api.del<void>(claimedPath(key)));

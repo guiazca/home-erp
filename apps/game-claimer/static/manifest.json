@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Home ERP: jogos grátis",
+  "version": "0.1.0",
+  "description": "Resgata os jogos grátis da Epic com a sua sessão deste browser e marca-os no Home ERP.",
+  "minimum_chrome_version": "120",
+  "permissions": ["alarms", "notifications", "scripting", "storage"],
+  "host_permissions": [
+    "https://store.epicgames.com/*",
+    "https://www.epicgames.com/*",
+    "https://store-site-backend-static.ak.epicgames.com/*"
+  ],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["https://store.epicgames.com/*"], "js": ["content.js"], "run_at": "document_idle" }],
+  "action": { "default_popup": "popup.html", "default_title": "Jogos grátis" },
+  "icons": { "128": "icon.png" }
+}

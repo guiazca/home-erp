@@ -1,6 +1,8 @@
-import { Controller, Get, Inject } from '@nestjs/common';
-import { HouseholdId } from '../../platform/auth/session.guard';
+import { Controller, Delete, Get, HttpCode, Inject, NotFoundException, Param, Put } from '@nestjs/common';
+import type { AuthenticatedContext } from '../../platform/auth/auth.service';
+import { Auth } from '../../platform/auth/session.guard';
 import { listFreeOffers, type FreeOfferView } from './application/list-free-offers';
+import { ManualClaims } from './claims/manual-claims';
 import type { FreeOfferStore } from './domain/free-offer-store';
 import type { SupplierCheckStore } from './domain/supplier-check';
 import { EPIC_SUPPLIER } from './suppliers/epic/epic-refresh';
@@ -25,13 +27,14 @@ export class GameDealsController {
   constructor(
     @Inject(FREE_OFFER_STORE) private readonly store: FreeOfferStore,
     @Inject(SUPPLIER_CHECK_STORE) private readonly checks: SupplierCheckStore,
+    private readonly claims: ManualClaims,
   ) {}
 
-  /** The catalogue is public, but the call still needs a session: the household is required. */
+  /** The catalogue is public; what the person marked as claimed is theirs only. */
   @Get('free-offers')
-  async freeOffers(@HouseholdId() _householdId: string): Promise<FreeOffersResponse> {
+  async freeOffers(@Auth() auth: AuthenticatedContext): Promise<FreeOffersResponse> {
     const [offers, check] = await Promise.all([
-      listFreeOffers({ store: this.store, now: () => new Date() }),
+      listFreeOffers({ store: this.store, now: () => new Date(), ownedKeys: (keys) => this.claims.claimedKeys(auth, keys) }),
       this.checks.find(EPIC_SUPPLIER),
     ]);
     return {
@@ -40,5 +43,18 @@ export class GameDealsController {
       readFailed: Boolean(check?.lastFailure) && check?.lastFailure !== 'no-offers',
       noOffers: check?.lastFailure === 'no-offers',
     };
+  }
+
+  /** The person says they claimed the game in the store. Nothing is sent to the store. */
+  @Put('free-offers/:key/claimed')
+  @HttpCode(204)
+  async markClaimed(@Auth() auth: AuthenticatedContext, @Param('key') key: string): Promise<void> {
+    if (!(await this.claims.mark(auth, key, new Date()))) throw new NotFoundException({ messageCode: 'GAME_DEALS_OFFER_NOT_FOUND' });
+  }
+
+  @Delete('free-offers/:key/claimed')
+  @HttpCode(204)
+  async unmarkClaimed(@Auth() auth: AuthenticatedContext, @Param('key') key: string): Promise<void> {
+    await this.claims.unmark(auth, key);
   }
 }

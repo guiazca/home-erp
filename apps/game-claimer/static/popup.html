@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8" />
+    <title>Jogos grátis</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1>Jogos grátis</h1>
+    <label class="switch"><input type="checkbox" id="enabled" /> Resgatar sozinha os jogos da Epic</label>
+    <p class="muted">Usa a sessão da Epic deste browser. Nunca vê a palavra-passe e nunca paga.</p>
+    <p id="status" role="status"></p>
+    <ul id="games" aria-label="Jogos"></ul>
+    <button id="check" type="button">Verificar agora</button>
+    <form id="erp">
+      <label for="origin">Endereço do Home ERP</label>
+      <input id="origin" type="url" placeholder="http://192.168.1.10:8080" autocomplete="off" />
+      <button type="submit" class="secondary">Ligar</button>
+      <p id="erp-status" class="muted" role="status"></p>
+    </form>
+    <script src="popup.js"></script>
+  </body>
+</html>

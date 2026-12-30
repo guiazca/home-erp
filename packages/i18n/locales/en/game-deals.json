@@ -1,13 +1,14 @@
 {
   "title": "Free games",
-  "intro": "Games that the Epic store is giving away. The game is claimed on the store page, with your account; the application does not sign into the account or know which games you already have.",
+  "intro": "Games that the Epic store is giving away. \"Claim\" opens the store page, where you confirm with your account. The application does not sign into the account: after claiming, mark the game here.",
   "empty": "There are no active free offers right now.",
   "listLabel": "Free offers",
   "columns": {
     "game": "Game",
     "kind": "Type",
     "ends": "Available until",
-    "eligibility": "Status"
+    "eligibility": "Status",
+    "actions": "Actions"
   },
   "kinds": {
     "permanent": "To keep",
@@ -27,7 +28,7 @@
       "not-free": "The store is charging for this game, so there is nothing free to claim.",
       "subscription-required": "It is only free for people who pay for a store subscription.",
       "expired": "The offer has ended. The game may be back at its normal price.",
-      "already-owned": "The game is already in your library, so you do not need to claim it.",
+      "already-owned": "The game is already in your library, so you do not need to claim it. If this is a mistake, unmark it.",
       "unsupported-currency": "The price given by the store is not in euros, and the offer may not be valid in Portugal. Check on the store page."
     }
   },
@@ -40,5 +41,13 @@
     "failedSince": "The store could not be read. The list is from the reading of {{when}} and may be out of date. It will be tried again within an hour.",
     "noOffers": "The store does not list any free game at the moment.",
     "noOffersSince": "The store does not list any free game at the moment. The list is from the reading of {{when}}."
+  },
+  "actions": {
+    "claim": "Claim",
+    "claimFor": "Claim {{title}} in the store, opens in a new tab",
+    "mark": "Already claimed",
+    "markFor": "Mark {{title}} as claimed",
+    "unmark": "Unmark",
+    "unmarkFor": "Unmark {{title}} as claimed"
   }
 }

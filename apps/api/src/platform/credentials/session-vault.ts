@@ -5,8 +5,7 @@
  * scope, so one household can never read another household's session. The cipher is
  * injected, so this file has no key handling and no logging of its own.
  *
- * This is the in-memory contract. A database-backed store can replace it later with the
- * same interface; that store is not part of this change.
+ * This is the in-memory contract; `prisma-session-vault.ts` is the one backed by the database.
  */
 
 export interface SessionScope {
@@ -15,9 +14,10 @@ export interface SessionScope {
   accountRef: string;
 }
 
+/** `context` identifies the owner of the session; a payload must not decrypt under another one. */
 export interface CipherPort {
-  encrypt(plain: string): string;
-  decrypt(payload: string): string;
+  encrypt(plain: string, context: string): string;
+  decrypt(payload: string, context: string): string;
 }
 
 export interface SessionVault {
@@ -26,7 +26,7 @@ export interface SessionVault {
   remove(scope: SessionScope): void;
 }
 
-const keyOf = (scope: SessionScope): string => JSON.stringify([scope.householdId, scope.service, scope.accountRef]);
+export const sessionContext = (scope: SessionScope): string => JSON.stringify([scope.householdId, scope.service, scope.accountRef]);
 
 export function createSessionVault(cipher: CipherPort): SessionVault {
   const records = new Map<string, string>();
@@ -36,16 +36,16 @@ export function createSessionVault(cipher: CipherPort): SessionVault {
       if (session.length === 0) {
         throw new Error('Session value must not be empty');
       }
-      records.set(keyOf(scope), cipher.encrypt(session));
+      records.set(sessionContext(scope), cipher.encrypt(session, sessionContext(scope)));
     },
 
     load(scope) {
-      const payload = records.get(keyOf(scope));
-      return payload === undefined ? null : cipher.decrypt(payload);
+      const payload = records.get(sessionContext(scope));
+      return payload === undefined ? null : cipher.decrypt(payload, sessionContext(scope));
     },
 
     remove(scope) {
-      records.delete(keyOf(scope));
+      records.delete(sessionContext(scope));
     },
   };
 }

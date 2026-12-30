@@ -1,4 +1,4 @@
-import { encryptToken } from '../domain/token-cipher';
+import { encryptToken } from '../../../platform/credentials/token-cipher';
 import { buildGmailAuthorizationUrl, createOAuthState, createPkcePair, exchangeGmailCode, type OAuthPost } from '../domain/gmail-oauth';
 import type { MailActor } from '../domain/mail-access';
 import type { MailAccountAuditPort, MailAccountRecord, MailAccountsRepository, MailSyncRequests } from './mail-accounts.ports';
