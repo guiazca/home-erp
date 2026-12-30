@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { composeStories } from '@storybook/react-vite';
 import * as chartStories from './PriceChart.stories';
 import * as tableStories from './ObservationsTable.stories';
+import * as alertStories from './AlertsPanel.stories';
 
 afterEach(cleanup);
 
@@ -49,5 +50,22 @@ describe('Seguidor de preços: histórias do Storybook', () => {
     render(<Vazio />);
 
     expect(screen.getByText('Ainda não há observações de preço.')).toBeTruthy();
+  });
+
+  it('lista os alertas por ordem e marca como lidos só os não lidos', () => {
+    const { Com } = composeStories(alertStories);
+    render(<Com />);
+
+    const list = screen.getByRole('list', { name: 'Alertas de preço' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(list).getByRole('button', { name: 'Marcar como lido: Monitor 27 polegadas' })).toBeTruthy();
+    expect(within(list).getByText('Por ler')).toBeTruthy();
+  });
+
+  it('mostra a mensagem de alertas vazios', () => {
+    const { Vazio } = composeStories(alertStories);
+    render(<Vazio />);
+
+    expect(screen.getByText('Ainda não há alertas de preço.')).toBeTruthy();
   });
 });
