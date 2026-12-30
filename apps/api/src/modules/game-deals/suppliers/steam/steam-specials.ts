@@ -1,4 +1,5 @@
 import { classifySupplierOffer, dedupeFreeOffers, type FreeOffer, type SupplierOffer } from '../../domain/free-offer';
+import type { SupplierReadResult } from '../refresh-supplier';
 
 /**
  * Steam adapter: reads the games Steam puts on sale on its front page and keeps the ones that cost
@@ -15,8 +16,6 @@ export const STEAM_FEATURED_URL = 'https://store.steampowered.com/api/featuredca
 const STEAM_STORE_URL = 'https://store.steampowered.com';
 
 export type FetchJson = (url: string) => Promise<unknown>;
-
-export type SteamFetchResult = { status: 'ok'; offers: FreeOffer[] } | { status: 'unavailable'; reason: 'network' | 'invalid-payload' };
 
 type Json = Record<string, unknown>;
 
@@ -36,13 +35,17 @@ function isWholeNumber(value: unknown): value is number {
 /** Maps one front-page item to a supplier offer, or null when it is malformed. */
 function toSupplierOffer(item: unknown): SupplierOffer | null {
   if (!isObject(item)) return null;
+  // 0 is a game. Packages (1) and bundles (2) number their ids apart, so theirs would link to another game.
+  if (item.type !== undefined && item.type !== 0) return null;
   if (!Number.isInteger(item.id) || (item.id as number) <= 0) return null;
   if (typeof item.name !== 'string' || typeof item.currency !== 'string') return null;
   if (!isWholeNumber(item.original_price) || !isWholeNumber(item.final_price)) return null;
 
   // Steam gives the end of the discount in seconds since the Unix epoch; 0 or missing means unknown.
   const expiration = item.discount_expiration;
-  const endsAt = isWholeNumber(expiration) && expiration > 0 ? new Date(expiration * 1000) : null;
+  const end = isWholeNumber(expiration) && expiration > 0 ? new Date(expiration * 1000) : null;
+  // A number beyond what a date can hold would make the database refuse the whole read.
+  const endsAt = end && !Number.isNaN(end.getTime()) ? end : null;
 
   return {
     supplier: 'steam',
@@ -61,7 +64,7 @@ function toSupplierOffer(item: unknown): SupplierOffer | null {
   };
 }
 
-export async function fetchSteamFreeGames(fetchJson: FetchJson, now: Date, url: string = STEAM_FEATURED_URL): Promise<SteamFetchResult> {
+export async function fetchSteamFreeGames(fetchJson: FetchJson, now: Date, url: string = STEAM_FEATURED_URL): Promise<SupplierReadResult> {
   let payload: unknown;
   try {
     payload = await fetchJson(url);
@@ -75,12 +78,15 @@ export async function fetchSteamFreeGames(fetchJson: FetchJson, now: Date, url: 
   }
 
   const free: FreeOffer[] = [];
+  let understood = 0;
   for (const item of items) {
     const supplierOffer = toSupplierOffer(item);
     if (!supplierOffer) continue;
+    understood += 1;
     const classified = classifySupplierOffer(supplierOffer, now);
     if (classified.status === 'free') free.push(classified.offer);
   }
 
-  return { status: 'ok', offers: dedupeFreeOffers(free) };
+  // Steam usually gives nothing away, so "none is free" must be told apart from an answer nobody understood.
+  return { status: 'ok', offers: dedupeFreeOffers(free), confirmedEmpty: free.length === 0 && understood > 0 };
 }
