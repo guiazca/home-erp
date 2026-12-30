@@ -79,6 +79,7 @@ export interface MessageFiltersView {
   sender?: string;
   /** How many matches to skip, to read the next page. */
   offset?: number;
+  limit?: number;
   onlySubscriptions?: boolean;
   onlyOld?: boolean;
   onlyLargeAttachments?: boolean;
@@ -102,12 +103,22 @@ export interface MessageListingView {
   messages: MailMessageView[];
 }
 
+/** Messages shown at a time: on a phone each one is a block, and a hundred of them made one endless page. */
+export const MESSAGES_PAGE = 20;
+
+/** Where the next page starts, or undefined when everything is already shown. */
+export function nextMessagesOffset(last: MessageListingView, pages: MessageListingView[]): number | undefined {
+  const shown = pages.reduce((count, page) => count + page.messages.length, 0);
+  return last.messages.length > 0 && shown < last.total ? shown : undefined;
+}
+
 /** Only the filters that are set are sent; an empty search has no query string. */
 export const searchMailMessages = (accountId: string, filters: MessageFiltersView): Promise<MessageListingView> => {
   const params = new URLSearchParams();
   if (filters.text?.trim()) params.set('text', filters.text.trim());
   if (filters.sender !== undefined) params.set('sender', filters.sender);
   if (filters.offset) params.set('offset', String(filters.offset));
+  if (filters.limit !== undefined) params.set('limit', String(filters.limit));
   if (filters.onlySubscriptions) params.set('onlySubscriptions', 'true');
   if (filters.onlyOld) params.set('onlyOld', 'true');
   if (filters.onlyLargeAttachments) params.set('onlyLargeAttachments', 'true');

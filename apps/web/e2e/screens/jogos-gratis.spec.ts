@@ -3,7 +3,7 @@ import { resetDevelopmentDatabase } from './reset-database';
 import { loginAndOpen, registerAccount } from './auth.helper';
 import { seedSql } from './seed-sql.helper';
 
-// Screen test: Monitor de jogos (FreeOffersPage). The offers come from a store that is not contacted
+// Screen test: Jogos grátis (FreeOffersPage). The offers come from a store that is not contacted
 // here, so they are written in the database as the reader leaves them. Synthetic data only.
 
 test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5273}` });

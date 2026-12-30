@@ -49,7 +49,7 @@ describe('VideoDownloadsController', () => {
     const { job } = await controller.enqueue(HOUSE_A, { sourceUrl: URL_OK, formatId: 'video-720' });
     expect(job).toEqual({
       id: JOB_ID,
-      sourceUrl: URL_OK,
+      sourceUrl: 'https://www.youtube.com/watch?v=abc123',
       formatId: 'video-720',
       title: null,
       state: 'queued',

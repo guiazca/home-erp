@@ -91,7 +91,6 @@
     "empty": "Nenhuma mensagem corresponde a esta pesquisa.",
     "total_one": "{{count}} resultado",
     "total_other": "{{count}} resultados",
-    "truncated": "São mostradas só {{shown}} de {{total}} mensagens. Afine a pesquisa para ver as restantes.",
     "resultsLabel": "Resultados da pesquisa",
     "columns": {
       "sender": "Remetente",

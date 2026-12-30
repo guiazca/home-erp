@@ -91,7 +91,6 @@
     "empty": "No message matches this search.",
     "total_one": "{{count}} result",
     "total_other": "{{count}} results",
-    "truncated": "Only {{shown}} of {{total}} messages are shown. Narrow the search to see the rest.",
     "resultsLabel": "Search results",
     "columns": {
       "sender": "Sender",

@@ -62,15 +62,37 @@ describe('MailMessagesSearch', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: box }));
     fireEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));
 
-    await waitFor(() => expect(calls.at(-1)?.path).toBe(`${MESSAGES}?${parameter}=true`));
+    await waitFor(() => expect(calls.at(-1)?.path).toBe(`${MESSAGES}?limit=20&${parameter}=true`));
   });
 
-  it('says how many are shown when the list is cut off', async () => {
-    mockApi({ [`GET ${MESSAGES}`]: { body: { ...listing, total: 250 } } });
+  it('shows a page at a time and adds the next one below, with the same filters', async () => {
+    const page = (from: number, count: number) => ({
+      total: 23,
+      messages: Array.from({ length: count }, (_, n) => ({
+        ...listing.messages[0],
+        providerMessageId: `m${from + n}`,
+        subject: `Mensagem sintética ${from + n}`,
+      })),
+    });
+    const calls = mockApi({
+      [`GET ${MESSAGES}?limit=20`]: { body: page(1, 20) },
+      [`GET ${MESSAGES}?limit=20&onlyOld=true`]: { body: page(1, 20) },
+      [`GET ${MESSAGES}?offset=20&limit=20&onlyOld=true`]: { body: page(21, 3) },
+    });
     renderWithClient(<MailMessagesSearch accountId={ACCOUNT_ID} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Só mensagens antigas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));
+    await waitFor(() => expect(calls.at(-1)?.path).toContain('onlyOld=true'));
 
-    expect(await screen.findByText('250 resultados')).toBeTruthy();
-    expect(screen.getByText('São mostradas só 1 de 250 mensagens. Afine a pesquisa para ver as restantes.')).toBeTruthy();
+    expect(await screen.findByText('A mostrar 20 de 23 mensagens.')).toBeTruthy();
+    expect(screen.queryByText('Mensagem sintética 21')).toBeNull();
+    const more = screen.getByRole<HTMLButtonElement>('button', { name: 'Carregar mais' });
+    await waitFor(() => expect(more.disabled).toBe(false));
+    fireEvent.click(more);
+
+    expect(await screen.findByText('Mensagem sintética 23')).toBeTruthy();
+    expect(screen.getByText('Mensagem sintética 1')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull();
   });
 
   it('sends no filter parameters when the search is empty', async () => {
@@ -80,7 +102,7 @@ describe('MailMessagesSearch', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));
 
     expect(await screen.findByText('Nenhuma mensagem corresponde a esta pesquisa.')).toBeTruthy();
-    expect(calls.at(-1)?.path).toBe(MESSAGES);
+    expect(calls.at(-1)?.path).toBe(`${MESSAGES}?limit=20`);
   });
 
   it('shows a failure message when the search fails', async () => {

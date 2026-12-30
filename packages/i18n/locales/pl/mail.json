@@ -93,7 +93,6 @@
     "total_few": "{{count}} wyniki",
     "total_many": "{{count}} wyników",
     "total_other": "{{count}} wyników",
-    "truncated": "Pokazano tylko {{shown}} z {{total}} wiadomości. Zawęź wyszukiwanie, aby zobaczyć resztę.",
     "resultsLabel": "Wyniki wyszukiwania",
     "columns": {
       "sender": "Nadawca",
