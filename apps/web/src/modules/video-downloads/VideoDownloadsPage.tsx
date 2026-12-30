@@ -7,6 +7,7 @@ import type { Me } from '../../lib/api';
 import { formatBytes } from '../../platform/pages/backup-display';
 import { enqueueDownloadJob, listDownloadJobs, type DownloadJobView } from './api';
 import { JobActions } from './JobActions';
+import { queryKeys } from '../../lib/query-keys';
 
 const FORMATS = ['best', 'audio'] as const;
 /** Enquanto algo está em fila ou a descarregar, a lista atualiza-se sozinha. */
@@ -24,7 +25,7 @@ export function VideoDownloadsPage({ me }: { me: Me }) {
   const [formatId, setFormatId] = useState<string>(FORMATS[0]);
 
   const jobs = useQuery({
-    queryKey: ['video-downloads', 'jobs'],
+    queryKey: queryKeys.videoDownloads.jobs(),
     queryFn: listDownloadJobs,
     refetchInterval: (query) =>
       query.state.data?.enabled && query.state.data.jobs.some((job) => job.state === 'queued' || job.state === 'running')
@@ -32,7 +33,7 @@ export function VideoDownloadsPage({ me }: { me: Me }) {
         : false,
   });
 
-  const invalidate = () => void queryClient.invalidateQueries({ queryKey: ['video-downloads', 'jobs'] });
+  const invalidate = () => void queryClient.invalidateQueries({ queryKey: queryKeys.videoDownloads.jobs() });
 
   const enqueue = useMutation({
     mutationFn: enqueueDownloadJob,

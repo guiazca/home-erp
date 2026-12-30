@@ -81,6 +81,10 @@ describe('benefit import: a line refused as a recorded movement can be declared'
     expect(screen.queryByLabelText(RECORDED)).toBeNull();
     expect(await send(calls, 1)).toEqual([{ recordId: 'r2', categoryId: 'out' }]);
     fireEvent.click(await screen.findByRole('button', { name: 'Carregar o ficheiro de novo' }));
+    // Nothing chosen yet: leaving now loses nothing, so nothing asks (#619).
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(false);
 
     await preview();
     // Refused before: no longer ticked for the person.

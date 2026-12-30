@@ -6,6 +6,7 @@ import { CategoryTable } from './CategoryTable';
 import { personName, usePeople } from '../../../lib/people';
 import { Alert, ErrorAlert, Loading, SelectField, TextField, problemMessage } from '../../../ui';
 import { currentMonth, formatDate, formatMoney, formatRate } from '../../../lib/format';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Relatório mensal consolidado. Todos os totais vêm da API; este ecrã só
@@ -23,8 +24,11 @@ export function ReportPage({ me }: { me: Me }) {
   const [currency, setCurrency] = useState('');
 
   const people = usePeople();
-  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
+  const accounts = useQuery<Account[]>({ queryKey: queryKeys.accounts.all, queryFn: () => api.get<Account[]>('/finance/accounts') });
+  const categories = useQuery<Category[]>({
+    queryKey: queryKeys.categories.all,
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
+  });
   // One request per combination of views; without views it is the consolidated report.
   // The day is only a point inside the month: the server reads the month of it.
   const REPORT_DAY = '15';
@@ -34,13 +38,13 @@ export function ReportPage({ me }: { me: Me }) {
   if (category) views.set('categoryId', category);
   if (currency) views.set('currency', currency);
   const monthly = useQuery<MonthlyReport>({
-    queryKey: ['report-monthly', month, person, account, category, currency],
+    queryKey: queryKeys.reportMonthly.one(month, person, account, category, currency),
     queryFn: () => api.get<MonthlyReport>(`/finance/reports/monthly?${views.toString()}`),
   });
   // Currencies offered: the ones the household's accounts use, the base currency included.
   const currencies = [...new Set([me.household.baseCurrency, ...(accounts.data ?? []).map((a) => a.currency)])].sort();
   const balances = useQuery<BalanceReport>({
-    queryKey: ['report-balances', month, person],
+    queryKey: queryKeys.reportBalances.one(month, person),
     queryFn: () => {
       const params = new URLSearchParams({ month: `${month}-${REPORT_DAY}` });
       if (person) params.set('holderPersonId', person);

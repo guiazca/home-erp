@@ -7,6 +7,7 @@ import { formatDate, formatMoney } from '../../../lib/format';
 import { useCursorPaging } from '../../../lib/use-cursor-paging';
 import { Alert, useFocusOnOpen } from '../../../ui';
 import { reasonText, type Reason } from '../../../lib/problem-text';
+import { queryKeys } from '../../../lib/query-keys';
 
 type PastLine = PreviewRecord & {
   destination: {
@@ -56,7 +57,7 @@ export function ImportBatchLines({
   const { t } = useTranslation('imports');
   const paging = useCursorPaging(batchId);
   const batch = useQuery<PastBatch>({
-    queryKey: ['imports', batchId, 'lines', paging.cursor],
+    queryKey: queryKeys.imports.lines(batchId, paging.cursor),
     queryFn: () =>
       api.get<PastBatch>(`/finance/imports/${batchId}/preview${paging.cursor ? `?cursor=${encodeURIComponent(paging.cursor)}` : ''}`),
     // Keep the page on screen while the next one loads, so the list does not vanish between pages (WEB-06-21).

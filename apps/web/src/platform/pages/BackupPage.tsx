@@ -10,6 +10,7 @@ import { BackupRestoreForm } from './BackupRestoreForm';
 import { BackupScheduleForm } from './BackupScheduleForm';
 import { BackupSetsTable } from './BackupSetsTable';
 import { acksShownFor, formatDateTime, JOB_STATUS_BADGE, pad } from './backup-display';
+import { queryKeys } from '../../lib/query-keys';
 
 export { acksShownFor } from './backup-display';
 
@@ -29,20 +30,20 @@ export function BackupPage({ me }: { me: Me }) {
   const queryClient = useQueryClient();
 
   const status = useQuery<BackupStatus>({
-    queryKey: ['backup-status'],
+    queryKey: queryKeys.backupStatus.all,
     queryFn: () => api.get<BackupStatus>('/backup/status'),
     retry: false,
     refetchInterval: (q) => (q.state.data?.running ? 1500 : 10_000),
   });
   const destinationId = status.data?.config.destinationId;
   const sets = useQuery<BackupSet[]>({
-    queryKey: ['backup-sets', destinationId],
+    queryKey: queryKeys.backupSets.list(destinationId),
     queryFn: () => api.get<BackupSet[]>('/backup/backups'),
     enabled: Boolean(status.data),
     refetchInterval: status.data?.running ? 3000 : false,
   });
   const jobs = useQuery<BackupJob[]>({
-    queryKey: ['backup-jobs'],
+    queryKey: queryKeys.backupJobs.all,
     queryFn: () => api.get<BackupJob[]>('/backup/jobs'),
     enabled: Boolean(status.data),
     refetchInterval: status.data?.running ? 1500 : 15_000,
@@ -53,16 +54,16 @@ export function BackupPage({ me }: { me: Me }) {
   const wasRunning = useRef(false);
   useEffect(() => {
     if (wasRunning.current && !isRunning) {
-      void queryClient.invalidateQueries({ queryKey: ['backup-sets'] });
-      void queryClient.invalidateQueries({ queryKey: ['backup-jobs'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.backupSets.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.backupJobs.all });
     }
     wasRunning.current = isRunning;
   }, [isRunning, queryClient]);
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ['backup-status'] });
-    void queryClient.invalidateQueries({ queryKey: ['backup-sets'] });
-    void queryClient.invalidateQueries({ queryKey: ['backup-jobs'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.backupStatus.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.backupSets.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.backupJobs.all });
   };
 
   // --- Configuração ---------------------------------------------------------
@@ -148,7 +149,7 @@ export function BackupPage({ me }: { me: Me }) {
   const damagedSets = new Set((sets.data ?? []).filter((b) => b.originalsDamaged > 0).map((b) => b.name));
   const [openJob, setOpenJob] = useState<string | null>(null);
   const jobDetail = useQuery<BackupJob>({
-    queryKey: ['backup-job', openJob],
+    queryKey: queryKeys.backupJob.one(openJob),
     queryFn: () => api.get<BackupJob>(`/backup/jobs/${openJob}`),
     enabled: Boolean(openJob),
     refetchInterval: (q) => (q.state.data?.status === 'running' ? 1500 : false),

@@ -5,6 +5,7 @@ import { api, type Me } from '../../../lib/api';
 import type { BenefitReportData } from '../../../lib/benefits';
 import { formatDate, formatMoney, currentMonth } from '../../../lib/format';
 import { DataTable, QueryState, TextField } from '../../../ui';
+import { queryKeys } from '../../../lib/query-keys';
 
 /** Relatório mensal de benefícios. Todos os números vêm calculados pela API. */
 export function BenefitReport({ me, personId }: { me: Me; personId: string }) {
@@ -12,7 +13,7 @@ export function BenefitReport({ me, personId }: { me: Me; personId: string }) {
   const locale = me.household.locale;
   const [month, setMonth] = useState(currentMonth());
   const query = useQuery<BenefitReportData>({
-    queryKey: ['benefit-report', month, personId],
+    queryKey: queryKeys.benefitReport.one(month, personId),
     queryFn: () =>
       api.get<BenefitReportData>(`/finance/benefit-cards/report?month=${month}-15${personId ? `&holderPersonId=${personId}` : ''}`),
   });

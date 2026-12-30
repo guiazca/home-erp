@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { formatDateTime } from '../../lib/format';
 import { Button, Checkbox, ErrorAlert } from '../../ui';
 import { requestMailSync, setMailOwnerVisible, type MailAccountView } from './api';
+import { queryKeys } from '../../lib/query-keys';
 
 interface MailAccountRowProps {
   account: MailAccountView;
@@ -17,7 +18,7 @@ interface MailAccountRowProps {
 export function MailAccountRow({ account, writable, gmailConfigured, onConnect, onSummary, onDisconnect }: MailAccountRowProps) {
   const { t } = useTranslation('mail');
   const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['mail', 'accounts'] });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.mail.accounts() });
   const sync = useMutation({ mutationFn: () => requestMailSync(account.id), onSettled: refresh });
   const visibility = useMutation({ mutationFn: (visible: boolean) => setMailOwnerVisible(account.id, visible), onSettled: refresh });
 

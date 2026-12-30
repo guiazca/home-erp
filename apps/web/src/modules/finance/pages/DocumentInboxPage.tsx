@@ -5,6 +5,7 @@ import { api, type Account, type Category, type CardSummary, type Me } from '../
 import { formatDate, formatMoney } from '../../../lib/format';
 import { canWrite } from '../../../lib/permissions';
 import { ConfirmDialog, Button, Checkbox, EmptyState, ErrorAlert, Loading, SelectField } from '../../../ui';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Pilha de documentos por rever (#231, ADR-0037 e ADR-0038). Aprovar cria uma despesa com
@@ -41,16 +42,16 @@ interface InboxPage {
 export function DocumentInboxPage({ me }: { me: Me }) {
   const { t } = useTranslation('documents');
   const pages = useInfiniteQuery({
-    queryKey: ['document-inbox'],
+    queryKey: queryKeys.documentInbox.all,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       api.get<InboxPage>(pageParam ? `/finance/documents/inbox?cursor=${encodeURIComponent(pageParam)}` : '/finance/documents/inbox'),
     getNextPageParam: (last) => last.nextCursor,
   });
-  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
-  const cards = useQuery<CardSummary[]>({ queryKey: ['cards'], queryFn: () => api.get<CardSummary[]>('/finance/cards') });
+  const accounts = useQuery<Account[]>({ queryKey: queryKeys.accounts.all, queryFn: () => api.get<Account[]>('/finance/accounts') });
+  const cards = useQuery<CardSummary[]>({ queryKey: queryKeys.cards.all, queryFn: () => api.get<CardSummary[]>('/finance/cards') });
   const categories = useQuery<Category[]>({
-    queryKey: ['categories'],
+    queryKey: queryKeys.categories.all,
     queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
 
@@ -112,15 +113,15 @@ function DocumentRow({
   const source: { accountId?: string; cardId?: string } = kind === 'account' ? { accountId: sourceId } : { cardId: sourceId };
   // What the chosen account or card already holds that may be this very purchase.
   const similar = useQuery<SimilarMovement[]>({
-    queryKey: ['document-similar', item.id, target],
+    queryKey: queryKeys.documentSimilar.one(item.id, target),
     enabled: target !== '',
     queryFn: () => api.get<SimilarMovement[]>(`/finance/documents/inbox/${item.id}/similar?${new URLSearchParams(source)}`),
   });
   const matches = similar.data ?? [];
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ['document-inbox'] });
-    void queryClient.invalidateQueries({ queryKey: ['transactions'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.documentInbox.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
   };
 
   const approve = useMutation({

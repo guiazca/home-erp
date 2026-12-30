@@ -14,6 +14,7 @@ import { formatMoney, todayIso } from '../../../lib/format';
 import { ConfirmDialog, ErrorAlert, StaleDataAlert, useIsDirty } from '../../../ui';
 import { useBenefitRefresh } from './benefit-refresh';
 import { BenefitForm, Field, MoneyInput } from './BenefitForm';
+import { queryKeys } from '../../../lib/query-keys';
 
 /** One idempotency key per opened form: retrying the same form never duplicates. */
 function useMovement(path: string, body: () => object, onDone: () => void) {
@@ -90,10 +91,13 @@ export function PurchaseForm({ card, locale, onDone }: { card: BenefitCard; loca
   const [otherAccountId, setOtherAccount] = useState('');
   const [otherAmount, setOtherAmount] = useState('');
 
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
+  const categories = useQuery<Category[]>({
+    queryKey: queryKeys.categories.all,
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
+  });
   // Which accounts may pay the rest is decided by the API.
   const accounts = useQuery<PaymentAccount[]>({
-    queryKey: ['accounts', 'benefit-payment', card.id],
+    queryKey: queryKeys.accounts.benefitPayment(card.id),
     queryFn: () => api.get<PaymentAccount[]>(`/finance/benefit-cards/${card.id}/payment-accounts`),
   });
   const expenseCategories = (categories.data ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);

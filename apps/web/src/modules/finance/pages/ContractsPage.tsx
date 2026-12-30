@@ -9,6 +9,7 @@ import { canWrite } from '../../../lib/permissions';
 import { Providers } from './ContractProviders';
 import { ContractForm } from './ContractForm';
 import { Checks } from './ContractChecks';
+import { queryKeys } from '../../../lib/query-keys';
 
 /** Days ahead at which a promotion's end is flagged in the list (WEB-05-17: named, not a bare number). */
 const CONTRACT_ENDING_WARNING_DAYS = 60;
@@ -25,8 +26,14 @@ export function ContractsPage({ me }: { me: Me }) {
   const [editing, setEditing] = useState<ContractItem | 'new' | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showProviders, setShowProviders] = useState(false);
-  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/finance/contracts') });
-  const providers = useQuery<ProviderFull[]>({ queryKey: ['providers'], queryFn: () => api.get<ProviderFull[]>('/finance/providers') });
+  const contracts = useQuery<ContractItem[]>({
+    queryKey: queryKeys.contracts.all,
+    queryFn: () => api.get<ContractItem[]>('/finance/contracts'),
+  });
+  const providers = useQuery<ProviderFull[]>({
+    queryKey: queryKeys.providers.all,
+    queryFn: () => api.get<ProviderFull[]>('/finance/providers'),
+  });
 
   if (contracts.isLoading || providers.isLoading) return <div className="empty">{t('loading')}</div>;
   if (contracts.isError || providers.isError) return <ErrorAlert error={contracts.error ?? providers.error} />;

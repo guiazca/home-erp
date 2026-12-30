@@ -5,11 +5,12 @@ import { formatDateTime } from '../../lib/format';
 import { canWrite } from '../../lib/permissions';
 import { Alert, Button, EmptyState, ErrorAlert, QueryState } from '../../ui';
 import { listFreeOffers, setClaimed, type FreeOffersResponse, type FreeOfferView } from './api';
+import { queryKeys } from '../../lib/query-keys';
 
 /** Lista das ofertas grátis ativas: abrir a loja para resgatar e marcar o que já foi resgatado. */
 export function FreeOffersPage({ me }: { me: Me }) {
   const { t } = useTranslation('gameDeals');
-  const offers = useQuery({ queryKey: ['game-deals', 'free-offers'], queryFn: listFreeOffers });
+  const offers = useQuery({ queryKey: queryKeys.gameDeals.freeOffers(), queryFn: listFreeOffers });
 
   return (
     <>
@@ -101,7 +102,7 @@ function OfferActions({ offer, writable }: { offer: FreeOfferView; writable: boo
   const mark = useMutation({
     mutationFn: () => setClaimed(offer.key, !owned),
     // Also on failure: the offer may have left the list meanwhile.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['game-deals'] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.gameDeals.all }),
   });
 
   return (

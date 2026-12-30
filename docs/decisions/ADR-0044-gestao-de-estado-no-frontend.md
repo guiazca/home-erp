@@ -277,3 +277,10 @@ dependem de aprovação do proprietário quando afetam a API partilhada.
 
 Não foi feita prova de conceito nem medição de bundle ou de renderizações. Os números
 são contagens por pesquisa de texto no código, sem testes executados nesta revisão.
+
+## Nota de 30/12/2026
+
+Os dois problemas concretos acima ficam resolvidos, sem alterar a decisão nem acrescentar dependências:
+
+- **Linha de base (#619):** `useSavedBaseline` devolve `markSaved`, usado só pelos formulários que sobrevivem à gravação. `useIsDirty` mantém a mesma forma, por isso os restantes ficheiros não mudaram.
+- **Chaves de consulta (#620):** vivem em `apps/web/src/lib/query-keys.ts`, e o ESLint recusa uma chave escrita à mão fora dos testes.

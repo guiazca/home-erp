@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
 import { formatDate } from '../../lib/format';
 import { Button, ErrorAlert, QueryState } from '../../ui';
+import { queryKeys } from '../../lib/query-keys';
 
 /** One device in the list (D-10). The server decides which sessions are the person's. */
 interface SessionItem {
@@ -14,7 +15,7 @@ interface SessionItem {
   current: boolean;
 }
 
-const QUERY_KEY = ['auth', 'sessions'];
+const QUERY_KEY = queryKeys.auth.sessions();
 
 /** Browsers the server can name; anything else is "other". Names of products stay as they are. */
 const BROWSER_NAMES: Record<string, string> = {

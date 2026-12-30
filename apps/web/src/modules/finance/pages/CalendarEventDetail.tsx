@@ -9,6 +9,7 @@ import { formatDate, formatMoney } from '../../../lib/format';
 import { Button, ErrorAlert, SelectField, TextField } from '../../../ui';
 import { DiscardCharge } from './DiscardCharge';
 import { useCalendarRefresh } from './calendar-refresh';
+import { queryKeys } from '../../../lib/query-keys';
 
 export function EventDetail({
   me,
@@ -172,7 +173,7 @@ export function MatchCharge({ me, event, onDone }: { me: Me; event: CalendarEven
   const [transactionId, setTransaction] = useState('');
   // Os movimentos mais antigos também podem ser o pagamento: pagina-se em vez de ficar nos 200 mais recentes.
   const recent = useInfiniteQuery({
-    queryKey: ['transactions', 'match-options'],
+    queryKey: queryKeys.transactions.matchOptions(),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       api.get<{ items: Transaction[]; nextCursor: string | null }>(

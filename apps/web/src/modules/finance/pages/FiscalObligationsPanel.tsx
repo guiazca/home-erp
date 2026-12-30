@@ -5,6 +5,7 @@ import { api } from '../../../lib/api';
 import { todayIso } from '../../../lib/format';
 import { Button, ErrorAlert, SelectField, TextField } from '../../../ui';
 import { formatDate } from '../../../lib/format';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Structural reference from GET /finance/calendar/fiscal-catalogue. The server owns the ids and
@@ -43,7 +44,7 @@ export function FiscalObligationsPanel() {
   const [outcome, setOutcome] = useState<Record<string, 'added' | 'existing'>>({});
 
   const catalogue = useQuery({
-    queryKey: ['calendar', 'fiscal-catalogue'],
+    queryKey: queryKeys.calendar.fiscalCatalogue(),
     queryFn: () => api.get<Obligation[]>('/finance/calendar/fiscal-catalogue'),
     staleTime: Infinity,
   });
@@ -59,7 +60,7 @@ export function FiscalObligationsPanel() {
       }),
     onSuccess: (res, { o, startDate }) => {
       setOutcome((prev) => ({ ...prev, [outcomeKey(o, startDate)]: res.replayed ? 'existing' : 'added' }));
-      void queryClient.invalidateQueries({ queryKey: ['calendar'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.calendar.all });
     },
   });
 

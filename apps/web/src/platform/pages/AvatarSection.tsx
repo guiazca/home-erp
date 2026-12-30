@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, API_BASE } from '../../lib/api';
 import { Alert, Button, ErrorAlert, Loading } from '../../ui';
+import { queryKeys } from '../../lib/query-keys';
 
 /** Mesmos limites que o servidor (AVATAR_MAX_BYTES). A validação aqui é só para responder cedo. */
 const MAX_BYTES = 256 * 1024;
@@ -26,7 +27,7 @@ export function AvatarSection({ hasAvatar }: { hasAvatar: boolean }) {
   const [saved, setSaved] = useState<string | null>(null);
 
   const refresh = () => {
-    for (const key of ['profile', 'me']) void queryClient.invalidateQueries({ queryKey: [key] });
+    for (const queryKey of [queryKeys.profile.all, queryKeys.me.all]) void queryClient.invalidateQueries({ queryKey });
   };
 
   const upload = useMutation({

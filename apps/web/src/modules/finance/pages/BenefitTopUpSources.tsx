@@ -5,6 +5,7 @@ import { type BenefitCard, type TopUpMatchesData, type TopUpSuggestion } from '.
 import { formatDate, formatMoney } from '../../../lib/format';
 import { Button, ErrorAlert } from '../../../ui';
 import { useBenefitRefresh } from './benefit-refresh';
+import { queryKeys } from '../../../lib/query-keys';
 
 const KIND_HINT: Record<TopUpSuggestion['kind'], string> = {
   SAME_LOAD_AS_TRANSFER: 'topUpSources.sameLoad',
@@ -19,7 +20,7 @@ export function TopUpSources({ card, locale, writable }: { card: BenefitCard; lo
   const { t } = useTranslation('benefits');
   const refresh = useBenefitRefresh();
   const matches = useQuery<TopUpMatchesData>({
-    queryKey: ['benefit-top-up-matches', card.id],
+    queryKey: queryKeys.benefitTopUpMatches.ofCard(card.id),
     queryFn: () => api.get<TopUpMatchesData>(`/finance/benefit-cards/${card.id}/top-up-matches`),
   });
   const decide = useMutation({

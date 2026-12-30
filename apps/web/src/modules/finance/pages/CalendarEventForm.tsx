@@ -7,6 +7,7 @@ import { amountFieldText, amountRule, readField, toApiDecimal } from '../../../l
 import { PersonSelect } from '../../../lib/people';
 import { ConfirmDialog, Button, ErrorAlert, FormCard, Loading, MoneyField, SelectField, TextField, useIsDirty } from '../../../ui';
 import { useCalendarRefresh } from './calendar-refresh';
+import { queryKeys } from '../../../lib/query-keys';
 
 interface ManualEvent {
   title: string;
@@ -24,7 +25,7 @@ interface ManualEvent {
 
 export function EventForm({ me, eventId, onDone }: { me: Me; eventId: string | null; onDone: () => void }) {
   const existing = useQuery<ManualEvent>({
-    queryKey: ['calendar-event', eventId],
+    queryKey: queryKeys.calendarEvent.one(eventId),
     queryFn: () => api.get<ManualEvent>(`/finance/calendar/events/${eventId}`),
     enabled: eventId !== null,
     staleTime: 0,

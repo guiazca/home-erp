@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError, api } from '../../lib/api';
 import { Button, ErrorAlert } from '../../ui';
+import { queryKeys } from '../../lib/query-keys';
 
 interface ConsentRequest {
   clientName: string;
@@ -30,7 +31,7 @@ export function OAuthConsentPage() {
   const params = Object.fromEntries(searchParams.entries());
 
   const request = useQuery({
-    queryKey: ['oauth', 'authorization-request', query],
+    queryKey: queryKeys.oauth.authorizationRequest(query),
     queryFn: () => api.get<ConsentRequest>(`/oauth/authorization-request?${query}`),
     retry: false,
   });

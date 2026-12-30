@@ -2,6 +2,7 @@ import i18next from '../i18n';
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
 import { Alert, SelectField, problemMessage } from '../ui';
+import { queryKeys } from './query-keys';
 
 export interface Person {
   id: string;
@@ -16,7 +17,7 @@ export interface Person {
   contracts: number;
 }
 
-export const usePeople = () => useQuery<Person[]>({ queryKey: ['people'], queryFn: () => api.get<Person[]>('/people') });
+export const usePeople = () => useQuery<Person[]>({ queryKey: queryKeys.people.all, queryFn: () => api.get<Person[]>('/people') });
 
 export function personName(people: Person[] | undefined, id: string | null, none = i18next.t('people.shared', { ns: 'labels' })): string {
   if (!id) return none;

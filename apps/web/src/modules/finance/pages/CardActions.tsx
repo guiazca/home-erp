@@ -1,10 +1,11 @@
-import { ConfirmDialog, DecimalInput, ErrorAlert, UnsavedChangesGuard, useIsDirty } from '../../../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert, UnsavedChangesGuard, useSavedBaseline } from '../../../ui';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type Account, type CardSummary } from '../../../lib/api';
 import { PersonSelect } from '../../../lib/people';
 import { amountFieldText, amountRule, toApiDecimal } from '../../../lib/amount';
+import { queryKeys } from '../../../lib/query-keys';
 
 export function CardActions({ card, accounts, writable }: { card: CardSummary; accounts: Account[]; writable: boolean }) {
   const { t } = useTranslation('cards');
@@ -18,21 +19,25 @@ export function CardActions({ card, accounts, writable }: { card: CardSummary; a
   const archived = card.status !== 'ACTIVE';
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ['cards'] });
-    void queryClient.invalidateQueries({ queryKey: ['accounts'] });
-    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.cards.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
   };
 
+  const fields = [name, limit, holder, paymentAccountId];
+  const { dirty, markSaved } = useSavedBaseline(fields);
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (_sent: string[]) =>
       api.patch(`/finance/cards/${card.id}`, {
         name: name.trim(),
         creditLimit: limit.trim() ? toApiDecimal(limit, amountRule(card.currency), storedLimit) : null,
         paymentAccountId: paymentAccountId || null,
         ...(holder !== (card.holderPersonId ?? '') ? { holderPersonId: holder || null } : {}),
       }),
-    onSuccess: () => {
+    onSuccess: (_saved, sent) => {
       refresh();
+      // This component outlives its form: reopened, it starts from what was saved (#619).
+      markSaved(sent);
       setEditing(false);
     },
   });
@@ -59,7 +64,6 @@ export function CardActions({ card, accounts, writable }: { card: CardSummary; a
 
   const err = save.error ?? toggle.error;
 
-  const dirty = useIsDirty([name, limit, holder, paymentAccountId]);
   if (!writable) return null;
 
   return (
@@ -79,7 +83,7 @@ export function CardActions({ card, accounts, writable }: { card: CardSummary; a
             style={{ marginTop: 'var(--space-3)' }}
             onSubmit={(e) => {
               e.preventDefault();
-              save.mutate();
+              save.mutate(fields);
             }}
           >
             <div className="form-row">

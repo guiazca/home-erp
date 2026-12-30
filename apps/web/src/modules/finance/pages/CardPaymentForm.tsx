@@ -6,6 +6,7 @@ import { ConfirmDialog, FormCard, MoneyField, SelectField, StaleDataAlert, TextF
 import { formatDate, formatMoney, signOf, todayIso } from '../../../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../../../lib/amount';
 import { generateIdempotencyKey } from '../../../lib/idempotency';
+import { queryKeys } from '../../../lib/query-keys';
 
 /** A bank expense that may already hold this debit: the person decides, the server never guesses. */
 type BankChoice = { kind: 'link'; id: string } | { kind: 'separate' } | null;
@@ -58,7 +59,7 @@ export function CardPaymentForm({
   const [bankChoice, setBankChoice] = useState<BankChoice>(null);
 
   const statements = useQuery<Statement[]>({
-    queryKey: ['statements', card.id],
+    queryKey: queryKeys.statements.ofCard(card.id),
     queryFn: () => api.get<Statement[]>(`/finance/cards/${card.id}/statements`),
   });
   // Oldest first. The list is only offered; the amounts come from the server.
@@ -72,7 +73,7 @@ export function CardPaymentForm({
 
   // Bank expenses of the source account that may already hold this debit (imported first).
   const candidates = useQuery<BankCandidate[]>({
-    queryKey: ['card-payment-candidates', fromAccountId, apiAmount, date],
+    queryKey: queryKeys.cardPaymentCandidates.list(fromAccountId, apiAmount, date),
     enabled: Boolean(fromAccountId && apiAmount && date),
     queryFn: () =>
       api.get<BankCandidate[]>(
@@ -93,8 +94,17 @@ export function CardPaymentForm({
         idempotencyKey,
       }),
     onSuccess: () => {
-      for (const key of ['statements', 'cards', 'accounts', 'dashboard', 'transactions', 'calendar', 'report-balances', 'budget']) {
-        void queryClient.invalidateQueries({ queryKey: [key] });
+      for (const queryKey of [
+        queryKeys.statements.all,
+        queryKeys.cards.all,
+        queryKeys.accounts.all,
+        queryKeys.dashboard.all,
+        queryKeys.transactions.all,
+        queryKeys.calendar.all,
+        queryKeys.reportBalances.all,
+        queryKeys.budget.all,
+      ]) {
+        void queryClient.invalidateQueries({ queryKey });
       }
       onDone();
     },

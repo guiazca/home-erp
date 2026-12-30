@@ -26,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { ImportPreviewTable } from './ImportPreviewTable';
 import { DEFAULT_MAPPING, interpretStatementFile, type OriginalFile } from './import-file';
 import { linkOffer, type Preview } from './import-selection';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Importação de extratos.
@@ -96,13 +97,13 @@ export function ImportPage({ me }: { me: Me }) {
   }, [step]);
 
   const accountsQuery = useQuery<Account[]>({
-    queryKey: ['accounts'],
+    queryKey: queryKeys.accounts.all,
     queryFn: () => api.get<Account[]>('/finance/accounts'),
     select: (list) => list.filter((a) => a.status === 'ACTIVE'),
   });
   const { data: accounts } = accountsQuery;
   const categoriesQuery = useQuery<Category[]>({
-    queryKey: ['categories'],
+    queryKey: queryKeys.categories.all,
     queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
   const { data: categories } = categoriesQuery;
@@ -110,7 +111,7 @@ export function ImportPage({ me }: { me: Me }) {
   const historyCursor = historyPaging.cursor;
   // The page on screen stays while the next one loads, so the history does not vanish.
   const batchesQuery = useQuery<ImportBatchPage>({
-    queryKey: ['imports', 'history', historyCursor],
+    queryKey: queryKeys.imports.history(historyCursor),
     queryFn: () => api.get<ImportBatchPage>(`/finance/imports${historyCursor ? `?cursor=${encodeURIComponent(historyCursor)}` : ''}`),
     placeholderData: keepPreviousData,
   });
@@ -187,7 +188,7 @@ export function ImportPage({ me }: { me: Me }) {
 
   // Cards, to import their statements: positive lines need the card's statements.
   const cardsQuery = useQuery<CardSummary[]>({
-    queryKey: ['cards'],
+    queryKey: queryKeys.cards.all,
     queryFn: () => api.get<CardSummary[]>('/finance/cards'),
   });
   const { data: cards } = cardsQuery;
@@ -244,8 +245,8 @@ export function ImportPage({ me }: { me: Me }) {
     },
     onSettled: () => setConfirmProgress(null),
     onSuccess: (result, sent) => {
-      for (const key of ['cards', 'statements', 'calendar']) {
-        void queryClient.invalidateQueries({ queryKey: [key] });
+      for (const queryKey of [queryKeys.cards.all, queryKeys.statements.all, queryKeys.calendar.all]) {
+        void queryClient.invalidateQueries({ queryKey });
       }
       const refusedNow = (result.errors ?? []).flatMap((e) => {
         const line = preview!.records.find((r) => r.id === e.recordId);
@@ -282,11 +283,11 @@ export function ImportPage({ me }: { me: Me }) {
           preview!.skippedLines,
         ),
       });
-      void queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      void queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      void queryClient.invalidateQueries({ queryKey: ['budget'] });
-      void queryClient.invalidateQueries({ queryKey: ['imports'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.budget.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.imports.all });
       reset();
     },
   });

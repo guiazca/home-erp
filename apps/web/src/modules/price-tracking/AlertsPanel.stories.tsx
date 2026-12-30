@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AlertsPanel } from './AlertsPanel';
 import type { PriceAlert, TrackedItemView } from './api';
+import { queryKeys } from '../../lib/query-keys';
 
 // Dados sintéticos: produto de exemplo, nunca dados reais.
 const ITEMS = [{ id: 'i1', name: 'Monitor 27 polegadas', targetPrice: '250.000000', targetCurrency: 'EUR' }] as TrackedItemView[];
@@ -37,7 +38,7 @@ const meta = {
       // A lista chega já carregada; o tempo de vida infinito impede um pedido à API na história.
       const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
       const alerts = (context.parameters as { alerts?: PriceAlert[] }).alerts ?? ALERTAS;
-      client.setQueryData(['price-tracking', 'alerts'], alerts);
+      client.setQueryData(queryKeys.priceTracking.alerts(), alerts);
       return (
         <QueryClientProvider client={client}>
           <Story />

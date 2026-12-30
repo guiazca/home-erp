@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import type { Me } from '../../lib/api';
 import { ProfilePage, type MenuChoice } from './ProfilePage';
+import { queryKeys } from '../../lib/query-keys';
 
 // Dados sintéticos: pessoa de exemplo, nunca dados reais. A página lê o perfil e as sessões
 // da cache do TanStack Query, por isso a história preenche essa cache e não chama a API.
@@ -24,13 +25,13 @@ const START_PAGES = ['/', '/financeiro', '/transacoes', '/orcamento', '/calendar
 /** Cache preenchida antes de a página montar: perfil, sessões vazias e sem chamadas de rede. */
 function seededClient(hiddenModules: string[]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  client.setQueryData(['profile'], {
+  client.setQueryData(queryKeys.profile.all, {
     user: { email: ME.user.email, displayName: ME.user.displayName },
     preferences: { country: 'PT', language: 'pt-PT', currency: 'EUR', timezone: 'Europe/Lisbon', startPage: '/', hiddenModules },
     hasAvatar: false,
     startPages: START_PAGES,
   });
-  client.setQueryData(['auth', 'sessions'], []);
+  client.setQueryData(queryKeys.auth.sessions(), []);
   return client;
 }
 

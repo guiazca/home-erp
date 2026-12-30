@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button, ErrorAlert, TextField } from '../../ui';
 import { addTrackedItem } from './api';
+import { queryKeys } from '../../lib/query-keys';
 
 /** Passa a acompanhar o produto de um endereço. A validação do endereço é da API. */
 export function AddItemForm() {
@@ -14,7 +15,7 @@ export function AddItemForm() {
     mutationFn: addTrackedItem,
     onSuccess: () => setUrl(''),
     // Also on failure: a lost answer may have left the product on the list.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['price-tracking', 'items'] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.priceTracking.items() }),
   });
 
   const submit = (event: FormEvent) => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBlocker } from 'react-router-dom';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -46,11 +46,18 @@ export function UnsavedChangesGuard({ dirty }: { dirty: boolean }) {
 }
 
 /**
- * True while any of `values` differs from what it was on the first render. Pass the
- * form's state (for example `[name, amount]`): the first render is the saved baseline.
- * A form that is reset after a successful save should be unmounted or keep its own baseline.
+ * Compares the form's state (for example `[name, amount]`) with what is saved. The first
+ * render is the saved baseline; `markSaved` replaces it after a successful save, for a form
+ * that stays mounted. Give it the values that were sent, in the same order, and not the ones
+ * on screen: what the person changed while the request was on its way is still unsaved.
  */
+export function useSavedBaseline(values: readonly unknown[]): { dirty: boolean; markSaved: (saved: readonly unknown[]) => void } {
+  const [baseline, setBaseline] = useState<readonly unknown[]>(values);
+  const markSaved = useCallback((saved: readonly unknown[]) => setBaseline(saved), []);
+  return { dirty: values.some((value, index) => !Object.is(value, baseline[index])), markSaved };
+}
+
+/** Only the answer of `useSavedBaseline`, for a form that closes or goes back to its first values after a save. */
 export function useIsDirty(values: readonly unknown[]): boolean {
-  const initial = useRef(values);
-  return values.some((value, index) => !Object.is(value, initial.current[index]));
+  return useSavedBaseline(values).dirty;
 }

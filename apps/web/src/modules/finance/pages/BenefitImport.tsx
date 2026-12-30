@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type Category, type Me } from '../../../lib/api';
 import type { BenefitCard, BenefitMovement } from '../../../lib/benefits';
-import { useIsDirty } from '../../../ui';
+import { useSavedBaseline } from '../../../ui';
 import { refusalKind, sameLineKey, separateMovementFlag, type LineRefusals } from './separate-movement';
 import { UNREADABLE_STATEMENT, decodeStatement } from './decode-statement';
 import { NO_SUGGESTION, notImportedLines, unansweredCount, whyNotSent } from './import-outcome';
@@ -22,6 +22,7 @@ import {
   guess,
   headerColumns,
 } from './benefit-import-model';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Importação manual de um extrato CSV para um cartão. O servidor guarda o texto
@@ -52,7 +53,10 @@ export function BenefitImport({
   const [refusals, setRefusals] = useState<Record<string, LineRefusals>>({});
   const refusalOf = (r: PreviewRecord): LineRefusals | undefined => refusals[sameLineKey(card.id, r)];
   const [readError, setReadError] = useState<string | null>(null);
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
+  const categories = useQuery<Category[]>({
+    queryKey: queryKeys.categories.all,
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
+  });
   const expenseCategories = (categories.data ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);
   const reversible = movements.filter((m) => m.status !== 'CANCELLED' && signOf(m.reversibleAmount) !== 0);
 
@@ -164,18 +168,18 @@ export function BenefitImport({
         }
         return next;
       });
-      for (const key of [
-        'benefit-cards',
-        'benefit-movements',
-        'benefit-reversible',
-        'benefit-report',
-        'dashboard',
-        'transactions',
-        'accounts',
-        'calendar',
-        'budget',
+      for (const queryKey of [
+        queryKeys.benefitCards.all,
+        queryKeys.benefitMovements.all,
+        queryKeys.benefitReversible.all,
+        queryKeys.benefitReport.all,
+        queryKeys.dashboard.all,
+        queryKeys.transactions.all,
+        queryKeys.accounts.all,
+        queryKeys.calendar.all,
+        queryKeys.budget.all,
       ]) {
-        void queryClient.invalidateQueries({ queryKey: [key] });
+        void queryClient.invalidateQueries({ queryKey });
       }
     },
   });
@@ -196,7 +200,7 @@ export function BenefitImport({
     (r) => (refusalOf(r)?.imported && !choices[r.id]!.separateMovement) || (refusalOf(r)?.recorded && !choices[r.id]!.notRecordedMovement),
   );
 
-  const dirty = useIsDirty([file, mapping, preview, choices, refusals, readError]);
+  const { dirty, markSaved } = useSavedBaseline([file, mapping, preview, choices, refusals, readError]);
   if (confirm.data) {
     const sent = new Set(confirm.variables.map((x) => x.recordId));
     const notImported = notImportedLines(
@@ -217,6 +221,8 @@ export function BenefitImport({
           confirm.reset();
           setPreview(null);
           setFile(null);
+          // The confirmed lines are saved: only the file chosen next is pending (#619).
+          markSaved([null, mapping, null, choices, refusals, readError]);
         }}
         onClose={onClose}
       />

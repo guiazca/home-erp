@@ -19,9 +19,18 @@ import {
   UnsavedChangesGuard,
   useIsDirty,
 } from '../../../ui';
+import { queryKeys } from '../../../lib/query-keys';
 
 /** Queries whose figures change when a link is made or undone. */
-const AFFECTED = ['refunds', 'refund-candidates', 'transactions', 'dashboard', 'report-monthly', 'report-annual', 'budget'];
+const AFFECTED = [
+  queryKeys.refunds.all,
+  queryKeys.refundCandidates.all,
+  queryKeys.transactions.all,
+  queryKeys.dashboard.all,
+  queryKeys.reportMonthly.all,
+  queryKeys.reportAnnual.all,
+  queryKeys.budget.all,
+];
 
 /**
  * Refunds of one movement (ADR-0019). For a credit, the user may ask for
@@ -46,11 +55,11 @@ export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactio
   }, []);
 
   const detail = useQuery<RefundDetail>({
-    queryKey: ['refunds', transactionId],
+    queryKey: queryKeys.refunds.ofTransaction(transactionId),
     queryFn: () => api.get<RefundDetail>(`/finance/transactions/${transactionId}/refunds`),
   });
   const refresh = () => {
-    for (const key of AFFECTED) void queryClient.invalidateQueries({ queryKey: [key] });
+    for (const queryKey of AFFECTED) void queryClient.invalidateQueries({ queryKey });
   };
   const unlink = useMutation({
     mutationFn: (v: { id: string; reason: string }) => api.post(`/finance/refunds/links/${v.id}/unlink`, { reason: v.reason }),
@@ -221,7 +230,7 @@ function Distribution({
   const [chosen, setChosen] = useState<Record<string, RefundCandidate>>({});
 
   const candidates = useQuery<RefundCandidates>({
-    queryKey: ['refund-candidates', creditId, search],
+    queryKey: queryKeys.refundCandidates.list(creditId, search),
     queryFn: () =>
       api.get<RefundCandidates>(`/finance/refunds/candidates?creditId=${creditId}${search ? `&search=${encodeURIComponent(search)}` : ''}`),
   });

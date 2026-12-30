@@ -5,8 +5,21 @@ import { api, type InstanceInfo, type Me } from '../../lib/api';
 import { civilDateOf, formatDate } from '../../lib/format';
 import { canWrite } from '../../lib/permissions';
 import { PersonSelect, usePeople, type Person } from '../../lib/people';
-import { Alert, Badge, Button, DataTable, ErrorAlert, FormCard, QueryState, SelectField, TextField, useIsDirty } from '../../ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  DataTable,
+  ErrorAlert,
+  FormCard,
+  QueryState,
+  SelectField,
+  TextField,
+  useIsDirty,
+  useSavedBaseline,
+} from '../../ui';
 import { AccessSection, ROLE_LABEL_KEYS } from './AccessSection';
+import { queryKeys } from '../../lib/query-keys';
 
 interface Invite {
   id: string;
@@ -40,10 +53,10 @@ export function FamilyPage({ me }: { me: Me }) {
   // Access and invitations are written on the server (ADR-0020): read-only members only read them.
   const writable = canWrite(me);
   const people = usePeople();
-  const instance = useQuery<InstanceInfo>({ queryKey: ['instance'], queryFn: () => api.get<InstanceInfo>('/instance') });
+  const instance = useQuery<InstanceInfo>({ queryKey: queryKeys.instance.all, queryFn: () => api.get<InstanceInfo>('/instance') });
   const [editing, setEditing] = useState<Person | 'new' | null>(null);
   const queryClient = useQueryClient();
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['people'] });
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.people.all });
   const toggle = useMutation({
     mutationFn: (p: Person) => api.patch(`/people/${p.id}`, { isActive: !p.isActive }),
     onSuccess: refresh,
@@ -184,7 +197,7 @@ function Invites({ writable }: { writable: boolean }) {
   const queryClient = useQueryClient();
   // Invitations page by page (DE-12): every invitation of the household stays reachable.
   const invites = useInfiniteQuery({
-    queryKey: ['invites'],
+    queryKey: queryKeys.invites.all,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       api.get<{ items: Invite[]; nextCursor: string | null }>(pageParam ? `/invites?cursor=${encodeURIComponent(pageParam)}` : '/invites'),
@@ -196,22 +209,25 @@ function Invites({ writable }: { writable: boolean }) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('MEMBER');
   const [link, setLink] = useState<string | null>(null);
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['invites'] });
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.invites.all });
 
+  const { dirty, markSaved } = useSavedBaseline([personId, email, role]);
   const create = useMutation({
-    mutationFn: () => api.post<{ token: string }>('/invites', { personId: personId || undefined, email: email || undefined, role }),
-    onSuccess: (r) => {
+    mutationFn: (_sentRole: string) =>
+      api.post<{ token: string }>('/invites', { personId: personId || undefined, email: email || undefined, role }),
+    onSuccess: (r, sentRole) => {
       // The token only exists here; it travels in the fragment, which is never sent to a server.
       setLink(`${window.location.origin}/#convite=${r.token}`);
       setEmail('');
       setPersonId('');
+      // The access level stays for the next invite: saved, not pending (#619).
+      markSaved(['', '', sentRole]);
       refresh();
     },
   });
   const revoke = useMutation({ mutationFn: (id: string) => api.post(`/invites/${id}/revoke`), onSuccess: refresh });
   const withLogin = new Set((people.data ?? []).filter((p) => p.hasLogin).map((p) => p.id));
 
-  const dirty = useIsDirty([personId, email, role]);
   return (
     <section className="family-invites" aria-labelledby="invites-title">
       <h2 id="invites-title">{t('invites.title')}</h2>
@@ -223,7 +239,7 @@ function Invites({ writable }: { writable: boolean }) {
           submitLabel={t('invites.create')}
           pending={create.isPending}
           error={create.error}
-          onSubmit={() => create.mutate()}
+          onSubmit={() => create.mutate(role)}
         >
           <div className="form-row">
             <PersonSelect

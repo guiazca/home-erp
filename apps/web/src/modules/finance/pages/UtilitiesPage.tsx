@@ -7,6 +7,7 @@ import { canWrite } from '../../../lib/permissions';
 import { SERVICE_TYPE_KEYS } from './service-types';
 import { ProviderForm } from './UtilityProviderForm';
 import { ProviderPanel } from './UtilityProviderPanel';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Contas de serviços: fornecedores, faturas com consumo, histórico e
@@ -21,7 +22,7 @@ export function UtilitiesPage({ me }: { me: Me }) {
   const [showProvider, setShowProvider] = useState(false);
 
   const providerList = useQuery<Provider[]>({
-    queryKey: ['providers'],
+    queryKey: queryKeys.providers.all,
     queryFn: () => api.get<Provider[]>('/finance/providers'),
   });
   const providers = providerList.data;
@@ -54,7 +55,7 @@ export function UtilitiesPage({ me }: { me: Me }) {
           onDone={(id) => {
             setShowProvider(false);
             setProviderId(id);
-            void queryClient.invalidateQueries({ queryKey: ['providers'] });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.providers.all });
           }}
         />
       )}

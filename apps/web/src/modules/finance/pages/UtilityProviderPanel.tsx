@@ -11,6 +11,7 @@ import { canWrite } from '../../../lib/permissions';
 import { BillForm } from './BillForm';
 import { VarianceView } from './BillVarianceView';
 import { VoidBillForm } from './VoidBillForm';
+import { queryKeys } from '../../../lib/query-keys';
 
 /** Faturas por página na lista do fornecedor (DE-12). */
 const BILL_PAGE = 20;
@@ -31,13 +32,13 @@ export function ProviderPanel({ provider, me, locale }: { provider: Provider; me
   const [editId, setEditId] = useState('');
   const [voidId, setVoidId] = useState('');
   const edited = useQuery<BillDetail>({
-    queryKey: ['bill', editId],
+    queryKey: queryKeys.bill.one(editId),
     queryFn: () => api.get<BillDetail>(`/finance/bills/${editId}`),
     enabled: editId !== '',
   });
 
   const history = useQuery<BillHistoryItem[]>({
-    queryKey: ['bill-history', provider.id],
+    queryKey: queryKeys.billHistory.ofProvider(provider.id),
     queryFn: () => api.get<BillHistoryItem[]>(`/finance/bills/history/${provider.id}`),
   });
   const bills = history.data ?? [];
@@ -45,7 +46,7 @@ export function ProviderPanel({ provider, me, locale }: { provider: Provider; me
 
   // The navigable list: every bill of the provider, newest first, a page at a time (DE-12).
   const list = useInfiniteQuery({
-    queryKey: ['bill-list', provider.id],
+    queryKey: queryKeys.billList.ofProvider(provider.id),
     queryFn: ({ pageParam }: { pageParam: string | null }) =>
       api.get<BillListPage>(
         `/finance/bills/list/${provider.id}?limit=${BILL_PAGE}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`,
@@ -56,7 +57,7 @@ export function ProviderPanel({ provider, me, locale }: { provider: Provider; me
   const rows = list.data?.pages.flatMap((page) => page.items) ?? [];
 
   const variance = useQuery<BillVariance>({
-    queryKey: ['bill-variance', compareId, againstId],
+    queryKey: queryKeys.billVariance.one(compareId, againstId),
     queryFn: () => api.get<BillVariance>(`/finance/bills/${compareId}/variance${againstId ? `?previousBillId=${againstId}` : ''}`),
     enabled: Boolean(compareId),
   });
@@ -85,9 +86,9 @@ export function ProviderPanel({ provider, me, locale }: { provider: Provider; me
           defaultCurrency={me.household.baseCurrency}
           onDone={() => {
             setShowBill(false);
-            void queryClient.invalidateQueries({ queryKey: ['bill-history', provider.id] });
-            void queryClient.invalidateQueries({ queryKey: ['bill-list', provider.id] });
-            void queryClient.invalidateQueries({ queryKey: ['bill-consumption', provider.id] });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.billHistory.ofProvider(provider.id) });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.billList.ofProvider(provider.id) });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.billConsumption.ofProvider(provider.id) });
           }}
         />
       )}
