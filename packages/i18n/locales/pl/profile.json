@@ -96,5 +96,14 @@
     "hint": "Wybierz moduły widoczne w menu. Ten wybór tylko pokazuje lub ukrywa pozycje: nie przyznaje ani nie odbiera dostępu do żadnych danych.",
     "save": "Zapisz menu",
     "saved": "Menu zapisane."
+  },
+  "install": {
+    "title": "Zainstaluj na telefonie",
+    "hint": "Home ERP będzie mieć własną ikonę i otworzy się bez paska przeglądarki. Nadal wymaga połączenia z domowym serwerem: bez niego się nie otworzy.",
+    "button": "Zainstaluj na tym urządzeniu",
+    "iphone": "iPhone lub iPad: w Safari stuknij Udostępnij, a potem „Do ekranu początkowego”.",
+    "android": "Android: w Chrome otwórz menu (trzy kropki) i wybierz „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.",
+    "insecure": "Ten adres nie używa HTTPS. Bez HTTPS telefon może utworzyć tylko skrót, który otwiera się w przeglądarce.",
+    "installed": "Korzystasz już z zainstalowanej aplikacji."
   }
 }

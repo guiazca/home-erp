@@ -23,6 +23,7 @@ trap cleanup EXIT
 
 mkdir -p "$WORK/html" "$WORK/stub"
 printf '<!doctype html><p>ok</p>\n' > "$WORK/html/index.html"
+cp "$ROOT/apps/web/public/manifest.webmanifest" "$WORK/html/"
 # Stub da API: o nginx do proxy resolve «api» no arranque, por isso tem de existir.
 cat > "$WORK/stub/default.conf" <<'CONF'
 server {
@@ -91,6 +92,9 @@ csp_has() { # <método> <caminho> <diretiva…>: a CSP contém cada diretiva
   csp="$(headers_of "$method" "$path" | grep '^content-security-policy:' || true)"
   for d in "$@"; do grep -qF "$d" <<<"$csp" || return 1; done
 }
+manifest_type_is_right() {
+  headers_of GET /manifest.webmanifest | grep -q '^content-type: application/manifest+json'
+}
 readonly_running() {
   [ "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$NAME")" = true ] && [ "$(docker inspect -f '{{.State.Running}}' "$NAME")" = true ]
 }
@@ -98,6 +102,8 @@ readonly_running() {
 check "healthz responde 200" status_is GET /healthz 200
 check "healthz tem os cabeçalhos de segurança" headers_have_security GET /healthz
 check "página do frontend tem os cabeçalhos de segurança" headers_have_security GET /
+check "manifesto da app instalável com o tipo certo" manifest_type_is_right
+check "manifesto da app instalável tem os cabeçalhos de segurança" headers_have_security GET /manifest.webmanifest
 check "CSP proíbe objetos e base externa (object-src e base-uri)" csp_has GET / "object-src 'none'" "base-uri 'none'"
 check "pedido com Content-Encoding recebe 415" status_is POST /api/v1/x 415 'Content-Encoding: gzip'
 check "a resposta 415 também tem os cabeçalhos de segurança (RV-08)" headers_have_security POST /api/v1/x 'Content-Encoding: gzip'

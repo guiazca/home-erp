@@ -96,5 +96,14 @@
     "hint": "Choose the modules that appear in your menu. This choice only shows or hides entries: it does not grant or remove access to any data.",
     "save": "Save menu",
     "saved": "Menu saved."
+  },
+  "install": {
+    "title": "Install on your phone",
+    "hint": "Home ERP gets its own icon and opens without the browser bar. It still needs to reach the home server: it does not open without it.",
+    "button": "Install on this device",
+    "iphone": "iPhone or iPad: in Safari, tap Share and then “Add to Home Screen”.",
+    "android": "Android: in Chrome, open the menu (three dots) and choose “Install app” or “Add to Home screen”.",
+    "insecure": "This address does not use HTTPS. Without HTTPS, the phone may only create a shortcut that opens in the browser.",
+    "installed": "You are already using the installed app."
   }
 }

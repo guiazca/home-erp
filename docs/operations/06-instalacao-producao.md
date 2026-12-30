@@ -65,6 +65,15 @@ Abrir `http://<WEB_BIND>:<WEB_PORT>` e criar a conta do agregado.
 
 **Depois de criar a conta, feche o registo**: em Configurações → Utilizadores, com a sessão do administrador da instância, passe o registo de «Aberto» a «Fechado» (ver [documento 10](10-registo-de-utilizadores.md)). O registo fica **aberto por omissão**; sem este passo, qualquer pessoa com acesso à porta pode criar uma conta na instalação. HTTPS por proxy reverso (Traefik do OnPromise) é uma decisão futura; quando existir, ligar o serviço `web` à rede `proxy` num ficheiro de override e pôr `COOKIE_SECURE=true`.
 
+### Instalar no telemóvel
+
+O Home ERP pode ser instalado a partir do browser, sem loja de aplicações: em **O meu perfil → Instalar no telemóvel** estão o botão, quando o browser o oferece, e os passos para iPhone e Android. Instala-se em cada telemóvel e atualiza-se com o servidor.
+
+- **HTTPS:** o Chrome no Android só instala a aplicação [a partir de um endereço HTTPS](https://web.dev/articles/install-criteria). Por HTTP, na rede local, pode ficar só um atalho que abre no browser; o ecrã avisa.
+- **Fora de casa:** instalar não muda quem chega ao servidor. Sem ligação a ele, a aplicação não abre.
+- **Sem modo offline, de propósito:** não há _service worker_, por isso nenhum dado da casa fica guardado no telemóvel por causa da instalação e nunca se vê uma versão antiga.
+- **Por verificar:** ainda não foi instalada num iPhone nem num Android reais.
+
 ### Saída para a Internet
 
 A API sai para a Internet pela rede `egress`, em que só ela está. Os módulos que leem serviços externos (preços, e-mail, vídeos, jogos) dependem disso. A base de dados e o serviço de backup continuam sem saída, e a API continua sem portas publicadas.

@@ -70,5 +70,7 @@ silenciosamente.
 
 ## Fora do escopo inicial
 
-PWA instalável, aplicação móvel nativa, SSR, modo offline e sincronização em tempo
-real. Todos podem entrar depois do MVP, mediante necessidade demonstrada.
+Aplicação móvel nativa, SSR, modo offline e sincronização em tempo real. Todos podem entrar depois do MVP, mediante necessidade demonstrada.
+
+A web é instalável no telemóvel desde 30/12/2026, só com manifesto e ícones, sem
+_service worker_ ([como instalar](../operations/06-instalacao-producao.md#instalar-no-telemóvel)).

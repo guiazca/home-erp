@@ -6,6 +6,7 @@ import { api, type Me, type Preferences } from '../../lib/api';
 import { supportedLanguages } from '../../lib/installation';
 import { Checkbox, FormCard, QueryState, SelectField, TextField, UnsavedChangesGuard } from '../../ui';
 import { AvatarSection } from './AvatarSection';
+import { InstallAppSection } from './InstallAppSection';
 import { SessionsSection } from './SessionsSection';
 
 interface Profile {
@@ -55,6 +56,7 @@ export function ProfilePage({ me, menuModules }: { me: Me; menuModules: MenuChoi
           </>
         )}
       </QueryState>
+      <InstallAppSection />
       <ChangePassword />
       <SessionsSection />
     </>
