@@ -19,7 +19,7 @@ O Home ERP deixa de ser só finanças: passa a ter várias aplicações na mesma
 - **Categorias principais com o mesmo nome** na mesma casa param a atualização, com a lista das repetidas. Nada é alterado até se mudar o nome.
 - **Rotas da API:** as financeiras passam de `/api/v1/...` para `/api/v1/finance/...`, e as antigas dão 404. As rotas que registam dinheiro exigem `idempotencyKey`. As contas deixam de devolver o IBAN completo.
 - **Backups por script sem `BACKUP_DIR`** passam a ir para `$HOME/home-erp-backups`, fora do repositório.
-- **Por verificar:** a atualização da 1.3.0 foi ensaiada só com dados inventados, sem Docker e sem o rollback; Gmail, lojas, YouTube, Instagram e Epic só foram testados com simulações; a aplicação não foi instalada num telemóvel real.
+- **Por verificar:** a atualização da 1.3.0 foi ensaiada só com dados inventados, sem Docker e sem o rollback; Gmail, lojas, YouTube, Instagram, Epic e Steam só foram testados com simulações; a aplicação não foi instalada num telemóvel real.
 
 ### Adicionado
 
@@ -32,6 +32,7 @@ O Home ERP deixa de ser só finanças: passa a ter várias aplicações na mesma
 - **Idiomas:** textos em inglês, espanhol e polaco preparados. Só o português europeu está ativo.
 - App instalável no telemóvel: o Home ERP passa a ter manifesto e ícones próprios, e o perfil tem a secção «Instalar no telemóvel», com um botão quando o browser o permite e os passos para iPhone e Android. Precisa de HTTPS para uma instalação completa no Android ([como instalar](docs/operations/06-instalacao-producao.md#instalar-no-telemóvel)). Não funciona sem ligação ao servidor e não guarda dados no telemóvel.
 - Um ícone por módulo: em «Instalar no telemóvel» escolhe-se o Home ERP completo ou só um módulo (Financeiro, preços, e-mails, vídeos ou jogos grátis). Cada um instala-se à parte, com nome e ícone próprios, e mostra só esse módulo. É uma escolha de apresentação: o servidor, a conta e os acessos são os mesmos.
+- Jogos grátis: a página inicial da Steam passa também a ser lida, e os jogos pagos que lá estejam a zero aparecem na lista. Uma falha da Steam não atrasa a Epic. Não há resgate automático na Steam.
 - Extensão de browser para jogos grátis ([`apps/game-claimer`](apps/game-claimer/README.md)): resgata os jogos grátis da Epic com a sessão do browser e marca-os no Home ERP. Nunca paga e não contorna captchas. Testada só com uma loja simulada.
 - Jogos grátis: «Resgatar» abre a página do jogo na loja e «Já resgatei» marca-o como já possuído, para cada pessoa; a marca desfaz-se no ecrã (`PUT` e `DELETE /game-deals/free-offers/:key/claimed`). A aplicação continua a não entrar na conta da loja.
 - O perfil mostra sempre o idioma da instalação, que o administrador decide para todos, e já não envia a escolha pessoal antiga: uma que a API deixou de aceitar (como pt-BR) impedia guardar o perfil.

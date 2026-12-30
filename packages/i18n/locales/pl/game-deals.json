@@ -1,6 +1,6 @@
 {
   "title": "Darmowe gry",
-  "intro": "Gry, które sklep Epic rozdaje za darmo. „Odbierz” otwiera stronę sklepu, gdzie potwierdzasz na swoim koncie. Aplikacja nie loguje się na konto: po odebraniu oznacz grę tutaj.",
+  "intro": "Gry, które sklep Epic i Steam rozdają za darmo. „Odbierz” otwiera stronę sklepu, gdzie potwierdzasz na swoim koncie. Aplikacja nie loguje się na konto: po odebraniu oznacz grę tutaj.",
   "empty": "Obecnie brak aktywnych darmowych ofert.",
   "listLabel": "Darmowe oferty",
   "columns": {

@@ -7,6 +7,7 @@ import { Wishlist, type WishlistItemView } from './wishlist/wishlist';
 import type { FreeOfferStore } from './domain/free-offer-store';
 import type { SupplierCheckStore } from './domain/supplier-check';
 import { EPIC_SUPPLIER } from './suppliers/epic/epic-refresh';
+import { STEAM_SUPPLIER } from './suppliers/steam/steam-refresh';
 
 /** Injection token for the public catalogue of free offers. */
 export const FREE_OFFER_STORE = Symbol('FREE_OFFER_STORE');
@@ -21,6 +22,23 @@ export interface FreeOffersResponse {
   readFailed: boolean;
   /** The last read worked but the store listed no free game. */
   noOffers: boolean;
+  /** Each store's last read, so the screen can say which one is out of date. */
+  stores: StoreStatus[];
+}
+
+export interface StoreStatus {
+  supplier: string;
+  lastReadAt: string | null;
+  readFailed: boolean;
+  noOffers: boolean;
+}
+
+function storeStatus(check: { lastSuccessAt: Date | null; lastFailure: string | null } | null): Omit<StoreStatus, 'supplier'> {
+  return {
+    lastReadAt: check?.lastSuccessAt?.toISOString() ?? null,
+    readFailed: Boolean(check?.lastFailure) && check?.lastFailure !== 'no-offers',
+    noOffers: check?.lastFailure === 'no-offers',
+  };
 }
 
 @Controller('game-deals')
@@ -35,15 +53,20 @@ export class GameDealsController {
   /** The catalogue is public; what the person marked as claimed is theirs only. */
   @Get('free-offers')
   async freeOffers(@Auth() auth: AuthenticatedContext): Promise<FreeOffersResponse> {
-    const [offers, check] = await Promise.all([
+    const [offers, epic, steam] = await Promise.all([
       listFreeOffers({ store: this.store, now: () => new Date(), ownedKeys: (keys) => this.claims.claimedKeys(auth, keys) }),
       this.checks.find(EPIC_SUPPLIER),
+      this.checks.find(STEAM_SUPPLIER),
     ]);
     return {
       offers,
-      lastReadAt: check?.lastSuccessAt?.toISOString() ?? null,
-      readFailed: Boolean(check?.lastFailure) && check?.lastFailure !== 'no-offers',
-      noOffers: check?.lastFailure === 'no-offers',
+      lastReadAt: epic?.lastSuccessAt?.toISOString() ?? null,
+      readFailed: Boolean(epic?.lastFailure) && epic?.lastFailure !== 'no-offers',
+      noOffers: epic?.lastFailure === 'no-offers',
+      stores: [
+        { supplier: EPIC_SUPPLIER, ...storeStatus(epic) },
+        { supplier: STEAM_SUPPLIER, ...storeStatus(steam) },
+      ],
     };
   }
 
