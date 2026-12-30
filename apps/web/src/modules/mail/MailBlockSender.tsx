@@ -2,8 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button, ErrorAlert } from '../../ui';
 import { blockMailSender, listBlockedSenders, unblockMailSender } from './api';
+import { queryKeys } from '../../lib/query-keys';
 
-const blockedKey = (accountId: string) => ['mail', 'blocked', accountId];
+const blockedKey = (accountId: string) => queryKeys.mail.blocked(accountId);
 
 export const useBlockedSenders = (accountId: string) =>
   useQuery({ queryKey: blockedKey(accountId), queryFn: () => listBlockedSenders(accountId) });

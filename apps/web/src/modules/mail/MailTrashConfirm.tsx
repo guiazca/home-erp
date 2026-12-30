@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, ErrorAlert } from '../../ui';
 import { formatMegabytes } from './formatters';
 import { confirmMailCleanup, previewMailCleanup, type CleanupCriteriaView, type CleanupPlanView } from './api';
+import { queryKeys } from '../../lib/query-keys';
 
 /**
  * Moves messages to the trash in two steps: the preview shows how many messages and megabytes would
@@ -21,7 +22,7 @@ export function MailTrashConfirm({ accountId, criteria, label }: { accountId: st
     // Also on failure: some messages may have moved, so the old preview no longer holds.
     onSettled: () => {
       setPlan(null);
-      void queryClient.invalidateQueries({ queryKey: ['mail'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.mail.all });
     },
   });
 

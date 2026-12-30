@@ -19,6 +19,7 @@ import { formatDate, formatMoney, signOf, todayIso } from '../../../lib/format';
 import { amountRule, toApiDecimal } from '../../../lib/amount';
 import { useCursorPaging } from '../../../lib/use-cursor-paging';
 import { generateIdempotencyKey } from '../../../lib/idempotency';
+import { queryKeys } from '../../../lib/query-keys';
 
 /** One page of movements without a statement (DE-12): the cursor is the id of its last row. */
 interface UnassignedPage {
@@ -29,15 +30,15 @@ interface UnassignedPage {
 /** Everything that can change when money moves on a card. */
 function useCardRefresh(cardId: string) {
   return useInvalidate([
-    ['statements', cardId],
-    ['unassigned', cardId],
-    ['cards'],
-    ['accounts'],
-    ['dashboard'],
-    ['transactions'],
-    ['calendar'],
-    ['report-monthly'],
-    ['budget'],
+    queryKeys.statements.ofCard(cardId),
+    queryKeys.unassigned.ofCard(cardId),
+    queryKeys.cards.all,
+    queryKeys.accounts.all,
+    queryKeys.dashboard.all,
+    queryKeys.transactions.all,
+    queryKeys.calendar.all,
+    queryKeys.reportMonthly.all,
+    queryKeys.budget.all,
   ]);
 }
 
@@ -57,9 +58,12 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
   const purchasePaging = useCursorPaging(JSON.stringify([card.id, search, date]));
   const [done, setDone] = useState<{ linked: string; unidentified: string } | null>(null);
 
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
+  const categories = useQuery<Category[]>({
+    queryKey: queryKeys.categories.all,
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
+  });
   const purchases = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
-    queryKey: ['transactions', 'card-purchases', card.id, search, date, purchasePaging.cursor],
+    queryKey: queryKeys.transactions.cardPurchases.list(card.id, search, date, purchasePaging.cursor),
     queryFn: () => {
       const q = new URLSearchParams({ kind: 'EXPENSE', accountId: card.accountId, limit: '50' });
       // The server offers only the purchases this refund can reach (bought by its date).
@@ -194,7 +198,7 @@ export function UnassignedMovements({ card, locale, writable }: { card: CardSumm
   const [asking, setAsking] = useState<UnassignedMovement | null>(null);
   const paging = useCursorPaging(card.id);
   const list = useQuery<UnassignedPage>({
-    queryKey: ['unassigned', card.id, paging.cursor],
+    queryKey: queryKeys.unassigned.list(card.id, paging.cursor),
     queryFn: () => {
       const q = paging.cursor ? `?${new URLSearchParams({ cursor: paging.cursor }).toString()}` : '';
       return api.get<UnassignedPage>(`/finance/cards/${card.id}/unassigned-movements${q}`);

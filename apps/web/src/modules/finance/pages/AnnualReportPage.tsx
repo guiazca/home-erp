@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, type Account, type AnnualReport, type Category, type Me } from '../../../lib/api';
 import { formatDate, formatMoney, formatRate, todayIso } from '../../../lib/format';
 import { Alert, EmptyState, Loading, SelectField, StatCard, TextField } from '../../../ui';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Relatório anual. Totais por moeda original (sempre completos) e, à parte, o
@@ -21,15 +22,18 @@ export function AnnualReportPage({ me }: { me: Me }) {
   const [account, setAccount] = useState('');
   const [category, setCategory] = useState('');
   const [currency, setCurrency] = useState('');
-  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
+  const accounts = useQuery<Account[]>({ queryKey: queryKeys.accounts.all, queryFn: () => api.get<Account[]>('/finance/accounts') });
+  const categories = useQuery<Category[]>({
+    queryKey: queryKeys.categories.all,
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
+  });
   // Same views as the monthly report; without them it is the whole year.
   const views = new URLSearchParams({ year: String(year) });
   if (account) views.set('accountId', account);
   if (category) views.set('categoryId', category);
   if (currency) views.set('currency', currency);
   const { data, isLoading, isError } = useQuery<AnnualReport>({
-    queryKey: ['report-annual', year, account, category, currency],
+    queryKey: queryKeys.reportAnnual.one(year, account, category, currency),
     queryFn: () => api.get<AnnualReport>(`/finance/reports/annual?${views.toString()}`),
   });
   // Currencies offered: the household's own, the base currency included.

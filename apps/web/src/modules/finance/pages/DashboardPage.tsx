@@ -8,6 +8,7 @@ import { hasValue } from '../../../lib/refunds';
 import { Badge, QueryState } from '../../../ui';
 import { BalanceTrendChart } from './BalanceTrendChart';
 import { MonthlyTrendChart } from './MonthlyTrendChart';
+import { queryKeys } from '../../../lib/query-keys';
 
 const STATEMENT_TONE: Record<string, 'positive' | 'warning' | 'negative' | 'neutral'> = {
   PAID: 'positive',
@@ -34,11 +35,11 @@ export function DashboardPage({ me }: { me: Me }) {
   if (categoryId) query.set('categoryId', categoryId);
   const queryString = query.toString();
   const summary = useQuery<DashboardSummary>({
-    queryKey: ['dashboard', month, accountId, categoryId],
+    queryKey: queryKeys.dashboard.month(month, accountId, categoryId),
     queryFn: () => api.get<DashboardSummary>(`/finance/dashboard/summary${queryString ? `?${queryString}` : ''}`),
   });
   const categories = useQuery<Category[]>({
-    queryKey: ['categories', 'flat'],
+    queryKey: queryKeys.categories.all,
     queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
 

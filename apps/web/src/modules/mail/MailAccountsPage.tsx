@@ -15,6 +15,7 @@ import { MailMessagesSearch } from './MailMessagesSearch';
 import { MailBlockedSenders } from './MailBlockedSenders';
 import { MailBatchCleanup } from './MailBatchCleanup';
 import { MailUnsubscribePreview } from './MailUnsubscribePreview';
+import { queryKeys } from '../../lib/query-keys';
 
 export { formatMegabytes } from './formatters';
 
@@ -49,7 +50,7 @@ export function MailAccountsPage({ me }: { me: Me }) {
   const writable = canWrite(me);
 
   const accounts = useQuery({
-    queryKey: ['mail', 'accounts'],
+    queryKey: queryKeys.mail.accounts(),
     queryFn: listMailAccounts,
     // The first read of a large mailbox takes many minutes, so the state follows it while it runs.
     refetchInterval: (query) => (query.state.data?.accounts.some((account) => account.syncing) ? 5_000 : false),
@@ -57,7 +58,7 @@ export function MailAccountsPage({ me }: { me: Me }) {
   const selected = accounts.data?.accounts.find((account) => account.id === selectedId) ?? null;
   const summary = useQuery({
     // A finished read changes the key, and so the numbers.
-    queryKey: ['mail', 'summary', selectedId, selected?.lastSyncedAt],
+    queryKey: queryKeys.mail.summary(selectedId, selected?.lastSyncedAt),
     queryFn: () => getMailSummary(selectedId as string),
     enabled: selected !== null,
     placeholderData: (previous, query) => (query?.queryKey[2] === selectedId ? previous : undefined),
@@ -68,7 +69,7 @@ export function MailAccountsPage({ me }: { me: Me }) {
     onSuccess: (_, accountId) => {
       setAsking(null);
       if (selectedId === accountId) setSelectedId(null);
-      void queryClient.invalidateQueries({ queryKey: ['mail', 'accounts'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.mail.accounts() });
     },
   });
 

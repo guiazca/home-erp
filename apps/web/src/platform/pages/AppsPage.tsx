@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { api, type AppInfo, type AppRegistry } from '../../lib/api';
 import { Badge, Button, ConfirmDialog, ErrorAlert, QueryState } from '../../ui';
 import { AppSymbol } from './AppSymbol';
+import { queryKeys } from '../../lib/query-keys';
 
 const TONE = { active: 'positive', disabled: 'warning', available: 'neutral' } as const;
 
@@ -17,12 +18,12 @@ const TONE = { active: 'positive', disabled: 'warning', available: 'neutral' } a
 export function AppsPage({ homes }: { homes: Readonly<Record<string, string>> }) {
   const { t } = useTranslation('apps');
   const queryClient = useQueryClient();
-  const registry = useQuery<AppRegistry>({ queryKey: ['apps'], queryFn: () => api.get<AppRegistry>('/apps') });
+  const registry = useQuery<AppRegistry>({ queryKey: queryKeys.apps.all, queryFn: () => api.get<AppRegistry>('/apps') });
   const [confirming, setConfirming] = useState<AppInfo | null>(null);
   const change = useMutation({
     mutationFn: ({ key, action }: { key: string; action: 'install' | 'deactivate' }) => api.post<AppRegistry>(`/apps/${key}/${action}`, {}),
     // The shell reads the same list: the menu and what it asks of each application follow it.
-    onSuccess: (data) => queryClient.setQueryData(['apps'], data),
+    onSuccess: (data) => queryClient.setQueryData(queryKeys.apps.all, data),
   });
   // An application without a name in the catalog yet shows its key.
   const nameOf = (key: string) => t(`names.${key}`, { defaultValue: key });

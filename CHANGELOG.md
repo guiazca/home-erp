@@ -12,6 +12,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 - O aviso «Sair sem guardar?» deixa de aparecer depois de gravar nos ecrãs em que o formulário continua aberto ou guarda os valores: taxas de câmbio, cartões, convites e nova tentativa de importação do cartão de benefícios (#619).
 
+### Alterado
+
+- Interface: as chaves da cache de dados passam a viver num só ficheiro (`apps/web/src/lib/query-keys.ts`) e o lint recusa uma chave escrita à mão. As categorias passam a ter uma só entrada em cache, em vez de três (#620).
+
 ## [2.0.0] — 2027-01-01
 
 O Home ERP deixa de ser só finanças: passa a ter várias aplicações na mesma instalação.

@@ -6,6 +6,7 @@ import { monthRange, shiftMonth } from '../../../lib/calendar';
 import { formatMonth, formatMoney } from '../../../lib/format';
 import { personName, usePeople } from '../../../lib/people';
 import { DataTable, ErrorAlert } from '../../../ui';
+import { queryKeys } from '../../../lib/query-keys';
 
 interface ProjectionRowView {
   month: string;
@@ -38,16 +39,22 @@ export function ProjectionSection({
 }) {
   const { t } = useTranslation('calendar');
   const people = usePeople();
-  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
-  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/finance/contracts') });
+  const accounts = useQuery<Account[]>({ queryKey: queryKeys.accounts.all, queryFn: () => api.get<Account[]>('/finance/accounts') });
+  const categories = useQuery<Category[]>({
+    queryKey: queryKeys.categories.all,
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
+  });
+  const contracts = useQuery<ContractItem[]>({
+    queryKey: queryKeys.contracts.all,
+    queryFn: () => api.get<ContractItem[]>('/finance/contracts'),
+  });
   const from = monthRange(month).from;
   const to = monthRange(shiftMonth(month, 11)).to;
   const params = new URLSearchParams({ from, to });
   if (personId) params.set('personId', personId);
   if (accountId) params.set('accountId', accountId);
   const projection = useQuery<{ rows: ProjectionRowView[] }>({
-    queryKey: ['calendar', 'projection', from, to, personId, accountId],
+    queryKey: queryKeys.calendar.projection(from, to, personId, accountId),
     queryFn: () => api.get<{ rows: ProjectionRowView[] }>(`/finance/calendar/projection?${params.toString()}`),
   });
   const name = (list: { id: string; name: string }[] | undefined, id: string | null) =>

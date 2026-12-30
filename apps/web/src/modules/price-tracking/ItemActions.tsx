@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button, ConfirmDialog, ErrorAlert } from '../../ui';
 import { removeTrackedItem, retryStore, setItemStatus, type TrackedItemView } from './api';
+import { queryKeys } from '../../lib/query-keys';
 
 /** Motivos que uma recusa da loja deixa no produto. */
 const STORE_REFUSALS = ['blocked', 'challenge'];
@@ -16,7 +17,7 @@ export function ItemActions({ item, name, canRemove }: { item: TrackedItemView; 
   const refused = item.lastFailureReason !== null && STORE_REFUSALS.includes(item.lastFailureReason);
 
   // Also on failure: another person may have changed or removed the product meanwhile.
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['price-tracking'] });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.priceTracking.all });
   const status = useMutation({ mutationFn: () => setItemStatus(item.id, paused ? 'ACTIVE' : 'PAUSED'), onSettled: refresh });
   const retry = useMutation({ mutationFn: () => retryStore(item.id), onSettled: refresh });
   const remove = useMutation({

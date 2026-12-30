@@ -7,6 +7,7 @@ import { formatDate, formatDecimal, formatRate, todayIso } from '../../../lib/fo
 import { readDecimal, type DecimalReading } from '../../../lib/amount';
 import { Button, DateField, ErrorAlert, Loading, EmptyState, TextField, UnsavedChangesGuard, useSavedBaseline } from '../../../ui';
 import { canWrite } from '../../../lib/permissions';
+import { queryKeys } from '../../../lib/query-keys';
 
 /** The API keeps a rate with up to 12 decimal places (rate-policy and the controller). */
 const RATE_RULE = { maxDecimals: 12 };
@@ -38,7 +39,7 @@ export function RatesPage({ me }: { me: Me }) {
   const writable = canWrite(me);
   // Por páginas: "Carregar mais" pede a seguinte, nunca corta a lista em silêncio.
   const ratesQuery = useInfiniteQuery({
-    queryKey: ['exchange-rates'],
+    queryKey: queryKeys.exchangeRates.all,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       api.get<{ items: ReportingRate[]; nextCursor: string | null }>(
@@ -70,8 +71,8 @@ export function RatesPage({ me }: { me: Me }) {
         source,
       }),
     onSuccess: (_created, sent) => {
-      void queryClient.invalidateQueries({ queryKey: ['exchange-rates'] });
-      void queryClient.invalidateQueries({ queryKey: ['report-monthly'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.exchangeRates.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reportMonthly.all });
       setRate('');
       setSource('');
       // The pair and the date stay for the next rate: saved, not pending (#619).

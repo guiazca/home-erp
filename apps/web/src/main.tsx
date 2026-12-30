@@ -10,6 +10,7 @@ import { api } from './lib/api';
 import { createQueryClient } from './lib/query-client';
 import { listenForInstallPrompt } from './lib/install-prompt';
 import { loadInstallation, type PublicInstance } from './lib/installation';
+import { queryKeys } from './lib/query-keys';
 
 /**
  * Dados do servidor vivem no TanStack Query. Não existe store global que
@@ -48,7 +49,7 @@ if (!root) throw new Error('Elemento #root não encontrado.');
  * de entrada volta a pedir o estado.
  */
 void loadInstallation((signal) => api.get<PublicInstance>('/instance/public', signal)).then((pub) => {
-  if (pub) queryClient.setQueryData(['instance-public'], pub);
+  if (pub) queryClient.setQueryData(queryKeys.instancePublic.all, pub);
 
   createRoot(root).render(
     <StrictMode>

@@ -5,6 +5,7 @@ import { api, type Transaction } from '../../../lib/api';
 import { formatDate, formatMoney } from '../../../lib/format';
 import { Button } from '../../../ui';
 import { useDebouncedValue } from '../../../lib/use-debounced-value';
+import { queryKeys } from '../../../lib/query-keys';
 
 /** Expenses in one currency that could be a bank debit, read page by page from the API (UI-008). */
 export function useDebitOptions(currency: string) {
@@ -16,7 +17,7 @@ export function useDebitOptions(currency: string) {
   // Which expenses can be a bank debit (currency, no reversals) is decided by the API, page by page:
   // filtering the page here would show «none» while the next page had some.
   const query = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
-    queryKey: ['transactions', 'debit-options', currency, debouncedSearch, cursor],
+    queryKey: queryKeys.transactions.debitOptions(currency, debouncedSearch, cursor),
     queryFn: () => {
       const q = new URLSearchParams();
       q.set('kind', 'EXPENSE');

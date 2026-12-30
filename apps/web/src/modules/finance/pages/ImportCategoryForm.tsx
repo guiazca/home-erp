@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type Category } from '../../../lib/api';
 import { ErrorAlert, UnsavedChangesGuard, useFocusOnOpen, useIsDirty } from '../../../ui';
+import { queryKeys } from '../../../lib/query-keys';
 
 const NEW_MAIN = '__nova_principal__';
 
@@ -58,7 +59,7 @@ export function ImportCategoryForm({
     onSuccess: (created) => {
       if (open.current) onCreated(created);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.categories.all }),
   });
 
   const dirty = useIsDirty([name, parentId, mainName]);

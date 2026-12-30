@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { amountFieldText, amountRule, toApiDecimal } from '../../lib/amount';
 import { Button, ErrorAlert, MoneyField } from '../../ui';
 import { setTarget, type SetTargetBody, type TrackedItemView } from './api';
+import { queryKeys } from '../../lib/query-keys';
 
 /**
  * Edição do preço-alvo de um produto, na moeda do próprio produto. O valor lê-se pela regra
@@ -19,7 +20,7 @@ export function TargetEditor({ item, currency, onDone }: { item: TrackedItemView
   const save = useMutation({
     mutationFn: (body: SetTargetBody) => setTarget(item.id, body),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['price-tracking', 'items'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.priceTracking.items() });
       onDone();
     },
   });

@@ -6,6 +6,7 @@ import { todayIso } from '../../../lib/format';
 import { amountFieldText, amountRule, quantityRule, toApiDecimal, toFieldText } from '../../../lib/amount';
 import type { ContractItem } from '../../../lib/contracts';
 import { Button, DecimalInput, ErrorAlert, UnsavedChangesGuard, useFocusOnOpen, useIsDirty } from '../../../ui';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Descrição guardada em cada linha de fatura. Dados, não texto de interface:
@@ -55,7 +56,10 @@ export function BillForm({
   const [currency, setCurrency] = useState(defaultCurrency);
   const [billNumber, setNumber] = useState(bill?.billNumber ?? '');
   const [contractId, setContractId] = useState('');
-  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/finance/contracts') });
+  const contracts = useQuery<ContractItem[]>({
+    queryKey: queryKeys.contracts.all,
+    queryFn: () => api.get<ContractItem[]>('/finance/contracts'),
+  });
   const ownContracts = (contracts.data ?? []).filter((c) => c.provider.id === provider.id);
   const [consumption, setConsumption] = useState(quantity(bill?.consumption));
   const [unit, setUnit] = useState(

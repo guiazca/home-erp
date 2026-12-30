@@ -1,15 +1,16 @@
 import { useInvalidate } from '../../../lib/use-invalidate';
+import { queryKeys } from '../../../lib/query-keys';
 
 /** Everything a change of a contract, a supplier or a bill payment can alter. */
 export const useContractRefresh = () =>
   useInvalidate([
-    ['contracts'],
-    ['providers'],
-    ['contract-bills'],
-    ['contract-audit'],
-    ['contract-history'],
-    ['provider-history'],
-    ['inbox'],
-    ['inbox-counts'],
-    ['budget'],
+    queryKeys.contracts.all,
+    queryKeys.providers.all,
+    queryKeys.contractBills.all,
+    queryKeys.contractAudit.all,
+    queryKeys.contractHistory.all,
+    queryKeys.providerHistory.all,
+    queryKeys.inbox.all,
+    queryKeys.inboxCounts.all,
+    queryKeys.budget.all,
   ]);

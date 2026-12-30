@@ -19,6 +19,7 @@ import {
   useSavedBaseline,
 } from '../../ui';
 import { AccessSection, ROLE_LABEL_KEYS } from './AccessSection';
+import { queryKeys } from '../../lib/query-keys';
 
 interface Invite {
   id: string;
@@ -52,10 +53,10 @@ export function FamilyPage({ me }: { me: Me }) {
   // Access and invitations are written on the server (ADR-0020): read-only members only read them.
   const writable = canWrite(me);
   const people = usePeople();
-  const instance = useQuery<InstanceInfo>({ queryKey: ['instance'], queryFn: () => api.get<InstanceInfo>('/instance') });
+  const instance = useQuery<InstanceInfo>({ queryKey: queryKeys.instance.all, queryFn: () => api.get<InstanceInfo>('/instance') });
   const [editing, setEditing] = useState<Person | 'new' | null>(null);
   const queryClient = useQueryClient();
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['people'] });
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.people.all });
   const toggle = useMutation({
     mutationFn: (p: Person) => api.patch(`/people/${p.id}`, { isActive: !p.isActive }),
     onSuccess: refresh,
@@ -196,7 +197,7 @@ function Invites({ writable }: { writable: boolean }) {
   const queryClient = useQueryClient();
   // Invitations page by page (DE-12): every invitation of the household stays reachable.
   const invites = useInfiniteQuery({
-    queryKey: ['invites'],
+    queryKey: queryKeys.invites.all,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       api.get<{ items: Invite[]; nextCursor: string | null }>(pageParam ? `/invites?cursor=${encodeURIComponent(pageParam)}` : '/invites'),
@@ -208,7 +209,7 @@ function Invites({ writable }: { writable: boolean }) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('MEMBER');
   const [link, setLink] = useState<string | null>(null);
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['invites'] });
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.invites.all });
 
   const { dirty, markSaved } = useSavedBaseline([personId, email, role]);
   const create = useMutation({

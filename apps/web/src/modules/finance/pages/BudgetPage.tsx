@@ -27,6 +27,7 @@ import {
 import { currentMonth, formatMoney, formatPercent, signOf } from '../../../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../../../lib/amount';
 import { hasValue } from '../../../lib/refunds';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Orçamentos mensais.
@@ -69,18 +70,18 @@ export function BudgetPage({ me }: { me: Me }) {
   const [adding, setAdding] = useState(false);
 
   const budget = useQuery<BudgetStatus>({
-    queryKey: ['budget', month],
+    queryKey: queryKeys.budget.month(month),
     queryFn: () => api.get<BudgetStatus>(`/finance/budgets/status?month=${month}-15`),
   });
   const status = budget.data;
   const { data: categories, error: categoriesError } = useQuery<Category[]>({
-    queryKey: ['categories'],
+    queryKey: queryKeys.categories.all,
     queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ['budget'] });
-    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.budget.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
   };
 
   const expenseCategories = (categories ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);
@@ -430,7 +431,7 @@ function LimitForm({
   const [currency, setCurrency] = useState(defaultCurrency);
   const [amount, setAmount] = useState('');
   // A first limit may be in a currency the month does not show yet: any account currency is offered.
-  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
+  const accounts = useQuery<Account[]>({ queryKey: queryKeys.accounts.all, queryFn: () => api.get<Account[]>('/finance/accounts') });
 
   const save = useMutation({
     mutationFn: () =>

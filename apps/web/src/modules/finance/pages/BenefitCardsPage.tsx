@@ -12,6 +12,7 @@ import { canWrite } from '../../../lib/permissions';
 import { CardForm } from './BenefitCardForm';
 import { CardDetail } from './BenefitCardDetail';
 import type { Action } from './benefit-action';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Cartões alimentação/refeição (ADR-0017). Saldo próprio, separado do dinheiro
@@ -29,7 +30,7 @@ export function BenefitCardsPage({ me }: { me: Me }) {
   const [personId, setPersonId] = useState('');
 
   const overview = useQuery<BenefitOverview>({
-    queryKey: ['benefit-cards', personId],
+    queryKey: queryKeys.benefitCards.list(personId),
     queryFn: () => api.get<BenefitOverview>(`/finance/benefit-cards${personId ? `?holderPersonId=${personId}` : ''}`),
   });
   const people = usePeople();

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { formatDateTime, formatMoney } from '../../lib/format';
 import { Button, ErrorAlert, QueryState } from '../../ui';
 import { listAlerts, markAlertRead, MAX_LISTED_ALERTS, type PriceAlert, type TrackedItemView } from './api';
+import { queryKeys } from '../../lib/query-keys';
 
 /**
  * Alertas de redução de preço e de alcance do preço-alvo, mais recentes primeiro.
@@ -10,7 +11,7 @@ import { listAlerts, markAlertRead, MAX_LISTED_ALERTS, type PriceAlert, type Tra
  */
 export function AlertsPanel({ items, writable }: { items: TrackedItemView[]; writable: boolean }) {
   const { t } = useTranslation('priceTracking');
-  const alerts = useQuery({ queryKey: ['price-tracking', 'alerts'], queryFn: listAlerts });
+  const alerts = useQuery({ queryKey: queryKeys.priceTracking.alerts(), queryFn: listAlerts });
 
   return (
     <section className="card section-gap-sm" aria-labelledby="price-alerts-title">
@@ -46,7 +47,7 @@ function AlertEntry({ alert, name, writable }: { alert: PriceAlert; name: string
   const queryClient = useQueryClient();
   const read = useMutation({
     mutationFn: () => markAlertRead(alert.id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['price-tracking', 'alerts'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.priceTracking.alerts() }),
   });
 
   return (

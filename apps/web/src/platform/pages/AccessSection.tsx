@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
 import { formatTime } from '../../lib/format';
 import { Alert, Button, ConfirmDialog, DataTable, ErrorAlert, QueryState } from '../../ui';
+import { queryKeys } from '../../lib/query-keys';
 
 export interface Member {
   membershipId: string;
@@ -25,12 +26,12 @@ export const ROLE_LABEL_KEYS = { MEMBER: 'accessSection.roles.MEMBER', VIEWER: '
 export function AccessSection({ writable }: { writable: boolean }) {
   const { t } = useTranslation('family');
   const queryClient = useQueryClient();
-  const members = useQuery<Member[]>({ queryKey: ['access-members'], queryFn: () => api.get<Member[]>('/members') });
+  const members = useQuery<Member[]>({ queryKey: queryKeys.accessMembers.all, queryFn: () => api.get<Member[]>('/members') });
   const [revoking, setRevoking] = useState<Member | null>(null);
   const [recovering, setRecovering] = useState<Member | null>(null);
   const [recovery, setRecovery] = useState<{ name: string; link: string; expiresAt: string } | null>(null);
   const refresh = () => {
-    for (const key of ['access-members', 'people', 'members']) void queryClient.invalidateQueries({ queryKey: [key] });
+    for (const queryKey of [queryKeys.accessMembers.all, queryKeys.people.all]) void queryClient.invalidateQueries({ queryKey });
   };
 
   const setRole = useMutation({

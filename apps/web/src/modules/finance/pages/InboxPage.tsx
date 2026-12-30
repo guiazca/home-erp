@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { api, type InboxItem, type Me } from '../../../lib/api';
 import { formatDate, formatMoney, formatPercent, todayIso } from '../../../lib/format';
 import { ConfirmDialog, Badge, Button, Checkbox, EmptyState, ErrorAlert, QueryState, SelectField, TextField } from '../../../ui';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Financial Inbox.
@@ -122,7 +123,7 @@ function DeadlineText({ daysLeft }: { daysLeft: number }) {
 function DeadlineAlerts({ locale }: { locale: string }) {
   const { t } = useTranslation('inbox');
   const alerts = useQuery({
-    queryKey: ['calendar-alerts'],
+    queryKey: queryKeys.calendarAlerts.all,
     queryFn: () => api.get<{ days: number; items: DeadlineAlertItem[] }>('/finance/calendar/alerts'),
   });
   if (alerts.isError) return <p className="small muted">{t('deadlines.loadError')}</p>;
@@ -163,7 +164,7 @@ export function InboxPage({ me }: { me: Me }) {
 
   // A fila chega por páginas: "Carregar mais" pede a seguinte, nunca a trunca em silêncio.
   const inbox = useInfiniteQuery({
-    queryKey: ['inbox'],
+    queryKey: queryKeys.inbox.all,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       api.get<{ items: InboxItem[]; nextCursor: string | null }>(
@@ -173,8 +174,8 @@ export function InboxPage({ me }: { me: Me }) {
   });
 
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ['inbox'] });
-    void queryClient.invalidateQueries({ queryKey: ['inbox-counts'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inbox.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inboxCounts.all });
   };
 
   const runChecks = useMutation({

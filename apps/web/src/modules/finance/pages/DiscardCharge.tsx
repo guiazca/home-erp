@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../../lib/api';
 import { Button, ConfirmDialog, ErrorAlert } from '../../../ui';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * A charge that will not arrive (decision D17). It stops being expected or
@@ -15,8 +16,15 @@ export function DiscardCharge({ chargeId, label, onDone }: { chargeId: string; l
   const discard = useMutation({
     mutationFn: (reason: string) => api.post(`/finance/recurring/charges/${chargeId}/dismiss`, { reason }),
     onSuccess: () => {
-      for (const key of ['recurring', 'calendar', 'dashboard', 'budget', 'inbox', 'inbox-counts']) {
-        void queryClient.invalidateQueries({ queryKey: [key] });
+      for (const queryKey of [
+        queryKeys.recurring.all,
+        queryKeys.calendar.all,
+        queryKeys.dashboard.all,
+        queryKeys.budget.all,
+        queryKeys.inbox.all,
+        queryKeys.inboxCounts.all,
+      ]) {
+        void queryClient.invalidateQueries({ queryKey });
       }
       onDone?.();
     },

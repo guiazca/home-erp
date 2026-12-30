@@ -22,6 +22,7 @@ import {
   guess,
   headerColumns,
 } from './benefit-import-model';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Importação manual de um extrato CSV para um cartão. O servidor guarda o texto
@@ -52,7 +53,10 @@ export function BenefitImport({
   const [refusals, setRefusals] = useState<Record<string, LineRefusals>>({});
   const refusalOf = (r: PreviewRecord): LineRefusals | undefined => refusals[sameLineKey(card.id, r)];
   const [readError, setReadError] = useState<string | null>(null);
-  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/finance/categories/flat') });
+  const categories = useQuery<Category[]>({
+    queryKey: queryKeys.categories.all,
+    queryFn: () => api.get<Category[]>('/finance/categories/flat'),
+  });
   const expenseCategories = (categories.data ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);
   const reversible = movements.filter((m) => m.status !== 'CANCELLED' && signOf(m.reversibleAmount) !== 0);
 
@@ -164,18 +168,18 @@ export function BenefitImport({
         }
         return next;
       });
-      for (const key of [
-        'benefit-cards',
-        'benefit-movements',
-        'benefit-reversible',
-        'benefit-report',
-        'dashboard',
-        'transactions',
-        'accounts',
-        'calendar',
-        'budget',
+      for (const queryKey of [
+        queryKeys.benefitCards.all,
+        queryKeys.benefitMovements.all,
+        queryKeys.benefitReversible.all,
+        queryKeys.benefitReport.all,
+        queryKeys.dashboard.all,
+        queryKeys.transactions.all,
+        queryKeys.accounts.all,
+        queryKeys.calendar.all,
+        queryKeys.budget.all,
       ]) {
-        void queryClient.invalidateQueries({ queryKey: [key] });
+        void queryClient.invalidateQueries({ queryKey });
       }
     },
   });

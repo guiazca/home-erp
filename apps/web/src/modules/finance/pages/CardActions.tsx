@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api, type Account, type CardSummary } from '../../../lib/api';
 import { PersonSelect } from '../../../lib/people';
 import { amountFieldText, amountRule, toApiDecimal } from '../../../lib/amount';
+import { queryKeys } from '../../../lib/query-keys';
 
 export function CardActions({ card, accounts, writable }: { card: CardSummary; accounts: Account[]; writable: boolean }) {
   const { t } = useTranslation('cards');
@@ -18,9 +19,9 @@ export function CardActions({ card, accounts, writable }: { card: CardSummary; a
   const archived = card.status !== 'ACTIVE';
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ['cards'] });
-    void queryClient.invalidateQueries({ queryKey: ['accounts'] });
-    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.cards.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
   };
 
   const fields = [name, limit, holder, paymentAccountId];

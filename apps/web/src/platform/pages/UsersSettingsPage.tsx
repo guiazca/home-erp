@@ -5,6 +5,7 @@ import { api, type InstanceInfo, type Me } from '../../lib/api';
 import { applyInstallation } from '../../lib/installation';
 import { canWrite } from '../../lib/permissions';
 import { Badge, Button, ErrorAlert, QueryState, SelectField } from '../../ui';
+import { queryKeys } from '../../lib/query-keys';
 
 /**
  * Configurações → Utilizadores. O cadastro público só pode ser alterado pelo
@@ -16,14 +17,14 @@ export function UsersSettingsPage({ me }: { me: Me }) {
   const writable = canWrite(me);
   const queryClient = useQueryClient();
   const instance = useQuery<InstanceInfo>({
-    queryKey: ['instance'],
+    queryKey: queryKeys.instance.all,
     queryFn: () => api.get<InstanceInfo>('/instance'),
   });
   const toggle = useMutation({
     mutationFn: (open: boolean) => api.patch<InstanceInfo>('/instance/registration', { open }),
     onSuccess: (d) => {
-      queryClient.setQueryData(['instance'], d);
-      void queryClient.invalidateQueries({ queryKey: ['instance-public'] });
+      queryClient.setQueryData(queryKeys.instance.all, d);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.instancePublic.all });
     },
   });
   const [language, setLanguage] = useState<string | null>(null);
@@ -32,7 +33,7 @@ export function UsersSettingsPage({ me }: { me: Me }) {
     onSuccess: (d) => {
       // The screens that read the installation language follow it from the next request.
       applyInstallation(d);
-      queryClient.setQueryData(['instance'], d);
+      queryClient.setQueryData(queryKeys.instance.all, d);
       setLanguage(null);
     },
   });

@@ -10,6 +10,7 @@ import { BillSettlement } from './BillSettlement';
 import { canWrite } from '../../../lib/permissions';
 import { useContractRefresh } from './contract-refresh';
 import { DebitSelect, useDebitOptions, type DebitPaging } from './DebitSelect';
+import { queryKeys } from '../../../lib/query-keys';
 
 export function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
   const { t } = useTranslation('contracts');
@@ -19,7 +20,7 @@ export function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
   const { options, error: debitsError, paging } = useDebitOptions(contract.currency);
   // Bills page by page (DE-12): a contract with many bills must still reach every one.
   const bills = useInfiniteQuery({
-    queryKey: ['contract-bills', contract.id],
+    queryKey: queryKeys.contractBills.ofContract(contract.id),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       api.get<{ items: ContractBill[]; nextCursor: string | null }>(
@@ -154,7 +155,7 @@ function AuditPanel({
   const [share, setShare] = useState('');
   // The payment whose unlink the user is confirming, with its reason (FIN-27).
   const [unlinking, setUnlinking] = useState<string | null>(null);
-  const audit = useQuery<AuditResult>({ queryKey: ['contract-audit', path], queryFn: () => api.get<AuditResult>(path) });
+  const audit = useQuery<AuditResult>({ queryKey: queryKeys.contractAudit.one(path), queryFn: () => api.get<AuditResult>(path) });
   const record = useMutation({ mutationFn: () => api.post<AuditResult>(path), onSuccess: refresh });
   const link = useMutation({
     mutationFn: (transactionId: string) => {

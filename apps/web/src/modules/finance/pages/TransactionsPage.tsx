@@ -26,6 +26,7 @@ import { TransferForm } from './TransferForm';
 import { InstallmentForm } from './InstallmentForm';
 import { ExportPanel } from './ExportPanel';
 import { useDebouncedValue } from '../../../lib/use-debounced-value';
+import { queryKeys } from '../../../lib/query-keys';
 
 /** Pause in typing after which the search is sent to the server. */
 const SEARCH_DEBOUNCE_MS = 300;
@@ -56,22 +57,22 @@ export function TransactionsPage({ me }: { me: Me }) {
   const [cursor, setCursor] = useState<string | null>(null);
 
   const { data: accounts, error: accountsError } = useQuery<Account[]>({
-    queryKey: ['accounts'],
+    queryKey: queryKeys.accounts.all,
     queryFn: () => api.get<Account[]>('/finance/accounts'),
     // Contas arquivadas não aceitam movimentos: não são oferecidas nos formulários.
     select: (list) => list.filter((a) => a.status === 'ACTIVE'),
   });
   const { data: categories, error: categoriesError } = useQuery<Category[]>({
-    queryKey: ['categories'],
+    queryKey: queryKeys.categories.all,
     queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
   // Archived cards cannot take purchases, but their debt can still be paid.
   const { data: allCards, error: cardsError } = useQuery<CardSummary[]>({
-    queryKey: ['cards'],
+    queryKey: queryKeys.cards.all,
     queryFn: () => api.get<CardSummary[]>('/finance/cards'),
   });
   const { data: cards } = useQuery<CardSummary[]>({
-    queryKey: ['cards'],
+    queryKey: queryKeys.cards.all,
     queryFn: () => api.get<CardSummary[]>('/finance/cards'),
     select: (list) => list.filter((c) => c.status === 'ACTIVE'),
   });
@@ -83,7 +84,7 @@ export function TransactionsPage({ me }: { me: Me }) {
   query.set('limit', String(PAGE_LIMIT));
 
   const transactionList = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
-    queryKey: ['transactions', search, kindFilter, cursor],
+    queryKey: queryKeys.transactions.list(search, kindFilter, cursor),
     queryFn: () => api.get(`/finance/transactions?${query.toString()}`),
   });
   const { data } = transactionList;
@@ -109,9 +110,9 @@ export function TransactionsPage({ me }: { me: Me }) {
       createRule.reset();
       setProposal(r.proposal);
       // A new category moves the spend between budget lines.
-      void queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      void queryClient.invalidateQueries({ queryKey: ['budget'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.budget.all });
     },
     onError: (e) => setCategoryError(problemMessage(e)),
   });
@@ -121,7 +122,7 @@ export function TransactionsPage({ me }: { me: Me }) {
       api.post('/finance/categorization/rules', { matchType: p.matchType, pattern: p.pattern, categoryId: p.categoryId }),
     onSuccess: () => {
       setProposal(null);
-      void queryClient.invalidateQueries({ queryKey: ['rules'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.rules.all });
     },
   });
 
@@ -136,8 +137,16 @@ export function TransactionsPage({ me }: { me: Me }) {
         reason: v.reason,
       }),
     onSuccess: () => {
-      for (const key of ['statements', 'calendar', 'report-monthly', 'report-balances', 'bill-settlement', 'contract-audit', 'inbox']) {
-        void queryClient.invalidateQueries({ queryKey: [key] });
+      for (const queryKey of [
+        queryKeys.statements.all,
+        queryKeys.calendar.all,
+        queryKeys.reportMonthly.all,
+        queryKeys.reportBalances.all,
+        queryKeys.billSettlement.all,
+        queryKeys.contractAudit.all,
+        queryKeys.inbox.all,
+      ]) {
+        void queryClient.invalidateQueries({ queryKey });
       }
       invalidate();
     },
@@ -148,20 +157,27 @@ export function TransactionsPage({ me }: { me: Me }) {
   const unpair = useMutation({
     mutationFn: (v: { id: string; reason: string }) => api.post(`/finance/transfers/${v.id}/unpair`, { reason: v.reason }),
     onSuccess: () => {
-      for (const key of ['transfer-candidates', 'statements', 'calendar', 'report-monthly', 'report-balances', 'inbox']) {
-        void queryClient.invalidateQueries({ queryKey: [key] });
+      for (const queryKey of [
+        queryKeys.transferCandidates.all,
+        queryKeys.statements.all,
+        queryKeys.calendar.all,
+        queryKeys.reportMonthly.all,
+        queryKeys.reportBalances.all,
+        queryKeys.inbox.all,
+      ]) {
+        void queryClient.invalidateQueries({ queryKey });
       }
       invalidate();
     },
   });
 
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ['transactions'] });
-    void queryClient.invalidateQueries({ queryKey: ['accounts'] });
-    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-    void queryClient.invalidateQueries({ queryKey: ['cards'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.cards.all });
     // Budget spend is read from postings: any created or cancelled movement changes it.
-    void queryClient.invalidateQueries({ queryKey: ['budget'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.budget.all });
     setMode(null);
   };
 
@@ -232,16 +248,16 @@ export function TransactionsPage({ me }: { me: Me }) {
           onCancel={() => setCorrecting(null)}
           onDone={() => {
             setCorrecting(null);
-            for (const key of [
-              'statements',
-              'calendar',
-              'report-monthly',
-              'report-balances',
-              'bill-settlement',
-              'contract-audit',
-              'inbox',
+            for (const queryKey of [
+              queryKeys.statements.all,
+              queryKeys.calendar.all,
+              queryKeys.reportMonthly.all,
+              queryKeys.reportBalances.all,
+              queryKeys.billSettlement.all,
+              queryKeys.contractAudit.all,
+              queryKeys.inbox.all,
             ]) {
-              void queryClient.invalidateQueries({ queryKey: [key] });
+              void queryClient.invalidateQueries({ queryKey });
             }
             invalidate();
           }}

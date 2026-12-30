@@ -12,6 +12,7 @@ import { canWrite } from '../../../lib/permissions';
 import { CardPaymentForm } from './CardPaymentForm';
 import { StatementList } from './StatementList';
 import { CardActions } from './CardActions';
+import { queryKeys } from '../../../lib/query-keys';
 
 export function CardsPage({ me }: { me: Me }) {
   const { t } = useTranslation('cards');
@@ -24,12 +25,12 @@ export function CardsPage({ me }: { me: Me }) {
   const [paying, setPaying] = useState<{ cardId: string; statementId?: string } | null>(null);
 
   const cardsQuery = useQuery<CardSummary[]>({
-    queryKey: ['cards'],
+    queryKey: queryKeys.cards.all,
     queryFn: () => api.get<CardSummary[]>('/finance/cards'),
   });
   const { data: cards, isLoading } = cardsQuery;
   const accountsQuery = useQuery<Account[]>({
-    queryKey: ['accounts'],
+    queryKey: queryKeys.accounts.all,
     queryFn: () => api.get<Account[]>('/finance/accounts'),
     select: (list) => list.filter((a) => a.status === 'ACTIVE'),
   });
@@ -58,9 +59,9 @@ export function CardsPage({ me }: { me: Me }) {
         holderPersonId: holderPersonId || undefined,
       }),
     onSuccess: (_created, sent) => {
-      void queryClient.invalidateQueries({ queryKey: ['cards'] });
-      void queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cards.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
       setShowForm(false);
       setName('');
       // The other fields stay for the next card: saved, not pending (#619).

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { api, type ConsumptionBill, type ConsumptionSeries } from '../../../lib/api';
 import { formatDate, formatDecimal, formatMoney, formatQuantity } from '../../../lib/format';
 import { QueryState } from '../../../ui';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Consumo normalizado por dia de um fornecedor (issue #285).
@@ -25,7 +26,7 @@ function daysInYear(year: number): number {
 export function ConsumptionPanel({ providerId, locale, baseCurrency }: { providerId: string; locale: string; baseCurrency: string }) {
   const { t } = useTranslation('consumption');
   const series = useQuery<ConsumptionSeries>({
-    queryKey: ['bill-consumption', providerId],
+    queryKey: queryKeys.billConsumption.ofProvider(providerId),
     queryFn: () => api.get<ConsumptionSeries>(`/finance/bills/consumption/${providerId}`),
   });
 

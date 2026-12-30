@@ -21,6 +21,7 @@ import { FiscalObligationsPanel } from './FiscalObligationsPanel';
 import { EventDetail } from './CalendarEventDetail';
 import { EventForm } from './CalendarEventForm';
 import { ProjectionSection } from './CalendarProjection';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Calendário financeiro. A API calcula os eventos, os estados e os totais a
@@ -40,7 +41,7 @@ export function CalendarPage({ me }: { me: Me }) {
   /** An event id, or 'new'. */
   const [editing, setEditing] = useState<string | null>(null);
   const people = usePeople();
-  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/finance/accounts') });
+  const accounts = useQuery<Account[]>({ queryKey: queryKeys.accounts.all, queryFn: () => api.get<Account[]>('/finance/accounts') });
 
   // A half-written currency code is kept in the field and not asked for: the API refuses it (FIN-053).
   const applied = { ...filters, currency: filters.currency.length === 3 ? filters.currency : '' };
@@ -51,13 +52,13 @@ export function CalendarPage({ me }: { me: Me }) {
   };
   const range = monthRange(month);
   const monthView = useQuery<CalendarResponse>({
-    queryKey: ['calendar', range.from, applied],
+    queryKey: queryKeys.calendar.list(range.from, applied),
     queryFn: () => api.get<CalendarResponse>(query(range.from, range.to)),
   });
   // The list starts at the household's today, which the API returns.
   const today = monthView.data?.today ?? todayIso();
   const upcoming = useQuery<CalendarResponse>({
-    queryKey: ['calendar', 'upcoming', today, applied],
+    queryKey: queryKeys.calendar.upcoming(today, applied),
     queryFn: () => api.get<CalendarResponse>(query(addIsoDays(today, -OVERDUE_DAYS), addIsoDays(today, UPCOMING_DAYS))),
   });
 

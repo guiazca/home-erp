@@ -27,6 +27,7 @@ import { ASSET_CLASSES, hasFixedIncomeFields, requiresCode } from '../../../lib/
 import { StatusBadge } from '../../../lib/StatusBadge';
 import { PersonSelect } from '../../../lib/people';
 import { canWrite } from '../../../lib/permissions';
+import { queryKeys } from '../../../lib/query-keys';
 
 /**
  * Cadastro de carteiras e ativos brasileiros (incremento 1).
@@ -58,12 +59,12 @@ function PortfoliosSection({ writable }: { writable: boolean }) {
   const [showArchived, setShowArchived] = useState(false);
 
   const portfolioList = useQuery<InvestmentPortfolio[]>({
-    queryKey: ['investments', 'portfolios'],
+    queryKey: queryKeys.investments.portfolios(),
     queryFn: () => api.get<InvestmentPortfolio[]>('/finance/investments/portfolios'),
   });
   const portfolios = portfolioList.data;
   const { data: institutions, error: institutionsError } = useQuery<InstitutionOption[]>({
-    queryKey: ['investments', 'institutions'],
+    queryKey: queryKeys.investments.institutions(),
     queryFn: () => api.get<InstitutionOption[]>('/finance/investments/institutions'),
   });
 
@@ -100,7 +101,7 @@ function PortfoliosSection({ writable }: { writable: boolean }) {
           institutions={institutions ?? []}
           onDone={() => {
             setShowForm(false);
-            void queryClient.invalidateQueries({ queryKey: ['investments', 'portfolios'] });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.investments.portfolios() });
           }}
         />
       )}
@@ -111,7 +112,7 @@ function PortfoliosSection({ writable }: { writable: boolean }) {
           institutions={institutions ?? []}
           onDone={() => {
             setEditing(null);
-            void queryClient.invalidateQueries({ queryKey: ['investments', 'portfolios'] });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.investments.portfolios() });
           }}
           onCancel={() => setEditing(null)}
         />
@@ -173,7 +174,7 @@ function PortfolioRow({
   const archived = portfolio.status !== 'ACTIVE';
   const toggle = useMutation({
     mutationFn: () => api.post(`/finance/investments/portfolios/${portfolio.id}/${archived ? 'reactivate' : 'archive'}`),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['investments', 'portfolios'] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.investments.portfolios() }),
   });
   const [asking, setAsking] = useState(false);
   const onToggle = () => setAsking(true);
@@ -313,11 +314,11 @@ function AssetsSection({ locale, writable }: { locale: string; writable: boolean
   const [showArchived, setShowArchived] = useState(false);
 
   const assetList = useQuery<InvestmentAsset[]>({
-    queryKey: ['investments', 'assets'],
+    queryKey: queryKeys.investments.assets(),
     queryFn: () => api.get<InvestmentAsset[]>('/finance/investments/assets'),
   });
   const assets = assetList.data;
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['investments', 'assets'] });
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.investments.assets() });
 
   const visible = (assets ?? []).filter((a) => (showArchived || a.status === 'ACTIVE') && (!classFilter || a.assetClass === classFilter));
   const assetsCount = (assets ?? []).length;
@@ -437,7 +438,7 @@ function AssetRow({
   const archived = asset.status !== 'ACTIVE';
   const toggle = useMutation({
     mutationFn: () => api.post(`/finance/investments/assets/${asset.id}/${archived ? 'reactivate' : 'archive'}`),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['investments', 'assets'] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.investments.assets() }),
   });
   const [asking, setAsking] = useState(false);
   const onToggle = () => setAsking(true);
