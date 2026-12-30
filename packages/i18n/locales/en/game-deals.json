@@ -1,6 +1,6 @@
 {
   "title": "Free games",
-  "intro": "Games that the Epic store is giving away. \"Claim\" opens the store page, where you confirm with your account. The application does not sign into the account: after claiming, mark the game here.",
+  "intro": "Games that the Epic Games Store and Steam are giving away. \"Claim\" opens the store page, where you confirm with your account. The application does not sign into the account: after claiming, mark the game here.",
   "empty": "There are no active free offers right now.",
   "listLabel": "Free offers",
   "columns": {

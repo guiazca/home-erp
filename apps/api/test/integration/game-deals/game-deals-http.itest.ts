@@ -72,7 +72,29 @@ describe('free offers route', () => {
 
   it('says nothing was read yet, before the first read', async () => {
     const res = await read().expect(200);
-    expect(res.body).toEqual({ offers: [], lastReadAt: null, readFailed: false, noOffers: false });
+    expect(res.body).toEqual({
+      offers: [],
+      lastReadAt: null,
+      readFailed: false,
+      noOffers: false,
+      stores: [
+        { supplier: 'epic', lastReadAt: null, readFailed: false, noOffers: false },
+        { supplier: 'steam', lastReadAt: null, readFailed: false, noOffers: false },
+      ],
+    });
+  });
+
+  it('reports each store on its own: a failing Steam read does not mark Epic as failed', async () => {
+    const good = new Date('2026-12-30T10:00:00.000Z');
+    await createPrismaSupplierCheckStore(t.prisma).record('epic', good, null);
+    await createPrismaSupplierCheckStore(t.prisma).record('steam', new Date('2026-12-30T11:00:00.000Z'), 'network');
+
+    const res = await read().expect(200);
+    expect(res.body.readFailed).toBe(false);
+    expect(res.body.stores).toEqual([
+      { supplier: 'epic', lastReadAt: good.toISOString(), readFailed: false, noOffers: false },
+      { supplier: 'steam', lastReadAt: null, readFailed: true, noOffers: false },
+    ]);
   });
 
   it('marks what can be claimed and why the rest cannot', async () => {

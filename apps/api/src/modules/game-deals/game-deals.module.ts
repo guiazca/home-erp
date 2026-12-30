@@ -4,10 +4,14 @@ import { PrismaService } from '../../platform/prisma/prisma.service';
 import { ManualClaims } from './claims/manual-claims';
 import { FREE_OFFER_STORE, GameDealsController, SUPPLIER_CHECK_STORE } from './game-deals.controller';
 import { FreeOfferRefreshScheduler } from './jobs/free-offer-refresh.scheduler';
-import { createEpicRefresher } from './suppliers/epic/epic-refresh';
+import { EPIC_SUPPLIER, createEpicRefresher } from './suppliers/epic/epic-refresh';
 import { createPublicJsonFetcher } from './suppliers/fetch-public-json';
 import { createPrismaFreeOfferStore } from './suppliers/free-offer-catalog.prisma-store';
+import { createSteamRefresher, STEAM_SUPPLIER } from './suppliers/steam/steam-refresh';
 import { createPrismaSupplierCheckStore } from './suppliers/supplier-check.prisma-store';
+
+/** One scheduler per store, so one store that fails does not hold back the others. */
+export const STEAM_REFRESH_SCHEDULER = Symbol('STEAM_REFRESH_SCHEDULER');
 
 @Module({
   controllers: [GameDealsController],
@@ -24,10 +28,27 @@ import { createPrismaSupplierCheckStore } from './suppliers/supplier-check.prism
       inject: [PrismaService, MaintenanceService],
       useFactory: (prisma: PrismaService, maintenance: MaintenanceService) =>
         new FreeOfferRefreshScheduler({
+          supplier: EPIC_SUPPLIER,
           prisma,
           maintenance,
           checks: createPrismaSupplierCheckStore(prisma),
           refresh: createEpicRefresher({
+            fetchJson: createPublicJsonFetcher(fetch),
+            store: createPrismaFreeOfferStore(prisma),
+            now: () => new Date(),
+          }),
+        }),
+    },
+    {
+      provide: STEAM_REFRESH_SCHEDULER,
+      inject: [PrismaService, MaintenanceService],
+      useFactory: (prisma: PrismaService, maintenance: MaintenanceService) =>
+        new FreeOfferRefreshScheduler({
+          supplier: STEAM_SUPPLIER,
+          prisma,
+          maintenance,
+          checks: createPrismaSupplierCheckStore(prisma),
+          refresh: createSteamRefresher({
             fetchJson: createPublicJsonFetcher(fetch),
             store: createPrismaFreeOfferStore(prisma),
             now: () => new Date(),

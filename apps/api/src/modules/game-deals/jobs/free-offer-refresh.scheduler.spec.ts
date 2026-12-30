@@ -1,17 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupplierCheck } from '../domain/supplier-check';
-import type { EpicRefreshResult } from '../suppliers/epic/epic-refresh';
+import type { SupplierRefreshResult } from '../suppliers/refresh-supplier';
 import { FreeOfferRefreshScheduler } from './free-offer-refresh.scheduler';
 
 const NOW = new Date('2026-12-29T12:00:00Z');
 const hoursAgo = (hours: number) => new Date(NOW.getTime() - hours * 3_600_000);
 
-function setup(over: { last?: Partial<SupplierCheck>; active?: boolean; maintenance?: boolean; result?: EpicRefreshResult } = {}) {
+function setup(over: { last?: Partial<SupplierCheck>; active?: boolean; maintenance?: boolean; result?: SupplierRefreshResult } = {}) {
   const last = over.last && { supplier: 'epic', lastAttemptAt: NOW, lastSuccessAt: null, lastFailure: null, ...over.last };
-  const refresh = vi.fn(() => Promise.resolve<EpicRefreshResult>(over.result ?? { status: 'ok', stored: 2 }));
+  const refresh = vi.fn(() => Promise.resolve<SupplierRefreshResult>(over.result ?? { status: 'ok', stored: 2 }));
   const record = vi.fn(() => Promise.resolve());
   const done = vi.fn();
   const scheduler = new FreeOfferRefreshScheduler({
+    supplier: 'epic',
     prisma: { appInstallation: { findUnique: () => Promise.resolve({ active: over.active ?? true }) } } as never,
     maintenance: { current: () => (over.maintenance ? {} : null), beginWork: () => done } as never,
     checks: { find: () => Promise.resolve(last ?? null), record },

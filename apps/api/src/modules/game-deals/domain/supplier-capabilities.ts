@@ -42,11 +42,20 @@ export function validateSupplierCapabilities(capabilities: SupplierCapabilities)
 }
 
 /**
- * Declarations per supplier. Only Epic is listed for now, and it is read-only:
+ * Declarations per supplier. Epic and Steam are listed, and both are read-only:
  * no login, no claim, no account use. Other suppliers are added with their adapters.
  */
 export const SUPPLIER_CAPABILITIES = {
   epic: {
+    priceMonitoring: false,
+    freeOfferDiscovery: true,
+    libraryRead: false,
+    manualClaim: false,
+    autoClaim: false,
+    requiresAuth: false,
+    requiresSubscription: false,
+  },
+  steam: {
     priceMonitoring: false,
     freeOfferDiscovery: true,
     libraryRead: false,
