@@ -23,6 +23,9 @@ permissions:
 
 env:
   IMAGE_REPO: guiazca/home-erp
+  # Hora marcada (UTC) para a GitHub Release sair. As imagens ficam prontas antes. Uma hora
+  # passada não tem efeito. 2.0.0: primeiros segundos de 2027 em Portugal continental.
+  RELEASE_NOT_BEFORE: "2027-01-01T00:00:00Z"
 
 jobs:
   verify:
@@ -256,6 +259,10 @@ jobs:
           (cd out && sha256sum manifest.json > manifest.json.sha256)
           node scripts/release/notes.mjs "$VERSION" > out/notes.md
           cat out/manifest.json
+
+      - name: Esperar pela hora marcada
+        if: needs.verify.outputs.channel == 'stable'
+        run: bash scripts/release/wait-until.sh "$RELEASE_NOT_BEFORE"
 
       - name: Release da versão (estável e beta)
         if: needs.verify.outputs.channel != 'development'

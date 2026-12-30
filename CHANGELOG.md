@@ -8,8 +8,28 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+## [2.0.0] — 2027-01-01
+
+O Home ERP deixa de ser só finanças: passa a ter várias aplicações na mesma instalação.
+
+### Atenção
+
+- **Backup antes de atualizar.** Para voltar à 1.3.0 é preciso restaurar esse backup: as migrações não se revertem e a versão anterior não lê a base migrada.
+- **Ficheiro novo obrigatório, `.env.postgres`:** o contentor da base de dados deixa de receber os segredos da API. Uma instalação existente tem de o criar antes de atualizar ([passos](UPGRADE.md#200--a-partir-da-130)); sem ele, o Compose recusa arrancar.
+- **Categorias principais com o mesmo nome** na mesma casa param a atualização, com a lista das repetidas. Nada é alterado até se mudar o nome.
+- **Rotas da API:** as financeiras passam de `/api/v1/...` para `/api/v1/finance/...`, e as antigas dão 404. As rotas que registam dinheiro exigem `idempotencyKey`. As contas deixam de devolver o IBAN completo.
+- **Backups por script sem `BACKUP_DIR`** passam a ir para `$HOME/home-erp-backups`, fora do repositório.
+- **Por verificar:** a atualização da 1.3.0 foi ensaiada só com dados inventados, sem Docker e sem o rollback; Gmail, lojas, YouTube, Instagram e Epic só foram testados com simulações; a aplicação não foi instalada num telemóvel real.
+
 ### Adicionado
 
+- **Várias aplicações (ADR-0052, ADR-0060):** ecrã inicial com um quadrado por aplicação e um menu para cada uma. O administrador da instância ativa e desativa aplicações sem apagar dados. O painel do Financeiro passa de `/` para `/financeiro`.
+- **Perfil:** imagem, tema guardado na conta, página inicial, e lista dos dispositivos com sessão aberta, que se podem terminar à distância.
+- **Faturas de serviço:** corrigir, anular com motivo e aviso de duplicado ao registar.
+- **Documentos fiscais:** aprovar avisa quando já existe uma despesa parecida e permite ligar o documento a ela.
+- **Auditoria:** o histórico passa a dizer o que mudou, antes e depois, e a base de dados recusa reescrevê-lo (ADR-0058).
+- **Assistentes de IA (MCP):** leitura dos preços acompanhados, do histórico e dos alertas. O ecrã de consentimento diz o nome da casa e tudo o que pode ser lido.
+- **Idiomas:** textos em inglês, espanhol e polaco preparados. Só o português europeu está ativo.
 - App instalável no telemóvel: o Home ERP passa a ter manifesto e ícones próprios, e o perfil tem a secção «Instalar no telemóvel», com um botão quando o browser o permite e os passos para iPhone e Android. Precisa de HTTPS para uma instalação completa no Android ([como instalar](docs/operations/06-instalacao-producao.md#instalar-no-telemóvel)). Não funciona sem ligação ao servidor e não guarda dados no telemóvel.
 - Extensão de browser para jogos grátis ([`apps/game-claimer`](apps/game-claimer/README.md)): resgata os jogos grátis da Epic com a sessão do browser e marca-os no Home ERP. Nunca paga e não contorna captchas. Testada só com uma loja simulada.
 - Jogos grátis: «Resgatar» abre a página do jogo na loja e «Já resgatei» marca-o como já possuído, para cada pessoa; a marca desfaz-se no ecrã (`PUT` e `DELETE /game-deals/free-offers/:key/claimed`). A aplicação continua a não entrar na conta da loja.
@@ -21,11 +41,13 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 - Descarregador de vídeos: ecrã `/videos` no menu, com progresso, motivo de falha, ficheiro para guardar (`GET /video-downloads/jobs/:id/file`) e remoção (`DELETE /video-downloads/jobs/:id`). A imagem da API passa a trazer o yt-dlp e o ffmpeg. Vem ligado na instalação: desliga-se com `VIDEO_DOWNLOADS_WORKER=off` ([como funciona](docs/operations/06-instalacao-producao.md#descarregador-de-vídeos)).
 - Seguidor de preços: o ecrã passa a adicionar um produto pelo endereço, abrir a loja, pausar, retomar e remover (só o proprietário). Uma loja que recusou a leitura pode ser tentada de novo (`POST /price-tracking/items/:id/retry-store`); antes ficava bloqueada para sempre.
 - Perfil: cada pessoa escolhe os módulos que aparecem no seu menu (`PATCH /profile`, `preferences.hiddenModules`). Só mostra ou esconde entradas; não altera acesso nem dados.
-- Seguidor de preços: ecrã `/acompanhamento-precos`, com a lista de produtos acompanhados e o histórico de cada um, e a edição do preço-alvo. Sem entrada no menu; ainda não se adicionam produtos pelo ecrã.
-- Histórico de preços: `POST /price-tracking/items/:id/observations` acrescenta um preço indicado por IA (ADR-0056), marcado como tal no ecrã e na API. Não altera o último preço, o preço-alvo nem os alertas. A ferramenta MCP que o usará ainda não existe.
+- Seguidor de preços: ecrã `/acompanhamento-precos`, com a lista de produtos acompanhados e o histórico de cada um, e a edição do preço-alvo. 
+- Histórico de preços: `POST /price-tracking/items/:id/observations` acrescenta um preço indicado por IA (ADR-0056), marcado como tal no ecrã e na API. Passa a ser o último preço e gera os mesmos alertas que uma leitura da loja (ADR-0062); o preço-alvo não muda. A ferramenta MCP `record_price` usa esta rota.
 
 ### Segurança
 
+- **Acessos:** o último proprietário de uma casa não pode ser retirado nem despromovido; o administrador da instância não pode recuperar a conta de um proprietário; o registo deixa de revelar se um e-mail já tem conta. Uma instalação nova fecha o registo depois do primeiro administrador; as existentes não mudam.
+- **Base de dados:** recusa movimentos que não somam zero e alterações a linhas já contabilizadas (ADR-0057).
 - **Central de e-mails e Seguidor de preços:** uma mensagem ou uma página preparada de propósito deixa de poder parar a API inteira (o HTML passa a ser lido em tempo linear).
 - **Central de e-mails:** o nome do remetente já não pode fazer passar uma mensagem por outro endereço. O cancelamento de subscrição só é pedido pela aplicação a quem o aceita num clique (RFC 8058), por POST, sem seguir redirecionamentos e só para endereços públicos; nos outros casos o ecrã dá a ligação para a pessoa abrir. Ligar uma conta e ler uma mensagem ficam na auditoria.
 - **Seguidor de preços:** o pedido a uma loja liga-se aos endereços já verificados (sem nova resolução de DNS a meio) e o tempo limite cobre também a leitura da resposta.
@@ -34,6 +56,9 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Alterado
 
+- **Idioma:** é o administrador da instalação que o decide, para todos.
+- **Regras de categorização:** uma regra igual a outra é recusada. Uma categoria com subcategorias ativas não se arquiva.
+- **Desligar um pagamento de um contrato** passa a pedir um motivo.
 - **Instalação: a API passa a ter saída para a Internet**, por uma rede própria (`egress`) em que só ela está. A base de dados e o backup continuam sem saída. `HOME_ERP_API_OFFLINE=true` mantém o comportamento anterior ([como funciona](docs/operations/06-instalacao-producao.md#saída-para-a-internet)).
 - **Painel filtrado por conta:** uma compra paga com duas contas passa a contar só a parte da conta escolhida, e a tarifa de uma transferência só na conta que a pagou, como já acontece nos relatórios. Um reembolso dessa compra reparte-se na mesma proporção. Sem filtro, os valores não mudam.
 - **Movimentos do cartão alimentação** (`GET /finance/benefit-cards/:id/movements`): a resposta passa a vir por páginas (`limit`, `cursor`, `nextCursor`; 50 movimentos por omissão) em vez do histórico inteiro. Quem lê esta rota fora do ecrã tem de seguir `nextCursor`. `reversibleOnly=true` devolve só as compras ainda estornáveis. `GET /finance/benefit-cards/:id/top-up-matches` traz em cada correspondência a recarga (`topUp`).
@@ -44,6 +69,12 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Corrigido
 
+- **Compras a prestações:** repetir o envio já não cria um segundo plano.
+- **Importação:** corrigir uma despesa importada e voltar a importar o extrato já não a regista duas vezes; uma linha com erro já não aparece como nova.
+- **Recorrências:** escrever um valor incompleto já não derruba o ecrã; as cobranças passadas aparecem como vencidas.
+- **Datas:** a oeste de UTC, todas apareciam um dia antes.
+- **Orçamento:** depois de mudar de mês, «Editar limite» podia gravar o valor do outro mês.
+- **Convites:** uma ligação aberta num separador já em uso deixa de ser ignorada.
 - **Central de e-mails:** o grupo de um remetente mostra todas as suas mensagens, com «Carregar mais»; o ecrã avisa quando a caixa passa o limite de 10 000; o motivo de uma limpeza falhada é explicado.
 - **Seguidor de preços:** um produto esgotado ou com preço zero deixa de gerar alerta; pedidos simultâneos deixam de criar erros ou alertas repetidos; endereços só diferentes em parâmetros de campanha são o mesmo produto; um gráfico por moeda; o histórico mostra as 500 leituras mais recentes e os alertas os 100 mais recentes.
 - **Descarregador de vídeos:** cancelar deixa de poder deixar o ficheiro no disco; parar um descarregamento pára também o `ffmpeg`; há limite de duas horas e de espaço; transmissões em direto são recusadas; depois de um reinício volta à fila; as falhas explicam o motivo. A migração cancela pedidos duplicados e apaga os de agregados que já não existem.

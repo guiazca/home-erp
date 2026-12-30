@@ -125,7 +125,8 @@ Optional: secrets can be delivered by [Infisical](deploy/infisical/README.md). I
 
 ## Updates, backup and restore
 
-- Updates and rollback: [docs/operations/18-atualizacao-e-rollback.md](docs/operations/18-atualizacao-e-rollback.md)
+- Updates, version by version from 1.0.0: [UPGRADE.md](UPGRADE.md)
+- Rollback: [docs/operations/18-atualizacao-e-rollback.md](docs/operations/18-atualizacao-e-rollback.md)
 - Backup, restore and isolated rehearsal: [docs/operations/09-backup-e-restauracao.md](docs/operations/09-backup-e-restauracao.md)
 
 Run a restore rehearsal in an isolated environment before you rely on a backup.

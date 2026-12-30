@@ -200,6 +200,7 @@ O `SYSTEM_INFO_TOKEN` é por instalação, gerado em `gen-secrets.sh`, e também
 # 1. Preparar na main (via branch + merge)
 node scripts/release/set-version.mjs 0.3.0      # ou 0.3.0-beta.1
 #    editar CHANGELOG.md: renomear «Não lançado» para «[0.3.0] — AAAA-MM-DD»
+#    acrescentar ao UPGRADE.md a secção «## [X.Y.Z]» com o que fazer ao atualizar
 pnpm check:quick
 
 # 2. Depois do merge na main, criar e empurrar o tag (ação do proprietário)
@@ -212,7 +213,7 @@ node scripts/release/set-version.mjs 0.4.0-alpha.0
 
 Canal development: Actions → Release → _Run workflow_ (a partir da `main`).
 Falhas típicas e a sua causa: o tag não corresponde ao `package.json`; falta a
-secção `## [X.Y.Z]` no CHANGELOG (só estável); commit fora da `main`; tag de imagem já existente.
+secção `## [X.Y.Z]` no CHANGELOG ou no UPGRADE.md (só estável); commit fora da `main`; tag de imagem já existente.
 Secrets do repositório necessários: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`.
 
 ## 8. Atualizar uma instalação existente para a 0.3.0

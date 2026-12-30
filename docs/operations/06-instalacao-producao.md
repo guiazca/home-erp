@@ -114,13 +114,9 @@ instância.
 
 ## 4. Atualizar
 
-```bash
-./scripts/backup.sh                      # SEMPRE antes de atualizar
-git pull
-# defina HOME_ERP_VERSION para a nova versão publicada
-docker compose -f compose.prod.yaml pull && docker compose -f compose.prod.yaml up -d
-docker compose -f compose.prod.yaml logs api | grep -i -E "migrat|error"
-```
+Seguir o [UPGRADE.md](../../UPGRADE.md): os passos de qualquer atualização e os próprios de cada versão, da 1.0.0 em diante. Fazer **sempre** um backup antes.
+
+Se a API não arrancar, o motivo está em `docker compose -f compose.prod.yaml logs api`.
 
 **Rollback:** voltar a `HOME_ERP_VERSION` anterior (ou a uma tag `api-<sha>`/`web-<sha>`) e `up -d`. Migrations já aplicadas **não** são revertidas automaticamente: se uma migration nova alterou dados ou o esquema de forma incompatível, o caminho seguro é restaurar o backup feito antes da atualização (secção Restauro). A partir da 0.3.0, seguir o procedimento ensaiado em [18](18-atualizacao-e-rollback.md).
 
