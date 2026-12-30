@@ -122,6 +122,28 @@ docker compose -f compose.prod.yaml pull && docker compose -f compose.prod.yaml 
 docker compose -f compose.prod.yaml logs api | grep -i -E "migrat|error"
 ```
 
+### Da 1.3 para a 2.0
+
+Fazer isto depois do backup e antes do `up -d`. O rollback é restaurar o backup com as imagens da 1.3.0.
+
+> Ensaiado a 30/12/2026 com os dados de demonstração da 1.3.0, em PostgreSQL 16 e sem Docker: as migrações aplicam-se, a API arranca, a entrada funciona, e as contas, os cartões e os saldos ficam iguais. Uma categoria principal repetida pára a atualização com a mensagem certa. **Por ensaiar:** as imagens publicadas, o `.env.postgres` no Compose, o rollback e dados reais.
+
+1. **Criar `.env.postgres`** ao lado do `.env`, com os valores que a instalação já usa. A palavra-passe não pode mudar: a base já existe com ela.
+
+   ```bash
+   (umask 077; grep -E '^POSTGRES_(USER|DB|PASSWORD)=' .env > .env.postgres)
+   grep -c = .env.postgres      # tem de dar 3
+   ```
+
+   Com o Infisical, criar um ficheiro só com estas três variáveis e indicá-lo em `POSTGRES_ENV_FILE`. Sem o ficheiro, o Compose recusa arrancar.
+2. **Categorias principais repetidas:** se existirem, a API não arranca e o registo diz quais são. Para ver antes:
+
+   ```bash
+   docker compose -f compose.prod.yaml exec postgres sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "SELECT \"householdId\", name, count(*) FROM categories WHERE \"parentId\" IS NULL GROUP BY 1, 2 HAVING count(*) > 1"'
+   ```
+
+3. **Ligar o Gmail** exige `MAIL_TOKEN_KEY` no `.env` ([como ligar](#ligar-o-gmail)). O resto funciona sem ela.
+
 **Rollback:** voltar a `HOME_ERP_VERSION` anterior (ou a uma tag `api-<sha>`/`web-<sha>`) e `up -d`. Migrations já aplicadas **não** são revertidas automaticamente: se uma migration nova alterou dados ou o esquema de forma incompatível, o caminho seguro é restaurar o backup feito antes da atualização (secção Restauro). A partir da 0.3.0, seguir o procedimento ensaiado em [18](18-atualizacao-e-rollback.md).
 
 ## 5. Backup
