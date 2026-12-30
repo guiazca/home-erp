@@ -1,8 +1,9 @@
-import { Controller, Delete, Get, HttpCode, Inject, NotFoundException, Param, Put } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Inject, NotFoundException, Param, Post, Put } from '@nestjs/common';
 import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import { Auth } from '../../platform/auth/session.guard';
 import { listFreeOffers, type FreeOfferView } from './application/list-free-offers';
 import { ManualClaims } from './claims/manual-claims';
+import { Wishlist, type WishlistItemView } from './wishlist/wishlist';
 import type { FreeOfferStore } from './domain/free-offer-store';
 import type { SupplierCheckStore } from './domain/supplier-check';
 import { EPIC_SUPPLIER } from './suppliers/epic/epic-refresh';
@@ -28,6 +29,7 @@ export class GameDealsController {
     @Inject(FREE_OFFER_STORE) private readonly store: FreeOfferStore,
     @Inject(SUPPLIER_CHECK_STORE) private readonly checks: SupplierCheckStore,
     private readonly claims: ManualClaims,
+    private readonly wishlist: Wishlist,
   ) {}
 
   /** The catalogue is public; what the person marked as claimed is theirs only. */
@@ -56,5 +58,27 @@ export class GameDealsController {
   @HttpCode(204)
   async unmarkClaimed(@Auth() auth: AuthenticatedContext, @Param('key') key: string): Promise<void> {
     await this.claims.unmark(auth, key);
+  }
+
+  /** The games this person wants to follow. Only their own list, never the household's. */
+  @Get('wishlist')
+  async listWishlist(@Auth() auth: AuthenticatedContext): Promise<WishlistItemView[]> {
+    return this.wishlist.list(auth);
+  }
+
+  @Post('wishlist')
+  async addToWishlist(@Auth() auth: AuthenticatedContext, @Body() body: { title?: unknown }): Promise<WishlistItemView> {
+    const entry = await this.wishlist.add(auth, body?.title, new Date());
+    if (!entry) throw new BadRequestException({ messageCode: 'GAME_DEALS_WISHLIST_TITLE_INVALID' });
+    return entry;
+  }
+
+  @Delete('wishlist/:id')
+  @HttpCode(204)
+  async removeFromWishlist(@Auth() auth: AuthenticatedContext, @Param('id') id: string): Promise<void> {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (!isUuid || !(await this.wishlist.remove(auth, id))) {
+      throw new NotFoundException({ messageCode: 'GAME_DEALS_WISHLIST_ITEM_NOT_FOUND' });
+    }
   }
 }

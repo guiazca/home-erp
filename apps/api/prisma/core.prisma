@@ -54,6 +54,7 @@ model Household {
   backgroundJobs            BackgroundJob[]
   downloadJobs              DownloadJob[]
   claimAttempts             ClaimAttempt[]
+  wishlistEntries           WishlistEntry[]
 
   @@map("households")
   @@schema("core")
