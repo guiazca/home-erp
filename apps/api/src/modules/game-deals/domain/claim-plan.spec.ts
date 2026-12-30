@@ -12,6 +12,7 @@ function offer(overrides: Partial<FreeOffer> = {}): FreeOffer {
     title: 'Synthetic Game',
     url: 'https://store.example.test/p/synthetic-game-1',
     kind: 'permanent',
+    currency: 'EUR',
     startsAt: null,
     endsAt: new Date('2026-12-31T16:00:00Z'),
     ...overrides,
@@ -35,6 +36,12 @@ describe('planClaims', () => {
     const items = planClaims([offer({ endsAt: new Date('2026-12-25T00:00:00Z') })], { ownedKeys: new Set(), now: NOW });
 
     expect(items.map((i) => i.eligibility)).toEqual([{ status: 'blocked', reason: 'expired' }]);
+  });
+
+  it('uses the currency the store gave, instead of assuming euros', () => {
+    const items = planClaims([offer({ currency: 'USD' })], { ownedKeys: new Set(), now: NOW });
+
+    expect(items.map((i) => i.eligibility)).toEqual([{ status: 'blocked', reason: 'unsupported-currency' }]);
   });
 
   it('keeps the input order and handles an empty catalog', () => {

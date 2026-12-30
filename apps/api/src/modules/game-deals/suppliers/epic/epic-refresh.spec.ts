@@ -23,6 +23,7 @@ function otherSupplierOffer(): FreeOffer {
     title: 'Other supplier',
     url: 'https://store.example.test/steam/999',
     kind: 'permanent',
+    currency: 'EUR',
     startsAt: null,
     endsAt: null,
   };

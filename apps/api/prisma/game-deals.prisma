@@ -22,6 +22,8 @@ model FreeOfferCatalogEntry {
   title      String        @db.VarChar(300)
   url        String        @db.VarChar(1000)
   kind       FreeOfferKind
+  /// ISO 4217 code given by the supplier. The offer itself is always free.
+  currency   String        @default("EUR") @db.VarChar(3)
   startsAt   DateTime?     @db.Timestamptz(6)
   endsAt     DateTime?     @db.Timestamptz(6)
   active     Boolean       @default(true)
