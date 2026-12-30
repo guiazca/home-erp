@@ -23,6 +23,11 @@ const config: StorybookConfig = {
   core: {
     disableTelemetry: true,
   },
+  // As páginas das apps instaláveis partem do index.html da aplicação, que o Storybook não tem.
+  viteFinal: (vite) => ({
+    ...vite,
+    plugins: vite.plugins?.filter((plugin) => !(plugin && 'name' in plugin && plugin.name === 'home-erp-web-apps')),
+  }),
 };
 
 export default config;
