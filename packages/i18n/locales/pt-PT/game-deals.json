@@ -16,7 +16,6 @@
   },
   "eligibility": {
     "eligible": "Grátis agora",
-    "blocked": "Não pode ser resgatado",
     "reasons": {
       "not-free": "Tem preço",
       "subscription-required": "Exige subscrição",

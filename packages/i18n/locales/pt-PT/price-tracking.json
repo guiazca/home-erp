@@ -62,7 +62,7 @@
     "markReadFor": "Marcar como lido: {{name}}",
     "reason": {
       "TARGET_REACHED": "Atingiu o preço-alvo",
-      "PRICE_DROP": "Preço baixou"
+      "PRICE_DROP": "O preço baixou"
     },
     "onlyRecent": "Mostram-se os {{count}} alertas mais recentes."
   },

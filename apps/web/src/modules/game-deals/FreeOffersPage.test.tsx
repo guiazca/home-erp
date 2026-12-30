@@ -64,6 +64,14 @@ describe('FreeOffersPage', () => {
     expect(link.getAttribute('href')).toBe('https://store.example.test/p/synthetic-a');
   });
 
+  it('says the store lists no free game, without calling it a failure', async () => {
+    mockApi({ 'GET /game-deals/free-offers': { body: read([], { noOffers: true }) } });
+    renderWithClient(<FreeOffersPage />);
+
+    expect(await screen.findByText(/A loja não indica nenhum jogo grátis neste momento/)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('shows the empty state when no offer is active', async () => {
     mockApi({ 'GET /game-deals/free-offers': { body: read([]) } });
     renderWithClient(<FreeOffersPage />);

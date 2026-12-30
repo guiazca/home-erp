@@ -85,7 +85,7 @@ describe('AlertsPanel', () => {
       .map((li) => li.textContent ?? '');
     expect(entries).toHaveLength(2);
     expect(entries[0]).toContain('Produto sem nome');
-    expect(entries[0]).toContain('Preço baixou');
+    expect(entries[0]).toContain('O preço baixou');
     expect(entries[0]).toContain('12,50\u00a0€');
     expect(entries[1]).toContain('Teclado mecânico');
     expect(entries[1]).toContain('Atingiu o preço-alvo');

@@ -69,7 +69,7 @@ function VideoDownloadsDemo({ me, jobs, enabled = true }: { me: Me; jobs: Downlo
 }
 
 const meta = {
-  title: 'Módulos/Downloader de vídeos/Pedidos',
+  title: 'Módulos/Descarregador de vídeos/Pedidos',
   component: VideoDownloadsPage,
   args: { me: ME },
   tags: ['autodocs'],
