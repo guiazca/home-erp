@@ -93,7 +93,19 @@ de ambiente no servidor, definida fora do repositório e fora da base de dados.
 - Não se digita nada ao arrancar, e a mesma abordagem serve a máquina Proxmox futura.
 - A chave nunca é versionada, nem registada em log, nem guardada nas tabelas.
 - A escolha não altera a duração da sessão da loja. Essa continua a ser decidida pela loja.
-- Rotação da chave e o formato de cifra ficam para um ADR próprio, quando o cofre existir.
+- A 2026-12-30 o cofre passou a usar a chave que a instalação já tem (`MAIL_TOKEN_KEY`), sem criar outra:
+  AES-256-GCM, com o agregado, o serviço e a conta autenticados em cada registo. O nome da variável
+  mantém-se para não perder as contas já ligadas. A rotação da chave continua por desenhar.
+
+## O que se apurou em 2026-12-30
+
+Pesquisa em páginas públicas, sem conta real:
+
+- Não se encontrou uma API oficial da Epic para uma aplicação resgatar jogos.
+- Os projetos que resgatam sozinhos controlam um browser, e a loja pode pedir um captcha. O Home ERP
+  não contorna captchas (AGENTS.md).
+- Uma extensão no browser do proprietário resgata com a sessão que ele já tem, sem sessão no servidor.
+  A escolha entre usar uma extensão existente ou fazer uma própria está em aberto.
 
 ## Próximo passo se for aceite
 

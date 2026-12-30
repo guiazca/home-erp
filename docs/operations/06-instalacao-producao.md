@@ -95,7 +95,7 @@ A Central de e-mails só lê uma caixa depois de a instalação ter um cliente O
 - **Modo de teste da Google:** enquanto o cliente estiver em _Testing_, só entram as pessoas da lista de teste e a autorização [acaba ao fim de sete dias](https://support.google.com/cloud/answer/15549945). O ecrã pede então para ligar de novo. Para durar, publicar a aplicação (_Publish app_); sem verificação, a Google mostra um aviso e aceita até 100 pessoas. A Google pode exigir mais dados da marca para o permitir.
 - **Primeira leitura:** a API lê cerca de 100 mensagens por minuto, pelo limite da Google, e guarda as 10 000 mais recentes. Uma caixa cheia demora mais de uma hora e meia; depois só lê o que é novo, de seis em seis horas ou com «Ler agora».
 - **Cancelar subscrições:** os pedidos, num clique ou por e-mail, só saem com `MAIL_UNSUBSCRIBE_ENABLED=true` no `.env`. Bloquear um remetente não precisa desta variável; uma conta com bloqueios é lida de 15 em 15 minutos.
-- **Cópia da `MAIL_TOKEN_KEY`:** não vai no backup. Sem ela, um restauro mantém as contas, mas cada uma tem de ser ligada de novo.
+- **Cópia da `MAIL_TOKEN_KEY`:** não vai no backup. O cofre de credenciais usa a mesma chave. Sem ela, um restauro mantém as contas, mas cada uma tem de ser ligada de novo.
 - **Por verificar:** estes passos ainda não foram feitos com uma conta Google real.
 
 **Uma só instância da API.** Não correr duas sobre a mesma base: os trabalhos em

@@ -21,8 +21,15 @@
       "not-free": "Tem preço",
       "subscription-required": "Exige subscrição",
       "expired": "Expirado",
-      "already-owned": "Já tem este jogo",
+      "already-owned": "Já possui",
       "unsupported-currency": "Moeda não suportada"
+    },
+    "explanations": {
+      "not-free": "A loja está a cobrar por este jogo, por isso não há nada grátis para resgatar.",
+      "subscription-required": "É grátis só para quem paga uma subscrição da loja.",
+      "expired": "A oferta já terminou. O jogo pode ter voltado ao preço normal.",
+      "already-owned": "O jogo já está na sua biblioteca, por isso não precisa de o resgatar. Se foi engano, desmarque.",
+      "unsupported-currency": "O preço que a loja indicou não está em euros, e a oferta pode não valer em Portugal. Confirme na página da loja."
     }
   },
   "noEnd": "Sem data de fim",

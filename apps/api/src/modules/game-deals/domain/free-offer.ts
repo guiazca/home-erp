@@ -32,6 +32,8 @@ const MAX_TITLE_LENGTH = 300;
 const MAX_URL_LENGTH = 1000;
 /** The key is `supplier:supplierId` in VARCHAR(200). */
 const MAX_SUPPLIER_ID_LENGTH = 190;
+/** ISO 4217 code, stored in VARCHAR(3). */
+const CURRENCY_CODE = /^[A-Z]{3}$/;
 
 export interface FreeOffer {
   key: string;
@@ -40,18 +42,21 @@ export interface FreeOffer {
   title: string;
   url: string;
   kind: FreeOfferKind;
+  /** Currency the store gave the offer in (ISO 4217). The price itself is always zero. */
+  currency: string;
   startsAt: Date | null;
   endsAt: Date | null;
 }
 
 export type ClassificationResult = { status: 'free'; offer: FreeOffer } | { status: 'rejected'; reason: RejectionReason };
 
-function isStorableText(supplierId: string, title: string, url: string): boolean {
+function isStorableText({ supplierId, title, url, currency }: SupplierOffer): boolean {
   // One value the database refuses would lose the whole read.
   if (supplierId.length === 0 || supplierId.length > MAX_SUPPLIER_ID_LENGTH) return false;
   if (supplierId.includes('\0') || title.includes('\0')) return false;
   if (title.length > MAX_TITLE_LENGTH) return false;
   if (url.length > MAX_URL_LENGTH) return false;
+  if (!CURRENCY_CODE.test(currency)) return false;
   return url.startsWith('https://');
 }
 
@@ -77,7 +82,7 @@ export function classifySupplierOffer(offer: SupplierOffer, now: Date): Classifi
     return { status: 'rejected', reason: 'expired' };
   }
 
-  if (!isStorableText(offer.supplierId, offer.title, offer.url)) {
+  if (!isStorableText(offer)) {
     return { status: 'rejected', reason: 'invalid-text' };
   }
 
@@ -94,6 +99,7 @@ export function classifySupplierOffer(offer: SupplierOffer, now: Date): Classifi
       title: offer.title,
       url: offer.url,
       kind: offer.entitlement,
+      currency: offer.currency,
       startsAt: offer.startsAt,
       endsAt: offer.endsAt,
     },

@@ -9,6 +9,7 @@ export interface CatalogRow {
   title: string;
   url: string;
   kind: 'PERMANENT' | 'TEMPORARY' | 'TRIAL';
+  currency: string;
   startsAt: Date | null;
   endsAt: Date | null;
   active: boolean;
@@ -47,6 +48,7 @@ function toRow(offer: FreeOffer, seenAt: Date): CatalogRow {
     title: offer.title,
     url: offer.url,
     kind: KIND_TO_DB[offer.kind],
+    currency: offer.currency,
     startsAt: offer.startsAt,
     endsAt: offer.endsAt,
     active: true,
@@ -85,6 +87,7 @@ export function createPrismaFreeOfferStore(prisma: FreeOfferCatalogPrisma): Free
         title: row.title,
         url: row.url,
         kind: KIND_FROM_DB[row.kind],
+        currency: row.currency,
         startsAt: row.startsAt,
         endsAt: row.endsAt,
       }));

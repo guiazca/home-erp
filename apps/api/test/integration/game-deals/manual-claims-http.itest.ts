@@ -1,5 +1,6 @@
 /** Marking a free game as claimed, over HTTP against a real PostgreSQL. Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ManualClaims } from '../../../src/modules/game-deals/claims/manual-claims';
 import { openRegistration, signUp, startApp, type Session, type TestApp } from '../http/app';
 
 const KEY = 'epic:synthetic-manual-claim';
@@ -12,6 +13,12 @@ let b: Session;
 beforeAll(async () => {
   t = await startApp();
   await openRegistration(t.prisma);
+  // The application is not installed by default (ADR-0060).
+  await t.prisma.appInstallation.upsert({
+    where: { key: 'game-deals' },
+    update: { active: true },
+    create: { key: 'game-deals', active: true },
+  });
   a = await signUp(t, 'Jogos A');
   b = await signUp(t, 'Jogos B');
   await t.prisma.freeOfferCatalogEntry.create({
@@ -29,6 +36,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await t?.prisma.freeOfferCatalogEntry.deleteMany({ where: { key: KEY } });
+  await t?.prisma.appInstallation.deleteMany({ where: { key: 'game-deals' } });
   await t?.close();
 });
 
@@ -60,6 +68,12 @@ describe('manual claims (HTTP)', () => {
     expect(await eligibilityFor(b)).toEqual({ status: 'eligible' });
     await t.http().delete(PATH).set('Cookie', b.cookie).expect(204);
     expect(await eligibilityFor(a)).toEqual({ status: 'blocked', reason: 'already-owned' });
+  });
+
+  it('is not shared with another person of the same household', async () => {
+    const claims = new ManualClaims(t.prisma);
+    expect(await claims.claimedKeys(a, [KEY])).toEqual(new Set([KEY]));
+    expect(await claims.claimedKeys({ householdId: a.householdId, userId: b.userId }, [KEY])).toEqual(new Set());
   });
 
   it('is undone by who marked it', async () => {

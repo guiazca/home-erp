@@ -14,6 +14,7 @@ function offer(overrides: Partial<FreeOffer> = {}): FreeOffer {
     title: 'Synthetic A',
     url: 'https://store.example.test/p/synthetic-a',
     kind: 'permanent',
+    currency: 'EUR',
     startsAt: new Date('2026-12-20T16:00:00Z'),
     endsAt: new Date('2027-01-10T16:00:00Z'),
     ...overrides,

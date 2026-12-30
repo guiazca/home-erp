@@ -13,6 +13,7 @@ const offer = (id: string, overrides: Partial<FreeOffer> = {}): FreeOffer => ({
   title: `Synthetic ${id}`,
   url: `https://store.example.test/p/${id}`,
   kind: 'permanent',
+  currency: 'EUR',
   startsAt: null,
   endsAt: new Date('2027-01-05T16:00:00Z'),
   ...overrides,
@@ -44,6 +45,15 @@ describe('listFreeOffers', () => {
     const [item] = await listFreeOffers({ store, now: () => NOW, ownedKeys: none });
 
     expect(item?.eligibility).toEqual({ status: 'blocked', reason: 'expired' });
+  });
+
+  it('says when the store gave the offer in another currency', async () => {
+    const store = createInMemoryFreeOfferStore();
+    await store.replaceActiveOffers('epic', [offer('usd', { currency: 'USD' })], NOW);
+
+    const [item] = await listFreeOffers({ store, now: () => NOW, ownedKeys: none });
+
+    expect(item?.eligibility).toEqual({ status: 'blocked', reason: 'unsupported-currency' });
   });
 
   it('returns the public fields only, with dates as ISO strings', async () => {
