@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { encryptToken } from '../domain/token-cipher';
+import { encryptToken } from '../../../platform/credentials/token-cipher';
 import { GmailClient } from './gmail-client';
 
 /** Synthetic identifiers and a fake HTTP client only (ADR-0055, point 6). No Google endpoint is reached. */

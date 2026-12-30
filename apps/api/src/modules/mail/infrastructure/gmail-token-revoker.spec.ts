@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { encryptToken } from '../domain/token-cipher';
+import { encryptToken } from '../../../platform/credentials/token-cipher';
 import { createGmailTokenRevoker } from './gmail-token-revoker';
 
 /** Synthetic values only: the fetch is fake and no request reaches Google. */

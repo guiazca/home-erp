@@ -1,5 +1,5 @@
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
-import { decryptToken } from '../domain/token-cipher';
+import { decryptToken } from '../../../platform/credentials/token-cipher';
 
 const REVOKE_ENDPOINT = 'https://oauth2.googleapis.com/revoke';
 

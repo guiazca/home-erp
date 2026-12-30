@@ -8,7 +8,7 @@
  * generated client to be tested.
  */
 
-import type { CipherPort, SessionScope } from './session-vault';
+import { sessionContext, type CipherPort, type SessionScope } from './session-vault';
 
 export interface CredentialVaultKey {
   householdId: string;
@@ -38,7 +38,7 @@ export function createPrismaSessionVault(delegate: CredentialVaultDelegate, ciph
       if (session.length === 0) {
         throw new Error('Session value must not be empty');
       }
-      const payloadCipher = cipher.encrypt(session);
+      const payloadCipher = cipher.encrypt(session, sessionContext(scope));
       const key = { householdId: scope.householdId, service: scope.service, accountRef: scope.accountRef };
       await delegate.upsert({
         where: { householdId_service_accountRef: key },
@@ -57,7 +57,7 @@ export function createPrismaSessionVault(delegate: CredentialVaultDelegate, ciph
           },
         },
       });
-      return row === null ? null : cipher.decrypt(row.payloadCipher);
+      return row === null ? null : cipher.decrypt(row.payloadCipher, sessionContext(scope));
     },
 
     async remove(scope) {
