@@ -11,7 +11,7 @@
   },
   "language": {
     "label": "Number and date format",
-    "hint": "The app is currently only available in Portuguese.",
+    "hint": "The installation administrator decides the language for everyone.",
     "installation": "The installation's ({{locale}})"
   },
   "country": {

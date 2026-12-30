@@ -123,13 +123,7 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
             disabled={me.readOnly}
             hint={me.readOnly ? t('displayName.readOnlyHint') : undefined}
           />
-          <SelectField
-            label={t('language.label')}
-            value={f.language}
-            onChange={set('language')}
-            hint={t('language.hint')}
-            disabled={me.readOnly}
-          >
+          <SelectField label={t('language.label')} value={f.language} onChange={set('language')} hint={t('language.hint')} disabled>
             <option value="">{t('language.installation', { locale: me.household.locale })}</option>
             {supportedLanguages().map((code) => (
               <option key={code} value={code}>
