@@ -25,6 +25,8 @@ export interface MailTrashAuditEntry {
   accountId: string;
   actorUserId: string | null;
   trashedCount: number;
+  /** Moved by a block the user made earlier, not by a confirmation. */
+  byBlock?: boolean;
   occurredAt: Date;
 }
 

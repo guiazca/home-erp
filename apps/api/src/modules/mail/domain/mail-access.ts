@@ -44,6 +44,7 @@ export const canReadMailAccount = (actor: MailActor, account: MailAccountAccess)
 /**
  * Connect, renew, disconnect and clean up. The titular always can. OWNER can only when the
  * titular set owner_visible (owner decision, 24/12/2026). Members and viewers never can.
- * Every cleanup action still needs a click from the user (no automatic actions).
+ * Every cleanup action still needs a click from the user. The one automatic move is of new messages
+ * from a sender the user blocked (owner decision, 30/12/2026).
  */
 export const canManageMailAccount = (actor: MailActor, account: MailAccountAccess): boolean => canActOnAccount(actor, account);

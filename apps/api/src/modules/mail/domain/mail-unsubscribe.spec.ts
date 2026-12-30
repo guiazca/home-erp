@@ -12,19 +12,23 @@ const confirmation = { sender: 'news@shop.test', basedOnMessageCount: 3, host: '
 describe('assertUnsubscribeConfirmed', () => {
   it('returns the stored https link when the confirmation repeats the sender, count and host', () => {
     expect(assertUnsubscribeConfirmed(httpsPreview, confirmation)).toEqual({
+      kind: 'https',
       url: 'https://shop.test/unsubscribe?token=abc',
     });
   });
 
-  it('refuses a mailto target, which needs a send scope not granted yet', () => {
-    const preview = {
-      sender: 'news@shop.test',
-      basedOnMessageCount: 1,
-      target: { kind: 'mailto' as const, address: 'leave@shop.test', subject: null },
-    };
-    expect(() => assertUnsubscribeConfirmed(preview, { ...confirmation, basedOnMessageCount: 1, host: 'shop.test' })).toThrow(
-      MailUnsubscribeError,
-    );
+  it('returns the stored message only when the confirmation repeats its address', () => {
+    const target = { kind: 'mailto' as const, address: 'leave@shop.test', subject: 'stop 42', body: null, pageUrl: null };
+    const preview = { ...httpsPreview, target };
+    const seen = { sender: 'news@shop.test', basedOnMessageCount: 3 };
+    expect(assertUnsubscribeConfirmed(preview, { ...seen, address: 'leave@shop.test' })).toEqual({
+      kind: 'mailto',
+      address: 'leave@shop.test',
+      subject: 'stop 42',
+      body: 'unsubscribe',
+    });
+    expect(() => assertUnsubscribeConfirmed(preview, { ...seen, address: 'other@shop.test' })).toThrow(MailUnsubscribeError);
+    expect(() => assertUnsubscribeConfirmed(preview, confirmation)).toThrow(MailUnsubscribeError);
   });
 
   it('refuses a sender with no safe target', () => {

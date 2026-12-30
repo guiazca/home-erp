@@ -119,14 +119,23 @@ export class PrismaMailSyncStore implements MailMetadataReader {
     await this.prisma.mailAccount.updateMany({ where: { id: accountId, householdId, status: 'CONNECTED' }, data: state });
   }
 
-  /** Authorized accounts whose last read is older than `before`. One that needs a new authorization waits for its holder. */
-  async listDueAccounts(before: Date): Promise<{ id: string; householdId: string }[]> {
+  /**
+   * Authorized accounts whose last read is older than `before`, or than `blockingBefore` when they have
+   * blocked senders. One that needs a new authorization waits for its holder.
+   */
+  async listDueAccounts(before: Date, blockingBefore: Date): Promise<{ id: string; householdId: string }[]> {
     return this.prisma.mailAccount.findMany({
       where: {
         status: 'CONNECTED',
         gmailToken: { isNot: null },
         AND: [
-          { OR: [{ lastSyncAttemptAt: null }, { lastSyncAttemptAt: { lt: before } }] },
+          {
+            OR: [
+              { lastSyncAttemptAt: null },
+              { lastSyncAttemptAt: { lt: before } },
+              { lastSyncAttemptAt: { lt: blockingBefore }, blockedSenders: { some: {} } },
+            ],
+          },
           { OR: [{ lastSyncError: null }, { lastSyncError: { not: 'RECONNECT' } }] },
         ],
       },

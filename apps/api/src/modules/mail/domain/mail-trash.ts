@@ -3,8 +3,9 @@ import type { MailTrashProvider } from './mail-provider';
 
 /**
  * Confirmed execution of a cleanup plan (ADR-0055, emenda de 28/12/2026, point 5). The only provider
- * action is `messages.trash`: messages are moved to the trash, never deleted for good. Nothing runs
- * unless the user's confirmation repeats the exact count and total size shown in the preview.
+ * action is `messages.trash`: messages are moved to the trash, never deleted for good. A cleanup runs
+ * only when the user's confirmation repeats the exact count and total size shown in the preview. The
+ * new messages of a sender the user blocked are the one move without its own confirmation.
  */
 
 /** What the user saw and confirmed in the preview. */
@@ -49,20 +50,13 @@ export const assertTrashConfirmed = (plan: MailCleanupPlan, confirmation: MailTr
 const PARALLEL = 5;
 
 /**
- * Moves the planned messages to the trash, a few at a time, in plan order. Stops after the first group
- * with a provider failure and reports which were already moved, so the caller can record an honest
- * audit entry.
+ * Moves messages to the trash, a few at a time, in order. Stops after the first group with a provider
+ * failure and reports which were already moved, so the caller can record an honest audit entry.
  */
-export const trashPlannedMessages = async (
-  provider: MailTrashProvider,
-  plan: MailCleanupPlan,
-  confirmation: MailTrashConfirmation,
-): Promise<{ trashed: number }> => {
-  assertTrashConfirmed(plan, confirmation);
-
+export const trashInGroups = async (provider: MailTrashProvider, ids: readonly string[]): Promise<{ trashed: number }> => {
   const moved: string[] = [];
-  for (let i = 0; i < plan.providerMessageIds.length; i += PARALLEL) {
-    const group = plan.providerMessageIds.slice(i, i + PARALLEL);
+  for (let i = 0; i < ids.length; i += PARALLEL) {
+    const group = ids.slice(i, i + PARALLEL);
     const results = await Promise.allSettled(group.map((id) => provider.trashMessage(id)));
     moved.push(...group.filter((_, index) => results[index]?.status === 'fulfilled'));
     const failed = results.find((r) => r.status === 'rejected');
@@ -71,4 +65,14 @@ export const trashPlannedMessages = async (
     }
   }
   return { trashed: moved.length };
+};
+
+/** Moves the messages of a plan the user confirmed. */
+export const trashPlannedMessages = async (
+  provider: MailTrashProvider,
+  plan: MailCleanupPlan,
+  confirmation: MailTrashConfirmation,
+): Promise<{ trashed: number }> => {
+  assertTrashConfirmed(plan, confirmation);
+  return trashInGroups(provider, plan.providerMessageIds);
 };

@@ -21,5 +21,7 @@
   "MAIL_ACCOUNT_NOT_AUTHORIZED": "Esta conta ainda não foi autorizada no Gmail. Ligue-a primeiro.",
   "MAIL_PROVIDER_FAILED": "O Gmail não respondeu como esperado. Tente de novo dentro de um minuto.",
   "MAIL_TRASH_RATE_LIMITED": "O Gmail pediu para abrandar. As mensagens já movidas saíram da lista. Espere um minuto e pré-visualize de novo.",
-  "MAIL_UNSUBSCRIBE_NOT_ONE_CLICK": "Este remetente não aceita o cancelamento automático. Nada foi enviado."
+  "MAIL_UNSUBSCRIBE_NOT_ONE_CLICK": "Este remetente não aceita o cancelamento automático. Nada foi enviado.",
+  "MAIL_BLOCK_SENDER_INVALID": "Só se pode bloquear um endereço de e-mail.",
+  "MAIL_BLOCK_OWN_ADDRESS": "Este é o endereço da própria conta. Bloqueá-lo mandaria para o lixo o que envia."
 }

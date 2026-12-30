@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { UnsubscribePreviewFacts, UnsubscribeConfirmation } from '../domain/mail-unsubscribe';
+import { MailProviderError } from '../domain/mail-provider';
 import type { MailAccountRecord } from './mail-accounts.ports';
 import { MailAccountsError } from './mail-accounts.service';
 import { MailUnsubscribeService, type MailUnsubscribeDeps, type UnsubscribeRequester } from './mail-unsubscribe.service';
@@ -48,21 +49,24 @@ const setup = (
     record?: MailAccountRecord | null;
     facts?: UnsubscribePreviewFacts;
     requester?: UnsubscribeRequester | null;
+    mailbox?: null;
   } = {},
 ) => {
   const record = options.record === undefined ? account() : options.record;
   const request = vi.fn<(url: string) => Promise<{ status: number }>>().mockResolvedValue({ status: 200 });
   const requester = options.requester === undefined ? { request } : options.requester;
+  const sendMessage = vi.fn<(message: object) => Promise<void>>().mockResolvedValue(undefined);
   const unsubscribePreview = vi.fn().mockResolvedValue(options.facts ?? preview());
   const recordUnsubscribe = vi.fn().mockResolvedValue(undefined);
   const deps: MailUnsubscribeDeps = {
     accounts: { findById: vi.fn().mockResolvedValue(record) },
     messages: { unsubscribePreview },
     requesterFor: () => requester,
+    messageSenderFor: () => (options.mailbox === null ? null : { sendMessage }),
     audit: { recordUnsubscribe },
     now: () => NOW,
   };
-  return { service: new MailUnsubscribeService(deps), request, unsubscribePreview, recordUnsubscribe };
+  return { service: new MailUnsubscribeService(deps), request, sendMessage, unsubscribePreview, recordUnsubscribe };
 };
 
 describe('MailUnsubscribeService.execute', () => {
@@ -73,11 +77,12 @@ describe('MailUnsubscribeService.execute', () => {
 
     expect(request).toHaveBeenCalledTimes(1);
     expect(request).toHaveBeenCalledWith(STORED_URL);
-    expect(result).toEqual({ requested: true, httpStatus: 200 });
+    expect(result).toEqual({ requested: true, method: 'ONE_CLICK' });
     expect(recordUnsubscribe).toHaveBeenCalledWith({
       householdId: HOUSE_A,
       accountId: ACCOUNT,
       actorUserId: 'u1',
+      method: 'ONE_CLICK',
       occurredAt: NOW,
     });
     const audited = JSON.stringify(recordUnsubscribe.mock.calls[0]);
@@ -160,6 +165,50 @@ describe('MailUnsubscribeService and one-click (RFC 8058)', () => {
   it('takes a redirect as a request that was not accepted', async () => {
     const { service, recordUnsubscribe } = setup({ requester: { request: () => Promise.resolve({ status: 302 }) } });
     await expect(service.execute(titular, ACCOUNT, SENDER, confirmation)).rejects.toMatchObject({ code: 'MAIL_UNSUBSCRIBE_FAILED' });
+    expect(recordUnsubscribe).not.toHaveBeenCalled();
+  });
+});
+
+describe('MailUnsubscribeService by e-mail (ADR-0055, emenda de 30/12/2026)', () => {
+  const facts = preview({ target: { kind: 'mailto', address: 'leave@shop.test', subject: 'stop 42', body: null, pageUrl: null } });
+  const confirmed: UnsubscribeConfirmation = { sender: SENDER, basedOnMessageCount: 3, address: 'leave@shop.test' };
+
+  it('sends the one stored message, says which method it used and audits no address', async () => {
+    const { service, request, sendMessage, recordUnsubscribe } = setup({ facts });
+
+    await expect(service.execute(titular, ACCOUNT, SENDER, confirmed)).resolves.toEqual({ requested: true, method: 'EMAIL' });
+
+    expect(sendMessage.mock.calls).toEqual([[{ to: 'leave@shop.test', subject: 'stop 42', body: 'unsubscribe' }]]);
+    expect(request).not.toHaveBeenCalled();
+    expect(recordUnsubscribe).toHaveBeenCalledWith(expect.objectContaining({ method: 'EMAIL' }));
+    expect(JSON.stringify(recordUnsubscribe.mock.calls)).not.toContain('shop.test');
+  });
+
+  it('sends nothing to an address the user did not confirm, or for someone who may not manage the account', async () => {
+    const { service, sendMessage } = setup({ facts });
+    await expect(service.execute(titular, ACCOUNT, SENDER, { ...confirmed, address: 'x@evil.test' })).rejects.toMatchObject({
+      code: 'MAIL_UNSUBSCRIBE_CONFIRMATION_MISMATCH',
+    });
+    await expect(service.execute(ownerWithoutFlag, ACCOUNT, SENDER, confirmed)).rejects.toMatchObject({ code: 'MAIL_ACCOUNT_NOT_FOUND' });
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing while the feature is off, or without a mailbox to send from', async () => {
+    const off = setup({ facts, requester: null });
+    await expect(off.service.execute(titular, ACCOUNT, SENDER, confirmed)).rejects.toMatchObject({ code: 'MAIL_UNSUBSCRIBE_UNAVAILABLE' });
+    expect(off.sendMessage).not.toHaveBeenCalled();
+    const none = setup({ facts, mailbox: null });
+    await expect(none.service.execute(titular, ACCOUNT, SENDER, confirmed)).rejects.toMatchObject({ code: 'MAIL_PROVIDER_UNAVAILABLE' });
+  });
+
+  it.each([
+    ['unauthorized', 'MAIL_GMAIL_RECONNECT'],
+    ['rate-limited', 'MAIL_PROVIDER_FAILED'],
+    ['failed', 'MAIL_UNSUBSCRIBE_FAILED'],
+  ] as const)('answers a provider failure (%s) with %s and audits nothing', async (failure, code) => {
+    const { service, sendMessage, recordUnsubscribe } = setup({ facts });
+    sendMessage.mockRejectedValue(new MailProviderError('gmail', failure));
+    await expect(service.execute(titular, ACCOUNT, SENDER, confirmed)).rejects.toMatchObject({ code });
     expect(recordUnsubscribe).not.toHaveBeenCalled();
   });
 });

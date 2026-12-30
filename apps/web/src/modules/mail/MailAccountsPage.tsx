@@ -12,6 +12,7 @@ import { MailSenderGroup } from './MailSenderGroup';
 import { disconnectMailAccount, getMailSummary, listMailAccounts, type MailAccountView, type MailSummaryView } from './api';
 import { formatMegabytes } from './formatters';
 import { MailMessagesSearch } from './MailMessagesSearch';
+import { MailBlockedSenders } from './MailBlockedSenders';
 import { MailBatchCleanup } from './MailBatchCleanup';
 import { MailUnsubscribePreview } from './MailUnsubscribePreview';
 
@@ -146,6 +147,7 @@ export function MailAccountsPage({ me }: { me: Me }) {
           </QueryState>
           {writable && <MailBatchCleanup key={`cleanup-${selected.id}`} accountId={selected.id} />}
           {writable && <MailUnsubscribePreview key={`unsubscribe-${selected.id}`} accountId={selected.id} />}
+          <MailBlockedSenders accountId={selected.id} writable={writable} />
           {/* Last: its results fill the page. */}
           <MailMessagesSearch
             key={`search-${selected.id}`}

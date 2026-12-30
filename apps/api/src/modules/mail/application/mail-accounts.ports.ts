@@ -56,7 +56,13 @@ export interface MailSyncRequests {
 }
 
 /** Audit entry of what was done to an account (ADR-0055, point 5). Only field names, never values or message data. */
-export type MailAccountAction = 'MAIL_ACCOUNT_UPDATED' | 'MAIL_ACCOUNT_AUTHORIZED' | 'MAIL_ACCOUNT_DISCONNECTED' | 'MAIL_MESSAGE_READ';
+export type MailAccountAction =
+  | 'MAIL_ACCOUNT_UPDATED'
+  | 'MAIL_ACCOUNT_AUTHORIZED'
+  | 'MAIL_ACCOUNT_DISCONNECTED'
+  | 'MAIL_MESSAGE_READ'
+  | 'MAIL_SENDER_BLOCKED'
+  | 'MAIL_SENDER_UNBLOCKED';
 
 export interface MailAccountAuditEntry {
   action: MailAccountAction;

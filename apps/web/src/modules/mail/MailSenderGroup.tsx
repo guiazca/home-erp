@@ -5,6 +5,7 @@ import { civilDateOf, formatDate } from '../../lib/format';
 import { ErrorAlert } from '../../ui';
 import { formatMegabytes } from './formatters';
 import { getMailMessageText, searchMailMessages, type MailMessageView, type MessageTextView } from './api';
+import { MailBlockSender } from './MailBlockSender';
 import { MailTrashConfirm } from './MailTrashConfirm';
 
 /**
@@ -58,6 +59,8 @@ export function MailSenderGroup({
         </button>
       </div>
       <h3 id="mail-group-title">{t('group.title', { sender })}</h3>
+
+      {writable && <MailBlockSender accountId={accountId} sender={sender} />}
 
       {listing.isLoading && <p className="muted small">{t('group.loading')}</p>}
       {listing.isError && (

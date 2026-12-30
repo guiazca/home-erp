@@ -303,3 +303,15 @@ O titular pode **ler o texto** de uma mensagem para decidir se a apaga. O texto 
 - **Ligações:** nunca são seguidas a partir do texto (ponto 4 mantém-se).
 
 Implementação: `domain/gmail-message-text.ts` (extração pura), `infrastructure/gmail-mail-provider.ts` (`readMessageText`, com `format=full` e `fields=payload`), `application/mail-messages.service.ts` (`messageText`, só com ids guardados).
+
+## Emenda (30/12/2026): cancelamento por e-mail e bloqueio de remetentes
+
+|            |                                                                                                                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Estado** | Aceite pelo proprietário em conversa a 30/12/2026 ("Claro, com certeza"), em resposta à proposta de acrescentar os dois caminhos. Altera o ponto 3 e o ponto 5 da emenda de 28/12/2026. |
+
+- **Envio.** A aplicação passa a poder enviar uma única espécie de mensagem: o pedido de cancelamento para o endereço `mailto:` do cabeçalho `List-Unsubscribe`. O âmbito `gmail.modify`, já concedido, permite-o; não se pede outro. Cada envio exige confirmação, com o endereço, o assunto e o texto à vista, e um só destinatário. Continua desligado sem `MAIL_UNSUBSCRIBE_ENABLED=true`.
+- **Bloqueio.** Uma pessoa com direitos de gestão sobre a conta pode bloquear um remetente. As mensagens recebidas depois disso são movidas para o lixo pela leitura em segundo plano, sem confirmação uma a uma. É a única ação automática sobre o correio. Nada é apagado para sempre, as mensagens anteriores ficam e o bloqueio desfaz-se no ecrã.
+- **Sem filtros no Gmail.** Um filtro atuaria no momento da entrega, mas exige `gmail.settings.basic`, que dá acesso às definições da caixa, e ficaria lá depois de desligar a conta. Em troca, uma mensagem bloqueada pode ficar na caixa de entrada cerca de 15 minutos, ou mais se a aplicação estiver parada.
+- **Transparência.** O ecrã diz que método vai usar antes de confirmar e qual usou depois. Pedido do proprietário na mesma conversa.
+- **Auditoria.** Ficam registados o pedido e o método, o bloqueio, o desbloqueio e a contagem movida por bloqueio (autor `RULE`), nunca o remetente nem o endereço.

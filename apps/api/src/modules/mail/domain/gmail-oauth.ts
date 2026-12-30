@@ -7,8 +7,8 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
  */
 
 /**
- * Read and move-to-trash (ADR-0055, amendment of 28/12/2026). Google also lets this scope compose and
- * send mail, which the application never does. It does not allow permanent deletion, which needs the
+ * Read, move to trash and send (ADR-0055, amendments of 28 and 30/12/2026). The only message the
+ * application sends is a cancellation request the user confirmed. The scope does not allow permanent deletion, which needs the
  * full-access scope; that one is never requested. Bodies are read in memory to compute attachment sizes
  * and are never stored (ADR-0055, point 6, as amended).
  */

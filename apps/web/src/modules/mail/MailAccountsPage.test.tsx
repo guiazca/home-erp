@@ -141,7 +141,7 @@ describe('MailAccountsPage', () => {
     fireEvent.change(await screen.findByLabelText(/Nome da conta/), { target: { value: ' Pessoal ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar conta Gmail' }));
 
-    expect(await screen.findByText(/Nunca envia e-mails/)).toBeTruthy();
+    expect(await screen.findByText(/Nunca envia outros e-mails/)).toBeTruthy();
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ provider: 'GMAIL', label: 'Pessoal', ownerVisible: false });
     expect(goTo).not.toHaveBeenCalled();
 
