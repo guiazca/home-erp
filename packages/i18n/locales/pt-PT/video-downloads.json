@@ -43,11 +43,15 @@
   "fileMissing": "O ficheiro já não está no servidor. Remova o pedido para o voltar a fazer.",
   "failures": {
     "network": "A ligação falhou. Tente repetir.",
-    "provider-unavailable": "A fonte não respondeu, recusou o pedido ou o vídeo não está disponível.",
+    "provider-unavailable": "A fonte recusou o pedido ou respondeu com um erro. Tente repetir mais tarde.",
     "invalid-source": "O endereço deixou de ser aceite.",
     "format-unavailable": "O vídeo não existe neste formato.",
     "storage-full": "O vídeo é grande demais ou não há espaço reservado. Remova descarregamentos antigos.",
-    "other": "O descarregamento falhou."
+    "other": "O descarregamento falhou.",
+    "source-unavailable": "O vídeo foi removido, é privado ou pede início de sessão.",
+    "live-stream": "É uma transmissão em direto. Peça o vídeo depois de ela terminar.",
+    "timeout": "Demorou mais de duas horas e foi interrompido.",
+    "interrupted": "O servidor parou várias vezes durante este descarregamento."
   },
   "remove": {
     "title": "Remover {{name}}?",

@@ -87,9 +87,8 @@ export class VideoDownloadsController {
 
   @Get()
   async list(@HouseholdId() householdId: string): Promise<{ jobs: DownloadJobView[]; enabled: boolean }> {
-    const jobs = await this.service.list(householdId);
-    const views = await Promise.all(jobs.map(async (job) => toView(job, await this.service.hasFile(job))));
-    return { jobs: views, enabled: this.enabled };
+    const jobs = await this.service.listWithFiles(householdId);
+    return { jobs: jobs.map(({ job, hasFile }) => toView(job, hasFile)), enabled: this.enabled };
   }
 
   @Post()
@@ -164,6 +163,7 @@ export class VideoDownloadsController {
   @Post(':id/retry')
   async retry(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) jobId: string): Promise<{ job: DownloadJobView }> {
     const result = await this.service.retry(householdId, jobId);
+    if (result.status === 'duplicate') throw new ConflictException({ messageCode: 'VIDEO_DOWNLOADS_JOB_DUPLICATE' });
     if (result.status === 'not-found') throw new NotFoundException({ messageCode: 'VIDEO_DOWNLOADS_JOB_NOT_FOUND' });
     if (result.status === 'invalid-state') {
       throw new BadRequestException({ messageCode: 'VIDEO_DOWNLOADS_JOB_STATE_INVALID', state: result.state });

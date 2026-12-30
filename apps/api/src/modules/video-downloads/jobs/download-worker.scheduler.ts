@@ -2,15 +2,12 @@ import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShut
 import { join } from 'node:path';
 import { MaintenanceService } from '../../../platform/maintenance/maintenance.service';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
-import { sweepTempFiles } from '../infrastructure/temp-file-sweeper';
+import { emptyTempDir } from '../infrastructure/temp-file-sweeper';
 import { TEMP_SUBDIR } from '../infrastructure/ytdlp-adapter';
 import { PrismaDownloadJobRepository } from '../infrastructure/prisma-job-repository';
 import { DownloadJobExecutor } from '../application/job-executor';
 import { DownloadWorker, DownloadWorkerLoop } from './download-worker';
 import { readDownloadWorkerConfig } from './worker-config';
-
-/** Temporary files older than this are removed at boot. Nothing runs yet at that point. */
-const TEMP_MAX_AGE_MS = 24 * 3_600_000;
 
 /**
  * Starts the download worker inside the API process when VIDEO_DOWNLOADS_WORKER is "on".
@@ -50,13 +47,8 @@ export class DownloadWorkerScheduler implements OnApplicationBootstrap, OnApplic
       worker,
       // Runs before the first pass, when this process has no download yet.
       sweep: async () => {
-        await repo.failInterrupted(new Date());
-        await sweepTempFiles({
-          tempRoot: join(config.outputRoot, TEMP_SUBDIR),
-          now: Date.now(),
-          maxAgeMs: TEMP_MAX_AGE_MS,
-          activePaths: [],
-        });
+        await repo.recoverInterrupted(new Date());
+        await emptyTempDir(join(config.outputRoot, TEMP_SUBDIR));
       },
       paused: () => Boolean(this.maintenance.current()),
       interrupt: () => this.executor.interruptRunning(),
@@ -70,5 +62,7 @@ export class DownloadWorkerScheduler implements OnApplicationBootstrap, OnApplic
 
   onApplicationShutdown(): void {
     this.loop?.stop();
+    // yt-dlp runs in its own process group, so it is stopped here and not by the signal to the API.
+    this.executor.interruptRunning();
   }
 }

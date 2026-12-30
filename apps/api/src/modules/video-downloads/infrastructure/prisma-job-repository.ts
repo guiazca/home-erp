@@ -4,6 +4,8 @@ import type { DownloadJobPatch, DownloadJobRecord, DownloadJobRepository } from 
 import type { JobState } from '../domain/job-state';
 import type { QueuedRef } from '../jobs/download-worker';
 
+const MAX_ATTEMPTS = 3;
+
 const STATE_TO_DB: Record<JobState, DownloadJobState> = {
   queued: 'QUEUED',
   running: 'RUNNING',
@@ -82,12 +84,17 @@ export class PrismaDownloadJobRepository implements DownloadJobRepository {
 
   /**
    * System write for the worker at boot: a job still running belongs to a process that stopped
-   * (the worker lives in the single API process). Marked failed, so that it can be retried.
+   * (the worker lives in the single API process). It goes back to the queue, unless it has already
+   * been tried MAX_ATTEMPTS times: a download that takes the process down must not do it for ever.
    */
-  async failInterrupted(now: Date): Promise<void> {
+  async recoverInterrupted(now: Date): Promise<void> {
+    await this.prisma.downloadJob.updateMany({
+      where: { state: 'RUNNING', attempt: { lt: MAX_ATTEMPTS } },
+      data: { state: 'QUEUED', progressPercent: null, updatedAt: now },
+    });
     await this.prisma.downloadJob.updateMany({
       where: { state: 'RUNNING' },
-      data: { state: 'FAILED', failureReason: 'provider-unavailable', updatedAt: now },
+      data: { state: 'FAILED', failureReason: 'interrupted', updatedAt: now },
     });
   }
 

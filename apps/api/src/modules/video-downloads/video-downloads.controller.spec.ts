@@ -4,7 +4,7 @@ import { Readable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import { InMemoryDownloadJobRepository } from './application/in-memory-job-repository';
 import { DownloadJobExecutor } from './application/job-executor';
-import { DownloadFailure, type DownloadPort } from './application/job-runner';
+import { DownloadFailure, type DownloadPort } from './application/download-port';
 import { type StoredDownload, VideoDownloadJobService } from './application/job-service';
 import { VideoDownloadsController } from './video-downloads.controller';
 
@@ -25,7 +25,11 @@ function setup(enabled: 'youtube'[] = ['youtube'], file: StoredDownload | null =
   const repo = new InMemoryDownloadJobRepository();
   const service = new VideoDownloadJobService({
     repo,
-    files: { find: () => Promise.resolve(file), remove: () => Promise.resolve() },
+    files: {
+      find: () => Promise.resolve(file),
+      jobIds: () => Promise.resolve(new Set(file ? [JOB_ID] : [])),
+      remove: () => Promise.resolve(),
+    },
     enabledProviders: new Set(enabled),
     now: () => new Date('2026-12-25T10:00:00Z'),
     newId: () => JOB_ID,

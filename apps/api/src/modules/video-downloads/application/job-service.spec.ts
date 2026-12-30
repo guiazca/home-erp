@@ -12,6 +12,7 @@ function setup(enabled: string[] = ['youtube']) {
   const stored = new Map<string, StoredDownload>();
   const files: DownloadFileStore = {
     find: (jobId) => Promise.resolve(stored.get(jobId) ?? null),
+    jobIds: () => Promise.resolve(new Set(stored.keys())),
     remove: (jobId) => Promise.resolve(void stored.delete(jobId)),
   };
   let counter = 0;
@@ -257,5 +258,23 @@ describe('VideoDownloadJobService finished files', () => {
     };
     expect(await service.remove(HOUSE_A, id)).toEqual({ status: 'invalid-state', state: 'queued' });
     expect(repo.jobs.size).toBe(1);
+  });
+});
+
+describe('VideoDownloadJobService concurrent requests', () => {
+  it('accepts one of two identical requests made at the same time', async () => {
+    const { service, repo } = setup();
+    const results = await Promise.all([service.enqueue(HOUSE_A, URL_OK, '137'), service.enqueue(HOUSE_A, URL_OK, '137')]);
+    expect(results.map((r) => r.status).sort()).toEqual(['ok', 'rejected']);
+    expect(repo.jobs.size).toBe(1);
+  });
+
+  it('refuses to retry a job when the same video was requested again meanwhile', async () => {
+    const { service, repo } = setup();
+    const first = await service.enqueue(HOUSE_A, URL_OK, '137');
+    if (first.status !== 'ok') throw new Error('expected a job');
+    await repo.update(HOUSE_A, first.job.id, { state: 'failed' });
+    await service.enqueue(HOUSE_A, URL_OK, '137');
+    await expect(service.retry(HOUSE_A, first.job.id)).resolves.toEqual({ status: 'duplicate' });
   });
 });

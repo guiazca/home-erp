@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { DownloadFailure, type DownloadPort } from '../application/job-runner';
+import { DownloadFailure, type DownloadPort, type FailureReason } from '../application/download-port';
 import { type SourceProvider, validateSourceUrl } from '../domain/source-url';
 
 // A leading "-" would be read by yt-dlp as an option, so the first character cannot be one.
@@ -94,6 +94,11 @@ export function buildYtDlpArgs(input: BuildArgsInput): string[] {
     ...(FORMAT_ARGS[input.formatId] ?? ['-f', input.formatId]),
     // Without this a missing piece is skipped and an incomplete video counts as finished.
     '--abort-on-unavailable-fragments',
+    // A live stream has no size and no end.
+    '--match-filter',
+    '!is_live',
+    '--socket-timeout',
+    '30',
     '--max-filesize',
     input.maxBytes.toString(),
     '-o',
@@ -103,18 +108,32 @@ export function buildYtDlpArgs(input: BuildArgsInput): string[] {
   ];
 }
 
-/** Runs a child process with an argument array and no shell. Kills it when `signal` aborts. */
+/**
+ * Runs a child process with an argument array and no shell. The child leads its own process group,
+ * so that when `signal` aborts, what it started (ffmpeg, node) is killed with it.
+ */
 export function spawnProcess({ file, args, signal, onLine }: ProcessInput): Promise<ProcessResult> {
   return new Promise((resolve, reject) => {
+    if (signal.aborted) return resolve({ exitCode: null, stderr: '' });
     const child = spawn(file, args, {
       shell: false,
+      detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
       env: { PATH: process.env.PATH ?? '' },
-      signal,
     });
+    const kill = (): void => {
+      if (child.pid === undefined) return;
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+      } catch {
+        child.kill('SIGKILL');
+      }
+    };
+    signal.addEventListener('abort', kill, { once: true });
     let stderr = '';
+    // The last lines say why it failed, so the end is what is kept.
     child.stderr.on('data', (chunk: Buffer) => {
-      if (stderr.length < STDERR_LIMIT) stderr += chunk.toString('utf8');
+      stderr = (stderr + chunk.toString('utf8')).slice(-STDERR_LIMIT);
     });
     if (onLine) {
       child.stdout.on('data', splitLines(onLine));
@@ -123,10 +142,13 @@ export function spawnProcess({ file, args, signal, onLine }: ProcessInput): Prom
       child.stdout.resume();
     }
     child.on('error', (error) => {
-      if (signal.aborted) resolve({ exitCode: null, stderr });
-      else reject(error);
+      signal.removeEventListener('abort', kill);
+      reject(error);
     });
-    child.on('close', (exitCode) => resolve({ exitCode, stderr }));
+    child.on('close', (exitCode) => {
+      signal.removeEventListener('abort', kill);
+      resolve({ exitCode, stderr });
+    });
   });
 }
 
@@ -145,6 +167,26 @@ function splitLines(onLine: (line: string) => void): (chunk: Buffer) => void {
 }
 
 const TOO_LARGE = /larger than max-filesize/i;
+const LIVE = /does not pass filter \(!is_live\)/i;
+
+/** What yt-dlp wrote on failure, as a reason the screen can explain. */
+const FAILURES: readonly [RegExp, FailureReason][] = [
+  [/requested format is not available/i, 'format-unavailable'],
+  [
+    /private video|video unavailable|has been removed|sign in|log ?in required|members[- ]only|not available in your country/i,
+    'source-unavailable',
+  ],
+  [/timed out|connection (reset|refused)|temporary failure in name resolution|getaddrinfo|network is unreachable/i, 'network'],
+];
+
+const reasonOf = (stderr: string): FailureReason => FAILURES.find(([pattern]) => pattern.test(stderr))?.[1] ?? 'provider-unavailable';
+
+/** Addresses carry the video and sometimes tokens: they never reach the log. */
+export const redactStderr = (stderr: string): string => stderr.replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, '<url>').slice(-1_000);
+
+/** A download that takes longer than this is stopped. */
+const DEFAULT_TIMEOUT_MS = 2 * 3_600_000;
+const DEFAULT_WATCH_MS = 2_000;
 
 /** Reads and removes the title file, so that only the media stays in the directory. */
 async function readTitle(path: string): Promise<string | null> {
@@ -160,8 +202,12 @@ async function readTitle(path: string): Promise<string | null> {
 export async function measureDir(dir: string): Promise<bigint> {
   let total = 0n;
   for (const name of await readdir(dir)) {
-    const info = await stat(join(dir, name));
-    if (info.isFile()) total += BigInt(info.size);
+    // A part file can be renamed between the listing and the look at it.
+    const info = await stat(join(dir, name)).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (info?.isFile()) total += BigInt(info.size);
   }
   return total;
 }
@@ -179,6 +225,11 @@ export interface YtDlpAdapterOptions {
   enabledProviders: ReadonlySet<SourceProvider>;
   run?: RunProcess;
   measure?: (dir: string) => Promise<bigint>;
+  timeoutMs?: number;
+  /** How often the size of a running download is checked. */
+  watchMs?: number;
+  /** Receives why yt-dlp failed, with addresses removed. */
+  onFailure?: (detail: string) => void;
 }
 
 /**
@@ -207,16 +258,47 @@ export function createYtDlpAdapter(options: YtDlpAdapterOptions): DownloadPort {
           titleFile,
         });
         let tooLarge = false;
+        let live = false;
         const onLine = (line: string): void => {
           if (TOO_LARGE.test(line)) tooLarge = true;
+          if (LIVE.test(line)) live = true;
           const progress = reportProgress && parseProgressLine(line);
           if (progress) reportProgress(progress.downloadedBytes, progress.totalBytes);
         };
-        const { exitCode, stderr } = await run({ file: options.binary, args, signal, onLine });
-        if (signal.aborted) throw new DownloadFailure('cancelled');
-        if (exitCode !== 0) {
-          throw new DownloadFailure(/requested format is not available/i.test(stderr) ? 'format-unavailable' : 'provider-unavailable');
+
+        // One signal for the three ways an attempt is stopped: the caller, the clock and the size.
+        const stop = new AbortController();
+        let stopped: FailureReason | null = null;
+        const abort = (reason: FailureReason): void => {
+          stopped ??= reason;
+          stop.abort();
+        };
+        const onAbort = (): void => abort('cancelled');
+        signal.addEventListener('abort', onAbort, { once: true });
+        const clock = setTimeout(() => abort('timeout'), options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+        // Picture and sound sit side by side while they are joined, so twice the limit is allowed.
+        const watch = setInterval(() => {
+          void measure(dir)
+            .then((bytes) => {
+              if (bytes > maxBytes * 2n) abort('storage-full');
+            })
+            .catch(() => undefined);
+        }, options.watchMs ?? DEFAULT_WATCH_MS);
+        let result: ProcessResult;
+        try {
+          result = await run({ file: options.binary, args, signal: stop.signal, onLine });
+        } finally {
+          clearTimeout(clock);
+          clearInterval(watch);
+          signal.removeEventListener('abort', onAbort);
         }
+        if (signal.aborted) throw new DownloadFailure('cancelled');
+        if (stopped) throw new DownloadFailure(stopped);
+        if (result.exitCode !== 0) {
+          options.onFailure?.(redactStderr(result.stderr));
+          throw new DownloadFailure(reasonOf(result.stderr));
+        }
+        if (live) throw new DownloadFailure('live-stream');
         const title = await readTitle(titleFile);
         const bytes = await measure(dir);
         // yt-dlp skips a file over the limit and still ends with success.

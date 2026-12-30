@@ -73,13 +73,13 @@ describe('DownloadWorkerScheduler', () => {
     expect(() => scheduler.onApplicationBootstrap()).toThrow('VIDEO_DOWNLOADS_CONFIG_INVALID');
   });
 
-  it('sweeps old temporary files, looks for queued jobs and stops on shutdown', async () => {
+  it('empties the temporary area, looks for queued jobs and stops on shutdown', async () => {
     process.env.VIDEO_DOWNLOADS_WORKER = 'on';
     process.env.VIDEO_DOWNLOADS_YTDLP = 'yt-dlp';
     process.env.VIDEO_DOWNLOADS_DIR = root;
     process.env.VIDEO_DOWNLOADS_CONCURRENCY = '1';
 
-    // An old leftover from a crashed attempt, and a file that must survive (not old enough).
+    // A leftover from a crashed attempt, and a finished download that must survive.
     await mkdir(join(root, 'tmp', 'ytdlp-old'), { recursive: true });
     await mkdir(join(root, 'done', 'ytdlp-kept'), { recursive: true });
     const old = join(root, 'tmp', 'ytdlp-old', 'download.part');
@@ -103,9 +103,12 @@ describe('DownloadWorkerScheduler', () => {
     await expect(stat(old)).rejects.toThrow();
     // A finished download is never treated as a temporary file.
     await expect(stat(finished)).resolves.toBeDefined();
-    // Jobs a stopped process left running are failed, so they can be retried.
+    // Jobs a stopped process left running go back to the queue, up to three attempts.
     expect(updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { state: 'RUNNING' }, data: expect.objectContaining({ state: 'FAILED' }) as unknown }),
+      expect.objectContaining({
+        where: { state: 'RUNNING', attempt: { lt: 3 } },
+        data: expect.objectContaining({ state: 'QUEUED' }) as unknown,
+      }),
     );
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { state: 'QUEUED' }, take: 1 }));
   });

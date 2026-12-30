@@ -69,6 +69,8 @@ model ClaimAttempt {
   errorCode     String?     @db.VarChar(100)
   occurredAt    DateTime    @db.Timestamptz(6)
 
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
   @@index([householdId, occurredAt])
   @@map("claim_attempts")
   @@schema("game_deals")
