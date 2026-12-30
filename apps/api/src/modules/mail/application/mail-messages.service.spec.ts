@@ -260,7 +260,13 @@ describe('MailMessagesService.unsubscribePreview (ADR-0055, subscription cancell
     expect(preview).toEqual({
       sender: 'news@example.test',
       basedOnMessageCount: 2,
-      target: { kind: 'https', url: 'https://lista.example.test/cancelar?id=1', oneClick: false },
+      target: {
+        kind: 'mailto',
+        address: 'cancelar@example.test',
+        subject: null,
+        body: null,
+        pageUrl: 'https://lista.example.test/cancelar?id=1',
+      },
     });
   });
 
@@ -282,7 +288,7 @@ describe('MailMessagesService.unsubscribePreview (ADR-0055, subscription cancell
 
     const preview = await service.unsubscribePreview(titular, ACCOUNT, 'a@example.test');
 
-    expect(preview.target).toEqual({ kind: 'mailto', address: 'cancelar@example.test', subject: 'sair' });
+    expect(preview.target).toEqual({ kind: 'mailto', address: 'cancelar@example.test', subject: 'sair', body: null, pageUrl: null });
   });
 
   it('denies the OWNER without the owner-visible flag, as not found', async () => {

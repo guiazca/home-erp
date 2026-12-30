@@ -2,16 +2,18 @@ import { GmailMetadataMappingError, mapGmailMessageMetadata, type GmailMessageRe
 import {
   MailProviderError,
   type MailIdPage,
+  type MailMessageSender,
   type MailProvider,
   type MailProviderFailure,
   type MailTrashProvider,
 } from '../domain/mail-provider';
 import type { MailMessageMetadata } from '../domain/mail-classification';
+import { buildPlainTextMessage } from '../domain/plain-text-message';
 import { extractReadableText, type GmailPayload, type ReadableText } from '../domain/gmail-message-text';
 
 /**
  * Gmail adapter for the mail provider port (ADR-0055, points 2 and 6). Reads message metadata with
- * the gmail.modify scope (ADR-0055, amendment of 28/12/2026: read, and move to trash). The listing asks
+ * the gmail.modify scope (ADR-0055, amendments of 28 and 30/12/2026: read, move to trash, and send a confirmed cancellation). The listing asks
  * Gmail for headers and part sizes only (`fields` excludes body data). The text of one message is read
  * only on demand by `readMessageText` (ADR-0055, amendment of 29/12/2026), and nothing is stored.
  * The HTTP client and the access token are injected: no credentials live in this file, and tests
@@ -37,7 +39,7 @@ const TIMEOUT_MS = 20_000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-export class GmailMailProvider implements MailProvider, MailTrashProvider {
+export class GmailMailProvider implements MailProvider, MailTrashProvider, MailMessageSender {
   constructor(private readonly options: GmailMailProviderOptions) {}
 
   /** Moves one message to the Gmail trash (`messages.trash`). Never calls `messages.delete` (ADR-0055). */
@@ -53,6 +55,12 @@ export class GmailMailProvider implements MailProvider, MailTrashProvider {
       if (error instanceof MailProviderError && error.failure === 'not-found') return;
       throw error;
     }
+  }
+
+  /** Sends one message (`messages.send`). Gmail writes it from the connected address and keeps it in the sent folder. */
+  async sendMessage(message: { to: string; subject: string; body: string }): Promise<void> {
+    const raw = Buffer.from(buildPlainTextMessage(message), 'utf8').toString('base64url');
+    await this.send(this.url('users/me/messages/send'), 'POST', { raw });
   }
 
   /**
@@ -128,13 +136,18 @@ export class GmailMailProvider implements MailProvider, MailTrashProvider {
     }
   }
 
-  private async send(url: URL, method: 'GET' | 'POST'): Promise<Response> {
+  private async send(url: URL, method: 'GET' | 'POST', body?: unknown): Promise<Response> {
     const token = await this.options.accessToken();
     let response: Response;
     try {
       response = await this.options.fetch(url, {
         method,
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {

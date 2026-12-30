@@ -28,7 +28,9 @@ export type MailAccountsErrorCode =
   | 'MAIL_UNSUBSCRIBE_NOT_ONE_CLICK'
   | 'MAIL_UNSUBSCRIBE_UNAVAILABLE'
   | 'MAIL_UNSUBSCRIBE_CONFIRMATION_MISMATCH'
-  | 'MAIL_UNSUBSCRIBE_FAILED';
+  | 'MAIL_UNSUBSCRIBE_FAILED'
+  | 'MAIL_BLOCK_SENDER_INVALID'
+  | 'MAIL_BLOCK_OWN_ADDRESS';
 
 /** Error with a stable message code. The HTTP layer maps it; no stack or internals leave here. */
 export class MailAccountsError extends Error {

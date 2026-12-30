@@ -45,6 +45,7 @@ model MailAccount {
   household Household             @relation(fields: [householdId], references: [id], onDelete: Cascade)
   holder    Person                @relation(fields: [holderPersonId], references: [id], onDelete: Restrict)
   messages  MailMessageMetadata[]
+  blockedSenders MailBlockedSender[]
   pendingGmailAuthorizations MailPendingGmailAuthorization[]
   gmailToken MailGmailToken?
 
@@ -74,6 +75,23 @@ model MailMessageMetadata {
   account MailAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@unique([accountId, providerMessageId])
+  @@index([householdId, accountId])
+  @@schema("mail")
+}
+
+/// A sender whose messages received after `createdAt` go to the trash as they are read (ADR-0055, emenda de 30/12/2026).
+/// The rule lives here and not in the mailbox: it ends with the account's connection.
+model MailBlockedSender {
+  id          String   @id @db.Uuid
+  householdId String   @db.Uuid
+  accountId   String   @db.Uuid
+  /// Lower-case address, as in MailMessageMetadata.sender.
+  sender      String
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  account MailAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, sender])
   @@index([householdId, accountId])
   @@schema("mail")
 }

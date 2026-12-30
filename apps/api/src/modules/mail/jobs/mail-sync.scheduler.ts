@@ -6,6 +6,8 @@ import { PostgresJobQueue } from '../../../platform/jobs/postgres-job-queue';
 import { drainQueue } from '../../../platform/jobs/drain-queue';
 import { MAIL_SYNC_JOB, mailSyncJobHandler } from '../application/mail-sync';
 import { PrismaMailSyncStore } from '../infrastructure/prisma-mail-sync-store';
+import { PrismaMailBlockedSendersStore } from '../infrastructure/prisma-mail-blocked-senders';
+import { PrismaMailTrashAuditPort } from '../infrastructure/prisma-mail-trash-audit';
 import { PrismaMailSyncRequests } from '../infrastructure/prisma-mail-sync-requests';
 import { GmailClient } from '../infrastructure/gmail-client';
 import { manifest } from '../manifest';
@@ -13,6 +15,8 @@ import { manifest } from '../manifest';
 const DRAIN_EVERY_MS = 15_000;
 /** Each mailbox is read again after this time. The holder can ask for a read at any moment. */
 const SYNC_EVERY_MS = 6 * 3_600_000;
+/** With blocked senders it is read more often, so their messages do not wait hours in the inbox. */
+const BLOCKING_SYNC_EVERY_MS = 15 * 60_000;
 const DRAIN_BATCH = 5;
 const KEEP_DONE_MS = 7 * 24 * 3_600_000;
 /** Gmail allows about 100 full reads per user and per minute; the rest continues in the next run. */
@@ -56,6 +60,8 @@ export class MailSyncScheduler implements OnApplicationBootstrap, OnApplicationS
 
       const queue = new PostgresJobQueue(this.prisma);
       const store = new PrismaMailSyncStore(this.prisma);
+      const blocked = new PrismaMailBlockedSendersStore(this.prisma);
+      const audit = new PrismaMailTrashAuditPort(this.prisma);
       const now = new Date();
       // Only this process reads mailboxes, one pass at a time, so a read still marked as running was cut by a restart.
       await queue.releaseStale(now, now, [MAIL_SYNC_JOB]);
@@ -66,6 +72,9 @@ export class MailSyncScheduler implements OnApplicationBootstrap, OnApplicationS
         listStoredIds: store.listStoredIds.bind(store),
         addMetadata: store.addMetadata.bind(store),
         removeMetadata: store.removeMetadata.bind(store),
+        listBlockedMessageIds: blocked.listBlockedMessageIds.bind(blocked),
+        recordBlockedTrash: (householdId: string, accountId: string, trashedCount: number) =>
+          audit.recordTrash({ householdId, accountId, actorUserId: null, trashedCount, byBlock: true, occurredAt: new Date() }),
         saveState: store.saveState.bind(store),
         providerFor: (account: { provider: 'GMAIL' | 'OUTLOOK'; householdId: string; id: string }) => this.gmail.providerFor(account),
         now: () => new Date(),
@@ -85,7 +94,8 @@ export class MailSyncScheduler implements OnApplicationBootstrap, OnApplicationS
   private async requestDue(store: PrismaMailSyncStore, now: Date): Promise<void> {
     const requests = new PrismaMailSyncRequests(this.prisma);
     const pending = new Map<string, Set<string>>();
-    for (const { id, householdId } of await store.listDueAccounts(new Date(now.getTime() - SYNC_EVERY_MS))) {
+    const due = await store.listDueAccounts(new Date(now.getTime() - SYNC_EVERY_MS), new Date(now.getTime() - BLOCKING_SYNC_EVERY_MS));
+    for (const { id, householdId } of due) {
       const waiting = pending.get(householdId) ?? (await requests.pendingAccountIds(householdId));
       pending.set(householdId, waiting);
       if (!waiting.has(id)) await requests.request(householdId, id);

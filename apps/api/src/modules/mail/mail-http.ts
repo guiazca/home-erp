@@ -3,7 +3,7 @@ import { canWrite } from '../../platform/auth/access-roles';
 import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import { MailAccountsError } from './application/mail-accounts.service';
 
-/** What the three mail controllers share: who is asking, who may write, and the status of each refusal. */
+/** What the mail controllers share: who is asking, who may write, and the status of each refusal. */
 
 const HTTP_STATUS: Record<string, number> = {
   MAIL_ACCOUNT_NOT_FOUND: 404,

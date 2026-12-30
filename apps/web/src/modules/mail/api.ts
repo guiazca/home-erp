@@ -175,7 +175,8 @@ export const previewMailCleanup = (accountId: string, criteria: CleanupCriteriaV
 export type UnsubscribeTargetView =
   /** `oneClick`: the sender accepts a cancellation request from the app (RFC 8058). */
   | { kind: 'https'; url: string; oneClick: boolean }
-  | { kind: 'mailto'; address: string; subject: string | null }
+  /** `pageUrl`: a page the sender also offers. A null text means the app writes "unsubscribe". */
+  | { kind: 'mailto'; address: string; subject: string | null; body: string | null; pageUrl: string | null }
   | { kind: 'none'; reason: 'no-header' | 'no-safe-target' };
 
 export interface UnsubscribePreviewView {
@@ -190,18 +191,34 @@ export const previewMailUnsubscribe = (accountId: string, sender: string): Promi
   return api.get<UnsubscribePreviewView>(`/mail/accounts/${accountId}/unsubscribe-preview?${params.toString()}`);
 };
 
-export interface UnsubscribeConfirmationView {
-  sender: string;
-  basedOnMessageCount: number;
-  host: string;
+export type UnsubscribeConfirmationView = { sender: string; basedOnMessageCount: number } & ({ host: string } | { address: string });
+
+export interface UnsubscribeResultView {
+  requested: true;
+  method: 'ONE_CLICK' | 'EMAIL';
 }
 
-/** Sends the one confirmed one-click request to the sender's link. The server reads the link itself; none is sent from here. */
+/** Makes the one confirmed request, by link or by e-mail. The server reads the target itself; no link is sent from here. */
 export const confirmMailUnsubscribe = (
   accountId: string,
   sender: string,
   confirmation: UnsubscribeConfirmationView,
-): Promise<{ requested: true; httpStatus: number }> => {
+): Promise<UnsubscribeResultView> => {
   const params = new URLSearchParams({ sender });
-  return api.post<{ requested: true; httpStatus: number }>(`/mail/accounts/${accountId}/unsubscribe?${params.toString()}`, confirmation);
+  return api.post<UnsubscribeResultView>(`/mail/accounts/${accountId}/unsubscribe?${params.toString()}`, confirmation);
 };
+
+export interface BlockedSenderView {
+  sender: string;
+  blockedAt: string;
+}
+
+export const listBlockedSenders = (accountId: string): Promise<{ senders: BlockedSenderView[] }> =>
+  api.get<{ senders: BlockedSenderView[] }>(`/mail/accounts/${accountId}/blocked-senders`);
+
+/** New messages of the sender go to the trash from now on. The ones already received stay. */
+export const blockMailSender = (accountId: string, sender: string): Promise<void> =>
+  api.post<void>(`/mail/accounts/${accountId}/blocked-senders`, { sender });
+
+export const unblockMailSender = (accountId: string, sender: string): Promise<void> =>
+  api.del<void>(`/mail/accounts/${accountId}/blocked-senders?${new URLSearchParams({ sender }).toString()}`);

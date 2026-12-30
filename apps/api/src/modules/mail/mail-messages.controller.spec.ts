@@ -106,3 +106,20 @@ describe('parseUnsubscribeBody (ADR-0055, confirmed cancellation)', () => {
     expect(() => parseUnsubscribeBody(body)).toThrow(BadRequestException);
   });
 });
+
+describe('parseUnsubscribeBody', () => {
+  const seen = { sender: 'news@shop.test', basedOnMessageCount: 3 };
+
+  it('reads the host of a link or the address of a message, never both or neither', () => {
+    expect(parseUnsubscribeBody({ ...seen, host: 'shop.test' })).toEqual({ ...seen, host: 'shop.test' });
+    expect(parseUnsubscribeBody({ ...seen, address: 'leave@shop.test' })).toEqual({ ...seen, address: 'leave@shop.test' });
+    for (const body of [
+      seen,
+      { ...seen, host: 'shop.test', address: 'leave@shop.test' },
+      { ...seen, address: 5 },
+      { ...seen, address: '' },
+    ]) {
+      expect(() => parseUnsubscribeBody(body)).toThrow(BadRequestException);
+    }
+  });
+});

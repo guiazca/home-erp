@@ -95,5 +95,10 @@ export interface MailTrashProvider {
   trashMessage(providerMessageId: string): Promise<void>;
 }
 
+/** One plain-text message from the mailbox. Used only for a cancellation the user confirmed (ADR-0055, emenda de 30/12/2026). */
+export interface MailMessageSender {
+  sendMessage(message: { to: string; subject: string; body: string }): Promise<void>;
+}
+
 /** Newest messages kept per account; the screen says so when a mailbox reaches it. */
 export const MAX_STORED_MESSAGES = 10_000;
