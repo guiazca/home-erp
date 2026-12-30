@@ -1,0 +1,6 @@
+{
+  "INSTANCE_ADMIN_ONLY_USERS": "Only the instance administrator can change the user records.",
+  "INSTANCE_ADMIN_ONLY_LANGUAGE": "Only the instance administrator can change the language of the installation.",
+  "INSTANCE_LANGUAGE_UNSUPPORTED": "This language does not have a complete catalogue in this installation yet.",
+  "INSTANCE_LANGUAGE_ONLY_FIRST_ACCESS": "The language of the installation can only be chosen at first access. To change it, use Settings → Users."
+}

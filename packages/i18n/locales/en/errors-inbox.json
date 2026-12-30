@@ -1,0 +1,14 @@
+{
+  "INBOX_PENDING_NOT_FOUND": "Pending item not found.",
+  "INBOX_ITEM_NOT_OPEN": "This alert has already been resolved or ignored. Reload the list.",
+  "INBOX_ITEM_NOT_FOUND": "Item not found.",
+  "INBOX_REASON_REQUIRED": "Give the reason in free text.",
+  "INBOX_REASON_NOT_ALLOWED": "Only a divergence alert asks for the reason.",
+  "INBOX_ALERT_CLOSED": "This alert is already closed.",
+  "INBOX_SNOOZE_DATE_PAST": "The snooze date cannot be earlier than today.",
+  "INBOX_ALERT_CHANGED": "This alert was changed in the meantime. Refresh and try again.",
+  "INBOX_BENEFIT_VALIDITY_LEGACY_TITLE": "Meal balance expiring on {{validUntil}}: {{cardName}}",
+  "INBOX_UNCATEGORIZED_TITLE": "Uncategorised: {{description}}",
+  "INBOX_UNCATEGORIZED_DESCRIPTION": "Transaction from {{date}} without a category.",
+  "INBOX_UNCATEGORIZED_SETTLED": "Movement categorised or voided."
+}

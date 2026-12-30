@@ -1,0 +1,14 @@
+{
+  "PERSON_NOT_FOUND": "Person not found.",
+  "PERSON_ARCHIVED": "The person is archived. Reactivate them to link them to new records.",
+  "PERSON_NAME_CHANGE_ON_PROFILE": "Whoever has their own access changes their name in their own profile.",
+  "PERSON_WITH_ACCESS_NOT_ARCHIVABLE": "A person with access to the application cannot be archived.",
+  "PERSON_NAME_EMPTY": "The name cannot be empty.",
+  "PERSON_NAME_TAKEN": "A person with this name already exists. Use a name that tells them apart.",
+  "PERSON_NAME_READ_ONLY": "Your access is read only: the name is changed by whoever manages the home.",
+  "PERSON_TIMEZONE_UNKNOWN": "Unknown time zone (use, for example, Europe/Lisbon).",
+  "PROFILE_START_PAGE_NOT_AVAILABLE": "That start page is not available for your role in this household.",
+  "PROFILE_AVATAR_TOO_LARGE": "The image must be up to 256 KB.",
+  "PROFILE_AVATAR_TYPE_NOT_ALLOWED": "Choose a PNG, JPEG or WebP file.",
+  "PROFILE_AVATAR_NOT_FOUND": "You do not have a profile image yet."
+}

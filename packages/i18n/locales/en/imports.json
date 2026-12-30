@@ -1,0 +1,194 @@
+{
+  "unreadableStatement": "The file could not be read: it is in UTF-16 or contains null characters. Save it as CSV in UTF-8 and choose it again.",
+  "history": {
+    "title": "Previous imports",
+    "loading": "Loading previous imports…",
+    "columns": {
+      "date": "Date",
+      "account": "Account",
+      "lines": "Lines",
+      "duplicates": "Duplicates",
+      "imported": "Imported",
+      "state": "Status",
+      "target": "Destination"
+    },
+    "confirmed": "Confirmed",
+    "pending": "To confirm",
+    "noAccount": "no account",
+    "viewLines": "View lines",
+    "viewLinesAria": "View the lines of the import of {{date}}, {{account}}",
+    "firstPage": "← First page",
+    "nextPage": "Next page →"
+  },
+  "lines": {
+    "title": "Destination of each line",
+    "explanation": "The reason for a line not imported is kept from the last confirmation. Lines from previous imports show no reason.",
+    "restarted": "The requested page no longer exists; showing the first page.",
+    "loading": "Loading the lines…",
+    "error": "The lines of this import could not be loaded.",
+    "listLabel": "Import lines",
+    "record": "Line {{lineNumber}} · {{date}} · {{description}} · {{amount}}: {{destination}}",
+    "firstPage": "← First page",
+    "nextPage": "Next page →",
+    "close": "Close lines"
+  },
+  "destination": {
+    "notImported": "Not imported",
+    "refused": "Refused",
+    "skipped": "Skipped",
+    "withReason": "{{label}}: {{reason}}",
+    "importedWithoutTransaction": "Imported; there is no entry linked to this line",
+    "imported": "Imported: entry {{id}} ({{state}})",
+    "cancelled": "cancelled",
+    "notCancelled": "not cancelled"
+  },
+  "separate": {
+    "imported": {
+      "label": "I declare that it repeats a line already imported and is another movement",
+      "textWithNote": "I declare that this line repeats one already imported and is another movement. The declaration is recorded."
+    },
+    "recorded": {
+      "label": "I declare that it is not the movement already recorded",
+      "textWithNote": "I declare that it is not the payment, expense or other movement already recorded with this amount. The declaration is recorded."
+    },
+    "lineLabel": "Line {{line}}:"
+  },
+  "outcome": {
+    "withError": "Line with an error: {{reasons}}",
+    "exact": "Not marked: duplicate.",
+    "probable": "Not marked: possible duplicate.",
+    "unmarked": "Not marked.",
+    "noSuggestion": "Not marked: no suggested category; no category is chosen automatically.",
+    "refused": "Refused: {{message}}",
+    "line": "Line {{lineNumber}}: {{reason}}",
+    "fileSummary": "{{physical}} lines in the file; {{skipped}} are not records:",
+    "fileLinesLabel": "Lines of the file that are not records"
+  },
+  "page": {
+    "title": "Import statement",
+    "accountRequired": "Choose the statement's account.",
+    "nothingSaved": "Nothing is saved before you confirm.",
+    "restart": "Start again",
+    "readOnly": "You can only view previous imports.",
+    "readFailed": "{{what}} could not be loaded. {{reason}}",
+    "readFailedWhat": {
+      "accounts": "the accounts",
+      "categories": "the categories",
+      "batches": "the previous imports",
+      "cards": "the cards"
+    },
+    "tooLarge": "File too large. The limit is 750 KB.",
+    "readAsText": "The file could not be read as text.",
+    "noColumns": "No columns could be recognised in this file.",
+    "readFile": "The file could not be read.",
+    "mayHaveRecorded": "The import may already have been saved: check the history before retrying.",
+    "unanswered_one": "1 line sent got no answer from the server: it is not known whether it was saved. Check the history before retrying.",
+    "unanswered_other": "{{count}} lines sent got no answer from the server: it is not known whether they were saved. Check the history before retrying.",
+    "outcome": "Imported: {{imported}}. Not imported: {{notImported}}.",
+    "linesNotImported": "Lines not imported",
+    "reuploadHint": "Upload the file again to retry; lines already imported appear as duplicates.",
+    "historyRestarted": "The requested page no longer exists; showing the first page.",
+    "reviewTitle": "3. Review before saving",
+    "importButton": "Import {{n}} entries",
+    "importing": "Importing…",
+    "importingProgress": "Importing… {{done}} of {{total}}",
+    "selected": "{{selected}} of {{total}} lines selected.",
+    "undeclared": "The declaration of another movement is missing on line {{lines}}.",
+    "uncategorised": "The category is missing on line {{lines}}.",
+    "incompleteCard": "There are card lines to complete.",
+    "refusedLine": "The previous confirmation refused this line:",
+    "notImported": {
+      "unknownKind": "Not imported: you did not say what this line is (refund or payment).",
+      "recordedCardPayment": "Not imported: it looks like a card payment already recorded and was set to «Ignore».",
+      "linkedMovement": "Not imported: it looks like a movement already recorded and was set to «Ignore»."
+    },
+    "probable": {
+      "warning": "Warning: «Possible duplicate». Marking this line requires declaring that it is another movement, if a movement already recorded for this account with the same amount exists within ±3 days; without that declaration, the confirmation refuses it.",
+      "noSuggestion": "No recorded movement is suggested for this line.",
+      "leaveUnmarked": "If it is the same, leave it unmarked."
+    }
+  },
+  "verdict": {
+    "new": "New",
+    "probable": "Possible duplicate",
+    "exact": "Duplicate",
+    "error": "With error"
+  },
+  "table": {
+    "import": "Import",
+    "line": "Line",
+    "date": "Date",
+    "description": "Description",
+    "amount": "Amount",
+    "state": "Status",
+    "category": "Category"
+  },
+  "choose": "Choose…",
+  "none": "None",
+  "yes": "Yes",
+  "no": "No",
+  "analyse": "Analyse file",
+  "analysing": "Analysing…",
+  "createCategory": "Create new category…",
+  "ariaImportLine": "Import line {{line}}",
+  "ariaCategoryLine": "Category of line {{line}}",
+  "encodingWarning": "This file is not UTF-8: it was read as Windows-1252. Check the accents in the descriptions in the preview before confirming.",
+  "upload": {
+    "title": "1. Choose account and file",
+    "account": "Account",
+    "file": "CSV file",
+    "fileHint": "Up to 750 KB. The file is read in your browser before being sent."
+  },
+  "detected": {
+    "title": "2. Statement recognised: {{bank}}",
+    "summary": "the columns, dates and amounts in reais are read automatically; you do not need to map anything.",
+    "account": "Destination account",
+    "brlMismatch": "This statement is in BRL and the chosen account is not. Choose an account in BRL; BRL and EUR are never added together directly."
+  },
+  "mapping": {
+    "title": "2. Say what each column is",
+    "detected": "{{n}} columns detected",
+    "date": "Date",
+    "dateFormat": "Date format",
+    "dmy": "Day/Month/Year — 15/08/2026",
+    "mdy": "Month/Day/Year — 08/15/2026",
+    "iso": "Year-Month-Day — 2026-08-15",
+    "dateFormatHint": "It must be stated: 03/04 is 3 April or 4 March depending on the format.",
+    "description": "Description",
+    "decimal": "Decimal separator",
+    "comma": "Comma — 1,234.56",
+    "dot": "Dot — 1.234,56",
+    "amountModes": "How the amounts come",
+    "splitMode": "Separate debit and credit columns",
+    "singleMode": "One signed column",
+    "amount": "Amount",
+    "debit": "Debit (outflows)",
+    "credit": "Credit (inflows)",
+    "externalId": "Bank identifier (optional)",
+    "externalIdHint": "If it exists, it is the strongest sign against duplicates."
+  },
+  "summary": {
+    "bank": "Bank recognised:",
+    "bankNote": ". Balance lines, totals and footers are not movements and are left out.",
+    "linesRead": "Lines read",
+    "new": "New",
+    "duplicates": "Duplicates or possible",
+    "withErrors": "With error"
+  },
+  "linked": {
+    "possible": "Possible duplicate of a movement already recorded:",
+    "ambiguous": "There is more than one identical movement at the same distance: link only if it is this one.",
+    "ignore": "Ignore (do not import)",
+    "link": "Link to this movement",
+    "separate": "It is another movement: import",
+    "ariaLine": "Movement recorded on line {{line}}"
+  },
+  "category": {
+    "formLabel": "New category",
+    "parent": "Main category",
+    "newMain": "New main category…",
+    "mainName": "Name of the main category",
+    "name": "Name of the new category",
+    "create": "Create category"
+  }
+}

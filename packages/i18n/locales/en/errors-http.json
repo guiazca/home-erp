@@ -1,0 +1,15 @@
+{
+  "PROBLEM_TITLE_BAD_REQUEST": "Invalid request",
+  "PROBLEM_TITLE_UNAUTHORIZED": "Not authenticated",
+  "PROBLEM_TITLE_FORBIDDEN": "No permission",
+  "PROBLEM_TITLE_NOT_FOUND": "Not found",
+  "PROBLEM_TITLE_CONFLICT": "Conflict",
+  "PROBLEM_TITLE_UNPROCESSABLE": "Unprocessable entity",
+  "PROBLEM_TITLE_TOO_MANY_REQUESTS": "Too many requests",
+  "PROBLEM_TITLE_ERROR": "Error",
+  "PROBLEM_TITLE_INTERNAL_ERROR": "Internal error",
+  "PROBLEM_TITLE_TRANSACTION_TIMEOUT": "Operation took too long",
+  "JSON_TOO_DEEP": "The request has too many levels of nesting.",
+  "NUL_BYTE_REFUSED": "The request contains a character that cannot be stored as text (null or incomplete).",
+  "SAME_ORIGIN_REFUSED": "Request refused: it does not come from the address of the ERP itself."
+}

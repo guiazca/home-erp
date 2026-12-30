@@ -1,0 +1,103 @@
+{
+  "skipLink": "Skip to content",
+  "nav": {
+    "groups": {
+      "today": "Day to day",
+      "money": "Money",
+      "commitments": "Commitments",
+      "analysis": "Analysis",
+      "home": "Home",
+      "switch": "Modules"
+    },
+    "links": {
+      "dashboard": "Dashboard",
+      "attention": "Needs attention",
+      "calendar": "Calendar",
+      "transactions": "Transactions",
+      "import": "Import",
+      "reconcile": "Reconcile",
+      "accounts": "Accounts",
+      "cards": "Credit cards",
+      "benefitCards": "Meal cards",
+      "investments": "Investments",
+      "recurring": "Recurring",
+      "utilities": "Utility accounts",
+      "contracts": "Contracts",
+      "documents": "Documents to review",
+      "budget": "Budget",
+      "report": "Report",
+      "annualReport": "Annual report",
+      "family": "Family",
+      "profile": "My profile",
+      "rules": "Rules",
+      "rates": "Exchange rates",
+      "settings": "Settings",
+      "priceTracking": "Price tracker",
+      "gameDeals": "Free games",
+      "mail": "Mail hub",
+      "videoDownloads": "Video downloader",
+      "allApps": "All modules"
+    },
+    "attentionCount": "{{total}} items to review",
+    "attentionUnavailable": "Count of items to review unavailable",
+    "attentionUnavailableHint": "The count could not be obtained"
+  },
+  "pages": {
+    "home": "Dashboard",
+    "attention": "Needs attention",
+    "transactions": "Transactions",
+    "accounts": "Accounts",
+    "report": "Monthly report",
+    "annualReport": "Annual report",
+    "reconcile": "Reconciliation",
+    "rules": "Rules",
+    "rates": "Exchange rates",
+    "budget": "Budget",
+    "cards": "Cards",
+    "benefitCards": "Meal cards",
+    "investments": "Investments",
+    "recurring": "Recurring",
+    "family": "Family",
+    "calendar": "Calendar",
+    "profile": "My profile",
+    "utilities": "Services",
+    "contracts": "Contracts",
+    "documents": "Documents to review",
+    "import": "Import",
+    "users": "Users",
+    "backup": "Backup",
+    "start": "Home",
+    "priceTracking": "Price tracker",
+    "gameDeals": "Free games",
+    "mail": "Mail hub",
+    "videoDownloads": "Video downloader"
+  },
+  "documentTitle": "{{page}} · Home ERP",
+  "maintenance": {
+    "title": "Under maintenance",
+    "body": "Home ERP is being restored from a backup ({{phase}}). Nothing is lost: the previous state is kept.",
+    "phaseUnknown": "checking",
+    "hint": "This page refreshes itself. It usually takes a few minutes. If it does not go away, the restore has failed and the system stays locked on purpose: whoever administers the server must follow «Recovery without the API» (<code>deploy/scripts/recover.sh</code>). It cannot be unlocked from the browser."
+  },
+  "leaving": {
+    "ended": "The session has ended. Loading again…",
+    "reloading": "Loading again…",
+    "reload": "Reload"
+  },
+  "connection": {
+    "failed": "Could not verify the session.",
+    "retry": "Try again"
+  },
+  "signOut": {
+    "button": "Sign out",
+    "failed": "Could not sign out. The session is still open: try again."
+  },
+  "readOnly": "Your access is <strong>read-only</strong>: you can view everything, but cannot change the household's data.",
+  "theme": {
+    "label": "Theme",
+    "auto": "Automatic",
+    "light": "Light",
+    "dark": "Dark",
+    "incomplete": "Incomplete theme: {{total}} primitives are missing ({{list}}). The missing values come from the central theme."
+  }
+}

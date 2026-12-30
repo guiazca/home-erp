@@ -1,0 +1,90 @@
+{
+  "title": "Inwestycje",
+  "intro": "Ewidencja portfeli i aktywów. Nie rejestruje jeszcze operacji, pozycji ani wartości — nie ma notowań ani zwrotu z inwestycji.",
+  "cancel": "Anuluj",
+  "save": "Zapisz",
+  "saving": "Zapisywanie…",
+  "classes": {
+    "TESOURO_DIRETO": "Tesouro Direto",
+    "CDB": "CDB",
+    "LCI": "LCI",
+    "LCA": "LCA",
+    "ACAO": "Akcja",
+    "FII": "FII",
+    "ETF": "ETF",
+    "FUNDO": "Fundusz",
+    "OUTRO": "Inne"
+  },
+  "portfolios": {
+    "title": "Portfele",
+    "newPortfolio": "Nowy portfel",
+    "showArchived": "Pokaż zarchiwizowane",
+    "emptyTitle": "Brak portfeli.",
+    "emptyHint": "Utwórz portfel dla każdego brokera lub banku, w którym inwestujesz.",
+    "columns": {
+      "portfolio": "Portfel",
+      "institution": "Instytucja",
+      "currency": "Waluta"
+    },
+    "edit": "Edytuj",
+    "archive": "Zarchiwizuj",
+    "reactivate": "Przywróć",
+    "archiveTitle": "Zarchiwizować portfel „{{name}}”?",
+    "reactivateTitle": "Przywrócić portfel „{{name}}”?",
+    "archiveBody": "Historia zostaje zachowana, a portfel możesz przywrócić w dowolnym momencie.",
+    "form": {
+      "createTitle": "Nowy portfel",
+      "editTitle": "Edytuj portfel",
+      "name": "Nazwa",
+      "namePlaceholder": "Główny portfel",
+      "institution": "Instytucja (opcjonalnie)",
+      "noInstitution": "Bez instytucji",
+      "holder": "Właściciel",
+      "note": "Waluta to BRL i nie zmienia się. Wszyscy członkowie domu widzą portfele."
+    },
+    "onlyArchivedTitle": "Wszystkie portfele są zarchiwizowane.",
+    "onlyArchivedHint": "Zaznacz „Pokaż zarchiwizowane”, aby je zobaczyć."
+  },
+  "assets": {
+    "title": "Aktywa",
+    "newAsset": "Nowy aktyw",
+    "classFilter": "Klasa",
+    "allClasses": "Wszystkie",
+    "showArchived": "Pokaż zarchiwizowane",
+    "emptyTitle": "Brak aktywów.",
+    "emptyHint": "Dodaj akcje, FII, ETF, Tesouro Direto, CDB, LCI/LCA lub fundusze.",
+    "columns": {
+      "asset": "Aktyw",
+      "class": "Klasa",
+      "code": "Kod",
+      "maturity": "Termin wykupu"
+    },
+    "edit": "Edytuj",
+    "archive": "Zarchiwizuj",
+    "reactivate": "Przywróć",
+    "archiveTitle": "Zarchiwizować aktyw „{{name}}”?",
+    "reactivateTitle": "Przywrócić aktyw „{{name}}”?",
+    "archiveBody": "Historia zostaje zachowana, a aktyw możesz przywrócić w dowolnym momencie.",
+    "form": {
+      "createTitle": "Nowy aktyw",
+      "editTitle": "Edytuj aktyw",
+      "class": "Klasa",
+      "code": "Kod",
+      "codeTicker": "Kod (ticker)",
+      "codeOptional": "Kod (opcjonalnie)",
+      "codePlaceholder": "PETR4",
+      "name": "Nazwa",
+      "issuer": "Emitent",
+      "maturity": "Termin wykupu",
+      "indexer": "Wskaźnik referencyjny (tekst)",
+      "indexerPlaceholder": "CDI, IPCA…",
+      "rateNote": "Uwaga o oprocentowaniu (tekst)",
+      "rateNotePlaceholder": "102% CDI",
+      "note": "Klasa, kod i waluta (BRL) nie zmieniają się po utworzeniu. Wskaźnik i oprocentowanie są tylko opisem: nic nie jest obliczane."
+    },
+    "onlyArchivedTitle": "Wszystkie aktywa są zarchiwizowane.",
+    "onlyArchivedHint": "Zaznacz „Pokaż zarchiwizowane”, aby je zobaczyć.",
+    "noneInClassTitle": "Brak aktywów w tej klasie.",
+    "noneInClassHint": "Wybierz inną klasę lub „Wszystkie”."
+  }
+}

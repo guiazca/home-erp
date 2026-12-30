@@ -1,0 +1,194 @@
+{
+  "title": "Calendar",
+  "newEvent": "New event",
+  "intro": "Due dates calculated from your records, plus the events you write. The calendar does not create expenses or make payments, and does not invent tax dates or amounts. Time zone: {{timezone}}.",
+  "filters": {
+    "label": "Filters",
+    "person": "Person",
+    "allPeople": "All",
+    "type": "Type",
+    "status": "Status",
+    "currency": "Currency",
+    "allCurrencies": "All",
+    "all": "All",
+    "account": "Account or card",
+    "allAccounts": "All"
+  },
+  "totals": {
+    "label": "To pay in the month, {{currency}}",
+    "hintWithout": "Plus {{count}} without a known amount",
+    "hint": "Without counting twice what is on a bill"
+  },
+  "weekdays": {
+    "mon": "Mon",
+    "tue": "Tue",
+    "wed": "Wed",
+    "thu": "Thu",
+    "fri": "Fri",
+    "sat": "Sat",
+    "sun": "Sun"
+  },
+  "month": {
+    "previous": "Previous month",
+    "next": "Next month",
+    "caption": "Events of {{month}}",
+    "today": "(today)"
+  },
+  "event": {
+    "aria": "{{title}}, {{date}}, {{status}}",
+    "detailLabel": "Details: {{title}}",
+    "amount": "Amount: {{amount}}",
+    "outstanding": " · missing: {{amount}}",
+    "unknown": "to be determined",
+    "household": "Household",
+    "close": "Close",
+    "markDone": "Mark as done",
+    "reopen": "Reopen",
+    "cancelDate": "Cancel this date",
+    "editSeries": "Edit the series",
+    "edit": "Edit",
+    "moveLabel": "Change only this date to",
+    "move": "Move",
+    "remove": "Remove event",
+    "removeConfirm": "Remove «{{title}}»? It cannot be undone.",
+    "confirmRemove": "Confirm removal",
+    "keep": "Do not remove",
+    "endSeries": "End the series",
+    "noExpense": "Marking as done does not record any expense.",
+    "discardHint": "If this charge is not going to arrive, discard it:",
+    "goToSource": "Go to the source",
+    "chargeLabel": "{{name}} of {{date}}"
+  },
+  "upcoming": {
+    "title": "To resolve: overdue (up to {{overdue}} days) and the next {{upcoming}} days",
+    "caption": "Due dates to resolve",
+    "empty": "Nothing to resolve.",
+    "commitment": "Commitment",
+    "status": "Status",
+    "amount": "Amount",
+    "unknown": "to be determined",
+    "benefitCard": "meal card, outside the total",
+    "countedElsewhere": "already counted on another bill"
+  },
+  "match": {
+    "label": "Already paid? Choose the movement",
+    "choose": "Choose…",
+    "link": "Link to the payment",
+    "more": "More movements"
+  },
+  "form": {
+    "editTitle": "Edit event",
+    "newTitle": "New event",
+    "hint": "Write the dates you know (for example the tax return deadline). Nothing is filled in automatically.",
+    "title": "Title",
+    "category": "Category",
+    "kindTax": "Tax obligation",
+    "kindInsurance": "Insurance",
+    "kindOther": "Other",
+    "startDate": "Date (or first date)",
+    "repeat": "Repeat",
+    "onceOnly": "Once only",
+    "weekly": "Weekly",
+    "biweekly": "Fortnightly",
+    "monthly": "Monthly",
+    "bimonthly": "Every two months",
+    "quarterly": "Quarterly",
+    "semiannual": "Half-yearly",
+    "annual": "Yearly",
+    "until": "Until (optional)",
+    "amount": "Amount (optional)",
+    "unknownAmount": "Unknown",
+    "currency": "Currency",
+    "amountIs": "The amount is",
+    "estimate": "An estimate",
+    "confirmed": "Confirmed",
+    "who": "Whose",
+    "householdShared": "Household's",
+    "notes": "Notes (optional)",
+    "endSeries": "End the series",
+    "endSeriesNote": "Keeps the dates already marked; stops showing the others."
+  },
+  "discard": {
+    "button": "Discard",
+    "ariaLabel": "Discard the charge {{label}}",
+    "title": "Discard this charge?",
+    "confirm": "Discard charge",
+    "reasonLabel": "Reason (at least 3 characters)",
+    "body": "It stops being expected or appearing as missing. The reason stays in the history and no movement is recorded. It cannot be undone."
+  },
+  "projection": {
+    "title": "Commitments for the next 12 months",
+    "hint": "Planned, to pay and paid per month, currency, holder, account, category and contract. Amounts in different currencies are never added together.",
+    "loading": "Calculating the projection…",
+    "empty": "No commitments in the next 12 months for these filters.",
+    "household": "Home",
+    "withoutAmount": "{{count}} without an amount",
+    "month": "Month",
+    "currency": "Currency",
+    "person": "Holder",
+    "account": "Account or card",
+    "category": "Category",
+    "contract": "Contract",
+    "planned": "Planned",
+    "committed": "To pay",
+    "realized": "Paid"
+  },
+  "fiscal": {
+    "title": "Annual tax obligations",
+    "hint": "Choose the country and enable the taxes you want to see in the calendar. The dates are approximate: confirm the exact date on the bill or on the official portal and then change it in the event.",
+    "country": "Country",
+    "year": "Year",
+    "date": "Date",
+    "add": "Add to calendar",
+    "added": "Added to the calendar",
+    "existing": "Already in the calendar",
+    "loading": "Loading the obligations…",
+    "noMonth": "No verified month: choose the date.",
+    "approxNote": "Approximate date: confirm the exact date and change it if it is different.",
+    "source": "Official source",
+    "checkedOn": "Checked on {{date}}",
+    "scope": {
+      "NATIONAL": "National",
+      "STATE": "State",
+      "MUNICIPAL": "Municipal"
+    },
+    "countries": {
+      "BR": "Brazil",
+      "PT": "Portugal"
+    },
+    "obligations": {
+      "br-irpf": {
+        "name": "IRPF (Individual Income Tax)",
+        "note": "The 2026 filing opened on 23/03 and closed on 29/05. The 2027 calendar has not been published yet; confirm with the Federal Revenue.",
+        "sourceUrl": "https://agenciagov.ebc.com.br/noticias/202603/receita-federal-anuncia-regras-para-declaracao-do-imposto-de-renda-da-pessoa-fisica-2026"
+      },
+      "br-ipva": {
+        "name": "IPVA (vehicle tax)",
+        "note": "Each state sets the calendar, and in some it depends on the last digit of the plate. Confirm with the Finance Secretariat of your state."
+      },
+      "br-iptu": {
+        "name": "IPTU (property tax)",
+        "note": "Each municipality sets the calendar. Confirm on the payment slip or with the city hall."
+      },
+      "pt-irs": {
+        "name": "IRS (return form Model 3)",
+        "note": "Filing deadline to be confirmed on the Portal das Finanças.",
+        "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
+      },
+      "pt-imi": {
+        "name": "IMI (municipal property tax)",
+        "note": "Payment in May. Above €100 it can be made in two or three instalments (until November), depending on the annual tax amount. Confirm on the Portal das Finanças.",
+        "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
+      },
+      "pt-iuc": {
+        "name": "IUC (vehicle tax)",
+        "note": "Date to be confirmed on the Portal das Finanças.",
+        "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
+      }
+    }
+  },
+  "confirmEndSeries": {
+    "title": "End the series?",
+    "confirm": "Confirm and end"
+  }
+}

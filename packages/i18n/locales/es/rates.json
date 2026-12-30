@@ -1,0 +1,30 @@
+{
+  "title": "Tipos de cambio (informes)",
+  "intro": "Se usan solo para convertir importes en los informes, nunca para registrar una operación de cambio. Un tipo sirve para los movimientos hasta 31 días después de su fecha. Sin tipo, los importes quedan sin convertir.",
+  "loading": "Cargando…",
+  "form": {
+    "from": "De",
+    "to": "A",
+    "rate": "Tipo (1 {{from}} = ? {{to}})",
+    "date": "Fecha de referencia",
+    "source": "Fuente",
+    "sourcePlaceholder": "Dónde consultó el tipo",
+    "submit": "Registrar tipo",
+    "submitting": "Registrando…",
+    "ratePlaceholder": "0,1650"
+  },
+  "reading": {
+    "invalid": "No se puede leer este tipo. Ejemplos: 0.165 o 0,165."
+  },
+  "table": {
+    "date": "Fecha",
+    "pair": "Par",
+    "rate": "Tipo",
+    "source": "Fuente"
+  },
+  "empty": {
+    "title": "Todavía no hay tipos registrados.",
+    "hint": "Sin tipo, los importes en otras monedas quedan sin convertir en los informes."
+  },
+  "loadMore": "Cargar más"
+}

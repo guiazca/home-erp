@@ -1,0 +1,42 @@
+{
+  "title": "Annual report",
+  "year": "Year",
+  "downloadCsv": "Download the year's CSV",
+  "loadError": "The report could not be loaded.",
+  "empty": "No movements in this year.",
+  "income": "Income",
+  "grossExpenses": "Gross expenses",
+  "refunds": "Refunds",
+  "expenses": "Net expenses",
+  "net": "Net",
+  "previousYear": "Previous year: {{value}}",
+  "month": "Month",
+  "months": {
+    "1": "Jan",
+    "2": "Feb",
+    "3": "Mar",
+    "4": "Apr",
+    "5": "May",
+    "6": "Jun",
+    "7": "Jul",
+    "8": "Aug",
+    "9": "Sep",
+    "10": "Oct",
+    "11": "Nov",
+    "12": "Dec"
+  },
+  "baseSummary": "Summary in the base currency ({{currency}})",
+  "unconvertedNotice": "{{count}} movement(s) without a valid exchange rate were left out of this summary: {{items}}. This total is not complete.",
+  "unconvertedItem": "{{currency}} — income {{income}}, expenses {{expenses}}",
+  "conversionsIntro": "Conversions with manual rates ({{policy}}):",
+  "rateLine": "1 {{from}} = {{rate}} {{to}} (from {{date}}; source: {{source}}; {{movements}} movement(s))",
+  "account": "Account or card",
+  "allAccounts": "All",
+  "category": "Category",
+  "allCategories": "All",
+  "currency": "Currency",
+  "allCurrencies": "All",
+  "rateSource": {
+    "manual": "manual"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "CATEGORIZATION_RULE_NOT_FOUND": "Regla no encontrada.",
+  "CATEGORIZATION_RULE_DUPLICATE": "Ya existe una regla igual, con la misma condición y categoría.",
+  "CATEGORIZATION_PATTERN_TOO_SHORT": "El patrón debe tener al menos 3 caracteres útiles.",
+  "CATEGORY_NOT_FOUND": "Categoría no encontrada.",
+  "CATEGORY_PARENT_NOT_FOUND": "Categoría principal no encontrada.",
+  "CATEGORY_PARENT_ARCHIVED": "La categoría principal está archivada. Elija otra.",
+  "CATEGORY_DEPTH_EXCEEDED": "Las categorías solo pueden tener dos niveles: la categoría principal ya es una subcategoría.",
+  "CATEGORY_TYPE_MISMATCH": "La subcategoría tiene que ser del mismo tipo (ingreso o gasto) que la categoría principal.",
+  "CATEGORY_NAME_TAKEN": "Ya existe una categoría con este nombre.",
+  "CATEGORY_ARCHIVED": "La categoría está archivada. Elija otra.",
+  "CATEGORY_HAS_ACTIVE_CHILDREN": "Archive primero las subcategorías de esta categoría.",
+  "CATEGORY_PARENT_ARCHIVED_REACTIVATE": "Reactive primero la categoría principal.",
+  "CATEGORIZATION_MATCH_TYPE_INVALID": "Tipo de coincidencia no válido. Use: {{types}}."
+}

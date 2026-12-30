@@ -1,0 +1,85 @@
+{
+  "title": "Needs attention",
+  "intro": "What the system found and has not been resolved yet.",
+  "check": "Check now",
+  "checking": "Checking…",
+  "severity": {
+    "HIGH": "Attention",
+    "MEDIUM": "To review",
+    "LOW": "Information",
+    "INFO": "Note"
+  },
+  "kind": {
+    "DISCREPANCY": "Discrepancy",
+    "MISSING_CHARGE": "Missing charge",
+    "UNCATEGORIZED": "Uncategorised",
+    "BENEFIT_VALIDITY": "Meal balance expiring",
+    "POSSIBLE_DUPLICATE": "Possible duplicate",
+    "PENDING_RECONCILIATION": "Pending reconciliation",
+    "CONTRACT_EXPIRING": "Contract expiring",
+    "NEW_SUBSCRIPTION": "New subscription"
+  },
+  "answer": {
+    "CONTRACT_CHANGE": "Contract change",
+    "HIGHER_CONSUMPTION": "Higher consumption",
+    "UNDUE_CHARGE": "Undue charge",
+    "PERIOD_SETTLEMENT": "Period settlement",
+    "EXCEPTIONAL_EXPENSE": "Exceptional expense",
+    "DONT_KNOW": "I don't know",
+    "OTHER": "Other reason"
+  },
+  "answerForm": {
+    "reason": "What is the reason?",
+    "choose": "Choose a reason",
+    "note": "Explanation (optional; required for «Other reason»)",
+    "save": "Save reason",
+    "saving": "Saving…",
+    "saved": "Reason saved: {{reason}}",
+    "saveError": "The reason could not be saved. Try again.",
+    "applyToGroup": "Also apply to the other {{count}} similar alerts",
+    "applyToGroupHint": "Same contract and same type of discrepancy. Each alert keeps its own audit entry."
+  },
+  "deadlines": {
+    "title": "Deadlines to meet",
+    "intro": "Payments to make, overdue or due within the next {{days}} days.",
+    "loadError": "The deadlines to meet could not be loaded.",
+    "overdue_one": "Overdue by {{count}} day",
+    "overdue_other": "Overdue by {{count}} days",
+    "today": "Due today",
+    "dueIn_one": "Due in {{count}} day",
+    "dueIn_other": "Due in {{count}} days",
+    "noAmount": "amount to be confirmed",
+    "openSource": "Open source"
+  },
+  "impact": "impact {{amount}}",
+  "evidence": {
+    "show": "Show evidence",
+    "hide": "Hide evidence",
+    "expected": "Expected",
+    "actual": "Actual",
+    "delta": "Difference",
+    "detectedBy": "Detected by",
+    "rule": "Deterministic and versioned rule. The result is reproducible — it does not come from a model.",
+    "provider": "Provider",
+    "contract": "Contract",
+    "period": "Period",
+    "billed": "Billed",
+    "debited": "Debited",
+    "documents": "Source documents"
+  },
+  "resolved": "Resolved",
+  "snooze": "Snooze 7 days",
+  "ignore": "Ignore",
+  "empty": {
+    "title": "Nothing needs your attention.",
+    "hint": "When the system finds a discrepancy, a missing charge or something to categorise, it appears here — always with the evidence behind the conclusion."
+  },
+  "loadMore": "Load more",
+  "confirmClose": {
+    "resolveTitle": "Mark as resolved?",
+    "dismissTitle": "Ignore this alert?",
+    "body": "«{{title}}» leaves the list, and there is no way to reopen it on this screen.",
+    "resolveConfirm": "Confirm resolution",
+    "dismissConfirm": "Confirm and ignore"
+  }
+}

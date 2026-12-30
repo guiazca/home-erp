@@ -1,0 +1,196 @@
+{
+  "unreadableStatement": "Nie udało się odczytać pliku: jest w UTF-16 lub zawiera znaki null. Zapisz go jako CSV w UTF-8 i wybierz ponownie.",
+  "history": {
+    "title": "Wcześniejsze importy",
+    "loading": "Wczytywanie wcześniejszych importów…",
+    "columns": {
+      "date": "Data",
+      "account": "Konto",
+      "lines": "Wiersze",
+      "duplicates": "Duplikaty",
+      "imported": "Zaimportowane",
+      "state": "Stan",
+      "target": "Cel"
+    },
+    "confirmed": "Potwierdzony",
+    "pending": "Do potwierdzenia",
+    "noAccount": "bez konta",
+    "viewLines": "Zobacz wiersze",
+    "viewLinesAria": "Zobacz wiersze importu z dnia {{date}}, {{account}}",
+    "firstPage": "← Pierwsza strona",
+    "nextPage": "Następna strona →"
+  },
+  "lines": {
+    "title": "Przeznaczenie każdego wiersza",
+    "explanation": "Powód niezaimportowania wiersza zapisuje się od ostatniego potwierdzenia. Wiersze wcześniejszych importów nie pokazują powodu.",
+    "restarted": "Żądana strona już nie istnieje; pokazuję pierwszą stronę.",
+    "loading": "Wczytywanie wierszy…",
+    "error": "Nie udało się wczytać wierszy tego importu.",
+    "listLabel": "Wiersze importu",
+    "record": "Wiersz {{lineNumber}} · {{date}} · {{description}} · {{amount}}: {{destination}}",
+    "firstPage": "← Pierwsza strona",
+    "nextPage": "Następna strona →",
+    "close": "Zamknij wiersze"
+  },
+  "destination": {
+    "notImported": "Niezaimportowany",
+    "refused": "Odrzucony",
+    "skipped": "Pominięty",
+    "withReason": "{{label}}: {{reason}}",
+    "importedWithoutTransaction": "Zaimportowany; do tego wiersza nie ma powiązanego zapisu",
+    "imported": "Zaimportowany: zapis {{id}} ({{state}})",
+    "cancelled": "anulowany",
+    "notCancelled": "nieanulowany"
+  },
+  "separate": {
+    "imported": {
+      "label": "oświadczam, że powtarza wiersz już zaimportowany i jest to inna operacja",
+      "textWithNote": "Oświadczam, że ten wiersz powtarza już zaimportowany i jest inną operacją. Oświadczenie zostaje zapisane."
+    },
+    "recorded": {
+      "label": "oświadczam, że to nie jest operacja już zarejestrowana",
+      "textWithNote": "Oświadczam, że to nie jest płatność, wydatek ani inna operacja już zarejestrowana z tą kwotą. Oświadczenie zostaje zapisane."
+    },
+    "lineLabel": "Wiersz {{line}}:"
+  },
+  "outcome": {
+    "withError": "Wiersz z błędem: {{reasons}}",
+    "exact": "Nie zaznaczono: duplikat.",
+    "probable": "Nie zaznaczono: możliwy duplikat.",
+    "unmarked": "Nie zaznaczono.",
+    "noSuggestion": "Nie zaznaczono: brak sugerowanej kategorii; żadna kategoria nie jest wybierana automatycznie.",
+    "refused": "Odrzucono: {{message}}",
+    "line": "Wiersz {{lineNumber}}: {{reason}}",
+    "fileSummary": "Wierszy w pliku: {{physical}}; {{skipped}} to nie są zapisy:",
+    "fileLinesLabel": "Wiersze pliku, które nie są zapisami"
+  },
+  "page": {
+    "title": "Importuj wyciąg",
+    "accountRequired": "Wybierz konto wyciągu.",
+    "nothingSaved": "Nic nie zostaje zapisane przed potwierdzeniem.",
+    "restart": "Zacznij od nowa",
+    "readOnly": "Możesz tylko przeglądać wcześniejsze importy.",
+    "readFailed": "Nie udało się wczytać: {{what}}. {{reason}}",
+    "readFailedWhat": {
+      "accounts": "kont",
+      "categories": "kategorii",
+      "batches": "wcześniejszych importów",
+      "cards": "kart"
+    },
+    "tooLarge": "Plik jest za duży. Limit to 750 KB.",
+    "readAsText": "Nie udało się odczytać pliku jako tekstu.",
+    "noColumns": "Nie rozpoznano kolumn w tym pliku.",
+    "readFile": "Nie udało się odczytać pliku.",
+    "mayHaveRecorded": "Import mógł już zostać zapisany: sprawdź w historii, zanim spróbujesz ponownie.",
+    "unanswered_one": "1 wysłany wiersz nie otrzymał odpowiedzi serwera: nie wiadomo, czy został zapisany. Sprawdź w historii, zanim spróbujesz ponownie.",
+    "unanswered_few": "{{count}} wysłane wiersze nie otrzymały odpowiedzi serwera: nie wiadomo, czy zostały zapisane. Sprawdź w historii, zanim spróbujesz ponownie.",
+    "unanswered_many": "{{count}} wysłanych wierszy nie otrzymało odpowiedzi serwera: nie wiadomo, czy zostały zapisane. Sprawdź w historii, zanim spróbujesz ponownie.",
+    "unanswered_other": "{{count}} wysłanych wierszy nie otrzymało odpowiedzi serwera: nie wiadomo, czy zostały zapisane. Sprawdź w historii, zanim spróbujesz ponownie.",
+    "outcome": "Zaimportowano: {{imported}}. Niezaimportowano: {{notImported}}.",
+    "linesNotImported": "Wiersze niezaimportowane",
+    "reuploadHint": "Wczytaj plik ponownie, aby spróbować jeszcze raz; wiersze już zaimportowane pojawią się jako duplikaty.",
+    "historyRestarted": "Żądana strona już nie istnieje; pokazuję pierwszą stronę.",
+    "reviewTitle": "3. Sprawdź przed zapisem",
+    "importButton": "Importuj {{n}} zapisów",
+    "importing": "Importowanie…",
+    "importingProgress": "Importowanie… {{done}} z {{total}}",
+    "selected": "Wybrano {{selected}} z {{total}} wierszy.",
+    "undeclared": "Brakuje oświadczenia o innej operacji w wierszu {{lines}}.",
+    "uncategorised": "Brakuje kategorii w wierszu {{lines}}.",
+    "incompleteCard": "Są wiersze karty do uzupełnienia.",
+    "refusedLine": "Poprzednie potwierdzenie odrzuciło ten wiersz:",
+    "notImported": {
+      "unknownKind": "Niezaimportowany: nie wskazano, czym jest ten wiersz (zwrot czy płatność).",
+      "recordedCardPayment": "Niezaimportowany: wygląda na już zarejestrowaną płatność kartą i pozostawiono go w «Ignoruj».",
+      "linkedMovement": "Niezaimportowany: wygląda na już zarejestrowaną operację i pozostawiono go w «Ignoruj»."
+    },
+    "probable": {
+      "warning": "Uwaga: „Możliwy duplikat”. Zaznaczenie tego wiersza wymaga oświadczenia, że to inna operacja, jeśli istnieje zarejestrowana operacja tego konta o tej samej kwocie w zakresie ±3 dni; bez tego oświadczenia potwierdzenie go odrzuci.",
+      "noSuggestion": "Dla tego wiersza nie sugeruje się żadnej zarejestrowanej operacji.",
+      "leaveUnmarked": "Jeśli to ta sama operacja, zostaw wiersz niezaznaczony."
+    }
+  },
+  "verdict": {
+    "new": "Nowy",
+    "probable": "Możliwy duplikat",
+    "exact": "Duplikat",
+    "error": "Z błędem"
+  },
+  "table": {
+    "import": "Importuj",
+    "line": "Wiersz",
+    "date": "Data",
+    "description": "Opis",
+    "amount": "Kwota",
+    "state": "Stan",
+    "category": "Kategoria"
+  },
+  "choose": "Wybierz…",
+  "none": "Brak",
+  "yes": "Tak",
+  "no": "Nie",
+  "analyse": "Analizuj plik",
+  "analysing": "Analizowanie…",
+  "createCategory": "Utwórz nową kategorię…",
+  "ariaImportLine": "Importuj wiersz {{line}}",
+  "ariaCategoryLine": "Kategoria wiersza {{line}}",
+  "encodingWarning": "Ten plik nie jest w UTF-8: odczytano go jako Windows-1252. Sprawdź znaki diakrytyczne w opisach w podglądzie przed potwierdzeniem.",
+  "upload": {
+    "title": "1. Wybierz konto i plik",
+    "account": "Konto",
+    "file": "Plik CSV",
+    "fileHint": "Do 750 KB. Plik jest odczytywany w przeglądarce przed wysłaniem."
+  },
+  "detected": {
+    "title": "2. Wyciąg rozpoznany: {{bank}}",
+    "summary": "kolumny, daty i kwoty w reais są odczytywane automatycznie; nie musisz niczego mapować.",
+    "account": "Konto docelowe",
+    "brlMismatch": "Ten wyciąg jest w BRL, a wybrane konto nie. Wybierz konto w BRL; BRL i EUR nigdy nie są sumowane bezpośrednio."
+  },
+  "mapping": {
+    "title": "2. Wskaż, czym jest każda kolumna",
+    "detected": "Wykryto kolumn: {{n}}",
+    "date": "Data",
+    "dateFormat": "Format daty",
+    "dmy": "Dzień/Miesiąc/Rok — 15/08/2026",
+    "mdy": "Miesiąc/Dzień/Rok — 08/15/2026",
+    "iso": "Rok-Miesiąc-Dzień — 2026-08-15",
+    "dateFormatHint": "Trzeba to wskazać: 03/04 to 3 kwietnia albo 4 marca, zależnie od formatu.",
+    "description": "Opis",
+    "decimal": "Separator dziesiętny",
+    "comma": "Przecinek — 1 234,56",
+    "dot": "Kropka — 1,234.56",
+    "amountModes": "Jak podawane są kwoty",
+    "splitMode": "Osobne kolumny obciążeń i uznań",
+    "singleMode": "Jedna kolumna z znakiem",
+    "amount": "Kwota",
+    "debit": "Obciążenie (wypływy)",
+    "credit": "Uznanie (wpływy)",
+    "externalId": "Identyfikator banku (opcjonalnie)",
+    "externalIdHint": "Jeśli istnieje, jest najsilniejszym sygnałem przeciw duplikatom."
+  },
+  "summary": {
+    "bank": "Rozpoznany bank:",
+    "bankNote": ". Wiersze salda, sumy i stopki nie są operacjami i zostają pominięte.",
+    "linesRead": "Odczytane wiersze",
+    "new": "Nowe",
+    "duplicates": "Duplikaty lub możliwe",
+    "withErrors": "Z błędem"
+  },
+  "linked": {
+    "possible": "Możliwy duplikat zarejestrowanej operacji:",
+    "ambiguous": "Jest więcej niż jedna identyczna operacja w tej samej odległości: powiąż tylko, jeśli to ta.",
+    "ignore": "Ignoruj (nie importuj)",
+    "link": "Powiąż z tą operacją",
+    "separate": "To inna operacja: importuj",
+    "ariaLine": "Operacja zarejestrowana w wierszu {{line}}"
+  },
+  "category": {
+    "formLabel": "Nowa kategoria",
+    "parent": "Kategoria nadrzędna",
+    "newMain": "Nowa kategoria nadrzędna…",
+    "mainName": "Nazwa kategorii nadrzędnej",
+    "name": "Nazwa nowej kategorii",
+    "create": "Utwórz kategorię"
+  }
+}

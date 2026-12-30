@@ -1,0 +1,107 @@
+{
+  "calendar": {
+    "source": {
+      "CARD_STATEMENT": "Card statement",
+      "CARD_CLOSING": "Card closing",
+      "INSTALLMENT": "Instalment",
+      "BILL": "Utility bill",
+      "RECURRING": "Recurring",
+      "CONTRACT": "Contract",
+      "BENEFIT_TOPUP": "Expected top-up",
+      "MANUAL": "Manual event"
+    },
+    "status": {
+      "FORECAST": "Forecast",
+      "CONFIRMED": "Confirmed",
+      "PARTIALLY_PAID": "Partly paid",
+      "PAID": "Paid",
+      "OVERDUE": "Overdue",
+      "CANCELLED": "Cancelled",
+      "INFO": "Information"
+    },
+    "statusIn": {
+      "PAID": "Received",
+      "PARTIALLY_PAID": "Partly received",
+      "OVERDUE": "Late"
+    },
+    "manualDone": "Done",
+    "statusUnknown": "Unknown status"
+  },
+  "contracts": {
+    "audit": {
+      "CONFORMANT": "Compliant",
+      "DIVERGENT": "Divergent",
+      "PARTIALLY_PAID": "Partly paid",
+      "PAYMENT_NOT_FOUND": "Debit not found",
+      "NOT_COMPARABLE": "No basis for comparison",
+      "SETTLEMENT_PENDING": "Settlement pending"
+    },
+    "frequency": {
+      "WEEKLY": "Weekly",
+      "BIWEEKLY": "Fortnightly",
+      "MONTHLY": "Monthly",
+      "BIMONTHLY": "Every two months",
+      "QUARTERLY": "Quarterly",
+      "SEMIANNUAL": "Half-yearly",
+      "ANNUAL": "Yearly"
+    }
+  },
+  "movements": {
+    "kind": {
+      "EXPENSE": "Expense",
+      "INCOME": "Income",
+      "TRANSFER": "Transfer",
+      "CARD_PAYMENT": "Card statement payment",
+      "ADJUSTMENT": "Adjustment",
+      "OPENING_BALANCE": "Opening balance",
+      "BENEFIT_LOAD": "Top-up"
+    },
+    "statement": {
+      "OPEN": "Open",
+      "CLOSED": "Closed",
+      "PAID": "Paid",
+      "PARTIALLY_PAID": "Partly paid",
+      "OVERDUE": "Overdue",
+      "unknown": "Unknown status"
+    }
+  },
+  "closed": {
+    "archived": {
+      "masculine": "Archived",
+      "feminine": "Archived"
+    },
+    "ended": {
+      "masculine": "Ended",
+      "feminine": "Ended"
+    },
+    "hint": "Does not accept new movements; the history is kept"
+  },
+  "people": {
+    "shared": "Shared",
+    "sharedOrNone": "Shared / no holder",
+    "loadFailed": "Could not load the people.",
+    "loadFailedWithReason": "Could not load the people. {{reason}}"
+  },
+  "amount": {
+    "negativeNotAllowed": "Enter an amount without a negative sign.",
+    "ambiguous": "«{{value}}» is ambiguous in {{unit}}: use a comma for decimals, or write the number without a thousands separator.",
+    "threeDecimals": "three decimal places",
+    "unreadable": "This amount cannot be read. Examples: 1234,56 or 1.234,56.",
+    "decimalsNone": "does not accept decimal places",
+    "decimalsMax": "accepts at most {{max}} decimal places",
+    "decimals": "{{unit}} {{limit}}.",
+    "thisField": "This field",
+    "tooLarge": "The amount is too large."
+  },
+  "api": {
+    "connectionLost": "Connection lost. Check your network and try again.",
+    "requestFailed": "The request could not be completed. Try again.",
+    "status": {
+      "504": "Server unavailable",
+      "503": "Service under maintenance",
+      "502": "Invalid gateway",
+      "500": "Server error",
+      "408": "Request timed out"
+    }
+  }
+}

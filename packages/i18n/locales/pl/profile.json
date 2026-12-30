@@ -1,0 +1,100 @@
+{
+  "title": "Mój profil",
+  "form": {
+    "title": "Preferencje osobiste",
+    "hint": "Zalogowano jako <strong>{{email}}</strong>. Te wybory dotyczą wyłącznie Ciebie: nie zmieniają waluty bazowej domu ({{baseCurrency}}), strefy czasowej domu ani waluty żadnego zapisu.",
+    "saved": "Zapisano."
+  },
+  "displayName": {
+    "label": "Wyświetlana nazwa",
+    "readOnlyHint": "Przy dostępie tylko do odczytu nazwę zmienia osoba zarządzająca domem."
+  },
+  "language": {
+    "label": "Format liczb i dat",
+    "hint": "Aplikacja jest obecnie dostępna wyłącznie w języku portugalskim.",
+    "installation": "Ustawienie instalacji ({{locale}})"
+  },
+  "country": {
+    "label": "Kraj"
+  },
+  "currency": {
+    "label": "Preferowana waluta",
+    "hint": "Podpowiadana przy tworzeniu kont i kart."
+  },
+  "timezone": {
+    "label": "Strefa czasowa",
+    "hint": "Kalendarz korzysta ze strefy czasowej domu."
+  },
+  "startPage": {
+    "label": "Strona startowa",
+    "dashboard": "Pulpit",
+    "attention": "Wymaga uwagi",
+    "calendar": "Kalendarz",
+    "transactions": "Transakcje",
+    "accounts": "Konta",
+    "benefitCards": "Karty żywieniowe",
+    "budget": "Budżet",
+    "monthlyReport": "Raport miesięczny",
+    "contracts": "Umowy",
+    "import": "Import",
+    "home": "Ekran główny, do wyboru modułu",
+    "priceTracking": "Śledzenie cen",
+    "mail": "Centrum e-maili"
+  },
+  "sessions": {
+    "title": "Aktywne sesje",
+    "hint": "Urządzenia, na których Twoje konto jest zalogowane. Zakończenie sesji wylogowuje to urządzenie.",
+    "empty": "Brak aktywnych sesji.",
+    "current": "Ta sesja",
+    "createdAt": "Rozpoczęta {{date}}",
+    "lastSeen": "Ostatnie użycie: {{date}}",
+    "device": "{{browser}} w systemie {{os}}",
+    "browser": {
+      "other": "Nieznana przeglądarka"
+    },
+    "os": {
+      "windows": "Windows",
+      "macos": "macOS",
+      "android": "Android",
+      "ios": "iOS",
+      "linux": "Linux",
+      "other": "nieznany system"
+    },
+    "revoke": "Zakończ sesję",
+    "revokeCurrent": "Zakończ tę sesję",
+    "confirmCurrent": "Zostaniesz wylogowany z tego urządzenia. Potwierdzić?",
+    "confirm": "Potwierdź",
+    "cancel": "Anuluj",
+    "done": "Sesja zakończona."
+  },
+  "password": {
+    "title": "Zmień hasło",
+    "hint": "Pozostałe otwarte sesje zostaną zakończone; ta pozostanie aktywna.",
+    "submit": "Zmień hasło",
+    "mismatch": "Oba nowe hasła nie są takie same.",
+    "current": "Obecne hasło",
+    "new": "Nowe hasło",
+    "newHint": "Co najmniej 12 znaków.",
+    "repeat": "Powtórz nowe",
+    "changed": "Hasło zmienione. Zakończone sesje: {{sessions}}."
+  },
+  "avatar": {
+    "title": "Zdjęcie profilowe",
+    "hint": "Opcjonalnie. PNG, JPEG lub WebP, do 256 KB.",
+    "alt": "Zdjęcie profilowe",
+    "none": "Brak zdjęcia",
+    "choose": "Wybierz zdjęcie",
+    "remove": "Usuń zdjęcie",
+    "typeNotAllowed": "Wybierz plik PNG, JPEG lub WebP.",
+    "tooLarge": "Zdjęcie może mieć najwyżej 256 KB.",
+    "saved": "Zdjęcie zapisane.",
+    "removed": "Zdjęcie usunięte.",
+    "busy": "Przetwarzanie zdjęcia…"
+  },
+  "modules": {
+    "title": "Menu główne",
+    "hint": "Wybierz moduły widoczne w menu. Ten wybór tylko pokazuje lub ukrywa pozycje: nie przyznaje ani nie odbiera dostępu do żadnych danych.",
+    "save": "Zapisz menu",
+    "saved": "Menu zapisane."
+  }
+}

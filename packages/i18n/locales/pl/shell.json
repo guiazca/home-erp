@@ -1,0 +1,103 @@
+{
+  "skipLink": "Przejdź do treści",
+  "nav": {
+    "groups": {
+      "today": "Na co dzień",
+      "money": "Pieniądze",
+      "commitments": "Zobowiązania",
+      "analysis": "Analiza",
+      "home": "Dom",
+      "switch": "Moduły"
+    },
+    "links": {
+      "dashboard": "Pulpit",
+      "attention": "Wymaga uwagi",
+      "calendar": "Kalendarz",
+      "transactions": "Transakcje",
+      "import": "Import",
+      "reconcile": "Uzgodnienie",
+      "accounts": "Konta",
+      "cards": "Karty kredytowe",
+      "benefitCards": "Karty żywieniowe",
+      "investments": "Inwestycje",
+      "recurring": "Cykliczne",
+      "utilities": "Konta usług",
+      "contracts": "Umowy",
+      "documents": "Dokumenty do sprawdzenia",
+      "budget": "Budżet",
+      "report": "Raport",
+      "annualReport": "Raport roczny",
+      "family": "Rodzina",
+      "profile": "Mój profil",
+      "rules": "Reguły",
+      "rates": "Kursy walut",
+      "settings": "Ustawienia",
+      "priceTracking": "Śledzenie cen",
+      "gameDeals": "Darmowe gry",
+      "mail": "Centrum e-maili",
+      "videoDownloads": "Pobieranie wideo",
+      "allApps": "Wszystkie moduły"
+    },
+    "attentionCount": "Elementy do sprawdzenia: {{total}}",
+    "attentionUnavailable": "Liczba elementów do sprawdzenia niedostępna",
+    "attentionUnavailableHint": "Nie udało się pobrać liczby"
+  },
+  "pages": {
+    "home": "Pulpit",
+    "attention": "Wymaga uwagi",
+    "transactions": "Transakcje",
+    "accounts": "Konta",
+    "report": "Raport miesięczny",
+    "annualReport": "Raport roczny",
+    "reconcile": "Uzgodnienie",
+    "rules": "Reguły",
+    "rates": "Kursy walut",
+    "budget": "Budżet",
+    "cards": "Karty",
+    "benefitCards": "Karty żywieniowe",
+    "investments": "Inwestycje",
+    "recurring": "Cykliczne",
+    "family": "Rodzina",
+    "calendar": "Kalendarz",
+    "profile": "Mój profil",
+    "utilities": "Usługi",
+    "contracts": "Umowy",
+    "documents": "Dokumenty do sprawdzenia",
+    "import": "Import",
+    "users": "Użytkownicy",
+    "backup": "Kopia zapasowa",
+    "start": "Start",
+    "priceTracking": "Śledzenie cen",
+    "gameDeals": "Darmowe gry",
+    "mail": "Centrum e-maili",
+    "videoDownloads": "Pobieranie wideo"
+  },
+  "documentTitle": "{{page}} · Home ERP",
+  "maintenance": {
+    "title": "Trwa konserwacja",
+    "body": "Home ERP jest przywracany z kopii zapasowej ({{phase}}). Nic nie zostaje utracone: poprzedni stan jest zachowany.",
+    "phaseUnknown": "sprawdzanie",
+    "hint": "Ta strona odświeża się sama. Zwykle trwa to kilka minut. Jeśli komunikat nie zniknie, przywracanie się nie powiodło i system pozostaje celowo zablokowany: osoba administrująca serwerem musi postępować według «Odzyskiwania bez API» (<code>deploy/scripts/recover.sh</code>). Nie da się tego odblokować z przeglądarki."
+  },
+  "leaving": {
+    "ended": "Sesja została zakończona. Ponowne wczytywanie…",
+    "reloading": "Ponowne wczytywanie…",
+    "reload": "Odśwież"
+  },
+  "connection": {
+    "failed": "Nie udało się zweryfikować sesji.",
+    "retry": "Spróbuj ponownie"
+  },
+  "signOut": {
+    "button": "Wyloguj",
+    "failed": "Nie udało się wylogować. Sesja nadal jest otwarta: spróbuj ponownie."
+  },
+  "readOnly": "Twój dostęp jest <strong>tylko do odczytu</strong>: możesz przeglądać wszystko, ale nie zmieniać danych domu.",
+  "theme": {
+    "label": "Motyw",
+    "auto": "Automatyczny",
+    "light": "Jasny",
+    "dark": "Ciemny",
+    "incomplete": "Niepełny motyw: brakuje {{total}} prymitywów ({{list}}). Brakujące wartości pochodzą z motywu centralnego."
+  }
+}

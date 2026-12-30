@@ -1,0 +1,198 @@
+{
+  "title": "Centro de correos",
+  "intro": "Conecte sus cuentas de Gmail, vea qué ocupa espacio y mueva a la papelera lo que no quiera. Nada se mueve sin su confirmación, nada se borra para siempre y no se envía ningún correo.",
+  "notConfigured": "La conexión con Gmail todavía no está configurada en esta instalación. Quien gestiona el servidor encontrará los pasos en la guía de instalación, en «Conectar Gmail».",
+  "callback": {
+    "ligado": "Gmail conectado. Los mensajes irán apareciendo poco a poco; un buzón grande puede tardar más de una hora. Puede salir de esta página.",
+    "cancelado": "La autorización fue rechazada en Google. No se conectó nada.",
+    "expirado": "La solicitud de conexión ya no es válida. Empiece la conexión de nuevo.",
+    "falhou": "Google no completó la conexión. Compruebe que aceptó todos los permisos y empiece de nuevo.",
+    "proibido": "No puede conectar esta cuenta. Solo lo puede hacer la persona que la añadió.",
+    "indisponivel": "La conexión con Gmail todavía no está configurada en esta instalación."
+  },
+  "add": {
+    "label": "Nombre de la cuenta (por ejemplo, Personal)",
+    "ownerVisible": "El propietario de la casa también puede ver y limpiar esta cuenta, incluido leer el texto de los mensajes",
+    "submit": "Añadir cuenta de Gmail",
+    "submitting": "Añadiendo…"
+  },
+  "connect": {
+    "button": "Conectar Gmail",
+    "again": "Conectar de nuevo",
+    "buttonLabel": "Conectar Gmail a {{label}}",
+    "title": "¿Conectar Gmail a {{label}}?",
+    "intro": "Se abrirá la pantalla de Google para elegir la cuenta y autorizar. La contraseña queda solo en Google.",
+    "reads": "Lee los mensajes para saber remitente, asunto, fecha y tamaño, y el texto de un mensaje cuando lo abra aquí.",
+    "stores": "Guarda solo remitente, asunto, fecha, tamaño y el enlace de cancelación. Nunca guarda el texto ni los adjuntos.",
+    "can": "Puede mover mensajes a la papelera, siempre después de confirmar.",
+    "never": "Nunca envía correos ni borra mensajes para siempre.",
+    "unverified": "Google puede avisar de que la aplicación no está verificada. Es lo esperado: la aplicación es la de su instalación.",
+    "confirm": "Continuar a Google",
+    "ownerSees": "El propietario de la casa también puede ver y limpiar esta cuenta, incluido leer el texto de los mensajes.",
+    "ownerInactive": "El propietario de la casa no ve esta cuenta, salvo que deje de estar activo en la casa."
+  },
+  "sync": {
+    "button": "Leer ahora",
+    "buttonLabel": "Leer {{label}} ahora"
+  },
+  "state": {
+    "unsupported": "Todavía no admitido",
+    "toAuthorize": "Falta autorizar en Gmail",
+    "waiting": "Esperando la primera lectura",
+    "syncing": "Leyendo mensajes…",
+    "lastSynced": "Leída el {{when}}",
+    "RECONNECT": "La autorización terminó. Conecte de nuevo.",
+    "REFUSED": "Gmail rechazó la solicitud. Compruebe que la API de Gmail está activa en el proyecto de Google.",
+    "TEMPORARY": "La última lectura falló. Lo volverá a intentar por sí sola."
+  },
+  "ownerVisible": "El propietario ve {{label}}",
+  "empty": "Todavía no ha conectado ninguna cuenta de correo.",
+  "listLabel": "Cuentas de correo",
+  "columns": {
+    "account": "Cuenta",
+    "provider": "Proveedor",
+    "status": "Estado",
+    "ownerVisible": "Compartida",
+    "actions": "Acciones"
+  },
+  "provider": {
+    "GMAIL": "Gmail",
+    "OUTLOOK": "Outlook"
+  },
+  "yes": "Sí",
+  "no": "No",
+  "viewSummary": "Ver resumen de {{label}}",
+  "summaryButton": "Resumen",
+  "summaryTitle": "Resumen de {{label}}",
+  "summary": {
+    "messages": "Mensajes",
+    "old": "Mensajes antiguos",
+    "largeAttachments": "Adjuntos grandes"
+  },
+  "subscriptions": {
+    "title": "Remitentes con suscripción",
+    "label": "Remitentes con suscripción",
+    "empty": "No se identificó ningún remitente con suscripción.",
+    "columns": {
+      "sender": "Remitente",
+      "messages": "Mensajes",
+      "size": "Tamaño"
+    }
+  },
+  "megabytes": "{{value}} MB",
+  "search": {
+    "title": "Buscar mensajes",
+    "text": "Texto a buscar",
+    "textPlaceholder": "Remitente o asunto",
+    "onlySubscriptions": "Solo remitentes con suscripción",
+    "onlyOld": "Solo mensajes antiguos",
+    "onlyLargeAttachments": "Solo con adjuntos grandes",
+    "submit": "Buscar",
+    "empty": "Ningún mensaje coincide con esta búsqueda.",
+    "total_one": "{{count}} resultado",
+    "total_other": "{{count}} resultados",
+    "truncated": "Se muestran solo {{shown}} de {{total}} mensajes. Afine la búsqueda para ver el resto.",
+    "resultsLabel": "Resultados de la búsqueda",
+    "columns": {
+      "sender": "Remitente",
+      "subject": "Asunto",
+      "receivedAt": "Recibido",
+      "size": "Tamaño",
+      "flags": "Marcas"
+    },
+    "flags": {
+      "subscription": "suscripción",
+      "old": "antiguo",
+      "large": "adjunto grande"
+    }
+  },
+  "disconnect": {
+    "button": "Desconectar",
+    "buttonLabel": "Desconectar {{label}}",
+    "title": "¿Desconectar {{label}}?",
+    "body": "La cuenta deja de leerse, el acceso se retira en Google y se borran los datos de los mensajes guardados aquí. Los correos siguen en Gmail.",
+    "confirm": "Desconectar"
+  },
+  "cleanup": {
+    "title": "Limpiar en lote",
+    "intro": "Elija qué mover. Primero ve cuántos mensajes son y solo después confirma.",
+    "senders": "Remitentes, separados por comas",
+    "olderThanDays": "Más antiguos que (días)",
+    "onlyLargeAttachments": "Solo con adjuntos grandes",
+    "submit": "Previsualizar",
+    "chooseFirst": "Elija al menos un criterio.",
+    "daysInvalid": "La antigüedad debe ser un número entero entre 1 y 3650 días."
+  },
+  "unsubscribe": {
+    "title": "Cancelar una suscripción",
+    "intro": "Vea primero cómo se cancela la suscripción de un remitente. La previsualización no envía ni abre nada.",
+    "sender": "Remitente",
+    "submit": "Previsualizar cancelación",
+    "needSender": "Indique un remitente.",
+    "viaLink": "La cancelación se hace en {{host}}. Todavía no se ha enviado nada.",
+    "viaEmail": "Este remitente pide la cancelación por correo a {{address}}. La aplicación no envía correos: escríbales desde su buzón.",
+    "none": "Este remitente no indica una cancelación segura.",
+    "failed": "No se pudo previsualizar la cancelación. Inténtelo de nuevo.",
+    "confirm": "Confirmar cancelación",
+    "confirmHelp": "La aplicación envía una única solicitud de cancelación al dominio mostrado arriba. No se borra nada.",
+    "requested": "Solicitud enviada al remitente. Compruebe en su buzón si la suscripción ha terminado.",
+    "unavailable": "La cancelación de suscripciones no está activa en esta instalación. No se envió nada.",
+    "stale": "El remitente ya no coincide con la previsualización. Previsualice de nuevo.",
+    "requestFailed": "No se pudo hacer la solicitud de cancelación. No se confirmó nada; puede intentarlo de nuevo.",
+    "manual": "Este remitente no acepta la cancelación automática.",
+    "openPage": "Abrir la página de cancelación",
+    "notOneClick": "Este remitente no acepta la cancelación automática. No se envió nada."
+  },
+  "senders": {
+    "title": "Todos los remitentes",
+    "label": "Todos los remitentes",
+    "empty": "No se encontró ningún remitente.",
+    "open": "Abrir grupo",
+    "columns": {
+      "sender": "Remitente",
+      "messages": "Mensajes",
+      "size": "Tamaño",
+      "actions": "Acciones"
+    },
+    "unknown": "(sin remitente)"
+  },
+  "group": {
+    "title": "Remitente: {{sender}}",
+    "label": "Mensajes del remitente",
+    "back": "Volver a los remitentes",
+    "loading": "Cargando…",
+    "failed": "No se pudieron cargar los mensajes de este remitente.",
+    "empty": "No se encontró ningún mensaje de este remitente.",
+    "partial": "Mostrando {{shown}} de {{total}} mensajes.",
+    "columns": {
+      "subject": "Asunto",
+      "date": "Fecha",
+      "size": "Tamaño",
+      "actions": "Acciones"
+    },
+    "noSubject": "(sin asunto)",
+    "attachments": "con adjuntos",
+    "open": "Ver detalles",
+    "close": "Cerrar",
+    "read": "Leer texto",
+    "noText": "Este mensaje no tiene texto legible.",
+    "truncated": "Texto cortado: mostramos solo el principio.",
+    "trashAll": "Borrar todos los mensajes de este remitente",
+    "trashOne": "Borrar este mensaje",
+    "more": "Cargar más"
+  },
+  "trash": {
+    "confirmLabel": "Confirmar el envío a la papelera",
+    "none": "Ningún mensaje coincide.",
+    "confirm": "Confirmar: mover a la papelera",
+    "cancel": "Cancelar",
+    "summary_one": "1 mensaje ({{megabytes}} MB) se moverá a la papelera. No se borra para siempre.",
+    "summary_other": "{{count}} mensajes ({{megabytes}} MB) se moverán a la papelera. No se borran para siempre.",
+    "done_one": "1 mensaje movido a la papelera.",
+    "done_other": "{{count}} mensajes movidos a la papelera.",
+    "moving": "Moviendo…",
+    "remaining_one": "Queda 1 mensaje para la siguiente limpieza: cada confirmación mueve un máximo de 200, de los más antiguos a los más recientes.",
+    "remaining_other": "Quedan {{count}} mensajes para la siguiente limpieza: cada confirmación mueve un máximo de 200, de los más antiguos a los más recientes."
+  },
+  "limitReached": "El buzón es mayor que el límite de 10 000 mensajes que guarda la aplicación. Los números y las listas cubren solo esos."
+}

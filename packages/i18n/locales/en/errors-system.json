@@ -1,0 +1,15 @@
+{
+  "SYSTEM_TOKEN_INVALID": "Invalid token.",
+  "BUILD_VERSION_OUT_OF_CONTRACT": "Version outside the release contract: {{version}}",
+  "MAINTENANCE_TITLE": "Under maintenance",
+  "MAINTENANCE_DETAIL": "The system is under maintenance (restoring a backup). Try again in a few minutes.",
+  "MAINTENANCE_PHASE_DEFAULT": "Maintenance",
+  "MAINTENANCE_PHASE_RECONNECTING": "Restarting the connections",
+  "DB_RECONNECT_TIMEOUT": "The database connections did not recover in time.",
+  "ENV_APP_LOCALE_UNSUPPORTED": "APP_LOCALE indicates a language without a complete catalogue. The only one available is pt-PT.",
+  "ENV_NODE_ENV_INVALID": "NODE_ENV missing or invalid (\"{{value}}\"). Set development, test or production.",
+  "ENV_REQUIRED_MISSING": "Required environment variable missing: {{name}}. Copy .env.example to .env.",
+  "ENV_SESSION_SECRET_TOO_SHORT": "SESSION_SECRET must have at least 32 characters.",
+  "ENV_SESSION_SECRET_EXAMPLE": "The example SESSION_SECRET cannot be used in production.",
+  "ENV_SYSTEM_INFO_TOKEN_TOO_SHORT": "SYSTEM_INFO_TOKEN must have at least 32 characters (or be left unset to disable the endpoint)."
+}

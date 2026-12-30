@@ -1,0 +1,8 @@
+{
+  "VIDEO_DOWNLOADS_URL_REJECTED": "The address is not accepted for download: use an https address from an active source.",
+  "VIDEO_DOWNLOADS_FORMAT_INVALID": "The chosen format is invalid.",
+  "VIDEO_DOWNLOADS_JOB_DUPLICATE": "This video in this format has already been requested. See the existing download.",
+  "VIDEO_DOWNLOADS_JOB_NOT_FOUND": "Download not found.",
+  "VIDEO_DOWNLOADS_JOB_STATE_INVALID": "The download changed state in the meantime and this action is no longer possible.",
+  "VIDEO_DOWNLOADS_FILE_MISSING": "The file for this download is not on the server."
+}

@@ -1,0 +1,37 @@
+{
+  "title": "Reglas de categorización",
+  "intro": "Sugieren la categoría al importar un extracto. No modifican los movimientos ya registrados.",
+  "match": {
+    "contains": "contiene",
+    "startsWith": "empieza por",
+    "equals": "es igual a"
+  },
+  "form": {
+    "whenDescription": "Cuando la descripción",
+    "text": "Texto",
+    "category": "Categoría",
+    "choose": "Elegir…",
+    "submit": "Crear regla",
+    "submitting": "Creando…"
+  },
+  "empty": {
+    "title": "Todavía no hay reglas.",
+    "hint": "Corrija la categoría de un movimiento en «Movimientos» y el sistema propondrá una regla."
+  },
+  "table": {
+    "rule": "Regla",
+    "category": "Categoría",
+    "status": "Estado",
+    "active": "Activa",
+    "inactive": "Desactivada",
+    "enable": "Activar",
+    "disable": "Desactivar",
+    "delete": "Eliminar",
+    "deleteLabel": "Eliminar la regla «{{pattern}}»"
+  },
+  "confirmDelete": {
+    "title": "¿Eliminar la regla «{{pattern}}»?",
+    "confirm": "Eliminar regla",
+    "body": "Los movimientos ya registrados no se modifican."
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "title": "Transakcje",
+  "actions": {
+    "expense": "Wydatek",
+    "income": "Przychód",
+    "transfer": "Przelew",
+    "installment": "Na raty",
+    "exportCsv": "Eksportuj CSV"
+  },
+  "filters": {
+    "search": "Szukaj",
+    "searchPlaceholder": "Opis…",
+    "kind": "Typ",
+    "all": "Wszystkie",
+    "expense": "Wydatek",
+    "income": "Przychód",
+    "transfer": "Przelew",
+    "cardPayment": "Spłata karty",
+    "benefitLoad": "Doładowanie świadczenia"
+  },
+  "cancelPlan": {
+    "title": "Anulować zakup na raty „{{description}}”?",
+    "confirm": "Anuluj cały zakup",
+    "body": "Anuluje wszystkie {{total}} rat naraz: przestaną liczyć się do sald, wyciągów i raportów. Zapisy i powód pozostaną w historii. Nie można tego cofnąć. Jeśli któraś rata ma zwroty, nic nie zostanie anulowane.",
+    "rowAria": "Anuluj zakup na raty {{description}} z dnia {{date}}",
+    "rowButton": "Anuluj zakup"
+  },
+  "unpair": {
+    "title": "Cofnąć sparowanie „{{description}}”?",
+    "body": "Ta operacja zostaje anulowana, a dwie oryginalne operacje znów się liczą, tak jak przed sparowaniem.",
+    "reasonLabel": "Powód",
+    "confirm": "Cofnij sparowanie",
+    "rowButton": "Cofnij parę",
+    "rowAria": "Cofnij sparowanie {{description}} z dnia {{date}}"
+  },
+  "cancel": {
+    "title": "Anulować „{{description}}”?",
+    "confirm": "Anuluj operację",
+    "reasonLabel": "Powód (co najmniej 3 znaki)",
+    "body": "Przestaje liczyć się do sald, wyciągów i raportów. Zapis i powód pozostają w historii. Nie można tego cofnąć: jeśli to pomyłka, zarejestruj ją ponownie.",
+    "bodyInstallment": "Przestaje liczyć się do sald, wyciągów i raportów. Zapis i powód pozostają w historii. Nie można tego cofnąć: jeśli to pomyłka, zarejestruj ją ponownie. Anuluje tylko tę ratę; dla całego zakupu użyj „Anuluj zakup”.",
+    "rowAria": "Anuluj {{description}} z dnia {{date}}",
+    "rowButton": "Anuluj"
+  },
+  "rule": {
+    "title": "Utworzyć regułę na przyszłość?",
+    "description": "Opisy zaczynające się od <strong>„{{pattern}}”</strong> podpowiadałyby kategorię <strong>{{category}}</strong> przy kolejnych importach. {{similar}} zarejestrowanych operacji jest do niej podobnych i <strong>nie zostaną zmienione</strong>.",
+    "descriptionTruncated": "Opisy zaczynające się od <strong>„{{pattern}}”</strong> podpowiadałyby kategorię <strong>{{category}}</strong> przy kolejnych importach. Co najmniej {{similar}} zarejestrowanych operacji jest do niej podobnych i <strong>nie zostaną zmienione</strong>.",
+    "conflict": "Uwaga: reguła „{{name}}” już istnieje z inną kategorią.",
+    "create": "Utwórz regułę",
+    "later": "Teraz nie"
+  },
+  "empty": {
+    "page": "Ta strona nie ma operacji.",
+    "filtered": "Żadna transakcja nie pasuje do wyszukiwania ani filtra.",
+    "none": "Brak transakcji.",
+    "addFirst": "Zarejestruj pierwszą za pomocą przycisków powyżej."
+  },
+  "table": {
+    "date": "Data",
+    "description": "Opis",
+    "category": "Kategoria",
+    "account": "Konto",
+    "kind": "Typ",
+    "amount": "Kwota",
+    "actions": "Działania",
+    "categoryFor": "Kategoria: {{description}}",
+    "noCategory": "Bez kategorii",
+    "reversal": "Storno",
+    "received": "→ otrzymano {{amount}}"
+  },
+  "pagination": {
+    "first": "← Pierwsza strona",
+    "next": "Następna strona →"
+  },
+  "errors": {
+    "categoryChange": "Błąd podczas zmiany kategorii."
+  },
+  "correct": {
+    "rowButton": "Popraw",
+    "rowAria": "Popraw {{description}} z dnia {{date}}",
+    "title": "Popraw „{{description}}”",
+    "hint": "Błędna operacja zostaje anulowana z powodem, a poprawiona zostaje zarejestrowana w jej miejsce. Obie pozostają w historii. Notatki i etykiety oryginału nie są kopiowane.",
+    "amount": "Kwota ({{currency}})",
+    "date": "Data",
+    "description": "Opis",
+    "category": "Kategoria",
+    "chooseCategory": "Wybierz kategorię",
+    "merchant": "Sprzedawca",
+    "reasonLabel": "Powód korekty (co najmniej 3 znaki)",
+    "cancel": "Zrezygnuj",
+    "networkError": "Brak połączenia z serwerem. Korekta mogła nie zostać zarejestrowana: sprawdź, zanim spróbujesz ponownie."
+  }
+}

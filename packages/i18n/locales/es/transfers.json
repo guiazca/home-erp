@@ -1,0 +1,48 @@
+{
+  "title": "Emparejar transferencias",
+  "intro": "Un cargo en una cuenta y un abono en otra que parecen la misma transferencia. Confirme solo las que sean realmente transferencias suyas: dejan de contar como gasto e ingreso.",
+  "period": "Periodo analizado: de {{from}} a {{to}}",
+  "pairError": "Error al emparejar.",
+  "truncated": {
+    "title": "Análisis incompleto.",
+    "body": "Este periodo, o las fechas justo antes y después, tiene más de {{limit}} movimientos, y no todos se han analizado.",
+    "withPairs": "Los pares listados son reales, pero pueden faltar otros.",
+    "withoutPairs": "No se encontró ningún par en los movimientos analizados, pero eso no prueba que no haya transferencias.",
+    "narrow": "Elija un periodo más corto para analizarlo todo."
+  },
+  "empty": "No hay transferencias por emparejar en este periodo.",
+  "boundary": "{{pairs}} par(es) enlazan este periodo con movimientos de fuera de él: no aparecen aquí. Amplíe el periodo para verlos.",
+  "crossCurrency": "Cambio · tipo efectivo {{rate}}",
+  "ambiguous": "Ambiguo: hay más de un par posible",
+  "from": "Salió de",
+  "to": "Entró en",
+  "confirmTransfer": "Confirmar: es una transferencia",
+  "pair": "Emparejar",
+  "cancel": "Cancelar",
+  "pairingWarning": "Al emparejar, las dos transacciones originales se cancelan y dejan de aparecer en la lista, en la búsqueda y en la exportación. Queda una sola transferencia, que no cuenta como gasto ni como ingreso.",
+  "noUndo": "Si confirma por error, puede deshacer el emparejamiento en la lista de Movimientos, en el movimiento que resulte de él. Asegúrese de que los dos movimientos son realmente la misma transferencia antes de continuar.",
+  "cardPayment": {
+    "select": "Extracto pagado ({{card}})",
+    "closing": "Cierre {{closing}} · pendiente {{outstanding}}",
+    "noStatements": "La tarjeta {{card}} no tiene extractos pendientes. Si este dinero es un pago anticipado, confírmelo abajo; si es una devolución, deje los dos movimientos como están.",
+    "allowExcess": "Acepto que lo que el extracto no pida quede como saldo a favor",
+    "confirm": "Confirmar: es el pago del extracto"
+  },
+  "form": {
+    "title": "Transferencia entre cuentas",
+    "hint": "Una transferencia entre cuentas propias no es ingreso ni gasto.",
+    "cardPaymentHint": "Enviar dinero a una tarjeta es pagar la tarjeta: reduce la deuda y el extracto. Si la cuenta de origen está en otra moneda, transfiera primero a una cuenta en la moneda de la tarjeta.",
+    "networkError": "Error de red",
+    "defaultDescription": "Transferencia",
+    "from": "De",
+    "to": "A",
+    "choose": "Elegir…",
+    "cardGroup": "Pagar tarjeta de crédito",
+    "cardOption": "Tarjeta {{name}} ({{currency}})",
+    "amountSent": "Importe enviado",
+    "amountReceived": "Importe recibido ({{currency}})",
+    "date": "Fecha",
+    "description": "Descripción",
+    "amountSentIn": "Importe enviado ({{currency}})"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "title": "Budgets",
+  "intro": "Monthly spending limit per category and currency. It counts what was actually spent.",
+  "newLimit": "New limit",
+  "previousMonth": "Previous month",
+  "nextMonth": "Next month",
+  "chooseMonth": "Choose month",
+  "currentMonth": "Current month",
+  "level": {
+    "OK": "Within the limit",
+    "NEAR": "Close to the limit (80%)",
+    "OVER": "Limit reached"
+  },
+  "exceeded": "Exceeded",
+  "empty": {
+    "title": "No limits or expenses this month.",
+    "hint": "Use «New limit» to set how much you want to spend per category."
+  },
+  "currency": {
+    "planned": "Budgeted",
+    "spent": "Spent",
+    "available": "Available",
+    "usedOfPlanned": "{{percent}} of the budgeted total",
+    "barTotal": "{{percent}} of the total used",
+    "breakdown": "In the month: gross spending {{gross}} · refunds {{refunds}} · net spending {{net}}",
+    "unbudgeted": "Spending in categories without a limit:",
+    "totalOfMonth": "month total: {{total}}"
+  },
+  "line": {
+    "spentOfPlanned": "{{spent}} of {{planned}}",
+    "available": "available {{amount}}",
+    "barLabel": "{{percent}} used",
+    "gross": "Gross spending {{gross}} · refunds {{refunded}} · the net is counted",
+    "committed": "Still expected this month: {{amount}} (does not count towards the alerts)",
+    "edit": "Edit limit",
+    "remove": "Delete limit",
+    "newLimitLabel": "New limit ({{currency}})",
+    "save": "Save"
+  },
+  "removeDialog": {
+    "title": "Delete the limit for \"{{category}}\" ({{currency}})?",
+    "confirm": "Delete",
+    "body": "Recorded expenses are not changed; there is simply no longer a limit for this category this month."
+  },
+  "form": {
+    "title": "New monthly limit",
+    "category": "Expense category",
+    "chooseCategory": "Choose…",
+    "currency": "Currency",
+    "amount": "Limit",
+    "hint": "If the category already has a limit this month and currency, the amount is updated. Each currency has its own limit: they are never added together.",
+    "submit": "Save limit"
+  }
+}

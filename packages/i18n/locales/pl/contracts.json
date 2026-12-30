@@ -1,0 +1,153 @@
+{
+  "title": "Umowy",
+  "loading": "Wczytywanie…",
+  "saving": "Zapisywanie…",
+  "cancel": "Anuluj",
+  "save": "Zapisz",
+  "providersButton": "Dostawcy",
+  "newContract": "Nowa umowa",
+  "empty": {
+    "title": "Brak umów.",
+    "noProvider": "Najpierw utwórz dostawcę.",
+    "hint": "Utwórz umowę, aby sprawdzać, co jest naliczane."
+  },
+  "columns": {
+    "contract": "Umowa",
+    "expectedToday": "Spodziewane dziś",
+    "frequency": "Okres płatności",
+    "term": "Okres obowiązywania",
+    "noEnd": "bez końca"
+  },
+  "row": {
+    "terminated": "Rozwiązana",
+    "checkBills": "Sprawdź obciążenia",
+    "edit": "Edytuj",
+    "openContract": "Otwórz umowę",
+    "variable": "Zmienna",
+    "discount": "zniżka {{amount}}",
+    "discountUntil": " do {{date}}",
+    "discountEnding": "Zniżka kończy się"
+  },
+  "providers": {
+    "title": "Dostawcy",
+    "nameEdit": "Nazwa (edycja)",
+    "nameNew": "Nazwa nowego dostawcy",
+    "notes": "Notatki",
+    "create": "Utwórz dostawcę",
+    "archived": "Zarchiwizowany",
+    "counts": "Umowy: {{contracts}} · rachunki: {{bills}}",
+    "archive": "Zarchiwizuj",
+    "reactivate": "Przywróć",
+    "serviceType": "Rodzaj usługi",
+    "country": "Kraj (2 litery)",
+    "countryHint": "Dwie litery, np. PT lub BR.",
+    "history": {
+      "open": "Historia",
+      "empty": "Brak zarejestrowanych zmian.",
+      "actions": {
+        "created": "Dostawca utworzony",
+        "updated": "Dane zmienione",
+        "archived": "Zarchiwizowany",
+        "reactivated": "Przywrócony",
+        "other": "Zarejestrowano zmianę"
+      },
+      "fields": {
+        "name": "nazwa",
+        "serviceType": "rodzaj usługi",
+        "country": "kraj",
+        "notes": "notatki",
+        "isActive": "stan"
+      }
+    }
+  },
+  "form": {
+    "editTitle": "Edytuj umowę",
+    "createTitle": "Nowa umowa",
+    "create": "Utwórz umowę"
+  },
+  "priceHistory": {
+    "summary": "Ceny według daty rozpoczęcia ({{count}})",
+    "entry": "Od {{date}}: {{price}}{{discount}}, tolerancja {{tolerance}}{{superseded}}",
+    "variable": "kwota zmienna",
+    "noValue": "bez kwoty",
+    "discount": ", zniżka {{amount}}{{until}}",
+    "discountUntil": " do {{date}}",
+    "superseded": " · zastąpiona korektą"
+  },
+  "history": {
+    "summary": "Historia zmian ({{count}})",
+    "more": "Pokaż więcej zmian",
+    "empty": "Brak zarejestrowanych zmian."
+  },
+  "debit": {
+    "search": "Szukaj obciążeń",
+    "searchPlaceholder": "Szukaj po opisie…",
+    "choose": "Wybierz obciążenie…",
+    "loading": "Wczytywanie obciążeń…",
+    "noneOnPage": "Brak obciążeń w {{currency}} na tej stronie.",
+    "noneMatches": "Żadne obciążenie w {{currency}} nie pasuje do wyszukiwania.",
+    "none": "Brak obciążeń w {{currency}}.",
+    "firstPage": "← Pierwsza strona",
+    "nextPage": "Następna strona →",
+    "failed": "Nie udało się wczytać obciążeń. Spróbuj ponownie."
+  },
+  "checks": {
+    "title": "Sprawdź obciążenia — {{name}}",
+    "aria": "Obciążenia: {{name}}",
+    "withBill": "Z rachunkiem",
+    "noBills": "Brak rachunków w tej umowie",
+    "chooseBill": "Wybierz rachunek…",
+    "moreBills": "Pokaż więcej rachunków",
+    "debitWithoutBill": "Obciążenie bez rachunku",
+    "hint": "Rachunki rejestruje się w «Kontach usług», wybierając tę umowę."
+  },
+  "audit": {
+    "comparing": "Porównywanie…",
+    "contracted": "Umówiona",
+    "billed": "Zafakturowano",
+    "debited": "Obciążono",
+    "unlink": "Odłącz",
+    "debitOf": " z obciążenia na {{amount}}",
+    "linkDebit": "Powiąż obciążenie z tym rachunkiem",
+    "share": "Kwota dla tego rachunku",
+    "sharePlaceholder": "Cała reszta",
+    "shareHint": "Wypełnij tylko wtedy, gdy to obciążenie pokrywa kilka rachunków.",
+    "linkButton": "Powiąż obciążenie",
+    "update": "Odśwież „Wymaga uwagi”",
+    "alertsNew": "Nowych lub ponownie otwartych alertów: {{count}}.",
+    "alertsClosed": "Zamkniętych alertów: {{count}}.",
+    "noChanges": "Brak zmian: nic się nie powtarza.",
+    "unknownStatus": "Nieznany stan"
+  },
+  "unlinkDialog": {
+    "title": "Odłączyć tę płatność?",
+    "confirm": "Potwierdź odłączenie",
+    "reason": "Powód",
+    "body": "Kwota znów będzie nieuzgodniona na tym rachunku. Powiązanie zostaje zapisane w historii wraz z tym powodem."
+  },
+  "partiesAndPrice": {
+    "provider": "Dostawca",
+    "name": "Nazwa umowy",
+    "category": "Kategoria",
+    "noCategory": "Bez kategorii",
+    "holder": "Właściciel umowy",
+    "responsible": "Osoba odpowiedzialna za wydatek",
+    "notIndicated": "Nie podano",
+    "sharedExpense": "Wydatek wspólny",
+    "priceType": "Charakter",
+    "fixed": "Kwota stała",
+    "variable": "Kwota zmienna",
+    "currency": "Waluta",
+    "frequency": "Okres płatności",
+    "amount": "Kwota za okres, bez zniżki",
+    "discount": "Zniżka za okres",
+    "optional": "Opcjonalnie",
+    "promoUntil": "Zniżka ważna do"
+  },
+  "priceChange": {
+    "from": "Nowa cena obowiązuje od",
+    "hint": "Rachunki z wcześniejszych okresów nadal są porównywane z ceną, jaką miały.",
+    "lastPrice": " Ostatnia cena od {{date}}: użycie tej daty ją poprawia.",
+    "confirmPast": "Potwierdzam, że ta cena zmienia porównania minionych okresów od tej daty"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "title": "Consumo por día",
+  "intro": "Cada factura se reparte entre los días de su periodo, para que periodos de distinta duración se puedan comparar. Una variación solo se concluye con dos lecturas reales; las lecturas estimadas o desconocidas muestran los números, sin conclusión.",
+  "truncated": "Se muestran solo las facturas más antiguas dentro del límite de lectura. El historial completo que no quepa aquí queda sin ver.",
+  "periodRange": "{{start}} → {{end}}",
+  "reading": {
+    "actual": "Real",
+    "estimated": "Estimada",
+    "unknown": "Desconocida"
+  },
+  "columns": {
+    "period": "Periodo",
+    "days": "Días",
+    "consumption": "Consumo",
+    "dailyConsumption": "Consumo por día",
+    "reading": "Lectura",
+    "taxes": "Impuestos",
+    "unitPriceNet": "Precio neto / ud."
+  },
+  "dailyVariation": {
+    "title": "Variación del consumo por día",
+    "conclusive": "{{from}} → {{to}}: {{percent}} por día",
+    "inconclusive": "{{from}} → {{to}}: {{reason}}"
+  },
+  "yearly": {
+    "title": "Totales por año",
+    "partial": "(parcial)",
+    "columns": {
+      "year": "Año",
+      "unit": "Unidad",
+      "bills": "Facturas",
+      "coveredDays": "Días cubiertos",
+      "consumption": "Consumo",
+      "total": "Total",
+      "readings": "Reales / estimadas / desconocidas"
+    }
+  }
+}

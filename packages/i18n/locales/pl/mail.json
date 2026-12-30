@@ -1,0 +1,206 @@
+{
+  "title": "Centrum e-maili",
+  "intro": "Podłącz konta Gmail, zobacz, co zajmuje miejsce, i przenieś do kosza to, czego nie chcesz. Nic nie jest przenoszone bez Twojego potwierdzenia, nic nie jest usuwane na stałe i nie wysyła się żadnych e-maili.",
+  "notConfigured": "Połączenie z Gmailem nie jest jeszcze skonfigurowane w tej instalacji. Osoba zarządzająca serwerem znajdzie kroki w przewodniku instalacji, w sekcji «Podłącz Gmail».",
+  "callback": {
+    "ligado": "Gmail podłączony. Wiadomości będą pojawiać się stopniowo; duża skrzynka może potrzebować ponad godziny. Możesz opuścić tę stronę.",
+    "cancelado": "Autoryzacja została odrzucona w Google. Nic nie zostało podłączone.",
+    "expirado": "Żądanie połączenia straciło ważność. Rozpocznij połączenie od nowa.",
+    "falhou": "Google nie zakończył połączenia. Sprawdź, czy zaakceptowano wszystkie uprawnienia, i zacznij od nowa.",
+    "proibido": "Nie możesz podłączyć tego konta. Może to zrobić tylko osoba, która je dodała.",
+    "indisponivel": "Połączenie z Gmailem nie jest jeszcze skonfigurowane w tej instalacji."
+  },
+  "add": {
+    "label": "Nazwa konta (na przykład Osobiste)",
+    "ownerVisible": "Właściciel domu może również widzieć i porządkować to konto, w tym czytać treść wiadomości",
+    "submit": "Dodaj konto Gmail",
+    "submitting": "Dodawanie…"
+  },
+  "connect": {
+    "button": "Podłącz Gmail",
+    "again": "Podłącz ponownie",
+    "buttonLabel": "Podłącz Gmail do: {{label}}",
+    "title": "Podłączyć Gmail do: {{label}}?",
+    "intro": "Otworzy się ekran Google, na którym wybierzesz konto i je autoryzujesz. Hasło zostaje wyłącznie u Google.",
+    "reads": "Odczytuje wiadomości, aby poznać nadawcę, temat, datę i rozmiar, oraz treść wiadomości, gdy ją otworzysz tutaj.",
+    "stores": "Zapisuje tylko nadawcę, temat, datę, rozmiar i link do rezygnacji. Nigdy nie zapisuje treści ani załączników.",
+    "can": "Może przenosić wiadomości do kosza, zawsze po Twoim potwierdzeniu.",
+    "never": "Nigdy nie wysyła e-maili ani nie usuwa wiadomości na stałe.",
+    "unverified": "Google może ostrzec, że aplikacja nie jest zweryfikowana. To normalne: aplikacja pochodzi z Twojej instalacji.",
+    "confirm": "Przejdź do Google",
+    "ownerSees": "Właściciel domu może również widzieć i porządkować to konto, w tym czytać treść wiadomości.",
+    "ownerInactive": "Właściciel domu nie widzi tego konta, chyba że przestanie być aktywny w domu."
+  },
+  "sync": {
+    "button": "Czytaj teraz",
+    "buttonLabel": "Czytaj teraz: {{label}}"
+  },
+  "state": {
+    "unsupported": "Jeszcze nieobsługiwane",
+    "toAuthorize": "Trzeba autoryzować w Gmailu",
+    "waiting": "Czekam na pierwszy odczyt",
+    "syncing": "Odczytywanie wiadomości…",
+    "lastSynced": "Odczytano {{when}}",
+    "RECONNECT": "Autoryzacja wygasła. Podłącz ponownie.",
+    "REFUSED": "Gmail odrzucił żądanie. Sprawdź, czy Gmail API jest włączone w projekcie Google.",
+    "TEMPORARY": "Ostatni odczyt się nie udał. Spróbuje ponownie samodzielnie."
+  },
+  "ownerVisible": "Właściciel widzi: {{label}}",
+  "empty": "Nie podłączono jeszcze żadnego konta e-mail.",
+  "listLabel": "Konta e-mail",
+  "columns": {
+    "account": "Konto",
+    "provider": "Dostawca",
+    "status": "Stan",
+    "ownerVisible": "Udostępnione",
+    "actions": "Działania"
+  },
+  "provider": {
+    "GMAIL": "Gmail",
+    "OUTLOOK": "Outlook"
+  },
+  "yes": "Tak",
+  "no": "Nie",
+  "viewSummary": "Zobacz podsumowanie: {{label}}",
+  "summaryButton": "Podsumowanie",
+  "summaryTitle": "Podsumowanie: {{label}}",
+  "summary": {
+    "messages": "Wiadomości",
+    "old": "Stare wiadomości",
+    "largeAttachments": "Duże załączniki"
+  },
+  "subscriptions": {
+    "title": "Nadawcy z subskrypcją",
+    "label": "Nadawcy z subskrypcją",
+    "empty": "Nie zidentyfikowano nadawców z subskrypcją.",
+    "columns": {
+      "sender": "Nadawca",
+      "messages": "Wiadomości",
+      "size": "Rozmiar"
+    }
+  },
+  "megabytes": "{{value}} MB",
+  "search": {
+    "title": "Szukaj wiadomości",
+    "text": "Tekst do wyszukania",
+    "textPlaceholder": "Nadawca lub temat",
+    "onlySubscriptions": "Tylko nadawcy z subskrypcją",
+    "onlyOld": "Tylko stare wiadomości",
+    "onlyLargeAttachments": "Tylko z dużymi załącznikami",
+    "submit": "Szukaj",
+    "empty": "Żadna wiadomość nie pasuje do tego wyszukiwania.",
+    "total_one": "{{count}} wynik",
+    "total_few": "{{count}} wyniki",
+    "total_many": "{{count}} wyników",
+    "total_other": "{{count}} wyników",
+    "truncated": "Pokazano tylko {{shown}} z {{total}} wiadomości. Zawęź wyszukiwanie, aby zobaczyć resztę.",
+    "resultsLabel": "Wyniki wyszukiwania",
+    "columns": {
+      "sender": "Nadawca",
+      "subject": "Temat",
+      "receivedAt": "Odebrano",
+      "size": "Rozmiar",
+      "flags": "Oznaczenia"
+    },
+    "flags": {
+      "subscription": "subskrypcja",
+      "old": "stara",
+      "large": "duży załącznik"
+    }
+  },
+  "disconnect": {
+    "button": "Odłącz",
+    "buttonLabel": "Odłącz: {{label}}",
+    "title": "Odłączyć: {{label}}?",
+    "body": "Konto przestaje być odczytywane, dostęp zostaje odebrany w Google, a dane wiadomości zapisane tutaj zostają usunięte. E-maile pozostają w Gmailu.",
+    "confirm": "Odłącz"
+  },
+  "cleanup": {
+    "title": "Czyszczenie zbiorcze",
+    "intro": "Wybierz, co przenieść. Najpierw widzisz, ile jest wiadomości, a dopiero potem potwierdzasz.",
+    "senders": "Nadawcy, oddzieleni przecinkami",
+    "olderThanDays": "Starsze niż (dni)",
+    "onlyLargeAttachments": "Tylko z dużymi załącznikami",
+    "submit": "Podgląd",
+    "chooseFirst": "Wybierz co najmniej jedno kryterium.",
+    "daysInvalid": "Wiek musi być liczbą całkowitą od 1 do 3650 dni."
+  },
+  "unsubscribe": {
+    "title": "Anuluj subskrypcję",
+    "intro": "Najpierw zobacz, jak anulować subskrypcję nadawcy. Podgląd niczego nie wysyła ani nie otwiera.",
+    "sender": "Nadawca",
+    "submit": "Podgląd anulowania",
+    "needSender": "Podaj nadawcę.",
+    "viaLink": "Anulowanie odbywa się na {{host}}. Jeszcze nic nie wysłano.",
+    "viaEmail": "Ten nadawca prosi o anulowanie e-mailem na adres {{address}}. Aplikacja nie wysyła e-maili: napisz do nich ze swojej skrzynki.",
+    "none": "Ten nadawca nie podaje bezpiecznego sposobu anulowania.",
+    "failed": "Nie udało się wyświetlić podglądu anulowania. Spróbuj ponownie.",
+    "confirm": "Potwierdź anulowanie",
+    "confirmHelp": "Aplikacja wysyła jedno żądanie anulowania do domeny pokazanej powyżej. Nic nie jest usuwane.",
+    "requested": "Żądanie wysłane do nadawcy. Sprawdź skrzynkę, czy subskrypcja się zakończyła.",
+    "unavailable": "Anulowanie subskrypcji nie jest aktywne w tej instalacji. Nic nie zostało wysłane.",
+    "stale": "Nadawca nie odpowiada już podglądowi. Wyświetl podgląd ponownie.",
+    "requestFailed": "Nie udało się wysłać żądania anulowania. Nic nie zostało potwierdzone; możesz spróbować ponownie.",
+    "manual": "Ten nadawca nie akceptuje automatycznego anulowania.",
+    "openPage": "Otwórz stronę anulowania",
+    "notOneClick": "Ten nadawca nie akceptuje automatycznego anulowania. Nic nie zostało wysłane."
+  },
+  "senders": {
+    "title": "Wszyscy nadawcy",
+    "label": "Wszyscy nadawcy",
+    "empty": "Nie znaleziono nadawców.",
+    "open": "Otwórz grupę",
+    "columns": {
+      "sender": "Nadawca",
+      "messages": "Wiadomości",
+      "size": "Rozmiar",
+      "actions": "Działania"
+    },
+    "unknown": "(brak nadawcy)"
+  },
+  "group": {
+    "title": "Nadawca: {{sender}}",
+    "label": "Wiadomości nadawcy",
+    "back": "Wróć do nadawców",
+    "loading": "Wczytywanie…",
+    "failed": "Nie udało się wczytać wiadomości tego nadawcy.",
+    "empty": "Nie znaleziono wiadomości tego nadawcy.",
+    "partial": "Pokazano {{shown}} z {{total}} wiadomości.",
+    "columns": {
+      "subject": "Temat",
+      "date": "Data",
+      "size": "Rozmiar",
+      "actions": "Działania"
+    },
+    "noSubject": "(bez tematu)",
+    "attachments": "z załącznikami",
+    "open": "Zobacz szczegóły",
+    "close": "Zamknij",
+    "read": "Czytaj treść",
+    "noText": "Ta wiadomość nie ma czytelnej treści.",
+    "truncated": "Treść skrócona: pokazujemy tylko początek.",
+    "trashAll": "Usuń wszystkie wiadomości tego nadawcy",
+    "trashOne": "Usuń tę wiadomość",
+    "more": "Wczytaj więcej"
+  },
+  "trash": {
+    "confirmLabel": "Potwierdź przeniesienie do kosza",
+    "none": "Żadna wiadomość nie pasuje.",
+    "confirm": "Potwierdź: przenieś do kosza",
+    "cancel": "Anuluj",
+    "summary_one": "1 wiadomość ({{megabytes}} MB) zostanie przeniesiona do kosza. Nie zostanie usunięta na stałe.",
+    "summary_few": "{{count}} wiadomości ({{megabytes}} MB) zostaną przeniesione do kosza. Nie zostaną usunięte na stałe.",
+    "summary_many": "{{count}} wiadomości ({{megabytes}} MB) zostanie przeniesionych do kosza. Nie zostaną usunięte na stałe.",
+    "summary_other": "{{count}} wiadomości ({{megabytes}} MB) zostanie przeniesionych do kosza. Nie zostaną usunięte na stałe.",
+    "done_one": "1 wiadomość przeniesiona do kosza.",
+    "done_few": "{{count}} wiadomości przeniesione do kosza.",
+    "done_many": "{{count}} wiadomości przeniesionych do kosza.",
+    "done_other": "{{count}} wiadomości przeniesionych do kosza.",
+    "moving": "Przenoszenie…",
+    "remaining_one": "Zostaje 1 wiadomość na następne czyszczenie: każde potwierdzenie przenosi maksymalnie 200, od najstarszych do najnowszych.",
+    "remaining_few": "Zostają {{count}} wiadomości na następne czyszczenie: każde potwierdzenie przenosi maksymalnie 200, od najstarszych do najnowszych.",
+    "remaining_many": "Zostaje {{count}} wiadomości na następne czyszczenie: każde potwierdzenie przenosi maksymalnie 200, od najstarszych do najnowszych.",
+    "remaining_other": "Zostaje {{count}} wiadomości na następne czyszczenie: każde potwierdzenie przenosi maksymalnie 200, od najstarszych do najnowszych."
+  },
+  "limitReached": "Skrzynka jest większa niż limit 10 000 wiadomości, które aplikacja przechowuje. Liczby i listy obejmują tylko te wiadomości."
+}

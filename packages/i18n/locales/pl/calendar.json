@@ -1,0 +1,194 @@
+{
+  "title": "Kalendarz",
+  "newEvent": "Nowe wydarzenie",
+  "intro": "Terminy płatności wyliczone z Twoich zapisów oraz wydarzenia, które wpiszesz. Kalendarz nie tworzy wydatków i nie dokonuje płatności ani nie wymyśla terminów podatkowych czy kwot. Strefa czasowa: {{timezone}}.",
+  "filters": {
+    "label": "Filtry",
+    "person": "Osoba",
+    "allPeople": "Wszystkie",
+    "type": "Typ",
+    "status": "Stan",
+    "currency": "Waluta",
+    "allCurrencies": "Wszystkie",
+    "all": "Wszystkie",
+    "account": "Konto lub karta",
+    "allAccounts": "Wszystkie"
+  },
+  "totals": {
+    "label": "Do zapłaty w miesiącu, {{currency}}",
+    "hintWithout": "Plus {{count}} bez znanej kwoty",
+    "hint": "Bez liczenia dwa razy tego, co jest na rachunku"
+  },
+  "weekdays": {
+    "mon": "Pon",
+    "tue": "Wt",
+    "wed": "Śr",
+    "thu": "Czw",
+    "fri": "Pt",
+    "sat": "Sob",
+    "sun": "Ndz"
+  },
+  "month": {
+    "previous": "Poprzedni miesiąc",
+    "next": "Następny miesiąc",
+    "caption": "Wydarzenia: {{month}}",
+    "today": "(dziś)"
+  },
+  "event": {
+    "aria": "{{title}}, {{date}}, {{status}}",
+    "detailLabel": "Szczegóły: {{title}}",
+    "amount": "Kwota: {{amount}}",
+    "outstanding": " · brakuje: {{amount}}",
+    "unknown": "do ustalenia",
+    "household": "Dom",
+    "close": "Zamknij",
+    "markDone": "Oznacz jako zrobione",
+    "reopen": "Otwórz ponownie",
+    "cancelDate": "Anuluj tę datę",
+    "editSeries": "Edytuj serię",
+    "edit": "Edytuj",
+    "moveLabel": "Zmień tylko tę datę na",
+    "move": "Przenieś",
+    "remove": "Usuń wydarzenie",
+    "removeConfirm": "Usunąć „{{title}}”? Nie można tego cofnąć.",
+    "confirmRemove": "Potwierdź usunięcie",
+    "keep": "Nie usuwaj",
+    "endSeries": "Zakończ serię",
+    "noExpense": "Oznaczenie jako zrobione nie rejestruje żadnego wydatku.",
+    "discardHint": "Jeśli to obciążenie nie nadejdzie, odrzuć je:",
+    "goToSource": "Przejdź do źródła",
+    "chargeLabel": "{{name}} z dnia {{date}}"
+  },
+  "upcoming": {
+    "title": "Do załatwienia: zaległe (do {{overdue}} dni) i najbliższe {{upcoming}} dni",
+    "caption": "Terminy do załatwienia",
+    "empty": "Nic do załatwienia.",
+    "commitment": "Zobowiązanie",
+    "status": "Stan",
+    "amount": "Kwota",
+    "unknown": "do ustalenia",
+    "benefitCard": "karta żywieniowa, poza sumą",
+    "countedElsewhere": "już policzone na innym rachunku"
+  },
+  "match": {
+    "label": "Już zapłacone? Wybierz operację",
+    "choose": "Wybierz…",
+    "link": "Powiąż z płatnością",
+    "more": "Więcej operacji"
+  },
+  "form": {
+    "editTitle": "Edytuj wydarzenie",
+    "newTitle": "Nowe wydarzenie",
+    "hint": "Wpisz daty, które znasz (na przykład termin złożenia zeznania podatkowego). Nic nie jest uzupełniane automatycznie.",
+    "title": "Tytuł",
+    "category": "Kategoria",
+    "kindTax": "Obowiązek podatkowy",
+    "kindInsurance": "Ubezpieczenie",
+    "kindOther": "Inne",
+    "startDate": "Data (lub pierwsza data)",
+    "repeat": "Powtarzanie",
+    "onceOnly": "Tylko raz",
+    "weekly": "Tygodniowo",
+    "biweekly": "Co dwa tygodnie",
+    "monthly": "Miesięcznie",
+    "bimonthly": "Co dwa miesiące",
+    "quarterly": "Kwartalnie",
+    "semiannual": "Półrocznie",
+    "annual": "Rocznie",
+    "until": "Do (opcjonalnie)",
+    "amount": "Kwota (opcjonalnie)",
+    "unknownAmount": "Nieznana",
+    "currency": "Waluta",
+    "amountIs": "Kwota jest",
+    "estimate": "Szacunkowa",
+    "confirmed": "Potwierdzona",
+    "who": "Czyje",
+    "householdShared": "Domu",
+    "notes": "Notatki (opcjonalnie)",
+    "endSeries": "Zakończ serię",
+    "endSeriesNote": "Zachowuje już oznaczone daty; przestaje pokazywać pozostałe."
+  },
+  "discard": {
+    "button": "Odrzuć",
+    "ariaLabel": "Odrzuć obciążenie: {{label}}",
+    "title": "Odrzucić to obciążenie?",
+    "confirm": "Odrzuć obciążenie",
+    "reasonLabel": "Powód (co najmniej 3 znaki)",
+    "body": "Przestaje być spodziewane lub pojawiać się jako brakujące. Powód zostaje w historii i nie jest rejestrowana żadna operacja. Nie można tego cofnąć."
+  },
+  "projection": {
+    "title": "Zobowiązania na najbliższe 12 miesięcy",
+    "hint": "Zaplanowane, do zapłaty i zapłacone w każdym miesiącu, według waluty, właściciela, konta, kategorii i umowy. Kwoty w różnych walutach nigdy nie są sumowane.",
+    "loading": "Obliczanie prognozy…",
+    "empty": "Brak zobowiązań w najbliższych 12 miesiącach dla tych filtrów.",
+    "household": "Dom",
+    "withoutAmount": "{{count}} bez kwoty",
+    "month": "Miesiąc",
+    "currency": "Waluta",
+    "person": "Właściciel",
+    "account": "Konto lub karta",
+    "category": "Kategoria",
+    "contract": "Umowa",
+    "planned": "Zaplanowane",
+    "committed": "Do zapłaty",
+    "realized": "Zapłacone"
+  },
+  "fiscal": {
+    "title": "Roczne obowiązki podatkowe",
+    "hint": "Wybierz kraj i włącz podatki, które chcesz widzieć w kalendarzu. Daty są przybliżone: potwierdź dokładny termin na rachunku lub na oficjalnym portalu, a następnie zmień go w wydarzeniu.",
+    "country": "Kraj",
+    "year": "Rok",
+    "date": "Data",
+    "add": "Dodaj do kalendarza",
+    "added": "Dodano do kalendarza",
+    "existing": "Już było w kalendarzu",
+    "loading": "Wczytywanie obowiązków…",
+    "noMonth": "Brak sprawdzonego miesiąca: wybierz datę.",
+    "approxNote": "Data przybliżona: potwierdź dokładną datę i zmień ją, jeśli jest inna.",
+    "source": "Oficjalne źródło",
+    "checkedOn": "Sprawdzono {{date}}",
+    "scope": {
+      "NATIONAL": "Krajowy",
+      "STATE": "Stanowy",
+      "MUNICIPAL": "Gminny"
+    },
+    "countries": {
+      "BR": "Brazylia",
+      "PT": "Portugalia"
+    },
+    "obligations": {
+      "br-irpf": {
+        "name": "IRPF (podatek dochodowy od osób fizycznych)",
+        "note": "Składanie zeznań za 2026 rok otwarto 23/03, a zamknięto 29/05. Kalendarz na 2027 rok nie został jeszcze opublikowany; potwierdź w Receita Federal.",
+        "sourceUrl": "https://agenciagov.ebc.com.br/noticias/202603/receita-federal-anuncia-regras-para-declaracao-do-imposto-de-renda-da-pessoa-fisica-2026"
+      },
+      "br-ipva": {
+        "name": "IPVA (podatek od pojazdów)",
+        "note": "Każdy stan ustala kalendarz, a w niektórych zależy on od ostatniej cyfry tablicy rejestracyjnej. Potwierdź w Secretaria da Fazenda swojego stanu."
+      },
+      "br-iptu": {
+        "name": "IPTU (podatek od nieruchomości)",
+        "note": "Każda gmina ustala kalendarz. Potwierdź na druku płatniczym lub w urzędzie miasta."
+      },
+      "pt-irs": {
+        "name": "IRS (zeznanie podatkowe, formularz Modelo 3)",
+        "note": "Termin złożenia do potwierdzenia w Portal das Finanças.",
+        "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
+      },
+      "pt-imi": {
+        "name": "IMI (podatek od nieruchomości)",
+        "note": "Płatność w maju. Powyżej 100 € można ją rozłożyć na dwie lub trzy raty (do listopada), w zależności od rocznej kwoty podatku. Potwierdź w Portal das Finanças.",
+        "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
+      },
+      "pt-iuc": {
+        "name": "IUC (podatek od pojazdów)",
+        "note": "Termin do potwierdzenia w Portal das Finanças.",
+        "sourceUrl": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/calendario_fiscal/Pages/Quadro_res_Pag_2026.aspx"
+      }
+    }
+  },
+  "confirmEndSeries": {
+    "title": "Zakończyć serię?",
+    "confirm": "Potwierdź i zakończ"
+  }
+}

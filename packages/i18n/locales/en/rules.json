@@ -1,0 +1,37 @@
+{
+  "title": "Categorisation rules",
+  "intro": "They suggest the category when you import a statement. They do not change movements already recorded.",
+  "match": {
+    "contains": "contains",
+    "startsWith": "starts with",
+    "equals": "equals"
+  },
+  "form": {
+    "whenDescription": "When the description",
+    "text": "Text",
+    "category": "Category",
+    "choose": "Choose…",
+    "submit": "Create rule",
+    "submitting": "Creating…"
+  },
+  "empty": {
+    "title": "No rules yet.",
+    "hint": "Correct the category of a movement in «Transactions» and the system will suggest a rule."
+  },
+  "table": {
+    "rule": "Rule",
+    "category": "Category",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Disabled",
+    "enable": "Enable",
+    "disable": "Disable",
+    "delete": "Delete",
+    "deleteLabel": "Delete the rule «{{pattern}}»"
+  },
+  "confirmDelete": {
+    "title": "Delete the rule «{{pattern}}»?",
+    "confirm": "Delete rule",
+    "body": "Transactions already recorded are not changed."
+  }
+}

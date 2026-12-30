@@ -1,0 +1,37 @@
+{
+  "brand": "Home ERP",
+  "subtitle": {
+    "login": "Entre en su casa",
+    "register": "Cree su casa",
+    "invite": "Acepte la invitación"
+  },
+  "invite": {
+    "summary": "Invitación a <strong>{{householdName}}</strong>.",
+    "summaryWithPerson": "Invitación a <strong>{{householdName}}</strong>, como {{personName}}.",
+    "useEmail": "Use el correo {{email}}.",
+    "checkError": "No se pudo verificar la invitación.",
+    "malformed": "La invitación no es válida. Pida un enlace nuevo al administrador de la casa, o entre con su cuenta."
+  },
+  "fields": {
+    "name": "Su nombre",
+    "householdName": "Nombre de la casa (opcional)",
+    "householdPlaceholder": "Casa Silva",
+    "email": "Correo electrónico",
+    "passwordLabel": "Contraseña",
+    "installationLanguage": "Idioma de la instalación"
+  },
+  "installationLanguageHint": "Vale para toda la instalación y solo el administrador puede cambiarlo después, en Configuración → Usuarios.",
+  "passwordHint": "Mínimo 12 caracteres.",
+  "submit": {
+    "login": "Entrar",
+    "register": "Crear cuenta",
+    "pending": "Procesando…"
+  },
+  "switch": {
+    "toRegister": "¿Todavía no tiene cuenta?",
+    "toLogin": "¿Ya tiene cuenta?",
+    "toRegisterAction": "Crear",
+    "toLoginAction": "Entrar"
+  },
+  "registrationClosed": "El registro de nuevos usuarios está cerrado. Pida al administrador de la instancia."
+}

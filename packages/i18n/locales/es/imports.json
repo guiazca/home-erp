@@ -1,0 +1,194 @@
+{
+  "unreadableStatement": "No se pudo leer el archivo: está en UTF-16 o contiene caracteres nulos. Guárdelo como CSV en UTF-8 y elíjalo de nuevo.",
+  "history": {
+    "title": "Importaciones anteriores",
+    "loading": "Cargando las importaciones anteriores…",
+    "columns": {
+      "date": "Fecha",
+      "account": "Cuenta",
+      "lines": "Líneas",
+      "duplicates": "Duplicados",
+      "imported": "Importadas",
+      "state": "Estado",
+      "target": "Destino"
+    },
+    "confirmed": "Confirmada",
+    "pending": "Por confirmar",
+    "noAccount": "sin cuenta",
+    "viewLines": "Ver líneas",
+    "viewLinesAria": "Ver las líneas de la importación del {{date}}, {{account}}",
+    "firstPage": "← Primera página",
+    "nextPage": "Página siguiente →"
+  },
+  "lines": {
+    "title": "Destino de cada línea",
+    "explanation": "El motivo de una línea no importada se guarda desde la última confirmación. Las líneas de importaciones anteriores no muestran motivo.",
+    "restarted": "La página pedida ya no existe; se muestra la primera página.",
+    "loading": "Cargando las líneas…",
+    "error": "No se pudieron cargar las líneas de esta importación.",
+    "listLabel": "Líneas de la importación",
+    "record": "Línea {{lineNumber}} · {{date}} · {{description}} · {{amount}}: {{destination}}",
+    "firstPage": "← Primera página",
+    "nextPage": "Página siguiente →",
+    "close": "Cerrar líneas"
+  },
+  "destination": {
+    "notImported": "No importada",
+    "refused": "Rechazada",
+    "skipped": "Omitida",
+    "withReason": "{{label}}: {{reason}}",
+    "importedWithoutTransaction": "Importada; no hay ningún registro asociado a esta línea",
+    "imported": "Importada: registro {{id}} ({{state}})",
+    "cancelled": "anulado",
+    "notCancelled": "no anulado"
+  },
+  "separate": {
+    "imported": {
+      "label": "declaro que repite una línea ya importada y es otro movimiento",
+      "textWithNote": "Declaro que esta línea repite una ya importada y es otro movimiento. La declaración queda registrada."
+    },
+    "recorded": {
+      "label": "declaro que no es el movimiento ya registrado",
+      "textWithNote": "Declaro que no es el pago, el gasto u otro movimiento ya registrado con este importe. La declaración queda registrada."
+    },
+    "lineLabel": "Línea {{line}}:"
+  },
+  "outcome": {
+    "withError": "Línea con error: {{reasons}}",
+    "exact": "No marcada: duplicado.",
+    "probable": "No marcada: posible duplicado.",
+    "unmarked": "No marcada.",
+    "noSuggestion": "No marcada: sin categoría sugerida; no se elige ninguna categoría automáticamente.",
+    "refused": "Rechazada: {{message}}",
+    "line": "Línea {{lineNumber}}: {{reason}}",
+    "fileSummary": "{{physical}} líneas en el archivo; {{skipped}} no son registros:",
+    "fileLinesLabel": "Líneas del archivo que no son registros"
+  },
+  "page": {
+    "title": "Importar extracto",
+    "accountRequired": "Elija la cuenta del extracto.",
+    "nothingSaved": "No se guarda nada antes de confirmar.",
+    "restart": "Empezar de nuevo",
+    "readOnly": "Solo puede consultar las importaciones anteriores.",
+    "readFailed": "No se pudo cargar {{what}}. {{reason}}",
+    "readFailedWhat": {
+      "accounts": "las cuentas",
+      "categories": "las categorías",
+      "batches": "las importaciones anteriores",
+      "cards": "las tarjetas"
+    },
+    "tooLarge": "Archivo demasiado grande. El límite es 750 KB.",
+    "readAsText": "No se pudo leer el archivo como texto.",
+    "noColumns": "No se pudieron reconocer columnas en este archivo.",
+    "readFile": "No se pudo leer el archivo.",
+    "mayHaveRecorded": "La importación puede haberse guardado ya: compruébelo en el historial antes de repetir.",
+    "unanswered_one": "1 línea enviada se quedó sin respuesta del servidor: no se sabe si se guardó. Compruébelo en el historial antes de repetir.",
+    "unanswered_other": "{{count}} líneas enviadas se quedaron sin respuesta del servidor: no se sabe si se guardaron. Compruébelo en el historial antes de repetir.",
+    "outcome": "Importadas: {{imported}}. No importadas: {{notImported}}.",
+    "linesNotImported": "Líneas no importadas",
+    "reuploadHint": "Cargue el archivo otra vez para intentarlo de nuevo; las líneas ya importadas aparecen como duplicadas.",
+    "historyRestarted": "La página pedida ya no existe; se muestra la primera página.",
+    "reviewTitle": "3. Revisar antes de guardar",
+    "importButton": "Importar {{n}} asientos",
+    "importing": "Importando…",
+    "importingProgress": "Importando… {{done}} de {{total}}",
+    "selected": "{{selected}} de {{total}} líneas seleccionadas.",
+    "undeclared": "Falta la declaración de otro movimiento en la línea {{lines}}.",
+    "uncategorised": "Falta la categoría en la línea {{lines}}.",
+    "incompleteCard": "Hay líneas de la tarjeta por completar.",
+    "refusedLine": "La confirmación anterior rechazó esta línea:",
+    "notImported": {
+      "unknownKind": "No importada: no indicó qué es esta línea (devolución o pago).",
+      "recordedCardPayment": "No importada: parece un pago de tarjeta ya registrado y se dejó en «Ignorar».",
+      "linkedMovement": "No importada: parece un movimiento ya registrado y se dejó en «Ignorar»."
+    },
+    "probable": {
+      "warning": "Atención: «Posible duplicado». Marcar esta línea exige declarar que es otro movimiento, si ya existe un movimiento registrado de esta cuenta con el mismo importe en ±3 días; sin esa declaración la confirmación la rechaza.",
+      "noSuggestion": "No se sugiere ningún movimiento registrado para esta línea.",
+      "leaveUnmarked": "Si es el mismo, déjela sin marcar."
+    }
+  },
+  "verdict": {
+    "new": "Nuevo",
+    "probable": "Posible duplicado",
+    "exact": "Duplicado",
+    "error": "Con error"
+  },
+  "table": {
+    "import": "Importar",
+    "line": "Línea",
+    "date": "Fecha",
+    "description": "Descripción",
+    "amount": "Importe",
+    "state": "Estado",
+    "category": "Categoría"
+  },
+  "choose": "Elegir…",
+  "none": "Ninguna",
+  "yes": "Sí",
+  "no": "No",
+  "analyse": "Analizar archivo",
+  "analysing": "Analizando…",
+  "createCategory": "Crear nueva categoría…",
+  "ariaImportLine": "Importar línea {{line}}",
+  "ariaCategoryLine": "Categoría de la línea {{line}}",
+  "encodingWarning": "Este archivo no es UTF-8: se leyó como Windows-1252. Compruebe los acentos de las descripciones en la vista previa antes de confirmar.",
+  "upload": {
+    "title": "1. Elegir cuenta y archivo",
+    "account": "Cuenta",
+    "file": "Archivo CSV",
+    "fileHint": "Hasta 750 KB. El archivo se lee en su navegador antes de enviarse."
+  },
+  "detected": {
+    "title": "2. Extracto reconocido: {{bank}}",
+    "summary": "las columnas, fechas e importes en reales se leen automáticamente; no necesita asignar nada.",
+    "account": "Cuenta de destino",
+    "brlMismatch": "Este extracto está en BRL y la cuenta elegida no. Elija una cuenta en BRL; BRL y EUR nunca se suman directamente."
+  },
+  "mapping": {
+    "title": "2. Indicar qué es cada columna",
+    "detected": "{{n}} columnas detectadas",
+    "date": "Fecha",
+    "dateFormat": "Formato de la fecha",
+    "dmy": "Día/Mes/Año — 15/08/2026",
+    "mdy": "Mes/Día/Año — 08/15/2026",
+    "iso": "Año-Mes-Día — 2026-08-15",
+    "dateFormatHint": "Debe indicarse: 03/04 es 3 de abril o 4 de marzo según el formato.",
+    "description": "Descripción",
+    "decimal": "Separador decimal",
+    "comma": "Coma — 1.234,56",
+    "dot": "Punto — 1,234.56",
+    "amountModes": "Cómo vienen los importes",
+    "splitMode": "Columnas separadas de cargo y abono",
+    "singleMode": "Una columna con signo",
+    "amount": "Importe",
+    "debit": "Cargo (salidas)",
+    "credit": "Abono (entradas)",
+    "externalId": "Identificador del banco (opcional)",
+    "externalIdHint": "Si existe, es la señal más fuerte contra duplicados."
+  },
+  "summary": {
+    "bank": "Banco reconocido:",
+    "bankNote": ". Las líneas de saldo, totales y pies no son movimientos y quedan fuera.",
+    "linesRead": "Líneas leídas",
+    "new": "Nuevas",
+    "duplicates": "Duplicados o posibles",
+    "withErrors": "Con error"
+  },
+  "linked": {
+    "possible": "Posible duplicado de un movimiento ya registrado:",
+    "ambiguous": "Hay más de un movimiento igual a la misma distancia: vincule solo si es este.",
+    "ignore": "Ignorar (no importar)",
+    "link": "Vincular a este movimiento",
+    "separate": "Es otro movimiento: importar",
+    "ariaLine": "Movimiento registrado en la línea {{line}}"
+  },
+  "category": {
+    "formLabel": "Nueva categoría",
+    "parent": "Categoría principal",
+    "newMain": "Nueva categoría principal…",
+    "mainName": "Nombre de la categoría principal",
+    "name": "Nombre de la nueva categoría",
+    "create": "Crear categoría"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "expense": {
+    "title": "Nuevo gasto",
+    "amount": "Importe",
+    "amountWithCurrency": "Importe ({{currency}})",
+    "description": "Descripción",
+    "category": "Categoría",
+    "paidWith": "Pagado con",
+    "cardOption": "{{name}} (tarjeta)",
+    "date": "Fecha",
+    "merchant": "Comercio",
+    "originalAmount": "Importe original",
+    "originalCurrency": "Moneda original",
+    "originalHint": "Opcional, solo a título informativo: el importe cargado por la tarjeta es el que cuenta para el extracto."
+  },
+  "income": {
+    "title": "Nuevo ingreso",
+    "amount": "Importe",
+    "description": "Descripción",
+    "category": "Categoría",
+    "account": "Cuenta",
+    "date": "Fecha",
+    "accountRequired": "Elija la cuenta donde entra el ingreso."
+  },
+  "chooseOption": "Elegir…",
+  "optional": "Opcional",
+  "networkError": "Error de red",
+  "errorPrefix": "Error:",
+  "uncertainResult": "El resultado es incierto. Revise los datos y vuelva a intentarlo, o cancele para descartarlo.",
+  "uncertainButton": "Resultado incierto",
+  "statements": {
+    "loading": "Cargando extractos…",
+    "empty": "Sin extractos. Registre una compra con esta tarjeta.",
+    "columns": {
+      "closing": "Cierre",
+      "dueDate": "Vencimiento",
+      "total": "Total",
+      "paid": "Pagado",
+      "outstanding": "Pendiente",
+      "status": "Estado"
+    },
+    "creditApplied": "Saldo a favor usado: {{amount}}",
+    "creditCarried": "A favor, que se arrastra: {{amount}}",
+    "pay": "Pagar"
+  }
+}

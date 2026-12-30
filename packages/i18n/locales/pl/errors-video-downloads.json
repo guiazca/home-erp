@@ -1,0 +1,8 @@
+{
+  "VIDEO_DOWNLOADS_URL_REJECTED": "Adres nie jest akceptowany do pobrania: użyj adresu https z aktywnego źródła.",
+  "VIDEO_DOWNLOADS_FORMAT_INVALID": "Wybrany format jest nieprawidłowy.",
+  "VIDEO_DOWNLOADS_JOB_DUPLICATE": "Ten film w tym formacie został już zamówiony. Zobacz istniejące pobieranie.",
+  "VIDEO_DOWNLOADS_JOB_NOT_FOUND": "Nie znaleziono pobierania.",
+  "VIDEO_DOWNLOADS_JOB_STATE_INVALID": "Pobieranie zmieniło w międzyczasie stan i ta czynność nie jest już możliwa.",
+  "VIDEO_DOWNLOADS_FILE_MISSING": "Pliku tego pobierania nie ma na serwerze."
+}

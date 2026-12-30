@@ -1,0 +1,80 @@
+{
+  "title": "Pulpit",
+  "noAccounts": "Brak kont.",
+  "noAccountsHint": "Zacznij od utworzenia konta w „Kontach”.",
+  "balanceTotal": "Saldo łączne{{suffix}}",
+  "assetAccounts": "Konta aktywów",
+  "benefitCards": "Karty żywieniowe {{currency}}",
+  "notInBalance": "Nieuwzględnione w saldzie",
+  "incomeMonth": "Przychody miesiąca{{suffix}}",
+  "expenseMonth": "Wydatki miesiąca{{suffix}}",
+  "grossAndRefunds": "Brutto {{gross}} · zwroty {{refunds}}",
+  "transfersNotCounted": "Przelewy się nie liczą",
+  "resultMonth": "Wynik miesiąca{{suffix}}",
+  "converted": "Sumy przeliczone na {{currency}} według zarejestrowanych kursów. Według waluty oryginalnej: {{list}}.",
+  "unconverted": "Brak kursu wymiany, pominięte w sumach: {{list}}.",
+  "currencyFlow": "{{currency}}: przychody {{income}}, wydatki {{expense}}",
+  "upcoming": {
+    "title": "Następne 30 dni",
+    "withoutAmount": "{{count}} bez znanej kwoty, poza sumą.",
+    "empty": "Nic nie jest zobowiązane w ciągu najbliższych 30 dni.",
+    "date": "Termin płatności",
+    "commitment": "Zobowiązanie",
+    "amount": "Kwota",
+    "installmentInStatement": "Rata · już na wyciągu",
+    "moreHint": "Nie pokazano jeszcze {{count}} zobowiązań, ale są uwzględnione w sumie. Zobacz <calendar>kalendarz</calendar>."
+  },
+  "kind": {
+    "CARD_STATEMENT": "Wyciąg z karty",
+    "INSTALLMENT": "Rata",
+    "BILL": "Rachunek za usługę",
+    "RECURRING": "Cykliczne",
+    "MANUAL": "Wydarzenie"
+  },
+  "topCategories": {
+    "title": "Największe kategorie miesiąca",
+    "empty": "Brak wydatków w tym miesiącu."
+  },
+  "cards": {
+    "title": "Karty",
+    "card": "Karta",
+    "closing": "Zamknięcie",
+    "due": "Termin płatności",
+    "statement": "Wyciąg",
+    "outstanding": "Do zapłaty",
+    "status": "Stan",
+    "creditApplied": "Wykorzystane saldo na plus: {{amount}}",
+    "totalDebt": "Łączny dług: {{amount}}",
+    "overdue_one": "Zaległe: {{amount}} ({{count}} wyciąg)",
+    "overdue_few": "Zaległe: {{amount}} ({{count}} wyciągi)",
+    "overdue_many": "Zaległe: {{amount}} ({{count}} wyciągów)",
+    "overdue_other": "Zaległe: {{amount}} ({{count}} wyciągów)"
+  },
+  "trend": {
+    "title": "Przebieg z ostatnich 6 miesięcy",
+    "income": "Przychody",
+    "expense": "Wydatki",
+    "month": "Miesiąc",
+    "empty": "Brak operacji w ostatnich 6 miesiącach.",
+    "summary": "Przychody i wydatki w {{currency}}, od {{from}} do {{to}}, miesięcznie.",
+    "showValues": "Pokaż wartości w tabeli",
+    "tooltip": "{{month}} · {{kind}}: {{amount}}"
+  },
+  "balance": {
+    "section": "Przebieg sald (koniec każdego miesiąca)",
+    "title": "Saldo",
+    "empty": "Brak sald do pokazania.",
+    "summary": "Saldo w {{currency}}, od {{from}} do {{to}}, na koniec każdego miesiąca."
+  },
+  "filters": {
+    "month": "Miesiąc",
+    "currency": "Waluta",
+    "allCurrencies": "Wszystkie",
+    "currentMonth": "Bieżący miesiąc",
+    "account": "Konto",
+    "allAccounts": "Wszystkie konta",
+    "category": "Kategoria",
+    "allCategories": "Wszystkie kategorie",
+    "clearScope": "Wyczyść konto i kategorię"
+  }
+}

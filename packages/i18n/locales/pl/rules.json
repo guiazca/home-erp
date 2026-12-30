@@ -1,0 +1,37 @@
+{
+  "title": "Reguły kategoryzacji",
+  "intro": "Podpowiadają kategorię przy imporcie wyciągu. Nie zmieniają operacji już zarejestrowanych.",
+  "match": {
+    "contains": "zawiera",
+    "startsWith": "zaczyna się od",
+    "equals": "jest równe"
+  },
+  "form": {
+    "whenDescription": "Gdy opis",
+    "text": "Tekst",
+    "category": "Kategoria",
+    "choose": "Wybierz…",
+    "submit": "Utwórz regułę",
+    "submitting": "Tworzenie…"
+  },
+  "empty": {
+    "title": "Brak reguł.",
+    "hint": "Popraw kategorię operacji w «Transakcjach», a system zaproponuje regułę."
+  },
+  "table": {
+    "rule": "Reguła",
+    "category": "Kategoria",
+    "status": "Stan",
+    "active": "Aktywna",
+    "inactive": "Wyłączona",
+    "enable": "Włącz",
+    "disable": "Wyłącz",
+    "delete": "Usuń",
+    "deleteLabel": "Usuń regułę «{{pattern}}»"
+  },
+  "confirmDelete": {
+    "title": "Usunąć regułę «{{pattern}}»?",
+    "confirm": "Usuń regułę",
+    "body": "Transakcje już zarejestrowane nie zostaną zmienione."
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "calendar": {
+    "source": {
+      "CARD_STATEMENT": "Wyciąg z karty",
+      "CARD_CLOSING": "Zamknięcie karty",
+      "INSTALLMENT": "Rata",
+      "BILL": "Rachunek za usługę",
+      "RECURRING": "Cykliczne",
+      "CONTRACT": "Umowa",
+      "BENEFIT_TOPUP": "Planowane doładowanie",
+      "MANUAL": "Wydarzenie ręczne"
+    },
+    "status": {
+      "FORECAST": "Prognoza",
+      "CONFIRMED": "Potwierdzone",
+      "PARTIALLY_PAID": "Częściowo opłacone",
+      "PAID": "Opłacone",
+      "OVERDUE": "Zaległe",
+      "CANCELLED": "Anulowane",
+      "INFO": "Informacja"
+    },
+    "statusIn": {
+      "PAID": "Otrzymano",
+      "PARTIALLY_PAID": "Częściowo otrzymano",
+      "OVERDUE": "Po terminie"
+    },
+    "manualDone": "Zrobione",
+    "statusUnknown": "Nieznany stan"
+  },
+  "contracts": {
+    "audit": {
+      "CONFORMANT": "Zgodne",
+      "DIVERGENT": "Rozbieżne",
+      "PARTIALLY_PAID": "Częściowo opłacone",
+      "PAYMENT_NOT_FOUND": "Nie znaleziono obciążenia",
+      "NOT_COMPARABLE": "Brak podstawy do porównania",
+      "SETTLEMENT_PENDING": "Rozliczenie w toku"
+    },
+    "frequency": {
+      "WEEKLY": "Tygodniowo",
+      "BIWEEKLY": "Co dwa tygodnie",
+      "MONTHLY": "Miesięcznie",
+      "BIMONTHLY": "Co dwa miesiące",
+      "QUARTERLY": "Kwartalnie",
+      "SEMIANNUAL": "Półrocznie",
+      "ANNUAL": "Rocznie"
+    }
+  },
+  "movements": {
+    "kind": {
+      "EXPENSE": "Wydatek",
+      "INCOME": "Przychód",
+      "TRANSFER": "Przelew",
+      "CARD_PAYMENT": "Spłata karty",
+      "ADJUSTMENT": "Korekta",
+      "OPENING_BALANCE": "Saldo początkowe",
+      "BENEFIT_LOAD": "Doładowanie"
+    },
+    "statement": {
+      "OPEN": "Otwarty",
+      "CLOSED": "Zamknięty",
+      "PAID": "Opłacony",
+      "PARTIALLY_PAID": "Częściowo opłacony",
+      "OVERDUE": "Zaległy",
+      "unknown": "Nieznany stan"
+    }
+  },
+  "closed": {
+    "archived": {
+      "masculine": "Zarchiwizowany",
+      "feminine": "Zarchiwizowana"
+    },
+    "ended": {
+      "masculine": "Zakończony",
+      "feminine": "Zakończona"
+    },
+    "hint": "Nie przyjmuje nowych operacji; historia zostaje zachowana"
+  },
+  "people": {
+    "shared": "Wspólne",
+    "sharedOrNone": "Wspólne / bez właściciela",
+    "loadFailed": "Nie udało się wczytać osób.",
+    "loadFailedWithReason": "Nie udało się wczytać osób. {{reason}}"
+  },
+  "amount": {
+    "negativeNotAllowed": "Wpisz kwotę bez znaku minus.",
+    "ambiguous": "«{{value}}» jest niejednoznaczne w {{unit}}: użyj przecinka do części dziesiętnych albo zapisz liczbę bez separatora tysięcy.",
+    "threeDecimals": "trzy miejsca po przecinku",
+    "unreadable": "Nie można odczytać tej kwoty. Przykłady: 1234,56 lub 1.234,56.",
+    "decimalsNone": "nie przyjmuje miejsc po przecinku",
+    "decimalsMax": "przyjmuje najwyżej {{max}} miejsc po przecinku",
+    "decimals": "{{unit}} {{limit}}.",
+    "thisField": "To pole",
+    "tooLarge": "Kwota jest zbyt duża."
+  },
+  "api": {
+    "connectionLost": "Utracono połączenie. Sprawdź sieć i spróbuj ponownie.",
+    "requestFailed": "Nie udało się zrealizować żądania. Spróbuj ponownie.",
+    "status": {
+      "504": "Serwer niedostępny",
+      "503": "Usługa w trakcie konserwacji",
+      "502": "Nieprawidłowa brama",
+      "500": "Błąd serwera",
+      "408": "Upłynął limit czasu"
+    }
+  }
+}

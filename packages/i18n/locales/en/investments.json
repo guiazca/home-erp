@@ -1,0 +1,90 @@
+{
+  "title": "Investments",
+  "intro": "Register of portfolios and assets. It does not yet record transactions, positions or values — there are no quotes or returns.",
+  "cancel": "Cancel",
+  "save": "Save",
+  "saving": "Saving…",
+  "classes": {
+    "TESOURO_DIRETO": "Tesouro Direto",
+    "CDB": "CDB",
+    "LCI": "LCI",
+    "LCA": "LCA",
+    "ACAO": "Stock",
+    "FII": "FII",
+    "ETF": "ETF",
+    "FUNDO": "Fund",
+    "OUTRO": "Other"
+  },
+  "portfolios": {
+    "title": "Portfolios",
+    "newPortfolio": "New portfolio",
+    "showArchived": "Show archived",
+    "emptyTitle": "No portfolios yet.",
+    "emptyHint": "Create a portfolio for each broker or bank where you invest.",
+    "columns": {
+      "portfolio": "Portfolio",
+      "institution": "Institution",
+      "currency": "Currency"
+    },
+    "edit": "Edit",
+    "archive": "Archive",
+    "reactivate": "Reactivate",
+    "archiveTitle": "Archive the portfolio \"{{name}}\"?",
+    "reactivateTitle": "Reactivate the portfolio \"{{name}}\"?",
+    "archiveBody": "The history is kept and you can reactivate it whenever you like.",
+    "form": {
+      "createTitle": "New portfolio",
+      "editTitle": "Edit portfolio",
+      "name": "Name",
+      "namePlaceholder": "Main portfolio",
+      "institution": "Institution (optional)",
+      "noInstitution": "No institution",
+      "holder": "Holder",
+      "note": "The currency is BRL and does not change. All members of the household see the portfolios."
+    },
+    "onlyArchivedTitle": "All portfolios are archived.",
+    "onlyArchivedHint": "Tick «Show archived» to see them."
+  },
+  "assets": {
+    "title": "Assets",
+    "newAsset": "New asset",
+    "classFilter": "Class",
+    "allClasses": "All",
+    "showArchived": "Show archived",
+    "emptyTitle": "No assets yet.",
+    "emptyHint": "Register stocks, FIIs, ETFs, Tesouro Direto, CDB, LCI/LCA or funds.",
+    "columns": {
+      "asset": "Asset",
+      "class": "Class",
+      "code": "Code",
+      "maturity": "Maturity"
+    },
+    "edit": "Edit",
+    "archive": "Archive",
+    "reactivate": "Reactivate",
+    "archiveTitle": "Archive the asset \"{{name}}\"?",
+    "reactivateTitle": "Reactivate the asset \"{{name}}\"?",
+    "archiveBody": "The history is kept and you can reactivate it whenever you like.",
+    "form": {
+      "createTitle": "New asset",
+      "editTitle": "Edit asset",
+      "class": "Class",
+      "code": "Code",
+      "codeTicker": "Code (ticker)",
+      "codeOptional": "Code (optional)",
+      "codePlaceholder": "PETR4",
+      "name": "Name",
+      "issuer": "Issuer",
+      "maturity": "Maturity",
+      "indexer": "Index (text)",
+      "indexerPlaceholder": "CDI, IPCA…",
+      "rateNote": "Note on the rate (text)",
+      "rateNotePlaceholder": "102% of the CDI",
+      "note": "The class, the code and the currency (BRL) do not change after creation. The index and the rate are description only: nothing is calculated."
+    },
+    "onlyArchivedTitle": "All assets are archived.",
+    "onlyArchivedHint": "Tick «Show archived» to see them.",
+    "noneInClassTitle": "There are no assets in this class.",
+    "noneInClassHint": "Choose another class, or «All»."
+  }
+}

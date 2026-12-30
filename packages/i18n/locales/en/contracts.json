@@ -1,0 +1,153 @@
+{
+  "title": "Contracts",
+  "loading": "Loading…",
+  "saving": "Saving…",
+  "cancel": "Cancel",
+  "save": "Save",
+  "providersButton": "Providers",
+  "newContract": "New contract",
+  "empty": {
+    "title": "No contracts yet.",
+    "noProvider": "Create a provider first.",
+    "hint": "Create a contract to check what is charged to you."
+  },
+  "columns": {
+    "contract": "Contract",
+    "expectedToday": "Expected today",
+    "frequency": "Frequency",
+    "term": "Term",
+    "noEnd": "no end"
+  },
+  "row": {
+    "terminated": "Terminated",
+    "checkBills": "Check charges",
+    "edit": "Edit",
+    "openContract": "Open contract",
+    "variable": "Variable",
+    "discount": "discount {{amount}}",
+    "discountUntil": " until {{date}}",
+    "discountEnding": "Discount ending"
+  },
+  "providers": {
+    "title": "Providers",
+    "nameEdit": "Name (editing)",
+    "nameNew": "New provider's name",
+    "notes": "Notes",
+    "create": "Create provider",
+    "archived": "Archived",
+    "counts": "{{contracts}} contract(s) · {{bills}} bill(s)",
+    "archive": "Archive",
+    "reactivate": "Reactivate",
+    "serviceType": "Service type",
+    "country": "Country (2 letters)",
+    "countryHint": "Two letters, for example PT or BR.",
+    "history": {
+      "open": "History",
+      "empty": "No changes recorded.",
+      "actions": {
+        "created": "Provider created",
+        "updated": "Details changed",
+        "archived": "Archived",
+        "reactivated": "Reactivated",
+        "other": "Change recorded"
+      },
+      "fields": {
+        "name": "name",
+        "serviceType": "service type",
+        "country": "country",
+        "notes": "notes",
+        "isActive": "status"
+      }
+    }
+  },
+  "form": {
+    "editTitle": "Edit contract",
+    "createTitle": "New contract",
+    "create": "Create contract"
+  },
+  "priceHistory": {
+    "summary": "Prices by start date ({{count}})",
+    "entry": "From {{date}}: {{price}}{{discount}}, tolerance {{tolerance}}{{superseded}}",
+    "variable": "variable amount",
+    "noValue": "no amount",
+    "discount": ", discount {{amount}}{{until}}",
+    "discountUntil": " until {{date}}",
+    "superseded": " · replaced by a correction"
+  },
+  "history": {
+    "summary": "Change history ({{count}})",
+    "more": "Show more changes",
+    "empty": "No changes recorded."
+  },
+  "debit": {
+    "search": "Search charges",
+    "searchPlaceholder": "Search by description…",
+    "choose": "Choose charge…",
+    "loading": "Loading charges…",
+    "noneOnPage": "No charge in {{currency}} on this page.",
+    "noneMatches": "No charge in {{currency}} matches the search.",
+    "none": "No charges in {{currency}}.",
+    "firstPage": "← First page",
+    "nextPage": "Next page →",
+    "failed": "The charges could not be loaded. Try again."
+  },
+  "checks": {
+    "title": "Check charges — {{name}}",
+    "aria": "Charges of {{name}}",
+    "withBill": "With bill",
+    "noBills": "No bills on this contract",
+    "chooseBill": "Choose bill…",
+    "moreBills": "Show more bills",
+    "debitWithoutBill": "Charge without a bill",
+    "hint": "Bills are recorded in «Utility accounts», by choosing this contract."
+  },
+  "audit": {
+    "comparing": "Comparing…",
+    "contracted": "Contracted",
+    "billed": "Billed",
+    "debited": "Charged",
+    "unlink": "Unlink",
+    "debitOf": " of a charge of {{amount}}",
+    "linkDebit": "Link a charge to this bill",
+    "share": "Amount for this bill",
+    "sharePlaceholder": "Everything else",
+    "shareHint": "Fill in only if this charge pays several bills.",
+    "linkButton": "Link charge",
+    "update": "Update «Needs attention»",
+    "alertsNew": "{{count}} new or reopened alert(s).",
+    "alertsClosed": "{{count}} closed alert(s).",
+    "noChanges": "No changes: nothing is repeated.",
+    "unknownStatus": "Unknown status"
+  },
+  "unlinkDialog": {
+    "title": "Unlink this payment?",
+    "confirm": "Confirm unlinking",
+    "reason": "Reason",
+    "body": "The amount becomes unreconciled on this bill again. The link is recorded in the history, with this reason."
+  },
+  "partiesAndPrice": {
+    "provider": "Provider",
+    "name": "Contract name",
+    "category": "Category",
+    "noCategory": "No category",
+    "holder": "Contract holder",
+    "responsible": "Person responsible for the expense",
+    "notIndicated": "Not indicated",
+    "sharedExpense": "Shared expense",
+    "priceType": "Nature",
+    "fixed": "Fixed amount",
+    "variable": "Variable amount",
+    "currency": "Currency",
+    "frequency": "Frequency",
+    "amount": "Amount per period, without discount",
+    "discount": "Discount per period",
+    "optional": "Optional",
+    "promoUntil": "Discount valid until"
+  },
+  "priceChange": {
+    "from": "New price valid from",
+    "hint": "Bills from earlier periods are still compared with the price they had.",
+    "lastPrice": " Last price since {{date}}: using that date corrects it.",
+    "confirmPast": "I confirm that this price changes the comparisons of past periods from that date"
+  }
+}

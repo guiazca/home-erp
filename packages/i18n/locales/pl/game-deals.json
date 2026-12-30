@@ -1,0 +1,37 @@
+{
+  "title": "Darmowe gry",
+  "intro": "Gry, które sklep Epic rozdaje za darmo. Grę odbiera się na stronie sklepu, na własne konto; aplikacja nie loguje się na konto i nie wie, jakie gry już posiadasz.",
+  "empty": "Obecnie brak aktywnych darmowych ofert.",
+  "listLabel": "Darmowe oferty",
+  "columns": {
+    "game": "Gra",
+    "kind": "Typ",
+    "ends": "Dostępne do",
+    "eligibility": "Stan"
+  },
+  "kinds": {
+    "permanent": "Do zatrzymania",
+    "temporary": "Ograniczony czas",
+    "trial": "Wersja próbna lub weekend"
+  },
+  "eligibility": {
+    "eligible": "Teraz za darmo",
+    "reasons": {
+      "not-free": "Ma cenę",
+      "subscription-required": "Wymaga subskrypcji",
+      "expired": "Wygasła",
+      "already-owned": "Już posiadana",
+      "unsupported-currency": "Nieobsługiwana waluta"
+    }
+  },
+  "noEnd": "Bez daty końca",
+  "openOffer": "Zobacz w sklepie {{title}}",
+  "read": {
+    "last": "Sklep odczytany {{when}}.",
+    "never": "Sklep nie został jeszcze odczytany. Pierwszy odczyt następuje krótko po uruchomieniu serwera.",
+    "failed": "Nie udało się odczytać sklepu. Ponowna próba nastąpi w ciągu godziny.",
+    "failedSince": "Nie udało się odczytać sklepu. Lista pochodzi z odczytu z {{when}} i może być nieaktualna. Ponowna próba nastąpi w ciągu godziny.",
+    "noOffers": "Sklep nie podaje obecnie żadnych darmowych gier.",
+    "noOffersSince": "Sklep nie podaje obecnie żadnych darmowych gier. Lista pochodzi z odczytu z {{when}}."
+  }
+}

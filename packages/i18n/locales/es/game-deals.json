@@ -1,0 +1,37 @@
+{
+  "title": "Juegos gratis",
+  "intro": "Juegos que la tienda de Epic está regalando. El juego se reclama en la página de la tienda, con su cuenta; la aplicación no entra en la cuenta ni sabe qué juegos ya tiene.",
+  "empty": "De momento no hay ofertas gratuitas activas.",
+  "listLabel": "Ofertas gratuitas",
+  "columns": {
+    "game": "Juego",
+    "kind": "Tipo",
+    "ends": "Disponible hasta",
+    "eligibility": "Estado"
+  },
+  "kinds": {
+    "permanent": "Para conservar",
+    "temporary": "Tiempo limitado",
+    "trial": "Prueba o fin de semana"
+  },
+  "eligibility": {
+    "eligible": "Gratis ahora",
+    "reasons": {
+      "not-free": "Tiene precio",
+      "subscription-required": "Requiere suscripción",
+      "expired": "Caducada",
+      "already-owned": "Ya lo tiene",
+      "unsupported-currency": "Moneda no admitida"
+    }
+  },
+  "noEnd": "Sin fecha de fin",
+  "openOffer": "Ver en la tienda {{title}}",
+  "read": {
+    "last": "Tienda leída el {{when}}.",
+    "never": "La tienda todavía no se ha leído. La primera lectura se hace poco después de arrancar el servidor.",
+    "failed": "No se pudo leer la tienda. Se volverá a intentar dentro de una hora.",
+    "failedSince": "No se pudo leer la tienda. La lista es de la lectura del {{when}} y puede estar desactualizada. Se volverá a intentar dentro de una hora.",
+    "noOffers": "La tienda no indica ningún juego gratis en este momento.",
+    "noOffersSince": "La tienda no indica ningún juego gratis en este momento. La lista es de la lectura del {{when}}."
+  }
+}

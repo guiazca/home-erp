@@ -1,0 +1,15 @@
+{
+  "PROBLEM_TITLE_BAD_REQUEST": "Nieprawidłowe żądanie",
+  "PROBLEM_TITLE_UNAUTHORIZED": "Nieuwierzytelniony",
+  "PROBLEM_TITLE_FORBIDDEN": "Brak uprawnień",
+  "PROBLEM_TITLE_NOT_FOUND": "Nie znaleziono",
+  "PROBLEM_TITLE_CONFLICT": "Konflikt",
+  "PROBLEM_TITLE_UNPROCESSABLE": "Nieprzetwarzalna jednostka",
+  "PROBLEM_TITLE_TOO_MANY_REQUESTS": "Zbyt wiele żądań",
+  "PROBLEM_TITLE_ERROR": "Błąd",
+  "PROBLEM_TITLE_INTERNAL_ERROR": "Błąd wewnętrzny",
+  "PROBLEM_TITLE_TRANSACTION_TIMEOUT": "Operacja trwała zbyt długo",
+  "JSON_TOO_DEEP": "Żądanie ma zbyt wiele poziomów zagnieżdżenia.",
+  "NUL_BYTE_REFUSED": "Żądanie zawiera znak, którego nie można zapisać jako tekst (pusty lub niepełny).",
+  "SAME_ORIGIN_REFUSED": "Żądanie odrzucone: nie pochodzi z adresu samego ERP."
+}

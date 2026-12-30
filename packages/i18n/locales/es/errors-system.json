@@ -1,0 +1,15 @@
+{
+  "SYSTEM_TOKEN_INVALID": "Token no válido.",
+  "BUILD_VERSION_OUT_OF_CONTRACT": "Versión fuera del contrato de releases: {{version}}",
+  "MAINTENANCE_TITLE": "En mantenimiento",
+  "MAINTENANCE_DETAIL": "El sistema está en mantenimiento (restauración de copia de seguridad). Inténtelo de nuevo dentro de unos minutos.",
+  "MAINTENANCE_PHASE_DEFAULT": "Mantenimiento",
+  "MAINTENANCE_PHASE_RECONNECTING": "Reiniciando las conexiones",
+  "DB_RECONNECT_TIMEOUT": "Las conexiones a la base de datos no se recuperaron a tiempo.",
+  "ENV_APP_LOCALE_UNSUPPORTED": "APP_LOCALE indica un idioma sin catálogo completo. El único disponible es pt-PT.",
+  "ENV_NODE_ENV_INVALID": "NODE_ENV ausente o no válido (\"{{value}}\"). Defina development, test o production.",
+  "ENV_REQUIRED_MISSING": "Falta la variable de entorno obligatoria: {{name}}. Copie .env.example a .env.",
+  "ENV_SESSION_SECRET_TOO_SHORT": "SESSION_SECRET tiene que tener al menos 32 caracteres.",
+  "ENV_SESSION_SECRET_EXAMPLE": "El SESSION_SECRET de ejemplo no puede usarse en producción.",
+  "ENV_SYSTEM_INFO_TOKEN_TOO_SHORT": "SYSTEM_INFO_TOKEN tiene que tener al menos 32 caracteres (o quedar sin definir para desactivar el endpoint)."
+}

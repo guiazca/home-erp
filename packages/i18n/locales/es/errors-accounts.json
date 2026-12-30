@@ -1,0 +1,15 @@
+{
+  "ACCOUNT_NOT_FOUND": "Cuenta no encontrada.",
+  "ACCOUNT_INSTITUTION_NOT_FOUND": "Entidad no encontrada.",
+  "ACCOUNT_KIND_TYPE_MISMATCH": "Este tipo de cuenta no es compatible con la naturaleza elegida (activo o pasivo).",
+  "ACCOUNT_CREDIT_CARD_CREATE_ON_CARDS_PAGE": "Una tarjeta de crédito se crea en la página de tarjetas.",
+  "ACCOUNT_CARD_EDIT_ON_CARDS_PAGE": "La cuenta de una tarjeta se edita en la página de tarjetas.",
+  "ACCOUNT_NAME_EMPTY": "El nombre no puede estar vacío.",
+  "ACCOUNT_OPENING_BALANCE_LOCKED": "El saldo inicial solo se puede cambiar mientras la cuenta no tenga movimientos.",
+  "ACCOUNT_CARD_ARCHIVE_ON_CARD": "La cuenta de una tarjeta se archiva a través de la tarjeta.",
+  "ACCOUNT_CHANGED_CONCURRENTLY": "La cuenta se ha modificado entretanto. Actualice y vuelva a intentarlo.",
+  "ACCOUNT_EXPECTED_UPDATED_AT_INVALID": "La versión enviada de la cuenta no es una fecha válida. Recargue la página y vuelva a intentarlo.",
+  "ACCOUNT_CHANGED_IN_OTHER_TAB": "Esta cuenta se modificó en otra pestaña o dispositivo. Recargue la página para ver los cambios.",
+  "ACCOUNT_ARCHIVE_ONLY_ACTIVE": "Solo se puede archivar una cuenta activa.",
+  "ACCOUNT_REACTIVATE_ONLY_ARCHIVED": "Solo se puede reactivar una cuenta archivada."
+}

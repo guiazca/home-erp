@@ -1,0 +1,85 @@
+{
+  "title": "Necesita atención",
+  "intro": "Lo que el sistema ha encontrado y todavía no se ha resuelto.",
+  "check": "Comprobar ahora",
+  "checking": "Comprobando…",
+  "severity": {
+    "HIGH": "Atención",
+    "MEDIUM": "Por revisar",
+    "LOW": "Informativo",
+    "INFO": "Nota"
+  },
+  "kind": {
+    "DISCREPANCY": "Discrepancia",
+    "MISSING_CHARGE": "Cargo que falta",
+    "UNCATEGORIZED": "Sin categorizar",
+    "BENEFIT_VALIDITY": "Saldo de comida a punto de caducar",
+    "POSSIBLE_DUPLICATE": "Posible duplicado",
+    "PENDING_RECONCILIATION": "Conciliación pendiente",
+    "CONTRACT_EXPIRING": "Contrato a punto de vencer",
+    "NEW_SUBSCRIPTION": "Nueva suscripción"
+  },
+  "answer": {
+    "CONTRACT_CHANGE": "Cambio contractual",
+    "HIGHER_CONSUMPTION": "Consumo mayor",
+    "UNDUE_CHARGE": "Cargo indebido",
+    "PERIOD_SETTLEMENT": "Regularización del periodo",
+    "EXCEPTIONAL_EXPENSE": "Gasto excepcional",
+    "DONT_KNOW": "No lo sé",
+    "OTHER": "Otro motivo"
+  },
+  "answerForm": {
+    "reason": "¿Cuál es el motivo?",
+    "choose": "Elija un motivo",
+    "note": "Explicación (opcional; obligatoria para «Otro motivo»)",
+    "save": "Guardar motivo",
+    "saving": "Guardando…",
+    "saved": "Motivo guardado: {{reason}}",
+    "saveError": "No se pudo guardar el motivo. Inténtelo de nuevo.",
+    "applyToGroup": "Aplicar también a las otras {{count}} alertas similares",
+    "applyToGroupHint": "Mismo contrato y mismo tipo de discrepancia. Cada alerta conserva su propia entrada de auditoría."
+  },
+  "deadlines": {
+    "title": "Plazos por cumplir",
+    "intro": "Pagos por hacer, vencidos o con vencimiento en los próximos {{days}} días.",
+    "loadError": "No se pudieron cargar los plazos por cumplir.",
+    "overdue_one": "Vencido hace {{count}} día",
+    "overdue_other": "Vencido hace {{count}} días",
+    "today": "Vence hoy",
+    "dueIn_one": "Vence en {{count}} día",
+    "dueIn_other": "Vence en {{count}} días",
+    "noAmount": "importe por confirmar",
+    "openSource": "Abrir origen"
+  },
+  "impact": "impacto {{amount}}",
+  "evidence": {
+    "show": "Ver evidencia",
+    "hide": "Ocultar evidencia",
+    "expected": "Esperado",
+    "actual": "Real",
+    "delta": "Diferencia",
+    "detectedBy": "Detectado por",
+    "rule": "Regla determinista y versionada. El resultado es reproducible: no procede de un modelo.",
+    "provider": "Proveedor",
+    "contract": "Contrato",
+    "period": "Periodo",
+    "billed": "Facturado",
+    "debited": "Cargado",
+    "documents": "Documentos de origen"
+  },
+  "resolved": "Resuelto",
+  "snooze": "Posponer 7 días",
+  "ignore": "Ignorar",
+  "empty": {
+    "title": "Nada necesita su atención.",
+    "hint": "Cuando el sistema encuentre una discrepancia, un cargo que falta o algo por categorizar, aparecerá aquí, siempre con la evidencia que sustenta la conclusión."
+  },
+  "loadMore": "Cargar más",
+  "confirmClose": {
+    "resolveTitle": "¿Marcar como resuelto?",
+    "dismissTitle": "¿Ignorar esta alerta?",
+    "body": "«{{title}}» sale de la lista y no hay forma de volver a abrirla en esta pantalla.",
+    "resolveConfirm": "Confirmar resolución",
+    "dismissConfirm": "Confirmar e ignorar"
+  }
+}

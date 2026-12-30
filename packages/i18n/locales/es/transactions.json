@@ -1,0 +1,94 @@
+{
+  "title": "Movimientos",
+  "actions": {
+    "expense": "Gasto",
+    "income": "Ingreso",
+    "transfer": "Transferencia",
+    "installment": "A plazos",
+    "exportCsv": "Exportar CSV"
+  },
+  "filters": {
+    "search": "Buscar",
+    "searchPlaceholder": "Descripción…",
+    "kind": "Tipo",
+    "all": "Todos",
+    "expense": "Gasto",
+    "income": "Ingreso",
+    "transfer": "Transferencia",
+    "cardPayment": "Pago de extracto",
+    "benefitLoad": "Recarga de beneficio"
+  },
+  "cancelPlan": {
+    "title": "¿Anular la compra a plazos «{{description}}»?",
+    "confirm": "Anular compra completa",
+    "body": "Anula de una sola vez las {{total}} cuotas: dejan de contar en los saldos, extractos e informes. Los registros y el motivo quedan en el historial. No se puede deshacer. Si alguna cuota tiene reembolsos, no se anula nada.",
+    "rowAria": "Anular la compra a plazos de {{description}} del {{date}}",
+    "rowButton": "Anular compra"
+  },
+  "unpair": {
+    "title": "¿Deshacer el emparejamiento de «{{description}}»?",
+    "body": "Este movimiento se anula y los dos movimientos originales vuelven a contar, tal como estaban antes de emparejarse.",
+    "reasonLabel": "Motivo",
+    "confirm": "Deshacer emparejamiento",
+    "rowButton": "Deshacer par",
+    "rowAria": "Deshacer el emparejamiento de {{description}} del {{date}}"
+  },
+  "cancel": {
+    "title": "¿Anular «{{description}}»?",
+    "confirm": "Anular movimiento",
+    "reasonLabel": "Motivo (al menos 3 caracteres)",
+    "body": "Deja de contar en los saldos, extractos e informes. El registro y el motivo quedan en el historial. No se puede deshacer: si fue un error, regístrelo de nuevo.",
+    "bodyInstallment": "Deja de contar en los saldos, extractos e informes. El registro y el motivo quedan en el historial. No se puede deshacer: si fue un error, regístrelo de nuevo. Anula solo esta cuota; para la compra completa use «Anular compra».",
+    "rowAria": "Anular {{description}} del {{date}}",
+    "rowButton": "Anular"
+  },
+  "rule": {
+    "title": "¿Crear una regla para el futuro?",
+    "description": "Las descripciones que empiecen por <strong>«{{pattern}}»</strong> sugerirían la categoría <strong>{{category}}</strong> en las próximas importaciones. {{similar}} movimiento(s) ya registrados se parecen a este y <strong>no se modificarán</strong>.",
+    "descriptionTruncated": "Las descripciones que empiecen por <strong>«{{pattern}}»</strong> sugerirían la categoría <strong>{{category}}</strong> en las próximas importaciones. Al menos {{similar}} movimiento(s) ya registrados se parecen a este y <strong>no se modificarán</strong>.",
+    "conflict": "Atención: ya existe la regla «{{name}}» con otra categoría.",
+    "create": "Crear regla",
+    "later": "Ahora no"
+  },
+  "empty": {
+    "page": "Esta página no tiene movimientos.",
+    "filtered": "Ningún movimiento coincide con la búsqueda o el filtro.",
+    "none": "Sin movimientos.",
+    "addFirst": "Registre el primero con los botones de arriba."
+  },
+  "table": {
+    "date": "Fecha",
+    "description": "Descripción",
+    "category": "Categoría",
+    "account": "Cuenta",
+    "kind": "Tipo",
+    "amount": "Importe",
+    "actions": "Acciones",
+    "categoryFor": "Categoría de {{description}}",
+    "noCategory": "Sin categoría",
+    "reversal": "Anulación",
+    "received": "→ recibido {{amount}}"
+  },
+  "pagination": {
+    "first": "← Primera página",
+    "next": "Página siguiente →"
+  },
+  "errors": {
+    "categoryChange": "Error al cambiar la categoría."
+  },
+  "correct": {
+    "rowButton": "Corregir",
+    "rowAria": "Corregir {{description}} del {{date}}",
+    "title": "Corregir «{{description}}»",
+    "hint": "El movimiento erróneo se anula con el motivo y el corregido se registra en su lugar. Ambos quedan en el historial. Las notas y etiquetas del original no se copian.",
+    "amount": "Importe ({{currency}})",
+    "date": "Fecha",
+    "description": "Descripción",
+    "category": "Categoría",
+    "chooseCategory": "Elija una categoría",
+    "merchant": "Comercio",
+    "reasonLabel": "Motivo de la corrección (al menos 3 caracteres)",
+    "cancel": "Desistir",
+    "networkError": "Sin conexión con el servidor. La corrección puede no haberse registrado: compruébelo antes de volver a intentarlo."
+  }
+}

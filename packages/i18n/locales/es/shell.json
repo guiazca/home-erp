@@ -1,0 +1,103 @@
+{
+  "skipLink": "Saltar al contenido",
+  "nav": {
+    "groups": {
+      "today": "Día a día",
+      "money": "Dinero",
+      "commitments": "Compromisos",
+      "analysis": "Análisis",
+      "home": "Casa",
+      "switch": "Módulos"
+    },
+    "links": {
+      "dashboard": "Panel",
+      "attention": "Necesita atención",
+      "calendar": "Calendario",
+      "transactions": "Movimientos",
+      "import": "Importar",
+      "reconcile": "Conciliar",
+      "accounts": "Cuentas",
+      "cards": "Tarjetas de crédito",
+      "benefitCards": "Tarjetas de comida",
+      "investments": "Inversiones",
+      "recurring": "Recurrentes",
+      "utilities": "Cuentas de servicios",
+      "contracts": "Contratos",
+      "documents": "Documentos por revisar",
+      "budget": "Presupuesto",
+      "report": "Informe",
+      "annualReport": "Informe anual",
+      "family": "Familia",
+      "profile": "Mi perfil",
+      "rules": "Reglas",
+      "rates": "Cambio de divisas",
+      "settings": "Configuración",
+      "priceTracking": "Seguimiento de precios",
+      "gameDeals": "Juegos gratis",
+      "mail": "Centro de correos",
+      "videoDownloads": "Descargador de vídeos",
+      "allApps": "Todos los módulos"
+    },
+    "attentionCount": "{{total}} elementos por revisar",
+    "attentionUnavailable": "Recuento de elementos por revisar no disponible",
+    "attentionUnavailableHint": "No se pudo obtener el recuento"
+  },
+  "pages": {
+    "home": "Panel",
+    "attention": "Necesita atención",
+    "transactions": "Movimientos",
+    "accounts": "Cuentas",
+    "report": "Informe mensual",
+    "annualReport": "Informe anual",
+    "reconcile": "Conciliación",
+    "rules": "Reglas",
+    "rates": "Cambio de divisas",
+    "budget": "Presupuesto",
+    "cards": "Tarjetas",
+    "benefitCards": "Tarjetas de comida",
+    "investments": "Inversiones",
+    "recurring": "Recurrentes",
+    "family": "Familia",
+    "calendar": "Calendario",
+    "profile": "Mi perfil",
+    "utilities": "Servicios",
+    "contracts": "Contratos",
+    "documents": "Documentos por revisar",
+    "import": "Importar",
+    "users": "Usuarios",
+    "backup": "Copia de seguridad",
+    "start": "Inicio",
+    "priceTracking": "Seguimiento de precios",
+    "gameDeals": "Juegos gratis",
+    "mail": "Centro de correos",
+    "videoDownloads": "Descargador de vídeos"
+  },
+  "documentTitle": "{{page}} · Home ERP",
+  "maintenance": {
+    "title": "En mantenimiento",
+    "body": "Home ERP se está restaurando desde una copia de seguridad ({{phase}}). No se pierde nada: el estado anterior queda guardado.",
+    "phaseUnknown": "comprobando",
+    "hint": "Esta página se actualiza sola. Normalmente tarda unos minutos. Si no desaparece, la restauración ha fallado y el sistema queda bloqueado a propósito: quien administra el servidor debe seguir «Recuperación sin la API» (<code>deploy/scripts/recover.sh</code>). No se puede desbloquear desde el navegador."
+  },
+  "leaving": {
+    "ended": "La sesión ha terminado. Cargando de nuevo…",
+    "reloading": "Cargando de nuevo…",
+    "reload": "Recargar"
+  },
+  "connection": {
+    "failed": "No se pudo verificar la sesión.",
+    "retry": "Intentar de nuevo"
+  },
+  "signOut": {
+    "button": "Cerrar sesión",
+    "failed": "No se pudo cerrar la sesión. La sesión sigue abierta: inténtelo de nuevo."
+  },
+  "readOnly": "Su acceso es <strong>solo de lectura</strong>: puede consultarlo todo, pero no modificar los datos de la casa.",
+  "theme": {
+    "label": "Tema",
+    "auto": "Automático",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "incomplete": "Tema incompleto: faltan {{total}} primitivos ({{list}}). Los valores que faltan vienen del tema central."
+  }
+}

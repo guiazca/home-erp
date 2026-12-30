@@ -1,0 +1,28 @@
+{
+  "title": "Documentos por revisar",
+  "intro": "Facturas recibidas por QR o por una IA conectada a Home ERP. Nada entra en las finanzas sin su aprobación.",
+  "loading": "Cargando…",
+  "empty": "No hay documentos por revisar.",
+  "loadMore": "Cargar más",
+  "item": {
+    "meta": "{{date}} · NIF del emisor {{nif}} · {{total}}",
+    "accountOrCard": "Cuenta o tarjeta",
+    "account": "Cuenta: {{name}}",
+    "card": "Tarjeta: {{name}}",
+    "category": "Categoría",
+    "currencyHint": "El total del documento está en {{currency}}: solo aparecen cuentas y tarjetas en esa moneda.",
+    "choose": "Elegir…",
+    "approve": "Importar como gasto",
+    "reject": "Rechazar",
+    "saving": "Guardando…",
+    "similarTitle": "Ya existe un movimiento con este importe alrededor de esta fecha:",
+    "similarLine": "{{date}} · {{description}} · {{amount}}",
+    "link": "Es este movimiento",
+    "separate": "Es otro gasto"
+  },
+  "confirmReject": {
+    "title": "¿Rechazar este documento?",
+    "body": "«{{name}}» sale de la bandeja sin crear un gasto, y no hay forma de recuperarlo en esta pantalla.",
+    "confirm": "Rechazar documento"
+  }
+}

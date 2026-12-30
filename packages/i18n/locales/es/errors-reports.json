@@ -1,0 +1,6 @@
+{
+  "REPORT_PERIOD_INCOMPLETE": "Indique «desde» y «hasta» juntos.",
+  "REPORT_PERIOD_INVERTED": "La fecha inicial es posterior a la final.",
+  "REPORT_PERIOD_TOO_LONG": "El período máximo es de 5 años.",
+  "REPORT_CONVERSION_POLICY": "Tipo de cambio directo más reciente que no sea posterior al movimiento y con como máximo {{days}} días; sin tipo de cambio, el importe queda sin convertir."
+}

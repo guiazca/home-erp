@@ -72,6 +72,9 @@ import priceTracking from '../locales/pt-PT/price-tracking.json';
 import gameDeals from '../locales/pt-PT/game-deals.json';
 import mail from '../locales/pt-PT/mail.json';
 import apps from '../locales/pt-PT/apps.json';
+import { catalog as enCatalog } from './resources/en';
+import { catalog as esCatalog } from './resources/es';
+import { catalog as plCatalog } from './resources/pl';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
@@ -160,4 +163,10 @@ export const resources = {
       ...errorsHttp,
     },
   },
+  // Catalogues added for en, es and pl. They are complete mirrors of pt-PT
+  // (same files, keys and placeholders) and stay inactive until a language is
+  // enabled for users (see the pull request for the follow-up decision).
+  en: enCatalog,
+  es: esCatalog,
+  pl: plCatalog,
 } as const;

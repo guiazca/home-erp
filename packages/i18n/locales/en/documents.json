@@ -1,0 +1,28 @@
+{
+  "title": "Documents to review",
+  "intro": "Invoices received by QR or by an AI connected to Home ERP. Nothing enters the finances without your approval.",
+  "loading": "Loading…",
+  "empty": "No documents to review.",
+  "loadMore": "Load more",
+  "item": {
+    "meta": "{{date}} · issuer tax number {{nif}} · {{total}}",
+    "accountOrCard": "Account or card",
+    "account": "Account: {{name}}",
+    "card": "Card: {{name}}",
+    "category": "Category",
+    "currencyHint": "The document total is in {{currency}}: only accounts and cards in that currency appear.",
+    "choose": "Choose…",
+    "approve": "Import as expense",
+    "reject": "Reject",
+    "saving": "Saving…",
+    "similarTitle": "A movement with this amount already exists around this date:",
+    "similarLine": "{{date}} · {{description}} · {{amount}}",
+    "link": "This is that movement",
+    "separate": "It is another expense"
+  },
+  "confirmReject": {
+    "title": "Reject this document?",
+    "body": "«{{name}}» leaves the inbox without creating an expense, and there is no way to recover it on this screen.",
+    "confirm": "Reject document"
+  }
+}

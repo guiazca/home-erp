@@ -1,0 +1,17 @@
+{
+  "LEDGER_BATCH_MIXED": "Un lote de transacciones tiene que ser del mismo hogar y del mismo tipo.",
+  "LEDGER_LINE_ZERO_AMOUNT": "Una línea no puede tener importe cero.",
+  "LEDGER_TOP_UP_NOT_BENEFIT_CARD": "Una recarga de beneficio solo se registra en una tarjeta de beneficios.",
+  "LEDGER_TOP_UP_DIRECTION": "Una recarga solo aumenta el saldo de la tarjeta.",
+  "LEDGER_TOP_UP_CURRENCY": "Una tarjeta de beneficios solo se recarga desde una cuenta en la misma moneda.",
+  "LEDGER_ACCOUNT_NOT_FOUND": "Cuenta no encontrada.",
+  "LEDGER_CATEGORY_NOT_FOUND": "Categoría no encontrada.",
+  "LEDGER_LINES_MIN": "Una transacción necesita al menos dos líneas. La partida doble no es opcional.",
+  "LEDGER_LINE_TARGET_EXCLUSIVE": "Cada línea tiene que referirse a exactamente una cuenta o una categoría.",
+  "LEDGER_CURRENCY_NOT_BALANCED": "Las líneas en {{currency}} no suman cero (diferencia de {{difference}}). En una operación multimoneda cada moneda tiene que cuadrar con su contrapartida.",
+  "LEDGER_ACCOUNT_ARCHIVED": "La cuenta \"{{name}}\" está archivada y no admite nuevos movimientos. Reactívela para continuar.",
+  "LEDGER_ACCOUNT_CLOSED": "La cuenta \"{{name}}\" está cerrada y no admite nuevos movimientos. Reactívela para continuar.",
+  "LEDGER_BENEFIT_TRANSFER_OUT": "El saldo de una tarjeta de beneficios no puede salir por transferencia. Solo se acepta recargarla desde una cuenta en la misma moneda.",
+  "LEDGER_BENEFIT_INCOME": "Una tarjeta de beneficios no recibe ingresos: registre una recarga.",
+  "LEDGER_BENEFIT_KIND_NOT_ALLOWED": "Una tarjeta de beneficios no puede pagar ni recibir este tipo de movimiento."
+}

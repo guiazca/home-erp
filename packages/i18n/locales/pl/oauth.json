@@ -1,0 +1,15 @@
+{
+  "consent": {
+    "title": "Autoryzuj klienta AI",
+    "intro": "Klient {{client}} chce uzyskać dostęp do danych Twojego domu.",
+    "household": "Dostęp zostanie przyznany do danych domu {{household}}.",
+    "scopeRead": "Przeglądanie kont, kart, operacji, budżetu, umów, inwestycji, kalendarza i śledzonych cen, tylko do odczytu. Nic nie tworzy, nie zmienia ani nie usuwa.",
+    "scopeLabel": "Żądane uprawnienie",
+    "approve": "Autoryzuj",
+    "deny": "Odrzuć",
+    "loading": "Wczytywanie żądania…",
+    "needLogin": "Zaloguj się do Home ERP, aby autoryzować tego klienta.",
+    "invalidRequest": "To żądanie autoryzacji jest nieprawidłowe lub wygasło. Rozpocznij połączenie od nowa z poziomu klienta.",
+    "done": "Przekierowywanie z powrotem do klienta…"
+  }
+}

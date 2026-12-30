@@ -1,0 +1,62 @@
+{
+  "title": "Zwroty",
+  "close": "Zamknij",
+  "stats": {
+    "received": "Otrzymano",
+    "identified": "Zidentyfikowane jako zwrot",
+    "identifiedHint": "Nie liczy się jako przychód",
+    "unidentified": "Niezidentyfikowane",
+    "unidentifiedHint": "Nadal liczy się jako przychód",
+    "gross": "Wydatek brutto",
+    "reversed": "Storna na karcie",
+    "refunded": "Powiązane zwroty",
+    "net": "Wydatek netto"
+  },
+  "noLinks": "Brak powiązań.",
+  "linksCaption": "Powiązania zwrotów, w tym cofnięte",
+  "columns": {
+    "expense": "Wydatek",
+    "receivedMoney": "Otrzymane pieniądze",
+    "amount": "Kwota",
+    "state": "Stan",
+    "action": "Działanie"
+  },
+  "beforePurchase": "Zwrot jest wcześniejszy niż zakup: sprawdź to powiązanie.",
+  "active": "Aktywne",
+  "undone": "Cofnięte",
+  "undo": "Cofnij",
+  "undoAria": "Cofnij powiązanie z: {{description}}",
+  "identify": "Zidentyfikuj jako zwrot",
+  "expenseHint": "Aby powiązać zwrot, otwórz wpis pieniędzy i wybierz „Zidentyfikuj jako zwrot”.",
+  "undoDialog": {
+    "title": "Cofnąć to powiązanie?",
+    "confirm": "Cofnij powiązanie",
+    "reason": "Powód",
+    "body": "Kwota znów liczy się jako przychód, a wydatek „{{description}}” jej już nie pomniejsza. Powiązanie pozostaje w historii."
+  },
+  "distribution": {
+    "label": "Zidentyfikuj jako zwrot",
+    "intro": "Wskaż, jaka część tych pieniędzy zwraca każdy wydatek. Możesz ją rozdzielić na kilka. Do zidentyfikowania pozostaje <strong>{{unidentified}}</strong>; to, czego nie wskażesz, nadal liczy się jako przychód.",
+    "searchLabel": "Szukaj wydatku po opisie",
+    "search": "Szukaj",
+    "noCandidates": "Brak wydatków kandydujących w tej samej walucie. Spróbuj szukać po opisie.",
+    "candidateFigures": "{{date}} · brutto {{gross}} · kwalifikuje się {{eligible}}",
+    "suggestedBy": "Zasugerowane przez: {{reasons}}",
+    "amountFor": "Kwota do powiązania z: {{description}}",
+    "fillEligibleFor": "Uzupełnij kwotę kwalifikującą się dla: {{description}}",
+    "fillEligible": "Uzupełnij kwalifikującą się",
+    "fillInstallments": "Uzupełnij {{total}} rat",
+    "moreExpenses": "Jest więcej wydatków: szukaj po opisie.",
+    "note": "Notatka (opcjonalnie)",
+    "associate": "Powiąż",
+    "cancel": "Anuluj"
+  },
+  "row": {
+    "view": "Pokaż zwroty",
+    "add": "Zwrot…",
+    "viewAria": "Pokaż zwroty dla: {{description}}",
+    "addAria": "Zwrot dla: {{description}}",
+    "identified": "Zidentyfikowano: {{amount}}",
+    "refunded": "Zwrócono: {{amount}}"
+  }
+}

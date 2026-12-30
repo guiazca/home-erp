@@ -1,0 +1,4 @@
+{
+  "EXCHANGE_RATE_SAME_CURRENCY": "Waluta źródłowa i docelowa muszą być różne.",
+  "EXCHANGE_RATE_NOT_POSITIVE": "Kurs musi być dodatni."
+}

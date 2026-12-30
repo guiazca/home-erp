@@ -1,0 +1,61 @@
+{
+  "title": "Video downloader",
+  "intro": "Download YouTube and Instagram videos you are entitled to. The file stays on the server until you remove it.",
+  "empty": "You have not requested any download yet.",
+  "listLabel": "Requested downloads",
+  "form": {
+    "sourceUrl": "Video address",
+    "format": "Format",
+    "submit": "Request download",
+    "submitting": "Requesting…"
+  },
+  "formats": {
+    "best": "Video (up to 1080p)",
+    "audio": "Audio only"
+  },
+  "states": {
+    "queued": "In the queue",
+    "running": "Downloading",
+    "completed": "Completed",
+    "failed": "Failed",
+    "cancelled": "Cancelled"
+  },
+  "progress": "{{percent}}%",
+  "columns": {
+    "source": "Video",
+    "format": "Format",
+    "state": "Status",
+    "requestedAt": "Requested on",
+    "actions": "Actions"
+  },
+  "actions": {
+    "save": "Save",
+    "saveFor": "Save {{name}}",
+    "cancel": "Cancel",
+    "cancelFor": "Cancel {{name}}",
+    "retry": "Retry",
+    "retryFor": "Retry {{name}}",
+    "remove": "Remove",
+    "removeFor": "Remove {{name}}"
+  },
+  "disabled": "Downloads are turned off on this server. To turn them on, remove VIDEO_DOWNLOADS_WORKER=off from the installation.",
+  "openSource": "Open the video page",
+  "fileMissing": "The file is no longer on the server. Remove the request to make it again.",
+  "failures": {
+    "network": "The connection failed. Try again.",
+    "provider-unavailable": "The source refused the request or answered with an error. Try again later.",
+    "invalid-source": "The address is no longer accepted.",
+    "format-unavailable": "The video does not exist in this format.",
+    "storage-full": "The video is too large or there is no reserved space. Remove old downloads.",
+    "other": "The download failed.",
+    "source-unavailable": "The video was removed, is private or requires signing in.",
+    "live-stream": "It is a live stream. Request the video after it ends.",
+    "timeout": "It took more than two hours and was interrupted.",
+    "interrupted": "The server stopped several times during this download."
+  },
+  "remove": {
+    "title": "Remove {{name}}?",
+    "body": "The request and the file saved on the server are deleted. The copies you have already saved on your device stay.",
+    "confirm": "Remove"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "title": "Informe mensual",
+  "month": "Mes",
+  "person": "Persona",
+  "allPeople": "Todos (consolidado)",
+  "sharedAccount": "Cuenta compartida",
+  "peopleError": "No se pudieron cargar las personas.",
+  "loadError": "No se pudo cargar el informe.",
+  "noMovements": "Sin movimientos en este mes.",
+  "totals": {
+    "title": "Totales por moneda",
+    "intro": "Cada moneda se muestra por separado; nunca se suman euros y reales.",
+    "income": "Ingresos",
+    "grossExpenses": "Gastos brutos",
+    "refunds": "Reembolsos",
+    "refundsHint": "En el mes en que llegó el dinero",
+    "expenses": "Gastos netos",
+    "net": "Neto",
+    "categoryCaption": "Gastos por categoría en {{currency}}"
+  },
+  "balances": {
+    "title": "Saldos por moneda (hasta el final del mes)"
+  },
+  "benefits": {
+    "title": "Tarjetas de comida (no incluidas en los saldos de arriba)"
+  },
+  "base": {
+    "summary": "Resumen en la moneda base ({{currency}})",
+    "income": "Ingresos",
+    "grossExpenses": "Gastos brutos",
+    "refunds": "Reembolsos",
+    "expenses": "Gastos netos",
+    "net": "Neto"
+  },
+  "unconverted": "{{count}} movimiento(s) sin valor en la moneda base quedaron fuera de estos totales (sin tipo de cambio): {{items}}. Este total no está completo.",
+  "unconvertedItem": "{{currency}} — ingresos {{income}}, gastos {{expenses}}",
+  "conversionsIntro": "Conversiones con tipos manuales ({{policy}}):",
+  "rateLine": "1 {{from}} = {{rate}} {{to}} (de {{date}}; fuente: {{source}}; {{movements}} movimiento(s))",
+  "categoryBase": {
+    "title": "Gastos por categoría ({{currency}})",
+    "empty": "Sin gastos convertidos en este mes.",
+    "caption": "Gastos por categoría en la moneda base"
+  },
+  "byPerson": {
+    "title": "Por persona (titular de la cuenta)",
+    "empty": "Sin gastos en este mes."
+  },
+  "dailyFlow": {
+    "title": "Flujo diario",
+    "empty": "Sin movimientos convertidos en este mes.",
+    "day": "Día",
+    "income": "Ingresos",
+    "expenses": "Gastos",
+    "cumulative": "Neto acumulado"
+  },
+  "categoryTable": {
+    "category": "Categoría",
+    "gross": "Brutos",
+    "refunds": "Reembolsos",
+    "net": "Netos"
+  },
+  "exportPanel": {
+    "title": "Exportar CSV",
+    "from": "De",
+    "to": "Hasta",
+    "format": "Formato",
+    "simple": "Simple — una línea por movimiento",
+    "ledger": "Contable — una línea por asiento",
+    "respectsFilters": "Respeta la búsqueda y el tipo elegidos abajo. ",
+    "currency": "Los importes mantienen la moneda de cada movimiento.",
+    "transfersSimple": " Las transferencias aparecen en una sola línea, con la cuenta y el importe de destino en columnas propias.",
+    "ledgerHint": " Cada movimiento aparece dos veces (cuenta y categoría), como en un libro mayor.",
+    "download": "Descargar CSV"
+  },
+  "account": "Cuenta o tarjeta",
+  "allAccounts": "Todas",
+  "category": "Categoría",
+  "allCategories": "Todas",
+  "currency": "Moneda",
+  "allCurrencies": "Todas",
+  "peopleErrorWithReason": "No se pudieron cargar las personas. {{reason}}",
+  "rateSource": {
+    "manual": "manual"
+  }
+}

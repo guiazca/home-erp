@@ -1,0 +1,17 @@
+{
+  "LEDGER_BATCH_MIXED": "A batch of transactions must be of the same household and the same type.",
+  "LEDGER_LINE_ZERO_AMOUNT": "A line cannot have a zero amount.",
+  "LEDGER_TOP_UP_NOT_BENEFIT_CARD": "A benefit top-up can only be recorded on a benefit card.",
+  "LEDGER_TOP_UP_DIRECTION": "A top-up only increases the card balance.",
+  "LEDGER_TOP_UP_CURRENCY": "A benefit card can only be topped up from an account in the same currency.",
+  "LEDGER_ACCOUNT_NOT_FOUND": "Account not found.",
+  "LEDGER_CATEGORY_NOT_FOUND": "Category not found.",
+  "LEDGER_LINES_MIN": "A transaction needs at least two lines. Double-entry is not optional.",
+  "LEDGER_LINE_TARGET_EXCLUSIVE": "Each line must refer to exactly one account or one category.",
+  "LEDGER_CURRENCY_NOT_BALANCED": "The lines in {{currency}} do not add up to zero (difference of {{difference}}). In a multi-currency operation each currency must balance against its counterpart.",
+  "LEDGER_ACCOUNT_ARCHIVED": "The account \"{{name}}\" is archived and does not accept new movements. Reactivate it to continue.",
+  "LEDGER_ACCOUNT_CLOSED": "The account \"{{name}}\" is closed and does not accept new movements. Reactivate it to continue.",
+  "LEDGER_BENEFIT_TRANSFER_OUT": "The balance of a benefit card cannot leave by transfer. It is only accepted to top it up from an account in the same currency.",
+  "LEDGER_BENEFIT_INCOME": "A benefit card does not receive income: record a top-up.",
+  "LEDGER_BENEFIT_KIND_NOT_ALLOWED": "A benefit card cannot pay or receive this type of movement."
+}

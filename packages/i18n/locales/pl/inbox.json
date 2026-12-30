@@ -1,0 +1,89 @@
+{
+  "title": "Wymaga uwagi",
+  "intro": "To, co system wykrył i czego jeszcze nie rozwiązano.",
+  "check": "Sprawdź teraz",
+  "checking": "Sprawdzanie…",
+  "severity": {
+    "HIGH": "Uwaga",
+    "MEDIUM": "Do sprawdzenia",
+    "LOW": "Informacja",
+    "INFO": "Notatka"
+  },
+  "kind": {
+    "DISCREPANCY": "Rozbieżność",
+    "MISSING_CHARGE": "Brakujące obciążenie",
+    "UNCATEGORIZED": "Bez kategorii",
+    "BENEFIT_VALIDITY": "Saldo żywieniowe wygasa",
+    "POSSIBLE_DUPLICATE": "Możliwy duplikat",
+    "PENDING_RECONCILIATION": "Uzgodnienie w toku",
+    "CONTRACT_EXPIRING": "Umowa wygasa",
+    "NEW_SUBSCRIPTION": "Nowa subskrypcja"
+  },
+  "answer": {
+    "CONTRACT_CHANGE": "Zmiana umowy",
+    "HIGHER_CONSUMPTION": "Wyższe zużycie",
+    "UNDUE_CHARGE": "Nienależne obciążenie",
+    "PERIOD_SETTLEMENT": "Rozliczenie okresu",
+    "EXCEPTIONAL_EXPENSE": "Wydatek jednorazowy",
+    "DONT_KNOW": "Nie wiem",
+    "OTHER": "Inny powód"
+  },
+  "answerForm": {
+    "reason": "Jaki jest powód?",
+    "choose": "Wybierz powód",
+    "note": "Wyjaśnienie (opcjonalnie; wymagane dla «Innego powodu»)",
+    "save": "Zapisz powód",
+    "saving": "Zapisywanie…",
+    "saved": "Zapisano powód: {{reason}}",
+    "saveError": "Nie udało się zapisać powodu. Spróbuj ponownie.",
+    "applyToGroup": "Zastosuj także do pozostałych podobnych alertów ({{count}})",
+    "applyToGroupHint": "Ta sama umowa i ten sam typ rozbieżności. Każdy alert zachowuje własny wpis audytu."
+  },
+  "deadlines": {
+    "title": "Terminy do dotrzymania",
+    "intro": "Płatności do wykonania, zaległe lub z terminem w ciągu następnych {{days}} dni.",
+    "loadError": "Nie udało się wczytać terminów do dotrzymania.",
+    "overdue_one": "Zaległe od {{count}} dnia",
+    "overdue_few": "Zaległe od {{count}} dni",
+    "overdue_many": "Zaległe od {{count}} dni",
+    "overdue_other": "Zaległe od {{count}} dni",
+    "today": "Termin dziś",
+    "dueIn_one": "Termin za {{count}} dzień",
+    "dueIn_few": "Termin za {{count}} dni",
+    "dueIn_many": "Termin za {{count}} dni",
+    "dueIn_other": "Termin za {{count}} dni",
+    "noAmount": "kwota do potwierdzenia",
+    "openSource": "Otwórz źródło"
+  },
+  "impact": "wpływ {{amount}}",
+  "evidence": {
+    "show": "Pokaż dowód",
+    "hide": "Ukryj dowód",
+    "expected": "Oczekiwane",
+    "actual": "Rzeczywiste",
+    "delta": "Różnica",
+    "detectedBy": "Wykryte przez",
+    "rule": "Reguła deterministyczna i wersjonowana. Wynik jest powtarzalny — nie pochodzi z modelu.",
+    "provider": "Dostawca",
+    "contract": "Umowa",
+    "period": "Okres",
+    "billed": "Zafakturowano",
+    "debited": "Obciążono",
+    "documents": "Dokumenty źródłowe"
+  },
+  "resolved": "Rozwiązane",
+  "snooze": "Odłóż o 7 dni",
+  "ignore": "Ignoruj",
+  "empty": {
+    "title": "Nic nie wymaga uwagi.",
+    "hint": "Gdy system znajdzie rozbieżność, brakujące obciążenie lub coś do skategoryzowania, pojawi się tutaj — zawsze z dowodami, na których opiera się wniosek."
+  },
+  "loadMore": "Wczytaj więcej",
+  "confirmClose": {
+    "resolveTitle": "Oznaczyć jako rozwiązane?",
+    "dismissTitle": "Zignorować ten alert?",
+    "body": "«{{title}}» znika z listy i nie da się go na tym ekranie ponownie otworzyć.",
+    "resolveConfirm": "Potwierdź rozwiązanie",
+    "dismissConfirm": "Potwierdź i ignoruj"
+  }
+}

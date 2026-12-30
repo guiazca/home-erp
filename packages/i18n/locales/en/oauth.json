@@ -1,0 +1,15 @@
+{
+  "consent": {
+    "title": "Authorise AI client",
+    "intro": "The {{client}} client wants access to your household's data.",
+    "household": "Access will be granted to the data of the household {{household}}.",
+    "scopeRead": "View accounts, cards, movements, budget, contracts, investments, calendar and tracked prices, read only. It does not create, change or delete anything.",
+    "scopeLabel": "Permission requested",
+    "approve": "Authorise",
+    "deny": "Refuse",
+    "loading": "Loading the request…",
+    "needLogin": "Sign in to Home ERP to authorise this client.",
+    "invalidRequest": "This authorisation request is not valid or has expired. Start the connection again from the client.",
+    "done": "Redirecting back to the client…"
+  }
+}

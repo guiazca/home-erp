@@ -1,0 +1,30 @@
+{
+  "title": "Kursy walut (raporty)",
+  "intro": "Używane wyłącznie do przeliczania kwot w raportach, nigdy do rejestrowania wymiany walut. Kurs obejmuje operacje do 31 dni po swojej dacie. Bez kursu kwoty pozostają nieprzeliczone.",
+  "loading": "Wczytywanie…",
+  "form": {
+    "from": "Z",
+    "to": "Na",
+    "rate": "Kurs (1 {{from}} = ? {{to}})",
+    "date": "Data referencyjna",
+    "source": "Źródło",
+    "sourcePlaceholder": "Gdzie sprawdzono kurs",
+    "submit": "Zapisz kurs",
+    "submitting": "Zapisywanie…",
+    "ratePlaceholder": "0,1650"
+  },
+  "reading": {
+    "invalid": "Nie można odczytać tego kursu. Przykłady: 0.165 lub 0,165."
+  },
+  "table": {
+    "date": "Data",
+    "pair": "Para",
+    "rate": "Kurs",
+    "source": "Źródło"
+  },
+  "empty": {
+    "title": "Nie zapisano jeszcze żadnych kursów.",
+    "hint": "Bez kursu kwoty w innych walutach pozostają w raportach nieprzeliczone."
+  },
+  "loadMore": "Wczytaj więcej"
+}

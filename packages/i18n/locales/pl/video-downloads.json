@@ -1,0 +1,61 @@
+{
+  "title": "Pobieranie wideo",
+  "intro": "Pobieraj filmy z YouTube i Instagrama, do których masz prawo. Plik pozostaje na serwerze, dopóki go nie usuniesz.",
+  "empty": "Nie zlecono jeszcze żadnego pobrania.",
+  "listLabel": "Zlecone pobierania",
+  "form": {
+    "sourceUrl": "Adres wideo",
+    "format": "Format",
+    "submit": "Zleć pobieranie",
+    "submitting": "Zlecanie…"
+  },
+  "formats": {
+    "best": "Wideo (do 1080p)",
+    "audio": "Tylko dźwięk"
+  },
+  "states": {
+    "queued": "W kolejce",
+    "running": "Pobieranie",
+    "completed": "Zakończone",
+    "failed": "Nieudane",
+    "cancelled": "Anulowane"
+  },
+  "progress": "{{percent}}%",
+  "columns": {
+    "source": "Wideo",
+    "format": "Format",
+    "state": "Stan",
+    "requestedAt": "Zlecono",
+    "actions": "Działania"
+  },
+  "actions": {
+    "save": "Zapisz",
+    "saveFor": "Zapisz: {{name}}",
+    "cancel": "Anuluj",
+    "cancelFor": "Anuluj: {{name}}",
+    "retry": "Ponów",
+    "retryFor": "Ponów: {{name}}",
+    "remove": "Usuń",
+    "removeFor": "Usuń: {{name}}"
+  },
+  "disabled": "Pobieranie jest wyłączone na tym serwerze. Aby je włączyć, usuń VIDEO_DOWNLOADS_WORKER=off z instalacji.",
+  "openSource": "Otwórz stronę wideo",
+  "fileMissing": "Plik nie znajduje się już na serwerze. Usuń zlecenie, aby ponowić pobieranie.",
+  "failures": {
+    "network": "Połączenie nie powiodło się. Spróbuj ponownie.",
+    "provider-unavailable": "Źródło odrzuciło żądanie lub odpowiedziało błędem. Spróbuj później.",
+    "invalid-source": "Adres nie jest już akceptowany.",
+    "format-unavailable": "Wideo nie istnieje w tym formacie.",
+    "storage-full": "Wideo jest za duże albo nie ma zarezerwowanego miejsca. Usuń stare pobrania.",
+    "other": "Pobieranie się nie powiodło.",
+    "source-unavailable": "Wideo zostało usunięte, jest prywatne lub wymaga zalogowania.",
+    "live-stream": "To transmisja na żywo. Zleć pobranie po jej zakończeniu.",
+    "timeout": "Trwało to dłużej niż dwie godziny i zostało przerwane.",
+    "interrupted": "Serwer zatrzymywał się kilkukrotnie podczas tego pobierania."
+  },
+  "remove": {
+    "title": "Usunąć: {{name}}?",
+    "body": "Zlecenie i plik zapisany na serwerze zostaną usunięte. Kopie, które już zapisałeś na swoim urządzeniu, pozostaną.",
+    "confirm": "Usuń"
+  }
+}

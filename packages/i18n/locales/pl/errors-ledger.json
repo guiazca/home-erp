@@ -1,0 +1,17 @@
+{
+  "LEDGER_BATCH_MIXED": "Partia transakcji musi należeć do tego samego domu i być tego samego typu.",
+  "LEDGER_LINE_ZERO_AMOUNT": "Wiersz nie może mieć kwoty zero.",
+  "LEDGER_TOP_UP_NOT_BENEFIT_CARD": "Doładowanie świadczenia można zaksięgować tylko na karcie świadczeniowej.",
+  "LEDGER_TOP_UP_DIRECTION": "Doładowanie tylko zwiększa saldo karty.",
+  "LEDGER_TOP_UP_CURRENCY": "Kartę świadczeniową doładowuje się tylko z konta w tej samej walucie.",
+  "LEDGER_ACCOUNT_NOT_FOUND": "Nie znaleziono konta.",
+  "LEDGER_CATEGORY_NOT_FOUND": "Nie znaleziono kategorii.",
+  "LEDGER_LINES_MIN": "Transakcja wymaga co najmniej dwóch wierszy. Podwójny zapis nie jest opcjonalny.",
+  "LEDGER_LINE_TARGET_EXCLUSIVE": "Każdy wiersz musi wskazywać dokładnie jedno konto lub jedną kategorię.",
+  "LEDGER_CURRENCY_NOT_BALANCED": "Wiersze w {{currency}} nie sumują się do zera (różnica {{difference}}). W operacji wielowalutowej każda waluta musi się bilansować ze swoją przeciwstawną pozycją.",
+  "LEDGER_ACCOUNT_ARCHIVED": "Konto \"{{name}}\" jest zarchiwizowane i nie przyjmuje nowych operacji. Przywróć je, aby kontynuować.",
+  "LEDGER_ACCOUNT_CLOSED": "Konto \"{{name}}\" jest zamknięte i nie przyjmuje nowych operacji. Przywróć je, aby kontynuować.",
+  "LEDGER_BENEFIT_TRANSFER_OUT": "Saldo karty świadczeniowej nie może wyjść przelewem. Przyjmuje się tylko doładowanie z konta w tej samej walucie.",
+  "LEDGER_BENEFIT_INCOME": "Karta świadczeniowa nie przyjmuje przychodów: zarejestruj doładowanie.",
+  "LEDGER_BENEFIT_KIND_NOT_ALLOWED": "Karta świadczeniowa nie może płacić ani otrzymywać tego typu operacji."
+}
