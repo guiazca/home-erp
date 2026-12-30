@@ -13,6 +13,8 @@ const ENQUEUE_EVERY_MS = 3_600_000;
 const MIN_INTERVAL_MS = 6 * 3_600_000;
 const QUEUE_LIMIT_PER_HOUSEHOLD = 50;
 const DRAIN_BATCH = 10;
+/** Finished jobs are kept a week for diagnosis, then forgotten. */
+const KEEP_DONE_MS = 7 * 24 * 3_600_000;
 
 /**
  * Runs the periodic price checks inside the API process, at start and every minute. Once an
@@ -51,7 +53,10 @@ export class PriceCheckScheduler implements OnApplicationBootstrap, OnApplicatio
     try {
       const queue = new PostgresJobQueue(this.prisma);
       const enqueue = Date.now() - this.lastEnqueueAt >= ENQUEUE_EVERY_MS;
-      if (enqueue) this.lastEnqueueAt = Date.now();
+      if (enqueue) {
+        this.lastEnqueueAt = Date.now();
+        await queue.purgeDone(new Date(Date.now() - KEEP_DONE_MS), [FETCH_ITEM_JOB]);
+      }
       const result = await runPriceChecks({
         householdIds: async () => {
           if (!enqueue) return [];

@@ -1,3 +1,5 @@
+import type { MailAccountAccess } from '../domain/mail-access';
+
 /** Why the last read of a mailbox stopped: connect again, the provider refuses this application, or a passing failure. */
 export type MailSyncErrorCode = 'RECONNECT' | 'REFUSED' | 'TEMPORARY';
 
@@ -25,6 +27,15 @@ export interface MailAccountRecord {
   lastSyncError: MailSyncErrorCode | null;
 }
 
+/** What the access rules read from an account. */
+export const toAccess = (record: MailAccountRecord): MailAccountAccess => ({
+  householdId: record.householdId,
+  holderPersonId: record.holderPersonId,
+  ownerVisible: record.ownerVisible,
+  holderActive: record.holderActive,
+  disconnected: record.status === 'DISCONNECTED',
+});
+
 export interface MailAccountsRepository {
   listByHousehold(householdId: string): Promise<MailAccountRecord[]>;
   findById(householdId: string, id: string): Promise<MailAccountRecord | null>;
@@ -44,8 +55,11 @@ export interface MailSyncRequests {
   pendingAccountIds(householdId: string): Promise<Set<string>>;
 }
 
-/** Audit entry of a change to an account (ADR-0055, point 5). Only field names, never values. */
+/** Audit entry of what was done to an account (ADR-0055, point 5). Only field names, never values or message data. */
+export type MailAccountAction = 'MAIL_ACCOUNT_UPDATED' | 'MAIL_ACCOUNT_AUTHORIZED' | 'MAIL_ACCOUNT_DISCONNECTED' | 'MAIL_MESSAGE_READ';
+
 export interface MailAccountAuditEntry {
+  action: MailAccountAction;
   householdId: string;
   accountId: string;
   actorUserId: string | null;

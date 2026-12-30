@@ -1,4 +1,5 @@
-import type { PriceObservation } from './api';
+import { useTranslation } from 'react-i18next';
+import type { PriceObservation, TrackedItemView } from './api';
 
 const PADDING = 8;
 
@@ -101,4 +102,23 @@ export function PriceChart({
       ))}
     </svg>
   );
+}
+
+/** One chart per currency: amounts in different currencies never share a scale. */
+export function PriceCharts({ observations, item }: { observations: PriceObservation[]; item: TrackedItemView }) {
+  const { t } = useTranslation('priceTracking');
+  const currencies = [...new Set(observations.map((o) => o.currency))];
+  return currencies.map((currency) => {
+    const label = currencies.length > 1 ? t('chartLabelIn', { currency }) : t('chartLabel');
+    return (
+      <div key={currency}>
+        {currencies.length > 1 && <p className="muted small">{label}</p>}
+        <PriceChart
+          observations={observations.filter((o) => o.currency === currency)}
+          targetPrice={item.targetCurrency === currency ? item.targetPrice : null}
+          label={label}
+        />
+      </div>
+    );
+  });
 }

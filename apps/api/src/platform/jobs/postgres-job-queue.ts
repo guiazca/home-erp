@@ -67,6 +67,14 @@ export class PostgresJobQueue {
     });
   }
 
+  /** Forgets finished jobs of the named kinds that were due before `dueBefore`. Dead jobs stay, to be looked at. */
+  async purgeDone(dueBefore: Date, kinds: readonly string[]): Promise<number> {
+    const { count } = await this.db.backgroundJob.deleteMany({
+      where: { status: 'done', runAfter: { lt: dueBefore }, kind: { in: [...kinds] } },
+    });
+    return count;
+  }
+
   /** Jobs left running by a worker that died: retried now, or dead after the last attempt. */
   releaseStale(startedBefore: Date, now: Date, kinds?: readonly string[]): Promise<number> {
     return this.db.$executeRaw`

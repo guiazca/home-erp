@@ -39,13 +39,44 @@ const headerValue = (headers: GmailHeader[], name: string): string | null => {
   return found ? found.value : null;
 };
 
-/** Extracts the lower-cased address from "Name <address>" or a bare address. */
+/**
+ * Lower-cased address of the first mailbox of a From header. Quoted names and comments are skipped:
+ * `"x <a@banco.pt>" <spam@evil.com>` is a message from spam@evil.com, whatever its name says.
+ */
 const senderAddress = (fromHeader: string | null): string => {
-  if (fromHeader === null) {
-    return '';
+  if (fromHeader === null) return '';
+  let bare = '';
+  let angle: string | null = null;
+  let quoted = false;
+  let depth = 0;
+  const append = (text: string): void => {
+    if (angle === null) bare += text;
+    else angle += text;
+  };
+  for (let i = 0; i < fromHeader.length; i++) {
+    const c = fromHeader[i]!;
+    if (c === '\\' && (quoted || depth > 0)) {
+      const escaped = fromHeader[++i] ?? '';
+      if (quoted) append(escaped);
+    } else if (quoted) {
+      append(c);
+      if (c === '"') quoted = false;
+    } else if (depth > 0 || c === '(') {
+      depth += c === '(' ? 1 : c === ')' ? -1 : 0;
+    } else if (c === '"') {
+      quoted = true;
+      append(c);
+    } else if (c === '<') {
+      angle = '';
+    } else if (c === '>' && angle !== null) {
+      break;
+    } else if (c === ',' && angle === null && bare.includes('@')) {
+      break;
+    } else {
+      append(c);
+    }
   }
-  const raw = /<([^<>]+)>/.exec(fromHeader)?.[1] ?? fromHeader;
-  return raw.trim().toLowerCase();
+  return (angle ?? bare).trim().toLowerCase();
 };
 
 /** The message itself may be a single attachment, and parts may hold parts. */
@@ -81,6 +112,7 @@ export const mapGmailMessageMetadata = (resource: GmailMessageResource): MailMes
     sizeBytes: resource.sizeEstimate,
     hasAttachments: attachmentParts.length > 0,
     attachmentBytes: attachmentParts.reduce((total, part) => total + (part.body?.size ?? 0), 0),
+    listUnsubscribePost: /^\s*list-unsubscribe\s*=\s*one-click\s*$/i.test(headerValue(headers, 'List-Unsubscribe-Post') ?? ''),
     listUnsubscribe: unsubscribe.length > 0 && unsubscribe.length <= MAX_LIST_UNSUBSCRIBE ? unsubscribe : null,
   };
 };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { gmailErrorStatus, parseGmailCallbackQuery } from './mail-gmail.controller';
+import { parseGmailCallbackQuery } from './mail-gmail.controller';
+import { mailErrorStatus } from './mail-http';
 
 describe('parseGmailCallbackQuery (ADR-0055, point 3)', () => {
   it('reads the code and state of the provider redirect', () => {
@@ -19,13 +20,13 @@ describe('parseGmailCallbackQuery (ADR-0055, point 3)', () => {
   });
 });
 
-describe('gmailErrorStatus', () => {
+describe('mailErrorStatus', () => {
   it.each([
     ['MAIL_ACCOUNT_NOT_FOUND', 404],
     ['MAIL_ACCOUNT_FORBIDDEN', 403],
     ['MAIL_OAUTH_STATE_INVALID', 400],
     ['MAIL_OAUTH_EXCHANGE_FAILED', 502],
   ])('maps %s to %i', (code, status) => {
-    expect(gmailErrorStatus(code)).toBe(status);
+    expect(mailErrorStatus(code)).toBe(status);
   });
 });

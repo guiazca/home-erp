@@ -14,7 +14,24 @@ export class InMemoryDownloadJobRepository implements DownloadJobRepository {
     return Promise.resolve(job && job.householdId === householdId ? job : null);
   }
 
+  /** Same partial unique index as the database. */
+  private clashes(record: DownloadJobRecord): boolean {
+    const active = (state: JobState) => state === 'queued' || state === 'running' || state === 'completed';
+    return (
+      active(record.state) &&
+      [...this.jobs.values()].some(
+        (j) =>
+          j.id !== record.id &&
+          j.householdId === record.householdId &&
+          j.sourceUrl === record.sourceUrl &&
+          j.formatId === record.formatId &&
+          active(j.state),
+      )
+    );
+  }
+
   insert(record: DownloadJobRecord): Promise<void> {
+    if (this.clashes(record)) return Promise.reject(Object.assign(new Error('duplicate download'), { code: 'P2002' }));
     this.jobs.set(record.id, { ...record });
     return Promise.resolve();
   }
@@ -28,7 +45,9 @@ export class InMemoryDownloadJobRepository implements DownloadJobRepository {
   transition(householdId: string, jobId: string, from: JobState, patch: DownloadJobPatch): Promise<boolean> {
     const job = this.jobs.get(jobId);
     if (!job || job.householdId !== householdId || job.state !== from) return Promise.resolve(false);
-    this.jobs.set(jobId, { ...job, ...patch });
+    const next = { ...job, ...patch };
+    if (this.clashes(next)) return Promise.reject(Object.assign(new Error('duplicate download'), { code: 'P2002' }));
+    this.jobs.set(jobId, next);
     return Promise.resolve(true);
   }
 

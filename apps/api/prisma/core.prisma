@@ -52,6 +52,8 @@ model Household {
   priceTrackingAlerts       PriceTrackingAlert[]
   priceTrackingStoreStates  PriceTrackingStoreState[]
   backgroundJobs            BackgroundJob[]
+  downloadJobs              DownloadJob[]
+  claimAttempts             ClaimAttempt[]
 
   @@map("households")
   @@schema("core")

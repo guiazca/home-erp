@@ -39,6 +39,7 @@ export function TargetEditor({ item, currency, onDone }: { item: TrackedItemView
         required
         onChange={setValue}
       />
+      <p className="muted small">{t('target.hint')}</p>
       <Button type="submit" busy={save.isPending} busyLabel={t('target.saving')}>
         {t('target.save')}
       </Button>{' '}

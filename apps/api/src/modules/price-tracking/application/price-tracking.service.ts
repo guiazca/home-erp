@@ -1,6 +1,7 @@
 import { Decimal } from 'decimal.js';
 import {
   canReadStore,
+  type Availability,
   decidePriceDrop,
   decideTargetAlert,
   extractProduct,
@@ -32,12 +33,16 @@ import type {
  * Alerts a new price raises for an item, in the order the checks run: a target reached first,
  * then a drop. The automatic check and an AI-reported price use the same rule (ADR-0062).
  */
-function alertReasonsFor(item: TrackedItem, current: { price: string; currency: string }): AlertReason[] {
+function alertReasonsFor(item: TrackedItem, current: { price: string; currency: string; availability?: Availability }): AlertReason[] {
+  // A price nobody can buy at is not news.
+  if (current.availability === 'OUT_OF_STOCK') return [];
   const reasons: AlertReason[] = [];
+  // Back in stock: a price at the target counts as reaching it again, even if it did not change.
+  const restocked = current.availability !== undefined && item.availability === 'OUT_OF_STOCK';
   const target = decideTargetAlert({
     targetPrice: item.targetPrice,
     targetCurrency: item.targetCurrency,
-    previousPrice: item.lastPrice,
+    previousPrice: restocked ? null : item.lastPrice,
     previousCurrency: item.currency,
     currentPrice: current.price,
     currentCurrency: current.currency,
@@ -78,13 +83,6 @@ export type UrlRejection = Extract<ReturnType<typeof validateTargetUrl>, { ok: f
 export type RequestResult =
   { status: 'queued'; item: TrackedItem } | { status: 'existing'; item: TrackedItem } | { status: 'rejected'; reason: UrlRejection };
 
-export type AddResult =
-  | { status: 'created' | 'existing'; item: TrackedItem }
-  | {
-      status: 'rejected';
-      reason: 'invalid' | 'scheme' | 'credentials' | 'port' | 'host' | 'no-product-data' | FetchFailureReason;
-    };
-
 export type RefreshFailureReason = FetchFailureReason | 'price-not-found' | 'currency-not-found';
 
 export type RefreshResult =
@@ -96,12 +94,6 @@ export type RefreshResult =
 /** Reasons an access control leaves on an item, directly or because its store is limited. */
 const isStoreRefusal = (reason: string | null): boolean => reason === 'blocked' || reason === 'challenge';
 
-function missingPriceReason(data: { price: string | null; currency: string | null }): 'price-not-found' | 'currency-not-found' | null {
-  if (!data.price) return 'price-not-found';
-  if (!data.currency) return 'currency-not-found';
-  return null;
-}
-
 export type StatusResult = { status: 'updated'; item: TrackedItem };
 
 export type RetryStoreResult = { status: 'queued'; item: TrackedItem } | { status: 'not-limited' } | { status: 'paused' };
@@ -109,6 +101,12 @@ export type RetryStoreResult = { status: 'queued'; item: TrackedItem } | { statu
 export type TargetResult = { status: 'updated'; item: TrackedItem } | { status: 'invalid'; reason: 'target-price' | 'target-currency' };
 
 const STORE_KEY = 'structured-data';
+
+/** How much of an item's history, and of the household's alerts, a screen receives: the newest. */
+export const MAX_LISTED_OBSERVATIONS = 500;
+export const MAX_LISTED_ALERTS = 100;
+
+const isUniqueViolation = (error: unknown): boolean => (error as { code?: unknown } | null)?.code === 'P2002';
 const CURRENCY = /^[A-Z]{3}$/;
 const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
 
@@ -159,14 +157,23 @@ export class PriceTrackingService {
     const check = validateTargetUrl(rawUrl);
     if (!check.ok) return { status: 'rejected', reason: check.reason };
 
-    const existing = await this.deps.repo.findItemBySourceUrl(householdId, check.url);
-    if (existing) return { status: 'existing', item: existing };
+    // Two requests for the same address at once: the loser of the unique index gets the winner's item.
+    return idempotentWrite<RequestResult>(
+      async () => {
+        const existing = await this.deps.repo.findItemBySourceUrl(householdId, check.url);
+        return existing ? { status: 'existing', item: existing } : null;
+      },
+      () => this.queueNewItem(householdId, check.url),
+      { isRace: isUniqueViolation },
+    );
+  }
 
+  private async queueNewItem(householdId: string, sourceUrl: string): Promise<RequestResult> {
     const now = this.deps.now();
     const item: TrackedItem = {
       id: this.deps.newId(),
       householdId,
-      sourceUrl: check.url,
+      sourceUrl,
       storeKey: STORE_KEY,
       name: null,
       imageUrl: null,
@@ -183,57 +190,6 @@ export class PriceTrackingService {
     await this.deps.repo.insertItem(item);
     await this.deps.queue.enqueue({ householdId, kind: FETCH_ITEM_JOB, payload: { itemId: item.id }, runAfter: now });
     return { status: 'queued', item };
-  }
-
-  async addItem(householdId: string, rawUrl: string): Promise<AddResult> {
-    const check = validateTargetUrl(rawUrl);
-    if (!check.ok) return { status: 'rejected', reason: check.reason };
-    const sourceUrl = check.url;
-
-    const existing = await this.deps.repo.findItemBySourceUrl(householdId, sourceUrl);
-    if (existing) return { status: 'existing', item: existing };
-
-    const page = await safeFetch(sourceUrl, this.deps.fetch);
-    if (!page.ok) return { status: 'rejected', reason: page.reason };
-
-    const data = extractProduct(page.text, page.url);
-    if (!data) return { status: 'rejected', reason: 'no-product-data' };
-
-    const now = this.deps.now();
-    const item: TrackedItem = {
-      id: this.deps.newId(),
-      householdId,
-      sourceUrl,
-      storeKey: STORE_KEY,
-      name: data.name,
-      imageUrl: data.imageUrl,
-      currency: data.currency,
-      lastPrice: data.price,
-      availability: data.availability,
-      targetPrice: null,
-      targetCurrency: null,
-      lastCheckedAt: now,
-      // A price without a currency is stored as the item but not as an observation: say why (L03-11).
-      lastFailureReason: missingPriceReason(data),
-      status: 'ACTIVE',
-      createdAt: now,
-    };
-    const firstObservation =
-      data.price && data.currency
-        ? {
-            id: this.deps.newId(),
-            householdId,
-            itemId: item.id,
-            price: data.price,
-            currency: data.currency,
-            availability: data.availability,
-            checkedAt: now,
-            origin: 'fetch' as const,
-          }
-        : undefined;
-    // The item and its first observation are one write, so a crash cannot leave one without the other (L03-12).
-    await this.deps.repo.insertItem(item, firstObservation);
-    return { status: 'created', item };
   }
 
   /**
@@ -340,59 +296,63 @@ export class PriceTrackingService {
     if (!data.price) return fail('price-not-found');
     if (!data.currency) return fail('currency-not-found');
 
-    const reasons = alertReasonsFor(item, { price: data.price, currency: data.currency });
+    const price = data.price;
+    const currency = data.currency;
+    const reasons = alertReasonsFor(item, { price, currency, availability: data.availability });
 
-    await this.deps.repo.insertObservation({
-      id: this.deps.newId(),
-      householdId,
-      itemId,
-      price: data.price,
-      currency: data.currency,
-      availability: data.availability,
-      checkedAt: now,
-      origin: 'fetch',
-    });
-    for (const reason of reasons) {
-      await this.deps.repo.insertAlert({
+    // The reading, its alerts and the new last price are one write: a crash cannot raise the same alert twice.
+    await this.deps.repo.insertFetchedObservation(
+      {
         id: this.deps.newId(),
         householdId,
         itemId,
-        reason,
-        price: data.price,
-        currency: data.currency,
-        createdAt: now,
-      });
-    }
-    await this.deps.repo.updateItem(householdId, itemId, {
-      name: data.name ?? item.name,
-      imageUrl: data.imageUrl ?? item.imageUrl,
-      currency: data.currency,
-      lastPrice: data.price,
-      availability: data.availability,
-      lastCheckedAt: now,
-      lastFailureReason: null,
-    });
-    return { ok: true, alerted: reasons.length > 0, price: data.price };
+        price,
+        currency,
+        availability: data.availability,
+        checkedAt: now,
+        origin: 'fetch',
+      },
+      {
+        patch: {
+          name: data.name ?? item.name,
+          imageUrl: data.imageUrl ?? item.imageUrl,
+          currency,
+          lastPrice: price,
+          availability: data.availability,
+          lastCheckedAt: now,
+          lastFailureReason: null,
+        },
+        alerts: reasons.map((reason) => ({
+          id: this.deps.newId(),
+          householdId,
+          itemId,
+          reason,
+          price,
+          currency,
+          createdAt: now,
+        })),
+      },
+    );
+    return { ok: true, alerted: reasons.length > 0, price };
   }
 
   /** Null when the item does not exist for this household. */
   async listObservations(householdId: string, itemId: string): Promise<NewObservation[] | null> {
     const item = await this.deps.repo.findItem(householdId, itemId);
     if (!item) return null;
-    return this.deps.repo.listObservations(householdId, itemId);
+    return this.deps.repo.listObservations(householdId, itemId, MAX_LISTED_OBSERVATIONS);
   }
 
-  /** The household's alerts, newest first. */
+  /** The household's newest alerts, newest first. */
   listAlerts(householdId: string): Promise<AlertRecord[]> {
-    return this.deps.repo.listAlerts(householdId);
+    return this.deps.repo.listAlerts(householdId, MAX_LISTED_ALERTS);
   }
 
   /** Marks an alert as read. Null when the household does not own it. A second call keeps the first reading time. */
   async markAlertRead(householdId: string, alertId: string): Promise<AlertRecord | null> {
     const owned = await this.deps.repo.markAlertRead(householdId, alertId, this.deps.now());
     if (!owned) return null;
-    const alert = (await this.deps.repo.listAlerts(householdId)).find((a) => a.id === alertId);
-    return alert ?? null;
+    return this.deps.repo.findAlert(householdId, alertId);
   }
 
   /** Null when the item does not exist for this household. Pass nulls to clear the target. */

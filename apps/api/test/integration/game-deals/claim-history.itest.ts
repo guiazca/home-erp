@@ -2,16 +2,17 @@
  * Claim history against a real PostgreSQL (schema game_deals). Synthetic data only.
  * Needs TEST_DATABASE_URL pointing at a disposable loopback database ending in "_it".
  */
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { connect } from '../helpers';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { connect, makeHousehold } from '../helpers';
 import { createPrismaClaimHistoryStore } from '../../../src/modules/game-deals/claims/claim-history.prisma-store';
 import type { ClaimAttempt } from '../../../src/modules/game-deals/domain/claim-attempt';
 
 const { prisma } = connect();
 const store = createPrismaClaimHistoryStore(prisma as unknown as Parameters<typeof createPrismaClaimHistoryStore>[0]);
 
-const HOUSEHOLD_A = '00000000-0000-4000-8000-00000000000a';
-const HOUSEHOLD_B = '00000000-0000-4000-8000-00000000000b';
+// Claim attempts belong to a household that exists (foreign key).
+let HOUSEHOLD_A: string;
+let HOUSEHOLD_B: string;
 
 function attempt(householdId: string, attemptNumber: number, minutes: number): ClaimAttempt {
   return {
@@ -31,8 +32,13 @@ describe('game deals claim history (PostgreSQL)', () => {
     await prisma.claimAttempt.deleteMany({});
   });
 
+  beforeAll(async () => {
+    HOUSEHOLD_A = (await makeHousehold(prisma, 'GD-A')).householdId;
+    HOUSEHOLD_B = (await makeHousehold(prisma, 'GD-B')).householdId;
+  });
+
   afterAll(async () => {
-    await prisma.claimAttempt.deleteMany({});
+    await prisma.household.deleteMany({ where: { id: { in: [HOUSEHOLD_A, HOUSEHOLD_B] } } });
   });
 
   it('lists the newest attempts first and respects the limit', async () => {

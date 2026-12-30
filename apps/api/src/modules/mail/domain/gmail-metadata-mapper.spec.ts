@@ -28,6 +28,7 @@ describe('mapGmailMessageMetadata (ADR-0055, point 6)', () => {
       hasAttachments: false,
       attachmentBytes: 0,
       listUnsubscribe: null,
+      listUnsubscribePost: false,
     });
   });
 
@@ -147,5 +148,22 @@ describe('mapGmailMessageMetadata with real-life shapes', () => {
 
     expect(mapped.subject).toHaveLength(200);
     expect(mapped.subject.startsWith('abc')).toBe(true);
+  });
+});
+
+describe('sender address', () => {
+  const sender = (from: string) =>
+    mapGmailMessageMetadata({ id: '1', internalDate: '1', sizeEstimate: 1, payload: { headers: [{ name: 'From', value: from }] } }).sender;
+
+  it.each([
+    ['"x <aviso@banco.pt>" <spam@evil.com>', 'spam@evil.com'],
+    ['"Silva, Ana" <Ana@x.pt>', 'ana@x.pt'],
+    ['(<aviso@banco.pt>) spam@evil.com', 'spam@evil.com'],
+    ['a@x.pt, b@y.pt', 'a@x.pt'],
+    ['a@x.pt (Ana (casa))', 'a@x.pt'],
+    ['"escapado \\" <a@banco.pt>" <spam@evil.com>', 'spam@evil.com'],
+    ['Ana Silva', 'ana silva'],
+  ])('takes the mailbox of %j, never an address inside a name or a comment', (from, expected) => {
+    expect(sender(from)).toBe(expected);
   });
 });

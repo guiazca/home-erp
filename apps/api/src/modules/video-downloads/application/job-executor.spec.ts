@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DownloadFailure, type DownloadPort, type DownloadRequest } from './job-runner';
+import { DownloadFailure, type DownloadPort, type DownloadRequest } from './download-port';
 import { DownloadJobExecutor } from './job-executor';
 import { InMemoryDownloadJobRepository } from './in-memory-job-repository';
 import type { DownloadJobRecord } from './job-service';

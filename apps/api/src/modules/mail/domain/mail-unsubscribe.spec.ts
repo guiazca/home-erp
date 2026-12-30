@@ -4,7 +4,7 @@ import { assertUnsubscribeConfirmed, MailUnsubscribeError } from './mail-unsubsc
 const httpsPreview = {
   sender: 'news@shop.test',
   basedOnMessageCount: 3,
-  target: { kind: 'https' as const, url: 'https://shop.test/unsubscribe?token=abc' },
+  target: { kind: 'https' as const, url: 'https://shop.test/unsubscribe?token=abc', oneClick: true },
 };
 
 const confirmation = { sender: 'news@shop.test', basedOnMessageCount: 3, host: 'shop.test' };

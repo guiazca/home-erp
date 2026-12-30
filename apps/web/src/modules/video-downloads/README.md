@@ -1,4 +1,4 @@
-# Downloader de vídeos (interface)
+# Descarregador de vídeos (interface)
 
 **Chave:** `video-downloads`. Ecrã `/videos`, com entrada no menu enquanto a aplicação está ativa.
 

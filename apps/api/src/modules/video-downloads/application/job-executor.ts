@@ -1,8 +1,7 @@
 import { progressPercent } from '../domain/download-progress';
-import type { FailureReason } from '../domain/retry-policy';
 import type { JobState } from '../domain/job-state';
-import { DownloadFailure, type DownloadPort } from './job-runner';
-import type { DownloadJobRepository } from './job-service';
+import { DownloadFailure, type DownloadPort, type FailureReason } from './download-port';
+import type { DownloadFileStore, DownloadJobRepository } from './job-service';
 
 export interface DownloadJobExecutorDeps {
   repo: DownloadJobRepository;
@@ -15,6 +14,8 @@ export interface DownloadJobExecutorDeps {
    * Only completed jobs count, so a failed or cancelled attempt never uses up the budget.
    */
   storageBudgetBytes?: bigint;
+  /** Where finished files live, to delete the file of an attempt whose job was cancelled meanwhile. */
+  files?: Pick<DownloadFileStore, 'remove'>;
   now: () => Date;
 }
 
@@ -40,6 +41,8 @@ export type CancelRunningResult = { status: 'ok' } | { status: 'not-running' };
 export class DownloadJobExecutor {
   /** In-flight attempts of this process, keyed by household and job so a cancel never crosses households. */
   private readonly inFlight = new Map<string, AbortController>();
+  /** Bytes of the household budget promised to attempts still running, by job. */
+  private readonly reserved = new Map<string, { householdId: string; bytes: bigint }>();
 
   constructor(private readonly deps: DownloadJobExecutorDeps) {}
 
@@ -77,8 +80,10 @@ export class DownloadJobExecutor {
     };
 
     try {
-      const maxBytes = await this.maxBytesFor(householdId);
-      if (maxBytes <= 0n) return await this.fail(householdId, jobId, 'storage-full');
+      const maxBytes = await this.reserve(householdId, key);
+      if (maxBytes === null) return await this.fail(householdId, jobId, 'storage-full');
+      // The rest of the budget is promised to other attempts: this one waits its turn.
+      if (maxBytes === 0n) return await this.requeue(householdId, jobId, job.attempt);
       const { bytes, title } = await this.deps.download.download({
         jobId,
         sourceUrl: job.sourceUrl,
@@ -90,8 +95,9 @@ export class DownloadJobExecutor {
       await progressWrites;
       // A cancel that arrived while the adapter was finishing wins: the job stays cancelled.
       // An interruption that arrived too late changes nothing: the file is already there.
-      if (controller.signal.aborted && controller.signal.reason !== INTERRUPTED) return { status: 'cancelled' };
+      if (controller.signal.aborted && controller.signal.reason !== INTERRUPTED) return await this.discard(jobId);
       if (bytes > maxBytes) {
+        await this.deps.files?.remove(jobId);
         return this.fail(householdId, jobId, 'storage-full');
       }
       const completed = await this.deps.repo.transition(householdId, jobId, 'running', {
@@ -102,15 +108,21 @@ export class DownloadJobExecutor {
         failureReason: null,
         updatedAt: this.deps.now(),
       });
-      return completed ? { status: 'completed', bytes } : { status: 'cancelled' };
+      return completed ? { status: 'completed', bytes } : await this.discard(jobId);
     } catch (error) {
-      if (controller.signal.reason === INTERRUPTED) return this.requeue(householdId, jobId);
+      if (controller.signal.reason === INTERRUPTED) return this.requeue(householdId, jobId, job.attempt);
       if (controller.signal.aborted) return { status: 'cancelled' };
       const reason: FailureReason = error instanceof DownloadFailure ? error.reason : 'provider-unavailable';
       return this.fail(householdId, jobId, reason);
     } finally {
       this.inFlight.delete(key);
+      this.reserved.delete(key);
     }
+  }
+
+  private async discard(jobId: string): Promise<ExecuteResult> {
+    await this.deps.files?.remove(jobId);
+    return { status: 'cancelled' };
   }
 
   /** Aborts an attempt running in this process and marks the job cancelled. */
@@ -133,22 +145,35 @@ export class DownloadJobExecutor {
   }
 
   /**
-   * The most one attempt may produce: the per-job limit, capped by what the household
-   * budget still allows. Zero or less means the budget is already used up.
+   * The most this attempt may produce: the per-job limit, capped by what the household budget still
+   * allows. Null when the finished downloads already use it all; 0 while running attempts hold the rest.
    */
-  private async maxBytesFor(householdId: string): Promise<bigint> {
+  private async reserve(householdId: string, key: string): Promise<bigint | null> {
     const perJob = this.deps.maxBytesPerJob;
+    if (perJob <= 0n) return null;
     if (this.deps.storageBudgetBytes === undefined) return perJob;
     const used = (await this.deps.repo.list(householdId))
       .filter((record) => record.state === 'completed')
       .reduce((sum, record) => sum + record.bytes, 0n);
-    const left = this.deps.storageBudgetBytes - used;
-    return left < perJob ? left : perJob;
+    const free = this.deps.storageBudgetBytes - used;
+    if (free <= 0n) return null;
+    // No await from here to the reservation, so two attempts never take the same bytes.
+    const promised = [...this.reserved.values()].filter((r) => r.householdId === householdId).reduce((sum, r) => sum + r.bytes, 0n);
+    const left = free - promised;
+    if (left <= 0n) return 0n;
+    const bytes = left < perJob ? left : perJob;
+    this.reserved.set(key, { householdId, bytes });
+    return bytes;
   }
 
-  /** Not a transition a user can ask for, so it is not in the domain table used by retry. */
-  private async requeue(householdId: string, jobId: string): Promise<ExecuteResult> {
-    const queued = await this.deps.repo.transition(householdId, jobId, 'running', { state: 'queued', updatedAt: this.deps.now() });
+  /** Not a transition a user can ask for. The attempt did not end, so it is not counted. */
+  private async requeue(householdId: string, jobId: string, attempt: number): Promise<ExecuteResult> {
+    const queued = await this.deps.repo.transition(householdId, jobId, 'running', {
+      state: 'queued',
+      attempt,
+      progress: null,
+      updatedAt: this.deps.now(),
+    });
     return queued ? { status: 'requeued' } : { status: 'cancelled' };
   }
 

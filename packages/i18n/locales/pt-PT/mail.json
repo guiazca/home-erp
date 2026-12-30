@@ -12,7 +12,7 @@
   },
   "add": {
     "label": "Nome da conta (por exemplo, Pessoal)",
-    "ownerVisible": "O proprietário da casa também pode ver e limpar esta conta",
+    "ownerVisible": "O proprietário da casa também pode ver e limpar esta conta, incluindo ler o texto das mensagens",
     "submit": "Adicionar conta Gmail",
     "submitting": "A adicionar…"
   },
@@ -27,7 +27,9 @@
     "can": "Pode mover mensagens para o lixo, sempre depois de confirmar.",
     "never": "Nunca envia e-mails nem apaga mensagens para sempre.",
     "unverified": "A Google pode avisar que a aplicação não foi verificada. É esperado: a aplicação é a da sua instalação.",
-    "confirm": "Continuar para a Google"
+    "confirm": "Continuar para a Google",
+    "ownerSees": "O proprietário da casa também pode ver e limpar esta conta, incluindo ler o texto das mensagens.",
+    "ownerInactive": "O proprietário da casa não vê esta conta, a não ser que deixe de estar ativo na casa."
   },
   "sync": {
     "button": "Ler agora",
@@ -96,7 +98,7 @@
       "subject": "Assunto",
       "receivedAt": "Recebida",
       "size": "Tamanho",
-      "flags": "Sinais"
+      "flags": "Marcas"
     },
     "flags": {
       "subscription": "subscrição",
@@ -109,8 +111,7 @@
     "buttonLabel": "Desligar {{label}}",
     "title": "Desligar {{label}}?",
     "body": "A conta deixa de ser lida, o acesso é retirado na Google e os dados das mensagens guardados aqui são apagados. Os e-mails continuam no Gmail.",
-    "confirm": "Desligar",
-    "failed": "Não foi possível desligar a conta. Tente de novo."
+    "confirm": "Desligar"
   },
   "cleanup": {
     "title": "Limpar em lote",
@@ -123,21 +124,24 @@
     "daysInvalid": "A idade tem de ser um número inteiro entre 1 e 3650 dias."
   },
   "unsubscribe": {
-    "title": "Pré-visualizar cancelamento",
-    "intro": "Mostra como seria pedido o cancelamento de um remetente. Nada é seguido, aberto nem enviado daqui.",
+    "title": "Cancelar uma subscrição",
+    "intro": "Veja primeiro como se cancela a subscrição de um remetente. A pré-visualização não envia nem abre nada.",
     "sender": "Remetente",
     "submit": "Pré-visualizar cancelamento",
     "needSender": "Indique um remetente.",
-    "viaLink": "Cancelar seria pedido a {{host}}. Nada foi enviado nem aberto.",
-    "viaEmail": "Cancelar seria enviado por e-mail para {{address}}. Nada foi enviado.",
+    "viaLink": "O cancelamento faz-se em {{host}}. Ainda não foi enviado nada.",
+    "viaEmail": "Este remetente pede o cancelamento por e-mail para {{address}}. A aplicação não envia e-mails: escreva-lhe a partir da sua caixa.",
     "none": "Este remetente não indica um cancelamento seguro.",
     "failed": "Não foi possível pré-visualizar o cancelamento. Tente de novo.",
     "confirm": "Confirmar cancelamento",
-    "confirmHelp": "Só é enviado um pedido ao remetente, com o domínio mostrado acima. Nada é apagado.",
+    "confirmHelp": "A aplicação envia um único pedido de cancelamento ao domínio mostrado acima. Nada é apagado.",
     "requested": "Pedido enviado ao remetente. Confirme na caixa de correio se a subscrição terminou.",
     "unavailable": "O cancelamento de subscrições não está ativo nesta instalação. Nada foi enviado.",
     "stale": "O remetente já não corresponde à pré-visualização. Pré-visualize de novo.",
-    "requestFailed": "Não foi possível fazer o pedido de cancelamento. Nada foi confirmado; pode tentar de novo."
+    "requestFailed": "Não foi possível fazer o pedido de cancelamento. Nada foi confirmado; pode tentar de novo.",
+    "manual": "Este remetente não aceita o cancelamento automático.",
+    "openPage": "Abrir a página de cancelamento",
+    "notOneClick": "Este remetente não aceita o cancelamento automático. Nada foi enviado."
   },
   "senders": {
     "title": "Todos os remetentes",
@@ -149,7 +153,8 @@
       "messages": "Mensagens",
       "size": "Tamanho",
       "actions": "Ações"
-    }
+    },
+    "unknown": "(sem remetente)"
   },
   "group": {
     "title": "Remetente: {{sender}}",
@@ -173,7 +178,8 @@
     "noText": "Esta mensagem não tem texto legível.",
     "truncated": "Texto cortado: mostramos só o início.",
     "trashAll": "Apagar todas as mensagens deste remetente",
-    "trashOne": "Apagar esta mensagem"
+    "trashOne": "Apagar esta mensagem",
+    "more": "Carregar mais"
   },
   "trash": {
     "confirmLabel": "Confirmar a remoção para o lixo",
@@ -187,5 +193,6 @@
     "moving": "A mover…",
     "remaining_one": "Fica 1 mensagem para a limpeza seguinte: cada confirmação move um máximo de 200, das mais antigas para as mais recentes.",
     "remaining_other": "Ficam {{count}} mensagens para a limpeza seguinte: cada confirmação move um máximo de 200, das mais antigas para as mais recentes."
-  }
+  },
+  "limitReached": "A caixa de correio é maior do que o limite de 10 000 mensagens que a aplicação guarda. Os números e as listas cobrem só essas."
 }

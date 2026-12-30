@@ -94,3 +94,6 @@ export const collectMessageIds = async (provider: Pick<MailProvider, 'listMessag
 export interface MailTrashProvider {
   trashMessage(providerMessageId: string): Promise<void>;
 }
+
+/** Newest messages kept per account; the screen says so when a mailbox reaches it. */
+export const MAX_STORED_MESSAGES = 10_000;

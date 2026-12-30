@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import { PriceChart, chartGeometry, type ChartPoint } from './PriceChart';
-import type { PriceObservation } from './api';
+import { PriceChart, PriceCharts, chartGeometry, type ChartPoint } from './PriceChart';
+import type { PriceObservation, TrackedItemView } from './api';
+import '../../i18n';
 
 afterEach(cleanup);
 
@@ -102,5 +103,18 @@ describe('PriceChart', () => {
   it('renders nothing for an empty history', () => {
     const { container } = render(<PriceChart observations={[]} targetPrice={null} label="Evolução" />);
     expect(container.querySelector('svg')).toBeNull();
+  });
+});
+
+describe('PriceCharts', () => {
+  it('draws one chart per currency, with the target only on its own', () => {
+    const item = { targetPrice: '12', targetCurrency: 'EUR' } as TrackedItemView;
+    render(<PriceCharts observations={[obs({ id: 'a' }), obs({ id: 'b', currency: 'USD' })]} item={item} />);
+
+    expect(screen.getAllByRole('img').map((chart) => chart.getAttribute('aria-label'))).toEqual([
+      'Evolução do preço em EUR',
+      'Evolução do preço em USD',
+    ]);
+    expect(screen.getAllByTestId('target-line')).toHaveLength(1);
   });
 });

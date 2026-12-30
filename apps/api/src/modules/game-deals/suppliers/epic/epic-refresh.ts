@@ -9,7 +9,7 @@ export interface EpicRefresherDeps {
 
 export type EpicRefreshResult =
   | { status: 'ok'; stored: number }
-  | { status: 'unavailable'; reason: 'network' | 'invalid-payload' }
+  | { status: 'unavailable'; reason: 'network' | 'invalid-payload' | 'no-offers' }
   | { status: 'skipped'; reason: 'already-running' };
 
 export const EPIC_SUPPLIER = 'epic';
@@ -20,8 +20,8 @@ export const EPIC_SUPPLIER = 'epic';
  * Rules:
  * - A failed, malformed or empty fetch never changes the stored catalogue. A temporary
  *   outage, or a schema change that drops every element, would otherwise look like
- *   "no free games" and deactivate everything. An empty catalogue is treated as
- *   invalid. Offers that are really over are shown as expired: consumers check the end date.
+ *   "no free games" and deactivate everything. An empty result is reported as
+ *   'no-offers' and changes nothing. Offers that are really over are shown as expired: consumers check the end date.
  * - Only a successful fetch replaces the Epic offers; other suppliers are untouched.
  * - A run that starts while another is in progress is skipped, so two schedulers
  *   cannot write the catalogue at the same time. The lock is released even on failure.
@@ -44,7 +44,7 @@ export function createEpicRefresher(deps: EpicRefresherDeps): () => Promise<Epic
         return { status: 'unavailable', reason: fetched.reason };
       }
       if (fetched.offers.length === 0) {
-        return { status: 'unavailable', reason: 'invalid-payload' };
+        return { status: 'unavailable', reason: 'no-offers' };
       }
       await deps.store.replaceActiveOffers(EPIC_SUPPLIER, fetched.offers, now);
       return { status: 'ok', stored: fetched.offers.length };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DownloadJobExecutor } from './job-executor';
 import { InMemoryDownloadJobRepository } from './in-memory-job-repository';
-import type { DownloadPort, DownloadRequest } from './job-runner';
+import type { DownloadPort, DownloadRequest } from './download-port';
 import type { DownloadJobRecord } from './job-service';
 
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
@@ -11,9 +11,10 @@ const PER_JOB = 1_000n;
 
 function job(overrides: Partial<DownloadJobRecord>): DownloadJobRecord {
   return {
+    // One active job per video and format, so each job here is its own video.
+    sourceUrl: `https://www.youtube.com/watch?v=${overrides.id ?? 'job-1'}`,
     id: 'job-1',
     householdId: HOUSE_A,
-    sourceUrl: 'https://www.youtube.com/watch?v=abc123',
     formatId: 'video-720',
     title: null,
     state: 'queued',
@@ -98,5 +99,38 @@ describe('DownloadJobExecutor household storage budget', () => {
 
     expect(result).toEqual({ status: 'completed', bytes: 0n });
     expect(calls).toEqual([expect.objectContaining({ maxBytes: PER_JOB })]);
+  });
+});
+
+describe('DownloadJobExecutor budget shared by running attempts', () => {
+  it('leaves a job in the queue while another attempt holds the rest of the budget', async () => {
+    const repo = new InMemoryDownloadJobRepository();
+    for (const record of [job({ id: 'a' }), job({ id: 'b' })]) repo.jobs.set(record.id, record);
+    let finish: () => void = () => undefined;
+    const removed: string[] = [];
+    const executor = new DownloadJobExecutor({
+      repo,
+      download: {
+        download: () =>
+          new Promise((resolve) => {
+            finish = () => resolve({ bytes: 100n });
+          }),
+      },
+      files: { remove: (id) => Promise.resolve(void removed.push(id)) },
+      maxBytesPerJob: PER_JOB,
+      storageBudgetBytes: PER_JOB,
+      now: () => NOW,
+    });
+
+    const first = executor.execute(HOUSE_A, 'a');
+    await new Promise((resolve) => setImmediate(resolve));
+    await expect(executor.execute(HOUSE_A, 'b')).resolves.toEqual({ status: 'requeued' });
+    expect(repo.jobs.get('b')).toMatchObject({ state: 'queued', attempt: 0 });
+
+    // A cancel that arrives as the download ends deletes the finished file.
+    await executor.cancelRunning(HOUSE_A, 'a');
+    finish();
+    await expect(first).resolves.toEqual({ status: 'cancelled' });
+    expect(removed).toEqual(['a']);
   });
 });

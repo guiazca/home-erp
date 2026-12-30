@@ -1,3 +1,5 @@
+import { decodeEntities, scanHtml } from '../../../shared/html';
+
 /**
  * Readable text of a Gmail message, read on demand (ADR-0055, amendment of the reading rule). The text
  * is returned to the titular for display only: it is never stored, logged or sent anywhere else. HTML
@@ -31,25 +33,25 @@ const findPart = (payload: GmailPayload, type: string): string | null => {
   return null;
 };
 
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+/** Larger bodies are cut before conversion: only the first MAX_READABLE_CHARS are ever shown. */
+const MAX_HTML_CHARS = 2_000_000;
 
-/** Converts HTML to plain text: drops scripts and styles, keeps line breaks, decodes common entities. */
-export const htmlToText = (html: string): string =>
-  html
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|tr|h[1-6])>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
-      if (code.startsWith('#x')) return String.fromCodePoint(parseInt(code.slice(2), 16));
-      if (code.startsWith('#')) return String.fromCodePoint(parseInt(code.slice(1), 10));
-      return ENTITIES[code.toLowerCase()] ?? match;
-    })
+const LINE_BREAK_AFTER = /^(p|div|li|tr|h[1-6])$/;
+
+/** Converts HTML to plain text: drops scripts and styles, keeps line breaks, decodes character references. */
+export const htmlToText = (html: string): string => {
+  const pieces: string[] = [];
+  for (const token of scanHtml(html.slice(0, MAX_HTML_CHARS))) {
+    if (token.type === 'text') pieces.push(token.text);
+    else if (token.type === 'tag' && (token.name === 'br' || (token.closing && LINE_BREAK_AFTER.test(token.name)))) pieces.push('\n');
+  }
+  return decodeEntities(pieces.join(''))
     .split('\n')
     .map((line) => line.trim())
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+};
 
 export const extractReadableText = (payload: GmailPayload): ReadableText => {
   const plain = findPart(payload, 'text/plain');

@@ -28,7 +28,7 @@ describe('parseListUnsubscribe (RFC 2369 header, no network access)', () => {
 describe('chooseUnsubscribeTarget (safe cancellation, never follows links)', () => {
   it('prefers a secure https target over mailto', () => {
     const target = chooseUnsubscribeTarget('<mailto:unsub@example.test>, <https://news.example.test/u/1>');
-    expect(target).toEqual({ kind: 'https', url: 'https://news.example.test/u/1' });
+    expect(target).toEqual({ kind: 'https', url: 'https://news.example.test/u/1', oneClick: false });
   });
 
   it('falls back to a valid mailto target when no https target exists', () => {

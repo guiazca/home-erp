@@ -31,7 +31,10 @@ export const assertUnsubscribeConfirmed = (preview: UnsubscribePreviewFacts, con
   if (preview.target.kind !== 'https') {
     throw new MailUnsubscribeError('the sender has no https unsubscribe link');
   }
-  if (confirmation.sender !== preview.sender || confirmation.basedOnMessageCount !== preview.basedOnMessageCount) {
+  if (!preview.target.oneClick) {
+    throw new MailUnsubscribeError('the sender does not offer one-click cancellation');
+  }
+  if (confirmation.sender.toLowerCase() !== preview.sender || confirmation.basedOnMessageCount !== preview.basedOnMessageCount) {
     throw new MailUnsubscribeError('confirmation does not match the previewed sender or count');
   }
   const url = preview.target.url;

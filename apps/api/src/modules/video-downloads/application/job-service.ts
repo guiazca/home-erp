@@ -54,6 +54,8 @@ export interface StoredDownload {
 export interface DownloadFileStore {
   /** Null when the job has no finished file on disk. */
   find(jobId: string): Promise<StoredDownload | null>;
+  /** The jobs that have a finished file, in one look at the disk. */
+  jobIds(): Promise<ReadonlySet<string>>;
   /** Removing a file that is not there is not an error. */
   remove(jobId: string): Promise<void>;
 }
@@ -67,6 +69,8 @@ export interface DownloadJobServiceDeps {
   newId: () => string;
 }
 
+const isUniqueViolation = (error: unknown): boolean => (error as { code?: unknown } | null)?.code === 'P2002';
+
 /** A household never gets the same URL and format twice while the earlier job is active or already downloaded. */
 const DUPLICATE_STATES: ReadonlySet<JobState> = new Set<JobState>(['queued', 'running', 'completed']);
 
@@ -78,7 +82,7 @@ export type EnqueueResult =
 export type CancelResult =
   { status: 'ok'; job: DownloadJobRecord } | { status: 'not-found' } | { status: 'invalid-state'; state: JobState };
 
-export type RetryResult = CancelResult;
+export type RetryResult = CancelResult | { status: 'duplicate' };
 
 export type RemoveResult = { status: 'ok' } | { status: 'not-found' } | { status: 'invalid-state'; state: JobState };
 
@@ -100,6 +104,13 @@ export class VideoDownloadJobService {
     return job.state === 'completed' && (await this.deps.files.find(job.id)) !== null;
   }
 
+  /** The jobs of the household, each with whether its file is there. One look at the disk for the whole list. */
+  async listWithFiles(householdId: string): Promise<{ job: DownloadJobRecord; hasFile: boolean }[]> {
+    const jobs = await this.deps.repo.list(householdId);
+    const ids = await this.deps.files.jobIds();
+    return jobs.map((job) => ({ job, hasFile: job.state === 'completed' && ids.has(job.id) }));
+  }
+
   /** The finished file of a job of this household, with a name that is safe to save. */
   async file(householdId: string, jobId: string): Promise<FileResult> {
     const job = await this.deps.repo.find(householdId, jobId);
@@ -118,7 +129,8 @@ export class VideoDownloadJobService {
     const job = await this.deps.repo.find(householdId, jobId);
     if (!job) return { status: 'not-found' };
     if (job.state === 'queued' || job.state === 'running') return { status: 'invalid-state', state: job.state };
-    if (job.state === 'completed') await this.deps.files.remove(job.id);
+    // Whatever the state: a cancel at the last moment can leave a file behind.
+    await this.deps.files.remove(job.id);
     if (await this.deps.repo.remove(householdId, jobId, job.state)) return { status: 'ok' };
     const current = await this.stateAfterLostRace(householdId, jobId);
     return current.status === 'ok' ? { status: 'not-found' } : current;
@@ -129,9 +141,11 @@ export class VideoDownloadJobService {
     const check = validateSourceUrl(sourceUrl, this.deps.enabledProviders);
     if (!check.ok) return { status: 'rejected', reason: check.reason };
 
-    const existing = (await this.deps.repo.list(householdId)).find(
-      (job) => job.sourceUrl === check.url && job.formatId === formatId && DUPLICATE_STATES.has(job.state),
-    );
+    const findExisting = async () =>
+      (await this.deps.repo.list(householdId)).find(
+        (job) => job.sourceUrl === check.url && job.formatId === formatId && DUPLICATE_STATES.has(job.state),
+      );
+    const existing = await findExisting();
     if (existing) return { status: 'rejected', reason: 'duplicate', jobId: existing.id };
 
     const now = this.deps.now();
@@ -149,7 +163,14 @@ export class VideoDownloadJobService {
       createdAt: now,
       updatedAt: now,
     };
-    await this.deps.repo.insert(job);
+    try {
+      await this.deps.repo.insert(job);
+    } catch (error) {
+      // The same request at the same time: the unique index lets only one in.
+      const winner = isUniqueViolation(error) ? await findExisting() : undefined;
+      if (!winner) throw error;
+      return { status: 'rejected', reason: 'duplicate', jobId: winner.id };
+    }
     return { status: 'ok', job };
   }
 
@@ -180,7 +201,19 @@ export class VideoDownloadJobService {
     if (!job) return { status: 'not-found' };
     if (!canTransition(job.state, 'queued')) return { status: 'invalid-state', state: job.state };
     const updatedAt = this.deps.now();
-    await this.deps.repo.update(householdId, jobId, { state: 'queued', progress: null, failureReason: null, updatedAt });
+    try {
+      const queued = await this.deps.repo.transition(householdId, jobId, job.state, {
+        state: 'queued',
+        progress: null,
+        failureReason: null,
+        updatedAt,
+      });
+      if (!queued) return this.stateAfterLostRace(householdId, jobId);
+    } catch (error) {
+      // Another job for the same video and format is already active.
+      if (isUniqueViolation(error)) return { status: 'duplicate' };
+      throw error;
+    }
     return { status: 'ok', job: { ...job, state: 'queued', progress: null, failureReason: null, updatedAt } };
   }
 }

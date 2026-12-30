@@ -45,11 +45,17 @@ const message = (id: string, overrides: Partial<MailMessageMetadata> = {}): Mail
 const setup = (record: MailAccountRecord | null = account(), messages: MailMessageMetadata[] = [message('m1')]) => {
   const findById = vi.fn().mockResolvedValue(record);
   const listMetadata = vi.fn().mockResolvedValue(messages);
+  const findMetadata = vi.fn((_h: string, _a: string, id: string) =>
+    Promise.resolve(messages.find((m) => m.providerMessageId === id) ?? null),
+  );
+  const audit = { recordChange: vi.fn() };
   const service = new MailMessagesService({
     accounts: { findById },
-    metadata: { listMetadata },
+    metadata: { listMetadata, findMetadata },
+    audit,
+    now: () => new Date('2026-12-30T10:00:00Z'),
   });
-  return { service, findById, listMetadata };
+  return { service, findById, listMetadata, findMetadata, audit };
 };
 
 const setupWithReader = (
@@ -57,12 +63,20 @@ const setupWithReader = (
   messages: MailMessageMetadata[],
   textReaderFor: (account: MailAccountRecord) => { readMessageText: (id: string) => Promise<{ text: string; truncated: boolean }> } | null,
 ) => {
+  const audit = { recordChange: vi.fn() };
   const service = new MailMessagesService({
     accounts: { findById: vi.fn().mockResolvedValue(record) },
-    metadata: { listMetadata: vi.fn().mockResolvedValue(messages) },
+    metadata: {
+      listMetadata: vi.fn().mockResolvedValue(messages),
+      findMetadata: vi.fn((_h: string, _a: string, id: string) =>
+        Promise.resolve(messages.find((m) => m.providerMessageId === id) ?? null),
+      ),
+    },
+    audit,
+    now: () => new Date('2026-12-30T10:00:00Z'),
     textReaderFor,
   });
-  return { service };
+  return { service, audit };
 };
 
 const titular = { householdId: HOUSE_A, role: 'MEMBER', personId: HOLDER, userId: 'u1' };
@@ -246,7 +260,7 @@ describe('MailMessagesService.unsubscribePreview (ADR-0055, subscription cancell
     expect(preview).toEqual({
       sender: 'news@example.test',
       basedOnMessageCount: 2,
-      target: { kind: 'https', url: 'https://lista.example.test/cancelar?id=1' },
+      target: { kind: 'https', url: 'https://lista.example.test/cancelar?id=1', oneClick: false },
     });
   });
 

@@ -61,6 +61,13 @@ export class InMemoryJobQueue {
     job.runAfter = runAfter;
   }
 
+  /** Forgets finished jobs of the named kinds that were due before `dueBefore`. Dead jobs stay. */
+  purgeDone(dueBefore: Date, kinds: readonly string[]): number {
+    const old = [...this.jobs.values()].filter((j) => j.status === 'done' && j.runAfter < dueBefore && kinds.includes(j.kind));
+    for (const job of old) this.jobs.delete(job.id);
+    return old.length;
+  }
+
   /** Jobs left running by a worker that died: retried now, or dead after the last attempt. */
   releaseStale(startedBefore: Date, now: Date, kinds?: readonly string[]): number {
     const stale = [...this.jobs.values()].filter(

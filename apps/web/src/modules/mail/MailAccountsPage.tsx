@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import type { Me } from '../../lib/api';
 import { canWrite } from '../../lib/permissions';
-import { Alert, ConfirmDialog, EmptyState, QueryState, StatCard } from '../../ui';
+import { Alert, ConfirmDialog, EmptyState, ErrorAlert, QueryState, StatCard } from '../../ui';
 import { AddMailAccountForm } from './AddMailAccountForm';
 import { ConnectGmailDialog } from './ConnectGmailDialog';
 import { MailAccountRow } from './MailAccountRow';
@@ -121,22 +121,20 @@ export function MailAccountsPage({ me }: { me: Me }) {
 
       {connecting !== null && <ConnectGmailDialog account={connecting} onClose={() => setConnecting(null)} />}
 
-      {disconnect.isError && (
-        <p role="alert" className="muted small flush">
-          {t('disconnect.failed')}
-        </p>
-      )}
-
       {asking !== null && (
         <ConfirmDialog
           title={t('disconnect.title', { label: asking.label })}
           confirmLabel={t('disconnect.confirm')}
           danger
           busy={disconnect.isPending}
-          onCancel={() => setAsking(null)}
+          onCancel={() => {
+            disconnect.reset();
+            setAsking(null);
+          }}
           onConfirm={() => disconnect.mutate(asking.id)}
         >
           <p>{t('disconnect.body')}</p>
+          <ErrorAlert error={disconnect.error} />
         </ConfirmDialog>
       )}
 
@@ -166,6 +164,7 @@ function SummaryView({ data, accountId, writable }: { data: MailSummaryView; acc
   if (group !== null) return <MailSenderGroup accountId={accountId} sender={group} writable={writable} onBack={() => setGroup(null)} />;
   return (
     <>
+      {data.limitReached && <Alert tone="warning">{tm('limitReached')}</Alert>}
       <SummaryCounts data={data} />
       <h3>{tm('senders.title')}</h3>
       {data.senders.length === 0 ? (
@@ -184,13 +183,15 @@ function SummaryView({ data, accountId, writable }: { data: MailSummaryView; acc
             <tbody>
               {data.senders.map((sender) => (
                 <tr key={sender.sender}>
-                  <td>{sender.sender}</td>
+                  <td>{sender.sender || tm('senders.unknown')}</td>
                   <td data-label={tm('senders.columns.messages')}>{sender.messageCount}</td>
                   <td data-label={tm('senders.columns.size')}>{tm('megabytes', { value: formatMegabytes(sender.totalBytes) })}</td>
                   <td>
-                    <button type="button" className="btn btn-ghost" onClick={() => setGroup(sender.sender)}>
-                      {tm('senders.open')}
-                    </button>
+                    {sender.sender !== '' && (
+                      <button type="button" className="btn btn-ghost" onClick={() => setGroup(sender.sender)}>
+                        {tm('senders.open')}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

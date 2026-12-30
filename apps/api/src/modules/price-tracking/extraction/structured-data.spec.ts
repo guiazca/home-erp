@@ -136,3 +136,37 @@ describe('extractProduct', () => {
     expect(extractProduct(html, 'https://shop.example.eu/produto/1')?.imageUrl).toBe('https://shop.example.eu/img/a.jpg');
   });
 });
+
+describe('extractProduct with real shop shapes and hostile pages', () => {
+  const ld = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
+  const offer = { price: '5.00', priceCurrency: 'EUR' };
+
+  it.each(['<', '<a', '<a a="', '<script ', '<script type="application/ld+json">'])(
+    'reads 1 MB of repeated %j without holding the process',
+    (unit) => {
+      const started = performance.now();
+      extractProduct(unit.repeat(Math.ceil(1_000_000 / unit.length)));
+      expect(performance.now() - started).toBeLessThan(1500);
+    },
+  );
+
+  it.each([
+    ['a type written as a full address', { '@type': 'https://schema.org/Product', name: 'X', offers: offer }],
+    ['the price on the variants', { '@type': 'ProductGroup', name: 'X', hasVariant: [{ '@type': 'Product', offers: offer }] }],
+    ['the price in priceSpecification', { '@type': 'Product', name: 'X', offers: { priceSpecification: offer } }],
+    ['the product as mainEntity', { '@type': 'WebPage', mainEntity: { '@type': 'Product', name: 'X', offers: offer } }],
+  ])('finds %s', (_, data) => {
+    expect(extractProduct(ld(data))).toMatchObject({ price: '5', currency: 'EUR' });
+  });
+
+  it('takes a price of zero as no price', () => {
+    const page = ld({ '@type': 'Product', name: 'X', offers: { price: '0.00', priceCurrency: 'EUR' } });
+    expect(extractProduct(page)?.price).toBeNull();
+    expect(extractProduct('<meta property="product:price:amount" content="0">')).toBeNull();
+  });
+
+  it('decodes character references of names and image addresses', () => {
+    const page = '<meta property="og:title" content="Black &amp; Decker"><meta property="og:image" content="https://x.pt/a?b=1&amp;c=2">';
+    expect(extractProduct(page)).toMatchObject({ name: 'Black & Decker', imageUrl: 'https://x.pt/a?b=1&c=2' });
+  });
+});

@@ -1,10 +1,11 @@
-import { canManageMailAccount, type MailAccountAccess, type MailActor } from '../domain/mail-access';
+import { canManageMailAccount, type MailActor } from '../domain/mail-access';
 import type { MailPolicy } from '../domain/mail-classification';
 import { assertTrashConfirmed, MailTrashError, trashPlannedMessages, type MailTrashConfirmation } from '../domain/mail-trash';
-import type { MailTrashProvider } from '../domain/mail-provider';
+import { MailProviderError, type MailTrashProvider } from '../domain/mail-provider';
 import type { MailCleanupSelection } from '../domain/mail-cleanup';
 import type { MailAccountRecord, MailAccountsRepository } from './mail-accounts.ports';
-import { MailAccountsError } from './mail-accounts.service';
+import { toAccess } from './mail-accounts.ports';
+import { MailAccountsError, type MailAccountsErrorCode } from './mail-accounts.service';
 import type { MailMessagesService } from './mail-messages.service';
 
 /**
@@ -45,13 +46,13 @@ export interface MailCleanupResult {
   trashed: number;
 }
 
-const toAccess = (record: MailAccountRecord): MailAccountAccess => ({
-  householdId: record.householdId,
-  holderPersonId: record.holderPersonId,
-  ownerVisible: record.ownerVisible,
-  holderActive: record.holderActive,
-  disconnected: record.status === 'DISCONNECTED',
-});
+/** The code of a failed move: what the holder can do about it. */
+const trashFailure = (reason: unknown): MailAccountsErrorCode => {
+  if (reason instanceof MailAccountsError) return reason.code;
+  if (reason instanceof MailProviderError && reason.failure === 'unauthorized') return 'MAIL_GMAIL_RECONNECT';
+  if (reason instanceof MailProviderError && reason.failure === 'rate-limited') return 'MAIL_TRASH_RATE_LIMITED';
+  return 'MAIL_TRASH_FAILED';
+};
 
 export class MailCleanupService {
   constructor(private readonly deps: MailCleanupDeps) {}
@@ -89,7 +90,7 @@ export class MailCleanupService {
     } catch (error) {
       if (error instanceof MailTrashError) {
         await this.settle(actor, record, error.movedIds);
-        throw new MailAccountsError('MAIL_TRASH_FAILED');
+        throw new MailAccountsError(trashFailure(error.reason));
       }
       throw error;
     }

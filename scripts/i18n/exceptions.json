@@ -466,5 +466,11 @@
     "line": 62,
     "text": "Cliente removido. Autorizações revogadas: ",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
+  },
+  {
+    "file": "apps/api/src/shared/html.ts",
+    "line": 118,
+    "text": "nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot ",
+    "reason": "Nomes de entidades HTML (U+00A0 a U+00FF): «para» é o sinal de parágrafo, não é texto para o utilizador."
   }
 ]

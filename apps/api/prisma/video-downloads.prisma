@@ -30,6 +30,10 @@ model DownloadJob {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  // One active or finished job per video and format is a partial unique index, written in the
+  // migration (Prisma cannot declare it): download_jobs_active_source_key.
   @@index([householdId, createdAt])
   @@map("download_jobs")
   @@schema("video_downloads")

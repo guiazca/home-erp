@@ -10,7 +10,8 @@ export type UnsubscribeEntry =
   | { kind: 'rejected'; raw: string; reason: 'insecure-scheme' | 'unsupported-scheme' | 'invalid-url' | 'invalid-address' };
 
 export type UnsubscribeChoice =
-  | { kind: 'https'; url: string }
+  /** `oneClick`: the sender accepts the confirmed request (RFC 8058). Without it, only the person can open the page. */
+  | { kind: 'https'; url: string; oneClick: boolean }
   | { kind: 'mailto'; address: string; subject: string | null }
   | { kind: 'none'; reason: 'no-header' | 'no-safe-target' };
 
@@ -68,13 +69,13 @@ const isSafeHttpsUrl = (url: string): boolean => {
  * Chooses the target to offer the user. An https target is preferred over mailto. Targets that
  * point to local, private, literal-IP, credential-bearing or oversized URLs are refused.
  */
-export const chooseUnsubscribeTarget = (header: string | null): UnsubscribeChoice => {
+export const chooseUnsubscribeTarget = (header: string | null, oneClick = false): UnsubscribeChoice => {
   if (header === null || header.trim().length === 0) return { kind: 'none', reason: 'no-header' };
 
   const entries = parseListUnsubscribe(header);
 
   const https = entries.find((entry): entry is { kind: 'https'; url: string } => entry.kind === 'https' && isSafeHttpsUrl(entry.url));
-  if (https) return { kind: 'https', url: https.url };
+  if (https) return { kind: 'https', url: https.url, oneClick };
 
   const mailto = entries.find((entry): entry is { kind: 'mailto'; address: string; subject: string | null } => entry.kind === 'mailto');
   if (mailto) return { kind: 'mailto', address: mailto.address, subject: mailto.subject };

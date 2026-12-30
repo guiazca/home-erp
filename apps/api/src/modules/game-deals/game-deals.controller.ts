@@ -16,6 +16,8 @@ export interface FreeOffersResponse {
   lastReadAt: string | null;
   /** True when the last attempt to read the store failed, so the list may be out of date. */
   readFailed: boolean;
+  /** The last read worked but the store listed no free game. */
+  noOffers: boolean;
 }
 
 @Controller('game-deals')
@@ -32,6 +34,11 @@ export class GameDealsController {
       listFreeOffers({ store: this.store, now: () => new Date() }),
       this.checks.find(EPIC_SUPPLIER),
     ]);
-    return { offers, lastReadAt: check?.lastSuccessAt?.toISOString() ?? null, readFailed: Boolean(check?.lastFailure) };
+    return {
+      offers,
+      lastReadAt: check?.lastSuccessAt?.toISOString() ?? null,
+      readFailed: Boolean(check?.lastFailure) && check?.lastFailure !== 'no-offers',
+      noOffers: check?.lastFailure === 'no-offers',
+    };
   }
 }

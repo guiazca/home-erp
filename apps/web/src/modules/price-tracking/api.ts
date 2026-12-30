@@ -38,6 +38,10 @@ export const listTrackedItems = async (): Promise<TrackedItemView[]> => {
   return body.items;
 };
 
+/** Quantas leituras e alertas a API devolve no máximo: os mais recentes. */
+export const MAX_LISTED_OBSERVATIONS = 500;
+export const MAX_LISTED_ALERTS = 100;
+
 /** Mais antigo primeiro, como a API devolve. */
 export const listObservations = async (itemId: string): Promise<PriceObservation[]> => {
   const body = await api.get<{ observations: PriceObservation[] }>(`/price-tracking/items/${itemId}/observations`);

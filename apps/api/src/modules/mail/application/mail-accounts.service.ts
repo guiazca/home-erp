@@ -1,4 +1,4 @@
-import { canManageMailAccount, canReadMailAccount, type MailAccountAccess, type MailActor } from '../domain/mail-access';
+import { canManageMailAccount, canReadMailAccount, type MailActor } from '../domain/mail-access';
 import type {
   MailAccountAuditPort,
   MailAccountRecord,
@@ -7,6 +7,7 @@ import type {
   MailSyncErrorCode,
   MailSyncRequests,
 } from './mail-accounts.ports';
+import { toAccess } from './mail-accounts.ports';
 
 export type MailAccountsErrorCode =
   | 'MAIL_ACCOUNT_NOT_FOUND'
@@ -23,6 +24,8 @@ export type MailAccountsErrorCode =
   | 'MAIL_CLEANUP_EMPTY'
   | 'MAIL_CLEANUP_CONFIRMATION_MISMATCH'
   | 'MAIL_TRASH_FAILED'
+  | 'MAIL_TRASH_RATE_LIMITED'
+  | 'MAIL_UNSUBSCRIBE_NOT_ONE_CLICK'
   | 'MAIL_UNSUBSCRIBE_UNAVAILABLE'
   | 'MAIL_UNSUBSCRIBE_CONFIRMATION_MISMATCH'
   | 'MAIL_UNSUBSCRIBE_FAILED';
@@ -64,14 +67,6 @@ export interface MailAccountsDeps {
 }
 
 const MAX_LABEL = 80;
-
-const toAccess = (r: MailAccountRecord): MailAccountAccess => ({
-  householdId: r.householdId,
-  holderPersonId: r.holderPersonId,
-  ownerVisible: r.ownerVisible,
-  holderActive: r.holderActive,
-  disconnected: r.status === 'DISCONNECTED',
-});
 
 const toView = (actor: MailActor, r: MailAccountRecord, syncing: boolean): MailAccountView => ({
   id: r.id,
@@ -139,6 +134,7 @@ export class MailAccountsService {
     if (record.ownerVisible === ownerVisible) return this.view(actor, record);
     await this.deps.repo.update(actor.householdId, id, { ownerVisible });
     await this.deps.audit.recordChange({
+      action: 'MAIL_ACCOUNT_UPDATED',
       householdId: actor.householdId,
       accountId: id,
       actorUserId: actor.userId ?? null,
@@ -168,6 +164,14 @@ export class MailAccountsService {
     await this.deps.revokeAccess?.(actor.householdId, id).catch(() => undefined);
     const disconnectedAt = this.deps.now();
     await this.deps.repo.update(actor.householdId, id, { status: 'DISCONNECTED', disconnectedAt });
+    await this.deps.audit.recordChange({
+      action: 'MAIL_ACCOUNT_DISCONNECTED',
+      householdId: actor.householdId,
+      accountId: id,
+      actorUserId: actor.userId ?? null,
+      changedFields: ['status'],
+      occurredAt: disconnectedAt,
+    });
     return toView(actor, { ...record, status: 'DISCONNECTED', disconnectedAt, authorized: false }, false);
   }
 

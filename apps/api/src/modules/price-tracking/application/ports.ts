@@ -79,17 +79,20 @@ export interface PriceTrackingRepository {
    */
   deleteItem(householdId: string, itemId: string): Promise<boolean>;
   insertObservation(observation: NewObservation): Promise<void>;
+  /** Stores a price read from the store and applies its effects in the same atomic write. */
+  insertFetchedObservation(observation: NewObservation, effects: ReportedEffects): Promise<void>;
   /**
    * Stores a price reported by an AI client with its audit event, and applies its effects
    * (the last price and any alerts, ADR-0062) in the same atomic write.
    */
   insertReportedObservation(observation: NewObservation, context: ReportContext, effects: ReportedEffects): Promise<void>;
   findObservationByKey(householdId: string, idempotencyKey: string): Promise<NewObservation | null>;
-  /** Oldest first. Empty when the item does not belong to the household. */
-  listObservations(householdId: string, itemId: string): Promise<NewObservation[]>;
+  /** The newest `limit`, returned oldest first. Empty when the item does not belong to the household. */
+  listObservations(householdId: string, itemId: string, limit?: number): Promise<NewObservation[]>;
   insertAlert(alert: NewAlert): Promise<void>;
-  /** Newest first. Only the household's alerts. */
-  listAlerts(householdId: string): Promise<AlertRecord[]>;
+  /** Newest first, at most `limit`. Only the household's alerts. */
+  listAlerts(householdId: string, limit?: number): Promise<AlertRecord[]>;
+  findAlert(householdId: string, alertId: string): Promise<AlertRecord | null>;
   /** Sets readAt only when it is still null. True when the household owns the alert. */
   markAlertRead(householdId: string, alertId: string, readAt: Date): Promise<boolean>;
   /** State of one store for one household (ADR-0053 §11). Null while the store was never limited. */

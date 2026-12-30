@@ -3,6 +3,7 @@ import { type FetchDeps, type RawResponse } from '../extraction';
 import { InMemoryPriceTrackingRepository } from './in-memory-repository';
 import { PriceTrackingService } from './price-tracking.service';
 import { StoreThrottle } from '../jobs/store-throttle';
+import type { TrackedItem } from './ports';
 
 const HOUSE_A = '0190b0a0-0000-7000-8000-00000000000a';
 const HOUSE_B = '0190b0a0-0000-7000-8000-00000000000b';
@@ -51,83 +52,99 @@ function world(pages: Record<string, () => RawResponse>, throttle?: StoreThrottl
 
 const ok = (text: string): RawResponse => ({ status: 200, headers: {}, body: body(text) });
 
-describe('PriceTrackingService.addItem', () => {
-  it('creates the item and records the first observation', async () => {
-    const { service, repo } = world({ [PAGE]: () => ok(productPage('24.90')) });
-    const result = await service.addItem(HOUSE_A, PAGE);
-    expect(result).toMatchObject({ status: 'created', item: { name: 'Auscultador', lastPrice: '24.9', currency: 'EUR' } });
-    expect(repo.observations).toHaveLength(1);
-    expect(repo.observations[0]).toMatchObject({ price: '24.9', currency: 'EUR', householdId: HOUSE_A });
-  });
-
-  it('returns the existing item for the same URL without fetching again', async () => {
-    const { service, calls } = world({ [PAGE]: () => ok(productPage('24.90')) });
-    await service.addItem(HOUSE_A, PAGE);
-    const before = calls.length;
-    const second = await service.addItem(HOUSE_A, PAGE);
-    expect(second.status).toBe('existing');
-    expect(calls.length).toBe(before);
-  });
-
-  it('creates its own item when another household already tracks the same URL', async () => {
-    const { service, repo } = world({ [PAGE]: () => ok(productPage('24.90')) });
-    await service.addItem(HOUSE_A, PAGE);
-    const second = await service.addItem(HOUSE_B, PAGE);
-    expect(second.status).toBe('created');
-    if (second.status !== 'created') return;
-    expect(second.item.householdId).toBe(HOUSE_B);
-    expect(await repo.listItems(HOUSE_A)).toHaveLength(1);
-    expect(await repo.listItems(HOUSE_B)).toHaveLength(1);
-  });
-
+describe('PriceTrackingService.requestItem', () => {
   it('rejects a private address before any request', async () => {
     const { service, calls } = world({});
-    await expect(service.addItem(HOUSE_A, 'http://192.168.0.10/produto')).resolves.toEqual({ status: 'rejected', reason: 'host' });
+    await expect(service.requestItem(HOUSE_A, 'http://192.168.0.10/produto')).resolves.toEqual({ status: 'rejected', reason: 'host' });
     expect(calls).toEqual([]);
   });
 
-  it('reads a page without asking robots.txt, even when the file would disallow it (ADR-0061)', async () => {
-    const { service, repo, calls } = world({
-      'https://shop.example.eu/robots.txt': () => ({ status: 200, headers: {}, body: body('User-agent: *\nDisallow: /produto') }),
-      [PAGE]: () => ok(productPage('24.90')),
-    });
-    const result = await service.addItem(HOUSE_A, PAGE);
-    expect(result.status).not.toBe('rejected');
-    expect(calls.some((u) => u.endsWith('/robots.txt'))).toBe(false);
+  it('gives each household its own item for the same address', async () => {
+    const { service, repo } = world({});
+    await service.requestItem(HOUSE_A, PAGE);
+    await expect(service.requestItem(HOUSE_B, PAGE)).resolves.toMatchObject({ status: 'queued', item: { householdId: HOUSE_B } });
+    expect(await repo.listItems(HOUSE_A)).toHaveLength(1);
+  });
+
+  it('keeps one item when the same address is requested twice at once', async () => {
+    const { service, repo } = world({});
+    const results = await Promise.all([service.requestItem(HOUSE_A, PAGE), service.requestItem(HOUSE_A, PAGE)]);
+    expect(results.map((r) => r.status).sort()).toEqual(['existing', 'queued']);
     expect(repo.items.size).toBe(1);
   });
 
-  it('rejects a page without product data and stores nothing', async () => {
-    const { service, repo } = world({ [PAGE]: () => ok('<html><title>Em breve</title></html>') });
-    await expect(service.addItem(HOUSE_A, PAGE)).resolves.toEqual({ status: 'rejected', reason: 'no-product-data' });
-    expect(repo.items.size).toBe(0);
+  it('treats an address with tracking parameters or a fragment as the same product', async () => {
+    const { service } = world({});
+    await service.requestItem(HOUSE_A, PAGE);
+    await expect(service.requestItem(HOUSE_A, `${PAGE}?utm_source=x&fbclid=y#fotos`)).resolves.toMatchObject({ status: 'existing' });
   });
-});
 
-describe('PriceTrackingService.addItem reasons and atomic first write', () => {
-  it('says why there is no observation when the page has a price but no currency', async () => {
-    const html =
-      '<html><head><meta property="og:title" content="Sem moeda"><meta property="product:price:amount" content="10.00"></head><body></body></html>';
+  it('reads a page without asking robots.txt, even when the file would disallow it (ADR-0061)', async () => {
+    const { service, calls } = world({
+      'https://shop.example.eu/robots.txt': () => ({ status: 200, headers: {}, body: body('User-agent: *\nDisallow: /produto') }),
+      [PAGE]: () => ok(productPage('24.90')),
+    });
+    await expect(addRead(service, HOUSE_A, PAGE)).resolves.toMatchObject({ item: { lastPrice: '24.9' } });
+    expect(calls.some((u) => u.endsWith('/robots.txt'))).toBe(false);
+  });
+
+  it('records why there is no price when the page has no currency', async () => {
+    const html = '<html><head><meta property="product:price:amount" content="10.00"></head></html>';
     const { service, repo } = world({ [PAGE]: () => ok(html) });
-    const result = await service.addItem(HOUSE_A, PAGE);
-    expect(result).toMatchObject({ status: 'created', item: { lastFailureReason: 'currency-not-found' } });
+    await expect(addRead(service, HOUSE_A, PAGE)).resolves.toMatchObject({ item: { lastFailureReason: 'currency-not-found' } });
     expect(repo.observations).toHaveLength(0);
   });
+});
 
-  it('hands the first observation to the same write as the item', async () => {
-    const { service, repo } = world({ [PAGE]: () => ok(productPage('24.90')) });
-    const spy = vi.spyOn(repo, 'insertItem');
-    await service.addItem(HOUSE_A, PAGE);
-    expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy.mock.calls[0]?.[1]).toMatchObject({ price: '24.9', currency: 'EUR' });
+describe('PriceTrackingService alerts and stock', () => {
+  const stock = (price: string, availability: string) =>
+    ok(productPage(price).replace('https://schema.org/InStock', `https://schema.org/${availability}`));
+
+  it('raises no alert for a sold out price, and alerts when it is back at the target', async () => {
+    let page = () => stock('30.00', 'InStock');
+    const { service, repo } = world({ [PAGE]: () => page() });
+    const { item } = await addRead(service, HOUSE_A, PAGE);
+    await service.setTarget(HOUSE_A, item.id, '25.00', 'EUR');
+
+    page = () => stock('20.00', 'OutOfStock');
+    await service.refreshItem(HOUSE_A, item.id);
+    expect(repo.alerts).toEqual([]);
+
+    page = () => stock('20.00', 'InStock');
+    await service.refreshItem(HOUSE_A, item.id);
+    expect(repo.alerts.map((a) => a.reason)).toEqual(['TARGET_REACHED']);
+  });
+
+  it('stores a reading and its alerts in one write', async () => {
+    let price = '30.00';
+    const { service, repo } = world({ [PAGE]: () => ok(productPage(price)) });
+    const { item } = await addRead(service, HOUSE_A, PAGE);
+    const write = vi.spyOn(repo, 'insertFetchedObservation');
+    price = '20.00';
+    await service.refreshItem(HOUSE_A, item.id);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write.mock.calls[0]?.[1]).toMatchObject({ patch: { lastPrice: '20' }, alerts: [{ reason: 'PRICE_DROP' }] });
   });
 });
+
+/** Adds a product as the application does: queued first, then read by the job. */
+async function addRead(
+  service: PriceTrackingService,
+  householdId: string,
+  url: string,
+): Promise<{ status: 'created' | 'rejected'; item: TrackedItem }> {
+  const requested = await service.requestItem(householdId, url);
+  if (requested.status === 'rejected') throw new Error(requested.reason);
+  await service.refreshItem(householdId, requested.item.id);
+  const item = (await service.listItems(householdId)).find((i) => i.id === requested.item.id)!;
+  return { status: 'created', item };
+}
 
 describe('PriceTrackingService.refreshItem', () => {
   it('alerts once when the price first reaches the target', async () => {
     let price = '60.00';
     const { service, repo } = world({ [PAGE]: () => ok(productPage(price)) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     await service.setTarget(HOUSE_A, added.item.id, '50.00', 'EUR');
 
@@ -144,7 +161,7 @@ describe('PriceTrackingService.refreshItem', () => {
   it('alerts with PRICE_DROP when a later observation is lower than the previous one', async () => {
     let price = '60.00';
     const { service, repo } = world({ [PAGE]: () => ok(productPage(price)) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
 
     price = '55.00';
@@ -156,7 +173,7 @@ describe('PriceTrackingService.refreshItem', () => {
   it('does not raise a PRICE_DROP alert when the price stays the same or rises', async () => {
     let price = '60.00';
     const { service, repo } = world({ [PAGE]: () => ok(productPage(price)) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
 
     await service.refreshItem(HOUSE_A, added.item.id);
@@ -169,7 +186,7 @@ describe('PriceTrackingService.refreshItem', () => {
   it('alerts once when two refreshes of the same item run at the same time', async () => {
     let price = '60.00';
     const { service, repo, calls } = world({ [PAGE]: () => ok(productPage(price)) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     await service.setTarget(HOUSE_A, added.item.id, '50.00', 'EUR');
 
@@ -187,7 +204,7 @@ describe('PriceTrackingService.refreshItem', () => {
     const { service, repo } = world({
       [PAGE]: () => (refused ? { status: 429, headers: {}, body: null } : ok(productPage('24.90'))),
     });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     refused = true;
     const result = await service.refreshItem(HOUSE_A, added.item.id);
@@ -198,7 +215,7 @@ describe('PriceTrackingService.refreshItem', () => {
 
   it('does not touch another household\u2019s item', async () => {
     const { service, repo, calls } = world({ [PAGE]: () => ok(productPage('24.90')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     const before = calls.length;
     await expect(service.refreshItem(HOUSE_B, added.item.id)).resolves.toBeNull();
@@ -212,7 +229,7 @@ describe('PriceTrackingService paused items', () => {
   // A read queued before the pause is still in the queue: it must not reach the shop.
   it('does not read a paused item, even when a job for it was already queued', async () => {
     const { service, repo, calls } = world({ [PAGE]: () => ok(productPage('24.90')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     await service.setStatus(HOUSE_A, added.item.id, 'PAUSED');
     const before = calls.length;
@@ -227,7 +244,7 @@ describe('PriceTrackingService paused items', () => {
 describe('PriceTrackingService.setTarget and listItems', () => {
   it('rejects a target that is not a clear amount', async () => {
     const { service } = world({ [PAGE]: () => ok(productPage('24.90')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     await expect(service.setTarget(HOUSE_A, added.item.id, '-5', 'EUR')).resolves.toEqual({ status: 'invalid', reason: 'target-price' });
     await expect(service.setTarget(HOUSE_A, added.item.id, '20,50', 'eur')).resolves.toEqual({
@@ -242,8 +259,8 @@ describe('PriceTrackingService.setTarget and listItems', () => {
       [PAGE]: () => ok(productPage('24.90')),
       'https://loja-b.example.eu/p/9': () => ok(productPage('9.00')),
     });
-    await service.addItem(HOUSE_A, PAGE);
-    await service.addItem(HOUSE_B, other);
+    await addRead(service, HOUSE_A, PAGE);
+    await addRead(service, HOUSE_B, other);
     const listed = await service.listItems(HOUSE_A);
     expect(listed.map((i) => i.sourceUrl)).toEqual([PAGE]);
   });
@@ -253,7 +270,7 @@ describe('PriceTrackingService.listObservations', () => {
   it('returns the history of one of the household\u2019s items, oldest first', async () => {
     let price = '24.90';
     const { service, repo } = world({ [PAGE]: () => ok(productPage(price)) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     price = '19.90';
     await service.refreshItem(HOUSE_A, added.item.id);
@@ -265,7 +282,7 @@ describe('PriceTrackingService.listObservations', () => {
 
   it('treats another household\u2019s item as not found', async () => {
     const { service } = world({ [PAGE]: () => ok(productPage('24.90')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     await expect(service.listObservations(HOUSE_B, added.item.id)).resolves.toBeNull();
   });
@@ -276,7 +293,7 @@ const REPORT = { actorId: 'user-a', idempotencyKey: null };
 describe('PriceTrackingService.recordObservation', () => {
   it('records a price reported by AI, marked with origin ai', async () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
     const result = await service.recordObservation(HOUSE_A, added.item.id, { price: '89.90', currency: 'EUR' }, REPORT);
     expect(result).toMatchObject({
@@ -289,7 +306,7 @@ describe('PriceTrackingService.recordObservation', () => {
 
   it('updates the last price so the automatic check compares against it, and keeps the target', async () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
     await service.recordObservation(HOUSE_A, added.item.id, { price: '50.00', currency: 'EUR' }, REPORT);
     const item = await repo.findItem(HOUSE_A, added.item.id);
@@ -299,7 +316,7 @@ describe('PriceTrackingService.recordObservation', () => {
 
   it('raises a price-drop alert for an AI price, as an automatic check would (regression, ADR-0062)', async () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
     await service.recordObservation(HOUSE_A, added.item.id, { price: '90.00', currency: 'EUR' }, REPORT);
     expect(repo.alerts.map((a) => a.reason)).toEqual(['PRICE_DROP']);
@@ -308,7 +325,7 @@ describe('PriceTrackingService.recordObservation', () => {
 
   it('raises a target alert for an AI price that reaches the target, and keeps the target', async () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
     await service.setTarget(HOUSE_A, added.item.id, '60.00', 'EUR');
     await service.recordObservation(HOUSE_A, added.item.id, { price: '55.00', currency: 'EUR' }, REPORT);
@@ -318,7 +335,7 @@ describe('PriceTrackingService.recordObservation', () => {
 
   it('raises no alert for an AI price that is not lower, and still updates the last price', async () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
     await service.recordObservation(HOUSE_A, added.item.id, { price: '120.00', currency: 'EUR' }, REPORT);
     expect(repo.alerts).toHaveLength(0);
@@ -327,7 +344,7 @@ describe('PriceTrackingService.recordObservation', () => {
 
   it('raises the alert once for a repeated key', async () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
     const context = { actorId: 'user-a', idempotencyKey: 'report-drop-1' };
     await service.recordObservation(HOUSE_A, added.item.id, { price: '90.00', currency: 'EUR' }, context);
@@ -337,7 +354,7 @@ describe('PriceTrackingService.recordObservation', () => {
 
   it('treats another household\u2019s item as not found', async () => {
     const { service } = world({ [PAGE]: () => ok(productPage('100.00')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
     await expect(service.recordObservation(HOUSE_B, added.item.id, { price: '50.00', currency: 'EUR' }, REPORT)).resolves.toEqual({
       status: 'not-found',
@@ -346,7 +363,7 @@ describe('PriceTrackingService.recordObservation', () => {
 
   it('rejects a price that is not a clear amount, and stores nothing', async () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
     await expect(service.recordObservation(HOUSE_A, added.item.id, { price: '20,50', currency: 'EUR' }, REPORT)).resolves.toEqual({
       status: 'invalid',
@@ -357,7 +374,7 @@ describe('PriceTrackingService.recordObservation', () => {
 
   it('refuses a price of zero', async () => {
     const { service } = world({ [PAGE]: () => ok(productPage('100.00')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
     await expect(service.recordObservation(HOUSE_A, added.item.id, { price: '0.00', currency: 'EUR' }, REPORT)).resolves.toEqual({
       status: 'invalid',
@@ -367,7 +384,7 @@ describe('PriceTrackingService.recordObservation', () => {
 
   it('records once for a repeated key, and refuses the key with another price', async () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('100.00')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status === 'rejected') throw new Error('setup');
     const context = { actorId: 'user-a', idempotencyKey: 'report-0001' };
     const report = (price: string) => service.recordObservation(HOUSE_A, added.item.id, { price, currency: 'EUR' }, context);
@@ -383,7 +400,7 @@ describe('PriceTrackingService alerts', () => {
   async function alertedWorld() {
     let price = '24.90';
     const made = world({ [PAGE]: () => ok(productPage(price)) });
-    const added = await made.service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(made.service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     await made.service.setTarget(HOUSE_A, added.item.id, '20.00', 'EUR');
     price = '19.90';
@@ -439,7 +456,7 @@ describe('PriceTrackingService alerts', () => {
 describe('PriceTrackingService.removeItem', () => {
   it('removes the household\u2019s item with its history and alerts', async () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('24.90')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     await service.setTarget(HOUSE_A, added.item.id, '30.00', 'EUR');
     repo.alerts.push({
@@ -462,7 +479,7 @@ describe('PriceTrackingService.removeItem', () => {
 
   it('does not remove another household\u2019s item, and answers false', async () => {
     const { service, repo } = world({ [PAGE]: () => ok(productPage('24.90')) });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
 
     await expect(service.removeItem(HOUSE_B, added.item.id)).resolves.toBe(false);
@@ -480,7 +497,7 @@ describe('PriceTrackingService.removeItem', () => {
 describe('PriceTrackingService.refreshItem with the per-store limit', () => {
   it('reads nothing when the store was read less than a minute ago and says when to retry', async () => {
     const { service, repo, calls } = world({ [PAGE]: () => ok(productPage('24.90')) }, new StoreThrottle());
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     await service.refreshItem(HOUSE_A, added.item.id);
     const reads = calls.length;
@@ -502,7 +519,7 @@ describe('PriceTrackingService.refreshItem with the per-store state (ADR-0053 §
     const { service, repo, calls } = world({
       [PAGE]: () => (challenged ? challenge() : ok(productPage('24.90'))),
     });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     challenged = true;
     await service.refreshItem(HOUSE_A, added.item.id);
@@ -524,7 +541,7 @@ describe('PriceTrackingService.refreshItem with the per-store state (ADR-0053 §
     const { service, repo } = world({
       [PAGE]: () => (limited ? { status: 429, headers: {}, body: null } : ok(productPage('24.90'))),
     });
-    const added = await service.addItem(HOUSE_A, PAGE);
+    const added = await addRead(service, HOUSE_A, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     limited = true;
     await service.refreshItem(HOUSE_A, added.item.id);
@@ -537,8 +554,8 @@ describe('PriceTrackingService.refreshItem with the per-store state (ADR-0053 §
     const { service, repo, calls } = world({
       [PAGE]: () => (challenged ? challenge() : ok(productPage('24.90'))),
     });
-    const a = await service.addItem(HOUSE_A, PAGE);
-    const b = await service.addItem(HOUSE_B, PAGE);
+    const a = await addRead(service, HOUSE_A, PAGE);
+    const b = await addRead(service, HOUSE_B, PAGE);
     if (a.status !== 'created' || b.status !== 'created') throw new Error('esperado criado');
     challenged = true;
     await service.refreshItem(HOUSE_A, a.item.id);
@@ -582,7 +599,7 @@ describe('PriceTrackingService.retryStore (ADR-0053 §12)', () => {
     });
     const ids: string[] = [];
     for (const url of [PAGE, OTHER, ELSEWHERE]) {
-      const added = await w.service.addItem(HOUSE_A, url);
+      const added = await addRead(w.service, HOUSE_A, url);
       if (added.status !== 'created') throw new Error('esperado criado');
       ids.push(added.item.id);
     }

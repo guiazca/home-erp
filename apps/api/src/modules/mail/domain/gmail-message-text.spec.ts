@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractReadableText, type GmailPayload } from './gmail-message-text';
+import { extractReadableText, htmlToText, type GmailPayload } from './gmail-message-text';
 
 const b64 = (text: string): string => Buffer.from(text, 'utf8').toString('base64url');
 
@@ -44,5 +44,17 @@ describe('extractReadableText (ADR-0055, reading on demand)', () => {
     const result = extractReadableText({ mimeType: 'text/plain', body: { data: b64(long) } });
     expect(result.text.length).toBe(50_000);
     expect(result.truncated).toBe(true);
+  });
+});
+
+describe('htmlToText with hostile mail', () => {
+  it.each(['<', '<a a="', '<script>', '<style '])('converts 400 KB of repeated %j without holding the process', (unit) => {
+    const started = performance.now();
+    htmlToText(unit.repeat(Math.ceil(400_000 / unit.length)));
+    expect(performance.now() - started).toBeLessThan(1500);
+  });
+
+  it('reads a message with references that name no character, and with an uppercase X', () => {
+    expect(htmlToText('<p>a &#99999999; &#X41; &eacute;</p>')).toBe('a &#99999999; A é');
   });
 });

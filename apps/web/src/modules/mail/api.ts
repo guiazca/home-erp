@@ -51,6 +51,8 @@ export interface MailSummaryView {
   subscriptionSenders: SubscriptionSenderView[];
   /** Every sender, ranked by total size. */
   senders: SenderTotalView[];
+  /** The app stopped reading at its message limit: the numbers cover only what it keeps. */
+  limitReached: boolean;
 }
 
 export const listMailAccounts = (): Promise<MailAccountsListing> => api.get<MailAccountsListing>('/mail/accounts');
@@ -73,6 +75,10 @@ export const getMailSummary = (accountId: string): Promise<MailSummaryView> =>
 
 export interface MessageFiltersView {
   text?: string;
+  /** Only this sender address, exactly. */
+  sender?: string;
+  /** How many matches to skip, to read the next page. */
+  offset?: number;
   onlySubscriptions?: boolean;
   onlyOld?: boolean;
   onlyLargeAttachments?: boolean;
@@ -100,6 +106,8 @@ export interface MessageListingView {
 export const searchMailMessages = (accountId: string, filters: MessageFiltersView): Promise<MessageListingView> => {
   const params = new URLSearchParams();
   if (filters.text?.trim()) params.set('text', filters.text.trim());
+  if (filters.sender !== undefined) params.set('sender', filters.sender);
+  if (filters.offset) params.set('offset', String(filters.offset));
   if (filters.onlySubscriptions) params.set('onlySubscriptions', 'true');
   if (filters.onlyOld) params.set('onlyOld', 'true');
   if (filters.onlyLargeAttachments) params.set('onlyLargeAttachments', 'true');
@@ -165,7 +173,8 @@ export const previewMailCleanup = (accountId: string, criteria: CleanupCriteriaV
 };
 
 export type UnsubscribeTargetView =
-  | { kind: 'https'; url: string }
+  /** `oneClick`: the sender accepts a cancellation request from the app (RFC 8058). */
+  | { kind: 'https'; url: string; oneClick: boolean }
   | { kind: 'mailto'; address: string; subject: string | null }
   | { kind: 'none'; reason: 'no-header' | 'no-safe-target' };
 
@@ -187,7 +196,7 @@ export interface UnsubscribeConfirmationView {
   host: string;
 }
 
-/** Sends the one confirmed request to the sender's link. The server reads the link itself; none is sent from here. */
+/** Sends the one confirmed one-click request to the sender's link. The server reads the link itself; none is sent from here. */
 export const confirmMailUnsubscribe = (
   accountId: string,
   sender: string,

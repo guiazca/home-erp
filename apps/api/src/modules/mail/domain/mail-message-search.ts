@@ -9,6 +9,8 @@ import { classifyMessage, type MailMessageMetadata, type MailPolicy } from './ma
 export interface MessageSearchQuery {
   /** Case-insensitive text matched against sender or subject. Blank means no text filter. */
   text?: string;
+  /** Only this sender address, exactly: the group of one sender. */
+  sender?: string;
   /** Keep only messages with a List-Unsubscribe header. */
   onlySubscriptions?: boolean;
   /** Keep only messages older than the policy threshold. */
@@ -49,6 +51,7 @@ export const searchMessages = (
 
   return messages
     .filter((message) => {
+      if (query.sender !== undefined && message.sender !== normalise(query.sender)) return false;
       if (text !== '' && !matchesText(message, text)) return false;
       if (query.receivedFrom && message.receivedAt.getTime() < query.receivedFrom.getTime()) return false;
       if (query.receivedTo && message.receivedAt.getTime() > query.receivedTo.getTime()) return false;

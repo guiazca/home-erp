@@ -32,6 +32,15 @@ export function createDownloadFileStore(outputRoot: string | undefined): Downloa
       const { path, bytes } = largest;
       return { extension: extname(path), bytes, open: () => createReadStream(path) };
     },
+    async jobIds(): Promise<ReadonlySet<string>> {
+      if (outputRoot === undefined) return new Set();
+      // A finished directory is renamed into place with its file, so its name is enough.
+      const names = await readdir(join(outputRoot, DONE_SUBDIR)).catch((error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return [];
+        throw error;
+      });
+      return new Set(names.filter((name) => JOB_ID.test(name)));
+    },
     async remove(jobId): Promise<void> {
       const dir = dirOf(jobId);
       if (dir) await rm(dir, { recursive: true, force: true });

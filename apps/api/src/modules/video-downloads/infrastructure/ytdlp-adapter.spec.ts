@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DownloadFailure } from '../application/job-runner';
+import { DownloadFailure } from '../application/download-port';
 import { buildYtDlpArgs, createYtDlpAdapter, measureDir, parseProgressLine, spawnProcess, type RunProcess } from './ytdlp-adapter';
 
 const ENABLED = new Set(['youtube'] as const);
@@ -360,4 +360,60 @@ describe('spawnProcess line output', () => {
     expect(result.exitCode).toBe(0);
     expect(lines).toEqual(['VD 1 2 NA', 'second']);
   });
+});
+
+describe('a download that must be stopped', () => {
+  let root: string;
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'vd-stop-'));
+  });
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  /** Runs until it is told to stop. */
+  const endless: RunProcess = ({ signal }) =>
+    new Promise((resolve) => signal.addEventListener('abort', () => resolve({ exitCode: null, stderr: '' })));
+  const request = () => ({ jobId: JOB_ID, sourceUrl: URL_OK, formatId: 'best', maxBytes: 10n, signal: new AbortController().signal });
+  const make = (options: Partial<Parameters<typeof createYtDlpAdapter>[0]>) =>
+    createYtDlpAdapter({ binary: 'yt-dlp', outputRoot: root, enabledProviders: ENABLED, run: endless, ...options });
+
+  it('stops after the time limit', async () => {
+    await expect(make({ timeoutMs: 20 }).download(request())).rejects.toMatchObject({ reason: 'timeout' });
+  });
+
+  it('stops while running when the files pass twice the limit', async () => {
+    const adapter = make({ watchMs: 10, measure: () => Promise.resolve(21n) });
+    await expect(adapter.download(request())).rejects.toMatchObject({ reason: 'storage-full' });
+  });
+
+  it('refuses a live stream', async () => {
+    const run: RunProcess = ({ onLine }) => {
+      onLine?.('[download] Some title does not pass filter (!is_live), skipping ..');
+      return Promise.resolve({ exitCode: 0, stderr: '' });
+    };
+    await expect(make({ run }).download(request())).rejects.toMatchObject({ reason: 'live-stream' });
+  });
+
+  it('logs why the tool failed, without addresses', async () => {
+    const seen: string[] = [];
+    const run: RunProcess = () => Promise.resolve({ exitCode: 1, stderr: `ERROR: Private video. See ${URL_OK}&token=s` });
+    await expect(make({ run, onFailure: (d) => seen.push(d) }).download(request())).rejects.toMatchObject({
+      reason: 'source-unavailable',
+    });
+    expect(seen).toEqual(['ERROR: Private video. See <url>']);
+  });
+
+  it('kills what the child started too', async () => {
+    const controller = new AbortController();
+    const grandchild = "require('child_process').spawn(process.execPath,['-e','setTimeout(()=>{},60000)'],{stdio:'inherit'})";
+    const pending = spawnProcess({
+      file: process.execPath,
+      args: ['-e', `${grandchild}; console.log('ready'); setInterval(()=>{},1000)`],
+      signal: controller.signal,
+      onLine: () => controller.abort(),
+    });
+    // The pipe is shared with the grandchild: it closes only when both are gone.
+    await expect(pending).resolves.toMatchObject({ exitCode: null });
+  }, 4_000);
 });

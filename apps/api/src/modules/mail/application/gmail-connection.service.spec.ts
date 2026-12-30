@@ -69,6 +69,7 @@ function setup(overrides: { post?: GmailConnectionDeps['post']; ownerVisible?: b
     accounts: repo,
     pending: stores.pending,
     tokens: stores.tokens,
+    audit: { recordChange: () => undefined },
     sync: { request: (householdId, accountId) => Promise.resolve(void syncs.push([householdId, accountId])) },
     now: () => clock,
     tokenKey: KEY,

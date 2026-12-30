@@ -1,23 +1,9 @@
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  ForbiddenException,
-  Get,
-  HttpCode,
-  HttpException,
-  NotFoundException,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { Auth } from '../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../platform/auth/auth.service';
 import type { MailPolicy } from './domain/mail-classification';
 import type { MessageSearchQuery } from './domain/mail-message-search';
 import type { MailCleanupPlan, MailCleanupSelection } from './domain/mail-cleanup';
-import { MailAccountsError } from './application/mail-accounts.service';
 import { MailCleanupService, type MailCleanupResult } from './application/mail-cleanup.service';
 import { MailUnsubscribeService, type MailUnsubscribeResult } from './application/mail-unsubscribe.service';
 import type { UnsubscribeConfirmation } from './domain/mail-unsubscribe';
@@ -29,8 +15,7 @@ import {
   type UnsubscribePreview,
   MessageTextView,
 } from './application/mail-messages.service';
-import { actorOf } from './mail-accounts.controller';
-import { canWrite } from '../../platform/auth/access-roles';
+import { actorOf, requireMailWrite, runMail } from './mail-http';
 
 /** Thresholds the caller chooses for "old" and "large attachment". Defaults are a product choice, not an ADR rule. */
 const DEFAULT_OLD_AFTER_DAYS = 365;
@@ -78,8 +63,11 @@ export const parseMessagesQuery = (raw: RawQuery) => {
   const text = raw.text;
   if (text !== undefined && text.length > MAX_TEXT) throw invalid();
 
+  const sender = raw.sender === undefined ? undefined : parseSenderParam(raw.sender);
+
   const query: MessageSearchQuery = {
     text,
+    sender,
     onlySubscriptions: parseFlag(raw.onlySubscriptions),
     onlyOld: parseFlag(raw.onlyOld),
     onlyLargeAttachments: parseFlag(raw.onlyLargeAttachments),
@@ -92,7 +80,8 @@ export const parseMessagesQuery = (raw: RawQuery) => {
     largeAttachmentBytes: parseInteger(raw.largeAttachmentMb, DEFAULT_LARGE_ATTACHMENT_MB, 1, 1024) * MB,
   };
   const limit = parseInteger(raw.limit, DEFAULT_LIMIT, 1, MAX_LIMIT);
-  return { query, policy, limit };
+  const offset = parseInteger(raw.offset, 0, 0, Number.MAX_SAFE_INTEGER);
+  return { query, policy, limit, offset };
 };
 
 const MAX_SENDERS = 50;
@@ -171,22 +160,6 @@ export const parseUnsubscribeBody = (raw: unknown): UnsubscribeConfirmation => {
   return { sender: sender.trim(), basedOnMessageCount, host: host.trim() };
 };
 
-const HTTP_STATUS: Record<string, number> = {
-  MAIL_ACCOUNT_NOT_FOUND: 404,
-  MAIL_ACCOUNT_FORBIDDEN: 403,
-  MAIL_MESSAGE_NOT_FOUND: 404,
-  MAIL_MESSAGE_ID_INVALID: 400,
-  MAIL_CLEANUP_CONFIRMATION_MISMATCH: 409,
-  MAIL_UNSUBSCRIBE_CONFIRMATION_MISMATCH: 409,
-  MAIL_GMAIL_RECONNECT: 409,
-  MAIL_OAUTH_EXCHANGE_FAILED: 502,
-  MAIL_PROVIDER_FAILED: 502,
-  MAIL_TRASH_FAILED: 502,
-  MAIL_UNSUBSCRIBE_FAILED: 502,
-  MAIL_PROVIDER_UNAVAILABLE: 503,
-  MAIL_UNSUBSCRIBE_UNAVAILABLE: 503,
-};
-
 /** Read-only routes over the stored message metadata. Access is decided in the service. */
 @Controller('mail/accounts')
 export class MailMessagesController {
@@ -202,8 +175,8 @@ export class MailMessagesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Query() raw: RawQuery,
   ): Promise<MessageListing> {
-    const { query, policy, limit } = parseMessagesQuery(raw);
-    return this.run(() => this.service.search(actorOf(auth), id, query, policy, new Date(), { limit }));
+    const { query, policy, limit, offset } = parseMessagesQuery(raw);
+    return runMail(() => this.service.search(actorOf(auth), id, query, policy, new Date(), { limit, offset }));
   }
 
   /** Previews a cleanup: which stored messages would move to the trash. Changes nothing. */
@@ -214,7 +187,7 @@ export class MailMessagesController {
     @Query() raw: RawQuery,
   ): Promise<MailCleanupPlan> {
     const { selection, policy } = parseCleanupQuery(raw);
-    return this.run(() => this.service.cleanupPreview(actorOf(auth), id, selection, policy, new Date()));
+    return runMail(() => this.service.cleanupPreview(actorOf(auth), id, selection, policy, new Date()));
   }
 
   /**
@@ -229,10 +202,10 @@ export class MailMessagesController {
     @Query() raw: RawQuery,
     @Body() body: unknown,
   ): Promise<MailCleanupResult> {
-    this.requireWrite(auth);
+    requireMailWrite(auth);
     const { selection, policy } = parseCleanupQuery(raw);
     const confirmation = parseTrashConfirmation(body);
-    return this.run(() => this.cleanup.execute(actorOf(auth), id, selection, policy, confirmation));
+    return runMail(() => this.cleanup.execute(actorOf(auth), id, selection, policy, confirmation));
   }
 
   /**
@@ -247,10 +220,10 @@ export class MailMessagesController {
     @Query('sender') sender: string | undefined,
     @Body() body: unknown,
   ): Promise<MailUnsubscribeResult> {
-    this.requireWrite(auth);
+    requireMailWrite(auth);
     const value = parseSenderParam(sender);
     const confirmation = parseUnsubscribeBody(body);
-    return this.run(() => this.unsubscribe.execute(actorOf(auth), id, value, confirmation));
+    return runMail(() => this.unsubscribe.execute(actorOf(auth), id, value, confirmation));
   }
 
   /** Previews a subscription cancellation: the safe unsubscribe target of a sender. Does not follow or send anything. */
@@ -261,7 +234,7 @@ export class MailMessagesController {
     @Query('sender') sender: string | undefined,
   ): Promise<UnsubscribePreview> {
     const value = parseSenderParam(sender);
-    return this.run(() => this.service.unsubscribePreview(actorOf(auth), id, value));
+    return runMail(() => this.service.unsubscribePreview(actorOf(auth), id, value));
   }
 
   @Get(':id/summary')
@@ -271,7 +244,7 @@ export class MailMessagesController {
     @Query() raw: RawQuery,
   ): Promise<MailboxSummary> {
     const { policy } = parseMessagesQuery(raw);
-    return this.run(() => this.service.summary(actorOf(auth), id, policy, new Date()));
+    return runMail(() => this.service.summary(actorOf(auth), id, policy, new Date()));
   }
 
   /**
@@ -279,6 +252,7 @@ export class MailMessagesController {
    * text goes to the holder's screen only. Only ids stored for the account are accepted.
    */
   @Get(':id/messages/:messageId/text')
+  @Header('Cache-Control', 'private, no-store')
   async text(
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
@@ -287,27 +261,6 @@ export class MailMessagesController {
   ): Promise<MessageTextView> {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(messageId)) throw new BadRequestException({ messageCode: 'MAIL_MESSAGE_ID_INVALID' });
     const { policy } = parseMessagesQuery(raw);
-    return this.run(() => this.service.messageText(actorOf(auth), id, messageId, policy, new Date()));
-  }
-
-  private requireWrite(auth: AuthenticatedContext): void {
-    if (auth.apiReadOnly || !canWrite(auth.role)) {
-      throw new ForbiddenException({ messageCode: 'MAIL_ACCOUNT_FORBIDDEN' });
-    }
-  }
-
-  private async run<T>(fn: () => Promise<T>): Promise<T> {
-    try {
-      return await fn();
-    } catch (error) {
-      if (error instanceof MailAccountsError) {
-        if (HTTP_STATUS[error.code] === 404) throw new NotFoundException({ messageCode: error.code });
-        if (HTTP_STATUS[error.code] === 403) throw new ForbiddenException({ messageCode: error.code });
-        const status: number | undefined = HTTP_STATUS[error.code];
-        if (status !== undefined) throw new HttpException({ messageCode: error.code }, status);
-        throw new BadRequestException({ messageCode: error.code });
-      }
-      throw error;
-    }
+    return runMail(() => this.service.messageText(actorOf(auth), id, messageId, policy, new Date()));
   }
 }

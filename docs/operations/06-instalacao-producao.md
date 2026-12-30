@@ -72,7 +72,7 @@ A API sai para a Internet pela rede `egress`, em que só ela está. Os módulos 
 - **Cortar a saída:** `HOME_ERP_API_OFFLINE=true` no `.env` e `docker compose -f compose.prod.yaml down && docker compose -f compose.prod.yaml up -d`. Nunca juntar `-v` ao `down`: apagaria os dados.
 - **O que a rede não limita:** o Docker não restringe destinos, por isso a API também alcança a rede local do servidor. O seguidor de preços recusa endereços privados no código. Para o impor a toda a API, acrescentar no anfitrião uma regra na cadeia `DOCKER-USER` para a interface `herp-egress`, como `iptables -I DOCKER-USER -i herp-egress -d 192.168.0.0/16 -j DROP` (repetir para `10.0.0.0/8` e `172.16.0.0/12`, se a rede local os usar). Este exemplo não foi ensaiado no servidor real.
 
-### Downloader de vídeos
+### Descarregador de vídeos
 
 Vem ligado, por decisão do proprietário (29/12/2026). O yt-dlp e o ffmpeg já estão na imagem da API; para desligar, `VIDEO_DOWNLOADS_WORKER=off` no `.env` e `docker compose -f compose.prod.yaml up -d`. Precisa da saída para a Internet.
 

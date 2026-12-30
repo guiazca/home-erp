@@ -29,6 +29,7 @@ const read = (offers: FreeOfferView[], over: Partial<FreeOffersResponse> = {}): 
   offers,
   lastReadAt: '2026-12-29T12:00:00.000Z',
   readFailed: false,
+  noOffers: false,
   ...over,
 });
 
@@ -61,6 +62,14 @@ describe('FreeOffersPage', () => {
 
     const link = await screen.findByRole('link', { name: 'Ver na loja Jogo sintético A' });
     expect(link.getAttribute('href')).toBe('https://store.example.test/p/synthetic-a');
+  });
+
+  it('says the store lists no free game, without calling it a failure', async () => {
+    mockApi({ 'GET /game-deals/free-offers': { body: read([], { noOffers: true }) } });
+    renderWithClient(<FreeOffersPage />);
+
+    expect(await screen.findByText(/A loja não indica nenhum jogo grátis neste momento/)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('shows the empty state when no offer is active', async () => {

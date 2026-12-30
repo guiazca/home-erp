@@ -151,6 +151,7 @@ describe('MailAccountsService.setOwnerVisible', () => {
         householdId: HOUSE_A,
         accountId: created.id,
         actorUserId: titular.userId,
+        action: 'MAIL_ACCOUNT_UPDATED',
         changedFields: ['ownerVisible'],
         occurredAt: new Date('2026-12-25T10:00:00Z'),
       },
