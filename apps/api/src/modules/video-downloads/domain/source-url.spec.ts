@@ -28,6 +28,13 @@ describe('validateSourceUrl', () => {
     });
   });
 
+  it.each(['https://user@www.youtube.com/watch', 'https://:dummy-secret@www.youtube.com/watch'])(
+    'rejects a URL with only a user or only a password: %s',
+    (raw) => {
+      expect(validateSourceUrl(raw, enabled)).toEqual({ ok: false, reason: 'credentials' });
+    },
+  );
+
   it('rejects non-default ports', () => {
     expect(validateSourceUrl('https://www.youtube.com:8443/watch', enabled)).toEqual({ ok: false, reason: 'port' });
   });

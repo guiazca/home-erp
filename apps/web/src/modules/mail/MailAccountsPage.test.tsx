@@ -149,6 +149,51 @@ describe('MailAccountsPage', () => {
     await waitFor(() => expect(goTo).toHaveBeenCalledWith('https://accounts.example.test/consent'));
   });
 
+  it('resumes the authorization of an account on the list, and asks nothing of Google when given up', async () => {
+    const goTo = vi.spyOn(browser, 'goTo').mockImplementation(() => undefined);
+    const calls = mockApi({
+      'GET /mail/accounts': { body: { gmailConfigured: true, accounts: [account({ authorized: false, lastSyncedAt: null })] } },
+      [`POST /mail/accounts/${ACCOUNT_ID}/gmail/authorization`]: { body: { authorizationUrl: 'https://accounts.example.test/consent' } },
+    });
+    renderWithClient(<MailAccountsPage me={ME} />);
+
+    const connect = await screen.findByRole('button', { name: 'Ligar Gmail a Correio pessoal' });
+    fireEvent.click(connect);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Voltar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+
+    fireEvent.click(connect);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar para a Google' }));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith('https://accounts.example.test/consent'));
+  });
+
+  it('opens the messages of one sender from the summary, and only of that sender', async () => {
+    const sender = (name: string) => ({ sender: name, messageCount: 2, totalBytes: 1048576 });
+    const calls = mockApi({
+      'GET /mail/accounts': { body: { gmailConfigured: true, accounts: [account()] } },
+      [`GET ${SUMMARY}`]: {
+        body: {
+          messageCount: 4,
+          oldCount: 0,
+          largeAttachmentCount: 0,
+          subscriptionSenders: [],
+          senders: [sender('a@loja.example.test'), sender('')],
+        },
+      },
+      [`GET /mail/accounts/${ACCOUNT_ID}/messages`]: { body: { total: 0, messages: [] } },
+      [`GET /mail/accounts/${ACCOUNT_ID}/blocked-senders`]: { body: { senders: [] } },
+    });
+    renderWithClient(<MailAccountsPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver resumo de Correio pessoal' }));
+
+    // Messages without a sender have no group to open.
+    const open = await screen.findAllByRole('button', { name: 'Abrir grupo' });
+    expect(open).toHaveLength(1);
+    fireEvent.click(open[0]!);
+    await waitFor(() => expect(calls.some((c) => c.path.includes('sender=a%40loja.example.test'))).toBe(true));
+  });
+
   it('says that the installation is not configured, instead of offering a form that cannot work', async () => {
     mockApi({ 'GET /mail/accounts': { body: { gmailConfigured: false, accounts: [account({ authorized: false })] } } });
     renderWithClient(<MailAccountsPage me={ME} />);

@@ -134,12 +134,12 @@ test('um ano fora de 2000 a 2100 não pede o relatório; o CSV descarrega o ano 
     year.fill('2020'),
   ]);
   await expect(csv).toHaveAttribute('href', '/api/v1/finance/reports/export/annual?year=2020');
-  // The file name is fixed (annual-report.csv), so the year is checked in the request and in the content.
+  // The file name is fixed (annual-report.csv), so the year is checked in the address and in the content.
+  // A download is not announced as a page request, so the address is read from the download itself.
   const download = page.waitForEvent('download');
-  const exported = page.waitForRequest((r) => r.url().includes('/api/v1/finance/reports/export/annual?year=2020'));
   await csv.click();
-  await exported;
   const file = await download;
+  expect(file.url()).toContain('/api/v1/finance/reports/export/annual?year=2020');
   expect(file.suggestedFilename()).toMatch(/\.csv$/);
   const content = await readFile(await file.path(), 'utf8');
   expect(content).toContain('2020');

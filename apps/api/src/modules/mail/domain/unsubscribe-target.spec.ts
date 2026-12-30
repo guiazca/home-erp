@@ -111,6 +111,27 @@ describe('chooseUnsubscribeTarget (safe cancellation, never follows links)', () 
     });
   });
 
+  it('ignores a mailto field without a value instead of making one up', () => {
+    expect(chooseUnsubscribeTarget('<mailto:unsub@example.test?subjects&body=ok>')).toMatchObject({ subject: null, body: 'ok' });
+  });
+
+  it('accepts a subject, a message and a link exactly at the limit, and refuses one character more', () => {
+    const none = { kind: 'none', reason: 'no-safe-target' };
+    const mailto = (subject: number, body: number) =>
+      chooseUnsubscribeTarget(`<mailto:u@example.test?subject=${'s'.repeat(subject)}&body=${'b'.repeat(body)}>`);
+    expect(mailto(500, 2000)).toMatchObject({ kind: 'mailto', subject: 's'.repeat(500), body: 'b'.repeat(2000) });
+    expect(mailto(501, 1)).toEqual(none);
+    expect(mailto(1, 2001)).toEqual(none);
+
+    const link = (length: number) => 'https://news.example.test/'.padEnd(length, 'a');
+    expect(chooseUnsubscribeTarget(`<${link(2000)}>`)).toMatchObject({ kind: 'https', url: link(2000) });
+    expect(chooseUnsubscribeTarget(`<${link(2001)}>`)).toEqual(none);
+  });
+
+  it('refuses a name without a domain, which only a local network answers', () => {
+    expect(chooseUnsubscribeTarget('<https://router/u>')).toEqual({ kind: 'none', reason: 'no-safe-target' });
+  });
+
   it('refuses mailto targets without a plausible address', () => {
     expect(chooseUnsubscribeTarget('<mailto:not-an-address>')).toEqual({ kind: 'none', reason: 'no-safe-target' });
   });

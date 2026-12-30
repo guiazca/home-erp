@@ -72,5 +72,5 @@ test('uma falha ao carregar é dita, não mostra um ecrã vazio', async ({ page 
     }),
   );
   await page.goto('/configuracoes/utilizadores');
-  await expect(page.getByText('Não foi possível carregar as definições.')).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Falha fictícia do servidor.' })).toBeVisible();
 });

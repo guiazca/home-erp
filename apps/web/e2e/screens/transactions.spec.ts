@@ -203,7 +203,8 @@ test('uma transferência entre contas próprias aparece como transferência, sem
   await expect(page.getByRole('heading', { level: 2, name: 'Transferência entre contas', exact: true })).toHaveCount(0);
   const row = page.getByRole('row').filter({ hasText: 'Transferência' }).first();
   await expect(row).toContainText('Conta origem sintética → Conta destino sintética');
-  await expect(row.getByText('Transferência', { exact: true })).toHaveCount(1);
+  // Named as a transfer both in the type and, without a description of its own, in the description.
+  await expect(row.getByRole('cell', { name: 'Transferência', exact: true })).toHaveCount(2);
   // Not income and not expense: the amount has no + or − sign in the transfer row.
   await expect(row).toContainText(/100,00/);
   await expect(row).not.toContainText(/[+−-]\s?100,00/);
@@ -349,7 +350,7 @@ test('a lista pagina quando há mais de cem movimentos', async ({ page }) => {
 
   await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/finance/transactions?') && r.ok()), page.goto('/transacoes')]);
   // The newest 101 are these movements: the first page holds 100 of them, the next page the last one.
-  const ours = page.getByRole('row').filter({ hasText: 'Movimento sintético ' });
+  const ours = page.getByRole('row').filter({ hasText: /Movimento sintético \d/ });
   await expect(ours).toHaveCount(100);
   await Promise.all([
     page.waitForResponse((r) => r.url().includes('cursor=') && r.ok()),

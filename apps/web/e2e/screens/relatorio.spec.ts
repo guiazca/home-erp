@@ -52,7 +52,7 @@ test('uma falha ao carregar o relatório é dita, não mostra um ecrã vazio', a
     }),
   );
   await page.goto('/relatorio');
-  await expect(page.getByRole('alert')).toHaveText('Não foi possível carregar o relatório.');
+  await expect(page.getByRole('alert')).toHaveText('Falha fictícia do servidor.');
   await expect(page.getByText('Sem movimentos neste mês.', { exact: true })).toHaveCount(0);
 });
 

@@ -213,9 +213,7 @@ test('com mais de dez vencimentos, a lista mostra só os dez mais próximos', as
   await goToScreen(page, 'Recorrências');
   await expect(page.getByText('Mostram-se só os 10 vencimentos mais próximos.', { exact: true })).toBeVisible();
   // The message is not enough: the upcoming-dues table must show exactly ten rows.
-  const upcoming = page
-    .locator('section.card')
-    .filter({ has: page.getByText('Mostram-se só os 10 vencimentos mais próximos.', { exact: true }) });
+  const upcoming = page.locator('.card').filter({ has: page.getByText('Mostram-se só os 10 vencimentos mais próximos.', { exact: true }) });
   await expect(upcoming.locator('tbody tr')).toHaveCount(10);
 });
 

@@ -47,6 +47,15 @@ describe('statementStatus: read from the amounts and today', () => {
     expect(statementStatus(stmt({ totalAmount: '0', closingDate: '2026-02-10' }), TODAY)).toBe('OPEN');
   });
 
+  it('is still OPEN on its closing day, and CLOSED the day after', () => {
+    expect(statementStatus(stmt({ totalAmount: '100', closingDate: '2026-02-01' }), TODAY)).toBe('OPEN');
+    expect(statementStatus(stmt({ totalAmount: '100', closingDate: '2026-01-31' }), TODAY)).toBe('CLOSED');
+  });
+
+  it('a part payment does not hide that the rest is late', () => {
+    expect(statementStatus(stmt({ totalAmount: '100', paidAmount: '99.99', dueDate: '2026-01-31' }), TODAY)).toBe('OVERDUE');
+  });
+
   it('a statement whose refunds exceed its charges owes nothing and is not PAID: it has nothing to settle', () => {
     expect(statementStatus(stmt({ totalAmount: '-20', closingDate: '2026-01-10' }), TODAY)).toBe('CLOSED');
   });

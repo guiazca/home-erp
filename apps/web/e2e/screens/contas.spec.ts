@@ -251,7 +251,7 @@ test.describe('editar conta', () => {
     await page.getByRole('button', { name: 'Fechar e recarregar', exact: true }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Editar conta' })).toHaveCount(0);
     // The local name must not have been saved: the stored name is the original one, exactly.
-    await expect(page.getByRole('cell', { name: 'Conta em conflito', exact: true })).toBeVisible();
+    await expect(rowOf(page, 'Conta em conflito')).toBeVisible();
     await expect(page.getByText('Conta em conflito, versão local', { exact: false })).toHaveCount(0);
   });
 

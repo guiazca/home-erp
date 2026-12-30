@@ -75,6 +75,12 @@ describe('three-level audit', () => {
     expect(r.findings.map((f) => f.type)).toEqual(['DISCOUNT_DISAPPEARED']);
   });
 
+  it('expects the price on every day of the term, the first and the last included, and on none outside it', () => {
+    const t = terms({ startDate: '2026-01-01', endDate: '2026-12-31' });
+    for (const date of ['2026-01-01', '2026-06-15', '2026-12-31']) expect(expectedPrice(t, date).amount).toBe('39.900000');
+    for (const date of ['2025-12-31', '2027-01-01']) expect(expectedPrice(t, date).amount).toBeNull();
+  });
+
   it('never invents an expectation for variable, missing or out-of-term contracts', () => {
     for (const t of [terms({ priceType: 'VARIABLE' }), terms({ contractedAmount: null }), terms({ endDate: '2026-09-30' }), null]) {
       const r = audit({ terms: t, debits: ['999'] });

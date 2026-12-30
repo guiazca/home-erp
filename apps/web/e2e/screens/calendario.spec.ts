@@ -164,10 +164,21 @@ test('remover um evento pede confirmação; «Não remover» mantém-no e a remo
   await expect(page.getByRole('button', { name: /Evento para remover/ })).toHaveCount(0);
 });
 
-test('uma série mensal abre a edição da série com a repetição, e termina a série sem apagar o passado', async ({ page }) => {
+test('uma série mensal abre a edição da série com a repetição, e terminá-la mantém só as datas já marcadas', async ({ page }) => {
   await loginAs(page, ACCOUNT);
   await goToScreen(page, 'Calendário');
   await createEvent(page, 'Série sintética', { repeat: 'MONTHLY' });
+
+  // What the form promises is «Mantém as datas já marcadas; deixa de mostrar as outras»: mark this month's date.
+  await page
+    .getByRole('button', { name: /Série sintética/ })
+    .first()
+    .click();
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/occurrences/') && r.request().method() === 'PUT' && r.ok()),
+    detailOf(page, 'Série sintética').getByRole('button', { name: 'Marcar como concluído', exact: true }).click(),
+  ]);
+  await expect(detailOf(page, 'Série sintética')).toHaveCount(0);
 
   await page
     .getByRole('button', { name: /Série sintética/ })
@@ -186,7 +197,7 @@ test('uma série mensal abre a edição da série com a repetição, e termina a
   ]);
   await expect(page.getByRole('heading', { level: 2, name: 'Editar evento', exact: true })).toHaveCount(0);
 
-  // The series stops: the next month no longer shows it, and the current month keeps it (the past stays).
+  // The series stops: the next month no longer shows it, and the date already marked stays.
   const monthTitle = page.locator('#month-title');
   const current = await monthTitle.textContent();
   await page.getByRole('button', { name: 'Mês seguinte', exact: true }).click();

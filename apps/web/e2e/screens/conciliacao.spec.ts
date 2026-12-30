@@ -184,12 +184,12 @@ test('um par em moedas diferentes, na taxa registada para o dia, é proposto e e
   // Other pairs of earlier tests may remain in the list; this one must leave it.
   await expect(page.getByText('Saída em câmbio sintética')).toHaveCount(0);
 
-  // Both legs are now one transfer in the transactions list: the debit at 100,00 and the credit.
+  // Both legs are now one transfer, in one row that shows what left and what arrived.
   await page.goto('/transacoes');
-  await expect(page.getByRole('row').filter({ hasText: 'Saída em câmbio sintética' }).filter({ hasText: 'Transferência' })).toHaveCount(1);
-  await expect(page.getByRole('row').filter({ hasText: 'Entrada em câmbio sintética' }).filter({ hasText: 'Transferência' })).toHaveCount(
-    1,
-  );
-  await expect(page.getByRole('row').filter({ hasText: 'Saída em câmbio sintética' })).toContainText(/100,00/);
-  await expect(page.getByRole('row').filter({ hasText: 'Entrada em câmbio sintética' })).toContainText(/200,00/);
+  const transfer = page.getByRole('row').filter({ hasText: 'Saída em câmbio sintética' });
+  await expect(transfer).toHaveCount(1);
+  await expect(transfer.getByRole('cell', { name: 'Transferência', exact: true })).toBeVisible();
+  await expect(transfer).toContainText(/100,00\s*€/);
+  await expect(transfer).toContainText(/recebido 200,00\s*US\$/);
+  await expect(page.getByRole('row').filter({ hasText: 'Entrada em câmbio sintética' })).toHaveCount(0);
 });

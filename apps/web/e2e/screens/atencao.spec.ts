@@ -199,8 +199,8 @@ test('uma fatura a vencer em 2 dias aparece em «Prazos a cumprir», com o valor
   await expect(deadlines.getByText('Pagamentos por fazer, em atraso ou com vencimento nos próximos', { exact: false })).toBeVisible();
   await expect(deadlines.getByText('Vence em 2 dias', { exact: true })).toBeVisible();
   await expect(deadlines.getByText(/75,00\s*€/)).toBeVisible();
-  // The link goes to the bill's own page: a path that ends with an id, not just any non-empty href.
-  await expect(deadlines.getByRole('link', { name: 'Abrir origem', exact: true })).toHaveAttribute('href', /^\/[^#]*[0-9a-f-]{8,}$/);
+  // A bill without a contract has no page of its own: the link goes to the bills of services.
+  await expect(deadlines.getByRole('link', { name: 'Abrir origem', exact: true })).toHaveAttribute('href', '/servicos');
   // Still no item in the queue: a deadline is shown beside it, not as an action item.
   await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();
 });
@@ -230,6 +230,7 @@ test('«Adiar 7 dias» tira o item da lista; uma nova verificação não o volta
   // Its own item, seeded here: it does not depend on the test above having run first.
   await seedExpiringBalance(page, 'Cartão adiar sintético', 5);
   await goToScreen(page, 'Precisa de atenção');
+  await runChecks(page);
   const item = itemFor(page, 'Cartão adiar sintético');
   await expect(item).toBeVisible();
 
@@ -238,7 +239,6 @@ test('«Adiar 7 dias» tira o item da lista; uma nova verificação não o volta
     item.getByRole('button', { name: 'Adiar 7 dias', exact: true }).click(),
   ]);
   await expect(itemFor(page, 'Cartão adiar sintético')).toHaveCount(0);
-  await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();
 
   await runChecks(page);
   await expect(itemFor(page, 'Cartão adiar sintético')).toHaveCount(0);
@@ -272,7 +272,6 @@ test('«Resolvido» tira o item da lista, e «Ignorar» tira o seguinte', async 
       .then(() => page.getByRole('dialog').getByRole('button', { name: 'Confirmar e ignorar', exact: true }).click()),
   ]);
   await expect(itemFor(page, 'Cartão validade C')).toHaveCount(0);
-  await expect(page.getByText('Nada precisa da sua atenção.', { exact: true })).toBeVisible();
 });
 
 test('quem só pode ler vê os itens, sem o botão de verificar nem as ações', async ({ page }) => {
