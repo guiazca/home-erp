@@ -11,7 +11,7 @@
   },
   "language": {
     "label": "Format liczb i dat",
-    "hint": "Aplikacja jest obecnie dostępna wyłącznie w języku portugalskim.",
+    "hint": "Administrator instalacji decyduje o języku dla wszystkich.",
     "installation": "Ustawienie instalacji ({{locale}})"
   },
   "country": {

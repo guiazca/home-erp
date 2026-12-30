@@ -328,8 +328,8 @@ export function App() {
     return <LoginPage />;
   }
 
-  // The personal format preference only changes how numbers and dates are shown.
-  const view: Me = me.preferences?.language ? { ...me, household: { ...me.household, locale: me.preferences.language } } : me;
+  // The language is decided by the installation's administrator (ADR-0048): no personal override.
+  const view: Me = me;
 
   // A page of an application waits for the list of applications, so that it never asks the
   // server for something that is switched off. The server refuses those routes either way.

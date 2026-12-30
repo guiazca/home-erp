@@ -11,7 +11,7 @@
   },
   "language": {
     "label": "Formato de números y fechas",
-    "hint": "La aplicación está disponible solo en portugués.",
+    "hint": "El administrador de la instalación decide el idioma para todos.",
     "installation": "El de la instalación ({{locale}})"
   },
   "country": {

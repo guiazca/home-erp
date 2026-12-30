@@ -11,7 +11,7 @@
   },
   "language": {
     "label": "Formato de números e datas",
-    "hint": "A aplicação está apenas em português.",
+    "hint": "O administrador da instalação decide o idioma para todos.",
     "installation": "O da instalação ({{locale}})"
   },
   "country": {
