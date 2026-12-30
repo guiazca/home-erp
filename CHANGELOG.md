@@ -15,7 +15,7 @@ O Home ERP deixa de ser só finanças: passa a ter várias aplicações na mesma
 ### Atenção
 
 - **Backup antes de atualizar.** Para voltar à 1.3.0 é preciso restaurar esse backup: as migrações não se revertem e a versão anterior não lê a base migrada.
-- **Ficheiro novo obrigatório, `.env.postgres`:** o contentor da base de dados deixa de receber os segredos da API. Uma instalação existente tem de o criar antes de atualizar ([passos](docs/operations/06-instalacao-producao.md#da-13-para-a-20)); sem ele, o Compose recusa arrancar.
+- **Ficheiro novo obrigatório, `.env.postgres`:** o contentor da base de dados deixa de receber os segredos da API. Uma instalação existente tem de o criar antes de atualizar ([passos](UPGRADE.md#200--a-partir-da-130)); sem ele, o Compose recusa arrancar.
 - **Categorias principais com o mesmo nome** na mesma casa param a atualização, com a lista das repetidas. Nada é alterado até se mudar o nome.
 - **Rotas da API:** as financeiras passam de `/api/v1/...` para `/api/v1/finance/...`, e as antigas dão 404. As rotas que registam dinheiro exigem `idempotencyKey`. As contas deixam de devolver o IBAN completo.
 - **Backups por script sem `BACKUP_DIR`** passam a ir para `$HOME/home-erp-backups`, fora do repositório.

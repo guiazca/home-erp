@@ -1,5 +1,7 @@
 # Atualização a partir da 0.3.0 e rollback
 
+> Da 1.0.0 em diante, os passos de cada versão estão no [UPGRADE.md](../../UPGRADE.md). A secção [Rollback](#rollback) continua a aplicar-se.
+
 Ensaiado em **26/11/2026** no Mac de desenvolvimento, com Docker isolado e
 dados inventados. **Nada disto foi executado numa instalação real.** A
 atualização de qualquer instalação é uma decisão do proprietário. A versão

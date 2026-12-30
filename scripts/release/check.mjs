@@ -31,6 +31,11 @@ if (channel === 'stable' && tagIdx !== -1) {
   if (!changelogSection(log, version)) errors.push(`CHANGELOG.md não tem a secção "## [${version}]".`);
 }
 
+// Regra do dono: cada versão estável diz como se atualiza, no PR que a publica.
+if (channel === 'stable' && !changelogSection(readFileSync(join(ROOT, 'UPGRADE.md'), 'utf8'), version)) {
+  errors.push(`UPGRADE.md não tem a secção "## [${version}]" com os passos de atualização.`);
+}
+
 if (errors.length) {
   console.error(errors.map((e) => `✖ ${e}`).join('\n'));
   process.exit(1);
