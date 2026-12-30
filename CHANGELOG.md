@@ -8,6 +8,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+### Corrigido
+
+- O aviso «Sair sem guardar?» deixa de aparecer depois de gravar nos ecrãs em que o formulário continua aberto ou guarda os valores: taxas de câmbio, cartões, convites e nova tentativa de importação do cartão de benefícios (#619).
+
 ## [2.0.0] — 2027-01-01
 
 O Home ERP deixa de ser só finanças: passa a ter várias aplicações na mesma instalação.

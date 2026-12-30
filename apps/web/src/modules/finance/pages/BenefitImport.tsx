@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type Category, type Me } from '../../../lib/api';
 import type { BenefitCard, BenefitMovement } from '../../../lib/benefits';
-import { useIsDirty } from '../../../ui';
+import { useSavedBaseline } from '../../../ui';
 import { refusalKind, sameLineKey, separateMovementFlag, type LineRefusals } from './separate-movement';
 import { UNREADABLE_STATEMENT, decodeStatement } from './decode-statement';
 import { NO_SUGGESTION, notImportedLines, unansweredCount, whyNotSent } from './import-outcome';
@@ -196,7 +196,7 @@ export function BenefitImport({
     (r) => (refusalOf(r)?.imported && !choices[r.id]!.separateMovement) || (refusalOf(r)?.recorded && !choices[r.id]!.notRecordedMovement),
   );
 
-  const dirty = useIsDirty([file, mapping, preview, choices, refusals, readError]);
+  const { dirty, markSaved } = useSavedBaseline([file, mapping, preview, choices, refusals, readError]);
   if (confirm.data) {
     const sent = new Set(confirm.variables.map((x) => x.recordId));
     const notImported = notImportedLines(
@@ -217,6 +217,8 @@ export function BenefitImport({
           confirm.reset();
           setPreview(null);
           setFile(null);
+          // The confirmed lines are saved: only the file chosen next is pending (#619).
+          markSaved([null, mapping, null, choices, refusals, readError]);
         }}
         onClose={onClose}
       />

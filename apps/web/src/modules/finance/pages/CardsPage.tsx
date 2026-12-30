@@ -1,4 +1,4 @@
-import { Button, DecimalInput, ErrorAlert, SelectField, TextField, UnsavedChangesGuard, useIsDirty } from '../../../ui';
+import { Button, DecimalInput, ErrorAlert, SelectField, TextField, UnsavedChangesGuard, useSavedBaseline } from '../../../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -43,8 +43,9 @@ export function CardsPage({ me }: { me: Me }) {
   const [paymentAccountId, setPaymentAccountId] = useState('');
   const [holderPersonId, setHolder] = useState('');
 
+  const { dirty, markSaved } = useSavedBaseline([name, closingDay, dueDay, creditLimit, currency, paymentAccountId, holderPersonId]);
   const create = useMutation({
-    mutationFn: () =>
+    mutationFn: (_sent: string[]) =>
       api.post('/finance/cards', {
         name,
         currency,
@@ -56,16 +57,17 @@ export function CardsPage({ me }: { me: Me }) {
         paymentAccountId: paymentAccountId || undefined,
         holderPersonId: holderPersonId || undefined,
       }),
-    onSuccess: () => {
+    onSuccess: (_created, sent) => {
       void queryClient.invalidateQueries({ queryKey: ['cards'] });
       void queryClient.invalidateQueries({ queryKey: ['accounts'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setShowForm(false);
       setName('');
+      // The other fields stay for the next card: saved, not pending (#619).
+      markSaved(['', ...sent]);
     },
   });
 
-  const dirty = useIsDirty([name, closingDay, dueDay, creditLimit, currency, paymentAccountId, holderPersonId]);
   if (isLoading) return <div className="empty">{t('loading')}</div>;
 
   return (
@@ -87,7 +89,7 @@ export function CardsPage({ me }: { me: Me }) {
             style={{ marginBottom: 'var(--space-5)' }}
             onSubmit={(e) => {
               e.preventDefault();
-              create.mutate();
+              create.mutate([closingDay, dueDay, creditLimit, currency, paymentAccountId, holderPersonId]);
             }}
           >
             <ErrorAlert error={create.error} />

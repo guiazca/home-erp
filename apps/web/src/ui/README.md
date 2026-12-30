@@ -27,7 +27,7 @@ cores. Regras:
 | `StatCard`                              | um número com rótulo                                                                                                   |
 | `DataTable`                             | tabela que em telemóvel passa a lista, sem esconder colunas                                                            |
 | `ConfirmDialog`                         | confirmação em `<dialog>` nativo, no lugar de `window.confirm`; `busy` desativa a confirmação                          |
-| `UnsavedChangesGuard`, `useIsDirty`     | aviso antes de sair com alterações por guardar; `useIsDirty` compara os valores atuais com os da primeira renderização |
+| `UnsavedChangesGuard`, `useIsDirty`, `useSavedBaseline` | aviso antes de sair com alterações por guardar; `useIsDirty` compara os valores atuais com os da primeira renderização; `useSavedBaseline` devolve também `markSaved`, para um formulário que continua aberto depois de gravar |
 | `useFocusOnOpen`                        | move o foco para o alvo quando um painel abre                                                                          |
 | `NavMenu`                               | navegação agrupada, com botão de menu em ecrãs estreitos                                                               |
 

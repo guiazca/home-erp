@@ -5,7 +5,7 @@ import i18next from '../../../i18n';
 import { api, type Me, type ReportingRate } from '../../../lib/api';
 import { formatDate, formatDecimal, formatRate, todayIso } from '../../../lib/format';
 import { readDecimal, type DecimalReading } from '../../../lib/amount';
-import { Button, DateField, ErrorAlert, Loading, EmptyState, TextField, UnsavedChangesGuard, useIsDirty } from '../../../ui';
+import { Button, DateField, ErrorAlert, Loading, EmptyState, TextField, UnsavedChangesGuard, useSavedBaseline } from '../../../ui';
 import { canWrite } from '../../../lib/permissions';
 
 /** The API keeps a rate with up to 12 decimal places (rate-policy and the controller). */
@@ -58,8 +58,10 @@ export function RatesPage({ me }: { me: Me }) {
   const [source, setSource] = useState('');
 
   const rateReading = rate.trim() === '' ? null : readRate(rate);
+  const { dirty, markSaved } = useSavedBaseline([fromCurrency, toCurrency, rate, referenceDate, source]);
   const create = useMutation({
-    mutationFn: () =>
+    // What was sent comes back in onSuccess: it is what is saved, whatever was typed meanwhile.
+    mutationFn: (_sent: { fromCurrency: string; toCurrency: string; referenceDate: string }) =>
       api.post('/finance/exchange-rates', {
         fromCurrency,
         toCurrency,
@@ -67,15 +69,16 @@ export function RatesPage({ me }: { me: Me }) {
         referenceDate,
         source,
       }),
-    onSuccess: () => {
+    onSuccess: (_created, sent) => {
       void queryClient.invalidateQueries({ queryKey: ['exchange-rates'] });
       void queryClient.invalidateQueries({ queryKey: ['report-monthly'] });
       setRate('');
       setSource('');
+      // The pair and the date stay for the next rate: saved, not pending (#619).
+      markSaved([sent.fromCurrency, sent.toCurrency, '', sent.referenceDate, '']);
     },
   });
 
-  const dirty = useIsDirty([fromCurrency, toCurrency, rate, referenceDate, source]);
   return (
     <>
       <div className="page-header">
@@ -90,7 +93,7 @@ export function RatesPage({ me }: { me: Me }) {
             className="card"
             onSubmit={(e) => {
               e.preventDefault();
-              create.mutate();
+              create.mutate({ fromCurrency, toCurrency, referenceDate });
             }}
           >
             <div className="form-row">

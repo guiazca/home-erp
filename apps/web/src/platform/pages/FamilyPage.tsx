@@ -5,7 +5,19 @@ import { api, type InstanceInfo, type Me } from '../../lib/api';
 import { civilDateOf, formatDate } from '../../lib/format';
 import { canWrite } from '../../lib/permissions';
 import { PersonSelect, usePeople, type Person } from '../../lib/people';
-import { Alert, Badge, Button, DataTable, ErrorAlert, FormCard, QueryState, SelectField, TextField, useIsDirty } from '../../ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  DataTable,
+  ErrorAlert,
+  FormCard,
+  QueryState,
+  SelectField,
+  TextField,
+  useIsDirty,
+  useSavedBaseline,
+} from '../../ui';
 import { AccessSection, ROLE_LABEL_KEYS } from './AccessSection';
 
 interface Invite {
@@ -198,20 +210,23 @@ function Invites({ writable }: { writable: boolean }) {
   const [link, setLink] = useState<string | null>(null);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['invites'] });
 
+  const { dirty, markSaved } = useSavedBaseline([personId, email, role]);
   const create = useMutation({
-    mutationFn: () => api.post<{ token: string }>('/invites', { personId: personId || undefined, email: email || undefined, role }),
-    onSuccess: (r) => {
+    mutationFn: (_sentRole: string) =>
+      api.post<{ token: string }>('/invites', { personId: personId || undefined, email: email || undefined, role }),
+    onSuccess: (r, sentRole) => {
       // The token only exists here; it travels in the fragment, which is never sent to a server.
       setLink(`${window.location.origin}/#convite=${r.token}`);
       setEmail('');
       setPersonId('');
+      // The access level stays for the next invite: saved, not pending (#619).
+      markSaved(['', '', sentRole]);
       refresh();
     },
   });
   const revoke = useMutation({ mutationFn: (id: string) => api.post(`/invites/${id}/revoke`), onSuccess: refresh });
   const withLogin = new Set((people.data ?? []).filter((p) => p.hasLogin).map((p) => p.id));
 
-  const dirty = useIsDirty([personId, email, role]);
   return (
     <section className="family-invites" aria-labelledby="invites-title">
       <h2 id="invites-title">{t('invites.title')}</h2>
@@ -223,7 +238,7 @@ function Invites({ writable }: { writable: boolean }) {
           submitLabel={t('invites.create')}
           pending={create.isPending}
           error={create.error}
-          onSubmit={() => create.mutate()}
+          onSubmit={() => create.mutate(role)}
         >
           <div className="form-row">
             <PersonSelect
