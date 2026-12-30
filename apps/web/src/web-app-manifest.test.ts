@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { moduleHtml, moduleManifest } from '../web-apps-plugin';
+import { APP_HOMES, FULL_APP_ROOT, moduleAppRoot } from './platform/modules/app-homes';
+import { MODULES } from './platform/modules/navigation';
 
 // What a phone reads to install the app: the manifest, its icons and the links in index.html.
 // Criteria: https://web.dev/articles/install-criteria
@@ -41,9 +44,9 @@ describe('installable web app', () => {
     expect(manifest.prefer_related_applications ?? false).toBe(false);
   });
 
-  it('opens the whole app from the root of its own address', () => {
+  it('opens the whole app from its own folder', () => {
     // Relative to the installation: no host is ever written in the manifest.
-    expect([manifest.id, manifest.start_url, manifest.scope]).toEqual(['/', '/', '/']);
+    expect([manifest.id, manifest.start_url, manifest.scope]).toEqual(['/', FULL_APP_ROOT, FULL_APP_ROOT]);
   });
 
   it('declares icons that exist with the declared size, in 192 and 512 px, normal and maskable', () => {
@@ -67,5 +70,53 @@ describe('installable web app', () => {
     expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" />');
     expect(html).toContain(`<meta name="theme-color" content="${manifest.theme_color}" />`);
     expect(manifest.background_color).toBe(manifest.theme_color);
+  });
+});
+
+describe('one installable app per module', () => {
+  const apps = Object.keys(APP_HOMES);
+  const manifests = apps.map((app) => moduleManifest(app) as unknown as Manifest);
+
+  it('covers every module that has screens', () => {
+    expect([...new Set(MODULES.flatMap((m) => m.app ?? []))].sort()).toEqual([...apps].sort());
+  });
+
+  it('never puts one installed app inside another: Android would not install the second', () => {
+    const scopes = [manifest, ...manifests].map((m) => m.scope);
+    for (const scope of scopes)
+      expect(
+        scopes.filter((other) => scope.startsWith(other)),
+        scope,
+      ).toEqual([scope]);
+    expect(new Set([manifest, ...manifests].map((m) => m.id)).size).toBe(scopes.length);
+  });
+
+  it.each(apps)('%s has its own name, address and icons', (app) => {
+    const own = moduleManifest(app) as unknown as Manifest;
+    const root = moduleAppRoot(app);
+    expect([own.id, own.start_url, own.scope]).toEqual([root, root, root]);
+    expect(own.name).toMatch(/^.+ · Home ERP$/);
+    expect(own.name).not.toContain('undefined');
+    expect(own.short_name.length).toBeGreaterThan(0);
+    expect(own.short_name.length).toBeLessThanOrEqual(12);
+    expect([own.lang, own.display, own.theme_color]).toEqual([manifest.lang, manifest.display, manifest.theme_color]);
+    expect(own.icons.map((i) => `${i.sizes} ${i.purpose ?? 'any'}`).sort()).toEqual([
+      '192x192 any',
+      '192x192 maskable',
+      '512x512 any',
+      '512x512 maskable',
+    ]);
+    for (const icon of own.icons) {
+      expect(png(icon.src).size).toBe(icon.sizes);
+      if (icon.purpose === 'maskable') expect(png(icon.src).hasAlpha, icon.src).toBe(false);
+    }
+  });
+
+  it.each(apps)('%s is what its page tells the phone to install', (app) => {
+    const page = moduleHtml(html, app);
+    expect(page).toContain(`<link rel="manifest" href="${moduleAppRoot(app)}manifest.webmanifest" />`);
+    const apple = /<link rel="apple-touch-icon" href="([^"]+)"/.exec(page)?.[1];
+    expect(png(apple!)).toEqual({ size: '180x180', hasAlpha: false });
+    expect(page).not.toContain('<title>Home ERP</title>');
   });
 });

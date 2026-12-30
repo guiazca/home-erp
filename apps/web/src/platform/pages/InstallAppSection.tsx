@@ -1,27 +1,36 @@
-import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { canInstall, isInstalled, promptInstall, subscribeInstall } from '../../lib/install-prompt';
-import { Button } from '../../ui';
+import { isInstalled } from '../../lib/install-prompt';
 
-/** How to install the app on this device. Browsers without the install offer get the steps instead. */
-export function InstallAppSection() {
+/** An app this device can install: the one of a module, or the whole app (`module` null). */
+export interface InstallChoice {
+  module: string | null;
+  /** Address of its installation page. */
+  href: string;
+}
+
+/** What can be installed on this device: the whole app, or one app per active module. */
+export function InstallAppSection({ choices }: { choices: readonly InstallChoice[] }) {
   const { t } = useTranslation('profile');
-  const available = useSyncExternalStore(subscribeInstall, canInstall);
+  const { t: ta } = useTranslation('apps');
 
   return (
     <section className="section-gap" aria-labelledby="install-title">
       <h2 id="install-title">{t('install.title')}</h2>
       {isInstalled() ? (
-        <p className="small muted">{t('install.installed')}</p>
+        <p className="small muted">
+          {t('install.installed')} {t('install.another')}
+        </p>
       ) : (
         <>
-          <p className="small muted">{t('install.hint')}</p>
-          {available && <Button onClick={() => void promptInstall()}>{t('install.button')}</Button>}
-          <ul className="small">
-            <li>{t('install.iphone')}</li>
-            <li>{t('install.android')}</li>
+          <p className="small muted">{t('install.choose')}</p>
+          <ul>
+            {choices.map(({ module, href }) => (
+              <li key={href}>
+                {/* Not a router link: the phone reads which app to install when the page loads. */}
+                <a href={href}>{module ? ta(`names.${module}`, { defaultValue: module }) : t('install.full')}</a>
+              </li>
+            ))}
           </ul>
-          {!window.isSecureContext && <p className="small">{t('install.insecure')}</p>}
         </>
       )}
     </section>

@@ -70,7 +70,8 @@
     "priceTracking": "Price tracker",
     "gameDeals": "Free games",
     "mail": "Mail hub",
-    "videoDownloads": "Video downloader"
+    "videoDownloads": "Video downloader",
+    "install": "Install"
   },
   "documentTitle": "{{page}} · Home ERP",
   "maintenance": {

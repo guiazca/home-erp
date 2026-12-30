@@ -24,6 +24,10 @@ trap cleanup EXIT
 mkdir -p "$WORK/html" "$WORK/stub"
 printf '<!doctype html><p>ok</p>\n' > "$WORK/html/index.html"
 cp "$ROOT/apps/web/public/manifest.webmanifest" "$WORK/html/"
+# App de um módulo: a build escreve a página e o manifesto na pasta própria.
+mkdir -p "$WORK/html/app/videos"
+printf 'pagina-do-modulo\n' > "$WORK/html/app/videos/index.html"
+cp "$ROOT/apps/web/public/manifest.webmanifest" "$WORK/html/app/videos/"
 # Stub da API: o nginx do proxy resolve «api» no arranque, por isso tem de existir.
 cat > "$WORK/stub/default.conf" <<'CONF'
 server {
@@ -93,7 +97,7 @@ csp_has() { # <método> <caminho> <diretiva…>: a CSP contém cada diretiva
   for d in "$@"; do grep -qF "$d" <<<"$csp" || return 1; done
 }
 manifest_type_is_right() {
-  headers_of GET /manifest.webmanifest | grep -q '^content-type: application/manifest+json'
+  headers_of GET "$1" | grep -q '^content-type: application/manifest+json'
 }
 readonly_running() {
   [ "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$NAME")" = true ] && [ "$(docker inspect -f '{{.State.Running}}' "$NAME")" = true ]
@@ -102,7 +106,13 @@ readonly_running() {
 check "healthz responde 200" status_is GET /healthz 200
 check "healthz tem os cabeçalhos de segurança" headers_have_security GET /healthz
 check "página do frontend tem os cabeçalhos de segurança" headers_have_security GET /
-check "manifesto da app instalável com o tipo certo" manifest_type_is_right
+check "manifesto da app instalável com o tipo certo" manifest_type_is_right /manifest.webmanifest
+check "manifesto da app de um módulo com o tipo certo" manifest_type_is_right /app/videos/manifest.webmanifest
+check "manifesto da app de um módulo tem os cabeçalhos de segurança" headers_have_security GET /app/videos/manifest.webmanifest
+check "app de um módulo: a entrada devolve a página dela" status_and_body_is GET /app/videos/ 200 pagina-do-modulo
+check "app de um módulo: um ecrã dela devolve a página dela" status_and_body_is GET /app/videos/videos 200 pagina-do-modulo
+check "app de um módulo: a página tem os cabeçalhos de segurança" headers_have_security GET /app/videos/
+check "app inteira instalada devolve a página comum" status_and_body_is GET /app/home-erp/contas 200 '<!doctype html><p>ok</p>'
 check "manifesto da app instalável tem os cabeçalhos de segurança" headers_have_security GET /manifest.webmanifest
 check "CSP proíbe objetos e base externa (object-src e base-uri)" csp_has GET / "object-src 'none'" "base-uri 'none'"
 check "pedido com Content-Encoding recebe 415" status_is POST /api/v1/x 415 'Content-Encoding: gzip'

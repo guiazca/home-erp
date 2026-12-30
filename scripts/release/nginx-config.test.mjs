@@ -144,13 +144,22 @@ test('the login mitigation procedure recreates web', () => {
 // application/octet-stream with `nosniff`, or as the index page if it is missing.
 test('deploy/nginx.conf serves the web app manifest with its type, uncached', () => {
   const lines = directivesOf('deploy/nginx.conf');
-  const start = lines.indexOf('location = /manifest.webmanifest {');
-  assert.notEqual(start, -1);
-  const block = lines.slice(start + 1, lines.indexOf('}', start));
-  assert.deepEqual(block, [
+  const block = (location) => {
+    const start = lines.indexOf(location);
+    assert.notEqual(start, -1, location);
+    return lines.slice(start + 1, lines.indexOf('}', start));
+  };
+  const manifest = [
     'include /etc/nginx/security-headers.conf;',
     'types { }',
     'default_type application/manifest+json;',
     'add_header Cache-Control "no-cache" always;',
-  ]);
+  ];
+  assert.deepEqual(block('location = /manifest.webmanifest {'), manifest);
+  // One per module app. nginx takes the first expression that matches: this one goes before the pages.
+  const own = 'location ~ ^/app/[a-z-]+/manifest\\.webmanifest$ {';
+  const pages = 'location ~ ^/app/([a-z-]+)/ {';
+  assert.deepEqual(block(own), [...manifest, 'try_files $uri =404;']);
+  assert.ok(block(pages).includes('try_files $uri /app/$1/index.html /index.html;'));
+  assert.ok(lines.indexOf(own) < lines.indexOf(pages));
 });

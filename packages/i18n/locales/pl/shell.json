@@ -70,7 +70,8 @@
     "priceTracking": "Śledzenie cen",
     "gameDeals": "Darmowe gry",
     "mail": "Centrum e-maili",
-    "videoDownloads": "Pobieranie wideo"
+    "videoDownloads": "Pobieranie wideo",
+    "install": "Instalacja"
   },
   "documentTitle": "{{page}} · Home ERP",
   "maintenance": {

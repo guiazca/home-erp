@@ -5,12 +5,14 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { App } from './App';
+import { webAppRoot } from './platform/modules/web-app';
 import { mockApi } from './test-utils';
 import type { Me } from './lib/api';
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
 });
 
 const ME: Me = {
@@ -50,12 +52,16 @@ const signedIn = (extra: Record<string, unknown> = {}) =>
 
 const openApp = (path = '/contas') => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 }, mutations: { retry: false } } });
-  const router = createMemoryRouter([{ path: '*', element: <App /> }], { initialEntries: [path] });
+  // As main.tsx does: an installed app is the same routes under its own folder.
+  const basename = webAppRoot(path);
+  if (basename !== '/') window.history.replaceState(null, '', path);
+  const router = createMemoryRouter([{ path: '*', element: <App /> }], { basename, initialEntries: [path] });
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return router;
 };
 
 describe('start page: a signed-in user lands on the page they chose', () => {
@@ -268,5 +274,62 @@ describe('home screen: the person picks an application and sees only that one', 
     openApp('/modulos');
 
     expect(await screen.findByRole('link', { name: 'Financeiro' })).toBeTruthy();
+  });
+});
+
+describe('installed as the app of a single module', () => {
+  const apps = (videos: 'active' | 'disabled' = 'active') => ({
+    'GET /apps': {
+      body: {
+        canManage: true,
+        apps: [
+          { key: 'finance', status: 'active', dependsOn: [] },
+          { key: 'video-downloads', status: videos, dependsOn: [] },
+        ],
+      },
+    },
+    'GET /video-downloads/jobs': { body: [] },
+  });
+
+  it('opens straight on the module, whatever start page the person chose, with only its menu', async () => {
+    const calls = signedIn({ ...apps(), 'GET /auth/me': { body: { ...ME, preferences: { startPage: '/financeiro', language: null } } } });
+    const router = openApp('/app/videos/');
+
+    await waitFor(() => expect(document.title).toBe('Descarregador de vídeos · Home ERP'));
+    expect(router.state.location.pathname).toBe('/app/videos/videos');
+    expect(screen.getAllByRole('navigation')[0]!.querySelectorAll('a')).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: 'Todos os módulos' })).toBeNull();
+    expect(calls.filter((c) => c.path.startsWith('/finance/'))).toEqual([]);
+  });
+
+  it('does not open the page of another module', async () => {
+    const calls = signedIn(apps());
+    const router = openApp('/app/videos/contas');
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/app/videos/videos'));
+    expect(calls.filter((c) => c.path.startsWith('/finance/'))).toEqual([]);
+  });
+
+  it('keeps all the screens of a module that has many', async () => {
+    signedIn(apps());
+    openApp('/app/financeiro/contas');
+
+    expect(await screen.findByText('Conta Sintética')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Transações' }).getAttribute('href')).toBe('/app/financeiro/transacoes');
+  });
+
+  it('says so when the module is switched off, with a way out to the whole Home ERP', async () => {
+    signedIn(apps('disabled'));
+    openApp('/app/videos/');
+
+    expect(await screen.findByRole('heading', { name: 'Descarregador de vídeos não está ativo' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ver os módulos' }).getAttribute('href')).toBe('/');
+  });
+
+  it('the whole app keeps the home screen and its own folder', async () => {
+    signedIn(apps());
+    openApp('/app/home-erp/');
+
+    expect((await screen.findByRole('link', { name: 'Financeiro' })).getAttribute('href')).toBe('/app/home-erp/financeiro');
   });
 });

@@ -11,6 +11,7 @@ import { createQueryClient } from './lib/query-client';
 import { listenForInstallPrompt } from './lib/install-prompt';
 import { loadInstallation, type PublicInstance } from './lib/installation';
 import { queryKeys } from './lib/query-keys';
+import { installedAppReturn, webAppRoot } from './platform/modules/web-app';
 
 /**
  * Dados do servidor vivem no TanStack Query. Não existe store global que
@@ -38,7 +39,8 @@ applyInitialTheme();
 // Before the first render: the browser offers the installation once, early, and does not repeat it.
 listenForInstallPrompt();
 
-const router = createBrowserRouter([{ path: '*', element: <App /> }]);
+// An installed app has its own folder; every address inside it starts there.
+const router = createBrowserRouter([{ path: '*', element: <App /> }], { basename: webAppRoot() });
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Elemento #root não encontrado.');
@@ -48,14 +50,17 @@ if (!root) throw new Error('Elemento #root não encontrado.');
  * (ver loadInstallation). Sem resposta a tempo, desenha com o idioma por omissão; o ecrã
  * de entrada volta a pedir o estado.
  */
-void loadInstallation((signal) => api.get<PublicInstance>('/instance/public', signal)).then((pub) => {
-  if (pub) queryClient.setQueryData(queryKeys.instancePublic.all, pub);
+const back = installedAppReturn();
+if (back) window.location.replace(back);
+else
+  void loadInstallation((signal) => api.get<PublicInstance>('/instance/public', signal)).then((pub) => {
+    if (pub) queryClient.setQueryData(queryKeys.instancePublic.all, pub);
 
-  createRoot(root).render(
-    <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </StrictMode>,
-  );
-});
+    createRoot(root).render(
+      <StrictMode>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </StrictMode>,
+    );
+  });
