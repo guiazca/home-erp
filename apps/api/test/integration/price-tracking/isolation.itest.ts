@@ -37,8 +37,8 @@ const service = new PriceTrackingService({
   },
   now: () => new Date(),
   newId,
-  // The job queue is not exercised by these isolation checks.
-  queue: { enqueue: () => Promise.reject(new Error('fila não esperada')) },
+  // The first read is run by the test itself, so the queued job is only acknowledged.
+  queue: { enqueue: () => Promise.resolve('job-teste') },
 });
 
 const households: string[] = [];

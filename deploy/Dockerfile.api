@@ -55,7 +55,7 @@ ENV NODE_ENV=production \
     VIDEO_DOWNLOADS_YTDLP=/opt/yt-dlp/bin/yt-dlp \
     VIDEO_DOWNLOADS_DIR=/data/videos
 # OpenSSL: exigido pelo motor do Prisma em Debian slim.
-# Python e ffmpeg: usados só pelo Downloader de vídeos (juntar imagem e som, extrair áudio).
+# Python e ffmpeg: usados só pelo Descarregador de vídeos (juntar imagem e som, extrair áudio).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends openssl ca-certificates tini python3 python3-venv ffmpeg \
  && rm -rf /var/lib/apt/lists/* \

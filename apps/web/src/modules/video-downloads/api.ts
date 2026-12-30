@@ -1,7 +1,7 @@
 import { API_BASE, api } from '../../lib/api';
 
 /**
- * Contrato da API do Downloader de vídeos (`/api/v1/video-downloads/jobs`). A interface só mostra
+ * Contrato da API do Descarregador de vídeos (`/api/v1/video-downloads/jobs`). A interface só mostra
  * e pede; a validação do endereço e as fontes ativas são decididas pelo servidor.
  */
 

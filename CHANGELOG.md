@@ -12,7 +12,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 - Jogos grátis: a loja da Epic passa a ser lida em segundo plano, de seis em seis horas, e o ecrã mostra quando foi lida ou que não foi possível lê-la. Antes, a lista ficava sempre vazia. O jogo continua a ser resgatado por cada pessoa, na loja.
 - Central de e-mails: o ecrã `/correio` passa a adicionar uma conta Gmail, mostrar o que vai ser lido e ligá-la na Google, ler em segundo plano (de seis em seis horas ou com «Ler agora»), partilhar com o proprietário e limpar em lote com confirmação. Precisa de um cliente OAuth criado pelo proprietário ([como ligar](docs/operations/06-instalacao-producao.md#ligar-o-gmail)). `POST /mail/accounts/:id/sync` pede uma leitura; o regresso da Google (`GET /mail/gmail/callback`) volta ao ecrã em vez de mostrar JSON.
-- Downloader de vídeos: ecrã `/videos` no menu, com progresso, motivo de falha, ficheiro para guardar (`GET /video-downloads/jobs/:id/file`) e remoção (`DELETE /video-downloads/jobs/:id`). A imagem da API passa a trazer o yt-dlp e o ffmpeg. Vem ligado na instalação: desliga-se com `VIDEO_DOWNLOADS_WORKER=off` ([como funciona](docs/operations/06-instalacao-producao.md#downloader-de-vídeos)).
+- Descarregador de vídeos: ecrã `/videos` no menu, com progresso, motivo de falha, ficheiro para guardar (`GET /video-downloads/jobs/:id/file`) e remoção (`DELETE /video-downloads/jobs/:id`). A imagem da API passa a trazer o yt-dlp e o ffmpeg. Vem ligado na instalação: desliga-se com `VIDEO_DOWNLOADS_WORKER=off` ([como funciona](docs/operations/06-instalacao-producao.md#descarregador-de-vídeos)).
 - Seguidor de preços: o ecrã passa a adicionar um produto pelo endereço, abrir a loja, pausar, retomar e remover (só o proprietário). Uma loja que recusou a leitura pode ser tentada de novo (`POST /price-tracking/items/:id/retry-store`); antes ficava bloqueada para sempre.
 - Perfil: cada pessoa escolhe os módulos que aparecem no seu menu (`PATCH /profile`, `preferences.hiddenModules`). Só mostra ou esconde entradas; não altera acesso nem dados.
 - Seguidor de preços: ecrã `/acompanhamento-precos`, com a lista de produtos acompanhados e o histórico de cada um, e a edição do preço-alvo. Sem entrada no menu; ainda não se adicionam produtos pelo ecrã.
@@ -20,6 +20,8 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Segurança
 
+- **Central de e-mails e Seguidor de preços:** uma mensagem ou uma página preparada de propósito deixa de poder parar a API inteira (o HTML passa a ser lido em tempo linear).
+- **Central de e-mails:** o nome do remetente já não pode fazer passar uma mensagem por outro endereço. O cancelamento de subscrição só é pedido pela aplicação a quem o aceita num clique (RFC 8058), por POST, sem seguir redirecionamentos e só para endereços públicos; nos outros casos o ecrã dá a ligação para a pessoa abrir. Ligar uma conta e ler uma mensagem ficam na auditoria.
 - **Seguidor de preços:** o pedido a uma loja liga-se aos endereços já verificados (sem nova resolução de DNS a meio) e o tempo limite cobre também a leitura da resposta.
 - Ficheiros enviados deixam de ser percorridos byte a byte antes da autenticação.
 - **Conectores OAuth (ADR-0051, ponto 7):** mudar ou repor a palavra-passe, retirar o acesso de um membro ou repor um acesso no servidor passa a terminar as autorizações dadas a clientes de IA. Antes, só o token de acesso fechava e o cliente voltava a entrar com o token de renovação, válido por 90 dias. Depois de uma destas ações, o ChatGPT ou o Claude têm de ser autorizados de novo.
@@ -36,9 +38,13 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Corrigido
 
+- **Central de e-mails:** o grupo de um remetente mostra todas as suas mensagens, com «Carregar mais»; o ecrã avisa quando a caixa passa o limite de 10 000; o motivo de uma limpeza falhada é explicado.
+- **Seguidor de preços:** um produto esgotado ou com preço zero deixa de gerar alerta; pedidos simultâneos deixam de criar erros ou alertas repetidos; endereços só diferentes em parâmetros de campanha são o mesmo produto; um gráfico por moeda; o histórico mostra as 500 leituras mais recentes e os alertas os 100 mais recentes.
+- **Descarregador de vídeos:** cancelar deixa de poder deixar o ficheiro no disco; parar um descarregamento pára também o `ffmpeg`; há limite de duas horas e de espaço; transmissões em direto são recusadas; depois de um reinício volta à fila; as falhas explicam o motivo. A migração cancela pedidos duplicados e apaga os de agregados que já não existem.
+- **Jogos grátis:** uma falha ao guardar já não leva a ler a loja a cada minuto; «sem jogos grátis» deixa de aparecer como falha de leitura; jogos que nunca tiveram preço não são anunciados como oferta.
 - **Trabalhos em segundo plano:** o seguidor de preços deixa de recolher e dar por falhados os trabalhos de outras aplicações.
 - **Central de e-mails:** uma conta por autorizar já não aparece como «Ligada», os anexos dentro de mensagens encadeadas passam a contar e uma limpeza que falha a meio já não diz que nada mudou. Cada confirmação move um máximo de 200 mensagens.
-- **Downloader de vídeos:** «melhor qualidade» obtém até 1080p com som (antes ficava na versão de baixa resolução) e «só áudio» deixa de falhar sempre. Um ficheiro grande demais ou com partes em falta passa a dar erro em vez de aparecer como concluído.
+- **Descarregador de vídeos:** «melhor qualidade» obtém até 1080p com som (antes ficava na versão de baixa resolução) e «só áudio» deixa de falhar sempre. Um ficheiro grande demais ou com partes em falta passa a dar erro em vez de aparecer como concluído.
 - Falhas de rede ao gravar câmbios, recorrências, investimentos e regras passam a ser ditas no ecrã. O ecrã de entrada mostra a mensagem do catálogo em vez do texto da API.
 - Uma falha de rede ao consultar o estado de uma importação já não a apresenta como falhada, o que levava a repeti-la.
 - Calendário: o detalhe de um evento já não herda o estado do evento anterior, e «Adicionado» nas obrigações fiscais depende da data.

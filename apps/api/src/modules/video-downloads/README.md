@@ -1,4 +1,4 @@
-# Downloader de vídeos (API)
+# Descarregador de vídeos (API)
 
 **Chave:** `video-downloads` · **Issue de origem:** [#25](https://github.com/guiazca/home-erp/issues/25) (fechada; texto em [backlog de ideias](../../../../../docs/plans/23-ideias-backlog.md))
 **Estado:** completo para YouTube e Instagram com o `yt-dlp` e o `ffmpeg` incluídos na imagem da API; testado com processo simulado, nunca contra as fontes reais. A revisão dos termos de cada fonte está por validar (issue #25).
