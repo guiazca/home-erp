@@ -144,6 +144,27 @@ describe('backup screen: review regressions', () => {
     });
   });
 
+  it('a backup without compatibility data needs its own acknowledgement, which reaches the server', async () => {
+    const calls = open(
+      { [`POST /backup/backups/${NAME}/restore`]: { status: 202, body: { id: 'j1' } } },
+      { sets: [set(NAME, { legacy: true, appVersion: null })] },
+    );
+    await openRestoreForm();
+    fillRestore();
+
+    const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Restaurar este backup' });
+    expect(submit.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox', { name: /anterior à 0\.2\.0/ }));
+    for (const other of screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => !box.checked)) {
+      expect(submit.disabled).toBe(true);
+      fireEvent.click(other);
+    }
+    fireEvent.click(submit);
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/restore'))).toBe(true));
+    const { acknowledge } = calls.find((c) => c.path.endsWith('/restore'))?.body as { acknowledge: string[] };
+    expect(acknowledge).toContain('legacy');
+  });
+
   it('WEB-13-09: the raw error of a failed operation is not shown; a fixed catalog text says it failed', async () => {
     const raw = '/srv/backups/segredo-interno: falha do contentor backup-agent';
     mockApi({

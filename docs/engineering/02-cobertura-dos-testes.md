@@ -1,6 +1,6 @@
 # Cobertura dos testes — estado atual
 
-**Atualizado:** 13/12/2026 (medição de cobertura, secção própria; antes, 27/11/2026, com a DE-4). Descreve o que **existe**, não o que se exige: as
+**Atualizado:** 30/12/2026 (medição para a 2.0.0, [secção própria](#medição-de-30122026-versão-200)); antes, 13/12/2026 (medição de cobertura, secção própria; antes, 27/11/2026, com a DE-4). Descreve o que **existe**, não o que se exige: as
 exigências estão no [Engineering Standard](01-engineering-standard.md#3-testes) e
 nos [invariantes de segurança](../constitution/03-security-invariants.md). Quem
 mudar o que corre no CI ou na release atualiza esta página.
@@ -138,3 +138,31 @@ testes de integração falharam; em série, todos passam.
   25 funções). Os registos placeholder também explicam 100% de funções em `cli/`, com 0%
   de linhas. As linhas não sofrem o efeito: o denominador de sentenças é igual nas três
   execuções (16431).
+
+### Medição de 30/12/2026 (versão 2.0.0)
+
+Linhas executadas, em percentagem, antes e depois dos testes acrescentados para a
+versão 2.0.0. Combinada: unitários e integração da API somados.
+
+| Área | API unitários | API integração | API combinada | Web |
+| --- | --- | --- | --- | --- |
+| Financeiro | 64,8 → 64,8 | 95,1 → 95,4 | 98,3 → 98,6 | 95,9 → 96,5 |
+| Central de e-mails | 80,5 → 80,2 | 83,9 → 83,9 | 98,3 → 98,5 | 96,8 → 99,6 |
+| Seguidor de preços | 93,5 → 93,5 | 67,0 → 73,2 | 98,4 → 98,6 | 98,8 → 99,4 |
+| Descarregador de vídeos | 94,6 → 94,6 | 18,1 → 44,5 | 95,8 → 97,3 | 75,7 → 77,0 |
+| Jogos grátis | 93,8 → 89,2 | 18,1 → 27,9 | 97,5 → 98,5 | 100 → 100 |
+| Plataforma (entrada, perfil, utilizadores) | 73,6 → 74,1 | 87,7 → 89,1 | 96,3 → 96,9 | 98,2 → 98,8 |
+| **Total** | 72,2 → 72,3 | 85,2 → 87,3 | 97,7 → 98,2 | 92,2 → 92,9 |
+
+A parte web dos vídeos que falta são *stories* do Storybook. O «antes» é o do *commit*
+`e2e97e4`; entre as duas medições entrou código novo, e por isso um valor pode descer.
+
+### Testes de ecrã (Playwright)
+
+`apps/web/e2e/screens` percorre a aplicação num *browser*, com a API e uma base
+descartável, e inclui as aplicações novas (e-mails, preços, vídeos, jogos grátis e o
+ecrã de aplicações). Continua **fora do CI**: quem muda um ecrã corre o ficheiro desse
+ecrã. A 30/12/2026, 12 testes estavam desatualizados por ninguém os correr.
+
+O que nenhum teste automático prova: Gmail, lojas, sites de vídeo e Epic verdadeiros
+(são sempre simulados) e a instalação num telemóvel real.

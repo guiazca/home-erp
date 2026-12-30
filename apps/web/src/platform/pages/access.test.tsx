@@ -52,6 +52,25 @@ describe('AccessSection', () => {
     await waitFor(() => expect(calls.find((c) => c.path === '/members/m2/revoke')?.body).toEqual({ reason: 'já não ajuda' }));
   });
 
+  it('gives the access back to the chosen person only', async () => {
+    const calls = mockApi({ 'GET /members': { body: list }, 'POST /members/m3/restore': { body: {} } });
+    renderWithClient(<AccessSection writable />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Restaurar o acesso de Antiga' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST').map((c) => c.path)).toEqual(['/members/m3/restore']));
+  });
+
+  it.each(['Retirar o acesso de Par Ficticio', 'Recuperar a palavra-passe de Par Ficticio'])(
+    'changes nothing when the person gives up: %s',
+    async (action) => {
+      const calls = mockApi({ 'GET /members': { body: list } });
+      renderWithClient(<AccessSection writable />);
+      fireEvent.click(await screen.findByRole('button', { name: action }));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Voltar' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(calls.some((c) => c.method !== 'GET')).toBe(false);
+    },
+  );
+
   it('keeps the withdrawal dialog and the reason open when the server refuses it (WEB-12-17)', async () => {
     mockApi({
       'GET /members': { body: list },

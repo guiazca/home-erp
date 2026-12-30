@@ -54,6 +54,12 @@ describe('planTrashBatch (ADR-0055, cleanup rules: manual, trash only, preview b
     expect(plan.providerMessageIds).toEqual(['m3']);
   });
 
+  it('keeps a message that is exactly as old as the limit: only older ones go', () => {
+    const atLimit = candidate({ providerMessageId: 'exact', receivedAt: new Date('2026-11-01T00:00:00Z') });
+    const older = candidate({ providerMessageId: 'older', receivedAt: new Date('2026-10-31T23:59:59Z') });
+    expect(planTrashBatch([atLimit, older], { olderThanDays: 30 }, NOW).providerMessageIds).toEqual(['older']);
+  });
+
   it('selects messages with a large attachment when asked', () => {
     const plan = planTrashBatch(CANDIDATES, { onlyLargeAttachments: true }, NOW);
     expect(plan.providerMessageIds).toEqual(['m3']);

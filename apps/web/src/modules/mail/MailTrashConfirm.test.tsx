@@ -43,6 +43,18 @@ describe('MailTrashConfirm', () => {
     expect(post?.body).toEqual({ messageCount: 1, totalBytes: 1048576 });
   });
 
+  it('moves nothing when the person gives up after the preview', async () => {
+    const calls = mockApi({ [`GET ${PREVIEW}`]: { body: plan(1, 1048576) } });
+    renderWithClient(<MailTrashConfirm accountId={ACCOUNT_ID} criteria={{ messageIds: ['m1'] }} label="Apagar esta mensagem" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar esta mensagem' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('button', { name: 'Confirmar: mover para o lixo' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Apagar esta mensagem' })).toBeTruthy();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
   it('says so and does not offer the move when nothing would be moved', async () => {
     mockApi({ [`GET ${PREVIEW}`]: { body: plan(0, 0) } });
     renderWithClient(<MailTrashConfirm accountId={ACCOUNT_ID} criteria={{ senders: ['x@example.test'] }} label="Apagar" />);

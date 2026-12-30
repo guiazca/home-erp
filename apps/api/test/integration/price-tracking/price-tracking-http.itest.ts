@@ -182,6 +182,71 @@ describe('price tracking routes', () => {
   });
 });
 
+describe('asking for a product to be tracked', () => {
+  const add = (session: Session, url: string) => t.http().post('/api/v1/price-tracking/items').set('Cookie', session.cookie).send({ url });
+
+  it('queues the first read, answers the same item when repeated, and keeps households apart', async () => {
+    const url = 'https://loja-pedido.example.eu/produto/novo';
+    const first = await add(owner, url).expect(202);
+    expect(first.body).toMatchObject({ status: 'queued', item: { sourceUrl: url, lastPrice: null, status: 'ACTIVE' } });
+    expect(first.body.item).not.toHaveProperty('householdId');
+
+    const again = await add(owner, url).expect(202);
+    expect(again.body).toMatchObject({ status: 'existing', item: { id: first.body.item.id } });
+
+    const elsewhere = await add(other, url).expect(202);
+    expect(elsewhere.body.status).toBe('queued');
+    expect(elsewhere.body.item.id).not.toBe(first.body.item.id);
+    expect(await t.prisma.priceTrackingItem.count({ where: { sourceUrl: url } })).toBe(2);
+    await t.prisma.priceTrackingItem.deleteMany({ where: { sourceUrl: url } });
+  });
+
+  it.each([
+    'http://127.0.0.1/admin',
+    'http://169.254.169.254/latest',
+    'http://router.local/',
+    'file:///etc/passwd',
+    'https://a@loja.example.eu/x',
+  ])('refuses %s and stores nothing, so the server never reads the home network', async (url) => {
+    const before = await t.prisma.priceTrackingItem.count();
+    const res = await add(owner, url).expect(400);
+    expect(res.body).toMatchObject({ messageCode: 'PRICE_TRACKING_URL_INVALID' });
+    expect(await t.prisma.priceTrackingItem.count()).toBe(before);
+  });
+});
+
+describe('trying a store that refused the automatic reading again', () => {
+  const retry = (session: Session) => t.http().post(`/api/v1/price-tracking/items/${itemId}/retry-store`).set('Cookie', session.cookie);
+  const key = () => ({ householdId_storeId: { householdId: owner.householdId, storeId: 'loja-teste.example.eu' } });
+
+  it('is a conflict while the store is not limited, and unknown to another household', async () => {
+    expect((await retry(owner).expect(409)).body).toMatchObject({ messageCode: 'PRICE_TRACKING_STORE_NOT_LIMITED' });
+    await retry(other).expect(404);
+  });
+
+  it('puts the product back in the queue, and changes nothing for another household or a paused product', async () => {
+    await t.prisma.priceTrackingStoreState.create({
+      data: {
+        householdId: owner.householdId,
+        storeId: 'loja-teste.example.eu',
+        status: 'LIMITED',
+        reason: 'ACCESS_DENIED',
+        since: new Date(),
+      },
+    });
+    await t.prisma.priceTrackingItem.update({ where: { id: itemId }, data: { lastFailureReason: 'blocked', status: 'PAUSED' } });
+
+    await retry(other).expect(404);
+    expect((await retry(owner).expect(409)).body).toMatchObject({ messageCode: 'PRICE_TRACKING_ITEM_PAUSED' });
+    expect(await t.prisma.priceTrackingStoreState.findUniqueOrThrow({ where: key() })).toMatchObject({ status: 'LIMITED' });
+
+    await t.prisma.priceTrackingItem.update({ where: { id: itemId }, data: { status: 'ACTIVE' } });
+    const res = await retry(owner).expect(202);
+    expect(res.body.item).toMatchObject({ id: itemId, lastFailureReason: 'pending' });
+    expect((await t.prisma.priceTrackingStoreState.findUniqueOrThrow({ where: key() })).status).toBe('ACTIVE');
+  });
+});
+
 describe('a read-only AI credential (ADR-0034)', () => {
   it('reads its own household prices and alerts, never another household, and writes nothing', async () => {
     const mine = { Authorization: `Bearer ${await issueApiToken(t.prisma, owner.email, 1)}` };

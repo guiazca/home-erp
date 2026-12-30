@@ -220,6 +220,18 @@ describe('VideoDownloadsPage', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === path)).toBe(true));
   });
 
+  it('keeps the download when the removal is not confirmed', async () => {
+    const calls = mockApi({ [`GET ${JOBS}`]: { body: { jobs: [job({ state: 'completed', hasFile: true })], enabled: true } } });
+    renderWithClient(<VideoDownloadsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Remover/ }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Voltar' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    expect(screen.getByRole('button', { name: /^Remover/ })).toBeTruthy();
+  });
+
   it('says that downloads are switched off instead of taking a request that would never run', async () => {
     mockApi({ [`GET ${JOBS}`]: { body: { jobs: [], enabled: false } } });
     renderWithClient(<VideoDownloadsPage me={ME} />);

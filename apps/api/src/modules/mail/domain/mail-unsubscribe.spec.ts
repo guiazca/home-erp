@@ -36,6 +36,11 @@ describe('assertUnsubscribeConfirmed', () => {
     expect(() => assertUnsubscribeConfirmed(preview, { ...confirmation, basedOnMessageCount: 0 })).toThrow(MailUnsubscribeError);
   });
 
+  it('refuses to call a page that only the person can open, even with a matching confirmation', () => {
+    const preview = { ...httpsPreview, target: { ...httpsPreview.target, oneClick: false } };
+    expect(() => assertUnsubscribeConfirmed(preview, confirmation)).toThrow(MailUnsubscribeError);
+  });
+
   it('refuses when the sender or the count changed since the preview', () => {
     expect(() => assertUnsubscribeConfirmed(httpsPreview, { ...confirmation, sender: 'other@shop.test' })).toThrow(MailUnsubscribeError);
     expect(() => assertUnsubscribeConfirmed(httpsPreview, { ...confirmation, basedOnMessageCount: 4 })).toThrow(MailUnsubscribeError);

@@ -114,6 +114,63 @@ describe('quem pode gerir o backup', () => {
   });
 });
 
+describe('configuração, verificação e trabalhos do backup', () => {
+  const JOB = '11111111-1111-4111-8111-111111111111';
+  const config = { schedule: { kind: 'daily', hour: 3, minute: 30 }, retention: { keepLast: 7 } };
+  const put = (session: Session, body: object) => t.http().put('/api/v1/backup/config').set('Cookie', session.cookie).send(body);
+  const audited = () => t.prisma.auditEvent.count({ where: { householdId: admin.householdId, action: 'backup.config_changed' } });
+
+  it('só o administrador muda a configuração, e a mudança fica registada', async () => {
+    const before = await audited();
+    await put(other, config).expect(403);
+    expect(calls).toHaveLength(0);
+
+    await put(admin, config).expect(200);
+    expect(calls).toEqual([expect.objectContaining({ method: 'PUT', url: `${AGENT_URL}/v1/config`, body: config })]);
+    expect(await audited()).toBe(before + 1);
+  });
+
+  it('uma configuração recusada pelo agente não fica registada como mudança', async () => {
+    const before = await audited();
+    reply = () => new Response(JSON.stringify({ error: 'recusado' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
+    await put(admin, config).expect(409);
+    expect(await audited()).toBe(before);
+  });
+
+  it.each([
+    { retention: { keepLast: 0 } },
+    { schedule: { kind: 'daily', hour: 24, minute: 0 } },
+    { schedule: { kind: 'hourly', hour: 1, minute: 0 } },
+    { destinationId: '../fora' },
+  ])('recusa %j antes de chamar o agente: guardar zero cópias apagaria todas', async (body) => {
+    await put(admin, body).expect(400);
+    expect(calls).toHaveLength(0);
+  });
+
+  it.each(['verify', 'rehearse'])('o pedido de %s leva ao agente a cópia escolhida', async (action) => {
+    await t
+      .http()
+      .post(`/api/v1/backup/backups/${BACKUP}/${action}`)
+      .set('Cookie', admin.cookie)
+      .send({ destinationId: 'disco' })
+      .expect(202);
+    expect(calls).toEqual([
+      expect.objectContaining({ method: 'POST', url: `${AGENT_URL}/v1/backups/${BACKUP}/${action}`, body: { destinationId: 'disco' } }),
+    ]);
+  });
+
+  it('os trabalhos são só do administrador, e um id inválido não chega ao agente', async () => {
+    await t.http().get('/api/v1/backup/jobs').set('Cookie', other.cookie).expect(403);
+    await t.http().get(`/api/v1/backup/jobs/${JOB}`).set('Cookie', other.cookie).expect(403);
+    await t.http().get('/api/v1/backup/jobs/nao-e-um-id').set('Cookie', admin.cookie).expect(400);
+    expect(calls).toHaveLength(0);
+
+    await t.http().get('/api/v1/backup/jobs').set('Cookie', admin.cookie).expect(200);
+    await t.http().get(`/api/v1/backup/jobs/${JOB}`).set('Cookie', admin.cookie).expect(200);
+    expect(calls.map((c) => c.url)).toEqual([`${AGENT_URL}/v1/jobs?limit=50`, `${AGENT_URL}/v1/jobs/${JOB}`]);
+  });
+});
+
 describe('restauro: confirmação e palavra-passe antes de qualquer chamada', () => {
   const confirm = `RESTAURAR ${BACKUP}`;
 

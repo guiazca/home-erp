@@ -107,6 +107,15 @@ describe('PriceTrackingPage, managing a product', () => {
     await waitFor(() => expect(sent(calls)[0]).toMatchObject({ method: 'DELETE', path: `/price-tracking/items/${ID}` }));
   });
 
+  it('keeps the product when the removal is not confirmed', async () => {
+    const calls = mockApi(list());
+    renderWithClient(<PriceTrackingPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover Teclado' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Voltar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sent(calls)).toHaveLength(0);
+  });
+
   it('lets a member pause but not remove, and a reader do neither nor add', async () => {
     mockApi(list());
     const first = renderWithClient(<PriceTrackingPage me={{ ...ME, role: 'MEMBER' }} />);

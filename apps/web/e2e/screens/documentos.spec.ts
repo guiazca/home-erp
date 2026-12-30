@@ -76,7 +76,7 @@ test('um QR lido aparece na caixa com os dados e só se importa com conta e cate
   await expect(approve).toBeDisabled();
   await item.getByLabel('Conta ou cartão', { exact: true }).selectOption({ label: 'Conta: Conta do QR um' });
   await expect(approve).toBeDisabled();
-  await item.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Supermercado' });
+  await item.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Alimentação / Supermercado' });
   await expect(approve).toBeEnabled();
   await expect(item.getByRole('button', { name: 'Rejeitar', exact: true })).toBeEnabled();
 });
@@ -90,7 +90,7 @@ test('importar como despesa tira o documento da caixa e a despesa aparece em Tra
   const item = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 2, name: 'FT FT 2026/SINTETICO-2' }) });
   await expect(item).toBeVisible();
   await item.getByLabel('Conta ou cartão', { exact: true }).selectOption({ label: 'Conta: Conta do QR dois' });
-  await item.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Supermercado' });
+  await item.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Alimentação / Supermercado' });
   await Promise.all([
     page.waitForResponse((r) => /\/api\/v1\/finance\/documents\/inbox\/[^/]+\/approve$/.test(r.url()) && r.ok()),
     item.getByRole('button', { name: 'Importar como despesa', exact: true }).click(),

@@ -78,6 +78,16 @@ describe('classifySupplierOffer', () => {
     });
   });
 
+  it('accepts a url exactly as long as the stored column, and an offer that starts exactly now', () => {
+    const url = 'https://store.example.test/'.padEnd(1000, 'a');
+    expect(classifySupplierOffer(offer({ url, startsAt: NOW }), NOW)).toMatchObject({ status: 'free', offer: { url } });
+    expect(classifySupplierOffer(offer({ url: `${url}a` }), NOW)).toEqual({ status: 'rejected', reason: 'invalid-text' });
+  });
+
+  it.each([{ title: 'Jogo\0' }, { supplierId: 'jogo\0' }])('rejects a null character, which the database refuses: %j', (over) => {
+    expect(classifySupplierOffer(offer(over), NOW)).toEqual({ status: 'rejected', reason: 'invalid-text' });
+  });
+
   it('rejects an offer whose end date has passed', () => {
     const result = classifySupplierOffer(offer({ endsAt: new Date('2026-12-23T16:00:00Z') }), NOW);
 

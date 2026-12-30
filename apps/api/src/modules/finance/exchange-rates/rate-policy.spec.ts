@@ -24,6 +24,14 @@ describe('pickRate', () => {
     expect(pickRate(rates, 'BRL', 'EUR', new Date('2026-09-30'))).toBeNull();
   });
 
+  it('a rate of an earlier day written later does not replace the rate of the latest day', () => {
+    const r = [
+      rate('latest', '2026-10-20', '0.17', '2026-10-20T00:00:00Z'),
+      rate('late-entry', '2026-10-01', '0.16', '2026-10-25T00:00:00Z'),
+    ];
+    expect(pickRate(r, 'BRL', 'EUR', new Date('2026-10-26'))?.id).toBe('latest');
+  });
+
   it('ignores rates older than 31 days', () => {
     expect(pickRate(rates, 'BRL', 'EUR', new Date('2026-11-20'))?.id).toBe('b');
     expect(pickRate(rates, 'BRL', 'EUR', new Date('2026-12-25'))).toBeNull();

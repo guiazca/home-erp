@@ -54,3 +54,13 @@ export async function signOut(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Terminar sessão', exact: true }).click();
   await expect(page.getByText('Entrar na sua casa', { exact: true })).toBeVisible();
 }
+
+/**
+ * Logs in and opens an address. The app loads its home screen on its own after the login, so the
+ * address is only opened once that screen is there: opening it earlier is cancelled by that load.
+ */
+export async function loginAndOpen(page: Page, credentials: Credentials, path: string): Promise<void> {
+  await loginAs(page, credentials);
+  await expect(page.getByRole('heading', { level: 1, name: 'Módulos', exact: true })).toBeVisible();
+  if (path !== '/') await page.goto(path);
+}

@@ -195,11 +195,12 @@ test.describe('formulário de registo', () => {
     await page.getByRole('dialog', { name: 'Sair sem guardar?' }).getByRole('button', { name: 'Descartar alterações' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
 
-    // The discarded rate was not saved: coming back shows the rate that was stored before.
+    // The discarded rate was not saved: coming back shows an empty field, and the table has no such rate.
     await goToScreen(page, 'Câmbio');
     await page.getByLabel('De', { exact: true }).fill('BRL');
-    await expect(rateField(page)).toHaveValue('0,180');
-    await expect(rateField(page)).not.toHaveValue('0,190');
+    await expect(rateField(page)).toHaveValue('');
+    await expect(page.getByRole('cell', { name: 'Fonte sintética', exact: true })).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: /0,19/ })).toHaveCount(0);
   });
 });
 

@@ -78,13 +78,14 @@ test('uma falha ao carregar o perfil é dita, não mostra um ecrã vazio', async
   await expect(page.getByRole('heading', { name: 'Preferências pessoais' })).toHaveCount(0);
 });
 
-test('o formato de números e datas começa em «O da instalação», com o locale da instalação', async ({ page }) => {
+test('o formato de números e datas é o da instalação e a pessoa não o muda', async ({ page }) => {
   await loginAs(page, ACCOUNT);
   await goToScreen(page, 'O meu perfil');
   const language = page.getByLabel('Formato de números e datas', { exact: true });
   await expect(language).toHaveValue('');
   await expect(language.locator('option').first()).toHaveText('O da instalação (pt-PT)');
-  await expect(page.getByText('A aplicação está apenas em português.', { exact: true })).toBeVisible();
+  await expect(language).toBeDisabled();
+  await expect(page.getByText('O administrador da instalação decide o idioma para todos.', { exact: true })).toBeVisible();
 });
 
 // Last in the file: it changes the password the other tests above log in with.

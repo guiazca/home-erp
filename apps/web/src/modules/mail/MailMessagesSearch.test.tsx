@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MailMessagesSearch } from './MailMessagesSearch';
 import { mockApi, renderWithClient } from '../../test-utils';
 
@@ -50,6 +50,19 @@ describe('MailMessagesSearch', () => {
     expect(last?.path).toContain('text=promo%C3%A7%C3%A3o');
     expect(last?.path).toContain('onlySubscriptions=true');
     expect(last?.path).not.toContain('onlyOld');
+  });
+
+  it.each([
+    ['Só mensagens antigas', 'onlyOld'],
+    ['Só com anexos grandes', 'onlyLargeAttachments'],
+  ])('asks only for what the box «%s» says', async (box, parameter) => {
+    const calls = mockApi({ [`GET ${MESSAGES}`]: { body: listing } });
+    renderWithClient(<MailMessagesSearch accountId={ACCOUNT_ID} />);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: box }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));
+
+    await waitFor(() => expect(calls.at(-1)?.path).toBe(`${MESSAGES}?${parameter}=true`));
   });
 
   it('says how many are shown when the list is cut off', async () => {

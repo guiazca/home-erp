@@ -267,6 +267,18 @@ describe('OAuth over HTTP (ADR-0051)', () => {
       .expect(400);
   });
 
+  it('refuses a decision that is neither yes nor no, without giving a code', async () => {
+    const clientId = await registerClient();
+    const res = await t
+      .http()
+      .post('/api/v1/oauth/authorization-request/decision')
+      .set('Cookie', owner.cookie)
+      .send({ ...Object.fromEntries(new URLSearchParams(authorizeQuery(clientId))), decision: 'talvez' })
+      .expect(400);
+    expect(res.body).toMatchObject({ error: 'invalid_request' });
+    expect(res.body).not.toHaveProperty('redirectTo');
+  });
+
   it('limits client registration per address, and says when to try again', async () => {
     let last: { status: number; headers: Record<string, string | string[] | undefined> } | undefined;
     for (let i = 0; i < 25; i += 1) {
