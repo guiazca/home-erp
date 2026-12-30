@@ -116,7 +116,12 @@ const connect = async (): Promise<string> => {
 describe('Gmail connection over HTTP (ADR-0055, point 3)', () => {
   it('refuses a callback whose state was never issued, and exchanges no code', async () => {
     const before = received.tokenCalls;
-    await t.http().get('/api/v1/mail/gmail/callback?code=synthetic-code&state=never-issued').set('Cookie', owner.cookie).expect(400);
+    await t
+      .http()
+      .get('/api/v1/mail/gmail/callback?code=synthetic-code&state=never-issued')
+      .set('Cookie', owner.cookie)
+      .expect(302)
+      .expect('Location', '/correio?gmail=expirado');
     expect(received.tokenCalls).toBe(before);
   });
 
@@ -126,8 +131,8 @@ describe('Gmail connection over HTTP (ADR-0055, point 3)', () => {
       .http()
       .get(`/api/v1/mail/gmail/callback?code=synthetic-code&state=${state}`)
       .set('Cookie', owner.cookie)
-      .expect(200);
-    expect(res.body).toMatchObject({ id: accountId, status: 'CONNECTED' });
+      .expect(302);
+    expect(res.headers.location).toBe('/correio?gmail=ligado');
     expect(received.tokenCalls).toBeGreaterThan(0);
 
     const stored = await t.prisma.mailGmailToken.findUniqueOrThrow({ where: { accountId } });
@@ -145,7 +150,7 @@ describe('Gmail connection over HTTP (ADR-0055, point 3)', () => {
 describe('Gmail cleanup over HTTP (ADR-0055, emenda 28/12/2026)', () => {
   beforeAll(async () => {
     const store = new PrismaMailSyncStore(t.prisma);
-    await store.storeMetadata(householdId, accountId, [
+    await store.addMetadata(householdId, accountId, [
       message('m-news-1', { sender: 'news@example.test', listUnsubscribe: '<mailto:unsub@example.test>', sizeBytes: 500 }),
       message('m-news-2', { sender: 'news@example.test', listUnsubscribe: '<mailto:unsub@example.test>', sizeBytes: 700 }),
       message('m-invoice', { sender: 'contas@example.test', hasAttachments: true, attachmentBytes: 20 * MB, sizeBytes: 21 * MB }),
@@ -172,7 +177,7 @@ describe('Gmail cleanup over HTTP (ADR-0055, emenda 28/12/2026)', () => {
 
   it('refuses a confirmation that does not repeat the previewed count and size, and trashes nothing', async () => {
     // Fresh synthetic messages: the earlier successful move already took the news ones out of the store.
-    await new PrismaMailSyncStore(t.prisma).storeMetadata(householdId, accountId, [
+    await new PrismaMailSyncStore(t.prisma).addMetadata(householdId, accountId, [
       message('m-promo-1', { sender: 'promo@example.test', sizeBytes: 300 }),
     ]);
     const before = received.trashed.length;
