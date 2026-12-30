@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { formatDateTime, formatMoney } from '../../lib/format';
 import { Button, ErrorAlert, QueryState } from '../../ui';
-import { listAlerts, markAlertRead, type PriceAlert, type TrackedItemView } from './api';
+import { listAlerts, markAlertRead, MAX_LISTED_ALERTS, type PriceAlert, type TrackedItemView } from './api';
 
 /**
  * Alertas de redução de preço e de alcance do preço-alvo, mais recentes primeiro.
@@ -20,11 +20,16 @@ export function AlertsPanel({ items, writable }: { items: TrackedItemView[]; wri
           list.length === 0 ? (
             <p className="muted small flush">{t('alerts.empty')}</p>
           ) : (
-            <ul className="stack-list" aria-label={t('alerts.listLabel')}>
-              {list.map((alert) => (
-                <AlertEntry key={alert.id} alert={alert} name={nameOf(items, alert.itemId, t('unnamed'))} writable={writable} />
-              ))}
-            </ul>
+            <>
+              <ul className="stack-list" aria-label={t('alerts.listLabel')}>
+                {list.map((alert) => (
+                  <AlertEntry key={alert.id} alert={alert} name={nameOf(items, alert.itemId, t('unnamed'))} writable={writable} />
+                ))}
+              </ul>
+              {list.length >= MAX_LISTED_ALERTS && (
+                <p className="muted small flush">{t('alerts.onlyRecent', { count: MAX_LISTED_ALERTS })}</p>
+              )}
+            </>
           )
         }
       </QueryState>

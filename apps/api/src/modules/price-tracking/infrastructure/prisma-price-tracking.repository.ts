@@ -72,6 +72,29 @@ const observationData = (observation: NewObservation) => ({
   origin: observation.origin === 'ai' ? ('AI' as const) : ('FETCH' as const),
 });
 
+const alertData = (alert: NewAlert) => ({
+  id: alert.id,
+  householdId: alert.householdId,
+  itemId: alert.itemId,
+  reason: alert.reason,
+  price: alert.price,
+  currency: alert.currency,
+  createdAt: alert.createdAt,
+});
+
+type AlertRow = Omit<AlertRecord, 'price'> & { price: Prisma.Decimal };
+
+const toAlert = (row: AlertRow): AlertRecord => ({
+  id: row.id,
+  householdId: row.householdId,
+  itemId: row.itemId,
+  reason: row.reason,
+  price: row.price.toString(),
+  currency: row.currency,
+  createdAt: row.createdAt,
+  readAt: row.readAt,
+});
+
 /** Prisma adapter for the price tracker. Every read and write carries the household filter. */
 function itemUpdateData(patch: TrackedItemPatch): Prisma.PriceTrackingItemUncheckedUpdateManyInput {
   const data: Prisma.PriceTrackingItemUncheckedUpdateManyInput = {};
@@ -165,29 +188,31 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
     if (!owned) throw new Error('price-tracking item not found for this household');
   }
 
-  async insertReportedObservation(observation: NewObservation, context: ReportContext, effects: ReportedEffects): Promise<void> {
-    const writes = [
-      this.prisma.priceTrackingObservation.create({
-        data: { ...observationData(observation), idempotencyKey: context.idempotencyKey },
-      }),
-      ...effects.alerts.map((alert) =>
-        this.prisma.priceTrackingAlert.create({
-          data: {
-            id: alert.id,
-            householdId: alert.householdId,
-            itemId: alert.itemId,
-            reason: alert.reason,
-            price: alert.price,
-            currency: alert.currency,
-            createdAt: alert.createdAt,
-          },
-        }),
-      ),
-      // Household in the filter: another household's item is never touched (ADR-0062).
+  async insertFetchedObservation(observation: NewObservation, effects: ReportedEffects): Promise<void> {
+    await this.assertItemOwnedBy(observation.householdId, observation.itemId);
+    await this.prisma.$transaction([
+      this.prisma.priceTrackingObservation.create({ data: observationData(observation) }),
+      ...this.effectWrites(observation, effects),
+    ]);
+  }
+
+  /** The alerts and the new state of the item. Household in the filter: another household's item is never touched. */
+  private effectWrites(observation: NewObservation, effects: ReportedEffects) {
+    return [
+      ...effects.alerts.map((alert) => this.prisma.priceTrackingAlert.create({ data: alertData(alert) })),
       this.prisma.priceTrackingItem.updateMany({
         where: { id: observation.itemId, householdId: observation.householdId },
         data: itemUpdateData(effects.patch),
       }),
+    ];
+  }
+
+  async insertReportedObservation(observation: NewObservation, context: ReportContext, effects: ReportedEffects): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.priceTrackingObservation.create({
+        data: { ...observationData(observation), idempotencyKey: context.idempotencyKey },
+      }),
+      ...this.effectWrites(observation, effects),
       // Neither the price nor the product address goes into the audit trail (ADR-0056, point 9).
       this.prisma.auditEvent.create({
         data: {
@@ -200,8 +225,7 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
           entityId: observation.id,
         },
       }),
-    ];
-    await this.prisma.$transaction(writes);
+    ]);
   }
 
   async findObservationByKey(householdId: string, idempotencyKey: string): Promise<NewObservation | null> {
@@ -209,29 +233,27 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
     return row ? toObservation(row) : null;
   }
 
-  async listObservations(householdId: string, itemId: string): Promise<NewObservation[]> {
+  async listObservations(householdId: string, itemId: string, limit?: number): Promise<NewObservation[]> {
     const rows = await this.prisma.priceTrackingObservation.findMany({
       where: { householdId, itemId },
-      orderBy: { checkedAt: 'asc' },
+      orderBy: { checkedAt: 'desc' },
+      take: limit,
     });
-    return rows.map(toObservation);
+    return rows.reverse().map(toObservation);
   }
 
-  async listAlerts(householdId: string): Promise<AlertRecord[]> {
+  async listAlerts(householdId: string, limit?: number): Promise<AlertRecord[]> {
     const rows = await this.prisma.priceTrackingAlert.findMany({
       where: { householdId },
       orderBy: { createdAt: 'desc' },
+      take: limit,
     });
-    return rows.map((row) => ({
-      id: row.id,
-      householdId: row.householdId,
-      itemId: row.itemId,
-      reason: row.reason,
-      price: row.price.toString(),
-      currency: row.currency,
-      createdAt: row.createdAt,
-      readAt: row.readAt,
-    }));
+    return rows.map(toAlert);
+  }
+
+  async findAlert(householdId: string, alertId: string): Promise<AlertRecord | null> {
+    const row = await this.prisma.priceTrackingAlert.findFirst({ where: { id: alertId, householdId } });
+    return row ? toAlert(row) : null;
   }
 
   async markAlertRead(householdId: string, alertId: string, readAt: Date): Promise<boolean> {
@@ -245,17 +267,7 @@ export class PrismaPriceTrackingRepository implements PriceTrackingRepository {
   }
 
   async insertAlert(alert: NewAlert): Promise<void> {
-    await this.prisma.priceTrackingAlert.create({
-      data: {
-        id: alert.id,
-        householdId: alert.householdId,
-        itemId: alert.itemId,
-        reason: alert.reason,
-        price: alert.price,
-        currency: alert.currency,
-        createdAt: alert.createdAt,
-      },
-    });
+    await this.prisma.priceTrackingAlert.create({ data: alertData(alert) });
   }
 
   async findStoreState(householdId: string, storeId: string): Promise<StoreState | null> {

@@ -50,7 +50,8 @@
     "clear": "Remover preço-alvo",
     "cancel": "Cancelar",
     "saving": "A guardar…",
-    "needsCheck": "Defina o preço-alvo depois da primeira verificação."
+    "needsCheck": "Defina o preço-alvo depois da primeira verificação.",
+    "hint": "Recebe um alerta quando o preço descer até este valor. Se já estiver nesse valor ou abaixo, o alerta só chega depois de o preço subir e voltar a descer."
   },
   "alerts": {
     "title": "Alertas de preço",
@@ -62,7 +63,8 @@
     "reason": {
       "TARGET_REACHED": "Atingiu o preço-alvo",
       "PRICE_DROP": "Preço baixou"
-    }
+    },
+    "onlyRecent": "Mostram-se os {{count}} alertas mais recentes."
   },
   "add": {
     "url": "Endereço da página do produto",
@@ -87,5 +89,7 @@
     "title": "Remover {{name}}?",
     "body": "O histórico de preços e os alertas deste produto também são apagados. Não é possível anular.",
     "confirm": "Remover"
-  }
+  },
+  "chartLabelIn": "Evolução do preço em {{currency}}",
+  "historyOnlyRecent": "Mostram-se as {{count}} leituras mais recentes."
 }

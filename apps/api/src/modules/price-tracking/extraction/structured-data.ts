@@ -47,7 +47,9 @@ function toArray<T>(value: T | T[] | undefined): T[] {
 
 /** True for `Product`, `schema:Product` and `https://schema.org/Product`, alone or in a list. */
 function hasType(node: Record<string, unknown>, ...wanted: string[]): boolean {
-  return toArray<unknown>(node['@type']).some((t) => typeof t === 'string' && wanted.includes(t.slice(Math.max(t.lastIndexOf('/'), t.lastIndexOf(':')) + 1)));
+  return toArray<unknown>(node['@type']).some(
+    (t) => typeof t === 'string' && wanted.includes(t.slice(Math.max(t.lastIndexOf('/'), t.lastIndexOf(':')) + 1)),
+  );
 }
 
 function isProductNode(node: unknown): node is Record<string, unknown> {

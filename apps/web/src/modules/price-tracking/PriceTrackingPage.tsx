@@ -5,12 +5,12 @@ import type { Me } from '../../lib/api';
 import { formatDateTime, formatMoney } from '../../lib/format';
 import { canWrite } from '../../lib/permissions';
 import { Button, EmptyState, QueryState } from '../../ui';
-import { listObservations, listTrackedItems, type TrackedItemView } from './api';
+import { listObservations, listTrackedItems, MAX_LISTED_OBSERVATIONS, type TrackedItemView } from './api';
 import { AddItemForm } from './AddItemForm';
 import { AlertsPanel } from './AlertsPanel';
 import { ItemActions } from './ItemActions';
 import { ObservationsTable } from './ObservationsTable';
-import { PriceChart } from './PriceChart';
+import { PriceCharts } from './PriceChart';
 import { TargetEditor } from './TargetEditor';
 
 /** Enquanto houver uma leitura em fila, a lista atualiza-se sozinha a este ritmo. */
@@ -88,7 +88,10 @@ export function PriceTrackingPage({ me }: { me: Me }) {
           <QueryState query={history}>
             {(observations) => (
               <>
-                <PriceChart observations={observations} targetPrice={selected.targetPrice} label={t('chartLabel')} />
+                {observations.length >= MAX_LISTED_OBSERVATIONS && (
+                  <p className="muted small">{t('historyOnlyRecent', { count: MAX_LISTED_OBSERVATIONS })}</p>
+                )}
+                <PriceCharts observations={observations} item={selected} />
                 <ObservationsTable observations={observations} />
               </>
             )}

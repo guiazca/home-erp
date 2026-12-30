@@ -50,6 +50,10 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
   }
 
   insertItem(item: TrackedItem, firstObservation?: NewObservation): Promise<void> {
+    // Same unique index as the database: one item per household and address.
+    if ([...this.items.values()].some((i) => i.householdId === item.householdId && i.sourceUrl === item.sourceUrl)) {
+      return Promise.reject(Object.assign(new Error('duplicate source URL'), { code: 'P2002' }));
+    }
     this.items.set(item.id, { ...item });
     if (firstObservation) this.observations.push(firstObservation);
     return Promise.resolve();
@@ -77,6 +81,12 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
     return Promise.resolve();
   }
 
+  async insertFetchedObservation(observation: NewObservation, effects: ReportedEffects): Promise<void> {
+    await this.insertObservation(observation);
+    await this.updateItem(observation.householdId, observation.itemId, effects.patch);
+    for (const alert of effects.alerts) await this.insertAlert(alert);
+  }
+
   async insertReportedObservation(observation: NewObservation, context: ReportContext, effects: ReportedEffects): Promise<void> {
     this.reports.set(observation.id, context);
     await this.insertObservation(observation);
@@ -89,11 +99,12 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
     return Promise.resolve(found ?? null);
   }
 
-  listObservations(householdId: string, itemId: string): Promise<NewObservation[]> {
+  listObservations(householdId: string, itemId: string, limit = Infinity): Promise<NewObservation[]> {
     return Promise.resolve(
       this.observations
         .filter((o) => o.householdId === householdId && o.itemId === itemId)
-        .sort((a, b) => a.checkedAt.getTime() - b.checkedAt.getTime()),
+        .sort((a, b) => a.checkedAt.getTime() - b.checkedAt.getTime())
+        .slice(-limit),
     );
   }
 
@@ -102,10 +113,17 @@ export class InMemoryPriceTrackingRepository implements PriceTrackingRepository 
     return Promise.resolve();
   }
 
-  listAlerts(householdId: string): Promise<AlertRecord[]> {
+  listAlerts(householdId: string, limit = Infinity): Promise<AlertRecord[]> {
     return Promise.resolve(
-      this.alerts.filter((a) => a.householdId === householdId).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+      this.alerts
+        .filter((a) => a.householdId === householdId)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .slice(0, limit),
     );
+  }
+
+  findAlert(householdId: string, alertId: string): Promise<AlertRecord | null> {
+    return Promise.resolve(this.alerts.find((a) => a.id === alertId && a.householdId === householdId) ?? null);
   }
 
   markAlertRead(householdId: string, alertId: string, readAt: Date): Promise<boolean> {

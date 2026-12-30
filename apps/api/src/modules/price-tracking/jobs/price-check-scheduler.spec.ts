@@ -9,7 +9,7 @@ describe('PriceCheckScheduler', () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const queryRaw = vi.fn().mockResolvedValue([]);
     const scheduler = new PriceCheckScheduler(
-      { priceTrackingItem: { findMany }, $queryRaw: queryRaw } as never,
+      { priceTrackingItem: { findMany }, backgroundJob: { deleteMany: () => Promise.resolve({ count: 0 }) }, $queryRaw: queryRaw } as never,
       {} as never,
       { current: () => null, beginWork: () => () => undefined } as never,
     );

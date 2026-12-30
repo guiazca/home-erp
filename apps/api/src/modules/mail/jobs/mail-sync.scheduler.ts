@@ -14,6 +14,7 @@ const DRAIN_EVERY_MS = 15_000;
 /** Each mailbox is read again after this time. The holder can ask for a read at any moment. */
 const SYNC_EVERY_MS = 6 * 3_600_000;
 const DRAIN_BATCH = 5;
+const KEEP_DONE_MS = 7 * 24 * 3_600_000;
 /** Gmail allows about 100 full reads per user and per minute; the rest continues in the next run. */
 const LIMITS = { maxMessages: MAX_STORED_MESSAGES, maxReadsPerRun: 100 };
 
@@ -70,6 +71,8 @@ export class MailSyncScheduler implements OnApplicationBootstrap, OnApplicationS
         now: () => new Date(),
       };
       const result = await drainQueue(queue, { [MAIL_SYNC_JOB]: mailSyncJobHandler(ports, LIMITS) }, () => new Date(), DRAIN_BATCH);
+      // Finished reads are kept a week for diagnosis, then forgotten.
+      await queue.purgeDone(new Date(now.getTime() - KEEP_DONE_MS), [MAIL_SYNC_JOB]);
       if (result.failed > 0) this.logger.warn(JSON.stringify({ msg: 'mail_sync_partial', failed: result.failed }));
     } catch (error) {
       this.logger.error(JSON.stringify({ msg: 'mail_sync_failed', error: (error as Error).name }));

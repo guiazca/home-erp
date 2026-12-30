@@ -47,12 +47,21 @@ afterAll(async () => {
   await prisma.household.deleteMany({ where: { id: { in: households } } });
 });
 
+/** Adds a product as the application does: queued first, then read by the job. */
+async function addRead(householdId: string, url: string) {
+  const requested = await service.requestItem(householdId, url);
+  if (requested.status === 'rejected') throw new Error(requested.reason);
+  await service.refreshItem(householdId, requested.item.id);
+  const item = (await service.listItems(householdId)).find((i) => i.id === requested.item.id)!;
+  return { status: requested.status === 'queued' ? ('created' as const) : ('existing' as const), item };
+}
+
 describe('price tracking persistence', () => {
   it('stores the item, its first observation and a target alert, read back as decimals', async () => {
     const a = await makeHousehold(prisma, 'PT-A');
     households.push(a.householdId);
     currentPrice = '60.00';
-    const added = await service.addItem(a.householdId, PAGE);
+    const added = await addRead(a.householdId, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
 
     await service.setTarget(a.householdId, added.item.id, '50.00', 'EUR');
@@ -75,7 +84,7 @@ describe('price tracking household isolation', () => {
     const b = await makeHousehold(prisma, 'PT-B2');
     households.push(a.householdId, b.householdId);
     currentPrice = '30.00';
-    const added = await service.addItem(a.householdId, PAGE);
+    const added = await addRead(a.householdId, PAGE);
     if (added.status !== 'created') throw new Error('esperado criado');
     const observationsBefore = await prisma.priceTrackingObservation.count({ where: { itemId: added.item.id } });
 
@@ -102,8 +111,8 @@ describe('price tracking household isolation', () => {
     const b = await makeHousehold(prisma, 'PT-B3');
     households.push(a.householdId, b.householdId);
     currentPrice = '12.00';
-    const first = await service.addItem(a.householdId, PAGE);
-    const second = await service.addItem(b.householdId, PAGE);
+    const first = await addRead(a.householdId, PAGE);
+    const second = await addRead(b.householdId, PAGE);
     expect(first.status).toBe('created');
     expect(second.status).toBe('created');
     if (first.status !== 'created' || second.status !== 'created') return;
