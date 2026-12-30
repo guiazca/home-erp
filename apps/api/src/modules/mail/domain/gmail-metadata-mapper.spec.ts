@@ -28,6 +28,7 @@ describe('mapGmailMessageMetadata (ADR-0055, point 6)', () => {
       hasAttachments: false,
       attachmentBytes: 0,
       listUnsubscribe: null,
+      listUnsubscribePost: false,
     });
   });
 

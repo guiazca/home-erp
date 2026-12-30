@@ -1,3 +1,4 @@
+import { MAX_STORED_MESSAGES } from '../domain/mail-provider';
 import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import { MaintenanceService } from '../../../platform/maintenance/maintenance.service';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
@@ -14,7 +15,7 @@ const DRAIN_EVERY_MS = 15_000;
 const SYNC_EVERY_MS = 6 * 3_600_000;
 const DRAIN_BATCH = 5;
 /** Gmail allows about 100 full reads per user and per minute; the rest continues in the next run. */
-const LIMITS = { maxMessages: 10_000, maxReadsPerRun: 100 };
+const LIMITS = { maxMessages: MAX_STORED_MESSAGES, maxReadsPerRun: 100 };
 
 /**
  * Reads the connected mailboxes in the background, inside the API process (ADR-0011, ADR-0055).

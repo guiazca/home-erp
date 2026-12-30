@@ -49,19 +49,23 @@ const senderAddress = (fromHeader: string | null): string => {
   let angle: string | null = null;
   let quoted = false;
   let depth = 0;
+  const append = (text: string): void => {
+    if (angle === null) bare += text;
+    else angle += text;
+  };
   for (let i = 0; i < fromHeader.length; i++) {
     const c = fromHeader[i]!;
     if (c === '\\' && (quoted || depth > 0)) {
       const escaped = fromHeader[++i] ?? '';
-      if (quoted) angle === null ? (bare += escaped) : (angle += escaped);
+      if (quoted) append(escaped);
     } else if (quoted) {
-      angle === null ? (bare += c) : (angle += c);
+      append(c);
       if (c === '"') quoted = false;
     } else if (depth > 0 || c === '(') {
       depth += c === '(' ? 1 : c === ')' ? -1 : 0;
     } else if (c === '"') {
       quoted = true;
-      angle === null ? (bare += c) : (angle += c);
+      append(c);
     } else if (c === '<') {
       angle = '';
     } else if (c === '>' && angle !== null) {
@@ -69,7 +73,7 @@ const senderAddress = (fromHeader: string | null): string => {
     } else if (c === ',' && angle === null && bare.includes('@')) {
       break;
     } else {
-      angle === null ? (bare += c) : (angle += c);
+      append(c);
     }
   }
   return (angle ?? bare).trim().toLowerCase();
@@ -108,6 +112,7 @@ export const mapGmailMessageMetadata = (resource: GmailMessageResource): MailMes
     sizeBytes: resource.sizeEstimate,
     hasAttachments: attachmentParts.length > 0,
     attachmentBytes: attachmentParts.reduce((total, part) => total + (part.body?.size ?? 0), 0),
+    listUnsubscribePost: /^\s*list-unsubscribe\s*=\s*one-click\s*$/i.test(headerValue(headers, 'List-Unsubscribe-Post') ?? ''),
     listUnsubscribe: unsubscribe.length > 0 && unsubscribe.length <= MAX_LIST_UNSUBSCRIBE ? unsubscribe : null,
   };
 };

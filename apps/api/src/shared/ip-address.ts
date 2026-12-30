@@ -20,7 +20,10 @@ export function isPrivateIpv4(parts: number[]): boolean {
     (a === 169 && b === 254) || // link-local, cloud metadata
     (a === 172 && b >= 16 && b <= 31) ||
     (a === 192 && b === 168) ||
-    (a === 100 && b >= 64 && b <= 127) // carrier-grade NAT
+    (a === 100 && b >= 64 && b <= 127) || // carrier-grade NAT
+    (a === 192 && b === 0 && parts[2] === 0) || // IETF protocol assignments
+    (a === 198 && (b === 18 || b === 19)) || // benchmarking
+    a >= 224 // multicast and reserved
   );
 }
 
@@ -66,5 +69,5 @@ export function isPrivateAddress(ip: string): boolean {
   if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) {
     return isPrivateIpv4(low32); // 64:ff9b::/96 (NAT64)
   }
-  return (g[0]! & 0xfe00) === 0xfc00 || (g[0]! & 0xffc0) === 0xfe80; // fc00::/7, fe80::/10
+  return (g[0]! & 0xfe00) === 0xfc00 || (g[0]! & 0xffc0) === 0xfe80 || (g[0]! & 0xff00) === 0xff00; // fc00::/7, fe80::/10, multicast
 }

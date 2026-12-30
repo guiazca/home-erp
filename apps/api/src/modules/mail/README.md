@@ -6,9 +6,10 @@
 - **Acesso** (`domain/mail-access.ts`): o titular gere sempre; o OWNER lê e gere só com `ownerVisible` ou quando o titular está arquivado. Só o titular autoriza a conta e muda a flag. Uma conta que não se pode ler responde 404.
 - **Ligação** (`application/gmail-connection.service.ts`, `domain/gmail-oauth.ts`): código com PKCE, âmbito `gmail.modify`, `state` de uso único por dez minutos. Os tokens ficam cifrados com `MAIL_TOKEN_KEY` (AES-256-GCM). O regresso da Google redireciona para `/correio?gmail=<resultado>`. Desligar revoga o acesso e apaga tokens e metadados.
 - **Leitura** (`jobs/mail-sync.scheduler.ts`, `application/mail-sync.ts`): tarefa `mail.sync` na fila da plataforma, logo após a ligação, de seis em seis horas ou a pedido. Lista os identificadores, lê só as mensagens novas, esquece as que saíram e guarda à medida que lê. O limite da Google adia a tarefa um minuto. O motivo de uma paragem fica na conta: `RECONNECT`, `REFUSED` ou `TEMPORARY`.
-- **Dados guardados:** remetente, assunto (200 caracteres), data, tamanhos e `List-Unsubscribe`. Nunca corpos nem anexos. O texto de uma mensagem é lido a pedido e não é guardado.
+- **Dados guardados:** remetente, assunto (200 caracteres), data, tamanhos, `List-Unsubscribe` e se aceita o cancelamento num clique. Nunca corpos nem anexos. O texto de uma mensagem é lido a pedido e não é guardado.
 - **Limpeza** (`domain/mail-cleanup.ts`, `domain/mail-trash.ts`): pré-visualização e confirmação com a mesma contagem e tamanho; só `messages.trash`, até 200 mensagens por confirmação, das mais antigas para as mais recentes. A auditoria guarda só a contagem.
-- **Cancelar subscrições** (`domain/unsubscribe-target.ts`): só `List-Unsubscribe` por HTTPS, com confirmação. Desligado sem `MAIL_UNSUBSCRIBE_ENABLED=true`.
+- **Cancelar subscrições** (`domain/unsubscribe-target.ts`): a aplicação só faz o pedido com `List-Unsubscribe` por HTTPS e `List-Unsubscribe-Post` (RFC 8058), por POST, sem seguir redirecionamentos e só para endereços públicos, com confirmação. Sem isso, o ecrã mostra a ligação para a pessoa abrir. Desligado sem `MAIL_UNSUBSCRIBE_ENABLED=true`.
+- **Auditoria:** autorizar, desligar, mudar a partilha e ler o texto de uma mensagem ficam registados, sem conteúdo.
 - Os limiares de «antiga» (365 dias) e «anexo grande» (10 MB) são omissões de produto, que o cliente pode enviar.
 
 **Objetivo:** ligar várias contas de e-mail ao mesmo agregado, cada uma com autorização própria do titular, e ajudar a limpar e organizar a caixa.

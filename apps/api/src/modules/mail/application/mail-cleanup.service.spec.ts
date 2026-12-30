@@ -1,3 +1,4 @@
+import { MailProviderError } from '../domain/mail-provider';
 import { describe, expect, it, vi } from 'vitest';
 import type { MailCleanupPlan, MailCleanupSelection } from '../domain/mail-cleanup';
 import type { MailPolicy } from '../domain/mail-classification';
@@ -162,6 +163,16 @@ describe('MailCleanupService.execute (ADR-0055, emenda 28/12/2026: move to trash
     expect(trashMessage).toHaveBeenCalledTimes(2);
     expect(removeMetadata).toHaveBeenCalledWith(HOUSE_A, ACCOUNT, ['m1']);
     expect(recordTrash).toHaveBeenCalledWith(expect.objectContaining({ trashedCount: 1 }));
+  });
+
+  it.each([
+    ['unauthorized', 'MAIL_GMAIL_RECONNECT'],
+    ['rate-limited', 'MAIL_TRASH_RATE_LIMITED'],
+  ] as const)('tells the holder what to do when Gmail answers %s', async (failure, code) => {
+    const trashMessage = vi.fn().mockRejectedValue(new MailProviderError('synthetic refusal', failure));
+    const { service } = setup({ provider: { trashMessage } });
+
+    await expect(service.execute(titular, ACCOUNT, SELECTION, POLICY, CONFIRMED)).rejects.toMatchObject({ code });
   });
 
   it('writes no audit entry and keeps all metadata when the first move fails', async () => {

@@ -4,6 +4,20 @@ import type { MailSyncState, SyncAccount } from '../application/mail-sync';
 import type { MailMessageMetadata } from '../domain/mail-classification';
 import type { MailMetadataReader } from '../application/mail-messages.service';
 
+type MetadataRow = Omit<MailMessageMetadata, 'attachmentBytes'> & { attachmentBytes: bigint };
+
+const toMetadata = (r: MetadataRow): MailMessageMetadata => ({
+  providerMessageId: r.providerMessageId,
+  sender: r.sender,
+  subject: r.subject,
+  receivedAt: r.receivedAt,
+  sizeBytes: r.sizeBytes,
+  hasAttachments: r.hasAttachments,
+  attachmentBytes: Number(r.attachmentBytes),
+  listUnsubscribe: r.listUnsubscribe,
+  listUnsubscribePost: r.listUnsubscribePost,
+});
+
 export class MailSyncAccountNotFoundError extends Error {
   constructor() {
     super('connected mail account not found in household');
@@ -40,18 +54,15 @@ export class PrismaMailSyncStore implements MailMetadataReader {
         hasAttachments: true,
         attachmentBytes: true,
         listUnsubscribe: true,
+        listUnsubscribePost: true,
       },
     });
-    return rows.map((r) => ({
-      providerMessageId: r.providerMessageId,
-      sender: r.sender,
-      subject: r.subject,
-      receivedAt: r.receivedAt,
-      sizeBytes: r.sizeBytes,
-      hasAttachments: r.hasAttachments,
-      attachmentBytes: Number(r.attachmentBytes),
-      listUnsubscribe: r.listUnsubscribe,
-    }));
+    return rows.map(toMetadata);
+  }
+
+  async findMetadata(householdId: string, accountId: string, providerMessageId: string): Promise<MailMessageMetadata | null> {
+    const row = await this.prisma.mailMessageMetadata.findFirst({ where: { householdId, accountId, providerMessageId } });
+    return row === null ? null : toMetadata(row);
   }
 
   /** Forgets the stored rows of messages moved to the trash. Only rows of this household and account are touched. */
@@ -96,6 +107,7 @@ export class PrismaMailSyncStore implements MailMetadataReader {
           hasAttachments: m.hasAttachments,
           attachmentBytes: BigInt(m.attachmentBytes),
           listUnsubscribe: m.listUnsubscribe,
+          listUnsubscribePost: m.listUnsubscribePost,
         })),
         skipDuplicates: true,
       });

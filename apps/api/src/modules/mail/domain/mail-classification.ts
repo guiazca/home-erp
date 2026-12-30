@@ -17,6 +17,8 @@ export interface MailMessageMetadata {
   attachmentBytes: number;
   /** Raw List-Unsubscribe header value, or null when the message did not carry one. */
   listUnsubscribe: string | null;
+  /** True when the message offers one-click cancellation (RFC 8058, List-Unsubscribe-Post). */
+  listUnsubscribePost?: boolean;
 }
 
 export interface MailPolicy {

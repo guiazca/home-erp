@@ -24,7 +24,7 @@ describe('MailUnsubscribePreview', () => {
         body: {
           sender: 'news@shop.test',
           basedOnMessageCount: 3,
-          target: { kind: 'https', url: 'https://shop.test/unsubscribe?token=secret' },
+          target: { kind: 'https', url: 'https://shop.test/unsubscribe?token=secret', oneClick: true },
         },
       },
     });
@@ -32,7 +32,7 @@ describe('MailUnsubscribePreview', () => {
 
     choose('news@shop.test');
 
-    expect(await screen.findByText('Cancelar seria pedido a shop.test. Nada foi enviado nem aberto.')).toBeTruthy();
+    expect(await screen.findByText('O cancelamento faz-se em shop.test. Ainda não foi enviado nada.')).toBeTruthy();
     expect(screen.queryByText(/secret/)).toBeNull();
     expect(calls.at(-1)?.path).toContain('sender=news%40shop.test');
   });
@@ -51,7 +51,11 @@ describe('MailUnsubscribePreview', () => {
 
     choose('news@shop.test');
 
-    expect(await screen.findByText('Cancelar seria enviado por e-mail para leave@shop.test. Nada foi enviado.')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'Este remetente pede o cancelamento por e-mail para leave@shop.test. A aplicação não envia e-mails: escreva-lhe a partir da sua caixa.',
+      ),
+    ).toBeTruthy();
   });
 
   it('explains when the sender offers no safe way to cancel', async () => {
@@ -92,7 +96,7 @@ describe('MailUnsubscribePreview confirmation', () => {
   const PREVIEW_BODY = {
     sender: SENDER,
     basedOnMessageCount: 3,
-    target: { kind: 'https', url: 'https://shop.test/unsubscribe?token=secret' },
+    target: { kind: 'https', url: 'https://shop.test/unsubscribe?token=secret', oneClick: true },
   };
   const REQUEST = `POST /mail/accounts/${ACCOUNT_ID}/unsubscribe`;
 
@@ -107,6 +111,16 @@ describe('MailUnsubscribePreview confirmation', () => {
     mockApi({});
     renderWithClient(<MailUnsubscribePreview accountId={ACCOUNT_ID} />);
 
+    expect(screen.queryByRole('button', { name: 'Confirmar cancelamento' })).toBeNull();
+  });
+
+  it('offers the page instead of a confirmation when the sender has no one-click cancellation', async () => {
+    mockApi({ [`GET ${PREVIEW}`]: { body: { ...PREVIEW_BODY, target: { ...PREVIEW_BODY.target, oneClick: false } } } });
+    renderWithClient(<MailUnsubscribePreview accountId={ACCOUNT_ID} />);
+    choose(SENDER);
+
+    const link = await screen.findByRole('link', { name: 'Abrir a página de cancelamento' });
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
     expect(screen.queryByRole('button', { name: 'Confirmar cancelamento' })).toBeNull();
   });
 

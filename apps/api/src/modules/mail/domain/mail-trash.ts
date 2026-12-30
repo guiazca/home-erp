@@ -18,6 +18,8 @@ export class MailTrashError extends Error {
     message: string,
     /** Messages already moved to the trash when the error happened. */
     readonly movedIds: readonly string[] = [],
+    /** What the provider said, so the screen can tell "connect again" from "wait". */
+    readonly reason?: unknown,
   ) {
     super(message);
     this.name = 'MailTrashError';
@@ -63,8 +65,9 @@ export const trashPlannedMessages = async (
     const group = plan.providerMessageIds.slice(i, i + PARALLEL);
     const results = await Promise.allSettled(group.map((id) => provider.trashMessage(id)));
     moved.push(...group.filter((_, index) => results[index]?.status === 'fulfilled'));
-    if (results.some((r) => r.status === 'rejected')) {
-      throw new MailTrashError('provider failed to move a message to the trash', moved);
+    const failed = results.find((r) => r.status === 'rejected');
+    if (failed) {
+      throw new MailTrashError('provider failed to move a message to the trash', moved, failed.reason);
     }
   }
   return { trashed: moved.length };

@@ -62,6 +62,8 @@ import { MailMessagesController } from './mail-messages.controller';
         new MailMessagesService({
           accounts: new PrismaMailAccountsRepository(prisma),
           metadata: new PrismaMailSyncStore(prisma),
+          audit: new PrismaMailAccountAuditPort(prisma),
+          now: () => new Date(),
           // Reads one message's text on demand; nothing is stored.
           textReaderFor: (account) => gmail.providerFor(account),
         }),
@@ -86,7 +88,7 @@ import { MailMessagesController } from './mail-messages.controller';
       inject: [PrismaService, MailMessagesService],
       useFactory: (prisma: PrismaService, messages: MailMessagesService) => {
         const enabled = process.env.MAIL_UNSUBSCRIBE_ENABLED === 'true';
-        const requester = enabled ? createHttpsUnsubscribeRequester({ fetch, timeoutMs: 10_000 }) : null;
+        const requester = enabled ? createHttpsUnsubscribeRequester({ timeoutMs: 10_000 }) : null;
         return new MailUnsubscribeService({
           accounts: new PrismaMailAccountsRepository(prisma),
           messages,
@@ -108,6 +110,7 @@ import { MailMessagesController } from './mail-messages.controller';
           pending: new PrismaPendingGmailAuthorizationStore(prisma),
           tokens: new PrismaGmailTokenStore(prisma),
           sync: new PrismaMailSyncRequests(prisma),
+          audit: new PrismaMailAccountAuditPort(prisma),
           now: () => new Date(),
           tokenKey: config.tokenKey,
           client: { clientId: config.clientId, clientSecret: config.clientSecret, redirectUri: config.redirectUri },

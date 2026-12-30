@@ -19,5 +19,7 @@
   "MAIL_UNSUBSCRIBE_FAILED": "Não foi possível fazer o pedido de cancelamento. Nada foi confirmado; pode tentar de novo.",
   "MAIL_GMAIL_RECONNECT": "A autorização do Gmail terminou. Ligue a conta de novo.",
   "MAIL_ACCOUNT_NOT_AUTHORIZED": "Esta conta ainda não foi autorizada no Gmail. Ligue-a primeiro.",
-  "MAIL_PROVIDER_FAILED": "O Gmail não respondeu como esperado. Tente de novo dentro de um minuto."
+  "MAIL_PROVIDER_FAILED": "O Gmail não respondeu como esperado. Tente de novo dentro de um minuto.",
+  "MAIL_TRASH_RATE_LIMITED": "O Gmail pediu para abrandar. As mensagens já movidas saíram da lista. Espere um minuto e pré-visualize de novo.",
+  "MAIL_UNSUBSCRIBE_NOT_ONE_CLICK": "Este remetente não aceita o cancelamento automático. Nada foi enviado."
 }

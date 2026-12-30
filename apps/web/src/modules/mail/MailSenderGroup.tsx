@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { civilDateOf, formatDate } from '../../lib/format';
 import { ErrorAlert } from '../../ui';
 import { formatMegabytes } from './formatters';
 import { getMailMessageText, searchMailMessages, type MailMessageView, type MessageTextView } from './api';
@@ -25,17 +26,29 @@ export function MailSenderGroup({
   const [openId, setOpenId] = useState<string | null>(null);
   const [readingId, setReadingId] = useState<string | null>(null);
 
-  const listing = useQuery({
+  const listing = useInfiniteQuery({
     queryKey: ['mail', 'group', accountId, sender],
-    queryFn: () => searchMailMessages(accountId, { text: sender }),
+    queryFn: ({ pageParam }) => searchMailMessages(accountId, { sender, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const shown = pages.reduce((count, page) => count + page.messages.length, 0);
+      return last.messages.length > 0 && shown < last.total ? shown : undefined;
+    },
   });
-  // The search matches sender or subject; only the exact sender belongs to this group.
-  const messages = (listing.data?.messages ?? []).filter((message) => message.sender === sender);
+  const messages = listing.data?.pages.flatMap((page) => page.messages) ?? [];
+  const total = listing.data?.pages.at(-1)?.total ?? 0;
 
+  // The text of a message is not kept: it goes when the row closes or another one opens.
   const reader = useMutation<MessageTextView, Error, string>({
     mutationFn: (id) => getMailMessageText(accountId, id),
     onSuccess: (_, id) => setReadingId(id),
+    gcTime: 0,
   });
+  const toggle = (id: string) => {
+    reader.reset();
+    setReadingId(null);
+    setOpenId(openId === id ? null : id);
+  };
 
   return (
     <section className="section-gap-sm" aria-labelledby="mail-group-title">
@@ -75,7 +88,7 @@ export function MailSenderGroup({
                     message={message}
                     writable={writable}
                     open={openId === message.providerMessageId}
-                    onToggle={() => setOpenId(openId === message.providerMessageId ? null : message.providerMessageId)}
+                    onToggle={() => toggle(message.providerMessageId)}
                     onRead={() => reader.mutate(message.providerMessageId)}
                     reading={reader.isPending && reader.variables === message.providerMessageId}
                     text={readingId === message.providerMessageId ? reader.data : undefined}
@@ -85,8 +98,18 @@ export function MailSenderGroup({
               </tbody>
             </table>
           </div>
-          {listing.data && listing.data.total > listing.data.messages.length && (
-            <p className="muted small">{t('group.partial', { shown: listing.data.messages.length, total: listing.data.total })}</p>
+          {total > messages.length && (
+            <div className="toolbar">
+              <p className="muted small flush">{t('group.partial', { shown: messages.length, total })}</p>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={listing.isFetchingNextPage}
+                onClick={() => void listing.fetchNextPage()}
+              >
+                {t('group.more')}
+              </button>
+            </div>
           )}
         </>
       )}
@@ -112,7 +135,7 @@ function MessageRow({ accountId, message, writable, open, onToggle, onRead, read
     <>
       <tr>
         <td>{message.subject || t('group.noSubject')}</td>
-        <td data-label={t('group.columns.date')}>{new Date(message.receivedAt).toLocaleDateString('pt-PT')}</td>
+        <td data-label={t('group.columns.date')}>{formatDate(civilDateOf(message.receivedAt))}</td>
         <td data-label={t('group.columns.size')}>
           {t('megabytes', { value: formatMegabytes(message.sizeBytes) })}
           {message.hasAttachments && <span className="muted small"> · {t('group.attachments')}</span>}

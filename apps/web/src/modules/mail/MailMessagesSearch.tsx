@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Checkbox, EmptyState, QueryState } from '../../ui';
+import { civilDateOf, formatDate } from '../../lib/format';
 import { formatMegabytes } from './formatters';
 import { searchMailMessages, type MessageFiltersView } from './api';
 
@@ -10,7 +11,7 @@ import { searchMailMessages, type MessageFiltersView } from './api';
  * apagado nem aberto daqui. `version` muda quando chegam mensagens, e a pesquisa volta a correr. A pesquisa corre ao entrar e de novo a cada envio do formulário.
  */
 export function MailMessagesSearch({ accountId, version }: { accountId: string; version?: string }) {
-  const { t, i18n } = useTranslation('mail');
+  const { t } = useTranslation('mail');
   const [draft, setDraft] = useState<MessageFiltersView>({});
   const [applied, setApplied] = useState<MessageFiltersView>({});
 
@@ -86,9 +87,7 @@ export function MailMessagesSearch({ accountId, version }: { accountId: string; 
                       <tr key={message.providerMessageId}>
                         <td>{message.sender}</td>
                         <td data-label={t('search.columns.subject')}>{message.subject}</td>
-                        <td data-label={t('search.columns.receivedAt')}>
-                          {new Date(message.receivedAt).toLocaleDateString(i18n.language)}
-                        </td>
+                        <td data-label={t('search.columns.receivedAt')}>{formatDate(civilDateOf(message.receivedAt))}</td>
                         <td data-label={t('search.columns.size')}>{t('megabytes', { value: formatMegabytes(message.sizeBytes) })}</td>
                         <td data-label={t('search.columns.flags')}>
                           {[

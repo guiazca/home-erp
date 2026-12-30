@@ -67,6 +67,8 @@ model MailMessageMetadata {
   hasAttachments    Boolean
   attachmentBytes   BigInt
   listUnsubscribe   String?
+  /// True when the message offers one-click cancellation (RFC 8058).
+  listUnsubscribePost Boolean @default(false)
   syncedAt          DateTime @default(now()) @db.Timestamptz(6)
 
   account MailAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)

@@ -5,8 +5,9 @@ import { ApiError } from '../../lib/api';
 import { confirmMailUnsubscribe, previewMailUnsubscribe, type UnsubscribePreviewView } from './api';
 
 /**
- * Pré-visualização do cancelamento de subscrição de um remetente. Mostra o mecanismo que seria usado
- * (só o domínio de uma ligação, nunca o endereço completo). Não segue nem envia nada.
+ * Cancelamento de subscrição de um remetente. A pré-visualização mostra o mecanismo (só o domínio de
+ * uma ligação) e não envia nada. A aplicação só faz o pedido, depois de confirmado, a quem aceita o
+ * cancelamento num clique (RFC 8058); aos outros, a pessoa abre a página e cancela lá.
  */
 export function MailUnsubscribePreview({ accountId }: { accountId: string }) {
   const { t } = useTranslation('mail');
@@ -36,7 +37,9 @@ export function MailUnsubscribePreview({ accountId }: { accountId: string }) {
   });
 
   const result = preview.data;
-  const confirmable = result !== undefined && result.target.kind === 'https';
+  const target = result?.target;
+  // Once sent, the same request is not offered again.
+  const confirmable = target?.kind === 'https' && target.oneClick && !confirm.isSuccess;
   const confirmTo = () => {
     if (!result || result.target.kind !== 'https') return;
     confirm.mutate({ sender: result.sender, host: hostOf(result.target.url), basedOnMessageCount: result.basedOnMessageCount });
@@ -75,6 +78,14 @@ export function MailUnsubscribePreview({ accountId }: { accountId: string }) {
           </button>
         </div>
       )}
+      {target?.kind === 'https' && !target.oneClick && (
+        <p>
+          {t('unsubscribe.manual')}{' '}
+          <a href={target.url} target="_blank" rel="noopener noreferrer">
+            {t('unsubscribe.openPage')}
+          </a>
+        </p>
+      )}
       {confirm.isSuccess && <p role="status">{t('unsubscribe.requested')}</p>}
       {confirm.isError && (
         <p role="alert" className="muted small flush">
@@ -100,6 +111,7 @@ function UnsubscribeResult({ result }: { result: UnsubscribePreviewView }) {
 /** The message for a failed confirmation, by status. A 409 means the sender changed since the preview. */
 function confirmErrorText(error: Error, t: (key: string) => string): string {
   if (error instanceof ApiError && error.status === 503) return t('unsubscribe.unavailable');
+  if (error instanceof ApiError && error.problem.messageCode === 'MAIL_UNSUBSCRIBE_NOT_ONE_CLICK') return t('unsubscribe.notOneClick');
   if (error instanceof ApiError && error.status === 409) return t('unsubscribe.stale');
   return t('unsubscribe.requestFailed');
 }

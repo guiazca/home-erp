@@ -20,7 +20,10 @@ describe('scanHtml', () => {
   });
 
   it('skips comments and declarations, and keeps a lone "<" as text', () => {
-    expect(tokens('<!doctype html><!-- <p> -->a < b')).toEqual([{ type: 'text', text: 'a ' }, { type: 'text', text: '< b' }]);
+    expect(tokens('<!doctype html><!-- <p> -->a < b')).toEqual([
+      { type: 'text', text: 'a ' },
+      { type: 'text', text: '< b' },
+    ]);
   });
 
   it('keeps the first value of a repeated attribute', () => {

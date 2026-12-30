@@ -37,7 +37,7 @@ const ownerWithoutFlag = { householdId: HOUSE_A, role: 'OWNER', personId: OTHER_
 const preview = (overrides: Partial<UnsubscribePreviewFacts> = {}): UnsubscribePreviewFacts => ({
   sender: SENDER,
   basedOnMessageCount: 3,
-  target: { kind: 'https', url: STORED_URL },
+  target: { kind: 'https', url: STORED_URL, oneClick: true },
   ...overrides,
 });
 
@@ -146,6 +146,20 @@ describe('MailUnsubscribeService.execute', () => {
 
     expect(error).toMatchObject({ code: 'MAIL_UNSUBSCRIBE_FAILED' });
     expect(String((error as Error).message)).not.toContain('synthetic-token');
+    expect(recordUnsubscribe).not.toHaveBeenCalled();
+  });
+});
+
+describe('MailUnsubscribeService and one-click (RFC 8058)', () => {
+  it('sends nothing for a sender that does not offer one-click', async () => {
+    const { service, request } = setup({ facts: preview({ target: { kind: 'https', url: STORED_URL, oneClick: false } }) });
+    await expect(service.execute(titular, ACCOUNT, SENDER, confirmation)).rejects.toMatchObject({ code: 'MAIL_UNSUBSCRIBE_NOT_ONE_CLICK' });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('takes a redirect as a request that was not accepted', async () => {
+    const { service, recordUnsubscribe } = setup({ requester: { request: () => Promise.resolve({ status: 302 }) } });
+    await expect(service.execute(titular, ACCOUNT, SENDER, confirmation)).rejects.toMatchObject({ code: 'MAIL_UNSUBSCRIBE_FAILED' });
     expect(recordUnsubscribe).not.toHaveBeenCalled();
   });
 });

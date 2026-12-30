@@ -1,4 +1,4 @@
-import { canManageMailAccount, type MailAccountAccess, type MailActor } from '../domain/mail-access';
+import { canManageMailAccount, type MailActor } from '../domain/mail-access';
 import {
   assertUnsubscribeConfirmed,
   MailUnsubscribeError,
@@ -6,6 +6,7 @@ import {
   type UnsubscribePreviewFacts,
 } from '../domain/mail-unsubscribe';
 import type { MailAccountRecord, MailAccountsRepository } from './mail-accounts.ports';
+import { toAccess } from './mail-accounts.ports';
 import { MailAccountsError } from './mail-accounts.service';
 import type { MailMessagesService } from './mail-messages.service';
 
@@ -15,7 +16,7 @@ import type { MailMessagesService } from './mail-messages.service';
  * keeps only the fact of the request. A `null` requester means the feature is off (default).
  */
 
-/** Sends one request to the link. Implementations never follow the link's body and never log its URL. */
+/** Sends the one-click request to the link. Implementations never follow the link's body and never log its URL. */
 export interface UnsubscribeRequester {
   request(url: string): Promise<{ status: number }>;
 }
@@ -46,14 +47,6 @@ export interface MailUnsubscribeResult {
   httpStatus: number;
 }
 
-const toAccess = (record: MailAccountRecord): MailAccountAccess => ({
-  householdId: record.householdId,
-  holderPersonId: record.holderPersonId,
-  ownerVisible: record.ownerVisible,
-  holderActive: record.holderActive,
-  disconnected: record.status === 'DISCONNECTED',
-});
-
 export class MailUnsubscribeService {
   constructor(private readonly deps: MailUnsubscribeDeps) {}
 
@@ -74,6 +67,9 @@ export class MailUnsubscribeService {
     }
 
     const facts: UnsubscribePreviewFacts = await this.deps.messages.unsubscribePreview(actor, accountId, sender);
+    if (facts.target.kind === 'https' && !facts.target.oneClick) {
+      throw new MailAccountsError('MAIL_UNSUBSCRIBE_NOT_ONE_CLICK');
+    }
     let url: string;
     try {
       ({ url } = assertUnsubscribeConfirmed(facts, confirmation));
@@ -89,7 +85,8 @@ export class MailUnsubscribeService {
       // The error is dropped on purpose: it may carry the link, which holds a token.
       throw new MailAccountsError('MAIL_UNSUBSCRIBE_FAILED');
     }
-    if (status >= 400) {
+    // A redirect is not a confirmation: the request was not taken (RFC 8058, section 3.1).
+    if (status < 200 || status >= 300) {
       throw new MailAccountsError('MAIL_UNSUBSCRIBE_FAILED');
     }
 

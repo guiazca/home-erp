@@ -3,7 +3,7 @@ import { auditStamp } from '../../../platform/audit/audit-event';
 import type { MailAccountAuditEntry, MailAccountAuditPort } from '../application/mail-accounts.ports';
 
 /**
- * Writes mail visibility changes to the platform audit table (core.audit_events).
+ * Writes what was done to mail accounts to the platform audit table (core.audit_events).
  * Only field names are stored, never values (AGENTS.md: no sensitive values in logs or records).
  */
 export class PrismaMailAccountAuditPort implements MailAccountAuditPort {
@@ -16,7 +16,7 @@ export class PrismaMailAccountAuditPort implements MailAccountAuditPort {
         householdId: entry.householdId,
         actorType: 'HUMAN',
         actorId: entry.actorUserId,
-        action: 'MAIL_ACCOUNT_UPDATED',
+        action: entry.action,
         entityType: 'MailAccount',
         entityId: entry.accountId,
         changedFields: entry.changedFields,

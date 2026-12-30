@@ -32,6 +32,7 @@ export function ConnectGmailDialog({ account, onClose }: { account: MailAccountV
         <li>{t('connect.stores')}</li>
         <li>{t('connect.can')}</li>
         <li>{t('connect.never')}</li>
+        <li>{t(account.ownerVisible ? 'connect.ownerSees' : 'connect.ownerInactive')}</li>
       </ul>
       <p className="muted small">{t('connect.unverified')}</p>
       <ErrorAlert error={start.error} />
