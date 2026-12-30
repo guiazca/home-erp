@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Checkbox, EmptyState, QueryState } from '../../ui';
 import { civilDateOf, formatDate } from '../../lib/format';
 import { formatMegabytes } from './formatters';
-import { searchMailMessages, type MessageFiltersView } from './api';
+import { MESSAGES_PAGE, nextMessagesOffset, searchMailMessages, type MessageFiltersView } from './api';
 import { queryKeys } from '../../lib/query-keys';
 
 /**
@@ -16,9 +16,11 @@ export function MailMessagesSearch({ accountId, version }: { accountId: string; 
   const [draft, setDraft] = useState<MessageFiltersView>({});
   const [applied, setApplied] = useState<MessageFiltersView>({});
 
-  const listing = useQuery({
+  const listing = useInfiniteQuery({
     queryKey: queryKeys.mail.messages(accountId, version, applied),
-    queryFn: () => searchMailMessages(accountId, applied),
+    queryFn: ({ pageParam }) => searchMailMessages(accountId, { ...applied, offset: pageParam, limit: MESSAGES_PAGE }),
+    initialPageParam: 0,
+    getNextPageParam: nextMessagesOffset,
     placeholderData: keepPreviousData,
   });
 
@@ -63,15 +65,14 @@ export function MailMessagesSearch({ accountId, version }: { accountId: string; 
       </form>
 
       <QueryState query={listing}>
-        {(data) =>
-          data.messages.length === 0 ? (
+        {(data) => {
+          const messages = data.pages.flatMap((page) => page.messages);
+          const total = data.pages.at(-1)?.total ?? 0;
+          return messages.length === 0 ? (
             <EmptyState title={t('search.empty')} />
           ) : (
             <>
-              <p className="muted small">{t('search.total', { count: data.total })}</p>
-              {data.messages.length < data.total && (
-                <p className="muted small">{t('search.truncated', { shown: data.messages.length, total: data.total })}</p>
-              )}
+              <p className="muted small">{t('search.total', { count: total })}</p>
               <div className="table-wrap table-wrap--reflow">
                 <table className="table--reflow" aria-label={t('search.resultsLabel')}>
                   <thead>
@@ -84,7 +85,7 @@ export function MailMessagesSearch({ accountId, version }: { accountId: string; 
                     </tr>
                   </thead>
                   <tbody>
-                    {data.messages.map((message) => (
+                    {messages.map((message) => (
                       <tr key={message.providerMessageId}>
                         <td>{message.sender}</td>
                         <td data-label={t('search.columns.subject')}>{message.subject}</td>
@@ -104,9 +105,22 @@ export function MailMessagesSearch({ accountId, version }: { accountId: string; 
                   </tbody>
                 </table>
               </div>
+              {messages.length < total && (
+                <div className="toolbar">
+                  <p className="muted small flush">{t('group.partial', { shown: messages.length, total })}</p>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    disabled={listing.isFetchingNextPage || listing.isPlaceholderData}
+                    onClick={() => void listing.fetchNextPage()}
+                  >
+                    {t('group.more')}
+                  </button>
+                </div>
+              )}
             </>
-          )
-        }
+          );
+        }}
       </QueryState>
     </section>
   );

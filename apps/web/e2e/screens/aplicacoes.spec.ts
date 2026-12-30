@@ -24,7 +24,7 @@ const APPS = [
   { name: 'Seguidor de preços', path: '/acompanhamento-precos', title: 'Seguidor de preços' },
   { name: 'Central de e-mails', path: '/correio', title: 'Central de e-mails' },
   { name: 'Descarregador de vídeos', path: '/videos', title: 'Descarregador de vídeos' },
-  { name: 'Monitor de jogos', path: '/jogos-gratis', title: 'Jogos grátis' },
+  { name: 'Jogos grátis', path: '/jogos-gratis', title: 'Jogos grátis' },
 ];
 
 test.beforeAll(() => {
@@ -51,20 +51,20 @@ test('o administrador instala cada módulo novo e entra nele pelo ecrã inicial'
 test('desativar pede confirmação, fecha o endereço do módulo, e ativar volta a abri-lo', async ({ page }) => {
   await loginAndOpen(page, OWNER, '/');
   await page.getByText('Gerir módulos', { exact: true }).click();
-  const card = page.locator('.app-manage li').filter({ has: page.getByRole('heading', { name: 'Monitor de jogos', exact: true }) });
+  const card = page.locator('.app-manage li').filter({ has: page.getByRole('heading', { name: 'Jogos grátis', exact: true }) });
 
   await card.getByRole('button', { name: 'Desativar', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(card.getByText('Ativo', { exact: true })).toBeVisible();
 
   await card.getByRole('button', { name: 'Desativar', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Desativar Monitor de jogos?' }).getByRole('button', { name: 'Desativar', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Desativar Jogos grátis?' }).getByRole('button', { name: 'Desativar', exact: true }).click();
   await expect(card.getByText('Desativado', { exact: true })).toBeVisible();
-  await expect(page.locator('.app-grid').getByRole('link', { name: 'Monitor de jogos', exact: true })).toHaveCount(0);
+  await expect(page.locator('.app-grid').getByRole('link', { name: 'Jogos grátis', exact: true })).toHaveCount(0);
 
   // A typed or saved address does not open it either, and the server refuses its data.
   await page.goto('/jogos-gratis');
-  await expect(page.getByRole('heading', { name: 'Monitor de jogos não está ativo', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Jogos grátis não está ativo', exact: true })).toBeVisible();
   expect((await page.request.get('/api/v1/game-deals/free-offers')).status()).toBe(403);
 
   await page.goto('/');

@@ -4,7 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { civilDateOf, formatDate } from '../../lib/format';
 import { ErrorAlert } from '../../ui';
 import { formatMegabytes } from './formatters';
-import { getMailMessageText, searchMailMessages, type MailMessageView, type MessageTextView } from './api';
+import {
+  getMailMessageText,
+  MESSAGES_PAGE,
+  nextMessagesOffset,
+  searchMailMessages,
+  type MailMessageView,
+  type MessageTextView,
+} from './api';
 import { MailBlockSender } from './MailBlockSender';
 import { MailTrashConfirm } from './MailTrashConfirm';
 import { queryKeys } from '../../lib/query-keys';
@@ -30,12 +37,9 @@ export function MailSenderGroup({
 
   const listing = useInfiniteQuery({
     queryKey: queryKeys.mail.group(accountId, sender),
-    queryFn: ({ pageParam }) => searchMailMessages(accountId, { sender, offset: pageParam }),
+    queryFn: ({ pageParam }) => searchMailMessages(accountId, { sender, offset: pageParam, limit: MESSAGES_PAGE }),
     initialPageParam: 0,
-    getNextPageParam: (last, pages) => {
-      const shown = pages.reduce((count, page) => count + page.messages.length, 0);
-      return last.messages.length > 0 && shown < last.total ? shown : undefined;
-    },
+    getNextPageParam: nextMessagesOffset,
   });
   const messages = listing.data?.pages.flatMap((page) => page.messages) ?? [];
   const total = listing.data?.pages.at(-1)?.total ?? 0;

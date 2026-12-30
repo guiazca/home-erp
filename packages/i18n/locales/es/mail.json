@@ -91,7 +91,6 @@
     "empty": "Ningún mensaje coincide con esta búsqueda.",
     "total_one": "{{count}} resultado",
     "total_other": "{{count}} resultados",
-    "truncated": "Se muestran solo {{shown}} de {{total}} mensajes. Afine la búsqueda para ver el resto.",
     "resultsLabel": "Resultados de la búsqueda",
     "columns": {
       "sender": "Remitente",

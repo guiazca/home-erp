@@ -40,6 +40,22 @@ function providerOf(host: string, enabled: ReadonlySet<SourceProvider>): SourceP
   return null;
 }
 
+const VIDEO_ID = /^[\w-]+$/;
+
+/**
+ * One address for each YouTube video, so that a short link, a shared link with extra parameters and the
+ * full address count as the same request. An address without a video in it is returned as it came.
+ */
+function canonicalUrl(url: URL, host: string, provider: SourceProvider): string {
+  if (provider !== 'youtube') return url.toString();
+  const [first, second] = url.pathname.split('/').filter(Boolean);
+  let id: string | null | undefined = null;
+  if (host === 'youtu.be') id = first;
+  else if (first === 'watch') id = url.searchParams.get('v');
+  else if (first === 'shorts' || first === 'live' || first === 'embed') id = second;
+  return id && VIDEO_ID.test(id) ? `https://www.youtube.com/watch?v=${id}` : url.toString();
+}
+
 export function validateSourceUrl(raw: string, enabled: ReadonlySet<SourceProvider>): SourceCheck {
   let url: URL;
   try {
@@ -57,5 +73,5 @@ export function validateSourceUrl(raw: string, enabled: ReadonlySet<SourceProvid
   const provider = providerOf(host, enabled);
   if (!provider) return { ok: false, reason: 'provider-disabled' };
 
-  return { ok: true, provider, url: url.toString() };
+  return { ok: true, provider, url: canonicalUrl(url, host, provider) };
 }

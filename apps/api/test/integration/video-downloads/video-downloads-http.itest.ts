@@ -75,6 +75,16 @@ describe('asking for a download', () => {
     expect(await stateOf(job.id)).toBe('QUEUED');
   });
 
+  it('refuses the same video asked by its short link', async () => {
+    const url = video();
+    const job = await enqueue(url);
+    const short = `https://youtu.be/${new URL(url).searchParams.get('v')}?si=partilha`;
+    await as(owner, 'post').send({ sourceUrl: short, formatId: 'best' }).expect(409);
+    // The other format is a different file, so it is still accepted.
+    await as(owner, 'post').send({ sourceUrl: short, formatId: 'audio' }).expect(201);
+    expect(await stateOf(job.id)).toBe('QUEUED');
+  });
+
   it.each([
     ['a private address', 'http://127.0.0.1/video'],
     ['the cloud metadata address', 'http://169.254.169.254/latest'],

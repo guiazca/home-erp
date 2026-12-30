@@ -70,6 +70,9 @@ O Home ERP deixa de ser só finanças: passa a ter várias aplicações na mesma
 
 ### Corrigido
 
+- Descarregador de vídeos: o mesmo vídeo do YouTube pedido pelo endereço curto (`youtu.be`), por uma ligação de partilha ou pelo endereço completo conta como um só pedido.
+- Central de e-mails: a pesquisa e as mensagens de um remetente aparecem 20 de cada vez, com «Carregar mais», em vez de 100 numa página muito comprida no telemóvel.
+- O quadrado da aplicação de jogos chama-se «Jogos grátis», como o ecrã.
 - Perfil: as sessões ativas mostram a data e a hora por extenso, em vez do formato interno, e «Escolher imagem» passa a parecer um botão. Seguidor de preços: nos alertas, a data e «Por ler» deixam de aparecer coladas.
 - O aviso «Sair sem guardar?» deixa de aparecer depois de gravar nos ecrãs em que o formulário continua aberto ou guarda os valores: taxas de câmbio, cartões, convites e nova tentativa de importação do cartão de benefícios (#619).
 - **Compras a prestações:** repetir o envio já não cria um segundo plano.
