@@ -1362,7 +1362,7 @@ button.link-button:hover:not(:disabled) {
 .avatar-section .avatar-none {
   color: var(--color-text-muted);
 }
-.avatar-section .avatar-actions:has(input[type='file']:focus-visible) > label.btn {
+.avatar-section .avatar-actions:has(input[type='file']:focus-visible) > label.button {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);
 }
@@ -1372,4 +1372,22 @@ button.link-button:hover:not(:disabled) {
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+}
+
+/* Rows of a plain list with an action at the end: price alerts and open sessions. */
+.stack-list,
+.session-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.row-between,
+.session-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
 }
