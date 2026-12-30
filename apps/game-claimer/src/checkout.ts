@@ -117,14 +117,23 @@ const LAUNCHER_PROMPT =
   '#launcher-onboard-install-prompt-title, #launcher-onboard-rewards-intro-title, #launcher-onboard-install-retry-title';
 
 /** innerText, because the page also carries these texts in a script. */
-export function isDone(page: Document, ownedBefore: number): boolean {
-  const docs = [page, ...frames(page)];
+function saysDone(doc: Document): boolean {
+  const text = normalize(doc.body?.innerText);
+  return DONE.some((phrase) => text.includes(phrase));
+}
+
+/** What the product page showed before the order, so that its own words never read as a finished claim. */
+export interface Before {
+  owned: number;
+  saidDone: boolean;
+}
+export const lookBefore = (page: Document): Before => ({ owned: ownedButtons(page), saidDone: saysDone(page) });
+
+export function isDone(page: Document, before: Before): boolean {
+  const inside = frames(page);
   return (
-    ownedButtons(page) > ownedBefore ||
-    docs.some((doc) => doc.querySelector(LAUNCHER_PROMPT) !== null) ||
-    docs.some((doc) => {
-      const text = normalize(doc.body?.innerText);
-      return DONE.some((phrase) => text.includes(phrase));
-    })
+    ownedButtons(page) > before.owned ||
+    [page, ...inside].some((doc) => doc.querySelector(LAUNCHER_PROMPT) !== null) ||
+    (before.saidDone ? inside : [page, ...inside]).some(saysDone)
   );
 }

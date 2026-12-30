@@ -7,7 +7,13 @@ export interface State {
   checkedAt: number | null;
   checkFailed: boolean;
   /** The one claim in progress. Kept in storage because the background can be stopped at any moment. */
-  active: { key: string; tabId: number; startedAt: number; loads: number; lastTabId: number | null } | null;
+  active: {
+    key: string;
+    tabId: number;
+    startedAt: number;
+    loads: number;
+    /** The tab the person was in when the claim came forward. */ returnTo: number | null;
+  } | null;
   /** Set by "Check now" until nothing is left to try: the games already tried in this round. */
   manual: string[] | null;
   erpOrigin: string | null;

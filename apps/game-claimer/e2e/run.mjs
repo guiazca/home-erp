@@ -37,6 +37,7 @@ const feed = () => ({
 const product = () => `<!doctype html><title>Demo</title>
 <egs-navigation isloggedin="${store.mode !== 'signedOut'}"></egs-navigation>
 <button data-testid="purchase-cta-button">${store.mode === 'owned' ? 'In Library' : 'Get'}</button>
+<p>Explore the city: it's all yours.</p>
 <script>document.querySelector('button').onclick = (e) => {
   if (e.target.textContent !== 'Get' || document.querySelector('iframe')) return;
   const frame = document.createElement('iframe'); frame.src = '/purchase?offers=demo'; frame.style = 'width:800px;height:500px';
@@ -181,6 +182,11 @@ try {
   await run('repriced');
   await ends('repriced', 'not-free', 1);
 
+  // Not the neighbour the browser would choose by itself.
+  const personPage = await context.newPage();
+  await context.newPage();
+  await personPage.bringToFront();
+  const personTab = await worker.evaluate(async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0].id);
   await run('captcha');
   await until('captcha tab in front', async () => {
     const page = context.pages().find((candidate) => candidate.url().includes('epicgames'));
@@ -188,7 +194,8 @@ try {
   });
   if ((await outcome()) !== null) throw new Error('captcha: ended before the person');
   store.solved = true;
-  await until('captcha -> claimed', async () => (await outcome()) === 'claimed');
+  await until('captcha -> claimed', async () => (await outcome()) === 'claimed' && !(await state()).active);
+  await until('back in the tab of the person', () => worker.evaluate((id) => chrome.tabs.get(id).then((tab) => tab.active), personTab));
   console.log('ok captcha: waits for the person, then finishes');
 
   // Last, because it waits the whole time the store has to show a free order.

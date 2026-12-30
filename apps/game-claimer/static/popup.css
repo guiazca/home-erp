@@ -9,7 +9,9 @@ body {
   width: 340px;
   margin: 0;
   padding: 16px;
-  font: 14px/1.45 system-ui, sans-serif;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
 }
 h1 {
   margin: 0 0 12px;

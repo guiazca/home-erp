@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { api, type Me, type Preferences } from '../../lib/api';
-import { supportedLanguages } from '../../lib/installation';
 import { Checkbox, FormCard, QueryState, SelectField, TextField, UnsavedChangesGuard } from '../../ui';
 import { AvatarSection } from './AvatarSection';
 import { SessionsSection } from './SessionsSection';
@@ -68,7 +67,6 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
   const initial = {
     displayName: profile.user.displayName,
     country: p.country ?? '',
-    language: p.language ?? '',
     currency: p.currency ?? '',
     timezone: p.timezone ?? '',
     startPage: p.startPage ?? '',
@@ -84,7 +82,6 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
         displayName: values.displayName,
         preferences: {
           country: values.country || null,
-          language: values.language || null,
           currency: values.currency || null,
           timezone: values.timezone || null,
           startPage: values.startPage || null,
@@ -123,13 +120,9 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
             disabled={me.readOnly}
             hint={me.readOnly ? t('displayName.readOnlyHint') : undefined}
           />
-          <SelectField label={t('language.label')} value={f.language} onChange={set('language')} hint={t('language.hint')} disabled>
+          {/* The administrator decides it (ADR-0048). It is not sent: an old choice the API no longer accepts would block saving. */}
+          <SelectField label={t('language.label')} value="" onChange={() => undefined} hint={t('language.hint')} disabled>
             <option value="">{t('language.installation', { locale: me.household.locale })}</option>
-            {supportedLanguages().map((code) => (
-              <option key={code} value={code}>
-                {t(`languageName.${code}`, { ns: 'common' })}
-              </option>
-            ))}
           </SelectField>
           <TextField
             label={t('country.label')}

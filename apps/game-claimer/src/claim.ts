@@ -1,6 +1,6 @@
-import { checkouts, findConsent, findDeviceContinue, frames, isCaptchaShown, isDone, readOrder } from './checkout';
+import { checkouts, findConsent, findDeviceContinue, frames, isCaptchaShown, isDone, lookBefore, readOrder, type Before } from './checkout';
 import type { Outcome } from './plan';
-import { ownedButtons, readPage } from './page';
+import { readPage } from './page';
 
 export interface ClaimHost {
   page: Document;
@@ -28,10 +28,10 @@ export async function claimGame(host: ClaimHost): Promise<Outcome> {
   const start = await waitForButton(host);
   if (typeof start === 'string') return start;
 
-  const ownedBefore = ownedButtons(host.page);
+  const before = lookBefore(host.page);
   const clickedAt = host.now();
   click(start);
-  return finishCheckout(host, ownedBefore, clickedAt);
+  return finishCheckout(host, before, clickedAt);
 }
 
 async function waitForButton(host: ClaimHost): Promise<HTMLButtonElement | Outcome> {
@@ -54,7 +54,7 @@ async function waitForButton(host: ClaimHost): Promise<HTMLButtonElement | Outco
   return last.kind === 'other' ? 'not-free' : 'failed';
 }
 
-async function finishCheckout(host: ClaimHost, ownedBefore: number, clickedAt: number): Promise<Outcome> {
+async function finishCheckout(host: ClaimHost, before: Before, clickedAt: number): Promise<Outcome> {
   const { page } = host;
   let deadline = clickedAt + CHECKOUT_MS;
   let captcha = false;
@@ -64,7 +64,7 @@ async function finishCheckout(host: ClaimHost, ownedBefore: number, clickedAt: n
   let sawPaid = false;
 
   for (; host.now() < deadline; await host.wait(POLL)) {
-    if (isDone(page, ownedBefore)) return 'claimed';
+    if (isDone(page, before)) return 'claimed';
 
     if (isCaptchaShown([page, ...frames(page)])) {
       if (!captcha) {
@@ -119,7 +119,7 @@ async function finishCheckout(host: ClaimHost, ownedBefore: number, clickedAt: n
       host.showTab();
     }
   }
-  if (isDone(page, ownedBefore)) return 'claimed';
+  if (isDone(page, before)) return 'claimed';
   if (captcha) return 'needs-you';
   return sawPaid ? 'not-free' : 'failed';
 }

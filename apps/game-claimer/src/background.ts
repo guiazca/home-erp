@@ -65,12 +65,11 @@ async function claimNext(): Promise<void> {
     if (state.manual !== null) await writeState({ manual: null });
     return;
   }
-  const [current] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   // Opened empty first: the page must not ask what to do before the claim is written down.
   const tab = await chrome.tabs.create({ url: 'about:blank', active: false });
   if (tab.id === undefined) return;
   await writeState({
-    active: { key: next.key, tabId: tab.id, startedAt: now, loads: 0, lastTabId: current?.id ?? null },
+    active: { key: next.key, tabId: tab.id, startedAt: now, loads: 0, returnTo: null },
     manual: state.manual && [...state.manual, next.key],
     games: state.games.map((game) => (game.key === next.key ? { ...game, attemptedAt: now } : game)),
   });
@@ -82,6 +81,9 @@ async function finish(outcome: Outcome): Promise<void> {
   if (!active) return;
   const game = games.find((candidate) => candidate.key === active.key);
   await writeState({ active: null, games: games.map((item) => (item.key === active.key ? { ...item, outcome } : item)) });
+  // Back to where the person was, unless they already left the claim's tab.
+  const isInFront = (await chrome.tabs.get(active.tabId).catch(() => undefined))?.active;
+  if (isInFront && active.returnTo !== null) await chrome.tabs.update(active.returnTo, { active: true }).catch(() => undefined);
   await chrome.tabs.remove(active.tabId).catch(() => undefined);
   void chrome.notifications.clear('person');
 
@@ -107,6 +109,10 @@ async function syncErp(isNow: boolean): Promise<void> {
 }
 
 async function showClaimTab(tabId: number, withWindow: boolean): Promise<void> {
+  const { active } = await readState();
+  const { windowId } = await chrome.tabs.get(tabId);
+  const [current] = await chrome.tabs.query({ active: true, windowId });
+  if (active && current?.id !== undefined && current.id !== tabId) await writeState({ active: { ...active, returnTo: current.id } });
   const tab = await chrome.tabs.update(tabId, { active: true });
   if (withWindow && tab) await chrome.windows.update(tab.windowId, { focused: true });
 }

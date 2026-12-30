@@ -19,6 +19,7 @@ Resgata os jogos grátis da Epic com a sessão que a pessoa já tem no browser e
 - **Não contorna captchas**, verificações de idade nem da Cloudflare: põe o separador à frente, avisa e espera dez minutos.
 - Um jogo que falhou volta a ser tentado passadas 12 horas, ou 3 no último dia.
 - Marca o jogo no Home ERP a partir de uma página do próprio Home ERP, com a sessão que lá existe. Não guarda palavras-passe nem tokens. O que sabe fica no `storage` do browser.
+- **Só se o servidor estiver acessível.** Fora de casa e sem VPN, deixar o endereço vazio: noutra rede, o mesmo endereço pode ser de outro aparelho, que receberia o cookie da sessão. Os jogos resgatados ficam por marcar até 30 dias depois de a oferta acabar e são enviados quando o endereço voltar.
 
 ## Quando a loja mudar
 
