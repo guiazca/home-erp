@@ -1,3 +1,5 @@
 {
-  "GAME_DEALS_OFFER_NOT_FOUND": "Esta oferta já não está na lista. Atualize a página."
+  "GAME_DEALS_OFFER_NOT_FOUND": "Esta oferta já não está na lista. Atualize a página.",
+  "GAME_DEALS_WISHLIST_TITLE_INVALID": "Indique um título de jogo com até 200 caracteres.",
+  "GAME_DEALS_WISHLIST_ITEM_NOT_FOUND": "Este jogo já não está na lista de desejos."
 }

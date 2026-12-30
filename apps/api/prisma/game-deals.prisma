@@ -77,3 +77,21 @@ model ClaimAttempt {
   @@map("claim_attempts")
   @@schema("game_deals")
 }
+
+/// A game a person wants to follow. Private: each row carries householdId and userId, and reads filter by both.
+/// `titleKey` is the title trimmed and lowercased, so the same game is not listed twice.
+model WishlistEntry {
+  id          String   @id @default(uuid()) @db.Uuid
+  householdId String   @db.Uuid
+  userId      String   @db.Uuid
+  title       String   @db.VarChar(200)
+  titleKey    String   @db.VarChar(200)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, userId, titleKey])
+  @@index([householdId, userId])
+  @@map("wishlist_entries")
+  @@schema("game_deals")
+}

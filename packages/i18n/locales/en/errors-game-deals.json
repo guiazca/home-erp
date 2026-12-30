@@ -1,3 +1,5 @@
 {
-  "GAME_DEALS_OFFER_NOT_FOUND": "This offer is no longer in the list. Refresh the page."
+  "GAME_DEALS_OFFER_NOT_FOUND": "This offer is no longer in the list. Refresh the page.",
+  "GAME_DEALS_WISHLIST_TITLE_INVALID": "Give a game title of up to 200 characters.",
+  "GAME_DEALS_WISHLIST_ITEM_NOT_FOUND": "This game is no longer in the wishlist."
 }

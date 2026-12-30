@@ -8,10 +8,12 @@ import { createEpicRefresher } from './suppliers/epic/epic-refresh';
 import { createPublicJsonFetcher } from './suppliers/fetch-public-json';
 import { createPrismaFreeOfferStore } from './suppliers/free-offer-catalog.prisma-store';
 import { createPrismaSupplierCheckStore } from './suppliers/supplier-check.prisma-store';
+import { Wishlist } from './wishlist/wishlist';
 
 @Module({
   controllers: [GameDealsController],
   providers: [
+    { provide: Wishlist, inject: [PrismaService], useFactory: (prisma: PrismaService) => new Wishlist(prisma) },
     { provide: ManualClaims, inject: [PrismaService], useFactory: (prisma: PrismaService) => new ManualClaims(prisma) },
     { provide: FREE_OFFER_STORE, inject: [PrismaService], useFactory: (prisma: PrismaService) => createPrismaFreeOfferStore(prisma) },
     {
