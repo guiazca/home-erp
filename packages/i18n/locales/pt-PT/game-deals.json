@@ -31,6 +31,8 @@
     "last": "Loja lida em {{when}}.",
     "never": "A loja ainda não foi lida. A primeira leitura é feita pouco depois de o servidor arrancar.",
     "failed": "Não foi possível ler a loja. Volta a ser tentado dentro de uma hora.",
-    "failedSince": "Não foi possível ler a loja. A lista é da leitura de {{when}} e pode estar desatualizada. Volta a ser tentado dentro de uma hora."
+    "failedSince": "Não foi possível ler a loja. A lista é da leitura de {{when}} e pode estar desatualizada. Volta a ser tentado dentro de uma hora.",
+    "noOffers": "A loja não indica nenhum jogo grátis neste momento.",
+    "noOffersSince": "A loja não indica nenhum jogo grátis neste momento. A lista é da leitura de {{when}}."
   }
 }

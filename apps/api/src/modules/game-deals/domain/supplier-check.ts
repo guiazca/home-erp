@@ -1,4 +1,5 @@
-export type SupplierCheckFailure = 'network' | 'invalid-payload';
+/** `no-offers`: the store answered and listed no free game. `internal`: the read broke on our side. */
+export type SupplierCheckFailure = 'network' | 'invalid-payload' | 'no-offers' | 'internal';
 
 /** Last read of one supplier. `lastFailure` is null when the last read succeeded. */
 export interface SupplierCheck {

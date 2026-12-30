@@ -24,11 +24,14 @@ export interface SupplierOffer {
   requiresSubscription: boolean;
 }
 
-export type RejectionReason = 'not-free' | 'not-started' | 'expired' | 'invalid-dates' | 'invalid-text' | 'subscription-only';
+export type RejectionReason =
+  'not-free' | 'not-started' | 'expired' | 'invalid-dates' | 'invalid-text' | 'subscription-only' | 'never-paid';
 
 /** Column limits in the game_deals free-offer catalog migration (title VARCHAR(300), url VARCHAR(1000)). */
 const MAX_TITLE_LENGTH = 300;
 const MAX_URL_LENGTH = 1000;
+/** The key is `supplier:supplierId` in VARCHAR(200). */
+const MAX_SUPPLIER_ID_LENGTH = 190;
 
 export interface FreeOffer {
   key: string;
@@ -43,7 +46,10 @@ export interface FreeOffer {
 
 export type ClassificationResult = { status: 'free'; offer: FreeOffer } | { status: 'rejected'; reason: RejectionReason };
 
-function isStorableText(title: string, url: string): boolean {
+function isStorableText(supplierId: string, title: string, url: string): boolean {
+  // One value the database refuses would lose the whole read.
+  if (supplierId.length === 0 || supplierId.length > MAX_SUPPLIER_ID_LENGTH) return false;
+  if (supplierId.includes('\0') || title.includes('\0')) return false;
   if (title.length > MAX_TITLE_LENGTH) return false;
   if (url.length > MAX_URL_LENGTH) return false;
   return url.startsWith('https://');
@@ -52,6 +58,11 @@ function isStorableText(title: string, url: string): boolean {
 export function classifySupplierOffer(offer: SupplierOffer, now: Date): ClassificationResult {
   if (offer.finalPriceCents !== 0n) {
     return { status: 'rejected', reason: 'not-free' };
+  }
+
+  // Something that never had a price is a free game, not an offer.
+  if (offer.originalPriceCents <= 0n) {
+    return { status: 'rejected', reason: 'never-paid' };
   }
 
   if (offer.startsAt && offer.endsAt && offer.endsAt.getTime() <= offer.startsAt.getTime()) {
@@ -66,7 +77,7 @@ export function classifySupplierOffer(offer: SupplierOffer, now: Date): Classifi
     return { status: 'rejected', reason: 'expired' };
   }
 
-  if (!isStorableText(offer.title, offer.url)) {
+  if (!isStorableText(offer.supplierId, offer.title, offer.url)) {
     return { status: 'rejected', reason: 'invalid-text' };
   }
 

@@ -29,6 +29,8 @@ export interface FreeOffersResponse {
   lastReadAt: string | null;
   /** A última tentativa falhou: a lista pode estar desatualizada. */
   readFailed: boolean;
+  /** A última leitura não trouxe nenhuma oferta; a lista é a anterior. */
+  noOffers: boolean;
 }
 
 export const listFreeOffers = () => api.get<FreeOffersResponse>('/game-deals/free-offers');

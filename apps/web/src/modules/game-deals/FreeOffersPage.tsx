@@ -49,11 +49,12 @@ export function FreeOffersPage() {
 }
 
 /** Quando a loja foi lida, para uma lista vazia ou antiga não passar por atual. */
-function StoreRead({ lastReadAt, readFailed }: Omit<FreeOffersResponse, 'offers'>) {
+function StoreRead({ lastReadAt, readFailed, noOffers }: Omit<FreeOffersResponse, 'offers'>) {
   const { t } = useTranslation('gameDeals');
   const when = lastReadAt && formatDateTime(lastReadAt);
 
   if (readFailed) return <Alert tone="warning">{when ? t('read.failedSince', { when }) : t('read.failed')}</Alert>;
+  if (noOffers) return <p className="muted small">{when ? t('read.noOffersSince', { when }) : t('read.noOffers')}</p>;
   return <p className="muted small">{when ? t('read.last', { when }) : t('read.never')}</p>;
 }
 

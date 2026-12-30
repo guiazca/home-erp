@@ -29,6 +29,7 @@ const read = (offers: FreeOfferView[], over: Partial<FreeOffersResponse> = {}): 
   offers,
   lastReadAt: '2026-12-29T12:00:00.000Z',
   readFailed: false,
+  noOffers: false,
   ...over,
 });
 

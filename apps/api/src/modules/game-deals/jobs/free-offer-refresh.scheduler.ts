@@ -57,7 +57,11 @@ export class FreeOfferRefreshScheduler implements OnApplicationBootstrap, OnAppl
       };
       if (checkDueSuppliers([state], now).length === 0) return;
 
-      const result = await refresh();
+      // A read that breaks is recorded too: without it the store would be read again every minute.
+      const result = await refresh().catch(async (error: unknown) => {
+        await checks.record(EPIC_SUPPLIER, now, 'internal');
+        throw error;
+      });
       if (result.status === 'skipped') return;
       const failure = result.status === 'unavailable' ? result.reason : null;
       await checks.record(EPIC_SUPPLIER, now, failure);

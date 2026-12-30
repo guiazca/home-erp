@@ -141,3 +141,28 @@ describe('synthetic Epic fixtures', () => {
     expect(results.map((r) => (r.status === 'free' ? r.offer.kind : r.reason))).toEqual(syntheticEpicOffers.map((item) => item.expected));
   });
 });
+
+describe('classifySupplierOffer and offers that are not promotions', () => {
+  const base = {
+    supplier: 'epic',
+    supplierId: 'id-1',
+    title: 'Jogo',
+    url: 'https://store.epicgames.com/p/jogo',
+    originalPriceCents: 1999n,
+    finalPriceCents: 0n,
+    currency: 'EUR',
+    startsAt: null,
+    endsAt: null,
+    entitlement: 'permanent' as const,
+    requiresSubscription: false,
+  };
+  const at = new Date('2026-12-30T00:00:00Z');
+
+  it('refuses something that never had a price', () => {
+    expect(classifySupplierOffer({ ...base, originalPriceCents: 0n }, at)).toEqual({ status: 'rejected', reason: 'never-paid' });
+  });
+
+  it('refuses an identifier the catalogue cannot store', () => {
+    expect(classifySupplierOffer({ ...base, supplierId: 'x'.repeat(191) }, at)).toEqual({ status: 'rejected', reason: 'invalid-text' });
+  });
+});
