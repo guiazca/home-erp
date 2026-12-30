@@ -120,7 +120,7 @@
     "kindReopened": "Owed again",
     "revokedSuffix": " · Voided: {{reason}}",
     "revoke": "Void",
-    "revokeAria": "Void the «{{kind}}» decision of {{amount}}",
+    "revokeAria": "Void the “{{kind}}” decision of {{amount}}",
     "confirm": "Confirm",
     "reducedTitle": "Was the bill reduced?",
     "reopenedTitle": "Is the amount owed again?",

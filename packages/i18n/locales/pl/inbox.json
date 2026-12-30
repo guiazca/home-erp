@@ -31,7 +31,7 @@
   "answerForm": {
     "reason": "Jaki jest powód?",
     "choose": "Wybierz powód",
-    "note": "Wyjaśnienie (opcjonalnie; wymagane dla «Innego powodu»)",
+    "note": "Wyjaśnienie (opcjonalne; wymagane, gdy wybrano „Inny powód”)",
     "save": "Zapisz powód",
     "saving": "Zapisywanie…",
     "saved": "Zapisano powód: {{reason}}",
@@ -82,7 +82,7 @@
   "confirmClose": {
     "resolveTitle": "Oznaczyć jako rozwiązane?",
     "dismissTitle": "Zignorować ten alert?",
-    "body": "«{{title}}» znika z listy i nie da się go na tym ekranie ponownie otworzyć.",
+    "body": "„{{title}}” znika z listy i nie da się go na tym ekranie ponownie otworzyć.",
     "resolveConfirm": "Potwierdź rozwiązanie",
     "dismissConfirm": "Potwierdź i ignoruj"
   }

@@ -9,7 +9,7 @@
   "containerHint": "Sprawdź, czy kontener {{container}} działa ({{doc}}).",
   "maintenance": {
     "title": "System w konserwacji — zapisy zablokowane ({{phase}}).",
-    "recovery": "Operacja wymaga uwagi. Postępuj według procedury «Odzyskiwanie bez API» w {{doc}} (<code>deploy/scripts/recover.sh</code>): blokadę zdejmuje tylko przywracanie zakończone powodzeniem.",
+    "recovery": "Operacja wymaga uwagi. Postępuj według procedury „Odzyskiwanie bez API” w {{doc}} (<code>deploy/scripts/recover.sh</code>): blokadę zdejmuje tylko przywracanie zakończone powodzeniem.",
     "inProgress": " Operacja trwa."
   },
   "warning": {
@@ -83,7 +83,7 @@
     "legacy": "Stara: bez metadanych zgodności",
     "retentionCandidate": "Zostanie usunięta przez retencję",
     "incompleteNotRestorable": "Niekompletna: nie można przywrócić",
-    "damagedOne": "1 oryginalny plik brakuje lub został zmieniony",
+    "damagedOne": "Brakuje 1 oryginalnego pliku lub został on zmieniony",
     "damagedMany": "Brakuje lub zmieniono {{count}} oryginalnych plików",
     "damagedSuffix": " w chwili wykonania. Zachowuje to, co istniało, ale nie można tego przywrócić.",
     "incomplete": "Niekompletna",
@@ -106,7 +106,7 @@
     "accessBody": " obecne hasła pozostają, odebrany dostęp pozostaje odebrany, osoby z dostępem tylko do odczytu zachowują go, a publiczna rejestracja pozostaje zamknięta. Wszystko, czego nie da się potwierdzić, zostaje zablokowane do przejrzenia w Rodzina → Dostęp. Wszystkie sesje się kończą: trzeba będzie zalogować się ponownie.",
     "migrations": "Przed przywróceniem odizolowana próba porównuje migracje kopii z migracjami bieżącej bazy. Kopia o nowszym, rozbieżnym lub niespójnym schemacie jest zawsze odrzucana; kopia o starszym schemacie przywracana jest tylko procedurą odzyskiwania na hoście (<code>recover.sh --allow-older-schema</code>), ponieważ przywracanie nie zmienia schematu.",
     "unverifiedTitle": "Nie udało się ustalić zgodności wersji.",
-    "unverifiedBody": "Kopię utworzyła wersja «{{backupVersion}}», a zainstalowana to «{{installed}}»; nie są to porównywalne wersje SemVer. Schemat i pozostałe kontrole nadal obowiązują.",
+    "unverifiedBody": "Kopię utworzyła wersja „{{backupVersion}}”, a zainstalowana to „{{installed}}”; nie są to porównywalne wersje SemVer. Schemat i pozostałe kontrole nadal obowiązują.",
     "noVersion": "nie zarejestrowana",
     "unverifiedAck": "Rozumiem, że zgodności tych wersji nie da się potwierdzić, i chcę mimo to przywrócić.",
     "legacyAck": "Ta kopia jest starsza niż 0.2.0 (bez metadanych zgodności). Rozumiem, że zgodność ustala się tylko na podstawie zawartości zrzutu.",

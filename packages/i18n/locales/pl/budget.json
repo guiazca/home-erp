@@ -14,7 +14,7 @@
   "exceeded": "Przekroczono",
   "empty": {
     "title": "Brak limitów i wydatków w tym miesiącu.",
-    "hint": "Użyj «Nowego limitu», aby określić, ile chcesz wydawać w każdej kategorii."
+    "hint": "Użyj „Nowy limit”, aby określić, ile chcesz wydawać w każdej kategorii."
   },
   "currency": {
     "planned": "Zaplanowano",

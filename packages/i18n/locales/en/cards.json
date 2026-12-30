@@ -102,7 +102,7 @@
       "confirmOne": " Confirm one at a time. A received amount may be the payment of a statement and not a refund: in that case, do not link it here.",
       "received": "received ",
       "review": "Review and link",
-      "askTitle": "Link «{{description}}» to the statement?",
+      "askTitle": "Link “{{description}}” to the statement?",
       "assign": "Link to the statement",
       "closing": "Statement closing on {{date}}",
       "willCreate": " (will be created)",
@@ -112,7 +112,7 @@
   "installment": {
     "title": "Instalment purchase",
     "hint": "Recorded once. The 1st instalment goes into the statement of the purchase's cycle (according to the card's closing); the following ones, one per month.",
-    "noCards": "First create a card in «Cards».",
+    "noCards": "First create a card in “Cards”.",
     "card": "Card",
     "choose": "Choose…",
     "total": "Total amount",

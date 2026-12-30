@@ -31,7 +31,7 @@
   "answerForm": {
     "reason": "What is the reason?",
     "choose": "Choose a reason",
-    "note": "Explanation (optional; required for «Other reason»)",
+    "note": "Explanation (optional; required for “Other reason”)",
     "save": "Save reason",
     "saving": "Saving…",
     "saved": "Reason saved: {{reason}}",
@@ -78,7 +78,7 @@
   "confirmClose": {
     "resolveTitle": "Mark as resolved?",
     "dismissTitle": "Ignore this alert?",
-    "body": "«{{title}}» leaves the list, and there is no way to reopen it on this screen.",
+    "body": "“{{title}}” leaves the list, and there is no way to reopen it on this screen.",
     "resolveConfirm": "Confirm resolution",
     "dismissConfirm": "Confirm and ignore"
   }

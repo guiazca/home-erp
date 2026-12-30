@@ -22,7 +22,7 @@
   },
   "confirmReject": {
     "title": "Odrzucić ten dokument?",
-    "body": "«{{name}}» znika ze skrzynki bez utworzenia wydatku, a na tym ekranie nie da się go przywrócić.",
+    "body": "„{{name}}” znika ze skrzynki bez utworzenia wydatku, a na tym ekranie nie da się go przywrócić.",
     "confirm": "Odrzuć dokument"
   }
 }

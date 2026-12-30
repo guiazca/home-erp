@@ -26,7 +26,7 @@
     "12": "gru"
   },
   "baseSummary": "Podsumowanie w walucie bazowej ({{currency}})",
-  "unconvertedNotice": "{{count}} operacja(e) bez ważnego kursu wymiany zostały pominięte w tym podsumowaniu: {{items}}. Ta suma nie jest pełna.",
+  "unconvertedNotice": "Operacje bez ważnego kursu wymiany pominięte w tym podsumowaniu: {{count}} ({{items}}). Ta suma nie jest pełna.",
   "unconvertedItem": "{{currency}} — przychody {{income}}, wydatki {{expenses}}",
   "conversionsIntro": "Przeliczenia według kursów ręcznych ({{policy}}):",
   "rateLine": "1 {{from}} = {{rate}} {{to}} (z dnia {{date}}; źródło: {{source}}; operacje: {{movements}})",

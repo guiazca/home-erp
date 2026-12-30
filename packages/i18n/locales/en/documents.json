@@ -22,7 +22,7 @@
   },
   "confirmReject": {
     "title": "Reject this document?",
-    "body": "«{{name}}» leaves the inbox without creating an expense, and there is no way to recover it on this screen.",
+    "body": "“{{name}}” leaves the inbox without creating an expense, and there is no way to recover it on this screen.",
     "confirm": "Reject document"
   }
 }

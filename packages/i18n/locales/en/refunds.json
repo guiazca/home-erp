@@ -27,12 +27,12 @@
   "undo": "Undo",
   "undoAria": "Undo the link with {{description}}",
   "identify": "Identify as refund",
-  "expenseHint": "To link a refund, open the money entry and choose «Identify as refund».",
+  "expenseHint": "To link a refund, open the money entry and choose “Identify as refund”.",
   "undoDialog": {
     "title": "Undo this link?",
     "confirm": "Undo link",
     "reason": "Reason",
-    "body": "The amount counts as income again and the expense «{{description}}» no longer deducts it. The link stays in the history."
+    "body": "The amount counts as income again and the expense “{{description}}” no longer deducts it. The link stays in the history."
   },
   "distribution": {
     "label": "Identify as refund",

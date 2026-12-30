@@ -2,7 +2,7 @@
   "ASSET_NOT_FOUND": "Nie znaleziono aktywa.",
   "INVESTMENT_NAME_EMPTY": "Nazwa nie może być pusta.",
   "ASSET_CHANGED_CONCURRENTLY": "Aktywo zostało w międzyczasie zmienione. Odśwież i spróbuj ponownie.",
-  "ASSET_CODE_TAKEN": "Aktyw tej klasy o takim kodzie już istnieje.",
+  "ASSET_CODE_TAKEN": "Aktywo tej klasy o takim kodzie już istnieje.",
   "PORTFOLIO_NOT_FOUND": "Nie znaleziono portfela.",
   "PORTFOLIO_CHANGED_CONCURRENTLY": "Portfel został w międzyczasie zmieniony. Odśwież i spróbuj ponownie.",
   "INVESTMENT_INSTITUTION_NOT_FOUND": "Nie znaleziono instytucji.",

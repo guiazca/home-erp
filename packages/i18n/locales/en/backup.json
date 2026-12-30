@@ -9,7 +9,7 @@
   "containerHint": "Check whether the container {{container}} is running ({{doc}}).",
   "maintenance": {
     "title": "System under maintenance — writes blocked ({{phase}}).",
-    "recovery": "An operation needs attention. Follow the «Recovery without the API» procedure in {{doc}} (<code>deploy/scripts/recover.sh</code>): only a restore that finishes successfully lifts the block.",
+    "recovery": "An operation needs attention. Follow the “Recovery without the API” procedure in {{doc}} (<code>deploy/scripts/recover.sh</code>): only a restore that finishes successfully lifts the block.",
     "inProgress": " The operation is in progress."
   },
   "warning": {
@@ -104,9 +104,9 @@
     "step4": "The database and files are swapped; if the final check fails, the previous state is put back.",
     "accessLabel": "Access:",
     "accessBody": " current passwords are kept, withdrawn access stays withdrawn, read-only users stay read-only and public registration stays closed. Whatever cannot be confirmed stays blocked until reviewed in Family → Access. All sessions end: you will have to sign in again.",
-    "migrations": "Before restoring, the isolated rehearsal compares the backup's migrations with those of the current database. A schema backup that is newer, divergent or inconsistent is always refused; an older schema is only restored through the recovery procedure on the host (<code>recover.sh --allow-older-schema</code>), because the restore does not change the schema.",
+    "migrations": "Before restoring, the isolated rehearsal compares the backup's migrations with those of the current database. A backup with a newer, divergent or inconsistent schema is always refused; one with an older schema is only restored through the recovery procedure on the host (<code>recover.sh --allow-older-schema</code>), because the restore does not change the schema.",
     "unverifiedTitle": "The version compatibility could not be determined.",
-    "unverifiedBody": "The backup was created by version «{{backupVersion}}» and the installed one is «{{installed}}»; they are not comparable SemVer versions. The schema and the remaining checks continue to apply.",
+    "unverifiedBody": "The backup was created by version “{{backupVersion}}” and the installed one is “{{installed}}”; they are not comparable SemVer versions. The schema and the remaining checks continue to apply.",
     "noVersion": "not recorded",
     "unverifiedAck": "I acknowledge that the compatibility of these versions cannot be confirmed and I want to restore anyway.",
     "legacyAck": "This backup predates 0.2.0 (no compatibility metadata). I acknowledge that compatibility is only assessed from the content of the dump.",

@@ -1,7 +1,7 @@
 {
   "BENEFIT_PURCHASE_NOT_ON_CARD": "Nie znaleziono zakupu na tej karcie.",
-  "BENEFIT_PURCHASE_NOT_REFUNDABLE": "Zwrócić można tylko aktywny zakup.",
-  "BENEFIT_REFUND_BEFORE_PURCHASE": "Zwrot nie może być wcześniejszy niż zakup.",
+  "BENEFIT_PURCHASE_NOT_REFUNDABLE": "Stornować można tylko aktywny zakup.",
+  "BENEFIT_REFUND_BEFORE_PURCHASE": "Storno nie może być wcześniejsze niż zakup.",
   "BENEFIT_TOP_UP_NOT_POSITIVE": "Planowane doładowanie musi być większe od zera.",
   "BENEFIT_WARNING_WINDOW_RANGE": "Okno ostrzeżenia musi być liczbą całkowitą dni, od 0 do 365.",
   "BENEFIT_NAME_EMPTY": "Nazwa nie może być pusta.",
@@ -13,8 +13,8 @@
   "BENEFIT_CARD_NOT_FOUND": "Nie znaleziono karty świadczeniowej.",
   "BENEFIT_AMOUNT_NOT_POSITIVE": "{{label}} musi być większe od zera.",
   "BENEFIT_PAYMENT_CURRENCY": "Obie części płatności muszą być w {{currency}}.",
-  "BENEFIT_REFUND_EXCEEDS_REMAINING": "Zwrot przekracza kwotę pozostałą do zwrotu z tego zakupu na karcie ({{remaining}}).",
-  "BENEFIT_REFUND_LINKS_LEFT": "Ten zakup ma już powiązane zwroty: pozostało tylko {{left}}. Cofnij powiązanie, aby zwrócić więcej.",
+  "BENEFIT_REFUND_EXCEEDS_REMAINING": "Storno przekracza kwotę tego zakupu na karcie pozostałą do stornowania ({{remaining}}).",
+  "BENEFIT_REFUND_LINKS_LEFT": "Ten zakup ma już powiązane zwroty: pozostało tylko {{left}}. Cofnij powiązanie, aby stornować więcej.",
   "BENEFIT_FORM_ALREADY_RECORDED": "Ten formularz zarejestrował już operację o innych danych. Zamknij go, sprawdź historię i w razie potrzeby zarejestruj ponownie.",
   "BENEFIT_VALIDITY_ALERT_TITLE": "Saldo na posiłki wygasa {{date}}: {{cardName}}",
   "BENEFIT_VALIDITY_ALERT_DESCRIPTION": "Saldo {{amount}} ważne do {{date}}. Potwierdź, czy zostanie wykorzystane.",
@@ -27,7 +27,7 @@
   "BENEFIT_MATCH_NOT_SUGGESTED": "Ten przelew nie pasuje do tego doładowania: kwota, waluta lub data poza oknem uzgodnienia.",
   "BENEFIT_LINK_ALREADY_CONFIRMED": "To doładowanie lub ten przelew ma już inne potwierdzone powiązanie. Najpierw odrzuć je.",
   "BENEFIT_TOP_UP_DESCRIPTION": "Doładowanie — {{cardName}}",
-  "BENEFIT_REFUND_DESCRIPTION": "Zwrot — {{originalDescription}}",
+  "BENEFIT_REFUND_DESCRIPTION": "Storno — {{originalDescription}}",
   "BENEFIT_LABEL_AMOUNT": "Kwota",
   "BENEFIT_LABEL_OTHER_PAYMENT": "Kwota zapłacona innym sposobem"
 }

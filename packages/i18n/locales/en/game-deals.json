@@ -22,10 +22,17 @@
       "expired": "Expired",
       "already-owned": "Already owned",
       "unsupported-currency": "Currency not supported"
+    },
+    "explanations": {
+      "not-free": "The store is charging for this game, so there is nothing free to claim.",
+      "subscription-required": "It is only free for people who pay for a store subscription.",
+      "expired": "The offer has ended. The game may be back at its normal price.",
+      "already-owned": "The game is already in your library, so you do not need to claim it.",
+      "unsupported-currency": "The price given by the store is not in euros, and the offer may not be valid in Portugal. Check on the store page."
     }
   },
   "noEnd": "No end date",
-  "openOffer": "View on the store {{title}}",
+  "openOffer": "View {{title}} in the store",
   "read": {
     "last": "Store read on {{when}}.",
     "never": "The store has not been read yet. The first read happens shortly after the server starts.",

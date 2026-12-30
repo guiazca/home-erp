@@ -1,7 +1,7 @@
 {
   "title": "Mail hub",
-  "intro": "Connect your Gmail accounts, see what takes up space and move what you do not want to the trash. Nothing moves without your confirmation, nothing is deleted for good and no email is sent.",
-  "notConfigured": "The Gmail connection is not configured in this installation yet. Whoever runs the server will find the steps in the installation guide, under «Connect Gmail».",
+  "intro": "Connect your Gmail accounts, see what takes up space, cancel subscriptions and move what you do not want to the trash. Nothing is moved or sent without your confirmation, and nothing is deleted for good.",
+  "notConfigured": "The Gmail connection is not configured in this installation yet. Whoever runs the server will find the steps in the installation guide, under “Connect Gmail”.",
   "callback": {
     "ligado": "Gmail connected. Messages will appear gradually; a large mailbox can take more than an hour. You can leave this page.",
     "cancelado": "The authorisation was refused at Google. Nothing was connected.",
@@ -24,8 +24,8 @@
     "intro": "The Google screen will open so you can choose the account and authorise it. The password stays only with Google.",
     "reads": "It reads the messages to know the sender, subject, date and size, and the text of a message when you open it here.",
     "stores": "It stores only the sender, subject, date, size and the unsubscribe link. It never stores the text or the attachments.",
-    "can": "It can move messages to the trash, always after you confirm.",
-    "never": "It never sends emails or deletes messages for good.",
+    "can": "It can move messages to the trash and send subscription cancellation requests, always after you confirm. New messages from senders you block go to the trash on their own.",
+    "never": "It never sends other emails or deletes messages for good.",
     "unverified": "Google may warn that the application is not verified. This is expected: the application is the one from your installation.",
     "confirm": "Continue to Google",
     "ownerSees": "The home's owner can also see and clean up this account, including reading the text of the messages.",
@@ -82,7 +82,7 @@
   "megabytes": "{{value}} MB",
   "search": {
     "title": "Search messages",
-    "text": "Text to search",
+    "text": "Text to search for",
     "textPlaceholder": "Sender or subject",
     "onlySubscriptions": "Only senders with a subscription",
     "onlyOld": "Only old messages",
@@ -110,7 +110,7 @@
     "button": "Disconnect",
     "buttonLabel": "Disconnect {{label}}",
     "title": "Disconnect {{label}}?",
-    "body": "The account stops being read, access is withdrawn at Google and the message data stored here is deleted. The emails stay in Gmail.",
+    "body": "The account stops being read, access is withdrawn at Google and the message data stored here is deleted. Sender blocks end. The emails stay in Gmail.",
     "confirm": "Disconnect"
   },
   "cleanup": {
@@ -125,23 +125,43 @@
   },
   "unsubscribe": {
     "title": "Cancel a subscription",
-    "intro": "First see how to cancel a sender's subscription. The preview does not send or open anything.",
+    "intro": "First see how to cancel a sender's subscription: in one click, by email or on the sender's page. The preview does not send or open anything.",
     "sender": "Sender",
     "submit": "Preview cancellation",
     "needSender": "Enter a sender.",
-    "viaLink": "The cancellation is done at {{host}}. Nothing has been sent yet.",
-    "viaEmail": "This sender asks for cancellation by email to {{address}}. The application does not send emails: write to them from your mailbox.",
-    "none": "This sender does not give a safe cancellation.",
+    "viaLink": "Method: one click. The application sends the cancellation request to {{host}}. Nothing has been sent yet.",
+    "viaEmail": "Method: cancellation email. The application sends the message below to {{address}}, from your mailbox. Nothing has been sent yet.",
+    "none": "This sender does not give a safe way to cancel. The remaining option is to block them.",
     "failed": "The cancellation could not be previewed. Try again.",
     "confirm": "Confirm cancellation",
-    "confirmHelp": "The application sends a single cancellation request to the domain shown above. Nothing is deleted.",
-    "requested": "Request sent to the sender. Check your mailbox to confirm the subscription has ended.",
+    "requested": {
+      "ONE_CLICK": "Cancellation requested in one click from {{to}}. The sender may take a few days to comply.",
+      "EMAIL": "Cancellation email sent to {{to}}; it stays in the Sent folder in Gmail. The sender may take a few days to comply."
+    },
     "unavailable": "Subscription cancellation is not active in this installation. Nothing was sent.",
     "stale": "The sender no longer matches the preview. Preview again.",
     "requestFailed": "The cancellation request could not be made. Nothing was confirmed; you can try again.",
-    "manual": "This sender does not accept automatic cancellation.",
     "openPage": "Open the cancellation page",
-    "notOneClick": "This sender does not accept automatic cancellation. Nothing was sent."
+    "notOneClick": "This sender does not accept automatic cancellation. Nothing was sent.",
+    "viaPage": "Method: the sender's page. You can only cancel at {{host}}, and you have to open the page yourself. If you prefer not to open it, block the sender.",
+    "emailSubject": "Subject",
+    "emailBody": "Text",
+    "confirmEmail": "Send cancellation email",
+    "orPage": "The sender also has a page:"
+  },
+  "block": {
+    "title": "Blocked senders",
+    "intro": "New messages from these senders go to the Gmail trash. To recover one, unblock the sender first.",
+    "help": "Blocking does not cancel the subscription or notify the sender: their new messages go to the trash about 15 minutes after they arrive. The ones you have already received stay where they are.",
+    "button": "Block {{sender}}",
+    "active": "{{sender}} is blocked: new messages go to the trash.",
+    "undo": "Unblock",
+    "undoLabel": "Unblock {{sender}}",
+    "columns": {
+      "sender": "Sender",
+      "since": "Blocked since",
+      "actions": "Actions"
+    }
   },
   "senders": {
     "title": "All senders",

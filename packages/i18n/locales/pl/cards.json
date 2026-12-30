@@ -125,8 +125,8 @@
     "firstStatementHint": "Miesiąc, w którym zamyka się wyciąg. Puste: wyciąg cyklu zakupu, zgodnie z dniem zamknięcia karty."
   },
   "lineChoice": {
-    "duplicate": "Możliwy duplikat: wygląda na już zarejestrowaną płatność kartą.",
-    "recordedAria": "Płatność kartą w wierszu {{line}}",
+    "duplicate": "Możliwy duplikat: wygląda na już zarejestrowaną spłatę karty.",
+    "recordedAria": "Spłata karty w wierszu {{line}}",
     "ignore": "Ignoruj (nie importuj)",
     "linkPayment": "Powiąż z tą płatnością",
     "importAsExpense": "To nie ta płatność ani inna zarejestrowana operacja: importuj jako wydatek",

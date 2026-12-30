@@ -1,7 +1,7 @@
 {
   "BENEFIT_PURCHASE_NOT_ON_CARD": "Purchase not found on this card.",
-  "BENEFIT_PURCHASE_NOT_REFUNDABLE": "Only an active purchase can be refunded.",
-  "BENEFIT_REFUND_BEFORE_PURCHASE": "The refund cannot be earlier than the purchase.",
+  "BENEFIT_PURCHASE_NOT_REFUNDABLE": "Only an active purchase can be reversed.",
+  "BENEFIT_REFUND_BEFORE_PURCHASE": "The reversal cannot be earlier than the purchase.",
   "BENEFIT_TOP_UP_NOT_POSITIVE": "The planned top-up must be greater than zero.",
   "BENEFIT_WARNING_WINDOW_RANGE": "The warning window must be a whole number of days, from 0 to 365.",
   "BENEFIT_NAME_EMPTY": "The name cannot be empty.",
@@ -13,8 +13,8 @@
   "BENEFIT_CARD_NOT_FOUND": "Benefit card not found.",
   "BENEFIT_AMOUNT_NOT_POSITIVE": "{{label}} must be greater than zero.",
   "BENEFIT_PAYMENT_CURRENCY": "Both parts of the payment must be in {{currency}}.",
-  "BENEFIT_REFUND_EXCEEDS_REMAINING": "The refund exceeds what remains to be refunded on this purchase on the card ({{remaining}}).",
-  "BENEFIT_REFUND_LINKS_LEFT": "This purchase already has linked refunds: only {{left}} remain. Undo a link to refund more.",
+  "BENEFIT_REFUND_EXCEEDS_REMAINING": "The reversal exceeds what remains to be reversed on this purchase on the card ({{remaining}}).",
+  "BENEFIT_REFUND_LINKS_LEFT": "This purchase already has linked refunds: only {{left}} remain. Undo a link to reverse more.",
   "BENEFIT_FORM_ALREADY_RECORDED": "This form has already recorded a movement with different data. Close it, check the history and record again if necessary.",
   "BENEFIT_VALIDITY_ALERT_TITLE": "Meal balance expiring on {{date}}: {{cardName}}",
   "BENEFIT_VALIDITY_ALERT_DESCRIPTION": "Balance of {{amount}} valid until {{date}}. Confirm whether it will be used.",
@@ -27,7 +27,7 @@
   "BENEFIT_MATCH_NOT_SUGGESTED": "This transfer does not match this top-up: amount, currency or date outside the reconciliation window.",
   "BENEFIT_LINK_ALREADY_CONFIRMED": "This top-up or this transfer already has another confirmed link. Reject that link first.",
   "BENEFIT_TOP_UP_DESCRIPTION": "Top-up — {{cardName}}",
-  "BENEFIT_REFUND_DESCRIPTION": "Refund — {{originalDescription}}",
+  "BENEFIT_REFUND_DESCRIPTION": "Reversal — {{originalDescription}}",
   "BENEFIT_LABEL_AMOUNT": "The amount",
   "BENEFIT_LABEL_OTHER_PAYMENT": "The amount paid by another means"
 }

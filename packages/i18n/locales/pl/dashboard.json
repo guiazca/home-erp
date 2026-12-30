@@ -17,12 +17,12 @@
   "upcoming": {
     "title": "Następne 30 dni",
     "withoutAmount": "{{count}} bez znanej kwoty, poza sumą.",
-    "empty": "Nic nie jest zobowiązane w ciągu najbliższych 30 dni.",
+    "empty": "Brak zobowiązań w ciągu najbliższych 30 dni.",
     "date": "Termin płatności",
     "commitment": "Zobowiązanie",
     "amount": "Kwota",
     "installmentInStatement": "Rata · już na wyciągu",
-    "moreHint": "Nie pokazano jeszcze {{count}} zobowiązań, ale są uwzględnione w sumie. Zobacz <calendar>kalendarz</calendar>."
+    "moreHint": "Zobowiązania niepokazane, ale uwzględnione w sumie: {{count}}. Zobacz <calendar>kalendarz</calendar>."
   },
   "kind": {
     "CARD_STATEMENT": "Wyciąg z karty",

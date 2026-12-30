@@ -1,6 +1,6 @@
 {
   "title": "Zużycie dzienne",
-  "intro": "Każdy rachunek jest rozłożony na dni swojego okresu, dzięki czemu można porównywać okresy o różnej długości. Zmianę wnioskuje się tylko z dwóch rzeczywistych odczytów; odczyty szacunkowe lub nieznane pokazują liczby bez wniosku.",
+  "intro": "Każdy rachunek jest rozłożony na dni swojego okresu, dzięki czemu można porównywać okresy o różnej długości. Wniosek o zmianie wyciąga się tylko z dwóch rzeczywistych odczytów; odczyty szacunkowe lub nieznane pokazują liczby bez wniosku.",
   "truncated": "Pokazano tylko najstarsze rachunki mieszczące się w limicie odczytu. Historia, która się tu nie mieści, pozostaje niewidoczna.",
   "periodRange": "{{start}} → {{end}}",
   "reading": {

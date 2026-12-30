@@ -19,14 +19,14 @@
     "benefitLoad": "Benefit top-up"
   },
   "cancelPlan": {
-    "title": "Cancel the instalment purchase «{{description}}»?",
+    "title": "Cancel the instalment purchase “{{description}}”?",
     "confirm": "Cancel whole purchase",
     "body": "Cancels all {{total}} instalments at once: they stop counting towards balances, statements and reports. The records and the reason stay in the history. It cannot be undone. If any instalment has refunds, nothing is cancelled.",
     "rowAria": "Cancel the instalment purchase of {{description}} from {{date}}",
     "rowButton": "Cancel purchase"
   },
   "unpair": {
-    "title": "Undo the pairing of «{{description}}»?",
+    "title": "Undo the pairing of “{{description}}”?",
     "body": "This movement is cancelled and the two original movements count again, just as they were before being paired.",
     "reasonLabel": "Reason",
     "confirm": "Undo pairing",
@@ -34,19 +34,19 @@
     "rowAria": "Undo the pairing of {{description}} from {{date}}"
   },
   "cancel": {
-    "title": "Cancel «{{description}}»?",
+    "title": "Cancel “{{description}}”?",
     "confirm": "Cancel movement",
     "reasonLabel": "Reason (at least 3 characters)",
     "body": "It stops counting towards balances, statements and reports. The record and the reason stay in the history. It cannot be undone: if it was a mistake, record it again.",
-    "bodyInstallment": "It stops counting towards balances, statements and reports. The record and the reason stay in the history. It cannot be undone: if it was a mistake, record it again. This only cancels this instalment; for the whole purchase use «Cancel purchase».",
+    "bodyInstallment": "It stops counting towards balances, statements and reports. The record and the reason stay in the history. It cannot be undone: if it was a mistake, record it again. This only cancels this instalment; for the whole purchase use “Cancel purchase”.",
     "rowAria": "Cancel {{description}} from {{date}}",
     "rowButton": "Cancel"
   },
   "rule": {
     "title": "Create a rule for the future?",
-    "description": "Descriptions that start with <strong>«{{pattern}}»</strong> would suggest the category <strong>{{category}}</strong> in future imports. {{similar}} movement(s) already recorded look like this one and <strong>will not be changed</strong>.",
-    "descriptionTruncated": "Descriptions that start with <strong>«{{pattern}}»</strong> would suggest the category <strong>{{category}}</strong> in future imports. At least {{similar}} movement(s) already recorded look like this one and <strong>will not be changed</strong>.",
-    "conflict": "Warning: the rule «{{name}}» already exists with another category.",
+    "description": "Descriptions that start with <strong>“{{pattern}}”</strong> would suggest the category <strong>{{category}}</strong> in future imports. {{similar}} movement(s) already recorded look like this one and <strong>will not be changed</strong>.",
+    "descriptionTruncated": "Descriptions that start with <strong>“{{pattern}}”</strong> would suggest the category <strong>{{category}}</strong> in future imports. At least {{similar}} movement(s) already recorded look like this one and <strong>will not be changed</strong>.",
+    "conflict": "Warning: the rule “{{name}}” already exists with another category.",
     "create": "Create rule",
     "later": "Not now"
   },
@@ -79,7 +79,7 @@
   "correct": {
     "rowButton": "Correct",
     "rowAria": "Correct {{description}} from {{date}}",
-    "title": "Correct «{{description}}»",
+    "title": "Correct “{{description}}”",
     "hint": "The wrong movement is cancelled with the reason and the corrected one is entered in its place. Both stay in the history. The notes and tags of the original are not copied.",
     "amount": "Amount ({{currency}})",
     "date": "Date",
@@ -88,7 +88,7 @@
     "chooseCategory": "Choose a category",
     "merchant": "Merchant",
     "reasonLabel": "Reason for the correction (at least 3 characters)",
-    "cancel": "Give up",
+    "cancel": "Discard",
     "networkError": "No connection to the server. The correction may not have been entered: check before trying again."
   }
 }

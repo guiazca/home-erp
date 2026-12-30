@@ -77,7 +77,7 @@
     "title": "Under maintenance",
     "body": "Home ERP is being restored from a backup ({{phase}}). Nothing is lost: the previous state is kept.",
     "phaseUnknown": "checking",
-    "hint": "This page refreshes itself. It usually takes a few minutes. If it does not go away, the restore has failed and the system stays locked on purpose: whoever administers the server must follow «Recovery without the API» (<code>deploy/scripts/recover.sh</code>). It cannot be unlocked from the browser."
+    "hint": "This page refreshes itself. It usually takes a few minutes. If it does not go away, the restore has failed and the system stays locked on purpose: whoever administers the server must follow “Recovery without the API” (<code>deploy/scripts/recover.sh</code>). It cannot be unlocked from the browser."
   },
   "leaving": {
     "ended": "The session has ended. Loading again…",

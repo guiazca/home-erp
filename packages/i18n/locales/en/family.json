@@ -56,7 +56,7 @@
   },
   "accessSection": {
     "title": "Access",
-    "intro": "«Read only» sees the home's data and cannot change it. Withdrawing access ends the sessions; the person and everything they recorded remain.",
+    "intro": "“Read only” sees the home's data and cannot change it. Withdrawing access ends the sessions; the person and everything they recorded remain.",
     "caption": "People with access, current or withdrawn",
     "person": "Person",
     "me": "Me",

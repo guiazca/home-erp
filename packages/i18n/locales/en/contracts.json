@@ -99,7 +99,7 @@
     "chooseBill": "Choose bill…",
     "moreBills": "Show more bills",
     "debitWithoutBill": "Charge without a bill",
-    "hint": "Bills are recorded in «Utility accounts», by choosing this contract."
+    "hint": "Bills are recorded in “Utility accounts”, by choosing this contract."
   },
   "audit": {
     "comparing": "Comparing…",
@@ -113,7 +113,7 @@
     "sharePlaceholder": "Everything else",
     "shareHint": "Fill in only if this charge pays several bills.",
     "linkButton": "Link charge",
-    "update": "Update «Needs attention»",
+    "update": "Update “Needs attention”",
     "alertsNew": "{{count}} new or reopened alert(s).",
     "alertsClosed": "{{count}} closed alert(s).",
     "noChanges": "No changes: nothing is repeated.",

@@ -77,7 +77,7 @@
     "title": "Trwa konserwacja",
     "body": "Home ERP jest przywracany z kopii zapasowej ({{phase}}). Nic nie zostaje utracone: poprzedni stan jest zachowany.",
     "phaseUnknown": "sprawdzanie",
-    "hint": "Ta strona odświeża się sama. Zwykle trwa to kilka minut. Jeśli komunikat nie zniknie, przywracanie się nie powiodło i system pozostaje celowo zablokowany: osoba administrująca serwerem musi postępować według «Odzyskiwania bez API» (<code>deploy/scripts/recover.sh</code>). Nie da się tego odblokować z przeglądarki."
+    "hint": "Ta strona odświeża się sama. Zwykle trwa to kilka minut. Jeśli komunikat nie zniknie, przywracanie się nie powiodło i system pozostaje celowo zablokowany: osoba administrująca serwerem musi postępować według „Odzyskiwania bez API” (<code>deploy/scripts/recover.sh</code>). Nie da się tego odblokować z przeglądarki."
   },
   "leaving": {
     "ended": "Sesja została zakończona. Ponowne wczytywanie…",

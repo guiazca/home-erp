@@ -32,7 +32,7 @@
     "expenses": "Wydatki netto",
     "net": "Netto"
   },
-  "unconverted": "{{count}} operacja(e) bez wartości w walucie bazowej zostały pominięte w tych sumach (brak kursu wymiany): {{items}}. Ta suma nie jest pełna.",
+  "unconverted": "Operacje bez wartości w walucie bazowej pominięte w tych sumach (brak kursu wymiany): {{count}} ({{items}}). Ta suma nie jest pełna.",
   "unconvertedItem": "{{currency}} — przychody {{income}}, wydatki {{expenses}}",
   "conversionsIntro": "Przeliczenia według kursów ręcznych ({{policy}}):",
   "rateLine": "1 {{from}} = {{rate}} {{to}} (z dnia {{date}}; źródło: {{source}}; operacje: {{movements}})",

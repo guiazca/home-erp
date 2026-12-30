@@ -178,7 +178,7 @@
     "kindChoose": "Doładowanie czy storno?",
     "topUp": "Doładowanie",
     "reversal": "Storno zakupu",
-    "reversedAria": "Zakup zwrócony w wierszu {{line}}",
+    "reversedAria": "Zakup stornowany w wierszu {{line}}",
     "whichPurchase": "Który zakup?",
     "missingDeclaration": "Brakuje wskazania innej operacji w wierszu {{lines}}.",
     "importCount": "Importuj {{count}} wiersz/wiersze",

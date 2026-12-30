@@ -25,6 +25,6 @@
       "pending": "Saving…",
       "saved": "Language saved."
     },
-    "instanceNote": "The instance administrator is different from the owner role of a home: it manages what affects the whole installation (backups, registration and invitations). To add someone to your home without reopening registration to everyone, create an invitation under «Family»."
+    "instanceNote": "The instance administrator is different from the owner role of a home: it manages what affects the whole installation (backups, registration and invitations). To add someone to your home without reopening registration to everyone, create an invitation under “Family”."
   }
 }

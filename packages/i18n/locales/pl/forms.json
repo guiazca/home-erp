@@ -11,7 +11,7 @@
     "merchant": "Sprzedawca",
     "originalAmount": "Kwota oryginalna",
     "originalCurrency": "Waluta oryginalna",
-    "originalHint": "Opcjonalnie, wyłącznie informacyjnie: liczy się kwota obciążona przez kartę w wyciągu."
+    "originalHint": "Opcjonalnie, wyłącznie informacyjnie: do wyciągu liczy się kwota, którą obciążono kartę."
   },
   "income": {
     "title": "Nowy przychód",

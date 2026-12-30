@@ -1,6 +1,6 @@
 {
   "title": "Centro de correos",
-  "intro": "Conecte sus cuentas de Gmail, vea qué ocupa espacio y mueva a la papelera lo que no quiera. Nada se mueve sin su confirmación, nada se borra para siempre y no se envía ningún correo.",
+  "intro": "Conecte sus cuentas de Gmail, vea qué ocupa espacio, cancele suscripciones y mueva a la papelera lo que no quiera. Nada se mueve ni se envía sin su confirmación, y nada se borra para siempre.",
   "notConfigured": "La conexión con Gmail todavía no está configurada en esta instalación. Quien gestiona el servidor encontrará los pasos en la guía de instalación, en «Conectar Gmail».",
   "callback": {
     "ligado": "Gmail conectado. Los mensajes irán apareciendo poco a poco; un buzón grande puede tardar más de una hora. Puede salir de esta página.",
@@ -24,8 +24,8 @@
     "intro": "Se abrirá la pantalla de Google para elegir la cuenta y autorizar. La contraseña queda solo en Google.",
     "reads": "Lee los mensajes para saber remitente, asunto, fecha y tamaño, y el texto de un mensaje cuando lo abra aquí.",
     "stores": "Guarda solo remitente, asunto, fecha, tamaño y el enlace de cancelación. Nunca guarda el texto ni los adjuntos.",
-    "can": "Puede mover mensajes a la papelera, siempre después de confirmar.",
-    "never": "Nunca envía correos ni borra mensajes para siempre.",
+    "can": "Puede mover mensajes a la papelera y enviar solicitudes de cancelación de suscripciones, siempre después de confirmar. Los mensajes nuevos de quien bloquee van solos a la papelera.",
+    "never": "Nunca envía otros correos ni borra mensajes para siempre.",
     "unverified": "Google puede avisar de que la aplicación no está verificada. Es lo esperado: la aplicación es la de su instalación.",
     "confirm": "Continuar a Google",
     "ownerSees": "El propietario de la casa también puede ver y limpiar esta cuenta, incluido leer el texto de los mensajes.",
@@ -110,7 +110,7 @@
     "button": "Desconectar",
     "buttonLabel": "Desconectar {{label}}",
     "title": "¿Desconectar {{label}}?",
-    "body": "La cuenta deja de leerse, el acceso se retira en Google y se borran los datos de los mensajes guardados aquí. Los correos siguen en Gmail.",
+    "body": "La cuenta deja de leerse, el acceso se retira en Google y se borran los datos de los mensajes guardados aquí. Los bloqueos de remitentes terminan. Los correos siguen en Gmail.",
     "confirm": "Desconectar"
   },
   "cleanup": {
@@ -125,23 +125,43 @@
   },
   "unsubscribe": {
     "title": "Cancelar una suscripción",
-    "intro": "Vea primero cómo se cancela la suscripción de un remitente. La previsualización no envía ni abre nada.",
+    "intro": "Vea primero cómo se cancela la suscripción de un remitente: con un clic, por correo o en su página. La previsualización no envía ni abre nada.",
     "sender": "Remitente",
     "submit": "Previsualizar cancelación",
     "needSender": "Indique un remitente.",
-    "viaLink": "La cancelación se hace en {{host}}. Todavía no se ha enviado nada.",
-    "viaEmail": "Este remitente pide la cancelación por correo a {{address}}. La aplicación no envía correos: escríbales desde su buzón.",
-    "none": "Este remitente no indica una cancelación segura.",
+    "viaLink": "Método: un clic. La aplicación envía la solicitud de cancelación a {{host}}. Todavía no se ha enviado nada.",
+    "viaEmail": "Método: correo de cancelación. La aplicación envía el mensaje de abajo a {{address}}, desde su buzón. Todavía no se ha enviado nada.",
+    "none": "Este remitente no indica una forma segura de cancelar. Lo que queda es bloquearlo.",
     "failed": "No se pudo previsualizar la cancelación. Inténtelo de nuevo.",
     "confirm": "Confirmar cancelación",
-    "confirmHelp": "La aplicación envía una única solicitud de cancelación al dominio mostrado arriba. No se borra nada.",
-    "requested": "Solicitud enviada al remitente. Compruebe en su buzón si la suscripción ha terminado.",
+    "requested": {
+      "ONE_CLICK": "Cancelación solicitada con un clic a {{to}}. El remitente puede tardar unos días en cumplirla.",
+      "EMAIL": "Correo de cancelación enviado a {{to}}; queda en Enviados de Gmail. El remitente puede tardar unos días en cumplirla."
+    },
     "unavailable": "La cancelación de suscripciones no está activa en esta instalación. No se envió nada.",
     "stale": "El remitente ya no coincide con la previsualización. Previsualice de nuevo.",
     "requestFailed": "No se pudo hacer la solicitud de cancelación. No se confirmó nada; puede intentarlo de nuevo.",
-    "manual": "Este remitente no acepta la cancelación automática.",
     "openPage": "Abrir la página de cancelación",
-    "notOneClick": "Este remitente no acepta la cancelación automática. No se envió nada."
+    "notOneClick": "Este remitente no acepta la cancelación automática. No se envió nada.",
+    "viaPage": "Método: página del remitente. Solo se cancela en {{host}}, y tiene que abrir la página usted. Si prefiere no abrirla, bloquee al remitente.",
+    "emailSubject": "Asunto",
+    "emailBody": "Texto",
+    "confirmEmail": "Enviar correo de cancelación",
+    "orPage": "El remitente también tiene una página:"
+  },
+  "block": {
+    "title": "Remitentes bloqueados",
+    "intro": "Los mensajes nuevos de estos remitentes van a la papelera de Gmail. Para recuperar uno, desbloquee primero al remitente.",
+    "help": "Bloquear no cancela la suscripción ni avisa al remitente: sus mensajes nuevos pasan a la papelera unos 15 minutos después de llegar. Los que ya recibió se quedan donde están.",
+    "button": "Bloquear a {{sender}}",
+    "active": "{{sender}} está bloqueado: los mensajes nuevos van a la papelera.",
+    "undo": "Desbloquear",
+    "undoLabel": "Desbloquear a {{sender}}",
+    "columns": {
+      "sender": "Remitente",
+      "since": "Bloqueado desde",
+      "actions": "Acciones"
+    }
   },
   "senders": {
     "title": "Todos los remitentes",

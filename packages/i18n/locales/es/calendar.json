@@ -38,7 +38,7 @@
     "aria": "{{title}}, {{date}}, {{status}}",
     "detailLabel": "Detalle: {{title}}",
     "amount": "Importe: {{amount}}",
-    "outstanding": " · que falta: {{amount}}",
+    "outstanding": " · pendiente: {{amount}}",
     "unknown": "por determinar",
     "household": "Casa",
     "close": "Cerrar",

@@ -9,7 +9,7 @@
   "ATTACHMENT_TYPE_NOT_ALLOWED": "El archivo no es un PDF, PNG o JPEG.",
   "ATTACHMENT_CONTENT_TYPE_MISMATCH": "El contenido del archivo no corresponde al tipo indicado.",
   "ATTACHMENT_NOT_FOUND": "Adjunto no encontrado.",
-  "ATTACHMENT_FILE_MISSING": "Archivo que falta en el almacenamiento.",
+  "ATTACHMENT_FILE_MISSING": "Falta el archivo en el almacenamiento.",
   "ATTACHMENT_INTEGRITY_MISMATCH": "El archivo no coincide con el registro de integridad.",
   "ATTACHMENT_CONTRACT_NOT_FOUND": "Contrato no encontrado.",
   "ATTACHMENT_BILL_NOT_FOUND": "Factura no encontrada.",

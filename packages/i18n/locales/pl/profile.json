@@ -7,7 +7,7 @@
   },
   "displayName": {
     "label": "Wyświetlana nazwa",
-    "readOnlyHint": "Przy dostępie tylko do odczytu nazwę zmienia osoba zarządzająca domem."
+    "readOnlyHint": "Przy dostępie tylko do odczytu wyświetlaną nazwę zmienia osoba zarządzająca domem."
   },
   "language": {
     "label": "Format liczb i dat",
@@ -76,7 +76,7 @@
     "new": "Nowe hasło",
     "newHint": "Co najmniej 12 znaków.",
     "repeat": "Powtórz nowe",
-    "changed": "Hasło zmienione. Zakończone sesje: {{sessions}}."
+    "changed": "Hasło zmienione. Zakończone inne sesje: {{sessions}}."
   },
   "avatar": {
     "title": "Zdjęcie profilowe",

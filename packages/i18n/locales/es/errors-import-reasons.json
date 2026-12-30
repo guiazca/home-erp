@@ -1,5 +1,5 @@
 {
-  "IMPORT_REASON_CARD_PAYMENT_MATCHES_INVOICE": "Hay un pago de factura registrado con el mismo importe en fechas cercanas.",
+  "IMPORT_REASON_CARD_PAYMENT_MATCHES_INVOICE": "Hay un pago de extracto registrado con el mismo importe en fechas cercanas.",
   "IMPORT_REASON_CARD_DESCRIPTION_PAYMENT": "La descripción habla de un pago.",
   "IMPORT_REASON_CARD_DESCRIPTION_REFUND": "La descripción habla de una devolución.",
   "IMPORT_REASON_PART_OF_REFUSED_RECORD": "Forma parte del registro rechazado en la línea {{line}}.",
@@ -52,7 +52,7 @@
   "IMPORT_REASON_TOO_FEW_COLUMNS": "La línea tiene menos columnas que la cabecera: falta {{missing}}.",
   "IMPORT_REASON_MANUAL_LINK": "Vinculado manualmente a un asiento existente.",
   "IMPORT_REASON_CREATED_FROM_STATEMENT": "Creado directamente desde el extracto bancario.",
-  "IMPORT_REASON_CARD_PAYMENT_CONFIRMED": "Pago de factura confirmado en la importación.",
+  "IMPORT_REASON_CARD_PAYMENT_CONFIRMED": "Pago de extracto confirmado en la importación.",
   "IMPORT_LEGACY_REASON": "{{text}}",
   "IMPORT_REFUSAL_UNKNOWN": "Esta línea no se pudo importar.",
   "IMPORT_REASON_SAME_MOVEMENT_OTHER_IDENTIFIER": "Movimiento igual al ya importado con otro identificador ({{other}}); confirme si es otro movimiento.",

@@ -35,5 +35,5 @@
   "noScreens": "This module does not have any screens in this version yet.",
   "manage": "Manage modules",
   "none": "There are no active modules yet. Ask the instance administrator to install one.",
-  "noneForAdmin": "There are no active modules yet. Install one in «Manage modules»."
+  "noneForAdmin": "There are no active modules yet. Install one in “Manage modules”."
 }

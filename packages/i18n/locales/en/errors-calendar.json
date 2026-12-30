@@ -29,7 +29,7 @@
   "CALENDAR_CONTRACT_END_TITLE": "Contract end — {{name}}",
   "CALENDAR_CONTRACT_LOCKIN_TITLE": "End of lock-in — {{name}}",
   "CALENDAR_CONTRACT_PROMO_TITLE": "End of discount — {{name}}",
-  "CALENDAR_CONTRACT_NOTICE_TITLE": "Notice period — {{name}}",
+  "CALENDAR_CONTRACT_NOTICE_TITLE": "Notice deadline — {{name}}",
   "CALENDAR_CONTRACT_NOTICE_DETAIL_LOCK_IN": "{{provider}} · {{days}} days before the end of the lock-in",
   "CALENDAR_CONTRACT_NOTICE_DETAIL_CONTRACT": "{{provider}} · {{days}} days before the end of the contract",
   "CALENDAR_BENEFIT_TOPUP_TITLE": "Planned top-up — {{card}}",

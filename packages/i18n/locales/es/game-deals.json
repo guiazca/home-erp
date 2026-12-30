@@ -22,10 +22,17 @@
       "expired": "Caducada",
       "already-owned": "Ya lo tiene",
       "unsupported-currency": "Moneda no admitida"
+    },
+    "explanations": {
+      "not-free": "La tienda está cobrando por este juego, así que no hay nada gratis que reclamar.",
+      "subscription-required": "Es gratis solo para quien paga una suscripción de la tienda.",
+      "expired": "La oferta ya terminó. El juego puede haber vuelto a su precio normal.",
+      "already-owned": "El juego ya está en su biblioteca, así que no necesita reclamarlo.",
+      "unsupported-currency": "El precio que indicó la tienda no está en euros, y la oferta puede no ser válida en Portugal. Compruébelo en la página de la tienda."
     }
   },
   "noEnd": "Sin fecha de fin",
-  "openOffer": "Ver en la tienda {{title}}",
+  "openOffer": "Ver {{title}} en la tienda",
   "read": {
     "last": "Tienda leída el {{when}}.",
     "never": "La tienda todavía no se ha leído. La primera lectura se hace poco después de arrancar el servidor.",

@@ -26,7 +26,7 @@
   "AUTH_ACCESS_READ_ONLY": "Twój dostęp jest tylko do odczytu.",
   "AUTH_INVITE_VALIDITY_RANGE": "Ważność wynosi od 1 do {{days}} dni.",
   "AUTH_PASSWORD_TOO_SHORT": "Hasło musi mieć co najmniej {{min}} znaków.",
-  "AUTH_REGISTRATION_CLOSED": "Rejestracja nowych użytkowników jest zamknięta. Zapytaj administratora instancji.",
+  "AUTH_REGISTRATION_CLOSED": "Rejestracja nowych użytkowników jest zamknięta. Zwróć się do administratora instancji.",
   "AUTH_REGISTRATION_DATABASE_LOST": "Rejestracja jest zablokowana: ta instalacja miała już dane, a baza danych jest pusta. Trzeba ją odzyskać na serwerze.",
   "AUTH_INVITE_INVALID": "To zaproszenie jest nieprawidłowe. Poproś o nowe osobę, która cię zaprosiła.",
   "AUTH_PERSON_ACCESS_REVOKED_RESTORE": "Dostęp tej osoby został odebrany: przywróć go zamiast zapraszać ją ponownie.",

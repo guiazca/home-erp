@@ -16,7 +16,7 @@
   },
   "empty": {
     "title": "No rules yet.",
-    "hint": "Correct the category of a movement in «Transactions» and the system will suggest a rule."
+    "hint": "Correct the category of a movement in “Transactions” and the system will suggest a rule."
   },
   "table": {
     "rule": "Rule",
@@ -27,10 +27,10 @@
     "enable": "Enable",
     "disable": "Disable",
     "delete": "Delete",
-    "deleteLabel": "Delete the rule «{{pattern}}»"
+    "deleteLabel": "Delete the rule “{{pattern}}”"
   },
   "confirmDelete": {
-    "title": "Delete the rule «{{pattern}}»?",
+    "title": "Delete the rule “{{pattern}}”?",
     "confirm": "Delete rule",
     "body": "Transactions already recorded are not changed."
   }

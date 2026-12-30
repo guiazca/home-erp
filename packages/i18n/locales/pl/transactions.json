@@ -44,8 +44,8 @@
   },
   "rule": {
     "title": "Utworzyć regułę na przyszłość?",
-    "description": "Opisy zaczynające się od <strong>„{{pattern}}”</strong> podpowiadałyby kategorię <strong>{{category}}</strong> przy kolejnych importach. {{similar}} zarejestrowanych operacji jest do niej podobnych i <strong>nie zostaną zmienione</strong>.",
-    "descriptionTruncated": "Opisy zaczynające się od <strong>„{{pattern}}”</strong> podpowiadałyby kategorię <strong>{{category}}</strong> przy kolejnych importach. Co najmniej {{similar}} zarejestrowanych operacji jest do niej podobnych i <strong>nie zostaną zmienione</strong>.",
+    "description": "Opisy zaczynające się od <strong>„{{pattern}}”</strong> podpowiadałyby kategorię <strong>{{category}}</strong> przy kolejnych importach. Podobne operacje już zarejestrowane: {{similar}}. <strong>Nie zostaną zmienione</strong>.",
+    "descriptionTruncated": "Opisy zaczynające się od <strong>„{{pattern}}”</strong> podpowiadałyby kategorię <strong>{{category}}</strong> przy kolejnych importach. Podobne operacje już zarejestrowane: co najmniej {{similar}}. <strong>Nie zostaną zmienione</strong>.",
     "conflict": "Uwaga: reguła „{{name}}” już istnieje z inną kategorią.",
     "create": "Utwórz regułę",
     "later": "Teraz nie"

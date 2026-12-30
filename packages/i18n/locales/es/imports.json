@@ -70,7 +70,7 @@
     "nothingSaved": "No se guarda nada antes de confirmar.",
     "restart": "Empezar de nuevo",
     "readOnly": "Solo puede consultar las importaciones anteriores.",
-    "readFailed": "No se pudo cargar {{what}}. {{reason}}",
+    "readFailed": "No se pudieron cargar {{what}}. {{reason}}",
     "readFailedWhat": {
       "accounts": "las cuentas",
       "categories": "las categorías",
@@ -89,7 +89,7 @@
     "reuploadHint": "Cargue el archivo otra vez para intentarlo de nuevo; las líneas ya importadas aparecen como duplicadas.",
     "historyRestarted": "La página pedida ya no existe; se muestra la primera página.",
     "reviewTitle": "3. Revisar antes de guardar",
-    "importButton": "Importar {{n}} asientos",
+    "importButton": "Importar {{n}} registros",
     "importing": "Importando…",
     "importingProgress": "Importando… {{done}} de {{total}}",
     "selected": "{{selected}} de {{total}} líneas seleccionadas.",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LOCALE, resources } from '@home-erp/i18n';
+import { catalogs } from '@home-erp/i18n/catalogs';
 
 // Each language must mirror pt-PT: the same namespaces, the same keys and the
 // same {{placeholders}}. Plural suffixes (_one, _few, _many, _other...) may
@@ -40,16 +41,17 @@ function placeholdersByBaseKey(map: Map<string, string>): Map<string, string[]> 
   return new Map([...byBase].map(([key, set]) => [key, [...set].sort()]));
 }
 
-const source = resources[DEFAULT_LOCALE] as unknown as Record<string, unknown>;
+const source = catalogs[DEFAULT_LOCALE] as unknown as Record<string, unknown>;
 
 describe('i18n catalogues', () => {
   it('keeps pt-PT as the only active language', () => {
     expect(DEFAULT_LOCALE).toBe('pt-PT');
+    expect(Object.keys(resources)).toEqual(['pt-PT']);
   });
 
   for (const locale of TARGET_LOCALES) {
     describe(locale, () => {
-      const target = resources[locale] as unknown as Record<string, unknown>;
+      const target = catalogs[locale] as unknown as Record<string, unknown>;
 
       it('has the same namespaces as pt-PT', () => {
         expect(Object.keys(target).sort()).toEqual(Object.keys(source).sort());

@@ -33,5 +33,5 @@
     "toRegisterAction": "Utwórz",
     "toLoginAction": "Zaloguj"
   },
-  "registrationClosed": "Rejestracja nowych użytkowników jest zamknięta. Poproś administratora instancji."
+  "registrationClosed": "Rejestracja nowych użytkowników jest zamknięta. Zwróć się do administratora instancji."
 }

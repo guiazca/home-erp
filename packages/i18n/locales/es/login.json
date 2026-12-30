@@ -33,5 +33,5 @@
     "toRegisterAction": "Crear",
     "toLoginAction": "Entrar"
   },
-  "registrationClosed": "El registro de nuevos usuarios está cerrado. Pida al administrador de la instancia."
+  "registrationClosed": "El registro de nuevos usuarios está cerrado. Pídalo al administrador de la instancia."
 }

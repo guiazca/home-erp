@@ -16,7 +16,7 @@
   },
   "empty": {
     "title": "Brak reguł.",
-    "hint": "Popraw kategorię operacji w «Transakcjach», a system zaproponuje regułę."
+    "hint": "Popraw kategorię operacji w „Transakcjach”, a system zaproponuje regułę."
   },
   "table": {
     "rule": "Reguła",
@@ -27,10 +27,10 @@
     "enable": "Włącz",
     "disable": "Wyłącz",
     "delete": "Usuń",
-    "deleteLabel": "Usuń regułę «{{pattern}}»"
+    "deleteLabel": "Usuń regułę „{{pattern}}”"
   },
   "confirmDelete": {
-    "title": "Usunąć regułę «{{pattern}}»?",
+    "title": "Usunąć regułę „{{pattern}}”?",
     "confirm": "Usuń regułę",
     "body": "Transakcje już zarejestrowane nie zostaną zmienione."
   }

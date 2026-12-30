@@ -66,7 +66,7 @@
     "actions": "Acciones",
     "categoryFor": "Categoría de {{description}}",
     "noCategory": "Sin categoría",
-    "reversal": "Anulación",
+    "reversal": "Reversión",
     "received": "→ recibido {{amount}}"
   },
   "pagination": {

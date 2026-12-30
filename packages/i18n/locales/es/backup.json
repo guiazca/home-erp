@@ -104,7 +104,7 @@
     "step4": "La base y los archivos se intercambian; si la verificación final falla, se repone el estado anterior.",
     "accessLabel": "Accesos:",
     "accessBody": " se mantienen las contraseñas actuales, los accesos retirados siguen retirados, quien está en solo lectura sigue así y el registro público queda cerrado. Lo que no pueda confirmarse queda bloqueado hasta revisarlo en Familia → Accesos. Todas las sesiones terminan: tendrá que volver a entrar.",
-    "migrations": "Antes de restaurar, el ensayo aislado compara las migraciones de la copia con las de la base actual. Una copia de esquema más reciente, divergente o incoherente siempre se rechaza; una de esquema más antiguo solo se restaura con el procedimiento de recuperación en el anfitrión (<code>recover.sh --allow-older-schema</code>), porque la restauración no cambia el esquema.",
+    "migrations": "Antes de restaurar, el ensayo aislado compara las migraciones de la copia con las de la base actual. Una copia con un esquema más reciente, divergente o incoherente siempre se rechaza; una con un esquema más antiguo solo se restaura con el procedimiento de recuperación en el anfitrión (<code>recover.sh --allow-older-schema</code>), porque la restauración no cambia el esquema.",
     "unverifiedTitle": "No se pudo determinar la compatibilidad de las versiones.",
     "unverifiedBody": "La copia la creó la versión «{{backupVersion}}» y la instalada es «{{installed}}»; no son versiones SemVer comparables. El esquema y las demás comprobaciones siguen aplicándose.",
     "noVersion": "no registrada",

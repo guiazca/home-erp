@@ -6,12 +6,12 @@
   "truncated": {
     "title": "Analiza niepełna.",
     "body": "Ten okres lub daty tuż przed i tuż po nim mają więcej niż {{limit}} operacji, a nie wszystkie zostały przeanalizowane.",
-    "withPairs": "Wymienione pary są prawdziwe, ale mogą brakować inne.",
+    "withPairs": "Wymienione pary są prawdziwe, ale może brakować innych.",
     "withoutPairs": "W przeanalizowanych operacjach nie znaleziono pary, ale to nie dowodzi, że przelewów nie ma.",
     "narrow": "Wybierz krótszy okres, aby przeanalizować wszystko."
   },
   "empty": "W tym okresie nie ma przelewów do sparowania.",
-  "boundary": "{{pairs}} par(a) łączy ten okres z operacjami spoza niego: nie pojawiają się tutaj. Poszerz okres, aby je zobaczyć.",
+  "boundary": "Pary łączące ten okres z operacjami spoza niego: {{pairs}}. Nie pojawiają się tutaj. Poszerz okres, aby je zobaczyć.",
   "crossCurrency": "Wymiana · efektywny kurs {{rate}}",
   "ambiguous": "Niejednoznaczne: możliwych par jest więcej niż jedna",
   "from": "Wyszło z",

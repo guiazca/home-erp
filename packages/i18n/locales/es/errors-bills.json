@@ -1,7 +1,7 @@
 {
   "BILL_PROVIDER_NOT_FOUND": "Proveedor no encontrado.",
   "BILL_PROVIDER_ARCHIVED": "El proveedor está archivado. Reactívelo para registrar facturas.",
-  "BILL_PERIOD_INVERTED": "El fin del período facturado no puede ser anterior al inicio.",
+  "BILL_PERIOD_INVERTED": "El fin del periodo facturado no puede ser anterior al inicio.",
   "BILL_CONTRACT_NOT_FOUND": "Contrato no encontrado.",
   "BILL_CONTRACT_OTHER_PROVIDER": "El contrato pertenece a otro proveedor.",
   "BILL_CONTRACT_CHANGED_CONCURRENTLY": "El contrato se modificó entretanto. Actualice y vuelva a intentarlo.",
@@ -19,8 +19,8 @@
   "BILL_NARR_CONSUMPTION_DOWN": "{{points}} vienen de un menor consumo",
   "BILL_NARR_PRICE_UP": "{{points}} de tarifa más alta",
   "BILL_NARR_PRICE_DOWN": "{{points}} de tarifa más baja",
-  "BILL_NARR_EFFECTS_ONE": "Sobre todo {{first}}.",
-  "BILL_NARR_EFFECTS_TWO": "Sobre todo {{first}}, y {{second}}.",
+  "BILL_NARR_EFFECTS_ONE": "Cerca de {{first}}.",
+  "BILL_NARR_EFFECTS_TWO": "Cerca de {{first}}, y {{second}}.",
   "BILL_NARR_NO_EFFECT": "Ni el consumo ni la tarifa han cambiado.",
   "BILL_NARR_TAX": "Impuestos y tasas aportaron {{points}}.",
   "BILL_NARR_NO_DECOMPOSITION": "Sin desglose: falta el detalle de las líneas en al menos una de las facturas.",
@@ -39,7 +39,7 @@
   "BILL_SERIES_NO_CONSUMPTION": "Sin consumo registrado en una de las facturas.",
   "BILL_SERIES_UNKNOWN_READING": "Tipo de lectura desconocido: no es posible concluir.",
   "BILL_SERIES_ESTIMATED_READING": "Lectura estimada: no es posible concluir la variación de consumo.",
-  "BILL_POSSIBLE_DUPLICATE": "Ya hay una factura de este proveedor con el mismo número, o con el mismo período e importe. Confirme que es otra factura antes de registrarla.",
+  "BILL_POSSIBLE_DUPLICATE": "Ya hay una factura de este proveedor con el mismo número, o con el mismo periodo e importe. Confirme que es otra factura antes de registrarla.",
   "BILL_VOIDED": "Esta factura ha sido anulada.",
   "BILL_HAS_PAYMENTS": "Esta factura tiene pagos vinculados. Desvincúlelos primero.",
   "BILL_HAS_DECISIONS": "Esta factura tiene decisiones sobre dinero devuelto. Retírelas primero."

@@ -53,7 +53,7 @@
     "loadMore": "Load more"
   },
   "form": {
-    "editTitle": "Edit «{{name}}»",
+    "editTitle": "Edit “{{name}}”",
     "createTitle": "New recurring item",
     "name": "Name",
     "frequency": "Frequency",

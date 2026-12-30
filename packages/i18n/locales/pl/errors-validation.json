@@ -10,7 +10,7 @@
   "VALIDATION_AMOUNT_NOT_DECIMAL": "Podaj kwotę jako dodatnią liczbę dziesiętną, w tekście.",
   "VALIDATION_ORIGINAL_AMOUNT_NOT_DECIMAL": "Podaj oryginalną kwotę jako dodatnią liczbę dziesiętną, w tekście.",
   "VALIDATION_AMOUNT_NOT_POSITIVE": "Kwota musi być większa od zera.",
-  "VALIDATION_IDEMPOTENCY_KEY_REQUIRED": "Zapis pieniędzy wymaga klucza idempotentności (od 8 do 80 liter, cyfr, «_» lub «-»).",
+  "VALIDATION_IDEMPOTENCY_KEY_REQUIRED": "Zapis pieniędzy wymaga klucza idempotentności (od 8 do 80 liter, cyfr, „_” lub „-”).",
   "VALIDATION_PLANNED_AMOUNT_NOT_DECIMAL": "Podaj planowaną kwotę jako liczbę dziesiętną, w tekście.",
   "VALIDATION_EMAIL_NOT_VALID": "Podaj prawidłowy adres e-mail.",
   "VALIDATION_PASSWORD_LENGTH": "Hasło musi mieć od 12 do 200 znaków.",

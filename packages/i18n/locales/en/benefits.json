@@ -50,14 +50,14 @@
     "edit": "Edit",
     "archive": "Archive",
     "reactivate": "Reactivate",
-    "archiveTitle": "Archive «{{name}}»?",
-    "reactivateTitle": "Reactivate «{{name}}»?",
+    "archiveTitle": "Archive “{{name}}”?",
+    "reactivateTitle": "Reactivate “{{name}}”?",
     "archiveBody": "It stops accepting movements; the balance and the history are kept.",
     "reactivateBody": "It accepts movements again.",
     "cancelTitle": "Cancel this movement?",
     "cancelConfirm": "Cancel movement",
     "reason": "Reason",
-    "cancelBody": "«{{description}}». Use this for a record made by mistake; it stays in the history as cancelled.",
+    "cancelBody": "“{{description}}”. Use this for a record made by mistake; it stays in the history as cancelled.",
     "noMovements": "No movements. Opening balance: {{balance}}",
     "movement": "Movement",
     "amountBalance": "Amount / balance",
@@ -71,7 +71,7 @@
   },
   "topUp": {
     "title": "Confirmed top-up",
-    "hint": "Increases the card balance. It does not count as income. To avoid counting it twice, record the salary at the amount deposited in the bank, without the benefit loaded here. If you loaded the card with your own money, use a transfer in «Transactions».",
+    "hint": "Increases the card balance. It does not count as income. To avoid counting it twice, record the salary at the amount deposited in the bank, without the benefit loaded here. If you loaded the card with your own money, use a transfer in “Transactions”.",
     "submit": "Record top-up",
     "amount": "Amount ({{currency}})",
     "date": "Date",
@@ -99,7 +99,7 @@
     "overdrawBody": "The balance of this card is {{balance}}. After this purchase it will be {{after}}. Confirm only if the balance you have in hand is really that."
   },
   "reversal": {
-    "title": "Reversal of «{{description}}»",
+    "title": "Reversal of “{{description}}”",
     "hint": "Returns balance to the card and reduces the expense in the same category, on the reversal date. Maximum: {{max}} {{currency}}.",
     "submit": "Record reversal",
     "amount": "Amount ({{currency}})",
@@ -137,7 +137,7 @@
     "colCategory": "Category"
   },
   "import": {
-    "fileTitle": "Import statement into «{{name}}»",
+    "fileTitle": "Import statement into “{{name}}”",
     "fileHint": "CSV file with one header line. Previews before recording anything.",
     "preview": "Preview",
     "csvFile": "CSV file",

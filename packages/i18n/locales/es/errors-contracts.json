@@ -27,7 +27,7 @@
   "CONTRACT_PRICE_BEFORE_START": "El precio no puede aplicarse antes del inicio del contrato ({{start}}).",
   "CONTRACT_PRICE_OVERLAP": "Ya hay un precio válido desde {{previous}}: un cambio no puede empezar antes de él.",
   "CONTRACT_PROVIDER_CURRENCY_LOCKED": "El proveedor y la moneda no se pueden cambiar en un contrato con facturas o recurrencias. Termínelo y cree otro.",
-  "CONTRACT_PRICE_NEEDS_CONFIRMATION": "Un precio válido desde {{from}} cambia las comparaciones de períodos pasados. Confirme que lo quiere hacer, o use una fecha a partir de hoy.",
+  "CONTRACT_PRICE_NEEDS_CONFIRMATION": "Un precio válido desde {{from}} cambia las comparaciones de periodos pasados. Confirme que lo quiere hacer, o use una fecha a partir de hoy.",
   "CONTRACT_AMOUNT_EXCEEDS_PENDING": "El importe supera lo que está por regularizar ({{pending}}).",
   "CONTRACT_AUDIT_VARIABLE_VALUE": "Contrato de importe variable: no hay un importe contratado fijo con el que comparar.",
   "CONTRACT_AUDIT_NO_AMOUNT": "El contrato no tiene importe contratado registrado.",

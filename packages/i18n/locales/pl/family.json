@@ -25,7 +25,7 @@
     "name": "Nazwa",
     "relationship": "Relacja (opcjonalnie)",
     "relationshipPlaceholder": "Małżonek, syn…",
-    "nameLockedHint": "Osoba z dostępem zmienia swoją nazwę we własnym profilu."
+    "nameLockedHint": "Osoba z dostępem zmienia swoje imię i nazwisko we własnym profilu."
   },
   "invites": {
     "title": "Zaproszenia",

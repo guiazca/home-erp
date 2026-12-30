@@ -39,7 +39,7 @@
     "consumption": "Zużycie",
     "averagePrice": "Średnia cena / jedn. (wszystko wliczone)",
     "relativeCost": "Koszt względny",
-    "creditBadge": "Kredyt dostawcy · informacyjnie",
+    "creditBadge": "Uznanie od dostawcy · informacyjnie",
     "pendingSettlement": "Rozliczenie w toku",
     "returnedAmounts": "Zwrócone kwoty",
     "settlementLabel": "{{status}} na rachunku z dnia {{date}}",

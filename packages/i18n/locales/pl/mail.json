@@ -1,7 +1,7 @@
 {
   "title": "Centrum e-maili",
-  "intro": "Podłącz konta Gmail, zobacz, co zajmuje miejsce, i przenieś do kosza to, czego nie chcesz. Nic nie jest przenoszone bez Twojego potwierdzenia, nic nie jest usuwane na stałe i nie wysyła się żadnych e-maili.",
-  "notConfigured": "Połączenie z Gmailem nie jest jeszcze skonfigurowane w tej instalacji. Osoba zarządzająca serwerem znajdzie kroki w przewodniku instalacji, w sekcji «Podłącz Gmail».",
+  "intro": "Podłącz konta Gmail, zobacz, co zajmuje miejsce, anuluj subskrypcje i przenieś do kosza to, czego nie chcesz. Nic nie jest przenoszone ani wysyłane bez Twojego potwierdzenia i nic nie jest usuwane na stałe.",
+  "notConfigured": "Połączenie z Gmailem nie jest jeszcze skonfigurowane w tej instalacji. Osoba zarządzająca serwerem znajdzie kroki w przewodniku instalacji, w sekcji „Podłącz Gmail”.",
   "callback": {
     "ligado": "Gmail podłączony. Wiadomości będą pojawiać się stopniowo; duża skrzynka może potrzebować ponad godziny. Możesz opuścić tę stronę.",
     "cancelado": "Autoryzacja została odrzucona w Google. Nic nie zostało podłączone.",
@@ -24,8 +24,8 @@
     "intro": "Otworzy się ekran Google, na którym wybierzesz konto i je autoryzujesz. Hasło zostaje wyłącznie u Google.",
     "reads": "Odczytuje wiadomości, aby poznać nadawcę, temat, datę i rozmiar, oraz treść wiadomości, gdy ją otworzysz tutaj.",
     "stores": "Zapisuje tylko nadawcę, temat, datę, rozmiar i link do rezygnacji. Nigdy nie zapisuje treści ani załączników.",
-    "can": "Może przenosić wiadomości do kosza, zawsze po Twoim potwierdzeniu.",
-    "never": "Nigdy nie wysyła e-maili ani nie usuwa wiadomości na stałe.",
+    "can": "Może przenosić wiadomości do kosza i wysyłać żądania anulowania subskrypcji, zawsze po Twoim potwierdzeniu. Nowe wiadomości od zablokowanych nadawców trafiają do kosza automatycznie.",
+    "never": "Nigdy nie wysyła innych e-maili ani nie usuwa wiadomości na stałe.",
     "unverified": "Google może ostrzec, że aplikacja nie jest zweryfikowana. To normalne: aplikacja pochodzi z Twojej instalacji.",
     "confirm": "Przejdź do Google",
     "ownerSees": "Właściciel domu może również widzieć i porządkować to konto, w tym czytać treść wiadomości.",
@@ -43,7 +43,7 @@
     "lastSynced": "Odczytano {{when}}",
     "RECONNECT": "Autoryzacja wygasła. Podłącz ponownie.",
     "REFUSED": "Gmail odrzucił żądanie. Sprawdź, czy Gmail API jest włączone w projekcie Google.",
-    "TEMPORARY": "Ostatni odczyt się nie udał. Spróbuje ponownie samodzielnie."
+    "TEMPORARY": "Ostatni odczyt się nie udał. Kolejna próba nastąpi automatycznie."
   },
   "ownerVisible": "Właściciel widzi: {{label}}",
   "empty": "Nie podłączono jeszcze żadnego konta e-mail.",
@@ -112,7 +112,7 @@
     "button": "Odłącz",
     "buttonLabel": "Odłącz: {{label}}",
     "title": "Odłączyć: {{label}}?",
-    "body": "Konto przestaje być odczytywane, dostęp zostaje odebrany w Google, a dane wiadomości zapisane tutaj zostają usunięte. E-maile pozostają w Gmailu.",
+    "body": "Konto przestaje być odczytywane, dostęp zostaje odebrany w Google, a dane wiadomości zapisane tutaj zostają usunięte. Blokady nadawców przestają działać. E-maile pozostają w Gmailu.",
     "confirm": "Odłącz"
   },
   "cleanup": {
@@ -127,23 +127,43 @@
   },
   "unsubscribe": {
     "title": "Anuluj subskrypcję",
-    "intro": "Najpierw zobacz, jak anulować subskrypcję nadawcy. Podgląd niczego nie wysyła ani nie otwiera.",
+    "intro": "Najpierw zobacz, jak anulować subskrypcję nadawcy: jednym kliknięciem, e-mailem lub na jego stronie. Podgląd niczego nie wysyła ani nie otwiera.",
     "sender": "Nadawca",
     "submit": "Podgląd anulowania",
     "needSender": "Podaj nadawcę.",
-    "viaLink": "Anulowanie odbywa się na {{host}}. Jeszcze nic nie wysłano.",
-    "viaEmail": "Ten nadawca prosi o anulowanie e-mailem na adres {{address}}. Aplikacja nie wysyła e-maili: napisz do nich ze swojej skrzynki.",
-    "none": "Ten nadawca nie podaje bezpiecznego sposobu anulowania.",
+    "viaLink": "Metoda: jedno kliknięcie. Aplikacja wysyła żądanie anulowania do {{host}}. Jeszcze nic nie wysłano.",
+    "viaEmail": "Metoda: e-mail z anulowaniem. Aplikacja wysyła poniższą wiadomość na adres {{address}} z Twojej skrzynki. Jeszcze nic nie wysłano.",
+    "none": "Ten nadawca nie podaje bezpiecznego sposobu anulowania. Pozostaje go zablokować.",
     "failed": "Nie udało się wyświetlić podglądu anulowania. Spróbuj ponownie.",
     "confirm": "Potwierdź anulowanie",
-    "confirmHelp": "Aplikacja wysyła jedno żądanie anulowania do domeny pokazanej powyżej. Nic nie jest usuwane.",
-    "requested": "Żądanie wysłane do nadawcy. Sprawdź skrzynkę, czy subskrypcja się zakończyła.",
+    "requested": {
+      "ONE_CLICK": "Anulowanie zlecone jednym kliknięciem do {{to}}. Realizacja przez nadawcę może potrwać kilka dni.",
+      "EMAIL": "E-mail z anulowaniem wysłano do {{to}}; pozostaje w folderze Wysłane w Gmailu. Realizacja przez nadawcę może potrwać kilka dni."
+    },
     "unavailable": "Anulowanie subskrypcji nie jest aktywne w tej instalacji. Nic nie zostało wysłane.",
     "stale": "Nadawca nie odpowiada już podglądowi. Wyświetl podgląd ponownie.",
     "requestFailed": "Nie udało się wysłać żądania anulowania. Nic nie zostało potwierdzone; możesz spróbować ponownie.",
-    "manual": "Ten nadawca nie akceptuje automatycznego anulowania.",
     "openPage": "Otwórz stronę anulowania",
-    "notOneClick": "Ten nadawca nie akceptuje automatycznego anulowania. Nic nie zostało wysłane."
+    "notOneClick": "Ten nadawca nie akceptuje automatycznego anulowania. Nic nie zostało wysłane.",
+    "viaPage": "Metoda: strona nadawcy. Anulować można tylko na {{host}} i musisz samodzielnie otworzyć tę stronę. Jeśli wolisz jej nie otwierać, zablokuj nadawcę.",
+    "emailSubject": "Temat",
+    "emailBody": "Treść",
+    "confirmEmail": "Wyślij e-mail z anulowaniem",
+    "orPage": "Nadawca ma też stronę:"
+  },
+  "block": {
+    "title": "Zablokowani nadawcy",
+    "intro": "Nowe wiadomości od tych nadawców trafiają do kosza Gmaila. Aby odzyskać wiadomość, najpierw odblokuj nadawcę.",
+    "help": "Zablokowanie nie anuluje subskrypcji ani nie powiadamia nadawcy: jego nowe wiadomości trafiają do kosza około 15 minut po nadejściu. Te, które już masz, pozostają na swoim miejscu.",
+    "button": "Zablokuj: {{sender}}",
+    "active": "Zablokowano: {{sender}}. Nowe wiadomości trafiają do kosza.",
+    "undo": "Odblokuj",
+    "undoLabel": "Odblokuj: {{sender}}",
+    "columns": {
+      "sender": "Nadawca",
+      "since": "Zablokowano od",
+      "actions": "Działania"
+    }
   },
   "senders": {
     "title": "Wszyscy nadawcy",

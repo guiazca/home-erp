@@ -14,7 +14,7 @@
   "exceeded": "Exceeded",
   "empty": {
     "title": "No limits or expenses this month.",
-    "hint": "Use «New limit» to set how much you want to spend per category."
+    "hint": "Use “New limit” to set how much you want to spend per category."
   },
   "currency": {
     "planned": "Budgeted",

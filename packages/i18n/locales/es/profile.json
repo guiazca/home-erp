@@ -76,7 +76,7 @@
     "new": "Nueva contraseña",
     "newHint": "Mínimo 12 caracteres.",
     "repeat": "Repetir la nueva",
-    "changed": "Contraseña cambiada. Sesiones terminadas: {{sessions}}."
+    "changed": "Contraseña cambiada. Otras sesiones terminadas: {{sessions}}."
   },
   "avatar": {
     "title": "Imagen de perfil",

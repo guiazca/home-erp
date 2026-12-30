@@ -84,7 +84,7 @@
   },
   "amount": {
     "negativeNotAllowed": "Enter an amount without a negative sign.",
-    "ambiguous": "«{{value}}» is ambiguous in {{unit}}: use a comma for decimals, or write the number without a thousands separator.",
+    "ambiguous": "“{{value}}” is ambiguous in {{unit}}: use a comma for decimals, or write the number without a thousands separator.",
     "threeDecimals": "three decimal places",
     "unreadable": "This amount cannot be read. Examples: 1234,56 or 1.234,56.",
     "decimalsNone": "does not accept decimal places",

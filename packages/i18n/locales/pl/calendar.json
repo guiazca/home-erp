@@ -38,7 +38,7 @@
     "aria": "{{title}}, {{date}}, {{status}}",
     "detailLabel": "Szczegóły: {{title}}",
     "amount": "Kwota: {{amount}}",
-    "outstanding": " · brakuje: {{amount}}",
+    "outstanding": " · pozostało: {{amount}}",
     "unknown": "do ustalenia",
     "household": "Dom",
     "close": "Zamknij",
@@ -159,7 +159,7 @@
     "obligations": {
       "br-irpf": {
         "name": "IRPF (podatek dochodowy od osób fizycznych)",
-        "note": "Składanie zeznań za 2026 rok otwarto 23/03, a zamknięto 29/05. Kalendarz na 2027 rok nie został jeszcze opublikowany; potwierdź w Receita Federal.",
+        "note": "Składanie zeznań w 2026 roku rozpoczęło się 23/03 i zakończyło 29/05. Kalendarz na 2027 rok nie został jeszcze opublikowany; potwierdź w Receita Federal.",
         "sourceUrl": "https://agenciagov.ebc.com.br/noticias/202603/receita-federal-anuncia-regras-para-declaracao-do-imposto-de-renda-da-pessoa-fisica-2026"
       },
       "br-ipva": {

@@ -26,7 +26,7 @@
   "AUTH_ACCESS_READ_ONLY": "Su acceso es de solo lectura.",
   "AUTH_INVITE_VALIDITY_RANGE": "La validez es de 1 a {{days}} días.",
   "AUTH_PASSWORD_TOO_SHORT": "La contraseña debe tener al menos {{min}} caracteres.",
-  "AUTH_REGISTRATION_CLOSED": "El registro de nuevos usuarios está cerrado. Pida al administrador de la instancia.",
+  "AUTH_REGISTRATION_CLOSED": "El registro de nuevos usuarios está cerrado. Pídalo al administrador de la instancia.",
   "AUTH_REGISTRATION_DATABASE_LOST": "El registro está bloqueado: esta instalación ya tenía datos y la base de datos está vacía. Hay que recuperarla en el servidor.",
   "AUTH_INVITE_INVALID": "Esta invitación no es válida. Pida una nueva a quien la envió.",
   "AUTH_PERSON_ACCESS_REVOKED_RESTORE": "El acceso de esa persona fue retirado: restáurelo en lugar de volver a invitarla.",
