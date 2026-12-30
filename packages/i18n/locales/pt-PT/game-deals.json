@@ -1,13 +1,14 @@
 {
   "title": "Jogos grátis",
-  "intro": "Jogos que a loja da Epic está a oferecer. O jogo resgata-se na página da loja, com a sua conta; a aplicação não entra na conta nem sabe que jogos já tem.",
+  "intro": "Jogos que a loja da Epic está a oferecer. «Resgatar» abre a página da loja, onde confirma com a sua conta. A aplicação não entra na conta: depois de resgatar, marque aqui o jogo.",
   "empty": "De momento não há ofertas grátis ativas.",
   "listLabel": "Ofertas grátis",
   "columns": {
     "game": "Jogo",
     "kind": "Tipo",
     "ends": "Disponível até",
-    "eligibility": "Estado"
+    "eligibility": "Estado",
+    "actions": "Ações"
   },
   "kinds": {
     "permanent": "Para conservar",
@@ -20,7 +21,7 @@
       "not-free": "Tem preço",
       "subscription-required": "Exige subscrição",
       "expired": "Expirado",
-      "already-owned": "Já possui",
+      "already-owned": "Já tem este jogo",
       "unsupported-currency": "Moeda não suportada"
     }
   },
@@ -33,5 +34,13 @@
     "failedSince": "Não foi possível ler a loja. A lista é da leitura de {{when}} e pode estar desatualizada. Volta a ser tentado dentro de uma hora.",
     "noOffers": "A loja não indica nenhum jogo grátis neste momento.",
     "noOffersSince": "A loja não indica nenhum jogo grátis neste momento. A lista é da leitura de {{when}}."
+  },
+  "actions": {
+    "claim": "Resgatar",
+    "claimFor": "Resgatar {{title}} na loja, abre noutro separador",
+    "mark": "Já resgatei",
+    "markFor": "Marcar {{title}} como resgatado",
+    "unmark": "Desmarcar",
+    "unmarkFor": "Desmarcar {{title}} como resgatado"
   }
 }

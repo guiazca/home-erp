@@ -412,7 +412,7 @@ export function App() {
           <Route path="/beneficios" element={appPage('finance', <BenefitCardsPage me={view} />)} />
           <Route path="/investimentos" element={appPage('finance', <InvestmentsPage me={view} />)} />
           <Route path="/acompanhamento-precos" element={appPage('price-tracking', <PriceTrackingPage me={view} />)} />
-          <Route path="/jogos-gratis" element={appPage('game-deals', <FreeOffersPage />)} />
+          <Route path="/jogos-gratis" element={appPage('game-deals', <FreeOffersPage me={view} />)} />
           <Route path="/correio" element={appPage('mail', <MailAccountsPage me={view} />)} />
           <Route path="/videos" element={appPage('video-downloads', <VideoDownloadsPage me={view} />)} />
           <Route path="/recorrencias" element={appPage('finance', <RecurringPage me={view} />)} />

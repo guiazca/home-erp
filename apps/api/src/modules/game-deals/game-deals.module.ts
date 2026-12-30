@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MaintenanceService } from '../../platform/maintenance/maintenance.service';
 import { PrismaService } from '../../platform/prisma/prisma.service';
+import { ManualClaims } from './claims/manual-claims';
 import { FREE_OFFER_STORE, GameDealsController, SUPPLIER_CHECK_STORE } from './game-deals.controller';
 import { FreeOfferRefreshScheduler } from './jobs/free-offer-refresh.scheduler';
 import { createEpicRefresher } from './suppliers/epic/epic-refresh';
@@ -11,6 +12,7 @@ import { createPrismaSupplierCheckStore } from './suppliers/supplier-check.prism
 @Module({
   controllers: [GameDealsController],
   providers: [
+    { provide: ManualClaims, inject: [PrismaService], useFactory: (prisma: PrismaService) => new ManualClaims(prisma) },
     { provide: FREE_OFFER_STORE, inject: [PrismaService], useFactory: (prisma: PrismaService) => createPrismaFreeOfferStore(prisma) },
     {
       provide: SUPPLIER_CHECK_STORE,

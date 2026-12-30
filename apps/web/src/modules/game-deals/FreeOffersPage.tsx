@@ -1,11 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import type { Me } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
-import { Alert, EmptyState, QueryState } from '../../ui';
-import { listFreeOffers, type FreeOffersResponse, type FreeOfferView } from './api';
+import { canWrite } from '../../lib/permissions';
+import { Alert, Button, EmptyState, ErrorAlert, QueryState } from '../../ui';
+import { listFreeOffers, setClaimed, type FreeOffersResponse, type FreeOfferView } from './api';
 
-/** Lista das ofertas grátis ativas, com a indicação de quais podem ser resgatadas. */
-export function FreeOffersPage() {
+/** Lista das ofertas grátis ativas: abrir a loja para resgatar e marcar o que já foi resgatado. */
+export function FreeOffersPage({ me }: { me: Me }) {
   const { t } = useTranslation('gameDeals');
   const offers = useQuery({ queryKey: ['game-deals', 'free-offers'], queryFn: listFreeOffers });
 
@@ -29,11 +31,14 @@ export function FreeOffersPage() {
                       <th scope="col">{t('columns.kind')}</th>
                       <th scope="col">{t('columns.ends')}</th>
                       <th scope="col">{t('columns.eligibility')}</th>
+                      <th scope="col">
+                        <span className="visually-hidden">{t('columns.actions')}</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {list.map((offer) => (
-                      <OfferRow key={offer.key} offer={offer} />
+                      <OfferRow key={offer.key} offer={offer} writable={canWrite(me)} />
                     ))}
                   </tbody>
                 </table>
@@ -58,7 +63,7 @@ function StoreRead({ lastReadAt, readFailed, noOffers }: Omit<FreeOffersResponse
   return <p className="muted small">{when ? t('read.last', { when }) : t('read.never')}</p>;
 }
 
-function OfferRow({ offer }: { offer: FreeOfferView }) {
+function OfferRow({ offer, writable }: { offer: FreeOfferView; writable: boolean }) {
   const { t } = useTranslation('gameDeals');
   const eligibility =
     offer.eligibility.status === 'eligible' ? t('eligibility.eligible') : t(`eligibility.reasons.${offer.eligibility.reason}`);
@@ -75,6 +80,44 @@ function OfferRow({ offer }: { offer: FreeOfferView }) {
       <td data-label={t('columns.eligibility')}>
         <span className={offer.eligibility.status === 'eligible' ? 'badge' : 'badge muted'}>{eligibility}</span>
       </td>
+      <td>
+        <OfferActions offer={offer} writable={writable} />
+      </td>
     </tr>
+  );
+}
+
+function OfferActions({ offer, writable }: { offer: FreeOfferView; writable: boolean }) {
+  const { t } = useTranslation('gameDeals');
+  const queryClient = useQueryClient();
+  const claimable = offer.eligibility.status === 'eligible';
+  const owned = offer.eligibility.status === 'blocked' && offer.eligibility.reason === 'already-owned';
+  const mark = useMutation({
+    mutationFn: () => setClaimed(offer.key, !owned),
+    // Also on failure: the offer may have left the list meanwhile.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['game-deals'] }),
+  });
+
+  return (
+    <>
+      {claimable && (
+        <>
+          <a className="button" href={offer.url} target="_blank" rel="noreferrer" aria-label={t('actions.claimFor', { title: offer.title })}>
+            {t('actions.claim')}
+          </a>{' '}
+        </>
+      )}
+      {writable && (claimable || owned) && (
+        <Button
+          variant="secondary"
+          disabled={mark.isPending}
+          onClick={() => mark.mutate()}
+          aria-label={t(owned ? 'actions.unmarkFor' : 'actions.markFor', { title: offer.title })}
+        >
+          {t(owned ? 'actions.unmark' : 'actions.mark')}
+        </Button>
+      )}
+      <ErrorAlert error={mark.error} />
+    </>
   );
 }
