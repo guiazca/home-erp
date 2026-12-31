@@ -9,7 +9,7 @@ import { enqueueDownloadJob, listDownloadJobs, type DownloadJobView } from './ap
 import { JobActions } from './JobActions';
 import { queryKeys } from '../../lib/query-keys';
 
-const FORMATS = ['best', 'audio'] as const;
+const FORMATS = ['best', 'p720', 'audio'] as const;
 /** Enquanto algo está em fila ou a descarregar, a lista atualiza-se sozinha. */
 const ACTIVE_REFRESH_MS = 3_000;
 

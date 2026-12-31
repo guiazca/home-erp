@@ -47,6 +47,13 @@ describe('formats offered on the screen', () => {
     expect(args[args.indexOf('--merge-output-format') + 1]).toBe('mp4/mkv');
   });
 
+  it('caps the picture at 720p for a smaller file, keeping the same sound rules', () => {
+    const args = argsOf('p720');
+    expect(args[args.indexOf('-S') + 1]).toBe('res:720,vcodec:h264,acodec:aac');
+    expect(args[args.indexOf('-f') + 1]).toBe('bv*+ba/b');
+    expect(args[args.indexOf('--merge-output-format') + 1]).toBe('mp4/mkv');
+  });
+
   it('asks for sound only with a selector yt-dlp knows', () => {
     const args = argsOf('audio');
     expect(args[args.indexOf('-f') + 1]).toBe('ba/b');

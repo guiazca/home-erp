@@ -11,6 +11,7 @@
   },
   "formats": {
     "best": "Vídeo (até 1080p)",
+    "p720": "Vídeo (até 720p)",
     "audio": "Só áudio"
   },
   "states": {

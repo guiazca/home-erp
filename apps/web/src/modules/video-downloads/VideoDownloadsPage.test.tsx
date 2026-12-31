@@ -81,6 +81,17 @@ describe('VideoDownloadsPage', () => {
     expect(post?.body).toEqual({ sourceUrl: 'https://www.youtube.com/watch?v=abcdefghijk', formatId: 'audio' });
   });
 
+  it('offers a 720p picture next to the 1080p one', async () => {
+    mockApi({ [`GET ${JOBS}`]: { body: { jobs: [], enabled: true } } });
+    renderWithClient(<VideoDownloadsPage me={ME} />);
+    await screen.findByText('Ainda não pediu nenhum descarregamento.');
+
+    const options = within(screen.getByLabelText('Formato'))
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    expect(options).toEqual(['Vídeo (até 1080p)', 'Vídeo (até 720p)', 'Só áudio']);
+  });
+
   it('shows the refusal when the address is not accepted', async () => {
     mockApi({
       [`GET ${JOBS}`]: { body: { jobs: [], enabled: true } },
