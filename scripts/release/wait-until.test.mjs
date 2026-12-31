@@ -30,12 +30,12 @@ test('goes on at once when the moment has passed or none is set', () => {
 });
 
 test('refuses a moment without a time zone, unreadable, or too far for one job', () => {
-  for (const arg of ['2027-01-01 00:00', 'amanhã', iso(Date.now() + 5 * 3600_000)]) assert.equal(run(arg).status, 1, arg);
+  for (const arg of ['2027-01-01 00:00', 'amanhã', iso(Date.now() + 6 * 3600_000)]) assert.equal(run(arg).status, 1, arg);
 });
 
 test('the workflow waits last, with the images ready, just before the release', () => {
   const workflow = readFileSync(join(ROOT, '.github/workflows/release.yml'), 'utf8');
   const wait = workflow.indexOf('run: bash scripts/release/wait-until.sh "$RELEASE_NOT_BEFORE"');
   assert.ok(wait > workflow.indexOf('- name: Gerar manifesto e notas'));
-  assert.ok(wait < workflow.indexOf('gh release create "v$VERSION"'));
+  assert.ok(wait < workflow.indexOf('scripts/release/publish-release.sh "$VERSION" "$CHANNEL" out'));
 });

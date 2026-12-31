@@ -266,11 +266,7 @@ jobs:
 
       - name: Release da versão (estável e beta)
         if: needs.verify.outputs.channel != 'development'
-        run: |
-          set -euo pipefail
-          FLAGS=(--verify-tag --title "Home ERP $VERSION" --notes-file out/notes.md)
-          if [[ "$CHANNEL" == "stable" ]]; then FLAGS+=(--latest); else FLAGS+=(--prerelease --latest=false); fi
-          gh release create "v$VERSION" "${FLAGS[@]}" out/manifest.json out/manifest.json.sha256
+        run: bash scripts/release/publish-release.sh "$VERSION" "$CHANNEL" out
 
       # Release rolante por canal (beta e development): só carrega o manifesto da
       # última build desse canal. É sempre pré-lançamento, para nunca ocupar o «latest».

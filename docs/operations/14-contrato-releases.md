@@ -206,6 +206,9 @@ pnpm check:quick
 # 2. Depois do merge na main, criar e empurrar o tag (ação do proprietário)
 git tag v0.3.0 && git push origin v0.3.0
 
+#    Sem terminal: em github.com/guiazca/home-erp/releases/new, escolher o tag novo e a main,
+#    marcar «Set as a pre-release» e publicar. O workflow completa essa release no fim.
+
 # 3. O workflow «Release» verifica, constrói, publica, confirma digests e cria a GitHub Release.
 # 4. No fim, subir a main para a próxima versão de desenvolvimento:
 node scripts/release/set-version.mjs 0.4.0-alpha.0
