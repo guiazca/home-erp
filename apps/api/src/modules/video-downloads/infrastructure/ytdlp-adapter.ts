@@ -38,6 +38,7 @@ export function parseProgressLine(line: string): { downloadedBytes: number; tota
  */
 const FORMAT_ARGS: Readonly<Record<string, readonly string[]>> = {
   best: ['-f', 'bv*+ba/b', '-S', 'res:1080,vcodec:h264,acodec:aac', '--merge-output-format', 'mp4/mkv'],
+  p720: ['-f', 'bv*+ba/b', '-S', 'res:720,vcodec:h264,acodec:aac', '--merge-output-format', 'mp4/mkv'],
   audio: ['-f', 'ba/b', '-S', 'acodec:aac', '--extract-audio', '--audio-format', 'm4a'],
 };
 
