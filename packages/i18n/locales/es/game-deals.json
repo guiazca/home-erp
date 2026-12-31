@@ -49,5 +49,16 @@
     "markFor": "Marcar {{title}} como reclamado",
     "unmark": "Desmarcar",
     "unmarkFor": "Desmarcar {{title}} como reclamado"
+  },
+  "stores": {
+    "label": "Estado de las tiendas",
+    "last": "leída el {{when}}.",
+    "never": "aún no leída.",
+    "failed": "la última lectura falló; se volverá a intentar dentro de una hora.",
+    "noOffers": "sin juegos gratis en la lectura del {{when}}.",
+    "names": {
+      "epic": "Epic Games Store",
+      "steam": "Steam"
+    }
   }
 }

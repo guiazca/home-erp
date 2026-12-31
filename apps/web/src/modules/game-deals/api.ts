@@ -31,6 +31,15 @@ export interface FreeOffersResponse {
   readFailed: boolean;
   /** A última leitura não trouxe nenhuma oferta; a lista é a anterior. */
   noOffers: boolean;
+  /** Última leitura de cada loja, para o ecrã dizer qual está desatualizada. */
+  stores: StoreStatus[];
+}
+
+export interface StoreStatus {
+  supplier: string;
+  lastReadAt: string | null;
+  readFailed: boolean;
+  noOffers: boolean;
 }
 
 export const listFreeOffers = () => api.get<FreeOffersResponse>('/game-deals/free-offers');
