@@ -17,8 +17,8 @@ if ((left <= 0)); then
   exit 0
 fi
 # A GitHub job ends after six hours: a far date is a mistake, not a wait.
-if ((left > 4 * 3600)); then
-  echo "Faltam mais de 4 horas para $at. Crie a tag mais perto da hora." >&2
+if ((left > 5 * 3600)); then
+  echo "Faltam mais de 5 horas para $at. Crie a tag mais perto da hora." >&2
   exit 1
 fi
 echo "À espera de $at ($left s)."
