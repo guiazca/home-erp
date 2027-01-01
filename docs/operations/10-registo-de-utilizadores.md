@@ -7,7 +7,7 @@
 | **Proprietário/administrador de household** | gere os dados do _seu_ agregado                                                                   | `household_memberships.role`                  |
 | **Administrador da instância**              | gere o que afeta a instalação inteira: **backups/restauro** e o **registo de novos utilizadores** | `instance_settings.adminUserId` (linha única) |
 
-No primeiro acesso, o cadastro pode indicar o idioma da instalação (`language`, só pt-PT hoje). Um cadastro posterior que o indique é recusado; o idioma troca-se depois em Configurações → Utilizadores, só pelo administrador ([ADR-0048](../decisions/ADR-0048-idioma-da-instalacao.md)).
+No primeiro acesso, o cadastro pode indicar o idioma da instalação (`language`: pt-PT, pt-BR, en, es ou pl). Um cadastro posterior que o indique é recusado; o idioma troca-se depois em Configurações → Utilizadores, só pelo administrador ([ADR-0048](../decisions/ADR-0048-idioma-da-instalacao.md)).
 
 O administrador da instância é o primeiro utilizador registado. É atribuído **de forma atómica** na transação do registo, sob `pg_advisory_xact_lock`: com N pedidos simultâneos numa instância vazia, exatamente um fica administrador (testado com 8 em paralelo). Em instalações existentes, a migration `20261122090000_instance_settings` atribui o utilizador mais antigo. Ser proprietário de um household **não** dá acesso a backups nem ao registo.
 

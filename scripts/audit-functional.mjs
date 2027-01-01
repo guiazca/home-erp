@@ -112,9 +112,9 @@ section('1. Autenticação e sessão');
   const wrong = await createClient(BASE).post('/auth/login', { email: em, password: WRONG });
   const unknown = await createClient(BASE).post('/auth/login', { email: uniqueEmail('nao-existe'), password: WRONG });
   check('login errado = 401', 401, wrong.status);
-  // Both answers must carry a message: two undefined values are not the same message.
-  check('login errado tem mensagem', true, typeof wrong.json?.detail === 'string');
-  check('utilizador inexistente = 401 com a mesma mensagem', wrong.json?.detail, unknown.json?.detail);
+  // The text comes from the code (ADR-0064). Both answers must carry one: two undefined values are not the same message.
+  check('login errado tem mensagem', true, typeof wrong.json?.messageCode === 'string');
+  check('utilizador inexistente = 401 com a mesma mensagem', wrong.json?.messageCode, unknown.json?.messageCode);
   const hdr = await fetch(`${BASE}/api/v1/auth/me`);
   check('cabeçalho x-powered-by não anunciado', null, hdr.headers.get('x-powered-by'));
   const brute = createClient(BASE);

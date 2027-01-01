@@ -73,13 +73,16 @@ import priceTracking from '../locales/pt-PT/price-tracking.json';
 import gameDeals from '../locales/pt-PT/game-deals.json';
 import mail from '../locales/pt-PT/mail.json';
 import apps from '../locales/pt-PT/apps.json';
+import { catalog as enCatalog } from './resources/en';
+import { catalog as esCatalog } from './resources/es';
+import { catalog as plCatalog } from './resources/pl';
+import { catalog as ptBRCatalog } from './resources/pt-BR';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
  * values are European Portuguese (ADR-0036). A new language adds a folder under
- * `locales/`; no consumer of a key changes. Only the languages enabled for users
- * belong here, because all of this ships in the web bundle. The en, es and pl
- * catalogues are complete but not enabled: see `catalogs.ts`.
+ * `locales/` and an entry here; no consumer of a key changes. Every language listed
+ * here ships in the web bundle and is offered to the people who use the app (ADR-0064).
  */
 export const DEFAULT_LOCALE = 'pt-PT';
 export const DEFAULT_NS = 'settings';
@@ -164,4 +167,8 @@ export const resources = {
       ...errorsHttp,
     },
   },
+  en: enCatalog,
+  es: esCatalog,
+  pl: plCatalog,
+  'pt-BR': ptBRCatalog,
 } as const;

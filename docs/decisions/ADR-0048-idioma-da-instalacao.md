@@ -7,7 +7,7 @@
 | **Gate** | — (fora de Gate; execução da internacionalização, issue #449) |
 | **Aprovador** | Proprietário. Decisões sobre o idioma registadas na issue #449 (21/12/2026). A aprovação do contrato de API novo está pendente de revisão na PR. |
 | **Substitui** | — |
-| **Substituído por** | — |
+| **Substituído por** | Em parte, [ADR-0064](ADR-0064-idioma-por-pessoa.md) (01/01/2027): cada pessoa escolhe o seu idioma; o da instalação fica como omissão |
 
 ## Contexto
 

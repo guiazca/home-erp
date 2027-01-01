@@ -64,7 +64,7 @@ describe('HTTP texts come from the catalog (ADR-0036, opção B)', () => {
     const problem = render(Object.assign(new Error('request aborted'), { status: 413 }));
     expect(problem).toMatchObject({
       status: 413,
-      detail: errorText('PAYLOAD_TOO_LARGE'),
+
       messageCode: 'PAYLOAD_TOO_LARGE',
     });
   });
@@ -79,7 +79,7 @@ describe('HTTP texts come from the catalog (ADR-0036, opção B)', () => {
     expect(problem).toMatchObject({
       title: 'Erro interno',
       status: 500,
-      detail: errorText('INTERNAL_ERROR'),
+
       messageCode: 'INTERNAL_ERROR',
     });
     expect(JSON.stringify(problem)).not.toContain('secret internal detail');
@@ -91,7 +91,7 @@ describe('HTTP texts come from the catalog (ADR-0036, opção B)', () => {
     expect(problem).toMatchObject({
       status: 400,
       title: 'Pedido inválido',
-      detail: errorText('VALIDATION_FAILED'),
+
       messageCode: 'VALIDATION_FAILED',
       errors: { name: [errorText('VALIDATION_IS_STRING')] },
     });

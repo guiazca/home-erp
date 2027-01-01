@@ -9,7 +9,7 @@ import { catalogs } from '@home-erp/i18n/catalogs';
 
 const PLURAL = /_(zero|one|two|few|many|other)$/;
 const PLACEHOLDER = /\{\{\s*([\w.]+)\s*\}\}/g;
-const TARGET_LOCALES = ['en', 'es', 'pl'] as const;
+const TARGET_LOCALES = ['pt-BR', 'en', 'es', 'pl'] as const;
 
 function leaves(node: unknown, prefix = '', out = new Map<string, string>()): Map<string, string> {
   if (node && typeof node === 'object' && !Array.isArray(node)) {
@@ -44,9 +44,9 @@ function placeholdersByBaseKey(map: Map<string, string>): Map<string, string[]> 
 const source = catalogs[DEFAULT_LOCALE] as unknown as Record<string, unknown>;
 
 describe('i18n catalogues', () => {
-  it('keeps pt-PT as the only active language', () => {
+  it('bundles every language the app offers, with pt-PT as the default', () => {
     expect(DEFAULT_LOCALE).toBe('pt-PT');
-    expect(Object.keys(resources)).toEqual(['pt-PT']);
+    expect(Object.keys(resources).sort()).toEqual(['en', 'es', 'pl', 'pt-BR', 'pt-PT']);
   });
 
   for (const locale of TARGET_LOCALES) {

@@ -268,7 +268,7 @@ describe('faturas de fornecedores', () => {
       .set('Cookie', a.cookie)
       .send({ kind: 'REDUCTION', amount: '10.00', note: 'Desconto sintético' })
       .expect(400);
-    expect(refused.body.detail).toContain('excede o que está por regularizar');
+    expect(refused.body.messageCode).toBe('CONTRACT_AMOUNT_EXCEEDS_PENDING');
   });
 
   it('recusa um total com vírgula e um tipo de ajuste desconhecido', async () => {

@@ -1,6 +1,10 @@
 {
   "languageName": {
-    "es": "Español"
+    "pt-PT": "Português (Portugal)",
+    "pt-BR": "Português (Brasil)",
+    "en": "English",
+    "es": "Español",
+    "pl": "Polski"
   },
   "save": "Guardar",
   "cancel": "Cancelar",

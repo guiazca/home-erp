@@ -1,0 +1,116 @@
+{
+  "title": "O meu perfil",
+  "form": {
+    "title": "Preferências pessoais",
+    "hint": "Entrou como <strong>{{email}}</strong>. Estas escolhas são só suas: não alteram a moeda base do agregado ({{baseCurrency}}), o fuso do agregado nem a moeda de nenhum registro.",
+    "saved": "Salvo."
+  },
+  "displayName": {
+    "label": "Nome de apresentação",
+    "readOnlyHint": "Com acesso só de leitura, o nome é alterado por quem gere a casa."
+  },
+  "language": {
+    "label": "Idioma",
+    "hint": "Se não escolher, usa o idioma da instalação.",
+    "installation": "O da instalação ({{locale}})"
+  },
+  "country": {
+    "label": "País"
+  },
+  "currency": {
+    "label": "Moeda preferida",
+    "hint": "Sugerida ao criar contas e cartões."
+  },
+  "timezone": {
+    "label": "Fuso horário",
+    "hint": "O calendário usa o fuso do agregado."
+  },
+  "startPage": {
+    "label": "Página inicial",
+    "dashboard": "Dashboard",
+    "attention": "Precisa de atenção",
+    "calendar": "Calendário",
+    "transactions": "Transações",
+    "accounts": "Contas",
+    "benefitCards": "Cartões alimentação",
+    "budget": "Orçamento",
+    "monthlyReport": "Relatório mensal",
+    "contracts": "Contratos",
+    "import": "Importar",
+    "home": "Tela inicial, para escolher o módulo",
+    "priceTracking": "Seguidor de preços",
+    "mail": "Central de e-mails"
+  },
+  "sessions": {
+    "title": "Sessões ativas",
+    "hint": "Dispositivos onde a sua conta está iniciada. Terminar uma sessão desliga esse dispositivo.",
+    "empty": "Não há sessões ativas.",
+    "current": "Esta sessão",
+    "createdAt": "Iniciada em {{date}}",
+    "lastSeen": "Último uso: {{date}}",
+    "device": "{{browser}} em {{os}}",
+    "browser": {
+      "other": "Navegador desconhecido"
+    },
+    "os": {
+      "windows": "Windows",
+      "macos": "macOS",
+      "android": "Android",
+      "ios": "iOS",
+      "linux": "Linux",
+      "other": "sistema desconhecido"
+    },
+    "revoke": "Terminar sessão",
+    "revokeCurrent": "Terminar esta sessão",
+    "confirmCurrent": "Vai sair deste dispositivo. Confirmar?",
+    "confirm": "Confirmar",
+    "cancel": "Cancelar",
+    "done": "Sessão terminada."
+  },
+  "password": {
+    "title": "Mudar a senha",
+    "hint": "As outras sessões abertas terminam; esta continua.",
+    "submit": "Mudar senha",
+    "mismatch": "As duas senhas novas não são iguais.",
+    "current": "Senha atual",
+    "new": "Nova senha",
+    "newHint": "Mínimo de 12 caracteres.",
+    "repeat": "Repetir a nova",
+    "changed": "Senha alterada. Outras sessões terminadas: {{sessions}}."
+  },
+  "avatar": {
+    "title": "Imagem de perfil",
+    "hint": "Opcional. PNG, JPEG ou WebP, até 256 KB.",
+    "alt": "Imagem de perfil",
+    "none": "Sem imagem",
+    "choose": "Escolher imagem",
+    "remove": "Remover imagem",
+    "typeNotAllowed": "Escolha um arquivo PNG, JPEG ou WebP.",
+    "tooLarge": "A imagem tem de ter até 256 KB.",
+    "saved": "Imagem salva.",
+    "removed": "Imagem removida.",
+    "busy": "A processar a imagem…"
+  },
+  "modules": {
+    "title": "Menu principal",
+    "hint": "Escolha os módulos que aparecem no seu menu. Esta escolha só mostra ou esconde entradas: não dá nem retira acesso a nenhum dado.",
+    "save": "Salvar menu",
+    "saved": "Menu salvo."
+  },
+  "install": {
+    "title": "Instalar no celular",
+    "hint": "O Home ERP fica com ícone próprio e abre sem a barra do browser. Continua a precisar de chegar ao servidor de casa: sem conexão a ele, não abre.",
+    "button": "Instalar neste dispositivo",
+    "iphone": "iPhone ou iPad: no Safari, toque em Partilhar e depois em «Adicionar ao tela principal».",
+    "android": "Android: no Chrome, abra o menu (três pontos) e escolha «Instalar aplicação» ou «Adicionar ao tela principal».",
+    "insecure": "Este endereço não usa HTTPS. Sem HTTPS, o celular pode criar só um atalho que abre no browser.",
+    "installed": "Já está a usar a aplicação instalada.",
+    "full": "Home ERP completo",
+    "choose": "Escolha o que instalar: o Home ERP completo ou só um módulo. Cada um fica com o seu ícone, e pode instalar vários.",
+    "another": "Para instalar outro módulo, abra o Home ERP no browser do celular e volte a esta página.",
+    "pageTitle": "Instalar {{name}}",
+    "moduleHint": "«{{name}}» fica com ícone próprio e abre só este módulo, sem a barra do browser. Continua a precisar de chegar ao servidor de casa: sem conexão a ele, não abre.",
+    "signIn": "Na primeira vez que abrir o ícone, pode ser preciso entrar outra vez na sua conta.",
+    "back": "Voltar ao perfil"
+  }
+}

@@ -18,9 +18,9 @@ import { ImportPreviewSummary } from './ImportPreviewSummary';
 import { Alert, problemMessage, UnsavedChangesGuard } from '../../../ui';
 import { cardSelection, type BankPaymentChoice, type CardChoice } from './CardLineChoice';
 import { refusalKind, type LineRefusals, sameLineKey, separateMovementFlag } from './separate-movement';
-import { MAX_STATEMENT_BYTES, UNREADABLE_STATEMENT } from './decode-statement';
+import { MAX_STATEMENT_BYTES, unreadableStatement } from './decode-statement';
 import { canWrite } from '../../../lib/permissions';
-import { LineList, NO_SUGGESTION, notImportedLines, unansweredCount, whyNotSent, type NotImported } from './import-outcome';
+import { LineList, noSuggestion, notImportedLines, unansweredCount, whyNotSent, type NotImported } from './import-outcome';
 import { finishConfirmation, isOutcomeUnknown, type ConfirmStart, type ConfirmationStatus } from './import-confirmation';
 import { useTranslation } from 'react-i18next';
 import { ImportPreviewTable } from './ImportPreviewTable';
@@ -278,7 +278,7 @@ export function ImportPage({ me }: { me: Me }) {
                     ? t('page.notImported.linkedMovement')
                     : r.suggestedCategoryId
                       ? undefined
-                      : NO_SUGGESTION,
+                      : noSuggestion(),
             ),
           preview!.skippedLines,
         ),
@@ -349,7 +349,7 @@ export function ImportPage({ me }: { me: Me }) {
       }
       const read = interpretStatementFile(reader.result);
       if (read.kind === 'refused') {
-        refuse(read.reason === 'unreadable' ? UNREADABLE_STATEMENT : t('page.noColumns'));
+        refuse(read.reason === 'unreadable' ? unreadableStatement() : t('page.noColumns'));
         return;
       }
       setContent(read.content);

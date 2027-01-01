@@ -1,0 +1,153 @@
+{
+  "title": "Contratos",
+  "loading": "Carregando…",
+  "saving": "Salvando…",
+  "cancel": "Cancelar",
+  "save": "Salvar",
+  "providersButton": "Fornecedores",
+  "newContract": "Novo contrato",
+  "empty": {
+    "title": "Ainda não há contratos.",
+    "noProvider": "Crie primeiro um fornecedor.",
+    "hint": "Crie um contrato para conferir o que lhe cobram."
+  },
+  "columns": {
+    "contract": "Contrato",
+    "expectedToday": "Esperado hoje",
+    "frequency": "Periodicidade",
+    "term": "Vigência",
+    "noEnd": "sem fim"
+  },
+  "row": {
+    "terminated": "Terminado",
+    "checkBills": "Conferir cobranças",
+    "edit": "Editar",
+    "openContract": "Abrir contrato",
+    "variable": "Variável",
+    "discount": "desconto {{amount}}",
+    "discountUntil": " até {{date}}",
+    "discountEnding": "Desconto a terminar"
+  },
+  "providers": {
+    "title": "Fornecedores",
+    "nameEdit": "Nome (a editar)",
+    "nameNew": "Nome do novo fornecedor",
+    "notes": "Notas",
+    "create": "Criar fornecedor",
+    "archived": "Arquivado",
+    "counts": "{{contracts}} contrato(s) · {{bills}} fatura(s)",
+    "archive": "Arquivar",
+    "reactivate": "Reativar",
+    "serviceType": "Tipo de serviço",
+    "country": "País (2 letras)",
+    "countryHint": "Duas letras, por exemplo PT ou BR.",
+    "history": {
+      "open": "Histórico",
+      "empty": "Sem alterações registradas.",
+      "actions": {
+        "created": "Fornecedor criado",
+        "updated": "Dados alterados",
+        "archived": "Arquivado",
+        "reactivated": "Reativado",
+        "other": "Alteração registrada"
+      },
+      "fields": {
+        "name": "nome",
+        "serviceType": "tipo de serviço",
+        "country": "país",
+        "notes": "notas",
+        "isActive": "estado"
+      }
+    }
+  },
+  "form": {
+    "editTitle": "Editar contrato",
+    "createTitle": "Novo contrato",
+    "create": "Criar contrato"
+  },
+  "priceHistory": {
+    "summary": "Preços por data de início ({{count}})",
+    "entry": "Desde {{date}}: {{price}}{{discount}}, tolerância {{tolerance}}{{superseded}}",
+    "variable": "valor variável",
+    "noValue": "sem valor",
+    "discount": ", desconto {{amount}}{{until}}",
+    "discountUntil": " até {{date}}",
+    "superseded": " · substituído por uma correção"
+  },
+  "history": {
+    "summary": "Histórico de alterações ({{count}})",
+    "more": "Mostrar mais alterações",
+    "empty": "Sem alterações registradas."
+  },
+  "debit": {
+    "search": "Pesquisar débitos",
+    "searchPlaceholder": "Pesquisar por descrição…",
+    "choose": "Escolher débito…",
+    "loading": "A carregar débitos…",
+    "noneOnPage": "Nenhum débito em {{currency}} nesta página.",
+    "noneMatches": "Nenhum débito em {{currency}} corresponde à pesquisa.",
+    "none": "Sem débitos em {{currency}}.",
+    "firstPage": "← Primeira página",
+    "nextPage": "Próxima página →",
+    "failed": "Não foi possível carregar os débitos. Tente de novo."
+  },
+  "checks": {
+    "title": "Conferir cobranças — {{name}}",
+    "aria": "Cobranças de {{name}}",
+    "withBill": "Com fatura",
+    "noBills": "Sem faturas neste contrato",
+    "chooseBill": "Escolher fatura…",
+    "moreBills": "Mostrar mais faturas",
+    "debitWithoutBill": "Débito sem fatura",
+    "hint": "As faturas registam-se em «Contas de serviços», escolhendo este contrato."
+  },
+  "audit": {
+    "comparing": "Comparando…",
+    "contracted": "Contratado",
+    "billed": "Faturado",
+    "debited": "Debitado",
+    "unlink": "Desligar",
+    "debitOf": " de um débito de {{amount}}",
+    "linkDebit": "Ligar um débito a esta fatura",
+    "share": "Valor para esta fatura",
+    "sharePlaceholder": "Todo o restante",
+    "shareHint": "Preencha só se este débito pagar várias faturas.",
+    "linkButton": "Ligar débito",
+    "update": "Atualizar «Precisa de atenção»",
+    "alertsNew": "{{count}} alerta(s) novo(s) ou reaberto(s).",
+    "alertsClosed": "{{count}} alerta(s) fechado(s).",
+    "noChanges": "Sem alterações: nada é repetido.",
+    "unknownStatus": "Estado desconhecido"
+  },
+  "unlinkDialog": {
+    "title": "Desligar este pagamento?",
+    "confirm": "Confirmar desligação",
+    "reason": "Motivo",
+    "body": "O valor volta a ficar por conciliar nesta fatura. A conexão fica registrada no histórico, com este motivo."
+  },
+  "partiesAndPrice": {
+    "provider": "Fornecedor",
+    "name": "Nome do contrato",
+    "category": "Categoria",
+    "noCategory": "Sem categoria",
+    "holder": "Titular do contrato",
+    "responsible": "Responsável pela despesa",
+    "notIndicated": "Não indicado",
+    "sharedExpense": "Despesa partilhada",
+    "priceType": "Natureza",
+    "fixed": "Valor fixo",
+    "variable": "Valor variável",
+    "currency": "Moeda",
+    "frequency": "Periodicidade",
+    "amount": "Valor por período, sem desconto",
+    "discount": "Desconto por período",
+    "optional": "Opcional",
+    "promoUntil": "Desconto válido até"
+  },
+  "priceChange": {
+    "from": "Novo preço válido a partir de",
+    "hint": "As faturas de períodos anteriores continuam a ser comparadas com o preço que tinham.",
+    "lastPrice": " Último preço desde {{date}}: usar essa data corrige-o.",
+    "confirmPast": "Confirmo que este preço muda as comparações de períodos passados desde essa data"
+  }
+}

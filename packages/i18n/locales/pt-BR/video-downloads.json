@@ -1,0 +1,62 @@
+{
+  "title": "Download de vídeos",
+  "intro": "Baixe vídeos do YouTube e do Instagram a que tem direito. O arquivo fica no servidor até o remover.",
+  "empty": "Ainda não pediu nenhum download.",
+  "listLabel": "Downloads pedidos",
+  "form": {
+    "sourceUrl": "Endereço do vídeo",
+    "format": "Formato",
+    "submit": "Pedir download",
+    "submitting": "Pedindo…"
+  },
+  "formats": {
+    "best": "Vídeo (até 1080p)",
+    "p720": "Vídeo (até 720p)",
+    "audio": "Só áudio"
+  },
+  "states": {
+    "queued": "Em fila",
+    "running": "A baixar",
+    "completed": "Concluído",
+    "failed": "Falhou",
+    "cancelled": "Cancelado"
+  },
+  "progress": "{{percent}}%",
+  "columns": {
+    "source": "Vídeo",
+    "format": "Formato",
+    "state": "Estado",
+    "requestedAt": "Pedido em",
+    "actions": "Ações"
+  },
+  "actions": {
+    "save": "Salvar",
+    "saveFor": "Salvar {{name}}",
+    "cancel": "Cancelar",
+    "cancelFor": "Cancelar {{name}}",
+    "retry": "Repetir",
+    "retryFor": "Repetir {{name}}",
+    "remove": "Remover",
+    "removeFor": "Remover {{name}}"
+  },
+  "disabled": "Os downloads estão desligados neste servidor. Para os ligar, retire VIDEO_DOWNLOADS_WORKER=off da instalação.",
+  "openSource": "Abrir a página do vídeo",
+  "fileMissing": "O arquivo já não está no servidor. Remova o pedido para o voltar a fazer.",
+  "failures": {
+    "network": "A conexão falhou. Tente repetir.",
+    "provider-unavailable": "A fonte recusou o pedido ou respondeu com um erro. Tente repetir mais tarde.",
+    "invalid-source": "O endereço deixou de ser aceite.",
+    "format-unavailable": "O vídeo não existe neste formato.",
+    "storage-full": "O vídeo é grande demais ou não há espaço reservado. Remova downloads antigos.",
+    "other": "O download falhou.",
+    "source-unavailable": "O vídeo foi removido, é privado ou pede início de sessão.",
+    "live-stream": "É uma transmissão em direto. Peça o vídeo depois de ela terminar.",
+    "timeout": "Demorou mais de duas horas e foi interrompido.",
+    "interrupted": "O servidor parou várias vezes durante este download."
+  },
+  "remove": {
+    "title": "Remover {{name}}?",
+    "body": "O pedido e o arquivo salvo no servidor são apagados. As cópias que já salvou no seu dispositivo ficam.",
+    "confirm": "Remover"
+  }
+}

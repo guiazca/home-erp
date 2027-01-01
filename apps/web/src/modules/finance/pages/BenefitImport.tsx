@@ -6,8 +6,8 @@ import { api, type Category, type Me } from '../../../lib/api';
 import type { BenefitCard, BenefitMovement } from '../../../lib/benefits';
 import { useSavedBaseline } from '../../../ui';
 import { refusalKind, sameLineKey, separateMovementFlag, type LineRefusals } from './separate-movement';
-import { UNREADABLE_STATEMENT, decodeStatement } from './decode-statement';
-import { NO_SUGGESTION, notImportedLines, unansweredCount, whyNotSent } from './import-outcome';
+import { unreadableStatement, decodeStatement } from './decode-statement';
+import { noSuggestion, notImportedLines, unansweredCount, whyNotSent } from './import-outcome';
 import { finishConfirmation, isOutcomeUnknown, type ConfirmationStatus, type ConfirmStart } from './import-confirmation';
 import { BenefitImportConfirmation } from './BenefitImportConfirmation';
 import { BenefitImportDone } from './BenefitImportDone';
@@ -82,7 +82,7 @@ export function BenefitImport({
     if (startedIn !== attempt.current) return;
     const content = decodeStatement(bytes);
     if (content === null) {
-      refuse(UNREADABLE_STATEMENT);
+      refuse(unreadableStatement());
       return;
     }
     const columns = headerColumns(content);
@@ -207,7 +207,7 @@ export function BenefitImport({
       preview!.records,
       sent,
       confirm.data,
-      (r) => whyNotSent(r, !r.amount?.startsWith('-') ? t('import.notSentNoKind') : r.suggestedCategoryId ? undefined : NO_SUGGESTION),
+      (r) => whyNotSent(r, !r.amount?.startsWith('-') ? t('import.notSentNoKind') : r.suggestedCategoryId ? undefined : noSuggestion()),
       preview!.skippedLines,
     );
     return (

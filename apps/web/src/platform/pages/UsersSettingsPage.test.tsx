@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
+import i18next from '../../i18n';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { UsersSettingsPage } from './UsersSettingsPage';
 import { ME, mockApi, renderWithClient } from '../../test-utils';
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  // The page switches the whole app to the chosen language: each test starts from pt-PT.
+  void i18next.changeLanguage('pt-PT');
+});
 
 const instance = (overrides: Record<string, unknown> = {}) => ({
   registrationOpen: true,
@@ -67,7 +72,8 @@ describe('UsersSettingsPage: installation language', () => {
     fireEvent.change(select, { target: { value: 'en' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar idioma' }));
 
-    expect(await screen.findByText('Idioma guardado.')).toBeTruthy();
+    // The whole app switches to the chosen language when the installation changes (ADR-0048).
+    expect(await screen.findByText('Language saved.')).toBeTruthy();
     expect(calls.find((c) => c.method === 'PATCH' && c.path === '/instance/language')?.body).toEqual({ language: 'en' });
   });
 

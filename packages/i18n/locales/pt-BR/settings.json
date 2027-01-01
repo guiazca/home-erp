@@ -1,0 +1,30 @@
+{
+  "users": {
+    "breadcrumb": {
+      "root": "Configurações",
+      "page": "Usuários"
+    },
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar as configurações.",
+    "registration": {
+      "title": "Registro de novos usuários",
+      "status": "Estado:",
+      "open": "Aberto",
+      "closed": "Fechado",
+      "close": "Fechar o registro",
+      "reopen": "Abrir o registro",
+      "openDescription": "Qualquer pessoa que alcance esta aplicação (por exemplo, na rede local) pode criar uma conta e o seu próprio agregado. Recomendado: feche o registro depois de criar as contas da família.",
+      "closedDescription": "Ninguém consegue criar uma conta nova pela API nem pelo tela de entrada. Os usuários existentes continuam a entrar normalmente.",
+      "notInstanceAdmin": "Só o administrador da instância (o primeiro usuário) pode alterar isto."
+    },
+    "installationLanguage": {
+      "label": "Idioma da instalação",
+      "hint": "Vale para todos os membros desta instalação.",
+      "warning": "A troca aplica-se aos pedidos seguintes. Os textos já salvos (notas, títulos de alertas, motivos de anulação) não mudam: continuam no idioma em que foram escritos. Recarregue a página para ver tudo no novo idioma.",
+      "submit": "Salvar idioma",
+      "pending": "Salvando…",
+      "saved": "Idioma salvo."
+    },
+    "instanceNote": "O administrador da instância é distinto do papel de proprietário de um agregado: gere o que afeta toda a instalação (backups, registro e convites). Para acrescentar alguém à sua casa sem reabrir o registro a todos, crie um convite em «Família»."
+  }
+}

@@ -50,7 +50,8 @@ export function whyNotSent(line: Line, pending?: string): string {
   return pending ?? t('unmarked');
 }
 
-export const NO_SUGGESTION = i18next.t('outcome.noSuggestion', { ns: 'imports' });
+/** Read on use, not when the module loads: the language can change (ADR-0064). */
+export const noSuggestion = (): string => i18next.t('outcome.noSuggestion', { ns: 'imports' });
 
 /**
  * Sent lines the answer does not account for: neither booked, refused nor skipped. Their outcome is unknown,

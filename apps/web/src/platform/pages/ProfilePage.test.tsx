@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { ProfilePage } from './ProfilePage';
+import { applyInstallation } from '../../lib/installation';
 import { ME, mockApi, renderWithDataRouter } from '../../test-utils';
 import type { Me } from '../../lib/api';
 
@@ -64,7 +65,7 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('teste@exemplo.local')).toBeTruthy();
     expect(fieldByLabel('Nome de apresentação').value).toBe('Teste');
     expect(fieldByLabel('País').value).toBe('');
-    expect(fieldByLabel('Formato de números e datas').value).toBe('');
+    expect(fieldByLabel('Idioma').value).toBe('');
     expect(screen.getByRole('option', { name: 'O da instalação (pt-PT)' })).toBeTruthy();
     expect(fieldByLabel('Página inicial').value).toBe('');
   });
@@ -82,11 +83,30 @@ describe('ProfilePage', () => {
 
     await screen.findByLabelText('País');
     expect(fieldByLabel('País').value).toBe('BR');
-    // The installation decides it, so an old personal choice is not shown as if it applied.
-    expect(fieldByLabel('Formato de números e datas').value).toBe('');
+    // A language the installation has no catalog for is not offered, so it shows as the installation's.
+    expect(fieldByLabel('Idioma').value).toBe('');
     expect(fieldByLabel('Moeda preferida').value).toBe('BRL');
     expect(fieldByLabel('Fuso horário').value).toBe('America/Sao_Paulo');
     expect(fieldByLabel('Página inicial').value).toBe('/orcamento');
+  });
+
+  it('envia o idioma só quando muda, para uma escolha antiga sem catálogo não recusar o resto', async () => {
+    applyInstallation({ language: 'pt-PT', supportedLanguages: ['pt-PT', 'en'] });
+    const old = { ...profile, preferences: { ...profile.preferences, language: 'en-GB' } };
+    const calls = mockApi({ 'GET /profile': { body: old }, 'PATCH /profile': { body: old } });
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
+
+    await screen.findByLabelText('País');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(1));
+    expect(calls.find((c) => c.method === 'PATCH')?.body).not.toHaveProperty('preferences.language');
+
+    await screen.findByText('Guardado.');
+    fireEvent.change(fieldByLabel('Idioma'), { target: { value: 'en' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(2));
+    expect(calls.filter((c) => c.method === 'PATCH')[1]?.body).toHaveProperty('preferences.language', 'en');
+    applyInstallation({ language: 'pt-PT', supportedLanguages: ['pt-PT'] });
   });
 
   it('grava campos vazios como null, para que a API os limpe em vez de guardar texto vazio', async () => {
@@ -261,7 +281,7 @@ describe('ProfilePage for a read-only member and unmapped start pages (WEB-13-13
     await screen.findByText('teste@exemplo.local');
     expect(fieldByLabel('Nome de apresentação').disabled).toBe(true);
     expect(fieldByLabel('País').disabled).toBe(true);
-    expect(fieldByLabel('Formato de números e datas').disabled).toBe(true);
+    expect(fieldByLabel('Idioma').disabled).toBe(true);
     expect(fieldByLabel('Página inicial').disabled).toBe(true);
   });
 

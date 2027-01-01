@@ -154,6 +154,8 @@ export interface Me {
   /** Set by the server; it refuses every change regardless of what the screens show. */
   readOnly?: boolean;
   preferences?: Preferences;
+  /** The language this person sees: their own choice, or the installation's (ADR-0064). */
+  language: string;
 }
 
 export interface Preferences {

@@ -10,8 +10,8 @@
     "readOnlyHint": "With read-only access, the name is changed by whoever manages the home."
   },
   "language": {
-    "label": "Number and date format",
-    "hint": "The installation administrator decides the language for everyone.",
+    "label": "Language",
+    "hint": "If you don't choose, the installation's language is used.",
     "installation": "The installation's ({{locale}})"
   },
   "country": {

@@ -49,6 +49,8 @@ export interface AuthenticatedContext {
   householdId: string;
   role: string;
   sessionId: string;
+  /** Idioma escolhido pela pessoa (ADR-0064); null: usa o da instalação. */
+  language?: string | null;
   /** Pessoa ligada ao membro (ADR-0050). Usada para ver contas de que é titular. */
   personId?: string | null;
   /** Credencial de API só de leitura (ADR-0034). Ausente nas sessões do browser. */
@@ -422,8 +424,15 @@ export class AuthService {
       });
     }
 
+    // The person's own language (ADR-0064); null: the installation's is used.
+    const preference = await this.prisma.userPreference.findUnique({
+      where: { userId: session.userId },
+      select: { language: true },
+    });
+
     return {
       userId: session.userId,
+      language: preference?.language ?? null,
       householdId: membership.householdId,
       role: membership.role,
       personId: membership.personId ?? null,

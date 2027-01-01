@@ -1,0 +1,28 @@
+{
+  "title": "Documentos por rever",
+  "intro": "Faturas recebidas por QR ou por uma IA ligada ao Home ERP. Nada entra nas finanças sem a sua aprovação.",
+  "loading": "Carregando…",
+  "empty": "Nenhum documento por rever.",
+  "loadMore": "Carregar mais",
+  "item": {
+    "meta": "{{date}} · NIF do emissor {{nif}} · {{total}}",
+    "accountOrCard": "Conta ou cartão",
+    "account": "Conta: {{name}}",
+    "card": "Cartão: {{name}}",
+    "category": "Categoria",
+    "currencyHint": "O total do documento está em {{currency}}: só aparecem contas e cartões nessa moeda.",
+    "choose": "Escolher…",
+    "approve": "Importar como despesa",
+    "reject": "Rejeitar",
+    "saving": "Salvando…",
+    "similarTitle": "Já existe um movimento com este valor por volta desta data:",
+    "similarLine": "{{date}} · {{description}} · {{amount}}",
+    "link": "É este movimento",
+    "separate": "É outra despesa"
+  },
+  "confirmReject": {
+    "title": "Rejeitar este documento?",
+    "body": "«{{name}}» sai da caixa sem criar despesa e não há como o recuperar neste tela.",
+    "confirm": "Rejeitar documento"
+  }
+}

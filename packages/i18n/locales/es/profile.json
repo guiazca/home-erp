@@ -10,8 +10,8 @@
     "readOnlyHint": "Con acceso de solo lectura, el nombre lo cambia quien gestiona la casa."
   },
   "language": {
-    "label": "Formato de números y fechas",
-    "hint": "El administrador de la instalación decide el idioma para todos.",
+    "label": "Idioma",
+    "hint": "Si no eliges uno, se usa el idioma de la instalación.",
     "installation": "El de la instalación ({{locale}})"
   },
   "country": {

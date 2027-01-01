@@ -17,6 +17,14 @@ let state: { language: string; supportedLanguages: readonly string[] } = {
   language: DEFAULT_LOCALE,
   supportedLanguages: [DEFAULT_LOCALE],
 };
+/** The language the signed-in person chose (ADR-0064), or null: the installation's applies. */
+let personal: string | null = null;
+
+function applyCurrent(): void {
+  void i18next.changeLanguage(personal ?? state.language);
+  // Screen readers and the browser's translator follow the page language.
+  if (typeof document !== 'undefined') document.documentElement.lang = personal ?? state.language;
+}
 
 /** Tempo máximo que o arranque espera pela API antes de desenhar com o idioma por omissão. */
 export const STARTUP_TIMEOUT_MS = 3000;
@@ -52,12 +60,26 @@ export async function loadInstallation(
 /** Aplica o idioma da instalação: textos (i18next) e formatação (`format.ts`). */
 export function applyInstallation(pub: Pick<PublicInstance, 'language' | 'supportedLanguages'>): void {
   state = { language: pub.language, supportedLanguages: pub.supportedLanguages };
-  void i18next.changeLanguage(pub.language);
+  applyCurrent();
 }
 
-/** Locale da formatação de datas, montantes e percentagens. */
+/**
+ * Aplica o idioma escolhido pela pessoa com sessão (ADR-0064). `null` (sem sessão ou sem
+ * escolha) volta ao idioma da instalação. Os textos da API já chegam nesse idioma.
+ */
+export function applyPersonLanguage(language: string | null): void {
+  personal = language;
+  applyCurrent();
+}
+
+/** Idioma da instalação: o que a entrada mostra antes de haver sessão. */
 export function installationLocale(): string {
   return state.language;
+}
+
+/** Locale da formatação de datas, montantes e percentagens: o da pessoa, ou o da instalação. */
+export function currentLocale(): string {
+  return personal ?? state.language;
 }
 
 /** Os idiomas que a instalação pode ter: o seletor só mostra estes. */
