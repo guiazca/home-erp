@@ -32,6 +32,8 @@ import { InvestmentsPage } from './modules/finance/pages/InvestmentsPage';
 import { PriceTrackingPage } from './modules/price-tracking/PriceTrackingPage';
 import { VideoDownloadsPage } from './modules/video-downloads/VideoDownloadsPage';
 import { FamilyTasksPage } from './modules/family-tasks/FamilyTasksPage';
+import { AlertBell } from './platform/alerts/AlertBell';
+import { AlertsPage } from './platform/alerts/AlertsPage';
 import { FreeOffersPage } from './modules/game-deals/FreeOffersPage';
 import { MailAccountsPage } from './modules/mail/MailAccountsPage';
 import { TransactionsPage } from './modules/finance/pages/TransactionsPage';
@@ -241,6 +243,8 @@ export function App() {
   const scope = appOfPath(useLocation().pathname);
   // Installed as an app of a single module: the others are not shown here.
   const only = onlyModule();
+  // In a one-module application the bell and the list show only that module's alerts.
+  const inScope = only === null ? null : (link: string) => isPathInScope(link, only);
 
   const { data: counts, isError: countsError } = useQuery<InboxCounts>({
     queryKey: queryKeys.inboxCounts.all,
@@ -399,6 +403,7 @@ export function App() {
         <div>
           <div className="sidebar__brand">
             <BrandLogo size={26} withWordmark />
+            <AlertBell inScope={inScope} />
           </div>
           <div className="sidebar__household">{me.household.name}</div>
         </div>
@@ -432,6 +437,7 @@ export function App() {
           <Route path="/acompanhamento-precos" element={appPage('price-tracking', <PriceTrackingPage me={me} />)} />
           <Route path="/jogos-gratis" element={appPage('game-deals', <FreeOffersPage me={me} />)} />
           <Route path="/tarefas" element={appPage('family-tasks', <FamilyTasksPage me={me} />)} />
+          <Route path="/alertas" element={<AlertsPage inScope={inScope} />} />
           <Route path="/correio" element={appPage('mail', <MailAccountsPage me={me} />)} />
           <Route path="/videos" element={appPage('video-downloads', <VideoDownloadsPage me={me} />)} />
           <Route path="/recorrencias" element={appPage('finance', <RecurringPage me={me} />)} />

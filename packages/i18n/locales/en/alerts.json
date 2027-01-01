@@ -1,0 +1,38 @@
+{
+  "title": "Alerts",
+  "intro": "What needs your attention, from every module, in one place.",
+  "bell": {
+    "label": "Alerts",
+    "count": "{{total}} unread",
+    "many": "More than 99 unread",
+    "unknown": "The alerts could not be checked"
+  },
+  "list": {
+    "unread": "Unread",
+    "read": "Read",
+    "open": "Open",
+    "markRead": "Mark as read",
+    "markAllRead": "Mark all as read",
+    "empty": "There are no alerts right now.",
+    "loading": "Loading alerts…",
+    "error": "The alerts could not be loaded.",
+    "markError": "Could not mark as read. Try again.",
+    "more": "There are more alerts than are shown here."
+  },
+  "kinds": {
+    "BILL_DUE": "{{name}}: due on {{date}}",
+    "PAYMENT_NOT_RECORDED": "{{name}}: was due on {{date}} and no payment is recorded yet",
+    "CONTRACT_NOTICE": "{{name}}: last day to give notice of cancellation: {{date}}",
+    "CONTRACT_END": "{{name}}: the contract ends on {{date}}",
+    "CONTRACT_LOCKIN_END": "{{name}}: the lock-in ends on {{date}}",
+    "CONTRACT_PROMO_END": "{{name}}: the promotion ends on {{date}}",
+    "WARRANTY_END": "{{name}}: the warranty ends on {{date}}",
+    "REVIEW_ITEM": "{{title}}",
+    "PRICE_TARGET": "{{name}}: reached the target price, {{amount}}",
+    "PRICE_DROP": "{{name}}: dropped to {{amount}}",
+    "GAME_FREE": "Free: {{name}}",
+    "GAME_WISHLIST_FREE": "Free, and on your wishlist: {{name}}",
+    "GAME_ENDING": "{{name}}: free until {{date}}",
+    "UNKNOWN": "There is an alert this version cannot show yet"
+  }
+}

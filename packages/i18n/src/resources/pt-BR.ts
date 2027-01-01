@@ -77,6 +77,7 @@ import consumption from '../../locales/pt-BR/consumption.json';
 import forms from '../../locales/pt-BR/forms.json';
 import priceTracking from '../../locales/pt-BR/price-tracking.json';
 import familyTasks from '../../locales/pt-BR/family-tasks.json';
+import alerts from '../../locales/pt-BR/alerts.json';
 import gameDeals from '../../locales/pt-BR/game-deals.json';
 import mail from '../../locales/pt-BR/mail.json';
 import apps from '../../locales/pt-BR/apps.json';
@@ -109,6 +110,7 @@ export const catalog = {
   forms,
   priceTracking,
   familyTasks,
+  alerts,
   gameDeals,
   mail,
   apps,
