@@ -32,7 +32,9 @@ const source: AlertSource = {
 
 const get = (session: Session) => t.http().get(PATH).set('Cookie', session.cookie);
 const markRead = (session: Session, ids: string[]) => t.http().post(`${PATH}/read`).set('Cookie', session.cookie).send({ ids });
-const collect = (now = NOW) => t.app.get(AlertCollector).run(now);
+/** Only the households of this file: the database is shared, and a pass over all of them is slow and not ours to make. */
+let households: string[] = [];
+const collect = (now = NOW) => t.app.get(AlertCollector).run(now, households);
 
 /**
  * Signs a new person up, then moves that membership into the owner's household. Invites are for the
@@ -57,13 +59,14 @@ beforeAll(async () => {
   member = await inviteMember(a, 'Alertas Membro', 'MEMBER');
   viewer = await inviteMember(a, 'Alertas Leitora', 'VIEWER');
   scopeHousehold = await householdIdOf(a);
+  households = [scopeHousehold, await householdIdOf(b)];
   const { email } = await t.prisma.user.findUniqueOrThrow({ where: { id: a.userId }, select: { email: true } });
   aiKey = await issueApiToken(t.prisma, email, 1);
 });
 
 afterAll(async () => {
-  await t?.prisma.alertRead.deleteMany({});
-  await t?.prisma.alert.deleteMany({});
+  // Reads go with their alerts (cascade). Only this file's households: the database is shared.
+  await t?.prisma.alert.deleteMany({ where: { householdId: { in: households } } });
   await t?.prisma.appInstallation.deleteMany({ where: { key: APP } });
   await t?.close();
 });

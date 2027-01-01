@@ -21,7 +21,9 @@
   },
   "kinds": {
     "BILL_DUE": "{{name}}: vence el {{date}}",
+    "BILL_DUE_CARD": "Extracto de la tarjeta {{card}}: vence el {{date}}",
     "PAYMENT_NOT_RECORDED": "{{name}}: venció el {{date}} y aún no hay pago registrado",
+    "PAYMENT_NOT_RECORDED_CARD": "Extracto de la tarjeta {{card}}: venció el {{date}} y aún no hay pago registrado",
     "CONTRACT_NOTICE": "{{name}}: último día para avisar de la cancelación: {{date}}",
     "CONTRACT_END": "{{name}}: el contrato termina el {{date}}",
     "CONTRACT_LOCKIN_END": "{{name}}: la permanencia termina el {{date}}",

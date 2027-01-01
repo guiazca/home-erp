@@ -21,7 +21,9 @@
   },
   "kinds": {
     "BILL_DUE": "{{name}}: vence a {{date}}",
+    "BILL_DUE_CARD": "Fatura do cartão {{card}}: vence a {{date}}",
     "PAYMENT_NOT_RECORDED": "{{name}}: venceu a {{date}} e ainda sem pagamento registado",
+    "PAYMENT_NOT_RECORDED_CARD": "Fatura do cartão {{card}}: venceu a {{date}} e ainda sem pagamento registado",
     "CONTRACT_NOTICE": "{{name}}: último dia para avisar do cancelamento: {{date}}",
     "CONTRACT_END": "{{name}}: o contrato termina a {{date}}",
     "CONTRACT_LOCKIN_END": "{{name}}: a fidelização termina a {{date}}",

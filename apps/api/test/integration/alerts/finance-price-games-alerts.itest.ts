@@ -15,7 +15,7 @@ let b: Session;
 let previous: Record<string, boolean | null> = {};
 let householdA = '';
 let householdB = '';
-let managedFinance = false;
+let cardId = '';
 
 const list = async (s: Session) =>
   (await t.http().get('/api/v1/alerts').set('Cookie', s.cookie).expect(200)).body.alerts as Array<{
@@ -50,6 +50,26 @@ beforeAll(async () => {
     .set('Cookie', a.cookie)
     .send({ title: 'Seguro sintetico', kind: 'INSURANCE', startDate: soon, amount: '40.00', currency: 'EUR' })
     .expect(201);
+
+  const card = await t
+    .http()
+    .post('/api/v1/finance/cards')
+    .set('Cookie', a.cookie)
+    .send({ name: 'Cartao sintetico', currency: 'EUR', closingDay: 3, dueDay: 13 })
+    .expect(201);
+  cardId = card.body.id as string;
+  await t.prisma.cardStatement.create({
+    data: {
+      id: newId(),
+      cardId,
+      periodStart: addDays(today, -40),
+      periodEnd: addDays(today, -10),
+      closingDate: addDays(today, -10),
+      dueDate: addDays(today, 2),
+      totalAmount: '120.00',
+      currency: 'EUR',
+    },
+  });
 
   await t.prisma.reviewItem.create({
     data: { id: newId(), householdId: householdA, kind: 'DISCREPANCY', severity: 'HIGH', title: 'Cobranca sintetica acima do contrato' },
@@ -86,12 +106,13 @@ beforeAll(async () => {
     data: { id: newId(), householdId: householdA, userId: a.userId, title: 'jogo sintetico', titleKey: 'jogo sintetico' },
   });
 
-  await t.app.get(AlertCollector).run(now);
+  await t.app.get(AlertCollector).run(now, [householdA, householdB]);
 });
 
 afterAll(async () => {
-  await t?.prisma.alertRead.deleteMany({});
-  await t?.prisma.alert.deleteMany({});
+  // Reads go with their alerts (cascade). Only this file's households: the database is shared.
+  await t?.prisma.alert.deleteMany({ where: { householdId: { in: [householdA, householdB] } } });
+  if (cardId) await t?.prisma.cardStatement.deleteMany({ where: { cardId } });
   await t?.prisma.wishlistEntry.deleteMany({ where: { householdId: { in: [householdA, householdB] } } });
   await t?.prisma.priceTrackingAlert.deleteMany({ where: { householdId: householdA } });
   await t?.prisma.priceTrackingItem.deleteMany({ where: { householdId: householdA } });
@@ -111,6 +132,13 @@ describe('finance, price and game alerts on the central list', () => {
     expect(titles(alerts)).toEqual(
       expect.arrayContaining(['Seguro sintetico', 'Cobranca sintetica acima do contrato', 'Produto sintetico', 'Jogo Sintetico']),
     );
+  });
+
+  it('a card statement that is due carries the card name and the amount, not a sentence in one language', async () => {
+    const statement = (await list(a)).find((x) => x.params.card !== undefined);
+    expect(statement).toMatchObject({ kind: 'BILL_DUE', params: { card: 'Cartao sintetico', amount: '120.000000', currency: 'EUR' } });
+    expect(statement?.params).not.toHaveProperty('name');
+    expect((await list(b)).filter((x) => x.params.card !== undefined)).toEqual([]);
   });
 
   it('the other household sees none of them, and the free game only as a plain offer', async () => {
@@ -137,7 +165,7 @@ describe('finance, price and game alerts on the central list', () => {
       .set('Cookie', a.cookie)
       .send({ ids: [bill.id] })
       .expect(204);
-    await t.app.get(AlertCollector).run(new Date());
+    await t.app.get(AlertCollector).run(new Date(), [householdA, householdB]);
     const again = (await list(a)).find((x) => x.id === bill.id);
     expect(again?.readAt).not.toBeNull();
   });

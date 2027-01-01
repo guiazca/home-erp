@@ -26,6 +26,11 @@ export interface FinanceAlertInput {
   events: CalendarEvent[];
   /** Names of the active contracts, by id. The calendar titles are already translated, so they are not read. */
   contractNames: ReadonlyMap<string, string>;
+  /**
+   * Card names of the statements in `events`, by statement id. A statement's calendar title is a sentence
+   * already written in one language, so the alert carries the card's name and the web writes the sentence.
+   */
+  cardNames: ReadonlyMap<string, string>;
   /** Review items of the money kinds that are due for attention, already filtered for visibility and age. */
   reviews: FinanceReviewRow[];
   /** The household's civil day, at UTC midnight. */
@@ -50,12 +55,14 @@ export function financeAlertDrafts(input: FinanceAlertInput): AlertDraft[] {
     const left = daysFrom(today, e.date);
     const moneyOut = e.direction === 'OUT' && e.countsInTotal && !e.paidWithBenefit;
     if (!moneyOut) continue;
+    const subject = subjectOf(e, input.cardNames);
+    if (!subject) continue;
 
     if (left >= 0 && left <= BILL_WARNING_DAYS && isUnpaid(e)) {
       drafts.push({
         key: `bill:${e.id}:${e.date}:${left === 0 ? 0 : BILL_WARNING_DAYS}`,
         kind: 'BILL_DUE',
-        params: moneyParams({ name: e.title, date: e.date }, e),
+        params: moneyParams({ ...subject, date: e.date }, e),
         link: e.link,
       });
     }
@@ -66,7 +73,7 @@ export function financeAlertDrafts(input: FinanceAlertInput): AlertDraft[] {
       drafts.push({
         key: `late:${e.id}:${e.date}`,
         kind: 'PAYMENT_NOT_RECORDED',
-        params: moneyParams({ name: e.title, date: e.date }, e),
+        params: moneyParams({ ...subject, date: e.date }, e),
         link: e.link,
       });
     }
@@ -119,6 +126,16 @@ export function financeAlertDrafts(input: FinanceAlertInput): AlertDraft[] {
 
 function stageOf(left: number): number {
   return left <= NEAR_STAGE_DAYS ? NEAR_STAGE_DAYS : DATE_WARNING_DAYS;
+}
+
+/**
+ * What the alert is about: `card` for a card statement, `name` for everything else. Null for a statement
+ * whose card cannot be read, which is then left out instead of being shown with a sentence in one language.
+ */
+function subjectOf(e: CalendarEvent, cardNames: ReadonlyMap<string, string>): { name: string } | { card: string } | null {
+  if (e.source !== 'CARD_STATEMENT') return { name: e.title };
+  const card = cardNames.get(e.id.slice(e.id.indexOf(':') + 1));
+  return card ? { card } : null;
 }
 
 function isUnpaid(e: CalendarEvent): boolean {
