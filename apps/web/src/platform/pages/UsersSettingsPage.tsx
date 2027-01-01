@@ -34,6 +34,8 @@ export function UsersSettingsPage({ me }: { me: Me }) {
       // The screens that read the installation language follow it from the next request.
       applyInstallation(d);
       queryClient.setQueryData(queryKeys.instance.all, d);
+      // `me.language` resolves to the installation's for who chose none: read it again, or the old one stays applied.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me.all });
       setLanguage(null);
     },
   });

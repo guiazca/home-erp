@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { App } from './App';
 import { api, type Account } from './lib/api';
+import { applyInstallation, applyPersonLanguage } from './lib/installation';
 import { ME, mockApi } from './test-utils';
 
 // A session that ends takes the page with it, so the tests watch the page being
@@ -87,6 +88,31 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
 
 const loginShown = () => screen.findByLabelText('Palavra-passe');
 const signOut = () => fireEvent.click(screen.getByRole('button', { name: 'Terminar sessão' }));
+
+describe('language (ADR-0064)', () => {
+  afterEach(() => {
+    applyInstallation({ language: 'pt-PT', supportedLanguages: ['pt-PT'] });
+    applyPersonLanguage(null);
+  });
+
+  it('shows the new installation language at once to an administrator who chose none of their own', async () => {
+    const instance = { registrationOpen: false, isInstanceAdmin: true, language: 'pt-PT', supportedLanguages: ['pt-PT', 'en'] };
+    const { routes } = signedIn({
+      'GET /instance': { body: instance },
+      'PATCH /instance/language': () => {
+        routes['GET /auth/me'] = { body: { ...ME, language: 'en' } };
+        return { body: { ...instance, language: 'en' } };
+      },
+    });
+    openApp('/configuracoes/utilizadores');
+
+    fireEvent.change(await screen.findByLabelText('Idioma da instalação'), { target: { value: 'en' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar idioma' }));
+
+    expect(await screen.findByText('Language saved.')).toBeTruthy();
+    expect(document.documentElement.lang).toBe('en');
+  });
+});
 
 describe('signing out (QA-001 UI-001)', () => {
   it('calls the API and leaves the page, with nothing of the session on screen', async () => {

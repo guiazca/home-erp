@@ -73,6 +73,7 @@ Ver [Protocolo de Mudança](../constitution/05-change-protocol.md) para os crit�
 | [0061](ADR-0061-sem-leitura-de-robots-txt.md) | O Seguidor de preços deixa de ler o `robots.txt` e de verificar termos das lojas. Substitui os pontos 6 e 11 do ADR-0053 | Aceite (28/12/2026) | Fora de Gate (decisão do proprietário) |
 | [0062](ADR-0062-preco-da-ia-atualiza-e-alerta.md) | Um preço registado pela IA passa a ser o último preço do item e gera os mesmos alertas da verificação automática. Substitui o ponto 6 do ADR-0056 | Aceite (28/12/2026) | Fora de Gate (decisão do proprietário) |
 | [0063](ADR-0063-triagem-de-emails-por-ia.md) | Triagem de e-mails por IA (fase 2): a IA lê o conteúdo só para classificar, nada do corpo é guardado, nunca decide sozinha, e a escolha entre modelo local e externo fica por decidir | **Proposto** (28/12/2026) | Fora de Gate (autorização a serviço externo, se escolhido) |
+| [0064](ADR-0064-idioma-por-pessoa.md) | Idioma por pessoa, na web e na API; o da instalação é a omissão. Erros com `messageCode` chegam sem `detail`. Substitui em parte o ADR-0048 | Aceite (01/01/2027) | Fora de Gate (decisão do proprietário) |
 
 ## Template
 

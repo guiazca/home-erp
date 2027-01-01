@@ -14,7 +14,7 @@
     "label": "Nome da conta (por exemplo, Pessoal)",
     "ownerVisible": "O proprietário da casa também pode ver e limpar esta conta, incluindo ler o texto das mensagens",
     "submit": "Adicionar conta Gmail",
-    "submitting": "A adicionar…"
+    "submitting": "Adicionando…"
   },
   "connect": {
     "button": "Ligar Gmail",
@@ -23,7 +23,7 @@
     "title": "Ligar o Gmail a {{label}}?",
     "intro": "Vai abrir o tela da Google para escolher a conta e autorizar. A senha fica só na Google.",
     "reads": "Lê as mensagens para saber remetente, assunto, data e tamanho, e o texto de uma mensagem quando a abrir aqui.",
-    "stores": "Salva só remetente, assunto, data, tamanho e a conexão de cancelamento. Nunca salva o texto nem os anexos.",
+    "stores": "Salva só remetente, assunto, data, tamanho e o link de cancelamento. Nunca salva o texto nem os anexos.",
     "can": "Pode mover mensagens para o lixo e enviar pedidos de cancelamento de assinaturas, sempre depois de confirmar. As mensagens novas de quem bloquear vão para o lixo sozinhas.",
     "never": "Nunca envia outros e-mails nem apaga mensagens para sempre.",
     "unverified": "A Google pode avisar que a aplicação não foi verificada. É esperado: a aplicação é a da sua instalação.",
@@ -179,7 +179,7 @@
     "title": "Remetente: {{sender}}",
     "label": "Mensagens do remetente",
     "back": "Voltar aos remetentes",
-    "loading": "A carregar…",
+    "loading": "Carregando…",
     "failed": "Não foi possível carregar as mensagens deste remetente.",
     "empty": "Nenhuma mensagem encontrada para este remetente.",
     "partial": "A mostrar {{shown}} de {{total}} mensagens.",
@@ -209,7 +209,7 @@
     "summary_other": "{{count}} mensagens ({{megabytes}} MB) serão movidas para o lixo. Não são apagadas para sempre.",
     "done_one": "1 mensagem movida para o lixo.",
     "done_other": "{{count}} mensagens movidas para o lixo.",
-    "moving": "A mover…",
+    "moving": "Movendo…",
     "remaining_one": "Fica 1 mensagem para a limpeza seguinte: cada confirmação move um máximo de 200, das mais antigas para as mais recentes.",
     "remaining_other": "Ficam {{count}} mensagens para a limpeza seguinte: cada confirmação move um máximo de 200, das mais antigas para as mais recentes."
   },

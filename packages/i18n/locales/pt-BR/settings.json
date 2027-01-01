@@ -4,7 +4,7 @@
       "root": "Configurações",
       "page": "Usuários"
     },
-    "loading": "A carregar…",
+    "loading": "Carregando…",
     "loadError": "Não foi possível carregar as configurações.",
     "registration": {
       "title": "Registro de novos usuários",

@@ -1,6 +1,6 @@
 {
   "title": "Cartões",
-  "loading": "A carregar…",
+  "loading": "Carregando…",
   "newCard": "Novo cartão",
   "cancel": "Cancelar",
   "form": {
@@ -14,7 +14,7 @@
     "paymentAccount": "Conta de pagamento",
     "noPaymentAccount": "Nenhuma",
     "create": "Criar cartão",
-    "creating": "A criar…"
+    "creating": "Criando…"
   },
   "empty": {
     "title": "Ainda não há cartões.",

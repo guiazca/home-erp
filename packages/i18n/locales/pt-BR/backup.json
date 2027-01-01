@@ -2,7 +2,7 @@
   "breadcrumbRoot": "Configurações",
   "title": "Backup e restauração",
   "usersLink": "Usuários e registro →",
-  "loading": "A carregar…",
+  "loading": "Carregando…",
   "unexpected": "Erro inesperado.",
   "forbidden": "Apenas o administrador da instância (o primeiro usuário registrado) pode gerir os backups.",
   "unreachable": "Não foi possível contactar o serviço de backup.",
@@ -20,7 +20,7 @@
   "now": {
     "title": "Backup agora",
     "description": "Base de dados + arquivos importados, com verificação de integridade. A aplicação continua a funcionar.",
-    "running": "A executar…",
+    "running": "Executando…",
     "action": "Fazer backup agora",
     "inProgress": "Em curso",
     "progress": "{{kind}} — {{phase}}"
@@ -114,7 +114,7 @@
     "typeLabel": "Escreva",
     "passwordLabel": "A sua senha",
     "submit": "Restaurar este backup",
-    "submitting": "A iniciar…",
+    "submitting": "Iniciando…",
     "cancel": "Cancelar"
   },
   "jobs": {
@@ -130,6 +130,6 @@
     "closeLog": "Fechar registro",
     "noLog": "Sem registro.",
     "failedDetail": "A operação falhou. Consulte o registro no servidor.",
-    "loadingLog": "A carregar…"
+    "loadingLog": "Carregando…"
   }
 }

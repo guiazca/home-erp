@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { ProfilePage } from './ProfilePage';
+import { applyInstallation } from '../../lib/installation';
 import { ME, mockApi, renderWithDataRouter } from '../../test-utils';
 import type { Me } from '../../lib/api';
 
@@ -89,6 +90,25 @@ describe('ProfilePage', () => {
     expect(fieldByLabel('Página inicial').value).toBe('/orcamento');
   });
 
+  it('envia o idioma só quando muda, para uma escolha antiga sem catálogo não recusar o resto', async () => {
+    applyInstallation({ language: 'pt-PT', supportedLanguages: ['pt-PT', 'en'] });
+    const old = { ...profile, preferences: { ...profile.preferences, language: 'en-GB' } };
+    const calls = mockApi({ 'GET /profile': { body: old }, 'PATCH /profile': { body: old } });
+    renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
+
+    await screen.findByLabelText('País');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(1));
+    expect(calls.find((c) => c.method === 'PATCH')?.body).not.toHaveProperty('preferences.language');
+
+    await screen.findByText('Guardado.');
+    fireEvent.change(fieldByLabel('Idioma'), { target: { value: 'en' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(2));
+    expect(calls.filter((c) => c.method === 'PATCH')[1]?.body).toHaveProperty('preferences.language', 'en');
+    applyInstallation({ language: 'pt-PT', supportedLanguages: ['pt-PT'] });
+  });
+
   it('grava campos vazios como null, para que a API os limpe em vez de guardar texto vazio', async () => {
     const calls = mockApi({ ...profileRoutes(), 'PATCH /profile': { body: profile } });
     renderWithDataRouter(<ProfilePage me={ME} menuModules={MENU} />);
@@ -101,7 +121,7 @@ describe('ProfilePage', () => {
     expect(patch?.path).toBe('/profile');
     expect(patch?.body).toEqual({
       displayName: 'Teste',
-      preferences: { country: null, currency: null, timezone: null, startPage: null, language: null },
+      preferences: { country: null, currency: null, timezone: null, startPage: null },
     });
   });
 
