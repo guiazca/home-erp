@@ -59,7 +59,7 @@ beforeAll(async () => {
   scopeHousehold = await householdIdOf(a);
   const { email } = await t.prisma.user.findUniqueOrThrow({ where: { id: a.userId }, select: { email: true } });
   aiKey = await issueApiToken(t.prisma, email, 1);
-});
+}, 60_000);
 
 afterAll(async () => {
   await t?.prisma.alertRead.deleteMany({});

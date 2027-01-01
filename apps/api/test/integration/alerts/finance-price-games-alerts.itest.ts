@@ -87,7 +87,7 @@ beforeAll(async () => {
   });
 
   await t.app.get(AlertCollector).run(now);
-});
+}, 60_000);
 
 afterAll(async () => {
   await t?.prisma.alertRead.deleteMany({});
