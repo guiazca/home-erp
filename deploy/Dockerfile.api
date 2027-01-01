@@ -21,7 +21,7 @@ COPY packages/module-registry/package.json packages/module-registry/package.json
 # Só a API (e não o frontend) entra nesta imagem.
 RUN pnpm install --frozen-lockfile --filter @home-erp/api...
 COPY apps/api apps/api
-# Catálogo de textos de erro (ADR-0036): o build funde-o em dist/catalog.
+# Catálogos de textos de erro (ADR-0036): a API lê-os desta pasta, em dev e em produção.
 COPY packages/i18n/locales packages/i18n/locales
 COPY packages/module-registry packages/module-registry
 RUN pnpm --filter @home-erp/api exec prisma generate \
@@ -74,6 +74,8 @@ COPY --from=build --chown=node:node /app/apps/api/prisma ./apps/api/prisma
 COPY --from=build --chown=node:node /app/apps/api/package.json ./apps/api/package.json
 # node_modules liga o pacote partilhado a packages/: tem de existir na imagem final.
 COPY --from=build --chown=node:node /app/packages/module-registry ./packages/module-registry
+# Os catálogos de textos de erro são lidos daqui em runtime (mesma pasta que a web usa).
+COPY --from=build --chown=node:node /app/packages/i18n/locales ./packages/i18n/locales
 COPY --chown=node:node deploy/api-entrypoint.sh /usr/local/bin/api-entrypoint.sh
 RUN chmod 0755 /usr/local/bin/api-entrypoint.sh
 # Identidade da build (gravada pelo pipeline de release; vazia em builds locais).
