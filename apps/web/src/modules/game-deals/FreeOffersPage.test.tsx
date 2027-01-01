@@ -30,6 +30,7 @@ const read = (offers: FreeOfferView[], over: Partial<FreeOffersResponse> = {}): 
   lastReadAt: '2026-12-29T12:00:00.000Z',
   readFailed: false,
   noOffers: false,
+  stores: [],
   ...over,
 });
 
@@ -136,5 +137,25 @@ describe('FreeOffersPage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Marcar/ }));
     expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+
+  it('shows the last read of each store, so an old list is not taken for a current one', async () => {
+    mockApi({
+      'GET /game-deals/free-offers': {
+        body: read([offer()], {
+          stores: [
+            { supplier: 'epic', lastReadAt: '2026-12-29T12:00:00.000Z', readFailed: false, noOffers: false },
+            { supplier: 'steam', lastReadAt: null, readFailed: true, noOffers: false },
+          ],
+        }),
+      },
+    });
+    renderWithClient(<FreeOffersPage me={ME} />);
+
+    const list = await screen.findByRole('list', { name: 'Estado das lojas' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]?.textContent).toMatch(/Epic Games Store: lida em/);
+    expect(items[1]?.textContent).toMatch(/Steam: a última leitura falhou/);
   });
 });

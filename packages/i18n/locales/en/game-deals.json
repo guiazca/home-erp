@@ -49,5 +49,16 @@
     "markFor": "Mark {{title}} as claimed",
     "unmark": "Unmark",
     "unmarkFor": "Unmark {{title}} as claimed"
+  },
+  "stores": {
+    "label": "Store status",
+    "last": "read on {{when}}.",
+    "never": "not read yet.",
+    "failed": "the last read failed; it will be tried again within an hour.",
+    "noOffers": "no free games in the reading of {{when}}.",
+    "names": {
+      "epic": "Epic Games Store",
+      "steam": "Steam"
+    }
   }
 }

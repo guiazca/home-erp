@@ -49,5 +49,16 @@
     "markFor": "Oznacz {{title}} jako odebraną",
     "unmark": "Usuń oznaczenie",
     "unmarkFor": "Usuń oznaczenie {{title}} jako odebranej"
+  },
+  "stores": {
+    "label": "Stan sklepów",
+    "last": "odczytany {{when}}.",
+    "never": "jeszcze nieodczytany.",
+    "failed": "ostatni odczyt się nie powiódł; zostanie ponowiony w ciągu godziny.",
+    "noOffers": "brak darmowych gier w odczycie z {{when}}.",
+    "names": {
+      "epic": "Epic Games Store",
+      "steam": "Steam"
+    }
   }
 }

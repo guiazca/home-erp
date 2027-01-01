@@ -4,7 +4,7 @@ import type { Me } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { canWrite } from '../../lib/permissions';
 import { Alert, Button, EmptyState, ErrorAlert, QueryState } from '../../ui';
-import { listFreeOffers, setClaimed, type FreeOffersResponse, type FreeOfferView } from './api';
+import { listFreeOffers, setClaimed, type FreeOffersResponse, type FreeOfferView, type StoreStatus } from './api';
 import { queryKeys } from '../../lib/query-keys';
 
 /** Lista das ofertas grátis ativas: abrir a loja para resgatar e marcar o que já foi resgatado. */
@@ -23,6 +23,7 @@ export function FreeOffersPage({ me }: { me: Me }) {
         {({ offers: list, ...read }) => (
           <>
             <StoreRead {...read} />
+            <StoreStatuses stores={read.stores} />
             {list.length > 0 && (
               <div className="card table-wrap table-wrap--reflow section-gap-sm">
                 <table className="table--reflow" aria-label={t('listLabel')}>
@@ -62,6 +63,32 @@ function StoreRead({ lastReadAt, readFailed, noOffers }: Omit<FreeOffersResponse
   if (readFailed) return <Alert tone="warning">{when ? t('read.failedSince', { when }) : t('read.failed')}</Alert>;
   if (noOffers) return <p className="muted small">{when ? t('read.noOffersSince', { when }) : t('read.noOffers')}</p>;
   return <p className="muted small">{when ? t('read.last', { when }) : t('read.never')}</p>;
+}
+
+/** Cada loja com a sua última leitura: uma lista pode estar atual numa loja e antiga noutra. */
+function StoreStatuses({ stores }: { stores: StoreStatus[] }) {
+  const { t } = useTranslation('gameDeals');
+  if (stores.length === 0) return null;
+
+  return (
+    <ul className="muted small" aria-label={t('stores.label')}>
+      {stores.map((store) => {
+        const when = store.lastReadAt && formatDateTime(store.lastReadAt);
+        const line = store.readFailed
+          ? t('stores.failed')
+          : store.noOffers
+            ? t('stores.noOffers', { when })
+            : when
+              ? t('stores.last', { when })
+              : t('stores.never');
+        return (
+          <li key={store.supplier}>
+            {t(`stores.names.${store.supplier}`, { defaultValue: store.supplier })}: {line}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 function OfferRow({ offer, writable }: { offer: FreeOfferView; writable: boolean }) {
