@@ -64,7 +64,7 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('teste@exemplo.local')).toBeTruthy();
     expect(fieldByLabel('Nome de apresentação').value).toBe('Teste');
     expect(fieldByLabel('País').value).toBe('');
-    expect(fieldByLabel('Formato de números e datas').value).toBe('');
+    expect(fieldByLabel('Idioma').value).toBe('');
     expect(screen.getByRole('option', { name: 'O da instalação (pt-PT)' })).toBeTruthy();
     expect(fieldByLabel('Página inicial').value).toBe('');
   });
@@ -82,8 +82,8 @@ describe('ProfilePage', () => {
 
     await screen.findByLabelText('País');
     expect(fieldByLabel('País').value).toBe('BR');
-    // The installation decides it, so an old personal choice is not shown as if it applied.
-    expect(fieldByLabel('Formato de números e datas').value).toBe('');
+    // A language the installation has no catalog for is not offered, so it shows as the installation's.
+    expect(fieldByLabel('Idioma').value).toBe('');
     expect(fieldByLabel('Moeda preferida').value).toBe('BRL');
     expect(fieldByLabel('Fuso horário').value).toBe('America/Sao_Paulo');
     expect(fieldByLabel('Página inicial').value).toBe('/orcamento');
@@ -101,7 +101,7 @@ describe('ProfilePage', () => {
     expect(patch?.path).toBe('/profile');
     expect(patch?.body).toEqual({
       displayName: 'Teste',
-      preferences: { country: null, currency: null, timezone: null, startPage: null },
+      preferences: { country: null, currency: null, timezone: null, startPage: null, language: null },
     });
   });
 
@@ -261,7 +261,7 @@ describe('ProfilePage for a read-only member and unmapped start pages (WEB-13-13
     await screen.findByText('teste@exemplo.local');
     expect(fieldByLabel('Nome de apresentação').disabled).toBe(true);
     expect(fieldByLabel('País').disabled).toBe(true);
-    expect(fieldByLabel('Formato de números e datas').disabled).toBe(true);
+    expect(fieldByLabel('Idioma').disabled).toBe(true);
     expect(fieldByLabel('Página inicial').disabled).toBe(true);
   });
 

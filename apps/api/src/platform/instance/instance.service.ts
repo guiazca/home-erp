@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { activeLocale, isSupportedLocale, setActiveLocale, supportedLocales } from '../../shared/error-catalog';
+import { installationLocale, isSupportedLocale, setActiveLocale, supportedLocales } from '../../shared/error-catalog';
 import { PrismaService } from '../prisma/prisma.service';
 import { installationEvidence, markInstallation, storageDir } from './installation';
 import { auditStamp } from '../audit/audit-event';
@@ -139,7 +139,7 @@ export class InstanceService implements OnModuleInit {
     if (!isSupportedLocale(language)) {
       throw new BadRequestException({ messageCode: 'INSTANCE_LANGUAGE_UNSUPPORTED' });
     }
-    const previous = activeLocale();
+    const previous = installationLocale();
     await this.prisma.$transaction(async (tx) => {
       await tx.instanceSettings.update({ where: { id: 1 }, data: { language } });
       await tx.auditEvent.create({

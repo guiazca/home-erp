@@ -84,14 +84,15 @@ describe('refusal texts keep their wording after the move to the catalog', () =>
     expect(copy.description).toBe(`Saldo de ${moneyText('12.50', 'EUR')} com validade até 28/12/2026. Confirme se vai ser usado.`);
   });
 
-  it('the HTTP detail of a coded refusal is the catalog text, with no literal in the exception', () => {
-    expect(renderDetail(new BadRequestException({ messageCode: 'LEDGER_BENEFIT_INCOME' }))).toBe(
-      'Um cartão de benefício não recebe receitas: registe um carregamento.',
-    );
-    expect(renderDetail(new ConflictException({ messageCode: 'BENEFIT_FORM_ALREADY_RECORDED' }))).toBe(
+  it('a coded refusal sends its code and no text: the client renders the catalog text of its code (ADR-0064)', () => {
+    expect(renderDetail(new BadRequestException({ messageCode: 'LEDGER_BENEFIT_INCOME' }))).toBeUndefined();
+    expect(errorText('LEDGER_BENEFIT_INCOME')).toBe('Um cartão de benefício não recebe receitas: registe um carregamento.');
+    expect(renderDetail(new ConflictException({ messageCode: 'BENEFIT_FORM_ALREADY_RECORDED' }))).toBeUndefined();
+    expect(errorText('BENEFIT_FORM_ALREADY_RECORDED')).toBe(
       'Este formulário já registou um movimento com dados diferentes. Feche-o, confirme o histórico e registe de novo se for preciso.',
     );
-    expect(renderDetail(new BadRequestException({ messageCode: 'IMPORT_UTF16_REFUSED' }))).toBe(
+    expect(renderDetail(new BadRequestException({ messageCode: 'IMPORT_UTF16_REFUSED' }))).toBeUndefined();
+    expect(errorText('IMPORT_UTF16_REFUSED')).toBe(
       'O ficheiro parece estar em UTF-16. Grave-o como texto UTF-8 (ou Windows-1252) e carregue-o de novo.',
     );
   });

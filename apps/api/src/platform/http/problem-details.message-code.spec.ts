@@ -19,16 +19,16 @@ function error(property: string, constraints: Record<string, string>) {
 }
 
 describe('problems carry a catalog code next to the text (ADR-0036, ponto 3)', () => {
-  it('gives a unique-constraint conflict its catalog code and keeps the detail', () => {
+  it('gives a unique-constraint conflict its catalog code and no detail text', () => {
     const exception = new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
       code: 'P2002',
       clientVersion: '6.19.3',
     });
     expect(render(exception)).toMatchObject({
       status: 409,
-      detail: 'Já existe um registo com estes valores.',
       messageCode: 'PRISMA_UNIQUE_CONFLICT',
     });
+    expect(render(exception)).not.toHaveProperty('detail');
   });
 
   it('gives an internal error its code without the internal detail in production', () => {
@@ -66,9 +66,9 @@ describe('problems carry a catalog code next to the text (ADR-0036, ponto 3)', (
     );
     expect(problem).toMatchObject({
       status: 409,
-      detail: 'Já existe uma conta chamada Caixa.',
       messageCode: 'ACCOUNT_NAME_TAKEN',
       messageParams: { name: 'Caixa' },
     });
+    expect(problem).not.toHaveProperty('detail');
   });
 });
