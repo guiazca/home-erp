@@ -55,7 +55,7 @@ describe('DocumentInboxService — approve (human review, ADR-0038)', () => {
       currency: 'EUR',
     });
 
-    expect(result).toEqual({ transactionId: TX });
+    expect(result).toEqual({ transactionId: TX, productIds: [] });
     expect(f.createExpense).toHaveBeenCalledTimes(1);
     const [household, input, actorId] = f.createExpense.mock.calls[0]! as unknown as [string, Record<string, unknown>, string];
     expect(household).toBe(HOUSEHOLD);
@@ -142,7 +142,7 @@ describe('DocumentInboxService — approve (human review, ADR-0038)', () => {
       const f = fakes({ item: { ...PENDING_ITEM, ...item } });
       await expect(
         f.service.approve(HOUSEHOLD, { userId: USER, actor: 'HUMAN' }, ITEM, { accountId: ACCOUNT, categoryId: CATEGORY, currency: 'EUR' }),
-      ).resolves.toEqual({ transactionId: TX });
+      ).resolves.toEqual({ transactionId: TX, productIds: [] });
       expect(f.createExpense).toHaveBeenCalledTimes(1);
     }
   });
