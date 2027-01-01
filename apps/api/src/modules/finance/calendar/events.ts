@@ -9,6 +9,7 @@ export const SOURCES = [
   'BILL',
   'RECURRING',
   'CONTRACT',
+  'WARRANTY',
   'BENEFIT_TOPUP',
   'MANUAL',
 ] as const;

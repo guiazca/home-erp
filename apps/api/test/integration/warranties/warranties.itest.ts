@@ -1,0 +1,110 @@
+/**
+ * Warranties against a real PostgreSQL (schema finance): products, warranties, isolation
+ * between households, and the calendar event of a warranty end. Synthetic data only.
+ * Needs TEST_DATABASE_URL pointing at a disposable loopback database ending in "_it".
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { NotFoundException } from '@nestjs/common';
+import { connect, makeHousehold } from '../helpers';
+import { WarrantiesService } from '../../../src/modules/finance/warranties/warranties.service';
+import { CalendarService } from '../../../src/modules/finance/calendar/calendar.service';
+
+const { prisma } = connect();
+const warranties = new WarrantiesService(prisma);
+const calendar = new CalendarService(prisma);
+const OWNER = { role: 'OWNER', personId: null };
+const NOW = new Date('2027-01-01T10:00:00.000Z');
+
+let HOUSE_A: string;
+let HOUSE_B: string;
+
+describe('warranties (PostgreSQL)', () => {
+  beforeAll(async () => {
+    HOUSE_A = (await makeHousehold(prisma, 'WAR-A')).householdId;
+    HOUSE_B = (await makeHousehold(prisma, 'WAR-B')).householdId;
+  });
+
+  beforeEach(async () => {
+    await prisma.warranty.deleteMany({ where: { householdId: { in: [HOUSE_A, HOUSE_B] } } });
+    await prisma.warrantyProduct.deleteMany({ where: { householdId: { in: [HOUSE_A, HOUSE_B] } } });
+  });
+
+  afterAll(async () => {
+    await prisma.household.deleteMany({ where: { id: { in: [HOUSE_A, HOUSE_B] } } });
+  });
+
+  it('stores a product with its warranties and returns them with their status', async () => {
+    const created = await warranties.createProduct(
+      HOUSE_A,
+      {
+        name: 'Máquina de lavar',
+        storeName: 'Loja B',
+        purchaseDate: '2026-06-01',
+        warranties: [
+          { kind: 'LEGAL', startDate: '2026-06-01', endDate: '2028-06-01' },
+          { kind: 'EXTENDED', startDate: '2026-06-01', endDate: '2027-01-20' },
+        ],
+      },
+      NOW,
+    );
+
+    expect(created.warranties.map((w) => [w.kind, w.status])).toEqual([
+      ['EXTENDED', 'ENDING'],
+      ['LEGAL', 'ACTIVE'],
+    ]);
+    const list = await warranties.list(HOUSE_A, NOW);
+    expect(list.products.map((p) => p.name)).toEqual(['Máquina de lavar']);
+  });
+
+  it('keeps every household apart: reads, edits, deletes and new warranties', async () => {
+    const product = await warranties.createProduct(
+      HOUSE_A,
+      { name: 'Aspirador', warranties: [{ kind: 'LEGAL', startDate: '2026-01-01', endDate: '2028-01-01' }] },
+      NOW,
+    );
+    const warrantyId = product.warranties[0]!.id;
+
+    expect((await warranties.list(HOUSE_B, NOW)).products).toEqual([]);
+    await expect(warranties.get(HOUSE_B, product.id, NOW)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(warranties.updateProduct(HOUSE_B, product.id, { name: 'Roubado' }, NOW)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(warranties.deleteProduct(HOUSE_B, product.id)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      warranties.addWarranty(HOUSE_B, product.id, { kind: 'EXTENDED', startDate: '2026-01-01', endDate: '2029-01-01' }, NOW),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(warranties.deleteWarranty(HOUSE_B, warrantyId)).rejects.toBeInstanceOf(NotFoundException);
+
+    const still = await warranties.get(HOUSE_A, product.id, NOW);
+    expect(still.name).toBe('Aspirador');
+    expect(still.warranties).toHaveLength(1);
+  });
+
+  it('shows the warranty end in the calendar as information only, never in the total to pay', async () => {
+    await warranties.createProduct(
+      HOUSE_A,
+      { name: 'Frigorífico', warranties: [{ kind: 'LEGAL', startDate: '2024-01-15', endDate: '2027-01-15' }] },
+      NOW,
+    );
+
+    const { events, totalsByCurrency } = await calendar.events(
+      HOUSE_A,
+      { from: new Date('2027-01-01'), to: new Date('2027-01-31') },
+      NOW,
+      OWNER,
+    );
+    const end = events.find((e) => e.source === 'WARRANTY');
+
+    expect(end).toMatchObject({ date: '2027-01-15', status: 'INFO', countsInTotal: false, direction: 'NONE' });
+    expect(end?.title).toContain('Frigorífico');
+    expect(totalsByCurrency).toEqual([]);
+  });
+
+  it('does not show another household warranty in the calendar', async () => {
+    await warranties.createProduct(
+      HOUSE_B,
+      { name: 'Outra casa', warranties: [{ kind: 'LEGAL', startDate: '2026-01-01', endDate: '2027-01-15' }] },
+      NOW,
+    );
+    const { events } = await calendar.events(HOUSE_A, { from: new Date('2027-01-01'), to: new Date('2027-01-31') }, NOW, OWNER);
+    expect(events.filter((e) => e.source === 'WARRANTY')).toEqual([]);
+  });
+});
