@@ -4,6 +4,7 @@ import { formatIso, parseIso } from '../../../shared/dates';
 import { todayIn } from '../../../shared/today';
 import { newId } from '../../../shared/id';
 import { warrantyStatus, type WarrantyStatus } from './warranty-status';
+import { AttachmentsService, type AttachmentUpload } from '../../../platform/attachments/attachments.service';
 
 export const WARRANTY_KINDS = ['LEGAL', 'MANUFACTURER', 'EXTENDED'] as const;
 export type WarrantyKindValue = (typeof WARRANTY_KINDS)[number];
@@ -46,6 +47,8 @@ export interface ProductView {
   purchaseDate: string | null;
   deliveryDate: string | null;
   notes: string | null;
+  /** True when an invoice or receipt is stored for this product. */
+  hasInvoice: boolean;
   /** Nearest end first, so the product that needs attention comes first. */
   warranties: WarrantyView[];
 }
@@ -92,6 +95,7 @@ type ProductRow = {
   purchaseDate: Date | null;
   deliveryDate: Date | null;
   notes: string | null;
+  invoiceFileId: string | null;
   warranties: { id: string; kind: WarrantyKindValue; startDate: Date; endDate: Date; notes: string | null }[];
 };
 
@@ -102,7 +106,10 @@ type ProductRow = {
  */
 @Injectable()
 export class WarrantiesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly attachments: AttachmentsService,
+  ) {}
 
   async list(householdId: string, now: Date = new Date()): Promise<{ today: string; products: ProductView[] }> {
     const today = await this.today(householdId, now);
@@ -179,6 +186,37 @@ export class WarrantiesService {
     return this.get(householdId, productId, now);
   }
 
+  /** Stores the invoice or receipt of a product as proof of purchase. Replaces nothing: the previous file stays. */
+  async setInvoice(
+    householdId: string,
+    productId: string,
+    upload: AttachmentUpload,
+    actorId?: string,
+    now: Date = new Date(),
+  ): Promise<ProductView> {
+    const product = await this.prisma.warrantyProduct.findFirst({ where: { id: productId, householdId }, select: { id: true } });
+    if (!product) throw new NotFoundException({ messageCode: 'WARRANTY_PRODUCT_NOT_FOUND' });
+    const { fileId } = await this.attachments.storeFile(
+      householdId,
+      upload,
+      { entityType: 'WarrantyProduct', entityId: productId },
+      actorId,
+    );
+    await this.prisma.warrantyProduct.updateMany({ where: { id: productId, householdId }, data: { invoiceFileId: fileId } });
+    return this.get(householdId, productId, now);
+  }
+
+  /** The stored invoice of a product, read back and verified. */
+  async invoice(householdId: string, productId: string) {
+    const product = await this.prisma.warrantyProduct.findFirst({
+      where: { id: productId, householdId },
+      select: { invoiceFileId: true },
+    });
+    if (!product) throw new NotFoundException({ messageCode: 'WARRANTY_PRODUCT_NOT_FOUND' });
+    if (!product.invoiceFileId) throw new NotFoundException({ messageCode: 'WARRANTY_INVOICE_NOT_FOUND' });
+    return this.attachments.downloadFile(householdId, product.invoiceFileId);
+  }
+
   async deleteWarranty(householdId: string, id: string): Promise<void> {
     const { count } = await this.prisma.warranty.deleteMany({ where: { id, householdId } });
     if (count === 0) throw new NotFoundException({ messageCode: 'WARRANTY_NOT_FOUND' });
@@ -199,6 +237,7 @@ export class WarrantiesService {
       purchaseDate: row.purchaseDate ? formatIso(row.purchaseDate) : null,
       deliveryDate: row.deliveryDate ? formatIso(row.deliveryDate) : null,
       notes: row.notes,
+      hasInvoice: row.invoiceFileId !== null,
       warranties: [...row.warranties]
         .sort((a, b) => a.endDate.getTime() - b.endDate.getTime() || a.id.localeCompare(b.id))
         .map((w) => ({

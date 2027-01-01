@@ -7,10 +7,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from '../helpers';
 import { WarrantiesService } from '../../../src/modules/finance/warranties/warranties.service';
+import type { AttachmentsService } from '../../../src/platform/attachments/attachments.service';
 import { CalendarService } from '../../../src/modules/finance/calendar/calendar.service';
 
 const { prisma } = connect();
-const warranties = new WarrantiesService(prisma);
+// These tests never store a file, so the attachments service is not called.
+const warranties = new WarrantiesService(prisma, undefined as unknown as AttachmentsService);
 const calendar = new CalendarService(prisma);
 const OWNER = { role: 'OWNER', personId: null };
 const NOW = new Date('2027-01-01T10:00:00.000Z');
