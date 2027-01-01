@@ -1,0 +1,217 @@
+{
+  "title": "Central de e-mails",
+  "intro": "Ligue as suas contas de Gmail, veja o que ocupa espaço, cancele assinaturas e mova o que não quer para o lixo. Nada se move nem se envia sem a sua confirmação, e nada é apagado para sempre.",
+  "notConfigured": "A conexão ao Gmail ainda não está configurada nesta instalação. Quem gere o servidor encontra os passos no guia de instalação, em «Ligar o Gmail».",
+  "callback": {
+    "ligado": "Gmail ligado. As mensagens vão aparecendo aos poucos; uma caixa grande pode demorar mais de uma hora. Pode sair desta página.",
+    "cancelado": "A autorização foi recusada na Google. Nada foi ligado.",
+    "expirado": "O pedido de conexão já não é válido. Comece a conexão de novo.",
+    "falhou": "A Google não concluiu a conexão. Confirme que aceitou todas as permissões e comece de novo.",
+    "proibido": "Não pode ligar esta conta. Só a pessoa que a adicionou o pode fazer.",
+    "indisponivel": "A conexão ao Gmail ainda não está configurada nesta instalação."
+  },
+  "add": {
+    "label": "Nome da conta (por exemplo, Pessoal)",
+    "ownerVisible": "O proprietário da casa também pode ver e limpar esta conta, incluindo ler o texto das mensagens",
+    "submit": "Adicionar conta Gmail",
+    "submitting": "A adicionar…"
+  },
+  "connect": {
+    "button": "Ligar Gmail",
+    "again": "Ligar de novo",
+    "buttonLabel": "Ligar Gmail a {{label}}",
+    "title": "Ligar o Gmail a {{label}}?",
+    "intro": "Vai abrir o tela da Google para escolher a conta e autorizar. A senha fica só na Google.",
+    "reads": "Lê as mensagens para saber remetente, assunto, data e tamanho, e o texto de uma mensagem quando a abrir aqui.",
+    "stores": "Salva só remetente, assunto, data, tamanho e a conexão de cancelamento. Nunca salva o texto nem os anexos.",
+    "can": "Pode mover mensagens para o lixo e enviar pedidos de cancelamento de assinaturas, sempre depois de confirmar. As mensagens novas de quem bloquear vão para o lixo sozinhas.",
+    "never": "Nunca envia outros e-mails nem apaga mensagens para sempre.",
+    "unverified": "A Google pode avisar que a aplicação não foi verificada. É esperado: a aplicação é a da sua instalação.",
+    "confirm": "Continuar para a Google",
+    "ownerSees": "O proprietário da casa também pode ver e limpar esta conta, incluindo ler o texto das mensagens.",
+    "ownerInactive": "O proprietário da casa não vê esta conta, a não ser que deixe de estar ativo na casa."
+  },
+  "sync": {
+    "button": "Ler agora",
+    "buttonLabel": "Ler {{label}} agora"
+  },
+  "state": {
+    "unsupported": "Ainda não suportado",
+    "toAuthorize": "Falta autorizar no Gmail",
+    "waiting": "À espera da primeira leitura",
+    "syncing": "A ler mensagens…",
+    "lastSynced": "Lida em {{when}}",
+    "RECONNECT": "A autorização terminou. Ligue de novo.",
+    "REFUSED": "O Gmail recusou o pedido. Confirme que a Gmail API está ativa no projeto da Google.",
+    "TEMPORARY": "A última leitura falhou. Volta a tentar sozinha."
+  },
+  "ownerVisible": "O proprietário vê {{label}}",
+  "empty": "Ainda não ligou nenhuma conta de e-mail.",
+  "listLabel": "Contas de e-mail",
+  "columns": {
+    "account": "Conta",
+    "provider": "Fornecedor",
+    "status": "Estado",
+    "ownerVisible": "Partilhada",
+    "actions": "Ações"
+  },
+  "provider": {
+    "GMAIL": "Gmail",
+    "OUTLOOK": "Outlook"
+  },
+  "yes": "Sim",
+  "no": "Não",
+  "viewSummary": "Ver resumo de {{label}}",
+  "summaryButton": "Resumo",
+  "summaryTitle": "Resumo de {{label}}",
+  "summary": {
+    "messages": "Mensagens",
+    "old": "Mensagens antigas",
+    "largeAttachments": "Anexos grandes"
+  },
+  "subscriptions": {
+    "title": "Remetentes com assinatura",
+    "label": "Remetentes com assinatura",
+    "empty": "Nenhum remetente com assinatura identificado.",
+    "columns": {
+      "sender": "Remetente",
+      "messages": "Mensagens",
+      "size": "Tamanho"
+    }
+  },
+  "megabytes": "{{value}} MB",
+  "search": {
+    "title": "Procurar mensagens",
+    "text": "Texto a procurar",
+    "textPlaceholder": "Remetente ou assunto",
+    "onlySubscriptions": "Só remetentes com assinatura",
+    "onlyOld": "Só mensagens antigas",
+    "onlyLargeAttachments": "Só com anexos grandes",
+    "submit": "Pesquisar",
+    "empty": "Nenhuma mensagem corresponde a esta pesquisa.",
+    "total_one": "{{count}} resultado",
+    "total_other": "{{count}} resultados",
+    "resultsLabel": "Resultados da pesquisa",
+    "columns": {
+      "sender": "Remetente",
+      "subject": "Assunto",
+      "receivedAt": "Recebida",
+      "size": "Tamanho",
+      "flags": "Marcas"
+    },
+    "flags": {
+      "subscription": "assinatura",
+      "old": "antiga",
+      "large": "anexo grande"
+    }
+  },
+  "disconnect": {
+    "button": "Desligar",
+    "buttonLabel": "Desligar {{label}}",
+    "title": "Desligar {{label}}?",
+    "body": "A conta deixa de ser lida, o acesso é retirado na Google e os dados das mensagens salvos aqui são apagados. Os bloqueios de remetentes terminam. Os e-mails continuam no Gmail.",
+    "confirm": "Desligar"
+  },
+  "cleanup": {
+    "title": "Limpar em lote",
+    "intro": "Escolha o que mover. Vê primeiro quantas mensagens são e só depois confirma.",
+    "senders": "Remetentes, separados por vírgula",
+    "olderThanDays": "Mais antigas que (dias)",
+    "onlyLargeAttachments": "Só com anexos grandes",
+    "submit": "Pré-visualizar",
+    "chooseFirst": "Escolha pelo menos um critério.",
+    "daysInvalid": "A idade tem de ser um número inteiro entre 1 e 3650 dias."
+  },
+  "unsubscribe": {
+    "title": "Cancelar uma assinatura",
+    "intro": "Veja primeiro como se cancela a assinatura de um remetente: num clique, por e-mail ou na página dele. A pré-visualização não envia nem abre nada.",
+    "sender": "Remetente",
+    "submit": "Pré-visualizar cancelamento",
+    "needSender": "Indique um remetente.",
+    "viaLink": "Método: um clique. A aplicação faz o pedido de cancelamento a {{host}}. Ainda não foi enviado nada.",
+    "viaEmail": "Método: e-mail de cancelamento. A aplicação envia a mensagem abaixo para {{address}}, a partir da sua caixa. Ainda não foi enviado nada.",
+    "none": "Este remetente não indica uma forma segura de cancelar. O que resta é bloqueá-lo.",
+    "failed": "Não foi possível pré-visualizar o cancelamento. Tente de novo.",
+    "confirm": "Confirmar cancelamento",
+    "requested": {
+      "ONE_CLICK": "Cancelamento pedido num clique a {{to}}. O remetente pode demorar alguns dias a cumprir.",
+      "EMAIL": "E-mail de cancelamento enviado para {{to}}; fica nos Enviados do Gmail. O remetente pode demorar alguns dias a cumprir."
+    },
+    "unavailable": "O cancelamento de assinaturas não está ativo nesta instalação. Nada foi enviado.",
+    "stale": "O remetente já não corresponde à pré-visualização. Pré-visualize de novo.",
+    "requestFailed": "Não foi possível fazer o pedido de cancelamento. Nada foi confirmado; pode tentar de novo.",
+    "openPage": "Abrir a página de cancelamento",
+    "notOneClick": "Este remetente não aceita o cancelamento automático. Nada foi enviado.",
+    "viaPage": "Método: página do remetente. Só se cancela em {{host}}, e tem de ser você a abrir a página. Se preferir não a abrir, bloqueie o remetente.",
+    "emailSubject": "Assunto",
+    "emailBody": "Texto",
+    "confirmEmail": "Enviar e-mail de cancelamento",
+    "orPage": "O remetente também tem uma página:"
+  },
+  "block": {
+    "title": "Remetentes bloqueados",
+    "intro": "As mensagens novas destes remetentes vão para o lixo do Gmail. Para recuperar uma, desbloqueie primeiro o remetente.",
+    "help": "Bloquear não cancela a assinatura nem avisa o remetente: as mensagens novas dele passam a ir para o lixo, cerca de 15 minutos depois de chegarem. As que já recebeu ficam onde estão.",
+    "button": "Bloquear {{sender}}",
+    "active": "{{sender}} está bloqueado: as mensagens novas vão para o lixo.",
+    "undo": "Desbloquear",
+    "undoLabel": "Desbloquear {{sender}}",
+    "columns": {
+      "sender": "Remetente",
+      "since": "Bloqueado desde",
+      "actions": "Ações"
+    }
+  },
+  "senders": {
+    "title": "Todos os remetentes",
+    "label": "Todos os remetentes",
+    "empty": "Nenhum remetente encontrado.",
+    "open": "Abrir grupo",
+    "columns": {
+      "sender": "Remetente",
+      "messages": "Mensagens",
+      "size": "Tamanho",
+      "actions": "Ações"
+    },
+    "unknown": "(sem remetente)"
+  },
+  "group": {
+    "title": "Remetente: {{sender}}",
+    "label": "Mensagens do remetente",
+    "back": "Voltar aos remetentes",
+    "loading": "A carregar…",
+    "failed": "Não foi possível carregar as mensagens deste remetente.",
+    "empty": "Nenhuma mensagem encontrada para este remetente.",
+    "partial": "A mostrar {{shown}} de {{total}} mensagens.",
+    "columns": {
+      "subject": "Assunto",
+      "date": "Data",
+      "size": "Tamanho",
+      "actions": "Ações"
+    },
+    "noSubject": "(sem assunto)",
+    "attachments": "com anexos",
+    "open": "Ver detalhes",
+    "close": "Fechar",
+    "read": "Ler texto",
+    "noText": "Esta mensagem não tem texto legível.",
+    "truncated": "Texto cortado: mostramos só o início.",
+    "trashAll": "Apagar todas as mensagens deste remetente",
+    "trashOne": "Apagar esta mensagem",
+    "more": "Carregar mais"
+  },
+  "trash": {
+    "confirmLabel": "Confirmar a remoção para o lixo",
+    "none": "Nenhuma mensagem corresponde.",
+    "confirm": "Confirmar: mover para o lixo",
+    "cancel": "Cancelar",
+    "summary_one": "1 mensagem ({{megabytes}} MB) será movida para o lixo. Não é apagada para sempre.",
+    "summary_other": "{{count}} mensagens ({{megabytes}} MB) serão movidas para o lixo. Não são apagadas para sempre.",
+    "done_one": "1 mensagem movida para o lixo.",
+    "done_other": "{{count}} mensagens movidas para o lixo.",
+    "moving": "A mover…",
+    "remaining_one": "Fica 1 mensagem para a limpeza seguinte: cada confirmação move um máximo de 200, das mais antigas para as mais recentes.",
+    "remaining_other": "Ficam {{count}} mensagens para a limpeza seguinte: cada confirmação move um máximo de 200, das mais antigas para as mais recentes."
+  },
+  "limitReached": "A caixa de correio é maior do que o limite de 10 000 mensagens que a aplicação salva. Os números e as listas cobrem só essas."
+}

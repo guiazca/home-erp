@@ -29,7 +29,7 @@ export interface LocaleRegistry {
 const LOCALES_DIR = join(__dirname, '..', '..', '..', '..', 'packages', 'i18n', 'locales');
 
 /** Languages with a complete errors catalog (ADR-0064). Adding one means adding its folder and this entry. */
-export const LOCALES_WITH_CATALOG: readonly string[] = ['pt-PT', 'en', 'es', 'pl'];
+export const LOCALES_WITH_CATALOG: readonly string[] = ['pt-PT', 'pt-BR', 'en', 'es', 'pl'];
 
 /**
  * Reads the errors files of one locale. A code defined twice, in any two files, is an error:
@@ -53,7 +53,7 @@ function loadFileCatalog(locale: string): Record<string, string> {
 }
 
 /**
- * Only pt-PT, en, es and pl have a complete catalog today. A new language is added here and
+ * Only pt-PT, pt-BR, en, es and pl have a complete catalog today. A new language is added here and
  * as a folder in packages/i18n, and the web gets it from the same folder.
  */
 function fileRegistry(): LocaleRegistry {

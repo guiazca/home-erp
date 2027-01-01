@@ -1,0 +1,48 @@
+{
+  "title": "Emparelhar transferências",
+  "intro": "Um débito numa conta e um crédito noutra que parecem a mesma transferência. Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita.",
+  "period": "Período analisado: {{from}} a {{to}}",
+  "pairError": "Erro ao emparelhar.",
+  "truncated": {
+    "title": "Análise incompleta.",
+    "body": "Este período, ou as datas logo antes e depois dele, tem mais de {{limit}} movimentos, e nem todos foram analisados.",
+    "withPairs": "Os pares listados são reais, mas podem faltar outros.",
+    "withoutPairs": "Nenhum par foi encontrado nos movimentos analisados, mas isso não prova que não há transferências.",
+    "narrow": "Escolha um período mais curto para analisar tudo."
+  },
+  "empty": "Não há transferências por emparelhar neste período.",
+  "boundary": "{{pairs}} par(es) liga(m) este período a movimentos de fora dele: não aparecem aqui. Alargue o período para os ver.",
+  "crossCurrency": "Câmbio · taxa efetiva {{rate}}",
+  "ambiguous": "Ambíguo: há mais do que um par possível",
+  "from": "Saiu de",
+  "to": "Entrou em",
+  "confirmTransfer": "Confirmar: é uma transferência",
+  "pair": "Emparelhar",
+  "cancel": "Cancelar",
+  "pairingWarning": "Ao emparelhar, as duas transações originais ficam canceladas e deixam de aparecer na lista, na pesquisa e na exportação. Fica uma única transferência, que não conta como despesa nem como receita.",
+  "noUndo": "Se confirmar por engano, pode desfazer o emparelhamento na lista de Movimentos, no movimento que dele resultar. Confirme que os dois movimentos são mesmo a mesma transferência antes de continuar.",
+  "cardPayment": {
+    "select": "Fatura paga ({{card}})",
+    "closing": "Fecho {{closing}} · em aberto {{outstanding}}",
+    "noStatements": "O cartão {{card}} não tem faturas em dívida. Se este dinheiro é um pagamento antecipado, confirme-o abaixo; se é uma devolução, deixe os dois movimentos como estão.",
+    "allowExcess": "Aceito que o que a fatura não pedir fique como saldo a favor",
+    "confirm": "Confirmar: é o pagamento da fatura"
+  },
+  "form": {
+    "title": "Transferência entre contas",
+    "hint": "Uma transferência entre contas próprias não é receita nem despesa.",
+    "cardPaymentHint": "Enviar dinheiro para um cartão é pagar o cartão: abate a dívida e a fatura. Se a conta de origem estiver noutra moeda, transfira primeiro para uma conta na moeda do cartão.",
+    "networkError": "Erro de rede",
+    "defaultDescription": "Transferência",
+    "from": "De",
+    "to": "Para",
+    "choose": "Escolher…",
+    "cardGroup": "Pagar cartão de crédito",
+    "cardOption": "Cartão {{name}} ({{currency}})",
+    "amountSent": "Valor enviado",
+    "amountReceived": "Valor recebido ({{currency}})",
+    "date": "Data",
+    "description": "Descrição",
+    "amountSentIn": "Valor enviado ({{currency}})"
+  }
+}

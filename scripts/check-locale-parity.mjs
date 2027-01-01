@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 const root = new URL('../packages/i18n/locales/', import.meta.url).pathname;
 const SOURCE = 'pt-PT';
-const TARGETS = process.argv.slice(2).length ? process.argv.slice(2) : ['en', 'es', 'pl'];
+const TARGETS = process.argv.slice(2).length ? process.argv.slice(2) : ['pt-BR', 'en', 'es', 'pl'];
 const PLURAL = /_(zero|one|two|few|many|other)$/;
 const PLACEHOLDER = /\{\{\s*([\w.]+)\s*\}\}/g;
 
