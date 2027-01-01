@@ -51,6 +51,14 @@ export const ApiSubmitInboxAllowed = (): MethodDecorator => SetMetadata(API_SUBM
  */
 export const ApiPriceWriteAllowed = (): MethodDecorator => SetMetadata(API_PRICE_WRITE_ALLOWED_KEY, true);
 
+export const API_FAMILY_TASKS_ALLOWED_KEY = 'apiFamilyTasksAllowed';
+
+/**
+ * A route of the family tasks that an AI credential may call (ADR-0065). Only a credential issued
+ * with `apiFamilyTasks`, which opens these routes and no other, not even the read-only ones.
+ */
+export const ApiFamilyTasksAllowed = (): MethodDecorator => SetMetadata(API_FAMILY_TASKS_ALLOWED_KEY, true);
+
 const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export type RequestWithAuth = Request & { auth?: AuthenticatedContext };
@@ -84,7 +92,14 @@ export class SessionGuard implements CanActivate {
     if (auth.language) setRequestLocale(auth.language);
     if (auth.apiReadOnly) {
       if (credential.source !== 'bearer') throw new UnauthorizedException({ messageCode: 'AUTH_SESSION_EXPIRED' });
-      if (SAFE_METHODS.has(request.method)) {
+      if (auth.apiFamilyTasks) {
+        // Decided first and alone: this credential never reaches the rules of the others.
+        const allowed = this.reflector.getAllAndOverride<boolean>(API_FAMILY_TASKS_ALLOWED_KEY, [context.getHandler(), context.getClass()]);
+        if (!allowed) throw new ForbiddenException({ messageCode: 'AUTH_CREDENTIAL_ROUTE_DENIED' });
+        if (!SAFE_METHODS.has(request.method) && !canWrite(auth.role)) {
+          throw new ForbiddenException({ messageCode: 'AUTH_CREDENTIAL_READ_ONLY' });
+        }
+      } else if (SAFE_METHODS.has(request.method)) {
         const allowed = this.reflector.getAllAndOverride<boolean>(API_READONLY_ALLOWED_KEY, [context.getHandler(), context.getClass()]);
         if (!allowed) throw new ForbiddenException({ messageCode: 'AUTH_CREDENTIAL_ROUTE_DENIED' });
       } else {

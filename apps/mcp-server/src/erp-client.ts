@@ -28,7 +28,11 @@ export class ErpBadRequestError extends Error {
 }
 
 export class ErpUnavailableError extends Error {
-  constructor(reason: string) {
+  constructor(
+    reason: string,
+    /** HTTP status of the answer; absent when there was none. */
+    readonly status?: number,
+  ) {
     super(`A API do Home ERP não respondeu como esperado (${reason}).`);
   }
 }
@@ -37,7 +41,7 @@ export type Query = Record<string, string | number | undefined>;
 
 export interface ErpClient {
   get(path: string, token: string, query?: Query): Promise<unknown>;
-  /** Writes one resource (ADR-0037). Only the inbox submission uses it. */
+  /** Writes one resource. Only the tools marked `write` use it (ADR-0037, ADR-0056, ADR-0065). */
   post(path: string, token: string, body: unknown): Promise<unknown>;
 }
 
@@ -89,7 +93,7 @@ export function createErpClient(baseUrl: string, fetchImpl: typeof fetch = fetch
       if (method === 'POST') throw new ErpRejectedError();
       throw new ErpBadRequestError('a API não aceitou os parâmetros');
     }
-    if (!response.ok) throw new ErpUnavailableError(`estado ${response.status}`);
+    if (!response.ok) throw new ErpUnavailableError(`estado ${response.status}`, response.status);
 
     try {
       return await response.json();

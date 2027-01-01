@@ -59,6 +59,8 @@ export interface AuthenticatedContext {
   apiSubmitInbox?: boolean;
   /** Credencial de leitura que também pode gravar preços no histórico (ADR-0056). */
   apiPriceWrite?: boolean;
+  /** Credencial que só abre as tarefas da família (ADR-0065). */
+  apiFamilyTasks?: boolean;
 }
 
 /**
@@ -405,7 +407,9 @@ export class AuthService {
 
     const now = Date.now();
     if (session.expiresAt.getTime() < now) return null;
-    if (now - session.lastSeenAt.getTime() > this.config.sessionIdleMs) return null;
+    // A family tasks key may rest for a holiday: it opens only the tasks, and still ends at expiresAt (ADR-0065).
+    const mayRest = session.apiReadOnly && session.apiFamilyTasks;
+    if (!mayRest && now - session.lastSeenAt.getTime() > this.config.sessionIdleMs) return null;
     if (!session.user.isActive) return null;
 
     // A read-only credential belongs to the household it was issued for (ADR-0034).
@@ -440,6 +444,7 @@ export class AuthService {
       ...(session.apiReadOnly ? { apiReadOnly: true } : {}),
       ...(session.apiReadOnly && session.apiSubmitInbox ? { apiSubmitInbox: true } : {}),
       ...(session.apiReadOnly && session.apiPriceWrite ? { apiPriceWrite: true } : {}),
+      ...(session.apiReadOnly && session.apiFamilyTasks ? { apiFamilyTasks: true } : {}),
     };
   }
 

@@ -1,0 +1,45 @@
+{
+  "title": "Tareas de la familia",
+  "intro": "Tareas pequeñas para todos, sin plazos. También se pueden guardar y completar hablando con la IA.",
+  "add": {
+    "label": "Nueva tarea",
+    "submit": "Añadir",
+    "submitting": "Añadiendo…",
+    "existing": "Esta tarea ya está planificada."
+  },
+  "planned": {
+    "title": "Planificadas",
+    "empty": "No hay tareas planificadas."
+  },
+  "done": {
+    "title": "Hechas",
+    "empty": "Ninguna tarea hecha en los últimos 7 días.",
+    "showAll": "Ver las más antiguas",
+    "limited": "Solo aparecen las 200 tareas hechas más recientes."
+  },
+  "createdBy": "Creada por {{name}} el {{when}}",
+  "createdByAi": "Creada por la IA, con la cuenta de {{name}}, el {{when}}",
+  "doneBy": "Hecha el {{when}}, por {{name}}",
+  "unknownPerson": "alguien que ya no está en el hogar",
+  "actions": {
+    "complete": "Hecha",
+    "completeFor": "Marcar «{{title}}» como hecha",
+    "reopen": "Volver a planificar",
+    "reopenFor": "Volver a planificar «{{title}}»",
+    "edit": "Corregir",
+    "editFor": "Corregir «{{title}}»",
+    "remove": "Eliminar",
+    "removeFor": "Eliminar «{{title}}»"
+  },
+  "edit": {
+    "label": "Texto de la tarea",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "cancel": "Cancelar"
+  },
+  "remove": {
+    "title": "¿Eliminar «{{title}}»?",
+    "body": "La tarea desaparece de la lista para toda la familia. No se puede recuperar.",
+    "confirm": "Eliminar"
+  }
+}

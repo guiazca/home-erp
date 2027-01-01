@@ -37,7 +37,8 @@
       "gameDeals": "Free games",
       "mail": "Mail hub",
       "videoDownloads": "Video downloader",
-      "allApps": "All modules"
+      "allApps": "All modules",
+      "familyTasks": "Family tasks"
     },
     "attentionCount": "{{total}} items to review",
     "attentionUnavailable": "Count of items to review unavailable",
@@ -73,7 +74,8 @@
     "gameDeals": "Free games",
     "mail": "Mail hub",
     "videoDownloads": "Video downloader",
-    "install": "Install"
+    "install": "Install",
+    "familyTasks": "Family tasks"
   },
   "documentTitle": "{{page}} · Home ERP",
   "maintenance": {

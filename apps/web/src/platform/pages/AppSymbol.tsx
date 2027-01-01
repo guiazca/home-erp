@@ -31,6 +31,15 @@ const SYMBOLS: Record<string, ReactNode> = {
       <path d="M4 16.5V20h16v-3.5" />
     </>
   ),
+  // A list with the first line ticked.
+  'family-tasks': (
+    <>
+      <path d="M3.5 6.5 5 8l3-3.5M11.5 6.5h9" />
+      <path d="M11.5 12.5h9M11.5 18.5h9" />
+      <circle cx="5.5" cy="12.5" r="1.25" />
+      <circle cx="5.5" cy="18.5" r="1.25" />
+    </>
+  ),
   // A game controller.
   'game-deals': (
     <>

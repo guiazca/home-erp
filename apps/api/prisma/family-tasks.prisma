@@ -1,0 +1,33 @@
+// Family tasks application: one shared list per household (schema "family_tasks"). ADR-0065.
+//   - Two states only. No due date, priority or assignee, by the owner's decision.
+//   - Every row carries householdId; every read and write filters by it. Invariant I1.
+
+enum FamilyTaskStatus {
+  PLANNED
+  DONE
+
+  @@map("task_status")
+  @@schema("family_tasks")
+}
+
+/// A small thing to do at home. `titleKey` is the title lowercased: the migration adds a partial unique
+/// index on (householdId, titleKey) for planned tasks, so a repeated request does not create a second one.
+model FamilyTask {
+  id          String           @id @db.Uuid
+  householdId String           @db.Uuid
+  title       String           @db.VarChar(200)
+  titleKey    String           @db.VarChar(400)
+  status      FamilyTaskStatus @default(PLANNED)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+  createdById String           @db.Uuid
+  /// Written by an AI client with that person's credential, so a wrong entry can be told apart.
+  createdByAi Boolean          @default(false)
+  doneAt      DateTime?        @db.Timestamptz(6)
+  doneById    String?          @db.Uuid
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([householdId, status, doneAt])
+  @@map("tasks")
+  @@schema("family_tasks")
+}

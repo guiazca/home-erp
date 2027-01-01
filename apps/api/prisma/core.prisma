@@ -57,6 +57,7 @@ model Household {
   claimAttempts             ClaimAttempt[]
   wishlistEntries           WishlistEntry[]
   warranties                Warranty[]
+  familyTasks               FamilyTask[]
 
   @@map("households")
   @@schema("core")
@@ -237,6 +238,8 @@ model Session {
   /// Só tem efeito com `apiReadOnly`, e só na rota de submissão marcada.
   apiSubmitInbox Boolean @default(false)
   apiPriceWrite Boolean @default(false)
+  /// Credencial que só abre as tarefas da família (ADR-0065): nenhuma outra rota, nem de leitura.
+  apiFamilyTasks Boolean @default(false)
   /// Concessão OAuth (ADR-0051) que emitiu este token de acesso. Revogar a concessão
   /// revoga esta sessão. Nulo para as credenciais da CLI e para sessões do browser.
   oauthGrantId   String? @db.Uuid

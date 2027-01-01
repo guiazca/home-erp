@@ -1,0 +1,45 @@
+{
+  "title": "Zadania rodzinne",
+  "intro": "Drobne zadania dla wszystkich, bez terminów. Można je też dodawać i kończyć, rozmawiając z AI.",
+  "add": {
+    "label": "Nowe zadanie",
+    "submit": "Dodaj",
+    "submitting": "Dodawanie…",
+    "existing": "To zadanie jest już zaplanowane."
+  },
+  "planned": {
+    "title": "Zaplanowane",
+    "empty": "Brak zaplanowanych zadań."
+  },
+  "done": {
+    "title": "Wykonane",
+    "empty": "Brak zadań wykonanych w ciągu ostatnich 7 dni.",
+    "showAll": "Pokaż starsze",
+    "limited": "Widać tylko 200 ostatnio wykonanych zadań."
+  },
+  "createdBy": "Dodane przez: {{name}}, {{when}}",
+  "createdByAi": "Dodane przez AI z konta: {{name}}, {{when}}",
+  "doneBy": "Wykonane {{when}}, przez: {{name}}",
+  "unknownPerson": "osoba spoza gospodarstwa",
+  "actions": {
+    "complete": "Wykonane",
+    "completeFor": "Oznacz „{{title}}” jako wykonane",
+    "reopen": "Zaplanuj ponownie",
+    "reopenFor": "Zaplanuj ponownie „{{title}}”",
+    "edit": "Popraw",
+    "editFor": "Popraw „{{title}}”",
+    "remove": "Usuń",
+    "removeFor": "Usuń „{{title}}”"
+  },
+  "edit": {
+    "label": "Treść zadania",
+    "save": "Zapisz",
+    "saving": "Zapisywanie…",
+    "cancel": "Anuluj"
+  },
+  "remove": {
+    "title": "Usunąć „{{title}}”?",
+    "body": "Zadanie zniknie z listy całej rodziny. Nie można go odzyskać.",
+    "confirm": "Usuń"
+  }
+}

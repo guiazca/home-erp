@@ -1,0 +1,45 @@
+{
+  "title": "Family tasks",
+  "intro": "Small tasks for everyone, with no deadlines. You can also add and complete them by talking to the AI.",
+  "add": {
+    "label": "New task",
+    "submit": "Add",
+    "submitting": "Adding…",
+    "existing": "This task is already planned."
+  },
+  "planned": {
+    "title": "Planned",
+    "empty": "There are no planned tasks."
+  },
+  "done": {
+    "title": "Done",
+    "empty": "No tasks done in the last 7 days.",
+    "showAll": "Show older ones",
+    "limited": "Only the 200 most recent done tasks are shown."
+  },
+  "createdBy": "Added by {{name}} on {{when}}",
+  "createdByAi": "Added by the AI, with the account of {{name}}, on {{when}}",
+  "doneBy": "Done on {{when}}, by {{name}}",
+  "unknownPerson": "someone no longer in the household",
+  "actions": {
+    "complete": "Done",
+    "completeFor": "Mark “{{title}}” as done",
+    "reopen": "Plan again",
+    "reopenFor": "Plan “{{title}}” again",
+    "edit": "Edit",
+    "editFor": "Edit “{{title}}”",
+    "remove": "Delete",
+    "removeFor": "Delete “{{title}}”"
+  },
+  "edit": {
+    "label": "Task text",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  },
+  "remove": {
+    "title": "Delete “{{title}}”?",
+    "body": "The task disappears from the list for the whole family. It cannot be recovered.",
+    "confirm": "Delete"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "title": "Tarefas da família",
+  "intro": "Tarefas pequenas para todos, sem prazos. Também se podem gravar e concluir a falar com a IA.",
+  "add": {
+    "label": "Nova tarefa",
+    "submit": "Acrescentar",
+    "submitting": "A acrescentar…",
+    "existing": "Esta tarefa já está planeada."
+  },
+  "planned": {
+    "title": "Planeadas",
+    "empty": "Não há tarefas planeadas."
+  },
+  "done": {
+    "title": "Feitas",
+    "empty": "Nenhuma tarefa feita nos últimos 7 dias.",
+    "showAll": "Ver as mais antigas",
+    "limited": "Só aparecem as 200 tarefas feitas mais recentes."
+  },
+  "createdBy": "Criada por {{name}} em {{when}}",
+  "createdByAi": "Criada pela IA, com a conta de {{name}}, em {{when}}",
+  "doneBy": "Feita em {{when}}, por {{name}}",
+  "unknownPerson": "alguém que já não está no agregado",
+  "actions": {
+    "complete": "Feita",
+    "completeFor": "Marcar «{{title}}» como feita",
+    "reopen": "Voltar a planear",
+    "reopenFor": "Voltar a planear «{{title}}»",
+    "edit": "Corrigir",
+    "editFor": "Corrigir «{{title}}»",
+    "remove": "Apagar",
+    "removeFor": "Apagar «{{title}}»"
+  },
+  "edit": {
+    "label": "Texto da tarefa",
+    "save": "Guardar",
+    "saving": "A guardar…",
+    "cancel": "Cancelar"
+  },
+  "remove": {
+    "title": "Apagar «{{title}}»?",
+    "body": "A tarefa desaparece da lista para toda a família. Não é possível recuperá-la.",
+    "confirm": "Apagar"
+  }
+}

@@ -32,6 +32,7 @@ import { InstanceModule } from './platform/instance/instance.module';
 import { BackupModule } from './platform/backup/backup.module';
 import { SystemModule } from './platform/system/system.module';
 import { PriceTrackingModule } from './modules/price-tracking/price-tracking.module';
+import { FamilyTasksModule } from './modules/family-tasks/family-tasks.module';
 import { GameDealsModule } from './modules/game-deals/game-deals.module';
 import { MailModule } from './modules/mail';
 import { VideoDownloadsModule } from './modules/video-downloads/video-downloads.module';
@@ -81,6 +82,7 @@ import { CorrelationMiddleware } from './platform/http/correlation.middleware';
     BackupModule,
     SystemModule,
     PriceTrackingModule,
+    FamilyTasksModule,
     GameDealsModule,
     MailModule,
     VideoDownloadsModule,

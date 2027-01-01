@@ -17,14 +17,16 @@
     "mail": "Centro de correos",
     "price-tracking": "Seguimiento de precios",
     "video-downloads": "Descargador de vídeos",
-    "game-deals": "Juegos gratis"
+    "game-deals": "Juegos gratis",
+    "family-tasks": "Tareas de la familia"
   },
   "descriptions": {
     "finance": "Cuentas, tarjetas, facturas, recurrentes, presupuesto e informes.",
     "mail": "Cuentas de correo de la casa.",
     "price-tracking": "Precios de productos a lo largo del tiempo.",
     "video-downloads": "Solicitudes de descarga de vídeos.",
-    "game-deals": "Ofertas de juegos gratuitos."
+    "game-deals": "Ofertas de juegos gratuitos.",
+    "family-tasks": "Lista de tareas de la casa, planificadas y hechas."
   },
   "notActive": {
     "title": "{{name}} no está activo",

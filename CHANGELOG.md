@@ -8,6 +8,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Tarefas da família (ADR-0065):** uma lista por casa com dois estados, planeada e feita, sem prazos. Usa-se no ecrã Tarefas da família e pela IA, que cria, lista e muda o estado, mas não corrige nem apaga. A IA entra por um caminho próprio, com uma chave que só abre as tarefas ([como ligar](docs/operations/28-tarefas-da-familia-por-ia.md)). Numa instalação existente, o administrador ativa primeiro o módulo em «Gerir módulos».
+
 ## [2.1.0] — 2027-01-01
 
 Cada pessoa passa a escolher o seu idioma, e o Financeiro passa a guardar as garantias dos produtos da casa.

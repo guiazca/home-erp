@@ -11,7 +11,7 @@ import { ForbiddenException, RequestMethod, UnauthorizedException, type Executio
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { SetMetadata } from '@nestjs/common';
-import { API_PRICE_WRITE_ALLOWED_KEY } from './session.guard';
+import { API_FAMILY_TASKS_ALLOWED_KEY, API_PRICE_WRITE_ALLOWED_KEY } from './session.guard';
 import {
   API_READONLY_ALLOWED_KEY,
   API_SUBMIT_INBOX_ALLOWED_KEY,
@@ -79,9 +79,10 @@ function run(
     apiReadOnly?: boolean;
     apiSubmitInbox?: boolean;
     apiPriceWrite?: boolean;
+    apiFamilyTasks?: boolean;
   } = {},
 ) {
-  const { role = 'VIEWER', cookie = TOKEN, authorization, apiReadOnly, apiSubmitInbox, apiPriceWrite } = options;
+  const { role = 'VIEWER', cookie = TOKEN, authorization, apiReadOnly, apiSubmitInbox, apiPriceWrite, apiFamilyTasks } = options;
   const auth: AuthenticatedContext | null =
     role === null
       ? null
@@ -93,6 +94,7 @@ function run(
           ...(apiReadOnly ? { apiReadOnly: true } : {}),
           ...(apiReadOnly && apiSubmitInbox ? { apiSubmitInbox: true } : {}),
           ...(apiReadOnly && apiPriceWrite ? { apiPriceWrite: true } : {}),
+          ...(apiReadOnly && apiFamilyTasks ? { apiFamilyTasks: true } : {}),
         };
   const validateSession = vi.fn(() => Promise.resolve(auth));
   const request = {
@@ -492,5 +494,43 @@ describe('SessionGuard: read-only credential for AI price writes (ADR-0056)', ()
     );
     expect(marked).toHaveLength(1);
     expect(marked[0]!.method).toBe('POST');
+  });
+});
+
+describe('SessionGuard: credential for the family tasks only (ADR-0065)', () => {
+  const marked = (key: string) => (r: Route) => new Reflector().getAllAndOverride<boolean>(key, [r.handler, r.controller]) === true;
+  const taskRoutes = () => allRoutes().filter(marked(API_FAMILY_TASKS_ALLOWED_KEY));
+  const withBearer = (route: Route, role: string, extra: object) =>
+    run(route, { cookie: undefined, authorization: `Bearer ${TOKEN}`, role, apiReadOnly: true, ...extra }).result;
+  const tasksCred = (route: Route, role = 'MEMBER') => withBearer(route, role, { apiFamilyTasks: true });
+
+  it('is exactly three routes: list, create and change the state', () => {
+    expect(taskRoutes().map((r) => `${r.method} ${r.name}`)).toEqual([
+      'GET FamilyTasksController.list',
+      'POST FamilyTasksController.create',
+      'POST FamilyTasksController.setStatus',
+    ]);
+  });
+
+  it('opens those routes and refuses every other protected route, reads included', async () => {
+    const allowed = taskRoutes();
+    for (const route of allRoutes().filter((r) => !isPublic(r))) {
+      const isTask = allowed.some((r) => r.name === route.name);
+      if (isTask) await expect(tasksCred(route), route.name).resolves.toBe(true);
+      else await expect(tasksCred(route, 'OWNER'), route.name).rejects.toBeInstanceOf(ForbiddenException);
+    }
+  });
+
+  it('does not let a role without writing create or change a task', async () => {
+    for (const route of taskRoutes()) {
+      if (route.method === 'GET') await expect(tasksCred(route, 'VIEWER')).resolves.toBe(true);
+      else await expect(tasksCred(route, 'VIEWER')).rejects.toBeInstanceOf(ForbiddenException);
+    }
+  });
+
+  it('the other AI credentials do not open the tasks', async () => {
+    for (const route of taskRoutes()) {
+      await expect(withBearer(route, 'OWNER', { apiSubmitInbox: true, apiPriceWrite: true })).rejects.toBeInstanceOf(ForbiddenException);
+    }
   });
 });

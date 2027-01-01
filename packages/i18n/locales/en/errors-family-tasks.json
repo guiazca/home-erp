@@ -1,0 +1,5 @@
+{
+  "FAMILY_TASKS_TITLE_INVALID": "Write the task in up to 200 characters.",
+  "FAMILY_TASKS_NOT_FOUND": "This task no longer exists. Refresh the page.",
+  "FAMILY_TASKS_DUPLICATE": "There is already a planned task with this text."
+}

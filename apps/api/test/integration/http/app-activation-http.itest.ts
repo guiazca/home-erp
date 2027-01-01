@@ -43,6 +43,7 @@ describe('aplicações da instância (HTTP)', () => {
     const mine = await apps(admin);
     expect(mine.apps).toEqual([
       { key: 'finance', status: 'active', dependsOn: [] },
+      { key: 'family-tasks', status: 'available', dependsOn: [] },
       { key: 'game-deals', status: 'available', dependsOn: [] },
       { key: 'mail', status: 'active', dependsOn: [] },
       { key: 'price-tracking', status: 'active', dependsOn: [] },

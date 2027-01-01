@@ -74,6 +74,7 @@ Ver [Protocolo de Mudança](../constitution/05-change-protocol.md) para os crit�
 | [0062](ADR-0062-preco-da-ia-atualiza-e-alerta.md) | Um preço registado pela IA passa a ser o último preço do item e gera os mesmos alertas da verificação automática. Substitui o ponto 6 do ADR-0056 | Aceite (28/12/2026) | Fora de Gate (decisão do proprietário) |
 | [0063](ADR-0063-triagem-de-emails-por-ia.md) | Triagem de e-mails por IA (fase 2): a IA lê o conteúdo só para classificar, nada do corpo é guardado, nunca decide sozinha, e a escolha entre modelo local e externo fica por decidir | **Proposto** (28/12/2026) | Fora de Gate (autorização a serviço externo, se escolhido) |
 | [0064](ADR-0064-idioma-por-pessoa.md) | Idioma por pessoa, na web e na API; o da instalação é a omissão. Erros com `messageCode` chegam sem `detail`. Substitui em parte o ADR-0048 | Aceite (01/01/2027) | Fora de Gate (decisão do proprietário) |
+| [0065](ADR-0065-tarefas-da-familia-por-ia.md) | Tarefas da família com dois estados, criadas e concluídas diretamente pela IA; credencial e caminho MCP só para elas | Aceite (01/01/2027) | Fora de Gate (decisão do proprietário) |
 
 ## Template
 
