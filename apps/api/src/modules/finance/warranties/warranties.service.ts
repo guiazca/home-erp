@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { formatIso, parseIso } from '../../../shared/dates';
 import { todayIn } from '../../../shared/today';
@@ -90,6 +91,36 @@ function checkName(name: string | undefined): string {
   return value;
 }
 
+/**
+ * The rows that register one product and its warranties. Shared by the warranty module and the
+ * approval of an expense, so both apply the same checks before anything is written.
+ */
+export function productCreateData(
+  householdId: string,
+  input: ProductInput,
+  now: Date,
+): Prisma.WarrantyProductUncheckedCreateInput & { id: string } {
+  const name = checkName(input.name);
+  const warranties = (input.warranties ?? []).map(checkWarranty);
+  const id = newId();
+  return {
+    id,
+    householdId,
+    name,
+    brand: trimmed(input.brand),
+    model: trimmed(input.model),
+    storeName: trimmed(input.storeName),
+    purchaseDate: optionalDate(input.purchaseDate),
+    deliveryDate: optionalDate(input.deliveryDate),
+    notes: trimmed(input.notes),
+    transactionId: input.transactionId ?? null,
+    createdAt: now,
+    warranties: {
+      create: warranties.map((w) => ({ id: newId(), householdId, ...w })),
+    },
+  };
+}
+
 type ProductRow = {
   id: string;
   name: string;
@@ -133,29 +164,11 @@ export class WarrantiesService {
   }
 
   async createProduct(householdId: string, input: ProductInput, now: Date = new Date()): Promise<ProductView> {
-    const name = checkName(input.name);
-    const warranties = (input.warranties ?? []).map(checkWarranty);
-    const id = newId();
+    const data = productCreateData(householdId, input, now);
     await this.prisma.$transaction(async (tx) => {
-      await tx.warrantyProduct.create({
-        data: {
-          id,
-          householdId,
-          name,
-          brand: trimmed(input.brand),
-          model: trimmed(input.model),
-          storeName: trimmed(input.storeName),
-          purchaseDate: optionalDate(input.purchaseDate),
-          deliveryDate: optionalDate(input.deliveryDate),
-          notes: trimmed(input.notes),
-          createdAt: now,
-          warranties: {
-            create: warranties.map((w) => ({ id: newId(), householdId, ...w })),
-          },
-        },
-      });
+      await tx.warrantyProduct.create({ data });
     });
-    return this.get(householdId, id, now);
+    return this.get(householdId, data.id, now);
   }
 
   async get(householdId: string, id: string, now: Date = new Date()): Promise<ProductView> {
