@@ -18,7 +18,15 @@
     "similarTitle": "Já existe um movimento com este valor por volta desta data:",
     "similarLine": "{{date}} · {{description}} · {{amount}}",
     "link": "É este movimento",
-    "separate": "É outra despesa"
+    "separate": "É outra despesa",
+    "hasWarranties": "Esta compra tem produtos com garantia?",
+    "productsTitle": "Produtos com garantia",
+    "productsHint": "Só os produtos com garantia. Pão e outros bens de consumo não entram.",
+    "productName": "Nome do produto",
+    "productEnd": "Fim da garantia",
+    "productEndHint": "Deixe vazio se o produto só interessa como registo.",
+    "addProduct": "Adicionar produto",
+    "removeProduct": "Remover produto"
   },
   "confirmReject": {
     "title": "Rejeitar este documento?",

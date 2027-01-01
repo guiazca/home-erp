@@ -18,7 +18,15 @@
     "similarTitle": "Operacja o tej kwocie już istnieje w pobliżu tej daty:",
     "similarLine": "{{date}} · {{description}} · {{amount}}",
     "link": "To jest ta operacja",
-    "separate": "To inny wydatek"
+    "separate": "To inny wydatek",
+    "hasWarranties": "Czy ten zakup zawiera produkty z gwarancją?",
+    "productsTitle": "Produkty z gwarancją",
+    "productsHint": "Tylko produkty z gwarancją. Pieczywo i inne artykuły spożywcze się nie liczą.",
+    "productName": "Nazwa produktu",
+    "productEnd": "Koniec gwarancji",
+    "productEndHint": "Zostaw puste, jeśli chcesz tylko zapisać produkt.",
+    "addProduct": "Dodaj produkt",
+    "removeProduct": "Usuń produkt"
   },
   "confirmReject": {
     "title": "Odrzucić ten dokument?",

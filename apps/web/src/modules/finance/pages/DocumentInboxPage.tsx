@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, type Account, type Category, type CardSummary, type Me } from '../../../lib/api';
 import { formatDate, formatMoney } from '../../../lib/format';
 import { canWrite } from '../../../lib/permissions';
-import { ConfirmDialog, Button, Checkbox, EmptyState, ErrorAlert, Loading, SelectField } from '../../../ui';
+import { ConfirmDialog, Button, Checkbox, DateField, EmptyState, ErrorAlert, Loading, SelectField, TextField } from '../../../ui';
 import { queryKeys } from '../../../lib/query-keys';
 
 /**
@@ -87,6 +87,26 @@ export function DocumentInboxPage({ me }: { me: Me }) {
   );
 }
 
+/** Um produto escrito no ecrã de revisão, antes de ser gravado com a despesa. */
+interface ProductDraft {
+  name: string;
+  endDate: string;
+}
+
+/**
+ * Prepara os produtos para a aprovação: sem nome não entra; sem fim de garantia entra só o nome.
+ * A garantia começa na data do documento (o servidor trata disso).
+ */
+export function productsToRegister(drafts: ProductDraft[], documentDate: string) {
+  return drafts
+    .filter((p) => p.name.trim() !== '')
+    .map((p) => ({
+      name: p.name.trim(),
+      purchaseDate: documentDate,
+      warranties: p.endDate ? [{ kind: 'LEGAL' as const, startDate: documentDate, endDate: p.endDate }] : [],
+    }));
+}
+
 function DocumentRow({
   item,
   writable,
@@ -108,6 +128,9 @@ function DocumentRow({
   const [categoryId, setCategoryId] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [separate, setSeparate] = useState(false);
+  /** Produtos com garantia desta compra. Pão e outros bens sem garantia não entram aqui. */
+  const [withProducts, setWithProducts] = useState(false);
+  const [products, setProducts] = useState<ProductDraft[]>([]);
 
   const [kind, sourceId] = target.split(':');
   const source: { accountId?: string; cardId?: string } = kind === 'account' ? { accountId: sourceId } : { cardId: sourceId };
@@ -132,6 +155,7 @@ function DocumentRow({
         currency: DOCUMENT_CURRENCY,
         linkToTransactionId: linkToTransactionId || undefined,
         separateMovement: (!linkToTransactionId && separate) || undefined,
+        products: withProducts ? productsToRegister(products, item.documentDate) : undefined,
       }),
     onSuccess: () => {
       setError(null);
@@ -226,6 +250,34 @@ function DocumentRow({
               </ul>
               <Checkbox label={t('item.separate')} checked={separate} onChange={setSeparate} />
             </div>
+          )}
+          <Checkbox label={t('item.hasWarranties')} checked={withProducts} onChange={setWithProducts} />
+          {withProducts && (
+            <fieldset className="inbox-products">
+              <legend>{t('item.productsTitle')}</legend>
+              <p className="muted small flush">{t('item.productsHint')}</p>
+              {products.map((p, index) => (
+                <div className="form-row" key={index}>
+                  <TextField
+                    label={t('item.productName')}
+                    value={p.name}
+                    onChange={(name) => setProducts(products.map((q, i) => (i === index ? { ...q, name } : q)))}
+                  />
+                  <DateField
+                    label={t('item.productEnd')}
+                    value={p.endDate}
+                    onChange={(endDate) => setProducts(products.map((q, i) => (i === index ? { ...q, endDate } : q)))}
+                    hint={t('item.productEndHint')}
+                  />
+                  <Button variant="secondary" onClick={() => setProducts(products.filter((_, i) => i !== index))}>
+                    {t('item.removeProduct')}
+                  </Button>
+                </div>
+              ))}
+              <Button variant="secondary" onClick={() => setProducts([...products, { name: '', endDate: '' }])}>
+                {t('item.addProduct')}
+              </Button>
+            </fieldset>
           )}
           <Button onClick={() => approve.mutate()} disabled={!ready || busy} busy={approve.isPending} busyLabel={t('item.saving')}>
             {t('item.approve')}
